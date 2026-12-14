@@ -102,7 +102,11 @@ import {
   UNCENSORED_CREDIT_UNIT,
 } from "./sources/dashboard";
 import type { FinanceHttp, HttpRequest, HttpResult } from "./sources/http";
-import { pullStripe, type StripeLedgerPort } from "./sources/revenue";
+import {
+  classifyLedgerRefund,
+  pullStripe,
+  type StripeLedgerPort,
+} from "./sources/revenue";
 
 type TestCurrency = "USD" | "EUR" | "PLN";
 
@@ -957,6 +961,74 @@ describe("detectDayAnomalies", () => {
       { id: "txn_prot", kind: RevenueEventKind.PROTECTIVE_REFUND },
       { id: "txn_cust", kind: RevenueEventKind.REFUND },
     ]);
+  });
+
+  it("classifies dashboard refunds of a protectively blocked user and dispute auto-refunds", () => {
+    // 2026-12-13 prod shape: refunds issued in the Whop dashboard (webhook,
+    // requested_by_customer), the block decision is only written next day.
+    const ctx = {
+      protectiveDecisions: new Map([
+        ["user-fraud", [new Date("2026-12-14T09:00:00Z")]],
+      ]),
+      disputedTransactionIds: new Set(["txn-disputed"]),
+    };
+    const base = { protectiveCase: false };
+    expect(
+      classifyLedgerRefund(
+        {
+          ...base,
+          transactionId: "t1",
+          userId: "user-fraud",
+          createdAt: new Date("2026-12-13T16:43:43Z"),
+        },
+        ctx,
+      ),
+    ).toBe("protective");
+    expect(
+      classifyLedgerRefund(
+        {
+          ...base,
+          transactionId: "t2",
+          userId: "user-ok",
+          createdAt: new Date("2026-12-13T16:43:43Z"),
+        },
+        ctx,
+      ),
+    ).toBe("customer");
+    // A refund long before the decision is a normal customer refund.
+    expect(
+      classifyLedgerRefund(
+        {
+          ...base,
+          transactionId: "t3",
+          userId: "user-fraud",
+          createdAt: new Date("2026-11-20T10:00:00Z"),
+        },
+        ctx,
+      ),
+    ).toBe("customer");
+    expect(
+      classifyLedgerRefund(
+        {
+          ...base,
+          transactionId: "txn-disputed",
+          userId: "user-ok",
+          createdAt: new Date("2026-12-14T17:17:06Z"),
+        },
+        ctx,
+      ),
+    ).toBe("dispute");
+    expect(
+      classifyLedgerRefund(
+        {
+          protectiveCase: true,
+          transactionId: "txn-disputed",
+          userId: null,
+          createdAt: new Date("2026-12-14T17:17:06Z"),
+        },
+        ctx,
+      ),
+    ).toBe("protective");
   });
 
   // Free-tier / credit-prepaid economics must NOT trip the margin or billing-gap

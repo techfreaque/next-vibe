@@ -23,6 +23,7 @@ import { db } from "next-vibe/database";
 import { z } from "zod";
 
 import {
+  paymentDisputes,
   paymentRefunds,
   paymentTransactions,
   paymentWebhooks,
@@ -41,6 +42,10 @@ import {
   whopRefundSchema,
 } from "@/payment/providers/whop/api";
 import { whopEnvelopeSchema } from "@/payment/providers/whop/events";
+import {
+  cardPaymentBlockDecisions,
+  cardPaymentBlockReasons,
+} from "@/payment/risk/card-block/db";
 import { protectiveRefundPayments } from "@/payment/risk/protective-refund/db";
 
 import { FINANCE_CONFIG } from "../config";
@@ -305,6 +310,91 @@ export interface NowPaymentsRefund {
   createdAt: Date;
   /** True when the refund was issued by our card-fraud protective refund flow. */
   protective?: boolean;
+  /** True when the provider refunded the sale because of a dispute (a dispute loss, not a customer refund). */
+  dispute?: boolean;
+}
+
+/** How long before a protective block decision its batch's refunds may have been issued. */
+const PROTECTIVE_BATCH_LEAD_MS = 3 * 24 * 60 * 60 * 1000;
+
+export interface RefundClassifiers {
+  /** Blocked-by-protective-refund decision times per user. */
+  protectiveDecisions: ReadonlyMap<string, readonly Date[]>;
+  /** Transactions that have a dispute row. */
+  disputedTransactionIds: ReadonlySet<string>;
+}
+
+/**
+ * Protective-refund decisions and disputed transactions. Refunds issued in
+ * the provider dashboard (or auto-refunded by dispute protection) reach us as
+ * plain webhooks, so the protective case row alone cannot classify them.
+ */
+export async function loadRefundClassifiers(): Promise<RefundClassifiers> {
+  const [decisions, disputes] = await Promise.all([
+    db
+      .select({
+        userId: cardPaymentBlockDecisions.userId,
+        decidedAt: cardPaymentBlockDecisions.decidedAt,
+      })
+      .from(cardPaymentBlockDecisions)
+      .where(
+        and(
+          eq(cardPaymentBlockDecisions.blocked, true),
+          or(
+            eq(
+              cardPaymentBlockDecisions.reason,
+              cardPaymentBlockReasons.protectiveRefund,
+            ),
+            like(cardPaymentBlockDecisions.reason, "Protective refund%"),
+          ),
+        ),
+      ),
+    db
+      .select({ transactionId: paymentDisputes.transactionId })
+      .from(paymentDisputes),
+  ]);
+  const protectiveDecisions = new Map<string, Date[]>();
+  for (const d of decisions) {
+    if (d.userId) {
+      protectiveDecisions.set(d.userId, [
+        ...(protectiveDecisions.get(d.userId) ?? []),
+        d.decidedAt,
+      ]);
+    }
+  }
+  return {
+    protectiveDecisions,
+    disputedTransactionIds: new Set(disputes.map((d) => d.transactionId)),
+  };
+}
+
+/** protective beats dispute beats customer. */
+export function classifyLedgerRefund(
+  refund: {
+    transactionId: string;
+    userId: string | null;
+    createdAt: Date;
+    protectiveCase: boolean;
+  },
+  ctx: RefundClassifiers,
+): "protective" | "dispute" | "customer" {
+  if (refund.protectiveCase) {
+    return "protective";
+  }
+  const decisions = refund.userId
+    ? (ctx.protectiveDecisions.get(refund.userId) ?? [])
+    : [];
+  if (
+    decisions.some(
+      (at) =>
+        refund.createdAt.getTime() >= at.getTime() - PROTECTIVE_BATCH_LEAD_MS,
+    )
+  ) {
+    return "protective";
+  }
+  return ctx.disputedTransactionIds.has(refund.transactionId)
+    ? "dispute"
+    : "customer";
 }
 
 /** Env keys that switch NOWPayments revenue from the local fallback to the API. */
@@ -438,6 +528,8 @@ async function loadWebhookRefunds(
   const ids = [...refunds.values()];
   const sales = await db
     .select({
+      transactionId: paymentTransactions.id,
+      userId: paymentTransactions.userId,
       paymentId: paymentTransactions.providerPaymentIntentId,
       sessionId: paymentTransactions.providerSessionId,
       amount: paymentTransactions.amount,
@@ -465,6 +557,7 @@ async function loadWebhookRefunds(
         ),
       ),
     );
+  const classifiers = await loadRefundClassifiers();
   const salesByPayment = new Map(sales.map((sale) => [sale.paymentId, sale]));
   const salesBySession = new Map(sales.map((sale) => [sale.sessionId, sale]));
   return [...refunds].flatMap(([id, refund]) => {
@@ -483,13 +576,23 @@ async function loadWebhookRefunds(
         : refund.grossMinor && refund.grossMinor > 0
           ? Math.round((saleMinor * refund.amountMinor) / refund.grossMinor)
           : refund.amountMinor;
+    const refundClass = classifyLedgerRefund(
+      {
+        transactionId: sale.transactionId,
+        userId: sale.userId,
+        createdAt: refund.receivedAt,
+        protectiveCase: sale.protectivePaymentId !== null,
+      },
+      classifiers,
+    );
     return [
       {
         id,
         amount: Math.min(saleMinor, reversedMinor) / 100,
         currency: sale.currency,
         createdAt: refund.receivedAt,
-        protective: sale.protectivePaymentId !== null,
+        protective: refundClass === "protective",
+        dispute: refundClass === "dispute",
       },
     ];
   });
@@ -547,6 +650,7 @@ export async function loadLocalLedger(
   const refunds = await db
     .select({
       r: paymentRefunds,
+      userId: paymentTransactions.userId,
       protectivePaymentId: protectiveRefundPayments.paymentId,
       isProtectiveMetadata: sql<boolean>`(${paymentRefunds.metadata}->>'source' = 'protective')`,
     })
@@ -572,17 +676,35 @@ export async function loadLocalLedger(
       refund,
     ]),
   );
-  for (const { r, protectivePaymentId, isProtectiveMetadata } of refunds) {
+  const classifiers = await loadRefundClassifiers();
+  for (const {
+    r,
+    userId,
+    protectivePaymentId,
+    isProtectiveMetadata,
+  } of refunds) {
     const existing = refundEvents.get(r.providerRefundId);
+    const refundClass = classifyLedgerRefund(
+      {
+        transactionId: r.transactionId,
+        userId,
+        createdAt: r.createdAt,
+        protectiveCase:
+          existing?.protective === true ||
+          protectivePaymentId !== null ||
+          isProtectiveMetadata,
+      },
+      classifiers,
+    );
     refundEvents.set(r.providerRefundId, {
       id: r.providerRefundId,
       amount: Number(r.amount),
       currency: r.currency,
       createdAt: r.createdAt,
-      protective:
-        existing?.protective === true ||
-        protectivePaymentId !== null ||
-        isProtectiveMetadata,
+      protective: refundClass === "protective",
+      dispute:
+        refundClass === "dispute" ||
+        (existing?.dispute === true && refundClass !== "protective"),
     });
   }
   return {
@@ -736,7 +858,9 @@ function paymentLedgerEvents(
       source,
       kind: r.protective
         ? RevenueEventKind.PROTECTIVE_REFUND
-        : RevenueEventKind.REFUND,
+        : r.dispute
+          ? RevenueEventKind.DISPUTE
+          : RevenueEventKind.REFUND,
       externalId: r.id,
       amountUsd,
       feeUsd: 0,
@@ -792,6 +916,7 @@ export async function pullLocalPaymentLedger(
   const refunds = await db
     .select({
       r: paymentRefunds,
+      userId: paymentTransactions.userId,
       protectivePaymentId: protectiveRefundPayments.paymentId,
       isProtectiveMetadata: sql<boolean>`(${paymentRefunds.metadata}->>'source' = 'protective')`,
     })
@@ -833,7 +958,22 @@ export async function pullLocalPaymentLedger(
       occurredAt: row.createdAt,
     });
   }
-  for (const { r, protectivePaymentId, isProtectiveMetadata } of refunds) {
+  const classifiers = await loadRefundClassifiers();
+  for (const {
+    r,
+    userId,
+    protectivePaymentId,
+    isProtectiveMetadata,
+  } of refunds) {
+    const refundClass = classifyLedgerRefund(
+      {
+        transactionId: r.transactionId,
+        userId,
+        createdAt: r.createdAt,
+        protectiveCase: protectivePaymentId !== null || isProtectiveMetadata,
+      },
+      classifiers,
+    );
     const amountUsd = minorToUsd(
       Math.round(Number(r.amount) * 100),
       r.currency,
@@ -845,9 +985,11 @@ export async function pullLocalPaymentLedger(
     events.push({
       source,
       kind:
-        protectivePaymentId !== null || isProtectiveMetadata
+        refundClass === "protective"
           ? RevenueEventKind.PROTECTIVE_REFUND
-          : RevenueEventKind.REFUND,
+          : refundClass === "dispute"
+            ? RevenueEventKind.DISPUTE
+            : RevenueEventKind.REFUND,
       externalId: r.id,
       amountUsd,
       feeUsd: 0,
