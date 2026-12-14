@@ -441349,10 +441349,260 @@
                     }
                   },
                   "type": "object"
+                },
+                "processingFeesUsd": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "value": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "previous": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "number",
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    }
+                  },
+                  "type": "object"
+                },
+                "disputeCostsUsd": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "value": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "previous": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "number",
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    }
+                  },
+                  "type": "object"
+                },
+                "afterFeesUsd": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "value": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "previous": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "number",
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    }
+                  },
+                  "type": "object"
                 }
               }
             },
             "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "processorCosts": {
+          "type": "text",
+          "label": "Zahlungsanbieter-Kosten",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "provider": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "grossUsd": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "processingFeesUsd": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "disputeFeesUsd": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "alertRefundsUsd": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "chargebacksUsd": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "otherRefundsUsd": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "afterFeesUsd": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "provider": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      "grossUsd": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "processingFeesUsd": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "disputeFeesUsd": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "alertRefundsUsd": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "chargebacksUsd": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "otherRefundsUsd": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "afterFeesUsd": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true
@@ -509313,6 +509563,7 @@
                                     "NEW_EMAIL_DOMAIN": "signal.newEmailDomain",
                                     "EMAIL_COUNTRY": "signal.emailCountry",
                                     "ADDRESS": "signal.address",
+                                    "ADDRESS_STREET": "signal.addressStreet",
                                     "BILLING_NAME": "signal.billingName",
                                     "LADDER": "signal.ladder",
                                     "LOW_USAGE": "signal.lowUsage",
@@ -509339,6 +509590,7 @@
                                   "NEW_EMAIL_DOMAIN": "signal.newEmailDomain",
                                   "EMAIL_COUNTRY": "signal.emailCountry",
                                   "ADDRESS": "signal.address",
+                                  "ADDRESS_STREET": "signal.addressStreet",
                                   "BILLING_NAME": "signal.billingName",
                                   "LADDER": "signal.ladder",
                                   "LOW_USAGE": "signal.lowUsage",
@@ -509363,6 +509615,7 @@
                                   "signal.newEmailDomain",
                                   "signal.emailCountry",
                                   "signal.address",
+                                  "signal.addressStreet",
                                   "signal.billingName",
                                   "signal.ladder",
                                   "signal.lowUsage",
@@ -509574,6 +509827,7 @@
                                   "NEW_EMAIL_DOMAIN": "signal.newEmailDomain",
                                   "EMAIL_COUNTRY": "signal.emailCountry",
                                   "ADDRESS": "signal.address",
+                                  "ADDRESS_STREET": "signal.addressStreet",
                                   "BILLING_NAME": "signal.billingName",
                                   "LADDER": "signal.ladder",
                                   "LOW_USAGE": "signal.lowUsage",
@@ -509600,6 +509854,7 @@
                                 "NEW_EMAIL_DOMAIN": "signal.newEmailDomain",
                                 "EMAIL_COUNTRY": "signal.emailCountry",
                                 "ADDRESS": "signal.address",
+                                "ADDRESS_STREET": "signal.addressStreet",
                                 "BILLING_NAME": "signal.billingName",
                                 "LADDER": "signal.ladder",
                                 "LOW_USAGE": "signal.lowUsage",
@@ -509624,6 +509879,7 @@
                                 "signal.newEmailDomain",
                                 "signal.emailCountry",
                                 "signal.address",
+                                "signal.addressStreet",
                                 "signal.billingName",
                                 "signal.ladder",
                                 "signal.lowUsage",
@@ -510565,6 +510821,7 @@
                                   "NEW_EMAIL_DOMAIN": "signal.newEmailDomain",
                                   "EMAIL_COUNTRY": "signal.emailCountry",
                                   "ADDRESS": "signal.address",
+                                  "ADDRESS_STREET": "signal.addressStreet",
                                   "BILLING_NAME": "signal.billingName",
                                   "LADDER": "signal.ladder",
                                   "LOW_USAGE": "signal.lowUsage",
@@ -510591,6 +510848,7 @@
                                 "NEW_EMAIL_DOMAIN": "signal.newEmailDomain",
                                 "EMAIL_COUNTRY": "signal.emailCountry",
                                 "ADDRESS": "signal.address",
+                                "ADDRESS_STREET": "signal.addressStreet",
                                 "BILLING_NAME": "signal.billingName",
                                 "LADDER": "signal.ladder",
                                 "LOW_USAGE": "signal.lowUsage",
@@ -510615,6 +510873,7 @@
                                 "signal.newEmailDomain",
                                 "signal.emailCountry",
                                 "signal.address",
+                                "signal.addressStreet",
                                 "signal.billingName",
                                 "signal.ladder",
                                 "signal.lowUsage",
@@ -510826,6 +511085,7 @@
                                 "NEW_EMAIL_DOMAIN": "signal.newEmailDomain",
                                 "EMAIL_COUNTRY": "signal.emailCountry",
                                 "ADDRESS": "signal.address",
+                                "ADDRESS_STREET": "signal.addressStreet",
                                 "BILLING_NAME": "signal.billingName",
                                 "LADDER": "signal.ladder",
                                 "LOW_USAGE": "signal.lowUsage",
@@ -510852,6 +511112,7 @@
                               "NEW_EMAIL_DOMAIN": "signal.newEmailDomain",
                               "EMAIL_COUNTRY": "signal.emailCountry",
                               "ADDRESS": "signal.address",
+                              "ADDRESS_STREET": "signal.addressStreet",
                               "BILLING_NAME": "signal.billingName",
                               "LADDER": "signal.ladder",
                               "LOW_USAGE": "signal.lowUsage",
@@ -510876,6 +511137,7 @@
                               "signal.newEmailDomain",
                               "signal.emailCountry",
                               "signal.address",
+                              "signal.addressStreet",
                               "signal.billingName",
                               "signal.ladder",
                               "signal.lowUsage",
@@ -653752,6 +654014,18 @@
                                 },
                                 "type": "optional"
                               },
+                              "avsStreetFailed": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "boolean"
+                                    },
+                                    "type": "boolean"
+                                  }
+                                },
+                                "type": "optional"
+                              },
                               "crossContinent": {
                                 "def": {
                                   "type": "optional",
@@ -653967,6 +654241,18 @@
                               "type": "boolean"
                             },
                             "avsFailed": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "boolean"
+                                  },
+                                  "type": "boolean"
+                                }
+                              },
+                              "type": "optional"
+                            },
+                            "avsStreetFailed": {
                               "def": {
                                 "type": "optional",
                                 "innerType": {

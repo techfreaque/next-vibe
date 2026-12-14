@@ -94,6 +94,24 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    costs: {
+      title: "Costi dei processori di pagamento",
+      subtitle: "Quanto ogni processore ha trattenuto o ripreso sugli incassi",
+      processingFees: "Commissioni di transazione",
+      processingFeesHint: "Commissioni su ogni vendita: {{rate}} del lordo",
+      disputeCosts: "Costi delle contestazioni",
+      disputeCostsHint:
+        "Commissioni per alert e contestazioni, rimborsi da alert e chargeback persi: {{rate}} del lordo",
+      disputeFees: "Commissioni contestazioni e alert",
+      alertRefunds: "Rimborsi da alert",
+      chargebacks: "Chargeback persi",
+      otherRefunds: "Altri rimborsi",
+      afterFees: "Netto dopo commissioni",
+      afterFeesHint:
+        "Lordo meno rimborsi, commissioni del processore e chargeback persi",
+      footer:
+        "Le commissioni provengono dal registro verificato del processore, datate al giorno dell'addebito. NOWPayments non riporta commissioni.",
+    },
     answer: "Gli incassi netti del periodo sono stati pari a {{amount}}.",
     loadingReport: "Caricamento del rapporto sui ricavi…",
     operatingTitle: "Quanto abbiamo incassato?",

@@ -8,6 +8,15 @@
  *   checkout mode as fallback (paymentKindSql in money-sql.ts).
  * - Gross = paid amounts; net = gross minus succeeded refunds dated in the win.
  * - All money is approx. USD at static FX rates (money-sql.ts).
+ * - Processor costs come from the verified accounting evidence
+ *   (payment_accounting_evidence, captured from signed provider events and
+ *   corroborated against the provider ledger), matched to the filtered
+ *   payments by provider payment id and dated on the provider posting day:
+ *   processing fees = sale-time fee lines; dispute fees = issuer alert and
+ *   dispute fee lines charged after the sale (their own ledger lines, stored
+ *   with gross = fee, see whopPostSaleFeeEvidence); chargebacks = lost
+ *   disputes; alert refunds = refunds the provider made on an issuer alert
+ *   (Whop dispute protection). After fees = gross - refunds - fees - chargebacks.
  * - Active subscription at T: created before T, not incomplete, and not ended
  *   (ended_at, or canceled_at for canceled rows) before T.
  * - MRR at T: active subscriptions priced by the user's latest paid
@@ -129,6 +138,7 @@ function paymentsCte(filters: RevenueFilters): SQL {
         SELECT
           pt.id, pt.user_id, pt.amount::numeric AS amount, pt.currency,
           pt.status, pt.provider, pt.mode, pt.created_at AS at,
+          pt.provider_payment_intent_id AS intent,
           ${usdSql("pt.amount", "pt.currency")} AS usd,
           ${paymentKindSql("pt")} AS kind,
           COALESCE(NULLIF(pt.metadata->>'planId', ''), s.plan_id) AS plan,
@@ -177,6 +187,65 @@ interface PaymentTotals {
 
 function net(p: PaymentTotals): number {
   return p.gross - p.refunds;
+}
+
+/** Refunds the provider issued on a card issuer's alert (dispute protection). */
+const ALERT_REFUND_SQL = sql.raw(
+  `(r.metadata->>'issuerAlert' = 'true' OR r.metadata->>'providerReason' = 'dispute_alert')`,
+);
+
+export interface ProcessorCosts {
+  provider: string;
+  gross: number;
+  refunds: number;
+  alertRefunds: number;
+  processingFees: number;
+  disputeFees: number;
+  chargebacks: number;
+}
+
+export function processorCostTotal(rows: ProcessorCosts[]): ProcessorCosts {
+  return rows.reduce<ProcessorCosts>(
+    (sum, row) => ({
+      provider: sum.provider,
+      gross: sum.gross + row.gross,
+      refunds: sum.refunds + row.refunds,
+      alertRefunds: sum.alertRefunds + row.alertRefunds,
+      processingFees: sum.processingFees + row.processingFees,
+      disputeFees: sum.disputeFees + row.disputeFees,
+      chargebacks: sum.chargebacks + row.chargebacks,
+    }),
+    {
+      provider: "",
+      gross: 0,
+      refunds: 0,
+      alertRefunds: 0,
+      processingFees: 0,
+      disputeFees: 0,
+      chargebacks: 0,
+    },
+  );
+}
+
+/** Gross minus refunds, processor fees, dispute fees and lost chargebacks. */
+export function afterProcessorCosts(row: ProcessorCosts): number {
+  return (
+    row.gross -
+    row.refunds -
+    row.processingFees -
+    row.disputeFees -
+    row.chargebacks
+  );
+}
+
+/** Dispute and alert fees, alert refunds and lost chargebacks. */
+function disputeCosts(row: ProcessorCosts): number {
+  return row.disputeFees + row.alertRefunds + row.chargebacks;
+}
+
+/** Fee or chargeback evidence (minor units) of the filtered payments as approx. USD. */
+function evidenceUsd(column: "fee_minor" | "gross_minor"): SQL {
+  return usdSql(`(e.${column}::numeric / 100)`, "e.currency");
 }
 
 interface SubTotals {
@@ -416,6 +485,68 @@ export class RevenueReportRepository {
       refunds: num(row?.refunds),
       disputes: num(row?.disputes),
     };
+  }
+
+  /**
+   * Per processor: gross, refunds (alert refunds split out), processing fees,
+   * dispute and alert fees and lost chargebacks dated inside [start, end).
+   */
+  static async processorCosts(
+    filters: RevenueFilters,
+    start: Date,
+    end: Date,
+  ): Promise<ProcessorCosts[]> {
+    const cte = paymentsCte(filters);
+    const from = utcTs(start);
+    const to = utcTs(end);
+    const result = await db.execute<
+      QueryResultRow & {
+        provider: string;
+        gross: NumLike;
+        refunds: NumLike;
+        alert_refunds: NumLike;
+        processing_fees: NumLike;
+        dispute_fees: NumLike;
+        chargebacks: NumLike;
+      }
+    >(sql`${cte},
+      ev AS (
+        SELECT e.provider, e.source_kind, e.gross_minor, e.fee_minor,
+          ${evidenceUsd("fee_minor")} AS fee_usd,
+          ${evidenceUsd("gross_minor")} AS gross_usd
+        FROM payment_accounting_evidence e
+        WHERE e.source_kind IN ('fee', 'chargeback')
+          AND e.source_date >= ${from} AND e.source_date < ${to}
+          AND EXISTS (SELECT 1 FROM pa WHERE pa.provider = e.provider AND pa.intent = e.payment_intent_id)
+      ),
+      x AS (
+        SELECT provider, usd AS gross, 0 AS refunds, 0 AS alert_refunds, 0 AS processing_fees, 0 AS dispute_fees, 0 AS chargebacks
+        FROM pa WHERE paid AND at >= ${from} AND at < ${to}
+        UNION ALL
+        SELECT pa.provider, 0, ${usdSql("r.amount", "r.currency")},
+          CASE WHEN ${ALERT_REFUND_SQL} THEN ${usdSql("r.amount", "r.currency")} ELSE 0 END, 0, 0, 0
+        FROM payment_refunds r JOIN pa ON pa.id = r.transaction_id
+        WHERE r.status = ${RefundStatus.SUCCEEDED} AND r.created_at >= ${from} AND r.created_at < ${to}
+        UNION ALL
+        SELECT provider, 0, 0, 0,
+          CASE WHEN source_kind = 'fee' AND gross_minor <> fee_minor THEN fee_usd ELSE 0 END,
+          CASE WHEN source_kind = 'fee' AND gross_minor = fee_minor THEN fee_usd ELSE 0 END,
+          CASE WHEN source_kind = 'chargeback' THEN gross_usd ELSE 0 END
+        FROM ev
+      )
+      SELECT provider, sum(gross) AS gross, sum(refunds) AS refunds,
+        sum(alert_refunds) AS alert_refunds, sum(processing_fees) AS processing_fees,
+        sum(dispute_fees) AS dispute_fees, sum(chargebacks) AS chargebacks
+      FROM x GROUP BY provider ORDER BY sum(gross) DESC`);
+    return result.rows.map((row) => ({
+      provider: row.provider,
+      gross: num(row.gross),
+      refunds: num(row.refunds),
+      alertRefunds: num(row.alert_refunds),
+      processingFees: num(row.processing_fees),
+      disputeFees: num(row.dispute_fees),
+      chargebacks: num(row.chargebacks),
+    }));
   }
 
   /** Active count and MRR at `at`, created/churned inside [start, at). */
@@ -767,6 +898,8 @@ export class RevenueReportRepository {
       byProcessor,
       recent,
       trend,
+      costs,
+      prevCosts,
     ] = await Promise.all([
       RevenueReportRepository.paymentTotals(filters, win.from, win.to),
       prevFrom && prevTo
@@ -845,7 +978,13 @@ export class RevenueReportRepository {
         ORDER BY pa.at DESC
         LIMIT ${RECENT_LIMIT}`),
       RevenueReportRepository.subscriptionTrend(win, filters),
+      RevenueReportRepository.processorCosts(filters, win.from, win.to),
+      prevFrom && prevTo
+        ? RevenueReportRepository.processorCosts(filters, prevFrom, prevTo)
+        : Promise.resolve(null),
     ]);
+    const costTotal = processorCostTotal(costs);
+    const prevCostTotal = prevCosts ? processorCostTotal(prevCosts) : null;
 
     const seriesFor = (column: "kind" | "provider", key: string): number[] =>
       fillBuckets(
@@ -938,7 +1077,29 @@ export class RevenueReportRepository {
         packPurchases: kpi(current.packs, previous?.packs ?? null),
         disputes: kpi(current.disputes, previous?.disputes ?? null),
         failedPayments: kpi(current.failed, previous?.failed ?? null),
+        processingFeesUsd: kpi(
+          costTotal.processingFees,
+          prevCostTotal?.processingFees ?? null,
+        ),
+        disputeCostsUsd: kpi(
+          disputeCosts(costTotal),
+          prevCostTotal ? disputeCosts(prevCostTotal) : null,
+        ),
+        afterFeesUsd: kpi(
+          afterProcessorCosts(costTotal),
+          prevCostTotal ? afterProcessorCosts(prevCostTotal) : null,
+        ),
       },
+      processorCosts: costs.map((row) => ({
+        provider: row.provider,
+        grossUsd: round(row.gross),
+        processingFeesUsd: round(row.processingFees),
+        disputeFeesUsd: round(row.disputeFees),
+        alertRefundsUsd: round(row.alertRefunds),
+        chargebacksUsd: round(row.chargebacks),
+        otherRefundsUsd: round(row.refunds - row.alertRefunds),
+        afterFeesUsd: round(afterProcessorCosts(row)),
+      })),
       collectionsTrend: {
         buckets: win.buckets,
         series: [

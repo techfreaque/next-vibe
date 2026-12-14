@@ -105,6 +105,21 @@ export const revenueKpisSchema = z.object({
   packPurchases: kpiSchema,
   disputes: kpiSchema,
   failedPayments: kpiSchema,
+  processingFeesUsd: kpiSchema,
+  disputeCostsUsd: kpiSchema,
+  afterFeesUsd: kpiSchema,
+});
+
+/** One processor's collections and what the processor kept or took back. */
+export const revenueProcessorCostSchema = z.object({
+  provider: z.string(),
+  grossUsd: z.number(),
+  processingFeesUsd: z.number(),
+  disputeFeesUsd: z.number(),
+  alertRefundsUsd: z.number(),
+  chargebacksUsd: z.number(),
+  otherRefundsUsd: z.number(),
+  afterFeesUsd: z.number(),
 });
 
 export const recentPaymentSchema = z.object({
@@ -258,6 +273,11 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "get.response.kpis" as const,
         schema: revenueKpisSchema,
+      }),
+      processorCosts: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.costs.title" as const,
+        schema: z.array(revenueProcessorCostSchema).optional(),
       }),
       collectionsTrend: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -414,7 +434,22 @@ const { GET } = createEndpoint({
           packPurchases: { value: 27, previous: 19 },
           disputes: { value: 1, previous: 0 },
           failedPayments: { value: 4, previous: 2 },
+          processingFeesUsd: { value: 92.4, previous: 61.2 },
+          disputeCostsUsd: { value: 58, previous: 0 },
+          afterFeesUsd: { value: 1668.6, previous: 1238.8 },
         },
+        processorCosts: [
+          {
+            provider: "enums.paymentProvider.whop",
+            grossUsd: 1840,
+            processingFeesUsd: 92.4,
+            disputeFeesUsd: 29,
+            alertRefundsUsd: 29,
+            chargebacksUsd: 0,
+            otherRefundsUsd: 21,
+            afterFeesUsd: 1668.6,
+          },
+        ],
         collectionsTrend: {
           buckets: ["2026-11-20", "2026-11-21"],
           series: [

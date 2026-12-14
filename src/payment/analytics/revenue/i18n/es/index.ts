@@ -95,6 +95,24 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    costs: {
+      title: "Costes del procesador",
+      subtitle: "Lo que cada procesador se quedó o retiró del dinero cobrado",
+      processingFees: "Comisiones de procesamiento",
+      processingFeesHint: "Comisiones por venta: {{rate}} del bruto",
+      disputeCosts: "Costes de disputas",
+      disputeCostsHint:
+        "Tarifas de alertas y disputas, reembolsos por alerta y contracargos perdidos: {{rate}} del bruto",
+      disputeFees: "Tarifas de disputas y alertas",
+      alertRefunds: "Reembolsos por alerta",
+      chargebacks: "Contracargos perdidos",
+      otherRefunds: "Otros reembolsos",
+      afterFees: "Neto tras comisiones",
+      afterFeesHint:
+        "Bruto menos reembolsos, comisiones del procesador y contracargos perdidos",
+      footer:
+        "Las comisiones salen del libro verificado del procesador, con la fecha en que se cobraron. NOWPayments no informa comisiones.",
+    },
     answer: "En este período se cobraron {{amount}} netos.",
     loadingReport: "Cargando el informe de ingresos…",
     operatingTitle: "¿Cuánto recaudamos?",

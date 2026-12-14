@@ -94,6 +94,25 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    costs: {
+      title: "Zahlungsanbieter-Kosten",
+      subtitle:
+        "Was jeder Anbieter von den eingenommenen Zahlungen einbehält oder zurückholt",
+      processingFees: "Transaktionsgebühren",
+      processingFeesHint: "Gebühren pro Verkauf: {{rate}} vom Brutto",
+      disputeCosts: "Streitfallkosten",
+      disputeCostsHint:
+        "Alarm- und Streitfallgebühren, Alarm-Erstattungen und verlorene Rückbuchungen: {{rate}} vom Brutto",
+      disputeFees: "Streitfall- und Alarmgebühren",
+      alertRefunds: "Alarm-Erstattungen",
+      chargebacks: "Verlorene Rückbuchungen",
+      otherRefunds: "Sonstige Erstattungen",
+      afterFees: "Netto nach Gebühren",
+      afterFeesHint:
+        "Brutto abzüglich Erstattungen, Anbietergebühren und verlorener Rückbuchungen",
+      footer:
+        "Gebühren stammen aus dem geprüften Kontoauszug des Anbieters, datiert auf den Tag der Belastung. NOWPayments meldet keine Gebühren.",
+    },
     answer: "In diesem Zeitraum gingen netto {{amount}} ein.",
     loadingReport: "Umsatzbericht wird geladen…",
     operatingTitle: "Wie viel wurde eingenommen?",

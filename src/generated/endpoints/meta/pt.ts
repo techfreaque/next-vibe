@@ -27572,7 +27572,22 @@ const chunk2: EndpointMeta[] = [
             packPurchases: { value: 27, previous: 19 },
             disputes: { value: 1, previous: 0 },
             failedPayments: { value: 4, previous: 2 },
+            processingFeesUsd: { value: 92.4, previous: 61.2 },
+            disputeCostsUsd: { value: 58, previous: 0 },
+            afterFeesUsd: { value: 1668.6, previous: 1238.8 },
           },
+          processorCosts: [
+            {
+              provider: "enums.paymentProvider.whop",
+              grossUsd: 1840,
+              processingFeesUsd: 92.4,
+              disputeFeesUsd: 29,
+              alertRefundsUsd: 29,
+              chargebacksUsd: 0,
+              otherRefundsUsd: 21,
+              afterFeesUsd: 1668.6,
+            },
+          ],
           collectionsTrend: {
             buckets: ["2026-11-20", "2026-11-21"],
             series: [

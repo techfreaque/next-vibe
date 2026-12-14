@@ -96,6 +96,25 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    costs: {
+      title: "Coûts des prestataires de paiement",
+      subtitle:
+        "Ce que chaque prestataire a gardé ou repris sur les encaissements",
+      processingFees: "Frais de transaction",
+      processingFeesHint: "Frais sur chaque vente : {{rate}} du brut",
+      disputeCosts: "Coûts des litiges",
+      disputeCostsHint:
+        "Frais d'alerte et de litige, remboursements sur alerte et rétrofacturations perdues : {{rate}} du brut",
+      disputeFees: "Frais de litige et d'alerte",
+      alertRefunds: "Remboursements sur alerte",
+      chargebacks: "Rétrofacturations perdues",
+      otherRefunds: "Autres remboursements",
+      afterFees: "Net après frais",
+      afterFeesHint:
+        "Brut moins remboursements, frais du prestataire et rétrofacturations perdues",
+      footer:
+        "Les frais viennent du grand livre vérifié du prestataire, datés du jour du prélèvement. NOWPayments ne déclare aucun frais.",
+    },
     answer: "Les encaissements nets de la période s’élèvent à {{amount}}.",
     loadingReport: "Chargement du rapport des recettes…",
     operatingTitle: "Combien avons-nous encaissé ?",

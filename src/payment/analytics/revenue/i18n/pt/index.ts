@@ -95,6 +95,25 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    costs: {
+      title: "Custos dos processadores",
+      subtitle:
+        "Quanto cada processador reteve ou estornou do dinheiro recebido",
+      processingFees: "Taxas de processamento",
+      processingFeesHint: "Taxas em cada venda: {{rate}} do bruto",
+      disputeCosts: "Custos de disputas",
+      disputeCostsHint:
+        "Taxas de alerta e disputa, reembolsos por alerta e chargebacks perdidos: {{rate}} do bruto",
+      disputeFees: "Taxas de disputa e alerta",
+      alertRefunds: "Reembolsos por alerta",
+      chargebacks: "Chargebacks perdidos",
+      otherRefunds: "Outros reembolsos",
+      afterFees: "Líquido após taxas",
+      afterFeesHint:
+        "Bruto menos reembolsos, taxas do processador e chargebacks perdidos",
+      footer:
+        "As taxas vêm do livro verificado do processador, com a data da cobrança. A NOWPayments não informa taxas.",
+    },
     answer: "O valor líquido recebido no período foi de {{amount}}.",
     loadingReport: "Carregando receita operacional…",
     operatingTitle: "Quanto arrecadamos?",

@@ -94,6 +94,24 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    costs: {
+      title: "Koszty operatorów płatności",
+      subtitle: "Ile każdy operator zatrzymał lub cofnął z zebranych wpłat",
+      processingFees: "Opłaty transakcyjne",
+      processingFeesHint: "Opłaty od każdej sprzedaży: {{rate}} brutto",
+      disputeCosts: "Koszty sporów",
+      disputeCostsHint:
+        "Opłaty za alerty i spory, zwroty po alertach i przegrane obciążenia zwrotne: {{rate}} brutto",
+      disputeFees: "Opłaty za spory i alerty",
+      alertRefunds: "Zwroty po alertach",
+      chargebacks: "Przegrane obciążenia zwrotne",
+      otherRefunds: "Pozostałe zwroty",
+      afterFees: "Zostaje po opłatach",
+      afterFeesHint:
+        "Brutto minus zwroty, opłaty operatora i przegrane obciążenia zwrotne",
+      footer:
+        "Opłaty pochodzą ze zweryfikowanej księgi operatora, z datą pobrania. NOWPayments nie raportuje opłat.",
+    },
     answer: "Wpływy netto w tym okresie wyniosły {{amount}}.",
     loadingReport: "Wczytywanie raportu przychodów…",
     operatingTitle: "Ile zebraliśmy?",

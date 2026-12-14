@@ -92,6 +92,25 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    costs: {
+      title: "Biaya pemroses pembayaran",
+      subtitle:
+        "Berapa yang ditahan atau ditarik kembali tiap pemroses dari uang yang masuk",
+      processingFees: "Biaya pemrosesan",
+      processingFeesHint: "Biaya per penjualan: {{rate}} dari bruto",
+      disputeCosts: "Biaya sengketa",
+      disputeCostsHint:
+        "Biaya peringatan dan sengketa, refund karena peringatan dan chargeback yang kalah: {{rate}} dari bruto",
+      disputeFees: "Biaya sengketa dan peringatan",
+      alertRefunds: "Refund karena peringatan",
+      chargebacks: "Chargeback yang kalah",
+      otherRefunds: "Refund lainnya",
+      afterFees: "Tersisa setelah biaya",
+      afterFeesHint:
+        "Bruto dikurangi refund, biaya pemroses dan chargeback yang kalah",
+      footer:
+        "Biaya diambil dari buku besar pemroses yang terverifikasi, bertanggal saat dipotong. NOWPayments tidak melaporkan biaya.",
+    },
     answer: "Dana bersih yang diterima pada periode ini sebesar {{amount}}.",
     loadingReport: "Memuat pendapatan operasional…",
     operatingTitle: "Berapa yang terkumpul?",

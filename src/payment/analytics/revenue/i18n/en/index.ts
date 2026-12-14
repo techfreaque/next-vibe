@@ -90,6 +90,24 @@ export const translations = {
     },
   },
   widget: {
+    costs: {
+      title: "Processor costs",
+      subtitle:
+        "What each processor kept or took back from the money you collected",
+      processingFees: "Processing fees",
+      processingFeesHint: "Fees charged on each sale: {{rate}} of gross",
+      disputeCosts: "Dispute costs",
+      disputeCostsHint:
+        "Alert and dispute fees, alert refunds and lost chargebacks: {{rate}} of gross",
+      disputeFees: "Dispute and alert fees",
+      alertRefunds: "Alert refunds",
+      chargebacks: "Lost chargebacks",
+      otherRefunds: "Other refunds",
+      afterFees: "Kept after fees",
+      afterFeesHint: "Gross minus refunds, processor fees and lost chargebacks",
+      footer:
+        "Fees come from the processor's verified ledger, dated when the processor charged them. NOWPayments reports no fees.",
+    },
     answer: "Net collections for this period were {{amount}}.",
     loadingReport: "Loading operating revenue…",
     operatingTitle: "How much did we collect?",

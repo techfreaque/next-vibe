@@ -82,6 +82,40 @@ describe("revenue report", () => {
     ).toBe(true);
   }, 30_000);
 
+  it("processor costs reconcile with gross, refunds and the cost KPIs", async () => {
+    const data = await report({ range: AnalyticsRange.LAST_90_DAYS });
+    const rows = data.processorCosts ?? [];
+    expect(sum(rows.map((r) => r.grossUsd))).toBeCloseTo(
+      data.kpis.grossRevenueUsd.value,
+      0,
+    );
+    expect(
+      sum(rows.map((r) => r.alertRefundsUsd + r.otherRefundsUsd)),
+    ).toBeCloseTo(data.kpis.refundsUsd.value, 0);
+    expect(sum(rows.map((r) => r.processingFeesUsd))).toBeCloseTo(
+      data.kpis.processingFeesUsd.value,
+      0,
+    );
+    expect(
+      sum(rows.map((r) => r.disputeFeesUsd + r.alertRefundsUsd + r.chargebacksUsd)),
+    ).toBeCloseTo(data.kpis.disputeCostsUsd.value, 0);
+    for (const r of rows) {
+      expect(r.afterFeesUsd).toBeCloseTo(
+        r.grossUsd -
+          r.alertRefundsUsd -
+          r.otherRefundsUsd -
+          r.processingFeesUsd -
+          r.disputeFeesUsd -
+          r.chargebacksUsd,
+        1,
+      );
+    }
+    expect(data.kpis.afterFeesUsd.value).toBeCloseTo(
+      sum(rows.map((r) => r.afterFeesUsd)),
+      0,
+    );
+  }, 30_000);
+
   it("money overview matches the two reports", async () => {
     const win = resolveAnalyticsWindow({ range: AnalyticsRange.LAST_30_DAYS });
     const overview = await getMoneyOverview(win, logger, defaultLocale);

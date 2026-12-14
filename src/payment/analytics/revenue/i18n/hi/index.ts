@@ -92,6 +92,23 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    costs: {
+      title: "पेमेंट प्रोसेसर की लागत",
+      subtitle: "हर प्रोसेसर ने जमा हुए पैसे में से कितना रखा या वापस लिया",
+      processingFees: "प्रोसेसिंग फीस",
+      processingFeesHint: "हर बिक्री पर फीस: ग्रॉस का {{rate}}",
+      disputeCosts: "डिस्प्यूट की लागत",
+      disputeCostsHint:
+        "अलर्ट और डिस्प्यूट फीस, अलर्ट रिफंड और हारे हुए चार्जबैक: ग्रॉस का {{rate}}",
+      disputeFees: "डिस्प्यूट और अलर्ट फीस",
+      alertRefunds: "अलर्ट रिफंड",
+      chargebacks: "हारे हुए चार्जबैक",
+      otherRefunds: "बाकी रिफंड",
+      afterFees: "फीस के बाद बचा",
+      afterFeesHint: "ग्रॉस में से रिफंड, प्रोसेसर फीस और हारे हुए चार्जबैक घटाकर",
+      footer:
+        "फीस प्रोसेसर के वेरिफाइड लेजर से आती है, जिस दिन कटी उसी तारीख पर। NOWPayments कोई फीस रिपोर्ट नहीं करता।",
+    },
     answer: "इस अवधि में शुद्ध वसूली {{amount}} रही।",
     loadingReport: "परिचालन राजस्व लोड हो रहा है…",
     operatingTitle: "हमने कितना एकत्र किया?",

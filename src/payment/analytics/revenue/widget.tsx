@@ -12,6 +12,7 @@ import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   type AnalyticsFilterChip,
   AnalyticsSegmented,
+  type BreakdownColumn,
   BreakdownTable,
   type BreakdownTableRow,
   KpiGrid,
@@ -797,6 +798,62 @@ export function RevenueReportWidget({
       secondary: true,
     },
   ] as const;
+
+  const costColumns: BreakdownColumn[] = [
+    {
+      key: "grossUsd",
+      label: t("widget.kpi.grossRevenueUsd"),
+      format: "currency",
+      currency: REPORT_CURRENCY,
+    },
+    {
+      key: "processingFeesUsd",
+      label: t("widget.costs.processingFees"),
+      format: "currency",
+      currency: REPORT_CURRENCY,
+    },
+    {
+      key: "disputeFeesUsd",
+      label: t("widget.costs.disputeFees"),
+      format: "currency",
+      currency: REPORT_CURRENCY,
+    },
+    {
+      key: "alertRefundsUsd",
+      label: t("widget.costs.alertRefunds"),
+      format: "currency",
+      currency: REPORT_CURRENCY,
+      hideOnNarrow: true,
+    },
+    {
+      key: "chargebacksUsd",
+      label: t("widget.costs.chargebacks"),
+      format: "currency",
+      currency: REPORT_CURRENCY,
+      secondary: true,
+    },
+    {
+      key: "otherRefundsUsd",
+      label: t("widget.costs.otherRefunds"),
+      format: "currency",
+      currency: REPORT_CURRENCY,
+      hideOnNarrow: true,
+    },
+    {
+      key: "afterFeesUsd",
+      label: t("widget.costs.afterFees"),
+      format: "currency",
+      currency: REPORT_CURRENCY,
+      negativeTone: true,
+    },
+  ];
+  const costRate = (amount: number): string =>
+    kpis && kpis.grossRevenueUsd.value > 0
+      ? formatAnalyticsValue(amount / kpis.grossRevenueUsd.value, {
+          format: "percent",
+          locale,
+        })
+      : "0%";
 
   const rowsFor = (
     rows: readonly BreakdownRow[],
@@ -1705,6 +1762,75 @@ export function RevenueReportWidget({
                   : undefined
               }
             />
+          )}
+          {value.processorCosts && (
+            <>
+              <KpiGrid columns={3}>
+                <KpiTile
+                  wrapLabel
+                  label={t("widget.costs.processingFees")}
+                  value={kpis.processingFeesUsd.value}
+                  previous={kpis.processingFeesUsd.previous}
+                  format="currency"
+                  currency={REPORT_CURRENCY}
+                  invertDelta
+                  hint={t("widget.costs.processingFeesHint", {
+                    rate: costRate(kpis.processingFeesUsd.value),
+                  })}
+                  locale={locale}
+                />
+                <KpiTile
+                  wrapLabel
+                  label={t("widget.costs.disputeCosts")}
+                  value={kpis.disputeCostsUsd.value}
+                  previous={kpis.disputeCostsUsd.previous}
+                  format="currency"
+                  currency={REPORT_CURRENCY}
+                  invertDelta
+                  tone={kpis.disputeCostsUsd.value > 0 ? "warning" : undefined}
+                  hint={t("widget.costs.disputeCostsHint", {
+                    rate: costRate(kpis.disputeCostsUsd.value),
+                  })}
+                  locale={locale}
+                />
+                <KpiTile
+                  wrapLabel
+                  label={t("widget.costs.afterFees")}
+                  value={kpis.afterFeesUsd.value}
+                  previous={kpis.afterFeesUsd.previous}
+                  format="currency"
+                  currency={REPORT_CURRENCY}
+                  hint={t("widget.costs.afterFeesHint")}
+                  locale={locale}
+                />
+              </KpiGrid>
+              <BreakdownTable
+                title={t("widget.costs.title")}
+                subtitle={t("widget.costs.subtitle")}
+                dimensionLabel={t("widget.breakdown.processor")}
+                columns={costColumns}
+                rows={value.processorCosts.map((row) => ({
+                  id: row.provider,
+                  label: keyLabel(row.provider),
+                  values: {
+                    grossUsd: row.grossUsd,
+                    processingFeesUsd: row.processingFeesUsd,
+                    disputeFeesUsd: row.disputeFeesUsd,
+                    alertRefundsUsd: row.alertRefundsUsd,
+                    chargebacksUsd: row.chargebacksUsd,
+                    otherRefundsUsd: row.otherRefundsUsd,
+                    afterFeesUsd: row.afterFeesUsd,
+                  },
+                  onClick: isInteractive
+                    ? (): void => setProvider(asProvider(row.provider))
+                    : undefined,
+                }))}
+                showShare={false}
+                footer={t("widget.costs.footer")}
+                locale={locale}
+                emptyLabel={t("widget.empty")}
+              />
+            </>
           )}
           {isInteractive && (
             <Button

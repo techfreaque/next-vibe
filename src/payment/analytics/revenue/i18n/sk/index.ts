@@ -93,6 +93,25 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    costs: {
+      title: "Náklady platobných brán",
+      subtitle:
+        "Koľko si každá brána ponechala alebo vzala späť z prijatých platieb",
+      processingFees: "Transakčné poplatky",
+      processingFeesHint: "Poplatky z každého predaja: {{rate}} z hrubej sumy",
+      disputeCosts: "Náklady na spory",
+      disputeCostsHint:
+        "Poplatky za upozornenia a spory, vrátenia po upozornení a prehraté chargebacky: {{rate}} z hrubej sumy",
+      disputeFees: "Poplatky za spory a upozornenia",
+      alertRefunds: "Vrátenia po upozornení",
+      chargebacks: "Prehraté chargebacky",
+      otherRefunds: "Ostatné vrátenia",
+      afterFees: "Zostáva po poplatkoch",
+      afterFeesHint:
+        "Hrubá suma mínus vrátenia, poplatky brány a prehraté chargebacky",
+      footer:
+        "Poplatky pochádzajú z overenej knihy brány, s dátumom stiahnutia. NOWPayments poplatky nehlási.",
+    },
     answer: "Čisté inkaso za toto obdobie dosiahlo {{amount}}.",
     loadingReport: "Načítava sa prehľad tržieb…",
     operatingTitle: "Koľko sme vybrali?",
