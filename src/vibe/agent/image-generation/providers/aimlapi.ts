@@ -55,6 +55,15 @@ const AIMLAPI_MAX_RETRY_AFTER_MS = 30_000;
 
 type AimlapiImageFamily = "gemini" | "gptImage" | "sized";
 
+/**
+ * Gemini models whose reference edits run under a separate "-edit" id: the
+ * plain id is text to image only (docs.aimlapi.com, both ids validated
+ * 2026-12-14). Nano Banana 3 / 2.1 take image_urls on their own id.
+ */
+const AIMLAPI_GEMINI_EDIT_MODELS: Readonly<Record<string, string>> = {
+  "google/gemini-3-pro-image-preview": "google/gemini-3-pro-image-preview-edit",
+};
+
 /** Request shape of a providerModel (see the family notes above). */
 export function aimlapiImageFamily(providerModel: string): AimlapiImageFamily {
   if (providerModel.startsWith("google/gemini-")) {
@@ -375,7 +384,10 @@ async function buildAimlapiImageRequest(params: {
     return {
       url: AIMLAPI_IMAGES_URL,
       body: JSON.stringify({
-        model: providerModel,
+        model:
+          (inputMediaUrl
+            ? AIMLAPI_GEMINI_EDIT_MODELS[providerModel]
+            : undefined) ?? providerModel,
         prompt,
         safety_identifier: safetyIdentifier,
         resolution: "1K",

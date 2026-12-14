@@ -1912,86 +1912,93 @@ export type ImageGenModelOption =
   | (ModelOptionTokenBased & { id: ImageGenModelId });
 
 /**
- * Wrap a chat model (already resolved from chatModelOptionsIndex) as an ImageGenModelOption.
+ * Wrap a chat model (already resolved from chatModelOptionsIndex) as
+ * ImageGenModelOptions: one per priced route, cheapest first. The first is the
+ * model's primary route; the rest are its same-model failover routes.
  * Uses the chat model's base metadata; providers are image-gen-specific.
  */
 function chatModelToImageGenOption(
   id: ImageGenModelId,
   chatModelId: ChatModelId,
   providers: (ModelProviderConfigTokenBased | ModelProviderConfigImageBased)[],
-): ImageGenModelOption | null {
+): ImageGenModelOption[] {
   const chat = chatModelOptionsIndex[chatModelId];
   const sortedProviders = [...providers].toSorted(
     (a, b) => getProviderPrice(a) - getProviderPrice(b),
   );
-  for (const provider of sortedProviders) {
+  return sortedProviders.flatMap((provider): ImageGenModelOption[] => {
     if (provider.creditCostPerImage !== undefined) {
-      return {
-        id,
-        name: chat.name,
-        provider: chat.provider,
-        apiProvider: provider.apiProvider,
-        description: chat.description,
-        parameterCount: chat.parameterCount,
-        contextWindow: chat.contextWindow,
-        icon: chat.icon,
-        providerModel: provider.providerModel,
-        utilities: chat.utilities,
-        supportsTools: chat.supportsTools,
-        intelligence: chat.intelligence,
-        content: chat.content,
-        features: chat.features,
-        weaknesses: chat.weaknesses,
-        adminOnly: provider.adminOnly,
-        inputs: chat.inputs,
-        outputs: chat.outputs,
-        voiceMeta: chat.voiceMeta,
-        // GPT-5 Image / Gemini image: OpenAI and Google API terms assign output.
-        commercialUse: commercialUse.allowed(
-          CommercialUseReason.PROVIDER_TERMS,
-        ),
-        creditCostPerImage: provider.creditCostPerImage,
-        supportedSizes: provider.supportedSizes,
-        supportedQualities: provider.supportedQualities,
-        pricingBySize: provider.pricingBySize,
-        pricingByQuality: provider.pricingByQuality,
-        supportedAspectRatios: provider.supportedAspectRatios,
-      } satisfies ModelOptionImageBased & { id: ImageGenModelId };
-    } else if (typeof provider.creditCost === "function") {
-      return {
-        id,
-        name: chat.name,
-        provider: chat.provider,
-        apiProvider: provider.apiProvider,
-        description: chat.description,
-        parameterCount: chat.parameterCount,
-        contextWindow: chat.contextWindow,
-        icon: chat.icon,
-        providerModel: provider.providerModel,
-        utilities: chat.utilities,
-        supportsTools: chat.supportsTools,
-        intelligence: chat.intelligence,
-        content: chat.content,
-        features: chat.features,
-        weaknesses: chat.weaknesses,
-        adminOnly: provider.adminOnly,
-        inputs: chat.inputs,
-        outputs: chat.outputs,
-        voiceMeta: chat.voiceMeta,
-        // GPT-5 Image / Gemini image: OpenAI and Google API terms assign output.
-        commercialUse: commercialUse.allowed(
-          CommercialUseReason.PROVIDER_TERMS,
-        ),
-        creditCost: provider.creditCost,
-        inputTokenCost: provider.inputTokenCost,
-        outputTokenCost: provider.outputTokenCost,
-        cacheReadTokenCost: provider.cacheReadTokenCost,
-        cacheWriteTokenCost: provider.cacheWriteTokenCost,
-        imageOutputTokenCost: provider.imageOutputTokenCost,
-      } satisfies ModelOptionTokenBased & { id: ImageGenModelId };
+      return [
+        {
+          id,
+          name: chat.name,
+          provider: chat.provider,
+          apiProvider: provider.apiProvider,
+          description: chat.description,
+          parameterCount: chat.parameterCount,
+          contextWindow: chat.contextWindow,
+          icon: chat.icon,
+          providerModel: provider.providerModel,
+          utilities: chat.utilities,
+          supportsTools: chat.supportsTools,
+          intelligence: chat.intelligence,
+          content: chat.content,
+          features: chat.features,
+          weaknesses: chat.weaknesses,
+          adminOnly: provider.adminOnly,
+          inputs: chat.inputs,
+          outputs: chat.outputs,
+          voiceMeta: chat.voiceMeta,
+          // GPT-5 Image / Gemini image: OpenAI and Google API terms assign output.
+          commercialUse: commercialUse.allowed(
+            CommercialUseReason.PROVIDER_TERMS,
+          ),
+          creditCostPerImage: provider.creditCostPerImage,
+          supportedSizes: provider.supportedSizes,
+          supportedQualities: provider.supportedQualities,
+          pricingBySize: provider.pricingBySize,
+          pricingByQuality: provider.pricingByQuality,
+          supportedAspectRatios: provider.supportedAspectRatios,
+        } satisfies ModelOptionImageBased & { id: ImageGenModelId },
+      ];
     }
-  }
-  return null;
+    if (typeof provider.creditCost === "function") {
+      return [
+        {
+          id,
+          name: chat.name,
+          provider: chat.provider,
+          apiProvider: provider.apiProvider,
+          description: chat.description,
+          parameterCount: chat.parameterCount,
+          contextWindow: chat.contextWindow,
+          icon: chat.icon,
+          providerModel: provider.providerModel,
+          utilities: chat.utilities,
+          supportsTools: chat.supportsTools,
+          intelligence: chat.intelligence,
+          content: chat.content,
+          features: chat.features,
+          weaknesses: chat.weaknesses,
+          adminOnly: provider.adminOnly,
+          inputs: chat.inputs,
+          outputs: chat.outputs,
+          voiceMeta: chat.voiceMeta,
+          // GPT-5 Image / Gemini image: OpenAI and Google API terms assign output.
+          commercialUse: commercialUse.allowed(
+            CommercialUseReason.PROVIDER_TERMS,
+          ),
+          creditCost: provider.creditCost,
+          inputTokenCost: provider.inputTokenCost,
+          outputTokenCost: provider.outputTokenCost,
+          cacheReadTokenCost: provider.cacheReadTokenCost,
+          cacheWriteTokenCost: provider.cacheWriteTokenCost,
+          imageOutputTokenCost: provider.imageOutputTokenCost,
+        } satisfies ModelOptionTokenBased & { id: ImageGenModelId },
+      ];
+    }
+    return [];
+  });
 }
 
 // BEGIN:llm-image-defs - LLM multimodal models that output images; definitions derived from chat models
@@ -2033,7 +2040,9 @@ const llmImageGenModelOptions: ImageGenModelOption[] = (
       ChatModelId.GEMINI_3_PRO_IMAGE_PREVIEW,
       [
         // OpenRouter refuses Google models for this account since 2026-12-08;
-        // ModelsLab ($0.18) beats AI/ML API's $0.25 per image.
+        // ModelsLab ($0.18) beats AI/ML API's $0.25 per image, so AI/ML API is
+        // the failover route when ModelsLab reports the model unavailable
+        // (prod 2026-12-10..14, 6 requests on both attempts).
         {
           id: ImageGenModelId.GEMINI_3_PRO_IMAGE_PREVIEW,
           apiProvider: ApiProvider.MODELSLAB,
@@ -2051,6 +2060,21 @@ const llmImageGenModelOptions: ImageGenModelOption[] = (
             "16:9",
             "21:9",
           ], // updated: 2026-04-04 from modelslab.com
+          supportedSizes: [],
+          supportedQualities: [],
+        } satisfies ModelProviderConfigImageBased,
+        {
+          id: ImageGenModelId.GEMINI_3_PRO_IMAGE_PREVIEW,
+          apiProvider: ApiProvider.AIMLAPI,
+          // Text to image; edits go to "<id>-edit" (providers/aimlapi.ts).
+          // Both ids validated against AI/ML API 2026-12-14 (field-level
+          // validation answer, no generation).
+          providerModel: "google/gemini-3-pro-image-preview",
+          // Hand-kept: AI/ML API's /v1/models lists no price (aimlapi.com
+          // lists $0.25 per image). Billing records usd_spent.
+          creditCostPerImage: 25,
+          // Ratios every Gemini image model on AI/ML API accepts.
+          supportedAspectRatios: ["1:1", "16:9", "9:16", "4:3", "3:4"],
           supportedSizes: [],
           supportedQualities: [],
         } satisfies ModelProviderConfigImageBased,
@@ -2124,7 +2148,7 @@ const llmImageGenModelOptions: ImageGenModelOption[] = (
       ],
     ),
   ] as const
-).filter((m): m is ImageGenModelOption => m !== null);
+).flat();
 // END:llm-image-defs
 
 function buildImageGenOption(
@@ -2241,6 +2265,20 @@ export const ImageGenModelIdOptions = Object.keys(ImageGenModelId)
     value: ImageGenModelId[key],
     label: `models.names.${key}` as const,
   }));
+
+/**
+ * Every sellable route of one image model, primary (cheapest) first. A model
+ * with more than one route can fail over to the next on a provider outage.
+ */
+export function getImageGenRoutes(
+  modelId: ImageGenModelId,
+): ImageGenModelOption[] {
+  const primary = getImageGenModelById(modelId);
+  if (!primary) {
+    return [];
+  }
+  return imageGenModelOptionsPool.filter((option) => option.id === primary.id);
+}
 
 export function getImageGenModelById(
   modelId: ImageGenModelId,

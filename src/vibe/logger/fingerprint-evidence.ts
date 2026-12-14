@@ -58,6 +58,12 @@ const AIMLAPI_IMAGE_FAILURES = new Set([
  */
 const IMAGE_ALL_BLACK =
   "[ImageGen] Provider returned an all-black image - not billed";
+/**
+ * Same-model image route failover: one group per model, failed route, next
+ * route and outcome; the provider's text (job ids, timings) stays in the row.
+ */
+const IMAGE_ROUTE_FAILOVER =
+  "[ImageGen] Provider route failed - same model retried on the next route";
 const TOOL_PERMISSION_REFUSAL =
   "[RouteExecute] execute-tool denied by permission cascade";
 const MICROPHONE_UNAVAILABLE = "[client] STT: Microphone stream unavailable";
@@ -253,6 +259,20 @@ function getEvidence(
     const failureClass = field("failureClass");
     return typeof failureClass === "string"
       ? [field("model"), field("status"), failureClass]
+      : undefined;
+  }
+
+  if (message === IMAGE_ROUTE_FAILOVER) {
+    const failed = field("failedProvider");
+    const next = field("failoverProvider");
+    return typeof failed === "string" && typeof next === "string"
+      ? [
+          field("model"),
+          failed,
+          next,
+          field("failoverOutcome"),
+          field("failureKind"),
+        ]
       : undefined;
   }
 
@@ -1588,6 +1608,7 @@ export function fingerprintFromEvidence(
     message !== OPENROUTER_IMAGE_REFUSAL &&
     !AIMLAPI_IMAGE_FAILURES.has(message) &&
     message !== IMAGE_ALL_BLACK &&
+    message !== IMAGE_ROUTE_FAILOVER &&
     message !== INVALID_MODEL_TOOL_ARGS &&
     message !== TOOL_CALLS_JSON_FAILURE &&
     !TOOL_MARKUP_UNPARSED.test(message) &&

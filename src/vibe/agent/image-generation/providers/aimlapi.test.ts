@@ -468,6 +468,37 @@ describe("generateWithAimlapi", () => {
     ).toBe(true);
   });
 
+  test("Nano Banana Pro: text to image on its id, a reference edit on the -edit id", async () => {
+    const { fetchImpl, calls } = scriptedFetch([
+      json({ data: [{ url: "https://cdn.example.com/a.png" }] }),
+      json({ data: [{ url: "https://cdn.example.com/b.png" }] }),
+    ]);
+    const base = {
+      providerModel: "google/gemini-3-pro-image-preview",
+      prompt: "fixture",
+      safetyIdentifier,
+      logger,
+      locale: "en-GLOBAL",
+      fetchImpl,
+    } satisfies Parameters<typeof generateWithAimlapi>[0];
+    expect((await generateWithAimlapi(base)).success).toBe(true);
+    expect(
+      (
+        await generateWithAimlapi({
+          ...base,
+          inputMediaUrl: "data:image/png;base64,AAAA",
+        })
+      ).success,
+    ).toBe(true);
+    expect(JSON.parse(calls[0]?.body ?? "{}")).toMatchObject({
+      model: "google/gemini-3-pro-image-preview",
+    });
+    expect(JSON.parse(calls[1]?.body ?? "{}")).toMatchObject({
+      model: "google/gemini-3-pro-image-preview-edit",
+      image_urls: ["data:image/png;base64,AAAA"],
+    });
+  });
+
   test("GPT Image: WxH size on generations, the reference as a multipart edit", async () => {
     const reply = (): Response =>
       json({

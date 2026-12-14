@@ -65,6 +65,7 @@ import {
   ApiProvider,
   isModelOptionImageBased,
   isModelProviderAvailable,
+  type ModelOptionImageBased,
   type ModelOptionTokenBased,
 } from "../models/models";
 import { formatPromptChars } from "../models/prompt-limits";
@@ -115,6 +116,7 @@ import { type ImageDimensions, readImageDimensions } from "./image-dimensions";
 import {
   filterImageGenModels,
   getImageGenModelById,
+  getImageGenRoutes,
   type ImageGenModelId,
   imageGenModelOptions,
   type ImageGenModelSelection,
@@ -287,6 +289,49 @@ function providerFailure(
     "handler-result",
     undefined,
     evidence,
+  );
+}
+
+/** One route's generation result (any provider adapter). */
+type ImageRouteResult = ResponseType<{
+  imageUrl: string;
+  /** Final credits to bill for a remote instance's result (UNBOTTLED). */
+  creditCost?: number;
+  /** Real upstream USD charge (no markup), when the provider reports one. */
+  upstreamCostUsd?: number;
+  /** Provider request/job/generation ID for dashboard charge matching. */
+  providerJobId?: string;
+  providerEdgeId?: string;
+  submittedSize?: string;
+  responseHeadersMs?: number;
+  firstBodyMs?: number;
+  jobTiming?: MediaProviderAttempt["jobTiming"];
+  veniceResponseEvidence?: VeniceImageResponseEvidence;
+  refusal?: ImageGenerationPostResponseOutput["refusal"];
+  /** The provider billed the refused request (see VeniceImageResult). */
+  providerChargedRefusal?: boolean;
+}>;
+
+/**
+ * A provider-side failure that another route of the same model can serve:
+ * an outage (5xx, timeout, network, overload, "model unavailable"), never a
+ * refusal (those are successes with `refusal`), an input error, a caller
+ * abort or a remote instance's own verdict.
+ */
+function isImageRouteOutage(
+  result: ImageRouteResult,
+  route: ModelOptionImageBased,
+  signal: AbortSignal | undefined,
+): boolean {
+  return (
+    !result.success &&
+    !signal?.aborted &&
+    route.apiProvider !== ApiProvider.UNBOTTLED &&
+    httpFailureSource(result)?.denialCode !== "modelslab-request-aborted" &&
+    result.errorType?.errorKey ===
+      ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey &&
+    classifyImageProviderError(result.message) ===
+      ImageProviderFailureKind.OUTAGE
   );
 }
 
@@ -566,166 +611,242 @@ export class ImageGenerationRepository {
 
       const dispatchedAt = new Date();
       const providerStartedAt = performance.now();
-      let generationResult: ResponseType<{
-        imageUrl: string;
-        /** Final credits to bill for a remote instance's result (UNBOTTLED). */
-        creditCost?: number;
-        /** Real upstream USD charge (no markup), when the provider reports one. */
-        upstreamCostUsd?: number;
-        /** Provider request/job/generation ID for dashboard charge matching. */
-        providerJobId?: string;
-        providerEdgeId?: string;
-        submittedSize?: string;
-        responseHeadersMs?: number;
-        firstBodyMs?: number;
-        jobTiming?: MediaProviderAttempt["jobTiming"];
-        veniceResponseEvidence?: VeniceImageResponseEvidence;
-        refusal?: ImageGenerationPostResponseOutput["refusal"];
-        /** The provider billed the refused request (see VeniceImageResult). */
-        providerChargedRefusal?: boolean;
-      }>;
-      switch (imageModel.apiProvider) {
-        case ApiProvider.MODELSLAB:
-          generationResult = await generateImageWithModelsLab({
-            providerModel: imageModel.providerModel,
-            prompt: data.prompt,
-            aspectRatio,
-            inputMediaUrl,
-            onProviderJobId,
-            logger,
-            locale,
-            signal: toolExecutionContext.abortSignal,
-            fetchImpl,
-          });
-          break;
-
-        case ApiProvider.OPENROUTER:
-          // /api/v1/images takes aspect_ratio (every listed model supports at
-          // least 1:1/3:2/2:3; most take 16:9 and 9:16). Quality has no knob.
-          generationResult = await generateWithOpenRouter({
-            providerModel: imageModel.providerModel,
-            prompt: data.prompt,
-            aspectRatio,
-            inputMediaUrl,
-            onProviderJobId,
-            logger,
-            locale,
-            // Records each billed call (aspect-ratio retry included).
-            fetchImpl: trackOpenRouterFetch(fetchImpl, {
+      const dispatchRoute = async (
+        target: ModelOptionImageBased & { id: ImageGenModelId },
+        targetAspectRatio: string | undefined,
+      ): Promise<ImageRouteResult> => {
+        switch (target.apiProvider) {
+          case ApiProvider.MODELSLAB:
+            return await generateImageWithModelsLab({
+              providerModel: target.providerModel,
+              prompt: data.prompt,
+              aspectRatio: targetAspectRatio,
+              inputMediaUrl,
+              onProviderJobId,
               logger,
-              modelId: imageModel.id,
-              threadId: toolExecutionContext.threadId,
-              messageId: toolExecutionContext.aiMessageId,
-            }),
-          });
-          break;
+              locale,
+              signal: toolExecutionContext.abortSignal,
+              fetchImpl,
+            });
 
-        case ApiProvider.AIMLAPI:
-          generationResult = await generateWithAimlapi({
-            providerModel: imageModel.providerModel,
-            prompt: data.prompt,
-            safetyIdentifier: aimlapiSafetyIdentifier(user),
-            aspectRatio,
-            inputMediaUrl,
-            onProviderJobId,
-            logger,
-            locale,
-            fetchImpl,
-          });
-          break;
+          case ApiProvider.OPENROUTER:
+            // /api/v1/images takes aspect_ratio (every listed model supports at
+            // least 1:1/3:2/2:3; most take 16:9 and 9:16). Quality has no knob.
+            return await generateWithOpenRouter({
+              providerModel: target.providerModel,
+              prompt: data.prompt,
+              aspectRatio: targetAspectRatio,
+              inputMediaUrl,
+              onProviderJobId,
+              logger,
+              locale,
+              // Records each billed call (aspect-ratio retry included).
+              fetchImpl: trackOpenRouterFetch(fetchImpl, {
+                logger,
+                modelId: target.id,
+                threadId: toolExecutionContext.threadId,
+                messageId: toolExecutionContext.aiMessageId,
+              }),
+            });
 
-        case ApiProvider.FAL_AI:
-          generationResult = await generateWithFalAi({
-            providerModel: imageModel.providerModel,
-            prompt: data.prompt,
-            size,
-            inputMediaUrl,
-            onProviderJobId,
-            logger,
-            locale,
-            fetchImpl,
-          });
-          break;
+          case ApiProvider.AIMLAPI:
+            return await generateWithAimlapi({
+              providerModel: target.providerModel,
+              prompt: data.prompt,
+              safetyIdentifier: aimlapiSafetyIdentifier(user),
+              aspectRatio: targetAspectRatio,
+              inputMediaUrl,
+              onProviderJobId,
+              logger,
+              locale,
+              fetchImpl,
+            });
 
-        case ApiProvider.OPENAI_IMAGES:
-          generationResult = await generateWithOpenAI({
-            providerModel: imageModel.providerModel,
-            prompt: data.prompt,
-            size,
-            quality: data.quality,
-            inputMediaUrl,
-            onProviderJobId,
-            logger,
-            locale,
-            fetchImpl,
-          });
-          break;
+          case ApiProvider.FAL_AI:
+            return await generateWithFalAi({
+              providerModel: target.providerModel,
+              prompt: data.prompt,
+              size,
+              inputMediaUrl,
+              onProviderJobId,
+              logger,
+              locale,
+              fetchImpl,
+            });
 
-        case ApiProvider.REPLICATE:
-          generationResult = await generateWithReplicate({
-            providerModel: imageModel.providerModel,
-            prompt: data.prompt,
-            size,
-            inputMediaUrl,
-            onProviderJobId,
-            logger,
-            locale,
-            fetchImpl,
-          });
-          break;
+          case ApiProvider.OPENAI_IMAGES:
+            return await generateWithOpenAI({
+              providerModel: target.providerModel,
+              prompt: data.prompt,
+              size,
+              quality: data.quality,
+              inputMediaUrl,
+              onProviderJobId,
+              logger,
+              locale,
+              fetchImpl,
+            });
 
-        case ApiProvider.VENICE_AI:
-          generationResult = await generateWithVenice({
-            providerModel: imageModel.providerModel,
-            prompt: data.prompt,
-            size,
-            aspectRatio,
-            inputMediaUrl,
-            onProviderJobId,
-            logger,
-            locale,
-            fetchImpl,
-            abortSignal: toolExecutionContext.abortSignal,
-          });
-          break;
+          case ApiProvider.REPLICATE:
+            return await generateWithReplicate({
+              providerModel: target.providerModel,
+              prompt: data.prompt,
+              size,
+              inputMediaUrl,
+              onProviderJobId,
+              logger,
+              locale,
+              fetchImpl,
+            });
 
-        case ApiProvider.UNBOTTLED:
-          generationResult = await generateImageWithUnbottled({
-            // The remote instance cannot read our storage: send the resolved
-            // reference (data URI for own files), never our portable path.
-            input: inputMediaUrl ? { ...data, inputMediaUrl } : data,
-            user,
-            locale,
-            logger,
-            platform,
-            // The media-gen context is a narrowed shape — rebuild a headless
-            // context carrying its abort wiring + fixture chain for dispatch.
-            toolExecutionContext: {
-              ...makeHeadlessContext(
-                toolExecutionContext.abortSignal,
-                toolExecutionContext.threadId,
-                toolExecutionContext.timezone,
-              ),
-              // E2E fixture scope (dev/test only) must survive the rebuild, or
-              // a browser-driven run escapes record/replay on this path.
-              fixtureScopeId: toolExecutionContext.fixtureScopeId,
+          case ApiProvider.VENICE_AI:
+            return await generateWithVenice({
+              providerModel: target.providerModel,
+              prompt: data.prompt,
+              size,
+              aspectRatio: targetAspectRatio,
+              inputMediaUrl,
+              onProviderJobId,
+              logger,
+              locale,
+              fetchImpl,
+              abortSignal: toolExecutionContext.abortSignal,
+            });
+
+          case ApiProvider.UNBOTTLED:
+            return await generateImageWithUnbottled({
+              // The remote instance cannot read our storage: send the resolved
+              // reference (data URI for own files), never our portable path.
+              input: inputMediaUrl ? { ...data, inputMediaUrl } : data,
+              user,
+              locale,
+              logger,
+              platform,
+              // The media-gen context is a narrowed shape — rebuild a headless
+              // context carrying its abort wiring + fixture chain for dispatch.
+              toolExecutionContext: {
+                ...makeHeadlessContext(
+                  toolExecutionContext.abortSignal,
+                  toolExecutionContext.threadId,
+                  toolExecutionContext.timezone,
+                ),
+                // E2E fixture scope (dev/test only) must survive the rebuild, or
+                // a browser-driven run escapes record/replay on this path.
+                fixtureScopeId: toolExecutionContext.fixtureScopeId,
+              },
+            });
+
+          default:
+            return fail({
+              message: t("post.errors.providerUnavailable", {
+                label: target.apiProvider,
+                url: "https://unbottled.ai",
+              }),
+              errorType: ErrorResponseTypes.BAD_REQUEST,
+            });
+        }
+      };
+
+      // Same-model route failover: when the provider of this route is DOWN
+      // (5xx, timeout, model unavailable, overload), the same model runs on
+      // its next catalog route. Never on a refusal (a success with refusal),
+      // a user/input error or a caller abort. The user pays the price quoted
+      // for the model; the ledger records the route that served it.
+      let imageRoute = imageModel;
+      let routeAspectRatio = aspectRatio;
+      let generationResult = await dispatchRoute(imageModel, aspectRatio);
+      if (
+        isImageRouteOutage(
+          generationResult,
+          imageModel,
+          toolExecutionContext.abortSignal,
+        )
+      ) {
+        const environment = await getEnvAvailability();
+        for (const alternate of getImageGenRoutes(imageModel.id)) {
+          // A remote unbottled instance is another wallet and another
+          // price, never an in-flight failover target.
+          if (
+            !isModelOptionImageBased(alternate) ||
+            alternate.apiProvider === ApiProvider.UNBOTTLED ||
+            alternate.apiProvider === imageRoute.apiProvider ||
+            alternate.apiProvider === imageModel.apiProvider ||
+            !isModelProviderAvailable(alternate, environment) ||
+            (alternate.supportedSizes !== undefined &&
+              alternate.supportedSizes.length > 0 &&
+              !alternate.supportedSizes.includes(size))
+          ) {
+            continue;
+          }
+          const failed = generationResult;
+          const alternateAspectRatio =
+            data.aspectRatio &&
+            !(
+              Boolean(data.inputMediaUrl) &&
+              alternate.editKeepsReferenceAspectRatio === true
+            )
+              ? snapAspectRatio(
+                  data.aspectRatio,
+                  alternate.supportedAspectRatios,
+                )
+              : undefined;
+          const failedRoute = imageRoute;
+          generationResult = await dispatchRoute(
+            alternate,
+            alternateAspectRatio,
+          );
+          imageRoute = alternate;
+          routeAspectRatio = alternateAspectRatio;
+          // The failed route stays an error naming its vendor, recovered or not.
+          logger.error(
+            "[ImageGen] Provider route failed - same model retried on the next route",
+            {
+              model: imageModel.id,
+              failedProvider: failedRoute.apiProvider,
+              failedProviderModel: failedRoute.providerModel,
+              failoverProvider: alternate.apiProvider,
+              failoverProviderModel: alternate.providerModel,
+              recovered: generationResult.success,
+              failoverOutcome: generationResult.success
+                ? generationResult.data.refusal
+                  ? "refused"
+                  : "served"
+                : "failed",
+              failureKind: failed.success
+                ? null
+                : classifyImageProviderError(failed.message),
+              providerError: failed.success
+                ? null
+                : failed.message.slice(0, 300),
             },
-          });
-          break;
-
-        default:
-          return fail({
-            message: t("post.errors.providerUnavailable", {
-              label: imageModel.apiProvider,
-              url: "https://unbottled.ai",
-            }),
-            errorType: ErrorResponseTypes.BAD_REQUEST,
-          });
+          );
+          if (
+            !isImageRouteOutage(
+              generationResult,
+              alternate,
+              toolExecutionContext.abortSignal,
+            )
+          ) {
+            break;
+          }
+        }
       }
 
+      // Provider tariff of the route that answered (refusal charges, Venice
+      // ledger estimate).
+      const routeCatalogCredits =
+        imageRoute === imageModel
+          ? catalogProviderCredits
+          : priceImageGeneration(
+              imageRoute,
+              size,
+              data.quality,
+              Boolean(data.inputMediaUrl),
+            ).catalogProviderCredits;
+
       providerAttempt = {
-        provider: imageModel.apiProvider,
-        model: imageModel.providerModel,
+        provider: imageRoute.apiProvider,
+        model: imageRoute.providerModel,
         elapsedMs: Math.round(performance.now() - providerStartedAt),
         requestId: generationResult.success
           ? normalizeProviderJobId(generationResult.data.providerJobId)?.match(
@@ -754,8 +875,8 @@ export class ImageGenerationRepository {
         // The remote instance runs this same repository: its message is
         // already classified (refusal vs outage), never wrap it twice.
         if (
-          imageModel.apiProvider === ApiProvider.UNBOTTLED ||
-          imageModel.apiProvider === ApiProvider.OPENROUTER
+          imageRoute.apiProvider === ApiProvider.UNBOTTLED ||
+          imageRoute.apiProvider === ApiProvider.OPENROUTER
         ) {
           return generationResult;
         }
@@ -776,8 +897,8 @@ export class ImageGenerationRepository {
               fetchImpl,
               logger,
               logTag: "ImageGen",
-              model: imageModel.id,
-              provider: imageModel.apiProvider,
+              model: imageRoute.id,
+              provider: imageRoute.apiProvider,
               providerError: generationResult.message,
             })
           : null;
@@ -801,8 +922,8 @@ export class ImageGenerationRepository {
           );
         }
         return providerFailure(generationResult.message, t, logger, {
-          model: imageModel.id,
-          apiProvider: imageModel.apiProvider,
+          model: imageRoute.id,
+          apiProvider: imageRoute.apiProvider,
           referenceCount: inputMediaUrl ? 1 : 0,
           startedAt: dispatchedAt,
           signal: toolExecutionContext.abortSignal,
@@ -816,10 +937,10 @@ export class ImageGenerationRepository {
         }
         const provider = mediaRefusalProvider(imageModel);
         if (provider && generationResult.data.providerChargedRefusal) {
-          const upstreamCostUsd = catalogProviderCredits * CREDIT_VALUE_USD;
+          const upstreamCostUsd = routeCatalogCredits * CREDIT_VALUE_USD;
           const refusalCredits = mediaRefusalCredits(
             upstreamCostUsd,
-            imageModel.apiProvider,
+            imageRoute.apiProvider,
           );
           const deduction = await deductMediaCredits(
             user,
@@ -829,8 +950,8 @@ export class ImageGenerationRepository {
             logger,
             tCredits,
             {
-              modelId: imageModel.id,
-              apiProvider: imageModel.apiProvider,
+              modelId: imageRoute.id,
+              apiProvider: imageRoute.apiProvider,
               providerJobId: generationResult.data.providerJobId,
             },
             upstreamCostUsd,
@@ -841,9 +962,9 @@ export class ImageGenerationRepository {
           if (!deduction.success) {
             await recordAbsorbedProviderCharge(
               {
-                apiProvider: imageModel.apiProvider,
-                modelId: imageModel.id,
-                providerModel: imageModel.providerModel,
+                apiProvider: imageRoute.apiProvider,
+                modelId: imageRoute.id,
+                providerModel: imageRoute.providerModel,
                 providerJobId: generationResult.data.providerJobId ?? null,
                 httpStatus: 422,
                 costUsd: upstreamCostUsd,
@@ -911,7 +1032,7 @@ export class ImageGenerationRepository {
           // repository already verified delivery): keep its URL as before.
           if (
             download.reason === "empty" ||
-            imageModel.apiProvider !== ApiProvider.UNBOTTLED
+            imageRoute.apiProvider !== ApiProvider.UNBOTTLED
           ) {
             undelivered = download;
           }
@@ -923,7 +1044,7 @@ export class ImageGenerationRepository {
         } else {
           // IPTC "made by AI" label for models that ship none (ai-label.ts).
           const { bytes: imageBuffer, outcome: aiLabel } =
-            labelAiGeneratedImage(download.buffer, imageModel.name);
+            labelAiGeneratedImage(download.buffer, imageRoute.name);
           logger.debug("[ImageGen] AI label", { aiLabel });
           dimensions = readImageDimensions(imageBuffer);
           // Detect format from magic bytes (providers often return PNG despite .jpg URL)
@@ -958,8 +1079,8 @@ export class ImageGenerationRepository {
       deliveryMs = Math.round(performance.now() - deliveryStartedAt);
       if (undelivered) {
         logger.error("[ImageGen] Provider returned no image - not billed", {
-          model: imageModel.id,
-          provider: imageModel.apiProvider,
+          model: imageRoute.id,
+          provider: imageRoute.apiProvider,
           reason: undelivered.reason,
           status: undelivered.status,
         });
@@ -972,11 +1093,11 @@ export class ImageGenerationRepository {
         const { veniceResponseEvidence, providerJobId, submittedSize } =
           generationResult.data;
         if (
-          imageModel.apiProvider === ApiProvider.VENICE_AI &&
+          imageRoute.apiProvider === ApiProvider.VENICE_AI &&
           veniceResponseEvidence?.contentViolation === true
         ) {
           logger.info(OperationalOutcome.VENICE_BLACK_IMAGE_REFUSED, {
-            model: imageModel.id,
+            model: imageRoute.id,
             operation: data.inputMediaUrl ? "edit" : "create",
             providerJobId,
             submittedSize,
@@ -999,16 +1120,16 @@ export class ImageGenerationRepository {
         logger.error(
           "[ImageGen] Provider returned an all-black image - not billed",
           {
-            model: imageModel.id,
-            provider: imageModel.apiProvider,
+            model: imageRoute.id,
+            provider: imageRoute.apiProvider,
             operation: data.inputMediaUrl ? "edit" : "create",
             requestedAspectRatio: data.aspectRatio ?? null,
-            submittedAspectRatio: aspectRatio ?? null,
+            submittedAspectRatio: routeAspectRatio ?? null,
             configuredSize: size,
             width: blackImage.width,
             height: blackImage.height,
             providerStepEvidence: {
-              model: imageModel.providerModel,
+              model: imageRoute.providerModel,
               providerJobId: generationResult.data.providerJobId,
               providerEdgeId: generationResult.data.providerEdgeId,
               submittedSize: generationResult.data.submittedSize,
@@ -1032,19 +1153,24 @@ export class ImageGenerationRepository {
 
       // Remote instance: what it charged. Otherwise the provider's real cost x
       // markup when reported (OpenRouter usage.cost), else the listed price.
+      // A failover route bills the price quoted for the model (we absorb any
+      // difference); the ledger row records the serving route and its real
+      // upstream cost.
       const finalCreditCost =
         generationResult.data.creditCost ??
-        chargeMediaGeneration({
-          apiProvider: imageModel.apiProvider,
-          upstreamCostUsd: generationResult.data.upstreamCostUsd,
-          listedCredits: creditCost,
-          reportsUpstreamCost:
-            imageModel.apiProvider === ApiProvider.OPENROUTER ||
-            imageModel.apiProvider === ApiProvider.AIMLAPI,
-          model: imageModel.id,
-          logTag: "ImageGen",
-          logger,
-        });
+        (imageRoute === imageModel
+          ? chargeMediaGeneration({
+              apiProvider: imageRoute.apiProvider,
+              upstreamCostUsd: generationResult.data.upstreamCostUsd,
+              listedCredits: creditCost,
+              reportsUpstreamCost:
+                imageRoute.apiProvider === ApiProvider.OPENROUTER ||
+                imageRoute.apiProvider === ApiProvider.AIMLAPI,
+              model: imageRoute.id,
+              logTag: "ImageGen",
+              logger,
+            })
+          : creditCost);
 
       // Billed only here, after the image is stored: a remote (UNBOTTLED)
       // result is billed at the remote's charge, never before these checks.
@@ -1056,14 +1182,14 @@ export class ImageGenerationRepository {
         logger,
         tCredits,
         {
-          modelId: imageModel.id,
-          apiProvider: imageModel.apiProvider,
+          modelId: imageRoute.id,
+          apiProvider: imageRoute.apiProvider,
           providerJobId: generationResult.data.providerJobId,
         },
         generationResult.data.upstreamCostUsd,
         holdId ? [holdId] : undefined,
-        imageModel.apiProvider === ApiProvider.VENICE_AI
-          ? catalogProviderCredits
+        imageRoute.apiProvider === ApiProvider.VENICE_AI
+          ? routeCatalogCredits
           : undefined,
       );
       if (!deductResult.success) {
@@ -1080,8 +1206,8 @@ export class ImageGenerationRepository {
       logRatioMismatch(
         logger,
         data.model,
-        imageModel.apiProvider,
-        aspectRatio,
+        imageRoute.apiProvider,
+        routeAspectRatio,
         dimensions,
         {
           operation: data.inputMediaUrl ? "edit" : "create",
@@ -1089,7 +1215,7 @@ export class ImageGenerationRepository {
           originalAspectRatio: data.aspectRatio,
           originalSize: requestedSize,
           providerStepEvidence: {
-            model: imageModel.providerModel,
+            model: imageRoute.providerModel,
             providerJobId: generationResult.data.providerJobId,
             providerEdgeId: generationResult.data.providerEdgeId,
             submittedSize: generationResult.data.submittedSize,

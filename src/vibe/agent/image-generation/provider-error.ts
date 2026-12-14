@@ -56,6 +56,13 @@ const OUTAGE_PATTERNS: readonly RegExp[] = [
   /temporar(y|ily)|try again later/i,
   /no endpoints found for [\w.-]+\/[\w.-]+/i,
   /no (allowed )?providers? (are )?available/i,
+  // ModelsLab job/submit failures on their side (prod 2026-12-14): "Request
+  // failed, try new API call", "BlackForestLabs API request failed".
+  /try new api call/i,
+  /\bapi request failed\b/i,
+  // AI/ML API Gemini edits: "The provider completed without returning any
+  // image output (HTTP 500)".
+  /without returning any image output/i,
 ];
 
 export function classifyImageProviderError(

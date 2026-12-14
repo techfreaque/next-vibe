@@ -1695,3 +1695,31 @@ it("groups an all-black supplier image by provider route and operation, not by s
     ]),
   ).not.toBe(key);
 });
+
+it("groups same-model image route failovers by route pair and outcome, not by provider text", () => {
+  const message =
+    "[ImageGen] Provider route failed - same model retried on the next route";
+  const sample = {
+    model: "gemini-3-pro-image-preview",
+    failedProvider: "modelslab",
+    failedProviderModel: "nano-banana-pro",
+    failoverProvider: "aimlapi",
+    failoverProviderModel: "google/gemini-3-pro-image-preview",
+    recovered: true,
+    failoverOutcome: "served",
+    failureKind: "outage",
+    providerError: "This model is temporarily unavailable. job 197512910",
+  };
+  const key = fingerprintFromEvidence("error", null, message, [sample]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...sample, providerError: "Request failed, try new API call 197513095" },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...sample, recovered: false, failoverOutcome: "failed" },
+    ]),
+  ).not.toBe(key);
+});
