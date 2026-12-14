@@ -39,6 +39,13 @@ export type MediaToolTiming =
       attempts: MediaProviderAttempt[];
     }
   | {
+      tool: "describe_video";
+      resolveMs: number;
+      downloadMs: number;
+      transcodeMs?: number;
+      attempts: MediaProviderAttempt[];
+    }
+  | {
       tool: "image_audio_to_video";
       loadMs: number;
       workspaceWaitMs: number;

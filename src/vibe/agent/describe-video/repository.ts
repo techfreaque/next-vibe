@@ -40,6 +40,10 @@ import {
   resolveMediaReference,
 } from "../shared/media-generation";
 import {
+  type MediaProviderAttempt,
+  recordMediaToolTiming,
+} from "../shared/media-tool-timing";
+import {
   extractLanguageModelRequestId,
   mergeProviderJobIds,
 } from "../shared/provider-job-id";
@@ -47,6 +51,7 @@ import {
   resolveActiveFavoriteConfig,
   resolveFavoriteConfig,
 } from "../skills/favorites/repository";
+import { compactVideoForVision } from "./compact-video";
 import type {
   DescribeVideoPostRequestOutput,
   DescribeVideoPostResponseOutput,
@@ -88,12 +93,14 @@ export class DescribeVideoRepository {
     // Own storage files sit behind the auth-gated files route: read them with
     // the caller's permissions and send the bytes. The provider fetching our
     // URL has no session, so a private-thread file 404s for it.
+    const resolveStartedAt = performance.now();
     const fileReference = await resolveMediaReference(
       data.fileUrl,
       user,
       logger,
       locale,
     );
+    const resolveMs = Math.round(performance.now() - resolveStartedAt);
     if (!fileReference) {
       return fail({
         message: t("post.errors.not_found.description"),
@@ -133,10 +140,15 @@ export class DescribeVideoRepository {
       });
     }
 
+    let downloadMs = 0;
+    let transcodeMs = 0;
+    const attempts: MediaProviderAttempt[] = [];
     try {
+      const downloadStartedAt = performance.now();
       const downloaded = remoteUrl
         ? await downloadVisionMedia(remoteUrl, toolExecutionContext, logger)
         : undefined;
+      downloadMs = Math.round(performance.now() - downloadStartedAt);
       if (downloaded && !downloaded.ok) {
         logger.warn("[DescribeVideo] Remote media could not be loaded", {
           mediaDownload: downloaded.evidence,
@@ -151,17 +163,30 @@ export class DescribeVideoRepository {
               errorType: ErrorResponseTypes.NOT_FOUND,
             });
       }
-      const mediaData = inlineFile?.base64 ?? downloaded?.data;
-      if (!mediaData) {
+      const rawMediaData = inlineFile?.base64 ?? downloaded?.data;
+      if (!rawMediaData) {
         return fail({
           message: t("post.errors.not_found.description"),
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
       const receivedMimeType = inlineFile?.mimeType ?? downloaded?.mediaType;
-      const declaredMimeType = receivedMimeType?.startsWith("video/")
+      const initialMimeType = receivedMimeType?.startsWith("video/")
         ? receivedMimeType
         : "video/mp4";
+      const rawBytes = inlineFile
+        ? Buffer.from(inlineFile.base64, "base64")
+        : downloaded
+          ? Buffer.from(downloaded.data)
+          : Buffer.alloc(0);
+      const compacted = await compactVideoForVision(
+        rawBytes,
+        initialMimeType,
+        logger,
+      );
+      transcodeMs = compacted.transcodeMs;
+      const mediaData = compacted.compacted ? compacted.bytes : rawMediaData;
+      const declaredMimeType = compacted.mimeType;
       const wireBilling: {
         charge?: OpenUncensoredCharge;
         deduction?: Awaited<
@@ -214,8 +239,10 @@ export class DescribeVideoRepository {
           ).chat(model.providerModel);
           wireBilling.charge = undefined;
           wireBilling.deduction = undefined;
+          const inferenceStartedAt = performance.now();
+          let requestId: string | undefined;
           try {
-            return await aiGenerateText({
+            const result = await aiGenerateText({
               model: languageModel,
               abortSignal,
               messages: [
@@ -237,7 +264,18 @@ export class DescribeVideoRepository {
                 },
               ],
             });
+            requestId = extractLanguageModelRequestId(
+              result.response,
+              result.providerMetadata,
+            );
+            return result;
           } finally {
+            attempts.push({
+              provider: model.apiProvider,
+              model: model.providerModel,
+              elapsedMs: Math.round(performance.now() - inferenceStartedAt),
+              requestId,
+            });
             const charge = await takeOpenUncensoredCharge(
               languageModel,
               "describe-video",
@@ -343,6 +381,14 @@ export class DescribeVideoRepository {
       return fail({
         message: t("post.errors.descriptionFailed", { error: msg }),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    } finally {
+      recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
+        tool: "describe_video",
+        resolveMs,
+        downloadMs,
+        ...(transcodeMs > 0 ? { transcodeMs } : {}),
+        attempts,
       });
     }
   }

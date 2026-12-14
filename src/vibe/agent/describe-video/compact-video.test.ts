@@ -1,0 +1,122 @@
+import { describe, expect, it } from "bun:test";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { createEndpointLogger } from "next-vibe/logger/server";
+
+import type { MediaProbe } from "../shared/ffmpeg";
+import {
+  compactVideoForVision,
+  DESCRIBE_VIDEO_MAX_DECODED_RGB_BYTES,
+  DESCRIBE_VIDEO_MAX_DIMENSION,
+  DESCRIBE_VIDEO_MAX_RAW_BYTES,
+  estimateDecodedVideoRgbBytes,
+  planVideoCompaction,
+} from "./compact-video";
+
+const logger = createEndpointLogger(false, defaultLocale);
+
+function makeProbe(overrides: Partial<MediaProbe> = {}): MediaProbe {
+  return {
+    durationSeconds: 30,
+    formatName: "mov,mp4,m4a,3gp,3g2,mj2",
+    video: {
+      codec: "h264",
+      width: 640,
+      height: 360,
+      pixelFormat: "yuv420p",
+      fps: 24,
+      avgFps: 24,
+      durationSeconds: 30,
+    },
+    audio: null,
+    ...overrides,
+  };
+}
+
+describe("planVideoCompaction", () => {
+  it("skips compaction for small clips within both byte and decoded RGB budgets", () => {
+    const probe = makeProbe({
+      durationSeconds: 10,
+      video: {
+        codec: "h264",
+        width: 640,
+        height: 360,
+        pixelFormat: "yuv420p",
+        fps: 24,
+        avgFps: 24,
+        durationSeconds: 10,
+      },
+    });
+    const plan = planVideoCompaction(2 * 1024 * 1024, probe);
+    expect(plan.shouldCompact).toBe(false);
+    expect(plan.estimatedDecodedRgbBytes).toBeLessThan(
+      DESCRIBE_VIDEO_MAX_DECODED_RGB_BYTES,
+    );
+  });
+
+  it("compacts videos whose decoded RGB payload exceeds upstream SMG_VIDEO_MAX_DECODED_BYTES (prod 6XvCqkLFlG6AD5jn)", () => {
+    // 1920x1080 @ 30fps for 37.5s ≈ 6.99 GB decoded RGB (> 1 GB upstream limit).
+    const probe = makeProbe({
+      durationSeconds: 37.5,
+      video: {
+        codec: "h264",
+        width: 1920,
+        height: 1080,
+        pixelFormat: "yuv420p",
+        fps: 30,
+        avgFps: 30,
+        durationSeconds: 37.5,
+      },
+    });
+    expect(estimateDecodedVideoRgbBytes(probe)).toBeGreaterThan(
+      6_000_000_000,
+    );
+    const plan = planVideoCompaction(6 * 1024 * 1024, probe);
+    expect(plan.shouldCompact).toBe(true);
+    if (plan.shouldCompact) {
+      expect(plan.reason).toBe("decoded-rgb-limit");
+      expect(plan.maxDimension).toBe(DESCRIBE_VIDEO_MAX_DIMENSION);
+      expect(plan.targetFps).toBe(2);
+    }
+  });
+
+  it("lowers target fps below 2 for very long videos so decoded RGB stays inside budget", () => {
+    const probe = makeProbe({
+      durationSeconds: 600,
+      video: {
+        codec: "h264",
+        width: 1280,
+        height: 720,
+        pixelFormat: "yuv420p",
+        fps: 30,
+        avgFps: 30,
+        durationSeconds: 600,
+      },
+    });
+    const plan = planVideoCompaction(20 * 1024 * 1024, probe);
+    expect(plan.shouldCompact).toBe(true);
+    if (plan.shouldCompact) {
+      expect(plan.targetFps).toBeLessThan(2);
+      expect(plan.targetFps).toBeGreaterThanOrEqual(0.5);
+    }
+  });
+
+  it("compacts videos that exceed the raw payload byte limit (HTTP 413 guard)", () => {
+    const plan = planVideoCompaction(DESCRIBE_VIDEO_MAX_RAW_BYTES + 1, null);
+    expect(plan.shouldCompact).toBe(true);
+    if (plan.shouldCompact) {
+      expect(plan.reason).toBe("payload-size-limit");
+      expect(plan.targetFps).toBe(2);
+    }
+  });
+});
+
+describe("compactVideoForVision", () => {
+  it("returns small buffers untouched without running ffmpeg", async () => {
+    const tiny = Buffer.from("not-even-a-real-mp4");
+    const result = await compactVideoForVision(tiny, "video/mp4", logger);
+    expect(result.compacted).toBe(false);
+    expect(result.bytes).toBe(tiny);
+    expect(result.mimeType).toBe("video/mp4");
+    expect(result.transcodeMs).toBe(0);
+  });
+});
