@@ -66,14 +66,29 @@ export const WidgetDataSchema: z.ZodType<WidgetData, WidgetData> = z.lazy(() =>
 );
 
 /**
+ * PostgreSQL text and JSONB cannot hold U+0000: a tool result carrying one
+ * (a shell command printing NUL bytes from a data file, prod 2026-12-14)
+ * failed the whole tool message write with 22P05 "\u0000 cannot be converted to text".
+ */
+const JSONB_NUL = "\u0000";
+
+function jsonbSafeString(value: string): string {
+  const wellFormed = value.isWellFormed() ? value : value.toWellFormed();
+  return wellFormed.includes(JSONB_NUL)
+    ? wellFormed.replaceAll(JSONB_NUL, "\uFFFD")
+    : wellFormed;
+}
+
+/**
  * Repair lone UTF-16 surrogates (e.g. from a mid-emoji UTF-16 slice or external
- * page text) with U+FFFD so PostgreSQL JSONB never rejects the serialized value
- * with "Unicode low surrogate must follow a high surrogate".
+ * page text) and NUL characters with U+FFFD so PostgreSQL JSONB never rejects
+ * the serialized value ("Unicode low surrogate must follow a high surrogate",
+ * "\u0000 cannot be converted to text").
  * Returns the original reference untouched when already well-formed.
  */
 export function sanitizeWidgetDataForJsonb(value: WidgetData): WidgetData {
   if (typeof value === "string") {
-    return value.isWellFormed() ? value : value.toWellFormed();
+    return jsonbSafeString(value);
   }
   if (
     value === null ||
@@ -97,7 +112,7 @@ export function sanitizeWidgetDataForJsonb(value: WidgetData): WidgetData {
   let changed = false;
   const next: { [key: string]: WidgetData } = {};
   for (const [k, v] of Object.entries(value)) {
-    const cleanKey = k.isWellFormed() ? k : k.toWellFormed();
+    const cleanKey = jsonbSafeString(k);
     const cleanVal = sanitizeWidgetDataForJsonb(v);
     if (cleanKey !== k || cleanVal !== v) {
       changed = true;
