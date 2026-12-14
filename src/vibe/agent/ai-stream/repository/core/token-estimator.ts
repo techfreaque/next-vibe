@@ -252,7 +252,12 @@ export function estimateInputTokens(
     if (Array.isArray(content)) {
       // A structured image is billed as vision input. A base64 string in
       // ordinary JSON or text is still sent as text and must be counted.
+      // Prose parts count like string content (3.5 chars/token); only the
+      // serialized JSON of tool parts is dense (2.5). Counting prose at 2.5
+      // overstated a 156,726-token Qwen prompt so far that its output budget
+      // fell to the 4,096 floor (prod 2026-12-14 yOGZU_).
       let characters = 0;
+      let proseCharacters = 0;
       let imageTokens = 0;
       for (const part of content) {
         if (
@@ -281,7 +286,7 @@ export function estimateInputTokens(
             }
           }
         } else if (part.type === "text" || part.type === "reasoning") {
-          characters += part.text.length;
+          proseCharacters += part.text.length;
         } else if (part.type === "tool-call" || part.type === "tool-result") {
           characters += JSON.stringify(part).length;
         }
@@ -289,6 +294,7 @@ export function estimateInputTokens(
       return (
         sum +
         imageTokens +
+        Math.ceil(proseCharacters / 3.5) +
         Math.ceil((characters + Math.max(0, content.length - 1)) / 2.5)
       );
     }

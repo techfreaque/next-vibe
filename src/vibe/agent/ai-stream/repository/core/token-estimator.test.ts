@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  estimateInputTokens,
   estimateModelMessageTokens,
   estimateSystemPromptTokens,
   estimateTextTokens,
@@ -20,7 +21,9 @@ describe("estimateTextTokens", () => {
   test("accented Latin covers the provider's count (prod XsqfNF, es-ES)", () => {
     // Parasail counted 61,441 input tokens: 151,688 chars of Spanish user
     // text, 9,466 chars of a system message and a 16,393-char system prompt.
-    const user = spanish.repeat(Math.ceil(151_688 / spanish.length)).slice(0, 151_688);
+    const user = spanish
+      .repeat(Math.ceil(151_688 / spanish.length))
+      .slice(0, 151_688);
     const systemMessage = english.repeat(140).slice(0, 9_466);
     const systemPrompt = english.repeat(240).slice(0, 16_393);
     const estimate =
@@ -56,5 +59,20 @@ describe("estimateTextTokens", () => {
         },
       ]),
     ).toBe(401);
+  });
+});
+
+describe("estimateInputTokens counts prose parts like prose", () => {
+  test("a user text part is counted at 3.5 chars per token, not the JSON 2.5 (prod 12-14 yOGZU_)", () => {
+    const text = english.repeat(5_000);
+    const estimate = estimateInputTokens(
+      [{ role: "user", content: [{ type: "text", text }] }],
+      "",
+      undefined,
+    );
+    expect(estimate).toBe(Math.ceil(text.length / 3.5));
+    expect(estimate).toBe(
+      estimateInputTokens([{ role: "user", content: text }], "", undefined),
+    );
   });
 });

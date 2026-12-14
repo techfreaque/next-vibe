@@ -113,7 +113,7 @@ export function requestHoldCredits(params: {
 
 export type RequestHoldOutcome =
   /** Reserved: run the request with this cap (tighter when held elsewhere). */
-  | { kind: "granted"; cap: AffordableCap; inferenceMaxOutputTokens?: number }
+  | { kind: "granted"; cap: AffordableCap }
   /** Other requests of the pool hold the credits this one needs. */
   | {
       kind: "refused";
@@ -572,14 +572,9 @@ export class TurnCreditHolds {
       shrunk: false,
     };
     if (granted + 1e-9 >= desired) {
-      return {
-        kind: "granted",
-        cap: params.cap,
-        inferenceMaxOutputTokens:
-          result.data.inferenceLimited && params.cap.kind === "capped"
-            ? params.cap.maxOutputTokens
-            : undefined,
-      };
+      // A limited inference allowance is enforced by admission (the hold
+      // above), never by lowering the request's output (Max 2026-12-11).
+      return { kind: "granted", cap: params.cap };
     }
     // Other in-flight requests of the pool hold the rest: this request runs
     // inside its own grant, never on credits another request reserved.
@@ -607,14 +602,7 @@ export class TurnCreditHolds {
       grantedCredits: granted,
       maxOutputTokens: cap.kind === "capped" ? cap.maxOutputTokens : null,
     });
-    return {
-      kind: "granted",
-      cap,
-      inferenceMaxOutputTokens:
-        result.data.inferenceLimited && cap.kind === "capped"
-          ? cap.maxOutputTokens
-          : undefined,
-    };
+    return { kind: "granted", cap };
   }
 
   /**

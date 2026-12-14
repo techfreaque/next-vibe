@@ -160,14 +160,13 @@ export class ToolExecutionContextImpl {
   /**
    * Why the most recent request got that budget (prod 12-14 yOGZU_: a
    * 156k-token prompt on a 128k-output route ran with 4,096 and reasoned
-   * past it): the route limit, the context room left by the prompt
-   * ESTIMATE, the floor, or a limited pool's wallet cap.
+   * past it): the route limit or the context room left by the prompt
+   * ESTIMATE.
    */
   outputBudgetSource: {
     inputTokensEstimate: number;
     routeLimit: number | null;
     contextRoom: number;
-    inferenceLimit: number | null;
   } | null = null;
   /** stopWhen ended the tool loop: the wallet cannot pay another step. */
   creditBudgetStopped = false;

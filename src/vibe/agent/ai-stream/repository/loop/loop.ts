@@ -478,10 +478,7 @@ export class StreamLoop implements StreamLoopState {
    * takes the wallet to 0 (deductCreditsForModelUsage), the rest is logged as
    * counted shortfall (OperationalOutcome.MODEL_CHARGE_OVER_BALANCE).
    */
-  private stepOutputBudget(
-    inputTokens: number,
-    inferenceLimit?: number,
-  ): number | undefined {
+  private stepOutputBudget(inputTokens: number): number | undefined {
     const modelLimit = stepOutputTokenLimit(this.p.modelConfig, inputTokens);
     this.p.ctx.outputBudgetSource = {
       inputTokensEstimate: inputTokens,
@@ -490,12 +487,8 @@ export class StreamLoop implements StreamLoopState {
         this.p.modelConfig.contextWindow,
         inputTokens,
       ),
-      inferenceLimit: inferenceLimit ?? null,
     };
-    if (inferenceLimit === undefined) {
-      return modelLimit;
-    }
-    return Math.min(modelLimit ?? inferenceLimit, inferenceLimit);
+    return modelLimit;
   }
 
   /** Price a follow-up using the last reported prompt size to correct underestimates. */
@@ -661,10 +654,7 @@ export class StreamLoop implements StreamLoopState {
     if (!(await this.canDispatchFollowup())) {
       return null;
     }
-    const maxOutputTokens = this.stepOutputBudget(
-      inputTokens,
-      held.inferenceMaxOutputTokens,
-    );
+    const maxOutputTokens = this.stepOutputBudget(inputTokens);
     this.lastPromptStep = stepNumber;
     this.lastPromptMessages = messages;
     return { ...prepared, messages, maxOutputTokens };
@@ -851,7 +841,6 @@ export class StreamLoop implements StreamLoopState {
     // What the refusal below reports: the turn budget, or less when other
     // in-flight requests of the pool hold part of it.
     let spendableCredits = remainingCredits;
-    let inferenceMaxOutputTokens: number | undefined;
     let poolRefusal:
       | Extract<RequestHoldOutcome, { kind: "refused" }>
       | undefined;
@@ -904,7 +893,6 @@ export class StreamLoop implements StreamLoopState {
         spendableCredits = Math.min(remainingCredits, held.availableCredits);
       } else {
         cap = held.cap;
-        inferenceMaxOutputTokens = held.inferenceMaxOutputTokens;
       }
     }
     if (cap.kind === "unaffordable") {
@@ -1065,7 +1053,7 @@ export class StreamLoop implements StreamLoopState {
     await this.runInner(
       languageModel,
       messages,
-      this.stepOutputBudget(inputTokens, inferenceMaxOutputTokens),
+      this.stepOutputBudget(inputTokens),
       setPhase,
     );
     return this.inferenceRefusal;
