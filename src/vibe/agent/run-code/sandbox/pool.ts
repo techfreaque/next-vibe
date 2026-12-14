@@ -19,6 +19,7 @@ import "server-only";
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
+import { clearTimeout, setTimeout } from "node:timers";
 
 import { type JsonValue, parseJsonData } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
@@ -351,7 +352,7 @@ function bootWarm(
       retireWarm();
     }
   }, WARM_IDLE_MS);
-  sandbox.idleTimer.unref?.();
+  sandbox.idleTimer.unref();
   pool.warm = sandbox;
 }
 
