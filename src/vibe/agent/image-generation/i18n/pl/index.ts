@@ -152,6 +152,8 @@ export const translations: typeof enTranslations = {
         "Filtr treści dostawcy odrzucił ten prompt: {{error}}. To odmowa, nie awaria. Przeredaguj prompt albo wybierz model bez cenzury. Nie pobrano kredytów.",
       providerPromptRejected:
         "Dostawca obrazów odrzucił ten opis. Zmień go lub wybierz inny model. Nie pobraliśmy kredytów.",
+      providerRequestBlocked:
+        "Dostawca obrazów na jakiś czas odrzuca żądania z Twojego konta. Blokadę nałożył dostawca, nie my. Wybierz inny model obrazów. Nie pobraliśmy kredytów.",
       providerOutage:
         "Dostawca obrazów ma teraz awarię lub jest przeciążony: {{error}}. To awaria, nie odmowa. Spróbuj ponownie za minutę albo wybierz inny model. Nie pobrano kredytów.",
       providerError: "Błąd dostawcy: {{error}}",

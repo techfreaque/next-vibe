@@ -391,7 +391,7 @@ export async function generateWithAimlapi(params: {
         imageUrl: "",
         refusal: {
           kind: "contentPolicy",
-          message: t("post.errors.providerPromptRejected"),
+          message: t("post.errors.providerRequestBlocked"),
         },
       });
     }
@@ -562,7 +562,7 @@ export async function generateWithAimlapi(params: {
             firstBodyMs,
             refusal: {
               kind: "contentPolicy",
-              message: t("post.errors.providerPromptRejected"),
+              message: t("post.errors.providerRequestBlocked"),
             },
           });
         }

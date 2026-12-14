@@ -151,6 +151,8 @@ export const translations = {
         "Refused by the image provider's content filter: {{error}}. This is a refusal, not an outage. Rephrase the prompt or pick an uncensored model. You were not charged.",
       providerPromptRejected:
         "The image provider rejected this prompt. Try a different prompt or model. No credits were charged.",
+      providerRequestBlocked:
+        "The image provider is refusing requests from your account for a while. That block comes from the provider, not from us. Pick another image model. No credits were charged.",
       providerOutage:
         "The image provider is down or overloaded right now: {{error}}. This is an outage, not a refusal. Try again in a minute or pick another model. You were not charged.",
       providerError: "Image provider error: {{error}}",

@@ -152,6 +152,8 @@ export const translations: typeof enTranslations = {
         "Vom Inhaltsfilter des Bildanbieters abgelehnt: {{error}}. Das ist eine Ablehnung, keine Störung. Formuliere den Prompt um oder wähle ein unzensiertes Modell. Es wurden keine Credits berechnet.",
       providerPromptRejected:
         "Der Bildanbieter hat die Eingabe abgelehnt. Formuliere sie um oder wähle ein anderes Modell. Es wurden keine Credits abgebucht.",
+      providerRequestBlocked:
+        "Der Bildanbieter lehnt Anfragen von deinem Konto vorübergehend ab. Die Sperre kommt vom Anbieter, nicht von uns. Wähle ein anderes Bildmodell. Es wurden keine Credits abgebucht.",
       providerOutage:
         "Der Bildanbieter ist gerade gestört oder überlastet: {{error}}. Das ist eine Störung, keine Ablehnung. Versuch es in einer Minute erneut oder wähle ein anderes Modell. Es wurden keine Credits berechnet.",
       providerError: "Anbieter-Fehler: {{error}}",

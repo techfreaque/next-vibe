@@ -154,6 +154,8 @@ export const translations: typeof enTranslations = {
         "Refusado por el filtro de contenido del proveedor de imágenes: {{error}}. Esto es un rechazo, no un outage. Reemplazar el impulso o elegir un modelo no censurado. No te acusaron.",
       providerPromptRejected:
         "El proveedor de imágenes rechazó la descripción. Reformúlala o elige otro modelo. No se te han cobrado créditos.",
+      providerRequestBlocked:
+        "El proveedor de imágenes rechaza por un tiempo las solicitudes de tu cuenta. El bloqueo lo aplica el proveedor, no nosotros. Elige otro modelo de imagen. No se te han cobrado créditos.",
       providerOutage:
         "El proveedor de imágenes está descargado o sobrecargado ahora mismo: {{error}}. Esto es una salida, no una negativa. Inténtalo de nuevo en un minuto o elige otro modelo. No te acusaron.",
       providerError: "Error del proveedor de imágenes: {{error}}",

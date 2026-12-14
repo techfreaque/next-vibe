@@ -156,6 +156,8 @@ export const translations: typeof enTranslations = {
         "Rifiutato dal filtro dei contenuti del fornitore di immagini: {{error}}. Questo è un rifiuto, non un'estrazione. Sopprimere il prompt o scegliere un modello non censurato. Non sei stato accusato.",
       providerPromptRejected:
         "Il fornitore di immagini ha rifiutato la richiesta. Riformulala oppure scegli un altro modello. Non ti è stato addebitato alcun credito.",
+      providerRequestBlocked:
+        "Il fornitore di immagini rifiuta per un po’ le richieste del tuo account. Il blocco viene dal fornitore, non da noi. Scegli un altro modello di immagini. Non ti è stato addebitato alcun credito.",
       providerOutage:
         "Il provider di immagini è scaricato o sovraccaricato in questo momento: {{error}}. E' un'estrazione, non un rifiuto. Riprova tra un minuto o scegli un altro modello. Non sei stato accusato.",
       providerError: "Errore del fornitore di immagini: {{error}}",

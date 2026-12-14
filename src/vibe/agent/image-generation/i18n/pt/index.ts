@@ -154,6 +154,8 @@ export const translations: typeof enTranslations = {
         "O filtro de conteúdo do provedor recusou o pedido: {{error}}. Reformule o prompt ou escolha um modelo sem censura. Nenhum crédito foi cobrado.",
       providerPromptRejected:
         "O provedor de imagens recusou a solicitação. Reformule o pedido ou escolha outro modelo. Nenhum crédito foi cobrado.",
+      providerRequestBlocked:
+        "O provedor de imagens está recusando por um tempo as solicitações da sua conta. O bloqueio vem do provedor, não de nós. Escolha outro modelo de imagem. Nenhum crédito foi cobrado.",
       providerOutage:
         "O provedor de imagens está fora do ar ou sobrecarregado: {{error}}. Tente de novo em um minuto ou escolha outro modelo. Nenhum crédito foi cobrado.",
       providerError: "Erro no provedor de imagens: {{error}}",

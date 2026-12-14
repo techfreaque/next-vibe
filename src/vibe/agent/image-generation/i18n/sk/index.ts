@@ -152,6 +152,8 @@ export const translations: typeof enTranslations = {
         "Filter poskytovateľa odmietol zadanie: {{error}}. Skús ho preformulovať alebo vyber model bez cenzúry. Kredity sa ti neodpočítali.",
       providerPromptRejected:
         "Poskytovateľ obrázkov túto požiadavku odmietol. Upravte zadanie alebo vyberte iný model. Žiadne kredity sme neodpočítali.",
+      providerRequestBlocked:
+        "Poskytovateľ obrázkov na čas odmieta požiadavky z vášho účtu. Blokáciu uplatnil poskytovateľ, nie my. Vyberte iný model obrázkov. Žiadne kredity sme neodpočítali.",
       providerOutage:
         "Poskytovateľ obrázkov má výpadok alebo je preťažený: {{error}}. Skús to znova o minútu alebo vyber iný model. Kredity sa ti neodpočítali.",
       providerError: "Chyba služby na tvorbu obrázkov: {{error}}",

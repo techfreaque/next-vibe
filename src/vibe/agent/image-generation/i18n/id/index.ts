@@ -152,6 +152,8 @@ export const translations: typeof enTranslations = {
         "Penyaring konten penyedia gambar menolak prompt: {{error}}. Layanan tetap berjalan. Ubah prompt atau pilih model tanpa sensor. Kredit Anda tidak dipotong.",
       providerPromptRejected:
         "Penyedia gambar menolak prompt ini. Ubah prompt atau pilih model lain. Kredit Anda tidak dipotong.",
+      providerRequestBlocked:
+        "Penyedia gambar menolak permintaan dari akun Anda untuk sementara. Pemblokiran ini dari penyedia, bukan dari kami. Pilih model gambar lain. Kredit Anda tidak dipotong.",
       providerOutage:
         "Layanan penyedia gambar sedang terganggu atau kelebihan beban: {{error}}. Coba lagi satu menit lagi atau pilih model lain. Kredit Anda tidak dipotong.",
       providerError: "Kesalahan penyedia gambar: {{error}}",
