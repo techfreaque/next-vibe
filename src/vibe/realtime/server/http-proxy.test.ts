@@ -33,6 +33,7 @@ import {
   handleHttpProxy,
   summarizeInFlightRequests,
   summarizeNativeBodyReads,
+  summarizeRecentRequests,
 } from "./http-proxy";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -572,6 +573,22 @@ it("frames a buffered request using its byte count and forwards a request id", a
     bytes: length,
     requestId: expect.stringMatching(/^[a-zA-Z0-9_-]{8,64}$/),
   });
+});
+
+it("names the largest buffered request body in the recent-request summary", async () => {
+  const body = JSON.stringify({ text: "x".repeat(1_500_000) });
+  const response = await handleHttpProxy(
+    new Request("http://127.0.0.1:3000/api/en-US/upload", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body,
+    }),
+    { nextPort, logger, isShuttingDown: () => false },
+  );
+  expect(await response.json()).toMatchObject({ bytes: body.length });
+  expect(summarizeRecentRequests()).toMatch(
+    /largest buffered request body: POST \/api\/en-US\/upload 1\.4MB read in \d+ms/,
+  );
 });
 
 it("suspends the listener idle timer only while a request body is read", async () => {

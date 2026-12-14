@@ -81,6 +81,9 @@ interface RecentRequest {
   bytes?: number;
   /** Upstream Content-Length, when sent */
   contentLength?: number;
+  /** Request body buffered in this process (bytes) and the time it took. */
+  requestBodyBytes?: number;
+  requestBodyReadMs?: number;
   /** Start of an outstanding read from Bun's native response stream. */
   nativeReadStartedAt?: number;
   /**
@@ -206,11 +209,13 @@ export function summarizeNativeBodyReads(
 const recentRequests: RecentRequest[] = [];
 const RECENT_REQUESTS_MAX = 20;
 
-function trackRequest(method: string, path: string): void {
-  recentRequests.push({ method, path, ts: Date.now() });
+function trackRequest(method: string, path: string): RecentRequest {
+  const entry: RecentRequest = { method, path, ts: Date.now() };
+  recentRequests.push(entry);
   if (recentRequests.length > RECENT_REQUESTS_MAX) {
     recentRequests.shift();
   }
+  return entry;
 }
 
 /**
@@ -229,7 +234,19 @@ export function summarizeRecentRequests(): string {
   const parts = shown.map(
     (r) => `${r.method} ${r.path} (${String(now - r.ts)}ms ago)`,
   );
-  return `${older > 0 ? `+${String(older)} older, ` : ""}${parts.join(", ")}`;
+  // A multi-MB request body is concatenated on the main thread. Name the
+  // largest buffered body of the ring so a lag row shows whether one explains it.
+  const largest = recentRequests.reduce<RecentRequest | undefined>(
+    (best, r) =>
+      (r.requestBodyBytes ?? 0) > (best?.requestBodyBytes ?? 0) ? r : best,
+    undefined,
+  );
+  const bodyNote =
+    largest?.requestBodyBytes !== undefined &&
+    largest.requestBodyBytes >= 262_144
+      ? `; largest buffered request body: ${largest.method} ${sanitizeRoutePath(largest.path)} ${(largest.requestBodyBytes / 1_048_576).toFixed(1)}MB read in ${String(largest.requestBodyReadMs ?? 0)}ms (${String(now - largest.ts)}ms ago)`
+      : "";
+  return `${older > 0 ? `+${String(older)} older, ` : ""}${parts.join(", ")}${bodyNote}`;
 }
 
 /**
@@ -290,6 +307,54 @@ const ASSET_EXTENSION =
 // Match the unimplemented versioned schema paths in the edge ingress.
 const UNKNOWN_API_SPEC_PATH =
   /^\/(?:[a-z]{2}(?:-[a-z]{2,6})?\/)?v[0-9]+\/(?:api\.(?:json|ya?ml)|(?:oas|openapi|spec|swagger)(?:\.(?:json|ya?ml))?|api-docs)\/?$/i;
+
+const PREALLOCATED_BODY_MAX_BYTES = 128 * 1024 * 1024;
+
+/**
+ * Collect a request body. With a trustworthy Content-Length the chunks are
+ * copied into one preallocated buffer as they arrive, so the memcpy work is
+ * spread over the read instead of one multi-MB concat at the end that stalls
+ * the proxy's event loop. Falls back to a plain concat when the length is
+ * unknown or the body overruns it.
+ */
+async function readBodyIntoBuffer(
+  stream: ReadableStream<Uint8Array>,
+  advertisedLength: number,
+): Promise<Uint8Array<ArrayBuffer>> {
+  if (
+    !Number.isSafeInteger(advertisedLength) ||
+    advertisedLength <= 0 ||
+    advertisedLength > PREALLOCATED_BODY_MAX_BYTES
+  ) {
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  const target = new Uint8Array(advertisedLength);
+  const overflow: Uint8Array<ArrayBuffer>[] = [];
+  let filled = 0;
+  const reader = stream.getReader();
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) {
+        break;
+      }
+      if (overflow.length === 0 && filled + value.byteLength <= target.length) {
+        target.set(value, filled);
+        filled += value.byteLength;
+      } else {
+        overflow.push(new Uint8Array(value));
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  if (overflow.length === 0) {
+    return filled === target.length ? target : target.slice(0, filled);
+  }
+  return new Uint8Array(
+    await new Blob([target.subarray(0, filled), ...overflow]).arrayBuffer(),
+  );
+}
 
 function hopByHopHeaders(connection: string | null | undefined): Set<string> {
   return new Set([
@@ -1169,7 +1234,7 @@ async function forwardHttpRequest(
   let lastProxyError: string | undefined;
   let retryRequestId: string | undefined;
   let bufferedBody: Uint8Array<ArrayBuffer> | null = null;
-  trackRequest(req.method, url.pathname);
+  const recentEntry = trackRequest(req.method, url.pathname);
   const remainingPageTime = (): number =>
     budget === undefined
       ? Infinity
@@ -1265,8 +1330,9 @@ async function forwardHttpRequest(
       ? undefined
       : ctx.suspendIdleTimeout?.();
     try {
-      bufferedBody = new Uint8Array(
-        await new Response(countedBody).arrayBuffer(),
+      bufferedBody = await readBodyIntoBuffer(
+        countedBody,
+        Number(req.headers.get("content-length")),
       );
     } catch (error) {
       const failedAt = Date.now();
@@ -1299,6 +1365,8 @@ async function forwardHttpRequest(
     } finally {
       resumeIdleTimeout?.();
     }
+    recentEntry.requestBodyBytes = bufferedBody.length;
+    recentEntry.requestBodyReadMs = Date.now() - bodyStartedAt;
     const advertisedLength = req.headers.get("content-length");
     if (
       advertisedLength !== null &&
