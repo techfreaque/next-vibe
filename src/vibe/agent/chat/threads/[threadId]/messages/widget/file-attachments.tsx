@@ -347,6 +347,14 @@ function VideoAttachment({
   attachment: FileAttachment;
   displayUrl: string | null;
 }): JSX.Element {
+  // A codec the browser cannot decode (e.g. QuickTime/HEVC in Chrome) leaves
+  // a black, dead player. Show the file row instead; the file itself is fine.
+  const [unplayableUrl, setUnplayableUrl] = useState<string | null>(null);
+  if (displayUrl !== null && unplayableUrl === displayUrl) {
+    return (
+      <GenericAttachment attachment={attachment} displayUrl={displayUrl} />
+    );
+  }
   return (
     <Div className="rounded-xl overflow-hidden bg-black/80 border border-border/50">
       <Video
@@ -355,6 +363,15 @@ function VideoAttachment({
         preload="metadata"
         className="w-full max-h-72 object-contain"
         style={{ display: "block" }}
+        data-format-fallback="true"
+        onError={(event): void => {
+          if (
+            event.currentTarget.error?.code ===
+            MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED
+          ) {
+            setUnplayableUrl(displayUrl);
+          }
+        }}
       />
       <FileFooter attachment={attachment} displayUrl={displayUrl} />
     </Div>

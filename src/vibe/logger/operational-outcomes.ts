@@ -46,6 +46,8 @@ export const OperationalOutcome = {
   CRAWLER_IMAGE_SKIPPED: "[browser] Automated crawler skipped image fetch",
   FOREIGN_SCRIPT_LOAD_FAILED:
     "[browser] Foreign cross-origin script failed to load",
+  LOCAL_MEDIA_FORMAT_UNSUPPORTED:
+    "[media] Local file codec unsupported by the browser, file row shown",
   FOREIGN_SOURCELESS_IMAGE:
     "[browser] Injected image without a source failed to load",
   CONTENT_FILTER_BUBBLE_SHOWN:
@@ -417,6 +419,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.CRAWLER_IMAGE_SKIPPED,
   OperationalOutcome.FOREIGN_SCRIPT_LOAD_FAILED,
   OperationalOutcome.FOREIGN_SOURCELESS_IMAGE,
+  OperationalOutcome.LOCAL_MEDIA_FORMAT_UNSUPPORTED,
   OperationalOutcome.CONTENT_FILTER_BUBBLE_SHOWN,
   OperationalOutcome.WS_TRANSPORT_RESTORED,
   OperationalOutcome.WS_REPLAY_RESTORED,

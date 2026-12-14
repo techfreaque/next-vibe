@@ -23,6 +23,7 @@ import {
   isForeignProxyRateLimitedResource,
   isForeignSourcelessImage,
   isGoogleTranslateOpaqueScriptError,
+  isHandledLocalMediaFormatFailure,
   isHandledExternalImagePreviewFallback,
   isHiddenAbortedEdgeImage,
   isHiddenAbortedEdgeImagePreload,
@@ -47,14 +48,18 @@ import {
 import { describeUrl } from "./resource-diagnostics";
 
 it("distinguishes extension, application, native, and repeating frames", () => {
-  expect(browserStackEvidence([
-    "RangeError: fixture",
-    "    at recurse (https://example.test/_next/static/chunks/test.js:1:20)",
-    "    at recurse (https://example.test/_next/static/chunks/test.js:1:20)",
-    "probe@chrome-extension://fixture/script.js:1:5",
-    "map@[native code]",
-    "after@https://example.test/page:12:8",
-  ].join("\n"))).toEqual({
+  expect(
+    browserStackEvidence(
+      [
+        "RangeError: fixture",
+        "    at recurse (https://example.test/_next/static/chunks/test.js:1:20)",
+        "    at recurse (https://example.test/_next/static/chunks/test.js:1:20)",
+        "probe@chrome-extension://fixture/script.js:1:5",
+        "map@[native code]",
+        "after@https://example.test/page:12:8",
+      ].join("\n"),
+    ),
+  ).toEqual({
     applicationFrames: 2,
     extensionFrames: 1,
     nativeFrames: 1,
@@ -731,12 +736,24 @@ it("keeps recovery scoped to a badge with a unique edge-200 body receipt", () =>
   expect(
     isRetryableEdgeBadgeBody({ ...badge, visibilityAtFailure: null }),
   ).toBe(false);
-  expect(isRetryableEdgeBadgeBody({ ...badge, resource: "/images/badges/:id" })).toBe(true);
-  expect(isRetryableEdgeBadgeBody({ ...badge, responseStatus: 503 })).toBe(false);
-  expect(isRetryableEdgeBadgeBody({ ...badge, responseMediaType: "html" })).toBe(false);
-  expect(isRetryableEdgeBadgeBody({ ...badge, resourceTimingCandidateCount: 2 })).toBe(false);
-  expect(isRetryableEdgeBadgeBody({ ...badge, resource: "/api/attachment" })).toBe(false);
-  expect(isRetryableEdgeBadgeBody({ ...badge, imageUsesSrcset: true })).toBe(false);
+  expect(
+    isRetryableEdgeBadgeBody({ ...badge, resource: "/images/badges/:id" }),
+  ).toBe(true);
+  expect(isRetryableEdgeBadgeBody({ ...badge, responseStatus: 503 })).toBe(
+    false,
+  );
+  expect(
+    isRetryableEdgeBadgeBody({ ...badge, responseMediaType: "html" }),
+  ).toBe(false);
+  expect(
+    isRetryableEdgeBadgeBody({ ...badge, resourceTimingCandidateCount: 2 }),
+  ).toBe(false);
+  expect(
+    isRetryableEdgeBadgeBody({ ...badge, resource: "/api/attachment" }),
+  ).toBe(false);
+  expect(isRetryableEdgeBadgeBody({ ...badge, imageUsesSrcset: true })).toBe(
+    false,
+  );
 });
 
 describe("isRecoveredSameOriginEdgeImage", () => {
@@ -1219,20 +1236,24 @@ describe("isForeignSourcelessImage", () => {
 
 describe("429 from a proxy outside our edge", () => {
   it("counts a same-origin asset 429 without our edge Server-Timing", () => {
-    const envoyBadge: Parameters<typeof isForeignProxyRateLimitedResource>[0] = {
-      resourceOrigin: "same-origin",
-      responseStatus: 429,
-      resourceTimingPhase: "response",
-      edgeTimingNode: null,
-      edgeRequestId: null,
-      proxyTimingStage: null,
-    };
+    const envoyBadge: Parameters<typeof isForeignProxyRateLimitedResource>[0] =
+      {
+        resourceOrigin: "same-origin",
+        responseStatus: 429,
+        resourceTimingPhase: "response",
+        edgeTimingNode: null,
+        edgeRequestId: null,
+        proxyTimingStage: null,
+      };
     expect(
       isClientOperationalOutcome(OperationalOutcome.FOREIGN_PROXY_RATE_LIMITED),
     ).toBe(true);
     expect(isForeignProxyRateLimitedResource(envoyBadge)).toBe(true);
     expect(
-      isForeignProxyRateLimitedResource({ ...envoyBadge, edgeTimingNode: "s1" }),
+      isForeignProxyRateLimitedResource({
+        ...envoyBadge,
+        edgeTimingNode: "s1",
+      }),
     ).toBe(false);
     expect(
       isForeignProxyRateLimitedResource({
@@ -1319,7 +1340,8 @@ describe("429 from a proxy outside our edge", () => {
     ).toBe(false);
     expect(
       isTranslatedPageHydrationMismatch({
-        errorMessage: "Minified React error #418; visit https://react.dev/errors/418",
+        errorMessage:
+          "Minified React error #418; visit https://react.dev/errors/418",
         translatedClass: false,
         fontWrapperCount: 0,
         extensionMarkers: "",
@@ -1373,7 +1395,9 @@ describe("429 from a proxy outside our edge", () => {
 
   it("recognizes Next.js streamed NEXT_REDIRECT Flight control-flow errors without leaking paths (prod 8681kHU8rSGuFG-p)", () => {
     const redirectError = Object.assign(
-      new Error("Minified React error #441; visit https://react.dev/errors/441"),
+      new Error(
+        "Minified React error #441; visit https://react.dev/errors/441",
+      ),
       { digest: "NEXT_REDIRECT;replace;/en-GLOBAL/;307;" },
     );
     expect(parseNextRedirectFlightError(redirectError)).toEqual({
@@ -1385,19 +1409,25 @@ describe("429 from a proxy outside our edge", () => {
     ).toBe(true);
 
     const numericError = Object.assign(
-      new Error("Minified React error #441; visit https://react.dev/errors/441"),
+      new Error(
+        "Minified React error #441; visit https://react.dev/errors/441",
+      ),
       { digest: "123456789" },
     );
     expect(parseNextRedirectFlightError(numericError)).toBeNull();
 
     const notFoundError = Object.assign(
-      new Error("Minified React error #441; visit https://react.dev/errors/441"),
+      new Error(
+        "Minified React error #441; visit https://react.dev/errors/441",
+      ),
       { digest: "NEXT_HTTP_ERROR_FALLBACK;404" },
     );
     expect(parseNextRedirectFlightError(notFoundError)).toBeNull();
 
     const otherReactError = Object.assign(
-      new Error("Minified React error #418; visit https://react.dev/errors/418"),
+      new Error(
+        "Minified React error #418; visit https://react.dev/errors/418",
+      ),
       { digest: "NEXT_REDIRECT;replace;/en-GLOBAL/;307;" },
     );
     expect(parseNextRedirectFlightError(otherReactError)).toBeNull();
@@ -1609,7 +1639,8 @@ describe("isInjectedSnippetHelperException", () => {
     isTrusted: true,
     errorName: "ReferenceError",
     errorMessage: "LIDNotifyId is not defined",
-    errorStack: "ReferenceError: LIDNotifyId is not defined\n    at <anonymous>:1:1",
+    errorStack:
+      "ReferenceError: LIDNotifyId is not defined\n    at <anonymous>:1:1",
   };
 
   it("matches an evaluated snippet naming the injected helper", () => {
@@ -1635,5 +1666,36 @@ describe("isInjectedSnippetHelperException", () => {
     expect(
       isInjectedSnippetHelperException({ ...sample, isTrusted: false }),
     ).toBe(false);
+  });
+});
+
+describe("isHandledLocalMediaFormatFailure", () => {
+  const local = {
+    tag: "video",
+    resourceScheme: "blob:",
+    mediaErrorCode: 4,
+    formatFallback: true,
+  };
+  it("counts an undecodable local file on a player with a file-row fallback", () => {
+    expect(isHandledLocalMediaFormatFailure(local)).toBe(true);
+    expect(
+      isClientOperationalOutcome(
+        OperationalOutcome.LOCAL_MEDIA_FORMAT_UNSUPPORTED,
+      ),
+    ).toBe(true);
+  });
+  it("keeps network media, other media errors and players without fallback as warnings", () => {
+    expect(
+      isHandledLocalMediaFormatFailure({ ...local, resourceScheme: "https:" }),
+    ).toBe(false);
+    expect(
+      isHandledLocalMediaFormatFailure({ ...local, mediaErrorCode: 2 }),
+    ).toBe(false);
+    expect(
+      isHandledLocalMediaFormatFailure({ ...local, formatFallback: false }),
+    ).toBe(false);
+    expect(isHandledLocalMediaFormatFailure({ ...local, tag: "img" })).toBe(
+      false,
+    );
   });
 });

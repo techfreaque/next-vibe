@@ -1519,6 +1519,29 @@ export function isForeignCrossOriginScriptResource(details: {
   );
 }
 
+/** HTMLMediaElement MEDIA_ERR_SRC_NOT_SUPPORTED. */
+const MEDIA_SRC_NOT_SUPPORTED = 4;
+
+/**
+ * A local file the user picked (blob:) that this browser cannot decode
+ * (e.g. QuickTime/HEVC in Chrome, prod 8M0Ot9FqoVLfyKXl), on one of our media
+ * elements that swaps to the file row on that error. No server load failed.
+ * Every network-sourced media failure keeps the warning.
+ */
+export function isHandledLocalMediaFormatFailure(details: {
+  tag: string;
+  resourceScheme: string | null;
+  mediaErrorCode: number | null;
+  formatFallback: boolean;
+}): boolean {
+  return (
+    (details.tag === "video" || details.tag === "audio") &&
+    details.formatFallback &&
+    details.resourceScheme === "blob:" &&
+    details.mediaErrorCode === MEDIA_SRC_NOT_SUPPORTED
+  );
+}
+
 /**
  * An `<img>` our app never rendered (not React-created, not a bundle asset)
  * with an empty or missing src: the browser resolves it to the page URL and
@@ -2101,6 +2124,27 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         logger.info(OperationalOutcome.FOREIGN_SOURCELESS_IMAGE, {
           element: details.element,
           ancestors: details.ancestors,
+        });
+        return;
+      }
+      // The user's own local file (blob:) in a codec this browser cannot
+      // decode (MEDIA_ERR_SRC_NOT_SUPPORTED, e.g. a QuickTime/HEVC clip in
+      // Chrome, prod 8M0Ot9FqoVLfyKXl). Our attachment player marks itself
+      // with data-format-fallback and swaps to the file row; nothing failed
+      // to load from any server.
+      if (
+        event.isTrusted &&
+        media instanceof HTMLMediaElement &&
+        isHandledLocalMediaFormatFailure({
+          tag,
+          resourceScheme: details.resourceScheme,
+          mediaErrorCode: media.error?.code ?? null,
+          formatFallback: media.dataset["formatFallback"] === "true",
+        })
+      ) {
+        logger.info(OperationalOutcome.LOCAL_MEDIA_FORMAT_UNSUPPORTED, {
+          tag,
+          element: details.element,
         });
         return;
       }
