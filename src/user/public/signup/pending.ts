@@ -180,7 +180,10 @@ export async function issueSignupChallenge(
   }
   const tokenHash = digest(token);
   const issue = async (
-    tx: Pick<typeof db, "delete" | "$with" | "with" | "update" | "execute">,
+    tx: Pick<
+      typeof db,
+      "select" | "delete" | "$with" | "with" | "update" | "execute"
+    >,
   ): Promise<SignupChallengeResponse> => {
     for (const key of isPglite ? [] : keys) {
       await tx.execute(
@@ -266,18 +269,39 @@ export async function issueSignupChallenge(
       // after the last one, which the mail server accepted: the per-address
       // cooldown answers "wait before asking for another code" and the code
       // already sent stays valid (prod 2026-12-08 i_KEJX + 5LWqJ6: mail
-      // accepted 09:42:04, resend 56 s later). That is the designed answer,
-      // not a fault. Hourly budgets, scripts and undelivered mail stay
-      // warnings: those can mean abuse or blocked mail.
-      const browserResendInCooldown =
+      // accepted 09:42:04, resend 56 s later; prod 2026-12-14 0iVkQi_3p7fbHhaP:
+      // fresh lead/email variant re-submitted 36-53 s after an accepted send).
+      // That is the designed answer, not a fault. Hourly budgets, scripts and
+      // undelivered mail stay warnings: those can mean abuse or blocked mail.
+      const isSameOriginEmailCooldown =
         rateLimitEvidence.limits.length === 1 &&
         rateLimitEvidence.limits[0] === "email-cooldown" &&
+        httpCallerForLogger(logger)?.requestContext?.fetchSite ===
+          "same-origin";
+      let hasAcceptedRecentChallenge =
         previous !== null &&
         previous.messageId !== null &&
         !previous.bounced &&
-        !previous.deliveryFailed &&
-        httpCallerForLogger(logger)?.requestContext?.fetchSite ===
-          "same-origin";
+        !previous.deliveryFailed;
+      if (isSameOriginEmailCooldown && !hasAcceptedRecentChallenge && previous === null) {
+        const normalizedTarget = normalizeEmailForUniqueness(input.email);
+        const recentAccepted = await tx
+          .select({ email: pendingSignups.email })
+          .from(pendingSignups)
+          .where(
+            and(
+              gt(pendingSignups.sentAt, new Date(now.getTime() - MINUTE)),
+              isNotNull(pendingSignups.messageId),
+              eq(pendingSignups.bounced, false),
+              eq(pendingSignups.deliveryFailed, false),
+            ),
+          );
+        hasAcceptedRecentChallenge = recentAccepted.some(
+          (row) => normalizeEmailForUniqueness(row.email) === normalizedTarget,
+        );
+      }
+      const browserResendInCooldown =
+        isSameOriginEmailCooldown && hasAcceptedRecentChallenge;
       // An hourly budget refusing a browser whose lead already confirmed an
       // account within that hour stopped the next account of a repeat signup
       // run, which is what the budget is for: the person holds working

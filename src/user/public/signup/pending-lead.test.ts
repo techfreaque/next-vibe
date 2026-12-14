@@ -669,6 +669,41 @@ it("counts a browser resend inside the cooldown after an accepted mail", async (
   );
   expect(warn).not.toHaveBeenCalled();
 
+  // Prod 2026-12-14 0iVkQi_3p7fbHhaP: fresh browser lead re-submitting the
+  // same address within 60 s after an accepted send (previous === null) is
+  // still a normal browser cooldown refusal once the pending row has a
+  // messageId, not a fault.
+  const otherLeadId = randomUUID();
+  await pg.query("INSERT INTO leads (id) VALUES ($1)", [otherLeadId]);
+  await pg.query(
+    "UPDATE pending_signups SET message_id = $1 WHERE id = $2",
+    ["accepted-fixture", first.data.id],
+  );
+  const freshLeadLogger = browserLogger();
+  const freshLeadInfo = spyOn(freshLeadLogger, "info").mockImplementation(
+    () => undefined,
+  );
+  const freshLeadWarn = spyOn(freshLeadLogger, "warn").mockImplementation(
+    () => undefined,
+  );
+  const freshLeadCooldown = await issueSignupChallenge(
+    { ...input, leadId: otherLeadId },
+    null,
+    null,
+    freshLeadLogger,
+    t,
+    deliver,
+  );
+  expect(freshLeadCooldown.success).toBe(false);
+  expect(freshLeadInfo).toHaveBeenCalledWith(
+    "Signup confirmation send rate limited",
+    expect.objectContaining({
+      limits: ["email-cooldown"],
+      replacingChallenge: false,
+    }),
+  );
+  expect(freshLeadWarn).not.toHaveBeenCalled();
+
   // The last mail never arrived: the refusal stays visible.
   const undelivered = browserLogger();
   const undeliveredWarn = spyOn(undelivered, "warn").mockImplementation(
