@@ -4,7 +4,10 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { STANDARD_MARKUP_PERCENTAGE } from "@/products/constants";
+import {
+  OPENROUTER_MARKUP_PERCENTAGE,
+  STANDARD_MARKUP_PERCENTAGE,
+} from "@/products/constants";
 
 import {
   ApiProvider,
@@ -90,9 +93,16 @@ function openRouterMeta(
   return { openrouter: { provider, usage: { cost } } };
 }
 
-/** Credits for a turn in USD terms: 1 credit = $0.01, funded markup, ceil to 0.01. */
+/**
+ * Credits for a turn in USD terms: 1 credit = $0.01, funded markup, ceil to 0.01.
+ * Defaults to OpenRouter (1.134 funding, OPENROUTER_MARKUP_PERCENTAGE: Max
+ * 2026-12-13 "OR markup 32%", commit 2352ee743a); pass funding 1 for the
+ * standard-markup providers.
+ */
 function expectedCredits(usd: number, funding = 1.134): number {
-  return Math.ceil((usd / 0.01) * funding * (1 + STANDARD_MARKUP_PERCENTAGE) * 100 - 1e-9) / 100;
+  const markup =
+    funding === 1.134 ? OPENROUTER_MARKUP_PERCENTAGE : STANDARD_MARKUP_PERCENTAGE;
+  return Math.ceil((usd / 0.01) * funding * (1 + markup) * 100 - 1e-9) / 100;
 }
 
 /** Three tool-loop steps: each re-sends the growing prompt, mostly cache hits. */
@@ -403,7 +413,7 @@ describe("TokenAccumulator actual upstream cost billing", () => {
       cachedInputTokens: 42_000,
       cacheWriteTokens: 0,
     });
-    expect(charge.credits).toBe(21.9);
+    expect(charge.credits).toBe(22.5);
     expect(charge.credits).toBeGreaterThan(expectedCredits(STEPS_USD));
     expect(charge.upstreamCost).toEqual({
       upstreamCostUsd: 0.12,
@@ -559,7 +569,7 @@ describe("TokenAccumulator actual upstream cost billing", () => {
     const ctx = freshCounters();
     runSteps(ctx, model, [0.02, null, 0]);
     const charge = TokenAccumulator.resolveCharge(ctx, model, FIRST_STEP);
-    expect(charge.credits).toBe(12.8);
+    expect(charge.credits).toBe(13.2);
     expect(charge.upstreamCost).toEqual({
       upstreamCostUsd: 0.02,
       fallbackCostUsd: 0.05,
@@ -745,7 +755,7 @@ describe("TokenAccumulator actual upstream cost billing", () => {
     }
     ctx.tokensBilled = true;
     const charge = TokenAccumulator.resolveCharge(ctx, pricedModel(), steps);
-    expect(charge.credits).toBe(5.7);
+    expect(charge.credits).toBe(5.9);
     expect(charge.upstreamCost?.upstreamCostUsd).toBeCloseTo(0.031, 12);
     // A second early-end path (or complete()) finds nothing left to bill.
     expect(TokenAccumulator.unbilledCompletedSteps(ctx)).toBeNull();
@@ -758,7 +768,7 @@ describe("TokenAccumulator actual upstream cost billing", () => {
       openRouterMeta(0.02),
       logger,
     );
-    expect(charge.credits).toBe(3.7);
+    expect(charge.credits).toBe(3.8);
     expect(charge.upstreamCost?.billingBasis).toBe("upstream_cost");
   });
 });
@@ -1251,7 +1261,7 @@ describe("real upstream cost of NanoGPT / Venice chat", () => {
 describe("resolveMediaCharge (image / video / music)", () => {
   it("bills a reported real cost x markup, rounded up to 0.1", () => {
     expect(resolveMediaCharge(0.014, 4, ApiProvider.OPENROUTER)).toEqual({
-      credits: 2.6,
+      credits: 2.7,
       fromUpstreamCost: true,
     });
     expect(resolveMediaCharge(0.5, 40)).toEqual({

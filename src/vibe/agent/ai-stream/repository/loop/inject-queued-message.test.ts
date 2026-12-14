@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, mock } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { db as realDb } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { QueueRegistry } from "../core/stream";
@@ -11,8 +12,11 @@ const where = (): { returning: typeof returning } => ({ returning });
 const set = (): { where: typeof where } => ({ where });
 const update = (): { set: typeof set } => ({ set });
 
+// Only `update` is stubbed. Everything else delegates to the real db: module
+// import now builds db-functions queries (db.select) in transitive imports
+// (credits/db-functions.ts), which a bare `{ update }` stub cannot serve.
 void mock.module("next-vibe/database", () => ({
-  db: { update },
+  db: Object.assign(Object.create(realDb), { update }),
 }));
 
 function makeState(params: {
