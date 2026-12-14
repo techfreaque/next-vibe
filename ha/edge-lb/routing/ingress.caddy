@@ -220,6 +220,13 @@ route {
 			request_header -X-HA-DB-Path
 		}
 	}
+	# Compress large text/XML crawls (e.g. 1.8 MB /sitemap.xml) on the edge so
+	# crawlers finish in one RTT instead of aborting mid-stream.
+	@compressible_crawl {
+		method GET
+		path /sitemap.xml /llms.txt /llms-full.txt
+	}
+	encode @compressible_crawl zstd gzip
 	import /data/ha-routing/pause.caddy
 	# After proving the writer cut, skip stale load-balancer cooldowns.
 	@handoff file {
