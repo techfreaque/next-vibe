@@ -139,15 +139,35 @@ describe("cheapest route per model", () => {
     }
   });
 
-  it("prefers OpenUncensored for GLM 5.3 and DeepSeek V4.1 Flash when configured", () => {
+  it("prefers OpenUncensored for GLM 5.3 Flash and DeepSeek V4.1 Flash when configured", () => {
     for (const id of [
-      ChatModelId.GLM_5_3_UNCENSORED,
+      ChatModelId.GLM_5_3_FLASH_UNCENSORED,
       ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
     ]) {
       expect(
         getChatModelForUser(id, publicUser, withOpenUncensored).apiProvider,
       ).toBe(ApiProvider.OPENUNCENSORED);
     }
+  });
+
+  it("serves GLM 5.3 Uncensored on NanoGPT first since its 2026-12-01 price cut", () => {
+    // NanoGPT lists $0.55 / $1.40 (live API 2026-12-14); OpenUncensored
+    // $1.00 / $2.00 settles at x1.20. OpenUncensored stays the failover.
+    const glm = getChatModelForUser(
+      ChatModelId.GLM_5_3_UNCENSORED,
+      publicUser,
+      withOpenUncensored,
+    );
+    expect(`${glm.apiProvider} ${glm.providerModel}`).toBe(
+      `${ApiProvider.NANO_GPT} z-ai/glm-5.3-uncensored`,
+    );
+    const failover = getChatModelForUser(
+      ChatModelId.GLM_5_3_UNCENSORED,
+      publicUser,
+      withOpenUncensored,
+      (option) => option.apiProvider === ApiProvider.NANO_GPT,
+    );
+    expect(failover.apiProvider).toBe(ApiProvider.OPENUNCENSORED);
   });
 
   it("never routes to OpenUncensored without its key", () => {
@@ -185,9 +205,9 @@ describe("cheapest route per model", () => {
       withOpenUncensored,
     );
     expect(kimi.apiProvider).toBe(ApiProvider.OPENUNCENSORED);
-    expect(chatModelOptionsIndex[ChatModelId.KIMI_K3_1_PRO_UNCENSORED]?.apiProvider).toBe(
-      ApiProvider.OPENUNCENSORED,
-    );
+    expect(
+      chatModelOptionsIndex[ChatModelId.KIMI_K3_1_PRO_UNCENSORED]?.apiProvider,
+    ).toBe(ApiProvider.OPENUNCENSORED);
     const failover = getChatModelForUser(
       ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
       publicUser,
@@ -215,14 +235,26 @@ describe("cheapest route per model", () => {
 
   it("picks the cheapest settled route when OpenUncensored is configured", () => {
     const expected = [
-      { id: ChatModelId.GLM_5_3_UNCENSORED, provider: ApiProvider.OPENUNCENSORED },
-      { id: ChatModelId.GLM_5_3_FLASH_UNCENSORED, provider: ApiProvider.OPENUNCENSORED },
-      { id: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED, provider: ApiProvider.OPENUNCENSORED },
+      // NanoGPT $0.55 / $1.40 undercuts OpenUncensored $1.00 / $2.00 x1.20.
+      { id: ChatModelId.GLM_5_3_UNCENSORED, provider: ApiProvider.NANO_GPT },
+      {
+        id: ChatModelId.GLM_5_3_FLASH_UNCENSORED,
+        provider: ApiProvider.OPENUNCENSORED,
+      },
+      {
+        id: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+        provider: ApiProvider.OPENUNCENSORED,
+      },
       // Preferred route, though NanoGPT YetaLabs ($1.40 / $2.80) is cheaper.
-      { id: ChatModelId.KIMI_K3_1_PRO_UNCENSORED, provider: ApiProvider.OPENUNCENSORED },
+      {
+        id: ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
+        provider: ApiProvider.OPENUNCENSORED,
+      },
     ];
     for (const { id, provider } of expected) {
-      expect(getChatModelForUser(id, publicUser, withOpenUncensored).apiProvider).toBe(provider);
+      expect(
+        getChatModelForUser(id, publicUser, withOpenUncensored).apiProvider,
+      ).toBe(provider);
     }
   });
 });
@@ -257,21 +289,30 @@ describe("frontier models off OpenRouter", () => {
   it("goes back to NanoGPT once the OpenRouter failover refused under its Terms of Service", () => {
     clearRouteStalls();
     const id = ChatModelId.CLAUDE_SONNET_5_5;
-    const skipStalled = (option: { apiProvider: string; providerModel: string }): boolean =>
-      isRouteStalled(option);
+    const skipStalled = (option: {
+      apiProvider: string;
+      providerModel: string;
+    }): boolean => isRouteStalled(option);
     const nano = getChatModelForUser(id, publicUser, directOnly);
     expect(nano.apiProvider).toBe(ApiProvider.NANO_GPT);
     // NanoGPT stalled: the next turn fails over to OpenRouter ...
-    recordRouteStall(nano.apiProvider, nano.providerModel, { kind: "busy-on-retry" });
-    const failover = getChatModelForUser(id, publicUser, directOnly, skipStalled);
+    recordRouteStall(nano.apiProvider, nano.providerModel, {
+      kind: "busy-on-retry",
+    });
+    const failover = getChatModelForUser(
+      id,
+      publicUser,
+      directOnly,
+      skipStalled,
+    );
     expect(failover.apiProvider).toBe(ApiProvider.OPENROUTER);
     // ... which refuses with a 403 ToS: with both held the cheapest serves again.
     recordRouteStall(failover.apiProvider, failover.providerModel, {
       kind: "provider-terms-refused",
     });
-    expect(getChatModelForUser(id, publicUser, directOnly, skipStalled).apiProvider).toBe(
-      ApiProvider.NANO_GPT,
-    );
+    expect(
+      getChatModelForUser(id, publicUser, directOnly, skipStalled).apiProvider,
+    ).toBe(ApiProvider.NANO_GPT);
     clearRouteStalls();
   });
 });
@@ -394,7 +435,13 @@ describe("quota-first plan routes (Gab)", () => {
   it("a held Gab route gives the turn back to NanoGPT even with quota left", () => {
     clearRouteStalls();
     const id = ChatModelId.CLAUDE_SONNET_5_5;
-    const gab = getChatModelForUser(id, publicUser, withGab, skipStalled, quotaOpen);
+    const gab = getChatModelForUser(
+      id,
+      publicUser,
+      withGab,
+      skipStalled,
+      quotaOpen,
+    );
     expect(gab.apiProvider).toBe(ApiProvider.GAB_AI);
     recordRouteStall(gab.apiProvider, gab.providerModel, {
       kind: "plan-route-refused",
@@ -490,9 +537,7 @@ describe("route comparators", () => {
   });
 
   it("routing: cheaper effective aggregator first, pricier aggregator last", () => {
-    expect([nano, ouCheaper].toSorted(compareRoutesByPrice)[0]).toBe(
-      ouCheaper,
-    );
+    expect([nano, ouCheaper].toSorted(compareRoutesByPrice)[0]).toBe(ouCheaper);
     expect([ouPricier, nano].toSorted(compareRoutesByPrice)[0]).toBe(nano);
     expect(getEffectiveRoutePrice(ouCheaper)).toBeLessThan(
       getEffectiveRoutePrice(nano),
@@ -568,11 +613,11 @@ describe("output limits per route", () => {
     expect(
       routeMaxOutputTokens(glm, find(glm, ApiProvider.OPENUNCENSORED)),
     ).toBe(131_072);
-    const ou = getChatModelForUser(
-      ChatModelId.GLM_5_3_UNCENSORED,
-      publicUser,
-      { ...withOpenUncensored, nanoGPT: false, veniceAI: false },
-    );
+    const ou = getChatModelForUser(ChatModelId.GLM_5_3_UNCENSORED, publicUser, {
+      ...withOpenUncensored,
+      nanoGPT: false,
+      veniceAI: false,
+    });
     expect(ou.apiProvider).toBe(ApiProvider.OPENUNCENSORED);
     expect(ou.maxOutputTokens).toBe(131_072);
   });
@@ -589,9 +634,9 @@ describe("output limits per route", () => {
   it("a route below full length only serves when no full-length route is configured", () => {
     const nano = find(flash, ApiProvider.NANO_GPT);
     expect(hasReducedOutputLimit(flash, nano)).toBe(true);
-    expect(hasReducedOutputLimit(flash, find(flash, ApiProvider.VENICE_AI))).toBe(
-      false,
-    );
+    expect(
+      hasReducedOutputLimit(flash, find(flash, ApiProvider.VENICE_AI)),
+    ).toBe(false);
     expect(
       [...flash.providers].toSorted(compareRoutesForModel(flash)).at(-1),
     ).toBe(nano);
@@ -641,8 +686,8 @@ describe("output limits per route", () => {
         .map((p) => `${id}:${p.apiProvider}:${p.providerModel}`);
     });
     // Retired listings the catalogs no longer carry.
-    expect(unknown.filter((entry) => !RETIRED_WITHOUT_LIMIT.has(entry))).toEqual(
-      [],
-    );
+    expect(
+      unknown.filter((entry) => !RETIRED_WITHOUT_LIMIT.has(entry)),
+    ).toEqual([]);
   });
 });
