@@ -7,6 +7,7 @@ import {
   isDeletedThreadImageLoad,
   isMissingAttachmentNavigation,
   isStaleDeletedAttachmentNavigation,
+  isForeignAnonymousCaller,
 } from "./repository";
 
 const BASE_URL =
@@ -184,5 +185,14 @@ describe("missing and deleted attachment classes", () => {
         }),
       ),
     ).toBe(false);
+  });
+});
+
+describe("private file access refusal severity", () => {
+  it("treats only a foreign signed-out caller as an expected refusal", () => {
+    expect(isForeignAnonymousCaller({ isPublic: true, leadId: "a" }, null)).toBe(true);
+    expect(isForeignAnonymousCaller({ isPublic: true, leadId: "a" }, "b")).toBe(true);
+    expect(isForeignAnonymousCaller({ isPublic: true, leadId: "a" }, "a")).toBe(false);
+    expect(isForeignAnonymousCaller({ isPublic: false, leadId: "a" }, "b")).toBe(false);
   });
 });

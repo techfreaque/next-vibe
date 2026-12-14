@@ -148,6 +148,19 @@ function escapeHtml(value: string): string {
 }
 
 /**
+ * A signed-out caller whose lead does not own the thread asked for a private
+ * file it cannot hold: the normal answer to a stale or foreign link.
+ */
+export function isForeignAnonymousCaller(
+  user: { isPublic: boolean; leadId?: string | null },
+  threadLeadId: string | null,
+): boolean {
+  return (
+    user.isPublic && (threadLeadId === null || user.leadId !== threadLeadId)
+  );
+}
+
+/**
  * Direct browser tab / bookmark navigation to a file whose chat thread was
  * deleted and tombstoned, with no active app referer. Returning a localized
  * HTML 404 page gives the user a clean recovery link back to Chat while
@@ -593,7 +606,14 @@ export class ChatFileRepository {
         );
 
         if (!hasAccess) {
-          logger.error("User does not have permission to access file", {
+          // A signed-out caller whose lead does not own the thread asked for a
+          // private file it cannot hold: the normal answer to a stale or foreign
+          // link (prod bWeeovlaMGO8z1HE: thread of a deleted account). Signed-in
+          // callers and the thread's own lead being refused stay errors.
+          const logAccessDenied = isForeignAnonymousCaller(user, thread.leadId)
+            ? logger.info.bind(logger)
+            : logger.error.bind(logger);
+          logAccessDenied("User does not have permission to access file", {
             userId: user.id || "public",
             isPublic: user.isPublic,
             threadId: data.threadId,

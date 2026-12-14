@@ -421,6 +421,7 @@ test("stops a slow pending job when the caller disconnects", async () => {
   using warning = spyOn(logger, "warn").mockImplementation(() => {
     controller.abort();
   });
+  using info = spyOn(logger, "info").mockImplementation(() => undefined);
   const request = new NextRequest("https://example.test/api/image-generation", {
     method: "POST",
   });
@@ -442,6 +443,12 @@ test("stops a slow pending job when the caller disconnects", async () => {
     message: expect.stringMatching(/aborted|cancelled/i),
   });
   if (!response.success) {
+    // A caller disconnect is not a vendor failure: expected, receipt at info.
+    expect(response.expected).toBe(true);
+    expect(info).toHaveBeenCalledWith(
+      "[ModelsLab Image] Caller disconnected, job receipt kept",
+      expect.objectContaining({ providerJobId: "123", pollAttempt: 41 }),
+    );
     expect(httpFailureSource(response)).toMatchObject({
       stage: "handler-result",
       denialCode: "modelslab-request-aborted",

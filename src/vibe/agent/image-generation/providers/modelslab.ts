@@ -300,12 +300,27 @@ export async function generateImageWithModelsLab(params: {
     providerGenerationTime: null,
   };
 
-  const aborted = (): ErrorResponseType =>
-    withHttpFailureSource(
+  const aborted = (): ErrorResponseType => {
+    const callerDisconnected = signal?.aborted === true;
+    if (callerDisconnected) {
+      // Our caller closed the request; ModelsLab did not fail. The accepted
+      // job id stays in the log as the receipt, at info, not as a vendor error.
+      logger.info("[ModelsLab Image] Caller disconnected, job receipt kept", {
+        provider: "ModelsLab",
+        providerModel,
+        transportStage,
+        providerJobId: activeJobId,
+        pollAttempt: activePollAttempt,
+        lastHttpStatus,
+        elapsedMs: Math.round(performance.now() - startedAt),
+      });
+    }
+    return withHttpFailureSource(
       logger,
       fail({
         message: t("post.errors.requestAborted"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        expected: callerDisconnected,
       }),
       "handler-result",
       "modelslab-request-aborted",
@@ -320,6 +335,7 @@ export async function generateImageWithModelsLab(params: {
         elapsedMs: Math.round(performance.now() - startedAt),
       },
     );
+  };
 
   logger.debug("[ModelsLab Image] Submitting generation request", {
     providerModel,

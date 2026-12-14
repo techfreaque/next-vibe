@@ -149,6 +149,8 @@ export class ReferralRepository {
         return fail({
           message: t("errors.code_exists"),
           errorType: ErrorResponseTypes.CONFLICT,
+          // A user-chosen code that is taken is a form validation answer.
+          expected: true,
         });
       }
 

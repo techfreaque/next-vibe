@@ -473,6 +473,9 @@ export class SignupRepository {
         fail({
           message: t("confirmation.domain"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          // The visitor typed an address whose domain cannot receive mail: a
+          // normal validation answer shown in the form, not an operational fault.
+          expected: true,
         }),
         "handler-result",
         "signup-address-undeliverable",
