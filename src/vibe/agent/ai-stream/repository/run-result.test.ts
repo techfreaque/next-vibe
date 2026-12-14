@@ -1,7 +1,10 @@
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock, spyOn } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
-import { DefaultFolderId, makeHeadlessContext } from "next-vibe/core/execution-context";
+import {
+  DefaultFolderId,
+  makeHeadlessContext,
+} from "next-vibe/core/execution-context";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -26,7 +29,10 @@ const turn: HeadlessAiStreamResult = {
 
 beforeAll(async () => {
   const originalDatabase = { ...(await import("next-vibe/database")) };
-  mock.module("next-vibe/database", () => ({ ...originalDatabase, db: drizzle(pg) }));
+  mock.module("next-vibe/database", () => ({
+    ...originalDatabase,
+    db: drizzle(pg),
+  }));
   ({ shapeRunResult: shapeResult } = await import("./run-result"));
   await pg.exec(`
     CREATE TABLE chat_messages (id text, thread_id text, role text, content text, metadata jsonb, created_at timestamp);
@@ -59,31 +65,52 @@ it("uses the explicit skill for a missing legacy favorite and preserves an owned
   const { AiStreamRepository } = await import("./index");
   const modality = await import("./core/modality-resolver");
   const resolve = spyOn(modality, "resolveModelSkill").mockResolvedValue(
-    fail({ message: t("headless.errors.favoriteNotFound"), errorType: ErrorResponseTypes.NOT_FOUND }),
+    fail({
+      message: t("headless.errors.favoriteNotFound"),
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    }),
   );
   const userId = crypto.randomUUID();
   const invoke = (): ReturnType<typeof AiStreamRepository.runAndWait> =>
     AiStreamRepository.runAndWait({
-    data: {
-      prompt: "fixture",
-      skill: "thea-dreamer",
-      favoriteId: "thea-dreamer",
-      rootFolderId: DefaultFolderId.INCOGNITO,
-      excludeMemories: true,
-      appendThreadId: undefined,
-      subFolderId: undefined,
-    },
-    user: { isPublic: false, id: userId, leadId: crypto.randomUUID(), roles: [] },
-    toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
-    locale: "en-US", logger, t,
-  });
+      data: {
+        prompt: "fixture",
+        skill: "thea-dreamer",
+        favoriteId: "thea-dreamer",
+        rootFolderId: DefaultFolderId.INCOGNITO,
+        excludeMemories: true,
+        appendThreadId: undefined,
+        subFolderId: undefined,
+      },
+      user: {
+        isPublic: false,
+        id: userId,
+        leadId: crypto.randomUUID(),
+        roles: [],
+      },
+      toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+      locale: "en-US",
+      logger,
+      t,
+    });
   try {
-    await pg.exec("CREATE TABLE chat_favorites (user_id uuid, slug text, sub_agent_favorite_id uuid)");
+    await pg.exec(
+      "CREATE TABLE chat_favorites (user_id uuid, slug text, sub_agent_favorite_id uuid)",
+    );
     await invoke();
-    expect(resolve.mock.calls.at(-1)?.[0]).toMatchObject({ skill: "thea-dreamer", favoriteId: undefined });
-    await pg.query("INSERT INTO chat_favorites (user_id, slug) VALUES ($1, 'thea-dreamer')", [userId]);
+    expect(resolve.mock.calls.at(-1)?.[0]).toMatchObject({
+      skill: "thea-dreamer",
+      favoriteId: undefined,
+    });
+    await pg.query(
+      "INSERT INTO chat_favorites (user_id, slug) VALUES ($1, 'thea-dreamer')",
+      [userId],
+    );
     await invoke();
-    expect(resolve.mock.calls.at(-1)?.[0]).toMatchObject({ skill: undefined, favoriteId: "thea-dreamer" });
+    expect(resolve.mock.calls.at(-1)?.[0]).toMatchObject({
+      skill: undefined,
+      favoriteId: "thea-dreamer",
+    });
   } finally {
     resolve.mockRestore();
   }
@@ -113,14 +140,20 @@ it("propagates empty provider failures in new, append and incognito runs even wi
 
 it("returns the localized refusal when the provider filters a textless headless run", async () => {
   for (const mode of ["none", "new", "append"] as const) {
-    for (const providerErrorText of [null, "HTTP 502 upstream returned an error"]) {
+    for (const providerErrorText of [
+      null,
+      "HTTP 502 upstream returned an error",
+    ]) {
       expect(
-        await result({
-          ...turn,
-          lastAiMessageContent: "<think>internal</think>",
-          providerFailureFinishReason: "content-filter",
-          providerErrorText,
-        }, mode),
+        await result(
+          {
+            ...turn,
+            lastAiMessageContent: "<think>internal</think>",
+            providerFailureFinishReason: "content-filter",
+            providerErrorText,
+          },
+          mode,
+        ),
       ).toMatchObject({
         success: false,
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
@@ -196,9 +229,18 @@ it("counts a confirmed parent Stop before any child output or charge", async () 
       { ...stopped, parentThreadId: null },
       { ...stopped, missingAssistantCause: AbortReason.LOOP_STOP },
       { ...stopped, streamFailureEvidence: { ...failure, creditsDeducted: 1 } },
-      { ...stopped, streamFailureEvidence: { ...failure, abortHandled: false } },
-      { ...stopped, streamFailureEvidence: { ...failure, cancelSource: "thread-gone" } },
-      { ...stopped, streamFailureEvidence: { ...failure, answerTextStreamed: true } },
+      {
+        ...stopped,
+        streamFailureEvidence: { ...failure, abortHandled: false },
+      },
+      {
+        ...stopped,
+        streamFailureEvidence: { ...failure, cancelSource: "thread-gone" },
+      },
+      {
+        ...stopped,
+        streamFailureEvidence: { ...failure, answerTextStreamed: true },
+      },
     ]) {
       expect(logHeadlessMissingAssistant(logger, ambiguous)).toBe(false);
       expect(warn).toHaveBeenLastCalledWith(
@@ -215,11 +257,14 @@ it("counts a confirmed parent Stop before any child output or charge", async () 
 
 it("retains the current partial answer after a terminal content filter", async () => {
   expect(
-    await result({
-      ...turn,
-      lastAiMessageContent: "partial answer",
-      providerFailureFinishReason: "content-filter",
-    }, "append"),
+    await result(
+      {
+        ...turn,
+        lastAiMessageContent: "partial answer",
+        providerFailureFinishReason: "content-filter",
+      },
+      "append",
+    ),
   ).toMatchObject({
     success: true,
     data: { text: "partial answer", creditCost: 27 },
@@ -337,7 +382,7 @@ it("counts non-cron headless credit setup refusals at info while keeping non-402
       }),
     );
     const creditRefused = await AiStreamRepository.createAiStream({
-      data: baseData,
+      data: { ...baseData, userMessageId: crypto.randomUUID() },
       locale: "en-US",
       logger: runLogger,
       user: publicUser,
@@ -368,7 +413,8 @@ it("counts non-cron headless credit setup refusals at info while keeping non-402
       }),
     );
     const validationFailed = await AiStreamRepository.createAiStream({
-      data: baseData,
+      // A fresh send: the same userMessageId twice is an ignored duplicate.
+      data: { ...baseData, userMessageId: crypto.randomUUID() },
       locale: "en-US",
       logger: runLogger,
       user: publicUser,
@@ -397,7 +443,7 @@ it("counts non-cron headless credit setup refusals at info while keeping non-402
       }),
     );
     const revivalRefused = await AiStreamRepository.createAiStream({
-      data: baseData,
+      data: { ...baseData, userMessageId: crypto.randomUUID() },
       locale: "en-US",
       logger: runLogger,
       user: publicUser,
@@ -457,10 +503,22 @@ it("counts a run replaced by a newer run before any output or charge", async () 
 
     for (const ambiguous of [
       { ...superseded, providerError: "provider failed" },
-      { ...superseded, streamFailureEvidence: { ...failure, creditsDeducted: 0.4 } },
-      { ...superseded, streamFailureEvidence: { ...failure, completedSteps: 1 } },
-      { ...superseded, streamFailureEvidence: { ...failure, cancelSource: "cancel-request" } },
-      { ...superseded, streamFailureEvidence: { ...failure, answerTextStreamed: true } },
+      {
+        ...superseded,
+        streamFailureEvidence: { ...failure, creditsDeducted: 0.4 },
+      },
+      {
+        ...superseded,
+        streamFailureEvidence: { ...failure, completedSteps: 1 },
+      },
+      {
+        ...superseded,
+        streamFailureEvidence: { ...failure, cancelSource: "cancel-request" },
+      },
+      {
+        ...superseded,
+        streamFailureEvidence: { ...failure, answerTextStreamed: true },
+      },
     ]) {
       expect(logHeadlessMissingAssistant(logger, ambiguous)).toBe(false);
       expect(warn).toHaveBeenLastCalledWith(
