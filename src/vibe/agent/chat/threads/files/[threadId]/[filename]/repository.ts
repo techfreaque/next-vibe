@@ -451,36 +451,46 @@ export class ChatFileRepository {
         if (!fileMetadata) {
           // Not a permission question: nothing exists under this thread id
           // (deleted file, wrong link, probe). Served as 404 like a denial.
-          const targetUrl =
-            request?.url ??
-            `https://in-process.invalid${buildStorageFilePath(data.threadId, data.filename)}`;
-          const boundedCaller =
-            inProcessCaller
-              ?.replace(/[^a-z0-9._:/ -]/gi, "")
-              .trim()
-              .slice(0, 64) || null;
-          logger.error(
-            "Chat file not found: no thread row and no file metadata",
-            {
-              storageType: agentEnv.CHAT_STORAGE_TYPE,
-              isPublic: user.isPublic,
-              isSkillAvatarNamespace:
-                data.threadId === SKILL_AVATAR_STORAGE_NAMESPACE,
-              refusalDetail: {
-                ...describeAttachmentRequest(request),
-                attachmentTargetTag: await attachmentTargetTag(
-                  targetUrl,
-                  targetUrl,
-                ),
-                threadIdIsUuid: isThreadNamespaceCandidate(data.threadId),
-                ...(request ? {} : { inProcessCaller: boundedCaller }),
-                fileExtension:
-                  /^\.(?:png|jpe?g|webp|gif|svg|mp4|webm|mp3|wav|pcm)$/i
-                    .exec(path.extname(data.filename))?.[0]
-                    ?.toLowerCase() ?? null,
+          // Same-origin user-activated document navigations are handled by
+          // getFileResponse as MISSING_THREAD_ATTACHMENT_NAVIGATED + HTML 404.
+          if (
+            !request ||
+            !isMissingAttachmentNavigation(
+              "attachment-no-thread-or-metadata",
+              request,
+            )
+          ) {
+            const targetUrl =
+              request?.url ??
+              `https://in-process.invalid${buildStorageFilePath(data.threadId, data.filename)}`;
+            const boundedCaller =
+              inProcessCaller
+                ?.replace(/[^a-z0-9._:/ -]/gi, "")
+                .trim()
+                .slice(0, 64) || null;
+            logger.error(
+              "Chat file not found: no thread row and no file metadata",
+              {
+                storageType: agentEnv.CHAT_STORAGE_TYPE,
+                isPublic: user.isPublic,
+                isSkillAvatarNamespace:
+                  data.threadId === SKILL_AVATAR_STORAGE_NAMESPACE,
+                refusalDetail: {
+                  ...describeAttachmentRequest(request),
+                  attachmentTargetTag: await attachmentTargetTag(
+                    targetUrl,
+                    targetUrl,
+                  ),
+                  threadIdIsUuid: isThreadNamespaceCandidate(data.threadId),
+                  ...(request ? {} : { inProcessCaller: boundedCaller }),
+                  fileExtension:
+                    /^\.(?:png|jpe?g|webp|gif|svg|mp4|webm|mp3|wav|pcm)$/i
+                      .exec(path.extname(data.filename))?.[0]
+                      ?.toLowerCase() ?? null,
+                },
               },
-            },
-          );
+            );
+          }
           return {
             source: null,
             denialCode: "attachment-no-thread-or-metadata",

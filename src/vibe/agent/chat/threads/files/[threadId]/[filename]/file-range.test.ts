@@ -479,6 +479,54 @@ test("a missing file records request context without storing credentials or the 
   }
 });
 
+test("same-origin user-activated document navigation to a missing attachment returns HTML 404 without logging an error", async () => {
+  const { ChatFileRepository } = await import("./repository");
+  const { scopedTranslation } = await import("./i18n");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const missingUrl = `http://localhost${storedFileUrl.slice(0, storedFileUrl.lastIndexOf("/") + 1)}gone.png`;
+  const request = new NextRequest(missingUrl, {
+    headers: {
+      accept: "text/html,application/xhtml+xml",
+      "sec-fetch-dest": "document",
+      "sec-fetch-mode": "navigate",
+      "sec-fetch-site": "same-origin",
+      "sec-fetch-user": "?1",
+    },
+  });
+  setHttpSecurityContext(logger, request.headers, undefined, request);
+  try {
+    const response = await ChatFileRepository.getFileResponse(
+      { threadId, filename: "gone.png" },
+      { isPublic: true, leadId, roles: [UserPermissionRole.PUBLIC] },
+      logger,
+      scopedTranslation.scopedT(defaultLocale).t,
+      defaultLocale,
+      request,
+    );
+    expect("isStreamingResponse" in response && response.isStreamingResponse).toBe(
+      true,
+    );
+    if ("isStreamingResponse" in response && response.isStreamingResponse) {
+      expect(response.response.status).toBe(404);
+      expect(response.response.headers.get("content-type")).toContain(
+        "text/html",
+      );
+    }
+    expect(error).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      "Attachment its thread does not hold opened by hand, answered with the 404 page",
+      expect.objectContaining({
+        storage: "filesystem",
+      }),
+    );
+  } finally {
+    error.mockRestore();
+    info.mockRestore();
+  }
+});
+
 test.each<HeadersInit>([
   {},
   { Range: "bytes=0-1", "If-Range": '"old"' },
