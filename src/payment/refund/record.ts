@@ -16,7 +16,7 @@
 
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, like } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
@@ -66,6 +66,9 @@ export function readRefundMetadata(
   const parsed = storedMetadataSchema.safeParse(value);
   return parsed.success ? parsed.data : {};
 }
+
+/** Fallback providerRefundId prefix when a Whop payment confirms refunded before GET /refunds lists rf_*. */
+export const WHOP_PAYMENT_REFUND_FALLBACK_PREFIX = "whop_payment_refund_";
 
 export type ProviderRefundOutcome =
   | "recorded"
@@ -134,9 +137,10 @@ export async function recordProviderRefund(
       ...(input.providerReason ? { providerReason: input.providerReason } : {}),
     };
 
-    const [existing] = await tx
+    const [directExisting] = await tx
       .select({
         id: paymentRefunds.id,
+        providerRefundId: paymentRefunds.providerRefundId,
         amount: paymentRefunds.amount,
         metadata: paymentRefunds.metadata,
       })
@@ -148,8 +152,34 @@ export async function recordProviderRefund(
         ),
       )
       .limit(1);
+    const fallbackExisting =
+      !directExisting &&
+      !input.providerRefundId.startsWith(WHOP_PAYMENT_REFUND_FALLBACK_PREFIX)
+        ? (
+            await tx
+              .select({
+                id: paymentRefunds.id,
+                providerRefundId: paymentRefunds.providerRefundId,
+                amount: paymentRefunds.amount,
+                metadata: paymentRefunds.metadata,
+              })
+              .from(paymentRefunds)
+              .where(
+                and(
+                  eq(paymentRefunds.transactionId, payment.id),
+                  like(
+                    paymentRefunds.providerRefundId,
+                    `${WHOP_PAYMENT_REFUND_FALLBACK_PREFIX}%`,
+                  ),
+                ),
+              )
+              .limit(1)
+          )[0]
+        : undefined;
+    const existing = directExisting ?? fallbackExisting;
     if (existing) {
       const stored = readRefundMetadata(existing.metadata);
+      const upgradedId = existing.providerRefundId !== input.providerRefundId;
       const learnedIssuerAlert =
         input.issuerAlert && stored.issuerAlert !== true;
       const learnedReason =
@@ -161,6 +191,7 @@ export async function recordProviderRefund(
         ? amountMinor > storedMinor
         : amountMinor !== storedMinor;
       if (
+        !upgradedId &&
         !amountChanged &&
         !learnedIssuerAlert &&
         !learnedReason &&
@@ -179,6 +210,7 @@ export async function recordProviderRefund(
       await tx
         .update(paymentRefunds)
         .set({
+          ...(upgradedId && { providerRefundId: input.providerRefundId }),
           ...(amountChanged && { amount }),
           status: RefundStatus.SUCCEEDED,
           metadata: merged,

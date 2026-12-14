@@ -1,5 +1,7 @@
 import "server-only";
 
+import { parseError } from "next-vibe/core/utils/parse-error";
+import type { EndpointLogger } from "next-vibe/logger/types";
 import Stripe from "stripe";
 
 import type { paymentTransactions } from "../../db";
@@ -17,6 +19,7 @@ import {
   whopRequest,
 } from "../../providers/whop/api";
 import { getWhopCredentials } from "../../providers/whop/config";
+import { WHOP_PAYMENT_REFUND_FALLBACK_PREFIX } from "../../refund/record";
 import type { ProtectiveRefundReceipt } from "./db";
 
 type Payment = Pick<
@@ -40,26 +43,41 @@ interface Confirmed extends Money {
   receipts: ProtectiveRefundReceipt[];
 }
 
+export type InspectionDiagnostic = Record<
+  string,
+  string | number | boolean | null
+>;
+
 export type RefundInspection = (
   | { state: "confirmed"; refund: Confirmed }
   | { state: "ready"; payment: ProviderPayment }
   | { state: "ambiguous" | "failed" | "unsupported" }
-) & { subscriptionId?: string | null; paymentIntentId?: string };
+) & {
+  subscriptionId?: string | null;
+  paymentIntentId?: string;
+  diagnostic?: InspectionDiagnostic;
+};
 
 export interface ProtectiveRefundProvider {
-  inspectPayment(payment: Payment): Promise<RefundInspection>;
+  inspectPayment(
+    payment: Payment,
+    logger?: EndpointLogger,
+  ): Promise<RefundInspection>;
   refund(
     payment: ProviderPayment,
     idempotencyKey: string,
+    logger?: EndpointLogger,
   ): Promise<"submitted" | "failed" | "ambiguous">;
   inspectMembership(
     provider: CardProvider,
     subscriptionId: string,
+    logger?: EndpointLogger,
   ): Promise<"active" | "canceled" | "failed">;
   cancelMembership(
     provider: CardProvider,
     subscriptionId: string,
     idempotencyKey: string,
+    logger?: EndpointLogger,
   ): Promise<"canceled" | "failed" | "ambiguous">;
 }
 
@@ -81,6 +99,7 @@ function money(amountMinor: number, currency: string): Money | null {
 function whopMoney(
   value: WhopMoney | null | undefined,
   currency: string | null = null,
+  options?: { allowNegative?: boolean },
 ): Money | null {
   if (value === null || value === undefined) {
     return null;
@@ -89,7 +108,10 @@ function whopMoney(
   const code =
     typeof value === "object" ? (value.currency ?? currency) : currency;
   const decimals = typeof value === "object" ? (value.decimals ?? 2) : 2;
-  const match = /^(\d+)(?:\.(\d+))?$/u.exec(String(raw));
+  const pattern = options?.allowNegative
+    ? /^-?(\d+)(?:\.(\d+))?$/u
+    : /^(\d+)(?:\.(\d+))?$/u;
+  const match = pattern.exec(String(raw).trim());
   if (!code || !match?.[1] || ![0, 1, 2, 3].includes(decimals)) {
     return null;
   }
@@ -103,15 +125,27 @@ function whopMoney(
   );
 }
 
-function whopReceipt(refund: WhopRefund): ProtectiveRefundReceipt | null {
-  const amount = whopMoney(refund.amount, refund.currency ?? null);
-  const timestamp = refund.provider_created_at ?? refund.created_at;
-  const date = timestamp ? new Date(timestamp) : null;
-  return amount &&
-    amount.amountMinor > 0 &&
-    date &&
-    Number.isFinite(date.getTime())
-    ? { ...amount, refundId: refund.id, refundedAt: date.toISOString() }
+function validIsoTimestamp(value: string | null | undefined): string | null {
+  if (!value) {
+    return null;
+  }
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? date.toISOString() : null;
+}
+
+function whopReceipt(
+  refund: WhopRefund,
+  fallbackCurrency: string,
+  fallbackTimestamp: string | null,
+): ProtectiveRefundReceipt | null {
+  const amount = whopMoney(refund.amount, refund.currency ?? fallbackCurrency, {
+    allowNegative: true,
+  });
+  const refundedAt = validIsoTimestamp(
+    refund.provider_created_at ?? refund.created_at ?? fallbackTimestamp,
+  );
+  return amount && amount.amountMinor > 0 && refundedAt
+    ? { ...amount, refundId: refund.id, refundedAt }
     : null;
 }
 
@@ -121,7 +155,6 @@ export function inspectWhopRefunds(
   refunds: WhopRefund[],
 ): RefundInspection {
   const subscriptionId = payment.membership_id ?? null;
-  const report: RefundInspection = { state: "ambiguous", subscriptionId };
   const settled = whopMoney(payment.total, payment.currency ?? null);
   const payable =
     whopMoney(payment.payment_totals?.presentment_total) ??
@@ -134,50 +167,125 @@ export function inspectWhopRefunds(
     payable.amountMinor <= 0 ||
     settled.amountMinor <= 0
   ) {
-    return { state: "failed", subscriptionId };
+    return {
+      state: "failed",
+      subscriptionId,
+      diagnostic: {
+        reason: "invalid_payment_amounts",
+        status: payment.status ?? null,
+        substatus: payment.substatus ?? null,
+        currency: payment.currency ?? null,
+      },
+    };
   }
 
+  const fallbackTimestamp =
+    payment.refunded_at ??
+    payment.updated_at ??
+    payment.paid_at ??
+    payment.created_at ??
+    null;
   const unique = new Map(refunds.map((refund) => [refund.id, refund]));
   const receipts: ProtectiveRefundReceipt[] = [];
   let confirmedMinor = 0;
   let confirmedSettlementMinor = 0;
   let presentmentKnown = true;
+  const diagnosticBase = (reason: string): InspectionDiagnostic => ({
+    reason,
+    status: payment.status ?? null,
+    substatus: payment.substatus ?? null,
+    refundable: payment.refundable ?? null,
+    settledCurrency: settled.currency,
+    settledMinor: settled.amountMinor,
+    payableCurrency: payable.currency,
+    payableMinor: payable.amountMinor,
+    refundCount: unique.size,
+    confirmedSettlementMinor,
+    confirmedMinor,
+  });
+
   for (const refund of unique.values()) {
     const refundPayment = refund.payment_id ?? refund.payment?.id;
     if (refundPayment && refundPayment !== payment.id) {
-      return report;
+      return {
+        state: "ambiguous",
+        subscriptionId,
+        diagnostic: {
+          ...diagnosticBase("refund_payment_mismatch"),
+          refundId: refund.id,
+        },
+      };
     }
     if (refund.status === "failed" || refund.status === "canceled") {
       continue;
     }
     if (refund.status !== "succeeded") {
-      return report;
+      return {
+        state: "ambiguous",
+        subscriptionId,
+        diagnostic: {
+          ...diagnosticBase("refund_not_succeeded"),
+          refundId: refund.id,
+          refundStatus: refund.status ?? null,
+        },
+      };
     }
-    const receipt = whopReceipt(refund);
+    const receipt = whopReceipt(refund, settled.currency, fallbackTimestamp);
     const presentment =
-      whopMoney(refund.presentment_amount, payable.currency) ??
-      whopMoney(refund.original_amount) ??
+      whopMoney(refund.presentment_amount, payable.currency, {
+        allowNegative: true,
+      }) ??
+      whopMoney(refund.original_amount, null, { allowNegative: true }) ??
       (receipt?.currency === payable.currency ? receipt : null);
-    if (!receipt || receipt.currency !== settled.currency) {
-      return report;
+    if (
+      !receipt ||
+      (receipt.currency !== settled.currency &&
+        receipt.currency !== payable.currency)
+    ) {
+      return {
+        state: "ambiguous",
+        subscriptionId,
+        diagnostic: {
+          ...diagnosticBase("unparseable_or_mismatched_refund_receipt"),
+          refundId: refund.id,
+          receiptCurrency: receipt?.currency ?? null,
+        },
+      };
     }
     if (presentment?.currency === payable.currency) {
       confirmedMinor += presentment.amountMinor;
     } else {
       presentmentKnown = false;
     }
-    confirmedSettlementMinor += receipt.amountMinor;
+    if (receipt.currency === settled.currency) {
+      confirmedSettlementMinor += receipt.amountMinor;
+    }
     receipts.push(receipt);
   }
 
   const providerRefunded = whopMoney(
     payment.presentment_refunded_amount,
     payable.currency,
+    { allowNegative: true },
   );
-  const providerSettled = whopMoney(payment.refunded_amount, settled.currency);
+  const providerSettled = whopMoney(payment.refunded_amount, settled.currency, {
+    allowNegative: true,
+  });
+  const fullyRefundedSubstatus =
+    payment.substatus === "refunded" || payment.substatus === "auto_refunded";
   const allSettledRefunds =
     providerSettled?.currency === settled.currency &&
     providerSettled.amountMinor === confirmedSettlementMinor;
+  // Cross-currency Whop payments (e.g. USD amount_charged settled in EUR total)
+  // report refund receipts and refunded_amount in settlement currency without
+  // presentment_refunded_amount. When all settled funds are refunded and Whop's
+  // payment reflects that, the buyer's full payable amount has been refunded.
+  const fullSettlementRefunded =
+    receipts.length > 0 &&
+    confirmedSettlementMinor > 0 &&
+    (allSettledRefunds || !providerSettled) &&
+    (confirmedSettlementMinor === settled.amountMinor ||
+      (fullyRefundedSubstatus && allSettledRefunds));
   const confirmed =
     presentmentKnown && confirmedMinor === payable.amountMinor
       ? payable
@@ -185,9 +293,11 @@ export function inspectWhopRefunds(
           allSettledRefunds &&
           providerRefunded?.currency === payable.currency &&
           (providerRefunded.amountMinor === payable.amountMinor ||
-            payment.substatus === "refunded")
+            fullyRefundedSubstatus)
         ? providerRefunded
-        : null;
+        : fullSettlementRefunded
+          ? payable
+          : null;
   if (confirmed && confirmed.amountMinor > 0) {
     return {
       state: "confirmed",
@@ -195,18 +305,60 @@ export function inspectWhopRefunds(
       refund: { ...confirmed, receipts },
     };
   }
+  // Fallback when GET /payments/{id} already confirms a full refund
+  // (substatus refunded/auto_refunded and full refunded_amount), even if
+  // GET /refunds has not indexed the refund record yet or returned empty.
+  if (
+    unique.size === 0 &&
+    fullyRefundedSubstatus &&
+    providerSettled &&
+    providerSettled.amountMinor > 0 &&
+    (providerSettled.amountMinor >= settled.amountMinor ||
+      payment.refundable === false)
+  ) {
+    const refundedAt =
+      validIsoTimestamp(fallbackTimestamp) ?? new Date().toISOString();
+    return {
+      state: "confirmed",
+      subscriptionId,
+      refund: {
+        ...payable,
+        receipts: [
+          {
+            refundId: `${WHOP_PAYMENT_REFUND_FALLBACK_PREFIX}${payment.id}`,
+            amountMinor: providerSettled.amountMinor,
+            currency: providerSettled.currency,
+            refundedAt,
+          },
+        ],
+      },
+    };
+  }
   if (
     confirmedMinor > payable.amountMinor ||
     confirmedSettlementMinor >= settled.amountMinor ||
     (providerSettled &&
       providerSettled.amountMinor > confirmedSettlementMinor) ||
-    payment.substatus === "refunded" ||
+    fullyRefundedSubstatus ||
     payment.refundable === false
   ) {
-    return report;
+    return {
+      state: "ambiguous",
+      subscriptionId,
+      diagnostic: {
+        ...diagnosticBase("unconfirmed_refund_state"),
+        providerSettledMinor: providerSettled?.amountMinor ?? null,
+        providerRefundedMinor: providerRefunded?.amountMinor ?? null,
+        presentmentKnown,
+      },
+    };
   }
   if (payment.status !== "paid" && payment.substatus !== "succeeded") {
-    return { state: "failed", subscriptionId };
+    return {
+      state: "failed",
+      subscriptionId,
+      diagnostic: diagnosticBase("payment_not_paid"),
+    };
   }
   return {
     state: "ready",
@@ -215,10 +367,20 @@ export function inspectWhopRefunds(
   };
 }
 
-async function inspectWhopPayment(payment: Payment): Promise<RefundInspection> {
+async function inspectWhopPayment(
+  payment: Payment,
+  logger?: EndpointLogger,
+): Promise<RefundInspection> {
   const id = payment.providerPaymentIntentId;
   if (!id?.startsWith("pay_")) {
-    return { state: "failed" };
+    logger?.warn("Protective refund Whop payment missing pay_ id", {
+      paymentId: payment.id,
+      providerPaymentId: id ?? null,
+    });
+    return {
+      state: "failed",
+      diagnostic: { reason: "missing_whop_payment_id" },
+    };
   }
   const result = await getWhopPayment(id);
   const accountId = getWhopCredentials().accountId;
@@ -227,23 +389,80 @@ async function inspectWhopPayment(payment: Payment): Promise<RefundInspection> {
     result.data.id !== id ||
     (accountId && result.data.account_id !== accountId)
   ) {
-    return { state: "failed" };
+    logger?.warn("Protective refund Whop payment read failed", {
+      paymentId: payment.id,
+      providerPaymentId: id,
+      status: result.ok ? 200 : result.status,
+      body: result.ok ? "account_or_id_mismatch" : result.message,
+      remoteRequestId: result.remoteRequestId ?? null,
+    });
+    return {
+      state: "failed",
+      diagnostic: {
+        reason: result.ok
+          ? "account_or_id_mismatch"
+          : "whop_payment_read_failed",
+        httpStatus: result.ok ? 200 : result.status,
+      },
+    };
   }
   const refunds: WhopRefund[] = [];
   const cursors = new Set<string>();
   let after: string | undefined;
+  const queryAccountId = result.data.account_id ?? accountId ?? undefined;
   for (;;) {
-    const page = await listWhopPaymentRefunds(id, after);
+    const page = await listWhopPaymentRefunds(id, after, queryAccountId);
     if (!page.ok) {
-      return { state: "failed", subscriptionId: result.data.membership_id };
+      logger?.warn("Protective refund Whop refunds list failed", {
+        paymentId: payment.id,
+        providerPaymentId: id,
+        status: page.status,
+        body: page.message,
+        remoteRequestId: page.remoteRequestId ?? null,
+      });
+      // If GET /payments/{id} already proves a full refund, reconcile from it.
+      if (
+        result.data.substatus === "refunded" ||
+        result.data.substatus === "auto_refunded"
+      ) {
+        const fallback = inspectWhopRefunds(result.data, refunds);
+        if (fallback.state === "confirmed") {
+          return fallback;
+        }
+      }
+      return {
+        state: "failed",
+        subscriptionId: result.data.membership_id,
+        diagnostic: {
+          reason: "whop_refunds_list_failed",
+          httpStatus: page.status,
+        },
+      };
     }
     refunds.push(...page.data.data);
     if (page.data.page_info?.has_next_page !== true) {
-      return inspectWhopRefunds(result.data, refunds);
+      const inspection = inspectWhopRefunds(result.data, refunds);
+      if (inspection.state === "ambiguous" || inspection.state === "failed") {
+        logger?.warn("Protective refund Whop inspection did not confirm", {
+          paymentId: payment.id,
+          providerPaymentId: id,
+          state: inspection.state,
+          ...(inspection.diagnostic ?? {}),
+        });
+      }
+      return inspection;
     }
     const cursor = page.data.page_info.end_cursor;
     if (!cursor || cursors.has(cursor)) {
-      return { state: "failed", subscriptionId: result.data.membership_id };
+      logger?.warn("Protective refund Whop refunds pagination stalled", {
+        paymentId: payment.id,
+        providerPaymentId: id,
+      });
+      return {
+        state: "failed",
+        subscriptionId: result.data.membership_id,
+        diagnostic: { reason: "whop_refunds_pagination_stalled" },
+      };
     }
     cursors.add(cursor);
     after = cursor;
@@ -394,10 +613,10 @@ function stripeEnded(status: Stripe.Subscription.Status): boolean {
 }
 
 export const protectiveRefundProvider: ProtectiveRefundProvider = {
-  async inspectPayment(payment) {
+  async inspectPayment(payment, logger) {
     try {
       if (payment.provider === PaymentProvider.WHOP) {
-        return await inspectWhopPayment(payment);
+        return await inspectWhopPayment(payment, logger);
       }
       if (payment.provider === PaymentProvider.NOWPAYMENTS) {
         // Settled non-custodial funds are held in the merchant wallet.
@@ -406,22 +625,39 @@ export const protectiveRefundProvider: ProtectiveRefundProvider = {
       const stripe = StripeProvider.getStripe();
       return stripe
         ? await inspectStripePayment(stripe, payment)
-        : { state: "failed" };
-    } catch {
-      return { state: "failed" };
+        : { state: "failed", diagnostic: { reason: "stripe_not_configured" } };
+    } catch (error) {
+      logger?.warn("Protective refund provider inspection threw", {
+        paymentId: payment.id,
+        provider: payment.provider,
+        error: parseError(error).message,
+      });
+      return {
+        state: "failed",
+        diagnostic: { reason: "inspect_exception" },
+      };
     }
   },
-  async refund(payment, idempotencyKey) {
+  async refund(payment, idempotencyKey, logger) {
     if (payment.provider === PaymentProvider.WHOP) {
       const result = await refundWhopPayment(
         payment.providerPaymentId,
         idempotencyKey,
       );
-      return result.ok
-        ? "submitted"
-        : definitiveRejection(result.status)
+      if (!result.ok) {
+        const outcome = definitiveRejection(result.status)
           ? "failed"
           : "ambiguous";
+        logger?.warn("Protective refund Whop mutation non-ok", {
+          providerPaymentId: payment.providerPaymentId,
+          status: result.status,
+          body: result.message,
+          outcome,
+          remoteRequestId: result.remoteRequestId ?? null,
+        });
+        return outcome;
+      }
+      return "submitted";
     }
     const stripe = StripeProvider.getStripe();
     if (!stripe) {
@@ -435,25 +671,43 @@ export const protectiveRefundProvider: ProtectiveRefundProvider = {
         },
         { idempotencyKey, maxNetworkRetries: 0 },
       );
-      return result.status === "failed" || result.status === "canceled"
-        ? "failed"
-        : "submitted";
+      if (result.status === "failed" || result.status === "canceled") {
+        logger?.warn("Protective refund Stripe mutation failed", {
+          providerPaymentId: payment.providerPaymentId,
+          status: result.status,
+        });
+        return "failed";
+      }
+      return "submitted";
     } catch (error) {
-      return error instanceof Stripe.errors.StripeError &&
-        definitiveRejection(error.statusCode ?? 0)
-        ? "failed"
-        : "ambiguous";
+      const statusCode =
+        error instanceof Stripe.errors.StripeError
+          ? (error.statusCode ?? 0)
+          : 0;
+      const outcome = definitiveRejection(statusCode) ? "failed" : "ambiguous";
+      logger?.warn("Protective refund Stripe mutation threw", {
+        providerPaymentId: payment.providerPaymentId,
+        status: statusCode,
+        body: parseError(error).message.slice(0, 300),
+        outcome,
+      });
+      return outcome;
     }
   },
-  async inspectMembership(provider, subscriptionId) {
+  async inspectMembership(provider, subscriptionId, logger) {
     try {
       if (provider === PaymentProvider.WHOP) {
         const result = await getWhopMembership(subscriptionId);
-        return !result.ok
-          ? "failed"
-          : whopEnded(result.data.status)
-            ? "canceled"
-            : "active";
+        if (!result.ok) {
+          logger?.warn("Protective refund Whop membership read failed", {
+            subscriptionId,
+            status: result.status,
+            body: result.message,
+            remoteRequestId: result.remoteRequestId ?? null,
+          });
+          return "failed";
+        }
+        return whopEnded(result.data.status) ? "canceled" : "active";
       }
       const membership =
         await StripeProvider.getStripe()?.subscriptions.retrieve(
@@ -464,11 +718,16 @@ export const protectiveRefundProvider: ProtectiveRefundProvider = {
         : stripeEnded(membership.status)
           ? "canceled"
           : "active";
-    } catch {
+    } catch (error) {
+      logger?.warn("Protective refund membership inspection threw", {
+        provider,
+        subscriptionId,
+        error: parseError(error).message,
+      });
       return "failed";
     }
   },
-  async cancelMembership(provider, subscriptionId, idempotencyKey) {
+  async cancelMembership(provider, subscriptionId, idempotencyKey, logger) {
     try {
       if (provider === PaymentProvider.WHOP) {
         const result = await whopRequest({
@@ -479,9 +738,30 @@ export const protectiveRefundProvider: ProtectiveRefundProvider = {
           body: { cancel_at_period_end: false },
         });
         if (!result.ok) {
-          return definitiveRejection(result.status) ? "failed" : "ambiguous";
+          const outcome = definitiveRejection(result.status)
+            ? "failed"
+            : "ambiguous";
+          logger?.warn("Protective refund Whop membership cancel non-ok", {
+            subscriptionId,
+            status: result.status,
+            body: result.message,
+            outcome,
+            remoteRequestId: result.remoteRequestId ?? null,
+          });
+          return outcome;
         }
-        return whopEnded(result.data.status) ? "canceled" : "ambiguous";
+        if (!whopEnded(result.data.status)) {
+          logger?.warn(
+            "Protective refund Whop membership cancel left non-ended status",
+            {
+              subscriptionId,
+              membershipStatus: result.data.status,
+              remoteRequestId: result.remoteRequestId ?? null,
+            },
+          );
+          return "ambiguous";
+        }
+        return "canceled";
       }
       const stripe = StripeProvider.getStripe();
       if (!stripe) {
@@ -492,8 +772,20 @@ export const protectiveRefundProvider: ProtectiveRefundProvider = {
         { invoice_now: false, prorate: false },
         { maxNetworkRetries: 0 },
       );
-      return stripeEnded(membership.status) ? "canceled" : "ambiguous";
-    } catch {
+      if (!stripeEnded(membership.status)) {
+        logger?.warn(
+          "Protective refund Stripe membership cancel left non-ended status",
+          { subscriptionId, membershipStatus: membership.status },
+        );
+        return "ambiguous";
+      }
+      return "canceled";
+    } catch (error) {
+      logger?.warn("Protective refund membership cancel threw", {
+        provider,
+        subscriptionId,
+        error: parseError(error).message,
+      });
       return "ambiguous";
     }
   },

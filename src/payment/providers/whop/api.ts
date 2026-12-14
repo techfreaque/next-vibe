@@ -69,9 +69,11 @@ export const whopPaymentSchema = z.object({
   payment_totals: z
     .object({ presentment_total: whopMoneySchema.nullish() })
     .nullish(),
-  refundable: z.boolean().optional(),
+  refundable: z.boolean().nullish(),
   paid_at: z.string().nullable().optional(),
   created_at: z.string().nullable().optional(),
+  updated_at: z.string().nullish(),
+  refunded_at: z.string().nullish(),
   last_payment_attempt_at: z.string().nullish(),
   membership_id: z.string().nullable().optional(),
   variant_id: z.string().nullable().optional(),
@@ -207,10 +209,12 @@ export function whopListSchema<T extends z.ZodType>(
 ): z.ZodObject<{
   data: z.ZodArray<T>;
   page_info: z.ZodOptional<
-    z.ZodObject<{
-      end_cursor: z.ZodOptional<z.ZodNullable<z.ZodString>>;
-      has_next_page: z.ZodOptional<z.ZodBoolean>;
-    }>
+    z.ZodNullable<
+      z.ZodObject<{
+        end_cursor: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+        has_next_page: z.ZodOptional<z.ZodNullable<z.ZodBoolean>>;
+      }>
+    >
   >;
 }> {
   return z.object({
@@ -218,8 +222,9 @@ export function whopListSchema<T extends z.ZodType>(
     page_info: z
       .object({
         end_cursor: z.string().nullable().optional(),
-        has_next_page: z.boolean().optional(),
+        has_next_page: z.boolean().nullable().optional(),
       })
+      .nullable()
       .optional(),
   });
 }
@@ -363,12 +368,18 @@ const whopRefundPageSchema = whopListSchema(whopRefundSchema);
 export function listWhopPaymentRefunds(
   paymentId: string,
   after?: string,
+  accountId?: string,
 ): Promise<WhopResult<z.infer<typeof whopRefundPageSchema>>> {
   return whopRequest({
     method: "GET",
     path: "/refunds",
     schema: whopRefundPageSchema,
-    query: { payment_id: paymentId, first: "100", ...(after && { after }) },
+    query: {
+      payment_id: paymentId,
+      first: "100",
+      ...(accountId && { account_id: accountId }),
+      ...(after && { after }),
+    },
   });
 }
 

@@ -489,7 +489,20 @@ async function finalizePayment(
     return;
   }
   const paymentMinor = decimalToMinor(payment.amount) ?? 0;
+  const totalReceiptMinor = marker.receipts.reduce(
+    (sum, item) => sum + item.amountMinor,
+    0,
+  );
   for (const receipt of marker.receipts) {
+    const sameCurrency =
+      receipt.currency.toUpperCase() === payment.currency.toUpperCase();
+    const reversedFraction = sameCurrency
+      ? paymentMinor > 0
+        ? receipt.amountMinor / paymentMinor
+        : 1
+      : totalReceiptMinor > 0
+        ? receipt.amountMinor / totalReceiptMinor
+        : 1;
     await recordProviderRefund(
       {
         payment: {
@@ -500,8 +513,7 @@ async function finalizePayment(
         providerRefundId: receipt.refundId,
         amountMinor: receipt.amountMinor,
         currency: receipt.currency,
-        reversedFraction:
-          paymentMinor > 0 ? receipt.amountMinor / paymentMinor : 0,
+        reversedFraction,
         refundedAt: new Date(receipt.refundedAt),
         reason: null,
         issuerAlert: false,
@@ -586,9 +598,28 @@ async function processPayment(
     (marker.status === "ambiguous" && marker.dispatchStartedAt)
   ) {
     // The provider may already have acted, including after an interrupted process.
+    logger.warn(
+      "Protective refund payment still unconfirmed on resume; not re-dispatching",
+      {
+        caseId: marker.caseId,
+        paymentId: payment.id,
+        provider: payment.provider,
+        markerStatus: marker.status,
+        inspectionState: inspection.state,
+        ...(inspection.diagnostic ?? {}),
+      },
+    );
     return;
   }
   if (inspection.state !== "ready") {
+    logger.warn("Protective refund payment not ready for dispatch", {
+      caseId: marker.caseId,
+      paymentId: payment.id,
+      provider: payment.provider,
+      markerStatus: marker.status,
+      inspectionState: inspection.state,
+      ...(inspection.diagnostic ?? {}),
+    });
     await setPaymentFailure(marker, inspection.state, marker.status);
     return;
   }
@@ -608,17 +639,24 @@ async function processPayment(
   const outcome = await provider.refund(
     inspection.payment,
     dispatch.idempotencyKey,
+    logger,
   );
-  const current = await provider.inspectPayment(payment);
+  const current = await provider.inspectPayment(payment, logger);
   if (current.state === "confirmed") {
     await saveConfirmed(claim, current, logger);
     return;
   }
-  await setPaymentFailure(
-    marker,
-    outcome === "failed" ? "failed" : "ambiguous",
-    "dispatching",
-  );
+  const nextStatus = outcome === "failed" ? "failed" : "ambiguous";
+  logger.warn("Protective refund did not confirm after dispatch", {
+    caseId: marker.caseId,
+    paymentId: payment.id,
+    provider: payment.provider,
+    outcome,
+    inspectionState: current.state,
+    nextStatus,
+    ...(current.diagnostic ?? {}),
+  });
+  await setPaymentFailure(marker, nextStatus, "dispatching");
 }
 
 async function finalizeMembership(membership: Membership): Promise<void> {
@@ -687,6 +725,7 @@ async function finalizeMembership(membership: Membership): Promise<void> {
 async function processMembership(
   membership: Membership,
   provider: ProtectiveRefundProvider,
+  logger: EndpointLogger,
 ): Promise<void> {
   const { providerSubscriptionId, id, status, userId } = membership;
   if (status === "canceled" || !userId) {
@@ -702,6 +741,7 @@ async function processMembership(
   const state = await provider.inspectMembership(
     membership.provider,
     providerSubscriptionId,
+    logger,
   );
   if (state === "canceled") {
     await finalizeMembership(membership);
@@ -764,6 +804,7 @@ async function processMembership(
     membership.provider,
     providerSubscriptionId,
     membership.idempotencyKey,
+    logger,
   );
   if (outcome === "canceled") {
     await finalizeMembership(membership);
@@ -848,7 +889,7 @@ async function executeCase(
     ) {
       continue;
     }
-    const inspection = await provider.inspectPayment(claim.payment);
+    const inspection = await provider.inspectPayment(claim.payment, logger);
     if (
       inspection.paymentIntentId &&
       !(await saveStripeIntent(claim, inspection.paymentIntentId))
@@ -909,7 +950,27 @@ async function executeCase(
     .from(protectiveRefundMemberships)
     .where(eq(protectiveRefundMemberships.caseId, owner.caseId));
   for (const membership of memberships) {
-    await processMembership(membership, provider);
+    await processMembership(membership, provider, logger);
+  }
+  const [caseMeta] = await db
+    .select({
+      actorUserId: protectiveRefundCases.actorUserId,
+      trigger: protectiveRefundCases.trigger,
+    })
+    .from(protectiveRefundCases)
+    .where(eq(protectiveRefundCases.id, owner.caseId))
+    .limit(1);
+  if (
+    caseMeta &&
+    (caseMeta.actorUserId || caseMeta.trigger === "blocked_card")
+  ) {
+    await setCardPaymentsBlock({
+      userId: owner.userId,
+      blocked: true,
+      reason: cardPaymentBlockReasons.protectiveRefund,
+      actorUserId: caseMeta.actorUserId,
+      sourceId: owner.caseId,
+    });
   }
   const [outstanding] = await db
     .select({ id: protectiveRefundMemberships.id })

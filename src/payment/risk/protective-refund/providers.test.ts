@@ -1,10 +1,13 @@
 import { expect, spyOn, test } from "bun:test";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { createEndpointLogger } from "next-vibe/logger/server";
 import Stripe from "stripe";
 
 import { CheckoutMode, PaymentProvider } from "../../enum";
 import { StripeProvider } from "../../providers/stripe/repository";
 import * as whopConfig from "../../providers/whop/config";
-import { protectiveRefundProvider } from "./providers";
+import { WHOP_PAYMENT_REFUND_FALLBACK_PREFIX } from "../../refund/record";
+import { inspectWhopRefunds, protectiveRefundProvider } from "./providers";
 
 const date = "2026-12-10T10:20:00.000Z";
 
@@ -19,9 +22,7 @@ test("Stripe refunds the remaining captured charge with the stable request key a
   const stripe = new Stripe("sk_test_protective_refund_fixture", {
     httpClient: {
       getClientName: (): string => "protective-refund-fixture",
-      async makeRequest(
-        ...[, , path, method, headers, body]
-      ): Promise<Stripe.HttpClientResponse> {
+      async makeRequest(...[, , path, method, headers, body]): Promise<Stripe.HttpClientResponse> {
         requests.push({
           method,
           path,
@@ -134,10 +135,7 @@ test("Whop issues a full refund by payment ID and reconciles the actual refund I
     presentment_total: { amount: "10.20", currency: "GBP" },
   };
   const mockFetch: typeof fetch = Object.assign(
-    async (
-      input: string | Request | URL,
-      init?: RequestInit,
-    ): Promise<Response> => {
+    async (input: string | Request | URL, init?: RequestInit): Promise<Response> => {
       const url = new URL(input instanceof Request ? input.url : input);
       if (
         url.pathname === "/api/v1/payments/pay_fixture/refund" &&
@@ -217,6 +215,263 @@ test("Whop issues a full refund by payment ID and reconciles the actual refund I
       },
     });
   } finally {
+    request.mockRestore();
+    credentials.mockRestore();
+  }
+});
+
+test("Whop confirms EUR-settled / USD-charged payments (positive or negative refund amounts, FX drift) and rejects partial refunds", () => {
+  const eur = (amount: string): { amount: string; currency: string; decimals: number } => ({
+    amount,
+    currency: "eur",
+    decimals: 2,
+  });
+  const usd = (amount: string): { amount: string; currency: string; decimals: number } => ({
+    amount,
+    currency: "usd",
+    decimals: 2,
+  });
+  // Recorded Whop shape: $20 USD buyer charge settled in EUR without presentment_refunded_amount.
+  const refundedPayment = {
+    id: "pay_eur_usd_fixture",
+    account_id: "biz_fixture",
+    status: "paid",
+    substatus: "refunded",
+    refundable: false,
+    currency: "eur",
+    total: eur("18.58"),
+    refunded_amount: eur("18.58"),
+    amount_charged: usd("20.00"),
+    paid_at: "2026-12-10T10:15:00.000Z",
+    refunded_at: date,
+    updated_at: date,
+  };
+
+  // Positive EUR refund receipt without presentment_amount/original_amount.
+  expect(
+    inspectWhopRefunds(refundedPayment, [
+      {
+        id: "rf_eur_positive",
+        payment_id: "pay_eur_usd_fixture",
+        status: "succeeded",
+        amount: eur("18.58"),
+        created_at: date,
+      },
+    ]),
+  ).toMatchObject({
+    state: "confirmed",
+    refund: {
+      amountMinor: 2000,
+      currency: "USD",
+      receipts: [
+        {
+          refundId: "rf_eur_positive",
+          amountMinor: 1858,
+          currency: "EUR",
+          refundedAt: date,
+        },
+      ],
+    },
+  });
+
+  // Negative EUR refund receipt (Whop API v1 can return negative refund amounts) and FX drift.
+  expect(
+    inspectWhopRefunds(
+      { ...refundedPayment, total: eur("18.47"), refunded_amount: eur("18.58") },
+      [
+        {
+          id: "rf_eur_negative",
+          payment_id: "pay_eur_usd_fixture",
+          status: "succeeded",
+          amount: eur("-18.58"),
+          provider_created_at: date,
+        },
+      ],
+    ),
+  ).toMatchObject({
+    state: "confirmed",
+    refund: {
+      amountMinor: 2000,
+      currency: "USD",
+      receipts: [
+        {
+          refundId: "rf_eur_negative",
+          amountMinor: 1858,
+          currency: "EUR",
+          refundedAt: date,
+        },
+      ],
+    },
+  });
+
+  // Partial refund must NOT be treated as a full confirmed refund:
+  // refundable=true stays ready for the remainder, refundable=false is ambiguous.
+  expect(
+    inspectWhopRefunds(
+      {
+        ...refundedPayment,
+        substatus: "partially_refunded",
+        refundable: true,
+        refunded_amount: eur("5.00"),
+      },
+      [
+        {
+          id: "rf_eur_partial",
+          payment_id: "pay_eur_usd_fixture",
+          status: "succeeded",
+          amount: eur("5.00"),
+          created_at: date,
+        },
+      ],
+    ),
+  ).toMatchObject({ state: "ready" });
+  expect(
+    inspectWhopRefunds(
+      {
+        ...refundedPayment,
+        substatus: "partially_refunded",
+        refundable: false,
+        refunded_amount: eur("5.00"),
+      },
+      [
+        {
+          id: "rf_eur_partial",
+          payment_id: "pay_eur_usd_fixture",
+          status: "succeeded",
+          amount: eur("5.00"),
+          created_at: date,
+        },
+      ],
+    ),
+  ).toMatchObject({ state: "ambiguous" });
+});
+
+test("Whop falls back to GET /payments/{id} when GET /refunds is empty or errors after a full refund, and logs diagnostics on non-ok outcomes", async () => {
+  const credentials = spyOn(whopConfig, "getWhopCredentials").mockReturnValue({
+    environment: "sandbox",
+    baseUrl: "https://whop.example.test/api/v1",
+    accountId: "biz_fixture",
+    apiKey: "fixture",
+    webhookSecret: undefined,
+  });
+  let refundsMode: "empty" | "error" = "empty";
+  const capturedAccountIds: (string | null)[] = [];
+  const refundedPayment = {
+    id: "pay_fallback_fixture",
+    account_id: "biz_fixture",
+    status: "paid",
+    substatus: "refunded",
+    refundable: false,
+    currency: "eur",
+    total: { amount: "7.43", currency: "eur", decimals: 2 },
+    refunded_amount: { amount: "7.43", currency: "eur", decimals: 2 },
+    amount_charged: { amount: "8.00", currency: "usd", decimals: 2 },
+    paid_at: "2026-12-10T10:15:00.000Z",
+    refunded_at: date,
+    updated_at: date,
+  };
+  const mockFetch: typeof fetch = Object.assign(
+    async (
+      input: string | Request | URL,
+      init?: RequestInit,
+    ): Promise<Response> => {
+      const url = new URL(input instanceof Request ? input.url : input);
+      if (url.pathname === "/api/v1/payments/pay_fallback_fixture") {
+        return Response.json(refundedPayment);
+      }
+      if (url.pathname === "/api/v1/refunds") {
+        capturedAccountIds.push(url.searchParams.get("account_id"));
+        return refundsMode === "empty"
+          ? Response.json({ data: [], page_info: { has_next_page: false } })
+          : new Response(JSON.stringify({ error: "upstream unavailable" }), {
+              status: 502,
+              headers: { "x-request-id": "req_502_fixture" },
+            });
+      }
+      if (
+        url.pathname === "/api/v1/payments/pay_error_fixture/refund" &&
+        init?.method === "POST"
+      ) {
+        return new Response(JSON.stringify({ error: "gateway timeout" }), {
+          status: 504,
+          headers: { "x-request-id": "req_504_fixture" },
+        });
+      }
+      return new Response(null, { status: 404 });
+    },
+    { preconnect: fetch.preconnect },
+  );
+  const request = spyOn(globalThis, "fetch").mockImplementation(mockFetch);
+  const logger = createEndpointLogger(false, defaultLocale);
+  const warnSpy = spyOn(logger, "warn");
+  try {
+    const payment = {
+      id: "fallback-fixture",
+      provider: PaymentProvider.WHOP,
+      providerPaymentIntentId: "pay_fallback_fixture",
+      providerSessionId: null,
+      providerInvoiceId: null,
+      mode: CheckoutMode.SUBSCRIPTION,
+    };
+    const emptyResult = await protectiveRefundProvider.inspectPayment(
+      payment,
+      logger,
+    );
+    expect(capturedAccountIds).toEqual(["biz_fixture"]);
+    expect(emptyResult).toMatchObject({
+      state: "confirmed",
+      refund: {
+        amountMinor: 800,
+        currency: "USD",
+        receipts: [
+          {
+            refundId: `${WHOP_PAYMENT_REFUND_FALLBACK_PREFIX}pay_fallback_fixture`,
+            amountMinor: 743,
+            currency: "EUR",
+            refundedAt: date,
+          },
+        ],
+      },
+    });
+
+    refundsMode = "error";
+    const errorFallbackResult = await protectiveRefundProvider.inspectPayment(
+      payment,
+      logger,
+    );
+    expect(errorFallbackResult).toMatchObject({
+      state: "confirmed",
+      refund: { amountMinor: 800, currency: "USD" },
+    });
+    expect(warnSpy).toHaveBeenCalledWith(
+      "Protective refund Whop refunds list failed",
+      expect.objectContaining({
+        providerPaymentId: "pay_fallback_fixture",
+        status: 502,
+        remoteRequestId: "req_502_fixture",
+      }),
+    );
+
+    const mutationOutcome = await protectiveRefundProvider.refund(
+      {
+        provider: PaymentProvider.WHOP,
+        providerPaymentId: "pay_error_fixture",
+      },
+      "protective-error-key",
+      logger,
+    );
+    expect(mutationOutcome).toBe("ambiguous");
+    expect(warnSpy).toHaveBeenCalledWith(
+      "Protective refund Whop mutation non-ok",
+      expect.objectContaining({
+        providerPaymentId: "pay_error_fixture",
+        status: 504,
+        outcome: "ambiguous",
+        remoteRequestId: "req_504_fixture",
+      }),
+    );
+  } finally {
+    warnSpy.mockRestore();
     request.mockRestore();
     credentials.mockRestore();
   }

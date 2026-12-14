@@ -19,11 +19,7 @@ import {
 } from "./db";
 import type * as Engine from "./engine";
 import { isProtectiveRefundCandidate } from "./policy";
-import {
-  type ProtectiveRefundProvider,
-  protectiveRefundProvider,
-  type RefundInspection,
-} from "./providers";
+import { type ProtectiveRefundProvider, type RefundInspection, protectiveRefundProvider } from "./providers";
 
 const pg = new PGlite();
 const testDb = drizzle(pg);
@@ -207,15 +203,13 @@ test("claims before dispatch and reverses only the original payment's remaining 
       {
         data: {
           payment_method_type: "card",
-          payment_instrument: {
-            card: {
-              brand: "mastercard",
-              issuer_identification_number: "55555500",
-              last4: "2187",
-              exp_month: 8,
-              exp_year: 2030,
-            },
-          },
+          payment_instrument: { card: {
+            brand: "mastercard",
+            issuer_identification_number: "55555500",
+            last4: "2187",
+            exp_month: 8,
+            exp_year: 2030,
+          } },
         },
       },
     ],
@@ -297,9 +291,7 @@ test("claims before dispatch and reverses only the original payment's remaining 
         [paymentId],
       );
       expect(historicalKeys.rows).toHaveLength(1);
-      expect(historicalKeys.rows[0]?.identity_key).toMatch(
-        /^v2:[a-f0-9]{64}$/u,
-      );
+      expect(historicalKeys.rows[0]?.identity_key).toMatch(/^v2:[a-f0-9]{64}$/u);
       const { recordProviderRefund } = await import("../../refund/record");
       const { PaymentClawbackRepository } =
         await import("../../refund/clawback");
@@ -441,14 +433,8 @@ test("reconciles an ambiguous mutation without repeating it and reports unsuppor
     return;
   }
   expect(first.data.complete).toBe(false);
-  expect(first.data.payments).toContainEqual({
-    paymentId: whop,
-    status: "ambiguous",
-  });
-  expect(first.data.payments).toContainEqual({
-    paymentId: cryptoPayment,
-    status: "unsupported",
-  });
+  expect(first.data.payments).toContainEqual({ paymentId: whop, status: "ambiguous" });
+  expect(first.data.payments).toContainEqual({ paymentId: cryptoPayment, status: "unsupported" });
   expect(await engine.runProtectiveRefund(input, logger, provider)).toEqual(
     first,
   );
@@ -530,10 +516,8 @@ test("requires same-account list ownership and verified quarantine for the webho
 });
 
 test("a newly presented card links to a blocked account and is refunded before fulfillment", async () => {
-  const { admitVerifiedCardPurchase } =
-    await import("../card-identity/admission");
-  const { hydrateAccountCardIdentities } =
-    await import("../card-identity/resolver");
+  const { admitVerifiedCardPurchase } = await import("../card-identity/admission");
+  const { hydrateAccountCardIdentities } = await import("../card-identity/resolver");
   const { checkCardCheckout, loadCardPaymentsBlock, setCardPaymentsBlock } =
     await import("../card-block/state");
   const anchor = await account();
@@ -551,15 +535,7 @@ test("a newly presented card links to a blocked account and is refunded before f
         {
           data: {
             payment_method_type: "card",
-            payment_instrument: {
-              card: {
-                brand: "visa",
-                issuer_identification_number: "42424200",
-                last4: "8123",
-                exp_month: 8,
-                exp_year: 2030,
-              },
-            },
+            payment_instrument: { card: { brand: "visa", issuer_identification_number: "42424200", last4: "8123", exp_month: 8, exp_year: 2030 } },
             billing_address: { name: "Fixture Shopper" },
             user: { id: profile },
           },
@@ -575,27 +551,20 @@ test("a newly presented card links to a blocked account and is refunded before f
     actorUserId: null,
   });
   const provider = PaymentProvider.WHOP;
-  expect(
-    await checkCardCheckout(buyer, provider, defaultLocale, logger),
-  ).toBeNull();
+  expect(await checkCardCheckout(buyer, provider, defaultLocale, logger)).toBeNull();
 
-  const [payment] = await testDb
-    .select()
-    .from(paymentTransactions)
-    .where(eq(paymentTransactions.id, paymentId));
+  const [payment] = await testDb.select().from(paymentTransactions).where(eq(paymentTransactions.id, paymentId));
   expect(payment).toBeDefined();
   if (!payment) {
     return;
   }
   const providerPaymentId = `pay_${paymentId}`;
   let submitted = false;
-  const inspect = spyOn(
-    protectiveRefundProvider,
-    "inspectPayment",
-  ).mockImplementation(async (): Promise<RefundInspection> =>
-    submitted
-      ? confirmed(paymentId)
-      : { state: "ready", payment: { provider, providerPaymentId } },
+  const inspect = spyOn(protectiveRefundProvider, "inspectPayment").mockImplementation(
+    async (): Promise<RefundInspection> =>
+      submitted
+        ? confirmed(paymentId)
+        : { state: "ready", payment: { provider, providerPaymentId } },
   );
   const refund = spyOn(protectiveRefundProvider, "refund").mockImplementation(
     async (): Promise<"submitted"> => {
@@ -606,27 +575,15 @@ test("a newly presented card links to a blocked account and is refunded before f
   );
   try {
     expect(
-      await admitVerifiedCardPurchase({
-        payment,
-        userId: buyer,
-        providerPaymentId,
-        locale: defaultLocale,
-        logger,
-      }),
+      await admitVerifiedCardPurchase({ payment, userId: buyer, providerPaymentId, locale: defaultLocale, logger }),
     ).toEqual({ success: true, data: { blocked: true } });
     expect(refund).toHaveBeenCalledTimes(1);
-    const [saved] = await testDb
-      .select()
-      .from(paymentTransactions)
-      .where(eq(paymentTransactions.id, paymentId));
+    const [saved] = await testDb.select().from(paymentTransactions).where(eq(paymentTransactions.id, paymentId));
     expect(saved).toMatchObject({
       status: PaymentStatus.REFUNDED,
       metadata: { cardPaymentQuarantined: true },
     });
-    const credits = await pg.query(
-      "SELECT id FROM credit_wallets WHERE user_id = $1",
-      [buyer],
-    );
+    const credits = await pg.query("SELECT id FROM credit_wallets WHERE user_id = $1", [buyer]);
     expect(credits.rows).toHaveLength(0);
   } finally {
     refund.mockRestore();
@@ -776,6 +733,220 @@ test("concurrent requests share one dispatch and a reused local subscription sur
     {
       status: SubscriptionStatus.ACTIVE,
       provider_subscription_id: "mem_replacement",
+    },
+  ]);
+});
+
+test("resuming an ambiguous EUR-settled Whop case reconciles via provider, respects hand-revoked credits, blocks cards, and completes without re-dispatching", async () => {
+  const { ADMIN_REVOKE_LEDGER_REASON } =
+    await import("@/credits/admin-revoke/repository");
+  const { loadCardPaymentsBlock } = await import("../card-block/state");
+  const { WHOP_PAYMENT_REFUND_FALLBACK_PREFIX, recordProviderRefund } =
+    await import("../../refund/record");
+  const { inspectWhopRefunds } = await import("./providers");
+
+  const userId = await account();
+  const actorUserId = await account();
+  const paymentId = crypto.randomUUID();
+  const providerPaymentId = `pay_ambiguous_${paymentId.slice(0, 8)}`;
+  const subscriptionId = `mem_ambiguous_${paymentId.slice(0, 8)}`;
+  await pg.query(
+    `INSERT INTO payment_transactions
+    (id, user_id, provider_session_id, provider_payment_intent_id, amount, currency, status, provider, mode, metadata, created_at)
+    VALUES ($1,$2,$3,$4,'20.00','USD',$5,$6,$7,$8,$9)`,
+    [
+      paymentId,
+      userId,
+      `session_${paymentId}`,
+      providerPaymentId,
+      PaymentStatus.SUCCEEDED,
+      PaymentProvider.WHOP,
+      CheckoutMode.SUBSCRIPTION,
+      { subscriptionId },
+      paidAt,
+    ],
+  );
+  await pg.query(
+    `INSERT INTO subscriptions (user_id,status,provider,provider_subscription_id,current_period_start)
+    VALUES ($1,$2,$3,$4,$5)`,
+    [userId, SubscriptionStatus.ACTIVE, PaymentProvider.WHOP, subscriptionId, paidAt],
+  );
+
+  // Credits were granted by the payment and later hand-revoked by an admin while the case was stuck ambiguous.
+  const wallet = crypto.randomUUID();
+  const pack = crypto.randomUUID();
+  await pg.query(
+    `INSERT INTO credit_wallets (id,user_id,balance,free_credits_remaining) VALUES ($1,$2,0,0)`,
+    [wallet, userId],
+  );
+  await pg.query(
+    `INSERT INTO credit_packs (id,wallet_id,original_amount,remaining,metadata) VALUES ($1,$2,2000,0,$3)`,
+    [pack, wallet, { sessionId: `session_${paymentId}` }],
+  );
+  await pg.query(
+    `INSERT INTO credit_transactions (wallet_id,amount,balance_after,type,pack_id,metadata)
+    VALUES ($1,2000,2000,$2,$3,$4), ($1,-2000,0,$5,$3,$6)`,
+    [
+      wallet,
+      CreditTransactionType.PURCHASE,
+      pack,
+      { sessionId: `session_${paymentId}` },
+      CreditTransactionType.REFUND,
+      {
+        reason: ADMIN_REVOKE_LEDGER_REASON,
+        revokeReason: CreditRevokeReason.FRAUD_REFUND,
+        paymentTransactionId: paymentId,
+      },
+    ],
+  );
+
+  // Seed the stuck ambiguous case (dispatch_started_at set, no confirmed amount, membership canceled, no card block yet).
+  const caseId = crypto.randomUUID();
+  await pg.query(
+    `INSERT INTO payment_protective_refund_cases (id, user_id, actor_user_id, scope, trigger)
+    VALUES ($1,$2,$3,'payment','manual')`,
+    [caseId, userId, actorUserId],
+  );
+  await pg.query(
+    `INSERT INTO payment_protective_refund_payments
+    (payment_transaction_id, case_id, status, provider_subscription_id, dispatch_started_at)
+    VALUES ($1,$2,'ambiguous',$3,$4)`,
+    [paymentId, caseId, subscriptionId, refundedAt],
+  );
+  await pg.query(
+    `INSERT INTO payment_protective_refund_memberships
+    (case_id, user_id, provider, provider_subscription_id, membership_key, status)
+    VALUES ($1,$2,$3,$4,$5,'pending')`,
+    [
+      caseId,
+      userId,
+      PaymentProvider.WHOP,
+      subscriptionId,
+      `${PaymentProvider.WHOP}:${subscriptionId}`,
+    ],
+  );
+
+  let refundDispatches = 0;
+  const provider = providerFake({
+    async inspectPayment() {
+      // Simulate Whop returning EUR-settled / USD-charged paid+refunded payment with empty GET /refunds.
+      return inspectWhopRefunds(
+        {
+          id: providerPaymentId,
+          account_id: "biz_fixture",
+          status: "paid",
+          substatus: "refunded",
+          refundable: false,
+          membership_id: subscriptionId,
+          currency: "eur",
+          total: { amount: "18.58", currency: "eur", decimals: 2 },
+          refunded_amount: { amount: "18.58", currency: "eur", decimals: 2 },
+          amount_charged: { amount: "20.00", currency: "usd", decimals: 2 },
+          paid_at: paidAt,
+          refunded_at: refundedAt,
+        },
+        [],
+      );
+    },
+    async refund() {
+      refundDispatches++;
+      return "submitted";
+    },
+    async inspectMembership() {
+      return "canceled";
+    },
+  });
+
+  const resumed = await engine.runProtectiveRefund(
+    { actorUserId, scope: { kind: "case", caseId } },
+    logger,
+    provider,
+  );
+  expect(refundDispatches).toBe(0);
+  expect(resumed).toMatchObject({
+    success: true,
+    data: {
+      caseId,
+      userId,
+      complete: true,
+      payments: [
+        {
+          paymentId,
+          status: "refunded",
+          amountMinor: 2000,
+          currency: "USD",
+        },
+      ],
+    },
+  });
+
+  // Payment row updated to REFUNDED, membership canceled, card block ensured, no duplicate credit debit.
+  const [savedPayment] = await testDb
+    .select()
+    .from(paymentTransactions)
+    .where(eq(paymentTransactions.id, paymentId));
+  expect(savedPayment?.status).toBe(PaymentStatus.REFUNDED);
+  expect((await loadCardPaymentsBlock(userId)).blocked).toBe(true);
+  const canceledSub = await pg.query<{ status: string }>(
+    `SELECT status FROM subscriptions WHERE user_id=$1`,
+    [userId],
+  );
+  expect(canceledSub.rows).toEqual([{ status: SubscriptionStatus.CANCELED }]);
+
+  const refundDebits = await pg.query<{ amount: string }>(
+    `SELECT amount FROM credit_transactions WHERE wallet_id=$1 AND type=$2`,
+    [wallet, CreditTransactionType.REFUND],
+  );
+  expect(refundDebits.rows).toHaveLength(1);
+
+  const storedRefunds = await pg.query<{
+    provider_refund_id: string;
+    amount: string;
+    currency: string;
+  }>(
+    `SELECT provider_refund_id, amount, currency FROM payment_refunds WHERE transaction_id=$1`,
+    [paymentId],
+  );
+  expect(storedRefunds.rows).toEqual([
+    {
+      provider_refund_id: `${WHOP_PAYMENT_REFUND_FALLBACK_PREFIX}${providerPaymentId}`,
+      amount: "20.00",
+      currency: "USD",
+    },
+  ]);
+
+  // When a real Whop rf_... arrives later via webhook, it upgrades the fallback row in place.
+  await recordProviderRefund(
+    {
+      payment: {
+        transactionId: paymentId,
+        paymentIntentId: null,
+        providerSessionId: null,
+      },
+      providerRefundId: "rf_real_whop_fixture",
+      amountMinor: 1858,
+      reversedFraction: 1,
+      currency: "EUR",
+      refundedAt: new Date(refundedAt),
+      reason: null,
+      issuerAlert: false,
+      source: "webhook",
+    },
+    logger,
+  );
+  const upgradedRefunds = await pg.query<{
+    provider_refund_id: string;
+    amount: string;
+    currency: string;
+  }>(
+    `SELECT provider_refund_id, amount, currency FROM payment_refunds WHERE transaction_id=$1`,
+    [paymentId],
+  );
+  expect(upgradedRefunds.rows).toEqual([
+    {
+      provider_refund_id: "rf_real_whop_fixture",
+      amount: "20.00",
+      currency: "USD",
     },
   ]);
 });
