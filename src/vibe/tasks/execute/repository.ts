@@ -11,7 +11,10 @@ import { z } from "zod";
 
 import { getFullPath } from "../../core/core-utils/path";
 import type { CountryLanguage } from "../../core/i18n/core/config";
-import type { ResponseType } from "../../core/route/response.schema";
+import type {
+  ErrorResponseType,
+  ResponseType,
+} from "../../core/route/response.schema";
 import {
   ErrorResponseTypes,
   fail,
@@ -230,6 +233,11 @@ export class TaskExecuteRepository {
     let taskSucceeded = false;
     let firstExecutionId: string | null = null;
     let didLogHistory = false;
+    // A refusal the caller must resolve (out of credits, no access, bad
+    // input) answers the same on every retry. Prod 2026-12-14: a manual
+    // dream run hit the free daily cap, retried 3x over 90 s and answered
+    // 500 "Failed to execute task" instead of the cap message.
+    let callerSideFailure: ErrorResponseType | null = null;
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       if (attempt > 0) {
@@ -386,6 +394,14 @@ export class TaskExecuteRepository {
       if (abortSignal.aborted) {
         break;
       }
+      if (
+        !typedResult.success &&
+        typedResult.errorType.errorCode < 500 &&
+        typedResult.errorType !== ErrorResponseTypes.TOO_MANY_REQUESTS
+      ) {
+        callerSideFailure = typedResult;
+        break;
+      }
     }
 
     // 7. Update task stats atomically
@@ -447,6 +463,18 @@ export class TaskExecuteRepository {
       });
       markHttpRefusalReported(cancelled);
       return cancelled;
+    }
+
+    if (callerSideFailure) {
+      logger.info("Task run refused for its caller", {
+        taskId: task.id,
+        routeId: task.routeId,
+        status: finalStatus,
+        errorCode: callerSideFailure.errorType.errorCode,
+        durationMs: finalDurationMs,
+        message: finalMessage,
+      });
+      return callerSideFailure;
     }
 
     if (!taskSucceeded) {
