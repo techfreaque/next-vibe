@@ -89,7 +89,6 @@ import type {
 import skillIdDefinitions from "./[id]/definition";
 import {
   DEFAULT_SKILLS,
-  NO_SKILL,
   type Skill,
   type SkillVariant,
 } from "./config";
@@ -114,6 +113,7 @@ import type {
   SkillListResponseOutput,
   SkillListSections,
 } from "./definition";
+import { buildDefaultSkillGetResponse } from "./default-skill-response";
 import {
   CATEGORY_CONFIG,
   ModelSelectionType,
@@ -1056,93 +1056,10 @@ export class SkillsRepository {
 
       logger.debug("Getting skill by ID", { ...lookupIdEvidence, userId });
 
-      // Check default skills first
-      const defaultSkill = DEFAULT_SKILLS.find((p) => p.id === skillId);
-      if (defaultSkill) {
-        return success<SkillGetResponseOutput>({
-          internalId: null,
-          icon: defaultSkill.icon,
-          name: t(defaultSkill.name),
-          tagline: t(defaultSkill.tagline),
-          description: t(defaultSkill.description),
-          category: defaultSkill.category,
-          isPublic: false,
-          systemPrompt: defaultSkill.systemPrompt,
-          skillOwnership: SkillOwnershipType.SYSTEM,
-          compactTrigger: null,
-          availableTools: defaultSkill.availableTools
-            ? defaultSkill.availableTools.map((tool) => ({
-                toolId: tool.toolId,
-                requiresConfirmation: tool.requiresConfirmation ?? false,
-              }))
-            : null,
-          pinnedTools: defaultSkill.pinnedTools
-            ? defaultSkill.pinnedTools.map((tool) => ({
-                toolId: tool.toolId,
-                requiresConfirmation: tool.requiresConfirmation ?? false,
-              }))
-            : null,
-          variants: defaultSkill.variants.map((v) => ({
-            id: v.id,
-            displayName: t(v.variantName),
-            description: v.description ? t(v.description) : undefined,
-            strength: v.strength ? t(v.strength) : undefined,
-            weakness: v.weakness ? t(v.weakness) : undefined,
-            modelSelection: v.modelSelection,
-            isDefault: v.isDefault,
-            voiceModelSelection: v.voiceModelSelection,
-            sttModelSelection: v.sttModelSelection,
-            imageVisionModelSelection: v.imageVisionModelSelection,
-            videoVisionModelSelection: v.videoVisionModelSelection,
-            audioVisionModelSelection: v.audioVisionModelSelection,
-            imageGenModelSelection: v.imageGenModelSelection,
-            musicGenModelSelection: v.musicGenModelSelection,
-            videoGenModelSelection: v.videoGenModelSelection,
-          })),
-          longContent: null,
-          favoritesCount: 0,
-          creatorProfile: null,
-          importedFrom: null,
-          voteCount: null,
-          userVote: null,
-        });
-      }
-
-      // Check for NO_SKILL
-      if (skillId === NO_SKILL_ID) {
-        return success({
-          internalId: null,
-          icon: null,
-          name: null,
-          tagline: null,
-          description: null,
-          category: NO_SKILL.category,
-          isPublic: false,
-          systemPrompt: null,
-          skillOwnership: SkillOwnershipType.SYSTEM,
-          compactTrigger: null,
-          availableTools: null,
-          pinnedTools: null,
-          variants: (NO_SKILL.variants as SkillVariant[]).map((v) => ({
-            id: v.id,
-            modelSelection: v.modelSelection,
-            isDefault: v.isDefault,
-            voiceModelSelection: v.voiceModelSelection,
-            sttModelSelection: v.sttModelSelection,
-            imageVisionModelSelection: v.imageVisionModelSelection,
-            videoVisionModelSelection: v.videoVisionModelSelection,
-            audioVisionModelSelection: v.audioVisionModelSelection,
-            imageGenModelSelection: v.imageGenModelSelection,
-            musicGenModelSelection: v.musicGenModelSelection,
-            videoGenModelSelection: v.videoGenModelSelection,
-          })),
-          longContent: null,
-          favoritesCount: 0,
-          creatorProfile: null,
-          importedFrom: null,
-          voteCount: null,
-          userVote: null,
-        });
+      // Check default skills and NO_SKILL first (pure static projection)
+      const builtInSkill = buildDefaultSkillGetResponse(rawSkillId, locale);
+      if (builtInSkill) {
+        return success<SkillGetResponseOutput>(builtInSkill);
       }
 
       // Check custom skills by UUID or slug

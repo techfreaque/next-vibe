@@ -96,18 +96,34 @@ describe("useSkill", () => {
 
       for (const goodId of [
         "thea",
+        "thea__brilliant",
+        "thea__uncensored",
         "thea__cheap-smart",
         "devil'sAdvocate",
-        crypto.randomUUID(),
       ]) {
         useEndpoint.mockClear();
         renderToStaticMarkup(<Harness skillId={goodId} />);
-        expect(useEndpoint.mock.lastCall?.[1]).toMatchObject({
+        const callOptions = useEndpoint.mock.lastCall?.[1];
+        expect(callOptions).toMatchObject({
           read: {
-            queryOptions: { enabled: true },
+            queryOptions: { enabled: true, staleTime: Infinity },
             urlPathParams: { id: goodId },
           },
         });
+        expect(callOptions?.read?.initialData?.name).toBeTruthy();
+      }
+
+      for (const customId of ["custom-user-skill", crypto.randomUUID()]) {
+        useEndpoint.mockClear();
+        renderToStaticMarkup(<Harness skillId={customId} />);
+        const callOptions = useEndpoint.mock.lastCall?.[1];
+        expect(callOptions).toMatchObject({
+          read: {
+            queryOptions: { enabled: true, staleTime: 5 * 60 * 1000 },
+            urlPathParams: { id: customId },
+          },
+        });
+        expect(callOptions?.read?.initialData).toBeUndefined();
       }
     } finally {
       Object.defineProperty(globalThis, "window", {

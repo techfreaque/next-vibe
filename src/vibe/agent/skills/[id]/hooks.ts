@@ -5,6 +5,7 @@
 
 "use client";
 
+import { useTranslation } from "next-vibe/core/i18n/core/client";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { EndpointReturn } from "next-vibe/unified-ui/hooks/endpoint-types";
@@ -12,6 +13,7 @@ import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { useMemo } from "react";
 
 import { isValidSkillLookupId } from "../../chat/slugify";
+import { buildDefaultSkillGetResponse } from "../default-skill-response";
 import type { SkillGetResponseOutput } from "./definition";
 import definitions from "./definition";
 
@@ -19,7 +21,9 @@ import definitions from "./definition";
  * Hook for fetching a single skill by ID
  *
  * Features:
- * - Fetches default or custom skill
+ * - Resolves built-in default skills synchronously with staleTime: Infinity
+ *   (no network fetch or aborted streams when switching default variants)
+ * - Fetches custom skills from the API
  * - Returns full skill details
  */
 export function useSkill(
@@ -29,7 +33,14 @@ export function useSkill(
   /** SSR-prefetched skill data - pre-populates React Query cache, skips initial fetch */
   initialData?: SkillGetResponseOutput | null,
 ): SkillEndpointReturn {
+  const { locale } = useTranslation();
   const canLookup = isValidSkillLookupId(skillId);
+  const builtInSkillData = useMemo(
+    () => (canLookup ? buildDefaultSkillGetResponse(skillId, locale) : null),
+    [canLookup, skillId, locale],
+  );
+  const resolvedInitialData = initialData ?? builtInSkillData ?? undefined;
+  const isBuiltIn = builtInSkillData !== null;
   const options = useMemo(
     () => ({
       read: {
@@ -39,13 +50,12 @@ export function useSkill(
           // match on initial render (no data yet) → hydration mismatch → blank flash.
           enabled:
             canLookup &&
-            ((initialData !== null && initialData !== undefined) ||
-              typeof window !== "undefined"),
+            (resolvedInitialData !== undefined || typeof window !== "undefined"),
           refetchOnWindowFocus: false,
-          staleTime: 5 * 60 * 1000, // 5 minutes
+          staleTime: isBuiltIn ? Infinity : 5 * 60 * 1000,
         },
         urlPathParams: { id: canLookup ? (skillId ?? "") : "" },
-        initialData: initialData ?? undefined,
+        initialData: resolvedInitialData,
       },
       update: {
         urlPathParams: { id: skillId ?? "" },
@@ -54,7 +64,7 @@ export function useSkill(
         urlPathParams: { id: skillId ?? "" },
       },
     }),
-    [canLookup, skillId, initialData],
+    [canLookup, skillId, resolvedInitialData, isBuiltIn],
   );
   return useEndpoint(definitions, options, logger, user);
 }
