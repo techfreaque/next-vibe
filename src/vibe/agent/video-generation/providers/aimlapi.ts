@@ -274,6 +274,8 @@ export async function generateVideoWithAimlapi(params: {
   locale: CountryLanguage;
   /** Fixture-aware fetch bound once per generation (see createFixtureFetch). */
   fetchImpl: typeof globalThis.fetch;
+  /** Client-disconnect signal: stops the poll loop instead of polling to the ceiling. */
+  signal?: AbortSignal;
 }): Promise<
   ResponseType<{
     videoUrl: string;
@@ -295,6 +297,7 @@ export async function generateVideoWithAimlapi(params: {
     logger,
     locale,
     fetchImpl,
+    signal,
   } = params;
   const { t } = scopedTranslation.scopedT(locale);
 
@@ -396,8 +399,20 @@ export async function generateVideoWithAimlapi(params: {
 
     let lastResponse: Response = submitRes;
     for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt++) {
+      if (signal?.aborted) {
+        return fail({
+          message: t("post.errors.requestAborted"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        });
+      }
       const delayStartedAt = performance.now();
-      await pollDelay(POLL_INTERVAL_MS, lastResponse);
+      await pollDelay(POLL_INTERVAL_MS, lastResponse, signal);
+      if (signal?.aborted) {
+        return fail({
+          message: t("post.errors.requestAborted"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        });
+      }
       jobTiming.pollDelayMs += Math.round(performance.now() - delayStartedAt);
 
       jobTiming.pollCount += 1;
