@@ -3,7 +3,10 @@
 import { describe, expect, it } from "bun:test";
 import { JSDOM } from "jsdom";
 
-import { isForeignProxyRateLimitResponse } from "../unified-ui/hooks/call-api-report-policy";
+import {
+  isForeignProxyGatewayTimeoutWebVitalsResponse,
+  isForeignProxyRateLimitResponse,
+} from "../unified-ui/hooks/call-api-report-policy";
 import {
   describeExternalImageFallback,
   hasVisibleExternalImageFallback,
@@ -28,6 +31,8 @@ import {
   isPagehideCancelledResource,
   isRecoveredSameOriginEdgeImage,
   isRetryableEdgeBadgeBody,
+  isTranslatedPageHydrationMismatch,
+  isTranslatorDisabledRejection,
   shouldLogResourceFailureAsInfo,
 } from "./global-error-listeners";
 import {
@@ -1045,7 +1050,7 @@ describe("external image preview fallback attribution", () => {
         completed: true,
         hiddenAbortedEdgeImage: true,
       }),
-    ).toBe(false);
+    ).toBe(true);
     expect(
       shouldLogResourceFailureAsInfo({
         observedRecovery: true,
@@ -1197,6 +1202,98 @@ describe("429 from a proxy outside our edge", () => {
       expect(isForeignProxyRateLimitResponse({ ...envoyApi, ...ours })).toBe(
         false,
       );
+    }
+  });
+
+  it("counts stackless translateDisabled rejections on translated pages only (prod 5HajmCRyOQwp4ypX)", () => {
+    const translatedDom = {
+      translatedClass: true,
+      fontWrapperCount: 0,
+      extensionMarkers: "",
+      htmlLang: "en",
+      pathname: "/en-GLOBAL/threads/incognito/new",
+    };
+    expect(
+      isTranslatorDisabledRejection(
+        {
+          summary: "Error: translateDisabled",
+          reasonType: "object",
+          reasonStack: null,
+        },
+        translatedDom,
+      ),
+    ).toBe(true);
+    expect(
+      isTranslatorDisabledRejection(
+        {
+          summary: "Error: translateDisabled",
+          reasonType: "object",
+          reasonStack: null,
+        },
+        { ...translatedDom, translatedClass: false },
+      ),
+    ).toBe(false);
+    expect(
+      isTranslatorDisabledRejection(
+        {
+          summary: "Error: translateDisabled",
+          reasonType: "object",
+          reasonStack: "Error: translateDisabled\n at app.js:1:1",
+        },
+        translatedDom,
+      ),
+    ).toBe(false);
+    expect(
+      isTranslatedPageHydrationMismatch({
+        errorMessage: "Minified React error #418; visit https://react.dev/errors/418",
+        translatedClass: false,
+        fontWrapperCount: 0,
+        extensionMarkers: "",
+        htmlLang: "en",
+        pathname: "/en-GLOBAL/user/signup",
+        inPlaceScriptTranslated: true,
+      }),
+    ).toBe(true);
+  });
+
+  it("requeues foreign proxy 504 HTML responses for analytics/web-vitals only (prod kRmoC-zzJUoQoJTQ)", () => {
+    const proxyTimeout: Parameters<
+      typeof isForeignProxyGatewayTimeoutWebVitalsResponse
+    >[0] = {
+      endpointPath: "analytics/web-vitals",
+      method: "POST",
+      status: 504,
+      contentType: "text/html",
+      responseType: "basic",
+      hasVibeCors: false,
+      haUpstreamObserved: false,
+      edgeRequestId: null,
+      edgeTimingNode: null,
+      proxyTimingStage: null,
+      responseRequestId: null,
+      via: null,
+      poweredBy: null,
+      servedBy: null,
+    };
+    expect(isForeignProxyGatewayTimeoutWebVitalsResponse(proxyTimeout)).toBe(
+      true,
+    );
+    for (const nonMatch of [
+      { endpointPath: "credits", method: "GET" },
+      { endpointPath: "vibe/agent/ai-stream/stream" },
+      { status: 502 },
+      { contentType: "application/json" },
+      { edgeTimingNode: "s1" },
+      { edgeRequestId: "00000000-0000-4000-8000-000000000001" },
+      { hasVibeCors: true },
+      { via: "1.1 Caddy" },
+    ] satisfies Partial<typeof proxyTimeout>[]) {
+      expect(
+        isForeignProxyGatewayTimeoutWebVitalsResponse({
+          ...proxyTimeout,
+          ...nonMatch,
+        }),
+      ).toBe(false);
     }
   });
 });

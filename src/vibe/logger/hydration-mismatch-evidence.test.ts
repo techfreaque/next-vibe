@@ -5,6 +5,8 @@ import { JSDOM } from "jsdom";
 
 import {
   compareHydratedText,
+  hasInPlaceChromeScriptTranslation,
+  hasTranslatedScriptChanges,
   hydrationMismatchKind,
   isHydrationTextMismatch,
   locateHydrationMismatch,
@@ -233,5 +235,44 @@ describe("isHydrationTextMismatch", () => {
       changedCount: 0,
       differences: [],
     });
+  });
+
+  it("detects in-place UI chrome script translation on Latin locale routes without matching user body text (prod vwQuTVwTfb0VBGKG / wJ-6yOLJb0BF4Ncy)", () => {
+    const translatedChrome = new JSDOM(
+      "<!doctype html><html lang='en'><body><main><div><a>返回首页</a></div><form><label>电子邮件</label><label>密码</label></form></main></body></html>",
+    ).window.document;
+    expect(
+      hasInPlaceChromeScriptTranslation(
+        translatedChrome,
+        "/en-GLOBAL/user/signup",
+      ),
+    ).toBe(true);
+    expect(
+      hasInPlaceChromeScriptTranslation(
+        translatedChrome,
+        "/zh-CN/user/signup",
+      ),
+    ).toBe(false);
+
+    const englishChromeWithChineseChat = new JSDOM(
+      "<!doctype html><html lang='en'><body><nav><a>Home</a><a>Sign in</a><a>Pricing</a></nav><main><p>你好世界</p><p>这是聊天内容</p><p>更多消息</p></main></body></html>",
+    ).window.document;
+    expect(
+      hasInPlaceChromeScriptTranslation(
+        englishChromeWithChineseChat,
+        "/en-GLOBAL/threads/incognito/new",
+      ),
+    ).toBe(false);
+
+    const evidence = compareHydratedText(
+      page("<main><a>Back to home</a><label>Email</label><label>Password</label></main>"),
+      page("<main><a>返回首页</a><label>电子邮件</label><label>密码</label></main>"),
+    );
+    expect(hasTranslatedScriptChanges(evidence)).toBe(true);
+    const untranslatedEvidence = compareHydratedText(
+      page("<main><a>Back to home</a></main>"),
+      page("<main><a>Back to chat</a></main>"),
+    );
+    expect(hasTranslatedScriptChanges(untranslatedEvidence)).toBe(false);
   });
 });

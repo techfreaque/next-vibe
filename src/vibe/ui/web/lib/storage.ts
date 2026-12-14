@@ -1357,7 +1357,10 @@ export function createLargeStorage(
       }
       if (!stored.ok) {
         const fallback = getLocalItem(key, logger);
-        if (isBackingStoreUnavailable(stored)) {
+        if (
+          isBackingStoreUnavailable(stored) ||
+          (isIndexedDbFileUnavailable(stored) && stored.openRetried === true)
+        ) {
           logger.info(OperationalOutcome.INDEXED_DB_BACKING_STORE_UNAVAILABLE, {
             operation: "get",
             fallbackValueFound: fallback !== null,
@@ -1516,6 +1519,23 @@ export function createLargeStorage(
               },
               logger,
             );
+          }
+        } else if (
+          !removed.ok &&
+          removed.stage === "write-request" &&
+          typeof removed.error !== "string" &&
+          removed.error.name === "AbortError" &&
+          removed.transaction?.connectionState === "closed" &&
+          writeVersions.get(key) === version
+        ) {
+          // Idle Chromium Android tabs close the cached IDB connection mid-delete
+          // (prod XxLMNN3pUUrq6QGt). Retry once on a fresh connection while this
+          // remove is still the latest mutation for the key.
+          const retried = await backend.delete(key);
+          if (retried.ok) {
+            logger.info(OperationalOutcome.INDEXED_DB_REMOVE_VERIFIED);
+          } else {
+            await reportIdb(backend, "remove", key, retried, logger);
           }
         } else if (!removed.ok && isBackingStoreUnavailable(removed)) {
           // Nothing is stored in an IndexedDB that cannot open; the

@@ -244,3 +244,45 @@ export function isForeignProxyRateLimitResponse(params: {
     (params.via === null || !/\bcaddy\b/i.test(params.via))
   );
 }
+
+/**
+ * Opera's built-in proxy / carrier NAT can answer a hidden `analytics/web-vitals`
+ * beacon with a 504 HTML timeout page that never reached our edge (prod
+ * `kRmoC-zzJUoQoJTQ`: 30.8 s, `text/html`, no CORS/edge/app headers). The
+ * web-vitals reporter keeps the batch and flushes it again on the next send.
+ * Real edge 504s and all user-facing endpoints stay at error level.
+ */
+export function isForeignProxyGatewayTimeoutWebVitalsResponse(params: {
+  endpointPath: string;
+  method: string;
+  status: number;
+  contentType: string | null;
+  responseType: Response["type"];
+  hasVibeCors: boolean;
+  haUpstreamObserved: boolean;
+  edgeRequestId: string | null;
+  edgeTimingNode: string | null;
+  proxyTimingStage: string | null;
+  responseRequestId: string | null;
+  via: string | null;
+  poweredBy: string | null;
+  servedBy: string | null;
+}): boolean {
+  return (
+    params.endpointPath === "analytics/web-vitals" &&
+    params.method === "POST" &&
+    params.status === 504 &&
+    params.responseType === "basic" &&
+    params.contentType !== null &&
+    /\b(?:text\/html|application\/xhtml\+xml)\b/i.test(params.contentType) &&
+    !params.hasVibeCors &&
+    !params.haUpstreamObserved &&
+    params.edgeRequestId === null &&
+    params.edgeTimingNode === null &&
+    params.proxyTimingStage === null &&
+    params.responseRequestId === null &&
+    params.poweredBy === null &&
+    params.servedBy === null &&
+    (params.via === null || !/\bcaddy\b/i.test(params.via))
+  );
+}

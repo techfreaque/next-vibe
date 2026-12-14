@@ -86,6 +86,7 @@ import { containsFile, objectToFormData } from "./api-utils-shared";
 import {
   callApiReportsFailure,
   isContentBlockedWebVitalsResponse,
+  isForeignProxyGatewayTimeoutWebVitalsResponse,
   isForeignProxyRateLimitResponse,
   isHiddenTelemetryUnloadedWithoutReturn,
   isIdempotentReadUnloadedDuringTeardown,
@@ -1370,6 +1371,7 @@ function reportApiFailure(
   }
   if (diag.unloadedReadTeardown) {
     logger.info(OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE, context);
+    onTransportFailureReported?.(diag.requestId);
     return;
   }
   if (diag.unloadedHiddenTelemetry) {
@@ -1377,6 +1379,7 @@ function reportApiFailure(
       OperationalOutcome.HTTP_TELEMETRY_DROPPED_ON_HIDDEN_UNLOAD,
       context,
     );
+    onTransportFailureReported?.(diag.requestId);
     return;
   }
   if (diag.lostResponseAdmitted) {
@@ -2570,6 +2573,26 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
           OperationalOutcome.FOREIGN_PROXY_RATE_LIMITED,
           nonJsonDetails,
         );
+      } else if (
+        !body.networkFilter &&
+        isForeignProxyGatewayTimeoutWebVitalsResponse({
+          endpointPath: endpoint.path.join("/"),
+          method: endpoint.method,
+          status: response.status,
+          contentType,
+          responseType: response.type,
+          hasVibeCors,
+          haUpstreamObserved,
+          edgeRequestId,
+          edgeTimingNode,
+          proxyTimingStage,
+          responseRequestId,
+          via,
+          poweredBy,
+          servedBy,
+        })
+      ) {
+        logger.info(OperationalOutcome.WEB_VITALS_REQUEUED, nonJsonDetails);
       } else {
         logger.error("callApi: non-JSON response", nonJsonDetails);
       }

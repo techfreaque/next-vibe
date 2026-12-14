@@ -84,6 +84,8 @@ import {
   X_IOS_CONFIG_INJECTOR,
 } from "./error-source";
 import {
+  hasInPlaceChromeScriptTranslation,
+  hasTranslatedScriptChanges,
   hydrationMismatchKind,
   isHydrationTextMismatch,
   locateHydrationMismatch,
@@ -784,10 +786,12 @@ export function isTranslatedPageHydrationMismatch(params: {
   htmlLang?: string | null;
   /** Current page path; its locale segment names the rendered language. */
   pathname?: string | null;
+  /** True when a native translator rewrote Latin UI chrome labels in place. */
+  inPlaceScriptTranslated?: boolean;
 }): boolean {
   return (
     /^Minified React error #(?:418|423|425)\b/.test(params.errorMessage) &&
-    isBrowserTranslatedPage(params)
+    (isBrowserTranslatedPage(params) || params.inPlaceScriptTranslated === true)
   );
 }
 
@@ -1522,8 +1526,7 @@ export function shouldLogResourceFailureAsInfo(params: {
 }): boolean {
   return (
     params.observedRecovery &&
-    (!params.retryableBadgeBody ||
-      (!params.completed && params.hiddenAbortedEdgeImage))
+    (!params.retryableBadgeBody || params.hiddenAbortedEdgeImage)
   );
 }
 
@@ -2353,6 +2356,14 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       error.message.startsWith("Minified React error #")
         ? getDomEnvironmentHints()
         : null;
+    const currentPathname = getCurrentPathname();
+    const inPlaceScriptTranslated =
+      dom !== null &&
+      isHydrationTextMismatch(error.message) &&
+      hasInPlaceChromeScriptTranslation(
+        typeof document === "undefined" ? null : document,
+        currentPathname,
+      );
     if (
       dom &&
       isTranslatedPageHydrationMismatch({
@@ -2361,7 +2372,8 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         fontWrapperCount: dom.fontWrapperCount,
         extensionMarkers: dom.extensionMarkers,
         htmlLang: dom.htmlLang,
-        pathname: getCurrentPathname(),
+        pathname: currentPathname,
+        inPlaceScriptTranslated,
       })
     ) {
       logger.info(OperationalOutcome.TRANSLATED_HYDRATION_MISMATCH, {
@@ -2369,6 +2381,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         fontWrapperCount: dom.fontWrapperCount,
         extensionMarkers: dom.extensionMarkers,
         htmlLang: dom.htmlLang,
+        ...(inPlaceScriptTranslated ? { inPlaceScriptTranslated: true } : {}),
       });
       return;
     }
@@ -2442,6 +2455,16 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       void locateHydrationMismatch(
         getCurrentUrl(),
         (evidence, htmlLang, receipt) => {
+          if (hasTranslatedScriptChanges(evidence)) {
+            logger.info(OperationalOutcome.TRANSLATED_HYDRATION_MISMATCH, {
+              source: "hydration-locate",
+              route,
+              changedCount: evidence.changedCount,
+              differenceCount: evidence.differenceCount,
+              inPlaceScriptTranslated: true,
+            });
+            return;
+          }
           logger.warn("[client] Hydration mismatch located", {
             route,
             errorMessage: error.message.slice(0, 40),
@@ -3362,6 +3385,20 @@ function handleUnhandledRejection(
     });
     return;
   }
+  const nonErrorDom = getDomEnvironmentHints();
+  if (
+    isTranslatorDisabledRejection(details, {
+      ...nonErrorDom,
+      pathname: getCurrentPathname(),
+    })
+  ) {
+    logger.info(OperationalOutcome.TRANSLATOR_SCRIPT_REJECTION, {
+      source: "unhandledrejection",
+      translatorFailureKind: "translate-disabled",
+      reasonClass: details.reasonClass,
+    });
+    return;
+  }
   const honorAdRequestId = readHonorAdEmptyResponseRequestId(
     details,
     getUserAgent(),
@@ -3432,6 +3469,26 @@ export function isWebExtensionApiRejection(
     /^(?:Error: )?(?:Invalid call to runtime\.(?:sendMessage|connect)\(\)|Could not establish connection\. Receiving end does not exist\.|Extension context invalidated\.)/.test(
       details.summary,
     )
+  );
+}
+
+/**
+ * Safari/Brave's built-in page translator rejects with a stackless cross-realm
+ * `Error: translateDisabled` when translation is active on the document (prod
+ * `5HajmCRyOQwp4ypX`). Our codebase never throws `translateDisabled`.
+ */
+export function isTranslatorDisabledRejection(
+  details: Pick<
+    NonErrorRejectionDetails,
+    "summary" | "reasonType" | "reasonStack"
+  >,
+  dom: Parameters<typeof isBrowserTranslatedPage>[0],
+): boolean {
+  return (
+    details.reasonType === "object" &&
+    details.reasonStack === null &&
+    details.summary === "Error: translateDisabled" &&
+    isBrowserTranslatedPage(dom)
   );
 }
 

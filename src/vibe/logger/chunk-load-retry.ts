@@ -106,20 +106,29 @@ function rememberSettlement(path: string, record: ChunkRetryRecord): void {
 }
 
 /** The chunk path when this rejection is a network loss worth one more try. */
-export function retryableChunkPath(error: Error): string | null {
+export function retryableChunkPath(
+  error: Error,
+  readyAtFailure = true,
+): string | null {
   if (error.name !== "ChunkLoadError") {
     return null;
   }
   const diagnostics = chunkLoadDiagnostics(error.message);
   const status = diagnostics.responseStatus ?? null;
-  if (
-    diagnostics.chunkFailKind !== "error" ||
-    !diagnostics.chunkUrl ||
-    (status !== null && status >= 400)
-  ) {
+  if (!diagnostics.chunkUrl || (status !== null && status >= 400)) {
     return null;
   }
-  return diagnostics.chunkUrl;
+  if (diagnostics.chunkFailKind === "error") {
+    return diagnostics.chunkUrl;
+  }
+  // Mobile browsers suspend background network transfers until webpack's 120 s
+  // timeout fires while the tab is hidden or offline (prod B5bUR-h5qBQqXoY3,
+  // Q9Whc_hfXN4zh8n6, anS4k6BnFWfdwg_w). Wait for visible + online and retry
+  // once; visible online timeouts still reject straight to chunk reload.
+  if (diagnostics.chunkFailKind === "timeout" && !readyAtFailure) {
+    return diagnostics.chunkUrl;
+  }
+  return null;
 }
 
 function waitUntilReady(environment: ChunkRetryEnvironment): Promise<void> {
@@ -164,7 +173,7 @@ export function withChunkLoadRetry(
           webpackRetryStartedAtMs: null,
         };
         failedAttempts.set(error, evidence);
-        const path = retryableChunkPath(error);
+        const path = retryableChunkPath(error, environment.isReady());
         if (path === null) {
           return Promise.reject(error);
         }

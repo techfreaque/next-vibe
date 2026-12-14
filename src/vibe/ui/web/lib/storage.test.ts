@@ -1465,4 +1465,96 @@ describe("hidden-tab IndexedDB open AbortError recovery (prod Sm4R8jqe_DSwzOl4)"
       }
     }
   });
+
+  it("retries removeItem once when an idle connection closes mid-delete (prod XxLMNN3pUUrq6QGt)", async () => {
+    const local = new FakeLocalStorage();
+    installLocalStorage(local);
+    const { backend, data } = createMemoryBackend();
+    data.set("chat-draft", "old draft");
+    const originalDelete = backend.delete;
+    let deleteAttempts = 0;
+    backend.delete = async (key): ReturnType<LargeStoreBackend["delete"]> => {
+      deleteAttempts += 1;
+      if (deleteAttempts === 1) {
+        return {
+          ok: false,
+          stage: "write-request",
+          error: new DOMException("The transaction was aborted.", "AbortError"),
+          transaction: {
+            requestSucceeded: false,
+            connectionState: "closed",
+            connectionAgeMs: 41_000,
+            elapsedMs: 22,
+            durability: "default",
+            databaseVersion: 1,
+            pageVisibility: "visible",
+          },
+        };
+      }
+      return originalDelete(key);
+    };
+    const outcomes: string[] = [];
+    const calls: Array<{ level: string; message: string }> = [];
+    const logger: EndpointLogger = {
+      debug: () => undefined,
+      info: (message) => {
+        outcomes.push(message);
+      },
+      warn: (message) => {
+        calls.push({ level: "warn", message });
+      },
+      error: (message) => {
+        calls.push({ level: "error", message });
+      },
+      vibe: () => undefined,
+      isDebugEnabled: false,
+    };
+    const store = createLargeStorage(() => backend);
+
+    await store.removeItem("chat-draft", logger);
+    expect(deleteAttempts).toBe(2);
+    expect(data.has("chat-draft")).toBe(false);
+    expect(outcomes).toEqual([OperationalOutcome.INDEXED_DB_REMOVE_VERIFIED]);
+    expect(calls).toEqual([]);
+  });
+
+  it("counts persistent WebKit open-file failures on getItem after retry without warning (prod RQk3YKC_7feCqwJE)", async () => {
+    const local = new FakeLocalStorage();
+    local.setItem("chat-draft", "fallback draft");
+    installLocalStorage(local);
+    const { backend } = createMemoryBackend();
+    backend.get = async () => ({
+      ok: false,
+      stage: "open-request",
+      openRetried: true,
+      openRetryCount: 1,
+      error: new DOMException(
+        "Unable to open database file on disk",
+        "UnknownError",
+      ),
+    });
+    const outcomes: string[] = [];
+    const calls: Array<{ level: string; message: string }> = [];
+    const logger: EndpointLogger = {
+      debug: () => undefined,
+      info: (message) => {
+        outcomes.push(message);
+      },
+      warn: (message) => {
+        calls.push({ level: "warn", message });
+      },
+      error: (message) => {
+        calls.push({ level: "error", message });
+      },
+      vibe: () => undefined,
+      isDebugEnabled: false,
+    };
+    const store = createLargeStorage(() => backend);
+
+    expect(await store.getItem("chat-draft", logger)).toBe("fallback draft");
+    expect(outcomes).toEqual([
+      OperationalOutcome.INDEXED_DB_BACKING_STORE_UNAVAILABLE,
+    ]);
+    expect(calls).toEqual([]);
+  });
 });

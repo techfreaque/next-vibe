@@ -98,6 +98,81 @@ const KANA_LABEL =
   /^[\p{Script=Han}\p{Script_Extensions=Hiragana}\p{Script_Extensions=Katakana}\p{Mark}\p{Punctuation}\p{Separator}]+$/u;
 const CYRILLIC_LABEL =
   /^[\p{Script=Cyrillic}\p{Mark}\p{Punctuation}\p{Separator}]+$/u;
+const LATIN_SCRIPT_LOCALE_PATH =
+  /^\/(?:en|de|es|fr|it|pl|pt|sk|id)-[A-Za-z]+(?:\/|$)/;
+const CHROME_LABEL_SELECTOR =
+  "nav a, nav button, header a, header button, footer a, footer button, main > div > a, main > div > div > a, label";
+
+function isNonLatinTranslatedLabel(text: string): boolean {
+  if (text.length === 0 || text.length > 16) {
+    return false;
+  }
+  if (HAN_LABEL.test(text) && /\p{Script=Han}/u.test(text)) {
+    return true;
+  }
+  if (
+    KANA_LABEL.test(text) &&
+    /[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text)
+  ) {
+    return true;
+  }
+  if (CYRILLIC_LABEL.test(text) && /\p{Script=Cyrillic}/u.test(text)) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Mobile browsers like HuaweiBrowser/ArkWeb and MQQBrowser translate Latin
+ * pages into Chinese/Japanese/Cyrillic in place without setting `translated-ltr`,
+ * `<font>` wrappers, extension markers, or rewriting `<html lang>` (prod
+ * `vwQuTVwTfb0VBGKG` / `hjFzF1eljsOc2kWP`, `wJ-6yOLJb0BF4Ncy` / `1AEJ_dTjmiP6mQsM`).
+ * Inspect only short UI chrome labels (never user chat bodies) on Latin-script
+ * locale routes.
+ */
+export function hasInPlaceChromeScriptTranslation(
+  doc: Document | null | undefined,
+  pathname: string | null,
+): boolean {
+  if (
+    !doc ||
+    !pathname ||
+    !LATIN_SCRIPT_LOCALE_PATH.test(pathname) ||
+    typeof doc.querySelectorAll !== "function"
+  ) {
+    return false;
+  }
+  let matched = 0;
+  for (const element of doc.querySelectorAll(CHROME_LABEL_SELECTOR)) {
+    const text = element.textContent?.trim() ?? "";
+    if (isNonLatinTranslatedLabel(text)) {
+      matched += 1;
+      if (matched >= 3) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Whether a post-hydration DOM comparison proves an in-place translator
+ * rewrote multiple short Latin labels into another script.
+ */
+export function hasTranslatedScriptChanges(
+  evidence: HydrationMismatchEvidence,
+): boolean {
+  let scriptChanges = 0;
+  for (const difference of evidence.differences) {
+    if (difference.kind === "changed" && difference.scriptChange !== undefined) {
+      scriptChanges += 1;
+      if (scriptChanges >= 2) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
 
 function labelScriptChange(
   server: string,

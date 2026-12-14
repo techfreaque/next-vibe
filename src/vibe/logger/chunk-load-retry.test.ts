@@ -185,11 +185,29 @@ describe("chunk load retry", () => {
     expect(chunkAttemptEvidence(chunkError("timeout"))).toBeUndefined();
   });
 
-  it("names the chunk path only for a no-response ChunkLoadError", () => {
+  it("names the chunk path only for a no-response ChunkLoadError or hidden timeout", () => {
     expect(retryableChunkPath(chunkError("error"))).toBe(CHUNK_PATH);
-    expect(retryableChunkPath(chunkError("timeout"))).toBeNull();
+    expect(retryableChunkPath(chunkError("timeout"), true)).toBeNull();
+    expect(retryableChunkPath(chunkError("timeout"), false)).toBe(CHUNK_PATH);
     const plain = new Error("Loading chunk 111787 failed.");
     expect(retryableChunkPath(plain)).toBeNull();
+  });
+
+  it("retries a chunk that timed out while the tab was hidden once it returns visible (prod B5bUR-h5qBQqXoY3)", async () => {
+    const environment = hiddenEnvironment();
+    const flaky = flakyEnsureChunk([chunkError("timeout")]);
+    const ensure = withChunkLoadRetry(flaky.ensureChunk, environment);
+
+    const pending = ensure(111787);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(flaky.calls()).toBe(1);
+    expect(chunkRetryFor(CHUNK_PATH)?.retryStartedAt).toBeNull();
+
+    environment.show();
+    await expect(pending).resolves.toBeUndefined();
+    expect(flaky.calls()).toBe(2);
+    expect(await chunkRetryFor(CHUNK_PATH)?.settlement).toBe(true);
   });
 
   it("wraps a webpack runtime once even if instrumentation runs again", async () => {

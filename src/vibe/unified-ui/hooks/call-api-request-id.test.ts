@@ -4367,6 +4367,7 @@ describe("request id propagation", () => {
     try {
       const { callApi } = await import("./call-api");
       const rows: LogRow[] = [];
+      const reportedIds: string[] = [];
       fetchFailures = 1;
 
       const pending = callApi<CreateApiEndpointAny>(
@@ -4380,6 +4381,12 @@ describe("request id propagation", () => {
         "en-GLOBAL",
         webVitalsDefinition.POST.examples.requests?.default,
         undefined,
+        undefined,
+        {
+          onTransportFailureReported: (id) => {
+            reportedIds.push(id);
+          },
+        },
       );
 
       await waiting.promise;
@@ -4387,6 +4394,7 @@ describe("request id propagation", () => {
         Object.assign(new Event("pagehide"), { persisted: false }),
       );
       expect((await pending).success).toBe(false);
+      expect(reportedIds).toHaveLength(1);
       expect(
         rows.filter((row) =>
           row.message.startsWith("Endpoint transport failed"),
