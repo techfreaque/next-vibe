@@ -68,11 +68,7 @@ import { ErrorMessageBubble } from "./error-message-bubble";
 import { FileAttachments } from "./file-attachments";
 import { LoadingIndicator } from "./loading-indicator";
 import { MessageAuthorInfo } from "./message-author";
-import {
-  type MessageGroup,
-  sumGroupCreditCost,
-  sumGroupRunningCost,
-} from "./message-grouping";
+import { type MessageGroup, sumGroupCreditCost } from "./message-grouping";
 import { StepsGroup } from "./steps-group";
 import { type ToolDecision, ToolDisplay } from "./tool-display";
 
@@ -1239,12 +1235,6 @@ export const GroupedAssistantMessage = memo(function GroupedAssistantMessage({
 
   // Calculate group totals by summing all messages in the sequence
   const groupTotals = useMemo(() => {
-  // Credits the running turn has used so far (per-step charges the server
-  // emits after every tool step). Text only, shown while the turn streams.
-  const runningCost = useMemo(
-    () => (isGroupStreaming ? sumGroupRunningCost(allMessages) : null),
-    [isGroupStreaming, allMessages],
-  );
     let totalPromptTokens = 0;
     let totalCompletionTokens = 0;
     let totalCachedInputTokens = 0;
@@ -1335,15 +1325,6 @@ export const GroupedAssistantMessage = memo(function GroupedAssistantMessage({
         </Div>
 
         {/* Actions - Fixed height container to maintain consistent spacing */}
-          {runningCost !== null && runningCost > 0 && (
-            <Span className="block pt-1 text-xs text-muted-foreground">
-              {scopedTranslation
-                .scopedT(locale)
-                .t("generationProgress.spentSoFar", {
-                  cost: String(Math.round(runningCost * 100) / 100),
-                })}
-            </Span>
-          )}
         <Div className="h-10 sm:h-8 flex items-center">
           <MessageActionsWrapper
             primaryId={primary.id}
