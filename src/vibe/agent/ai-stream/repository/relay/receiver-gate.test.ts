@@ -14,6 +14,11 @@ import * as databaseModule from "next-vibe/database";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { agentEnv } from "../../../env";
+import { ApiProvider } from "../../../models/models";
+import { ChatModelId, getChatModelById } from "../../models";
+import { RELAY_RECEIVER_NO_PROVIDER_KEY } from "./constants";
+
 const pg = new PGlite();
 const database = { ...databaseModule };
 mock.module("next-vibe/database", () => ({
@@ -42,18 +47,22 @@ beforeAll(async () => {
       reason text,
       created_at timestamp NOT NULL DEFAULT now()
     );
+    CREATE TABLE fixtures (thread_id text PRIMARY KEY);
+    CREATE TABLE chat_threads (id uuid PRIMARY KEY, parent_thread_id uuid);
   `);
 });
 
 async function runAsCustomer(
   mode: "relay" | "inference-provider",
   instanceId: string,
-): Promise<{ success: boolean; errorKey: string | null }> {
+  model?: ChatModelId,
+): Promise<{ success: boolean; errorKey: string | null; message?: string }> {
   const { runWsProviderStream } = await import("./receiver");
   const { default: definitions } = await import("../../stream/definition");
   const { scopedTranslation } = await import("../../stream/i18n");
   const data = definitions.POST.requestSchema.parse({
     ...definitions.POST.examples.requests.default,
+    ...(model === undefined ? {} : { model }),
     executionContext:
       mode === "relay"
         ? { mode, instanceId, threadMirrorMode: "off" }
@@ -78,6 +87,7 @@ async function runAsCustomer(
   return {
     success: result.success,
     errorKey: result.success ? null : result.errorType.errorKey,
+    message: result.message,
   };
 }
 
@@ -98,6 +108,26 @@ it("refuses a relay request from an account without a connection", async () => {
     "relay:noConnection:relay",
   ]);
   expect(audit.rows.every((row) => row.action === "denied")).toBe(true);
+});
+
+it("reports a missing model provider key to an authenticated relay caller", async () => {
+  const instanceId = "provider-key-test";
+  await pg.query(
+    "INSERT INTO remote_connections (user_id, instance_id) VALUES ($1, $2)",
+    [USER_ID, instanceId],
+  );
+  const model = ChatModelId.GAB_AI_ARYA;
+  expect(getChatModelById(model).apiProvider).toBe(ApiProvider.GAB_AI);
+  const savedKey = agentEnv.GAB_AI_API_KEY;
+  agentEnv.GAB_AI_API_KEY = undefined;
+  try {
+    const result = await runAsCustomer("relay", instanceId, model);
+    expect(result.success).toBe(false);
+    expect(result.errorKey).toBe(ErrorResponseTypes.BAD_REQUEST.errorKey);
+    expect(result.message).toContain(RELAY_RECEIVER_NO_PROVIDER_KEY);
+  } finally {
+    agentEnv.GAB_AI_API_KEY = savedKey;
+  }
 });
 
 it("refuses a deactivated connection and a connection for another instance", async () => {

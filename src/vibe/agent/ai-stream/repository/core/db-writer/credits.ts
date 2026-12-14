@@ -6,6 +6,7 @@
 
 import "server-only";
 
+import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 
@@ -14,7 +15,13 @@ import type {
   UsageCacheTokens,
   UsageUpstreamCost,
 } from "@/credits/db";
+import { nativeWalletRunKey } from "@/credits/native-wallet/identity";
 
+import { ApiProvider } from "../../../../models/models";
+import type { UsageTokens } from "../../../../usage-meter/measurement";
+import { isOwnerMetered } from "../../../../usage-meter/policy";
+import { AgentUsageMeterRepository } from "../../../../usage-meter/repository";
+import type { OwnerUsageRun } from "../../../../usage-meter/stream-meter";
 import type { ChatModelId } from "../../../models";
 import type {
   AudioVisionModelId,
@@ -24,7 +31,7 @@ import type {
 import type { DbWriterState } from "./shared";
 
 /** Params for deductAndEmitCredits - model usage or tool usage. */
-export type DeductAndEmitCreditsParams =
+export type DeductAndEmitCreditsParams = (
   | {
       user: JwtPayloadType;
       amount: number;
@@ -38,6 +45,8 @@ export type DeductAndEmitCreditsParams =
       /** Real upstream cost behind this charge, stored on the ledger rows. */
       upstreamCost?: UsageUpstreamCost;
       tokenUsage?: UsageCacheTokens;
+      /** Complete token usage for the list tariff when settling outside the step tracker. */
+      meterTokens?: UsageTokens;
       apiProvider?: UsageAttribution["apiProvider"];
       turnBudget?: {
         startingCredits: number;
@@ -69,7 +78,11 @@ export type DeductAndEmitCreditsParams =
       feature: string;
       type: "tool";
       model: ChatModelId | undefined;
-    };
+    }
+) & {
+  meterChargeKey?: string;
+  meterMessageId?: string;
+};
 
 /**
  * Background-task streams (cronTaskId) log every billed step to the task spend
@@ -128,6 +141,79 @@ async function guardTaskStep(
 /** Pause before the single deduction retry */
 const BILLING_RETRY_DELAY_MS = 250;
 
+/** Price and persist the charge without touching a wallet or its allowance. */
+async function meterOwnerCharge(
+  w: DbWriterState,
+  run: OwnerUsageRun,
+  params: DeductAndEmitCreditsParams,
+): Promise<void> {
+  const modelCharge = params.type === "model" ? params : undefined;
+  const messageId = params.meterMessageId ?? w.lastAssistantMessageId;
+  const providerRequestIds =
+    modelCharge?.providerJob?.providerJobIds ??
+    (modelCharge?.providerJob?.providerJobId
+      ? [modelCharge.providerJob.providerJobId]
+      : undefined);
+  const mainTurn = modelCharge?.turnBudget !== undefined;
+  const measured = await run.measure({
+    modelId: params.model ?? null,
+    provider: modelCharge?.apiProvider ?? null,
+    providerRequestIds,
+    requestCount: modelCharge?.turnBudget?.trackedModelSteps,
+    upstreamCost: modelCharge?.upstreamCost,
+    tokens:
+      modelCharge?.meterTokens ??
+      (modelCharge?.turnBudget
+        ? {
+            inputTokens: modelCharge.turnBudget.totalInputTokens,
+            outputTokens: modelCharge.turnBudget.totalOutputTokens,
+            cachedInputTokens: modelCharge.tokenUsage?.cachedInputTokens ?? 0,
+            cacheWriteTokens: modelCharge.tokenUsage?.cacheWriteTokens ?? 0,
+          }
+        : undefined),
+    settlement:
+      modelCharge?.turnBudget?.settlement ??
+      (modelCharge?.settlesTurnHolds ? "ended-early" : "nested"),
+    listedCredits: params.amount,
+    mainTurn,
+  });
+  const result = await AgentUsageMeterRepository.record({
+    runId: run.runId,
+    actorId: run.actorId,
+    chargeKey:
+      params.meterChargeKey ??
+      (mainTurn
+        ? "turn"
+        : [
+            params.type,
+            params.feature,
+            modelCharge?.apiProvider,
+            ...(providerRequestIds ?? []),
+            params.meterMessageId ?? w.toolExecutionContext.callerToolCallId,
+          ]
+            .filter(Boolean)
+            .join(":")),
+    threadId: w.lastThreadId,
+    messageId: w.deps.isIncognito ? null : messageId,
+    feature: params.feature,
+    modelId: params.model ?? null,
+    measurement: measured,
+  });
+  if (messageId && w.lastThreadId) {
+    w.deps.wsEmit("tokens-updated", {
+      urlPathParams: { threadId: w.lastThreadId },
+      responseData: {
+        messages: [
+          { id: messageId, metadata: { usageMeter: result.metadata } },
+        ],
+      },
+    });
+  }
+  if (result.inserted) {
+    await guardTaskStep(w, params);
+  }
+}
+
 /**
  * Deduct credits in DB (one retry). On final failure the writer is marked
  * billingFailed and the owning stream is aborted — fail closed.
@@ -147,7 +233,46 @@ export async function deductAndEmitCredits(
       : [];
   const { CreditRepository } = await import("@/credits/repository");
 
-  if (params.amount <= 0) {
+  const execution = w.toolExecutionContext;
+  const run = execution.ownerUsageRun;
+  if (
+    run &&
+    run.actorId === params.user.id &&
+    isOwnerMetered(
+      params.user,
+      execution.relayReceiver ||
+        execution.remoteHttpDispatch ||
+        execution.remoteOriginInstanceId
+        ? "inbound-remote"
+        : "local",
+    )
+  ) {
+    try {
+      await meterOwnerCharge(w, run, params);
+    } catch (error) {
+      w.billingFailed = true;
+      w.deps.logger.error("[MessageDbWriter] Could not persist owner usage", {
+        runId: run.runId,
+        feature: params.feature,
+        error: parseError(error),
+      });
+      w.onBillingFailed?.();
+    } finally {
+      await CreditRepository.releaseCreditHolds(holdIds, w.deps.logger);
+    }
+    return;
+  }
+
+  const nativeRun =
+    params.type === "model" &&
+    params.turnBudget &&
+    params.settlesTurnHolds &&
+    !w.deps.isIncognito &&
+    (params.apiProvider === ApiProvider.NATIVE_AGENT ||
+      params.apiProvider === ApiProvider.CLAUDE_CODE)
+      ? nativeWalletRunKey(execution, params.user)
+      : undefined;
+  if (params.amount <= 0 && !nativeRun) {
     await CreditRepository.releaseCreditHolds(holdIds, w.deps.logger);
     // Free steps still count toward a task's turn / tool-call ceilings.
     await guardTaskStep(w, params);
@@ -170,6 +295,7 @@ export async function deductAndEmitCredits(
           params.tokenUsage,
           params.providerJob,
           holdIds,
+          nativeRun,
         )
       : CreditRepository.deductCreditsForFeature(
           params.user,
@@ -195,6 +321,17 @@ export async function deductAndEmitCredits(
 
   if (deductResult.success) {
     const deducted = deductResult.data?.deducted ?? params.amount;
+    if (
+      nativeRun &&
+      deductResult.data &&
+      "replayed" in deductResult.data &&
+      deductResult.data.replayed
+    ) {
+      if (retriedDeduction) {
+        w.totalCreditsDeducted += deducted;
+      }
+      return;
+    }
     if (params.type === "model" && deducted + 1e-9 < params.amount) {
       // Provider usage is already incurred. Output is never capped by the
       // balance (StreamLoop.stepOutputBudget), so a reply can cost more than

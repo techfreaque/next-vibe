@@ -1,0 +1,31 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  title: "Penggunaan per sumber",
+  description: "Eksekusi pemilik yang tercatat dalam tujuh hari terakhir.",
+  runs: "Eksekusi",
+  listValue: "Nilai sesuai harga resmi (USD)",
+  reported: "Biaya yang dilaporkan (USD)",
+  estimated: "Perkiraan biaya (USD)",
+  remoteCost: "Debit dompet jarak jauh (USD)",
+  missingCash: "Transaksi tanpa informasi biaya",
+  missingValue: "Transaksi tanpa nilai harga resmi",
+  loading: "Memuat penggunaan per sumber",
+  empty: "Tidak ada eksekusi pemilik dalam tujuh hari terakhir",
+  unavailable: "Tidak tersedia",
+  apiKey: "Kunci API",
+  subscription: "Langganan",
+  remoteSource: "Dompet jarak jauh",
+  failed: "Penggunaan per sumber gagal dimuat",
+  forbidden: "Hanya admin instans lokal yang dapat melihat laporan ini",
+  settings: "Pengaturan sumber",
+  footerVia: "melalui {{source}}",
+  footerCost: "biaya {{amount}}",
+  footerValue: "nilai {{amount}}",
+  footerObservedWeek:
+    "pemakaian akun bertambah {{percent}} dari kuota mingguan",
+  footerQuotaUnavailable: "pemakaian mingguan tidak tersedia",
+  footerSubscription: "langganan {{provider}}",
+  footerApiKey: "kunci API {{provider}}",
+  footerRemoteWallet: "dompet di {{instance}}",
+};

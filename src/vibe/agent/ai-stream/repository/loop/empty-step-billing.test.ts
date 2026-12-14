@@ -9,7 +9,10 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { streamText } from "ai";
 import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
-import { DefaultFolderId, rootlessToolExecutionContext } from "next-vibe/core/execution-context";
+import {
+  DefaultFolderId,
+  rootlessToolExecutionContext,
+} from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -20,7 +23,12 @@ import type { EmitResult } from "next-vibe/realtime/core/structured-events";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 
 import { ThreadStreamingState } from "../../../chat/enum";
-import { ApiProvider, calculateCreditCost } from "../../../models/models";
+import {
+  ApiProvider,
+  calculateCreditCost,
+  calculateTokenCostUsd,
+  listedCostToCredits,
+} from "../../../models/models";
 import { ChatModelId, getChatModelById } from "../../models";
 import { createNanoGPT } from "../../providers/nano-gpt";
 import {
@@ -34,6 +42,7 @@ import {
   StreamAbortError,
   StreamErrorType,
 } from "../core/constants";
+import { NativeRunMeter } from "../core/native-run-meter";
 import * as stream from "../core/stream";
 import { readOpenRouterGenerationId } from "../errors/cut-off-cost";
 import { AbortErrorHandler } from "../errors/errors";
@@ -139,10 +148,15 @@ function setup(
     state: ThreadStreamingState.IDLE,
     updatedAt: new Date(),
   });
-  const reportedError = spyOn(ctx.dbWriter, "emitErrorMessage").mockResolvedValue(undefined);
+  const reportedError = spyOn(
+    ctx.dbWriter,
+    "emitErrorMessage",
+  ).mockResolvedValue(undefined);
   spyOn(ctx.dbWriter, "writeTokenMetadataOnly").mockResolvedValue(undefined);
   spyOn(ctx.dbWriter, "emitContentDone").mockResolvedValue(undefined);
-  const deduct = spyOn(ctx.dbWriter, "deductAndEmitCredits").mockResolvedValue(undefined);
+  const deduct = spyOn(ctx.dbWriter, "deductAndEmitCredits").mockResolvedValue(
+    undefined,
+  );
   const provider =
     providerOverride ??
     createNanoGPT(
@@ -194,8 +208,10 @@ function setup(
     run: () => streamText({ model: providerModel, prompt: "fixture" }),
     charges: () => deduct.mock.calls.length,
     billed: () => deduct.mock.calls[0]?.[0].amount,
-    errorContents: () => reportedError.mock.calls.flatMap(([event]) => event.content ?? []),
-    interruptionTypes: () => reportedError.mock.calls.map(([event]) => event.errorType),
+    errorContents: () =>
+      reportedError.mock.calls.flatMap(([event]) => event.content ?? []),
+    interruptionTypes: () =>
+      reportedError.mock.calls.map(([event]) => event.errorType),
     interruptionId: () => reportedError.mock.calls[0]?.[0].messageId,
     warningCalls: () => warning.mock.calls,
   };
@@ -206,10 +222,16 @@ describe("stepProducedOutput", () => {
     const none = { text: "", toolCallCount: 0, fileCount: 0 };
     expect(stepProducedOutput(none)).toBe(false);
     expect(stepProducedOutput({ ...none, text: "  \n" })).toBe(false);
-    expect(stepProducedOutput({ ...none, text: "<think>plan</think>" })).toBe(false);
-    expect(stepProducedOutput({ ...none, text: "<think>unclosed" })).toBe(false);
+    expect(stepProducedOutput({ ...none, text: "<think>plan</think>" })).toBe(
+      false,
+    );
+    expect(stepProducedOutput({ ...none, text: "<think>unclosed" })).toBe(
+      false,
+    );
     expect(stepProducedOutput({ ...none, text: "Hi" })).toBe(true);
-    expect(stepProducedOutput({ ...none, text: "<think>plan</think>Answer" })).toBe(true);
+    expect(
+      stepProducedOutput({ ...none, text: "<think>plan</think>Answer" }),
+    ).toBe(true);
     expect(stepProducedOutput({ ...none, toolCallCount: 1 })).toBe(true);
     expect(stepProducedOutput({ ...none, fileCount: 1 })).toBe(true);
   });
@@ -219,38 +241,44 @@ describe("turn completion (models without tools)", () => {
   it.each([
     ["stop", "errors.noResponse"],
     ["length", "errors.outputLimitBeforeAnswerBilled"],
-  ] as const)("settles and explains an OpenUncensored request ending with %s and no answer", async (finishReason, errorKey) => {
-    const { loop, run, charges, billed, errorContents } = setup(
-      ChatModelId.GLM_5_3_UNCENSORED,
-      chunkStream({ finishReason }),
-    );
-    spyOn(loop, "takeWireCharge").mockResolvedValue({
-      credits: 1.3,
-      upstreamCost: {
-        upstreamCostUsd: 0,
-        fallbackCostUsd: 0.01,
-        billingBasis: "token_price",
-        upstreamProvider: "uncensuredai",
-      },
-      providerJob: { providerJobId: "req_empty_fixture" },
-      tokenUsage: { cachedInputTokens: 0, cacheWriteTokens: 0 },
-      requestCount: 1,
-    });
+  ] as const)(
+    "settles and explains an OpenUncensored request ending with %s and no answer",
+    async (finishReason, errorKey) => {
+      const { loop, run, charges, billed, errorContents } = setup(
+        ChatModelId.GLM_5_3_UNCENSORED,
+        chunkStream({ finishReason }),
+      );
+      spyOn(loop, "takeWireCharge").mockResolvedValue({
+        credits: 1.3,
+        upstreamCost: {
+          upstreamCostUsd: 0,
+          fallbackCostUsd: 0.01,
+          billingBasis: "token_price",
+          upstreamProvider: "uncensuredai",
+        },
+        providerJob: { providerJobId: "req_empty_fixture" },
+        tokenUsage: { cachedInputTokens: 0, cacheWriteTokens: 0 },
+        requestCount: 1,
+      });
 
-    await complete(loop, run());
-    await billCompletedSteps(loop);
-    expect(charges()).toBe(1);
-    expect(billed()).toBe(1.3);
-    const { t } = scopedTranslation.scopedT(defaultLocale);
-    expect(errorContents()).toEqual([t(errorKey)]);
-  });
+      await complete(loop, run());
+      await billCompletedSteps(loop);
+      expect(charges()).toBe(1);
+      expect(billed()).toBe(1.3);
+      const { t } = scopedTranslation.scopedT(defaultLocale);
+      expect(errorContents()).toEqual([t(errorKey)]);
+    },
+  );
 
   it("bills a mid-stream route failover as its own charge row after the turn's own", async () => {
     const { loop, run, ctx } = setup(
       ChatModelId.GLM_5_3_UNCENSORED,
       chunkStream({ content: "Answer", finishReason: "stop" }),
     );
-    const deduct = spyOn(ctx.dbWriter, "deductAndEmitCredits").mockResolvedValue(undefined);
+    const deduct = spyOn(
+      ctx.dbWriter,
+      "deductAndEmitCredits",
+    ).mockResolvedValue(undefined);
     const failoverCost = {
       upstreamCostUsd: 0.0021,
       fallbackCostUsd: 0,
@@ -424,9 +452,10 @@ describe("step-tracked turns (models with tools)", () => {
       chat: sdk.chat,
       generationAttempts: attempts,
     });
-    const deduct = spyOn(ctx.dbWriter, "deductAndEmitCredits").mockResolvedValue(
-      undefined,
-    );
+    const deduct = spyOn(
+      ctx.dbWriter,
+      "deductAndEmitCredits",
+    ).mockResolvedValue(undefined);
     const finishedTool = run();
     onStepFinish(loop, {
       ...EMPTY_STEP,
@@ -466,7 +495,10 @@ describe("step-tracked turns (models with tools)", () => {
       ChatModelId.GROK_4_7,
       chunkStream({ finishReason: "stop" }),
     );
-    const deduct = spyOn(ctx.dbWriter, "deductAndEmitCredits").mockResolvedValue(undefined);
+    const deduct = spyOn(
+      ctx.dbWriter,
+      "deductAndEmitCredits",
+    ).mockResolvedValue(undefined);
     onStepFinish(loop, {
       ...EMPTY_STEP,
       toolCallCount: 1,
@@ -572,6 +604,128 @@ async function abortWith(
 }
 
 describe("cut-off step on abort", () => {
+  it.each([
+    { settlement: "list-price debit", waiveDebit: false, activePartial: true },
+    { settlement: "zero debit", waiveDebit: true, activePartial: true },
+    {
+      settlement: "a completed tool boundary",
+      waiveDebit: false,
+      activePartial: false,
+    },
+  ])(
+    "preserves native shutdown usage under $settlement",
+    async ({ waiveDebit, activePartial }) => {
+      const model = ChatModelId.NATIVE_CLAUDE_HAIKU;
+      const modelConfig = getChatModelById(model);
+      const { loop, ctx, charges, billed, interruptionTypes } = setup(
+        model,
+        "",
+      );
+      loop.p.isIncognito = false;
+      const meter = new NativeRunMeter(modelConfig);
+      loop.p.nativeMeter = meter;
+      if (waiveDebit) {
+        const takeWireCharge = loop.takeWireCharge.bind(loop);
+        spyOn(loop, "takeWireCharge").mockImplementation(async () => {
+          const charge = await takeWireCharge();
+          return charge && { ...charge, credits: 0 };
+        });
+      }
+      const messageId = crypto.randomUUID();
+      const content = "Partial answer.";
+      ctx.lastAssistantMessageId = messageId;
+      if (activePartial) {
+        ctx.currentAssistantMessageId = messageId;
+        ctx.currentAssistantContent = content;
+      }
+      const partial = spyOn(ctx.dbWriter, "emitContentDone");
+      const metadata = spyOn(ctx.dbWriter, "writeTokenMetadataOnly");
+      const tokens = spyOn(ctx.dbWriter, "emitTokensUpdated");
+      const waiting = Promise.withResolvers<void>();
+      const waitForLiveTurn = meter.waitForLiveTurn.bind(meter);
+      spyOn(meter, "waitForLiveTurn").mockImplementation(() => {
+        waiting.resolve();
+        return waitForLiveTurn();
+      });
+      meter.liveTurnStarted();
+      meter.observe({ type: "text-delta", blockId: "answer", text: content });
+      const error = new StreamAbortError(AbortReason.USER_CANCELLED);
+      loop.p.streamAbortController.abort(error);
+      const cancellation = runAbortHandler(loop, error);
+      try {
+        await waiting.promise;
+        expect(charges()).toBe(0);
+        expect(partial).not.toHaveBeenCalled();
+        meter.observe({
+          type: "usage",
+          scope: "turn",
+          usage: {
+            inputTokens: 10_000,
+            outputTokens: 133,
+            cacheReadTokens: 40_000,
+            cacheWriteTokens: 1_000,
+          },
+        });
+      } finally {
+        meter.liveTurnSettled();
+        await cancellation;
+      }
+
+      const listUsd = calculateTokenCostUsd(
+        modelConfig,
+        51_000,
+        133,
+        40_000,
+        1_000,
+      );
+      const cost = waiveDebit
+        ? 0
+        : listedCostToCredits(listUsd, modelConfig.apiProvider);
+      const counts = {
+        promptTokens: 51_000,
+        completionTokens: 133,
+        cachedInputTokens: 40_000,
+        cacheWriteTokens: 1_000,
+      };
+      expect(await cancellation).toEqual({ wasHandled: true });
+      expect(charges()).toBe(1);
+      expect(billed()).toBeCloseTo(cost, 6);
+      expect(ctx.dbWriter.deductAndEmitCredits).toHaveBeenCalledWith(
+        expect.objectContaining({
+          upstreamCost: expect.objectContaining({ fallbackCostUsd: listUsd }),
+        }),
+      );
+      if (activePartial) {
+        expect(partial.mock.calls.at(-1)?.[0]).toMatchObject({
+          messageId,
+          content,
+          totalTokens: 51_133,
+          promptTokens: 51_000,
+          completionTokens: 133,
+          cachedInputTokens: 40_000,
+        });
+      } else {
+        expect(partial).not.toHaveBeenCalled();
+      }
+      expect(metadata.mock.calls.at(-1)).toEqual([
+        messageId,
+        expect.objectContaining({
+          ...counts,
+          finishReason: "stop",
+          creditCost: Math.round(cost * 100) / 100,
+        }),
+      ]);
+      expect(tokens.mock.calls.at(-1)?.[0]).toMatchObject({
+        messageId,
+        totalTokens: 51_133,
+        ...counts,
+      });
+      expect(interruptionTypes()).toEqual([]);
+      await runAbortHandler(loop, error);
+      expect(charges()).toBe(1);
+    },
+  );
+
   it("drops the cached original ID when an ID-less OpenRouter retry aborts", async () => {
     const originalId = "gen-rejected-after-release";
     const visible = "This text reached the user before the provider failed.";
@@ -585,7 +739,12 @@ describe("cut-off step on abort", () => {
       provider: "Fixture",
       choices: [],
       error: { code: "malformed_tool_call", message: "Malformed tool call" },
-      usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15, cost: 0.02 },
+      usage: {
+        prompt_tokens: 10,
+        completion_tokens: 5,
+        total_tokens: 15,
+        cost: 0.02,
+      },
     };
     const ended: GenerationAttemptRecord[] = [];
     const replacementEnded = Promise.withResolvers<void>();
@@ -608,9 +767,10 @@ describe("cut-off step on abort", () => {
       chat: sdk.chat,
       generationAttempts: attempts,
     });
-    const deduct = spyOn(ctx.dbWriter, "deductAndEmitCredits").mockResolvedValue(
-      undefined,
-    );
+    const deduct = spyOn(
+      ctx.dbWriter,
+      "deductAndEmitCredits",
+    ).mockResolvedValue(undefined);
     const headers = { "content-type": "text/event-stream" };
     const signal = loop.p.streamAbortController.signal;
     const replies = [
@@ -621,19 +781,27 @@ describe("cut-off step on abort", () => {
       new Response(
         new ReadableStream<Uint8Array>({
           start(controller): void {
-            signal.addEventListener("abort", () => controller.error(signal.reason), {
-              once: true,
-            });
+            signal.addEventListener(
+              "abort",
+              () => controller.error(signal.reason),
+              {
+                once: true,
+              },
+            );
           },
         }),
         { headers },
       ),
     ].values();
-    const fetchImpl = attempts.scope(Object.assign(
-      (): Promise<Response> =>
-        Promise.resolve(replies.next().value ?? new Response(null, { status: 500 })),
-      { preconnect: fetch.preconnect },
-    ));
+    const fetchImpl = attempts.scope(
+      Object.assign(
+        (): Promise<Response> =>
+          Promise.resolve(
+            replies.next().value ?? new Response(null, { status: 500 }),
+          ),
+        { preconnect: fetch.preconnect },
+      ),
+    );
     const url = "https://openrouter.ai/api/v1/chat/completions";
     const init = { method: "POST", signal };
     const guarded = withBufferedToolCalls(await fetchImpl(url, init), {
@@ -660,17 +828,27 @@ describe("cut-off step on abort", () => {
     // The replace marker rolls back the dropped answer. Any earlier content
     // in the same assistant message is kept by the existing abort path.
     ctx.currentAssistantMessageId = crypto.randomUUID();
-    ctx.currentAssistantContent = "Earlier content kept in the assistant message.";
+    ctx.currentAssistantContent =
+      "Earlier content kept in the assistant message.";
     ctx.stepHasAnswerText = true;
     const error = new StreamAbortError(AbortReason.USER_CANCELLED);
     loop.p.streamAbortController.abort(error);
     await reader?.cancel();
     await replacementEnded.promise;
     await attempts.flush();
-    expect(ended).toEqual(expect.arrayContaining([
-      expect.objectContaining({ generationId: originalId, reportedCostUsd: 0.02 }),
-      expect.objectContaining({ attempt: 2, generationId: null, endedBy: "cancelled" }),
-    ]));
+    expect(ended).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          generationId: originalId,
+          reportedCostUsd: 0.02,
+        }),
+        expect.objectContaining({
+          attempt: 2,
+          generationId: null,
+          endedBy: "cancelled",
+        }),
+      ]),
+    );
     expect(attempts.latestGenerationIdSince(1)).toBeNull();
 
     await runAbortHandler(loop, error);
@@ -703,9 +881,10 @@ describe("cut-off step on abort", () => {
             }
           : undefined,
       );
-      const deduct = spyOn(ctx.dbWriter, "deductAndEmitCredits").mockResolvedValue(
-        undefined,
-      );
+      const deduct = spyOn(
+        ctx.dbWriter,
+        "deductAndEmitCredits",
+      ).mockResolvedValue(undefined);
       const cachedId = openRouter ? "gen-untracked-current" : "req-current";
       ctx.activeProviderRequestId = cachedId;
       ctx.currentAssistantMessageId = crypto.randomUUID();
@@ -734,11 +913,12 @@ describe("cut-off step on abort", () => {
   });
 
   it("a provider stall after partial answer text bills the partial output", async () => {
-    const { billed, interruptionTypes, interruptionId, warningCalls } = await abortWith(
-      AbortReason.PROVIDER_STALL_TIMEOUT,
-      "Partial answer",
-      true,
-    );
+    const { billed, interruptionTypes, interruptionId, warningCalls } =
+      await abortWith(
+        AbortReason.PROVIDER_STALL_TIMEOUT,
+        "Partial answer",
+        true,
+      );
     expect(billed()).toBeGreaterThan(0);
     expect(interruptionTypes()).toEqual([StreamErrorType.TIMEOUT_ERROR]);
     expect(interruptionId()).toBeString();

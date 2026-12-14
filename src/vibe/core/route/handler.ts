@@ -394,7 +394,9 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
       requestUser = trusted.payload;
     } else {
       const { AuthRepository } = await import("../../identity/auth/repository");
-      const authUser = await AuthRepository.getAuthMinimalUser(
+      const authUser = await AuthRepository.getAuthMinimalUser<
+        T["allowedRoles"]
+      >(
         endpoint.allowedRoles,
         { platform, locale, request, jwtPayload: undefined },
         logger,
@@ -613,10 +615,16 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
       isPublic: user.isPublic,
       leadId: user.leadId,
     });
+    const ownerMeter =
+      endpointCredits > 0 && toolExecutionContext.ownerUsageRun
+        ? (
+            await import("next-vibe/agent/usage-meter/nested")
+          ).getOwnerNestedMeter(user, toolExecutionContext)
+        : null;
     let endpointHoldId: string | undefined;
     let releaseEndpointHold: (settled?: boolean) => Promise<void> =
       noopReleaseHold;
-    if (endpointCredits > 0) {
+    if (endpointCredits > 0 && !ownerMeter) {
       const { CREDIT_HOLD_KEEPALIVE_MS, CreditRepository } =
         await import("@/credits/repository");
       const { resolveToolChargeAttribution, toolChargeRequestSchema } =
@@ -756,6 +764,23 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
         feature,
         chargeRequest.data,
       );
+      if (ownerMeter) {
+        const { settleOwnerNestedUsage } =
+          await import("next-vibe/agent/usage-meter/nested");
+        const metered = await settleOwnerNestedUsage({
+          meter: ownerMeter,
+          feature,
+          amount: endpointCredits,
+          modelId: attribution?.modelId,
+          provider: attribution?.apiProvider,
+          upstreamCost: resolveToolChargeCost(attribution, endpointCredits),
+          logger,
+          failureMessage: tCredits("errors.deductCreditsFailed"),
+        });
+        return metered.success
+          ? success({ messageId: undefined, feature })
+          : withHttpFailureSource(logger, metered, "credit-settlement");
+      }
       const deductResult = await runWithCreditUsageChannel(usageChannel, () =>
         CreditRepository.deductCreditsForFeature(
           user,

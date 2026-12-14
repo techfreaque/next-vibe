@@ -63,6 +63,11 @@ import { createMessagesEmitter } from "../../chat/threads/[threadId]/messages/em
 import { MessagesRepository } from "../../chat/threads/[threadId]/messages/repository";
 import { StreamErrorType } from "../repository/core/constants";
 import { buildSseMessageRow } from "../repository/core/db-writer/sse-row";
+import { nativeClaimFields } from "../repository/core/native-chat-lifecycle/claim";
+import {
+  attachNativeChat,
+  recoverNativeChatsAtBoot,
+} from "../repository/core/native-chat-lifecycle/recovery";
 import { clearStreamingState } from "../repository/core/stream";
 import { scopedTranslation as aiStreamScopedTranslation } from "../stream/i18n";
 import {
@@ -141,6 +146,9 @@ export class StaleRunReaperRepository {
   ): Promise<ResponseType<StaleRunReaperPostResponseOutput>> {
     const startTime = Date.now();
     try {
+      if (!data.dryRun) {
+        await recoverNativeChatsAtBoot(locale, logger);
+      }
       const cutoffs: StaleCutoffs = {
         local: new Date(startTime - data.localThresholdMinutes * MINUTE_MS),
         remote: new Date(startTime - data.remoteThresholdMinutes * MINUTE_MS),
@@ -381,6 +389,20 @@ export class StaleRunReaperRepository {
     const threadId = candidate.id;
     const reaperRunId = `${STALE_RUN_REAPER_RUN_PREFIX}${crypto.randomUUID()}`;
     try {
+      if (candidate.loopInstanceId === null && candidate.streamingRunId) {
+        const [current] = await db
+          .select(nativeClaimFields)
+          .from(chatThreads)
+          .where(
+            and(
+              eq(chatThreads.id, threadId),
+              eq(chatThreads.streamingRunId, candidate.streamingRunId),
+            ),
+          );
+        if (current && attachNativeChat(current, locale, logger, true)) {
+          return { outcome: "lost", queuedStarted: false };
+        }
+      }
       // 1. Compare-and-set: same observed claim, still stale. Exactly one
       //    reaper wins; an owner that beat in between keeps its run. The
       //    state stays as is, so new messages keep queueing until step 5.

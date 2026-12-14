@@ -4,6 +4,10 @@
 
 "use client";
 
+import ownerUsage from "next-vibe/agent/usage-meter/summary/definition";
+import sourcePolicy from "next-vibe/agent/usage-policy/settings/definition";
+import { coreClientEnv } from "next-vibe/core/env-client";
+import { VibeMode } from "next-vibe/env/env-util";
 import {
   type AnalyticsFilterChip,
   AnalyticsSegmented,
@@ -25,14 +29,18 @@ import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetOnSubmit,
+  useWidgetPlatform,
   useWidgetResponseOnly,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 import { formatAnalyticsValue } from "next-vibe/unified-ui/analytics/format";
 import type { BreakdownRow } from "next-vibe/unified-ui/analytics/schema";
+import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import type { JSX } from "react";
 
@@ -103,6 +111,13 @@ export function CreditUsageReportWidget({
   const responseOnly = useWidgetResponseOnly();
   const isInteractive = useWidgetIsInteractive() && !responseOnly;
   const { endpointMutations } = useWidgetContext();
+  const logger = useWidgetLogger();
+  const platform = useWidgetPlatform();
+  const user = useWidgetUser();
+  const showSourceUsage =
+    isInteractive &&
+    (coreClientEnv.NEXT_PUBLIC_VIBE_MODE === VibeMode.AGENT ||
+      coreClientEnv.NEXT_PUBLIC_VIBE_MODE === VibeMode.DEV);
   const navigate = useRelatedEntityNavigation();
   const isLoading = endpointMutations?.read?.isFetching ?? false;
 
@@ -823,6 +838,24 @@ export function CreditUsageReportWidget({
             </Button>
           )}
         </Div>
+      )}
+      {showSourceUsage && (
+        <>
+          <EndpointsPage
+            endpoint={ownerUsage}
+            locale={locale}
+            user={user}
+            logger={logger}
+            platform={platform}
+          />
+          <EndpointsPage
+            endpoint={{ GET: sourcePolicy.GET }}
+            locale={locale}
+            user={user}
+            logger={logger}
+            platform={platform}
+          />
+        </>
       )}
     </WidgetShell>
   );

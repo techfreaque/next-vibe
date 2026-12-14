@@ -118,6 +118,8 @@ export async function runModelCreditPhase(params: {
   isIncognito: boolean;
   /** The loop runs here for a remote caller (ws relay receiver). */
   relayReceiver: boolean;
+  /** From authenticated transport, including non-relay HTTP dispatch. */
+  inboundRemoteLoad?: boolean;
   locale: CountryLanguage;
   logger: EndpointLogger;
   aiStreamT: AiStreamT;
@@ -276,11 +278,6 @@ export async function runModelCreditPhase(params: {
     });
   }
 
-  // Every instance that runs the loop bills its own wallet at its own markup —
-  // there is no "skip". A ws-provider receiver runs the loop as the connection
-  // owner (a user that exists here with a wallet), so validation + billing apply
-  // normally. This is what makes inference-provider bill on BOTH sides (each hop's
-  // markup) and remote-folder bill only where the loop actually runs.
   const creditValidation = await CreditValidatorHandler.validateCredits({
     user,
     ipAddress,
@@ -289,6 +286,8 @@ export async function runModelCreditPhase(params: {
     logger,
     t: aiStreamT,
     onCreditRefusal,
+    executionLoad:
+      relayReceiver || params.inboundRemoteLoad ? "inbound-remote" : "local",
   });
   if (!creditValidation.success) {
     return creditValidation;

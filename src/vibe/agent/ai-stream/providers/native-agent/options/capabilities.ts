@@ -5,6 +5,7 @@
  * definitions and server enforcement consult the same exact provider matrix.
  */
 
+import { verifiedOpenCodeModel } from "../open-code/catalog";
 import type {
   NativeNetworkMode,
   NativeOptionCli,
@@ -128,19 +129,19 @@ export const NATIVE_CLI_CAPABILITIES: Readonly<
   },
   "open-code": {
     cli: "open-code",
-    verifiedCliVersion: "1.0.15",
-    supportedSandboxes: ["danger-full-access"],
+    verifiedCliVersion: "1.0.15 (ACP transport)",
+    supportedSandboxes: ["read-only"],
     defaultNetwork: "provider-default",
     networkBySandbox: {
       "read-only": [],
       "workspace-write": [],
-      "danger-full-access": ["on"],
+      "danger-full-access": [],
     },
     requiresOsSandboxForRepoWrite: false,
-    supportsRepoCwd: true,
+    supportsRepoCwd: false,
     defaultSupportedEfforts: NO_EFFORTS,
     notes:
-      "OpenCode CLI exposes --model provider/model and no sandbox, network restriction or reasoning effort flags. Enforced read-only, workspace-write, network=off and effort requests are rejected rather than silently weakened.",
+      "Private ACP pipes, isolated scratch profile and inference-only. Subscription access requires an exact verified model; repository, tool, MCP and network overrides are unavailable.",
   },
 };
 
@@ -168,8 +169,6 @@ export function isNetworkSupportedForSandbox(
 }
 
 const STANDARD_CLI_MODEL_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/;
-const OPENCODE_MODEL_PATTERN =
-  /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}\/[a-zA-Z0-9][a-zA-Z0-9._:@-]{0,127}$/;
 
 /** Verify model ID syntax matches the target CLI and cannot inject CLI flags or cross-provider prefixes. */
 export function isValidCliModelId(
@@ -181,7 +180,7 @@ export function isValidCliModelId(
     return false;
   }
   if (cli === "open-code") {
-    return OPENCODE_MODEL_PATTERN.test(trimmed);
+    return verifiedOpenCodeModel(trimmed) !== undefined;
   }
   return STANDARD_CLI_MODEL_PATTERN.test(trimmed);
 }

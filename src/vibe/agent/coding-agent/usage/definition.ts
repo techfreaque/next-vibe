@@ -16,7 +16,11 @@ import { z } from "zod";
 
 import { codingAgentErrorTypes, codingAgentRoles } from "../fields";
 import { scopedTranslation } from "../i18n";
-import { quotaProviderSchema, quotaWindowSchema } from "./schema";
+import {
+  providerPolicySummarySchema,
+  quotaProviderSchema,
+  quotaWindowSchema,
+} from "./schema";
 
 const UsageWidget = lazyWidget(() =>
   import("./widget").then((module) => ({ default: module.UsageWidget })),
@@ -74,6 +78,11 @@ const { POST } = createEndpoint({
               label: "codingAgent.usage.fiveHour",
               schema: quotaWindowSchema.nullable(),
             }),
+            policy: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "codingAgent.usage.policy",
+              schema: providerPolicySummarySchema.optional(),
+            }),
           },
         }),
       }),
@@ -81,6 +90,16 @@ const { POST } = createEndpoint({
         type: WidgetType.TEXT,
         label: "codingAgent.usage.recommend",
         schema: quotaProviderSchema.nullable(),
+      }),
+      recommendOwnerInteractive: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "codingAgent.usage.recommendOwner",
+        schema: quotaProviderSchema.nullable().optional(),
+      }),
+      evaluatedAt: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "codingAgent.usage.evaluatedAt",
+        schema: z.string().optional(),
       }),
     },
   }),
@@ -103,9 +122,27 @@ const { POST } = createEndpoint({
               targetPercent: 14.29,
             },
             fiveHour: null,
+            policy: {
+              enabled: true,
+              reservePercent: 10,
+              effectiveReservePercent: 10,
+              resetDayReservePercent: 1,
+              burnHours: 36,
+              timezone: "UTC",
+              maxValuePerRunUsd: null,
+              weeklyBudgetUsd: null,
+              override: null,
+              reason: "pace",
+              eligibleAutonomous: false,
+              eligibleOwnerInteractive: true,
+              weeklyCeilingPercent: 14.29,
+              fiveHourCeilingPercent: null,
+            },
           },
         ],
-        recommend: "codex",
+        recommend: null,
+        recommendOwnerInteractive: "codex",
+        evaluatedAt: "2026-12-02T18:00:00Z",
       },
     },
   },

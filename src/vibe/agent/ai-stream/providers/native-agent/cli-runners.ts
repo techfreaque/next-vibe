@@ -28,6 +28,7 @@ import {
 } from "../../../coding-agent/providers/codex/run";
 import type { NativeEventSink } from "../../../coding-agent/runtime/native-events";
 import { scopedTranslation } from "../../stream/i18n";
+import { OpenCodeRun } from "./open-code";
 import {
   type NativeRunAuthContext,
   type ResolvedNativeRunPolicy,
@@ -83,7 +84,7 @@ export interface EnforcedNativeCliRunOptions {
 }
 
 export interface EnforcedNativeCliRunnerResult {
-  readonly runner: AgentRun | AntigravityRun;
+  readonly runner: AgentRun | AntigravityRun | OpenCodeRun;
   readonly policy: ResolvedNativeRunPolicy;
   readonly workspace: string;
 }
@@ -158,8 +159,18 @@ export function createNativeCliRunner({
   mcpServers = [],
   policy,
   onEvent,
-}: NativeCliRunOptions): AgentRun | AntigravityRun {
+}: NativeCliRunOptions): AgentRun | AntigravityRun | OpenCodeRun {
   const effectiveModel = policy?.cli === cli ? policy.model : model;
+  if (cli === "open-code") {
+    return new OpenCodeRun({
+      model: effectiveModel,
+      prompt,
+      history,
+      system,
+      runDir,
+      onEvent,
+    });
+  }
   const effectiveSandbox =
     policy?.cli === cli ? policy.sandbox : "workspace-write";
   const effectiveEffort = policy?.cli === cli ? policy.effort : undefined;
@@ -267,7 +278,7 @@ export function createNativeCliRunnerForPolicy(
     policy: ResolvedNativeRunPolicy;
     locale?: CountryLanguage | undefined;
   },
-): ResponseType<AgentRun | AntigravityRun> {
+): ResponseType<AgentRun | AntigravityRun | OpenCodeRun> {
   if (options.policy.cli !== options.cli) {
     const { t } = scopedTranslation.scopedT(options.locale ?? defaultLocale);
     return fail({

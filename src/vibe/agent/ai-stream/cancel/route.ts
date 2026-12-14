@@ -12,7 +12,16 @@ export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
     email: undefined,
-    handler: ({ data, user, t, logger }) =>
-      cancelRepository.cancelStream(data, user, t, logger),
+    handler: ({ data, user, t, logger, locale, toolExecutionContext }) =>
+      cancelRepository.cancelStream(
+        data,
+        user,
+        t,
+        logger,
+        locale,
+        !toolExecutionContext.remoteHttpDispatch &&
+          !toolExecutionContext.remoteOriginInstanceId &&
+          !toolExecutionContext.relayReceiver,
+      ),
   },
 });

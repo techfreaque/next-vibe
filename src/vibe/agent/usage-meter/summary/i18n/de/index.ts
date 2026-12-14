@@ -1,0 +1,31 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  title: "Nutzung nach Quelle",
+  description: "Abgerechnete Eigentümerläufe der letzten sieben Tage.",
+  runs: "Läufe",
+  listValue: "Listenwert in USD",
+  reported: "Gemeldete Kosten in USD",
+  estimated: "Geschätzte Kosten in USD",
+  remoteCost: "Abbuchung vom entfernten Guthaben in USD",
+  missingCash: "Buchungen ohne Kostenangabe",
+  missingValue: "Buchungen ohne Listenwert",
+  loading: "Nutzungsdaten werden geladen",
+  empty: "Keine Eigentümerläufe in den letzten sieben Tagen",
+  unavailable: "Nicht verfügbar",
+  apiKey: "API-Schlüssel",
+  subscription: "Abonnement",
+  remoteSource: "Entferntes Guthaben",
+  failed: "Nutzungsdaten konnten nicht geladen werden",
+  forbidden: "Dieser Bericht ist lokalen Instanzadministratoren vorbehalten",
+  settings: "Quelleneinstellungen",
+  footerVia: "über {{source}}",
+  footerCost: "Kosten {{amount}}",
+  footerValue: "Listenwert {{amount}}",
+  footerObservedWeek:
+    "{{percent}} des Wochenkontingents im gesamten Konto verbraucht",
+  footerQuotaUnavailable: "Wochenverbrauch nicht verfügbar",
+  footerSubscription: "{{provider}}-Abo",
+  footerApiKey: "API-Schlüssel für {{provider}}",
+  footerRemoteWallet: "Guthaben auf {{instance}}",
+};

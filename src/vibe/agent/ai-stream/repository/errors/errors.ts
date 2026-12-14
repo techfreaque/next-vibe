@@ -56,6 +56,7 @@ import {
 import { buildSseMessageRow } from "../core/db-writer/sse-row";
 import { settleInterruptedToolMessages } from "../core/db-writer/tools";
 import type { MessageDbWriter } from "../core/message-db-writer";
+import type { NativeMeteredTokens } from "../core/native-run-meter";
 import {
   activeFamilyHoldForModel,
   modelFamilyPausedMessage,
@@ -575,6 +576,7 @@ export class AbortErrorHandler {
     ctx: ToolExecutionContextImpl;
     completedCharge: { messageId: string | null; creditCost: number } | null;
     openUncensoredSettled?: boolean;
+    settledNativeUsage?: NativeMeteredTokens | undefined;
     logger: EndpointLogger;
     threadId: string;
     isIncognito: boolean;
@@ -592,6 +594,7 @@ export class AbortErrorHandler {
       error,
       ctx,
       completedCharge,
+      settledNativeUsage,
       logger,
       threadId,
       isIncognito,
@@ -686,24 +689,31 @@ export class AbortErrorHandler {
 
           // The provider generated (and charges) the repeated text the loop
           // guard cut from the answer, up to the abort: count it too.
-          const tokenEstimate = estimateTokensFromContext({
-            systemPrompt: fullSystemPrompt,
-            messages,
-            tools,
-            aiResponse: ctx.currentAssistantContent + ctx.stepLoopCutText,
-          });
+          const usage = settledNativeUsage
+            ? {
+                promptTokens: settledNativeUsage.inputTokens,
+                completionTokens: settledNativeUsage.outputTokens,
+              }
+            : estimateTokensFromContext({
+                systemPrompt: fullSystemPrompt,
+                messages,
+                tools,
+                aiResponse: ctx.currentAssistantContent + ctx.stepLoopCutText,
+              });
 
           // Delivered images are priced at the image token rate: the text
           // estimate above never sees them.
           const stepEstimate = estimateCutOffStepCost(
             modelConfig,
-            tokenEstimate.promptTokens,
-            tokenEstimate.completionTokens,
+            usage.promptTokens,
+            usage.completionTokens,
             cutOffImageCount,
             ctx.stepPricingStartedAt,
           );
-          const { completionTokens, imageOutputTokens } = stepEstimate;
-          const totalTokens = tokenEstimate.promptTokens + completionTokens;
+          const { imageOutputTokens } = stepEstimate;
+          const completionTokens =
+            settledNativeUsage?.outputTokens ?? stepEstimate.completionTokens;
+          const totalTokens = usage.promptTokens + completionTokens;
           const providerTimedOut =
             streamAbort !== null && isProviderTimeoutAbort(streamAbort);
           const billsCutOffStep =
@@ -733,15 +743,17 @@ export class AbortErrorHandler {
                 })
               : null;
 
-          logger.debug("[AI Stream] Estimated usage for aborted stream", {
-            messageId: partialMessageId,
-            promptTokens: tokenEstimate.promptTokens,
-            completionTokens,
-            imageCount: cutOffImageCount,
-            imageOutputTokens,
-            totalTokens,
-            estimatedCredits: stepEstimate.credits,
-          });
+          if (!settledNativeUsage) {
+            logger.debug("[AI Stream] Estimated usage for aborted stream", {
+              messageId: partialMessageId,
+              promptTokens: usage.promptTokens,
+              completionTokens,
+              imageCount: cutOffImageCount,
+              imageOutputTokens,
+              totalTokens,
+              estimatedCredits: stepEstimate.credits,
+            });
+          }
 
           if (!partialMessageId) {
             // Image-only step: its message is already closed by onFilePart.
@@ -766,8 +778,11 @@ export class AbortErrorHandler {
               content: ctx.currentAssistantContent,
               finishReason: partialFinishReason,
               totalTokens,
-              promptTokens: tokenEstimate.promptTokens,
+              promptTokens: usage.promptTokens,
               completionTokens,
+              ...(settledNativeUsage && {
+                cachedInputTokens: settledNativeUsage.cachedInputTokens,
+              }),
               reasoningSignature: ctx.currentReasoningSignature ?? undefined,
               reasoningRedactedData:
                 ctx.currentReasoningRedactedData ?? undefined,
@@ -841,7 +856,7 @@ export class AbortErrorHandler {
               messageId: partialMessageId,
               apiProvider: modelConfig.apiProvider,
               providerModel: modelConfig.providerModel,
-              promptTokens: tokenEstimate.promptTokens,
+              promptTokens: usage.promptTokens,
               completionTokens,
               imageCount: cutOffImageCount,
               imageOutputTokens,
@@ -889,7 +904,7 @@ export class AbortErrorHandler {
                   abortReason: streamAbort?.reason ?? error.name,
                   messageId: partialMessageId,
                   providerModel: modelConfig.providerModel,
-                  promptTokens: tokenEstimate.promptTokens,
+                  promptTokens: usage.promptTokens,
                   completionTokens,
                   streamedChars: ctx.currentAssistantContent.length,
                   loopCutChars: ctx.stepLoopCutText.length,
@@ -902,17 +917,18 @@ export class AbortErrorHandler {
           const chargeMessageId =
             partialMessageId ?? ctx.lastAssistantMessageId;
           if (chargeMessageId) {
-            const creditCost =
-              modelCreditCost +
-              (completedCharge?.messageId === chargeMessageId
-                ? completedCharge.creditCost
-                : 0);
+            const creditCost = ctx.dbWriter.toolExecutionContext.ownerUsageRun
+              ? 0
+              : modelCreditCost +
+                (completedCharge?.messageId === chargeMessageId
+                  ? completedCharge.creditCost
+                  : 0);
             const metadata = {
-              promptTokens: tokenEstimate.promptTokens,
+              promptTokens: usage.promptTokens,
               completionTokens,
               finishReason: partialFinishReason,
-              cachedInputTokens: 0,
-              cacheWriteTokens: 0,
+              cachedInputTokens: settledNativeUsage?.cachedInputTokens ?? 0,
+              cacheWriteTokens: settledNativeUsage?.cacheWriteTokens ?? 0,
               creditCost,
             };
             cleanupPhase = "write-partial-token-metadata";

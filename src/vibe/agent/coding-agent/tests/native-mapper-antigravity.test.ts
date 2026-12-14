@@ -120,4 +120,100 @@ describe("AntigravityNativeMapper", () => {
       },
     ]);
   });
+
+  it("captures messageId cursor, cachedWriteTokens, and turnUsage without double counting", () => {
+    const mapper = new AntigravityNativeMapper();
+    const events = [
+      ...mapper.session("s-2"),
+      ...mapper.push(
+        "session/update",
+        update({
+          sessionUpdate: "agent_message_chunk",
+          messageId: "step-4",
+          content: { type: "text", text: "Hello" },
+        }),
+      ),
+      ...mapper.push(
+        "session/update",
+        update({
+          sessionUpdate: "usage_update",
+          used: 120,
+          size: 1000,
+          _meta: {
+            antigravity: {
+              turnUsage: {
+                inputTokens: 100,
+                cachedReadTokens: 20,
+                cachedWriteTokens: 10,
+                outputTokens: 15,
+                thoughtTokens: 5,
+              },
+            },
+          },
+        }),
+      ),
+      ...mapper.finish(
+        {
+          stopReason: "end_turn",
+          usage: {
+            inputTokens: 100,
+            cachedReadTokens: 20,
+            cachedWriteTokens: 10,
+            outputTokens: 15,
+            thoughtTokens: 5,
+          },
+        },
+        false,
+      ),
+    ];
+
+    assert.deepEqual(events, [
+      { type: "session", sessionId: "s-2" },
+      { type: "text-delta", blockId: "text-1", text: "Hello" },
+      { type: "text-end", blockId: "text-1" },
+      {
+        type: "usage",
+        scope: "request",
+        usage: {
+          inputTokens: 70,
+          outputTokens: 20,
+          cacheReadTokens: 20,
+          cacheWriteTokens: 10,
+        },
+      },
+      {
+        type: "turn-end",
+        status: "completed",
+        finalText: "Hello",
+        cursor: "step-4",
+      },
+    ]);
+
+    // When a cancelled or crashed turn omits result.usage, pending turnUsage is still emitted once.
+    const cancelled = new AntigravityNativeMapper();
+    cancelled.push(
+      "session/update",
+      update({
+        sessionUpdate: "usage_update",
+        _meta: {
+          antigravity: {
+            turnUsage: { inputTokens: 40, cachedReadTokens: 10, outputTokens: 3 },
+          },
+        },
+      }),
+    );
+    assert.deepEqual(cancelled.finish({ stopReason: "cancelled" }, true), [
+      {
+        type: "usage",
+        scope: "request",
+        usage: {
+          inputTokens: 30,
+          outputTokens: 3,
+          cacheReadTokens: 10,
+          cacheWriteTokens: 0,
+        },
+      },
+      { type: "turn-end", status: "interrupted", finalText: "" },
+    ]);
+  });
 });

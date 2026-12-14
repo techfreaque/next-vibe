@@ -723,7 +723,8 @@ function AiRunFormView({ field }: CustomWidgetProps): JSX.Element {
   }, [availableTools, pinnedTools]);
 
   const promptValue = form.watch("prompt") ?? "";
-  const modelValue: ChatModelId | undefined = form.watch("model") ?? undefined;
+  const requestedModel = form.watch("model");
+  const modelValue = requestedModel === "auto" ? undefined : requestedModel;
   const skillValue = form.watch("skill") ?? "";
   const favoriteIdValue = form.watch("favoriteId") ?? "";
 

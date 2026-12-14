@@ -1,0 +1,31 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  title: "Uso por fonte",
+  description:
+    "Execuções do proprietário contabilizadas nos últimos sete dias.",
+  runs: "Execuções",
+  listValue: "Valor de tabela em USD",
+  reported: "Custo informado em USD",
+  estimated: "Custo estimado em USD",
+  remoteCost: "Débito da carteira remota em USD",
+  missingCash: "Lançamentos sem custo informado",
+  missingValue: "Lançamentos sem valor de tabela",
+  loading: "Carregando o uso por fonte",
+  empty: "Nenhuma execução do proprietário nos últimos sete dias",
+  unavailable: "Indisponível",
+  apiKey: "Chave de API",
+  subscription: "Assinatura",
+  remoteSource: "Carteira remota",
+  failed: "Não foi possível carregar o uso por fonte",
+  forbidden: "Só administradores da instância local podem ver este relatório",
+  settings: "Configurações das fontes",
+  footerVia: "via {{source}}",
+  footerCost: "custo {{amount}}",
+  footerValue: "valor {{amount}}",
+  footerObservedWeek: "a conta consumiu {{percent}} da cota semanal",
+  footerQuotaUnavailable: "consumo semanal indisponível",
+  footerSubscription: "assinatura {{provider}}",
+  footerApiKey: "chave de API de {{provider}}",
+  footerRemoteWallet: "carteira em {{instance}}",
+};

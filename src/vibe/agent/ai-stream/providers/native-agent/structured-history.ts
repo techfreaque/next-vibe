@@ -22,12 +22,13 @@ export interface NativeHistoryTurn {
 export async function buildNativeHistory(
   rows: readonly Pick<ChatMessage, "role" | "content" | "metadata">[],
   saveAttachment: (attachment: SeedAttachment) => string,
+  textOnly = false,
 ): Promise<{ history: NativeHistoryTurn[]; prompt: string }> {
   const history: NativeHistoryTurn[] = [];
   let prompt = "Continue from the last turn.";
   for (const [index, row] of rows.entries()) {
     const role = row.role;
-    if (role === ChatMessageRole.TOOL && row.metadata?.toolCall) {
+    if (!textOnly && role === ChatMessageRole.TOOL && row.metadata?.toolCall) {
       const tool = row.metadata.toolCall;
       if (isNativeToolCall(tool)) {
         history.push({ role: "assistant", content: nativeToolCallText(tool) });
@@ -60,7 +61,9 @@ export async function buildNativeHistory(
         ? stripThinkTags(row.content ?? "")
         : row.content;
     const parts = text ? [text] : [];
-    for (const attachment of row.metadata?.attachments ?? []) {
+    for (const attachment of textOnly
+      ? []
+      : (row.metadata?.attachments ?? [])) {
       const data =
         attachment.data || (await fetchStorageFileAsBase64(attachment.url));
       const path = data

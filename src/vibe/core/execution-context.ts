@@ -29,6 +29,7 @@ import type { ImageGenModelSelection } from "../agent/image-generation/models";
 import type { MusicGenModelSelection } from "../agent/music-generation/models";
 import type { SttModelSelection } from "../agent/speech-to-text/models";
 import type { VoiceModelSelection } from "../agent/text-to-speech/models";
+import type { OwnerUsageRun } from "../agent/usage-meter/stream-meter";
 import type { VideoGenModelSelection } from "../agent/video-generation/models";
 import type { CallbackModeValue } from "../execute-tool/constants";
 import type { ErrorResponseType } from "./route/response.schema";
@@ -324,6 +325,10 @@ export interface ToolExecutionContext {
   remoteConnectionId?: string;
   /** Authenticated inbound HTTP dispatch, including peers without an origin header. */
   remoteHttpDispatch?: boolean;
+  /** Server-bound meter for this verified local owner stream. */
+  ownerUsageRun?: OwnerUsageRun;
+  /** Source policy's list-price ceiling for this native run, independent of wallet holds. */
+  nativeMaxValueUsd?: number;
   /**
    * The AI SDK toolCallId for the current tool call being executed.
    * Set by tools-loader execute() wrapper from options.toolCallId before calling execute().

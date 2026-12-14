@@ -155,7 +155,7 @@ async function deductRouteFailoverCharges(
   wireCharge: OpenUncensoredCharge | null,
 ): Promise<void> {
   const { ctx, model, user } = state.p;
-  for (const charge of wireCharge?.failoverCharges ?? []) {
+  for (const [index, charge] of (wireCharge?.failoverCharges ?? []).entries()) {
     await ctx.dbWriter.deductAndEmitCredits({
       user,
       amount: charge.credits,
@@ -166,6 +166,7 @@ async function deductRouteFailoverCharges(
       upstreamCost: charge.upstreamCost,
       apiProvider: charge.apiProvider,
       providerJob: charge.providerJob,
+      meterChargeKey: `failover:${index}`,
     });
   }
 }
@@ -180,25 +181,31 @@ async function deductRouteFailoverCharges(
  */
 export async function billCompletedSteps(
   state: StreamLoopState,
+  abort?: Error,
 ): Promise<{ messageId: string | null; creditCost: number } | null> {
   const { ctx, modelConfig, model, user, logger } = state.p;
-  // The AI SDK enqueues the finish-step part BEFORE it awaits onStepFinish
-  // (where the counters are accumulated). A park-abort fires from the
-  // finish-step part handler, so yield one macrotask to let the last step's
-  // onStepFinish land before reading the counters.
-  await new Promise<void>((resolve) => {
-    setTimeout(resolve, 0);
-  });
+  if (!state.p.nativeMeter) {
+    // The AI SDK posts finish-step before onStepFinish accumulates its usage.
+    // Native turns wait for CLI settlement in takeWireCharge instead.
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 0);
+    });
+  }
   if (ctx.tokensBilled) {
     return null;
   }
   const wireCharge = (await state.takeWireCharge?.()) ?? null;
   const failoverCredits = routeFailoverCredits(wireCharge);
   const steps = TokenAccumulator.unbilledCompletedSteps(ctx);
-  if (!steps && !wireCharge?.credits && !failoverCredits) {
+  const metered = state.p.nativeMeter?.reading();
+  if (
+    !steps &&
+    !wireCharge?.credits &&
+    !failoverCredits &&
+    !metered?.requestCount
+  ) {
     return null;
   }
-  const metered = state.p.nativeMeter?.reading();
   const tokens = metered ??
     steps ?? {
       inputTokens: 0,
@@ -248,13 +255,24 @@ export async function billCompletedSteps(
     await deduct();
     await deductRouteFailoverCharges(state, wireCharge);
   }
-  const turnCreditCost = Math.round((creditCost + failoverCredits) * 100) / 100;
+  const turnCreditCost = ctx.dbWriter.toolExecutionContext.ownerUsageRun
+    ? 0
+    : Math.round((creditCost + failoverCredits) * 100) / 100;
   const messageId = ctx.lastAssistantMessageId ?? ctx.currentAssistantMessageId;
   if (messageId) {
+    // A native tool result can flush the answer before the user stops the run.
+    // That message still carries the settled usage and the interrupted finish.
+    const finishReason =
+      metered &&
+      abort &&
+      isStreamAbort(abort) &&
+      abort.reason === AbortReason.USER_CANCELLED
+        ? "stop"
+        : null;
     const metadata = {
       promptTokens: metered?.inputTokens ?? ctx.tokenLastInput,
       completionTokens: tokens.outputTokens,
-      finishReason: null,
+      finishReason,
       cachedInputTokens: tokens.cachedInputTokens,
       cacheWriteTokens: tokens.cacheWriteTokens,
       creditCost: turnCreditCost,
@@ -291,7 +309,7 @@ export async function runAbortHandler(
     state.p.ctx.stepPricingStartedAt,
     state.p.ctx.activeProviderRequestId,
   );
-  const completedCharge = await billCompletedSteps(state);
+  const completedCharge = await billCompletedSteps(state, error);
   if (state.p.nativeSession && state.p.streamAbortController.signal.aborted) {
     await state.p.ctx.dbWriter.flushAll();
     const park =
@@ -310,6 +328,7 @@ export async function runAbortHandler(
     ctx: state.p.ctx,
     completedCharge,
     openUncensoredSettled: Boolean(await state.takeWireCharge?.()),
+    settledNativeUsage: state.p.nativeMeter?.reading(),
     logger: state.p.logger,
     threadId: state.p.threadId,
     isIncognito: state.p.isIncognito,

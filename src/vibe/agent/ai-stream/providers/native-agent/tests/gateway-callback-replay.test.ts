@@ -5,12 +5,14 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 
 import { and, eq } from "drizzle-orm";
+import { coreEnv } from "next-vibe/core/env";
 import {
   DefaultFolderId,
   makeHeadlessContext,
@@ -18,6 +20,9 @@ import {
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { drainBackgroundWork } from "next-vibe/core/utils/background-work";
 import { db } from "next-vibe/database";
+import { scopedTranslation as migrationTranslation } from "next-vibe/database/migrate/i18n";
+import { DatabaseMigrationRepository } from "next-vibe/database/migrate/repository";
+import { VibeMode } from "next-vibe/env/env-util";
 import { endpoints as awaitTask } from "next-vibe/execute-tool/await-task/definition";
 import {
   CallbackMode,
@@ -28,6 +33,7 @@ import { PendingCalls } from "next-vibe/execute-tool/repository/pending-calls";
 import { leads } from "next-vibe/identity/lead/db";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { userRoles, users } from "next-vibe/identity/user/db";
+import { createEndpointLogger } from "next-vibe/logger/server";
 import {
   clearLocalBroadcast,
   registerLocalBroadcast,
@@ -39,8 +45,10 @@ import { CronTaskStatus } from "next-vibe/tasks/enum";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import { z } from "zod";
 
+import { FEATURE_COSTS } from "@/products/repository-client";
+
 import { chatMessages, chatThreads } from "../../../../chat/db";
-import { ThreadStreamingState } from "../../../../chat/enum";
+import { ChatMessageRole, ThreadStreamingState } from "../../../../chat/enum";
 import { chatSettings } from "../../../../chat/settings/db";
 import { createE2EUser, seedThread } from "../../../../chat/testing/e2e-seed";
 import { AntigravityRun } from "../../../../coding-agent/providers/antigravity/run";
@@ -48,19 +56,46 @@ import { CORTEX_MKDIR_ALIAS } from "../../../../cortex/constants";
 import { cortexNodes } from "../../../../cortex/db";
 import { CortexMkdirRepository } from "../../../../cortex/mkdir/repository";
 import { agentEnv } from "../../../../env";
+import { FETCH_URL_ALIAS } from "../../../../fetch-url-content/constants";
+import { FetchUrlContentRepository } from "../../../../fetch-url-content/repository";
 import { NO_SKILL_ID } from "../../../../skills/constants";
 import { buildFavoriteConfig } from "../../../../skills/favorites/repository";
-import { ChatModelId } from "../../../models";
+import {
+  calculateTokenCostUsd,
+  listedCostToCredits,
+} from "../../../../models/models";
+import cancel from "../../../cancel/definition";
+import { ChatModelId, getChatModelById } from "../../../models";
+import { AbortReason, isStreamAbort } from "../../../repository/core/constants";
+import { AbortControllerSetup } from "../../../repository/core/stream";
 import stream from "../../../stream/definition";
 import { pinBalance } from "../../../stream/tests/helpers/balance";
 import * as partsFixture from "../../../testing/claude-code-fixture-store";
 import { seedFixtureThread } from "../../../testing/fixture-seed";
 import { fixtures } from "../../../testing/fixtures.db";
+import * as nativeHistory from "../structured-history";
+import { installGatewayCliFixture } from "./gateway-cli.fixture";
+import {
+  captureModel,
+  acpObservation,
+  gatewayRecording,
+  gatewayRecordingCase,
+  type GatewayRecording,
+  observeGatewayRecording,
+  recordingName,
+  recordingPath,
+} from "./gateway-recording";
 import {
   connectGatewayFixture,
   GATEWAY_PEER,
   replayGatewayWire,
 } from "./gateway-remote.fixture";
+import {
+  readGatewayWallet,
+  syntheticFetchResult,
+  syntheticFetchUrl,
+} from "./gateway-wallet.fixture";
+import { isolateNativeIndexing } from "./replay-user";
 
 const rootFolderId = DefaultFolderId.PRIVATE;
 const model = ChatModelId.NATIVE_AGY_NEON;
@@ -68,12 +103,47 @@ const fixture = join(import.meta.dir, "fake-agy-gateway.fixture.mjs");
 const temp = mkdtempSync(join(tmpdir(), "vgr-"));
 const previousWorkspace = agentEnv.NATIVE_AGENT_WORKSPACE_ROOT;
 const previousEmbeddingKey = agentEnv.OPENROUTER_API_KEY;
+const previousMode = coreEnv.NEXT_PUBLIC_VIBE_MODE;
 const broadcast = new LocalPubSubAdapter();
 const adapter = spyOn(pubsub, "getPubSubAdapter").mockReturnValue(broadcast);
 const previous = {
-  PCV_AGY_BIN: process.env["PCV_AGY_BIN"],
+  PATH: process.env["PATH"],
   VIBE_FIXTURE_REPLAY_ONLY: process.env["VIBE_FIXTURE_REPLAY_ONLY"],
 };
+const captureSelection = process.env["VIBE_NATIVE_GATEWAY_CAPTURE"];
+const capture = captureSelection
+  ? gatewayRecordingCase.parse(JSON.parse(captureSelection))
+  : undefined;
+const captureAbort = process.env["VIBE_NATIVE_GATEWAY_CAPTURE_ABORT"] === "1";
+const cancelAtMcp = process.env["VIBE_NATIVE_GATEWAY_CANCEL_AT_MCP"] === "1";
+const cancelAtAcp = cancelAtMcp && capture?.cli === "agy";
+const captureDir = process.env["VIBE_NATIVE_GATEWAY_CAPTURE_DIR"];
+let agyCaptureBin: string | undefined;
+let acpTracePath: string | undefined;
+let fixtureBin: string | undefined;
+let fixtureLaunch: ReturnType<typeof installGatewayCliFixture> | undefined;
+const replayFile = process.env["VIBE_NATIVE_GATEWAY_REPLAY_FILE"];
+const recording = replayFile
+  ? gatewayRecording.parse(JSON.parse(readFileSync(replayFile, "utf8")))
+  : undefined;
+const recordingDirectory = join(import.meta.dir, "gateway-recordings");
+const replayRecordings = capture
+  ? []
+  : recording
+    ? [recording]
+    : [...new Bun.Glob("*.json").scanSync(recordingDirectory)]
+        .sort()
+        .map((file) =>
+          gatewayRecording.parse(
+            JSON.parse(readFileSync(join(recordingDirectory, file), "utf8")),
+          ),
+        );
+const testDatabase = process.env["VIBE_NATIVE_GATEWAY_DB"];
+const logger = createEndpointLogger(false, defaultLocale);
+const replayParts = spyOn(partsFixture, "withPartsFixture").mockImplementation(
+  (_context, _model, produce) => produce(),
+);
+isolateNativeIndexing();
 const traceEntry = z
   .object({ event: z.string() })
   .and(z.record(z.string(), z.json()));
@@ -88,21 +158,93 @@ const embeddedResult = z.union([
 ]);
 
 beforeAll(async (): Promise<void> => {
-  const bundle = await Bun.build({
-    entrypoints: [fixture],
-    outdir: temp,
-    target: "node",
-    naming: "agy-gateway.mjs",
-  });
-  expect(bundle.success).toBe(true);
-  const bin = join(temp, "agy");
-  writeFileSync(
-    bin,
-    `#!/bin/sh\nVIBE_GATEWAY_TRACE="${temp}" exec node "${join(temp, "agy-gateway.mjs")}" "$@"\n`,
-  );
-  chmodSync(bin, 0o700);
-  process.env["PCV_AGY_BIN"] = bin;
+  if (captureAbort) {
+    expect(capture).toMatchObject({
+      mode: CallbackMode.WAIT,
+      remote: false,
+      deny: false,
+    });
+  }
+  if (cancelAtMcp) {
+    expect(captureAbort).toBe(true);
+  }
+  if (capture || recording || testDatabase) {
+    expect(testDatabase).toMatch(/^\/tmp\/vgr-db-[a-zA-Z0-9]+$/);
+    expect(process.env["DATABASE_URL"]).toBe(`file:${testDatabase}/db`);
+    const migrated = await DatabaseMigrationRepository.runMigrations(
+      migrationTranslation.scopedT(defaultLocale).t,
+      logger,
+    );
+    expect(migrated.success).toBe(true);
+  }
+  if (capture) {
+    expect(recording).toBeUndefined();
+    expect(captureDir).toMatch(/^\/tmp\/vgr-capture-[a-zA-Z0-9]+$/);
+    expect(statSync(captureDir ?? "").mode & 0o077).toBe(0);
+    expect(agentEnv.NATIVE_AGENT_REPO_SCOPES ?? "").toBe("");
+    if (capture.cli === "agy") {
+      const agy = Bun.which("agy");
+      const node = Bun.which("node");
+      if (!agy || !node) {
+        return Promise.reject(
+          new Error("Antigravity capture requires both agy and Node on PATH"),
+        );
+      }
+      agyCaptureBin = agy;
+      const acpCapture = join(
+        import.meta.dir,
+        "gateway-acp-capture.fixture.ts",
+      );
+      const bundle = await Bun.build({
+        entrypoints: [acpCapture],
+        outdir: temp,
+        target: "node",
+        naming: "agy-acp-capture.mjs",
+      });
+      expect(bundle.success).toBe(true);
+      acpTracePath = join(
+        captureDir ?? "",
+        `${recordingName(capture)}.acp.ndjson`,
+      );
+      const argv = [
+        node,
+        join(temp, "agy-acp-capture.mjs"),
+        agy,
+        acpTracePath,
+        ...(cancelAtAcp ? ["--park-acp-permission"] : []),
+      ]
+        .map((arg) => `'${arg.replaceAll("'", "'\\''")}'`)
+        .join(" ");
+      const bin = join(temp, "agy");
+      writeFileSync(bin, `#!/bin/sh\nexec ${argv} "$@"\n`, { mode: 0o700 });
+      process.env["PATH"] = [temp, previous.PATH]
+        .filter(Boolean)
+        .join(delimiter);
+      fixtureLaunch = installGatewayCliFixture(bin);
+    }
+  } else {
+    const bundle = await Bun.build({
+      entrypoints: [fixture],
+      outdir: temp,
+      target: "node",
+      naming: "agy-gateway.mjs",
+    });
+    expect(bundle.success).toBe(true);
+    const bin = join(temp, "agy");
+    writeFileSync(
+      bin,
+      `#!/bin/sh\nVIBE_GATEWAY_TRACE="${temp}" exec node "${join(temp, "agy-gateway.mjs")}" "$@"\n`,
+    );
+    chmodSync(bin, 0o700);
+    // Keep PATH resolution aligned with the explicit child override.
+    process.env["PATH"] = [temp, previous.PATH].filter(Boolean).join(delimiter);
+    expect(Bun.which("agy", { PATH: process.env["PATH"] })).toBe(bin);
+    fixtureBin = bin;
+    fixtureLaunch = installGatewayCliFixture(bin);
+  }
   process.env["VIBE_FIXTURE_REPLAY_ONLY"] = "1";
+  // These synthetic accounts assert the hosted debit contract.
+  coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.CLOUD;
   agentEnv.NATIVE_AGENT_WORKSPACE_ROOT = temp;
   agentEnv.OPENROUTER_API_KEY = undefined;
   registerLocalBroadcast({
@@ -121,8 +263,11 @@ beforeAll(async (): Promise<void> => {
 afterAll(async () => {
   clearLocalBroadcast();
   adapter.mockRestore();
+  replayParts.mockRestore();
+  fixtureLaunch?.restore();
   agentEnv.NATIVE_AGENT_WORKSPACE_ROOT = previousWorkspace;
   agentEnv.OPENROUTER_API_KEY = previousEmbeddingKey;
+  coreEnv.NEXT_PUBLIC_VIBE_MODE = previousMode;
   for (const [key, value] of Object.entries(previous)) {
     if (value === undefined) {
       delete process.env[key];
@@ -162,7 +307,7 @@ async function until<T>(
   check: (value: T) => boolean,
   label: string,
 ): Promise<T> {
-  const deadline = Date.now() + 10_000;
+  const deadline = Date.now() + (capture ? 60_000 : 10_000);
   for (;;) {
     const value = await read();
     if (check(value)) {
@@ -193,68 +338,79 @@ function trace(threadId: string) {
     );
 }
 
-it("declines terminal approval and grants only allow_once for the registered ACP gateway", async () => {
-  const workspace = join(temp, "permission");
-  mkdirSync(workspace);
-  const gatewayName = "vibe0123456789ab";
-  const cli = new AntigravityRun(
-    workspace,
-    {
-      name: "permission",
-      cwd: workspace,
-      model: "fixture",
-      prompt: "GATEWAY_PERMISSION_REPLAY",
-      sandbox: "workspace-write",
-    },
-    () => undefined,
-    "",
-    undefined,
-    undefined,
-    {
-      sandboxed: true,
-      gatewayName,
-      mcpServers: [
-        { name: gatewayName, command: "fixture-unused", args: [], env: [] },
-      ],
-    },
-  );
-  try {
-    await cli.start();
-    expect(await cli.result()).toMatchObject({
-      status: "completed",
-      message: "GATEWAY_PERMISSION_OK",
-    });
-    expect(await trace("permission")).toEqual([
-      { event: "boot", args: expect.arrayContaining(["acp", "--sandbox"]) },
-      { event: "permission", outcome: { outcome: "cancelled" } },
+it.skipIf(Boolean(capture || recording))(
+  "declines terminal approval and grants only allow_once for the registered ACP gateway",
+  async () => {
+    const workspace = join(temp, "permission");
+    mkdirSync(workspace);
+    const gatewayName = "vibe0123456789ab";
+    const cli = new AntigravityRun(
+      workspace,
       {
-        event: "gateway-permission",
-        outcome: { outcome: "selected", optionId: "once" },
+        name: "permission",
+        cwd: workspace,
+        model: "fixture",
+        prompt: "GATEWAY_PERMISSION_REPLAY",
+        sandbox: "workspace-write",
       },
-    ]);
-  } finally {
-    await cli.close();
-  }
-});
+      () => undefined,
+      "",
+      undefined,
+      undefined,
+      {
+        sandboxed: true,
+        ...(fixtureBin && { bin: fixtureBin }),
+        gatewayName,
+        mcpServers: [
+          { name: gatewayName, command: "fixture-unused", args: [], env: [] },
+        ],
+      },
+    );
+    try {
+      await cli.start();
+      expect(await cli.result()).toMatchObject({
+        status: "completed",
+        message: "GATEWAY_PERMISSION_OK",
+      });
+      expect(await trace("permission")).toEqual([
+        { event: "boot", args: expect.arrayContaining(["acp", "--sandbox"]) },
+        { event: "permission", outcome: { outcome: "cancelled" } },
+        {
+          event: "gateway-permission",
+          outcome: { outcome: "selected", optionId: "once" },
+        },
+      ]);
+    } finally {
+      await cli.close();
+    }
+  },
+);
 
 async function runCase(
   mode: CallbackModeValue,
   remote: boolean,
   deny = false,
+  replay?: GatewayRecording,
 ): Promise<void> {
   const dispose: Array<() => Promise<void>> = [];
+  let stopCapture: (() => Promise<void>) | undefined;
   const wire = replayGatewayWire();
-  // Bypass only parts serialization. External fetches are still strict and the
-  // real Antigravity provider launches the fake ACP executable for every turn.
-  const replayParts = spyOn(
-    partsFixture,
-    "withPartsFixture",
-  ).mockImplementation((_context, _model, produce) => produce());
+  const live = capture && observeGatewayRecording(capture);
+  // Keep the paid CLI prompt independent of the installation's persona, paths,
+  // and memory. The native provider and the private gateway still run normally.
+  const system =
+    capture &&
+    spyOn(nativeHistory, "nativeSystemPrompt").mockReturnValue(
+      "Run the single Vibe MCP execute-tool call requested by the user. Use no other tools. After the call, reply exactly GATEWAY_DISPATCHED. When resuming with that call's result and no new user instruction, reply exactly GATEWAY_RESUMED_WITH_RESULT without calling tools. If permission is denied, acknowledge the denial and stop without calling tools.",
+    );
   const runMkdir = CortexMkdirRepository.createDirectory;
   const allowAsyncWrite = Promise.withResolvers<void>();
   const delayWrite =
     mode === CallbackMode.DETACH || mode === CallbackMode.WAKE_UP;
-  const path = `/documents/gateway-${crypto.randomUUID()}`;
+  const path =
+    capture || replay
+      ? recordingPath
+      : `/documents/gateway-${crypto.randomUUID()}`;
   const writes: string[] = [];
   const mkdir = spyOn(
     CortexMkdirRepository,
@@ -293,22 +449,38 @@ async function runCase(
     );
 
     const forceApproval = mode === CallbackMode.APPROVE && !deny;
-    const favoriteConfig = forceApproval
-      ? buildFavoriteConfig({
-          id: crypto.randomUUID(),
-          skillId: NO_SKILL_ID,
-          availableTools: [
-            { toolId: CORTEX_MKDIR_ALIAS, requiresConfirmation: true },
-          ],
-        })
-      : null;
-    const call = {
+    const favoriteConfig =
+      forceApproval || capture || replay || mode === CallbackMode.WAKE_UP
+        ? buildFavoriteConfig({
+            id: crypto.randomUUID(),
+            skillId: NO_SKILL_ID,
+            availableTools: [
+              {
+                toolId: CORTEX_MKDIR_ALIAS,
+                requiresConfirmation: forceApproval,
+              },
+            ],
+          })
+        : null;
+    const call = replay?.request.params.arguments ?? {
       toolName: CORTEX_MKDIR_ALIAS,
       input: { path },
       callbackMode: forceApproval ? CallbackMode.WAIT : mode,
       ...(remote ? { instanceId: GATEWAY_PEER } : {}),
     };
-    const prompt = `GATEWAY_REPLAY ${Buffer.from(JSON.stringify(call)).toString("base64url")}`;
+    const prompt = capture
+      ? [
+          `Call the Vibe MCP tool execute-tool exactly once with these JSON arguments: ${JSON.stringify(call)}. Use only this MCP tool.`,
+          mode === CallbackMode.WAKE_UP || mode === CallbackMode.APPROVE
+            ? "For the initial dispatch acknowledgment, reply GATEWAY_DISPATCHED. When the completed directory result arrives in the resumed conversation, reply exactly GATEWAY_RESUMED_WITH_RESULT without calling any tools."
+            : "If the result returns, reply exactly GATEWAY_DISPATCHED.",
+        ].join(" ")
+      : `GATEWAY_REPLAY ${Buffer.from(
+          JSON.stringify({
+            ...call,
+            ...(replay && { mcpRequestId: replay.request.id }),
+          }),
+        ).toString("base64url")}`;
     const context = makeHeadlessContext(undefined, threadId, "UTC");
     const state = async () => {
       const [row] = await db
@@ -319,11 +491,32 @@ async function runCase(
     };
     const messages = () =>
       db.select().from(chatMessages).where(eq(chatMessages.threadId, threadId));
+    if (capture) {
+      stopCapture = async () => {
+        if ((await state()) === ThreadStreamingState.IDLE) {
+          return;
+        }
+        peer?.release();
+        const stopped = await sendTestRequest({
+          endpoint: cancel.POST,
+          data: { threadId },
+          user,
+          toolExecutionContext: context,
+        });
+        expect(stopped.success).toBe(true);
+        await until(
+          state,
+          (value) => value === ThreadStreamingState.IDLE,
+          "the live capture to shut down before detaching its allowlist",
+        );
+      };
+    }
     const directories = async () => [
       ...(await db
         .select({ owner: cortexNodes.userId })
         .from(cortexNodes)
-        .where(eq(cortexNodes.path, path))),
+        // Recorded cases share one path; count only this case's caller.
+        .where(and(eq(cortexNodes.path, path), eq(cortexNodes.userId, user.id)))),
       ...((await peer?.read())?.directories ?? []),
     ];
     const writesAcrossInstances = async () => [
@@ -341,7 +534,7 @@ async function runCase(
           operation: "send",
           threadId,
           rootFolderId,
-          model,
+          model: capture ? captureModel[capture.cli] : model,
           favoriteConfig,
           skill: NO_SKILL_ID,
           executionContext: { mode: "local" },
@@ -357,33 +550,56 @@ async function runCase(
       parentMessageId: null,
     });
     expect(started).toMatchObject({ success: true });
-    const events = await until(
-      () => trace(threadId),
-      (rows) =>
-        rows.some(
-          ({ event }) => event === "reply" || event === "fixture-error",
-        ),
-      "an MCP reply",
-    );
-    expect(events).toContainEqual({
-      event: "boot",
-      args: expect.arrayContaining(["acp", "--sandbox"]),
-    });
-    expect(events).toContainEqual({
-      event: "permission",
-      outcome: { outcome: "cancelled" },
-    });
-    expect(events).toContainEqual({
-      event: "gateway-permission",
-      outcome: { outcome: "selected", optionId: "once" },
-    });
-    expect(events).toContainEqual({
-      event: "catalog",
-      names: expect.arrayContaining(["execute-tool"]),
-    });
-    expect(
-      events.find(({ event }) => event === "fixture-error"),
-    ).toBeUndefined();
+    const events = live
+      ? (
+          await until(
+            () =>
+              Promise.resolve({
+                replies: live.replies,
+                refused: live.unexpectedCalls,
+                terminal: live.terminal,
+              }),
+            ({ replies, refused, terminal }) =>
+              replies.length > 0 || refused.length > 0 || terminal.length > 0,
+            "a live MCP reply",
+          )
+        ).replies
+      : await until(
+          () => trace(threadId),
+          (rows) =>
+            rows.some(
+              ({ event }) => event === "reply" || event === "fixture-error",
+            ),
+          "an MCP replay reply",
+        );
+    expect(live?.unexpectedCalls ?? []).toEqual([]);
+    if (live) {
+      expect(
+        live.replies,
+        `Expected a live MCP reply. Gateway methods: ${JSON.stringify(live.methods)}. Native terminal states: ${JSON.stringify(live.terminal)}.`,
+      ).toHaveLength(1);
+    }
+    if (!live) {
+      expect(events).toContainEqual({
+        event: "boot",
+        args: expect.arrayContaining(["acp", "--sandbox"]),
+      });
+      expect(events).toContainEqual({
+        event: "permission",
+        outcome: { outcome: "cancelled" },
+      });
+      expect(events).toContainEqual({
+        event: "gateway-permission",
+        outcome: { outcome: "selected", optionId: "once" },
+      });
+      expect(events).toContainEqual({
+        event: "catalog",
+        names: expect.arrayContaining(["execute-tool"]),
+      });
+      expect(
+        events.find(({ event }) => event === "fixture-error"),
+      ).toBeUndefined();
+    }
     const reply = events.find(({ event }) => event === "reply");
     expect(reply?.["isError"]).toBe(false);
 
@@ -415,7 +631,9 @@ async function runCase(
       expect(await directories()).toEqual([]);
       expect(await writesAcrossInstances()).toEqual([]);
       expect(wire.deliveries).toEqual([]);
-      expect(await trace(threadId)).toContainEqual({ event: "cancel" });
+      if (!live) {
+        expect(await trace(threadId)).toContainEqual({ event: "cancel" });
+      }
 
       const confirmation = await send({
         content: "",
@@ -589,7 +807,7 @@ async function runCase(
             rows.some(({ content }) => content === "GATEWAY_DISPATCHED"),
           "the assistant continuation",
         );
-      } else {
+      } else if (!live) {
         await until(
           () => trace(threadId),
           (rows) => rows.some(({ event }) => event === "cancel"),
@@ -642,10 +860,34 @@ async function runCase(
     }
     expect(wire.unexpected).toEqual([]);
     expect(wire.failures).toEqual([]);
+    if (capture && live && captureDir) {
+      expect(live.requests).toHaveLength(1);
+      expect(live.unexpectedCalls).toEqual([]);
+      const bin =
+        capture.cli === "codex"
+          ? (process.env["PCV_CODEX_BIN"] ?? Bun.which("codex"))
+          : capture.cli === "agy"
+            ? agyCaptureBin
+            : Bun.which("claude");
+      expect(bin).toBeTruthy();
+      const version = Bun.spawnSync([bin ?? "", "--version"], {
+        env: { PATH: process.env["PATH"] ?? "" },
+        stderr: "ignore",
+      });
+      expect(version.success).toBe(true);
+      live.write(
+        capture,
+        /\d+\.\d+\.\d+/.exec(version.stdout.toString())?.[0] ?? "",
+        captureDir,
+        acpTracePath ? readFileSync(acpTracePath, "utf8") : undefined,
+      );
+    }
   } finally {
     allowAsyncWrite.resolve();
+    await stopCapture?.();
     mkdir.mockRestore();
-    replayParts.mockRestore();
+    live?.restore();
+    system?.mockRestore();
     try {
       for (const cleanup of dispose.toReversed()) {
         await cleanup();
@@ -659,11 +901,496 @@ async function runCase(
 for (const remote of [false, true]) {
   const location = remote ? "remote" : "local";
   for (const mode of CallbackModeDB) {
-    it(`replays ${mode} through the Antigravity gateway and ${location} executor`, async () => {
-      await runCase(mode, remote);
-    }, 60_000);
+    it.skipIf(Boolean(capture || recording))(
+      `replays ${mode} through the Antigravity gateway and ${location} executor`,
+      async () => {
+        await runCase(mode, remote);
+      },
+      60_000,
+    );
   }
-  it(`honors a denied explicit approval through the ${location} executor`, async () => {
-    await runCase(CallbackMode.APPROVE, remote, true);
+  it.skipIf(Boolean(capture || recording))(
+    `honors a denied explicit approval through the ${location} executor`,
+    async () => {
+      await runCase(CallbackMode.APPROVE, remote, true);
+    },
+    60_000,
+  );
+}
+
+if (capture && !captureAbort) {
+  it(`records real MCP traffic for ${recordingName(capture)}`, async () => {
+    await runCase(capture.mode, capture.remote, capture.deny);
+  }, 180_000);
+}
+
+for (const replay of replayRecordings) {
+  it(`replays recorded MCP traffic for ${recordingName(replay)}`, async () => {
+    await runCase(replay.mode, replay.remote, replay.deny, replay);
   }, 60_000);
 }
+
+async function seedSyntheticReplay(
+  dispose: Array<() => Promise<void>>,
+  prefix: string,
+  replayModel: ChatModelId = model,
+) {
+  const caller = await fixtureAdmin(dispose);
+  const { user } = caller;
+  await pinBalance(user, 500);
+  const threadId = await seedThread(caller, {
+    rootFolderId,
+    title: "Native gateway replay",
+  });
+  dispose.push(async () => {
+    await db.delete(fixtures).where(eq(fixtures.threadId, threadId));
+    await db.delete(chatThreads).where(eq(chatThreads.id, threadId));
+  });
+  await seedFixtureThread(threadId, prefix, false);
+  const toolExecutionContext = makeHeadlessContext(undefined, threadId, "UTC");
+  const state = async () =>
+    (
+      await db
+        .select({ state: chatThreads.streamingState })
+        .from(chatThreads)
+        .where(eq(chatThreads.id, threadId))
+    )[0]?.state;
+  return {
+    user,
+    threadId,
+    toolExecutionContext,
+    messages: () =>
+      db.select().from(chatMessages).where(eq(chatMessages.threadId, threadId)),
+    state,
+    idle: async () => {
+      await until(
+        state,
+        (state) => state === ThreadStreamingState.IDLE,
+        "the synthetic replay thread to settle",
+      );
+    },
+    start: async (content: string, toolId?: string) =>
+      sendTestRequest({
+        endpoint: stream.POST,
+        data: stream.POST.requestSchema.parse({
+          ...stream.POST.examples.requests.default,
+          operation: "send",
+          threadId,
+          rootFolderId,
+          model: replayModel,
+          content,
+          userMessageId: crypto.randomUUID(),
+          parentMessageId: null,
+          skill: NO_SKILL_ID,
+          favoriteConfig: toolId
+            ? buildFavoriteConfig({
+                id: crypto.randomUUID(),
+                skillId: NO_SKILL_ID,
+                availableTools: [{ toolId, requiresConfirmation: false }],
+              })
+            : null,
+          executionContext: { mode: "local" },
+        }),
+        user,
+        toolExecutionContext,
+      }),
+  };
+}
+
+function readAcpTrace() {
+  const path = acpTracePath;
+  return path
+    ? readFileSync(path, "utf8")
+        .split("\n")
+        .filter(Boolean)
+        .map((line) => acpObservation.parse(JSON.parse(line)))
+    : [];
+}
+
+for (const remote of [false, true]) {
+  it.skipIf(Boolean(capture || recording))(
+    `bills the model and paid WAIT route in the ${remote ? "remote" : "local"} executor wallets`,
+    async () => {
+      const dispose: Array<() => Promise<void>> = [];
+      const wire = replayGatewayWire();
+      const fetch = spyOn(
+        FetchUrlContentRepository,
+        "fetchUrl",
+      ).mockImplementation(syntheticFetchResult);
+      try {
+        const run = await seedSyntheticReplay(
+          dispose,
+          `native-gateway-paid-${remote ? "remote" : "local"}`,
+        );
+        const peer = remote
+          ? await connectGatewayFixture({
+              caller: run.user,
+              path: recordingPath,
+              delayWrite: false,
+              paidFetch: true,
+              wire,
+            })
+          : undefined;
+        if (peer) {
+          dispose.push(peer.close);
+        }
+        const before = await readGatewayWallet(run.user);
+        const peerBefore = (await peer?.read())?.wallet;
+        const args = {
+          toolName: FETCH_URL_ALIAS,
+          input: { url: syntheticFetchUrl },
+          callbackMode: CallbackMode.WAIT,
+          ...(remote && { instanceId: GATEWAY_PEER }),
+        };
+        const started = await run.start(
+          `GATEWAY_REPLAY ${Buffer.from(JSON.stringify(args)).toString("base64url")}`,
+          FETCH_URL_ALIAS,
+        );
+        expect(started.success).toBe(true);
+        const rows = await until(
+          run.messages,
+          (messages) =>
+            messages.some(({ content }) => content === "GATEWAY_DISPATCHED"),
+          "the paid WAIT continuation",
+        );
+        expect(
+          rows.some(
+            ({ metadata }) =>
+              metadata?.toolCall?.toolName === "execute-tool" &&
+              metadata.toolCall.result !== undefined,
+          ),
+        ).toBe(true);
+        expect(
+          (await trace(run.threadId)).find(({ event }) => event === "reply"),
+        ).toMatchObject({
+          isError: false,
+        });
+        await run.idle();
+        await wire.drain();
+        const after = await readGatewayWallet(run.user);
+        const peerAfter = (await peer?.read())?.wallet;
+        const modelConfig = getChatModelById(model);
+        const modelCost = listedCostToCredits(
+          calculateTokenCostUsd(modelConfig, 10, 15),
+          modelConfig.apiProvider,
+        );
+        const toolCost = FEATURE_COSTS.FETCH_URL_CONTENT;
+        const toolDebit = expect.objectContaining({
+          feature: FETCH_URL_ALIAS,
+          amount: expect.closeTo(-toolCost, 6),
+        });
+        expect(after.usage).toHaveLength(remote ? 1 : 2);
+        expect(
+          after.usage.find((row) => row.model === model)?.amount,
+        ).toBeCloseTo(-modelCost, 6);
+        expect(after.reserved).toBe(0);
+        expect(after.holderCount).toBe(0);
+        expect(after.spendable).toBeCloseTo(
+          before.spendable - modelCost - (remote ? 0 : toolCost),
+          6,
+        );
+        if (remote) {
+          expect(fetch).not.toHaveBeenCalled();
+          expect(peerBefore?.reserved).toBe(0);
+          expect(peerAfter?.usage).toEqual([toolDebit]);
+          expect(peerAfter?.reserved).toBe(0);
+          expect(peerAfter?.holderCount).toBe(0);
+          expect(peerAfter?.spendable).toBeCloseTo(
+            (peerBefore?.spendable ?? 0) - toolCost,
+            6,
+          );
+          expect(wire.deliveries).toContainEqual(
+            expect.objectContaining({
+              destination: "peer",
+              tool: FETCH_URL_ALIAS,
+            }),
+          );
+        } else {
+          expect(fetch).toHaveBeenCalledTimes(1);
+          expect(after.usage).toContainEqual(toolDebit);
+          expect(wire.deliveries).toEqual([]);
+        }
+        expect(wire.failures).toEqual([]);
+        expect(wire.unexpected).toEqual([]);
+      } finally {
+        fetch.mockRestore();
+        try {
+          for (const cleanup of dispose.toReversed()) {
+            await cleanup();
+          }
+        } finally {
+          wire.restore();
+        }
+      }
+    },
+    60_000,
+  );
+}
+
+it.skipIf(Boolean(recording || (capture && !captureAbort)))(
+  capture
+    ? `captures the real ${capture.cli} stream cancellation and usage order`
+    : "persists and bills usage emitted only after cancelling the synthetic ACP turn",
+  async () => {
+    const dispose: Array<() => Promise<void>> = [];
+    let stopCapture: (() => Promise<void>) | undefined;
+    const parkedMcp =
+      cancelAtMcp && !cancelAtAcp ? Promise.withResolvers<void>() : undefined;
+    const live =
+      capture &&
+      observeGatewayRecording(capture, Boolean(parkedMcp), parkedMcp?.promise);
+    const system =
+      capture &&
+      spyOn(nativeHistory, "nativeSystemPrompt").mockReturnValue(
+        cancelAtMcp
+          ? "Emit the synthetic partial answer before calling the one requested Vibe MCP tool. Do not use other tools, files or external services."
+          : "Answer the synthetic counting prompt using text only. Do not use any tools, files or external services.",
+      );
+    let usageCountAtAbort: number | undefined;
+    let cliHadEndedAtAbort = false;
+    const setupAbort = AbortControllerSetup.setupAbortController;
+    const abort =
+      live &&
+      spyOn(AbortControllerSetup, "setupAbortController").mockImplementation(
+        (parent) => {
+          const controller = setupAbort(parent);
+          controller.signal.addEventListener(
+            "abort",
+            () => {
+              const reason: Error | undefined = controller.signal.reason;
+              if (
+                reason instanceof Error &&
+                isStreamAbort(reason) &&
+                reason.reason === AbortReason.USER_CANCELLED
+              ) {
+                usageCountAtAbort ??= live.usage().length;
+                cliHadEndedAtAbort ||= live.terminal.length > 0;
+              }
+            },
+            { once: true },
+          );
+          return controller;
+        },
+      );
+    try {
+      const selectedModel = capture ? captureModel[capture.cli] : model;
+      const run = await seedSyntheticReplay(
+        dispose,
+        "native-gateway-cancel-usage",
+        selectedModel,
+      );
+      const { user, threadId, toolExecutionContext } = run;
+      const cancelReplay = () =>
+        sendTestRequest({
+          endpoint: cancel.POST,
+          data: { threadId },
+          user,
+          toolExecutionContext,
+        });
+      if (live) {
+        stopCapture = async () => {
+          if ((await run.state()) !== ThreadStreamingState.IDLE) {
+            await cancelReplay();
+            await run.idle();
+          }
+        };
+      }
+      const before = await readGatewayWallet(user);
+      expect(before.reserved).toBe(0);
+      const partialText = "GATEWAY_PARTIAL_ANSWER";
+      const started = await run.start(
+        capture
+          ? cancelAtMcp
+            ? `Write ${partialText} on its own line first. Then call the Vibe MCP tool execute-tool with {"toolName":"${CORTEX_MKDIR_ALIAS}","input":{"path":"${recordingPath}"},"callbackMode":"wait"}. Use no other tools.`
+            : `Write ${partialText} on its own line. Then list every integer from 1 through 200 separated by commas. Use no tools.`
+          : "GATEWAY_CANCEL_REPLAY",
+        cancelAtMcp ? CORTEX_MKDIR_ALIAS : undefined,
+      );
+      expect(started).toMatchObject({ success: true });
+      const observedReply = await until(
+        async () =>
+          (await run.messages()).find(
+            ({ role, content }) =>
+              role === ChatMessageRole.ASSISTANT &&
+              content?.includes(partialText),
+          ),
+        (reply) => reply !== undefined,
+        "the partial native answer",
+      );
+      if (!observedReply) {
+        return expect.unreachable("Expected a persisted partial reply");
+      }
+      if (live && parkedMcp) {
+        await until(
+          () =>
+            Promise.resolve({
+              calls: live.requests,
+              refused: live.unexpectedCalls,
+              terminal: live.terminal,
+            }),
+          ({ calls, refused, terminal }) =>
+            calls.length > 0 || refused.length > 0 || terminal.length > 0,
+          "the MCP request parked before execution",
+        );
+        expect(live.unexpectedCalls).toEqual([]);
+        expect(live.requests).toHaveLength(1);
+        expect(live.terminal).toEqual([]);
+      }
+      if (cancelAtAcp) {
+        const frames = await until(
+          () => Promise.resolve(readAcpTrace()),
+          (rows) =>
+            rows.some(
+              ({ event }) =>
+                event === "permission-parked" || event === "prompt-result",
+            ),
+          "the real ACP permission waiting before any decision",
+        );
+        const names = frames.map(({ event }) => event);
+        expect(names).toContain("assistant-text");
+        expect(names).toContain("permission-parked");
+        expect(names).not.toContain("prompt-result");
+        expect(names.indexOf("assistant-text")).toBeLessThan(
+          names.indexOf("permission-parked"),
+        );
+      }
+      if (!live) {
+        expect((await readGatewayWallet(user)).reserved).toBeGreaterThan(0);
+        expect((await trace(threadId)).map(({ event }) => event)).toEqual([
+          "boot",
+        ]);
+      }
+      const cancelled = await cancelReplay();
+      expect(cancelled).toMatchObject({
+        success: true,
+        data: { cancelled: true },
+      });
+      await run.idle();
+      const messages = await run.messages();
+      const reply = messages.find(({ id }) => id === observedReply.id);
+      expect(reply?.content).toContain(partialText);
+      const modelConfig = getChatModelById(selectedModel);
+      if (capture && live && captureDir) {
+        if (usageCountAtAbort === undefined) {
+          return expect.unreachable(
+            "The CLI turn finished before the user cancellation reached it",
+          );
+        }
+        expect(cliHadEndedAtAbort).toBe(false);
+        expect(live.unexpectedCalls).toEqual([]);
+        const acp = cancelAtAcp ? readAcpTrace() : undefined;
+        if (acp) {
+          const names = acp.map(({ event }) => event);
+          expect(names).toContain("session/cancel");
+          expect(names.indexOf("permission-parked")).toBeLessThan(
+            names.indexOf("session/cancel"),
+          );
+          for (const result of acp) {
+            if (result.event === "prompt-result") {
+              expect(result.afterCancel).toBe(true);
+            }
+            if (result.event === "permission-decision") {
+              expect(result.outcome).toBe("cancelled");
+            }
+          }
+        }
+        const after = await readGatewayWallet(user);
+        const usage = live.usage();
+        const metered = live.reading(modelConfig);
+        const debit = after.usage.find(
+          (row) => row.model === selectedModel,
+        )?.amount;
+        if (debit === undefined) {
+          return expect.unreachable(
+            "Expected one native charge for the billed test user",
+          );
+        }
+        expect(after.usage).toHaveLength(1);
+        expect(after.holderCount).toBe(0);
+        expect(after.spendable).toBeCloseTo(before.spendable + debit, 6);
+        const settledReplies = messages.filter(
+          ({ role, sequenceId, metadata }) =>
+            role === ChatMessageRole.ASSISTANT &&
+            sequenceId === observedReply.sequenceId &&
+            typeof metadata?.creditCost === "number" &&
+            typeof metadata.promptTokens === "number" &&
+            typeof metadata.completionTokens === "number",
+        );
+        expect(settledReplies).toHaveLength(1);
+        const [settledReply] = settledReplies;
+        expect(settledReply?.metadata?.finishReason).toBe("stop");
+        expect(settledReply?.metadata?.creditCost).toBeCloseTo(-debit, 2);
+        if (metered.requestCount > 0) {
+          expect(settledReply?.metadata).toMatchObject({
+            promptTokens: metered.inputTokens,
+            completionTokens: metered.outputTokens,
+            cachedInputTokens: metered.cachedInputTokens,
+          });
+          expect(-debit).toBeCloseTo(metered.credits, 6);
+        }
+        writeFileSync(
+          join(captureDir, `${capture.cli}-user-cancel.json`),
+          `${JSON.stringify(
+            {
+              format: "vibe-native-cancellation-capture-1",
+              cli: capture.cli,
+              model: selectedModel,
+              usageBeforeAbort: usage.slice(0, usageCountAtAbort),
+              usageAfterAbort: usage.slice(usageCountAtAbort),
+              terminal: live.terminal,
+              ...(cancelAtMcp && {
+                barrier: cancelAtAcp ? "acp-permission" : "mcp-execution",
+              }),
+              ...(acp && { acp }),
+              debitedCredits: -debit,
+              measured: metered.requestCount > 0,
+              settlementOnRetainedReply: settledReply?.id === observedReply.id,
+              promptTokens: settledReply?.metadata?.promptTokens,
+              completionTokens: settledReply?.metadata?.completionTokens,
+            },
+            null,
+            2,
+          )}\n`,
+          { flag: "wx", mode: 0o600 },
+        );
+        return;
+      }
+      const eventNames = (await trace(threadId)).map(({ event }) => event);
+      expect(eventNames).toEqual(["boot", "cancel", "cancel-usage"]);
+      const cost = listedCostToCredits(
+        calculateTokenCostUsd(modelConfig, 32_000, 131, 20_000),
+        modelConfig.apiProvider,
+      );
+      expect(messages.some(({ role }) => role === ChatMessageRole.ERROR)).toBe(
+        false,
+      );
+      expect(reply?.metadata).toMatchObject({
+        promptTokens: 32_000,
+        completionTokens: 131,
+        cachedInputTokens: 20_000,
+        creditCost: Math.round(cost * 100) / 100,
+        finishReason: "stop",
+      });
+      const after = await readGatewayWallet(user);
+      expect(after.usage).toEqual([
+        expect.objectContaining({ amount: expect.closeTo(-cost, 6), model }),
+      ]);
+      expect(after.holderCount).toBe(0);
+      expect(after.reserved).toBe(0);
+      expect(after.spendable).toBeCloseTo(before.spendable - cost, 6);
+    } finally {
+      try {
+        await stopCapture?.();
+        for (const cleanup of dispose.toReversed()) {
+          await cleanup();
+        }
+      } finally {
+        parkedMcp?.resolve();
+        abort?.mockRestore();
+        live?.restore();
+        system?.mockRestore();
+      }
+    }
+  },
+  60_000,
+);

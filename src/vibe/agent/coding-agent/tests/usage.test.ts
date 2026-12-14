@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { recommendProvider } from "../usage/repository";
+import { defaultSourcePacing } from "../../usage-policy/pacing";
+import {
+  attachPoliciesToUsageEntries,
+  recommendProvider,
+} from "../usage/repository";
 import {
   applyAgyRefusals,
   codexAccountSchema,
@@ -243,5 +247,80 @@ test("Antigravity quota refusals override a meter that still shows quota left", 
   assert.equal(
     applyAgyRefusals(nextWindow, refusal, now + 100 * 3600)?.windows?.["3p-weekly"]?.used_percentage,
     1,
+  );
+});
+
+test("policy-aware usage evaluation excludes paused, over-pace, and at-reserve subscriptions from autonomous recommendation", () => {
+  const nowMs = now * 1000;
+  const midWeekReset = new Date(nowMs + 84 * 3_600_000).toISOString();
+  const futureExpiry = new Date(nowMs + 3_600_000).toISOString();
+  const entries = attachPoliciesToUsageEntries(
+    [
+      {
+        provider: "claude-code",
+        capturedAt: new Date(nowMs).toISOString(),
+        weekly: { usedPercent: 10, resetsAt: midWeekReset, targetPercent: 50 },
+        fiveHour: null,
+      },
+      {
+        provider: "codex",
+        capturedAt: new Date(nowMs).toISOString(),
+        weekly: { usedPercent: 92, resetsAt: midWeekReset, targetPercent: 50 },
+        fiveHour: null,
+      },
+      {
+        provider: "antigravity-google",
+        capturedAt: new Date(nowMs).toISOString(),
+        weekly: { usedPercent: 55, resetsAt: midWeekReset, targetPercent: 50 },
+        fiveHour: null,
+      },
+      {
+        provider: "antigravity-claude",
+        capturedAt: new Date(nowMs).toISOString(),
+        weekly: { usedPercent: 40, resetsAt: midWeekReset, targetPercent: 50 },
+        fiveHour: null,
+      },
+    ],
+    new Map([
+      [
+        "claude-code",
+        {
+          pacing: { ...defaultSourcePacing, reservePercent: 10 },
+          override: { mode: "pause", expiresAt: futureExpiry },
+        },
+      ],
+      [
+        "codex",
+        { pacing: { ...defaultSourcePacing, reservePercent: 10 }, override: null },
+      ],
+      [
+        "antigravity-google",
+        { pacing: { ...defaultSourcePacing, reservePercent: 10 }, override: null },
+      ],
+      [
+        "antigravity-claude",
+        { pacing: { ...defaultSourcePacing, reservePercent: 10 }, override: null },
+      ],
+    ]),
+    nowMs,
+  );
+
+  // Claude is paused (10%), Codex is at reserve (92%), Gemini is over pace (55%) -> only Antigravity Claude (40%) is eligible autonomously!
+  assert.equal(recommendProvider(entries, now), "antigravity-claude");
+  assert.equal(entries[0]?.policy?.reason, "paused");
+  assert.equal(entries[1]?.policy?.reason, "reserve");
+  assert.equal(entries[2]?.policy?.reason, "pace");
+  assert.equal(entries[3]?.policy?.reason, null);
+  // Owner interactive skips paused Claude (10%) and picks Antigravity Claude (40% = most remaining among non-paused)
+  assert.equal(
+    recommendProvider(entries, now, { ownerInteractive: true }),
+    "antigravity-claude",
+  );
+  // When only reserve-protected Codex is left, autonomous returns null while owner interactive returns codex
+  const onlyReserve = [entries[1]!];
+  assert.equal(recommendProvider(onlyReserve, now), null);
+  assert.equal(
+    recommendProvider(onlyReserve, now, { ownerInteractive: true }),
+    "codex",
   );
 });

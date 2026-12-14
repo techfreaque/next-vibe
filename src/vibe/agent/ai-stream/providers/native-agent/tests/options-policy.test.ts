@@ -266,13 +266,13 @@ describe("native run auth and safe defaults at actual run setup", () => {
       expect(agy.policy.networkEnforced).toBe(false);
     }
 
-    // OpenCode has no sandbox flags; default workspace-write must be rejected honestly.
+    // Models missing upstream subscription verification are rejected at admission.
     const openCode = evaluateNativeRunPolicy(
       baseParams({ cli: "open-code", baseModel: "openai/gpt-5" }),
     );
     expect(openCode.ok).toBe(false);
     if (!openCode.ok) {
-      expect(openCode.code).toBe("unsupported_sandbox");
+      expect(openCode.code).toBe("invalid_model");
     }
   });
 });
@@ -616,49 +616,27 @@ describe("provider capability contracts: sandbox, network, OS sandbox and effort
     }
   });
 
-  it("enforces OpenCode honest contract and rejects unsupported sandbox/network/effort/model", () => {
-    expect(getNativeCliCapabilities("open-code").supportedSandboxes).toEqual([
-      "danger-full-access",
-    ]);
-    expect(getSupportedEffortsForModel("open-code", "openai/gpt-5")).toEqual(
-      [],
-    );
+  it("restricts OpenCode to tool-free scratch inference and verified subscription models", () => {
+    const capabilities = getNativeCliCapabilities("open-code");
+    expect(capabilities.supportedSandboxes).toEqual(["read-only"]);
+    expect(capabilities.supportsRepoCwd).toBe(false);
+    expect(capabilities.networkBySandbox["read-only"]).toEqual([]);
+    expect(
+      getSupportedEffortsForModel("open-code", "opencode-go/unverified"),
+    ).toEqual([]);
 
-    const openCodeExplicit = evaluateNativeRunPolicy(
-      baseParams({
-        cli: "open-code",
-        baseModel: "openai/gpt-5",
-        runOptions: { sandbox: "danger-full-access", network: "on" },
-      }),
-    );
-    expect(openCodeExplicit.ok).toBe(true);
-
-    const openCodeBadModel = evaluateNativeRunPolicy(
-      baseParams({
-        cli: "open-code",
-        baseModel: "gpt-5-without-provider",
-        runOptions: { sandbox: "danger-full-access", network: "on" },
-      }),
-    );
-    expect(openCodeBadModel.ok).toBe(false);
-    if (!openCodeBadModel.ok) {
-      expect(openCodeBadModel.code).toBe("invalid_model");
-    }
-
-    const openCodeEffort = evaluateNativeRunPolicy(
-      baseParams({
-        cli: "open-code",
-        baseModel: "openai/gpt-5",
-        runOptions: {
-          sandbox: "danger-full-access",
-          network: "on",
-          effort: "low",
-        },
-      }),
-    );
-    expect(openCodeEffort.ok).toBe(false);
-    if (!openCodeEffort.ok) {
-      expect(openCodeEffort.code).toBe("unsupported_effort");
+    for (const baseModel of ["openai/gpt-5", "opencode-go/unverified"]) {
+      const result = evaluateNativeRunPolicy(
+        baseParams({
+          cli: "open-code",
+          baseModel,
+          runOptions: { sandbox: "danger-full-access", network: "on" },
+        }),
+      );
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.code).toBe("invalid_model");
+      }
     }
   });
 });

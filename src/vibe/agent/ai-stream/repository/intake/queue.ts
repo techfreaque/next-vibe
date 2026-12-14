@@ -15,6 +15,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { users } from "next-vibe/identity/user/db";
 import { UserRepository } from "next-vibe/identity/user/repository";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -24,6 +25,7 @@ import {
   CHAT_MESSAGE_COLUMNS,
   chatMessages,
   chatThreads,
+  type MessageMetadata,
 } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { canGuestPostInThread } from "../../../chat/permissions/permissions";
@@ -32,13 +34,21 @@ import { createMessagesEmitter } from "../../../chat/threads/[threadId]/messages
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
 import { buildFavoriteConfig } from "../../../skills/favorites/repository";
 import { DEFAULT_CHAT_MODEL_ID } from "../../constants";
+import { persistBackgroundQueuedMessage } from "../../run/scheduling/queue";
 import type {
   AiStreamPostRequestOutput,
   AiStreamPostResponseOutput,
 } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
 import { buildSseMessageRow } from "../core/db-writer/sse-row";
+import { scopedTranslation as nativeLifecycleTranslation } from "../core/native-chat-lifecycle/i18n";
+import {
+  savedNativeSteer,
+  steerNativeChat,
+} from "../core/native-chat-lifecycle/steer";
 import { QueueRegistry } from "../core/stream";
+import { getQueueAction } from "./queue-action";
+import { releaseQueuedRows } from "./queue-release";
 
 /**
  * Auto-queue branch: if the thread is already streaming, persist the user
@@ -56,8 +66,12 @@ export async function runAutoQueueBranch(params: {
   userId: string | undefined;
   t: AiStreamT;
   logger: EndpointLogger;
+  locale?: CountryLanguage;
+  /** The caller has verified that this request originated on this instance. */
+  allowNativeSteering?: boolean;
   /** TEST-ONLY browser E2E fixture scope (see CreateAiStreamParams). */
   fixtureScopeId: string | undefined;
+  backgroundMain?: { fromQueue: boolean };
 }): Promise<ResponseType<AiStreamPostResponseOutput> | null> {
   const { data, user, userId, t, logger } = params;
 
@@ -78,18 +92,104 @@ export async function runAutoQueueBranch(params: {
   // process's streams). Only queue when a stream is actually running for the thread.
   const [threadRow] = await db
     .select({
+      id: chatThreads.id,
       streamingState: chatThreads.streamingState,
+      streamingRunId: chatThreads.streamingRunId,
       rootFolderId: chatThreads.rootFolderId,
+      folderId: chatThreads.folderId,
       userId: chatThreads.userId,
       leadId: chatThreads.leadId,
+      originInstanceId: chatThreads.originInstanceId,
+      loopInstanceId: chatThreads.loopInstanceId,
     })
     .from(chatThreads)
     .where(eq(chatThreads.id, data.threadId))
     .limit(1);
-  const isStreaming =
-    threadRow?.streamingState === ThreadStreamingState.STREAMING ||
-    threadRow?.streamingState === ThreadStreamingState.WAITING;
-  if (!isStreaming) {
+  const action = getQueueAction(
+    threadRow?.streamingState,
+    !!data.audioInput?.file,
+  );
+  const nativeText = data.content ?? "";
+  let expectedNativeClaim: { ownerKey: string; runId: string } | undefined;
+  if (
+    params.allowNativeSteering &&
+    threadRow &&
+    !user.isPublic &&
+    threadRow.userId === user.id &&
+    threadRow.originInstanceId === null &&
+    threadRow.loopInstanceId === null &&
+    data.executionContext.mode === "local" &&
+    data.role === ChatMessageRole.USER
+  ) {
+    const saved = await savedNativeSteer({
+      threadId: data.threadId,
+      messageId: data.userMessageId,
+      ownerKey: user.id,
+      text: nativeText,
+    });
+    const native =
+      saved ??
+      (await steerNativeChat({
+        thread: threadRow,
+        user,
+        logger,
+        textOnly:
+          nativeText.trim().length > 0 &&
+          !data.audioInput?.file &&
+          !data.attachments?.length,
+        intent: {
+          requestId: data.userMessageId,
+          text: nativeText,
+          parentId: data.parentMessageId ?? null,
+          authorName: null,
+        },
+      }));
+    if (native === "accepted") {
+      return success({
+        success: true,
+        messageId: data.userMessageId,
+        responseThreadId: data.threadId,
+      });
+    }
+    if (
+      native === "indeterminate" ||
+      native === "unavailable" ||
+      native === "conflict"
+    ) {
+      const ownerLocale =
+        params.locale ??
+        (
+          await db
+            .select({ locale: users.locale })
+            .from(users)
+            .where(eq(users.id, user.id))
+            .limit(1)
+        )[0]?.locale;
+      const nativeT = ownerLocale
+        ? nativeLifecycleTranslation.scopedT(ownerLocale).t
+        : null;
+      const message =
+        native === "indeterminate"
+          ? "steerUnknown"
+          : native === "conflict"
+            ? "steerConflict"
+            : "steerUnavailable";
+      return fail({
+        message: nativeT?.(message) ?? t("route.errors.streamCreationFailed"),
+        errorType:
+          native === "unavailable"
+            ? ErrorResponseTypes.EXTERNAL_SERVICE_ERROR
+            : ErrorResponseTypes.CONFLICT,
+      });
+    }
+    if (native === "queue" && threadRow.streamingRunId) {
+      expectedNativeClaim = {
+        ownerKey: user.id,
+        runId: threadRow.streamingRunId,
+      };
+    }
+  }
+  if (!threadRow || (action === "start" && !params.backgroundMain)) {
     return null;
   }
 
@@ -101,6 +201,13 @@ export async function runAutoQueueBranch(params: {
     return fail({
       message: t("route.errors.threadPostForbidden"),
       errorType: ErrorResponseTypes.FORBIDDEN,
+    });
+  }
+
+  if (action === "busy" || (params.backgroundMain && data.audioInput?.file)) {
+    return fail({
+      message: t("outOfCredits.inFlight.title"),
+      errorType: ErrorResponseTypes.CONFLICT,
     });
   }
 
@@ -123,38 +230,104 @@ export async function runAutoQueueBranch(params: {
     ? parseSkillId(data.favoriteConfig.skillId)
     : null;
 
-  await MessagesRepository.createUserMessage({
-    messageId: data.userMessageId,
-    threadId: data.threadId,
-    rootFolderId: data.rootFolderId,
-    role: ChatMessageRole.USER,
-    content: data.content,
-    parentId: data.parentMessageId || null,
-    userId,
-    user,
-    authorName,
-    logger,
-    toolExecutionContext: queueEmbedContext,
-    extraMetadata: {
-      isQueued: true,
-      queuedSettings: {
-        model: data.model,
-        skill: data.skill,
-        rootFolderId: data.rootFolderId,
-        subFolderId: data.subFolderId ?? null,
-        voiceMode: data.voiceMode ?? { enabled: false },
-        favoriteConfig: data.favoriteConfig
-          ? buildFavoriteConfig({
-              ...data.favoriteConfig,
-              skillId: favoriteSkill?.skillId ?? data.favoriteConfig.skillId,
-              variantId:
-                favoriteSkill?.variantId ?? data.favoriteConfig.variantId,
-            })
-          : null,
-        timezone: data.timezone,
-      },
+  const extraMetadata: MessageMetadata = {
+    isQueued: true,
+    queuedSettings: {
+      model: data.model,
+      skill: data.skill,
+      rootFolderId: data.rootFolderId,
+      subFolderId: data.subFolderId ?? null,
+      voiceMode: data.voiceMode ?? { enabled: false },
+      favoriteConfig: data.favoriteConfig
+        ? buildFavoriteConfig({
+            ...data.favoriteConfig,
+            skillId: favoriteSkill?.skillId ?? data.favoriteConfig.skillId,
+            variantId:
+              favoriteSkill?.variantId ?? data.favoriteConfig.variantId,
+          })
+        : null,
+      timezone: data.timezone,
     },
+  };
+  const response = success({
+    success: true,
+    messageId: data.userMessageId,
+    responseThreadId: data.threadId,
   });
+  let parentId = data.parentMessageId || null;
+  let streamingState: ThreadStreamingState = ThreadStreamingState.STREAMING;
+  if (params.backgroundMain || expectedNativeClaim) {
+    const messageId = data.userMessageId;
+    const stored = await persistBackgroundQueuedMessage({
+      messageId,
+      threadId: data.threadId,
+      authorId: userId ?? null,
+      authorName,
+      content: data.content,
+      parentId,
+      metadata: extraMetadata,
+      fromQueue: params.backgroundMain?.fromQueue,
+      expectedNativeClaim,
+    });
+    if (stored.status === "retry") {
+      if (expectedNativeClaim) {
+        return fail({
+          message: t("outOfCredits.inFlight.title"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
+      return null;
+    }
+    if (stored.status === "existing") {
+      return response;
+    }
+    if (stored.status !== "queued") {
+      return fail({
+        message: t("route.errors.threadPostForbidden"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+    parentId = stored.parentId;
+    streamingState = stored.state;
+    if (!params.backgroundMain?.fromQueue) {
+      const { embedMessageContent } =
+        await import("../../../cortex/embeddings/message-embed");
+      void embedMessageContent(
+        { role: ChatMessageRole.USER, content: data.content, metadata: null },
+        queueEmbedContext,
+      )
+        .then(async (fields) => {
+          if (fields) {
+            await db
+              .update(chatMessages)
+              .set(fields)
+              .where(eq(chatMessages.id, messageId));
+          }
+          return fields;
+        })
+        .catch((error: Error) => {
+          logger.warn("[Queue] Background message embedding failed", {
+            messageId,
+            error: error.message,
+          });
+        });
+    }
+  } else {
+    await MessagesRepository.createUserMessage({
+      messageId: data.userMessageId,
+      threadId: data.threadId,
+      rootFolderId: data.rootFolderId,
+      role: ChatMessageRole.USER,
+      content: data.content,
+      parentId: data.parentMessageId || null,
+      userId,
+      user,
+      authorName,
+      logger,
+      toolExecutionContext: queueEmbedContext,
+      extraMetadata,
+    });
+  }
 
   // Emit message-created so the frontend can confirm persistence.
   const wsEmit = createMessagesEmitter(logger, user, {
@@ -164,14 +337,14 @@ export async function runAutoQueueBranch(params: {
   wsEmit("message-created", {
     responseData: {
       // Keep streaming state — the AI is still streaming.
-      streamingState: ThreadStreamingState.STREAMING,
+      streamingState,
       messages: [
         buildSseMessageRow({
           id: data.userMessageId,
           threadId: data.threadId,
           role: ChatMessageRole.USER,
           content: data.content,
-          parentId: data.parentMessageId || null,
+          parentId,
           metadata: { isQueued: true },
           authorId: userId ?? null,
         }),
@@ -181,23 +354,21 @@ export async function runAutoQueueBranch(params: {
 
   // Register in-memory so the running stream's prepareStep can inject this
   // message as the next user turn without ending and restarting the stream.
-  QueueRegistry.push(data.threadId, {
-    id: data.userMessageId,
-    content: data.content,
-    metadata: { isQueued: true },
-    createdAt: new Date(),
-  });
+  if (!params.backgroundMain && !expectedNativeClaim) {
+    QueueRegistry.push(data.threadId, {
+      id: data.userMessageId,
+      content: data.content,
+      metadata: { isQueued: true },
+      createdAt: new Date(),
+    });
+  }
 
   logger.info("[AI Stream] Queued message created", {
     messageId: data.userMessageId,
     threadId: data.threadId,
   });
 
-  return success({
-    success: true,
-    messageId: data.userMessageId,
-    responseThreadId: data.threadId,
-  });
+  return response;
 }
 /**
  * Queue Processor - Server-side queue pickup after stream completion.
@@ -299,7 +470,7 @@ export async function processNextQueuedMessage(
   delete cleanMetadata.queuedSettings;
 
   const dequeueNow = new Date();
-  await db
+  const [dequeued] = await db
     .update(chatMessages)
     .set({
       parentId: resolvedParentId,
@@ -309,7 +480,16 @@ export async function processNextQueuedMessage(
       createdAt: dequeueNow,
       updatedAt: dequeueNow,
     })
-    .where(eq(chatMessages.id, queuedMessage.id));
+    .where(
+      and(
+        eq(chatMessages.id, queuedMessage.id),
+        sql`${chatMessages.metadata}->>'isQueued' = 'true'`,
+      ),
+    )
+    .returning({ id: chatMessages.id });
+  if (!dequeued) {
+    return false;
+  }
 
   // Emit message-created with updated parentId so the frontend moves
   // the message to the correct position in the branch tree
@@ -394,6 +574,7 @@ export async function processNextQueuedMessage(
     // Consent was checked when the message was enqueued (the gate runs before
     // the auto-queue branch) - never strand an accepted message here.
     skipUncensoredConsentGate: true,
+    fromQueue: true,
   });
 
   if (!streamResult.success) {
@@ -470,29 +651,7 @@ export async function releaseQueuedMessages(params: {
 }): Promise<number> {
   const { threadId, logger, user, rootFolderId, reason } = params;
   const now = new Date();
-  const released = await db
-    .update(chatMessages)
-    .set({
-      metadata: sql`(${chatMessages.metadata} - 'isQueued' - 'queuedSettings')`,
-      updatedAt: now,
-    })
-    .where(
-      and(
-        eq(chatMessages.threadId, threadId),
-        eq(chatMessages.role, ChatMessageRole.USER),
-        sql`${chatMessages.metadata}->>'isQueued' = 'true'`,
-        reason === "replied-under"
-          ? sql`EXISTS (SELECT 1 FROM chat_messages reply WHERE reply.parent_id = ${chatMessages.id})`
-          : undefined,
-      ),
-    )
-    .returning({
-      id: chatMessages.id,
-      parentId: chatMessages.parentId,
-      content: chatMessages.content,
-      metadata: chatMessages.metadata,
-      createdAt: chatMessages.createdAt,
-    });
+  const released = await releaseQueuedRows(db, threadId, reason, now);
   if (released.length === 0) {
     return 0;
   }

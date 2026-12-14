@@ -40,6 +40,8 @@ import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import type { SyncedFolderRow } from "../../../chat/threads/sync-provider";
 import { getEnvAvailability } from "../../../env-availability";
 import { ApiProvider } from "../../../models/models";
+import { isOwnerMetered } from "../../../usage-meter/policy";
+import { recordOwnerRemoteUsage } from "../../../usage-meter/remote";
 import { getChatModelForUser } from "../../models";
 import type {
   AiStreamPostRequestOutput,
@@ -107,6 +109,7 @@ async function buildRelayToolSchemas(
 }
 
 export interface RelayBranchParams {
+  inboundRemoteLoad?: boolean;
   data: AiStreamPostRequestOutput;
   locale: CountryLanguage;
   logger: EndpointLogger;
@@ -283,10 +286,15 @@ export async function runRelayBranch(
   // Cost of THIS originator's markup, captured from validation and deducted after a
   // successful inference-provider relay (see below). null when there is no model.
   let originatorModelCost: number | null = null;
+  const executionLoad = params.inboundRemoteLoad
+    ? "inbound-remote"
+    : "outbound-remote";
+  const ownerOutbound = isOwnerMetered(user, executionLoad);
   if (relayModelInfo) {
     const { CreditValidatorHandler } =
       await import("../core/credit-validator-handler");
     const relayCreditCheck = await CreditValidatorHandler.validateCredits({
+      executionLoad,
       user,
       ipAddress,
       modelInfo: relayModelInfo,
@@ -705,8 +713,9 @@ export async function runRelayBranch(
 
   // A remote-folder run bills its own instance. An inference relay bills the
   // caller's wallet at this hop's markup on the provider's whole run.
-  const billedCredits =
-    isRemoteFolderRelay || originatorModelCost === null
+  const billedCredits = ownerOutbound
+    ? 0
+    : isRemoteFolderRelay || originatorModelCost === null
       ? relayResult.data.totalCreditsDeducted
       : await settleInferenceRelay({
           user,
@@ -764,6 +773,24 @@ export async function runRelayBranch(
           // Best-effort: the next connect-time exchange converges.
         });
       }
+    }
+  }
+
+  if (ownerOutbound && relayModelInfo) {
+    const metered = await recordOwnerRemoteUsage({
+      user,
+      inboundRemoteLoad: params.inboundRemoteLoad,
+      instanceId: remoteTarget.instanceId,
+      runId: relayResult.data.messageId || localUserMessageId,
+      threadId: localThreadId,
+      messageId: skipLocalWrites ? null : relayResult.data.messageId || null,
+      model: relayModelInfo,
+      remoteCredits: relayResult.data.totalCreditsDeducted,
+      logger,
+      failureMessage: aiStreamT("route.errors.creditValidationFailed"),
+    });
+    if (!metered.success) {
+      return metered;
     }
   }
 

@@ -6,6 +6,7 @@
 import "server-only";
 
 import { and, eq, sql } from "drizzle-orm";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
   fail,
@@ -25,6 +26,14 @@ import type { DefaultFolderId } from "../../../core/execution-context";
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ThreadStreamingState } from "../../chat/enum";
 import { createMessagesEmitter } from "../../chat/threads/[threadId]/messages/emitter";
+import { cancelNativeChat } from "../repository/core/native-chat-lifecycle/cancel";
+import {
+  nativeChatFence,
+  nativeChatTargets,
+  nativeClaimFields,
+} from "../repository/core/native-chat-lifecycle/claim";
+import { scopedTranslation as nativeLifecycleTranslation } from "../repository/core/native-chat-lifecycle/i18n";
+import { attachNativeChat } from "../repository/core/native-chat-lifecycle/recovery";
 import {
   clearStreamingState,
   setStreamingStateAborting,
@@ -82,10 +91,7 @@ export class cancelRepository {
       void (async (): Promise<void> => {
         try {
           const [current] = await db
-            .select({
-              streamingState: chatThreads.streamingState,
-              streamingRunId: chatThreads.streamingRunId,
-            })
+            .select(nativeClaimFields)
             .from(chatThreads)
             .where(eq(chatThreads.id, threadId))
             .limit(1);
@@ -95,6 +101,10 @@ export class cancelRepository {
             current.streamingRunId !== runId
           ) {
             // Finalized normally (or a newer stream took over) - nothing to do.
+            return;
+          }
+          const nativeFence = nativeChatFence(current);
+          if (nativeFence && nativeChatTargets(nativeFence).length > 0) {
             return;
           }
           logger.warn(
@@ -137,6 +147,8 @@ export class cancelRepository {
     user: JwtPayloadType,
     t: AiStreamCancelT,
     logger: EndpointLogger,
+    locale?: CountryLanguage,
+    allowNativeControl = true,
   ): Promise<ResponseType<AiStreamCancelPostResponseOutput>> {
     const startedAt = performance.now();
     let threadLookupMs: number | null = null;
@@ -149,15 +161,7 @@ export class cancelRepository {
       // cross-process truth of whether a stream is live, replacing the old
       // in-process registry lookup).
       const [thread] = await db
-        .select({
-          id: chatThreads.id,
-          userId: chatThreads.userId,
-          leadId: chatThreads.leadId,
-          rootFolderId: chatThreads.rootFolderId,
-          streamingState: chatThreads.streamingState,
-          streamingRunId: chatThreads.streamingRunId,
-          loopInstanceId: chatThreads.loopInstanceId,
-        })
+        .select(nativeClaimFields)
         .from(chatThreads)
         .where(eq(chatThreads.id, threadId))
         .limit(1);
@@ -223,6 +227,35 @@ export class cancelRepository {
       const isWaiting = thread.streamingState === ThreadStreamingState.WAITING;
 
       if (isStreaming) {
+        const native = await cancelNativeChat(
+          thread,
+          user,
+          logger,
+          allowNativeControl,
+        );
+        if (native !== null && locale && allowNativeControl) {
+          attachNativeChat(thread, locale, logger);
+        }
+        if (native === "accepted" || native === "not-running") {
+          return success({ cancelled: native === "accepted" });
+        }
+        if (native !== null) {
+          const nativeT = locale
+            ? nativeLifecycleTranslation.scopedT(locale).t
+            : null;
+          return fail({
+            message:
+              nativeT?.(
+                native === "indeterminate"
+                  ? "cancelUnknown"
+                  : "cancelUnavailable",
+              ) ?? t("post.errors.server.description"),
+            errorType:
+              native === "indeterminate"
+                ? ErrorResponseTypes.CONFLICT
+                : ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          });
+        }
         deliverStreamCancel(threadId, user, logger);
       }
 

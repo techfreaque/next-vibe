@@ -14,6 +14,8 @@ import { after, describe, it } from "node:test";
 import { z } from "zod";
 
 import {
+  type AntigravityReconnectInfo,
+  AntigravityResumeMismatchError,
   AntigravityRun,
   type AntigravitySessionOptions,
   DEFAULT_ANTIGRAVITY_MODEL,
@@ -464,6 +466,183 @@ describe(
       run.cancel();
       await run.start();
       assert.equal((await run.result()).status, "interrupted");
+    });
+
+    it("uses session/load playback to verify resumeCursor without leaking playback into live output", async () => {
+      const seenText: string[] = [];
+      let reconnectInfo: AntigravityReconnectInfo | undefined;
+      const { dir, probeFile, run } = fixture(
+        {
+          resume: "session-verified-1",
+          resumeCursor: "step-4",
+          prompt: "follow-up question",
+          history: [{ role: "assistant", content: "cross-model delta" }],
+        },
+        {
+          sandboxed: true,
+          onReconnectInfo: (info) => {
+            reconnectInfo = info;
+          },
+        },
+        (event) => {
+          if (event.type === "text-delta") {
+            seenText.push(event.text);
+          }
+        },
+      );
+      try {
+        await run.start();
+        const result = await run.result();
+        assert.equal(result.status, "completed");
+        assert.equal(
+          result.message,
+          "resumed:session-verified-1:follow-up question",
+        );
+        // Playback turns are captured as reconnect metadata, never emitted as live text or transcript.
+        assert.doesNotMatch(seenText.join(""), /Earlier assistant answer/);
+        assert.doesNotMatch(
+          transcriptTail(dir, "test", 40),
+          /Earlier assistant answer/,
+        );
+        assert.deepEqual(reconnectInfo, {
+          mode: "load-playback",
+          sessionId: "session-verified-1",
+          replayedTurns: [
+            { role: "user", content: "Earlier user question" },
+            {
+              role: "assistant",
+              content: "Earlier assistant answer",
+              messageId: "step-4",
+            },
+          ],
+          replayedCursor: "step-4",
+          historyImportMode: "embedded-resource",
+        });
+        assert.deepEqual(run.reconnectInfo, reconnectInfo);
+        const methods = readProbe(probeFile)
+          .filter((entry) => entry.kind === "in")
+          .map((entry) => entry.message?.method);
+        assert.deepEqual(methods, [
+          "initialize",
+          "session/load",
+          "session/set_model",
+          "session/prompt",
+        ]);
+      } finally {
+        await run.close();
+      }
+    });
+
+    it("rejects with AntigravityResumeMismatchError before inference when session/load cursor diverges", async () => {
+      const { probeFile, run } = fixture(
+        {
+          resume: "session-diverged-1",
+          resumeCursor: "step-99",
+          prompt: "should not run",
+        },
+        {
+          sandboxed: true,
+          get env() {
+            return { ...process.env, AGY_FIXTURE_LOAD_CURSOR: "step-4" };
+          },
+        },
+      );
+      try {
+        await assert.rejects(run.start(), AntigravityResumeMismatchError);
+        const methods = readProbe(probeFile)
+          .filter((entry) => entry.kind === "in")
+          .map((entry) => entry.message?.method);
+        assert.deepEqual(methods, ["initialize", "session/load"]);
+      } finally {
+        await run.close();
+      }
+    });
+
+    it("falls back from session/resume load hint to session/load and maps missing sessions to AntigravityResumeMismatchError", async () => {
+      const recovered = fixture(
+        { resume: "session-hint-1", prompt: "continue" },
+        {
+          sandboxed: true,
+          get env() {
+            return { ...process.env, AGY_FIXTURE_RESUME_LOAD_HINT: "1" };
+          },
+        },
+      );
+      try {
+        await recovered.run.start();
+        const result = await recovered.run.result();
+        assert.equal(result.status, "completed");
+        assert.equal(recovered.run.reconnectInfo?.mode, "load-playback");
+        const methods = readProbe(recovered.probeFile)
+          .filter((entry) => entry.kind === "in")
+          .map((entry) => entry.message?.method);
+        assert.deepEqual(methods, [
+          "initialize",
+          "session/resume",
+          "session/load",
+          "session/set_model",
+          "session/prompt",
+        ]);
+      } finally {
+        await recovered.run.close();
+      }
+
+      const missing = fixture(
+        { resume: "session-missing-1", prompt: "continue" },
+        {
+          sandboxed: true,
+          get env() {
+            return {
+              ...process.env,
+              AGY_FIXTURE_RESUME_LOAD_HINT: "1",
+              AGY_FIXTURE_LOAD_NOT_FOUND: "1",
+            };
+          },
+        },
+      );
+      try {
+        await assert.rejects(missing.run.start(), AntigravityResumeMismatchError);
+      } finally {
+        await missing.run.close();
+      }
+    });
+
+    it("supports ACP session/fork when advertised and rejects cleanly when unsupported", async () => {
+      const forked = fixture(
+        { prompt: "branch turn" },
+        {
+          sandboxed: true,
+          forkFromSessionId: "session-parent-1",
+          get env() {
+            return { ...process.env, AGY_FIXTURE_FORK: "1" };
+          },
+        },
+      );
+      try {
+        await forked.run.start();
+        const result = await forked.run.result();
+        assert.equal(result.status, "completed");
+        assert.equal(result.threadId, "agy-forked-session-parent-1");
+        assert.equal(forked.run.reconnectInfo?.mode, "fork");
+      } finally {
+        await forked.run.close();
+      }
+
+      const unsupported = fixture(
+        { prompt: "branch turn" },
+        {
+          sandboxed: true,
+          forkFromSessionId: "session-parent-1",
+          get env() {
+            return { ...process.env, AGY_FIXTURE_FORK: "0" };
+          },
+        },
+      );
+      try {
+        await assert.rejects(unsupported.run.start(), { code: "conflict" });
+      } finally {
+        await unsupported.run.close();
+      }
     });
   },
 );

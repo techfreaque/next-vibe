@@ -220,9 +220,20 @@ export function evaluateNativeRunPolicy(
     };
   }
 
+  if (
+    cli === "open-code" &&
+    (options.workspace === "repo" || options.cwd !== undefined)
+  ) {
+    return {
+      ok: false,
+      code: "workspace_forbidden",
+      errorType: ErrorResponseTypes.FORBIDDEN,
+      reason: "OpenCode inference requires an isolated workspace.",
+    };
+  }
   const workspaceCheck = resolveValidatedNativeRepository({
     auth,
-    workspace: options.workspace,
+    workspace: cli === "open-code" ? "scratch" : options.workspace,
     cwd: options.cwd,
     scopes: params.scopes,
     threadId: params.threadId,
@@ -248,7 +259,8 @@ export function evaluateNativeRunPolicy(
 
   const capabilities = getNativeCliCapabilities(cli);
   const sandbox: NativeSandboxMode =
-    options.sandbox ?? DEFAULT_NATIVE_SANDBOX_MODE;
+    options.sandbox ??
+    (cli === "open-code" ? "read-only" : DEFAULT_NATIVE_SANDBOX_MODE);
   if (!isSandboxSupported(cli, sandbox)) {
     return {
       ok: false,

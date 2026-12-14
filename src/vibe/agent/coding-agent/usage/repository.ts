@@ -10,6 +10,16 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 
+import {
+  defaultSourcePacing,
+  evaluateSubscription,
+  type PacingOverride,
+  type SourcePacing,
+} from "../../usage-policy/pacing";
+import {
+  readAllSourcePolicies,
+  type StoredSourcePolicy,
+} from "../../usage-policy/repository";
 import { resolveAgyBinary } from "../providers/antigravity/run";
 import { spawnCodexAppServer } from "../providers/codex/process";
 import type { JsonObject } from "../providers/codex/protocol";
@@ -18,7 +28,7 @@ import { readQuotaSnapshot, saveQuotaSnapshot } from "../runtime/journal";
 import { stateDir } from "../runtime/paths";
 import { AgentError } from "../types";
 import type { UsageRequest, UsageResponse } from "./definition";
-import { QuotaProvider } from "./schema";
+import { type ProviderPolicySummary, QuotaProvider } from "./schema";
 import {
   AGY_REFUSAL_QUOTA_KEY,
   applyAgyRefusals,
@@ -210,13 +220,28 @@ async function agyUsage(
   return applyAgyRefusals(live ?? cached, refusal, now);
 }
 
+/**
+ * Recommend the subscription with the most weekly quota remaining.
+ * When entries carry evaluated `policy` state, subscriptions blocked by
+ * autonomous pacing/reserve/override/exhaustion are excluded automatically.
+ */
 export function recommendProvider(
   providers: UsageResponse["providers"],
   now: number,
+  options?: { ownerInteractive?: boolean },
 ): UsageResponse["recommend"] {
+  const ownerInteractive = options?.ownerInteractive ?? false;
   let recommend: UsageResponse["recommend"] = null;
   let mostLeft = -1;
-  for (const { provider, weekly } of providers) {
+  for (const { provider, weekly, policy } of providers) {
+    if (policy) {
+      const eligible = ownerInteractive
+        ? policy.eligibleOwnerInteractive
+        : policy.eligibleAutonomous;
+      if (!eligible) {
+        continue;
+      }
+    }
     if (
       weekly &&
       (!weekly.resetsAt || Date.parse(weekly.resetsAt) > now * 1000)
@@ -247,6 +272,88 @@ const WINDOW_KEYS: Record<
     fiveHour: "3p-5h",
   },
 };
+
+export function evaluateProviderPolicySummary(
+  entry: Pick<UsageResponse["providers"][number], "weekly" | "fiveHour">,
+  pacing: SourcePacing,
+  override: PacingOverride | null,
+  nowMs: number,
+  weeklyUsedUsd?: number | null,
+): ProviderPolicySummary {
+  const windows = {
+    weekly: entry.weekly
+      ? {
+          usedPercent: entry.weekly.usedPercent,
+          resetsAt: entry.weekly.resetsAt,
+        }
+      : null,
+    fiveHour: entry.fiveHour
+      ? {
+          usedPercent: entry.fiveHour.usedPercent,
+          resetsAt: entry.fiveHour.resetsAt,
+        }
+      : null,
+  };
+  const autonomous = evaluateSubscription(
+    windows,
+    pacing,
+    override,
+    nowMs,
+    false,
+  );
+  const owner = evaluateSubscription(windows, pacing, override, nowMs, true);
+  const budgetExceeded =
+    pacing.weeklyBudgetUsd !== null &&
+    weeklyUsedUsd !== null &&
+    weeklyUsedUsd !== undefined &&
+    weeklyUsedUsd >= pacing.weeklyBudgetUsd;
+  const reason =
+    autonomous.reason ?? (budgetExceeded ? "source_weekly_budget" : null);
+  return {
+    enabled: pacing.enabled,
+    reservePercent: pacing.reservePercent,
+    effectiveReservePercent: autonomous.reservePercent,
+    resetDayReservePercent: pacing.resetDayReservePercent,
+    burnHours: pacing.burnHours,
+    timezone: pacing.timezone,
+    maxValuePerRunUsd: pacing.maxValuePerRunUsd,
+    weeklyBudgetUsd: pacing.weeklyBudgetUsd,
+    override: autonomous.override,
+    reason,
+    eligibleAutonomous: reason === null,
+    eligibleOwnerInteractive: owner.reason === null,
+    weeklyCeilingPercent: autonomous.weekly?.autonomousCeilingPercent ?? null,
+    fiveHourCeilingPercent:
+      autonomous.fiveHour?.autonomousCeilingPercent ?? null,
+  };
+}
+
+export function attachPoliciesToUsageEntries(
+  entries: UsageResponse["providers"],
+  policies: ReadonlyMap<
+    string,
+    Pick<StoredSourcePolicy, "pacing" | "override">
+  >,
+  nowMs: number,
+  weeklySpendBySource?: Readonly<Record<string, number | undefined>>,
+): UsageResponse["providers"] {
+  return entries.map((entry) => {
+    const stored = policies.get(entry.provider);
+    const pacing = stored?.pacing ?? defaultSourcePacing;
+    const override = stored?.override ?? null;
+    const policy = evaluateProviderPolicySummary(
+      entry,
+      pacing,
+      override,
+      nowMs,
+      weeklySpendBySource?.[entry.provider] ?? null,
+    );
+    return {
+      ...entry,
+      policy,
+    };
+  });
+}
 
 function providerEntry(
   provider: (typeof QuotaProvider)[keyof typeof QuotaProvider],
@@ -294,17 +401,34 @@ export async function getCodingAgentUsage(
   data: UsageRequest,
   signal: AbortSignal,
 ): Promise<ResponseType<UsageResponse>> {
-  const [claude, codex, agy] = await Promise.all([
+  const nowMs = Date.now();
+  const now = nowMs / 1000;
+  const [claude, codex, agy, policies] = await Promise.all([
     claudeUsage(),
     codexUsage(data.refresh ?? false, signal),
     agyUsage(data.refresh ?? false, signal),
+    readAllSourcePolicies(nowMs),
   ]);
-  const now = Date.now() / 1000;
-  const providers: UsageResponse["providers"] = [
+  if (!policies.success) {
+    return policies;
+  }
+  const rawProviders: UsageResponse["providers"] = [
     providerEntry(QuotaProvider.CLAUDE_CODE, claude, now),
     providerEntry(QuotaProvider.CODEX, codex, now),
     providerEntry(QuotaProvider.ANTIGRAVITY_GOOGLE, agy, now),
     providerEntry(QuotaProvider.ANTIGRAVITY_CLAUDE, agy, now),
   ];
-  return success({ providers, recommend: recommendProvider(providers, now) });
+  const providers = attachPoliciesToUsageEntries(
+    rawProviders,
+    policies.data,
+    nowMs,
+  );
+  return success({
+    providers,
+    recommend: recommendProvider(providers, now, { ownerInteractive: false }),
+    recommendOwnerInteractive: recommendProvider(providers, now, {
+      ownerInteractive: true,
+    }),
+    evaluatedAt: new Date(nowMs).toISOString(),
+  });
 }

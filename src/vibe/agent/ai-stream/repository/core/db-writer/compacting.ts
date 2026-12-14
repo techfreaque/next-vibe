@@ -243,27 +243,29 @@ export async function emitCompactingDone(
     await db
       .update(chatMessages)
       .set({
-        metadata: {
-          isCompacting: true,
-          isStreaming: false,
-          ...params.tokenUsage,
-          compactedMessageCount: messagesToCompact.length,
-          promptTokens: inputTokens,
-          completionTokens: outputTokens,
-          ...(messagesToCompact.length > 0 && {
-            compactedTimeRange: {
-              start: messagesToCompact[0]?.createdAt.toISOString() ?? "",
-              end:
-                messagesToCompact[
-                  messagesToCompact.length - 1
-                ]?.createdAt.toISOString() ?? "",
-            },
-            originalMessageIds: messagesToCompact.map((m) => m.id),
-          }),
-          ...(params.compactedAttachments?.length && {
-            compactedAttachments: params.compactedAttachments,
-          }),
-        },
+        metadata: sql`coalesce(${chatMessages.metadata}, '{}'::jsonb) || ${JSON.stringify(
+          {
+            isCompacting: true,
+            isStreaming: false,
+            ...params.tokenUsage,
+            compactedMessageCount: messagesToCompact.length,
+            promptTokens: inputTokens,
+            completionTokens: outputTokens,
+            ...(messagesToCompact.length > 0 && {
+              compactedTimeRange: {
+                start: messagesToCompact[0]?.createdAt.toISOString() ?? "",
+                end:
+                  messagesToCompact[
+                    messagesToCompact.length - 1
+                  ]?.createdAt.toISOString() ?? "",
+              },
+              originalMessageIds: messagesToCompact.map((m) => m.id),
+            }),
+            ...(params.compactedAttachments?.length && {
+              compactedAttachments: params.compactedAttachments,
+            }),
+          },
+        )}::jsonb`,
       })
       .where(eq(chatMessages.id, messageId));
   }
@@ -282,7 +284,7 @@ export async function emitCompactingDone(
             cachedInputTokens: params.tokenUsage?.cachedInputTokens ?? 0,
             cacheWriteTokens: params.tokenUsage?.cacheWriteTokens,
             timeToFirstToken: undefined,
-            creditCost,
+            creditCost: w.toolExecutionContext.ownerUsageRun ? 0 : creditCost,
             finishReason: "stop",
           },
         },
@@ -303,6 +305,14 @@ export async function emitCompactingDone(
       upstreamCost,
       providerJob: params.providerJob,
       settlesHoldIds: params.settlesHoldIds,
+      meterChargeKey: `compacting:${messageId}`,
+      meterMessageId: messageId,
+      meterTokens: {
+        inputTokens,
+        outputTokens,
+        cachedInputTokens: params.tokenUsage?.cachedInputTokens ?? 0,
+        cacheWriteTokens: params.tokenUsage?.cacheWriteTokens ?? 0,
+      },
     });
   }
 

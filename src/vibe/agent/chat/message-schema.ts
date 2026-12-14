@@ -29,6 +29,7 @@ import { turnTimingSchema } from "../ai-stream/repository/core/turn-timing-schem
 import type { Modality } from "../models/enum";
 import { ttsLanguageSchema } from "../shared/speech-language";
 import type { FavoriteConfig } from "../skills/favorites/db";
+import { usageMeterMetadataSchema } from "../usage-meter/schema";
 import type { ChatMessage, MessageMetadata, ToolCall } from "./db";
 import { ChatMessageRole } from "./enum";
 
@@ -157,6 +158,7 @@ export const messageMetadataSchema: z.ZodType<MessageMetadata> = z.object({
   turnTiming: tolerant(turnTimingSchema),
   creditCost: tolerant(z.number()),
   usageChannel: tolerant(z.enum(CreditUsageChannel)),
+  usageMeter: tolerant(usageMeterMetadataSchema),
   stepCreditCost: tolerant(z.number()),
   finishReason: tolerant(z.string()),
   streamingTime: tolerant(z.number()),

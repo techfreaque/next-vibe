@@ -1,9 +1,21 @@
 "use client";
 
+import { formatTimestamp } from "next-vibe/core/i18n/core/localization-utils";
+import { Button } from "next-vibe/ui/components/button";
+import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
+import { MetricCard } from "next-vibe/ui/components/metric-card";
+import { MetricGrid } from "next-vibe/ui/components/metric-grid";
+import { ProgressBlock } from "next-vibe/ui/components/progress-block";
+import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
+import { StatusPill } from "next-vibe/ui/components/status-pill";
+import { WidgetHeader } from "next-vibe/ui/components/widget-header";
+import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
   useIsMcp,
+  useWidgetLocale,
+  useWidgetNavigation,
   useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
@@ -15,33 +27,112 @@ import type { JSX } from "react";
 
 import type { CodingAgentT } from "../i18n";
 import type definition from "./definition";
-import type { QuotaWindow } from "./schema";
+import type {
+  ProviderPolicySummary,
+  QuotaWindow,
+  UsagePaceReason,
+} from "./schema";
+
+function statusVariant(
+  reason: UsagePaceReason | null,
+): "success" | "warning" | "danger" | "muted" {
+  if (reason === null) {
+    return "success";
+  }
+  if (reason === "exhausted" || reason === "paused") {
+    return "danger";
+  }
+  if (
+    reason === "reserve" ||
+    reason === "pace" ||
+    reason === "source_weekly_budget"
+  ) {
+    return "warning";
+  }
+  return "muted";
+}
 
 function WindowSummary({
   title,
   quota,
+  ceiling,
   t,
 }: {
   title: string;
   quota: QuotaWindow | null;
+  ceiling: number | null;
   t: CodingAgentT;
 }): JSX.Element {
   const unavailable = t("codingAgent.usage.unavailable");
   if (!quota) {
-    return <Span>{`${title} · ${unavailable}`}</Span>;
+    return (
+      <Span className="text-sm text-muted-foreground">{`${title} · ${unavailable}`}</Span>
+    );
   }
   return (
-    <Span>
-      {t("codingAgent.usage.windowSummary", {
-        title,
-        used: quota.usedPercent,
-        target:
-          quota.targetPercent === null
-            ? unavailable
-            : `${quota.targetPercent}%`,
-        reset: quota.resetsAt ?? unavailable,
-      })}
-    </Span>
+    <Div className="flex flex-col gap-1">
+      <ProgressBlock
+        label={t("codingAgent.usage.windowSummary", {
+          title,
+          used: quota.usedPercent,
+          target:
+            quota.targetPercent === null
+              ? unavailable
+              : `${quota.targetPercent}%`,
+          reset: quota.resetsAt ?? unavailable,
+        })}
+        value={quota.usedPercent}
+      />
+      {ceiling !== null && (
+        <Span className="text-xs text-muted-foreground">
+          {t("codingAgent.usage.ceiling", {
+            ceiling: Math.round(ceiling * 100) / 100,
+          })}
+        </Span>
+      )}
+    </Div>
+  );
+}
+
+function PolicyDetails({
+  policy,
+  t,
+}: {
+  policy: ProviderPolicySummary;
+  t: CodingAgentT;
+}): JSX.Element {
+  const locale = useWidgetLocale();
+  const reasonKey = policy.reason ?? "eligible";
+  const overrideText = policy.override
+    ? t("codingAgent.usage.overrideActive", {
+        mode: t(`codingAgent.usage.overrideModes.${policy.override.mode}`),
+        expiresAt: formatTimestamp(policy.override.expiresAt, locale),
+      })
+    : t("codingAgent.usage.overrideNone");
+
+  return (
+    <DetailGrid columns={3}>
+      <DetailField
+        label={t("codingAgent.usage.status")}
+        value={
+          <StatusPill
+            status={reasonKey}
+            variant={statusVariant(policy.reason)}
+            label={t(`codingAgent.usage.reasons.${reasonKey}`)}
+          />
+        }
+      />
+      <DetailField
+        label={t("codingAgent.usage.reserve")}
+        value={t("codingAgent.usage.reserveSummary", {
+          percent: policy.effectiveReservePercent,
+        })}
+      />
+      <DetailField
+        label={t("codingAgent.usage.override")}
+        value={overrideText}
+      />
+    </DetailGrid>
   );
 }
 
@@ -54,13 +145,36 @@ export function UsageWidget({
   const t = useWidgetTranslation<typeof definition.POST>();
   const responseOnly = useWidgetResponseOnly();
   const isMcp = useIsMcp();
+  const { push } = useWidgetNavigation();
+
   if (isMcp && value) {
     return <Span>{JSON.stringify(value)}</Span>;
   }
+
+  const handleOpenPolicySettings = (): void => {
+    void (async (): Promise<void> => {
+      const def = await import("../../usage-policy/settings/definition");
+      push(def.default.GET);
+    })();
+  };
+
   return (
-    <Div className="flex flex-col gap-3 p-4">
+    <WidgetShell>
+      <WidgetHeader
+        title={t("codingAgent.usage.title")}
+        actions={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleOpenPolicySettings}
+          >
+            {t("codingAgent.usage.managePolicy")}
+          </Button>
+        }
+      />
       {!responseOnly && (
-        <>
+        <Div className="flex flex-col gap-3">
           <FormAlertWidget field={{}} />
           <BooleanFieldWidget
             fieldName="refresh"
@@ -69,38 +183,54 @@ export function UsageWidget({
           <SubmitButtonWidget<typeof definition.POST>
             field={{ text: "codingAgent.usage.title", icon: "activity" }}
           />
-        </>
+        </Div>
       )}
       {value && (
-        <Span className="font-semibold">
-          {t("codingAgent.usage.recommended", {
-            provider: value.recommend
-              ? t(value.recommend)
-              : t("codingAgent.usage.unavailable"),
-          })}
-        </Span>
+        <MetricGrid columns={2}>
+          <MetricCard
+            label={t("codingAgent.usage.recommend")}
+            value={
+              value.recommend
+                ? t(value.recommend)
+                : t("codingAgent.usage.unavailable")
+            }
+            variant={value.recommend ? "success" : "warning"}
+          />
+          <MetricCard
+            label={t("codingAgent.usage.recommendOwner")}
+            value={
+              value.recommendOwnerInteractive
+                ? t(value.recommendOwnerInteractive)
+                : t("codingAgent.usage.unavailable")
+            }
+          />
+        </MetricGrid>
       )}
       {value?.providers.map((row) => (
-        <Div key={row.provider} className="flex flex-col gap-1">
-          <Span className="font-semibold">{t(row.provider)}</Span>
-          {row.capturedAt && (
-            <Span className="text-muted-foreground">
-              {t("codingAgent.usage.snapshot", { at: row.capturedAt })}
-            </Span>
-          )}
-          <WindowSummary
-            title={t("codingAgent.usage.weekly")}
-            quota={row.weekly}
-            t={t}
-          />
-          <WindowSummary
-            title={t("codingAgent.usage.fiveHour")}
-            quota={row.fiveHour}
-            t={t}
-          />
-        </Div>
+        <SectionGroup key={row.provider} title={t(row.provider)}>
+          <Div className="flex flex-col gap-3">
+            {row.capturedAt && (
+              <Span className="text-xs text-muted-foreground">
+                {t("codingAgent.usage.snapshot", { at: row.capturedAt })}
+              </Span>
+            )}
+            <WindowSummary
+              title={t("codingAgent.usage.weekly")}
+              quota={row.weekly}
+              ceiling={row.policy?.weeklyCeilingPercent ?? null}
+              t={t}
+            />
+            <WindowSummary
+              title={t("codingAgent.usage.fiveHour")}
+              quota={row.fiveHour}
+              ceiling={row.policy?.fiveHourCeilingPercent ?? null}
+              t={t}
+            />
+            {row.policy && <PolicyDetails policy={row.policy} t={t} />}
+          </Div>
+        </SectionGroup>
       ))}
-    </Div>
+    </WidgetShell>
   );
 }
 

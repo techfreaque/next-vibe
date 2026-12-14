@@ -75,6 +75,7 @@ import { buildFavoriteConfig } from "../../../skills/favorites/repository";
 import { resolveAgentContext } from "../../../skills/resolve-context";
 import { resolveSkillFavoriteContext } from "../../../skills/resolver";
 import type { VoiceModelSelection } from "../../../text-to-speech/models";
+import { bindOwnerUsageRun } from "../../../usage-meter/stream-meter";
 import {
   getBestVideoGenModel,
   type VideoGenModelSelection,
@@ -111,7 +112,11 @@ import {
 import { canFundCompaction, computeOutputCap } from "../core/output-cost-cap";
 import { AbortControllerSetup, clearStreamingState } from "../core/stream";
 import { StreamControl } from "../core/stream-control";
-import { transitionStreamingState } from "../core/streaming-state";
+import {
+  clearSettledBackgroundHeartbeat,
+  emitStreamingState,
+  transitionStreamingState,
+} from "../core/streaming-state";
 import { ToolsSetupHandler } from "../core/tools-setup-handler";
 import type { TurnTiming } from "../core/turn-timing";
 import {
@@ -659,6 +664,8 @@ interface AiStreamSetupParams {
   excludeMemories: boolean | undefined;
   headless: boolean | undefined;
   allowGuestBackgroundCreation: boolean;
+  backgroundRunId?: string;
+  backgroundReplacedRunId?: string;
   childFolder?:
     | { id: string; name: string; threadTitle?: string | undefined }
     | undefined;
@@ -667,6 +674,7 @@ interface AiStreamSetupParams {
   isRevival: boolean | undefined;
   /** ws-provider RECEIVER loop (relay/inference-provider) — confirmation gates apply despite headless. */
   relayReceiver?: boolean;
+  inboundRemoteLoad?: boolean;
   /** FOREIGN copy: the owning instance (relay executor landing). Stamped on the thread at creation. */
   originInstanceId?: string;
   /** Transient plumbing thread (tool executions): excluded from thread sync. */
@@ -727,6 +735,7 @@ export async function setupAiStream(
 ): Promise<ResponseType<StreamSetupOutcome>> {
   let unusedReservation: string | undefined;
   let setupRun: SetupStreamRun | undefined;
+  let setupSucceeded = false;
   try {
     const result = await prepareAiStream(
       params,
@@ -746,10 +755,13 @@ export async function setupAiStream(
       unusedReservation = undefined;
       setupRun = undefined;
     }
+    setupSucceeded = result.success;
     return result;
   } finally {
     if (setupRun) {
       setupRun.release();
+    }
+    if (setupRun && (!params.backgroundRunId || setupSucceeded)) {
       const state = await clearStreamingState(
         setupRun.threadId,
         params.logger,
@@ -757,6 +769,9 @@ export async function setupAiStream(
         setupRun.runId,
       );
       if (!state.superseded) {
+        if (params.backgroundRunId) {
+          await clearSettledBackgroundHeartbeat(setupRun.threadId);
+        }
         await emitStreamFinished({
           threadId: setupRun.threadId,
           state: state.state,
@@ -873,7 +888,7 @@ async function prepareAiStream(
   const streamAbortController = AbortControllerSetup.setupAbortController(
     params.parentAbortSignal,
   );
-  const streamRunId = crypto.randomUUID();
+  const streamRunId = params.backgroundRunId ?? crypto.randomUUID();
   const aiMessageId = crypto.randomUUID();
   let releaseStreamControl: (() => void) | undefined;
   const activateStream = async (
@@ -884,7 +899,7 @@ async function prepareAiStream(
       return;
     }
     const [previous] =
-      isIncognito || isNew
+      isIncognito || isNew || params.backgroundRunId
         ? []
         : await db
             .select({ runId: chatThreads.streamingRunId })
@@ -927,23 +942,57 @@ async function prepareAiStream(
         runId: streamRunId,
         release: releaseStreamControl,
       });
-      await transitionStreamingState({
-        threadId,
-        state: ThreadStreamingState.STREAMING,
-        logger,
-        user,
-        streamingRunId: streamRunId,
-        resolvedRelayContext,
-      });
-      if (previous?.runId) {
+      if (params.backgroundRunId) {
+        await emitStreamingState({
+          threadId,
+          state: ThreadStreamingState.STREAMING,
+          logger,
+          user,
+          resolvedRelayContext,
+        });
+      } else {
+        await transitionStreamingState({
+          threadId,
+          state: ThreadStreamingState.STREAMING,
+          logger,
+          user,
+          streamingRunId: streamRunId,
+          resolvedRelayContext,
+        });
+      }
+      const replacedRunId = params.backgroundReplacedRunId ?? previous?.runId;
+      if (replacedRunId) {
         StreamControl.deliver(threadId, "cancel", user, logger, undefined, {
           source: "replacement",
           replacingRunId: streamRunId,
-          replacedRunId: previous.runId,
+          replacedRunId,
         });
       }
     }
   };
+
+  if (params.backgroundRunId) {
+    // Admission has already written the owner token. Never write another token
+    // here, even if a cancellation or a reaper won before setup was reached.
+    const [ownsMain] = await db
+      .select({ id: chatThreads.id })
+      .from(chatThreads)
+      .where(
+        and(
+          eq(chatThreads.id, data.threadId),
+          eq(chatThreads.streamingRunId, params.backgroundRunId),
+          eq(chatThreads.streamingState, ThreadStreamingState.STREAMING),
+        ),
+      );
+    if (!ownsMain || streamAbortController.signal.aborted) {
+      return fail({
+        message: aiStreamT("outOfCredits.inFlight.title"),
+        errorType: ErrorResponseTypes.CONFLICT,
+        expected: true,
+      });
+    }
+    await activateStream(data.threadId, false);
+  }
 
   // ── Load favorite ONCE for all downstream resolution
   const resolvedFavoriteConfig = await loadFavoriteOnce(
@@ -1059,6 +1108,7 @@ async function prepareAiStream(
     ipAddress,
     isIncognito,
     relayReceiver: params.relayReceiver === true,
+    inboundRemoteLoad: params.inboundRemoteLoad,
     locale,
     logger,
     aiStreamT,
@@ -1416,6 +1466,7 @@ async function prepareAiStream(
     // may clear the state later (clearStreamingState guard).
     streamRunId,
     rootFolderId: data.rootFolderId,
+    remoteHttpDispatch: params.inboundRemoteLoad,
     threadId: threadResult.data.threadId,
     // Sub-stream lineage in-context: an incognito sub-stream (image-gen) has no
     // DB row, so the fixture engine walks the lineage starting from here.
@@ -1480,6 +1531,16 @@ async function prepareAiStream(
     // escalateToTask is wired after streamAbortController is created (below)
     escalateToTask: undefined,
   };
+
+  bindOwnerUsageRun({
+    context: toolExecutionContext,
+    user,
+    model: modelConfig,
+    load:
+      params.relayReceiver || params.inboundRemoteLoad
+        ? "inbound-remote"
+        : "local",
+  });
 
   logger.debug("Generated AI message ID", {
     messageId: aiMessageId,

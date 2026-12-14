@@ -6,7 +6,7 @@
 /** Tool name prefix of native built-in tool rows. */
 export const NATIVE_TOOL_PREFIX = "native:";
 
-export const NATIVE_CLIS = ["claude", "codex", "agy"] as const;
+export const NATIVE_CLIS = ["claude", "codex", "agy", "open-code"] as const;
 export type NativeCli = (typeof NATIVE_CLIS)[number];
 
 export type NativeTool = { cli: NativeCli; tool: string };

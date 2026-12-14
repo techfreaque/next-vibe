@@ -33,6 +33,7 @@ import {
   turnStepLimitSchema,
 } from "../../chat/settings/constants";
 import { imageGenModelSelectionSchema } from "../../image-generation/models";
+import { translations as modelTranslations } from "../../models/i18n/en";
 import { musicGenModelSelectionSchema } from "../../music-generation/models";
 import {
   sttLanguageSchema,
@@ -59,6 +60,17 @@ import { messageContentSchema } from "./message-content-schema";
 const AiStreamWidget = lazyWidget(() =>
   import("./widget/widget").then((m) => ({ default: m.AiStreamWidget })),
 );
+
+const modelNamePrefix = "models.names.";
+
+function isModelNameLabel(
+  label: string,
+): label is `${typeof modelNamePrefix}${keyof typeof modelTranslations.names}` {
+  return (
+    label.startsWith(modelNamePrefix) &&
+    Object.hasOwn(modelTranslations.names, label.slice(modelNamePrefix.length))
+  );
+}
 
 /**
  * AI Stream Endpoint (POST)
@@ -210,7 +222,15 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.SELECT,
         label: "post.model.label",
         description: "post.model.description",
-        options: ChatModelIdOptions,
+        options: ChatModelIdOptions.map(({ value, label }) =>
+          isModelNameLabel(label)
+            ? { value, label }
+            : {
+                value,
+                label: "post.model.label" as const,
+                translateLabel: (): string => label,
+              },
+        ),
         columns: 4,
         schema: z.enum(ChatModelId),
       }),

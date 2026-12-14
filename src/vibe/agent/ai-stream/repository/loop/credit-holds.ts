@@ -32,12 +32,14 @@ import { db } from "next-vibe/database";
 import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 
 import { creditHolds } from "@/credits/db";
+import { nativeWalletRunKey } from "@/credits/native-wallet/identity";
 import {
   CREDIT_HOLD_KEEPALIVE_MS,
   type CreditHoldHolder,
   CreditRepository,
 } from "@/credits/repository";
 
+import { listedCostToCredits } from "../../../models/models";
 import type { ChatModelOption } from "../../models";
 import { worstCaseInputCredits } from "../core/input-cost-gate";
 import {
@@ -630,7 +632,28 @@ export class TurnCreditHolds {
     onStop: (stop: NativeGrantStop) => void;
   }): Promise<RequestHoldOutcome> {
     const { meter, inputTokens, onStop } = params;
-    const { modelConfig, modelCost } = this.state.p;
+    const { modelConfig, modelCost, ctx } = this.state.p;
+    const execution = ctx.dbWriter.toolExecutionContext;
+    const ownerUsage = execution.ownerUsageRun;
+    if (ownerUsage) {
+      ownerUsage.bindNativeMeter(() => meter.reading());
+      await ownerUsage.noteNativeStarted();
+    }
+    const maxValueUsd = execution.nativeMaxValueUsd;
+    if (
+      maxValueUsd !== undefined &&
+      Number.isFinite(maxValueUsd) &&
+      maxValueUsd > 0
+    ) {
+      meter.enforceListValueLimit(maxValueUsd, () => {
+        const ceilingCredits = listedCostToCredits(maxValueUsd, modelConfig);
+        onStop({
+          kind: "overrun",
+          ceilingCredits,
+          spentCredits: meter.liveCredits(),
+        });
+      });
+    }
     if (modelCost === 0) {
       return { kind: "granted", cap: { kind: "uncapped" } };
     }
@@ -659,8 +682,19 @@ export class TurnCreditHolds {
   ): Promise<NativeChunkResult> {
     const { ctx, model, user, locale, logger } = this.state.p;
     const holds = ctx.dbWriter.creditHoldIds;
+    const execution = ctx.dbWriter.toolExecutionContext;
     const result = await CreditRepository.reserveModelRequest(
-      { user, model, desired, minimum, keepAlive: [...holds] },
+      {
+        user,
+        model,
+        desired,
+        minimum,
+        keepAlive: [...holds],
+        nativeRun:
+          execution.ownerUsageRun?.actorId === user.id
+            ? undefined
+            : nativeWalletRunKey(execution, user),
+      },
       logger,
       ctx.dbWriter.deps.creditsT,
       locale,
@@ -703,7 +737,7 @@ export class TurnCreditHolds {
   /** Run after gateway validation and approval, before the route reserves its own credits. */
   wrapNativeGatewayTool(tool: CoreTool): CoreTool {
     const execute = tool.execute;
-    if (!execute || !this.native) {
+    if (!execute || !this.state.p.nativeMeter) {
       return tool;
     }
     return {
@@ -722,7 +756,9 @@ export class TurnCreditHolds {
           return declined();
         }
         nativeMeter?.noteGatewayToolStarted();
-        const ready = await this.native?.startGatewayCall(options.toolCallId);
+        const ready = this.native
+          ? await this.native.startGatewayCall(options.toolCallId)
+          : true;
         if (cancelled()) {
           if (!streamAbortController.signal.aborted) {
             await this.finishNativeGatewayTool(options.toolCallId, false);

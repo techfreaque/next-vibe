@@ -1,12 +1,13 @@
 import "server-only";
 
 import { tool } from "ai";
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeAll, describe, expect, it } from "bun:test";
 import { and, eq, inArray } from "drizzle-orm";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { getLanguageAndCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import { createGenericHandler } from "next-vibe/core/route/handler";
+import { pgliteReady } from "next-vibe/database/client";
 import {
   ErrorResponseTypes,
   fail,
@@ -35,6 +36,10 @@ import { scopedTranslation } from "../../stream/i18n";
 import { NativeRunMeter, takeNativeWireCharge } from "../core/native-run-meter";
 import { ToolExecutionContextImpl } from "../core/stream";
 import { TurnCreditHolds } from "./credit-holds";
+
+beforeAll(async () => {
+  expect(await pgliteReady).toBeUndefined();
+});
 
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
@@ -162,6 +167,36 @@ async function runFixture() {
   });
   const parentIds = [...ctx.dbWriter.creditHoldIds];
   const granted = await heldCredits(parentIds);
+  const [parentHold] = await db
+    .select({ poolKey: creditHolds.poolKey })
+    .from(creditHolds)
+    .where(inArray(creditHolds.id, parentIds));
+  if (!parentHold) {
+    return expect.unreachable("Expected an initial parent hold");
+  }
+  const poolHolds = () =>
+    db
+      .select({ id: creditHolds.id, amount: creditHolds.amount })
+      .from(creditHolds)
+      .where(eq(creditHolds.poolKey, parentHold.poolKey));
+  const walletBalance = async (): Promise<number | undefined> =>
+    (
+      await db
+        .select({ balance: creditWallets.balance })
+        .from(creditWallets)
+        .where(eq(creditWallets.userId, user.id))
+    )[0]?.balance;
+  const startingWalletBalance = await walletBalance();
+  if (startingWalletBalance === undefined) {
+    return expect.unreachable("Expected the disposable paid wallet");
+  }
+  const expectSettledWallet = async (deducted: number): Promise<void> => {
+    expect(await walletBalance()).toBeCloseTo(
+      startingWalletBalance - deducted,
+      6,
+    );
+    expect(await poolHolds()).toEqual([]);
+  };
   const measured = meter.liveCredits();
   const toolCost =
     Math.ceil(
@@ -265,6 +300,9 @@ async function runFixture() {
     invoke,
     settleParent,
     streamAbortController,
+    poolHolds,
+    startingWalletBalance,
+    expectSettledWallet,
   };
 }
 
@@ -280,6 +318,7 @@ async function usage(user: JwtPrivatePayloadType) {
   return await db
     .select({
       amount: creditTransactions.amount,
+      balanceAfter: creditTransactions.balanceAfter,
       model: creditTransactions.modelId,
       feature: creditTransactions.feature,
     })
@@ -302,17 +341,24 @@ describe("native gateway wallet billing", () => {
     expect(await heldCredits(f.parentIds)).toBeCloseTo(f.measured, 6);
     const childRows = await usage(f.user);
     expect(childRows).toHaveLength(1);
-    expect(childRows[0]?.feature).toBeTruthy();
+    expect(childRows[0]?.feature).toBe(FETCH_URL_ALIAS);
     expect(childRows[0]?.amount).toBeCloseTo(-f.toolCost, 6);
+    expect(childRows[0]?.balanceAfter).toBeCloseTo(
+      f.startingWalletBalance - f.toolCost,
+      6,
+    );
     await f.holds.finishNativeGatewayTool("one", true);
     await f.holds.finishNativeGatewayTool("two", true);
     await f.settleParent();
     const rows = await usage(f.user);
     expect(rows).toHaveLength(2);
-    expect(rows.find((row) => row.model === model)?.amount).toBeCloseTo(
-      -f.measured,
+    const parent = rows.find((row) => row.model === model);
+    expect(parent?.amount).toBeCloseTo(-f.measured, 6);
+    expect(parent?.balanceAfter).toBeCloseTo(
+      f.startingWalletBalance - f.toolCost - f.measured,
       6,
     );
+    await f.expectSettledWallet(f.toolCost + f.measured);
   });
 
   it("releases a rejected tool hold and settles measured parent spend on cancellation", async () => {
@@ -329,6 +375,9 @@ describe("native gateway wallet billing", () => {
       6,
     );
     expect(await usage(f.user)).toEqual([]);
+    expect(await f.poolHolds()).toEqual([
+      { id: f.parentIds[0], amount: expect.closeTo(f.measured, 6) },
+    ]);
     f.streamAbortController.abort();
     expect(
       await f.invoke("cancelled", {
@@ -338,7 +387,9 @@ describe("native gateway wallet billing", () => {
     await f.settleParent();
     const rows = await usage(f.user);
     expect(rows).toHaveLength(1);
+    expect(rows[0]?.model).toBe(model);
     expect(rows[0]?.amount).toBeCloseTo(-f.measured, 6);
+    await f.expectSettledWallet(f.measured);
   });
 
   it("keeps a child's live hold intact when late provider usage overruns the parent grant", async () => {
@@ -357,6 +408,13 @@ describe("native gateway wallet billing", () => {
         child.then(() => false),
       ]);
       expect(admitted).toBe(true);
+      const childHold = (await f.poolHolds()).find(
+        ({ id }) => !f.parentIds.includes(id),
+      );
+      if (!childHold) {
+        return expect.unreachable("Expected the admitted child hold");
+      }
+      expect(childHold.amount).toBeCloseTo(f.toolCost, 6);
       f.meter.observe({
         type: "usage",
         scope: "request",
@@ -369,16 +427,23 @@ describe("native gateway wallet billing", () => {
       });
       expect(f.meter.liveCredits()).toBeGreaterThan(f.balance);
       await f.settleParent(f.balance - f.toolCost);
+      expect(await f.poolHolds()).toEqual([childHold]);
     } finally {
       complete.resolve();
       expect(await child).toBe(true);
     }
     const rows = await usage(f.user);
     expect(rows).toHaveLength(2);
-    expect(rows.find((row) => row.feature)?.amount).toBeCloseTo(-f.toolCost, 6);
+    const childRow = rows.find((row) => row.feature === FETCH_URL_ALIAS);
+    expect(childRow?.amount).toBeCloseTo(-f.toolCost, 6);
+    expect(rows.find((row) => row.model === model)?.amount).toBeCloseTo(
+      -(f.balance - f.toolCost),
+      6,
+    );
     expect(rows.reduce((total, row) => total - row.amount, 0)).toBeCloseTo(
       f.balance,
       6,
     );
+    await f.expectSettledWallet(f.balance);
   });
 });

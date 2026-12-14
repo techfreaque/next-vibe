@@ -50,15 +50,23 @@ const sessionOpenedSchema = z.object({
   sessionId: z.string(),
 });
 
+const sessionCapsSchema = z.object({
+  systemPrompt: z.object({}).optional(),
+  resume: z.object({}).optional(),
+  load: z.object({}).optional(),
+  fork: z.object({}).optional(),
+});
+
 const initializeSchema = z.object({
   agentCapabilities: z
     .object({
+      loadSession: z.boolean().optional(),
+      load_session: z.boolean().optional(),
       promptCapabilities: z
         .object({ embeddedContext: z.boolean().optional() })
         .optional(),
-      sessionCapabilities: z
-        .object({ systemPrompt: z.object({}).optional() })
-        .optional(),
+      sessionCapabilities: sessionCapsSchema.optional(),
+      session_capabilities: sessionCapsSchema.optional(),
       _meta: z
         .object({
           antigravity: z
@@ -84,10 +92,40 @@ export type StdioMcpServer = {
   env: { name: string; value: string }[];
 };
 
-/** ACP could not load a saved session. No model turn started. */
+/** One historical turn replayed by ACP `session/load` during reconnect (playback, not live output). */
+export interface AntigravityReplayedTurn {
+  role: "user" | "assistant";
+  content: string;
+  messageId?: string | undefined;
+}
+
+/** Provenance of how the ACP session opened or reconnected and how any foreign history was carried. */
+export interface AntigravityReconnectInfo {
+  /**
+   * - `"resume"`: attached via `session/resume` (ACP does not replay historical updates).
+   * - `"load-playback"`: attached via `session/load` (ACP replayed stored native turns prior to the
+   *   next prompt; this is reconnect playback of an existing native session, NOT foreign-history import).
+   * - `"fork"`: cloned an existing native session via `session/fork`, preserving native roles.
+   * - `"new"`: opened a fresh session via `session/new`.
+   */
+  mode: "new" | "resume" | "load-playback" | "fork";
+  sessionId: string;
+  /** Historical user/assistant turns replayed during `session/load` (empty for `resume`/`new`/`fork`). */
+  replayedTurns: readonly AntigravityReplayedTurn[];
+  /** Last assistant `messageId` (e.g. `"step-4"`) observed during `session/load` playback. */
+  replayedCursor?: string | undefined;
+  /**
+   * How non-empty foreign/delta `history` was supplied to the turn, if any.
+   * Antigravity ACP 1.5.30 exposes no native role-import RPC; foreign history uses the advertised
+   * `promptCapabilities.embeddedContext` resource block rather than fabricating private DB rows.
+   */
+  historyImportMode: "none" | "embedded-resource";
+}
+
+/** ACP could not load a saved session, or its replayed cursor did not match the saved checkpoint. No model turn started. */
 export class AntigravityResumeMismatchError extends AgentError {
-  constructor() {
-    super("conflict", "Antigravity could not load its saved session.");
+  constructor(message = "Antigravity could not load its saved session.") {
+    super("conflict", message);
   }
 }
 
@@ -100,6 +138,56 @@ export interface AntigravitySessionOptions {
   sandboxed?: boolean;
   bin?: string;
   env?: Readonly<Record<string, string | undefined>>;
+  /**
+   * Saved Antigravity cursor (last assistant `messageId`, e.g. `"step-4"`).
+   * When set with `input.resume` and ACP advertises `loadSession`, reconnects via `session/load`
+   * and verifies the replayed tip cursor before any inference starts.
+   */
+  resumeCursor?: string | null | undefined;
+  /**
+   * Use `session/load` reconnect playback instead of `session/resume` when continuing a saved session.
+   * Enabled automatically when `resumeCursor` is provided, and used as a fallback if `session/resume`
+   * returns ACP's `"load it with session/load"` error.
+   */
+  verifyReconnectWithLoad?: boolean | undefined;
+  /**
+   * Fork an existing native Antigravity session via ACP `session/fork` (when advertised) instead of
+   * opening a blank `session/new`, preserving authentic native user/assistant history.
+   */
+  forkFromSessionId?: string | undefined;
+  /** Receives the resolved reconnect/playback/import provenance once the ACP session is open. */
+  onReconnectInfo?: ((info: AntigravityReconnectInfo) => void) | undefined;
+}
+
+function supportsSessionLoad(capabilities: AcpAgentCapabilities): boolean {
+  return Boolean(
+    capabilities?.loadSession ||
+    capabilities?.load_session ||
+    capabilities?.sessionCapabilities?.load ||
+    capabilities?.session_capabilities?.load,
+  );
+}
+
+function supportsSessionFork(capabilities: AcpAgentCapabilities): boolean {
+  return Boolean(
+    capabilities?.sessionCapabilities?.fork ||
+    capabilities?.session_capabilities?.fork,
+  );
+}
+
+function isLoadHintResumeError(raw: string, sessionId: string): boolean {
+  return (
+    raw ===
+    `Failed to read session ${sessionId}; retry, or load it with session/load`
+  );
+}
+
+function isSessionNotFoundError(raw: string, sessionId: string): boolean {
+  return (
+    raw === `Session not found: ${sessionId}` ||
+    raw.includes(`Session not found: ${sessionId}`) ||
+    isLoadHintResumeError(raw, sessionId)
+  );
 }
 
 function systemPromptParams(
@@ -125,11 +213,13 @@ const usageSchema = z.object({
   outputTokens: z.number().int().nonnegative().optional(),
   thoughtTokens: z.number().int().nonnegative().optional(),
   cachedReadTokens: z.number().int().nonnegative().optional(),
+  cachedWriteTokens: z.number().int().nonnegative().optional(),
   totalTokens: z.number().int().nonnegative().optional(),
   input_tokens: z.number().int().nonnegative().optional(),
   output_tokens: z.number().int().nonnegative().optional(),
   thinking_tokens: z.number().int().nonnegative().optional(),
   cache_read_tokens: z.number().int().nonnegative().optional(),
+  cache_write_tokens: z.number().int().nonnegative().optional(),
   total_tokens: z.number().int().nonnegative().optional(),
 });
 type AcpUsage = z.infer<typeof usageSchema>;
@@ -144,6 +234,7 @@ const sessionUpdateSchema = z.object({
   update: z
     .object({
       sessionUpdate: z.string(),
+      messageId: z.string().optional(),
       content: z
         .object({
           type: z.string().optional(),
@@ -259,6 +350,7 @@ function normalizeUsage(usage: AcpUsage): JsonObject {
   const output = usage.outputTokens ?? usage.output_tokens;
   const thinking = usage.thoughtTokens ?? usage.thinking_tokens;
   const cacheRead = usage.cachedReadTokens ?? usage.cache_read_tokens;
+  const cacheWrite = usage.cachedWriteTokens ?? usage.cache_write_tokens;
   const total =
     usage.totalTokens ??
     usage.total_tokens ??
@@ -268,6 +360,7 @@ function normalizeUsage(usage: AcpUsage): JsonObject {
     ...(output !== undefined && { output_tokens: output }),
     ...(thinking !== undefined && { thinking_tokens: thinking }),
     ...(cacheRead !== undefined && { cache_read_tokens: cacheRead }),
+    ...(cacheWrite !== undefined && { cache_write_tokens: cacheWrite }),
     total_tokens: total,
   };
 }
@@ -312,6 +405,10 @@ export class AntigravityRun {
   private readonly usageFile: string;
   private readonly mapper = new AntigravityNativeMapper();
   private readonly gatewayCalls = new Set<string>();
+  private loadingSessionId: string | undefined;
+  private replayedTurns: AntigravityReplayedTurn[] = [];
+  private replayedCursor: string | undefined;
+  private reconnectInfoState: AntigravityReconnectInfo | undefined;
 
   constructor(
     dir: string,
@@ -331,6 +428,11 @@ export class AntigravityRun {
 
   get thread(): string {
     return this.threadId;
+  }
+
+  /** Provenance of how the ACP session opened or reconnected, once `start()` opens it. */
+  get reconnectInfo(): AntigravityReconnectInfo | undefined {
+    return this.reconnectInfoState;
   }
 
   async start(): Promise<void> {
@@ -438,26 +540,111 @@ export class AntigravityRun {
       const openTimeout = this.options.sandboxed
         ? undefined
         : SESSION_OPEN_TIMEOUT_MS;
+      const canLoad = supportsSessionLoad(capabilities);
+      const expectedCursor =
+        this.options.resumeCursor ?? this.input.resumeCursor ?? undefined;
+      let reconnectMode: AntigravityReconnectInfo["mode"] = "new";
+
+      const openViaLoad = async (targetSessionId: string): Promise<string> => {
+        this.replayedTurns = [];
+        this.replayedCursor = undefined;
+        this.loadingSessionId = targetSessionId;
+        let loaded: Json;
+        try {
+          loaded = await this.rpcRequest(
+            "session/load",
+            { sessionId: targetSessionId, ...sessionParams },
+            openTimeout,
+          );
+        } finally {
+          this.loadingSessionId = undefined;
+        }
+        if (expectedCursor && this.replayedCursor !== expectedCursor) {
+          return Promise.reject(
+            new AntigravityResumeMismatchError(
+              `Antigravity session ${targetSessionId} tip cursor (${this.replayedCursor ?? "none"}) did not match saved cursor (${expectedCursor}).`,
+            ),
+          );
+        }
+        const parsed = sessionOpenedSchema.safeParse(loaded);
+        reconnectMode = "load-playback";
+        return parsed.success ? parsed.data.sessionId : targetSessionId;
+      };
 
       if (this.input.resume) {
-        const resumed = await this.rpcRequest(
-          "session/resume",
-          {
-            sessionId: this.input.resume,
-            ...sessionParams,
-          },
-          openTimeout,
+        const useLoadFirst = Boolean(
+          canLoad && (this.options.verifyReconnectWithLoad || expectedCursor),
         );
-        const parsed = sessionOpenedSchema.safeParse(resumed);
-        this.threadId = parsed.success
-          ? parsed.data.sessionId
-          : this.input.resume;
+        if (useLoadFirst) {
+          this.threadId = await openViaLoad(this.input.resume);
+        } else {
+          try {
+            const resumed = await this.rpcRequest(
+              "session/resume",
+              {
+                sessionId: this.input.resume,
+                ...sessionParams,
+              },
+              openTimeout,
+            );
+            const parsed = sessionOpenedSchema.safeParse(resumed);
+            this.threadId = parsed.success
+              ? parsed.data.sessionId
+              : this.input.resume;
+            reconnectMode = "resume";
+          } catch (resumeError) {
+            const rawResumeError =
+              resumeError instanceof Error
+                ? resumeError.message
+                : String(resumeError);
+            if (
+              canLoad &&
+              isLoadHintResumeError(rawResumeError, this.input.resume)
+            ) {
+              this.threadId = await openViaLoad(this.input.resume);
+            } else {
+              return Promise.reject(
+                resumeError instanceof Error
+                  ? resumeError
+                  : new Error(rawResumeError),
+              );
+            }
+          }
+        }
+      } else if (this.options.forkFromSessionId) {
+        if (!supportsSessionFork(capabilities)) {
+          return Promise.reject(
+            new AgentError(
+              "conflict",
+              "Antigravity ACP does not advertise session/fork.",
+            ),
+          );
+        }
+        const forked = sessionOpenedSchema.parse(
+          await this.rpcRequest(
+            "session/fork",
+            { sessionId: this.options.forkFromSessionId, ...sessionParams },
+            openTimeout,
+          ),
+        );
+        this.threadId = forked.sessionId;
+        reconnectMode = "fork";
       } else {
         const opened = sessionOpenedSchema.parse(
           await this.rpcRequest("session/new", sessionParams, openTimeout),
         );
         this.threadId = opened.sessionId;
+        reconnectMode = "new";
       }
+
+      this.reconnectInfoState = {
+        mode: reconnectMode,
+        sessionId: this.threadId,
+        replayedTurns: [...this.replayedTurns],
+        ...(this.replayedCursor ? { replayedCursor: this.replayedCursor } : {}),
+        historyImportMode: history.length > 0 ? "embedded-resource" : "none",
+      };
+      this.options.onReconnectInfo?.(this.reconnectInfoState);
 
       this.onThread(this.threadId);
       this.emit(this.mapper.session(this.threadId));
@@ -503,13 +690,21 @@ export class AntigravityRun {
       if (this.ended) {
         return undefined;
       }
+      if (error instanceof AntigravityResumeMismatchError) {
+        this.end("failed", error.message, false);
+        await this.close();
+        return Promise.reject(error);
+      }
+      if (error instanceof AgentError) {
+        await this.close();
+        return Promise.reject(error);
+      }
       const raw = error instanceof Error ? error.message : String(error);
       if (
         this.options.sandboxed &&
         !this.threadId &&
         this.input.resume &&
-        raw ===
-          `Failed to read session ${this.input.resume}; retry, or load it with session/load`
+        isSessionNotFoundError(raw, this.input.resume)
       ) {
         const mismatch = new AntigravityResumeMismatchError();
         this.end("failed", mismatch.message, false);
@@ -848,8 +1043,45 @@ export class AntigravityRun {
     }
   }
 
+  private recordPlaybackUpdate(
+    update: NonNullable<z.infer<typeof sessionUpdateSchema>["update"]>,
+  ): void {
+    if (update.sessionUpdate === "user_message_chunk") {
+      const text = update.content?.text;
+      if (!text) {
+        return;
+      }
+      const last = this.replayedTurns.at(-1);
+      if (last?.role === "user") {
+        last.content += text;
+      } else {
+        this.replayedTurns.push({ role: "user", content: text });
+      }
+      return;
+    }
+    if (update.sessionUpdate === "agent_message_chunk") {
+      if (update.messageId) {
+        this.replayedCursor = update.messageId;
+      }
+      const text = update.content?.text;
+      if (!text) {
+        return;
+      }
+      const last = this.replayedTurns.at(-1);
+      if (last?.role === "assistant" && last.messageId === update.messageId) {
+        last.content += text;
+      } else {
+        this.replayedTurns.push({
+          role: "assistant",
+          content: text,
+          ...(update.messageId ? { messageId: update.messageId } : {}),
+        });
+      }
+    }
+  }
+
   private onNotification(method: string, params: JsonObject): void {
-    if (this.ended || !this.activePrompt || method !== "session/update") {
+    if (this.ended || method !== "session/update") {
       return;
     }
     const parsed = sessionUpdateSchema.safeParse(params);
@@ -857,6 +1089,16 @@ export class AntigravityRun {
       return;
     }
     const { sessionId, update } = parsed.data;
+    if (this.loadingSessionId && !this.activePrompt) {
+      if (update && (!sessionId || sessionId === this.loadingSessionId)) {
+        this.recordPlaybackUpdate(update);
+      }
+      // `session/load` notifications are historical playback, never live turn output.
+      return;
+    }
+    if (!this.activePrompt) {
+      return;
+    }
     if (sessionId && this.threadId && sessionId !== this.threadId) {
       return;
     }

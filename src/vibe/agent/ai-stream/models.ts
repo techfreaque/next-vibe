@@ -28,6 +28,10 @@ import {
   chatModelSuccessors,
 } from "./models-definitions";
 import {
+  isAvailableOpenCodeRoute,
+  isOpenCodeRoute,
+} from "./providers/native-agent/open-code/catalog";
+import {
   COMPACT_TRIGGER_MIN,
   getCompactTriggerCap,
 } from "./repository/core/constants";
@@ -219,6 +223,14 @@ function buildChatOption(
   def: ModelDefinition,
   provider: ChatProviderConfig,
 ): ChatModelOption | null {
+  if (
+    isOpenCodeRoute(provider.providerModel) &&
+    (provider.apiProvider !== ApiProvider.NATIVE_AGENT ||
+      provider.adminOnly !== true ||
+      !isAvailableOpenCodeRoute(provider.providerModel))
+  ) {
+    return null;
+  }
   const base = {
     id: modelId,
     name: def.name,

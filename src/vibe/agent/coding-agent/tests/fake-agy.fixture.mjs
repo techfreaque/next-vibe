@@ -289,8 +289,12 @@ createInterface({ input: process.stdin }).on("line", (raw) => {
       reply({
         protocolVersion: 1,
         agentCapabilities: {
-          loadSession: true,
-          sessionCapabilities: { resume: {} },
+          loadSession: process.env.AGY_FIXTURE_LOAD !== "0",
+          sessionCapabilities: {
+            resume: {},
+            ...(process.env.AGY_FIXTURE_LOAD !== "0" ? { load: {} } : {}),
+            ...(process.env.AGY_FIXTURE_FORK === "1" ? { fork: {} } : {}),
+          },
           promptCapabilities: {
             embeddedContext: process.env.AGY_FIXTURE_EMBEDDED !== "0",
           },
@@ -306,9 +310,26 @@ createInterface({ input: process.stdin }).on("line", (raw) => {
       resumed = false;
       reply({ sessionId });
       break;
+    case "session/fork":
+      if (params?.sessionId === undefined) {
+        fail(-32602, "Session ID is required.");
+        return;
+      }
+      mcpServers = params.mcpServers ?? [];
+      sessionId = `agy-forked-${params.sessionId}`;
+      resumed = true;
+      reply({ sessionId });
+      break;
     case "session/resume":
       if (params?.sessionId === undefined) {
         fail(-32602, "Session ID is required.");
+        return;
+      }
+      if (process.env.AGY_FIXTURE_RESUME_LOAD_HINT === "1") {
+        fail(
+          -32603,
+          `Failed to read session ${params.sessionId}; retry, or load it with session/load`,
+        );
         return;
       }
       mcpServers = params.mcpServers ?? [];
@@ -317,6 +338,41 @@ createInterface({ input: process.stdin }).on("line", (raw) => {
       if (process.env.AGY_FIXTURE_RESTORE === "1") {
         emitChunk("restored history");
       }
+      reply({ sessionId });
+      break;
+    case "session/load":
+      if (params?.sessionId === undefined) {
+        fail(-32602, "Session ID is required.");
+        return;
+      }
+      if (process.env.AGY_FIXTURE_LOAD_NOT_FOUND === "1") {
+        fail(-32002, `Session not found: ${params.sessionId}`);
+        return;
+      }
+      mcpServers = params.mcpServers ?? [];
+      sessionId = params.sessionId;
+      resumed = true;
+      send({
+        method: "session/update",
+        params: {
+          sessionId,
+          update: {
+            sessionUpdate: "user_message_chunk",
+            content: { type: "text", text: "Earlier user question" },
+          },
+        },
+      });
+      send({
+        method: "session/update",
+        params: {
+          sessionId,
+          update: {
+            sessionUpdate: "agent_message_chunk",
+            messageId: process.env.AGY_FIXTURE_LOAD_CURSOR ?? "step-4",
+            content: { type: "text", text: "Earlier assistant answer" },
+          },
+        },
+      });
       reply({ sessionId });
       break;
     case "session/set_model":

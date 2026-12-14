@@ -48,10 +48,11 @@ const samples = {
   ],
 } satisfies Record<string, Turn[]>;
 
-const models = {
+const models: Record<NativeCli | "api", string> = {
   claude: "claude:claude-haiku-5-5",
   codex: "codex:gpt-6.2-sol",
   agy: "agy:gemini-4-neon-high",
+  "open-code": "open-code:opencode-go/fixture",
   api: "z-ai/glm-5.3-flash",
 };
 

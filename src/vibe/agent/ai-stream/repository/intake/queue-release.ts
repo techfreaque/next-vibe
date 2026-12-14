@@ -1,0 +1,48 @@
+import "server-only";
+
+import { and, eq, sql } from "drizzle-orm";
+import type { db } from "next-vibe/database";
+
+import { chatMessages, type MessageMetadata } from "../../../chat/db";
+import { ChatMessageRole } from "../../../chat/enum";
+
+type QueueWriter = Pick<typeof db, "update">;
+
+export async function releaseQueuedRows(
+  writer: QueueWriter,
+  threadId: string,
+  reason: "turn-ended" | "replied-under",
+  now: Date,
+): Promise<
+  Array<{
+    id: string;
+    parentId: string | null;
+    content: string | null;
+    metadata: MessageMetadata | null;
+    createdAt: Date;
+  }>
+> {
+  return writer
+    .update(chatMessages)
+    .set({
+      metadata: sql`(${chatMessages.metadata} - 'isQueued' - 'queuedSettings')`,
+      updatedAt: now,
+    })
+    .where(
+      and(
+        eq(chatMessages.threadId, threadId),
+        eq(chatMessages.role, ChatMessageRole.USER),
+        sql`${chatMessages.metadata}->>'isQueued' = 'true'`,
+        reason === "replied-under"
+          ? sql`EXISTS (SELECT 1 FROM chat_messages reply WHERE reply.parent_id = ${chatMessages.id})`
+          : undefined,
+      ),
+    )
+    .returning({
+      id: chatMessages.id,
+      parentId: chatMessages.parentId,
+      content: chatMessages.content,
+      metadata: chatMessages.metadata,
+      createdAt: chatMessages.createdAt,
+    });
+}

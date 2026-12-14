@@ -91,6 +91,7 @@ const NATIVE_CLI_LABELS: Record<NativeCli, string> = {
   claude: "Claude",
   codex: "Codex",
   agy: "Antigravity",
+  "open-code": "OpenCode",
 };
 
 const toolAliases = new Map<string, string>(Object.entries(pathToAliasMap));

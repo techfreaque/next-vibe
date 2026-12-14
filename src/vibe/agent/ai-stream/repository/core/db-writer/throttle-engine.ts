@@ -299,15 +299,10 @@ export class ThrottleEngine {
         return;
       }
 
-      const [existing] = await db
-        .select({ metadata: chatMessages.metadata })
-        .from(chatMessages)
-        .where(eq(chatMessages.id, messageId));
-
       await db
         .update(chatMessages)
         .set({
-          metadata: { ...existing?.metadata, ...tokenMetadata },
+          metadata: sql`coalesce(${chatMessages.metadata}, '{}'::jsonb) || ${JSON.stringify(tokenMetadata)}::jsonb`,
           updatedAt: new Date(),
         })
         .where(eq(chatMessages.id, messageId));
@@ -345,16 +340,11 @@ export class ThrottleEngine {
       const tokenMetadata = ThrottleEngine.buildTokenMetadata(tokens);
 
       if (Object.keys(tokenMetadata).length > 0) {
-        const [existing] = await db
-          .select({ metadata: chatMessages.metadata })
-          .from(chatMessages)
-          .where(eq(chatMessages.id, messageId));
-
         await db
           .update(chatMessages)
           .set({
             content: content.trim() || null,
-            metadata: { ...existing?.metadata, ...tokenMetadata },
+            metadata: sql`coalesce(${chatMessages.metadata}, '{}'::jsonb) || ${JSON.stringify(tokenMetadata)}::jsonb`,
             updatedAt: new Date(),
           })
           .where(eq(chatMessages.id, messageId));

@@ -9,6 +9,8 @@ import type { GenericHandlerBase } from "../../vibe/core/route/handler";
 /* eslint-disable prettier/prettier */
 
 const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
+  "agent-source-usage": async () =>
+    (await import("@/vibe/agent/usage-meter/summary/route")).tools.GET as GenericHandlerBase,
   "browser-click": async () =>
     (await import("@/vibe/agent/browser/click/route")).tools.POST as GenericHandlerBase,
   "browser-close-page": async () =>
@@ -241,6 +243,8 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
     (await import("@/vibe/agent/models/model-prices/route")).tools.GET as GenericHandlerBase,
   "vibe_agent_speech-to-text_hotkey_POST": async () =>
     (await import("@/vibe/agent/speech-to-text/hotkey/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_usage-meter_summary_GET": async () =>
+    (await import("@/vibe/agent/usage-meter/summary/route")).tools.GET as GenericHandlerBase,
   "vibe_core_setup_install_POST": async () =>
     (await import("@/vibe/core/setup/install/route")).tools.POST as GenericHandlerBase,
   "vibe_core_setup_uninstall_POST": async () =>

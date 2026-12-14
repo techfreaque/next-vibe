@@ -76,7 +76,7 @@ async function serveFixturePeer(): Promise<void> {
       new Error("Invalid gateway fixture peer configuration"),
     );
   }
-  const { caller, path, delayWrite } = parsedConfig.data;
+  const { caller, path, delayWrite, paidFetch } = parsedConfig.data;
   const callerOrigin = new URL(caller.url);
   if (callerOrigin.hostname !== "127.0.0.1") {
     return Promise.reject(
@@ -121,6 +121,28 @@ async function serveFixturePeer(): Promise<void> {
   await db
     .insert(userRoles)
     .values({ userId: user.id, role: UserPermissionRole.ADMIN });
+  const { readGatewayWallet, syntheticFetchResult } =
+    await import("./gateway-wallet.fixture");
+  if (paidFetch) {
+    const { CreditRepository } = await import("@/credits/repository");
+    const { scopedTranslation: creditsTranslation } =
+      await import("@/credits/i18n");
+    const { FetchUrlContentRepository } =
+      await import("../../../../fetch-url-content/repository");
+    FetchUrlContentRepository.fetchUrl = syntheticFetchResult;
+    const funded = await CreditRepository.addUserCredits(
+      user.id,
+      100,
+      "permanent",
+      logger,
+      creditsTranslation.scopedT(defaultLocale).t,
+      undefined,
+      `gateway-peer-billing-${user.id}`,
+    );
+    if (!funded.success) {
+      return Promise.reject(new Error(funded.message));
+    }
+  }
   const token = await createTestSessionToken(user);
   if (!token.success) {
     return Promise.reject(new Error(token.message));
@@ -213,6 +235,7 @@ async function serveFixturePeer(): Promise<void> {
           directories,
           taskOwner: task?.owner ?? null,
           history: history?.result ?? null,
+          ...(paidFetch && { wallet: await readGatewayWallet(user) }),
         },
       });
     })().catch(stopFixturePeer);

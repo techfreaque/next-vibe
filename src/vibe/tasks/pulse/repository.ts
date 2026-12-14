@@ -30,6 +30,7 @@ import { identityEnv } from "../../identity/env";
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
 import { isDrainRequested } from "../../platforms/web/drain";
+import { BACKGROUND_AGENT_PROMPT_ROUTE } from "../background-agent/constants";
 import { splitTaskArgs } from "../cron/arg-splitter";
 import { createCronExecution } from "../cron/create-execution";
 import {
@@ -300,6 +301,7 @@ export class PulseHealthRepository {
         await RemoteConnectionRepository.resolveSystemInstanceId(
           adminAuthResult?.success ? adminAuthResult.data.id : undefined,
         );
+      let backgroundInstanceId: string | undefined;
 
       // All tasks live in the DB (system tasks have no userId, user tasks have one)
       const whereConditions = [eq(cronTasksTable.enabled, true)];
@@ -379,6 +381,42 @@ export class PulseHealthRepository {
           // Instance routing: null targetInstance = runs on any instance,
           // specific targetInstance = only on that named instance
           const taskTarget = dbTask.targetInstance ?? null;
+          if (dbTask.routeId === BACKGROUND_AGENT_PROMPT_ROUTE) {
+            backgroundInstanceId ??=
+              await RemoteConnectionRepository.resolveSystemInstanceId();
+            const { enqueueBackgroundSchedule, isBackgroundScheduleDue } =
+              await import("../background-agent/schedules");
+            if (
+              taskTarget !== backgroundInstanceId ||
+              drainRequested ||
+              !isBackgroundScheduleDue(dbTask, now, logger)
+            ) {
+              tasksSkipped.push(dbTask.id);
+              continue;
+            }
+            tasksDue.push(dbTask.id);
+            if (!options.dryRun) {
+              const status = await enqueueBackgroundSchedule(
+                dbTask.id,
+                backgroundInstanceId,
+                now,
+                logger,
+              );
+              if (status === "invalid") {
+                tasksFailed.push(dbTask.id);
+                logger.warn("Pulse: invalid background agent schedule", {
+                  taskId: dbTask.id,
+                });
+              } else if (status === "enqueued" || status === "coalesced") {
+                tasksExecuted.push(dbTask.id);
+                tasksSucceeded.push(dbTask.id);
+              } else {
+                tasksSkipped.push(dbTask.id);
+              }
+            }
+            continue;
+          }
+
           if (taskTarget !== null && taskTarget !== instanceId) {
             tasksSkipped.push(dbTask.id);
             continue;
@@ -1165,6 +1203,41 @@ export class PulseHealthRepository {
         } // end for dbTask
       } // end for pass
       endTaskPhase();
+
+      if (
+        !options.dryRun &&
+        !isDrainRequested() &&
+        !options.taskNames?.length
+      ) {
+        backgroundInstanceId ??=
+          await RemoteConnectionRepository.resolveSystemInstanceId();
+        const [deliveries, jobs] = await Promise.all([
+          import("../background-agent/deliveries"),
+          import("../background-agent/jobs"),
+        ]);
+        // A provider or local job can outlive this pulse. Its persisted claim
+        // fences other workers, and subsequent pulses drive pending retries.
+        void deliveries
+          .runNextBackgroundDelivery(
+            backgroundInstanceId,
+            options.systemLocale,
+            logger,
+          )
+          .catch((error: Error) => {
+            logger.error(
+              "Pulse: background agent delivery failed",
+              parseError(error),
+            );
+          });
+        void jobs
+          .runNextBackgroundJob(backgroundInstanceId, logger)
+          .catch((error: Error) => {
+            logger.error(
+              "Pulse: background agent job worker failed",
+              parseError(error),
+            );
+          });
+      }
 
       const summary = {
         pulseId,

@@ -25,6 +25,7 @@ import { db } from "next-vibe/database";
 import { CallbackMode } from "next-vibe/execute-tool/constants";
 import { runEndpointByName } from "next-vibe/execute-tool/repository/run-endpoint-by-name";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { withLogContext } from "next-vibe/logger/with-log-context";
@@ -81,6 +82,7 @@ import {
   type FavoriteConfig,
 } from "../../skills/favorites/db";
 import { SkillsRepository } from "../../skills/repository";
+import { isDirectOwnerInteractive } from "../../usage-policy/classification";
 import type { VideoGenModelSelection } from "../../video-generation/models";
 import { getChatModelById } from "../models";
 import { NativeTurnSession } from "../providers/native-agent/session";
@@ -120,10 +122,20 @@ import { ProviderFactory } from "./core/infra";
 import { LocalStreamRuns } from "./core/local-stream-runs";
 import { resolveModelSkill } from "./core/modality-resolver";
 import {
+  formatNoEligibleNativeModelMessage,
+  resolveAutoNativeModelDetailed,
+} from "./core/native-auto-model";
+import {
   clearStreamingState,
   QueueRegistry,
   setStreamingStateWaiting,
 } from "./core/stream";
+import {
+  type BackgroundStreamClaim,
+  claimBackgroundMainStream,
+  clearSettledBackgroundHeartbeat,
+  releaseBackgroundMainStream,
+} from "./core/streaming-state";
 import { estimateModelMessageTokens } from "./core/token-estimator";
 import {
   fetchAncestorBranch,
@@ -165,7 +177,17 @@ import { type HeadlessAiStreamResult, setupAiStream } from "./setup/setup";
  * and had drifted between the copies).
  */
 
+interface BackgroundAdmission {
+  claim?: BackgroundStreamClaim;
+  handedOff?: boolean;
+  releaseStreamControl?: () => void;
+}
+
 export interface CreateAiStreamParams {
+  /** Internal outbox handoff. The occurrence and the owned thread must match. */
+  backgroundOccurrence?: { attemptId: string; messageId: string };
+  /** Queue drain has already written this user message and cleared its flag. */
+  fromQueue?: boolean;
   /** A browser approval can return once its decision and run are durable. */
   onConfirmationAccepted?: (messageId: string) => void;
   data: AiStreamPostRequestOutput;
@@ -182,6 +204,8 @@ export interface CreateAiStreamParams {
    * originator — confirmation gates apply (see ToolExecutionContext).
    */
   relayReceiver?: boolean;
+  /** Authenticated inbound transport, including nested HTTP-dispatched runs. */
+  inboundRemoteLoad?: boolean;
   /** FOREIGN copy: the owning instance (relay executor landing). */
   originInstanceId?: string;
   /** Transient plumbing thread (tool executions): excluded from thread sync. */
@@ -587,8 +611,57 @@ export class AiStreamRepository {
       const rootFolderId =
         !data.fresh && saved ? saved.rootFolderId : placement.root;
 
+      let runModel =
+        data.model ??
+        (data.favoriteId || data.skill
+          ? undefined
+          : (saved?.defaultModel ?? undefined));
+      if (runModel === "auto") {
+        const label = aiStreamT("run.post.fields.model.auto");
+        if (user.isPublic || !user.roles.includes(UserPermissionRole.ADMIN)) {
+          return fail({
+            message: aiStreamT("route.errors.modelAdminOnly", { model: label }),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          });
+        }
+        if (
+          rootFolderId === DefaultFolderId.INCOGNITO ||
+          toolExecutionContext.remoteOriginInstanceId ||
+          toolExecutionContext.remoteHttpDispatch ||
+          toolExecutionContext.relayReceiver
+        ) {
+          return fail({
+            message: aiStreamT("route.errors.nativeAgentLocalOnly", {
+              model: label,
+            }),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          });
+        }
+        const selected = await resolveAutoNativeModelDetailed(
+          parentAbortSignal,
+          {
+            ownerInteractive: isDirectOwnerInteractive({
+              user,
+              rootFolderId,
+              toolExecutionContext,
+            }),
+          },
+        );
+        if (!selected.success) {
+          return selected;
+        }
+        if (!selected.data.selectedModel) {
+          return fail({
+            message: formatNoEligibleNativeModelMessage(selected.data, locale),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          });
+        }
+        runModel = selected.data.selectedModel;
+      }
+
       // incognito rootFolder → no persistence; existing thread → append; else new.
       const isIncognito = rootFolderId === DefaultFolderId.INCOGNITO;
+
       // ── Step 1: Execute pre-calls sequentially ──────────────────────────
       const preCallResults: Array<{
         routeId: string;
@@ -742,11 +815,6 @@ export class AiStreamRepository {
       // ai-run supplies EXACTLY ONE model source, in precedence order:
       // explicit model (source-1, skill as label) → favorite → skill variant.
       // The sub-agent override favoriteConfig rides as downstream context.
-      const runModel =
-        data.model ??
-        (data.favoriteId || data.skill
-          ? undefined
-          : (saved?.defaultModel ?? undefined));
       const runFavoriteId = runModel ? undefined : effectiveFavoriteId;
       const runSkill = runModel
         ? data.skill || saved?.defaultSkill || undefined // source-1 skill label
@@ -836,6 +904,11 @@ export class AiStreamRepository {
 
       const streamResult = await AiStreamRepository.createAiStream({
         data: syntheticData,
+        inboundRemoteLoad: Boolean(
+          toolExecutionContext.remoteHttpDispatch ||
+          toolExecutionContext.remoteOriginInstanceId ||
+          toolExecutionContext.relayReceiver,
+        ),
         locale,
         logger,
         user,
@@ -959,58 +1032,105 @@ export class AiStreamRepository {
       });
       return Promise.race([accepted.promise, confirmation]);
     }
-    const usageChannel =
-      currentCreditUsageChannel() ??
-      (params.cronTaskId
-        ? { channel: CreditUsageChannel.TASK, taskId: params.cronTaskId }
-        : undefined);
-    return runWithCreditUsageChannel(usageChannel, () =>
-      AiStreamRepository.runAiStream(params),
-    );
+    return AiStreamRepository.runAiStream(params);
   }
 
-  private static async runAiStream({
-    data,
-    locale,
-    logger,
-    user,
-    request,
-    httpReceivedAt,
-    awaitResult = false,
-    isRevival,
-    relayReceiver,
-    relayCallerInstanceId,
-    originInstanceId,
-    syncEligible,
-    suppressSelfIdentity,
-    t: aiStreamT,
-    extraInstructions,
-    excludeMemories,
-    favoriteIdOverride,
-    sequenceIdOverride,
-    subAgentDepth,
-    mediaModelOverrides,
-    toolsOverride,
-    availableToolsOverride,
-    pinnedToolsOverride,
-    toolsContext,
-    parentAbortSignal,
-    confirmationOverridesOverride,
-    maxToolCalls,
-    turnStepLimitOverride,
-    turnCreditLimitOverride,
-    headlessIntake,
-    onThreadCreated,
-    deferredWakeUpPayload,
-    explicitParentMessageId,
-    parentThreadId,
-    fixtureScopeId,
-    cronTaskId,
-    skipUncensoredConsentGate,
-    onConfirmationAccepted,
-  }: CreateAiStreamParams & {
-    awaitResult?: boolean;
-  }): Promise<
+  private static async runAiStream(
+    params: CreateAiStreamParams & { awaitResult?: boolean },
+  ): Promise<
+    | ResponseType<AiStreamPostResponseOutput>
+    | ResponseType<HeadlessAiStreamResult>
+  > {
+    const lease: BackgroundAdmission = {};
+    try {
+      const usageChannel =
+        currentCreditUsageChannel() ??
+        (params.cronTaskId
+          ? { channel: CreditUsageChannel.TASK, taskId: params.cronTaskId }
+          : undefined);
+      return await runWithCreditUsageChannel(usageChannel, () =>
+        AiStreamRepository.runAiStreamWithSetup(params, lease),
+      );
+    } finally {
+      if (lease.claim && !lease.handedOff) {
+        const { logger, user, locale, t, subAgentDepth } = params;
+        const claim = lease.claim;
+        lease.releaseStreamControl?.();
+        try {
+          if (
+            (await releaseBackgroundMainStream(claim, user, logger)) ===
+            ThreadStreamingState.IDLE
+          ) {
+            const { processNextQueuedMessage } = await import("./intake/queue");
+            await processNextQueuedMessage(
+              claim.threadId,
+              logger,
+              user,
+              locale,
+              t,
+              DefaultFolderId.BACKGROUND,
+              subAgentDepth,
+            );
+          }
+        } catch (error) {
+          logger.error("[AI Stream] Failed to release background setup claim", {
+            threadId: claim.threadId,
+            runId: claim.runId,
+            error: parseError(error).message,
+          });
+        }
+      }
+    }
+  }
+
+  private static async runAiStreamWithSetup(
+    {
+      data,
+      locale,
+      logger,
+      user,
+      request,
+      httpReceivedAt,
+      awaitResult = false,
+      isRevival,
+      relayReceiver,
+      inboundRemoteLoad,
+      relayCallerInstanceId,
+      originInstanceId,
+      syncEligible,
+      suppressSelfIdentity,
+      t: aiStreamT,
+      extraInstructions,
+      excludeMemories,
+      favoriteIdOverride,
+      sequenceIdOverride,
+      subAgentDepth,
+      mediaModelOverrides,
+      toolsOverride,
+      availableToolsOverride,
+      pinnedToolsOverride,
+      toolsContext,
+      parentAbortSignal,
+      confirmationOverridesOverride,
+      maxToolCalls,
+      turnStepLimitOverride,
+      turnCreditLimitOverride,
+      headlessIntake,
+      onThreadCreated,
+      deferredWakeUpPayload,
+      explicitParentMessageId,
+      parentThreadId,
+      fixtureScopeId,
+      cronTaskId,
+      skipUncensoredConsentGate,
+      onConfirmationAccepted,
+      backgroundOccurrence,
+      fromQueue,
+    }: CreateAiStreamParams & {
+      awaitResult?: boolean;
+    },
+    backgroundLease: BackgroundAdmission,
+  ): Promise<
     | ResponseType<AiStreamPostResponseOutput>
     | ResponseType<HeadlessAiStreamResult>
   > {
@@ -1067,26 +1187,6 @@ export class AiStreamRepository {
       };
     }
 
-    // Growth funnel: a person's first sent chat message and the model it went
-    // to (write-once per journey). Stamped on the RESOLVED model, so a skill
-    // or favorite send records the model that actually answers.
-    if (
-      data.operation === "send" &&
-      data.role === ChatMessageRole.USER &&
-      isPersonTurn
-    ) {
-      const firstModel = data.model;
-      void (async (): Promise<void> => {
-        const { GrowthJourneyRepository } =
-          await import("@/leads/growth/repository");
-        await GrowthJourneyRepository.markFirstChat(
-          { userId: userId ?? null, leadId: leadId ?? null },
-          firstModel,
-          logger,
-        );
-      })();
-    }
-
     // ================================================================
     // Uncensored-model consent: a person (account or guest lead) confirms
     // once that they are 18+ and accept unfiltered output. Checked on the
@@ -1135,6 +1235,119 @@ export class AiStreamRepository {
     );
     if (!threadAccess.success) {
       return threadAccess;
+    }
+
+    if (
+      backgroundOccurrence ||
+      (threadAccess.data?.threadExists && data.threadId)
+    ) {
+      const threadId = data.threadId;
+      const conflict = fail({
+        message: aiStreamT("outOfCredits.inFlight.title"),
+        errorType: ErrorResponseTypes.CONFLICT,
+        expected: true,
+      });
+      if (
+        backgroundOccurrence &&
+        (!isRevival ||
+          data.rootFolderId !== DefaultFolderId.BACKGROUND ||
+          data.executionContext.mode !== "local" ||
+          relayReceiver ||
+          inboundRemoteLoad ||
+          data.parentMessageId !== backgroundOccurrence.messageId ||
+          headlessIntake ||
+          deferredWakeUpPayload)
+      ) {
+        return conflict;
+      }
+      // If the queue loses its chance to persist because the live owner just
+      // ended, take a fresh claim. Each retry follows an observed state change.
+      let retryingMain = false;
+      while (true) {
+        const admission = await claimBackgroundMainStream({
+          threadId,
+          user,
+          logger,
+          occurrence: backgroundOccurrence,
+          userMessageId:
+            data.operation === "send"
+              ? (data.userMessageId ?? undefined)
+              : undefined,
+          fromQueue,
+          toolRevival: isRevival,
+          canResumeWaiting:
+            isRevival || Boolean(data.toolConfirmations?.length),
+        });
+        if (admission.status === "unmanaged") {
+          if (retryingMain) {
+            return conflict;
+          }
+          break;
+        }
+        if (admission.status === "claimed") {
+          backgroundLease.claim = admission.claim;
+          if (
+            data.rootFolderId !== DefaultFolderId.BACKGROUND ||
+            data.executionContext.mode !== "local" ||
+            relayReceiver
+          ) {
+            return conflict;
+          }
+          break;
+        }
+        if (
+          admission.status === "lost" ||
+          backgroundOccurrence ||
+          awaitResult ||
+          data.rootFolderId !== DefaultFolderId.BACKGROUND ||
+          data.operation !== "send" ||
+          !data.userMessageId ||
+          data.toolConfirmations?.length
+        ) {
+          return conflict;
+        }
+        if (admission.status === "duplicate") {
+          return success({
+            success: true,
+            messageId: data.userMessageId,
+            responseThreadId: threadId,
+          });
+        }
+        const queued = await runAutoQueueBranch({
+          data,
+          user,
+          userId,
+          t: aiStreamT,
+          logger,
+          fixtureScopeId,
+          locale,
+          // A send competing with main admission must reach the durable queue.
+          allowNativeSteering: false,
+          backgroundMain: { fromQueue: fromQueue === true },
+        });
+        if (queued) {
+          return queued;
+        }
+        retryingMain = true;
+      }
+    }
+
+    // Record a first reply on the resolved model after the request passes admission.
+    if (
+      data.operation === "send" &&
+      data.role === ChatMessageRole.USER &&
+      isPersonTurn
+    ) {
+      const firstModel = data.model;
+      void (async (): Promise<void> => {
+        const { GrowthJourneyRepository } =
+          await import("@/leads/growth/repository");
+        await GrowthJourneyRepository.markFirstChat(
+          { userId: userId ?? null, leadId: leadId ?? null },
+          firstModel,
+          logger,
+        );
+      })();
     }
 
     // ================================================================
@@ -1239,9 +1452,10 @@ export class AiStreamRepository {
       turnSettings?.turnCreditLimit ??
       DEFAULT_TURN_CREDIT_LIMIT;
 
-    if (!relayReceiver) {
+    if (!relayReceiver && !backgroundLease.claim) {
       const relayResult = await runRelayBranch({
         data,
+        inboundRemoteLoad,
         locale,
         logger,
         user,
@@ -1270,14 +1484,19 @@ export class AiStreamRepository {
     // stream, no credits, no tools. The queue processor will pick
     // this up after the current stream ends. (Server-side detection.)
     // ================================================================
-    const queueResult = await runAutoQueueBranch({
-      data,
-      user,
-      userId,
-      t: aiStreamT,
-      logger,
-      fixtureScopeId,
-    });
+    const queueResult = backgroundLease.claim
+      ? null
+      : await runAutoQueueBranch({
+          data,
+          user,
+          userId,
+          locale,
+          allowNativeSteering:
+            !inboundRemoteLoad && !relayReceiver && !originInstanceId,
+          t: aiStreamT,
+          logger,
+          fixtureScopeId,
+        });
     if (queueResult !== null) {
       return queueResult;
     }
@@ -1318,11 +1537,14 @@ export class AiStreamRepository {
       aiStreamT,
       request,
       headless: awaitResult,
-      allowGuestBackgroundCreation,
       childFolder: effectiveHeadlessIntake?.childFolder,
+      allowGuestBackgroundCreation,
+      backgroundRunId: backgroundLease.claim?.runId,
+      backgroundReplacedRunId: backgroundLease.claim?.replacedRunId,
       subAgentDepth,
       isRevival,
       relayReceiver,
+      inboundRemoteLoad,
       originInstanceId,
       syncEligible,
       suppressSelfIdentity,
@@ -1469,6 +1691,11 @@ export class AiStreamRepository {
             messageId: aiMessageId,
             responseThreadId: threadId,
           });
+    }
+
+    if (backgroundLease.claim) {
+      backgroundLease.releaseStreamControl =
+        setupResult.data.cancelStreamControlSub;
     }
 
     const {
@@ -2344,6 +2571,21 @@ export class AiStreamRepository {
           let streamProvider = provider;
           const streamRunId = toolExecutionContext.streamRunId;
           if (nativeModel && streamRunId) {
+            if (
+              !isIncognito &&
+              !relayReceiver &&
+              !inboundRemoteLoad &&
+              !originInstanceId
+            ) {
+              LocalStreamRuns.setNativeChat(threadResultThreadId, streamRunId, {
+                assistantId: aiMessageId,
+                parentId: ctx.currentParentId ?? null,
+                sequenceId: ctx.sequenceId,
+                modelId: data.model,
+                skill: data.skill ?? null,
+                ownerMetered: Boolean(toolExecutionContext.ownerUsageRun),
+              });
+            }
             // Read the final branch after compaction and confirmed tool writes.
             const chain = await fetchAncestorBranch(
               threadResultThreadId,
@@ -2409,6 +2651,15 @@ export class AiStreamRepository {
             creditBalance,
             freeTierReservationId,
             nativeMeter,
+            onModelStepUsage:
+              !nativeMeter && toolExecutionContext.ownerUsageRun
+                ? (step, requestStartedAt): void =>
+                    toolExecutionContext.ownerUsageRun?.noteSdkStep(
+                      modelConfig,
+                      step,
+                      requestStartedAt,
+                    )
+                : undefined,
             dailyLimitMessage,
             modelCost,
             maxToolCalls,
@@ -2633,12 +2884,24 @@ export class AiStreamRepository {
             )
           : capturedWakeUpPayloads;
 
+        const localRun = LocalStreamRuns.get(threadResultThreadId);
+        if (
+          localRun?.native &&
+          localRun.runId === toolExecutionContext.streamRunId
+        ) {
+          const { flushLocalNativeChatSteers } =
+            await import("./core/native-chat-lifecycle/steer");
+          await flushLocalNativeChatSteers(localRun.native.key, user, logger);
+        }
         const clearResult = await clearStreamingState(
           threadResultThreadId,
           logger,
           user,
           toolExecutionContext.streamRunId,
         );
+        if (backgroundLease.claim && !clearResult.superseded) {
+          await clearSettledBackgroundHeartbeat(threadResultThreadId);
+        }
         // Emit STREAM_FINISHED with finalState so the client knows whether to
         // show the stop button (waiting) or go idle after the stream ends.
         // Superseded = a newer stream owns the claim; it emits its own events.
@@ -2750,7 +3013,12 @@ export class AiStreamRepository {
         // into its tool message IN PLACE (no live event carries that edit), so
         // peers mirroring this thread still show the call without an outcome.
         // One sync exchange per forward connection ships the finished state.
-        if (isRevival && !user.isPublic && !isIncognito) {
+        if (
+          isRevival &&
+          !backgroundOccurrence &&
+          !user.isPublic &&
+          !isIncognito
+        ) {
           setPhase("syncing");
           const peers = await db
             .select({ instanceId: remoteConnections.instanceId })
@@ -2818,6 +3086,7 @@ export class AiStreamRepository {
           }
         });
 
+      backgroundLease.handedOff = true;
       if (awaitResult) {
         // Relay, cron and ai-run callers treat this return as "thread settled".
         await executeRun("headless");
@@ -2897,6 +3166,9 @@ export class AiStreamRepository {
             },
           );
         });
+        if (backgroundLease.claim) {
+          await clearSettledBackgroundHeartbeat(threadResultThreadId);
+        }
       }
 
       // Emit error to thread so the user always sees what went wrong.

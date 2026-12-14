@@ -366,17 +366,24 @@ export async function runCompactingLLM(params: {
     modelConfig,
     abortSignal,
   );
-  const inputCredits = worstCaseInputCredits(budgetModel, estimatedInputTokens);
+  const ownerMetered =
+    ctx.dbWriter.toolExecutionContext.ownerUsageRun?.actorId === user.id &&
+    user.id !== undefined;
+  const inputCredits = ownerMetered
+    ? 0
+    : worstCaseInputCredits(budgetModel, estimatedInputTokens);
   // The summary's output (reasoning included) is billed too. Prod 2026-12-09
   // (U72o8f8E): a mid-turn GLM 5.3 summary admitted on its input alone cost
   // 3.5 credits with 3.29 left, so the turn's own model charge came up short.
   // Cap the output at what the wallet can pay after the input; below the
   // smallest useful output the summary is unaffordable like its input.
-  const affordableSummaryTokens = affordableOutputTokens(
-    budgetModel,
-    Math.max(0, params.remainingCredits) - inputCredits,
-    estimatedInputTokens,
-  );
+  const affordableSummaryTokens = ownerMetered
+    ? modelConfig.contextWindow
+    : affordableOutputTokens(
+        budgetModel,
+        Math.max(0, params.remainingCredits) - inputCredits,
+        estimatedInputTokens,
+      );
   if (
     inputCredits > Math.max(0, params.remainingCredits) ||
     affordableSummaryTokens < minimumSummaryTokens
@@ -442,7 +449,7 @@ export async function runCompactingLLM(params: {
       ),
   );
   let summaryHoldId: string | null = null;
-  if (desiredHold > 0) {
+  if (!ownerMetered && desiredHold > 0) {
     const reserved = await CreditRepository.reserveModelRequest(
       {
         user,
@@ -593,6 +600,8 @@ export async function runCompactingLLM(params: {
           tokenUsage: charge.tokenUsage,
           providerJob: charge.providerJob,
           settlesHoldIds: summaryHolds,
+          meterChargeKey: `compacting:${compactingMessageId}`,
+          meterMessageId: compactingMessageId,
         });
       }
       providerTiming.settlementMs = Math.round(

@@ -80,6 +80,7 @@ import type { NativeTool } from "../ai-stream/providers/native-agent/tool-name";
 import type { MessageVariant } from "../ai-stream/repository/core/modality-resolver";
 import type { Modality } from "../models/enum";
 import type { FavoriteConfig } from "../skills/favorites/db";
+import type { UsageMeterMetadata } from "../usage-meter/schema";
 import {
   ChatMessageRoleDB,
   ThreadModerationStatus,
@@ -228,6 +229,7 @@ export type MessageMetadata = {
   turnTiming?: TurnTimingMetadata;
   creditCost?: number;
   usageChannel?: typeof CreditUsageChannelValue;
+  usageMeter?: UsageMeterMetadata;
   /** Cost estimate for an individual model step during streaming. */
   stepCreditCost?: number;
   finishReason?: string;

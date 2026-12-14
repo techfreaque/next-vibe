@@ -24,6 +24,7 @@ import {
 import { withBufferedToolCalls } from "../shared/tool-call-delta-buffer";
 import { fetchWithGarbledGuard } from "./garbled-guard";
 import {
+  type GenerationAttemptContext,
   type GenerationAttemptRecord,
   type GenerationAttemptRecorder,
   OpenRouterGenerationAttempts,
@@ -131,7 +132,9 @@ function toResponse(
     pull: async (controller): Promise<void> => {
       if (options.holdBody) {
         // Upstream still processing: no chunk ever arrives.
-        await new Promise<void>(() => undefined);
+        await new Promise<void>(() => {
+          // Hold until the response is cancelled.
+        });
       }
       const event = fixture.events[index];
       index += 1;
@@ -150,7 +153,7 @@ function toResponse(
 
 function replay(
   responses: Array<() => Response>,
-): typeof globalThis.fetch & { calls: number } {
+): typeof globalThis.fetch {
   let calls = 0;
   const impl = (): Promise<Response> => {
     const next = responses[Math.min(calls, responses.length - 1)];
@@ -158,9 +161,6 @@ function replay(
     return Promise.resolve(next ? next() : new Response(null, { status: 500 }));
   };
   return Object.assign(impl, {
-    get calls(): number {
-      return calls;
-    },
     preconnect: fetch.preconnect,
   });
 }
@@ -248,7 +248,7 @@ function recorder(): {
   };
 }
 
-const chatInit = (body: object): RequestInit => ({
+const post = (body: JsonRecord): RequestInit => ({
   method: "POST",
   body: JSON.stringify(body),
 });
@@ -259,16 +259,16 @@ describe("OpenRouterGenerationAttempts", () => {
     const attempts = new OpenRouterGenerationAttempts({
       recorder: rec.recorder,
       modelId: "deepseek-v4.1-flash",
-      context: () => ({
+      context: (): GenerationAttemptContext => ({
         threadId: "04f27bf2-fb3d-4061-9fce-d8904f9b8466",
         messageId: "not-a-uuid",
       }),
     });
-    const fetchImpl = attempts.scope(replay([() => toResponse(FIRST)]));
+    const fetchImpl = attempts.scope(replay([(): Response => toResponse(FIRST)]));
 
     const response = await fetchImpl(
       URL_CHAT,
-      chatInit({ model: "deepseek/deepseek-v4.1-flash-1017", stream: true }),
+      post({ model: "deepseek/deepseek-v4.1-flash-1017", stream: true }),
     );
     // Headers arrived, body untouched: the attempt is already persisted.
     expect(rec.started).toHaveLength(1);
@@ -310,10 +310,10 @@ describe("OpenRouterGenerationAttempts", () => {
       modelId: null,
     });
     const fetchImpl = attempts.scope(
-      replay([() => toResponse(FIRST, { holdBody: true })]),
+      replay([(): Response => toResponse(FIRST, { holdBody: true })]),
     );
     const stepStart = Date.now();
-    const response = await fetchImpl(URL_CHAT, chatInit({ stream: true }));
+    const response = await fetchImpl(URL_CHAT, post({ stream: true }));
     const reader = response.body?.getReader();
     const pending = reader?.read();
     await reader?.cancel("user stop");
@@ -337,20 +337,20 @@ describe("OpenRouterGenerationAttempts", () => {
       modelId: null,
     });
     const source = replay([
-      () => toResponse(FIRST, { holdBody: true }),
-      () => toResponse(SECOND),
+      (): Response => toResponse(FIRST, { holdBody: true }),
+      (): Response => toResponse(SECOND),
     ]);
     const fetchImpl = attempts.scope(source);
 
     // Guard-style: abort the first attempt, then re-send.
     const abort = new AbortController();
     const first = await fetchImpl(URL_CHAT, {
-      ...chatInit({ stream: true }),
+      ...post({ stream: true }),
       signal: abort.signal,
     });
     abort.abort();
     await first.body?.cancel();
-    const second = await fetchImpl(URL_CHAT, chatInit({ stream: true }));
+    const second = await fetchImpl(URL_CHAT, post({ stream: true }));
     await second.text();
     await attempts.flush();
 
@@ -367,8 +367,8 @@ describe("OpenRouterGenerationAttempts", () => {
     ).toBe(SECOND_ID);
 
     // A new SDK request starts its own numbering.
-    const next = attempts.scope(replay([() => toResponse(FIRST)]));
-    await (await next(URL_CHAT, chatInit({ stream: true }))).text();
+    const next = attempts.scope(replay([(): Response => toResponse(FIRST)]));
+    await (await next(URL_CHAT, post({ stream: true }))).text();
     await attempts.flush();
     expect(rec.ended.at(-1)?.attempt).toBe(1);
   });
@@ -563,10 +563,10 @@ describe("OpenRouterGenerationAttempts", () => {
         { preconnect: fetch.preconnect },
       );
       const requestFetch = attempts.scope(upstream);
-      const init = chatInit({ stream: true });
+      const init = post({ stream: true });
       const other = concurrent
         ? await attempts.scope(
-            replay([() => toResponse(SECOND, { holdBody: true })]),
+            replay([(): Response => toResponse(SECOND, { holdBody: true })]),
           )(URL_CHAT, init)
         : undefined;
       const first = await requestFetch(URL_CHAT, init);
@@ -603,9 +603,9 @@ describe("OpenRouterGenerationAttempts", () => {
       modelId: null,
       now: () => 1,
     });
-    const finished = await attempts.scope(replay([() => toResponse(FIRST)]))(
+    const finished = await attempts.scope(replay([(): Response => toResponse(FIRST)]))(
       URL_CHAT,
-      chatInit({ stream: true }),
+      post({ stream: true }),
     );
     await finished.text();
 
@@ -625,7 +625,7 @@ describe("OpenRouterGenerationAttempts", () => {
           } },
         ),
     ]);
-    const interrupted = await attempts.scope(pending)(URL_CHAT, chatInit({ stream: true }));
+    const interrupted = await attempts.scope(pending)(URL_CHAT, post({ stream: true }));
     const reader = interrupted.body?.getReader();
     expect(await reader?.read()).toMatchObject({ done: false });
     await reader?.cancel("user stop");
@@ -646,6 +646,88 @@ describe("OpenRouterGenerationAttempts", () => {
     });
   });
 
+  it("keeps a replaced chat attempt's reported cost off the ledger", async () => {
+    const rec = recorder();
+    const attempts = new OpenRouterGenerationAttempts({
+      recorder: rec.recorder,
+      modelId: "grok-4.7",
+    });
+    const failed = {
+      status: 200,
+      headers: FIRST.headers,
+      events: [
+        `data: ${JSON.stringify({
+          id: FIRST_ID,
+          choices: [{ index: 0, delta: {}, finish_reason: "error" }],
+          error: { message: "Upstream connection closed" },
+          usage: { cost: 0.04419 },
+        })}`,
+        "data: [DONE]",
+      ],
+    };
+    const replacement = {
+      status: 200,
+      headers: SECOND.headers,
+      events: [
+        `data: ${JSON.stringify({
+          id: SECOND_ID,
+          choices: [{ index: 0, delta: { content: "Recovered answer." } }],
+        })}`,
+        `data: ${JSON.stringify({
+          id: SECOND_ID,
+          choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+          usage: { cost: 0.057396 },
+        })}`,
+        "data: [DONE]",
+      ],
+    };
+    const fetchImpl = attempts.scope(
+      replay([
+        (): Response => toResponse(failed),
+        (): Response => toResponse(replacement),
+      ]),
+    );
+    const init = post({ model: "x-ai/grok-4.7", stream: true });
+
+    const response = withBufferedToolCalls(await fetchImpl(URL_CHAT, init), {
+      provider: "OpenRouter",
+      logger: createEndpointLogger(false, defaultLocale),
+      retry: {
+        replaceVisible: true,
+        resend: (): Promise<Response> => fetchImpl(URL_CHAT, init),
+      },
+    });
+    const consumed = await response.text();
+    await attempts.flush();
+
+    expect(rec.started).toHaveLength(2);
+    expect(consumed).toContain("Recovered answer.");
+    expect(consumed).not.toContain("0.04419");
+    expect(rec.ended[0]).toMatchObject({
+      generationId: FIRST_ID,
+      finishReason: "error",
+      reportedCostUsd: 0.04419,
+    });
+    expect(rec.ended[1]).toMatchObject({
+      generationId: SECOND_ID,
+      reportedCostUsd: 0.057396,
+    });
+    expect(attempts.latestGenerationIdSince(0)).toBe(SECOND_ID);
+    const provider = {
+      chat: createOpenRouter({ apiKey: "fixture" }).chat,
+      generationAttempts: attempts,
+    };
+    const metadata = { headers: Object.fromEntries(response.headers) };
+    const paidIds: string[] = [];
+    expect(recordBilledProviderRequestIds(provider, metadata, paidIds)).toBe(
+      SECOND_ID,
+    );
+    expect(
+      recordBilledProviderRequestIds(provider, metadata, paidIds, true),
+    ).toBe(SECOND_ID);
+    expect(paidIds).toEqual([SECOND_ID]);
+  });
+
   it("records HTTP errors and passes non-chat requests straight through", async () => {
     const rec = recorder();
     const attempts = new OpenRouterGenerationAttempts({
@@ -654,14 +736,14 @@ describe("OpenRouterGenerationAttempts", () => {
     });
     const errorFetch = attempts.scope(
       replay([
-        () =>
+        (): Response =>
           Response.json(
             { error: { message: "Provider returned error", code: 502 } },
             { status: 502, headers: { "x-generation-id": "gen-1-ErrOr" } },
           ),
       ]),
     );
-    const failed = await errorFetch(URL_CHAT, chatInit({ stream: true }));
+    const failed = await errorFetch(URL_CHAT, post({ stream: true }));
     expect(failed.status).toBe(502);
     await attempts.flush();
     expect(rec.ended[0]).toMatchObject({
@@ -670,7 +752,9 @@ describe("OpenRouterGenerationAttempts", () => {
       httpStatus: 502,
     });
 
-    const passthrough = attempts.scope(replay([() => new Response("{}")]));
+    const passthrough = attempts.scope(
+      replay([(): Response => new Response("{}")]),
+    );
     await passthrough("https://openrouter.ai/api/v1/models", { method: "GET" });
     await attempts.flush();
     expect(rec.started).toHaveLength(1);
@@ -684,7 +768,7 @@ describe("OpenRouterGenerationAttempts", () => {
     });
     const provider = createOpenRouter({
       apiKey: "fixture",
-      fetch: attempts.scope(replay([() => toResponse(FIRST)])),
+      fetch: attempts.scope(replay([(): Response => toResponse(FIRST)])),
     });
     const result = streamText({
       model: provider.chat("deepseek/deepseek-v4.1-flash-1017"),
@@ -710,11 +794,6 @@ describe("OpenRouterGenerationAttempts for media and embeddings", () => {
     "e2e-vibe-agent-image-generation-generates-an-image-from-a-pr/0001-atlas-black-forest-labs-flux-2-klein-4b-res.json";
   const VIDEO = "v1-media-videos";
   const VIDEO_ID = "gen-vid-1794921311-YcqxGYRHWCZ2BRm6yg90";
-  const post = (body: object): RequestInit => ({
-    method: "POST",
-    body: JSON.stringify(body),
-  });
-
   it("records an image call with its header id, provider and usage.cost", async () => {
     const rec = recorder();
     const attempts = new OpenRouterGenerationAttempts({
@@ -751,7 +830,7 @@ describe("OpenRouterGenerationAttempts for media and embeddings", () => {
     });
     const fetchImpl = attempts.scope(
       replay([
-        () =>
+        (): Response =>
           Response.json(
             { error: { message: "aspect_ratio 16:9 is not supported" } },
             { status: 400, headers: { "x-generation-id": "gen-img-1-Rej" } },
@@ -784,7 +863,7 @@ describe("OpenRouterGenerationAttempts for media and embeddings", () => {
         ),
         recordedJson(`${VIDEO}/0002-atlas-openrouter-ai-videos-res.json`),
         recordedJson(`${VIDEO}/0006-atlas-openrouter-ai-videos-res.json`),
-        () => new Response("mp4-bytes"),
+        (): Response => new Response("mp4-bytes"),
       ]),
     );
     await (

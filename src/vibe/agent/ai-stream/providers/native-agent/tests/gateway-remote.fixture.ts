@@ -12,6 +12,7 @@ import { POST as receiveRemoteEvent } from "next-vibe/realtime/remote-event-brid
 import {
   instanceIdentities,
   remoteConnections,
+  type RemoteToolCapability,
 } from "next-vibe/remote-connection/db";
 import { RemoteConnectionRepository } from "next-vibe/remote-connection/repository";
 import syncDefinition from "next-vibe/remote-connection/sync/definition";
@@ -21,6 +22,8 @@ import { NextRequest } from "next-vibe/ui/lib/request";
 import { z } from "zod";
 
 import { CORTEX_MKDIR_ALIAS } from "../../../../cortex/constants";
+import { FETCH_URL_ALIAS } from "../../../../fetch-url-content/constants";
+import { gatewayWalletSnapshot } from "./gateway-wallet.fixture";
 
 export const GATEWAY_CALLER = "gateway-caller";
 export const GATEWAY_PEER = "gateway-peer";
@@ -61,6 +64,7 @@ export const peerConfig = z.object({
   }),
   path: z.string(),
   delayWrite: z.boolean(),
+  paidFetch: z.boolean().optional(),
 });
 
 export const peerSnapshot = z.object({
@@ -69,6 +73,7 @@ export const peerSnapshot = z.object({
   directories: z.array(z.object({ owner: z.string().nullable() })),
   taskOwner: z.string().nullable(),
   history: z.json().nullable(),
+  wallet: gatewayWalletSnapshot.optional(),
 });
 const peerReady = z.object({
   event: z.literal("ready"),
@@ -239,9 +244,10 @@ export async function connectGatewayFixture(opts: {
   caller: JwtPrivatePayloadType;
   path: string;
   delayWrite: boolean;
+  paidFetch?: boolean;
   wire: GatewayReplayWire;
 }): Promise<GatewayFixturePeer> {
-  const { caller, path, delayWrite, wire } = opts;
+  const { caller, path, delayWrite, paidFetch, wire } = opts;
   const callerToken = await createTestSessionToken(caller);
   if (!callerToken.success) {
     return Promise.reject(new Error("Could not create fixture caller session"));
@@ -272,6 +278,7 @@ export async function connectGatewayFixture(opts: {
           },
           path,
           delayWrite,
+          paidFetch,
         }),
       },
       stdout: "inherit",
@@ -307,6 +314,30 @@ export async function connectGatewayFixture(opts: {
   try {
     const peer = await ready.promise;
     wire.setPeerOrigin(peer.url);
+    const capabilities: RemoteToolCapability[] = [
+      {
+        toolName: CORTEX_MKDIR_ALIAS,
+        title: "Create directory",
+        description: "Create a Cortex directory",
+        aliases: [CORTEX_MKDIR_ALIAS],
+        fields: {},
+        executionMode: "via-execute-route",
+        isAsync: true,
+        instanceId: GATEWAY_PEER,
+      },
+    ];
+    if (paidFetch) {
+      capabilities.push({
+        toolName: FETCH_URL_ALIAS,
+        title: "Fetch URL content",
+        description: "Fetch the synthetic test page",
+        aliases: [FETCH_URL_ALIAS],
+        fields: {},
+        executionMode: "via-execute-route",
+        isAsync: true,
+        instanceId: GATEWAY_PEER,
+      });
+    }
     await db
       .insert(instanceIdentities)
       .values({ userId: caller.id, instanceId: GATEWAY_CALLER });
@@ -318,18 +349,7 @@ export async function connectGatewayFixture(opts: {
       token: RemoteConnectionRepository.encryptToken(peer.token),
       leadId: peer.leadId,
       syncScope,
-      capabilities: [
-        {
-          toolName: CORTEX_MKDIR_ALIAS,
-          title: "Create directory",
-          description: "Create a Cortex directory",
-          aliases: [CORTEX_MKDIR_ALIAS],
-          fields: {},
-          executionMode: "via-execute-route",
-          isAsync: true,
-          instanceId: GATEWAY_PEER,
-        },
-      ],
+      capabilities,
     });
     return {
       userId: peer.id,

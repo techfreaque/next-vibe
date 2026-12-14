@@ -116,6 +116,37 @@ describe("ai-run model source", () => {
     }
   });
 
+  it("accepts auto as a run model without adding it to the chat model registry", () => {
+    for (const schema of [POST.requestSchema, POST.formSchema]) {
+      expect(schema.safeParse({ model: "auto", prompt: "fixture" }).success).toBe(true);
+    }
+    expect(Object.values(ChatModelId).some((id) => String(id) === "auto")).toBe(false);
+  });
+
+  it("denies auto to a non-admin before it can execute a pre-call or read quota", async () => {
+    const { AiStreamRepository } = await import("../repository");
+    const { t } = scopedTranslation.scopedT("en-US");
+    const execute = spyOn(dispatch, "runEndpointByName");
+    try {
+      const result = await AiStreamRepository.runAndWait({
+        data: POST.requestSchema.parse({
+          model: "auto",
+          prompt: "fixture",
+          preCalls: [{ routeId: "fixture", args: {} }],
+        }),
+        user: { isPublic: false, id: crypto.randomUUID(), leadId: crypto.randomUUID(), roles: [] },
+        locale: "en-US",
+        t,
+        logger: createEndpointLogger(false, "en-US"),
+        toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+      });
+      expect(result).toMatchObject({ success: false, errorType: ErrorResponseTypes.FORBIDDEN });
+      expect(execute).not.toHaveBeenCalled();
+    } finally {
+      execute.mockRestore();
+    }
+  });
+
   it("accepts explicit models, skills, favorites and existing precedence combinations", () => {
     for (const schema of [POST.requestSchema, POST.formSchema]) {
       for (const input of [

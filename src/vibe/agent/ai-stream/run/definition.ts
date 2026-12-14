@@ -70,9 +70,10 @@ const { POST: runPost } = createEndpoint({
         request.prompt.length > 40
           ? `${request.prompt.slice(0, 40)}...`
           : request.prompt;
-      const modelName = request.model
-        ? getChatModelById(request.model).name
-        : undefined;
+      const modelName =
+        request.model && request.model !== "auto"
+          ? getChatModelById(request.model).name
+          : undefined;
       const skill = request.skill ?? undefined;
       const suffix = [modelName, skill].filter(Boolean).join(" · ");
       return {
@@ -128,7 +129,10 @@ const { POST: runPost } = createEndpoint({
         fieldType: FieldDataType.SELECT,
         label: "run.post.fields.model.label",
         description: "run.post.fields.model.description",
-        options: ChatModelIdOptions,
+        options: [
+          { value: "auto", label: "run.post.fields.model.auto" as const },
+          ...ChatModelIdOptions,
+        ],
         columns: 6,
         // Agent callers resolve the model from skill/favorite. Human surfaces
         // (web composer, desktop, CLI) keep it: the composer's model picker
@@ -139,7 +143,7 @@ const { POST: runPost } = createEndpoint({
           Platform.REMOTE_SKILL,
           Platform.CRON,
         ],
-        schema: z.enum(ChatModelId).optional(),
+        schema: z.union([z.enum(ChatModelId), z.literal("auto")]).optional(),
       }),
 
       skill: requestField(scopedTranslation, {

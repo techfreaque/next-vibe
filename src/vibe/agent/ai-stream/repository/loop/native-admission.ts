@@ -8,39 +8,72 @@ import {
 
 import { hasActiveFixtureReplay } from "../../testing/fetch-cache";
 import { StreamErrorType } from "../core/constants";
-import { checkNativeQuota } from "../core/native-quota";
+import {
+  checkNativeAdmissionDecision,
+  formatNativeQuotaBlockMessage,
+  isNativePermissionDenial,
+} from "../core/native-quota";
 import type { StreamLoopParams } from "./state";
 
 /** Check admission before the CLI starts or the wallet takes a hold. */
 export async function checkNativeTurnAdmission(
   params: StreamLoopParams,
 ): Promise<ErrorResponseType | null> {
-  const { modelConfig, ctx, threadId, user, locale, t, logger } = params;
+  const { modelConfig, ctx, threadId, user, locale, logger } = params;
   // Replay launches no CLI: the host's own quota must not fail a fixture test.
   if (await hasActiveFixtureReplay(params.toolExecutionContext)) {
     return null;
   }
-  const exhausted = await checkNativeQuota(modelConfig.providerModel);
-  if (!exhausted) {
+  const result = await checkNativeAdmissionDecision({
+    providerModel: modelConfig.providerModel,
+    user,
+    locale,
+    rootFolderId: params.toolExecutionContext.rootFolderId,
+    toolExecutionContext: params.toolExecutionContext,
+  });
+  if (!result.success) {
+    await ctx.dbWriter.emitErrorMessage({
+      threadId,
+      user,
+      content: result.message,
+      error: result,
+      errorType: StreamErrorType.STREAM_ERROR,
+      parentId: ctx.lastParentId,
+      sequenceId: ctx.lastSequenceId,
+    });
+    return result;
+  }
+  const decision = result.data;
+  if (!decision.block) {
+    if (decision.maxValueUsd !== null) {
+      params.toolExecutionContext.nativeMaxValueUsd = decision.maxValueUsd;
+    }
     return null;
   }
-  logger.info("[AI Stream] Native agent subscription quota used up", {
+  const blocked = decision.block;
+  logger.info("[AI Stream] Native agent admission blocked by usage policy", {
     model: modelConfig.id,
     threadId,
-    quotaProvider: exhausted.provider,
-    window: exhausted.window,
-    resetsAt: exhausted.resetsAt,
+    quotaProvider: blocked.provider,
+    reason: blocked.reason,
+    window: blocked.window,
+    usedPercent: blocked.usedPercent,
+    targetPercent: blocked.targetPercent,
+    reservePercent: blocked.reservePercent,
+    resetsAt: blocked.resetsAt,
+    overrideMode: blocked.override?.mode ?? null,
+    overrideExpiresAt: blocked.override?.expiresAt ?? null,
   });
-  const message = t("route.errors.nativeAgentQuotaExhausted", {
-    model: modelConfig.name,
-    resetsAt: new Date(exhausted.resetsAt).toLocaleString(locale, {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }),
-  });
+  const message = formatNativeQuotaBlockMessage(
+    blocked,
+    modelConfig.name,
+    locale,
+  );
   const error = fail({
     message,
-    errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+    errorType: isNativePermissionDenial(blocked.reason)
+      ? ErrorResponseTypes.FORBIDDEN
+      : ErrorResponseTypes.PAYMENT_REQUIRED,
   });
   await ctx.dbWriter.emitErrorMessage({
     threadId,

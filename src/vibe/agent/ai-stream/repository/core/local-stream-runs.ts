@@ -21,8 +21,18 @@
 
 import "server-only";
 
-import type { DefaultFolderId } from "next-vibe/core/execution-context";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 
+import {
+  controlNativeWorker,
+  type NativeWorkerTarget,
+} from "../../providers/native-agent/supervision/client";
+import type {
+  NativeChatRun,
+  NativeControl,
+  NativeControlStatus,
+  NativeRunFence,
+} from "../../providers/native-agent/supervision/protocol";
 import { AbortReason, StreamAbortError } from "./constants";
 
 /** One in-flight run (loop + finalization) of this process. */
@@ -35,6 +45,8 @@ export interface LocalStreamRun {
   rootFolderId: DefaultFolderId;
   registeredAt: number;
   controller: AbortController;
+  native?: NativeWorkerTarget;
+  nativeChat?: NativeChatRun;
 }
 
 declare global {
@@ -79,17 +91,76 @@ export const LocalStreamRuns = {
     return runs().get(run.threadId) === run;
   },
 
+  setNativeChat(threadId: string, runId: string, chat: NativeChatRun): void {
+    const run = runs().get(threadId);
+    if (run?.runId === runId) {
+      run.nativeChat = chat;
+    }
+  },
+
+  /** Bind the one native attempt belonging to this stored, local stream. */
+  bindNative(
+    threadId: string,
+    runId: string,
+    workspaceRoot: string,
+    attempt: 0 | 1,
+  ): NativeWorkerTarget | null {
+    const run = runs().get(threadId);
+    if (
+      !run ||
+      run.runId !== runId ||
+      run.rootFolderId === DefaultFolderId.INCOGNITO
+    ) {
+      return null;
+    }
+    const target: NativeWorkerTarget = {
+      workspaceRoot,
+      key: { threadId, runId, ownerKey: run.ownerKey, attempt },
+      chat: run.nativeChat,
+    };
+    run.native = target;
+    return target;
+  },
+
+  /** The caller supplies the authorized local owner and current streaming claim. */
+  async controlNative(
+    fence: NativeRunFence,
+    command: NativeControl,
+  ): Promise<NativeControlStatus> {
+    const run = runs().get(fence.threadId);
+    if (
+      run?.runId !== fence.runId ||
+      run.ownerKey !== fence.ownerKey ||
+      !run.native
+    ) {
+      return "not-running";
+    }
+    return controlNativeWorker(run.native, command);
+  },
+
   /** Abort the local run of a thread with a user-cancel reason. */
-  cancel(threadId: string, ownerKey?: string): LocalCancelResult {
+  cancel(
+    threadId: string,
+    ownerKey?: string,
+    runId?: string,
+  ): LocalCancelResult {
     const run = runs().get(threadId) ?? null;
-    if (!run || (ownerKey !== undefined && ownerKey !== run.ownerKey)) {
+    if (
+      !run ||
+      (ownerKey !== undefined && ownerKey !== run.ownerKey) ||
+      (runId !== undefined && runId !== run.runId)
+    ) {
       return { run: null, abortedNow: false };
     }
     if (run.controller.signal.aborted) {
       return { run, abortedNow: false };
     }
     run.controller.abort(
-      new StreamAbortError(AbortReason.USER_CANCELLED, undefined, "local-request"),
+      new StreamAbortError(
+        AbortReason.USER_CANCELLED,
+        undefined,
+        "local-request",
+      ),
     );
     return { run, abortedNow: true };
   },

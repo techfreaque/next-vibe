@@ -18,11 +18,13 @@ import { CodexResumeMismatchError } from "../../../coding-agent/providers/codex/
 import type { NativeEvent } from "../../../coding-agent/runtime/native-events";
 import { StructuredRun } from "../../../coding-agent/runtime/structured-run";
 import type { RunResult } from "../../../coding-agent/types";
+import { LocalStreamRuns } from "../../repository/core/local-stream-runs";
 import type { NativeRunMeterPort } from "../../repository/core/native-run-meter";
 import { withPartsFixture } from "../../testing/claude-code-fixture-store";
 import { logProviderRequest } from "../shared/debug-file-logger";
 import { appendClaudeHistory, claudeTranscriptMatches } from "./claude-session";
 import { createNativeCliRunner } from "./cli-runners";
+import { isAvailableOpenCodeRoute } from "./open-code/catalog";
 import { NativePartsMapper } from "./parts-mapper";
 import { nativePromptTurns, type SeedAttachment } from "./seed-transcript";
 import type { NativeTurnSession } from "./session";
@@ -31,6 +33,14 @@ import {
   type NativeHistoryTurn,
   nativeSystemPrompt,
 } from "./structured-history";
+import { claudeNativeArgs } from "./supervision/claude-args";
+import {
+  controlNativeWorker,
+  followNativeWorker,
+  type NativeWorkerTarget,
+  startNativeWorker,
+} from "./supervision/client";
+import type { NativeLaunch } from "./supervision/protocol";
 import { type RunToolGateway, startRunToolGateway } from "./tool-gateway";
 import { NATIVE_CLIS, type NativeCli } from "./tool-name";
 import {
@@ -64,50 +74,12 @@ export function parseNativeModel(
   const [prefix, ...rest] = providerModel.split(":");
   const cli = NATIVE_CLIS.find((candidate) => candidate === prefix);
   const model = rest.join(":");
-  return cli && model ? { cli, model } : null;
+  return cli && model && isAvailableOpenCodeRoute(providerModel)
+    ? { cli, model }
+    : null;
 }
 
-export function claudeNativeArgs(params: {
-  model: string;
-  /** New session id, or the session to resume (slice 3b, see sync-plan.ts). */
-  sessionId: string;
-  resume?: boolean;
-  systemPromptFile: string;
-  budgetUsd: number | null;
-  scratch?: boolean;
-  mcpConfigFile?: string;
-}): string[] {
-  return [
-    "-p",
-    "--output-format",
-    "stream-json",
-    "--verbose",
-    "--include-partial-messages",
-    ...(params.resume
-      ? ["--resume", params.sessionId]
-      : ["--session-id", params.sessionId]),
-    "--model",
-    params.model,
-    "--append-system-prompt-file",
-    params.systemPromptFile,
-    // An updated prompt replaces the recorded one on resume (slice 3).
-    "--system-prompt-snapshot",
-    "off",
-    // The host's CLAUDE.md, hooks, settings and MCP servers never leak in.
-    "--setting-sources",
-    "",
-    "--strict-mcp-config",
-    ...(params.mcpConfigFile
-      ? ["--mcp-config", params.mcpConfigFile, "--allowedTools", "mcp__vibe__*"]
-      : []),
-    "--permission-mode",
-    "acceptEdits",
-    ...(params.scratch ? ["--disallowedTools", "Bash"] : []),
-    ...(params.budgetUsd !== null && params.budgetUsd > 0
-      ? ["--max-budget-usd", params.budgetUsd.toFixed(4)]
-      : []),
-  ];
-}
+export { claudeNativeArgs } from "./supervision/claude-args";
 
 export function createNativeAgent(
   logger: EndpointLogger,
@@ -199,7 +171,8 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
   ): ReadableStream<LanguageModelV4StreamPart> {
     const parsed = parseNativeModel(this.modelId);
     const { logger, nativeRun, modelId } = this;
-    const threadId = this.toolExecutionContext.threadId;
+    const { threadId, streamRunId } = this.toolExecutionContext;
+    const useSupervision = this.options.claudeBin === undefined;
     const claudeBin = this.options.claudeBin ?? "claude";
     const cancelled = new AbortController();
     const abortSignal = AbortSignal.any([
@@ -227,12 +200,13 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
           controller.close();
           return;
         }
+        const inferenceOnly = parsed.cli === "open-code";
         const runId = crypto.randomUUID();
         const dirs = createRunDirs(
           nativeRun.workspaceRoot,
           threadId,
           runId,
-          nativeRun.repository,
+          inferenceOnly ? undefined : nativeRun.repository,
         );
         const { workspace, runDir, scratch } = dirs;
         const mapper = new NativePartsMapper(parsed.cli);
@@ -255,6 +229,7 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
             return;
           }
           const resumed =
+            !inferenceOnly &&
             claimed?.sessionId &&
             (parsed.cli !== "claude" ||
               claudeTranscriptMatches(
@@ -268,11 +243,16 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
           const sourceHistory =
             resumed?.messages ?? nativeRun.session?.fullHistory;
           const seed = sourceHistory
-            ? await buildNativeHistory(sourceHistory, storeAttachment)
+            ? await buildNativeHistory(
+                sourceHistory,
+                storeAttachment,
+                inferenceOnly,
+              )
             : ((): { history: NativeHistoryTurn[]; prompt: string } => {
                 const { blocks } = nativePromptTurns(
                   options.prompt,
                   storeAttachment,
+                  inferenceOnly,
                 );
                 const latest = blocks.at(-1);
                 const latestUser =
@@ -294,24 +274,28 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                 0,
               ),
           );
-          logProviderRequest(
-            "native-agent",
-            JSON.stringify(
-              {
-                cli: parsed.cli,
-                model: parsed.model,
-                resumed: !!resumed,
-                cwd: workspace,
-                system,
-                history: seed.history,
-                prompt: seed.prompt,
-              },
-              null,
-              2,
-            ),
-          );
-          const onEvent = (event: NativeEvent): void => {
-            nativeRun.session?.observe(event);
+          if (!inferenceOnly) {
+            logProviderRequest(
+              "native-agent",
+              JSON.stringify(
+                {
+                  cli: parsed.cli,
+                  model: parsed.model,
+                  resumed: !!resumed,
+                  cwd: workspace,
+                  system,
+                  history: seed.history,
+                  prompt: seed.prompt,
+                },
+                null,
+                2,
+              ),
+            );
+          }
+          const onEvent = (event: NativeEvent, observeSession = true): void => {
+            if (observeSession && !inferenceOnly) {
+              nativeRun.session?.observe(event);
+            }
             const priorCost = resumed?.cumulativeCostUsd;
             const currentEvent =
               event.type === "turn-end" &&
@@ -336,7 +320,7 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
             }
           };
           const pump = nativeRun.session?.gateway;
-          if (pump && Object.keys(pump.tools).length > 0) {
+          if (!inferenceOnly && pump && Object.keys(pump.tools).length > 0) {
             const started = await startRunToolGateway({
               runDir,
               logger,
@@ -354,7 +338,17 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                     if (!gatewayEnded && gateway) {
                       gatewayEnded = true;
                       gateway.closeAdmission();
-                      void gateway.waitForIdle().then(() => interrupt?.());
+                      void gateway
+                        .waitForIdle()
+                        .then(() => interrupt?.())
+                        .catch((error: Error) => {
+                          logger.error(
+                            "[NativeAgent] Gateway shutdown failed",
+                            {
+                              error: error.message,
+                            },
+                          );
+                        });
                     }
                   },
                 }),
@@ -371,83 +365,153 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
             gateway = started.data;
           }
 
-          let run;
-          if (parsed.cli === "claude") {
-            appendClaudeHistory({
-              workspace,
-              sessionId,
-              cursor: resumed?.cursor ?? null,
-              model: parsed.model,
-              history: seed.history,
-            });
-            const systemPromptFile = writeRunFile(runDir, "system.md", system);
-            const mcpConfigFile = gateway
-              ? writeRunFile(
-                  runDir,
-                  "mcp.json",
-                  JSON.stringify({
-                    mcpServers: {
-                      vibe: {
-                        type: "stdio",
-                        command: gateway.mcpServer.command,
-                        args: gateway.mcpServer.args,
-                      },
-                    },
-                  }),
+          const runGateway = gateway;
+          const supervisedTarget = (
+            attempt: 0 | 1,
+          ): NativeWorkerTarget | null =>
+            useSupervision && threadId && streamRunId
+              ? LocalStreamRuns.bindNative(
+                  threadId,
+                  streamRunId,
+                  nativeRun.workspaceRoot,
+                  attempt,
                 )
-              : undefined;
-            const args = claudeNativeArgs({
-              model: parsed.model,
-              sessionId,
-              resume: !!resumed || seed.history.length > 0,
-              systemPromptFile,
-              budgetUsd: nativeRun.meter?.budgetUsd() ?? null,
-              scratch: nativeRun.repository === undefined,
-              ...(mcpConfigFile ? { mcpConfigFile } : {}),
-            });
-            run = new StructuredRun(
-              {
-                bin: claudeBin,
-                provider: CodingAgentProvider.CLAUDE_CODE,
-                args,
-                env: {
-                  NODE_ENV: process.env.NODE_ENV,
-                  HOME: process.env.HOME,
-                  PATH: process.env.PATH,
-                  USERPROFILE: process.env.USERPROFILE,
-                  CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR,
-                  TERM: process.env.TERM,
-                  LANG: process.env.LANG,
-                  ...(gateway ? { MCP_TOOL_TIMEOUT: "2147483647" } : {}),
-                  FAKE_CLAUDE_ARGS_OUT: process.env.FAKE_CLAUDE_ARGS_OUT,
-                  FAKE_CLAUDE_RECORD_SESSION:
-                    process.env.FAKE_CLAUDE_RECORD_SESSION,
-                },
-                progress: (): void => undefined,
-                onEvent,
-                stdin: seed.prompt,
-              },
-              { cwd: workspace, name: "native", prompt: seed.prompt },
-            );
-          } else {
-            run = createNativeCliRunner({
-              cli: parsed.cli,
-              model: parsed.model,
-              ...seed,
-              system,
-              workspace,
-              runDir,
-              resumeSessionId: resumed?.sessionId ?? undefined,
-              resumeCursor: resumed?.cursor,
-              mcpServers: gateway ? [gateway.mcpServer] : [],
-              onEvent,
-            });
-          }
+              : null;
+          const baseLaunch = {
+            model: parsed.model,
+            workspace,
+            runDir,
+            gateway: runGateway !== undefined,
+          };
           const execute = async (
-            currentRun:
-              | StructuredRun
-              | ReturnType<typeof createNativeCliRunner>,
-          ): Promise<RunResult> => {
+            launch: NativeLaunch,
+            attempt: 0 | 1,
+          ): Promise<Pick<RunResult, "status" | "threadId">> => {
+            const target = supervisedTarget(attempt);
+            if (target) {
+              const started = startNativeWorker(target, launch);
+              const requestId = crypto.randomUUID();
+              interrupt = async (): Promise<boolean> => {
+                await started;
+                return (
+                  (await controlNativeWorker(target, {
+                    type: "interrupt",
+                    requestId,
+                  })) === "accepted"
+                );
+              };
+              const onAbort = (): void => {
+                void interrupt?.().catch((error: Error) => {
+                  logger.error("[NativeAgent] Native worker interrupt failed", {
+                    error: error.message,
+                  });
+                });
+              };
+              abortSignal.addEventListener("abort", onAbort, { once: true });
+              if (abortSignal.aborted) {
+                onAbort();
+              }
+              try {
+                await started;
+                let ended:
+                  | Extract<NativeEvent, { type: "turn-end" }>
+                  | undefined;
+                let steered = false;
+                const result: Pick<RunResult, "status" | "threadId"> = {
+                  status: "failed",
+                  threadId: "",
+                };
+                let resumeMismatch = false;
+                const followed = await followNativeWorker(target, {
+                  after: 0,
+                  onRecord: ({ entry }) => {
+                    if (entry.type === "settled") {
+                      resumeMismatch = entry.status === "resume-mismatch";
+                      result.status =
+                        entry.status === "completed" ||
+                        entry.status === "interrupted"
+                          ? entry.status
+                          : "failed";
+                      result.threadId = entry.sessionId;
+                    } else if (entry.type === "steered") {
+                      steered = true;
+                    } else if (entry.type === "turn-end") {
+                      ended = entry;
+                    } else {
+                      onEvent(entry);
+                    }
+                  },
+                });
+                if (
+                  resumeMismatch &&
+                  (launch.cli === "codex" || launch.cli === "agy")
+                ) {
+                  return Promise.reject(
+                    launch.cli === "codex"
+                      ? new CodexResumeMismatchError()
+                      : new AntigravityResumeMismatchError(),
+                  );
+                }
+                if (followed !== "settled") {
+                  return Promise.reject(
+                    new Error("Native worker journal is unavailable."),
+                  );
+                }
+                // A steer can change the CLI's history without changing the branch.
+                // Keep its checkpoint dirty so the next run seeds from the chat.
+                if (ended) {
+                  onEvent(ended, !steered);
+                }
+                return result;
+              } finally {
+                abortSignal.removeEventListener("abort", onAbort);
+              }
+            }
+
+            // Rowless runs remain in process and do not write a durable journal.
+            const currentRun =
+              launch.cli === "claude"
+                ? new StructuredRun(
+                    {
+                      bin: claudeBin,
+                      provider: CodingAgentProvider.CLAUDE_CODE,
+                      args: claudeNativeArgs({
+                        ...launch,
+                        systemPromptFile: writeRunFile(
+                          runDir,
+                          "system.md",
+                          system,
+                        ),
+                        ...(runGateway
+                          ? { mcpConfigFile: claudeMcpConfig(runGateway) }
+                          : {}),
+                      }),
+                      env: {
+                        NODE_ENV: process.env.NODE_ENV,
+                        HOME: process.env.HOME,
+                        PATH: process.env.PATH,
+                        USERPROFILE: process.env.USERPROFILE,
+                        CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR,
+                        TERM: process.env.TERM,
+                        LANG: process.env.LANG,
+                        ...(runGateway
+                          ? { MCP_TOOL_TIMEOUT: "2147483647" }
+                          : {}),
+                        FAKE_CLAUDE_ARGS_OUT: process.env.FAKE_CLAUDE_ARGS_OUT,
+                        FAKE_CLAUDE_RECORD_SESSION:
+                          process.env.FAKE_CLAUDE_RECORD_SESSION,
+                      },
+                      progress: (): void => undefined,
+                      onEvent,
+                      stdin: launch.prompt,
+                    },
+                    { cwd: workspace, name: "native", prompt: launch.prompt },
+                  )
+                : createNativeCliRunner({
+                    ...launch,
+                    mcpServers: runGateway ? [runGateway.mcpServer] : [],
+                    onEvent,
+                  });
             interrupt = (): Promise<boolean> => currentRun.interrupt();
             const onAbort = (): void => {
               void currentRun.interrupt().catch(() => currentRun.cancel());
@@ -465,46 +529,99 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
               await currentRun.close();
             }
           };
-          const result = await execute(run).catch(async (error: Error) => {
-            if (
-              !(
-                error instanceof CodexResumeMismatchError ||
-                error instanceof AntigravityResumeMismatchError
-              ) ||
-              !nativeRun.session ||
-              abortSignal.aborted
-            ) {
-              return Promise.reject(error);
-            }
-            // The app server verified a cursor mismatch before inference started.
-            const fresh = await buildNativeHistory(
-              nativeRun.session.fullHistory,
-              storeAttachment,
-            );
-            nativeRun.meter?.noteSeedChars(
-              system.length +
-                fresh.prompt.length +
-                fresh.history.reduce(
-                  (total, turn) => total + turn.content.length,
-                  0,
-                ),
-            );
-            return await execute(
-              createNativeCliRunner({
-                cli:
-                  error instanceof AntigravityResumeMismatchError
-                    ? "agy"
-                    : "codex",
-                model: parsed.model,
-                ...fresh,
-                system,
-                workspace,
-                runDir,
-                mcpServers: gateway ? [gateway.mcpServer] : [],
-                onEvent,
+          const claudeMcpConfig = (activeGateway: RunToolGateway): string =>
+            writeRunFile(
+              runDir,
+              "mcp.json",
+              JSON.stringify({
+                mcpServers: {
+                  vibe: {
+                    type: "stdio",
+                    command: activeGateway.mcpServer.command,
+                    args: activeGateway.mcpServer.args,
+                  },
+                },
               }),
             );
-          });
+          let launch: NativeLaunch;
+          if (parsed.cli === "claude") {
+            appendClaudeHistory({
+              workspace,
+              sessionId,
+              cursor: resumed?.cursor ?? null,
+              model: parsed.model,
+              history: seed.history,
+            });
+            writeRunFile(runDir, "system.md", system);
+            if (runGateway) {
+              claudeMcpConfig(runGateway);
+            }
+            launch = {
+              ...baseLaunch,
+              cli: "claude",
+              prompt: seed.prompt,
+              sessionId,
+              resume: !!resumed || seed.history.length > 0,
+              budgetUsd: nativeRun.meter?.budgetUsd() ?? null,
+              scratch: nativeRun.repository === undefined,
+            };
+          } else if (parsed.cli === "open-code") {
+            launch = {
+              ...baseLaunch,
+              ...seed,
+              cli: "open-code",
+              gateway: false,
+              system,
+            };
+          } else {
+            launch = {
+              ...baseLaunch,
+              cli: parsed.cli,
+              ...seed,
+              system,
+              resumeSessionId: resumed?.sessionId ?? undefined,
+              resumeCursor: resumed?.cursor,
+            };
+          }
+          const result = await execute(launch, 0).catch(
+            async (error: Error) => {
+              if (
+                !(
+                  error instanceof CodexResumeMismatchError ||
+                  error instanceof AntigravityResumeMismatchError
+                ) ||
+                !nativeRun.session ||
+                abortSignal.aborted
+              ) {
+                return Promise.reject(error);
+              }
+              // The app server verified a cursor mismatch before inference started.
+              const fresh = await buildNativeHistory(
+                nativeRun.session.fullHistory,
+                storeAttachment,
+              );
+              nativeRun.meter?.noteSeedChars(
+                system.length +
+                  fresh.prompt.length +
+                  fresh.history.reduce(
+                    (total, turn) => total + turn.content.length,
+                    0,
+                  ),
+              );
+              return execute(
+                {
+                  ...baseLaunch,
+                  cli:
+                    error instanceof AntigravityResumeMismatchError
+                      ? "agy"
+                      : "codex",
+                  ...fresh,
+                  system,
+                },
+                1,
+              );
+            },
+          );
           logger.debug("[NativeAgent] Turn ended", {
             model: parsed.model,
             status: result.status,

@@ -97,6 +97,7 @@ function filePartText(
 export function nativePromptTurns(
   prompt: LanguageModelV4Prompt,
   saveAttachment: (attachment: SeedAttachment) => string,
+  textOnly = false,
 ): { system: string; blocks: { role: "user" | "assistant"; text: string }[] } {
   const system: string[] = [];
   const blocks: { role: "user" | "assistant"; text: string }[] = [];
@@ -108,6 +109,9 @@ export function nativePromptTurns(
     }
     const lines: string[] = [];
     for (const part of message.content) {
+      if (textOnly && (part.type !== "text" || message.role === "tool")) {
+        continue;
+      }
       switch (part.type) {
         case "text":
           if (part.text.trim()) {

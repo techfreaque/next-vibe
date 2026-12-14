@@ -20,30 +20,43 @@ import {
   jsonSchema,
 } from "../codex/protocol";
 
+const usageSchema = z.object({
+  inputTokens: z.number().optional(),
+  outputTokens: z.number().optional(),
+  thoughtTokens: z.number().optional(),
+  cachedReadTokens: z.number().optional(),
+  cachedWriteTokens: z.number().optional(),
+  input_tokens: z.number().optional(),
+  output_tokens: z.number().optional(),
+  thinking_tokens: z.number().optional(),
+  cache_read_tokens: z.number().optional(),
+  cache_write_tokens: z.number().optional(),
+});
+
 const updateSchema = z.object({
   sessionId: z.string().optional(),
   update: z.object({
     sessionUpdate: z.string(),
     content: jsonSchema.optional(),
+    messageId: z.string().optional(),
     title: z.string().optional(),
     kind: z.string().optional(),
     status: z.string().optional(),
     toolCallId: z.string().optional(),
     rawInput: jsonSchema.optional(),
     rawOutput: jsonSchema.optional(),
+    _meta: z
+      .object({
+        antigravity: z
+          .object({
+            turnUsage: usageSchema.optional(),
+          })
+          .optional(),
+      })
+      .optional(),
   }),
 });
 
-const usageSchema = z.object({
-  inputTokens: z.number().optional(),
-  outputTokens: z.number().optional(),
-  thoughtTokens: z.number().optional(),
-  cachedReadTokens: z.number().optional(),
-  input_tokens: z.number().optional(),
-  output_tokens: z.number().optional(),
-  thinking_tokens: z.number().optional(),
-  cache_read_tokens: z.number().optional(),
-});
 const promptResultSchema = z.object({
   stopReason: z.string().optional(),
   usage: usageSchema.optional(),
@@ -74,14 +87,15 @@ function contentText(content: Json | undefined): string {
 
 function toUsage(usage: z.infer<typeof usageSchema>): NativeUsage {
   const cacheRead = usage.cachedReadTokens ?? usage.cache_read_tokens ?? 0;
+  const cacheWrite = usage.cachedWriteTokens ?? usage.cache_write_tokens ?? 0;
   const input = usage.inputTokens ?? usage.input_tokens ?? 0;
   return {
-    inputTokens: Math.max(0, input - cacheRead),
+    inputTokens: Math.max(0, input - cacheRead - cacheWrite),
     outputTokens:
       (usage.outputTokens ?? usage.output_tokens ?? 0) +
       (usage.thoughtTokens ?? usage.thinking_tokens ?? 0),
     cacheReadTokens: cacheRead,
-    cacheWriteTokens: 0,
+    cacheWriteTokens: cacheWrite,
   };
 }
 
@@ -92,6 +106,8 @@ export class AntigravityNativeMapper {
   private readonly started = new Set<string>();
   private text = "";
   private lastText = "";
+  private lastMessageId: string | undefined;
+  private pendingTurnUsage: NativeUsage | undefined;
   private ended = false;
 
   /** The session the run opened or resumed (ACP reports it in the open response, not as an update). */
@@ -111,6 +127,9 @@ export class AntigravityNativeMapper {
     const update = parsed.data.update;
     switch (update.sessionUpdate) {
       case "agent_message_chunk": {
+        if (update.messageId) {
+          this.lastMessageId = update.messageId;
+        }
         const text = contentText(update.content);
         if (!text) {
           return [];
@@ -172,6 +191,13 @@ export class AntigravityNativeMapper {
         }
         return events;
       }
+      case "usage_update": {
+        const turnUsage = update._meta?.antigravity?.turnUsage;
+        if (turnUsage) {
+          this.pendingTurnUsage = toUsage(turnUsage);
+        }
+        return [];
+      }
       default:
         return [];
     }
@@ -179,10 +205,15 @@ export class AntigravityNativeMapper {
 
   /** Usage of a prompt that a newer mid-turn prompt superseded; the turn goes on. */
   usage(result: Json): NativeEvent[] {
+    if (this.ended) {
+      return [];
+    }
     const parsed = promptResultSchema.safeParse(result);
     const usage = parsed.success ? parsed.data.usage : undefined;
-    return usage && !this.ended
-      ? [{ type: "usage", scope: "request", usage: toUsage(usage) }]
+    const resolved = usage ? toUsage(usage) : this.pendingTurnUsage;
+    this.pendingTurnUsage = undefined;
+    return resolved
+      ? [{ type: "usage", scope: "request", usage: resolved }]
       : [];
   }
 
@@ -195,6 +226,8 @@ export class AntigravityNativeMapper {
     const parsed = promptResultSchema.safeParse(result);
     const stopReason = parsed.success ? parsed.data.stopReason : undefined;
     const usage = parsed.success ? parsed.data.usage : undefined;
+    const resolvedUsage = usage ? toUsage(usage) : this.pendingTurnUsage;
+    this.pendingTurnUsage = undefined;
     const status =
       interrupted || stopReason === "cancelled"
         ? "interrupted"
@@ -204,12 +237,12 @@ export class AntigravityNativeMapper {
     return [
       ...this.closeText(),
       ...this.closeReasoning(),
-      ...(usage
+      ...(resolvedUsage
         ? [
             {
               type: "usage" as const,
               scope: "request" as const,
-              usage: toUsage(usage),
+              usage: resolvedUsage,
             },
           ]
         : []),
@@ -217,6 +250,9 @@ export class AntigravityNativeMapper {
         type: "turn-end",
         status,
         finalText: this.text || this.lastText,
+        ...(status === "completed" && this.lastMessageId
+          ? { cursor: this.lastMessageId }
+          : {}),
         ...(status === "failed"
           ? { error: `Antigravity stopped: ${stopReason ?? "unknown"}.` }
           : {}),
@@ -230,9 +266,20 @@ export class AntigravityNativeMapper {
       return [];
     }
     this.ended = true;
+    const resolvedUsage = this.pendingTurnUsage;
+    this.pendingTurnUsage = undefined;
     return [
       ...this.closeText(),
       ...this.closeReasoning(),
+      ...(resolvedUsage
+        ? [
+            {
+              type: "usage" as const,
+              scope: "request" as const,
+              usage: resolvedUsage,
+            },
+          ]
+        : []),
       {
         type: "turn-end",
         status,

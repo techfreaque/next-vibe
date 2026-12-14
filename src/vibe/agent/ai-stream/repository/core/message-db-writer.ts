@@ -219,7 +219,16 @@ export class MessageDbWriter {
     creditCost?: number;
     stepCreditCost?: number;
   }): void {
-    textWrites.emitTokensUpdated(this, params);
+    textWrites.emitTokensUpdated(
+      this,
+      this.toolExecutionContext.ownerUsageRun
+        ? {
+            ...params,
+            creditCost: params.creditCost === undefined ? undefined : 0,
+            stepCreditCost: params.stepCreditCost === undefined ? undefined : 0,
+          }
+        : params,
+    );
   }
 
   /**
@@ -688,7 +697,14 @@ export class MessageDbWriter {
       turnTiming?: MessageMetadata["turnTiming"];
     },
   ): Promise<void> {
-    return this.engine.writeTokenMetadataOnly(messageId, tokens);
+    return this.engine.writeTokenMetadataOnly(
+      messageId,
+      this.toolExecutionContext.ownerUsageRun &&
+        tokens.creditCost !== null &&
+        tokens.creditCost !== undefined
+        ? { ...tokens, creditCost: 0 }
+        : tokens,
+    );
   }
 
   /** Write final content and token metadata in a single DB update. */
@@ -705,6 +721,14 @@ export class MessageDbWriter {
       creditCost?: number | null;
     },
   ): Promise<void> {
-    return this.engine.writeContentAndTokens(messageId, content, tokens);
+    return this.engine.writeContentAndTokens(
+      messageId,
+      content,
+      this.toolExecutionContext.ownerUsageRun &&
+        tokens.creditCost !== null &&
+        tokens.creditCost !== undefined
+        ? { ...tokens, creditCost: 0 }
+        : tokens,
+    );
   }
 }

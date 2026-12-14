@@ -32,6 +32,7 @@ import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 import { scopedTranslation as remoteAccessTranslation } from "next-vibe/remote-connection/customer-access/i18n";
 import { remoteConnections } from "next-vibe/remote-connection/db";
 import type { NextRequest } from "next-vibe/ui/lib/request";
+import { z } from "zod";
 
 import { CreditUsageChannel } from "@/credits/usage-channel";
 import { runWithCreditUsageChannel } from "@/credits/usage-channel-context";
@@ -41,15 +42,18 @@ import { DefaultFolderId } from "../../../../core/execution-context";
 import { chatFolders, chatThreads } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import type { SyncedFolderRow } from "../../../chat/threads/sync-provider";
-import { getChatModelById } from "../../models";
+import { ChatModelId, getChatModelById } from "../../models";
 import type {
   AiStreamPostRequestOutput,
   AiStreamPostResponseOutput,
 } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
 import { hasActiveFixtureReplay } from "../../testing/fetch-cache";
+import type { CreateAiStreamParams } from "../index";
 import { getMissingProviderKeyMessage } from "../setup/model-credit-phase";
 import { RELAY_RECEIVER_NO_PROVIDER_KEY } from "./constants";
+
+const relayModelSchema = z.enum(ChatModelId);
 
 /**
  * Rebuild the caller's sub-chain (leaf `subFolderId` and its content ancestors)
@@ -261,14 +265,24 @@ export async function runWsProviderStream(params: {
       });
     }
 
+    const modelId = relayModelSchema.safeParse(data.model).data;
+    const receiverModel =
+      modelId === undefined ? null : getChatModelById(modelId);
+    if (data.model && !receiverModel) {
+      return fail({
+        message: t("route.errors.invalidRequestData", {
+          issue: t("post.model.label"),
+        }),
+        errorType: ErrorResponseTypes.BAD_REQUEST,
+      });
+    }
+
     // A relay receiver hosts the whole loop, so it needs the provider key
     // for the model. Without it, tell the caller to run the loop itself
     // rather than failing the turn (inference-provider mode never needs it:
     // the caller's provider connection is the model pipe).
-    if (ctx.mode === "relay" && data.model) {
-      const missingKey = getMissingProviderKeyMessage(
-        getChatModelById(data.model),
-      );
+    if (ctx.mode === "relay" && receiverModel) {
+      const missingKey = getMissingProviderKeyMessage(receiverModel);
       if (
         missingKey !== null &&
         !(await hasActiveFixtureReplay({
@@ -317,8 +331,7 @@ export async function runWsProviderStream(params: {
     // and the catalog text must not reach the system prompt either — a prompt
     // that says "call generate_image({...}) directly" makes the model emit a
     // (provider-rejected) tool call instead of producing its native output.
-    const receiverModelSupportsTools =
-      getChatModelById(data.model)?.supportsTools ?? true;
+    const receiverModelSupportsTools = receiverModel?.supportsTools ?? true;
 
     if (
       receiverModelSupportsTools &&
@@ -582,68 +595,64 @@ export async function runWsProviderStream(params: {
     // Dynamic import: index.ts statically imports runRelayBranch from this file,
     // so a static import of "../index" here would create an import cycle.
     const { AiStreamRepository } = await import("../index");
+    const streamParams: CreateAiStreamParams & { awaitResult: true } = {
+      data: aiStreamData,
+      locale,
+      logger,
+      user: loopUser,
+      request,
+      // awaitResult = run the FULL agent loop (every tool round) to completion
+      // and return only when the thread is settled. The relay caller dispatches
+      // this via runInProcessTyped and treats the return as "the remote loop
+      // finished" — with awaitResult:false the call would return after the first
+      // turn, before tool rounds complete, and the caller would mirror back a
+      // partial thread.
+      awaitResult: true,
+      // The receiver loop mirrors a live session — confirmation gates apply.
+      relayReceiver: true,
+      turnStepLimitOverride: ctx.turnStepLimit,
+      turnCreditLimitOverride: ctx.turnCreditLimit,
+      maxToolCalls: ctx.maxToolCalls,
+      // The executor's copy is FOREIGN-ORIGIN: owned by the caller, placed at
+      // REMOTE/<caller>/<folderPath>, loop local (it runs right here).
+      ...(isRelayPersist ? { originInstanceId: callerInstanceId } : {}),
+      // Model-pipe mode (caller supplied its tool specs): the relayed caller
+      // context is the AUTHORITATIVE identity — this node's own System
+      // Context must not name itself as the acting instance.
+      suppressSelfIdentity: Boolean(providerTools && providerTools.length > 0),
+      // The caller OWNS this thread — rename-thread must round-trip to it so the
+      // owner's title updates (the mirror titles stay in parity).
+      relayCallerInstanceId: isRelayPersist ? callerInstanceId : undefined,
+      subAgentDepth: 0,
+      t,
+      extraInstructions,
+      // No skip: the loop runs as the connection-owner (loopUser), who has a wallet
+      // on THIS node, so normal validation + billing applies for BOTH modes. This is
+      // what makes inference-provider bill on both sides (each hop bills its own
+      // markup) and remote-folder bill only on the instance that runs the loop.
+      confirmationOverridesOverride:
+        ctx.confirmationOverrides
+          ?.filter(
+            (o): o is { toolId: string; requiresConfirmation: boolean } =>
+              typeof o.toolId === "string" &&
+              typeof o.requiresConfirmation === "boolean",
+          )
+          .map((o) => ({
+            toolId: o.toolId,
+            requiresConfirmation: o.requiresConfirmation,
+          })) ?? null,
+      ...(toolsOverride ? { toolsOverride } : {}),
+      // The override tools' closures hold receiverToolsContext — the stream
+      // wires its live pendingToolMessages onto it (park anchors + revival).
+      ...(receiverToolsContext ? { toolsContext: receiverToolsContext } : {}),
+    };
     const result = await runWithCreditUsageChannel(
       {
         channel: CreditUsageChannel.REMOTE,
         remoteConnectionId: callerConnection.id,
         remoteInstanceLabel: callerInstanceId,
       },
-      () =>
-        AiStreamRepository.createAiStream({
-          data: aiStreamData,
-          locale,
-          logger,
-          user: loopUser,
-          request,
-          // awaitResult = run the FULL agent loop (every tool round) to completion
-          // and return only when the thread is settled. The relay caller dispatches
-          // this via runInProcessTyped and treats the return as "the remote loop
-          // finished" — with awaitResult:false the call would return after the first
-          // turn, before tool rounds complete, and the caller would mirror back a
-          // partial thread.
-          awaitResult: true,
-          // The receiver loop mirrors a live session — confirmation gates apply.
-          relayReceiver: true,
-          turnStepLimitOverride: ctx.turnStepLimit,
-          turnCreditLimitOverride: ctx.turnCreditLimit,
-          maxToolCalls: ctx.maxToolCalls,
-          // The executor's copy is FOREIGN-ORIGIN: owned by the caller, placed at
-          // REMOTE/<caller>/<folderPath>, loop local (it runs right here).
-          ...(isRelayPersist ? { originInstanceId: callerInstanceId } : {}),
-          // Model-pipe mode (caller supplied its tool specs): the relayed caller
-          // context is the AUTHORITATIVE identity — this node's own System
-          // Context must not name itself as the acting instance.
-          suppressSelfIdentity: Boolean(
-            providerTools && providerTools.length > 0,
-          ),
-          // The caller OWNS this thread — rename-thread must round-trip to it so the
-          // owner's title updates (the mirror titles stay in parity).
-          relayCallerInstanceId: isRelayPersist ? callerInstanceId : undefined,
-          subAgentDepth: 0,
-          t,
-          extraInstructions,
-          // No skip: the loop runs as the connection-owner (loopUser), who has a wallet
-          // on THIS node, so normal validation + billing applies for BOTH modes. This is
-          // what makes inference-provider bill on both sides (each hop bills its own
-          // markup) and remote-folder bill only on the instance that runs the loop.
-          confirmationOverridesOverride:
-            ctx.confirmationOverrides
-              ?.filter(
-                (o): o is { toolId: string; requiresConfirmation: boolean } =>
-                  typeof o.toolId === "string" &&
-                  typeof o.requiresConfirmation === "boolean",
-              )
-              .map((o) => ({
-                toolId: o.toolId,
-                requiresConfirmation: o.requiresConfirmation,
-              })) ?? null,
-          ...(toolsOverride ? { toolsOverride } : {}),
-          // The override tools' closures hold receiverToolsContext — the stream
-          // wires its live pendingToolMessages onto it (park anchors + revival).
-          ...(receiverToolsContext
-            ? { toolsContext: receiverToolsContext }
-            : {}),
-        }),
+      () => AiStreamRepository.createAiStream(streamParams),
     );
 
     if (!result.success) {

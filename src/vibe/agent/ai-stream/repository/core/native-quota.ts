@@ -1,24 +1,84 @@
 /**
- * Quota fail-fast for native agent turns. A native turn spends the admin's
- * CLI subscription (Claude, ChatGPT, Google). When the saved usage snapshot
- * (the one `coding-agent-usage` reads) shows a window used up that has not
- * reset yet, the turn fails with a clear message before any credit hold or
- * CLI launch. No silent fallback to another model.
+ * Quota and usage-policy admission for concrete native agent turns.
+ * Reads the shared persisted policy state (pacing, reserve, overrides,
+ * monetary/value budgets, and per-user grants) alongside saved provider
+ * snapshots before any credit hold or CLI launch.
  */
 
 import "server-only";
 
+import type { DefaultFolderId } from "next-vibe/core/execution-context";
+import {
+  type CountryLanguage,
+  defaultLocale,
+} from "next-vibe/core/i18n/core/config";
+import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
+import {
+  type ResponseType,
+  success,
+} from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+
 import { readSavedQuota } from "../../../coding-agent/usage/repository";
 import { QuotaProvider } from "../../../coding-agent/usage/schema";
+import { AgentUsageMeterRepository } from "../../../usage-meter/repository";
+import {
+  classifyRequestActor,
+  type PolicyExecutionContextSlice,
+} from "../../../usage-policy/classification";
+import { formatAdmissionBlockMessage } from "../../../usage-policy/messages";
+import {
+  evaluateSourceAdmission,
+  type MeasuredWindow,
+  type PacingOverride,
+  type PolicyDenialReason,
+  type SourceBudgetObservation,
+  type SourcePacing,
+  type UserSourceGrantRecord,
+  type WindowKind,
+} from "../../../usage-policy/pacing";
+import {
+  policyReadFailure,
+  readSourcePolicy,
+  readUserSourceGrant,
+} from "../../../usage-policy/repository";
 
 type QuotaProviderValue = (typeof QuotaProvider)[keyof typeof QuotaProvider];
 
-/** A used-up quota window that blocks the turn. */
+/** A used-up quota window that blocks the turn (legacy fail-fast shape). */
 export interface NativeQuotaExhausted {
   provider: QuotaProviderValue;
   window: "weekly" | "fiveHour";
   /** ISO time the window resets. */
   resetsAt: string;
+}
+
+/** Detailed policy/quota admission refusal for concrete native model turns. */
+export interface NativeQuotaBlock {
+  provider: QuotaProviderValue;
+  window: WindowKind | null;
+  reason: PolicyDenialReason;
+  usedPercent: number | null;
+  targetPercent: number | null;
+  reservePercent: number;
+  autonomousCeilingPercent: number | null;
+  resetsAt: string | null;
+  override: PacingOverride | null;
+  weeklyUsedUsd: number | null;
+  weeklyBudgetUsd: number | null;
+  estimatedRunValueUsd: number | null;
+  maxValuePerRunUsd: number | null;
+  userWeeklyValueUsd: number | null;
+  grantWeeklyValueBudgetUsd: number | null;
+}
+
+export function isNativePermissionDenial(reason: PolicyDenialReason): boolean {
+  return (
+    reason === "grant_required" ||
+    reason === "grant_denied" ||
+    reason === "raw_host_tools_forbidden"
+  );
 }
 
 /**
@@ -79,7 +139,296 @@ export function exhaustedWindow(
   return null;
 }
 
-/** Check the saved snapshot of the native model's subscription. */
+export interface EvaluateNativeAdmissionParams {
+  provider: QuotaProviderValue;
+  windows: {
+    weekly: MeasuredWindow | null;
+    fiveHour: MeasuredWindow | null;
+  };
+  policy: SourcePacing;
+  override: PacingOverride | null;
+  isAdmin: boolean;
+  ownerInteractive: boolean;
+  requestsRawHostTools?: boolean;
+  grant?: Pick<
+    UserSourceGrantRecord,
+    "allowed" | "weeklyValueBudgetUsd"
+  > | null;
+  budget?: SourceBudgetObservation | null;
+  nowMs: number;
+}
+
+/**
+ * Pure policy-aware admission check for one concrete native subscription.
+ */
+export function evaluateNativeQuotaAdmission(
+  params: EvaluateNativeAdmissionParams,
+): NativeQuotaBlock | null {
+  const result = evaluateSourceAdmission({
+    source: params.provider,
+    isSubscription: true,
+    isAdmin: params.isAdmin,
+    ownerInteractive: params.ownerInteractive,
+    requestsRawHostTools: params.requestsRawHostTools ?? false,
+    grant: params.grant ?? null,
+    windows: params.windows,
+    policy: params.policy,
+    override: params.override,
+    nowMs: params.nowMs,
+    budget: params.budget ?? null,
+  });
+  if (result.allowed || result.reason === null) {
+    return null;
+  }
+  const activeWindow =
+    result.blockingWindow === "fiveHour"
+      ? (result.pace?.fiveHour ?? null)
+      : (result.pace?.weekly ?? result.pace?.fiveHour ?? null);
+  return {
+    provider: params.provider,
+    window: result.blockingWindow,
+    reason: result.reason,
+    usedPercent: activeWindow?.usedPercent ?? null,
+    targetPercent: activeWindow?.targetPercent ?? null,
+    reservePercent: result.effectiveReservePercent,
+    autonomousCeilingPercent: activeWindow?.autonomousCeilingPercent ?? null,
+    resetsAt: activeWindow?.resetsAt ?? null,
+    override: result.override,
+    weeklyUsedUsd: params.budget?.sourceWeeklyUsedUsd ?? null,
+    weeklyBudgetUsd: params.policy.weeklyBudgetUsd,
+    estimatedRunValueUsd: params.budget?.estimatedRunValueUsd ?? null,
+    maxValuePerRunUsd: params.policy.maxValuePerRunUsd,
+    userWeeklyValueUsd: params.budget?.userWeeklyValueUsd ?? null,
+    grantWeeklyValueBudgetUsd: params.grant?.weeklyValueBudgetUsd ?? null,
+  };
+}
+
+export interface CheckNativeAdmissionParams {
+  providerModel: string;
+  user?: JwtPayloadType | null;
+  rootFolderId?: DefaultFolderId | null;
+  toolExecutionContext?: Partial<PolicyExecutionContextSlice> | null;
+  isAdmin?: boolean;
+  ownerInteractive?: boolean;
+  requestsRawHostTools?: boolean;
+  budget?: SourceBudgetObservation | null;
+  nowMs?: number;
+  locale?: CountryLanguage;
+}
+
+export interface NativeAdmissionDecision {
+  block: NativeQuotaBlock | null;
+  /**
+   * Trusted per-run USD list-value cap to attach to `toolExecutionContext.nativeMaxValueUsd`
+   * before `reserveNativeRun`. Null when uncapped.
+   */
+  maxValueUsd: number | null;
+}
+
+const WEEKLY_WINDOW_MS = 168 * 3_600_000;
+
+async function readWindowListValueSpendUsd(
+  provider: QuotaProviderValue,
+  resetsAt: string | null,
+  nowMs: number,
+  locale: CountryLanguage,
+  actorId?: string,
+): Promise<ResponseType<number>> {
+  const resetMs = resetsAt ? Date.parse(resetsAt) : NaN;
+  const from = new Date(
+    Number.isFinite(resetMs) && resetMs > nowMs
+      ? resetMs - WEEKLY_WINDOW_MS
+      : nowMs - WEEKLY_WINDOW_MS,
+  );
+  try {
+    const stats = await AgentUsageMeterRepository.spendInWindow({
+      source: `subscription:${provider}`,
+      from,
+      to: new Date(nowMs),
+      ...(actorId ? { actorId } : {}),
+    });
+    return stats.measurementsWithoutValue
+      ? policyReadFailure(locale)
+      : success(stats.listValueUsd);
+  } catch (error) {
+    return policyReadFailure(locale, parseError(error));
+  }
+}
+
+function minPositiveCap(
+  caps: ReadonlyArray<number | null | undefined>,
+): number | null {
+  let smallest: number | null = null;
+  for (const cap of caps) {
+    if (cap !== null && cap !== undefined && Number.isFinite(cap)) {
+      smallest = smallest === null ? cap : Math.min(smallest, cap);
+    }
+  }
+  return smallest;
+}
+
+/**
+ * Evaluate persisted usage-policy state, per-user grants, monetary budgets,
+ * and saved provider quota, returning both any refusal block and the trusted
+ * per-run USD list-value cap for `toolExecutionContext.nativeMaxValueUsd`.
+ */
+export async function checkNativeAdmissionDecision(
+  params: CheckNativeAdmissionParams,
+): Promise<ResponseType<NativeAdmissionDecision>> {
+  const provider = nativeQuotaProvider(params.providerModel);
+  if (!provider) {
+    return success({ block: null, maxValueUsd: null });
+  }
+  const nowMs = params.nowMs ?? Date.now();
+  const locale = params.locale ?? defaultLocale;
+  const actor = classifyRequestActor({
+    user: params.user,
+    rootFolderId: params.rootFolderId,
+    toolExecutionContext: params.toolExecutionContext,
+  });
+  const isAdmin = params.isAdmin ?? actor.isAdmin;
+  const ownerInteractive =
+    isAdmin && (params.ownerInteractive ?? actor.ownerInteractive);
+
+  const [policyResult, quota, grantResult] = await Promise.all([
+    readSourcePolicy(provider, nowMs, locale),
+    readSavedQuota(provider),
+    !isAdmin && actor.userId
+      ? readUserSourceGrant(actor.userId, provider, locale)
+      : success(null),
+  ]);
+  if (!policyResult.success) {
+    return policyResult;
+  }
+  if (!grantResult.success) {
+    return grantResult;
+  }
+  const storedPolicy = policyResult.data;
+  const grant = grantResult.data;
+  const windows = {
+    weekly: quota.weekly
+      ? {
+          usedPercent: quota.weekly.usedPercent,
+          resetsAt: quota.weekly.resetsAt,
+        }
+      : null,
+    fiveHour: quota.fiveHour
+      ? {
+          usedPercent: quota.fiveHour.usedPercent,
+          resetsAt: quota.fiveHour.resetsAt,
+        }
+      : null,
+  };
+
+  const admission = {
+    provider,
+    windows,
+    policy: storedPolicy.pacing,
+    override: storedPolicy.override,
+    isAdmin,
+    ownerInteractive,
+    requestsRawHostTools: params.requestsRawHostTools,
+    grant,
+    nowMs,
+  };
+  let budget = params.budget;
+  const initialBlock = evaluateNativeQuotaAdmission({ ...admission, budget });
+  if (initialBlock) {
+    return success({ block: initialBlock, maxValueUsd: null });
+  }
+  if (
+    !budget &&
+    (storedPolicy.pacing.weeklyBudgetUsd !== null ||
+      (grant?.weeklyValueBudgetUsd ?? null) !== null)
+  ) {
+    const resetsAt = quota.weekly?.resetsAt ?? null;
+    const [sourceSpend, userSpend] = await Promise.all([
+      storedPolicy.pacing.weeklyBudgetUsd !== null
+        ? readWindowListValueSpendUsd(provider, resetsAt, nowMs, locale)
+        : success(null),
+      (grant?.weeklyValueBudgetUsd ?? null) !== null && actor.userId
+        ? readWindowListValueSpendUsd(
+            provider,
+            resetsAt,
+            nowMs,
+            locale,
+            actor.userId,
+          )
+        : success(null),
+    ]);
+    if (!sourceSpend.success) {
+      return sourceSpend;
+    }
+    if (!userSpend.success) {
+      return userSpend;
+    }
+    budget = {
+      sourceWeeklyUsedUsd: sourceSpend.data,
+      userWeeklyValueUsd: userSpend.data,
+    };
+    const block = evaluateNativeQuotaAdmission({ ...admission, budget });
+    if (block) {
+      return success({ block, maxValueUsd: null });
+    }
+  }
+
+  const remainingSourceBudget =
+    storedPolicy.pacing.weeklyBudgetUsd !== null &&
+    budget?.sourceWeeklyUsedUsd !== null &&
+    budget?.sourceWeeklyUsedUsd !== undefined
+      ? Math.max(
+          0,
+          storedPolicy.pacing.weeklyBudgetUsd - budget.sourceWeeklyUsedUsd,
+        )
+      : storedPolicy.pacing.weeklyBudgetUsd;
+  const remainingGrantBudget =
+    !isAdmin &&
+    grant?.weeklyValueBudgetUsd !== null &&
+    grant?.weeklyValueBudgetUsd !== undefined
+      ? budget?.userWeeklyValueUsd !== null &&
+        budget?.userWeeklyValueUsd !== undefined
+        ? Math.max(0, grant.weeklyValueBudgetUsd - budget.userWeeklyValueUsd)
+        : grant.weeklyValueBudgetUsd
+      : null;
+
+  const maxValueUsd = minPositiveCap([
+    storedPolicy.pacing.maxValuePerRunUsd,
+    remainingSourceBudget,
+    remainingGrantBudget,
+  ]);
+
+  return success({ block: null, maxValueUsd });
+}
+
+/** Format a localized error message showing used %, target %, override/expiry, and reserve. */
+export function formatNativeQuotaBlockMessage(
+  block: NativeQuotaBlock,
+  modelName: string,
+  locale: CountryLanguage = defaultLocale,
+): TranslatedKeyType {
+  return formatAdmissionBlockMessage(
+    {
+      model: modelName,
+      source: block.provider,
+      reason: block.reason,
+      window: block.window,
+      usedPercent: block.usedPercent,
+      targetPercent: block.targetPercent,
+      reservePercent: block.reservePercent,
+      resetsAt: block.resetsAt,
+      override: block.override,
+      weeklyUsedUsd: block.weeklyUsedUsd,
+      weeklyBudgetUsd: block.weeklyBudgetUsd,
+      estimatedRunValueUsd: block.estimatedRunValueUsd,
+      maxValuePerRunUsd: block.maxValuePerRunUsd,
+      userWeeklyValueUsd: block.userWeeklyValueUsd,
+      grantWeeklyValueBudgetUsd: block.grantWeeklyValueBudgetUsd,
+    },
+    locale,
+  );
+}
+
+/** Check the saved snapshot of the native model's subscription (legacy fail-fast API). */
 export async function checkNativeQuota(
   providerModel: string,
 ): Promise<NativeQuotaExhausted | null> {

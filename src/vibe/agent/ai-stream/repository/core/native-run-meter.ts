@@ -174,6 +174,7 @@ export class NativeRunMeter implements NativeRunMeterPort {
   private ran = false;
   private cliCostUsd: number | null = null;
   private spendCapCredits: number | null = null;
+  private listValueCapUsd: number | null = null;
   private readonly listeners: Array<() => void> = [];
   private taken = false;
   private finished = false;
@@ -185,10 +186,13 @@ export class NativeRunMeter implements NativeRunMeterPort {
   constructor(private readonly model: ChatModelOption) {}
 
   budgetUsd(): number | null {
-    if (this.spendCapCredits === null) {
-      return null;
-    }
-    return upstreamBudgetUsd(this.spendCapCredits);
+    const walletUsd =
+      this.spendCapCredits === null
+        ? null
+        : upstreamBudgetUsd(this.spendCapCredits);
+    return this.listValueCapUsd === null || walletUsd === null
+      ? (this.listValueCapUsd ?? walletUsd)
+      : Math.min(this.listValueCapUsd, walletUsd);
   }
 
   private liveTurn?: PromiseWithResolvers<void>;
@@ -304,6 +308,17 @@ export class NativeRunMeter implements NativeRunMeterPort {
   /** The grant sets the turn's hard credit ceiling (Claude budget flag). */
   setSpendCap(credits: number): void {
     this.spendCapCredits = Math.max(0, credits);
+  }
+
+  /** Source-policy cap in USD at the model's list price. */
+  enforceListValueLimit(usd: number, onStop: () => void): void {
+    this.listValueCapUsd = usd;
+    this.onUpdate(() => {
+      if (!this.finished && !this.signal.aborted && this.reading().usd >= usd) {
+        this.stop();
+        onStop();
+      }
+    });
   }
 
   /** Ask the provider to end the run (credits cannot pay another request). */

@@ -22,7 +22,12 @@ import { scopedTranslation as aiStreamScopedTranslation } from "../../agent/ai-s
 import { chatMessages, chatThreads, type ToolCall } from "../../agent/chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../agent/chat/enum";
 import { createMessagesEmitter } from "../../agent/chat/threads/[threadId]/messages/emitter";
+import { NO_SKILL_ID } from "../../agent/skills/constants";
 import type { FavoriteConfig } from "../../agent/skills/favorites/db";
+import {
+  buildFavoriteConfig,
+  resolveFavoriteConfig,
+} from "../../agent/skills/favorites/repository";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { ResponseType } from "../../core/route/response.schema";
 import {
@@ -435,6 +440,7 @@ export class RevivalRepository {
             streamingState: ThreadStreamingState | null;
             rootFolderId: DefaultFolderId;
             folderId: string | null;
+            userId: string | null;
           }
         | undefined;
       const maxWaitMs = 3_000;
@@ -446,6 +452,7 @@ export class RevivalRepository {
             streamingState: chatThreads.streamingState,
             rootFolderId: chatThreads.rootFolderId,
             folderId: chatThreads.folderId,
+            userId: chatThreads.userId,
           })
           .from(chatThreads)
           .where(eq(chatThreads.id, threadId))
@@ -522,6 +529,8 @@ export class RevivalRepository {
             threadId: chatMessages.threadId,
             authorId: chatMessages.authorId,
             sequenceId: chatMessages.sequenceId,
+            model: chatMessages.model,
+            skill: chatMessages.skill,
           })
           .from(chatMessages)
           .where(eq(chatMessages.id, toolMessageId))
@@ -543,6 +552,8 @@ export class RevivalRepository {
               threadId: chatMessages.threadId,
               authorId: chatMessages.authorId,
               sequenceId: chatMessages.sequenceId,
+              model: chatMessages.model,
+              skill: chatMessages.skill,
             })
             .from(chatMessages)
             .where(
@@ -579,11 +590,9 @@ export class RevivalRepository {
           const isWakeUpMode = callbackMode === "wakeUp";
           const isWaitMode = callbackMode === "wait";
 
-          // Canonical model+skill resolution — EXACTLY ONE source. The original
-          // turn already resolved its model, so a stored modelId is the source
-          // (source-1, with skillId as its label); the favorite/skill are NOT
-          // competing sources here. Only when NO modelId was stored do we fall
-          // back to resolving from favoriteId (the favorite-only original turn).
+          // Prefer the original turn's resolved model. The task can carry it
+          // directly, and an owned tool row can recover it when the task only
+          // kept a favorite ID. A saved favorite still supplies tool policy.
           //
           // LOOP-REMOTE fallback: a wakeUp dispatched inside a relayed executor
           // loop settles in a goroutine whose toolExecutionContext carries no model/
@@ -634,13 +643,38 @@ export class RevivalRepository {
             effectiveSkillId =
               effectiveSkillId ?? threadDefaults?.defaultSkill ?? undefined;
           }
+          let revivalFavoriteId = favoriteId ?? undefined;
+          let revivalFavorite: FavoriteConfig | null = null;
+          const recordedModel = effectiveModelId ?? resolvedExisting?.model;
+          if (
+            recordedModel &&
+            favoriteId &&
+            !user.isPublic &&
+            thread?.userId === user.id &&
+            resolvedExisting?.threadId === threadId
+          ) {
+            // The owned tool row carries the resolved model of the original
+            // turn. A removed favorite no longer authorizes any new tool call.
+            effectiveModelId = recordedModel;
+            effectiveSkillId ??= resolvedExisting.skill ?? NO_SKILL_ID;
+            revivalFavorite = await resolveFavoriteConfig(favoriteId, user.id);
+            if (!revivalFavorite) {
+              revivalFavoriteId = undefined;
+              revivalFavorite = buildFavoriteConfig({
+                id: favoriteId,
+                skillId: effectiveSkillId,
+                availableTools: [],
+                pinnedTools: [],
+              });
+            }
+          }
           const resolved = await resolveModelSkill({
             model: effectiveModelId ?? undefined,
             skill: effectiveModelId
               ? (effectiveSkillId ?? undefined)
               : undefined,
-            favoriteId: effectiveModelId ? undefined : favoriteId,
-            favoriteConfig: null,
+            favoriteId: effectiveModelId ? undefined : revivalFavoriteId,
+            favoriteConfig: revivalFavorite,
             user,
             locale,
             logger,
@@ -683,7 +717,7 @@ export class RevivalRepository {
                 resolvedModel,
                 resolvedSkill,
                 leafMessageId: leafMessageId ?? undefined,
-                favoriteId: favoriteId ?? undefined,
+                favoriteId: revivalFavoriteId,
               });
 
               if (signaled) {
@@ -720,7 +754,7 @@ export class RevivalRepository {
                 resolvedModel,
                 resolvedSkill,
                 leafMessageId: leafMessageId ?? undefined,
-                favoriteId: favoriteId ?? undefined,
+                favoriteId: revivalFavoriteId,
               },
               threadId: effectiveThreadId,
               rootFolderId: threadRootFolderId,
@@ -816,7 +850,7 @@ export class RevivalRepository {
               sequenceIdOverride: resolvedExisting?.sequenceId ?? undefined,
               model: resolvedModel,
               skill: resolvedSkill,
-              favoriteId: favoriteId ?? undefined,
+              favoriteId: revivalFavoriteId,
               favoriteConfig: resolvedFavoriteConfig,
               subAgentDepth,
               user,

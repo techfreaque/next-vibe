@@ -7,6 +7,7 @@ import {
   ErrorResponseTypes,
   fail,
   type ResponseType,
+  success,
 } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -22,6 +23,10 @@ import {
   DEFAULT_OUTPUT_TOKENS,
 } from "../../../models/constants";
 import { calculateCreditCost } from "../../../models/models";
+import {
+  isOwnerMetered,
+  type UsageExecutionLoad,
+} from "../../../usage-meter/policy";
 import type { ChatModelOption } from "../../models";
 import type { AiStreamT } from "../../stream/i18n";
 
@@ -46,6 +51,7 @@ export class CreditValidatorHandler {
     logger: EndpointLogger;
     t: AiStreamT;
     onCreditRefusal?: (evidence: SetupCreditRefusal) => void;
+    executionLoad?: UsageExecutionLoad;
   }): Promise<
     ResponseType<{
       effectiveLeadId: string;
@@ -59,6 +65,11 @@ export class CreditValidatorHandler {
     const { user, ipAddress, modelInfo, locale, logger, t, onCreditRefusal } =
       params;
     const leadId = user.leadId;
+    if (params.executionLoad && isOwnerMetered(user, params.executionLoad)) {
+      // modelCost buys wallet admission and holds. The settlement pipeline
+      // still prices model usage from the selected route and its receipts.
+      return success({ effectiveLeadId: leadId, modelCost: 0, balance: 0 });
+    }
     const { t: creditsT } = creditsScopedTranslation.scopedT(locale);
 
     const modelCost = calculateCreditCost(

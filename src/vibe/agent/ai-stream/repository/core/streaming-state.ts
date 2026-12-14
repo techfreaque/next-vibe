@@ -24,19 +24,266 @@
 
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { and, eq, exists, isNull, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { ResolvedRelayContext } from "next-vibe/realtime/core/relay-context";
+import { BACKGROUND_AGENT_RUN_PREFIX } from "next-vibe/tasks/background-agent/constants";
+import {
+  backgroundAgentDeliveries,
+  backgroundAgentMains,
+} from "next-vibe/tasks/background-agent/db";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
-import { chatThreads } from "../../../chat/db";
-import { ThreadStreamingState } from "../../../chat/enum";
+import { chatMessages, chatThreads } from "../../../chat/db";
+import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { createFolderContentsEmitter } from "../../../chat/folder-contents/[rootFolderId]/emitter";
 import { createMessagesGetEmitter } from "../../../chat/threads/[threadId]/messages/emitter";
 import { createThreadsGetEmitter } from "../../../chat/threads/emitter";
-import { registerOwnedRun } from "./run-heartbeat";
+import { registerOwnedRun, releaseOwnedRun } from "./run-heartbeat";
+
+export interface BackgroundStreamClaim {
+  threadId: string;
+  runId: string;
+  folderId: string | null;
+  replacedRunId?: string;
+  restoreState: ThreadStreamingState.IDLE | ThreadStreamingState.WAITING;
+}
+
+/**
+ * Take or adopt the main's stream before intake has any side effects. An
+ * adopted occurrence uses its attempt UUID as the normal stream run ID.
+ * The scheduler's reservation, the thread claim and durable event are checked
+ * together on the same thread row lock used by pulse.
+ */
+export async function claimBackgroundMainStream(params: {
+  threadId: string;
+  user: JwtPayloadType;
+  logger: EndpointLogger;
+  occurrence?: { attemptId: string; messageId: string };
+  userMessageId?: string;
+  fromQueue?: boolean;
+  toolRevival?: boolean;
+  canResumeWaiting?: boolean;
+}): Promise<
+  | {
+      status: "unmanaged" | "busy" | "lost" | "duplicate";
+    }
+  | {
+      status: "claimed";
+      claim: BackgroundStreamClaim;
+    }
+> {
+  const { threadId, user, logger, occurrence } = params;
+  const expected = occurrence
+    ? `${BACKGROUND_AGENT_RUN_PREFIX}${occurrence.attemptId}`
+    : undefined;
+  const result = await db.transaction(async (tx) => {
+    const [thread] = await tx
+      .select({
+        ownerId: chatThreads.userId,
+        folderId: chatThreads.folderId,
+        streamingRunId: chatThreads.streamingRunId,
+        state: chatThreads.streamingState,
+      })
+      .from(chatThreads)
+      .where(
+        and(
+          eq(chatThreads.id, threadId),
+          eq(chatThreads.rootFolderId, DefaultFolderId.BACKGROUND),
+          isNull(chatThreads.parentThreadId),
+          isNull(chatThreads.originInstanceId),
+          isNull(chatThreads.loopInstanceId),
+          eq(chatThreads.archived, false),
+          exists(
+            tx
+              .select({ one: sql`1` })
+              .from(backgroundAgentMains)
+              .where(
+                and(
+                  eq(backgroundAgentMains.threadId, chatThreads.id),
+                  eq(backgroundAgentMains.ownerId, chatThreads.userId),
+                ),
+              ),
+          ),
+        ),
+      )
+      .for("update");
+    if (!thread) {
+      return occurrence ? "lost" : "unmanaged";
+    }
+    if (params.userMessageId && !params.fromQueue && !occurrence) {
+      const [existing] = await tx
+        .select({ id: chatMessages.id })
+        .from(chatMessages)
+        .where(
+          and(
+            eq(chatMessages.id, params.userMessageId),
+            eq(chatMessages.threadId, threadId),
+            eq(chatMessages.role, ChatMessageRole.USER),
+          ),
+        );
+      if (existing) {
+        return "duplicate";
+      }
+    }
+
+    let replacedRunId: string | undefined;
+    if (occurrence) {
+      if (
+        user.isPublic ||
+        thread.ownerId !== user.id ||
+        thread.state !== ThreadStreamingState.STREAMING ||
+        thread.streamingRunId !== expected
+      ) {
+        return "lost";
+      }
+      const [delivery] = await tx
+        .select({ id: backgroundAgentDeliveries.id })
+        .from(backgroundAgentDeliveries)
+        .where(
+          and(
+            eq(backgroundAgentDeliveries.id, occurrence.messageId),
+            eq(backgroundAgentDeliveries.threadId, threadId),
+            eq(backgroundAgentDeliveries.ownerId, user.id),
+            eq(backgroundAgentDeliveries.attemptId, occurrence.attemptId),
+            isNull(backgroundAgentDeliveries.consumedAt),
+          ),
+        );
+      if (!delivery) {
+        return "lost";
+      }
+    } else if (
+      thread.state !== ThreadStreamingState.IDLE &&
+      !(
+        thread.state === ThreadStreamingState.WAITING && params.canResumeWaiting
+      )
+    ) {
+      // The tool revival repository can already own a separate revival slot.
+      // Leave that path intact, but never let it adopt a scheduler's token.
+      if (
+        params.toolRevival &&
+        thread.state === ThreadStreamingState.STREAMING &&
+        thread.streamingRunId &&
+        !thread.streamingRunId.startsWith(BACKGROUND_AGENT_RUN_PREFIX)
+      ) {
+        const [scheduled] = await tx
+          .select({ id: backgroundAgentDeliveries.id })
+          .from(backgroundAgentDeliveries)
+          .where(
+            and(
+              eq(backgroundAgentDeliveries.threadId, threadId),
+              sql`${backgroundAgentDeliveries.attemptId}::text = ${thread.streamingRunId}`,
+              isNull(backgroundAgentDeliveries.consumedAt),
+            ),
+          );
+        if (scheduled) {
+          return "busy";
+        }
+        replacedRunId = thread.streamingRunId;
+      } else {
+        return "busy";
+      }
+    }
+
+    const runId = occurrence?.attemptId ?? crypto.randomUUID();
+    const now = new Date();
+    const [claimed] = await tx
+      .update(chatThreads)
+      .set({
+        streamingState: ThreadStreamingState.STREAMING,
+        streamingRunId: runId,
+        streamingHeartbeatAt: now,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(chatThreads.id, threadId),
+          eq(chatThreads.streamingState, thread.state),
+          thread.streamingRunId === null
+            ? isNull(chatThreads.streamingRunId)
+            : eq(chatThreads.streamingRunId, thread.streamingRunId),
+        ),
+      )
+      .returning({ id: chatThreads.id });
+    if (!claimed) {
+      return occurrence ? "lost" : "busy";
+    }
+    return {
+      threadId,
+      runId,
+      folderId: thread.folderId,
+      replacedRunId,
+      restoreState:
+        thread.state === ThreadStreamingState.WAITING
+          ? ThreadStreamingState.WAITING
+          : ThreadStreamingState.IDLE,
+    } satisfies BackgroundStreamClaim;
+  });
+  if (typeof result === "string") {
+    return { status: result };
+  }
+  registerOwnedRun(result.runId, threadId, logger);
+  if (expected) {
+    releaseOwnedRun(expected);
+  }
+  if (result.replacedRunId) {
+    releaseOwnedRun(result.replacedRunId);
+  }
+  return { status: "claimed", claim: result };
+}
+
+/** Undo only our own early claim when intake or setup never reaches a turn. */
+export async function releaseBackgroundMainStream(
+  claim: BackgroundStreamClaim,
+  user: JwtPayloadType,
+  logger: EndpointLogger,
+): Promise<ThreadStreamingState | null> {
+  releaseOwnedRun(claim.runId);
+  const [released] = await db
+    .update(chatThreads)
+    .set({
+      streamingState: sql`CASE
+      WHEN ${chatThreads.streamingState} = ${ThreadStreamingState.WAITING}
+      THEN ${ThreadStreamingState.WAITING}
+      ELSE ${claim.restoreState}
+    END`,
+      streamingRunId: null,
+      streamingHeartbeatAt: null,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(chatThreads.id, claim.threadId),
+        eq(chatThreads.streamingRunId, claim.runId),
+      ),
+    )
+    .returning({ state: chatThreads.streamingState });
+  if (released) {
+    await emitStreamingState({
+      threadId: claim.threadId,
+      state: released.state,
+      user,
+      logger,
+      rootFolderId: DefaultFolderId.BACKGROUND,
+      subFolderId: claim.folderId,
+    });
+  }
+  return released?.state ?? null;
+}
+
+/** Canonical finalization has already cleared ownership. Never touch a new run. */
+export async function clearSettledBackgroundHeartbeat(
+  threadId: string,
+): Promise<void> {
+  await db
+    .update(chatThreads)
+    .set({ streamingHeartbeatAt: null })
+    .where(
+      and(eq(chatThreads.id, threadId), isNull(chatThreads.streamingRunId)),
+    );
+}
 
 /** Everything the 3-channel fan-out needs. When rootFolderId/subFolderId are
  *  omitted they are loaded from the thread row (one round-trip). */

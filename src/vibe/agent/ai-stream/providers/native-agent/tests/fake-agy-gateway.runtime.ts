@@ -63,6 +63,7 @@ const replayCall = z.object({
   input: z.record(z.string(), z.json()),
   callbackMode: callbackModes,
   instanceId: z.string().optional(),
+  mcpRequestId: rpcId.optional(),
 });
 const mcpInitializeResult = z.object({ protocolVersion: z.string() });
 const mcpCatalogResult = z.object({
@@ -83,6 +84,7 @@ let activePrompt: z.infer<typeof rpcId> | undefined;
 let sessionId: string | undefined;
 let approvedCall: z.infer<typeof replayCall> | undefined;
 let pendingGatewayReply: { cancelled: boolean } | undefined;
+let cancelUsageProbe = false;
 
 function trace(entry: Record<string, WidgetData>): void {
   appendFileSync(tracePath, `${JSON.stringify(entry)}\n`);
@@ -102,30 +104,38 @@ function readJson<T>(schema: z.ZodType<T>, line: string): T | undefined {
   }
 }
 
+function emitText(text: string): void {
+  send({
+    method: "session/update",
+    params: {
+      sessionId,
+      update: {
+        sessionUpdate: "agent_message_chunk",
+        content: { type: "text", text },
+      },
+    },
+  });
+}
+
 function finish(text?: string, stopReason = "end_turn"): void {
   if (activePrompt === undefined) {
     return;
   }
   if (text) {
-    send({
-      method: "session/update",
-      params: {
-        sessionId,
-        update: {
-          sessionUpdate: "agent_message_chunk",
-          content: { type: "text", text },
-        },
-      },
-    });
+    emitText(text);
+  }
+  const usage = cancelUsageProbe
+    ? { inputTokens: 32_000, cachedReadTokens: 20_000, outputTokens: 131 }
+    : { inputTokens: 10, outputTokens: 15, totalTokens: 25 };
+  if (cancelUsageProbe) {
+    trace({ event: "cancel-usage", usage });
   }
   send({
     id: activePrompt,
-    result: {
-      stopReason,
-      usage: { inputTokens: 10, outputTokens: 15, totalTokens: 25 },
-    },
+    result: { stopReason, usage },
   });
   activePrompt = undefined;
+  cancelUsageProbe = false;
 }
 
 function failPrompt(error: string): void {
@@ -148,7 +158,7 @@ async function callGateway(
     Symbol.asyncIterator
   ]();
   const exchange = async <T>(
-    id: number,
+    id: z.infer<typeof rpcId>,
     method: string,
     params: WidgetData,
     resultSchema: z.ZodType<T>,
@@ -173,7 +183,7 @@ async function callGateway(
   };
   try {
     await exchange(
-      1,
+      "fixture-initialize",
       "initialize",
       {
         protocolVersion: "2025-11-25",
@@ -185,7 +195,12 @@ async function callGateway(
     bridge.stdin.write(
       '{"jsonrpc":"2.0","method":"notifications/initialized"}\n',
     );
-    const catalog = await exchange(2, "tools/list", {}, mcpCatalogResult);
+    const catalog = await exchange(
+      "fixture-catalog",
+      "tools/list",
+      {},
+      mcpCatalogResult,
+    );
     const names = catalog.tools.map(({ name }) => name);
     trace({ event: "catalog", names });
     if (!names.includes("execute-tool")) {
@@ -193,12 +208,13 @@ async function callGateway(
     }
     const pending = { cancelled: false };
     pendingGatewayReply = pending;
+    const { mcpRequestId, ...args } = call;
     const { content, isError } = await exchange(
-      3,
+      mcpRequestId ?? 3,
       "tools/call",
       {
         name: "execute-tool",
-        arguments: call,
+        arguments: args,
       },
       mcpCallResult,
     );
@@ -332,6 +348,11 @@ function handleLine(raw: string): void {
       }
       const current =
         prompt.findLast(({ type }) => type === "text")?.text ?? "";
+      if (current === "GATEWAY_CANCEL_REPLAY") {
+        cancelUsageProbe = true;
+        emitText("GATEWAY_PARTIAL_ANSWER");
+        break;
+      }
       const directive = /(?:^|\n)GATEWAY_REPLAY ([\w-]+)$/.exec(current)?.[1];
       if (!directive && current !== "GATEWAY_PERMISSION_REPLAY") {
         const seenResult = prompt
