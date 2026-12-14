@@ -22,7 +22,6 @@ import { scopedTranslation as aiStreamScopedTranslation } from "../../agent/ai-s
 import { chatMessages, chatThreads, type ToolCall } from "../../agent/chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../agent/chat/enum";
 import { createMessagesEmitter } from "../../agent/chat/threads/[threadId]/messages/emitter";
-import { NO_SKILL_ID } from "../../agent/skills/constants";
 import type { FavoriteConfig } from "../../agent/skills/favorites/db";
 import {
   buildFavoriteConfig,
@@ -46,6 +45,7 @@ import {
   type RevivalResponseOutput,
 } from "./definition";
 import type { RevivalT } from "./i18n";
+import { recordedRevivalModel } from "./model-source";
 
 export class RevivalRepository {
   /** Emit the backfilled tool result to the thread's messages channel so the
@@ -645,18 +645,21 @@ export class RevivalRepository {
           }
           let revivalFavoriteId = favoriteId ?? undefined;
           let revivalFavorite: FavoriteConfig | null = null;
-          const recordedModel = effectiveModelId ?? resolvedExisting?.model;
-          if (
-            recordedModel &&
-            favoriteId &&
-            !user.isPublic &&
-            thread?.userId === user.id &&
-            resolvedExisting?.threadId === threadId
-          ) {
+          const recorded = recordedRevivalModel({
+            taskModelId: effectiveModelId ?? undefined,
+            taskSkillId: effectiveSkillId ?? undefined,
+            toolRow: resolvedExisting ?? null,
+            favoriteId: favoriteId ?? undefined,
+            isPublic: user.isPublic,
+            threadOwnerId: thread?.userId,
+            userId: user.isPublic ? undefined : user.id,
+            threadId,
+          });
+          if (recorded && favoriteId) {
             // The owned tool row carries the resolved model of the original
             // turn. A removed favorite no longer authorizes any new tool call.
-            effectiveModelId = recordedModel;
-            effectiveSkillId ??= resolvedExisting.skill ?? NO_SKILL_ID;
+            effectiveModelId = recorded.modelId;
+            effectiveSkillId = recorded.skillId;
             revivalFavorite = await resolveFavoriteConfig(favoriteId, user.id);
             if (!revivalFavorite) {
               revivalFavoriteId = undefined;
