@@ -15,6 +15,13 @@ import { CronTaskStatus } from "../enum";
 import { BACKGROUND_AGENT_JOB } from "./constants";
 import { backgroundAgentDeliveries, backgroundAgentJobs } from "./db";
 
+/** Let the process exit while this timer is pending (Node timers only). */
+function allowProcessExit(timer: number | NodeJS.Timeout): void {
+  if (typeof timer !== "number") {
+    timer.unref();
+  }
+}
+
 type Job = typeof backgroundAgentJobs.$inferSelect;
 type JobStatus = typeof CronTaskStatus.COMPLETED | typeof CronTaskStatus.FAILED;
 
@@ -177,7 +184,7 @@ export async function runNextBackgroundJob(
         });
       });
   }, RUN_HEARTBEAT_INTERVAL_MS);
-  beat.unref();
+  allowProcessExit(beat);
   try {
     const status = await execute(job.kind);
     await finishBackgroundJob(job.id, claimId, status);

@@ -82,6 +82,13 @@ import {
 } from "./projection";
 import { flushNativeChatSteers } from "./steer";
 
+/** Let the process exit while this timer is pending (Node timers only). */
+function allowProcessExit(timer: number | NodeJS.Timeout): void {
+  if (typeof timer !== "number") {
+    timer.unref();
+  }
+}
+
 declare global {
   var __vibeNativeChatFollowers: Set<string> | undefined;
 }
@@ -593,7 +600,9 @@ export function attachNativeChat(
             });
           }, CREDIT_HOLD_KEEPALIVE_MS)
         : null;
-    keepAlive?.unref();
+    if (keepAlive) {
+      allowProcessExit(keepAlive);
+    }
     try {
       await followNativeWorker(target, {
         after,
