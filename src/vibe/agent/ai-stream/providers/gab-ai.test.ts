@@ -9,6 +9,7 @@ import { ApiProvider } from "../../models/models";
 import { AbortReason, StreamAbortError } from "../repository/core/constants";
 import { classifyRouteRefusal } from "./content-refusal-failover";
 import { createGabAI } from "./gab-ai";
+import { quotaReading } from "./quota-routes";
 import {
   GARBLED_REPLACE_HEADER,
   garbledRetryMarkerSchema,
@@ -27,22 +28,40 @@ it.each(["arya", "example/native"])(
   async (modelId) => {
     const logger = createEndpointLogger(false, defaultLocale);
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
-    const send = mock(async () => new Response([
-      'data: {"id":"fixture-gab-id","choices":[{"index":0,"delta":{"content":"Partial answer"}}]}',
-      `data: ${JSON.stringify({error: { message: denied }})}`,
-      'data: {"choices":[],"usage":{"prompt_tokens":8,"completion_tokens":2,"total_tokens":10,"cost":0.002}}',
-      "data: [DONE]",
-    ].join("\n\n") + "\n\n", {
-      headers: { "content-type": "text/event-stream", "sb-request-id": "fixture-gab-receipt" },
-    }));
-    const provider = createGabAI(logger, Object.assign(send, { preconnect: fetch.preconnect }));
-    const result = streamText({ model: provider.chat(modelId), prompt: "Fixture" });
+    const send = mock(
+      async () =>
+        new Response(
+          [
+            'data: {"id":"fixture-gab-id","choices":[{"index":0,"delta":{"content":"Partial answer"}}]}',
+            `data: ${JSON.stringify({ error: { message: denied } })}`,
+            'data: {"choices":[],"usage":{"prompt_tokens":8,"completion_tokens":2,"total_tokens":10,"cost":0.002}}',
+            "data: [DONE]",
+          ].join("\n\n") + "\n\n",
+          {
+            headers: {
+              "content-type": "text/event-stream",
+              "sb-request-id": "fixture-gab-receipt",
+            },
+          },
+        ),
+    );
+    const provider = createGabAI(
+      logger,
+      Object.assign(send, { preconnect: fetch.preconnect }),
+    );
+    const result = streamText({
+      model: provider.chat(modelId),
+      prompt: "Fixture",
+    });
     expect(await result.text).toBe("Partial answer");
     expect(await result.finishReason).toBe("content-filter");
     expect((await result.usage).raw).toMatchObject({ cost: 0.002 });
     expect(error).toHaveBeenCalledWith(
       "[GabAI] Provider content filter ended the stream",
-      expect.objectContaining({ providerRequestId: "fixture-gab-receipt", recovered: false }),
+      expect.objectContaining({
+        providerRequestId: "fixture-gab-receipt",
+        recovered: false,
+      }),
     );
     expect(send).toHaveBeenCalledTimes(1);
   },
@@ -160,7 +179,9 @@ const maxOutputCreditsShortfall =
 it("passes max_tokens through unmodified on Gab frontier requests while stripping the internal replace header", async () => {
   clearRouteStalls();
   const logger = createEndpointLogger(false, defaultLocale);
-  const seenBodies: Array<Record<string, number | string | boolean | null | undefined>> = [];
+  const seenBodies: Array<
+    Record<string, number | string | boolean | null | undefined>
+  > = [];
   const seenHeaders: Headers[] = [];
   const send = mock(async (_input: RequestInfo | URL, init?: RequestInit) => {
     seenHeaders.push(new Headers(init?.headers));
@@ -234,6 +255,9 @@ it("surfaces Gab 402 low-balance authorization refusal as provider account hold 
     expect(send).toHaveBeenCalledTimes(1);
     expect(streamErrors).toHaveLength(1);
     expect(classifyRouteRefusal(streamErrors[0])).toBe("insufficient-balance");
+    // The stated balance becomes the plan reading at once (prod
+    // mkSRk2m1oBpS0RlU: the 2-minute reading kept quota-first routing open).
+    expect(quotaReading(ApiProvider.GAB_AI)?.remaining).toBe(266);
     expect(activeProviderAccountHold(ApiProvider.GAB_AI)).toMatchObject({
       reason: "insufficient-balance",
     });
@@ -389,7 +413,10 @@ it("retries mid-stream Gab busy error and emits replace marker over leaked error
     let sawReplaceMarker = false;
     let textAfterMarker = "";
     for await (const part of result.fullStream) {
-      if (part.type === "raw" && garbledRetryMarkerSchema.safeParse(part.rawValue).success) {
+      if (
+        part.type === "raw" &&
+        garbledRetryMarkerSchema.safeParse(part.rawValue).success
+      ) {
         sawReplaceMarker = true;
       } else if (part.type === "text-delta" && sawReplaceMarker) {
         textAfterMarker += part.text;

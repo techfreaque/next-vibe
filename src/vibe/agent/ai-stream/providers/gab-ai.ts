@@ -27,6 +27,7 @@ import { agentEnv } from "../../env";
 import { ApiProvider } from "../../models/models";
 import { pollDelay } from "../../shared/poll-delay";
 import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
+import { recordQuotaReading } from "./quota-routes";
 import {
   activeProviderAccountHold,
   PROVIDER_BALANCE_REPROBE_MS,
@@ -120,6 +121,11 @@ function recordGabLowBalanceHold(params: {
     neededCredits,
     availableCredits,
   } = params;
+  // The refusal states what is left (plan + purchased credits, so at least
+  // the plan's remainder): store it so plan-quota routing closes at once. The
+  // 2-minute plan reading said "open" while Gab already refused 128-credit
+  // authorizations at 123 available (prod 2026-12-14 mkSRk2m1oBpS0RlU).
+  recordQuotaReading(ApiProvider.GAB_AI, availableCredits);
   const { hold, opened } = recordProviderAccountHold(ApiProvider.GAB_AI, {
     reason: "insufficient-balance",
     until: Date.now() + PROVIDER_BALANCE_REPROBE_MS,
