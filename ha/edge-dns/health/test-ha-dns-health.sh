@@ -173,4 +173,28 @@ resp "$S2" 200 next-vibe-app-ha:3000 "ready"
 sweeps 1; expect "1 pass keeps S2 out under default rise=2" "$S1 "
 sweeps 1; expect "2 passes restore S2" "$S2 $S1 "
 
+echo "== N: deploy swap (s1 manually drained -> swap drain to s2) restores passing s1 cleanly"
+setup "$S1" DIRECT_SCOPE=off; sweeps 1
+touch "$W/run/zones/drain.s1"; sweeps 1; expect "s1 manually drained" "$S2 "
+rm "$W/run/zones/drain.s1"; touch "$W/run/zones/drain.s2"
+sweeps 1; expect "swap restores passing s1 immediately" "$S1 "
+grep -q "no passing origin" "$W/run/log" &&
+  bad "swap logged false no-passing-origin warning" ||
+  ok "swap logged no false no-passing-origin warning"
+grep -q "node s1 ($S1) RESTORED to rotation" "$W/run/log" &&
+  ok "swap logged s1 restoration" || bad "swap did not log s1 restoration"
+
+echo "   failing s1 on swap still logs no-passing-origin and keeps rise=2:"
+setup "$S1" DIRECT_SCOPE=off; sweeps 1
+touch "$W/run/zones/drain.s1"; sweeps 1
+resp "$S1" 503 next-vibe-app:3000 "unavailable"
+rm "$W/run/zones/drain.s1"; touch "$W/run/zones/drain.s2"
+sweeps 1; expect "failed s1 keeps administratively eligible s1" "$S1 "
+grep -q 'keeping administratively eligible addresses; origins: s1=probe-failed(3 consecutive) s2=drained' "$W/run/log" &&
+  ok "failed swap logs probe failure" || bad "failed swap missed probe failure log"
+resp "$S1" 200 next-vibe-app:3000 "$good"
+sweeps 1
+grep -q 'keeping administratively eligible addresses; origins: s1=awaiting-rise(1/2) s2=drained' "$W/run/log" &&
+  ok "failed swap still requires rise=2 after probe failure" || bad "failed swap bypassed rise=2"
+
 echo; [ $fails = 0 ] && echo "ALL PASSED" || { echo "$fails FAILED"; exit 1; }

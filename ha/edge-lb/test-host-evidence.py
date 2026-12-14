@@ -717,6 +717,19 @@ class Evidence(unittest.TestCase):
         self.assertEqual(timeout_receipt[1], "Caddy incomplete response (timeout)")
         self.assertNotIn("198.51.100.25", json.dumps(timeout_receipt))
 
+        stream_error = {
+            **client_disconnected,
+            "error": "reading: stream error: stream ID 249059; INTERNAL_ERROR; received from peer",
+        }
+        stream_error_receipt = host.runtime_diagnostic_receipt(
+            "caddy", json.dumps(stream_error), domain
+        )
+        self.assertEqual(stream_error_receipt[0], "warn")
+        self.assertEqual(
+            stream_error_receipt[1], "Caddy incomplete response (stream error)"
+        )
+        self.assertEqual(stream_error_receipt[2]["responsePhase"], "reading")
+
         delayed_close = {
             "level": "error",
             "logger": "http.handlers.reverse_proxy",

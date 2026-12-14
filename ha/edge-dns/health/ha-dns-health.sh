@@ -254,15 +254,25 @@ sweep(){ # one probe round over all nodes + render
     # different builds). Do it on BOTH boxes; rm the files to undrain.
     if [ -f "$(dirname "$ZONE_FILE")/drain.$n" ]; then
       setc "$n" "$FAIL_THRESHOLD" fail; setc "$n" 0 pass
+      : > "$STATE_DIR/$n.drained"
       if member "$n"; then leave "$n"; log "node $n ($ip) DRAINED (manual drain file)"; fi
     elif probe "$n"; then
       note_pass "$n"
       setc "$n" "$(( $(getc "$n" pass) + 1 ))" pass; setc "$n" 0 fail
-      if ! member "$n" && [ "$(getc "$n" pass)" -ge "$RISE_THRESHOLD" ]; then
+      # On a manual deploy swap (this node was manually drained, every other
+      # node is now manually drained), restore on the first passing probe so
+      # the zone switches cleanly without a false "no passing origin" fallback.
+      other_undrained=0
+      for o in $(node_names); do
+        [ "$o" = "$n" ] || [ -f "$(dirname "$ZONE_FILE")/drain.$o" ] || other_undrained=1
+      done
+      if ! member "$n" && { [ "$(getc "$n" pass)" -ge "$RISE_THRESHOLD" ] || { [ -f "$STATE_DIR/$n.drained" ] && [ "$other_undrained" = 0 ]; }; }; then
+        rm -f "$STATE_DIR/$n.drained"
         join "$n"; log "node $n ($ip) RESTORED to rotation"
       fi
     else
       note_fail "$n" "$REASON"
+      rm -f "$STATE_DIR/$n.drained"
       setc "$n" "$(( $(getc "$n" fail) + 1 ))" fail; setc "$n" 0 pass
       if member "$n" && [ "$(getc "$n" fail)" -ge "$FAIL_THRESHOLD" ]; then
         leave "$n"; log "node $n ($ip) REMOVED from rotation (failed $(getc "$n" fail) probes)"

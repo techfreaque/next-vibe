@@ -830,6 +830,7 @@ def runtime_diagnostic_receipt(role, line, domain):
                     for marker, label in (
                         ("broken pipe", "broken pipe"),
                         ("stream closed", "stream closed"),
+                        ("stream error:", "stream error"),
                         ("connection reset by peer", "connection reset by peer"),
                         ("context canceled", "context canceled"),
                         ("client disconnected", "client disconnected"),
