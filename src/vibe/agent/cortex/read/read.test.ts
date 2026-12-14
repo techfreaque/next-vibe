@@ -23,6 +23,7 @@ import { cortexNodes } from "../db";
 import listEndpoint from "../list/definition";
 import writeEndpoint from "../write/definition";
 import readEndpoint from "./definition";
+import { CORTEX_READ_MAX_CHARS, readLineRange } from "./line-range";
 
 const TEST_PREFIX = "/documents/read-test";
 const CLEANUP_PATTERN = `${TEST_PREFIX}%`;
@@ -327,5 +328,25 @@ describe("Cortex Read E2E", () => {
     expect(byteLength).toBeGreaterThan(content.length);
     expect(res.data.content).toBe(content);
     expect(res.data.size).toBe(byteLength);
+  });
+
+  it("caps oversized default reads at CORTEX_READ_MAX_CHARS while keeping explicit Infinity reads unbounded", () => {
+    const line = "x".repeat(100);
+    const lineCount = Math.ceil((CORTEX_READ_MAX_CHARS + 5_000) / 101);
+    const huge = Array.from({ length: lineCount }, () => line).join("\n");
+
+    const bounded = readLineRange(huge, {});
+    expect(bounded.truncated).toBe(true);
+    expect(bounded.content.length).toBeLessThanOrEqual(CORTEX_READ_MAX_CHARS);
+    expect(bounded.content.length).toBeGreaterThan(
+      Math.floor(CORTEX_READ_MAX_CHARS * 0.8),
+    );
+    expect(bounded.content.endsWith(line)).toBe(true);
+
+    const download = readLineRange(huge, {
+      maxChars: Number.POSITIVE_INFINITY,
+    });
+    expect(download.truncated).toBe(false);
+    expect(download.content).toBe(huge);
   });
 });

@@ -108,6 +108,7 @@ export class CortexReadRepository {
       // A download is always the whole file.
       startLine: download ? undefined : startLine,
       maxLines: download ? undefined : maxLines,
+      maxChars: download ? Number.POSITIVE_INFINITY : undefined,
     });
     if (!result.success) {
       if (
@@ -196,6 +197,7 @@ export class CortexReadRepository {
     path: rawPath,
     startLine,
     maxLines,
+    maxChars,
     logger,
     t,
     resolveByName = true,
@@ -210,7 +212,7 @@ export class CortexReadRepository {
     resolveByName?: boolean;
   } & ReadLineRange): Promise<ResponseType<CortexReadResponseOutput>> {
     const path = normalizeToCanonicalPath(normalizePath(rawPath), locale);
-    const range = { startLine, maxLines };
+    const range = { startLine, maxLines, maxChars };
 
     const pathError = getPathValidationError(path);
     if (pathError !== null) {
@@ -298,6 +300,7 @@ export class CortexReadRepository {
           mountPrefix,
           startLine,
           maxLines,
+          maxChars,
           logger,
           t,
         });
@@ -350,6 +353,7 @@ export class CortexReadRepository {
     mountPrefix,
     startLine,
     maxLines,
+    maxChars,
     logger,
     t,
   }: {
@@ -408,6 +412,7 @@ export class CortexReadRepository {
         path: only,
         startLine,
         maxLines,
+        maxChars,
         logger,
         t,
         resolveByName: false,
