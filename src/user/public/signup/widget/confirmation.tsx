@@ -335,7 +335,7 @@ export function SignupConfirmationStep({
   const deadline = status?.resendAt ?? 0;
   useEffect(() => {
     if (deadline <= Date.now()) {
-      return;
+      return undefined;
     }
     const tick = setInterval(() => {
       setNow(Date.now());
@@ -359,7 +359,7 @@ export function SignupConfirmationStep({
     if (editing && address.trim()) {
       const normalized = normalizeConfirmationNewEmail(address);
       if (!normalized) {
-        setError(t("post.fields.email.validation.invalid"));
+        setError(t("fields.email.validation.invalid"));
         return;
       }
       void run({ pendingId, newEmail: normalized });
