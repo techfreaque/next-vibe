@@ -405,12 +405,17 @@ export class ChatFileRepository {
     let authorizedThread = false;
     // Check thread access permissions
     try {
-      // Get thread
-      const [thread] = await db
-        .select()
-        .from(chatThreads)
-        .where(eq(chatThreads.id, data.threadId))
-        .limit(1);
+      // Get thread — skip the PostgreSQL uuid lookup for non-UUID namespaces
+      // (incognito "thread-<uuid>", skill-avatars, etc.) so Postgres never
+      // rejects them with 22P02 and the thread-less/incognito path runs cleanly
+      // (prod 2026-12-14 qm2gX0pH6L9xcE_3 / OxvTLLZru5F4u7kT).
+      const [thread] = isThreadNamespaceCandidate(data.threadId)
+        ? await db
+            .select()
+            .from(chatThreads)
+            .where(eq(chatThreads.id, data.threadId))
+            .limit(1)
+        : [undefined];
 
       // Check if user has permission to view the thread (and therefore its files)
       // Note: user can be a public user (isPublic=true) or authenticated user

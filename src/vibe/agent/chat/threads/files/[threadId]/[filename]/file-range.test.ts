@@ -527,6 +527,47 @@ test("same-origin user-activated document navigation to a missing attachment ret
   }
 });
 
+test("incognito thread-<uuid> attachment skips the chat_threads uuid lookup and serves the owner", async () => {
+  const { getStorageAdapter } = await import("../../../../storage/index");
+  const { ChatFileRepository } = await import("./repository");
+  const { scopedTranslation } = await import("./i18n");
+  const incognitoThreadId = `thread-${crypto.randomUUID()}`;
+  const storedIncognito = await getStorageAdapter().uploadFile(bytes, {
+    threadId: incognitoThreadId,
+    filename: "incognito-clip.mp4",
+    mimeType: "video/mp4",
+    leadId,
+  });
+  const logger = createEndpointLogger(false, defaultLocale);
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const selectSpy = spyOn(database.db, "select");
+  try {
+    const response = await ChatFileRepository.getFileResponse(
+      {
+        threadId: incognitoThreadId,
+        filename: storedIncognito.metadata.filename,
+      },
+      { isPublic: true, leadId, roles: [UserPermissionRole.PUBLIC] },
+      logger,
+      scopedTranslation.scopedT(defaultLocale).t,
+      defaultLocale,
+      new NextRequest(`http://localhost${storedIncognito.url}`),
+    );
+    expect("isStreamingResponse" in response && response.isStreamingResponse).toBe(
+      true,
+    );
+    if ("isStreamingResponse" in response && response.isStreamingResponse) {
+      expect(response.response.status).toBe(200);
+      expect(await response.response.bytes()).toEqual(new Uint8Array(bytes));
+    }
+    expect(error).not.toHaveBeenCalled();
+    expect(selectSpy).not.toHaveBeenCalled();
+  } finally {
+    selectSpy.mockRestore();
+    error.mockRestore();
+  }
+});
+
 test.each<HeadersInit>([
   {},
   { Range: "bytes=0-1", "If-Range": '"old"' },
