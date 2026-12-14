@@ -552,6 +552,145 @@ describe("generateWithAimlapi", () => {
       error.mockRestore();
     }
   });
+
+  test("classifies GPT Image Sunburst safety refusal with safety_violations suffix", async () => {
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    try {
+      const { fetchImpl } = scriptedFetch([
+        Response.json(
+          {
+            error: {
+              message:
+                "Your request was rejected by the safety system. If you believe this is an error, contact us at help@aimlapi.com and include the request ID fixture-sunburst-1. safety_violations=[sexual].",
+            },
+          },
+          { status: 400, headers: { "x-request-id": "fixture-sunburst-1" } },
+        ),
+      ]);
+      const result = await generateWithAimlapi({
+        providerModel: "openai/gpt-image-2.6-sunburst",
+        prompt: "fixture",
+        logger,
+        locale: "en-GLOBAL",
+        safetyIdentifier,
+        fetchImpl,
+      });
+      expect(result).toMatchObject({
+        success: true,
+        data: { imageUrl: "", refusal: { kind: "contentPolicy" } },
+      });
+      expect(error).toHaveBeenCalledWith(
+        "[AIMLAPI Images] Provider content refusal",
+        expect.objectContaining({
+          status: 400,
+          model: "openai/gpt-image-2.6-sunburst",
+          refusalKind: "safetySystem",
+          providerRequestId: "fixture-sunburst-1",
+        }),
+      );
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  test("retries once on HTTP 200 proxy read timeout and recovers", async () => {
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    try {
+      const { fetchImpl, calls } = scriptedFetch([
+        Response.json(
+          {
+            error:
+              "The origin web server did not return a complete response within the 120-second Proxy Read Timeout window.",
+          },
+          { status: 200, headers: { "x-request-id": "fixture-timeout-1" } },
+        ),
+        Response.json(
+          {
+            data: [{ url: "https://files.aimlapi.com/files/ok.png" }],
+            meta: { usage: { credits_used: 48000, usd_spent: 0.024 } },
+          },
+          { status: 200, headers: { "x-request-id": "fixture-timeout-2" } },
+        ),
+      ]);
+      const result = await generateWithAimlapi({
+        providerModel: "aimlapi/seedream-5.5-uncensored",
+        prompt: "fixture",
+        logger,
+        locale: "en-GLOBAL",
+        safetyIdentifier,
+        fetchImpl,
+        retryDelayMs: 0,
+      });
+      expect(calls).toHaveLength(2);
+      expect(result.success && result.data.imageUrl).toBe(
+        "https://files.aimlapi.com/files/ok.png",
+      );
+      expect(error).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        "[AIMLAPI Images] Recovered after transient upstream error",
+        expect.objectContaining({
+          previousStatus: 200,
+          previousProviderJobId: "fixture-timeout-1",
+          providerJobId: "fixture-timeout-2",
+        }),
+      );
+    } finally {
+      info.mockRestore();
+      error.mockRestore();
+    }
+  });
+
+  test("retries once on AI/ML API mcdn.freecdn.io staging DNS failure and recovers", async () => {
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    try {
+      const { fetchImpl, calls } = scriptedFetch([
+        Response.json(
+          {
+            error: {
+              message:
+                "The parameter `image` specified in the request are not valid: Error while downloading: https://mcdn.freecdn.io/public/fixture-dns-1/fixture-dns-1.jpg, error: lookup mcdn.freecdn.io on 10.0.0.1:53: no such host. Request id: fixture-dns-1",
+            },
+          },
+          { status: 400, headers: { "x-request-id": "fixture-dns-1" } },
+        ),
+        Response.json(
+          {
+            data: [{ url: "https://files.aimlapi.com/files/ok-edit.png" }],
+            meta: { usage: { credits_used: 48000, usd_spent: 0.024 } },
+          },
+          { status: 200, headers: { "x-request-id": "fixture-dns-2" } },
+        ),
+      ]);
+      const result = await generateWithAimlapi({
+        providerModel: "aimlapi/seedream-5.5-uncensored",
+        prompt: "fixture",
+        inputMediaUrl: "data:image/png;base64,AAAA",
+        logger,
+        locale: "en-GLOBAL",
+        safetyIdentifier,
+        fetchImpl,
+        retryDelayMs: 0,
+      });
+      expect(calls).toHaveLength(2);
+      expect(result.success && result.data.imageUrl).toBe(
+        "https://files.aimlapi.com/files/ok-edit.png",
+      );
+      expect(error).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        "[AIMLAPI Images] Recovered after transient upstream error",
+        expect.objectContaining({
+          previousStatus: 400,
+          previousProviderJobId: "fixture-dns-1",
+          providerJobId: "fixture-dns-2",
+        }),
+      );
+    } finally {
+      info.mockRestore();
+      error.mockRestore();
+    }
+  });
 });
 
 describe("Seedream 5.5 AI/ML API catalogue entry", () => {

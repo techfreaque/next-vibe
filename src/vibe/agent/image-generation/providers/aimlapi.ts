@@ -214,7 +214,7 @@ const AIMLAPI_POLICY_REFUSALS = [
   {
     kind: "safetySystem",
     pattern:
-      /^your request was rejected by the safety system\. if you believe this is an error, contact us at help@aimlapi\.com and include the request id ([\w-]{1,128})\.?$/i,
+      /^your request was rejected by the safety system\. if you believe this is an error, contact us at help@aimlapi\.com and include the request id ([\w-]{1,128})\.?(?:\s+safety_violations=\[[^\]]*\]\.?)?$/i,
   },
 ] as const;
 
@@ -461,28 +461,52 @@ export async function generateWithAimlapi(params: {
       }
       const imageUrl = data?.data?.find((item) => item.url)?.url ?? undefined;
       if (!response.ok || !data || !imageUrl) {
+        const errorMessage = errorTextOf(data, text);
+        const transientHttp5xx =
+          !response.ok && response.status >= 500 && response.status < 600;
+        // AI/ML API's gateway sometimes returns HTTP 200 with a JSON error body
+        // when the upstream origin hits its 120s Proxy Read Timeout window.
+        const transientProxyTimeout =
+          response.ok &&
+          /proxy read timeout|origin web server did not return a complete response/i.test(
+            errorMessage,
+          );
+        // Seedream edits stage inline/uploaded references on AI/ML API's own
+        // mcdn.freecdn.io host; transient DNS misses there fail as HTTP 400.
+        const transientStagingDnsFailure =
+          response.status === 400 &&
+          Boolean(inputMediaUrl) &&
+          /error while downloading:\s*https?:\/\/mcdn\.freecdn\.io\/[^\s,]+.*no such host/i.test(
+            errorMessage,
+          );
         if (
-          !response.ok &&
-          response.status >= 500 &&
-          response.status < 600 &&
+          (transientHttp5xx ||
+            transientProxyTimeout ||
+            transientStagingDnsFailure) &&
           attempt === 0
         ) {
           previousStatus = response.status;
           previousProviderJobId = providerJobId ?? null;
           logger.info(
-            "[AIMLAPI Images] Retrying after transient upstream HTTP 5xx",
+            transientHttp5xx
+              ? "[AIMLAPI Images] Retrying after transient upstream HTTP 5xx"
+              : "[AIMLAPI Images] Retrying after transient upstream error",
             {
               status: response.status,
               model: providerModel,
               size: submittedSize,
               providerJobId: providerJobId ?? null,
               hasReference: Boolean(inputMediaUrl),
+              ...(!transientHttp5xx && {
+                reason: transientProxyTimeout
+                  ? "proxy-read-timeout"
+                  : "staging-cdn-dns",
+              }),
             },
           );
           await pollDelay(retryDelayMs, response);
           continue;
         }
-        const errorMessage = errorTextOf(data, text);
         const error = data?.error;
         const moderationStage =
           data?.moderation_details?.moderation_stage ??
@@ -523,8 +547,7 @@ export async function generateWithAimlapi(params: {
           };
           if (
             seedream &&
-            (refusalKind === "usagePolicy" ||
-              refusalKind === "copyrightOutput")
+            (refusalKind === "usagePolicy" || refusalKind === "copyrightOutput")
           ) {
             logger.info(
               refusalKind === "copyrightOutput"
@@ -598,14 +621,19 @@ export async function generateWithAimlapi(params: {
           : undefined;
 
       if (previousStatus !== undefined) {
-        logger.info("[AIMLAPI Images] Recovered after upstream HTTP 5xx", {
-          model: providerModel,
-          size: submittedSize,
-          previousStatus,
-          previousProviderJobId: previousProviderJobId ?? null,
-          providerJobId: providerJobId ?? null,
-          hasReference: Boolean(inputMediaUrl),
-        });
+        logger.info(
+          previousStatus >= 500 && previousStatus < 600
+            ? "[AIMLAPI Images] Recovered after upstream HTTP 5xx"
+            : "[AIMLAPI Images] Recovered after transient upstream error",
+          {
+            model: providerModel,
+            size: submittedSize,
+            previousStatus,
+            previousProviderJobId: previousProviderJobId ?? null,
+            providerJobId: providerJobId ?? null,
+            hasReference: Boolean(inputMediaUrl),
+          },
+        );
       }
       logger.debug("[AIMLAPI Images] Image generated", {
         providerJobId: providerJobId ?? null,

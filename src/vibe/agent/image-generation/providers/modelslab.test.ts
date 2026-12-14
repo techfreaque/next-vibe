@@ -151,7 +151,7 @@ test("hosted models send model-specific v7 parameters", async () => {
   expect((await runway.result).success).toBe(true);
   expect(await wan.result).toMatchObject({
     success: true,
-    data: { submittedSize: "768x1360" },
+    data: { submittedSize: "576x1024" },
   });
   expect(runway.calls[0]).toEqual({
     url: `${API}/v7/images/text-to-image`,
@@ -168,11 +168,44 @@ test("hosted models send model-specific v7 parameters", async () => {
       key: "test-key",
       model_id: "wan-2.7-t2i",
       prompt: "a blue cube",
-      width: 768,
-      height: 1360,
+      width: 576,
+      height: 1024,
     },
   });
 });
+
+test.each([
+  ["1:1", 1024, 1024],
+  ["16:9", 1024, 576],
+  ["9:16", 576, 1024],
+  ["4:3", 1024, 768],
+  ["3:4", 768, 1024],
+  ["3:2", 1024, 688],
+  ["2:3", 688, 1024],
+  ["21:9", 1024, 576],
+])(
+  "wan-2.7-t2i keeps %s dimensions within ModelsLab's 1024 cap and Wan's 768x768 area floor",
+  async (aspectRatio, expectedWidth, expectedHeight) => {
+    const { result, calls } = run(
+      "wan-2.7-t2i",
+      [mockResponse({ status: "success", output: [IMAGE] })],
+      { aspectRatio },
+    );
+    expect(await result).toMatchObject({
+      success: true,
+      data: { submittedSize: `${expectedWidth}x${expectedHeight}` },
+    });
+    const width = Number(calls[0]?.body.width);
+    const height = Number(calls[0]?.body.height);
+    expect(width).toBe(expectedWidth);
+    expect(height).toBe(expectedHeight);
+    expect(width).toBeLessThanOrEqual(1024);
+    expect(height).toBeLessThanOrEqual(1024);
+    expect(width % 16).toBe(0);
+    expect(height % 16).toBe(0);
+    expect(width * height).toBeGreaterThanOrEqual(768 * 768);
+  },
+);
 
 test("uses Seedream's edit ID and polls the v7 job by ID", async () => {
   const { result, calls } = run(

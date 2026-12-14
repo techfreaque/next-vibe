@@ -260,14 +260,19 @@ export async function generateImageWithModelsLab(params: {
     ? snapAspectRatio(aspectRatio ?? "1:1", spec.editRatios)
     : (aspectRatio ?? "1:1");
   const ratioValue = parseAspectRatio(ratio) ?? 1;
-  // Keep Wan near its default 1 MP area. Fixing the long side at 1024
-  // would drop wide ratios below the upstream minimum of 768 × 768 pixels.
+  // ModelsLab rejects width or height above 1024 on v7 Wan, while Wan 2.7
+  // expects at least 768 × 768 (589,824) total pixels in multiples of 16.
+  // Fixing the long side at 1024 with a 576 short-side floor keeps every
+  // offered ratio <= 1024 on both axes and >= 1024 × 576 = 589,824 pixels.
+  const wanShortSide = Math.max(
+    576,
+    Math.round(64 * Math.min(ratioValue, 1 / ratioValue)) * 16,
+  );
   const dimensions =
     spec.size === "wan-pixels"
-      ? {
-          width: Math.round(64 * Math.sqrt(ratioValue)) * 16,
-          height: Math.round(64 / Math.sqrt(ratioValue)) * 16,
-        }
+      ? ratioValue >= 1
+        ? { width: 1024, height: wanShortSide }
+        : { width: wanShortSide, height: 1024 }
       : (modelsLabImageDimensions(ratio, 512) ?? { width: 1024, height: 1024 });
   const pixelDimensions = spec.size === "pixels" || spec.size === "wan-pixels";
   const submittedSize = pixelDimensions
@@ -516,7 +521,9 @@ export async function generateImageWithModelsLab(params: {
         if (!pollResponse.ok) {
           failedPolls++;
           jobTiming.failedPollCount++;
-          jobTiming.pollRequestMs += Math.round(performance.now() - pollStartedAt);
+          jobTiming.pollRequestMs += Math.round(
+            performance.now() - pollStartedAt,
+          );
           const { status } = pollResponse;
           if (
             status >= 400 &&
@@ -573,7 +580,9 @@ export async function generateImageWithModelsLab(params: {
         const pollResult = modelsLabImageResponse.parse(
           await pollResponse.json(),
         );
-        jobTiming.pollRequestMs += Math.round(performance.now() - pollStartedAt);
+        jobTiming.pollRequestMs += Math.round(
+          performance.now() - pollStartedAt,
+        );
         lastEta = pollResult.eta ?? lastEta;
 
         if (pollResult.status === "success") {
