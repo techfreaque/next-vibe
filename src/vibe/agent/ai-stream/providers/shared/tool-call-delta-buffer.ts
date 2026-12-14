@@ -524,6 +524,17 @@ export interface ToolCallBufferOptions {
    */
   readonly onUpstreamStall?: (evidence: RouteStallEvidence) => void;
   /**
+   * The provider reported our account balance cannot cover this request
+   * inside an HTTP 200 SSE error part (Gab AI low-balance refusal). The
+   * provider wrapper opens an account hold and fires the ops balance alert.
+   */
+  readonly onLowBalance?: (detail: {
+    readonly neededCredits: number;
+    readonly availableCredits: number;
+    readonly providerRequestId: string | null;
+    readonly errorMessage: string;
+  }) => void;
+  /**
    * The model's next route (prod 2026-12-11, OpenUncensored GLM 5.3: streams
    * dropped mid-reasoning left bubbles with reasoning and no answer). When
    * the upstream drops the stream (interrupted part, terminated body, EOF
@@ -1399,21 +1410,36 @@ async function* transformEvents(
         // Gab AI reports plan-credit exhaustion ("This request can use up to N
         // credits based on its maximum output setting, but only M credits are
         // available") as an in-band HTTP 200 SSE error part (prod 2026-12-14
-        // B2E1JMUQW7gKpLYP, 18bkjLZPHx4mYSo9, _5QoCLW5OsFNykwN). Hold the
-        // plan route so new turns take the model's next route.
-        if (
-          opts.provider === "GabAI" &&
-          !failedOver &&
-          !reportedError &&
-          /can use up to \d+ credits based on its maximum output setting,?\s*but only \d+ credits are available/i.test(
-            errorMessage,
-          )
-        ) {
-          opts.onUpstreamStall?.({
-            kind: "plan-route-refused",
-            providerRequestId: providerRequestId ?? null,
-            attemptElapsedMs: Math.round(performance.now() - openedAt),
-          });
+        // B2E1JMUQW7gKpLYP, 18bkjLZPHx4mYSo9, _5QoCLW5OsFNykwN). Surface it
+        // through the provider's account low-balance hold + ops alert path so
+        // new turns take the model's next route.
+        const gabLowBalanceMatch =
+          opts.provider === "GabAI" && !failedOver && !reportedError
+            ? /can use up to (\d+) credits based on its maximum output setting,?\s*but only (\d+) credits are available/i.exec(
+                errorMessage,
+              )
+            : null;
+        if (gabLowBalanceMatch) {
+          const neededCredits = Number(gabLowBalanceMatch[1]);
+          const availableCredits = Number(gabLowBalanceMatch[2]);
+          if (
+            opts.onLowBalance &&
+            Number.isFinite(neededCredits) &&
+            Number.isFinite(availableCredits)
+          ) {
+            opts.onLowBalance({
+              neededCredits,
+              availableCredits,
+              providerRequestId: providerRequestId ?? null,
+              errorMessage,
+            });
+          } else {
+            opts.onUpstreamStall?.({
+              kind: "plan-route-refused",
+              providerRequestId: providerRequestId ?? null,
+              attemptElapsedMs: Math.round(performance.now() - openedAt),
+            });
+          }
         }
         const malformed = errorKey === "errors.malformedToolCall";
         // Busy/overloaded/timed out mid-stream: the AI SDK only retries the

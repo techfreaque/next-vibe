@@ -30,6 +30,7 @@ import {
   classifyRouteRefusal,
   parseModelFamilyRestriction,
 } from "../../providers/content-refusal-failover";
+import { createGabAI } from "../../providers/gab-ai";
 import {
   createNanoGPT,
   NANO_GPT_TERRA_MULTIMODAL_TOOL_MAX_TOKENS,
@@ -602,5 +603,75 @@ describe("compaction on a paused model family", () => {
         ending: "no-other-route",
       }),
     );
+  });
+});
+
+describe("Gab AI 402 low-balance failover", () => {
+  it("fails over in-flight from Gab AI to NanoGPT when Gab reports insufficient balance without lowering max_tokens", async () => {
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    spyOn(logger, "info").mockImplementation(() => undefined);
+    const gabRoute = route(ApiProvider.GAB_AI);
+    const nanoRoute = route(ApiProvider.NANO_GPT);
+    const next = createNanoGPT(
+      logger,
+      fetchOf(() => sseCompletion("Answer from NanoGPT after Gab low balance.")),
+    );
+    providerFactory.mockReturnValue(next);
+    const served: ApiProvider[] = [];
+    const gabLowBalance = fetchOf(() =>
+      Response.json(
+        {
+          error: {
+            message:
+              "This request can use up to 268 credits based on its maximum output setting, but only 266 credits are available. This is a temporary authorization, not the expected final charge; only actual usage is billed. Reduce max_tokens, choose a less expensive model, or add credits.",
+          },
+        },
+        { status: 402 },
+      ),
+    );
+    const model = withRouteRefusalFailover(
+      createGabAI(logger, gabLowBalance).chat(gabRoute.providerModel),
+      gabRoute,
+      {
+        user,
+        logger,
+        toolExecutionContext: rootlessToolExecutionContext(),
+        threadId: null,
+        source: "chat",
+      },
+      (option) => {
+        served.push(option.apiProvider);
+      },
+    );
+    const result = streamText({
+      model,
+      prompt: "Offline fixture",
+      maxOutputTokens: 128_000,
+    });
+    expect(await result.text).toBe(
+      "Answer from NanoGPT after Gab low balance.",
+    );
+    expect(gabLowBalance).toHaveBeenCalledTimes(1);
+    expect(served).toEqual([ApiProvider.NANO_GPT]);
+    expect(isRouteStalled(gabRoute)).toBe(true);
+    expect(providerFactory.mock.calls[0]?.[0]).toMatchObject({
+      apiProvider: ApiProvider.NANO_GPT,
+      providerModel: nanoRoute.providerModel,
+    });
+    expect(error).toHaveBeenCalledWith(
+      "[Route failover] Provider account balance too low",
+      expect.objectContaining({
+        kind: "insufficient-balance",
+        source: "chat",
+        apiProvider: ApiProvider.GAB_AI,
+        providerModel: gabRoute.providerModel,
+        recovered: true,
+        ending: "recovered",
+      }),
+    );
+    warn.mockRestore();
+    error.mockRestore();
   });
 });

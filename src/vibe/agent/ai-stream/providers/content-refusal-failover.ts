@@ -76,7 +76,8 @@ export type RouteRefusalKind =
   | "content-policy"
   | "model-family-restricted"
   | "upstream-overloaded"
-  | "upstream-empty-response";
+  | "upstream-empty-response"
+  | "insufficient-balance";
 
 /** A provider's pause of one model family for our account. */
 export interface ModelFamilyRestriction {
@@ -131,6 +132,14 @@ export function classifyRouteRefusal(
     typeof error.responseBody !== "string"
   ) {
     return null;
+  }
+  if (
+    error.statusCode === 402 &&
+    /can use up to \d+ credits based on its maximum output setting,?\s*but only \d+ credits are available|insufficient[ _-]balance/i.test(
+      error.responseBody,
+    )
+  ) {
+    return "insufficient-balance";
   }
   if (
     error.statusCode === 403 &&

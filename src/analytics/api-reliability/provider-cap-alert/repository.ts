@@ -164,6 +164,10 @@ export class ProviderCapAlertRepository {
     logger: EndpointLogger,
     now: Date = new Date(),
     reason: "spend-cap" | "insufficient-balance" = "spend-cap",
+    balanceDetail?: {
+      readonly availableBalance?: string;
+      readonly requiredBalance?: string;
+    },
   ): Promise<void> {
     if (!isTheaQuotaAlertEnabled()) {
       return;
@@ -189,6 +193,10 @@ export class ProviderCapAlertRepository {
         : undefined;
       const label = providerLabel(apiProvider);
       const spent = usd.format(await this.spentTodayUsd(apiProvider, now));
+      const reportedBalanceLine =
+        balanceDetail?.availableBalance || balanceDetail?.requiredBalance
+          ? `Reported ${label} balance: ${balanceDetail.availableBalance ?? "unknown"} available${balanceDetail.requiredBalance ? ` (request required up to ${balanceDetail.requiredBalance})` : ""}.`
+          : null;
       await this.send(
         reason === "spend-cap"
           ? `[unbottled] ${label} key hit its daily cap`
@@ -201,6 +209,7 @@ export class ProviderCapAlertRepository {
             ]
           : [
               `Seen at ${now.toISOString()} (UTC): the provider answered 402 insufficient_balance: our prepaid balance is below one request's reservation.`,
+              ...(reportedBalanceLine ? [reportedBalanceLine] : []),
               `Ledger spend through ${label} today: ${spent}.`,
               "",
               `New requests skip ${label} for a few minutes, then re-probe: models with another route fail over, models served only here answer "temporarily unavailable" unbilled.`,

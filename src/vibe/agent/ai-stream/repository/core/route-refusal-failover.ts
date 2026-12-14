@@ -172,6 +172,13 @@ export function logRouteRefusalOutcome(
     );
     return;
   }
+  if (outcome.kind === "insufficient-balance") {
+    context.logger.error(
+      "[Route failover] Provider account balance too low",
+      metadata,
+    );
+    return;
+  }
   context.logger.info(
     "[Route failover] Content-policy refusal outcome",
     metadata,
@@ -179,8 +186,8 @@ export function logRouteRefusalOutcome(
 }
 
 /**
- * Wrap a NanoGPT route model with the shared refusal failover; any other
- * route is returned unchanged.
+ * Wrap a NanoGPT or Gab AI route model with the shared refusal failover; any
+ * other route is returned unchanged.
  */
 export function withRouteRefusalFailover(
   routeModel: LanguageModelV4,
@@ -188,7 +195,10 @@ export function withRouteRefusalFailover(
   context: RouteRefusalContext,
   onServing: (next: ChatModelOption, provider: RouteProvider) => void,
 ): LanguageModelV4 {
-  if (refused.apiProvider !== ApiProvider.NANO_GPT) {
+  if (
+    refused.apiProvider !== ApiProvider.NANO_GPT &&
+    refused.apiProvider !== ApiProvider.GAB_AI
+  ) {
     return routeModel;
   }
   return withContentRefusalFailover(

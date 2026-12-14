@@ -3,14 +3,21 @@ import { expect, it, mock, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { ProviderCapAlertRepository } from "@/analytics/api-reliability/provider-cap-alert/repository";
+
 import { ApiProvider } from "../../models/models";
 import { AbortReason, StreamAbortError } from "../repository/core/constants";
-import { createGabAI, GAB_AI_MAX_OUTPUT_TOKENS } from "./gab-ai";
+import { classifyRouteRefusal } from "./content-refusal-failover";
+import { createGabAI } from "./gab-ai";
 import {
   GARBLED_REPLACE_HEADER,
   garbledRetryMarkerSchema,
 } from "./openrouter/garbled-guard";
-import { clearRouteStalls, isRouteStalled } from "./route-stall-breaker";
+import {
+  activeProviderAccountHold,
+  clearRouteStalls,
+  isRouteStalled,
+} from "./route-stall-breaker";
 
 const denied =
   "The selected model provider denied access. Automatic retries cannot resolve this. Please contact Gab AI support.";
@@ -150,7 +157,8 @@ it("logs the error and records a short overload hold when Gab reservation conten
 const maxOutputCreditsShortfall =
   "This request can use up to 268 credits based on its maximum output setting, but only 266 credits are available. This is a temporary authorization, not the expected final charge; only actual usage is billed. Reduce max_tokens, choose a less expensive model, or add credits.";
 
-it("caps max_tokens on Gab frontier requests and strips the internal replace header", async () => {
+it("passes max_tokens through unmodified on Gab frontier requests while stripping the internal replace header", async () => {
+  clearRouteStalls();
   const logger = createEndpointLogger(false, defaultLocale);
   const seenBodies: Array<Record<string, number | string | boolean | null | undefined>> = [];
   const seenHeaders: Headers[] = [];
@@ -161,7 +169,7 @@ it("caps max_tokens on Gab frontier requests and strips the internal replace hea
     }
     return new Response(
       [
-        'data: {"id":"fixture-gab-cap","choices":[{"index":0,"delta":{"content":"Capped reply"},"finish_reason":"stop"}]}',
+        'data: {"id":"fixture-gab-pass","choices":[{"index":0,"delta":{"content":"Full reply"},"finish_reason":"stop"}]}',
         'data: {"choices":[],"usage":{"prompt_tokens":5,"completion_tokens":2,"total_tokens":7}}',
         "data: [DONE]",
       ].join("\n\n") + "\n\n",
@@ -172,43 +180,39 @@ it("caps max_tokens on Gab frontier requests and strips the internal replace hea
     logger,
     Object.assign(send, { preconnect: fetch.preconnect }),
   );
-  const result = streamText({
+  const withExplicit = streamText({
     model: provider.chat("claude-sonnet-5-5"),
     prompt: "Fixture",
     maxOutputTokens: 128_000,
     headers: { [GARBLED_REPLACE_HEADER]: "1" },
   });
-  expect(await result.text).toBe("Capped reply");
-  expect(seenBodies[0]?.["max_tokens"]).toBe(GAB_AI_MAX_OUTPUT_TOKENS);
+  expect(await withExplicit.text).toBe("Full reply");
+  expect(seenBodies[0]?.["max_tokens"]).toBe(128_000);
   expect(seenHeaders[0]?.get(GARBLED_REPLACE_HEADER)).toBeNull();
+
+  const withOmitted = streamText({
+    model: provider.chat("claude-sonnet-5-5"),
+    prompt: "Fixture",
+  });
+  expect(await withOmitted.text).toBe("Full reply");
+  expect(seenBodies[1]?.["max_tokens"]).toBeUndefined();
 });
 
-it("retries once with lower max_tokens when Gab rejects max output authorization on HTTP 402", async () => {
+it("surfaces Gab 402 low-balance authorization refusal as provider account hold + alert for normal failover without lowering max_tokens", async () => {
   clearRouteStalls();
   const logger = createEndpointLogger(false, defaultLocale);
-  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
   const info = spyOn(logger, "info").mockImplementation(() => undefined);
-  const seenMaxTokens: Array<number | undefined> = [];
-  let calls = 0;
-  const send = mock(async (_input: RequestInfo | URL, init?: RequestInit) => {
-    calls++;
-    const parsed = typeof init?.body === "string" ? JSON.parse(init.body) : {};
-    seenMaxTokens.push(parsed.max_tokens);
-    if (calls === 1) {
-      return Response.json(
-        { error: { message: maxOutputCreditsShortfall } },
-        { status: 402 },
-      );
-    }
-    return new Response(
-      [
-        'data: {"id":"fixture-gab-fit","choices":[{"index":0,"delta":{"content":"Fitted reply"},"finish_reason":"stop"}]}',
-        'data: {"choices":[],"usage":{"prompt_tokens":5,"completion_tokens":2,"total_tokens":7}}',
-        "data: [DONE]",
-      ].join("\n\n") + "\n\n",
-      { headers: { "content-type": "text/event-stream" } },
-    );
-  });
+  const notify = spyOn(
+    ProviderCapAlertRepository,
+    "notifyExhausted",
+  ).mockResolvedValue(undefined);
+  const send = mock(async () =>
+    Response.json(
+      { error: { message: maxOutputCreditsShortfall } },
+      { status: 402, headers: { "x-request-id": "gab-low-bal-1" } },
+    ),
+  );
   try {
     const provider = createGabAI(
       logger,
@@ -218,31 +222,71 @@ it("retries once with lower max_tokens when Gab rejects max output authorization
       model: provider.chat("claude-sonnet-5-5"),
       prompt: "Fixture",
       maxOutputTokens: 128_000,
+      onError: () => undefined,
     });
-    expect(await result.text).toBe("Fitted reply");
-    expect(send).toHaveBeenCalledTimes(2);
-    expect(seenMaxTokens[0]).toBe(GAB_AI_MAX_OUTPUT_TOKENS);
-    expect(seenMaxTokens[1]).toBe(
-      Math.floor(GAB_AI_MAX_OUTPUT_TOKENS * (266 / 268) * 0.85),
-    );
-    expect(error).not.toHaveBeenCalled();
+    const streamErrors: Error[] = [];
+    for await (const part of result.fullStream) {
+      if (part.type === "error" && part.error instanceof Error) {
+        streamErrors.push(part.error);
+      }
+    }
+    // Single upstream call: never lowers max_tokens or retries against Gab.
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(streamErrors).toHaveLength(1);
+    expect(classifyRouteRefusal(streamErrors[0])).toBe("insufficient-balance");
+    expect(activeProviderAccountHold(ApiProvider.GAB_AI)).toMatchObject({
+      reason: "insufficient-balance",
+    });
     expect(
       isRouteStalled({
         apiProvider: ApiProvider.GAB_AI,
         providerModel: "claude-sonnet-5-5",
       }),
-    ).toBe(false);
+    ).toBe(true);
+    expect(warn).toHaveBeenCalledWith(
+      "[GabAI] Our provider account refused requests: provider held",
+      expect.objectContaining({
+        provider: "GabAI",
+        status: 402,
+        holdReason: "insufficient-balance",
+        model: "claude-sonnet-5-5",
+        providerRequestId: "gab-low-bal-1",
+        accountEvidence: {
+          availableCredits: 266,
+          requiredCredits: 268,
+        },
+      }),
+    );
+    // Allow microtask for dynamic import -> notifyExhausted.
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(notify).toHaveBeenCalledWith(
+      ApiProvider.GAB_AI,
+      logger,
+      expect.any(Date),
+      "insufficient-balance",
+      {
+        availableBalance: "266 credits",
+        requiredBalance: "268 credits",
+      },
+    );
   } finally {
-    error.mockRestore();
+    warn.mockRestore();
     info.mockRestore();
+    notify.mockRestore();
     clearRouteStalls();
   }
 });
 
-it("holds the Gab route when max-output credit exhaustion arrives as an in-band SSE error", async () => {
+it("opens Gab provider account hold and alerts when low-balance arrives as an in-band SSE error", async () => {
   clearRouteStalls();
   const logger = createEndpointLogger(false, defaultLocale);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
   const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const notify = spyOn(
+    ProviderCapAlertRepository,
+    "notifyExhausted",
+  ).mockResolvedValue(undefined);
   const send = mock(
     async () =>
       new Response(
@@ -266,14 +310,42 @@ it("holds the Gab route when max-output credit exhaustion arrives as an in-band 
     for await (const _part of result.fullStream) {
       // drain
     }
+    expect(activeProviderAccountHold(ApiProvider.GAB_AI)).toMatchObject({
+      reason: "insufficient-balance",
+    });
     expect(
       isRouteStalled({
         apiProvider: ApiProvider.GAB_AI,
         providerModel: "claude-sonnet-5-5",
       }),
     ).toBe(true);
+    expect(warn).toHaveBeenCalledWith(
+      "[GabAI] Our provider account refused requests: provider held",
+      expect.objectContaining({
+        provider: "GabAI",
+        holdReason: "insufficient-balance",
+        accountEvidence: {
+          availableCredits: 266,
+          requiredCredits: 268,
+        },
+      }),
+    );
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(notify).toHaveBeenCalledWith(
+      ApiProvider.GAB_AI,
+      logger,
+      expect.any(Date),
+      "insufficient-balance",
+      {
+        availableBalance: "266 credits",
+        requiredBalance: "268 credits",
+      },
+    );
   } finally {
+    warn.mockRestore();
     info.mockRestore();
+    notify.mockRestore();
     clearRouteStalls();
   }
 });

@@ -171,6 +171,26 @@ it("mails a cap 429 once per provider and UTC day and shares the 100% claim", as
   expect(send).toHaveBeenCalledTimes(2);
 });
 
+it("includes vendor name and reported balance on Gab AI insufficient-balance alerts", async () => {
+  await ProviderCapAlertRepository.notifyExhausted(
+    ApiProvider.GAB_AI,
+    logger,
+    now,
+    "insufficient-balance",
+    {
+      availableBalance: "266 credits",
+      requiredBalance: "268 credits",
+    },
+  );
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(send.mock.calls[0]?.[0].subject).toBe(
+    "[unbottled] Gab AI balance could not cover a request",
+  );
+  expect(send.mock.calls[0]?.[0].text).toContain(
+    "Reported Gab AI balance: 266 credits available (request required up to 268 credits).",
+  );
+});
+
 it("never throws from the fire-and-forget path", async () => {
   const errors = spyOn(logger, "error").mockImplementation(() => undefined);
   await pg.exec("ALTER TABLE provider_cap_alert_state RENAME TO gone_state");

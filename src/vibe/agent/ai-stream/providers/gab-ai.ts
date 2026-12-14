@@ -20,15 +20,20 @@ import "server-only";
 
 import { OpenAICompatibleChatLanguageModel } from "@ai-sdk/openai-compatible";
 import type { LanguageModelV4 } from "@ai-sdk/provider";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { z } from "zod";
 
 import { agentEnv } from "../../env";
 import { ApiProvider } from "../../models/models";
 import { pollDelay } from "../../shared/poll-delay";
 import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
-import { isJsonRecord } from "./openrouter/routing";
-import { recordRouteStall } from "./route-stall-breaker";
+import {
+  activeProviderAccountHold,
+  PROVIDER_BALANCE_REPROBE_MS,
+  providerAccountHoldRetryAfterSeconds,
+  recordProviderAccountHold,
+  recordRouteStall,
+} from "./route-stall-breaker";
 import { logProviderRequest } from "./shared/debug-file-logger";
 import { createPromptEngineeredProvider } from "./shared/openai-compatible-provider";
 import { withBufferedToolCalls } from "./shared/tool-call-delta-buffer";
@@ -44,18 +49,6 @@ const GAB_TEMP_AUTH_CONTENTION_PATTERN =
   /other running requests have reserved credits|temporary authorization of \d+ credits/i;
 const GAB_MAX_OUTPUT_CREDITS_PATTERN =
   /can use up to (\d+) credits based on its maximum output setting,?\s*but only (\d+) credits are available/i;
-
-/**
- * Gab AI pre-authorizes `max_tokens * output_rate` credits per in-flight turn.
- * Sending 128k max output on Claude Sonnet / GPT-6.1 Terra reserves 127-268
- * credits per request, rejecting turns when the plan bucket dips below 268
- * credits and causing concurrent reservation contention (prod 2026-12-14
- * B2E1JMUQW7gKpLYP, 18bkjLZPHx4mYSo9, _5QoCLW5OsFNykwN, oc3mqhLy998hDdOT).
- * Capping per-turn output at 16k cuts temporary authorizations ~8x while
- * keeping long replies intact (Continue handles anything longer).
- */
-export const GAB_AI_MAX_OUTPUT_TOKENS = 16_384;
-const MIN_GAB_AI_AFFORDABLE_TOKENS = 1024;
 
 /** Gab's own models: no native tool calls, prompt-engineered instead. */
 const PROMPT_ENGINEERED_MODELS: ReadonlySet<string> = new Set(["arya"]);
@@ -84,59 +77,9 @@ function stripReplaceHeader(init?: RequestInit): {
   return { init: { ...init, headers: outgoing }, replaceVisible };
 }
 
-function parseJsonObject(text: string): Record<string, z.infer<ReturnType<typeof z.json>>> | null {
-  try {
-    const parsed = z.json().safeParse(JSON.parse(text));
-    if (!parsed.success || !isJsonRecord(parsed.data)) {
-      return null;
-    }
-    return { ...parsed.data };
-  } catch {
-    return null;
-  }
-}
-
-function capGabMaxTokens(body: string): string {
-  const parsed = parseJsonObject(body);
-  if (!parsed) {
-    return body;
-  }
-  let changed = false;
-  const maxTokens = parsed["max_tokens"];
-  const maxCompletionTokens = parsed["max_completion_tokens"];
-  if (
-    typeof maxTokens === "number" &&
-    maxTokens > GAB_AI_MAX_OUTPUT_TOKENS
-  ) {
-    parsed["max_tokens"] = GAB_AI_MAX_OUTPUT_TOKENS;
-    changed = true;
-  }
-  if (
-    typeof maxCompletionTokens === "number" &&
-    maxCompletionTokens > GAB_AI_MAX_OUTPUT_TOKENS
-  ) {
-    parsed["max_completion_tokens"] = GAB_AI_MAX_OUTPUT_TOKENS;
-    changed = true;
-  }
-  if (
-    typeof maxTokens !== "number" &&
-    typeof maxCompletionTokens !== "number"
-  ) {
-    parsed["max_tokens"] = GAB_AI_MAX_OUTPUT_TOKENS;
-    changed = true;
-  }
-  return changed ? JSON.stringify(parsed) : body;
-}
-
-function fitGabAffordableMaxTokens(
-  body: string,
-  errorText: string,
-): {
-  readonly body: string;
+function parseGabLowBalanceCredits(errorText: string): {
   readonly neededCredits: number;
   readonly availableCredits: number;
-  readonly previousMaxTokens: number;
-  readonly nextMaxTokens: number;
 } | null {
   const match = GAB_MAX_OUTPUT_CREDITS_PATTERN.exec(errorText);
   if (!match) {
@@ -148,44 +91,86 @@ function fitGabAffordableMaxTokens(
     !Number.isFinite(neededCredits) ||
     !Number.isFinite(availableCredits) ||
     neededCredits <= 0 ||
-    availableCredits <= 0 ||
-    availableCredits >= neededCredits
+    availableCredits < 0
   ) {
     return null;
   }
-  const parsed = parseJsonObject(body);
-  if (!parsed) {
-    return null;
-  }
-  const maxTokens = parsed["max_tokens"];
-  const maxCompletionTokens = parsed["max_completion_tokens"];
-  const key =
-    typeof maxCompletionTokens === "number"
-      ? "max_completion_tokens"
-      : "max_tokens";
-  const previousMaxTokens =
-    typeof maxCompletionTokens === "number"
-      ? maxCompletionTokens
-      : typeof maxTokens === "number"
-        ? maxTokens
-        : GAB_AI_MAX_OUTPUT_TOKENS;
-  const nextMaxTokens = Math.floor(
-    previousMaxTokens * (availableCredits / neededCredits) * 0.85,
-  );
-  if (
-    nextMaxTokens < MIN_GAB_AI_AFFORDABLE_TOKENS ||
-    nextMaxTokens >= previousMaxTokens
-  ) {
-    return null;
-  }
-  parsed[key] = nextMaxTokens;
-  return {
-    body: JSON.stringify(parsed),
+  return { neededCredits, availableCredits };
+}
+
+function recordGabLowBalanceHold(params: {
+  readonly logger: EndpointLogger;
+  readonly model: string;
+  readonly status: number;
+  readonly statusText: string;
+  readonly body: string;
+  readonly contentType: string | null;
+  readonly providerRequestId: string | null;
+  readonly neededCredits: number;
+  readonly availableCredits: number;
+}): void {
+  const {
+    logger,
+    model,
+    status,
+    statusText,
+    body,
+    contentType,
+    providerRequestId,
     neededCredits,
     availableCredits,
-    previousMaxTokens,
-    nextMaxTokens,
+  } = params;
+  const { hold, opened } = recordProviderAccountHold(ApiProvider.GAB_AI, {
+    reason: "insufficient-balance",
+    until: Date.now() + PROVIDER_BALANCE_REPROBE_MS,
+    refusal: {
+      status,
+      statusText,
+      body,
+      contentType,
+    },
+  });
+  const accountEvidence = {
+    provider: "GabAI",
+    status,
+    holdReason: hold.reason,
+    heldUntil: new Date(hold.until).toISOString(),
+    model,
+    providerRequestId,
+    accountEvidence: {
+      availableCredits,
+      requiredCredits: neededCredits,
+    },
   };
+  if (opened) {
+    logger.warn(
+      "[GabAI] Our provider account refused requests: provider held",
+      accountEvidence,
+    );
+    void import("@/analytics/api-reliability/provider-cap-alert/repository")
+      .then(({ ProviderCapAlertRepository }) =>
+        ProviderCapAlertRepository.notifyExhausted(
+          ApiProvider.GAB_AI,
+          logger,
+          new Date(),
+          hold.reason,
+          {
+            availableBalance: `${String(availableCredits)} credits`,
+            requiredBalance: `${String(neededCredits)} credits`,
+          },
+        ),
+      )
+      .catch((error: Error) => {
+        logger.error("[GabAI] Provider hold alert failed", {
+          error: error.message,
+        });
+      });
+  } else {
+    logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
+      source: "provider-response",
+      ...accountEvidence,
+    });
+  }
 }
 
 /**
@@ -245,15 +230,31 @@ export function createGabAI(
       requestModel: string,
     ): ((input: RequestInfo | URL, init?: RequestInit) => Promise<Response>) =>
     async (input, init) => {
-      const { init: headerCleanInit, replaceVisible } =
-        stripReplaceHeader(init);
-      let attemptInit = headerCleanInit;
+      const { init: attemptInit, replaceVisible } = stripReplaceHeader(init);
       if (typeof attemptInit?.body === "string") {
-        const cappedBody = capGabMaxTokens(attemptInit.body);
-        if (cappedBody !== attemptInit.body) {
-          attemptInit = { ...attemptInit, body: cappedBody };
-        }
-        logProviderRequest("gab-ai", cappedBody);
+        logProviderRequest("gab-ai", attemptInit.body);
+      }
+      const accountHold = activeProviderAccountHold(ApiProvider.GAB_AI);
+      if (accountHold) {
+        const retryAfterSeconds =
+          providerAccountHoldRetryAfterSeconds(accountHold);
+        logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
+          provider: "GabAI",
+          source: "provider-request",
+          holdReason: accountHold.reason,
+          status: accountHold.refusal.status,
+          model: requestModel,
+          retryAfterSeconds,
+        });
+        return new Response(accountHold.refusal.body, {
+          status: accountHold.refusal.status,
+          statusText: accountHold.refusal.statusText,
+          headers: {
+            "content-type":
+              accountHold.refusal.contentType ?? "application/json",
+            "retry-after": String(retryAfterSeconds),
+          },
+        });
       }
       const wrapStream = (
         okResponse: Response,
@@ -267,6 +268,24 @@ export function createGabAI(
             signal: resendInit?.signal,
             replaceVisible,
             resend: () => fetchImpl(input, resendInit),
+          },
+          onLowBalance: ({
+            neededCredits,
+            availableCredits,
+            providerRequestId,
+            errorMessage,
+          }) => {
+            recordGabLowBalanceHold({
+              logger,
+              model: requestModel,
+              status: 402,
+              statusText: "Payment Required",
+              body: JSON.stringify({ error: { message: errorMessage } }),
+              contentType: "application/json",
+              providerRequestId,
+              neededCredits,
+              availableCredits,
+            });
           },
           // A stalled Gab route passes new turns to the model's next route.
           onUpstreamStall: (evidence) => {
@@ -288,10 +307,6 @@ export function createGabAI(
         let rawBody = await response.text();
         let isReservationContention =
           GAB_TEMP_AUTH_CONTENTION_PATTERN.test(rawBody);
-        const fittedMaxTokens =
-          !isReservationContention && typeof attemptInit?.body === "string"
-            ? fitGabAffordableMaxTokens(attemptInit.body, rawBody)
-            : null;
         if (isReservationContention && !attemptInit?.signal?.aborted) {
           previousContentionStatus = response.status;
           logger.info(
@@ -324,31 +339,6 @@ export function createGabAI(
             isReservationContention =
               GAB_TEMP_AUTH_CONTENTION_PATTERN.test(rawBody);
           }
-        } else if (fittedMaxTokens && !attemptInit?.signal?.aborted) {
-          previousContentionStatus = response.status;
-          const fittedInit: RequestInit = {
-            ...attemptInit,
-            body: fittedMaxTokens.body,
-          };
-          logger.info(
-            "[GabAI] Retrying with lower max_tokens within available plan credits",
-            {
-              model: requestModel,
-              status: response.status,
-              neededCredits: fittedMaxTokens.neededCredits,
-              availableCredits: fittedMaxTokens.availableCredits,
-              previousMaxTokens: fittedMaxTokens.previousMaxTokens,
-              nextMaxTokens: fittedMaxTokens.nextMaxTokens,
-              providerRequestId: response.headers.get("x-request-id"),
-            },
-          );
-          response = await fetchImpl(input, fittedInit);
-          if (response.ok) {
-            return wrapStream(response, fittedInit);
-          }
-          rawBody = await response.text();
-          isReservationContention =
-            GAB_TEMP_AUTH_CONTENTION_PATTERN.test(rawBody);
         }
         const upstreamError = summarizeUpstreamError(
           "GabAI",
@@ -356,6 +346,21 @@ export function createGabAI(
           response.headers,
           rawBody,
         );
+        const lowBalance = parseGabLowBalanceCredits(rawBody);
+        if (lowBalance) {
+          recordGabLowBalanceHold({
+            logger,
+            model: requestModel,
+            status: response.status,
+            statusText: response.statusText,
+            body: upstreamError.body,
+            contentType: response.headers.get("content-type"),
+            providerRequestId: response.headers.get("x-request-id"),
+            neededCredits: lowBalance.neededCredits,
+            availableCredits: lowBalance.availableCredits,
+          });
+          return upstreamErrorResponse(response, upstreamError);
+        }
         // Transient in-flight credit reservation contention holds briefly
         // (escalating to the full hold if it repeats); real plan exhaustion,
         // daily limits, or outages hold for the full stall window. A 400
