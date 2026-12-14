@@ -178,6 +178,50 @@ export function urlParamValueShape(value: string): string {
   return "other";
 }
 
+/**
+ * Value-free structure of a `query-like` rejected URL param (for example a
+ * mangled `list?key=val` path segment reaching a sibling `[id]` route).
+ * Keeps only a short identifier prefix before `?` and bounded parameter names;
+ * never logs values.
+ */
+export function urlParamQueryStructure(value: string): {
+  prefix: string | null;
+  hasQuestionMark: boolean;
+  paramNames: string[];
+  pairCount: number;
+} {
+  const questionIndex = value.indexOf("?");
+  const hasQuestionMark = questionIndex !== -1;
+  const rawPrefix = hasQuestionMark ? value.slice(0, questionIndex) : null;
+  const prefix =
+    rawPrefix && /^[a-z0-9_-]{1,24}$/i.test(rawPrefix) ? rawPrefix : null;
+  const queryPart = hasQuestionMark ? value.slice(questionIndex + 1) : value;
+  const pairs = queryPart.split("&").filter((part) => part.length > 0);
+  const paramNames: string[] = [];
+  const seen = new Set<string>();
+  for (const pair of pairs) {
+    const eqIndex = pair.indexOf("=");
+    if (eqIndex <= 0) {
+      continue;
+    }
+    const key = pair.slice(0, eqIndex);
+    if (
+      /^[a-zA-Z0-9_.-]{1,32}$/.test(key) &&
+      !seen.has(key) &&
+      paramNames.length < 8
+    ) {
+      seen.add(key);
+      paramNames.push(key);
+    }
+  }
+  return {
+    prefix,
+    hasQuestionMark,
+    paramNames,
+    pairCount: pairs.length,
+  };
+}
+
 export function validateHandlerRequestData<
   TRequestSchema extends z.ZodTypeAny,
   TUrlSchema extends z.ZodTypeAny,
@@ -263,6 +307,21 @@ export function validateHandlerRequestData<
             ? `${key}:${urlParamValueShape(value)}:${value.length}`
             : `${key}:${typeof value}`,
       ),
+      ...(() => {
+        const queryStructures = Object.entries(context.urlParameters ?? {})
+          .filter(
+            (entry): entry is [string, string] =>
+              typeof entry[1] === "string" &&
+              urlParamValueShape(entry[1]) === "query-like",
+          )
+          .map(([key, value]) => ({
+            param: key,
+            ...urlParamQueryStructure(value),
+          }));
+        return queryStructures.length > 0
+          ? { urlParamQueryStructures: queryStructures }
+          : {};
+      })(),
     });
 
     const urlValidation = validateData(

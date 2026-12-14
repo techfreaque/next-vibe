@@ -1053039,42 +1053039,36 @@
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "default",
-                  "innerType": {
-                    "def": {
-                      "type": "enum",
-                      "entries": {
-                        "LAST_7_DAYS": "analytics.range.last7Days",
-                        "LAST_30_DAYS": "analytics.range.last30Days",
-                        "LAST_90_DAYS": "analytics.range.last90Days",
-                        "LAST_6_MONTHS": "analytics.range.last6Months",
-                        "LAST_12_MONTHS": "analytics.range.last12Months",
-                        "ALL_TIME": "analytics.range.allTime",
-                        "CUSTOM": "analytics.range.custom"
-                      }
-                    },
-                    "type": "enum",
-                    "enum": {
-                      "LAST_7_DAYS": "analytics.range.last7Days",
-                      "LAST_30_DAYS": "analytics.range.last30Days",
-                      "LAST_90_DAYS": "analytics.range.last90Days",
-                      "LAST_6_MONTHS": "analytics.range.last6Months",
-                      "LAST_12_MONTHS": "analytics.range.last12Months",
-                      "ALL_TIME": "analytics.range.allTime",
-                      "CUSTOM": "analytics.range.custom"
-                    },
-                    "options": [
-                      "analytics.range.last7Days",
-                      "analytics.range.last30Days",
-                      "analytics.range.last90Days",
-                      "analytics.range.last6Months",
-                      "analytics.range.last12Months",
-                      "analytics.range.allTime",
-                      "analytics.range.custom"
-                    ]
+                  "type": "enum",
+                  "entries": {
+                    "LAST_7_DAYS": "analytics.range.last7Days",
+                    "LAST_30_DAYS": "analytics.range.last30Days",
+                    "LAST_90_DAYS": "analytics.range.last90Days",
+                    "LAST_6_MONTHS": "analytics.range.last6Months",
+                    "LAST_12_MONTHS": "analytics.range.last12Months",
+                    "ALL_TIME": "analytics.range.allTime",
+                    "CUSTOM": "analytics.range.custom"
                   }
                 },
-                "type": "default"
+                "type": "enum",
+                "enum": {
+                  "LAST_7_DAYS": "analytics.range.last7Days",
+                  "LAST_30_DAYS": "analytics.range.last30Days",
+                  "LAST_90_DAYS": "analytics.range.last90Days",
+                  "LAST_6_MONTHS": "analytics.range.last6Months",
+                  "LAST_12_MONTHS": "analytics.range.last12Months",
+                  "ALL_TIME": "analytics.range.allTime",
+                  "CUSTOM": "analytics.range.custom"
+                },
+                "options": [
+                  "analytics.range.last7Days",
+                  "analytics.range.last30Days",
+                  "analytics.range.last90Days",
+                  "analytics.range.last6Months",
+                  "analytics.range.last12Months",
+                  "analytics.range.allTime",
+                  "analytics.range.custom"
+                ]
               }
             },
             "type": "optional"
@@ -1053113,33 +1053107,27 @@
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "default",
-                  "innerType": {
-                    "def": {
-                      "type": "enum",
-                      "entries": {
-                        "AUTO": "analytics.granularity.auto",
-                        "DAY": "analytics.granularity.day",
-                        "WEEK": "analytics.granularity.week",
-                        "MONTH": "analytics.granularity.month"
-                      }
-                    },
-                    "type": "enum",
-                    "enum": {
-                      "AUTO": "analytics.granularity.auto",
-                      "DAY": "analytics.granularity.day",
-                      "WEEK": "analytics.granularity.week",
-                      "MONTH": "analytics.granularity.month"
-                    },
-                    "options": [
-                      "analytics.granularity.auto",
-                      "analytics.granularity.day",
-                      "analytics.granularity.week",
-                      "analytics.granularity.month"
-                    ]
+                  "type": "enum",
+                  "entries": {
+                    "AUTO": "analytics.granularity.auto",
+                    "DAY": "analytics.granularity.day",
+                    "WEEK": "analytics.granularity.week",
+                    "MONTH": "analytics.granularity.month"
                   }
                 },
-                "type": "default"
+                "type": "enum",
+                "enum": {
+                  "AUTO": "analytics.granularity.auto",
+                  "DAY": "analytics.granularity.day",
+                  "WEEK": "analytics.granularity.week",
+                  "MONTH": "analytics.granularity.month"
+                },
+                "options": [
+                  "analytics.granularity.auto",
+                  "analytics.granularity.day",
+                  "analytics.granularity.week",
+                  "analytics.granularity.month"
+                ]
               }
             },
             "type": "optional"

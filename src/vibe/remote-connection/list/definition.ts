@@ -20,6 +20,10 @@ import {
   requestField,
   responseField,
 } from "../../unified-ui/_shared/utils-i18n";
+import {
+  AnalyticsGranularity,
+  AnalyticsRange,
+} from "../../unified-ui/analytics/enum";
 import { analyticsWindowFields } from "../../unified-ui/analytics/fields";
 import {
   analyticsWindowSchema,
@@ -171,14 +175,15 @@ export const { GET } = createEndpoint({
         schema: z.boolean().optional(),
       }),
       ...analyticsWindowFields,
-      // Existing callers may omit the analytics fields and use their defaults.
+      // Existing callers may omit the analytics fields and use their defaults
+      // server-side without appending admin-only query params to customer GETs.
       range: {
         ...analyticsWindowFields.range,
-        schema: analyticsWindowFields.range.schema.optional(),
+        schema: z.enum(AnalyticsRange).optional(),
       },
       granularity: {
         ...analyticsWindowFields.granularity,
-        schema: analyticsWindowFields.granularity.schema.optional(),
+        schema: z.enum(AnalyticsGranularity).optional(),
       },
       fleetStatus: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
