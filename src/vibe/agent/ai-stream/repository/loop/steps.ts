@@ -18,6 +18,7 @@ import { ThreadStreamingState } from "../../../chat/enum";
 import { ApiProvider, calculateCreditCost } from "../../../models/models";
 import { withNanoGptReceiptId } from "../../../shared/provider-job-id";
 import { TtsSynthesis } from "../../../text-to-speech/synthesis";
+import { shrinkConsumedToolResults } from "../context/old-tool-result-shrink";
 import { truncateToContextWindow } from "../context/token-budget";
 import {
   AbortReason,
@@ -120,7 +121,10 @@ export async function onFinishStep(
       const speechDone = state.p.timing?.finishStepSpeech();
       await ttsHandler.flush();
       speechDone?.(
-        TtsSynthesis.streamingAttemptsSince(toolExecutionContext.abortSignal, speechStartedAt),
+        TtsSynthesis.streamingAttemptsSince(
+          toolExecutionContext.abortSignal,
+          speechStartedAt,
+        ),
       );
     }
     logger.debug(
@@ -248,7 +252,7 @@ export async function onFinishStep(
 
 export async function prepareStep(
   state: StreamLoopState,
-  stepMessages: ModelMessage[],
+  rawStepMessages: ModelMessage[],
   stepNumber: number,
 ): Promise<{ messages?: ModelMessage[]; toolChoice?: "none" }> {
   // Explicit ai-run maxTurns reserves its final step for a text-only
@@ -276,10 +280,18 @@ export async function prepareStep(
   if (repeatNote !== null) {
     state.p.ctx.pendingRepeatedToolCallNote = null;
   }
+  const progressNote =
+    stepNumber > 0 ? state.p.ctx.pendingSearchProgressNote : null;
+  if (progressNote !== null) {
+    state.p.ctx.pendingSearchProgressNote = null;
+  }
   const withFinalStepNote = (messages: ModelMessage[]): ModelMessage[] => [
     ...messages,
     ...(repeatNote !== null
       ? [{ role: "system" as const, content: repeatNote }]
+      : []),
+    ...(progressNote !== null
+      ? [{ role: "system" as const, content: progressNote }]
       : []),
     ...(isFinalStep
       ? [{ role: "system" as const, content: FINAL_STEP_INSTRUCTIONS }]
@@ -289,6 +301,19 @@ export async function prepareStep(
   // Step 0 = initial request, already has fresh context from stream-setup
   if (stepNumber === 0) {
     return finalStepGuard.toolChoice ? finalStepGuard : {};
+  }
+
+  // Old bulky lookup results are shortened before anything else reads the
+  // prompt (size estimate, compaction, the request itself): see
+  // context/old-tool-result-shrink.ts for the cost / prompt-cache tradeoff.
+  const shrunk = shrinkConsumedToolResults(rawStepMessages);
+  const stepMessages = shrunk.messages;
+  if (shrunk.stats.shrunkResults > 0) {
+    state.p.logger.debug("[prepareStep] Shortened consumed tool results", {
+      stepNumber,
+      threadId: state.p.threadId,
+      ...shrunk.stats,
+    });
   }
 
   // An unanswered endLoop or repeated rejected renames need one text-only
@@ -379,6 +404,7 @@ export async function prepareStep(
       state.p.ctx.dbWriter.totalCreditsDeducted +
       TokenAccumulator.spentCredits(state.p.ctx, state.p.modelConfig);
     state.p.ctx.toolCallRepeats.clear();
+    state.p.ctx.searchProgress.reset();
     state.truncatedToolCalls.resetTurn();
     state.p.ctx.sdkTurnHasAnswerText = false;
     state.p.ctx.turnHasAnswerText = false;

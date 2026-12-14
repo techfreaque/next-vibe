@@ -2,7 +2,11 @@ import { describe, expect, it } from "bun:test";
 
 import type { ChatMessage } from "../../../../db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../../enum";
-import { groupMessagesBySequence, sumGroupCreditCost } from "./message-grouping";
+import {
+  groupMessagesBySequence,
+  sumGroupCreditCost,
+  sumGroupRunningCost,
+} from "./message-grouping";
 import { getStreamProgressTarget } from "./stream-progress";
 
 let clock = Date.parse("2026-11-30T21:00:00Z");
@@ -54,6 +58,19 @@ describe("sumGroupCreditCost", () => {
       sumGroupCreditCost([{}, { metadata: { stepCreditCost: 6.5 } }]),
     ).toBeNull();
     expect(sumGroupCreditCost([{ metadata: { creditCost: 0 } }])).toBe(0);
+  });
+});
+
+describe("sumGroupRunningCost", () => {
+  it("adds the per-step charges of the running turn, null before the first step", () => {
+    expect(sumGroupRunningCost([{ metadata: null }, {}])).toBeNull();
+    expect(
+      sumGroupRunningCost([
+        { metadata: { stepCreditCost: 6.5 } },
+        { metadata: { stepCreditCost: 3.25 } },
+        {},
+      ]),
+    ).toBe(9.75);
   });
 });
 

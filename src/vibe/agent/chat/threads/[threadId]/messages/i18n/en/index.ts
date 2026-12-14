@@ -16,6 +16,7 @@ export const translations = {
   generationProgress: {
     thinking: "Thinking…",
     receiving: "Receiving response…",
+    spentSoFar: "Spent so far: {{cost}} credits",
   },
   loadingOlderMessages: "Loading older messages...",
   loadingNewerMessages: "Loading newer messages...",

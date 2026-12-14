@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
   generationProgress: {
     thinking: "Pensando…",
     receiving: "Recibiendo la respuesta…",
+    spentSoFar: "Gastado hasta ahora: {{cost}} créditos",
   },
   loadingOlderMessages: "Cargando mensajes antiguos...",
   loadingNewerMessages: "Cargando mensajes más recientes...",

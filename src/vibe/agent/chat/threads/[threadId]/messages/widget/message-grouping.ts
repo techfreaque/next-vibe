@@ -19,6 +19,24 @@ export function sumGroupCreditCost(
 }
 
 /**
+ * Credits the running turn has used so far: the sum of the per-step charges
+ * the server emits after every tool step (stepCreditCost). Null until the
+ * first step finished. Only for display while the turn streams; once settled
+ * the group shows sumGroupCreditCost.
+ */
+export function sumGroupRunningCost(
+  messages: ReadonlyArray<{ metadata?: MessageMetadata | null }>,
+): number | null {
+  let total: number | null = null;
+  for (const { metadata } of messages) {
+    if (metadata?.stepCreditCost !== undefined) {
+      total = (total ?? 0) + metadata.stepCreditCost;
+    }
+  }
+  return total;
+}
+
+/**
  * Grouped message sequence
  * Contains a primary message (first in sequence) and optional continuation messages
  */

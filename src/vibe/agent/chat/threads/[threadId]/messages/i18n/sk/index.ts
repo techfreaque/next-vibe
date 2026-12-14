@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
   generationProgress: {
     thinking: "Premýšľa…",
     receiving: "Prichádza odpoveď…",
+    spentSoFar: "Doteraz spotrebované: {{cost}} kreditov",
   },
   loadingOlderMessages: "Načítavajú sa staršie správy...",
   loadingNewerMessages: "Načítavajú sa novšie správy...",

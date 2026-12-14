@@ -29,6 +29,7 @@ import {
 } from "../../../chat/db";
 import { ThreadStreamingState } from "../../../chat/enum";
 import type { MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/emitter";
+import { SearchProgressTracker } from "../loop/search-progress";
 import type { WakeUpPayload } from "../revival/revival";
 import { InlineThinkSplitter } from "./inline-think-splitter";
 import { type EmitThreadTitleFn, MessageDbWriter } from "./message-db-writer";
@@ -174,6 +175,12 @@ export class ToolExecutionContextImpl {
   /** Note for the next step's prompt after a repeated identical tool call.
    *  Consumed by prepareStep. */
   pendingRepeatedToolCallNote: string | null = null;
+  /** Re-worded searches / re-read pages of this turn (search-progress.ts). */
+  searchProgress = new SearchProgressTracker();
+  /** SDK steps already counted into searchProgress. */
+  searchProgressStepsCounted = 0;
+  /** Nudge for the next step's prompt after a no-progress research step. */
+  pendingSearchProgressNote: string | null = null;
   /** stopWhen paused the loop: the same tool call returned the same outcome
    *  REPEATED_TOOL_CALL_STOP_AT times. */
   reachedRepeatedToolCall: { toolName: string; count: number } | null = null;

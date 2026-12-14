@@ -159,6 +159,7 @@ import {
   summarizePromptSize,
   summarizePromptToolHistory,
 } from "./prompt-size";
+import { searchProgressNote } from "./search-progress";
 import type {
   AssistantPrepResult,
   StreamLoopParams,
@@ -402,6 +403,30 @@ export class StreamLoop implements StreamLoopState {
     }
     ctx.pendingRepeatedToolCallNote = repeatedToolCallNote(worst);
     return false;
+  }
+
+  /**
+   * Count the newest finished steps' searches and fetches (search-progress.ts).
+   * Queues a nudge for the next step when they only repeat earlier research.
+   * Never stops the turn.
+   */
+  private noteSearchProgress(steps: Array<StepResult<ToolSet>>): void {
+    const { ctx, logger, modelConfig, threadId } = this.p;
+    for (const step of steps.slice(ctx.searchProgressStepsCounted)) {
+      const nudge = ctx.searchProgress.recordStep(step);
+      if (nudge) {
+        logger.info("[AI Stream] Research loop is not adding information", {
+          model: modelConfig.id,
+          threadId,
+          steps: steps.length,
+          reason: nudge.reason,
+          lookups: nudge.lookups,
+          staleLookups: nudge.staleLookups,
+        });
+        ctx.pendingSearchProgressNote = searchProgressNote(nudge);
+      }
+    }
+    ctx.searchProgressStepsCounted = steps.length;
   }
 
   /**
@@ -1448,6 +1473,7 @@ export class StreamLoop implements StreamLoopState {
               if (this.noteRepeatedToolCalls(steps)) {
                 return true;
               }
+              this.noteSearchProgress(steps);
               if (maxToolCalls !== undefined) {
                 if (steps.length === maxToolCalls) {
                   return true;
