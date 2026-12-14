@@ -1852,7 +1852,10 @@ export class StreamLoop implements StreamLoopState {
         const validationIssues = InvalidToolInputError.isInstance(part.error)
           ? toolValidationIssues(part.error)
           : undefined;
-        const endPersistence = this.p.timing?.toolPersistence();
+        const endPersistence = this.p.timing?.toolPersistence(
+          "call",
+          part.toolName,
+        );
         const result = await this.onToolCall({
           validationIssues,
           type: "tool-call",
@@ -1979,7 +1982,10 @@ export class StreamLoop implements StreamLoopState {
         const { effectiveToolCallId, pending } = this.resolvePendingToolMessage(
           part.toolCallId,
         );
-        const endPersistence = this.p.timing?.toolPersistence();
+        const endPersistence = this.p.timing?.toolPersistence(
+          "error",
+          part.toolName,
+        );
         const result = await this.onToolError(
           {
             type: "tool-error",
@@ -2035,7 +2041,10 @@ export class StreamLoop implements StreamLoopState {
       const { effectiveToolCallId, pending } = this.resolvePendingToolMessage(
         part.toolCallId,
       );
-      const endPersistence = this.p.timing?.toolPersistence();
+      const endPersistence = this.p.timing?.toolPersistence(
+        "result",
+        part.toolName,
+      );
       const result = await this.onToolResult(
         {
           type: "tool-result",

@@ -651,6 +651,8 @@ export function modelDispatchControls(
 ): {
   callbackMode?: (typeof CallbackModeDB)[number];
   wrappedToolName?: string;
+  /** The call targets a connected peer instance (dispatched over the remote wire). */
+  remoteInstance?: boolean;
 } {
   if (!isRecord(args)) {
     return {};
@@ -665,6 +667,9 @@ export function modelDispatchControls(
       typeof dispatch["toolName"] === "string"
         ? dispatch["toolName"]
         : undefined,
+    remoteInstance:
+      typeof dispatch["instanceId"] === "string" &&
+      dispatch["instanceId"] !== "",
   };
 }
 

@@ -75,6 +75,9 @@ export const turnTimingSchema = z.object({
       longestToolMs: optionalMs,
       longestToolName: z.string().optional(),
       longestToolTarget: z.string().optional(),
+      // The slowest tool was dispatched to a connected peer instance, so its
+      // time is the peer's (a 90 s inline wait that ran out), not ours.
+      longestToolRemote: z.boolean().optional(),
       longestToolOutcome: z
         .enum(["sdk-error", "endpoint-error", "result"])
         .optional(),
@@ -117,6 +120,15 @@ export const turnTimingSchema = z.object({
         .optional(),
       toolExecutionMs: z.array(ms).optional(),
       toolPersistenceMs: optionalMs,
+      // The single slowest persistence call of the step, so a slow
+      // tool-persistence phase names the stage and tool that took the time.
+      longestToolPersistence: z
+        .object({
+          stage: z.enum(["call", "error", "result"]),
+          toolName: z.string(),
+          ms,
+        })
+        .optional(),
       finishStepMs: optionalMs,
       // Part of finishStepMs: speech flushed when an endLoop step stops the turn.
       finishStepSpeechMs: optionalMs,

@@ -615,13 +615,17 @@ export class TurnTiming {
         );
         if (slowest) {
           this.slowestToolCallIds.set(index, slowest.toolCallId);
-          const wrappedTarget =
+          const dispatchControls =
             slowest.toolName === EXECUTE_TOOL_ALIAS
               ? modelDispatchControls(
                   slowest.toolName,
                   WidgetDataSchema.safeParse(slowest.input).data,
-                ).wrappedToolName
+                )
               : undefined;
+          const wrappedTarget = dispatchControls?.wrappedToolName;
+          if (dispatchControls?.remoteInstance) {
+            step.longestToolRemote = true;
+          }
           step.longestToolName = loggedToolName(slowest.toolName);
           step.longestToolTarget = wrappedTarget
             ? loggedToolName(wrappedTarget)
@@ -724,13 +728,19 @@ export class TurnTiming {
     };
   }
 
-  toolPersistence(): () => void {
+  toolPersistence(
+    stage: "call" | "error" | "result",
+    toolName: string,
+  ): () => void {
     const step = this.steps[this.consumerStep];
     const start = performance.now();
     return (): void => {
       if (step) {
-        step.toolPersistenceMs =
-          (step.toolPersistenceMs ?? 0) + Math.round(performance.now() - start);
+        const elapsed = Math.round(performance.now() - start);
+        step.toolPersistenceMs = (step.toolPersistenceMs ?? 0) + elapsed;
+        if (elapsed > (step.longestToolPersistence?.ms ?? -1)) {
+          step.longestToolPersistence = { stage, toolName, ms: elapsed };
+        }
       }
     };
   }
