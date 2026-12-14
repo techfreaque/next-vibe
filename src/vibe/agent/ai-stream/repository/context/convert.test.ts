@@ -367,3 +367,57 @@ describe("toAiSdkMessages assistant messages always carry content", () => {
     ]);
   });
 });
+
+describe("toAiSdkMessage oversized inline image compaction", () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+
+  it("downscales inline image attachments larger than 1 MiB before sending to vision models", async () => {
+    const { default: sharp } = await import("sharp");
+    const width = 2600;
+    const height = 2600;
+    const rawRgb = Buffer.alloc(width * height * 3);
+    for (let i = 0; i < rawRgb.length; i++) {
+      rawRgb[i] = (i * 31 + (i >> 7)) & 0xff;
+    }
+    const bigPng = await sharp(rawRgb, {
+      raw: { width, height, channels: 3 },
+    })
+      .png({ compressionLevel: 0 })
+      .toBuffer();
+    expect(bigPng.byteLength).toBeGreaterThan(1024 * 1024);
+
+    const userMsg: ChatMessage = {
+      ...chatMessage(ChatMessageRole.USER, "describe this photo"),
+      metadata: {
+        attachments: [
+          {
+            id: "att-big-1",
+            url: "",
+            filename: "photo.png",
+            mimeType: "image/png",
+            size: bigPng.byteLength,
+            data: bigPng.toString("base64"),
+          },
+        ],
+      },
+    };
+
+    const converted = await toAiSdkMessage(userMsg, logger);
+    const single = Array.isArray(converted) ? converted[0] : converted;
+
+    expect(single?.role).toBe("user");
+    expect(Array.isArray(single?.content)).toBe(true);
+    const imagePart = Array.isArray(single?.content)
+      ? single.content.find((part) => part.type === "image")
+      : undefined;
+    expect(imagePart?.type).toBe("image");
+    const dataUri =
+      imagePart &&
+      imagePart.type === "image" &&
+      typeof imagePart.image === "string"
+        ? imagePart.image
+        : "";
+    expect(dataUri.startsWith("data:image/jpeg;base64,")).toBe(true);
+    expect(dataUri.length).toBeLessThan(bigPng.toString("base64").length / 2);
+  });
+});

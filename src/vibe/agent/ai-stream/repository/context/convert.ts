@@ -27,6 +27,10 @@ import {
 } from "../../../chat/storage/url-utils";
 import { collapseRepetitionLoops } from "../../../chat/threads/[threadId]/messages/repetition-loop";
 import { ApiProvider } from "../../../models/models";
+import {
+  compactImageForVision,
+  VISION_IMAGE_COMPACT_THRESHOLD_BYTES,
+} from "../../../shared/compact-vision-image";
 import type { ChatModelOption } from "../../models";
 import { LARGE_REMOTE_IMAGE_URL_THRESHOLD_BYTES } from "../../providers/nano-gpt";
 import { createMetadataSystemMessage } from "../../system-prompt/builder";
@@ -74,6 +78,30 @@ const storedErrorMessage: z.ZodType<StoredErrorMessage> = z.lazy(() =>
     cause: storedErrorMessage.nullish(),
   }),
 );
+
+async function compactInlineImageBase64(
+  base64Data: string,
+  declaredMimeType: string | undefined,
+  logger: EndpointLogger,
+): Promise<{ base64Data: string; mediaType: string }> {
+  const mediaType = resolveImageMediaType(base64Data, declaredMimeType);
+  // Base64 is ~4/3 of raw size; anything shorter than the 1 MiB threshold in
+  // base64 chars is guaranteed below 1 MiB raw and skips Buffer allocation.
+  if (base64Data.length < VISION_IMAGE_COMPACT_THRESHOLD_BYTES) {
+    return { base64Data, mediaType };
+  }
+  const compacted = await compactImageForVision(
+    Buffer.from(base64Data, "base64"),
+    mediaType,
+    logger,
+  );
+  return {
+    base64Data: compacted.compacted
+      ? compacted.bytes.toString("base64")
+      : base64Data,
+    mediaType: compacted.mimeType,
+  };
+}
 
 function buildErrorChainMessage(error: StoredErrorMessage): string {
   if (error.cause) {
@@ -414,24 +442,31 @@ export async function toAiSdkMessage(
           if (base64Data) {
             if (attachment.mimeType.startsWith("image/")) {
               // Prefer the validated public URL for large remote images on
-              // NanoGPT to avoid multi-MB inline base64 POST bodies.
-              contentParts.push(
-                validatedPublicImageUrl
-                  ? {
-                      type: "file",
-                      data: validatedPublicImageUrl,
-                      mediaType: resolveImageMediaType(
-                        base64Data,
-                        attachment.mimeType,
-                      ),
-                      ...partOptions,
-                    }
-                  : {
-                      type: "image",
-                      image: `data:${resolveImageMediaType(base64Data, attachment.mimeType)};base64,${base64Data}`,
-                      ...partOptions,
-                    },
-              );
+              // NanoGPT to avoid multi-MB inline base64 POST bodies; otherwise
+              // downscale oversized inline photos (> 1 MiB) so providers never
+              // reject 20-30 MB raw uploads or stall on multi-MB JSON bodies.
+              if (validatedPublicImageUrl) {
+                contentParts.push({
+                  type: "file",
+                  data: validatedPublicImageUrl,
+                  mediaType: resolveImageMediaType(
+                    base64Data,
+                    attachment.mimeType,
+                  ),
+                  ...partOptions,
+                });
+              } else {
+                const inlineImage = await compactInlineImageBase64(
+                  base64Data,
+                  attachment.mimeType,
+                  logger,
+                );
+                contentParts.push({
+                  type: "image",
+                  image: `data:${inlineImage.mediaType};base64,${inlineImage.base64Data}`,
+                  ...partOptions,
+                });
+              }
             } else if (
               attachment.mimeType.startsWith("text/") ||
               attachment.mimeType === "application/json" ||
@@ -630,14 +665,15 @@ export async function toAiSdkMessage(
           fetchImpl,
         );
         if (base64Data) {
-          const mimeType = resolveImageMediaType(
+          const inlineImage = await compactInlineImageBase64(
             base64Data,
             generatedMedia.mimeType,
+            logger,
           );
           assistantParts.push({
             type: "file",
-            data: base64Data,
-            mediaType: mimeType,
+            data: inlineImage.base64Data,
+            mediaType: inlineImage.mediaType,
           });
         }
       }

@@ -104,7 +104,7 @@ export function providerErrorTranslationKey(
     return httpFailure ? "errors.providerBusy" : null;
   }
   if (
-    /\bimage exceeds (?:the )?(?:\d+(?:\.\d+)?\s*(?:Mi?B|Ki?B|bytes?|pixels?)|maximum (?:size|dimensions?))\b/i.test(
+    /\bimage exceeds (?:the )?(?:\d+(?:\.\d+)?\s*(?:Mi?B|Ki?B|bytes?|pixels?)|maximum (?:size|dimensions?))\b|(?:downloaded )?image(?: content)? (?:cannot|must not) exceed \d+(?:\.\d+)?\s*(?:Mi?B|Ki?B|MB|KB|bytes?)/i.test(
       providerErrorText,
     )
   ) {

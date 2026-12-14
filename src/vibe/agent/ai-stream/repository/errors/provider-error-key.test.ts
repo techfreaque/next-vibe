@@ -17,6 +17,11 @@ describe("providerErrorTranslationKey", () => {
     expect(providerErrorTranslationKey("image exceeds 10 MB maximum")).toBe(
       "errors.imageTooLarge",
     );
+    expect(
+      providerErrorTranslationKey(
+        "Downloaded image content cannot exceed 30MB",
+      ),
+    ).toBe("errors.imageTooLarge");
     expect(providerErrorTranslationKey("Input exceeds 3000 tokens")).toBeNull();
   });
 
