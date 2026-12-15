@@ -1320,6 +1320,40 @@ def journal_diagnostic_receipt(entry, app_container):
     return None
 
 
+READINESS_SHUTDOWN_WINDOW_US = 3_000_000
+
+
+def readiness_shutdown_exits(raw, readiness_unit):
+    """Microsecond timestamps of the readiness exec being killed (exit 137)."""
+    exits = []
+    for line in raw.decode("utf-8", errors="replace").splitlines():
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(entry, dict):
+            continue
+        message = entry.get("MESSAGE")
+        if (
+            isinstance(message, str)
+            and "status=137/" in message
+            and (entry.get("_SYSTEMD_UNIT") == "init.scope" or entry.get("UNIT") == readiness_unit)
+        ):
+            try:
+                exits.append(int(entry["__REALTIME_TIMESTAMP"]))
+            except (KeyError, TypeError, ValueError):
+                continue
+    return exits
+
+
+def shutdown_exit_follows(exits, raw_ts):
+    try:
+        ts_us = int(raw_ts)
+    except (TypeError, ValueError):
+        return False
+    return any(0 <= exit_us - ts_us <= READINESS_SHUTDOWN_WINDOW_US for exit_us in exits)
+
+
 def collect_journald(db, private, env, cfg, start, end):
     """Collect HA systemd unit and kernel OOM diagnostics from host journald."""
     app_container = env["HA_APP_CONTAINER"]
@@ -1341,6 +1375,7 @@ def collect_journald(db, private, env, cfg, start, end):
     start_us = start * 1_000_000
     end_us = end * 1_000_000
     groups = {}
+    shutdown_exits = readiness_shutdown_exits(raw, f"ha-app-readiness@{app_container}.service")
     for line in raw.decode("utf-8", errors="replace").splitlines():
         if not line.strip():
             continue
@@ -1365,6 +1400,16 @@ def collect_journald(db, private, env, cfg, start, end):
         if not receipt:
             continue
         level, message, details, source_unit = receipt
+        if (
+            message == "HA app readiness: renderer unavailable"
+            and details.get("rendererProbe") == "http-503"
+            and shutdown_exit_follows(shutdown_exits, raw_ts)
+        ):
+            # The app answered 503 while it was being stopped for a deploy
+            # swap: the readiness exec died with status 137 a moment later
+            # (prod 2026-12-15 04:29:13, old container, r1215f swap). The edge
+            # routed to the peer; no user saw it.
+            continue
         key = (level, message, source_unit, tuple(sorted(details.items())))
         count, first, last = groups.get(key, (0, timestamp, timestamp))
         groups[key] = (count + 1, min(timestamp, first), max(timestamp, last))

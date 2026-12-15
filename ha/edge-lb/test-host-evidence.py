@@ -1208,6 +1208,25 @@ class Evidence(unittest.TestCase):
                 "__REALTIME_TIMESTAMP": str(113 * 1_000_000),
                 "MESSAGE": "Out of memory: Killed process 12345 (bun) total-vm:8000000kB",
             },
+            # Old container answering 503 while it is stopped for a swap (the
+            # readiness exec dies with 137 right after): expected, not reported.
+            {
+                "_SYSTEMD_UNIT": "ha-app-readiness@next-vibe-app.service",
+                "__REALTIME_TIMESTAMP": str(114 * 1_000_000),
+                "MESSAGE": "2026-12-15T04:29:13.744Z db=true app=unavailable readiness=v1-renderer-unavailable rendererProbe=http-503 dbPath=local dbProbe=ready dbProbeMs=1 rendererProbeMs=1 hostCpuStealPct=0",
+            },
+            {
+                "_SYSTEMD_UNIT": "init.scope",
+                "UNIT": "ha-app-readiness@next-vibe-app.service",
+                "__REALTIME_TIMESTAMP": str(114 * 1_000_000 + 200_000),
+                "MESSAGE": "ha-app-readiness@next-vibe-app.service: Main process exited, code=exited, status=137/n/a",
+            },
+            # The same 503 with no swap after it stays an error.
+            {
+                "_SYSTEMD_UNIT": "ha-app-readiness@next-vibe-app.service",
+                "__REALTIME_TIMESTAMP": str(116 * 1_000_000),
+                "MESSAGE": "2026-12-15T05:00:00.000Z db=true app=unavailable readiness=v1-renderer-unavailable rendererProbe=http-503 dbPath=local dbProbe=ready dbProbeMs=1 rendererProbeMs=1 hostCpuStealPct=0",
+            },
         ]
         unit_raw = "\n".join(
             json.dumps(e) for e in entries if e.get("_TRANSPORT") != "kernel"
@@ -1244,6 +1263,7 @@ class Evidence(unittest.TestCase):
                 ("warn", "Docker DNS resolver query failed"),
                 ("error", "HA service failed"),
                 ("error", "Host kernel OOM killer triggered"),
+                ("error", "HA app readiness: renderer unavailable"),
             ],
         )
         self.assertEqual(len(archived), len(reports))
