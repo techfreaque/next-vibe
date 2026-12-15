@@ -81,6 +81,7 @@ import {
   computeMargin,
   DEFAULT_THRESHOLDS,
   detectDayAnomalies,
+  detectBalanceRunway,
   detectProviderAnomalies,
   detectStaleReading,
   formatProviderSpendAlert,
@@ -3699,5 +3700,34 @@ describe("detectStaleReading", () => {
 
   it("raises an alert when a provider never had a good reading", () => {
     expect(detectStaleReading({ ...base, lastOkAt: null })).not.toBeNull();
+  });
+});
+
+describe("detectBalanceRunway", () => {
+  const input = {
+    provider: FinanceSource.UNCENSORED_AI,
+    providerLabel: "UncensoredAI",
+    minSpikeUsd: 2,
+  };
+  it("warns when the balance covers under six hours at the current burn", () => {
+    const alert = detectBalanceRunway({
+      ...input,
+      balanceUsd: 35.3,
+      spendUsd: 9.35,
+      elapsedHours: 1,
+    });
+    expect(alert?.type).toBe(FinanceAlertType.LOW_BALANCE);
+    expect(alert?.dedupKey).toBe(`low-balance:${FinanceSource.UNCENSORED_AI}:runway`);
+  });
+  it("stays quiet with a long runway, tiny spend or empty wallet", () => {
+    expect(
+      detectBalanceRunway({ ...input, balanceUsd: 100, spendUsd: 9, elapsedHours: 1 }),
+    ).toBeNull();
+    expect(
+      detectBalanceRunway({ ...input, balanceUsd: 3, spendUsd: 1, elapsedHours: 1 }),
+    ).toBeNull();
+    expect(
+      detectBalanceRunway({ ...input, balanceUsd: 0, spendUsd: 9, elapsedHours: 1 }),
+    ).toBeNull();
   });
 });

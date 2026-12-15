@@ -97,6 +97,7 @@ import {
   dayKey,
   DEFAULT_THRESHOLDS,
   detectAutoTopUpLowBalance,
+  detectBalanceRunway,
   detectCreditLowBalance,
   detectDayAnomalies,
   detectProviderAnomalies,
@@ -969,6 +970,19 @@ export class FinanceRepository {
 
       if (delta) {
         runSpend.set(provider, delta.spendUsd);
+        if (!AUTO_TOP_UP_THRESHOLDS[provider]) {
+          const runway = detectBalanceRunway({
+            provider,
+            providerLabel: providerLabel(provider),
+            balanceUsd,
+            spendUsd: delta.spendUsd,
+            elapsedHours: delta.elapsedHours,
+            minSpikeUsd: thresholds.minSpikeUsd,
+          });
+          if (runway) {
+            candidates.push(runway);
+          }
+        }
         if (adapter.dailyWalletDebits) {
           const daily = await FinanceRepository.dailyWalletAnomalies(
             adapter,

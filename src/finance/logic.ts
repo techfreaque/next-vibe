@@ -465,6 +465,48 @@ export function detectAutoTopUpLowBalance(input: {
 }
 
 /**
+ * Runway tripwire for prepaid wallets without auto top-up: a steady burn
+ * stays under the hourly cap and the drain multiplier yet empties the wallet
+ * within hours. Fires when balance / hourly burn drops below
+ * FINANCE_CONFIG.balanceRunwayAlertHours.
+ */
+export function detectBalanceRunway(input: {
+  provider: typeof FinanceSourceValue;
+  providerLabel: string;
+  balanceUsd: number | null;
+  spendUsd: number;
+  elapsedHours: number;
+  minSpikeUsd: number;
+}): AlertCandidate | null {
+  const { balanceUsd, spendUsd, elapsedHours } = input;
+  if (
+    balanceUsd === null ||
+    elapsedHours <= 0 ||
+    spendUsd < input.minSpikeUsd ||
+    balanceUsd <= 0
+  ) {
+    return null;
+  }
+  const perHour = spendUsd / elapsedHours;
+  const runwayHours = balanceUsd / perHour;
+  if (runwayHours >= FINANCE_CONFIG.balanceRunwayAlertHours) {
+    return null;
+  }
+  return {
+    type: FinanceAlertType.LOW_BALANCE,
+    severity: AlertSeverity.WARNING,
+    subject: input.provider,
+    dedupKey: `low-balance:${input.provider}:runway`,
+    message: `${input.providerLabel} balance ${money(balanceUsd)} lasts about ${round2(runwayHours)}h at the current burn of ${money(perHour)}/h. Top up or find the traffic driving it before it runs out.`,
+    metadata: {
+      balanceUsd: round2(balanceUsd),
+      perHourUsd: round2(perHour),
+      runwayHours: round2(runwayHours),
+    },
+  };
+}
+
+/**
  * A provider whose balance reading keeps failing is a blind spot: no low-balance
  * alert can fire without a reading. Raised once the last good reading is older
  * than FINANCE_CONFIG.staleReadingHours (or never existed).

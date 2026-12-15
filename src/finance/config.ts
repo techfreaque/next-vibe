@@ -64,6 +64,13 @@ export const FINANCE_CONFIG = {
     "thea@unbottled.ai",
   ] as readonly string[],
 
+  /**
+   * Prepaid wallets without auto top-up alert when the balance covers fewer
+   * than this many hours at the latest hourly burn (uncensored.ai 2026-12-15:
+   * 44.65 USD gone in 4 h at 7-13 USD/h, under the 25 USD/h cap and 3x drain).
+   */
+  balanceRunwayAlertHours: 6,
+
   /** Native-credit balances reach critical at half the warning threshold. */
   creditLowBalanceCriticalFraction: 0.5,
   /** uncensored.ai reaches critical at $3 with the default $10 warning floor. */
