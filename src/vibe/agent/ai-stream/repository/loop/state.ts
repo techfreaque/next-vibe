@@ -31,6 +31,7 @@ import type { StreamingTTSHandler } from "../core/streaming-tts";
 import type { TurnTiming } from "../core/turn-timing";
 import type { FallbackToolOutputs } from "./fallback-tool-outputs";
 import type { onStepFinish } from "./steps";
+import type { TokenCounters } from "./token-accumulator";
 import type { TruncatedToolCalls } from "./truncated-tool-calls";
 
 export type ModelStepUsage = Pick<
@@ -120,6 +121,14 @@ export interface StreamLoopParams {
   };
 }
 
+/** The turn left `modelConfig` for the next route after these counters. */
+export interface ServedRouteSwitch {
+  readonly modelConfig: ChatModelOption;
+  readonly counters: TokenCounters;
+  /** ctx.providerJobIds.length at the switch. */
+  readonly providerJobCount: number;
+}
+
 /** Return type from assistant message preparation */
 export interface AssistantPrepResult {
   currentAssistantMessageId: string | null;
@@ -146,6 +155,12 @@ export interface StreamLoopState {
    * theirs in `takeWireCharge().failoverCharges`.
    */
   takeRouteFailoverCharges?(): Promise<RouteFailoverCharge[]>;
+  /**
+   * Routes a refusal failover moved this turn OFF, oldest first
+   * (route-refusal-failover.ts): each switch keeps the route that served the
+   * steps before it, so every route gets its own charge row.
+   */
+  readonly servedRouteSwitches?: readonly ServedRouteSwitch[];
   /**
    * The step in flight was failed over to the model's next route: its
    * output is that route's own charge row, never a cut-off estimate here.

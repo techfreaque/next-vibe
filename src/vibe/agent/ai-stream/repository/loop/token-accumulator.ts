@@ -927,7 +927,20 @@ export class TokenAccumulator {
     providerMetadata: ProviderMetadata | undefined,
     logger: EndpointLogger,
   ): TurnCharge {
-    const counters: TokenCounters = {
+    const counters = TokenAccumulator.emptyCounters();
+    TokenAccumulator.recordUpstreamCost(
+      counters,
+      modelConfig,
+      tokens,
+      readStepUpstreamCost(providerMetadata),
+      logger,
+    );
+    return TokenAccumulator.resolveCharge(counters, modelConfig, tokens);
+  }
+
+  /** Counters of a turn that has not finished a step yet. */
+  static emptyCounters(): TokenCounters {
+    return {
       tokenUncachedInput: 0,
       tokenCachedInput: 0,
       tokenCacheWrite: 0,
@@ -942,14 +955,75 @@ export class TokenAccumulator {
       upstreamCostMissingSteps: 0,
       upstreamProvider: null,
     };
-    TokenAccumulator.recordUpstreamCost(
-      counters,
-      modelConfig,
-      tokens,
-      readStepUpstreamCost(providerMetadata),
-      logger,
-    );
-    return TokenAccumulator.resolveCharge(counters, modelConfig, tokens);
+  }
+
+  /** A copy of the turn's counters as they are now. */
+  static snapshot(ctx: TokenCounters): TokenCounters {
+    return {
+      tokenUncachedInput: ctx.tokenUncachedInput,
+      tokenCachedInput: ctx.tokenCachedInput,
+      tokenCacheWrite: ctx.tokenCacheWrite,
+      tokenOutput: ctx.tokenOutput,
+      tokenImageOutput: ctx.tokenImageOutput,
+      tokenLastInput: ctx.tokenLastInput,
+      tokensBilled: ctx.tokensBilled,
+      ...(ctx.gabPaidRefusal
+        ? { gabPaidRefusal: { ...ctx.gabPaidRefusal } }
+        : {}),
+      tokenStepCount: ctx.tokenStepCount,
+      upstreamCostUsd: ctx.upstreamCostUsd,
+      upstreamFallbackCostUsd: ctx.upstreamFallbackCostUsd,
+      upstreamCostSteps: ctx.upstreamCostSteps,
+      upstreamCostMissingSteps: ctx.upstreamCostMissingSteps,
+      upstreamProvider: ctx.upstreamProvider,
+    };
+  }
+
+  /**
+   * The counters of the steps that finished after `base`, an earlier
+   * snapshot of the same turn: what one route served between two switches.
+   */
+  static since(ctx: TokenCounters, base: TokenCounters): TokenCounters {
+    const gabSteps =
+      (ctx.gabPaidRefusal?.steps ?? 0) - (base.gabPaidRefusal?.steps ?? 0);
+    return {
+      tokenUncachedInput: ctx.tokenUncachedInput - base.tokenUncachedInput,
+      tokenCachedInput: ctx.tokenCachedInput - base.tokenCachedInput,
+      tokenCacheWrite: ctx.tokenCacheWrite - base.tokenCacheWrite,
+      tokenOutput: ctx.tokenOutput - base.tokenOutput,
+      tokenImageOutput: ctx.tokenImageOutput - base.tokenImageOutput,
+      tokenLastInput: ctx.tokenLastInput,
+      tokensBilled: ctx.tokensBilled,
+      ...(gabSteps > 0
+        ? {
+            gabPaidRefusal: {
+              usd:
+                (ctx.gabPaidRefusal?.usd ?? 0) -
+                (base.gabPaidRefusal?.usd ?? 0),
+              steps: gabSteps,
+            },
+          }
+        : {}),
+      tokenStepCount: ctx.tokenStepCount - base.tokenStepCount,
+      upstreamCostUsd: ctx.upstreamCostUsd - base.upstreamCostUsd,
+      upstreamFallbackCostUsd:
+        ctx.upstreamFallbackCostUsd - base.upstreamFallbackCostUsd,
+      upstreamCostSteps: ctx.upstreamCostSteps - base.upstreamCostSteps,
+      upstreamCostMissingSteps:
+        ctx.upstreamCostMissingSteps - base.upstreamCostMissingSteps,
+      upstreamProvider: ctx.upstreamProvider,
+    };
+  }
+
+  /** Billable token totals of a set of counters (finished steps only). */
+  static billableTokens(ctx: TokenCounters): BillableTokens {
+    return {
+      inputTokens: ctx.tokenUncachedInput + ctx.tokenCachedInput,
+      outputTokens: ctx.tokenOutput,
+      cachedInputTokens: ctx.tokenCachedInput,
+      cacheWriteTokens: ctx.tokenCacheWrite,
+      imageOutputTokens: ctx.tokenImageOutput,
+    };
   }
 
   /**
@@ -968,12 +1042,6 @@ export class TokenAccumulator {
     if (ctx.tokenStepCount === 0) {
       return null;
     }
-    return {
-      inputTokens: ctx.tokenUncachedInput + ctx.tokenCachedInput,
-      outputTokens: ctx.tokenOutput,
-      cachedInputTokens: ctx.tokenCachedInput,
-      cacheWriteTokens: ctx.tokenCacheWrite,
-      imageOutputTokens: ctx.tokenImageOutput,
-    };
+    return TokenAccumulator.billableTokens(ctx);
   }
 }

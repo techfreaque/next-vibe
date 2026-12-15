@@ -14,6 +14,7 @@ import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translat
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 
+import type { UsageUpstreamCost } from "@/credits/db";
 import { formatCreditAmount } from "@/products/credit-money";
 
 import { repairMangledStorageUrlsInText } from "../../../chat/storage/storage-url";
@@ -47,6 +48,7 @@ import {
   readImageOutputTokens,
   readStepUpstreamCost,
   TokenAccumulator,
+  type TokenCounters,
 } from "./token-accumulator";
 import {
   formatTurnCredits,
@@ -154,20 +156,27 @@ async function routeFailoverCharges(
 }
 
 /** Credits of the requests a mid-stream route failover sent to the next route. */
-function routeFailoverCredits(charges: RouteFailoverCharge[]): number {
+function routeFailoverCredits(charges: readonly RouteChargeRow[]): number {
   const credits = charges.reduce((sum, charge) => sum + charge.credits, 0);
   return Math.round(credits * 100) / 100;
 }
 
+/** A charge row of the turn billed to a route other than the turn's own. */
+type RouteChargeRow = Pick<
+  RouteFailoverCharge,
+  "apiProvider" | "credits" | "tokenUsage" | "providerJob"
+> & { upstreamCost?: UsageUpstreamCost };
+
 /**
  * One charge row per request a mid-stream route failover sent to the model's
- * next route (route-failover.ts), with that route's provider: each provider
- * is billed for what it served. Runs after the turn's own charge, which
- * settles the turn's credit holds.
+ * next route (route-failover.ts), and one per route a refusal failover moved
+ * the turn off (splitServedRoutes), with that route's provider: each
+ * provider is billed for what it served. Runs after the turn's own charge,
+ * which settles the turn's credit holds.
  */
 async function deductRouteFailoverCharges(
   state: StreamLoopState,
-  charges: RouteFailoverCharge[],
+  charges: readonly RouteChargeRow[],
 ): Promise<void> {
   const { ctx, model, user } = state.p;
   for (const [index, charge] of charges.entries()) {
@@ -184,6 +193,79 @@ async function deductRouteFailoverCharges(
       meterChargeKey: `failover:${index}`,
     });
   }
+}
+
+/** A turn's finished steps split by the route that served them. */
+interface ServedRouteSplit {
+  /** One row per earlier route that finished steps, oldest first. */
+  readonly charges: RouteChargeRow[];
+  /** The steps the turn's current route (state.p.modelConfig) served. */
+  readonly remainder: TokenCounters;
+  /** Provider request ids of the current route's requests. */
+  readonly providerJobIds: string[];
+}
+
+/**
+ * A refusal failover (route-refusal-failover.ts) moves the rest of a turn to
+ * the model's next route. The steps finished before each switch were served
+ * and priced by the route the turn left: they become that route's own charge
+ * row, and the turn's own row keeps only what its current route served.
+ * null when no switch happened after a finished step (one row, as before).
+ */
+function splitServedRoutes(state: StreamLoopState): ServedRouteSplit | null {
+  const switches = state.servedRouteSwitches ?? [];
+  const { ctx } = state.p;
+  const charges: RouteChargeRow[] = [];
+  let base = TokenAccumulator.emptyCounters();
+  let jobStart = 0;
+  for (const routeSwitch of switches) {
+    const served = TokenAccumulator.since(routeSwitch.counters, base);
+    if (served.tokenStepCount > 0) {
+      const tokens = TokenAccumulator.billableTokens(served);
+      const charge = TokenAccumulator.resolveCharge(
+        served,
+        routeSwitch.modelConfig,
+        tokens,
+      );
+      charges.push({
+        apiProvider: routeSwitch.modelConfig.apiProvider,
+        credits: charge.credits,
+        upstreamCost: charge.upstreamCost,
+        tokenUsage: {
+          cachedInputTokens: tokens.cachedInputTokens,
+          cacheWriteTokens: tokens.cacheWriteTokens,
+        },
+        providerJob: mergeProviderJobIds(
+          ctx.providerJobIds.slice(jobStart, routeSwitch.providerJobCount),
+        ),
+      });
+    }
+    base = routeSwitch.counters;
+    jobStart = routeSwitch.providerJobCount;
+  }
+  if (charges.length === 0) {
+    return null;
+  }
+  return {
+    charges,
+    remainder: TokenAccumulator.since(ctx, base),
+    providerJobIds: ctx.providerJobIds.slice(jobStart),
+  };
+}
+
+/** Credits of the turn's current route: 0 when it finished no step. */
+function remainderCharge(
+  state: StreamLoopState,
+  split: ServedRouteSplit,
+): ReturnType<typeof TokenAccumulator.resolveCharge> {
+  if (split.remainder.tokenStepCount === 0) {
+    return { credits: 0, upstreamCost: undefined };
+  }
+  return TokenAccumulator.resolveCharge(
+    split.remainder,
+    state.p.modelConfig,
+    TokenAccumulator.billableTokens(split.remainder),
+  );
 }
 
 /**
@@ -210,7 +292,11 @@ export async function billCompletedSteps(
     return null;
   }
   const wireCharge = (await state.takeWireCharge?.()) ?? null;
-  const failoverCharges = await routeFailoverCharges(state, wireCharge);
+  const servedSplit = wireCharge ? null : splitServedRoutes(state);
+  const failoverCharges: RouteChargeRow[] = [
+    ...(servedSplit?.charges ?? []),
+    ...(await routeFailoverCharges(state, wireCharge)),
+  ];
   const failoverCredits = routeFailoverCredits(failoverCharges);
   const steps = TokenAccumulator.unbilledCompletedSteps(ctx);
   const metered = state.p.nativeMeter?.reading();
@@ -230,7 +316,10 @@ export async function billCompletedSteps(
       cacheWriteTokens: 0,
     };
   const { credits: creditCost, upstreamCost } =
-    wireCharge ?? TokenAccumulator.resolveCharge(ctx, modelConfig, tokens);
+    wireCharge ??
+    (servedSplit && !metered
+      ? remainderCharge(state, servedSplit)
+      : TokenAccumulator.resolveCharge(ctx, modelConfig, tokens));
   logger.info("[AI Stream] Billing finished steps of a turn ended early", {
     model,
     ...tokens,
@@ -252,7 +341,11 @@ export async function billCompletedSteps(
       feature: model,
       type: "model",
       model,
-      tokenUsage: wireCharge?.tokenUsage ?? tokens,
+      tokenUsage:
+        wireCharge?.tokenUsage ??
+        (servedSplit && !metered
+          ? TokenAccumulator.billableTokens(servedSplit.remainder)
+          : tokens),
       upstreamCost,
       apiProvider: modelConfig.apiProvider,
       turnBudget: {
@@ -265,7 +358,8 @@ export async function billCompletedSteps(
       },
       settlesTurnHolds: true,
       providerJob:
-        wireCharge?.providerJob ?? mergeProviderJobIds(ctx.providerJobIds),
+        wireCharge?.providerJob ??
+        mergeProviderJobIds(servedSplit?.providerJobIds ?? ctx.providerJobIds),
     });
   if (wireCharge) {
     await deduct();
@@ -487,19 +581,28 @@ export async function complete(
   // (deductAndEmitCredits skips amount <= 0, so the whole turn was free).
   // Actual-cost models bill the summed real per-step cost.
   const wireCharge = (await state.takeWireCharge?.()) ?? null;
-  const failoverCharges = await routeFailoverCharges(state, wireCharge);
+  // A refusal failover moved the turn to another route after finished
+  // steps: those steps are the earlier route's own rows.
+  const servedSplit =
+    wireCharge || !stepTracked ? null : splitServedRoutes(state);
+  const failoverCharges: RouteChargeRow[] = [
+    ...(servedSplit?.charges ?? []),
+    ...(await routeFailoverCharges(state, wireCharge)),
+  ];
   const failoverCredits = routeFailoverCredits(failoverCharges);
   const resolvedCharge =
     wireCharge ??
-    (turnProducedOutput
-      ? TokenAccumulator.resolveCharge(state.p.ctx, modelConfig, {
-          inputTokens: finalUncachedInputTokens + finalCachedInputTokens,
-          outputTokens: finalOutputTokens,
-          cachedInputTokens: finalCachedInputTokens,
-          cacheWriteTokens: finalCacheWriteTokens,
-          imageOutputTokens: finalImageOutputTokens,
-        })
-      : { credits: 0, upstreamCost: undefined });
+    (servedSplit
+      ? remainderCharge(state, servedSplit)
+      : turnProducedOutput
+        ? TokenAccumulator.resolveCharge(state.p.ctx, modelConfig, {
+            inputTokens: finalUncachedInputTokens + finalCachedInputTokens,
+            outputTokens: finalOutputTokens,
+            cachedInputTokens: finalCachedInputTokens,
+            cacheWriteTokens: finalCacheWriteTokens,
+            imageOutputTokens: finalImageOutputTokens,
+          })
+        : { credits: 0, upstreamCost: undefined });
   const { credits: fullCreditCost, upstreamCost } = resolvedCharge;
   // Empty answer: the turn streamed no visible text and produced no media.
   // With nothing delivered at all the charge above is already 0. A tool-only
@@ -1258,8 +1361,10 @@ export async function complete(
     type: "model",
     model,
     tokenUsage: wireCharge?.tokenUsage ?? {
-      cachedInputTokens: finalCachedInputTokens,
-      cacheWriteTokens: finalCacheWriteTokens,
+      cachedInputTokens:
+        servedSplit?.remainder.tokenCachedInput ?? finalCachedInputTokens,
+      cacheWriteTokens:
+        servedSplit?.remainder.tokenCacheWrite ?? finalCacheWriteTokens,
     },
     upstreamCost,
     apiProvider: modelConfig.apiProvider,
@@ -1273,7 +1378,8 @@ export async function complete(
     },
     settlesTurnHolds: true,
     providerJob:
-      wireCharge?.providerJob ?? mergeProviderJobIds(ctx.providerJobIds),
+      wireCharge?.providerJob ??
+      mergeProviderJobIds(servedSplit?.providerJobIds ?? ctx.providerJobIds),
   });
   await deductRouteFailoverCharges(state, failoverCharges);
 

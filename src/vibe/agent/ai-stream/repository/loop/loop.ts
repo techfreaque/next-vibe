@@ -170,6 +170,7 @@ import {
 import { searchProgressNote } from "./search-progress";
 import type {
   AssistantPrepResult,
+  ServedRouteSwitch,
   StreamLoopParams,
   StreamLoopState,
 } from "./state";
@@ -268,6 +269,8 @@ export class StreamLoop implements StreamLoopState {
   private failoverCharges?: RouteFailoverCharge[];
   /** Failovers the step-billed model had started when this step began. */
   private failoversAtStepStart = 0;
+  /** Routes a refusal failover moved this turn off (state.ts). */
+  readonly servedRouteSwitches: ServedRouteSwitch[] = [];
 
   cutOffStepFailedOver(): boolean {
     return (
@@ -849,6 +852,13 @@ export class StreamLoop implements StreamLoopState {
               timing: this.p.timing,
             },
             (next, provider) => {
+              // The steps so far were served (and are billed) by the route
+              // this request leaves; finalize gives each route its own row.
+              this.servedRouteSwitches.push({
+                modelConfig: this.p.modelConfig,
+                counters: TokenAccumulator.snapshot(this.p.ctx),
+                providerJobCount: this.p.ctx.providerJobIds.length,
+              });
               this.p.modelConfig = next;
               this.p.provider = provider;
             },
