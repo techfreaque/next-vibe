@@ -157,6 +157,12 @@ it.each([
               delta: "Fixture reasoning",
             });
             controller.enqueue({ type: "reasoning-end", id: "fixture" });
+            if (outcome === "length-finish") {
+              controller.enqueue({
+                type: "response-metadata",
+                id: "fixture-empty-summary-receipt",
+              });
+            }
             if (outcome === "flagship-summary") {
               controller.enqueue({
                 type: "response-metadata",
@@ -352,6 +358,10 @@ it.each([
           outputTokens: 5,
           reasoningTokens: null,
           reasoningChars: "Fixture reasoning".length,
+          apiProvider: modelConfig.apiProvider,
+          providerModel: modelConfig.providerModel,
+          providerRequestId: "fixture-empty-summary-receipt",
+          toolCallCount: 0,
         });
         expect(recordCompaction).toHaveBeenCalledWith(
           expect.objectContaining({
@@ -362,6 +372,10 @@ it.each([
             finishReason: "length",
             firstReasoningMs: expect.any(Number),
             sdkProviderMs: expect.any(Number),
+            sdkRequestCount: 1,
+            lastSdkRequestStartMs: expect.any(Number),
+            sdkStepEndMs: expect.any(Number),
+            finishPartMs: expect.any(Number),
             inputTokens: 15,
             outputTokens: 5,
             summaryChars: 0,

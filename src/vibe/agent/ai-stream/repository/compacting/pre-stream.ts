@@ -308,7 +308,13 @@ export class CompactingHandler {
             reasoningTokens: outcome.reasoningTokens,
             finishReason: outcome.finishReason,
             model,
-            streamFailureEvidence: { reasoningChars: outcome.reasoningChars },
+            apiProvider: outcome.apiProvider,
+            providerModel: outcome.providerModel,
+            providerRequestId: outcome.providerRequestId,
+            streamFailureEvidence: {
+              reasoningChars: outcome.reasoningChars,
+              toolCallCount: outcome.toolCallCount,
+            },
           },
         );
         await ctx.dbWriter.emitCompactingFailed({

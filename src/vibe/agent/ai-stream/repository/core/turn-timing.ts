@@ -391,6 +391,10 @@ export type CompactionProviderTiming = {
   elapsedMs: number;
   preparationMs?: number;
   sdkProviderMs?: number;
+  sdkRequestCount?: number;
+  lastSdkRequestStartMs?: number;
+  sdkStepEndMs?: number;
+  finishPartMs?: number;
   settlementMs?: number;
   persistenceMs?: number;
   releaseHoldMs?: number;

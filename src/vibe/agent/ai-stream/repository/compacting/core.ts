@@ -259,6 +259,10 @@ export type CompactingLLMOutcome =
       reasoningTokens: number | null;
       reasoningChars: number;
       finishReason: FinishReason;
+      apiProvider: ApiProvider;
+      providerModel: string;
+      providerRequestId?: string;
+      toolCallCount: number;
     }
   | {
       status: "stream-error";
@@ -621,6 +625,7 @@ export async function runCompactingLLM(params: {
   let lastPartType: TextStreamPart<ToolSet>["type"] | null = null;
   let reasoningDeltaCount = 0;
   let reasoningChars = 0;
+  let toolCallCount = 0;
   const requestStartedAt = Date.now();
   const monotonicStartedAt = performance.now();
   const openUncensoredHighReasoningModels: ReadonlySet<string> = new Set([
@@ -795,7 +800,13 @@ export async function runCompactingLLM(params: {
       // (the caller aborts the stream cleanly) instead of holding the
       // thread until a network-level timeout minutes later.
       abortSignal: compactingSignal,
+      onLanguageModelCallStart: (): void => {
+        providerTiming.sdkRequestCount =
+          (providerTiming.sdkRequestCount ?? 0) + 1;
+        providerTiming.lastSdkRequestStartMs = elapsedMs();
+      },
       onStepEnd: (step): void => {
+        providerTiming.sdkStepEndMs = elapsedMs();
         providerTiming.sdkProviderMs = Math.round(
           step.performance.responseTimeMs,
         );
@@ -833,6 +844,9 @@ export async function runCompactingLLM(params: {
         reasoningDeltaCount++;
         reasoningChars += part.text.length;
       }
+      if (part.type === "tool-call") {
+        toolCallCount++;
+      }
       if (part.type === "text-delta") {
         appendSummary(inlineThink.push(part.text));
       } else if (part.type !== "text-start") {
@@ -840,6 +854,7 @@ export async function runCompactingLLM(params: {
       }
 
       if (part.type === "finish") {
+        providerTiming.finishPartMs = elapsedMs();
         finishHandled = true;
         const [usageData, metadata, responseMeta] = await Promise.all([
           streamResult.usage,
@@ -875,6 +890,10 @@ export async function runCompactingLLM(params: {
               usageData.outputTokenDetails?.reasoningTokens ?? null,
             reasoningChars,
             finishReason: part.finishReason,
+            apiProvider: servingConfig.apiProvider,
+            providerModel: servingConfig.providerModel,
+            providerRequestId: providerTiming.providerRequestId,
+            toolCallCount,
           };
         }
 

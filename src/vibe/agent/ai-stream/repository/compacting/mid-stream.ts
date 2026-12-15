@@ -341,11 +341,15 @@ export class MidStreamCompactingHandler {
         reasoningTokens,
         finishReason,
         model,
+        apiProvider: outcome.apiProvider,
+        providerModel: outcome.providerModel,
+        providerRequestId: outcome.providerRequestId,
         streamFailureEvidence: {
           compactionInputMessages: compactingMessages.length,
           attemptedCompactedTurns: middleTurns.length,
           originalContextRetained: true,
           reasoningChars,
+          toolCallCount: outcome.toolCallCount,
         },
       };
       if (outputTokens > 0) {
