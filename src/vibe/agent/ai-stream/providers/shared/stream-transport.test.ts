@@ -15,7 +15,10 @@ import {
   TurnTiming,
 } from "../../repository/core/turn-timing";
 import { createOpenUncensored } from "../openuncensored";
-import { waitForProviderStream } from "./stream-transport";
+import {
+  waitForProviderResponse,
+  waitForProviderStream,
+} from "./stream-transport";
 import { withBufferedToolCalls } from "./tool-call-delta-buffer";
 import { fetchWithGarbledGuard } from "../openrouter/garbled-guard";
 
@@ -794,6 +797,26 @@ it("preserves the transport settings of catalog and non-streaming requests", asy
   expect(fetcher.mock.calls).toEqual([
     [input, undefined],
     [input, nonStreaming],
+  ]);
+});
+
+it("waits for a silent non-streaming API completion and keeps the catalog deadline", async () => {
+  const fetcher = fixtureFetch(async () => new Response());
+  const abort = new AbortController();
+  const guarded = waitForProviderResponse(fetcher);
+  await guarded(input);
+  const nonStreaming = {
+    method: "POST",
+    body: '{"stream":false}',
+    signal: abort.signal,
+  };
+  await guarded(input, nonStreaming);
+  await guarded(input, { method: "POST", body: '{"stream":true}' });
+
+  expect(fetcher.mock.calls).toEqual([
+    [input, undefined],
+    [input, { ...nonStreaming, timeout: false }],
+    [input, { method: "POST", body: '{"stream":true}', timeout: false }],
   ]);
 });
 

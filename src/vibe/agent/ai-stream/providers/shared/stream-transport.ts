@@ -124,6 +124,28 @@ export function forwardWireObserver(
 }
 
 /**
+ * An API caller (v1) holds its own HTTP request open for the whole generation
+ * and hangs up through the request signal when it gives up. A non-streaming
+ * completion is silent until the provider has the full answer, so Bun's idle
+ * deadline (300 s without a byte) cut live reasoning calls (prod 2026-12-15:
+ * a 302 s non-streaming call failed with TimeoutError while the caller was
+ * still connected). Every provider POST (streaming or not) waits for the
+ * transport, the provider's own error or the caller's signal; catalog and
+ * price GETs keep Bun's ordinary deadline.
+ */
+export function waitForProviderResponse(
+  fetchImpl: typeof globalThis.fetch,
+): typeof globalThis.fetch {
+  return Object.assign(
+    (input: RequestInfo | URL, init?: BunFetchRequestInit): Promise<Response> =>
+      init?.method?.toUpperCase() === "POST" && typeof init.body === "string"
+        ? fetchImpl(input, { ...init, timeout: false })
+        : fetchImpl(input, init),
+    { preconnect: fetchImpl.preconnect },
+  );
+}
+
+/**
  * A quiet chat connection can still be healthy. Leave its lifetime to the
  * transport, provider events and the run's abort signal. Keep Bun's ordinary
  * idle deadline for catalog, polling and other non-streaming requests.

@@ -313,6 +313,9 @@ function buildCall(request: InferenceRequest): {
         ),
       ),
     },
+    // The caller holds this request open; a silent non-streaming completion
+    // is live until the caller hangs up or the provider answers or fails.
+    "api",
   );
   const supportsTemperature =
     request.model.features.supportsTemperature !== false;

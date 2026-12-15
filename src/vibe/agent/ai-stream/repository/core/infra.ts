@@ -41,7 +41,10 @@ import { createOpenUncensored } from "../../providers/openuncensored";
 import { bindRouteStallRequester } from "../../providers/route-stall-breaker";
 import { logProviderRequest } from "../../providers/shared/debug-file-logger";
 import type { ClientPromptCache } from "../../providers/shared/prompt-cache";
-import { waitForProviderStream } from "../../providers/shared/stream-transport";
+import {
+  waitForProviderResponse,
+  waitForProviderStream,
+} from "../../providers/shared/stream-transport";
 import {
   preserveMalformedOpenRouterToolInput,
   withBufferedToolCalls,
@@ -64,7 +67,12 @@ export class ProviderFactory {
     toolExecutionContext: ToolExecutionContext,
     /** API clients control their own cache boundaries. The SDK omits tool markers. */
     clientCache?: ClientPromptCache,
-    mode?: "chat-stream",
+    /**
+     * "chat-stream": chat turns (stream timing, no idle deadline on streams).
+     * "api": v1 callers hold the request open themselves; no idle deadline
+     * on any completion POST, streaming or not.
+     */
+    mode?: "chat-stream" | "api",
     timing?: TurnTiming,
     /**
      * Chat turns: the model's next route, for a mid-stream failover when the
@@ -105,7 +113,9 @@ export class ProviderFactory {
     const fetchImpl =
       mode === "chat-stream"
         ? waitForProviderStream(rawFetchImpl, timing)
-        : rawFetchImpl;
+        : mode === "api"
+          ? waitForProviderResponse(rawFetchImpl)
+          : rawFetchImpl;
     switch (modelOption.apiProvider) {
       case ApiProvider.CLAUDE_CODE:
       case ApiProvider.NATIVE_AGENT:
@@ -192,7 +202,9 @@ export class ProviderFactory {
           const requestFetch =
             mode === "chat-stream"
               ? waitForProviderStream(scopedFetch, timing)
-              : scopedFetch;
+              : mode === "api"
+                ? waitForProviderResponse(scopedFetch)
+                : scopedFetch;
           // Sort all object keys in request body for stable caching
           let normalizedBody = options?.body;
           if (options?.body && typeof options.body === "string") {
