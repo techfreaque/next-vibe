@@ -1,0 +1,165 @@
+/**
+ * A step the PROVIDER cut (finish_reason=error, an error or malformed frame,
+ * a body it stopped or failed to send, a stall/first-token timeout) is never
+ * billed to the user: the provider failed, so its cost is ours. Owner
+ * decision 2026-12-15: charging users for provider faults would be a pricing
+ * change; absorbing them is not. A user stop and a client disconnect keep
+ * their own rules (AbortErrorHandler).
+ *
+ * The absorbed cost lands in provider_generation_attempts with
+ * ledgered = false, so absorbedCostGroups reports it:
+ * - OpenRouter and NanoGPT record every request themselves; the settle task
+ *   finds no ledger row for the cut request's id and stores it unledgered
+ *   with the provider's receipt.
+ * - OpenUncensored settles its wire attempts itself (takeCharge).
+ * - Venice records streams that ended without a cost (estimated-attempts.ts).
+ * - Every other provider gets its row here: the reported cost when the step
+ *   carried one, else the route's price rule (flat per-request credit, or the
+ *   token tariff of the reported or estimated usage).
+ */
+
+import "server-only";
+
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { CREDIT_VALUE_USD } from "@/products/constants";
+
+import { ApiProvider, calculateTokenCostUsd } from "../../../models/models";
+import type { ChatModelOption } from "../../models";
+import { recordAbsorbedProviderCharge } from "../../provider-costs/recorder";
+import { estimateCompletionTokens } from "../core/token-estimator";
+
+/** Providers whose cut requests already leave their own absorbed row. */
+const RECORDS_OWN_ATTEMPTS: ReadonlySet<ApiProvider> = new Set([
+  ApiProvider.OPENROUTER,
+  ApiProvider.NANO_GPT,
+  ApiProvider.VENICE_AI,
+  ApiProvider.OPENUNCENSORED,
+  // Metered locally or billed by the remote instance: no provider invoice here.
+  ApiProvider.CLAUDE_CODE,
+  ApiProvider.NATIVE_AGENT,
+  ApiProvider.UNBOTTLED,
+]);
+
+export interface ProviderCutStep {
+  /** How the provider cut it (log evidence and the row's end). */
+  cause: "finish-error" | "provider-timeout" | "stream-failed";
+  /** Usage the provider reported for the step, when it reported any. */
+  inputTokens: number;
+  outputTokens: number;
+  /** The provider's own cost for the step (its receipt), when reported. */
+  reportedCostUsd: number | null;
+  /** Characters the step streamed (text, reasoning, tool input). */
+  streamedOutputChars: number;
+  /** Prompt size of the step when no usage came back (last known prompt). */
+  promptTokensEstimate: number;
+  providerRequestId: string | null;
+  startedAt: number | undefined;
+  threadId: string;
+  messageId: string | null;
+}
+
+/** The absorbed USD of a cut step and how it was priced. */
+export function priceProviderCutStep(
+  modelConfig: Pick<
+    ChatModelOption,
+    | "creditCost"
+    | "inputTokenCost"
+    | "outputTokenCost"
+    | "cacheReadTokenCost"
+    | "cacheWriteTokenCost"
+    | "cacheWrite1hTokenCost"
+    | "imageOutputTokenCost"
+    | "pricingTiers"
+    | "longContextPricing"
+  >,
+  step: ProviderCutStep,
+): {
+  costUsd: number;
+  costSource: "provider-reported" | "catalog-price" | "estimate";
+} {
+  if (step.reportedCostUsd !== null) {
+    return { costUsd: step.reportedCostUsd, costSource: "provider-reported" };
+  }
+  if (typeof modelConfig.creditCost === "number") {
+    // Flat per-request price: the provider charges the request, not tokens.
+    return {
+      costUsd: modelConfig.creditCost * CREDIT_VALUE_USD,
+      costSource: "catalog-price",
+    };
+  }
+  const usageReported = step.inputTokens > 0 || step.outputTokens > 0;
+  const inputTokens =
+    step.inputTokens > 0 ? step.inputTokens : step.promptTokensEstimate;
+  const outputTokens = Math.max(
+    step.outputTokens,
+    estimateCompletionTokens(step.streamedOutputChars),
+  );
+  return {
+    costUsd: calculateTokenCostUsd(
+      modelConfig,
+      inputTokens,
+      outputTokens,
+      0,
+      0,
+      0,
+      0,
+      step.startedAt,
+      step.inputTokens > 0,
+    ),
+    costSource: usageReported ? "catalog-price" : "estimate",
+  };
+}
+
+/** Store a provider-cut step as absorbed provider cost; the user pays nothing. */
+export function absorbProviderCutStep(
+  modelConfig: ChatModelOption,
+  step: ProviderCutStep,
+  logger: EndpointLogger,
+): void {
+  const recordsOwn = RECORDS_OWN_ATTEMPTS.has(modelConfig.apiProvider);
+  const price = priceProviderCutStep(modelConfig, step);
+  logger.info("[AI Stream] Provider cut the step - not billed, absorbed", {
+    model: modelConfig.id,
+    apiProvider: modelConfig.apiProvider,
+    providerModel: modelConfig.providerModel,
+    cause: step.cause,
+    providerRequestId:
+      step.providerRequestId &&
+      /^[a-z0-9_.:-]{1,128}$/i.test(step.providerRequestId)
+        ? step.providerRequestId
+        : null,
+    inputTokens: step.inputTokens,
+    outputTokens: step.outputTokens,
+    streamedOutputChars: step.streamedOutputChars,
+    absorbedCostUsd: price.costUsd,
+    costSource: price.costSource,
+    // The provider's own attempt row carries it (settled unledgered).
+    absorbedRowBy: recordsOwn ? "provider-attempts" : "cut-step",
+  });
+  if (recordsOwn) {
+    return;
+  }
+  void recordAbsorbedProviderCharge(
+    {
+      apiProvider: modelConfig.apiProvider,
+      modelId: modelConfig.id,
+      providerModel: modelConfig.providerModel,
+      providerJobId:
+        step.providerRequestId &&
+        /^[a-z0-9_.:-]{1,128}$/i.test(step.providerRequestId)
+          ? step.providerRequestId
+          : null,
+      httpStatus: 200,
+      costUsd: price.costUsd,
+      startedAt:
+        step.startedAt === undefined ? new Date() : new Date(step.startedAt),
+      costSource: price.costSource,
+      endedBy: step.cause === "finish-error" ? "body" : "body-error",
+      finishReason: step.cause === "finish-error" ? "error" : null,
+      threadId: step.threadId,
+      messageId: step.messageId ?? undefined,
+    },
+    logger,
+  );
+}

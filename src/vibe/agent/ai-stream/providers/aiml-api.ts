@@ -38,7 +38,9 @@ import { z } from "zod";
 
 import { agentEnv } from "../../env";
 import { ApiProvider } from "../../models/models";
+import type { AbsorbedChargeRecorder } from "../provider-costs/recorder";
 import type { RouteRefusalKind } from "./content-refusal-failover";
+import { parseJsonValue } from "./openrouter/routing";
 import {
   PROVIDER_BALANCE_REPROBE_MS,
   recordProviderAccountHold,
@@ -47,7 +49,10 @@ import {
 } from "./route-stall-breaker";
 import { logProviderRequest } from "./shared/debug-file-logger";
 import { surfaceRefusalField } from "./shared/refusal-field";
-import { aimlApiCostExtractor } from "./shared/upstream-cost";
+import {
+  aimlApiCostExtractor,
+  readAimlApiCostUsd,
+} from "./shared/upstream-cost";
 import {
   summarizeUpstreamError,
   upstreamErrorResponse,
@@ -112,6 +117,13 @@ export function createAimlApi(
   // Explicit fetch: the fixture engine binds record/replay per execution
   // chain (createFixtureFetch); plain live fetch otherwise. Never global.
   fetchImpl: typeof globalThis.fetch,
+  /**
+   * Stores a request AI/ML API rejected (HTTP error, no output) as absorbed
+   * provider cost, so the drain reconcile sees every request it received.
+   */
+  recordAbsorbedCharge?: AbsorbedChargeRecorder,
+  /** Our model id of the route, for the absorbed row. */
+  catalogModelId?: string,
 ): {
   chat: (modelId: string) => OpenAICompatibleChatLanguageModel;
   /**
@@ -134,6 +146,7 @@ export function createAimlApi(
       logProviderRequest("aiml-api", body);
     }
     const model = readRequestModel(body);
+    const startedAt = new Date();
     const fetched = await fetchImpl(input, init).then(
       (response) => ({ ok: true as const, response }),
       (error: Error) => ({ ok: false as const, error }),
@@ -187,6 +200,32 @@ export function createAimlApi(
       ...(firstOccurrence ? { errorShape: shape } : {}),
     });
     const kind = aimlApiUnavailableKind(response.status);
+    if (kind !== "insufficient-balance" && recordAbsorbedCharge) {
+      // The rejected request (re-sent by the SDK on 5xx, or failed over)
+      // charged no wallet. AI/ML API bills reported usage
+      // (meta.usage.usd_spent): its receipt when the error body carries one,
+      // else 0 by that price rule (a rejection reports no usage). The row is
+      // kept either way so the absorbed count shows the request.
+      const errorJson = parseJsonValue(upstreamError.body);
+      const reportedUsd =
+        errorJson === undefined ? null : readAimlApiCostUsd(errorJson);
+      const requestId = response.headers.get("x-request-id");
+      void recordAbsorbedCharge({
+        apiProvider: ApiProvider.AIMLAPI,
+        modelId: catalogModelId ?? model ?? AIML_API_LABEL,
+        providerModel: model ?? AIML_API_LABEL,
+        providerJobId:
+          requestId && /^[a-z0-9_.:-]{1,128}$/i.test(requestId)
+            ? requestId
+            : null,
+        httpStatus: response.status,
+        costUsd: reportedUsd ?? 0,
+        startedAt,
+        costSource:
+          reportedUsd === null ? "catalog-price" : "provider-reported",
+        keepZeroCost: true,
+      });
+    }
     if (kind === "insufficient-balance") {
       // Our wallet cannot cover requests: every AI/ML API route is skipped
       // until the re-probe (auto top-up refills it).

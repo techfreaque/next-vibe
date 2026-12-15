@@ -741,15 +741,17 @@ export class AbortErrorHandler {
           const completionTokens =
             settledNativeUsage?.outputTokens ?? stepEstimate.completionTokens;
           const totalTokens = usage.promptTokens + completionTokens;
+          // A provider stall or first-token timeout is the provider cutting
+          // the step: the user pays nothing for it, answer text or not; the
+          // request is absorbed provider cost (runAbortHandler). A user stop
+          // and a client disconnect still bill what streamed.
           const providerTimedOut =
             streamAbort !== null && isProviderTimeoutAbort(streamAbort);
           const billsCutOffStep =
             !params.cutOffStepSettled &&
             !params.openUncensoredSettled &&
             !params.cutOffStepFailedOver &&
-            (!providerTimedOut ||
-              ctx.stepHasAnswerText ||
-              cutOffImageCount > 0);
+            !providerTimedOut;
           if (params.cutOffStepFailedOver) {
             logger.info(
               "[AI Stream] Cut-off step was served by the failover route - billed as its own charge row",
@@ -766,7 +768,7 @@ export class AbortErrorHandler {
             !params.cutOffStepSettled
           ) {
             logger.info(
-              "[AI Stream] Provider timed out before any answer text - cut-off step not billed",
+              "[AI Stream] Provider timed out mid-step - cut-off step not billed, absorbed as provider cost",
               {
                 model,
                 apiProvider: modelConfig.apiProvider,

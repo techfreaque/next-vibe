@@ -971,6 +971,8 @@ export function createUncensoredAI(
     let activeInit: RequestInit = modifiedInit;
     let response = await fetchImpl(input, activeInit);
     recordTraceHeaders(response);
+    // The current response already has its absorbed row.
+    let responseRecorded = false;
 
     if (!response.ok && (response.status === 400 || response.status === 402)) {
       const errorText = await response.text();
@@ -1032,6 +1034,7 @@ export function createUncensoredAI(
       }
       if (response.status === 400 && isContextWindowRejection(errorText)) {
         recordBilledWithoutCharge(response);
+        responseRecorded = true;
       }
       const fittedMaxTokens =
         response.status === 400 ? parseContextOutputRoom(errorText) : null;
@@ -1060,11 +1063,13 @@ export function createUncensoredAI(
         attemptStartedAt = new Date();
         response = await fetchImpl(input, activeInit);
         recordTraceHeaders(response);
+        responseRecorded = false;
         if (
           response.status === 400 &&
           isContextWindowRejection(await response.clone().text())
         ) {
           recordBilledWithoutCharge(response);
+          responseRecorded = true;
         }
       } else {
         response = new Response(errorText, {
@@ -1076,6 +1081,17 @@ export function createUncensoredAI(
     }
 
     if (!response.ok) {
+      // A request the proxy rejected with no output (prod 2026-12-15: the
+      // wrapped upstream concurrency 400 and the 546 worker limit, each
+      // re-sent by our retry) reached uncensored.ai and is priced by its
+      // flat per-request rule; no wallet pays for it. Stored as absorbed
+      // provider cost. The balance refusal (above) never bills.
+      if (
+        !responseRecorded &&
+        (response.status === 400 || response.status >= 500)
+      ) {
+        recordBilledWithoutCharge(response);
+      }
       if (await isWrappedConcurrencyRefusal(response)) {
         const retryAfter = response.headers.get("retry-after") ?? "";
         const retryAfterMs = response.headers.get("retry-after-ms") ?? "";

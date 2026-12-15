@@ -7,7 +7,7 @@
  */
 
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import { streamText } from "ai";
+import { APICallError, streamText } from "ai";
 import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
 import {
   DefaultFolderId,
@@ -32,6 +32,7 @@ import {
 } from "../../../models/models";
 import { creditsWithoutPlatformMarkup } from "../../../models/models";
 import { ChatModelId, getChatModelById } from "../../models";
+import * as recorder from "../../provider-costs/recorder";
 import { createNanoGPT } from "../../providers/nano-gpt";
 import {
   type GenerationAttemptRecord,
@@ -111,6 +112,10 @@ interface Harness {
   interruptionTypes: () => string[];
   interruptionId: () => string | undefined;
   warningCalls: () => Parameters<EndpointLogger["warn"]>[];
+  /** Absorbed provider charges recorded (provider-cut steps). */
+  absorbedCharges: () => Parameters<
+    typeof recorder.recordAbsorbedProviderCharge
+  >[0][];
 }
 
 function setup(
@@ -160,6 +165,10 @@ function setup(
   const deduct = spyOn(ctx.dbWriter, "deductAndEmitCredits").mockResolvedValue(
     undefined,
   );
+  const absorbed = spyOn(
+    recorder,
+    "recordAbsorbedProviderCharge",
+  ).mockResolvedValue(undefined);
   const provider =
     providerOverride ??
     createNanoGPT(
@@ -217,6 +226,7 @@ function setup(
       reportedError.mock.calls.map(([event]) => event.errorType),
     interruptionId: () => reportedError.mock.calls[0]?.[0].messageId,
     warningCalls: () => warning.mock.calls,
+    absorbedCharges: () => absorbed.mock.calls.map(([charge]) => charge),
   };
 }
 
@@ -675,7 +685,7 @@ describe("step-tracked turns (models with tools)", () => {
     });
     onStepFinish(loop, { ...EMPTY_STEP, usage: {}, text: "Answer" });
     expect(ctx.tokenStepCount).toBe(1);
-    expect(ctx.emptyModelSteps).toBe(1);
+    expect(ctx.providerCutSteps).toBe(1);
     ctx.turnHasAnswerText = true;
     await complete(loop, run());
     expect(billed()).toBe(calculateCreditCost(getChatModelById(model), 0, 0));
@@ -1154,14 +1164,16 @@ describe("cut-off step on abort", () => {
     expect(charges()).toBe(0);
   });
 
-  it("a provider stall after partial answer text bills the partial output", async () => {
-    const { billed, interruptionTypes, interruptionId, warningCalls } =
+  // Owner decision 2026-12-15: a step the provider cut is absorbed, never
+  // billed, even after answer text; the text and the timeout bubble stay.
+  it("a provider stall after partial answer text bills nothing and keeps the bubble", async () => {
+    const { charges, interruptionTypes, interruptionId, warningCalls } =
       await abortWith(
         AbortReason.PROVIDER_STALL_TIMEOUT,
         "Partial answer",
         true,
       );
-    expect(billed()).toBeGreaterThan(0);
+    expect(charges()).toBe(0);
     expect(interruptionTypes()).toEqual([StreamErrorType.TIMEOUT_ERROR]);
     expect(interruptionId()).toBeString();
     expect(warningCalls()).toContainEqual([
@@ -1345,5 +1357,201 @@ describe("cut-off step on abort", () => {
       t: loop.p.t,
     });
     expect(charges()).toBe(0);
+  });
+});
+
+// Owner decision 2026-12-15: a step the PROVIDER cut (finish_reason=error,
+// an error or malformed frame, a failed body, a provider timeout) is never
+// billed; it is absorbed provider cost (ledgered = false). A user stop keeps
+// its billing (see "cut-off step on abort").
+describe("provider-cut steps are absorbed, never billed", () => {
+  const TOOL_STEP = {
+    ...EMPTY_STEP,
+    usage: { inputTokens: 1000, outputTokens: 200, totalTokens: 1200 },
+    finishReason: "tool-calls",
+    toolCallCount: 1,
+  };
+  const CUT_STEP = {
+    ...EMPTY_STEP,
+    usage: {},
+    finishReason: "error",
+    text: "Partial answer the provider cut",
+  };
+  const ERROR_FRAME_BODY = `data: ${JSON.stringify({
+    id: "billing-fixture",
+    choices: [
+      { index: 0, delta: { content: "Partial" }, finish_reason: null },
+    ],
+  })}\n\ndata: ${JSON.stringify({
+    error: { message: "Upstream busy", code: "busy" },
+  })}\n\ndata: [DONE]\n\n`;
+
+  function withId(
+    step: typeof EMPTY_STEP | typeof TOOL_STEP | typeof CUT_STEP,
+    id: string,
+  ): Parameters<typeof onStepFinish>[1] {
+    return { ...step, response: { id, headers: { "x-generation-id": id } } };
+  }
+
+  async function billedFor(
+    steps: ReadonlyArray<Parameters<typeof onStepFinish>[1]>,
+  ): Promise<{ harness: Harness; amount: number }> {
+    const harness = setup(ChatModelId.GROK_4_7, ERROR_FRAME_BODY);
+    for (const step of steps) {
+      onStepFinish(harness.loop, step);
+    }
+    harness.ctx.turnHasAnswerText = true;
+    await complete(harness.loop, harness.run());
+    return { harness, amount: harness.billed() ?? 0 };
+  }
+
+  it("a provider cut on the last step bills only the finished steps", async () => {
+    const control = await billedFor([withId(TOOL_STEP, "gen-paid")]);
+    const { harness, amount } = await billedFor([
+      withId(TOOL_STEP, "gen-paid"),
+      withId(CUT_STEP, "gen-cut"),
+    ]);
+    expect(control.amount).toBeGreaterThan(0);
+    expect(amount).toBe(control.amount);
+    expect(harness.ctx.tokenStepCount).toBe(1);
+    expect(harness.ctx.providerCutSteps).toBe(1);
+    // The cut request stays off the ledger row: the settle task stores its
+    // OpenRouter attempt row unledgered with the receipt (counted once).
+    expect(harness.ctx.providerJobIds).toEqual(["gen-paid"]);
+    expect(harness.absorbedCharges()).toEqual([]);
+  });
+
+  it("a provider cut on a middle step bills the steps around it, not the cut one", async () => {
+    const answer = {
+      ...EMPTY_STEP,
+      usage: { inputTokens: 1300, outputTokens: 50, totalTokens: 1350 },
+      text: "Final answer",
+    };
+    const control = await billedFor([
+      withId(TOOL_STEP, "gen-paid"),
+      withId(answer, "gen-answer"),
+    ]);
+    const { harness, amount } = await billedFor([
+      withId(TOOL_STEP, "gen-paid"),
+      withId({ ...CUT_STEP, toolCallCount: 1 }, "gen-cut"),
+      withId(answer, "gen-answer"),
+    ]);
+    expect(amount).toBe(control.amount);
+    expect(harness.ctx.tokenStepCount).toBe(2);
+    expect(harness.ctx.providerCutSteps).toBe(1);
+    expect(harness.ctx.providerJobIds).toEqual(["gen-paid", "gen-answer"]);
+  });
+
+  it("a cut step on a route without its own attempt rows is recorded once at the flat price", async () => {
+    const model = ChatModelId.UNCENSORED_LM_V1_2;
+    const flatCredits = getChatModelById(model).creditCost;
+    const { loop, ctx, run, billed, absorbedCharges } = setup(
+      model,
+      ERROR_FRAME_BODY,
+    );
+    onStepFinish(loop, withId(CUT_STEP, "uncensored-cut"));
+    ctx.turnHasAnswerText = true;
+    await complete(loop, run());
+    expect(billed() ?? 0).toBe(0);
+    expect(absorbedCharges()).toHaveLength(1);
+    expect(absorbedCharges()[0]).toMatchObject({
+      apiProvider: ApiProvider.UNCENSORED_AI,
+      modelId: model,
+      providerJobId: "uncensored-cut",
+      costSource: "catalog-price",
+      finishReason: "error",
+    });
+    expect(absorbedCharges()[0]?.costUsd).toBeCloseTo(
+      (typeof flatCredits === "number" ? flatCredits : 0) * 0.01,
+      8,
+    );
+  });
+
+  it("a single-request turn the provider cut bills nothing and keeps its text", async () => {
+    const model = ChatModelId.UNCENSORED_LM_V1_2;
+    const { loop, ctx, run, billed, absorbedCharges } = setup(
+      model,
+      ERROR_FRAME_BODY,
+    );
+    ctx.currentAssistantMessageId = crypto.randomUUID();
+    ctx.currentAssistantContent = "Partial";
+    ctx.turnHasAnswerText = true;
+    await complete(loop, run());
+    expect(billed() ?? 0).toBe(0);
+    expect(absorbedCharges()).toHaveLength(1);
+    expect(absorbedCharges()[0]).toMatchObject({
+      apiProvider: ApiProvider.UNCENSORED_AI,
+      costSource: "catalog-price",
+    });
+  });
+
+  it("a provider stall is absorbed once; the user stop in the tool phase still bills", async () => {
+    const stalled = setup(ChatModelId.UNCENSORED_LM_V1_2, chunkStream({}));
+    stalled.ctx.currentAssistantMessageId = crypto.randomUUID();
+    stalled.ctx.currentAssistantContent = "Partial answer";
+    stalled.ctx.stepHasAnswerText = true;
+    stalled.ctx.stepPricingStartedAt = Date.now();
+    const stall = new StreamAbortError(AbortReason.PROVIDER_STALL_TIMEOUT);
+    stalled.loop.p.streamAbortController.abort(stall);
+    await runAbortHandler(stalled.loop, stall);
+    // The loop marks the abort handled; a second pass records nothing more.
+    stalled.ctx.abortHandled = true;
+    await runAbortHandler(stalled.loop, stall);
+    expect(stalled.charges()).toBe(0);
+    expect(stalled.absorbedCharges()).toHaveLength(1);
+    expect(stalled.absorbedCharges()[0]).toMatchObject({
+      apiProvider: ApiProvider.UNCENSORED_AI,
+      endedBy: "body-error",
+    });
+
+    // User stop while the step's tools ran: billed once at real usage.
+    const absorbedBefore = stalled.absorbedCharges().length;
+    const stopped = setup(ChatModelId.GROK_4_7, chunkStream({}));
+    stopped.ctx.lastAssistantMessageId = crypto.randomUUID();
+    stopped.ctx.stepPricingStartedAt = Date.now();
+    stopped.loop.noteFinishedModelCall({
+      usage: {
+        inputTokens: 1000,
+        outputTokens: 200,
+        totalTokens: 1200,
+        inputTokenDetails: {},
+      },
+      finishReason: "tool-calls",
+      providerMetadata: undefined,
+      responseId: "fixture-response",
+      text: "",
+      toolCallCount: 1,
+      files: [],
+    });
+    const stop = new StreamAbortError(AbortReason.USER_CANCELLED);
+    stopped.loop.p.streamAbortController.abort(stop);
+    await runAbortHandler(stopped.loop, stop);
+    expect(stopped.charges()).toBe(1);
+    expect(stopped.billed()).toBeGreaterThan(0);
+    expect(stopped.absorbedCharges()).toHaveLength(absorbedBefore);
+  });
+
+  it("a response body that failed mid-stream is absorbed, not billed", async () => {
+    const { loop, ctx, charges, absorbedCharges } = setup(
+      ChatModelId.UNCENSORED_LM_V1_2,
+      chunkStream({}),
+    );
+    ctx.currentAssistantMessageId = crypto.randomUUID();
+    ctx.currentAssistantContent = "Partial";
+    ctx.stepPricingStartedAt = Date.now();
+    const bodyFailure = new APICallError({
+      message: "Failed to process successful response",
+      url: "https://example.com/v1/chat/completions",
+      requestBodyValues: {},
+      statusCode: 200,
+    });
+    const { wasHandled } = await runAbortHandler(loop, bodyFailure);
+    expect(wasHandled).toBe(false);
+    expect(charges()).toBe(0);
+    expect(absorbedCharges()).toHaveLength(1);
+    expect(absorbedCharges()[0]).toMatchObject({
+      apiProvider: ApiProvider.UNCENSORED_AI,
+      endedBy: "body-error",
+    });
   });
 });

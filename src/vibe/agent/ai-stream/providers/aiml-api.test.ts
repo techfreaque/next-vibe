@@ -713,3 +713,88 @@ describe("AI/ML API unavailability by status", () => {
     clearRouteStalls();
   });
 });
+
+// Prod 2026-12-15: rejected AI/ML API requests (re-sent or failed over) left
+// no absorbed row, so the drain reconcile could not see them.
+describe("AI/ML API rejected requests are absorbed provider cost", () => {
+  it.each([
+    {
+      name: "with a reported charge",
+      body: {
+        error: { message: "Upstream failed", type: "server_error" },
+        meta: { usage: { credits_used: 3, usd_spent: 0.0000015 } },
+      },
+      costUsd: 0.0000015,
+      costSource: "provider-reported",
+    },
+    {
+      name: "without a receipt (0 USD by the usage price rule)",
+      body: { error: { message: "Bad request", type: "invalid_request" } },
+      costUsd: 0,
+      costSource: "catalog-price",
+    },
+  ])("records one row $name", async ({ body, costUsd, costSource }) => {
+    clearRouteStalls();
+    const absorbed = mock(() => Promise.resolve());
+    const fetchFixture = mock(() =>
+      Promise.resolve(
+        Response.json(body, {
+          status: costUsd > 0 ? 503 : 400,
+          headers: { "x-request-id": "aiml-rejected" },
+        }),
+      ),
+    );
+    const provider = createAimlApi(
+      logger,
+      Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
+      absorbed,
+      ChatModelId.GPT_6_1_TERRA,
+    );
+    const result = streamText({
+      model: provider.chat("openai/gpt-6.1-terra"),
+      prompt: "fixture",
+      maxRetries: 0,
+      onError: () => undefined,
+    });
+    await result.consumeStream();
+    expect(absorbed).toHaveBeenCalledTimes(1);
+    expect(absorbed).toHaveBeenCalledWith(
+      expect.objectContaining({
+        apiProvider: ApiProvider.AIMLAPI,
+        modelId: ChatModelId.GPT_6_1_TERRA,
+        providerModel: "openai/gpt-6.1-terra",
+        providerJobId: "aiml-rejected",
+        httpStatus: costUsd > 0 ? 503 : 400,
+        costUsd,
+        costSource,
+        keepZeroCost: true,
+      }),
+    );
+    clearRouteStalls();
+  });
+
+  it("records nothing for our own balance refusal (402)", async () => {
+    const absorbed = mock(() => Promise.resolve());
+    const fetchFixture = mock(() =>
+      Promise.resolve(
+        Response.json(
+          { error: { message: "Insufficient balance" } },
+          { status: 402 },
+        ),
+      ),
+    );
+    const provider = createAimlApi(
+      logger,
+      Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
+      absorbed,
+    );
+    const result = streamText({
+      model: provider.chat("openai/gpt-6.1-terra"),
+      prompt: "fixture",
+      maxRetries: 0,
+      onError: () => undefined,
+    });
+    await result.consumeStream();
+    expect(absorbed).not.toHaveBeenCalled();
+  });
+});

@@ -36,6 +36,7 @@ import {
   readNanoGptRequestId,
   recordNanoGptRequest,
 } from "../provider-costs/nano-gpt-receipts";
+import type { AbsorbedChargeRecorder } from "../provider-costs/recorder";
 import {
   parseModelFamilyRestriction,
   REPEATED_EMPTY_RESPONSE_HEADER,
@@ -629,6 +630,8 @@ export interface NanoGptFailoverRoute {
   readonly route: ModelOptionBase;
   /** Sends one chat-completions body to that route's provider. */
   readonly send: RouteChatRequest;
+  /** Stores a failover request the next route cut as absorbed cost. */
+  readonly recordAbsorbedCharge?: AbsorbedChargeRecorder;
 }
 
 function nanoGptHeaders(): Record<string, string> {
@@ -1493,6 +1496,7 @@ export function createNanoGPT(
               failoverRoute.route,
               failoverRoute.send,
               logger,
+              failoverRoute.recordAbsorbedCharge,
             )
           : undefined;
       return new NanoGptChatModel(

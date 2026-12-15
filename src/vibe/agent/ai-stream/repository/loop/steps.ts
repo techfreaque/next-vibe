@@ -39,6 +39,7 @@ import {
   stepLeavesToolResultsToAnswer,
   stepProducedOutput,
 } from "./helpers";
+import { absorbProviderCutStep } from "./provider-cut";
 import { recordBilledProviderRequestIds } from "./provider-request-ids";
 import type { StreamLoopState } from "./state";
 import {
@@ -951,6 +952,42 @@ export function onStepFinish(
       ctx.emptyModelSteps += 1;
     }
     ctx.stepImageCount = 0;
+    return;
+  }
+
+  // The provider cut this step (finish_reason=error: its own error or
+  // malformed frame, a stream it ended before the completion event). The
+  // user pays nothing for it, last step or not; the request is absorbed
+  // provider cost (provider-cut.ts). Its partial text and the error bubble
+  // stay as they are. Native agent runs settle from their own run meter.
+  if (stepResult.finishReason === "error" && !state.p.nativeMeter) {
+    const cutRequestId = recordBilledProviderRequestIds(
+      state.p.provider,
+      withNanoGptReceiptId(stepResult.response, stepResult.providerMetadata),
+      undefined,
+    );
+    ctx.providerCutSteps += 1;
+    ctx.stepImageCount = 0;
+    absorbProviderCutStep(
+      modelConfig,
+      {
+        cause: "finish-error",
+        inputTokens,
+        outputTokens,
+        reportedCostUsd: readStepUpstreamCost(stepResult.providerMetadata)
+          .costUsd,
+        streamedOutputChars: Math.max(
+          ctx.stepStreamedOutputChars,
+          stepResult.text.length,
+        ),
+        promptTokensEstimate: ctx.lastStepInputTokens,
+        providerRequestId: cutRequestId ?? ctx.activeProviderRequestId,
+        startedAt: ctx.stepPricingStartedAt,
+        threadId: state.p.threadId,
+        messageId: ctx.currentAssistantMessageId ?? ctx.lastAssistantMessageId,
+      },
+      state.p.logger,
+    );
     return;
   }
 

@@ -5,10 +5,11 @@
 
 import "server-only";
 
-import type {
-  GenerateTextEndEvent,
-  JSONValue,
-  streamText as aiStreamText,
+import {
+  APICallError,
+  type GenerateTextEndEvent,
+  type JSONValue,
+  type streamText as aiStreamText,
 } from "ai";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
@@ -29,7 +30,12 @@ import {
 import type { OpenUncensoredCharge } from "../../providers/openuncensored";
 import type { RouteFailoverCharge } from "../../providers/route-failover";
 import { RESPONSE_SHAPE_METADATA_KEY } from "../../providers/shared/streaming-tool-call-processor";
-import { AbortReason, isStreamAbort, StreamErrorType } from "../core/constants";
+import {
+  AbortReason,
+  isProviderTimeoutAbort,
+  isStreamAbort,
+  StreamErrorType,
+} from "../core/constants";
 import { clearStreamingState } from "../core/stream";
 import {
   explicitUpstreamHttpStatus,
@@ -37,6 +43,7 @@ import {
 } from "../errors/provider-error-key";
 import { endLoopNeedsAnswerStep, missingFinalAnswer } from "./helpers";
 import { summarizePromptImages } from "./prompt-size";
+import { absorbProviderCutStep } from "./provider-cut";
 import {
   inFlightGenerationId,
   recordBilledProviderRequestIds,
@@ -442,6 +449,7 @@ export async function runAbortHandler(
       setTimeout(resolve, 0);
     });
   }
+  const alreadyHandled = state.p.ctx.abortHandled;
   const cutOffStepSettled = state.settleFinishedModelCall?.() ?? false;
   const completedCharge = await billCompletedSteps(state, error);
   if (state.p.nativeSession && state.p.streamAbortController.signal.aborted) {
@@ -457,12 +465,13 @@ export async function runAbortHandler(
     );
   }
   const { AbortErrorHandler } = await import("../errors/errors");
-  return AbortErrorHandler.handleAbortError({
+  const cutOffStepFailedOver = state.cutOffStepFailedOver?.() ?? false;
+  const result = await AbortErrorHandler.handleAbortError({
     error,
     ctx: state.p.ctx,
     completedCharge,
     openUncensoredSettled: Boolean(await state.takeWireCharge?.()),
-    cutOffStepFailedOver: state.cutOffStepFailedOver?.() ?? false,
+    cutOffStepFailedOver,
     cutOffStepSettled,
     settledNativeUsage: state.p.nativeMeter?.reading(),
     logger: state.p.logger,
@@ -478,6 +487,53 @@ export async function runAbortHandler(
     user: state.p.user,
     t: state.p.t,
   });
+  // The provider cut the step in flight: it stalled or never sent a first
+  // token (our provider timeout), or its response body failed mid-stream
+  // (thrown as an APICallError on the 2xx response). The handler billed
+  // nothing for it; the request is absorbed provider cost. A user stop or a
+  // client disconnect keeps its own billing in the handler.
+  const providerCut = isStreamAbort(error)
+    ? isProviderTimeoutAbort(error)
+    : !result.wasHandled && isResponseBodyFailure(error);
+  if (
+    providerCut &&
+    !alreadyHandled &&
+    !cutOffStepSettled &&
+    !cutOffStepFailedOver &&
+    state.p.ctx.stepPricingStartedAt !== undefined
+  ) {
+    const { ctx } = state.p;
+    absorbProviderCutStep(
+      state.p.modelConfig,
+      {
+        cause: isStreamAbort(error) ? "provider-timeout" : "stream-failed",
+        inputTokens: 0,
+        outputTokens: 0,
+        reportedCostUsd: null,
+        streamedOutputChars: Math.max(
+          ctx.stepStreamedOutputChars,
+          ctx.currentAssistantContent.length,
+        ),
+        promptTokensEstimate: ctx.lastStepInputTokens,
+        providerRequestId: ctx.activeProviderRequestId,
+        startedAt: ctx.stepPricingStartedAt,
+        threadId: state.p.threadId,
+        messageId: ctx.currentAssistantMessageId ?? ctx.lastAssistantMessageId,
+      },
+      state.p.logger,
+    );
+  }
+  return result;
+}
+
+/** The provider's 2xx response body failed mid-stream (AI SDK rethrows it). */
+function isResponseBodyFailure(error: Error): boolean {
+  return (
+    APICallError.isInstance(error) &&
+    error.statusCode !== undefined &&
+    error.statusCode >= 200 &&
+    error.statusCode < 300
+  );
 }
 
 export async function complete(
@@ -503,7 +559,10 @@ export async function complete(
     withNanoGptReceiptId(responseMeta, providerMeta),
     // Once step accounting has run, the aggregate response can name an
     // empty final step. Its id cannot establish a customer debit.
-    state.p.ctx.tokenStepCount === 0 && state.p.ctx.emptyModelSteps === 0
+    state.p.ctx.tokenStepCount === 0 &&
+      state.p.ctx.emptyModelSteps === 0 &&
+      state.p.ctx.providerCutSteps === 0 &&
+      finishReason !== "error"
       ? state.p.ctx.providerJobIds
       : undefined,
     true,
@@ -551,14 +610,47 @@ export async function complete(
     generatedFiles.length > 0 ||
     Boolean(state.p.ctx.dbWriter.lastGeneratedMediaUrl);
   const stepTracked =
-    state.p.ctx.tokenStepCount > 0 || state.p.ctx.emptyModelSteps > 0;
+    state.p.ctx.tokenStepCount > 0 ||
+    state.p.ctx.emptyModelSteps > 0 ||
+    state.p.ctx.providerCutSteps > 0;
   // Nothing delivered at all (empty stream, reasoning-only, provider error,
   // no tool call, no media): the turn is free. Step-tracked turns bill only
   // the steps that delivered something (onStepFinish drops the others).
   const turnProducedOutput = stepTracked
     ? state.p.ctx.tokenStepCount > 0
     : state.p.ctx.turnHasAnswerText || producedMedia;
-  if (!stepTracked && turnProducedOutput) {
+  // A single-request turn the provider cut (finish_reason=error): its partial
+  // output and error bubble stay, the request is absorbed provider cost and
+  // the user pays nothing for it (provider-cut.ts). Step-tracked turns drop
+  // a cut step in onStepFinish.
+  const providerCutTurn =
+    !stepTracked && finishReason === "error" && !state.p.nativeMeter;
+  if (providerCutTurn && !aggregateFailedOver) {
+    absorbProviderCutStep(
+      modelConfig,
+      {
+        cause: "finish-error",
+        inputTokens: usageData.inputTokens ?? 0,
+        outputTokens: usageData.outputTokens ?? 0,
+        reportedCostUsd: readStepUpstreamCost(providerMeta).costUsd,
+        streamedOutputChars: Math.max(
+          state.p.ctx.stepStreamedOutputChars,
+          state.p.ctx.currentAssistantContent.length,
+        ),
+        promptTokensEstimate: state.p.ctx.lastStepInputTokens,
+        providerRequestId:
+          aggregateProviderJobId ?? state.p.ctx.activeProviderRequestId,
+        startedAt: state.p.ctx.stepPricingStartedAt,
+        threadId,
+        messageId:
+          state.p.ctx.currentAssistantMessageId ??
+          state.p.ctx.lastAssistantMessageId,
+      },
+      logger,
+    );
+  }
+  const billsTurnOutput = turnProducedOutput && !providerCutTurn;
+  if (!stepTracked && billsTurnOutput) {
     TokenAccumulator.recordUpstreamCost(
       state.p.ctx,
       modelConfig,
@@ -617,7 +709,7 @@ export async function complete(
     wireCharge ??
     (servedSplit
       ? remainderCharge(state, servedSplit)
-      : turnProducedOutput
+      : billsTurnOutput
         ? TokenAccumulator.resolveCharge(state.p.ctx, modelConfig, {
             inputTokens: finalUncachedInputTokens + finalCachedInputTokens,
             outputTokens: finalOutputTokens,

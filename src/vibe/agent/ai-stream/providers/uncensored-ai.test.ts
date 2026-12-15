@@ -43,6 +43,7 @@ function rejected(code: string, type: string, message: string): Response {
 function modelWith(
   firstResponse: Response,
   refusals = 1,
+  absorbed?: Parameters<typeof createUncensoredAI>[3],
 ): {
   model: ReturnType<ReturnType<typeof createUncensoredAI>["chat"]>;
   send: Mock<() => Promise<Response>>;
@@ -75,6 +76,8 @@ function modelWith(
   const provider = createUncensoredAI(
     { ...logger, warn, info, error },
     Object.assign(send, { preconnect: fetch.preconnect }),
+    absorbed ? getChatModelById(ChatModelId.UNCENSORED_LM_V1_2) : undefined,
+    absorbed,
   );
   return { model: provider.chat("uncensored-lm"), send, warn, info, error };
 }
@@ -106,6 +109,44 @@ it("retries a rejected pre-stream concurrency limit and logs the recovery once",
     },
   );
 });
+
+// Prod 2026-12-15 (UncensoredLM turns): a wrapped concurrency 400 or a 546
+// worker-limit answer, each re-sent by our retry, left no absorbed row.
+it.each([
+  { status: 400, response: concurrencyRefusal },
+  {
+    status: 546,
+    response: (): Response =>
+      Response.json(
+        { code: "WORKER_LIMIT", message: "Function failed due to not having enough compute resources" },
+        { status: 546, headers: { "sb-request-id": "sb-fixture-546" } },
+      ),
+  },
+])(
+  "stores a re-sent $status rejection as absorbed cost at the flat price",
+  async ({ status, response }) => {
+    const absorbed = mock(() => Promise.resolve());
+    const { model, send } = modelWith(response(), 1, absorbed);
+    const result = streamText({
+      model,
+      prompt: "offline fixture",
+      onError: () => undefined,
+    });
+    expect(await result.text).toBe("Recovered");
+    expect(send).toHaveBeenCalledTimes(2);
+    // One row for the rejected request; the answered one is wallet-charged.
+    expect(absorbed).toHaveBeenCalledTimes(1);
+    const flat = getChatModelById(ChatModelId.UNCENSORED_LM_V1_2).creditCost;
+    expect(absorbed).toHaveBeenCalledWith(
+      expect.objectContaining({
+        apiProvider: ApiProvider.UNCENSORED_AI,
+        modelId: ChatModelId.UNCENSORED_LM_V1_2,
+        httpStatus: status,
+        costUsd: (typeof flat === "number" ? flat : 0) * 0.01,
+      }),
+    );
+  },
+);
 
 it("stops after the retry budget with one error and no SDK retry round", async () => {
   const { model, send, error } = modelWith(concurrencyRefusal(), 99);

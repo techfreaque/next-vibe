@@ -30,6 +30,7 @@ import {
   ROUTE_FAILOVER_RULE,
 } from "./openrouter/garbled-guard";
 import { createOpenUncensored, takeOpenUncensoredCharge } from "./openuncensored";
+import type { AbsorbedChargeRecorder } from "../provider-costs/recorder";
 import { RouteFailoverAttempts } from "./route-failover";
 import { clearRouteStalls, isRouteStalled } from "./route-stall-breaker";
 
@@ -117,6 +118,8 @@ interface Harness {
   errorMessages: () => string[];
   errorCall: (message: string) => LoggerMetadata | undefined;
   model: ReturnType<ReturnType<typeof createOpenUncensored>["chat"]>;
+  /** Absorbed provider charges recorded (provider-cut requests). */
+  absorbed: Parameters<AbsorbedChargeRecorder>[0][];
 }
 
 function setup(
@@ -176,6 +179,7 @@ function setup(
     );
   };
   const fetchImpl = Object.assign(handler, { preconnect: fetch.preconnect });
+  const absorbed: Parameters<AbsorbedChargeRecorder>[0][] = [];
   const provider = createOpenUncensored(
     logger,
     fetchImpl,
@@ -183,8 +187,13 @@ function setup(
     OU_ROUTE,
     fetchImpl,
     NANO_ROUTE,
+    (charge) => {
+      absorbed.push(charge);
+      return Promise.resolve();
+    },
   );
   return {
+    absorbed,
     ouChatRequests: () => ouChatRequests,
     nanoBodies: () => nanoBodies,
     infoMessages: () => info.mock.calls.map(([message]) => message),
@@ -256,12 +265,21 @@ describe("OpenUncensored mid-stream route failover", () => {
       expect(isRouteStalled({ apiProvider: ApiProvider.OPENUNCENSORED, providerModel: OU_ROUTE?.providerModel ?? "" })).toBe(true);
 
       const charge = await takeOpenUncensoredCharge(harness.model, "chat-turn");
-      // Row 1: what OpenUncensored streamed (reasoning) on its own tariff.
-      expect(charge?.requestCount).toBe(1);
-      expect(charge?.credits).toBeGreaterThan(0);
-      expect(charge?.upstreamCost.providerRequests).toHaveLength(1);
-      expect(charge?.upstreamCost.providerRequests?.[0]?.id).toBe("ou_fixture_1");
-      // Row 2: what NanoGPT reported for the failover request.
+      // OpenUncensored cut its request: the user pays nothing for it. It is
+      // absorbed provider cost (one row, its streamed reasoning on its own
+      // tariff) and stays off the turn's ledger row.
+      expect(charge?.requestCount).toBe(0);
+      expect(charge?.credits).toBe(0);
+      expect(charge?.upstreamCost.providerRequests).toEqual([]);
+      expect(charge?.providerJob.providerJobId).toBeUndefined();
+      expect(harness.absorbed).toHaveLength(1);
+      expect(harness.absorbed[0]).toMatchObject({
+        apiProvider: ApiProvider.OPENUNCENSORED,
+        providerJobId: "ou_fixture_1",
+        costSource: "estimate",
+      });
+      expect(harness.absorbed[0]?.costUsd).toBeGreaterThan(0);
+      // The only charge row: what NanoGPT reported for the failover request.
       expect(charge?.failoverCharges).toHaveLength(1);
       const failover = charge?.failoverCharges?.[0];
       expect(failover).toMatchObject({
@@ -833,5 +851,46 @@ describe("RouteFailoverAttempts receipts", () => {
     expect(charge?.upstreamCost.upstreamCostUsd).toBeCloseTo(0.003, 10);
     expect(charge?.tokens).toEqual({ inputTokens: 80, outputTokens: 17 });
     expect(charge?.credits).toBe(upstreamCostToCredits(0.003, NANO_ROUTE));
+  });
+
+  // Owner decision 2026-12-15: a failover request the next route cut is no
+  // charge row; it is stored once as absorbed provider cost.
+  it("a failover request cut by the next route is absorbed, not billed", async () => {
+    if (!OU_ROUTE) {
+      expect.unreachable("GLM 5.3 Uncensored needs an OpenUncensored route");
+    }
+    const logger = createEndpointLogger(false, defaultLocale);
+    spyOn(logger, "info").mockImplementation(() => undefined);
+    const body = `${sse(
+      { choices: [{ index: 0, delta: { content: "Partial" } }] },
+      { error: { message: "Upstream busy", code: "busy" } },
+    )}data: [DONE]\n\n`;
+    const absorbed: Parameters<AbsorbedChargeRecorder>[0][] = [];
+    const attempts = new RouteFailoverAttempts(
+      OU_ROUTE,
+      () =>
+        Promise.resolve(
+          new Response(body, {
+            headers: { "content-type": "text/event-stream", "x-request-id": "ou_cut" },
+          }),
+        ),
+      logger,
+      (charge) => {
+        absorbed.push(charge);
+        return Promise.resolve();
+      },
+    );
+    const response = await attempts.start(JSON.stringify({ model: "x", stream: true }), undefined);
+    await response.text();
+
+    expect(attempts.take("chat-turn")).toEqual([]);
+    expect(absorbed).toHaveLength(1);
+    expect(absorbed[0]).toMatchObject({
+      apiProvider: ApiProvider.OPENUNCENSORED,
+      providerJobId: "ou_cut",
+      costSource: "estimate",
+      finishReason: "error",
+    });
+    expect(absorbed[0]?.costUsd).toBeGreaterThan(0);
   });
 });

@@ -17,6 +17,7 @@ import { agentEnv } from "../../../env";
 import { ApiProvider, type ModelOptionBase } from "../../../models/models";
 import { createUnreportedChatAttemptRecorder } from "../../provider-costs/estimated-attempts";
 import {
+  type AbsorbedChargeRecorder,
   createDbGenerationAttemptRecorder,
   recordAbsorbedProviderCharge,
 } from "../../provider-costs/recorder";
@@ -121,6 +122,10 @@ export class ProviderFactory {
         `request:${crypto.randomUUID()}`,
     );
     const rawFetchImpl = createFixtureFetch(toolExecutionContext, logger);
+    // Requests a provider billed that no wallet pays (rejections, provider
+    // cuts) are stored as absorbed provider cost.
+    const recordAbsorbedCharge: AbsorbedChargeRecorder = (charge) =>
+      recordAbsorbedProviderCharge(charge, logger);
     // Chat turns: a provider's context-window 400 with its own token count
     // is re-sent once with older turns dropped (context-overflow-retry.ts).
     const fetchImpl =
@@ -150,8 +155,11 @@ export class ProviderFactory {
         });
 
       case ApiProvider.UNCENSORED_AI:
-        return createUncensoredAI(logger, fetchImpl, modelOption, (charge) =>
-          recordAbsorbedProviderCharge(charge, logger),
+        return createUncensoredAI(
+          logger,
+          fetchImpl,
+          modelOption,
+          recordAbsorbedCharge,
         );
 
       case ApiProvider.FREEDOMGPT:
@@ -191,12 +199,19 @@ export class ProviderFactory {
                   failoverRoute,
                   rawFetchImpl,
                 ).chatCompletionRequest,
+                recordAbsorbedCharge,
               }
             : failoverRoute?.apiProvider === ApiProvider.AIMLAPI
               ? {
                   providerModel: modelOption.providerModel,
                   route: failoverRoute,
-                  send: createAimlApi(logger, fetchImpl).chatCompletionRequest,
+                  send: createAimlApi(
+                    logger,
+                    fetchImpl,
+                    recordAbsorbedCharge,
+                    failoverRoute.id,
+                  ).chatCompletionRequest,
+                  recordAbsorbedCharge,
                 }
               : undefined,
         );
@@ -209,10 +224,16 @@ export class ProviderFactory {
           modelOption,
           rawFetchImpl,
           failoverRoute,
+          recordAbsorbedCharge,
         );
 
       case ApiProvider.AIMLAPI:
-        return createAimlApi(logger, fetchImpl);
+        return createAimlApi(
+          logger,
+          fetchImpl,
+          recordAbsorbedCharge,
+          modelOption.id,
+        );
 
       default: {
         // Records every chat-completion attempt (resends included) the

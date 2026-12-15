@@ -6,6 +6,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { ApiProvider, upstreamCostToCredits } from "../../models/models";
 import { ChatModelId, chatModelOptionsPool } from "../models";
+import type { AbsorbedChargeRecorder } from "../provider-costs/recorder";
 import {
   AbortReason,
   StreamAbortError,
@@ -397,8 +398,11 @@ describe("OpenUncensored attempt settlement", () => {
       .toBe(1);
   });
 
-  it("adds a replaced busy attempt and merged usage from its successful retry", async () => {
+  // Owner decision 2026-12-15: the busy attempt the provider cut with its
+  // error event is absorbed provider cost, never part of the user's charge.
+  it("absorbs a busy attempt the provider cut and bills its successful retry", async () => {
     let attempts = 0;
+    const absorbed = mock<AbsorbedChargeRecorder>(() => Promise.resolve());
     const model = createOpenUncensored(
       logger,
       fakeFetch((url) => {
@@ -415,6 +419,9 @@ describe("OpenUncensored attempt settlement", () => {
       }),
       undefined,
       BILLING_ROUTE,
+      undefined,
+      undefined,
+      absorbed,
     ).chat("glm-5.3-uncensored");
 
     const result = streamText({
@@ -425,16 +432,15 @@ describe("OpenUncensored attempt settlement", () => {
     expect(await result.text).toBe("hi");
     const charge = await takeOpenUncensoredCharge(model, "chat-turn");
     const measured = ((8 * 0.39 + 4 * 0.15 + 3 * 1.32) * OPENUNCENSORED_SETTLEMENT_MULTIPLIER) / 1_000_000;
-    expect(charge?.requestCount).toBe(2);
-    expect(charge?.providerJob.providerJobIds).toEqual([
-      "req_busy",
-      "req_retry",
-    ]);
-    expect(charge?.upstreamCost.billingBasis).toBe("mixed");
+    expect(charge?.requestCount).toBe(1);
+    expect(charge?.providerJob.providerJobId).toBe("req_retry");
+    expect(charge?.upstreamCost.billingBasis).toBe("upstream_cost");
     expect(charge?.upstreamCost.upstreamCostUsd).toBeCloseTo(measured, 12);
-    expect(charge?.upstreamCost.fallbackCostUsd).toBeGreaterThan(0);
+    expect(charge?.upstreamCost.fallbackCostUsd).toBe(0);
     expect(charge?.tokenUsage.cachedInputTokens).toBe(4);
-    expect(charge?.upstreamCost.providerRequests?.[1]).toMatchObject({
+    expect(charge?.upstreamCost.providerRequests).toHaveLength(1);
+    expect(charge?.upstreamCost.providerRequests?.[0]).toMatchObject({
+      id: "req_retry",
       tokens: {
         input: 12,
         output: 3,
@@ -452,10 +458,15 @@ describe("OpenUncensored attempt settlement", () => {
       },
       settlementMultiplier: OPENUNCENSORED_SETTLEMENT_MULTIPLIER,
     });
-    expect(charge?.credits).toBe(
-      upstreamCostToCredits(
-        measured + (charge?.upstreamCost.fallbackCostUsd ?? 0),
-      ),
+    expect(charge?.credits).toBe(upstreamCostToCredits(measured));
+    // The cut attempt: one absorbed row, counted nowhere else.
+    expect(absorbed).toHaveBeenCalledTimes(1);
+    expect(absorbed).toHaveBeenCalledWith(
+      expect.objectContaining({
+        apiProvider: ApiProvider.OPENUNCENSORED,
+        providerJobId: "req_busy",
+        costSource: "estimate",
+      }),
     );
     expect((await takeOpenUncensoredCharge(model, "chat-turn"))?.credits).toBe(
       0,

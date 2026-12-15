@@ -38,6 +38,7 @@ import {
   upstreamCostToCredits,
 } from "../../models/models";
 import { mergeProviderJobIds } from "../../shared/provider-job-id";
+import type { AbsorbedChargeRecorder } from "../provider-costs/recorder";
 import {
   isJsonArray,
   isJsonRecord,
@@ -78,6 +79,8 @@ interface FailoverAttempt {
   estimatedInputTokens: number;
   wireBytes: number;
   outputChars: number;
+  /** The provider sent an in-band error event on this request. */
+  sawErrorEvent: boolean;
   costUsd: number | null;
   promptTokens: number | null;
   completionTokens: number | null;
@@ -191,6 +194,13 @@ function observeChunk(
     attempt.requestId = receiptId;
   }
   attempt.outputChars += deltaChars(chunk);
+  if (
+    isJsonRecord(chunk) &&
+    chunk.error !== undefined &&
+    chunk.error !== null
+  ) {
+    attempt.sawErrorEvent = true;
+  }
   attempt.costUsd =
     (apiProvider === ApiProvider.OPENUNCENSORED
       ? readOpenUncensoredCostUsd(chunk)
@@ -248,7 +258,8 @@ function observeBody(
     async pull(controller): Promise<void> {
       const next = await reader.read().catch((error: Error) => error);
       if (next instanceof Error) {
-        end("body-error");
+        // Our own abort (user stop, client gone) is no provider cut.
+        end(next.name === "AbortError" ? "cancelled" : "body-error");
         controller.error(next);
         return;
       }
@@ -283,6 +294,8 @@ export class RouteFailoverAttempts {
     private readonly route: ModelOptionBase,
     private readonly send: RouteChatRequest,
     private readonly logger: EndpointLogger,
+    /** Stores a failover request the provider cut as absorbed cost. */
+    private readonly recordAbsorbedCharge?: AbsorbedChargeRecorder,
   ) {}
 
   /** "<apiProvider>:<providerModel>" of the next route. */
@@ -324,6 +337,7 @@ export class RouteFailoverAttempts {
       estimatedInputTokens: Math.max(1, Math.ceil(text.length / 3.5)),
       wireBytes: 0,
       outputChars: 0,
+      sawErrorEvent: false,
       costUsd: null,
       promptTokens: null,
       completionTokens: null,
@@ -463,6 +477,37 @@ export class RouteFailoverAttempts {
         estimatedOutput,
       },
     };
+    // The next route cut this request too (its error event, or a body that
+    // failed mid-stream): the user pays nothing for it. NanoGPT stores the
+    // request under its receipt id (settled unledgered); other routes get an
+    // absorbed row here at the reported cost or the route's token price.
+    if (attempt.sawErrorEvent || attempt.endedBy === "body-error") {
+      this.logger.info(
+        "[Route failover] Failover request cut by the provider - not billed, absorbed",
+        {
+          ...evidence,
+          inputTokens,
+          outputTokens,
+          billingBasis: receipt.billingBasis,
+          absorbedCostUsd: receipt.usd,
+        },
+      );
+      if (route.apiProvider !== ApiProvider.NANO_GPT) {
+        void this.recordAbsorbedCharge?.({
+          apiProvider: route.apiProvider,
+          modelId: route.id,
+          providerModel: route.providerModel,
+          providerJobId: attempt.requestId,
+          httpStatus: attempt.status ?? 200,
+          costUsd: receipt.usd,
+          startedAt: new Date(attempt.startedAt),
+          costSource: reported !== null ? "provider-reported" : "estimate",
+          endedBy: attempt.sawErrorEvent ? "body" : "body-error",
+          finishReason: attempt.sawErrorEvent ? "error" : null,
+        });
+      }
+      return null;
+    }
     this.logger.info("[Route failover] Failover request settled", {
       ...evidence,
       inputTokens,

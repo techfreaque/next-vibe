@@ -200,10 +200,20 @@ export async function recordAbsorbedProviderCharge(
      * ledger row of the same message) is covered, not absorbed.
      */
     deferLedgerCheck?: boolean;
+    /**
+     * Keep the row at 0 USD: the provider's price rule charges nothing for
+     * this request (no receipt, no usage), and the absorbed count still
+     * shows it so a reconcile can tell whether the provider billed it.
+     */
+    keepZeroCost?: boolean;
   },
   logger: EndpointLogger,
 ): Promise<void> {
-  if (!Number.isFinite(charge.costUsd) || charge.costUsd <= 0) {
+  if (
+    !Number.isFinite(charge.costUsd) ||
+    charge.costUsd < 0 ||
+    (charge.costUsd === 0 && !charge.keepZeroCost)
+  ) {
     return;
   }
   const now = new Date();
@@ -250,6 +260,11 @@ export async function recordAbsorbedProviderCharge(
     );
   }
 }
+
+/** Injected into providers so their tests stay free of the database. */
+export type AbsorbedChargeRecorder = (
+  charge: Parameters<typeof recordAbsorbedProviderCharge>[0],
+) => Promise<void>;
 
 /**
  * Fetch for one OpenRouter media or embedding operation (image, video job,

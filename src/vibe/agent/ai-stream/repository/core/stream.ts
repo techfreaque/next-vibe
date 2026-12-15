@@ -334,6 +334,10 @@ export class ToolExecutionContextImpl {
    *  billed (see stepProducedOutput). Their presence still marks the turn as
    *  step-tracked, so complete() never re-bills them from the SDK aggregate. */
   emptyModelSteps = 0;
+  /** Steps the provider cut (finish_reason=error): never billed, absorbed as
+   *  provider cost (loop/provider-cut.ts). Like empty steps they mark the
+   *  turn as step-tracked, so the SDK aggregate never bills them. */
+  providerCutSteps = 0;
   /** Gab output refusals with an explicit positive USD receipt. */
   gabPaidRefusal?: { usd: number; steps: number };
   /** Sum of the REAL upstream USD cost the provider reported per finished

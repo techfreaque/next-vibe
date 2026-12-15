@@ -52,6 +52,7 @@ import {
 } from "../../models/models";
 import { mergeProviderJobIds } from "../../shared/provider-job-id";
 import type { ChatModelOption } from "../models";
+import type { AbsorbedChargeRecorder } from "../provider-costs/recorder";
 import { AbortReason } from "../repository/core/constants";
 import { readCacheUsage } from "../repository/loop/token-accumulator";
 import { createNanoGPT } from "./nano-gpt";
@@ -408,15 +409,54 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     private readonly attempts: OpenUncensoredAttempts,
     private readonly listedRoute?: ModelOptionBase,
     private readonly failover?: RouteFailoverAttempts,
+    private readonly recordAbsorbedCharge?: AbsorbedChargeRecorder,
   ) {
     super(modelId, config);
   }
 
   async takeCharge(operation: UsageRequestType): Promise<OpenUncensoredCharge> {
-    const attempts = this.attempts.take();
-    const charges = await Promise.all(
-      attempts.map((attempt) => this.priceAttempt(attempt, operation)),
+    const taken = this.attempts.take();
+    const priced = await Promise.all(
+      taken.map((attempt) => this.priceAttempt(attempt, operation)),
     );
+    // An attempt the provider cut (its error event, a body it ended without
+    // [DONE] or failed, a stall or first-token timeout) is never billed to
+    // the user: it is stored as absorbed provider cost (ledgered = false) and
+    // stays off the ledger row, so it is counted once.
+    const attempts: typeof taken = [];
+    const charges: typeof priced = [];
+    for (const [index, charge] of priced.entries()) {
+      const attempt = taken[index];
+      if (!attempt) {
+        continue;
+      }
+      if (!charge.providerCut) {
+        attempts.push(attempt);
+        charges.push(charge);
+        continue;
+      }
+      void this.recordAbsorbedCharge?.({
+        apiProvider: ApiProvider.OPENUNCENSORED,
+        modelId: this.listedRoute?.id ?? this.modelId,
+        providerModel: this.modelId,
+        providerJobId: attempt.requestId,
+        httpStatus: attempt.status ?? 200,
+        costUsd: charge.receipt.usd,
+        startedAt: new Date(attempt.startedAt),
+        costSource:
+          charge.receipt.billingBasis === "reported-cost"
+            ? "provider-reported"
+            : charge.receipt.billingBasis === "host-tariff"
+              ? "catalog-price"
+              : "estimate",
+        endedBy:
+          attempt.endedBy === "settlement" ||
+          attempt.endedBy === "transport-error"
+            ? "body-error"
+            : attempt.endedBy,
+        finishReason: attempt.wireFinishReason ?? null,
+      });
+    }
     let upstreamCostUsd = 0;
     let fallbackCostUsd = 0;
     let upstreamProvider: string | null = null;
@@ -468,7 +508,12 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     attempt: OpenUncensoredAttempt,
     operation: UsageRequestType,
   ): Promise<
-    UsageCacheTokens & { receipt: UsageProviderRequest; host: string | null }
+    UsageCacheTokens & {
+      receipt: UsageProviderRequest;
+      host: string | null;
+      /** The provider cut this attempt: absorbed, never billed. */
+      providerCut: boolean;
+    }
   > {
     const { headers, usage, status, requestId, costUsd, endedBy, abortReason } =
       attempt;
@@ -585,6 +630,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         host,
         cachedInputTokens: 0,
         cacheWriteTokens: 0,
+        providerCut: false,
       };
     }
 
@@ -821,6 +867,18 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       host: resolvedHost,
       cachedInputTokens,
       cacheWriteTokens,
+      // Also a stream the provider closed without any finish reason (even
+      // after [DONE]) or with finish_reason=error: it never completed.
+      providerCut:
+        providerFailed ||
+        attempt.wireFinishReason === "error" ||
+        (abortReason === undefined &&
+          accepted &&
+          endedBy === "body" &&
+          attempt.bodyKind === "sse" &&
+          attempt.wireFinishReason === undefined) ||
+        abortReason === AbortReason.PROVIDER_STALL_TIMEOUT ||
+        abortReason === AbortReason.PROVIDER_FIRST_TOKEN_TIMEOUT,
     };
   }
 
@@ -1584,6 +1642,8 @@ export function createOpenUncensored(
    * stream dropped before any answer text or tool call continues there.
    */
   failoverRoute?: ModelOptionBase,
+  /** Stores provider-cut attempts as absorbed provider cost. */
+  recordAbsorbedCharge?: AbsorbedChargeRecorder,
 ): {
   chat: (modelId: string) => OpenAICompatibleChatLanguageModel;
   /**
@@ -2031,6 +2091,7 @@ export function createOpenUncensored(
               createNanoGPT(logger, fetchImpl, undefined, failoverRoute.id)
                 .chatCompletionRequest,
               logger,
+              recordAbsorbedCharge,
             )
           : undefined;
       return new OpenUncensoredChatModel(
@@ -2053,6 +2114,7 @@ export function createOpenUncensored(
         attempts,
         listedRoute,
         failover,
+        recordAbsorbedCharge,
       );
     },
   };
