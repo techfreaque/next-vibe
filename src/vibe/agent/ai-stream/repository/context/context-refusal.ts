@@ -12,11 +12,11 @@
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 
 import type { AgentEnvAvailability } from "../../../env-availability";
 import { formatContextWindow } from "../../../models/context-window";
@@ -27,12 +27,12 @@ import {
   meetsRangeConstraint,
 } from "../../../models/models";
 import { ContentLevelDB } from "../../../skills/enum";
+import type { ChatModelOption } from "../../models";
+import { chatModelOptionsPool, isLegacyChatModel } from "../../models";
 import {
   CONTEXT_REFUSAL_CAUSES,
   type ContextRefusalCause,
 } from "../core/constants";
-import type { ChatModelOption } from "../../models";
-import { chatModelOptionsPool, isLegacyChatModel } from "../../models";
 import { scopedTranslation } from "./i18n";
 import { minimumOutputTokens, promptFitsContextWindow } from "./token-budget";
 

@@ -107,13 +107,13 @@ import {
   skillVariantResponseSchema,
   skillVotes,
 } from "./db";
+import { buildDefaultSkillGetResponse } from "./default-skill-response";
 import type {
   SkillListItem,
   SkillListRequestOutput,
   SkillListResponseOutput,
   SkillListSections,
 } from "./definition";
-import { buildDefaultSkillGetResponse } from "./default-skill-response";
 import {
   CATEGORY_CONFIG,
   ModelSelectionType,

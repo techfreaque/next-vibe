@@ -25,8 +25,8 @@ import {
   KeyedRemoteSignal,
   type KeyedSignalSubscription,
 } from "../../realtime/server/keyed-signal";
-import { toolCancelledError } from "../tool-cancel";
 import executeDefinition from "../definition";
+import { toolCancelledError } from "../tool-cancel";
 
 export type ControlAction = "cancel" | "detach" | "wakeUp";
 

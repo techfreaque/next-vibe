@@ -35,7 +35,6 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { forwardWireObserver } from "../shared/stream-transport";
-
 import {
   buildGarbledPromptContext,
   GarbledOutputDetector,

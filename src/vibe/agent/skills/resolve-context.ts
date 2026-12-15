@@ -41,8 +41,8 @@ import {
 } from "../chat/settings/ai-tool-policy";
 import type { ToolConfigItem } from "../chat/settings/definition";
 import type { ToolPreferences } from "../chat/settings/tool-preferences";
-import { THREAD_RENAME_ALIAS } from "../chat/threads/rename/constants";
 import { parseSkillId } from "../chat/slugify";
+import { THREAD_RENAME_ALIAS } from "../chat/threads/rename/constants";
 import type { AgentEnvAvailability } from "../env-availability";
 import { DEFAULT_SKILLS } from "./config";
 import { NO_SKILL_ID } from "./constants";

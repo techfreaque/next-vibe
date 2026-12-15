@@ -14,6 +14,7 @@ import {
   type WhopPaymentRuleCondition,
 } from "../../providers/whop/api";
 import { getWhopCredentials } from "../../providers/whop/config";
+import { WhopRuleChange, type WhopRuleChangeValue } from "./enum";
 import {
   MANAGED_RULE_METADATA_KEY,
   ManagedWhopRule,
@@ -22,7 +23,6 @@ import {
   type ManagedWhopRuleValue,
   SAVED_CARD_WATCH_EMPTY,
 } from "./policy";
-import { WhopRuleChange, type WhopRuleChangeValue } from "./enum";
 import { loadSavedCardWatchEmails } from "./watchlist";
 
 export interface WhopRulePlanEntry {

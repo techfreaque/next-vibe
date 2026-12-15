@@ -40,10 +40,10 @@ import type { JwtPayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
 import { CallbackMode } from "../constants";
 import type { RouteExecuteRequestOutput } from "../definition";
+import { toolCancelledError } from "../tool-cancel";
 // Type-only: the implementation is loaded on demand (see subscribe below), so
 // ./control-signals and its realtime dependency stay out of the headless graph.
 import type { ControlAction } from "./control-signals";
-import { toolCancelledError } from "../tool-cancel";
 import type { RouteExecuteContext } from "./types";
 
 /** A live control subscription raced against the target's execution. */
