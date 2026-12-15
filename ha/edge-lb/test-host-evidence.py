@@ -1023,6 +1023,40 @@ class Evidence(unittest.TestCase):
         self.assertFalse(host.changed(unhealthy, healthy))
         self.assertFalse(host.clean_replacement(healthy, {**unhealthy, "id": "b"}, ["a", "b"]))
 
+    def test_operator_restart_of_a_helper_is_clean_only_when_nothing_failed(self):
+        before = {"status": "running", "id": "a", "restarts": 0, "oom": False, "exit": 0, "started": "t1"}
+        after = {**before, "started": "t2"}
+        self.assertTrue(host.clean_restart(before, after, []))
+        self.assertFalse(host.clean_restart(before, after, [("die", "137")]))
+        self.assertFalse(host.clean_restart(before, {**after, "restarts": 1}, []))
+        self.assertFalse(host.clean_restart(before, {**after, "oom": True}, []))
+        self.assertFalse(host.clean_restart(before, {**after, "id": "b"}, []))
+        self.assertFalse(host.clean_restart(before, {**after, "health": "unhealthy"}, []))
+        self.assertFalse(host.clean_restart(before, {**after, "status": "exited"}, []))
+        self.assertFalse(host.clean_restart(None, after, []))
+        self.assertFalse(host.clean_restart(before, before, []))
+
+    def test_a_killed_exit_after_a_docker_stop_is_the_operators_restart(self):
+        def event(action, code=None):
+            attributes = {} if code is None else {"exitCode": code}
+            return {"Action": action, "Actor": {"Attributes": attributes}}
+
+        self.assertEqual(host.container_failures([event("die", "0")], False), [])
+        self.assertEqual(
+            host.container_failures([event("stop"), event("die", "137")], False), []
+        )
+        self.assertEqual(
+            host.container_failures([event("die", "137")], False), [("die", "137")]
+        )
+        self.assertEqual(
+            host.container_failures([event("stop"), event("oom"), event("die", "137")], False),
+            [("oom", None)],
+        )
+        self.assertEqual(
+            host.container_failures([event("stop"), event("die", "137")], True),
+            [("die", "137")],
+        )
+
     def test_monitored_containers_cover_stateful_and_ha_services_without_false_missing_alerts(self):
         s1_roster = host.monitored_containers(
             {"HA_APP_CONTAINER": "next-vibe-app", "HA_LOCAL_PG": "prod-postgres"},

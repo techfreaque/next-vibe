@@ -308,7 +308,12 @@ for n in $(node_names); do join "$n"; done
 log "starting — nodes=[$NODES] host=$HEALTH_HOST path=$HEALTH_PATH interval=${CHECK_INTERVAL}s fail=${FAIL_THRESHOLD} rise=${RISE_THRESHOLD} apex-ttl=${APEX_TTL} self=${SELF_NODE:-?} served-by=[${SERVED_BY}] direct=${DIRECT_SCOPE}:[${DIRECT_URLS}]"
 [ -n "$SERVED_BY" ] || log "WARN SERVED_BY empty: a node whose app is dead but whose Caddy falls back to the peer still passes"
 [ "$DIRECT_SCOPE" = "off" ] || [ -n "$SELF_NODE" ] || [ "$DIRECT_SCOPE" = "all" ] || log "WARN self node unknown (set SELF_NODE or SELF_IP): direct app probe disabled"
+# PID 1 of its container: without a handler the kernel ignores SIGTERM, so
+# `docker restart` waited 10 s and killed it with exit 137, which the host
+# watcher reported as a failed container (prod 2026-12-15 13:25). Exit 0 at once.
+trap 'log "stopping on signal"; exit 0' TERM INT
 while :; do
   sweep
-  sleep "$CHECK_INTERVAL"
+  sleep "$CHECK_INTERVAL" &
+  wait $!
 done

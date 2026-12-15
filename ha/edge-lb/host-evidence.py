@@ -96,6 +96,47 @@ def clean_replacement(old, new, receipt):
     )
 
 
+def container_failures(events, is_app):
+    """Failed exits among Docker `die`/`oom`/`stop` events of one window.
+
+    A `stop` event only exists when Docker was asked to stop the container
+    (docker stop/restart, compose recreate). A helper that ignored SIGTERM and
+    was killed after the grace period exits 137 after such a stop: that is the
+    operator's restart, not a crash. A crash or a kernel kill emits `die`
+    alone, and an OOM kill always counts."""
+    asked_to_stop = not is_app and any(e["Action"] == "stop" for e in events)
+    failures = []
+    for e in events:
+        if e["Action"] == "stop":
+            continue
+        code = e.get("Actor", {}).get("Attributes", {}).get("exitCode")
+        if e["Action"] == "oom" or (code not in (None, "0") and not asked_to_stop):
+            failures.append((e["Action"], code))
+    return failures
+
+
+def clean_restart(old, new, failures):
+    """An operator `docker restart` of a helper: same container, started again,
+    every exit code 0, no OOM, no automatic restart counted, nothing unhealthy.
+    A crash leaves a non-zero exit code or bumps the restart counter, so it
+    still reports (prod 2026-12-15 13:25: a restart of the DNS health daemon
+    exited 137 because it ignored SIGTERM, and reported as a state change)."""
+    return (
+        old is not None
+        and not failures
+        and old.get("id") == new.get("id")
+        and old.get("started") != new.get("started")
+        and all(
+            state["status"] == "running"
+            and state["restarts"] == old["restarts"]
+            and not state["oom"]
+            and state["exit"] == 0
+            and state.get("health") != "unhealthy"
+            for state in (old, new)
+        )
+    )
+
+
 def drift(env, cfg):
     caddy = cfg["caddy"]
     ex = ["docker", "exec", caddy]
@@ -1529,15 +1570,15 @@ def monitor(env, cfg, db, private, start, end, replacement):
             "event=oom",
             "--filter",
             "event=die",
+            "--filter",
+            "event=stop",
             "--format",
             "{{json .}}",
         )
-        failures = []
-        for raw in events.splitlines():
-            e = json.loads(raw)
-            code = e.get("Actor", {}).get("Attributes", {}).get("exitCode")
-            if e["Action"] == "oom" or code not in (None, "0"):
-                failures.append((e["Action"], code))
+        failures = container_failures(
+            [json.loads(raw) for raw in events.splitlines()],
+            name == env["HA_APP_CONTAINER"],
+        )
         if (
             name == env["HA_APP_CONTAINER"]
             and new["status"] == "missing"
@@ -1559,6 +1600,22 @@ def monitor(env, cfg, db, private, start, end, replacement):
                     json.dumps(
                         {
                             "message": "App replacement passed the deployment canary",
+                            "previous": old,
+                            "current": new,
+                        }
+                    ),
+                ),
+            )
+        elif name != env["HA_APP_CONTAINER"] and clean_restart(old, new, failures):
+            # Kept as archive evidence, not an incident: nothing failed.
+            private.execute(
+                "INSERT INTO lines(day,source,line) VALUES (?,?,?)",
+                (
+                    day,
+                    name,
+                    json.dumps(
+                        {
+                            "message": "Helper container restarted cleanly",
                             "previous": old,
                             "current": new,
                         }
