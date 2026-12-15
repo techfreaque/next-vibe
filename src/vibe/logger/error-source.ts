@@ -165,7 +165,7 @@ export interface ErrorSourceResult {
 const EXTENSION_URL =
   /(((?:chrome|moz|safari|safari-web|ms-browser)-extension):\/\/([^/\s)]+))/;
 /** First http(s) URL with :line:col in a V8 / JSC / SpiderMonkey stack. */
-const STACK_FRAME_URL = /(https?:\/\/[^\s()@]+?):\d+(?::\d+)?/;
+const STACK_FRAME_URL = /(https?:\/\/[^\s()]+?):\d+(?::\d+)?(?=[\s)]|$)/;
 const SCRIPT_PATH =
   /(?:^\/_next\/|^\/@fs\/|^\/@vite\/|^\/@id\/|^\/node_modules\/|^\/src\/|\.(?:m?js|tsx?|jsx)$)/;
 const MISSING_WEBVIEW_BRIDGE =

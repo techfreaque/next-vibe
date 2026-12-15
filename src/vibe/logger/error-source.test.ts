@@ -6,8 +6,8 @@
 import { describe, expect, it } from "bun:test";
 
 import {
-  type ErrorSourceInput,
   classifyErrorSource,
+  type ErrorSourceInput,
   errorSourceTag,
   isForeignErrorSource,
   serverRenderErrorEvidence,
@@ -19,21 +19,29 @@ const pageUrl = "https://unbottled.ai/en-US/threads/private";
 it("distinguishes Flight error value shapes without retaining redirect data", () => {
   const message = "Minified React error #441; see the React error decoder";
   expect(
-    serverRenderErrorEvidence(Object.assign(new Error(message), { digest: "112233" })),
+    serverRenderErrorEvidence(
+      Object.assign(new Error(message), { digest: "112233" }),
+    ),
   ).toEqual({ digest: "112233", serverRenderDigestStatus: "numeric" });
   expect(
-    serverRenderErrorEvidence(Object.assign(new Error(message), { digest: undefined })),
+    serverRenderErrorEvidence(
+      Object.assign(new Error(message), { digest: undefined }),
+    ),
   ).toEqual({ serverRenderDigestStatus: "empty" });
   expect(serverRenderErrorEvidence(new Error(message))).toEqual({
     serverRenderDigestStatus: "unattached",
   });
   expect(
-    serverRenderErrorEvidence(Object.assign(new Error(message), {
-      digest: "NEXT_REDIRECT;/private;307;",
-    })),
+    serverRenderErrorEvidence(
+      Object.assign(new Error(message), {
+        digest: "NEXT_REDIRECT;/private;307;",
+      }),
+    ),
   ).toEqual({ serverRenderDigestStatus: "redacted" });
   expect(
-    serverRenderErrorEvidence(Object.assign(new Error("Other error"), { digest: "112233" })),
+    serverRenderErrorEvidence(
+      Object.assign(new Error("Other error"), { digest: "112233" }),
+    ),
   ).toBeUndefined();
 });
 
@@ -59,16 +67,22 @@ describe("classifyErrorSource", () => {
     const stack = `@${pageUrl}:18:27`;
     const result = classify(message, { stack, iosGlassiu: true });
     expect(result.injectedBy).toBe("Glassiu iOS userscript bridge");
-    expect(errorSourceTag(result)).toBe("[injected-global: sparkGM (Glassiu iOS)]");
+    expect(errorSourceTag(result)).toBe(
+      "[injected-global: sparkGM (Glassiu iOS)]",
+    );
     expect(classify(message, { stack }).injectedBy).toBeNull();
-    expect(classify(message, {
-      stack: `@${pageOrigin}/_next/static/chunks/app.js:1:27`,
-      iosGlassiu: true,
-    }).errorSource).toBe("our-bundle");
-    expect(classify(message, {
-      stack: `${stack}\nrender@${pageOrigin}/_next/static/chunks/app.js:1:27`,
-      iosGlassiu: true,
-    }).injectedBy).toBeNull();
+    expect(
+      classify(message, {
+        stack: `@${pageOrigin}/_next/static/chunks/app.js:1:27`,
+        iosGlassiu: true,
+      }).errorSource,
+    ).toBe("our-bundle");
+    expect(
+      classify(message, {
+        stack: `${stack}\nrender@${pageOrigin}/_next/static/chunks/app.js:1:27`,
+        iosGlassiu: true,
+      }).injectedBy,
+    ).toBeNull();
   });
 
   it("attributes only the observed Chrome iOS translator stack shapes", () => {
@@ -117,33 +131,52 @@ describe("classifyErrorSource", () => {
       ...navigationRejections,
       navigationRecursion,
     ]) {
-      const report = classify(message, { filename, stack, chromeIosGoogleTranslateFrame: "present" });
+      const report = classify(message, {
+        filename,
+        stack,
+        chromeIosGoogleTranslateFrame: "present",
+      });
       expect(report.errorSource).toBe("third-party-script");
       expect(report.chromeIosTranslationFailure).toBe(kind);
-      expect(errorSourceTag(report)).toContain("Google Translate for Chrome iOS");
-      expect(classify(message, { filename, stack }).chromeIosTranslationFailure).toBeUndefined();
-      expect(classify(message, {
-        filename,
-        stack: `${stack}\nrender@${pageOrigin}/_next/static/chunks/app.js:1:19`,
-        chromeIosGoogleTranslateFrame: "present",
-      }).chromeIosTranslationFailure).toBeUndefined();
-      expect(classify(message, {
-        filename,
-        stack,
-        chromeIosGoogleTranslateFrame: "seen-on-document",
-      }).chromeIosGoogleTranslateFrame).toBe("seen-on-document");
-      expect(classify(message, {
-        filename: `${pageOrigin}/_next/static/chunks/app.js`,
-        stack,
-        chromeIosGoogleTranslateFrame: "present",
-      }).chromeIosTranslationFailure).toBeUndefined();
+      expect(errorSourceTag(report)).toContain(
+        "Google Translate for Chrome iOS",
+      );
+      expect(
+        classify(message, { filename, stack }).chromeIosTranslationFailure,
+      ).toBeUndefined();
+      expect(
+        classify(message, {
+          filename,
+          stack: `${stack}\nrender@${pageOrigin}/_next/static/chunks/app.js:1:19`,
+          chromeIosGoogleTranslateFrame: "present",
+        }).chromeIosTranslationFailure,
+      ).toBeUndefined();
+      expect(
+        classify(message, {
+          filename,
+          stack,
+          chromeIosGoogleTranslateFrame: "seen-on-document",
+        }).chromeIosGoogleTranslateFrame,
+      ).toBe("seen-on-document");
+      expect(
+        classify(message, {
+          filename: `${pageOrigin}/_next/static/chunks/app.js`,
+          stack,
+          chromeIosGoogleTranslateFrame: "present",
+        }).chromeIosTranslationFailure,
+      ).toBeUndefined();
     }
   });
 
   it("attributes the Firefox-compatible reader global to the observed Brave host", () => {
-    const message = "undefined is not an object (evaluating 'window.__firefox__.reader')";
+    const message =
+      "undefined is not an object (evaluating 'window.__firefox__.reader')";
     const stack = `global code@${pageUrl}:1:19`;
-    const brave = classify(message, { iosBrave: true, filename: pageUrl, stack });
+    const brave = classify(message, {
+      iosBrave: true,
+      filename: pageUrl,
+      stack,
+    });
     expect(brave.injectedBy).toBe("Brave for iOS reader script");
     expect(errorSourceTag(brave)).toBe(
       "[injected-global: __firefox__ (Brave iOS reader)]",
@@ -163,7 +196,8 @@ describe("classifyErrorSource", () => {
   });
 
   it("keeps the generic global group when Brave's reader frame is unverified", () => {
-    const message = "undefined is not an object (evaluating 'window.__firefox__.reader')";
+    const message =
+      "undefined is not an object (evaluating 'window.__firefox__.reader')";
     const stack = `global code@${pageUrl}:1:19`;
     for (const location of [
       {},
@@ -211,9 +245,12 @@ describe("classifyErrorSource", () => {
     const inline = classify(message, {
       filename: pageUrl,
       lineno: 1,
-      stack: "ReferenceError: WebViewJavascriptBridge is not defined\n    at <anonymous>:1:5803",
+      stack:
+        "ReferenceError: WebViewJavascriptBridge is not defined\n    at <anonymous>:1:5803",
     });
-    expect(errorSourceTag(inline)).toBe("[injected-global: WebViewJavascriptBridge]");
+    expect(errorSourceTag(inline)).toBe(
+      "[injected-global: WebViewJavascriptBridge]",
+    );
     expect(
       classify("Can't find variable: WebViewJavascriptBridge", {
         filename: pageUrl,
@@ -257,7 +294,9 @@ describe("classifyErrorSource", () => {
     expect(xIos.injectedBy).toBe("X iOS embedded browser user script");
     expect(errorSourceTag(xIos)).toBe("[injected-global: CONFIG (X iOS)]");
 
-    expect(classify(message, { stack: frames.join("\n") }).injectedBy).toBeNull();
+    expect(
+      classify(message, { stack: frames.join("\n") }).injectedBy,
+    ).toBeNull();
     expect(
       classify(message, {
         filename: pageUrl,
@@ -325,7 +364,8 @@ describe("classifyErrorSource", () => {
 
   it("retains when a stackless extension error names its file", () => {
     const result = classify("Script error.", {
-      filename: "moz-extension://12345678-2222-4333-8444-555555555555/content.js",
+      filename:
+        "moz-extension://12345678-2222-4333-8444-555555555555/content.js",
     });
     expect(result.errorSource).toBe("browser-extension");
     expect(result.extensionScheme).toBe("moz-extension");
@@ -348,6 +388,25 @@ describe("classifyErrorSource", () => {
     expect(safari.errorSource).toBe("our-bundle");
   });
 
+  it("preserves the dev origin port and scoped package paths in stack frames", () => {
+    const devPageOrigin = "http://localhost:3000";
+    const script = `${devPageOrigin}/node_modules/@tanstack/react-router/dist/index.js`;
+    const stack = `Error: broken\n    at render (${script}:3121:51)`;
+    expect(
+      classifyErrorSource({ message: "broken", stack, pageOrigin: devPageOrigin }),
+    ).toMatchObject({
+      errorSource: "our-bundle",
+      topFrameUrl: script,
+    });
+    expect(
+      classifyErrorSource({
+        message: "broken",
+        stack,
+        pageOrigin: "http://localhost:3002",
+      }).errorSource,
+    ).toBe("third-party-script");
+  });
+
   it("separates third-party scripts and inline/unknown", () => {
     expect(
       classify("boom", {
@@ -355,9 +414,9 @@ describe("classifyErrorSource", () => {
         lineno: 4,
       }).errorSource,
     ).toBe("third-party-script");
-    expect(
-      classify("boom", { filename: pageUrl, lineno: 4 }).errorSource,
-    ).toBe("inline-or-unknown");
+    expect(classify("boom", { filename: pageUrl, lineno: 4 }).errorSource).toBe(
+      "inline-or-unknown",
+    );
     expect(classify("boom").errorSource).toBe("inline-or-unknown");
   });
 

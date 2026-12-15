@@ -7,9 +7,9 @@ import { coreClientEnv } from "../../../core/env-client";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { Environment } from "../../../env/env-util";
 import { createClientLogger } from "../../../logger/client";
+import { LoggerContext } from "../../../logger/context";
 import { reportRenderError } from "../../../logger/report-render-error";
 import type { EndpointLogger } from "../../../logger/types";
-import { LoggerContext } from "../hooks/logger-provider";
 import { scopedTranslation } from "../i18n";
 import {
   Accordion,

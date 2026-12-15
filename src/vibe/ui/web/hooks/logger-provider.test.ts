@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { isTranslatorDetachedOnly } from "./logger-provider";
+import { isTranslatorDetachedOnly } from "./translator-detached";
 
 const untranslated = {
   translatedClass: false,
@@ -19,7 +19,11 @@ describe("isTranslatorDetachedOnly", () => {
   it("counts an already detached node on a page a browser translator rewrote", () => {
     // Prod 12-05..12-11: YaBrowser ru, Edge zh-CN/zh-TW, Chrome pl.
     expect(
-      isTranslatorDetachedOnly(detached, { ...untranslated, htmlLang: "ru" }, false),
+      isTranslatorDetachedOnly(
+        detached,
+        { ...untranslated, htmlLang: "ru" },
+        false,
+      ),
     ).toBe(true);
     expect(
       isTranslatorDetachedOnly(

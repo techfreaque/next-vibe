@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  type DomEnvironmentHints,
-  type DomGuardEvent,
-  setDomGuardReporter,
-} from "next-vibe/ui/lib/dom-mutation-guard";
+import { setDomGuardReporter } from "next-vibe/ui/lib/dom-mutation-guard";
 import { getSessionItem, setSessionItem } from "next-vibe/ui/lib/storage";
 import { type JSX, type ReactNode, useEffect, useMemo } from "react";
 import { v4 as uuidv4 } from "uuid";
@@ -18,6 +14,7 @@ import {
 } from "../../../logger/global-error-listeners";
 import { OperationalOutcome } from "../../../logger/operational-outcomes";
 import type { EndpointLogger } from "../../../logger/types";
+import { isTranslatorDetachedOnly } from "./translator-detached";
 
 export { LoggerContext } from "../../../logger/context";
 
@@ -35,33 +32,6 @@ function getOrCreateTabId(logger: EndpointLogger): string {
     // SSR or storage unavailable - use a one-off ID (won't persist but won't crash)
     return uuidv4();
   }
-}
-
-/**
- * Unverified repairs that are all `alreadyDetached` removals on a page a
- * browser translator rewrote (now, or earlier on this page load: "show
- * original" restores `<html lang>` but leaves the translator's nodes) are the
- * translator's own text replacements, counted as DOM_TRANSLATOR_DETACHED.
- * Prod 12-05..12-11: YaBrowser ru, Chrome/Google pl+ru, Edge zh-CN/zh-TW.
- * Any other unverified repair stays a warning.
- */
-export function isTranslatorDetachedOnly(
-  event: Pick<
-    DomGuardEvent,
-    "uncertainCount" | "uncertainDetachedCount" | "path"
-  >,
-  hints: Pick<
-    DomEnvironmentHints,
-    "translatedClass" | "fontWrapperCount" | "extensionMarkers" | "htmlLang"
-  >,
-  translatorSeenOnPage: boolean,
-): boolean {
-  return (
-    event.uncertainCount > 0 &&
-    event.uncertainDetachedCount === event.uncertainCount &&
-    (translatorSeenOnPage ||
-      isBrowserTranslatedPage({ ...hints, pathname: event.path }))
-  );
 }
 
 export function LoggerProvider({
