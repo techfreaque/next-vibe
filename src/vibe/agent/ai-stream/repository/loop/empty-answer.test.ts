@@ -12,6 +12,7 @@ import {
   endLoopNeedsAnswerStep,
   isThreadRenameCall,
   missingFinalAnswer,
+  stepLeavesToolResultsToAnswer,
 } from "./helpers";
 
 describe("isThreadRenameCall", () => {
@@ -116,5 +117,38 @@ describe("missing final answer after tool results", () => {
         }),
       ).toBe(false);
     }
+  });
+});
+
+// Prod 2026-12-15 (Gemini 4 Argon, GPT-6.1 Terra; NanoGPT and AI/ML API
+// alike): the step wrote the answer and fired only rename-thread without
+// endLoop; the step after it closed with 1-4 tokens and no text. That close is
+// legitimate: the answer was already there.
+describe("stepLeavesToolResultsToAnswer", () => {
+  const step = { toolCallCount: 1, onlyRenameCalls: true, text: "The answer." };
+
+  it("a rename riding the answer text leaves nothing to answer", () => {
+    expect(stepLeavesToolResultsToAnswer(step)).toBe(false);
+  });
+
+  it("still owes the answer without text or after any other tool", () => {
+    expect(stepLeavesToolResultsToAnswer({ ...step, text: "" })).toBe(true);
+    expect(stepLeavesToolResultsToAnswer({ ...step, text: " \n" })).toBe(true);
+    expect(
+      stepLeavesToolResultsToAnswer({ ...step, text: "<think>plan</think>" }),
+    ).toBe(true);
+    expect(
+      stepLeavesToolResultsToAnswer({ ...step, onlyRenameCalls: false }),
+    ).toBe(true);
+  });
+
+  it("a step without tool calls leaves nothing to answer", () => {
+    expect(
+      stepLeavesToolResultsToAnswer({
+        toolCallCount: 0,
+        onlyRenameCalls: false,
+        text: "",
+      }),
+    ).toBe(false);
   });
 });

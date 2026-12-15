@@ -600,11 +600,10 @@ export async function complete(
   // steps: those steps are the earlier route's own rows.
   const servedSplit =
     wireCharge || !stepTracked ? null : splitServedRoutes(state);
-  const failoverCharges: RouteChargeRow[] = [
+  const routeCharges: RouteChargeRow[] = [
     ...(servedSplit?.charges ?? []),
     ...(await routeFailoverCharges(state, wireCharge)),
   ];
-  const failoverCredits = routeFailoverCredits(failoverCharges);
   const resolvedCharge =
     wireCharge ??
     (servedSplit
@@ -647,6 +646,18 @@ export async function complete(
     isEmptyAnswer && !wireCharge
       ? creditsWithoutPlatformMarkup(fullCreditCost)
       : fullCreditCost;
+  // The rows of other routes follow the same rule: a turn that never
+  // answered pays their provider cost, not the platform markup (prod
+  // 2026-12-15: an empty final step failed over to AI/ML API, which also came
+  // back empty, and that row kept the markup the turn's own row waived).
+  const failoverCharges: RouteChargeRow[] =
+    isEmptyAnswer && !wireCharge
+      ? routeCharges.map((charge) => ({
+          ...charge,
+          credits: creditsWithoutPlatformMarkup(charge.credits),
+        }))
+      : routeCharges;
+  const failoverCredits = routeFailoverCredits(failoverCharges);
   // The turn's total: its own model charge plus any requests a mid-stream
   // route failover sent to the next route (billed as their own rows).
   const actualCreditCost =

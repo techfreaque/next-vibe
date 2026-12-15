@@ -111,6 +111,26 @@ export function emptyStepAfterTools(step: {
 }
 
 /**
+ * After a finished step: the next step owes an answer to tool results. A step
+ * that already wrote its answer and whose only tool calls were the silent
+ * rename owes nothing more: the step after it may close with no text (prod
+ * 2026-12-15: Gemini 4 Argon and GPT-6.1 Terra wrote the answer, fired
+ * rename-thread without endLoop, then closed with 1-4 tokens and no text on
+ * NanoGPT and on AI/ML API alike; the turn was flagged as missing its answer).
+ * A rename-only step without text still owes the answer.
+ */
+export function stepLeavesToolResultsToAnswer(step: {
+  toolCallCount: number;
+  onlyRenameCalls: boolean;
+  text: string;
+}): boolean {
+  return (
+    step.toolCallCount > 0 &&
+    !(step.onlyRenameCalls && splitInlineThink(step.text).text.trim() !== "")
+  );
+}
+
+/**
  * The turn showed text from an earlier step but its last step, the one
  * answering tool results, came back empty: it never gave its final answer.
  * An output limit pauses the turn and a content filter shows its own

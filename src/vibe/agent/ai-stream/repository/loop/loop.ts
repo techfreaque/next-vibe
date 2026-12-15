@@ -1404,6 +1404,7 @@ export class StreamLoop implements StreamLoopState {
         // and were they all the silent rename?
         const rejected = validationRejectedToolCalls(stepResult);
         let rejectedWork = false;
+        let onlyRenameCalls = stepResult.toolCalls.length > 0;
         const endLoopRequests = stepResult.toolCalls.flatMap((call) => {
           const controls = modelDispatchControls(
             call.toolName,
@@ -1413,6 +1414,7 @@ export class StreamLoop implements StreamLoopState {
             call.toolName,
             controls.wrappedToolName,
           );
+          onlyRenameCalls &&= rename;
           if (
             rejected.has(call.toolCallId) ||
             InvalidToolInputError.isInstance(call.error)
@@ -1441,6 +1443,7 @@ export class StreamLoop implements StreamLoopState {
           endLoopOnlyRename:
             endLoopCalls.length > 0 &&
             endLoopCalls.every((isRename) => isRename),
+          onlyRenameCalls,
         });
       },
       onEnd: (event): void => {
@@ -2917,6 +2920,7 @@ export class StreamLoop implements StreamLoopState {
     toolCallCount: number;
     requestedEndLoop: boolean;
     endLoopOnlyRename: boolean;
+    onlyRenameCalls: boolean;
   }): void {
     this.p.onModelStepUsage?.(stepResult, this.p.ctx.stepPricingStartedAt);
     return onStepFinish(this, stepResult);

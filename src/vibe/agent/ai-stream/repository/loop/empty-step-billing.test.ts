@@ -30,6 +30,7 @@ import {
   calculateTokenCostUsd,
   listedCostToCredits,
 } from "../../../models/models";
+import { creditsWithoutPlatformMarkup } from "../../../models/models";
 import { ChatModelId, getChatModelById } from "../../models";
 import { createNanoGPT } from "../../providers/nano-gpt";
 import {
@@ -63,6 +64,7 @@ const EMPTY_STEP = {
   files: [],
   requestedEndLoop: false,
   endLoopOnlyRename: false,
+  onlyRenameCalls: false,
 };
 
 function chunkStream(
@@ -365,6 +367,8 @@ describe("turn completion (models without tools)", () => {
         requestCount: 1,
       },
     ]);
+    // The failover route served the answer.
+    ctx.turnHasAnswerText = true;
 
     await complete(loop, run());
     await billCompletedSteps(loop);
@@ -384,6 +388,48 @@ describe("turn completion (models without tools)", () => {
       meterChargeKey: "failover:0",
     });
     expect(rows[1]?.type === "model" && rows[1].settlesTurnHolds).toBeFalsy();
+  });
+
+  it("waives the markup on a failover row when the turn never answered", async () => {
+    // Prod 2026-12-15: an empty final step on NanoGPT failed over to AI/ML
+    // API, which also came back empty; its row kept the markup the turn's own
+    // row waived.
+    const { loop, run, ctx } = setup(
+      ChatModelId.GLM_5_3_UNCENSORED,
+      chunkStream({ finishReason: "stop" }),
+    );
+    const deduct = spyOn(
+      ctx.dbWriter,
+      "deductAndEmitCredits",
+    ).mockResolvedValue(undefined);
+    spyOn(loop, "takeRouteFailoverCharges").mockResolvedValue([
+      {
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "google/gemini-4-argon",
+        credits: 4,
+        upstreamCost: {
+          upstreamCostUsd: 0.025,
+          fallbackCostUsd: 0,
+          billingBasis: "upstream_cost" as const,
+          upstreamProvider: ApiProvider.AIMLAPI,
+          requestType: "chat-turn" as const,
+        },
+        tokenUsage: { cachedInputTokens: 0, cacheWriteTokens: 0 },
+        tokens: { inputTokens: 5_886, outputTokens: 1 },
+        providerJob: { providerJobId: "aiml_empty_fixture" },
+        requestCount: 1,
+      },
+    ]);
+
+    await complete(loop, run());
+
+    const failoverRow = deduct.mock.calls
+      .map(([params]) => params)
+      .find((params) => params.meterChargeKey === "failover:0");
+    expect(failoverRow).toMatchObject({
+      amount: creditsWithoutPlatformMarkup(4),
+      apiProvider: ApiProvider.AIMLAPI,
+    });
   });
 
   it("counts a failed-over NanoGPT step's tokens only on the failover row", async () => {
@@ -633,6 +679,39 @@ describe("step-tracked turns (models with tools)", () => {
     ctx.turnHasAnswerText = true;
     await complete(loop, run());
     expect(billed()).toBe(calculateCreditCost(getChatModelById(model), 0, 0));
+  });
+
+  it("an empty close after a rename that rode the answer is no missing answer", () => {
+    const { loop, ctx } = setup(ChatModelId.GROK_4_7, chunkStream({}));
+    // Prod 2026-12-15: text + rename-thread (no endLoop), then 1 token, no text.
+    onStepFinish(loop, {
+      ...EMPTY_STEP,
+      text: "The answer.",
+      toolCallCount: 1,
+      onlyRenameCalls: true,
+    });
+    onStepFinish(loop, {
+      ...EMPTY_STEP,
+      usage: { inputTokens: 1_000, outputTokens: 1, totalTokens: 1_001 },
+    });
+    expect(ctx.emptyStepAfterTools).toBeNull();
+  });
+
+  it("an empty step after a real tool call is still a missing answer", () => {
+    const { loop, ctx } = setup(ChatModelId.GROK_4_7, chunkStream({}));
+    onStepFinish(loop, {
+      ...EMPTY_STEP,
+      text: "Let me look that up.",
+      toolCallCount: 2,
+    });
+    onStepFinish(loop, {
+      ...EMPTY_STEP,
+      usage: { inputTokens: 1_000, outputTokens: 1, totalTokens: 1_001 },
+    });
+    expect(ctx.emptyStepAfterTools).toMatchObject({
+      stepIndex: 1,
+      outputTokens: 1,
+    });
   });
 
   it("bills a tool step but not the empty request after it", async () => {

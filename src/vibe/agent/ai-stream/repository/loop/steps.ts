@@ -36,6 +36,7 @@ import {
   emptyStepAfterTools,
   endLoopNeedsAnswerStep,
   FINAL_STEP_INSTRUCTIONS,
+  stepLeavesToolResultsToAnswer,
   stepProducedOutput,
 } from "./helpers";
 import { recordBilledProviderRequestIds } from "./provider-request-ids";
@@ -835,6 +836,7 @@ function trackEmptyStepAfterTools(
     finishReason?: string;
     text: string;
     toolCallCount: number;
+    onlyRenameCalls: boolean;
     files?: ReadonlyArray<{ mediaType: string }>;
   },
 ): void {
@@ -852,7 +854,7 @@ function trackEmptyStepAfterTools(
     apiProvider: modelConfig.apiProvider,
     providerModel: modelConfig.providerModel,
   });
-  ctx.sdkLastStepCalledTools = stepResult.toolCallCount > 0;
+  ctx.sdkLastStepCalledTools = stepLeavesToolResultsToAnswer(stepResult);
 }
 
 export function onStepFinish(
@@ -884,6 +886,8 @@ export function onStepFinish(
     requestedEndLoop: boolean;
     /** Every endLoop call of this step was the silent rename-thread. */
     endLoopOnlyRename: boolean;
+    /** The step called tools and every one was the silent rename-thread. */
+    onlyRenameCalls: boolean;
   },
 ): void {
   const { ctx, modelConfig } = state.p;

@@ -58,6 +58,7 @@ import {
   providerErrorTranslationKey,
   upstreamHttpFailureClass,
 } from "../../repository/errors/provider-error-key";
+import { isThreadRenameCall } from "../../repository/loop/helpers";
 import {
   GARBLED_RETRY_MARKER_KEY,
   MALFORMED_TOOL_CALL_RETRY_RULE,
@@ -560,12 +561,51 @@ export interface ToolCallBufferOptions {
 }
 
 const lastMessageRoleSchema = z.object({
-  messages: z.array(z.looseObject({ role: z.string() })),
+  messages: z.array(
+    z.looseObject({
+      role: z.string(),
+      content: z
+        .union([
+          z.string(),
+          z.array(z.looseObject({ text: z.string().optional() })),
+        ])
+        .nullish(),
+      tool_calls: z
+        .array(
+          z.looseObject({
+            function: z.looseObject({
+              name: z.string(),
+              arguments: z.string().optional(),
+            }),
+          }),
+        )
+        .nullish(),
+    }),
+  ),
 });
+
+const wrappedToolNameSchema = z.looseObject({ toolName: z.string() });
+
+/** The execute-tool envelope's target tool, read from the wire arguments. */
+function wrappedToolName(args: string | undefined): string | undefined {
+  if (args === undefined) {
+    return undefined;
+  }
+  try {
+    return wrappedToolNameSchema.safeParse(JSON.parse(args)).data?.toolName;
+  } catch {
+    return undefined;
+  }
+}
 
 /**
  * The chat-completions body's last message is a tool result, so the response
  * is the step that answers it ({@link ToolCallBufferOptions.answersToolResults}).
+ * Not when the assistant turn before it already wrote its answer and called
+ * only the silent rename-thread: the close after it may be empty (prod
+ * 2026-12-15: Gemini 4 Argon and GPT-6.1 Terra closed such steps with 1-4
+ * tokens on NanoGPT and on AI/ML API alike, so the failover bought a second
+ * empty request).
  */
 export function requestAnswersToolResults(
   body: BodyInit | null | undefined,
@@ -574,8 +614,29 @@ export function requestAnswersToolResults(
     return false;
   }
   try {
-    const parsed = lastMessageRoleSchema.safeParse(JSON.parse(body));
-    return parsed.data?.messages.at(-1)?.role === "tool";
+    const messages =
+      lastMessageRoleSchema.safeParse(JSON.parse(body)).data?.messages ?? [];
+    if (messages.at(-1)?.role !== "tool") {
+      return false;
+    }
+    const assistant = messages.findLast((m) => m.role === "assistant");
+    const calls = assistant?.tool_calls ?? [];
+    const content = assistant?.content;
+    const answerText = (
+      typeof content === "string"
+        ? content
+        : (content ?? []).map((part) => part.text ?? "").join("")
+    ).trim();
+    const renameRodeAnswer =
+      answerText !== "" &&
+      calls.length > 0 &&
+      calls.every((call) =>
+        isThreadRenameCall(
+          call.function.name,
+          wrappedToolName(call.function.arguments),
+        ),
+      );
+    return !renameRodeAnswer;
   } catch {
     return false;
   }

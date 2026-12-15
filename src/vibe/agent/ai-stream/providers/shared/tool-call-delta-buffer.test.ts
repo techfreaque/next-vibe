@@ -1314,6 +1314,41 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     expect(requestAnswersToolResults(undefined)).toBe(false);
   });
 
+  it("an answer that fired only the silent rename leaves nothing to answer", () => {
+    // Prod 2026-12-15: Gemini 4 Argon / GPT-6.1 Terra wrote the answer, called
+    // rename-thread without endLoop, then closed with 1-4 tokens on NanoGPT and
+    // on AI/ML API alike; the failover bought a second empty request.
+    const call = (name: string, args = "{}"): object => ({
+      id: `call-${name}`,
+      type: "function",
+      function: { name, arguments: args },
+    });
+    const body = (content: string | null, calls: object[]): string =>
+      JSON.stringify({
+        model: "m",
+        messages: [
+          { role: "user", content: "q" },
+          { role: "assistant", content, tool_calls: calls },
+          ...calls.map(() => ({ role: "tool", content: "{}" })),
+        ],
+      });
+    const rename = call("rename-thread", '{"title":"t"}');
+    const wrapped = call("execute-tool", '{"toolName":"rename-thread"}');
+    expect(requestAnswersToolResults(body("The answer.", [rename]))).toBe(false);
+    expect(requestAnswersToolResults(body("The answer.", [wrapped]))).toBe(false);
+    // Still owed: no answer text yet, or any other tool result.
+    expect(requestAnswersToolResults(body(null, [rename]))).toBe(true);
+    expect(requestAnswersToolResults(body("  ", [rename]))).toBe(true);
+    expect(
+      requestAnswersToolResults(body("Looking.", [rename, call("web-search")])),
+    ).toBe(true);
+    expect(
+      requestAnswersToolResults(
+        body("Looking.", [call("execute-tool", '{"toolName":"web-search"}')]),
+      ),
+    ).toBe(true);
+  });
+
   it("keeps the malformed error when answer text went out and cannot be replaced", async () => {
     const error = mock<typeof logger.error>(() => undefined);
     const malformedEvent = data({

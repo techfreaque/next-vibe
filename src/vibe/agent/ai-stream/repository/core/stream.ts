@@ -146,7 +146,8 @@ export class ToolExecutionContextImpl {
   sdkTurnHasAnswerText = false;
   /** SDK side: model steps finished this stream (onStepFinish). */
   sdkStepCount = 0;
-  /** SDK side: the latest finished step called a tool. */
+  /** SDK side: the latest finished step left tool results to answer
+   *  (a rename-only call riding the answer text leaves none). */
   sdkLastStepCalledTools = false;
   /**
    * SDK side: the latest step answered tool results with nothing (no text,
