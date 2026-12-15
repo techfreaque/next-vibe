@@ -3,6 +3,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
+  fitOutputToProviderRoom,
   parseProviderContextOverflow,
   shortenChatBodyForOverflow,
   withContextOverflowRetry,
@@ -165,7 +166,10 @@ describe("shortenChatBodyForOverflow", () => {
 
 /** A provider fetch that answers each call with `respond(callNumber)`. */
 function fakeFetch(respond: (call: number) => Response): {
-  fetchImpl: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+  fetchImpl: (
+    input: RequestInfo | URL,
+    init?: RequestInit,
+  ) => Promise<Response>;
   sent: string[];
 } {
   const sent: string[] = [];
@@ -238,5 +242,67 @@ describe("withContextOverflowRetry", () => {
     );
     expect(sent).toHaveLength(1);
     expect(response.status).toBe(400);
+  });
+
+  it("re-sends with the output the window leaves when the prompt itself fits", async () => {
+    // Parasail's vLLM wording (prod kvbl1vVsK55oi4Qf, 2026-12-14 01:22).
+    const parasail = JSON.stringify({
+      error: {
+        message:
+          "This model's maximum context length is 65536 tokens. However, you requested 16384 output tokens and your prompt contains at least 49153 input tokens, for a total of at least 65537 tokens.",
+      },
+    });
+    const { fetchImpl, sent } = fakeFetch((call) =>
+      call === 1
+        ? new Response(parasail, {
+            status: 400,
+            headers: { "content-type": "application/json" },
+          })
+        : okResponse(),
+    );
+    const wrapped = withContextOverflowRetry(fetchImpl, logger, "UncensoredAI");
+    const response = await wrapped(
+      "https://example.com/v1/chat/completions",
+      post({ ...chatBody(3, 900), max_tokens: 16_384 }),
+    );
+    expect(response.status).toBe(200);
+    expect(sent).toHaveLength(2);
+    const resent = JSON.parse((sent[1] ?? " {}").split(" ").slice(1).join(" "));
+    expect(resent.max_tokens).toBe(65_536 - 49_153);
+    // Nothing of the history is dropped when lowering the output is enough.
+    expect(resent.messages).toHaveLength(chatBody(3, 900).messages.length);
+  });
+});
+
+describe("fitOutputToProviderRoom", () => {
+  const body = { ...chatBody(1, 90), max_tokens: 16_384 };
+
+  it("leaves the request alone when the room is below the route minimum", () => {
+    expect(
+      fitOutputToProviderRoom(body, {
+        promptTokens: 63_000,
+        contextLimit: 65_536,
+        outputTokens: 16_384,
+      }),
+    ).toBeNull();
+  });
+
+  it("leaves the request alone when the prompt alone overflows", () => {
+    expect(
+      fitOutputToProviderRoom(body, {
+        promptTokens: 280_427,
+        contextLimit: 262_144,
+        outputTokens: null,
+      }),
+    ).toBeNull();
+  });
+
+  it("lowers max_completion_tokens when the request used it", () => {
+    const fitted = fitOutputToProviderRoom(
+      { messages: body.messages, max_completion_tokens: 16_384 },
+      { promptTokens: 49_153, contextLimit: 65_536, outputTokens: null },
+    );
+    expect(fitted?.body.max_completion_tokens).toBe(16_383);
+    expect(fitted?.body.max_tokens).toBeUndefined();
   });
 });

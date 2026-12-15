@@ -75,6 +75,19 @@ export function estimateLatestUserMessageTokens(
  */
 export const RESERVED_OUTPUT_TOKENS = 4096;
 
+/**
+ * Output tokens a request on this route is always given room for: the
+ * reserve, or the route's own output limit when that is lower. The pre-call
+ * fit check, the per-step output budget (core/output-token-limit.ts) and the
+ * context-overflow re-send (providers/shared/context-overflow-retry.ts) all
+ * read this one number.
+ */
+export function minimumOutputTokens(routeLimit: number | undefined): number {
+  return routeLimit !== undefined && routeLimit > 0
+    ? Math.min(routeLimit, RESERVED_OUTPUT_TOKENS)
+    : RESERVED_OUTPUT_TOKENS;
+}
+
 /** Estimated tokens for the system prompt plus the tool schemas. */
 export function estimatePromptOverheadTokens(
   systemPrompt: string,

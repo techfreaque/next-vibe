@@ -13,7 +13,7 @@
  */
 
 import type { ModelOptionBase } from "../../../models/models";
-import { RESERVED_OUTPUT_TOKENS } from "../context/token-budget";
+import { minimumOutputTokens } from "../context/token-budget";
 
 /**
  * Prompt estimates are heuristics (chars per token by script); a host counts
@@ -43,8 +43,8 @@ export function estimatedContextOutputRoom(
  * system prompt + tools). Undefined when the route's limit is unknown: the
  * request then carries no budget, as before.
  *
- * Never below RESERVED_OUTPUT_TOKENS (or the route's own limit when that is
- * lower): a prompt that leaves less room is refused before the call
+ * Never below minimumOutputTokens (the reserve, or the route's own limit when
+ * that is lower): a prompt that leaves less room is refused before the call
  * (promptFitsContextWindow), so the floor only applies where the estimate is
  * already known to fit.
  */
@@ -57,6 +57,6 @@ export function stepOutputTokenLimit(
     return undefined;
   }
   const room = estimatedContextOutputRoom(model.contextWindow, inputTokens);
-  const floor = Math.min(routeLimit, RESERVED_OUTPUT_TOKENS);
+  const floor = minimumOutputTokens(routeLimit);
   return Math.max(floor, Math.min(routeLimit, room));
 }

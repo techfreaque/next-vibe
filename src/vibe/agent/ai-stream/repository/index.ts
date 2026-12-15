@@ -111,8 +111,8 @@ import {
   estimateLatestUserMessageTokens,
   estimatePromptOverheadTokens,
   planContextTruncation,
+  minimumOutputTokens,
   promptFitsContextWindow,
-  RESERVED_OUTPUT_TOKENS,
   shouldTriggerCompacting,
   tokenCalibrationForModel,
 } from "./context/token-budget";
@@ -2504,11 +2504,17 @@ export class AiStreamRepository {
               estimateModelMessageTokens(messages) +
               estimatePromptOverheadTokens(systemPrompt, tools),
           });
+          // The output this route is always given room for (the step
+          // budget's floor, core/output-token-limit.ts).
+          const reservedOutputTokens = minimumOutputTokens(
+            modelConfig.maxOutputTokens,
+          );
           const refuseForContext =
             Boolean(threadResultThreadId) &&
             !promptFitsContextWindow(
               contextEstimate,
               compactingCheck.modelContextWindow,
+              reservedOutputTokens,
             );
           // The truncation outcome is its own row, except when this turn is
           // refused: the refusal row below carries it (one row per event).
@@ -2533,7 +2539,7 @@ export class AiStreamRepository {
             // models that can read all of it, or says how to make it fit.
             const contextRefusal = buildContextRefusal({
               promptTokens: contextEstimate,
-              reservedOutputTokens: RESERVED_OUTPUT_TOKENS,
+              reservedOutputTokens,
               current: modelConfig,
               hasAttachments:
                 (userMessageMetadata?.attachments?.length ?? 0) > 0,
@@ -2561,13 +2567,13 @@ export class AiStreamRepository {
                 providerRequestSent: false,
                 configuredContextWindow: compactingCheck.modelContextWindow,
                 refusalAtTokens:
-                  compactingCheck.modelContextWindow - RESERVED_OUTPUT_TOKENS,
+                  compactingCheck.modelContextWindow - reservedOutputTokens,
                 systemPromptChars: systemPrompt.length,
                 messagesBeforeTruncation,
                 offeredToolCount: Object.keys(tools ?? {}).length,
                 latestUserFarOverBudget,
               },
-              reservedOutputTokens: RESERVED_OUTPUT_TOKENS,
+              reservedOutputTokens,
               messageCount: messages.length,
             };
             if (refusalLog.level === "info") {

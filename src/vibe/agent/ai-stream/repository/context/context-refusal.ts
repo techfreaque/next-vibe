@@ -34,7 +34,7 @@ import {
 import type { ChatModelOption } from "../../models";
 import { chatModelOptionsPool, isLegacyChatModel } from "../../models";
 import { scopedTranslation } from "./i18n";
-import { promptFitsContextWindow } from "./token-budget";
+import { minimumOutputTokens, promptFitsContextWindow } from "./token-budget";
 
 export { CONTEXT_REFUSAL_CAUSES } from "../core/constants";
 
@@ -67,7 +67,11 @@ export function findLargerContextModels(params: {
       option.apiProvider === ApiProvider.CLAUDE_CODE ||
       (option.adminOnly === true && !isAdmin) ||
       !isModelProviderAvailable(option, availability) ||
-      !promptFitsContextWindow(promptTokens, option.contextWindow)
+      !promptFitsContextWindow(
+        promptTokens,
+        option.contextWindow,
+        minimumOutputTokens(option.maxOutputTokens),
+      )
     ) {
       continue;
     }

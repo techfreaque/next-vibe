@@ -25,6 +25,7 @@ import "server-only";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { minimumOutputTokens } from "../../repository/context/token-budget";
 import { estimateTextTokens } from "../../repository/core/token-estimator";
 import { isContextOverflowText } from "../../repository/loop/prompt-size";
 
@@ -158,6 +159,41 @@ export interface ShortenedChatBody {
 }
 
 /**
+ * The prompt the provider counted fits its window, only prompt + requested
+ * output does not (vLLM/Parasail: "you requested 16384 output tokens and your
+ * prompt contains at least 49153 input tokens", prod kvbl1v 2026-12-14): the
+ * re-send asks for the output that is left, as long as that is at least the
+ * output every request on the route is given room for (minimumOutputTokens).
+ * Null when the requested output is unknown or the room is below that.
+ */
+export function fitOutputToProviderRoom(
+  body: ChatBody,
+  overflow: ProviderContextOverflow,
+): { body: ChatBody; requestedOutput: number; fittedOutput: number } | null {
+  const requestedOutput =
+    overflow.outputTokens ?? body.max_completion_tokens ?? body.max_tokens;
+  if (requestedOutput === undefined || requestedOutput <= 0) {
+    return null;
+  }
+  const room = overflow.contextLimit - overflow.promptTokens;
+  if (room >= requestedOutput || room < minimumOutputTokens(requestedOutput)) {
+    return null;
+  }
+  return {
+    body: {
+      ...body,
+      ...(body.max_completion_tokens !== undefined && {
+        max_completion_tokens: room,
+      }),
+      ...((body.max_tokens !== undefined ||
+        body.max_completion_tokens === undefined) && { max_tokens: room }),
+    },
+    requestedOutput,
+    fittedOutput: room,
+  };
+}
+
+/**
  * Drop the oldest whole turns (each starts at a user message, so tool calls
  * and their results leave together) before the current user message until
  * our estimate, scaled by the provider's counted/estimated ratio, fits the
@@ -244,8 +280,9 @@ export function shortenChatBodyForOverflow(
 
 /**
  * Wrap a provider fetch (chat turns): a chat-completions request rejected
- * with HTTP 400 as over the context window is re-sent once with older turns
- * dropped, sized by the provider's reported numbers.
+ * with HTTP 400 as over the context window is re-sent once, sized by the
+ * provider's reported numbers: with the output the window leaves when the
+ * prompt itself fits, otherwise with older turns dropped.
  */
 export function withContextOverflowRetry<
   F extends (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>,
@@ -286,6 +323,23 @@ export function withContextOverflowRetry<
         },
       );
       return response;
+    }
+    const fitted = fitOutputToProviderRoom(parsedBody, overflow);
+    if (fitted) {
+      logger.warn(
+        `[${provider}] Context overflow: re-sent once with the output the window leaves`,
+        {
+          model:
+            typeof parsedBody["model"] === "string"
+              ? parsedBody["model"]
+              : null,
+          providerPromptTokens: overflow.promptTokens,
+          providerContextLimit: overflow.contextLimit,
+          requestedOutputTokens: fitted.requestedOutput,
+          fittedOutputTokens: fitted.fittedOutput,
+        },
+      );
+      return fetchImpl(input, { ...init, body: JSON.stringify(fitted.body) });
     }
     const fixedTokens = estimateTextTokens(
       JSON.stringify({ ...parsedBody, messages: [] }),
