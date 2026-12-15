@@ -297,9 +297,11 @@ export class ProviderCostsRepository {
       let absorbedCostUsd = 0;
       let nanoLookups = 0;
       let nextNanoGptCallAt = 0;
-      const failures = new Set<string>();
-      const failedRows: string[] = [];
-      const failedAttempts: ProviderGenerationAttemptRow[] = [];
+      const failedAttempts: {
+        row: ProviderGenerationAttemptRow;
+        failure: string;
+        lookupAttempts: number;
+      }[] = [];
 
       for (const row of rows) {
         const isNanoGpt = row.apiProvider === NANO_GPT_PROVIDER_ID;
@@ -398,8 +400,11 @@ export class ProviderCostsRepository {
           notFound += 1;
         } else if (finalState === "failed") {
           failed += 1;
-          failures.add(update.lastLookupFailure ?? "unknown");
-          failedAttempts.push(row);
+          failedAttempts.push({
+            row,
+            failure: update.lastLookupFailure ?? "unknown",
+            lookupAttempts: update.lookupAttempts ?? row.lookupAttempts,
+          });
         } else if (finalState === "pending") {
           retrying += 1;
         }
@@ -424,24 +429,38 @@ export class ProviderCostsRepository {
       if (failedAttempts.length > 0) {
         // The cost stays unknown: name what the turn charged next to the
         // provider's missing receipt, so the row can be judged by hand.
-        const turnCharges =
-          await ProviderCostsRepository.findTurnCharges(failedAttempts);
-        for (const row of failedAttempts.slice(0, 10)) {
-          const evidence =
-            row.generationId === null
-              ? undefined
-              : turnCharges.get(row.generationId);
-          failedRows.push(
-            `${row.generationId ?? row.id}:${row.endedBy ?? "open"}:${row.finishReason ?? "-"}:${row.httpStatus ?? "-"}:${row.modelId ?? "-"}:${describeUnsettledCharge(evidence)}`,
+        const turnCharges = await ProviderCostsRepository.findTurnCharges(
+          failedAttempts.map(({ row }) => row),
+        );
+        const byProvider = new Map<string, typeof failedAttempts>();
+        for (const attempt of failedAttempts) {
+          const provider = attempt.row.apiProvider;
+          const attempts = byProvider.get(provider) ?? [];
+          attempts.push(attempt);
+          byProvider.set(provider, attempts);
+        }
+        for (const [provider, attempts] of byProvider) {
+          const failedRows = attempts
+            .slice(0, 10)
+            .map(({ row, lookupAttempts }) => {
+              const evidence =
+                row.generationId === null
+                  ? undefined
+                  : turnCharges.get(row.generationId);
+              return `${row.generationId ?? row.id}:${row.endedBy ?? "open"}:${row.finishReason ?? "-"}:${row.httpStatus ?? "-"}:${row.modelId ?? "-"}:${describeUnsettledCharge(evidence)}:lookupAttempts:${lookupAttempts}`;
+            });
+          logger.error(
+            `[ProviderCosts] Generation cost lookups gave up (${provider})`,
+            {
+              provider,
+              failed: attempts.length,
+              failures: [
+                ...new Set(attempts.map(({ failure }) => failure)),
+              ].join(","),
+              failedRows: failedRows.join(","),
+            },
           );
         }
-      }
-      if (failed > 0) {
-        logger.error("[ProviderCosts] Generation cost lookups gave up", {
-          failed,
-          failures: [...failures].join(","),
-          failedRows: failedRows.join(","),
-        });
       }
 
       return success({

@@ -401,12 +401,14 @@ describe("ProviderCostsRepository.settle", () => {
       expect(result.success).toBe(true);
       expect(result.success && result.data.failed).toBe(1);
       expect(errors).toHaveLength(1);
-      expect(errors[0]).toContain("Generation cost lookups gave up");
+      expect(errors[0]).toContain(
+        `Generation cost lookups gave up (${ApiProvider.NANO_GPT})`,
+      );
       expect(errors[0]).toContain(
         `${ids.nanoUnbilled}:body:-:200:${ChatModelId.CLAUDE_SONNET_5_5}:charged:0(turn `,
       );
       expect(errors[0]).toContain(
-        ` debited 0.69cr for its other steps):turnEnd:eof:resentTo:${ApiProvider.AIMLAPI}`,
+        ` debited 0.69cr for its other steps):turnEnd:eof:resentTo:${ApiProvider.AIMLAPI}:lookupAttempts:1`,
       );
     } finally {
       await deleteTestUser(user.id);
