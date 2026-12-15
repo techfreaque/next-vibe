@@ -278,7 +278,7 @@ export const translations: typeof enTranslations = {
         account:
           "Údaje účtu, chaty, spomienky a súbory: počas trvania vášho účtu. Jednotlivé chaty, priečinky a spomienky môžete kedykoľvek vymazať.",
         deletion:
-          "Odstránenie účtu v nastaveniach má okamžitý účinok. Vymaže sa váš profil, chaty, spomienky, adresy, predplatné, údaje o odporúčaniach a odber noviniek. Súbory, ktoré ste nahrali alebo vytvorili, sa automaticky vymažú do jednej hodiny. Z prepojených záznamov o návštevách a z kontaktných žiadostí sa odstránia osobné údaje. Evidencia kreditov zostáva zachovaná bez akéhokoľvek prepojenia s vami. Faktúry a záznamy o platbách uchovávame 8 rokov bez prepojenia s vaším účtom, pretože to vyžaduje daňové právo.",
+          "Keď v nastaveniach odstránite svoj účet, ukončíme predplatné a vymažeme profil, chaty, spomienky, adresy, údaje o odporúčaniach aj prihlásenie na odber noviniek. Z prepojených záznamov o návštevách a kontaktných žiadostí odstránime osobné údaje. Nahrané aj vytvorené súbory sa automaticky vymažú do hodiny. Evidenciu kreditov a fakturácie uchovávame pod pseudonymným identifikátorom vrátane platieb, vrátených platieb, predplatného, pridelených kreditov a posúdení platobného rizika. Ak máme pôvodný identifikátor účtu, vieme záznamy dohľadať napríklad pri riešení sporu o platbu.",
         backups: "Zálohy: vymazané údaje zmiznú zo všetkých záloh do 35 dní.",
         guestMedia:
           "Médiá vytvorené bez účtu: vymažú sa 4 mesiace po vytvorení, ak si účet nikdy nevytvoríte.",
@@ -286,7 +286,7 @@ export const translations: typeof enTranslations = {
           "Záznamy o návštevníkoch bez účtu (identifikátor prehliadača, údaje o meraní návštev, jazyk a údaje z kontaktného formulára, ak ste ho použili): lehota na automatické vymazanie zatiaľ nie je stanovená. Ak ich chcete vymazať, napíšte nám e-mail.",
         logs: "Záznamy o chybách, ktoré môžu obsahovať ID vášho účtu: 180 dní. Keď odstránite účet, vaše ID v nich nahradíme náhodným pseudonymom.",
         billing:
-          "Faktúry a záznamy o platbách: uchovávajú ich naši poskytovatelia platobných služieb a naše účtovníctvo počas lehoty, ktorú vyžaduje daňové a obchodné právo. My ich uchovávame 8 rokov, po odstránení účtu bez akéhokoľvek prepojenia s ním.",
+          "Naši poskytovatelia platobných služieb aj naše účtovníctvo uchovávajú faktúry a platobné doklady počas doby určenej daňovými a obchodnými predpismi. U nás je to 8 rokov. Po odstránení účtu nahradíme jeho identifikátor v dokladoch pseudonymným označením.",
         idCheck:
           "Overenie totožnosti pre API: e-mail s obrázkami dokladu zmažeme z kontrolnej schránky hneď po rozhodnutí. Rozhodnutie, jeho dátumy, dôkaz o súhlase a hash súboru uchovávame, kým existuje váš účet.",
       },

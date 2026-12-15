@@ -279,7 +279,7 @@ export const translations: typeof enTranslations = {
         account:
           "Datos de la cuenta, chats, recuerdos y archivos: mientras exista tu cuenta. Puedes eliminar chats, carpetas y recuerdos concretos en cualquier momento.",
         deletion:
-          "La eliminación de la cuenta en Configuración surte efecto de inmediato. Se borran tu perfil, tus chats, tus recuerdos, tus direcciones, tu suscripción, los datos de referidos y tu suscripción al boletín. Los archivos que subiste o generaste se borran automáticamente en el plazo de una hora. Se eliminan los datos personales de los registros de visitas vinculados y de las solicitudes de contacto. El registro de movimientos de créditos se conserva sin ningún vínculo contigo. Las facturas y los registros de pago se conservan 8 años sin vínculo con tu cuenta, porque lo exige la normativa fiscal.",
+          "Si eliminas tu cuenta desde Configuración, cancelamos tu suscripción y borramos tu perfil, tus chats, recuerdos, direcciones, datos de referidos y el alta en el boletín. También quitamos los datos personales de los registros de visitas y las solicitudes de contacto vinculadas. Los archivos que subiste o generaste se borran automáticamente en una hora. Conservamos con una referencia seudónima el historial de créditos y facturación, incluidos pagos, reembolsos, suscripciones, créditos concedidos y evaluaciones de riesgo de pago. Si tenemos el identificador original de la cuenta, podemos localizar esos registros para resolver, por ejemplo, una disputa de pago.",
         backups:
           "Copias de seguridad: los datos eliminados desaparecen de todas las copias de seguridad en un plazo de 35 días.",
         guestMedia:
@@ -288,7 +288,7 @@ export const translations: typeof enTranslations = {
           "Registros de visitantes sin cuenta (identificador del navegador, datos de medición de visitas, idioma y datos facilitados si usaste el formulario de contacto): todavía no hay un plazo de supresión automática. Escríbenos por correo electrónico si quieres que los borremos.",
         logs: "Registros de errores, que pueden contener el ID de tu cuenta: 180 días. Si eliminas tu cuenta, tu ID en ellos se sustituye por un seudónimo aleatorio.",
         billing:
-          "Facturas y registros de pago: los conservan nuestros proveedores de pago y nuestra contabilidad durante el plazo que exige la normativa fiscal y mercantil. Nosotros los conservamos 8 años; tras eliminar la cuenta, sin ningún vínculo con ella.",
+          "Nuestros proveedores de pago y nuestra contabilidad conservan las facturas y los justificantes de pago durante el plazo que exige la normativa fiscal y mercantil. Nosotros los guardamos 8 años. Tras eliminar la cuenta, sustituimos su identificador por una referencia seudónima en nuestros registros.",
         idCheck:
           "Verificación de identidad para la API: el correo con las imágenes de tu documento se borra del buzón de revisión justo después de la decisión. La decisión, sus fechas, la prueba de tu consentimiento y el hash del archivo se conservan mientras exista tu cuenta.",
       },

@@ -278,7 +278,7 @@ export const translations: typeof enTranslations = {
         account:
           "Kontodaten, Chats, Erinnerungen und Dateien: solange Ihr Konto besteht. Einzelne Chats, Ordner und Erinnerungen können Sie jederzeit löschen.",
         deletion:
-          "Die Kontolöschung in den Einstellungen wirkt sofort. Gelöscht werden Ihr Profil, Ihre Chats, Erinnerungen, Adressen, Ihr Abonnement, Empfehlungsdaten und Ihre Newsletter-Anmeldung. Von Ihnen hochgeladene oder erzeugte Dateien werden innerhalb einer Stunde automatisch gelöscht. Personenbezogene Angaben in verknüpften Besucherdatensätzen und Kontaktanfragen werden entfernt. Das Credit-Journal bleibt ohne jeden Bezug zu Ihnen erhalten. Rechnungen und Zahlungsbelege bewahren wir 8 Jahre ohne Verknüpfung mit Ihrem Konto auf, weil das Steuerrecht es verlangt.",
+          "Wenn Sie Ihr Konto in den Einstellungen löschen, beenden wir Ihr Abonnement. Wir löschen Ihr Profil, Ihre Chats, Erinnerungen, Adressen, Empfehlungsdaten und die Newsletter-Anmeldung. Aus verknüpften Besucherdaten und Kontaktanfragen entfernen wir personenbezogene Angaben. Hochgeladene und erzeugte Dateien löschen wir automatisch innerhalb einer Stunde. Das Guthabenjournal und die Abrechnungshistorie bleiben unter einer pseudonymen Kennung erhalten. Dazu zählen Zahlungen, Erstattungen, Abonnements, Gutschriften und Prüfvermerke zum Zahlungsrisiko. Mit der ursprünglichen Konto-ID können wir die Kennung bei Bedarf zuordnen, etwa um einen Zahlungsstreit zu klären.",
         backups:
           "Sicherungen: Gelöschte Daten sind spätestens nach 35 Tagen aus allen Sicherungen entfernt.",
         guestMedia:
@@ -287,7 +287,7 @@ export const translations: typeof enTranslations = {
           "Datensätze von Besuchern ohne Konto (Browser-ID, Sprache, Einstiegsdaten aus der Besuchsmessung und, falls Sie das Kontaktformular genutzt haben, Ihre Angaben): Eine feste Löschfrist ist dafür noch nicht festgelegt. Sie können die Löschung über das Kontaktformular im betroffenen Browser anfragen oder uns die E-Mail-Adresse nennen, mit der Sie uns zuvor kontaktiert haben.",
         logs: "Fehlerprotokolle, die Ihre Konto-ID enthalten können: 180 Tage. Löschen Sie Ihr Konto, wird Ihre ID darin durch ein zufälliges Pseudonym ersetzt.",
         billing:
-          "Rechnungen und Zahlungsbelege: werden von unseren Zahlungsanbietern und in unserer Buchhaltung für die steuer- und handelsrechtlich vorgeschriebene Dauer aufbewahrt. Wir bewahren sie 8 Jahre auf, nach einer Kontolöschung ohne jede Verknüpfung mit Ihrem Konto.",
+          "Rechnungen und Zahlungsbelege bewahren unsere Zahlungsanbieter und unsere Buchhaltung für die gesetzlich vorgeschriebene Frist auf. Bei uns beträgt sie 8 Jahre. Nach der Kontolöschung steht in unseren Unterlagen eine pseudonyme Kennung anstelle der Konto-ID.",
         idCheck:
           "Ausweisprüfung für die API: Die E-Mail mit Ihren Dokumentbildern wird unmittelbar nach der Entscheidung aus dem Prüfpostfach gelöscht. Entscheidung, Zeitpunkte, Einwilligungsnachweis und Hashwert bleiben gespeichert, solange Ihr Konto besteht.",
       },

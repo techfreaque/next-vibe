@@ -278,7 +278,7 @@ export const translations: typeof enTranslations = {
         account:
           "Dati dell'account, chat, ricordi e file: finché esiste il tuo account. Puoi eliminare in qualsiasi momento singole chat, cartelle e ricordi.",
         deletion:
-          "L'eliminazione dell'account nelle impostazioni ha effetto immediato. Vengono cancellati il tuo profilo, le chat, i ricordi, gli indirizzi, l'abbonamento, i dati del programma di invito e l'iscrizione alla newsletter. I file che hai caricato o generato vengono cancellati automaticamente entro un'ora. I dati personali nelle registrazioni di visita collegate e nelle richieste di contatto vengono rimossi. Il registro dei movimenti dei crediti viene conservato senza alcun collegamento a te. Fatture e registrazioni dei pagamenti restano conservate per 8 anni senza collegamento al tuo account, perché lo impone la normativa fiscale.",
+          "Se elimini il tuo account dalle impostazioni, interrompiamo l’abbonamento e cancelliamo profilo, chat, ricordi, indirizzi, dati sugli inviti e iscrizione alla newsletter. Rimuoviamo i dati personali dalle registrazioni delle visite e dalle richieste di contatto collegate. I file caricati e quelli generati vengono cancellati automaticamente entro un’ora. Conserviamo con un codice pseudonimo lo storico dei crediti e della fatturazione, compresi pagamenti, rimborsi, abbonamenti, accrediti e valutazioni del rischio di pagamento. Se disponiamo dell’identificativo originario dell’account, possiamo risalire a queste registrazioni, ad esempio in caso di contestazione di un pagamento.",
         backups:
           "Backup: i dati cancellati spariscono da tutti i backup entro 35 giorni.",
         guestMedia:
@@ -287,7 +287,7 @@ export const translations: typeof enTranslations = {
           "Dati dei visitatori senza account (identificativo del browser, dati sulla misurazione delle visite, lingua ed eventuali dati inviati con il modulo di contatto): non è ancora previsto un termine di cancellazione automatica. Scrivici via e-mail per chiederne la cancellazione.",
         logs: "Log degli errori, che possono contenere l'ID del tuo account: 180 giorni. Se elimini l'account, il tuo ID al loro interno viene sostituito da uno pseudonimo casuale.",
         billing:
-          "Fatture e registrazioni dei pagamenti: conservate dai nostri fornitori di pagamento e nella nostra contabilità per il periodo previsto dalla normativa fiscale e commerciale. Noi le conserviamo per 8 anni, dopo l'eliminazione dell'account senza alcun collegamento ad esso.",
+          "I nostri fornitori di pagamento e la nostra contabilità conservano fatture e documenti di pagamento per il periodo previsto dalle norme fiscali e commerciali. Noi li conserviamo per 8 anni. Dopo l’eliminazione dell’account, nei nostri registri un codice pseudonimo sostituisce il suo identificativo.",
         idCheck:
           "Verifica dell’identità per l’API: l’e-mail con le immagini del documento viene cancellata dalla casella di revisione subito dopo la decisione. Decisione, date, prova del consenso e hash del file restano finché esiste il tuo account.",
       },

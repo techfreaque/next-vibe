@@ -276,7 +276,7 @@ export const translations = {
         account:
           "Account data, chats, memories and files: as long as your account exists. You can delete single chats, folders and memories at any time.",
         deletion:
-          "Account deletion in Settings takes effect at once. Your profile, chats, memories, addresses, subscription, referral data and newsletter subscription are deleted. Files you uploaded or generated are deleted automatically within one hour. Personal details on linked visitor records and contact requests are removed. The credit ledger is kept without any link to you. Invoices and payment records are kept for 8 years without a link to your account, because tax law requires it.",
+          "When you delete your account in Settings, we cancel your subscription and delete your profile, chats, memories, addresses, referral data and newsletter signup. We remove personal details from linked visitor records and contact requests. We delete your uploaded and generated files automatically within an hour. We keep your credit and billing history, including payments, refunds, subscriptions, grants and payment risk records, under a pseudonymous reference. We can match that reference if we have the original account ID, for example to resolve a payment dispute.",
         backups:
           "Backups: deleted data is gone from all backups within 35 days.",
         guestMedia:
@@ -285,7 +285,7 @@ export const translations = {
           "Visitor records for people without an account (browser ID, language, visit measurement data and any details you sent through the contact form): these records have no automatic deletion period yet. Email us to request deletion.",
         logs: "Error logs, which can contain your account ID: 180 days. When you delete your account, your ID in them is replaced by a random pseudonym.",
         billing:
-          "Invoices and payment records: kept by our payment providers and in our accounting for the period required by tax and commercial law. We keep them for 8 years, after account deletion without any link to your account.",
+          "Our payment providers and our accounting records retain invoices and payment records for the period required by tax and commercial law. We keep them for 8 years. After account deletion, the records in our system carry a pseudonymous reference in place of the account ID.",
         idCheck:
           "ID check for the API: the email with your document images is deleted from the review mailbox right after the decision. The decision, its dates, your consent record and the file hash are kept as long as your account exists.",
       },

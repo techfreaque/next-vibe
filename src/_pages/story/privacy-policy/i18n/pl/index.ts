@@ -277,7 +277,7 @@ export const translations: typeof enTranslations = {
         account:
           "Dane konta, czaty, wspomnienia i pliki: tak długo, jak istnieje Twoje konto. Pojedyncze czaty, foldery i wspomnienia możesz usunąć w dowolnej chwili.",
         deletion:
-          "Usunięcie konta w ustawieniach działa natychmiast. Usuwamy Twój profil, czaty, wspomnienia, adresy, subskrypcję, dane programu poleceń i zapis do newslettera. Przesłane lub wygenerowane przez Ciebie pliki usuwamy automatycznie w ciągu godziny. Dane osobowe w powiązanych rekordach odwiedzających i zapytaniach kontaktowych są usuwane. Rejestr kredytów zachowujemy bez żadnego powiązania z Tobą. Faktury i dokumenty płatności przechowujemy przez 8 lat bez powiązania z Twoim kontem, bo wymaga tego prawo podatkowe.",
+          "Gdy usuwasz konto w ustawieniach, kończymy subskrypcję i usuwamy profil, czaty, wspomnienia, adresy, dane poleceń oraz zapis do newslettera. Usuwamy też dane osobowe z powiązanych zapisów wizyt i zapytań kontaktowych. Przesłane i wygenerowane pliki znikają automatycznie w ciągu godziny. Historię kredytów i rozliczeń, w tym płatności, zwrotów, subskrypcji, przyznanych kredytów oraz ocen ryzyka płatności, zachowujemy pod pseudonimowym identyfikatorem. Mając pierwotny identyfikator konta, możemy odszukać te zapisy, np. przy sporze o płatność.",
         backups:
           "Kopie zapasowe: usunięte dane znikają ze wszystkich kopii zapasowych w ciągu 35 dni.",
         guestMedia:
@@ -286,7 +286,7 @@ export const translations: typeof enTranslations = {
           "Dane odwiedzających bez konta (identyfikator przeglądarki, dane o wizytach, język i dane podane ewentualnie w formularzu kontaktowym): nie ustaliliśmy jeszcze terminu automatycznego usuwania. Napisz do nas, jeśli chcesz je usunąć.",
         logs: "Logi błędów, które mogą zawierać ID Twojego konta: 180 dni. Po usunięciu konta Twoje ID zastępujemy w nich losowym pseudonimem.",
         billing:
-          "Faktury i dokumenty płatności: przechowywane przez naszych dostawców płatności i w naszej księgowości przez okres wymagany przepisami prawa podatkowego i handlowego. Przechowujemy je przez 8 lat, po usunięciu konta bez żadnego powiązania z Twoim kontem.",
+          "Nasi operatorzy płatności i nasza księgowość przechowują faktury oraz dokumenty płatności przez okres wymagany przepisami podatkowymi i handlowymi. U nas jest to 8 lat. Po usunięciu konta w dokumentacji zastępujemy jego identyfikator pseudonimem.",
         idCheck:
           "Weryfikacja tożsamości dla API: e-mail ze zdjęciami dokumentu usuwamy ze skrzynki weryfikacyjnej zaraz po decyzji. Decyzję, jej daty, dowód zgody i skrót pliku przechowujemy, dopóki istnieje Twoje konto.",
       },

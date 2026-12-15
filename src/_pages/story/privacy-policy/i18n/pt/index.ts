@@ -276,7 +276,7 @@ export const translations: typeof enTranslations = {
         account:
           "Dados da conta, chats, memórias e arquivos: enquanto sua conta existir. Você pode excluir chats, pastas e memórias individuais a qualquer momento.",
         deletion:
-          "A exclusão da conta nas Configurações tem efeito imediato. São excluídos seu perfil, chats, memórias, endereços, assinatura, dados de indicação e inscrição na newsletter. Os arquivos que você enviou ou gerou são excluídos automaticamente em até uma hora. Os dados pessoais em registros de visitante vinculados e em solicitações de contato são removidos. O histórico de créditos é mantido sem qualquer vínculo com você. Faturas e registros de pagamento são guardados por 8 anos sem vínculo com sua conta, porque a legislação tributária exige.",
+          "Se você excluir a conta nas Configurações, cancelamos sua assinatura e apagamos o perfil, chats, memórias, endereços, dados de indicações e inscrição na newsletter. Também retiramos os dados pessoais dos registros de visitas e dos pedidos de contato vinculados. Arquivos enviados ou gerados são apagados automaticamente em até uma hora. Guardamos com uma referência pseudonimizada o histórico de créditos e cobrança, incluindo pagamentos, reembolsos, assinaturas, créditos concedidos e avaliações de risco de pagamento. Se tivermos o identificador original da conta, podemos localizar esses registros, por exemplo, para resolver uma contestação de pagamento.",
         backups:
           "Backups: os dados excluídos somem de todos os backups em no máximo 35 dias.",
         guestMedia:
@@ -285,7 +285,7 @@ export const translations: typeof enTranslations = {
           "Registros de visitantes sem conta (ID do navegador, idioma, dados de entrada da medição de visitas e, se você usou o formulário de contato, as informações enviadas): ainda não há um prazo fixo de exclusão para esses registros. Você pode pedir a exclusão pelo formulário de contato no navegador em questão ou nos informar o endereço de e-mail com que entrou em contato antes.",
         logs: "Logs de erro, que podem conter o ID da sua conta: 180 dias. Quando você exclui sua conta, seu ID neles é substituído por um pseudônimo aleatório.",
         billing:
-          "Faturas e registros de pagamento: guardados pelos nossos provedores de pagamento e na nossa contabilidade pelo prazo exigido pela legislação tributária e comercial. Nós os guardamos por 8 anos, após a exclusão da conta sem nenhum vínculo com sua conta.",
+          "Nossos provedores de pagamento e nossa contabilidade guardam faturas e comprovantes de pagamento pelo prazo previsto nas normas tributárias e comerciais. Nós os guardamos por 8 anos. Quando a conta é excluída, uma referência pseudonimizada substitui seu identificador nos nossos registros.",
         idCheck:
           "Verificação de identidade para a API: o e-mail com as imagens do seu documento é apagado da caixa de verificação logo após a decisão. A decisão, suas datas, a prova do seu consentimento e o hash do arquivo ficam guardados enquanto sua conta existir.",
       },

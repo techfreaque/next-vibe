@@ -276,7 +276,7 @@ export const translations: typeof enTranslations = {
         account:
           "Data akun, chat, memori, dan file: selama akun Anda ada. Anda dapat menghapus chat, folder, dan memori satu per satu kapan saja.",
         deletion:
-          "Penghapusan akun di Pengaturan langsung berlaku. Profil, chat, memori, alamat, langganan, data referral, dan langganan buletin Anda dihapus. File yang Anda unggah atau hasilkan terhapus otomatis dalam waktu satu jam. Detail pribadi pada catatan pengunjung dan permintaan kontak yang terkait dihapus. Buku besar kredit tetap disimpan tanpa keterkaitan apa pun dengan Anda. Faktur dan catatan pembayaran disimpan selama 8 tahun tanpa keterkaitan dengan akun Anda, karena diwajibkan oleh hukum pajak.",
+          "Jika Anda menghapus akun di Pengaturan, kami menghentikan langganan dan menghapus profil, chat, memori, alamat, data rujukan, serta pendaftaran buletin. Kami menghapus data pribadi dari catatan kunjungan dan permintaan kontak yang terkait. File yang diunggah atau dibuat akan terhapus otomatis dalam satu jam. Riwayat kredit dan tagihan tetap kami simpan dengan kode pseudonim, termasuk pembayaran, pengembalian dana, langganan, pemberian kredit, dan penilaian risiko pembayaran. Jika memiliki ID akun awal, kami dapat mencocokkannya dengan kode tersebut, misalnya untuk menyelesaikan sengketa pembayaran.",
         backups:
           "Cadangan: data yang dihapus hilang dari semua cadangan paling lambat setelah 35 hari.",
         guestMedia:
@@ -285,7 +285,7 @@ export const translations: typeof enTranslations = {
           "Catatan pengunjung untuk orang tanpa akun (ID browser, bahasa, data kedatangan dari pengukuran kunjungan, dan, jika Anda menggunakan formulir kontak, detail yang Anda kirim): belum ada batas waktu penghapusan yang tetap untuk catatan ini. Anda dapat meminta penghapusan melalui formulir kontak di browser yang bersangkutan atau dengan menyebutkan alamat email yang sebelumnya Anda gunakan untuk menghubungi kami.",
         logs: "Log kesalahan, yang dapat berisi ID akun Anda: 180 hari. Saat Anda menghapus akun, ID Anda di dalamnya diganti dengan pseudonim acak.",
         billing:
-          "Faktur dan catatan pembayaran: disimpan oleh penyedia pembayaran kami dan dalam pembukuan kami selama jangka waktu yang diwajibkan oleh hukum pajak dan hukum dagang. Kami menyimpannya selama 8 tahun, setelah penghapusan akun tanpa keterkaitan apa pun dengan akun Anda.",
+          "Penyedia pembayaran dan bagian pembukuan kami menyimpan faktur dan bukti pembayaran selama jangka waktu yang diatur dalam hukum pajak dan perdagangan. Kami menyimpannya selama 8 tahun. Setelah akun dihapus, kode pseudonim menggantikan ID akun dalam catatan kami.",
         idCheck:
           "Verifikasi identitas untuk API: email berisi gambar dokumen Anda dihapus dari kotak email pemeriksaan segera setelah keputusan. Keputusan, tanggalnya, bukti persetujuan, dan hash file disimpan selama akun Anda ada.",
       },

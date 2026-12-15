@@ -280,7 +280,7 @@ export const translations: typeof enTranslations = {
         account:
           "Données de compte, conversations, souvenirs et fichiers : tant que votre compte existe. Vous pouvez supprimer à tout moment des conversations, dossiers et souvenirs individuels.",
         deletion:
-          "La suppression du compte dans les paramètres prend effet immédiatement. Votre profil, vos conversations, vos souvenirs, vos adresses, votre abonnement, vos données de parrainage et votre abonnement à la newsletter sont supprimés. Les fichiers que vous avez envoyés ou générés sont supprimés automatiquement dans un délai d'une heure. Les données personnelles figurant dans les enregistrements de visiteur associés et dans les demandes de contact sont effacées. Le registre des crédits est conservé sans aucun lien avec vous. Les factures et les données de paiement sont conservées 8 ans sans lien avec votre compte, comme l'exige le droit fiscal.",
+          "Si vous supprimez votre compte dans les paramètres, nous résilions votre abonnement et effaçons votre profil, vos conversations, vos souvenirs, vos adresses, vos données de parrainage et votre inscription à la newsletter. Nous retirons vos données personnelles des fiches de visite et des demandes de contact associées. Les fichiers envoyés ou générés sont effacés automatiquement dans l’heure. Nous conservons, sous une référence pseudonymisée, votre historique de crédits et de facturation, dont les paiements, remboursements, abonnements, crédits accordés et évaluations du risque de paiement. L’identifiant d’origine nous permet de retrouver ces écritures, par exemple pour traiter une contestation de paiement.",
         backups:
           "Sauvegardes : les données supprimées disparaissent de toutes les sauvegardes dans un délai de 35 jours.",
         guestMedia:
@@ -289,7 +289,7 @@ export const translations: typeof enTranslations = {
           "Dossiers des visiteurs sans compte (identifiant du navigateur, données de mesure des visites, langue et renseignements fournis si vous avez utilisé le formulaire de contact) : aucun délai de suppression automatique n’a encore été fixé. Écrivez-nous par e-mail pour demander leur suppression.",
         logs: "Journaux d'erreurs, qui peuvent contenir l'identifiant de votre compte : 180 jours. Quand vous supprimez votre compte, votre identifiant y est remplacé par un pseudonyme aléatoire.",
         billing:
-          "Factures et données de paiement : conservées par nos prestataires de paiement et dans notre comptabilité pendant la durée imposée par le droit fiscal et commercial. Nous les conservons 8 ans, après la suppression du compte sans aucun lien avec celui-ci.",
+          "Nos prestataires de paiement et notre comptabilité conservent les factures et les justificatifs de paiement pendant la durée prévue par le droit fiscal et commercial. Nous les conservons 8 ans. Après la suppression du compte, une référence pseudonymisée remplace son identifiant dans nos dossiers.",
         idCheck:
           "Vérification d’identité pour l’API : l’e-mail contenant les images de votre document est supprimé de la boîte de vérification juste après la décision. La décision, ses dates, la preuve de votre consentement et le hachage du fichier sont conservés tant que votre compte existe.",
       },
