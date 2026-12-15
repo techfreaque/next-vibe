@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  tokenCalibrationForCreator,
+  UNCALIBRATED,
+} from "./token-calibration";
+import {
   estimateInputTokens,
   estimateModelMessageTokens,
   estimateSystemPromptTokens,
@@ -90,5 +94,42 @@ describe("estimateInputTokens counts prose parts like prose", () => {
     expect(estimate).toBe(
       estimateInputTokens([{ role: "user", content: text }], "", undefined),
     );
+  });
+});
+
+describe("tokenizer-family calibration", () => {
+  const hindi = "यह एक परीक्षण वाक्य है जो हिंदी में लिखा गया है। ".repeat(200);
+  const table = "| 2026-12-15 | 04:45:39 | id=4821 | 93.50 | ok |\n".repeat(
+    2_000,
+  );
+
+  test("unmeasured creators keep the uncalibrated estimate", () => {
+    expect(tokenCalibrationForCreator("anthropic")).toEqual(UNCALIBRATED);
+    expect(tokenCalibrationForCreator(undefined)).toEqual(UNCALIBRATED);
+    expect(tokenCalibrationForCreator("constructor")).toEqual(UNCALIBRATED);
+  });
+
+  test("Qwen and GLM count Devanagari at their measured density", () => {
+    // Their tokenizers counted Hindi UI copy at 1.61x / 1.74x our estimate.
+    const base = estimateTextTokens(hindi, 4);
+    const qwen = estimateTextTokens(hindi, 4, tokenCalibrationForCreator("alibaba"));
+    const glm = estimateTextTokens(hindi, 4, tokenCalibrationForCreator("zAi"));
+    expect(qwen / base).toBeGreaterThan(1.5);
+    expect(glm / base).toBeGreaterThan(1.6);
+  });
+
+  test("Qwen's digit-split table counts above the uncalibrated estimate", () => {
+    const base = estimateTextTokens(table, 4);
+    const qwen = estimateTextTokens(table, 4, tokenCalibrationForCreator("alibaba"));
+    expect(qwen).toBeGreaterThan(base * 1.016);
+  });
+
+  test("factors never lower an estimate", () => {
+    for (const creator of ["alibaba", "zAi", "deepSeek", "moonshotAI", "mistralAI", "google", "minimax", "openAI"]) {
+      const calibration = tokenCalibrationForCreator(creator);
+      expect(estimateTextTokens(hindi + table, 4, calibration)).toBeGreaterThanOrEqual(
+        estimateTextTokens(hindi + table, 4),
+      );
+    }
   });
 });

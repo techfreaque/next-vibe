@@ -479,6 +479,7 @@ export class TurnTiming {
   private consumerStep = 0;
   private nextStepPreparation: TurnTimingMetadata["unsentStepPreparation"];
   private firstTextEmittedAtMs: number | undefined;
+  private promptEstimate: TurnTimingMetadata["promptEstimate"];
   private firstMeaningfulPartAtMs: number | undefined;
   private firstDeltaQueuedAtMs: number | undefined;
   private firstDeltaPublishedAtMs: number | undefined;
@@ -859,6 +860,13 @@ export class TurnTiming {
     }
   }
 
+  /** The pre-call context check's estimate of the first request's prompt. */
+  recordPromptEstimate(
+    estimate: NonNullable<TurnTimingMetadata["promptEstimate"]>,
+  ): void {
+    this.promptEstimate = { ...estimate };
+  }
+
   emittedText(): void {
     this.firstTextEmittedAtMs ??= this.offset();
     const step = this.steps[this.consumerStep];
@@ -1051,6 +1059,7 @@ export class TurnTiming {
       totalMs: this.offset(),
       firstTextEmittedAtMs: this.firstTextEmittedAtMs,
       firstMeaningfulPartAtMs: this.firstMeaningfulPartAtMs,
+      promptEstimate: this.promptEstimate,
       firstDeltaPublishedAtMs: this.firstDeltaPublishedAtMs,
       unsentStepPreparation: structuredClone(this.nextStepPreparation),
       firstDeltaPublishQueueMs:
@@ -1075,6 +1084,7 @@ export class TurnTiming {
       totalMs: this.offset(),
       firstTextEmittedAtMs: this.firstTextEmittedAtMs,
       firstMeaningfulPartAtMs: this.firstMeaningfulPartAtMs,
+      promptEstimate: this.promptEstimate,
       attempts: this.steps.flatMap((step) =>
         step.attempts.map((attempt) => ({
           step: step.index,

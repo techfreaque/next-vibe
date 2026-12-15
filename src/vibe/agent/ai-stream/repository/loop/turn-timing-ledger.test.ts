@@ -175,6 +175,8 @@ it("an incognito turn stores its route and first-output timing on the ledger row
     "totalMs",
     "firstTextEmittedAtMs",
     "firstMeaningfulPartAtMs",
+    // The pre-call check's two token counts (repository/index.ts).
+    "promptEstimate",
     "attempts",
   ]);
   expect(Object.keys(turnTiming ?? {}).filter((key) => !allowedKeys.has(key))).toEqual([]);

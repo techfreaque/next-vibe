@@ -207,8 +207,9 @@ export interface PromptSizeBreakdown {
      */
     textComposition: TextComposition;
     /**
-     * The pre-call context check's estimate for system prompt + messages
-     * (tool schemas not included), to compare with the provider's count.
+     * The estimate for system prompt + messages before the model family's
+     * factor (core/token-calibration.ts; tool schemas not included), to
+     * compare with the provider's count.
      */
     preCallEstimateTokens: number;
   };

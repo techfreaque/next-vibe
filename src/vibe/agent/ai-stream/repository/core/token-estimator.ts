@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import type { ChatMessage } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
+import { type TokenCalibration, UNCALIBRATED } from "./token-calibration";
 
 /**
  * Token estimation heuristics - the single home for all char-divisor token
@@ -164,6 +165,7 @@ const TOKENS_PER_LATIN_WORD = 1.2;
 export function estimateCompositionTokens(
   composition: TextComposition,
   latinCharsPerToken: number,
+  calibration: TokenCalibration = UNCALIBRATED,
 ): number {
   const { latinLetters, accented, alphabet, indic, cjk } = composition;
   const latinDivisor =
@@ -176,9 +178,9 @@ export function estimateCompositionTokens(
     composition.digits +
     composition.asciiSymbols;
   return Math.ceil(
-    Math.max(rest / latinDivisor, structureTokens) +
+    Math.max(rest / latinDivisor, structureTokens) * calibration.latin +
       alphabet / ALPHABET_SCRIPT_CHARS_PER_TOKEN +
-      indic / INDIC_CHARS_PER_TOKEN +
+      (indic / INDIC_CHARS_PER_TOKEN) * calibration.indic +
       cjk / CJK_CHARS_PER_TOKEN,
   );
 }
@@ -187,16 +189,21 @@ export function estimateCompositionTokens(
 export function estimateTextTokens(
   text: string,
   latinCharsPerToken: number,
+  calibration: TokenCalibration = UNCALIBRATED,
 ): number {
   return estimateCompositionTokens(
     addTextComposition(emptyTextComposition(), text),
     latinCharsPerToken,
+    calibration,
   );
 }
 
 /** System prompt estimate shared by truncation and the pre-call refusal. */
-export function estimateSystemPromptTokens(systemPrompt: string): number {
-  return estimateTextTokens(systemPrompt, 3.5);
+export function estimateSystemPromptTokens(
+  systemPrompt: string,
+  calibration: TokenCalibration = UNCALIBRATED,
+): number {
+  return estimateTextTokens(systemPrompt, 3.5, calibration);
 }
 
 /**
@@ -258,10 +265,13 @@ export function estimateChatMessageTokens(
  * divisors for other scripts); media parts count as fixed overheads.
  * Used for truncation and the pre-call context refusal.
  */
-export function estimateModelMessageTokens(msgs: ModelMessage[]): number {
+export function estimateModelMessageTokens(
+  msgs: ModelMessage[],
+  calibration: TokenCalibration = UNCALIBRATED,
+): number {
   return msgs.reduce((sum, m) => {
     if (typeof m.content === "string") {
-      return sum + estimateTextTokens(m.content, 4);
+      return sum + estimateTextTokens(m.content, 4, calibration);
     }
     if (!Array.isArray(m.content)) {
       return sum;
@@ -320,7 +330,12 @@ export function estimateModelMessageTokens(msgs: ModelMessage[]): number {
       }
       texts.push(JSON.stringify(part));
     }
-    return sum + Math.ceil(fixedTokens + estimateTextTokens(texts.join(""), 4));
+    return (
+      sum +
+      Math.ceil(
+        fixedTokens + estimateTextTokens(texts.join(""), 4, calibration),
+      )
+    );
   }, 0);
 }
 

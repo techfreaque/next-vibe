@@ -43,6 +43,7 @@ import {
 } from "../../providers/openrouter/routing";
 import { createOpenUncensored } from "../../providers/openuncensored";
 import { bindRouteStallRequester } from "../../providers/route-stall-breaker";
+import { withContextOverflowRetry } from "../../providers/shared/context-overflow-retry";
 import { logProviderRequest } from "../../providers/shared/debug-file-logger";
 import type { ClientPromptCache } from "../../providers/shared/prompt-cache";
 import {
@@ -118,9 +119,19 @@ export class ProviderFactory {
         `request:${crypto.randomUUID()}`,
     );
     const rawFetchImpl = createFixtureFetch(toolExecutionContext, logger);
+    // Chat turns: a provider's context-window 400 with its own token count
+    // is re-sent once with older turns dropped (context-overflow-retry.ts).
     const fetchImpl =
       mode === "chat-stream"
-        ? waitForProviderStream(rawFetchImpl, timing, modelOption.apiProvider)
+        ? withContextOverflowRetry(
+            waitForProviderStream(
+              rawFetchImpl,
+              timing,
+              modelOption.apiProvider,
+            ),
+            logger,
+            modelOption.apiProvider,
+          )
         : mode === "api"
           ? waitForProviderResponse(rawFetchImpl)
           : rawFetchImpl;
@@ -226,10 +237,14 @@ export class ProviderFactory {
           const scopedFetch = generationAttempts.scope(rawFetchImpl);
           const requestFetch =
             mode === "chat-stream"
-              ? waitForProviderStream(
-                  scopedFetch,
-                  timing,
-                  modelOption.apiProvider,
+              ? withContextOverflowRetry(
+                  waitForProviderStream(
+                    scopedFetch,
+                    timing,
+                    modelOption.apiProvider,
+                  ),
+                  logger,
+                  "OpenRouter",
                 )
               : mode === "api"
                 ? waitForProviderResponse(scopedFetch)

@@ -14,12 +14,16 @@ import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { DefaultFolderId } from "../../../../core/execution-context";
 import type { ChatMessage, MessageMetadata } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
-import type { ChatModelOption } from "../../models";
+import { type ChatModelOption, chatModelOptionsPool } from "../../models";
 import {
   COMPACT_TRIGGER,
   COMPACT_TRIGGER_PERCENTAGE,
   getModelCompactTriggerCap,
 } from "../core/constants";
+import {
+  type TokenCalibration,
+  tokenCalibrationForCreator,
+} from "../core/token-calibration";
 import {
   estimateModelMessageTokens,
   estimateSystemPromptTokens,
@@ -45,11 +49,22 @@ interface CompactingCheckResult {
   failedCompactingMessage: ChatMessage | null;
 }
 
+/** Model id -> creator (ModelDefinition.by), which names its tokenizer. */
+const creatorByModelId = new Map<string, string>(
+  chatModelOptionsPool.map((option) => [option.id, option.provider]),
+);
+
+/** The tokenizer-family calibration of a model id (factor 1 if unknown). */
+export function tokenCalibrationForModel(model: string): TokenCalibration {
+  return tokenCalibrationForCreator(creatorByModelId.get(model));
+}
+
 export function estimateLatestUserMessageTokens(
   messages: ModelMessage[],
+  calibration?: TokenCalibration,
 ): number {
   const latestUser = messages.findLast((message) => message.role === "user");
-  return latestUser ? estimateModelMessageTokens([latestUser]) : 0;
+  return latestUser ? estimateModelMessageTokens([latestUser], calibration) : 0;
 }
 
 /**
@@ -64,9 +79,10 @@ export const RESERVED_OUTPUT_TOKENS = 4096;
 export function estimatePromptOverheadTokens(
   systemPrompt: string,
   tools: Parameters<typeof streamText>[0]["tools"],
+  calibration?: TokenCalibration,
 ): number {
   const toolsTokens = tools ? Math.ceil(JSON.stringify(tools).length / 2.5) : 0;
-  return estimateSystemPromptTokens(systemPrompt) + toolsTokens;
+  return estimateSystemPromptTokens(systemPrompt, calibration) + toolsTokens;
 }
 
 /**
@@ -152,13 +168,15 @@ export function planContextTruncation(
   model: string,
   reservedOutputTokens = RESERVED_OUTPUT_TOKENS,
 ): { messages: ModelMessage[]; report: ContextTruncationReport | null } {
-  const systemTokens = estimateSystemPromptTokens(systemPrompt);
+  const calibration = tokenCalibrationForModel(model);
+  const systemTokens = estimateSystemPromptTokens(systemPrompt, calibration);
   const toolsTokens =
-    estimatePromptOverheadTokens(systemPrompt, tools) - systemTokens;
+    estimatePromptOverheadTokens(systemPrompt, tools, calibration) -
+    systemTokens;
   const overhead = systemTokens + toolsTokens + reservedOutputTokens;
   const limit = Math.max(modelContextWindow - overhead, 0);
 
-  const currentTokens = estimateModelMessageTokens(messages);
+  const currentTokens = estimateModelMessageTokens(messages, calibration);
   if (currentTokens <= limit) {
     return { messages, report: null };
   }
@@ -172,7 +190,7 @@ export function planContextTruncation(
     if (!msg) {
       continue;
     }
-    const msgTokens = estimateModelMessageTokens([msg]);
+    const msgTokens = estimateModelMessageTokens([msg], calibration);
     if (msgTokens > largestTokens) {
       largestTokens = msgTokens;
       largestIndex = i;
@@ -212,7 +230,7 @@ export function planContextTruncation(
     if (!msg) {
       continue;
     }
-    const msgTokens = estimateModelMessageTokens([msg]);
+    const msgTokens = estimateModelMessageTokens([msg], calibration);
     dropped.add(idx);
     tokens -= msgTokens;
   }
@@ -448,10 +466,13 @@ export async function shouldTriggerCompacting(
     undefined,
     toolExecutionContext,
   );
-  const systemTokens = estimateSystemPromptTokens(systemPrompt);
+  const calibration = tokenCalibrationForCreator(modelConfig.provider);
+  const systemTokens = estimateSystemPromptTokens(systemPrompt, calibration);
   const toolsTokens = tools ? Math.ceil(JSON.stringify(tools).length / 2.5) : 0;
   const totalTokens =
-    systemTokens + toolsTokens + estimateModelMessageTokens(aiSdkMessages);
+    systemTokens +
+    toolsTokens +
+    estimateModelMessageTokens(aiSdkMessages, calibration);
 
   // Calculate dynamic trigger based on model's context window and route speed cap
   const modelContextLimit = getModelCompactTriggerCap(modelConfig);

@@ -114,6 +114,7 @@ import {
   promptFitsContextWindow,
   RESERVED_OUTPUT_TOKENS,
   shouldTriggerCompacting,
+  tokenCalibrationForModel,
 } from "./context/token-budget";
 import {
   AbortReason,
@@ -2135,10 +2136,17 @@ export class AiStreamRepository {
           // Compacting can shorten older turns, never the protected newest
           // user input. Skip the provider compaction call if that input alone
           // will still trigger the hard refusal below.
-          const latestUserTokens = estimateLatestUserMessageTokens(messages);
+          // The model's tokenizer family scales the estimate
+          // (core/token-calibration.ts, measured per family).
+          const tokenCalibration = tokenCalibrationForModel(modelConfig.id);
+          const latestUserTokens = estimateLatestUserMessageTokens(
+            messages,
+            tokenCalibration,
+          );
           const promptOverheadTokens = estimatePromptOverheadTokens(
             systemPrompt,
             tools,
+            tokenCalibration,
           );
           const latestUserFarOverBudget = !promptFitsContextWindow(
             latestUserTokens + promptOverheadTokens,
@@ -2486,7 +2494,16 @@ export class AiStreamRepository {
           // a 65,536 window). Refuse before any model call, nothing is
           // charged. The estimate is script-aware and errs on the high side.
           const contextEstimate =
-            estimateModelMessageTokens(messages) + promptOverheadTokens;
+            estimateModelMessageTokens(messages, tokenCalibration) +
+            promptOverheadTokens;
+          // Stored on the turn (message + ledger row) next to the provider's
+          // own prompt count, so the family factors can be re-derived.
+          timing.recordPromptEstimate({
+            tokens: contextEstimate,
+            uncalibratedTokens:
+              estimateModelMessageTokens(messages) +
+              estimatePromptOverheadTokens(systemPrompt, tools),
+          });
           const refuseForContext =
             Boolean(threadResultThreadId) &&
             !promptFitsContextWindow(

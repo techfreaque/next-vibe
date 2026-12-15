@@ -8,6 +8,19 @@ const optionalMs = ms.optional();
  */
 const tolerantMs = optionalMs.catch(undefined);
 const tolerantId = z.string().min(1).max(160).optional().catch(undefined);
+/**
+ * The pre-call context check's prompt estimate (system prompt + tools +
+ * messages): `tokens` as checked (tokenizer-family calibrated),
+ * `uncalibratedTokens` before the family factor. Compared with the
+ * provider's prompt count to maintain core/token-calibration.ts.
+ */
+const promptEstimate = z
+  .object({
+    tokens: z.number().int().nonnegative(),
+    uncalibratedTokens: z.number().int().nonnegative(),
+  })
+  .optional()
+  .catch(undefined);
 const preparationBreakdown = z
   .object({
     compaction: optionalMs,
@@ -26,6 +39,7 @@ export const turnTimingSchema = z.object({
   firstDeltaPublishedAtMs: optionalMs,
   firstDeltaPublishQueueMs: optionalMs,
   firstMeaningfulPartAtMs: optionalMs,
+  promptEstimate,
   unsentStepPreparation: z
     .object({
       index: z.number().int().nonnegative(),
@@ -214,6 +228,7 @@ export const ledgerTurnTimingSchema = z.object({
   totalMs: ms,
   firstTextEmittedAtMs: optionalMs,
   firstMeaningfulPartAtMs: optionalMs,
+  promptEstimate,
   attempts: z.array(
     z.object({
       step: z.number().int().nonnegative(),
