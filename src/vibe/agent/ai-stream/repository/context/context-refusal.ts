@@ -1,0 +1,200 @@
+/**
+ * Pre-call context-window refusal: the prompt that is left after compaction
+ * and truncation (system prompt, tools and the protected newest user turn)
+ * cannot fit the chosen model. Nothing is trimmed from the user's message;
+ * the refusal names the models that can read all of it (from the catalog,
+ * filtered to what this user may use on this instance), or says that no
+ * model can and how to make it fit.
+ *
+ * Prod 2026-12-15 02:37 (Rt1G8j / LjNDZg): a guest pasted ~229k characters of
+ * plain text into UncensoredLM (64K window). The refusal only said "pick a
+ * model with a larger context window" without naming one.
+ */
+
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
+import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+
+import type { AgentEnvAvailability } from "../../../env-availability";
+import { formatContextWindow } from "../../../models/context-window";
+import {
+  ApiProvider,
+  getModelPrice,
+  isModelProviderAvailable,
+  meetsRangeConstraint,
+} from "../../../models/models";
+import { ContentLevelDB } from "../../../skills/enum";
+import type { ChatModelOption } from "../../models";
+import { chatModelOptionsPool, isLegacyChatModel } from "../../models";
+import { scopedTranslation } from "./i18n";
+import { promptFitsContextWindow } from "./token-budget";
+
+/**
+ * Stable cause ids of a pre-call context refusal (streamError.cause, the
+ * bubble report and the server row group by them).
+ */
+export const CONTEXT_REFUSAL_CAUSES = {
+  switchModel: "contextRefusal.switchModel",
+  splitText: "contextRefusal.splitText",
+  removeAttachment: "contextRefusal.removeAttachment",
+} as const;
+
+type ContextRefusalCause =
+  (typeof CONTEXT_REFUSAL_CAUSES)[keyof typeof CONTEXT_REFUSAL_CAUSES];
+
+/** How many models the refusal names. */
+const MAX_SUGGESTED_MODELS = 3;
+
+/**
+ * Models this user may run here whose window fits `promptTokens` plus the
+ * reserved output, one entry per model. Same or less filtered content first
+ * (an uncensored chat is not pointed at a mainstream model while an
+ * uncensored one fits), then cheapest, one per maker before repeats.
+ */
+export function findLargerContextModels(params: {
+  promptTokens: number;
+  current: Pick<ChatModelOption, "id" | "content">;
+  user: JwtPayloadType;
+  availability: AgentEnvAvailability;
+  limit?: number;
+}): ChatModelOption[] {
+  const { promptTokens, current, user, availability } = params;
+  const isAdmin =
+    !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
+  const byId = new Map<string, ChatModelOption>();
+  for (const option of chatModelOptionsPool) {
+    if (
+      option.id === current.id ||
+      byId.has(option.id) ||
+      isLegacyChatModel(option.id) ||
+      option.apiProvider === ApiProvider.NATIVE_AGENT ||
+      option.apiProvider === ApiProvider.CLAUDE_CODE ||
+      (option.adminOnly === true && !isAdmin) ||
+      !isModelProviderAvailable(option, availability) ||
+      !promptFitsContextWindow(promptTokens, option.contextWindow)
+    ) {
+      continue;
+    }
+    byId.set(option.id, option);
+  }
+  const keepsContent = (option: ChatModelOption): number =>
+    meetsRangeConstraint(
+      option.content,
+      { min: current.content },
+      ContentLevelDB,
+    )
+      ? 0
+      : 1;
+  const ranked = [...byId.values()].toSorted(
+    (a, b) =>
+      keepsContent(a) - keepsContent(b) ||
+      getModelPrice(a) - getModelPrice(b) ||
+      a.contextWindow - b.contextWindow,
+  );
+  // One model per maker first: three variants of one model read as one
+  // choice, not three.
+  const limit = params.limit ?? MAX_SUGGESTED_MODELS;
+  const makers = new Set<string>();
+  const picked: ChatModelOption[] = [];
+  for (const option of ranked) {
+    if (picked.length < limit && !makers.has(option.provider)) {
+      makers.add(option.provider);
+      picked.push(option);
+    }
+  }
+  for (const option of ranked) {
+    if (picked.length < limit && !picked.includes(option)) {
+      picked.push(option);
+    }
+  }
+  return picked.toSorted((a, b) => ranked.indexOf(a) - ranked.indexOf(b));
+}
+
+/** Largest window among the models this user may run here. */
+function largestAvailableWindow(
+  current: Pick<ChatModelOption, "contextWindow">,
+  user: JwtPayloadType,
+  availability: AgentEnvAvailability,
+): number {
+  const isAdmin =
+    !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
+  let largest = current.contextWindow;
+  for (const option of chatModelOptionsPool) {
+    if (
+      option.contextWindow > largest &&
+      !isLegacyChatModel(option.id) &&
+      (option.adminOnly !== true || isAdmin) &&
+      isModelProviderAvailable(option, availability)
+    ) {
+      largest = option.contextWindow;
+    }
+  }
+  return largest;
+}
+
+export interface ContextRefusal {
+  /** Stable cause id for streamError.cause and the logs. */
+  causeKey: ContextRefusalCause;
+  /** What the user reads, in their locale. */
+  message: TranslatedKeyType;
+  suggestedModelIds: string[];
+  /** Prompt + reserved output the turn needs (estimate). */
+  neededTokens: number;
+  largestWindow: number;
+}
+
+/**
+ * The refusal for a prompt that does not fit `current`. `promptTokens` is the
+ * estimate of everything that would be sent (messages + system + tools).
+ */
+export function buildContextRefusal(params: {
+  promptTokens: number;
+  reservedOutputTokens: number;
+  current: Pick<ChatModelOption, "id" | "name" | "content" | "contextWindow">;
+  hasAttachments: boolean;
+  user: JwtPayloadType;
+  availability: AgentEnvAvailability;
+  locale: CountryLanguage;
+}): ContextRefusal {
+  const { promptTokens, current, user, availability, locale } = params;
+  const { t } = scopedTranslation.scopedT(locale);
+  const neededTokens = promptTokens + params.reservedOutputTokens;
+  const needed = formatContextWindow(neededTokens, locale);
+  const suggestions = findLargerContextModels({
+    promptTokens,
+    current,
+    user,
+    availability,
+  });
+  const largestWindow = largestAvailableWindow(current, user, availability);
+  if (suggestions.length > 0) {
+    const models = new Intl.ListFormat(getLanguageFromLocale(locale), {
+      type: "disjunction",
+    }).format(suggestions.map((option) => option.name));
+    return {
+      causeKey: CONTEXT_REFUSAL_CAUSES.switchModel,
+      message: t("switchModel", {
+        needed,
+        model: current.name,
+        window: formatContextWindow(current.contextWindow, locale),
+        models,
+      }),
+      suggestedModelIds: suggestions.map((option) => option.id),
+      neededTokens,
+      largestWindow,
+    };
+  }
+  const key = params.hasAttachments ? "removeAttachment" : "splitText";
+  return {
+    causeKey: CONTEXT_REFUSAL_CAUSES[key],
+    message: t(key, {
+      needed,
+      maxWindow: formatContextWindow(largestWindow, locale),
+    }),
+    suggestedModelIds: [],
+    neededTokens,
+    largestWindow,
+  };
+}

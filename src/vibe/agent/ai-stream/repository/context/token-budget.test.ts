@@ -8,6 +8,7 @@ import { estimateModelMessageTokens } from "../core/token-estimator";
 import {
   estimateLatestUserMessageTokens,
   estimatePromptOverheadTokens,
+  planContextTruncation,
   promptFitsContextWindow,
   RESERVED_OUTPUT_TOKENS,
   truncateToContextWindow,
@@ -95,6 +96,46 @@ describe("truncateToContextWindow", () => {
         latestUserTextPartCount: 2,
       },
     });
+  });
+});
+
+describe("planContextTruncation", () => {
+  it("returns the overflow report for the refusal row instead of logging it", () => {
+    // Prod 2026-12-15 02:37: one plain-text paste of 229,374 chars, only
+    // system messages and that user turn left, nothing droppable.
+    const messages: ModelMessage[] = [
+      { role: "system", content: "Context." },
+      { role: "system", content: "Memories." },
+      { role: "system", content: "Date." },
+      text("user", 229_374),
+    ];
+    const plan = planContextTruncation(
+      messages,
+      65_536,
+      "s".repeat(15_084),
+      undefined,
+      "uncensored-lm-v1.2",
+    );
+    expect(plan.messages).toHaveLength(4);
+    expect(plan.report?.stillOverLimit).toBe(true);
+    expect(plan.report?.message).toBe(
+      "[Truncation] Protected messages still exceed the context window",
+    );
+    expect(plan.report?.detail).toMatchObject({
+      droppedCount: 0,
+      protectedCount: 4,
+      refusalDetail: {
+        latestUserIsLargest: true,
+        latestUserTextChars: 229_374,
+      },
+    });
+  });
+
+  it("reports nothing when the prompt already fits", () => {
+    const messages = [text("user", 4_000)];
+    const plan = planContextTruncation(messages, 65_536, "", undefined, "m");
+    expect(plan.messages).toBe(messages);
+    expect(plan.report).toBeNull();
   });
 });
 

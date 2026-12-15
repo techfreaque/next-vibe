@@ -113,6 +113,45 @@ export function truncateToContextWindow(
   /** Tokens to reserve for model output (the providers' default request). */
   reservedOutputTokens = RESERVED_OUTPUT_TOKENS,
 ): ModelMessage[] {
+  const result = planContextTruncation(
+    messages,
+    modelContextWindow,
+    systemPrompt,
+    tools,
+    model,
+    reservedOutputTokens,
+  );
+  if (result.report) {
+    if (result.report.stillOverLimit) {
+      logger.warn(result.report.message, result.report.detail);
+    } else {
+      logger.info(result.report.message, result.report.detail);
+    }
+  }
+  return result.messages;
+}
+
+/** What one truncation did, for the caller's log row. */
+export interface ContextTruncationReport {
+  /** Protected messages alone still overflow the window. */
+  stillOverLimit: boolean;
+  message: string;
+  detail: Parameters<EndpointLogger["info"]>[1];
+}
+
+/**
+ * truncateToContextWindow without logging: the pre-call stage logs the
+ * overflow inside its own refusal row (one row per refused turn, not a
+ * truncation warn plus a refusal warn for the same event).
+ */
+export function planContextTruncation(
+  messages: ModelMessage[],
+  modelContextWindow: number,
+  systemPrompt: string,
+  tools: Parameters<typeof streamText>[0]["tools"],
+  model: string,
+  reservedOutputTokens = RESERVED_OUTPUT_TOKENS,
+): { messages: ModelMessage[]; report: ContextTruncationReport | null } {
   const systemTokens = estimateSystemPromptTokens(systemPrompt);
   const toolsTokens =
     estimatePromptOverheadTokens(systemPrompt, tools) - systemTokens;
@@ -121,7 +160,7 @@ export function truncateToContextWindow(
 
   const currentTokens = estimateModelMessageTokens(messages);
   if (currentTokens <= limit) {
-    return messages;
+    return { messages, report: null };
   }
 
   // Which message is the big one (a pasted document / file text in the last
@@ -207,21 +246,12 @@ export function truncateToContextWindow(
   // context management and the turn proceeds with a fitting prompt: a counted
   // outcome. Only a prompt that still overflows after every droppable message
   // is gone stays a warning (the provider decides, or the pre-call refusal).
-  const log = (
-    message: string,
-    meta: Parameters<EndpointLogger["info"]>[1],
-  ): void => {
-    if (stillOverLimit) {
-      logger.warn(message, meta);
-    } else {
-      logger.info(message, meta);
-    }
-  };
-  log(
-    stillOverLimit
+  const report: ContextTruncationReport = {
+    stillOverLimit,
+    message: stillOverLimit
       ? "[Truncation] Protected messages still exceed the context window"
       : OperationalOutcome.CONTEXT_OLDER_MESSAGES_DROPPED,
-    {
+    detail: {
       model,
       largestMessageRole: messages[largestIndex]?.role ?? null,
       largestMessageTokens: largestTokens,
@@ -260,9 +290,9 @@ export function truncateToContextWindow(
           : {}),
       },
     },
-  );
+  };
 
-  return truncated;
+  return { messages: truncated, report };
 }
 
 interface ShouldTriggerCompactingParams {

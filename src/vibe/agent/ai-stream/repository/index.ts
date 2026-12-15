@@ -102,14 +102,15 @@ import type { AiStreamT } from "../stream/i18n";
 import { buildSystemPrompt } from "../system-prompt/builder";
 import { CompactingHandler } from "./compacting/pre-stream";
 import { resolveCompactingModel } from "./compacting/summarizer-model";
+import { buildContextRefusal } from "./context/context-refusal";
 import { rebuildWithCompactedHistory } from "./context/history";
 import {
   estimateLatestUserMessageTokens,
   estimatePromptOverheadTokens,
+  planContextTruncation,
   promptFitsContextWindow,
   RESERVED_OUTPUT_TOKENS,
   shouldTriggerCompacting,
-  truncateToContextWindow,
 } from "./context/token-budget";
 import {
   AbortReason,
@@ -2460,14 +2461,14 @@ export class AiStreamRepository {
           // still over the model's context window (e.g. compacting wasn't enough,
           // or a single message is enormous).
           const messagesBeforeTruncation = messages.length;
-          const truncated = truncateToContextWindow(
+          const truncation = planContextTruncation(
             messages,
             compactingCheck.modelContextWindow,
-            withLogContext(logger, { contextWindowStage: "before-provider" }),
             systemPrompt,
             tools,
             data.model,
           );
+          const truncated = truncation.messages;
           if (truncated.length !== messages.length) {
             messages.length = 0;
             messages.push(...truncated);
@@ -2483,17 +2484,52 @@ export class AiStreamRepository {
           // charged. The estimate is script-aware and errs on the high side.
           const contextEstimate =
             estimateModelMessageTokens(messages) + promptOverheadTokens;
-          if (
-            threadResultThreadId &&
+          const refuseForContext =
+            Boolean(threadResultThreadId) &&
             !promptFitsContextWindow(
               contextEstimate,
               compactingCheck.modelContextWindow,
-            )
-          ) {
+            );
+          // The truncation outcome is its own row, except when this turn is
+          // refused: the refusal row below carries it (one row per event).
+          if (truncation.report && !refuseForContext) {
+            const truncationLogger = withLogContext(logger, {
+              contextWindowStage: "before-provider",
+            });
+            if (truncation.report.stillOverLimit) {
+              truncationLogger.warn(
+                truncation.report.message,
+                truncation.report.detail,
+              );
+            } else {
+              truncationLogger.info(
+                truncation.report.message,
+                truncation.report.detail,
+              );
+            }
+          }
+          if (threadResultThreadId && refuseForContext) {
+            // Nothing of the user's message is cut: the refusal names the
+            // models that can read all of it, or says how to make it fit.
+            const contextRefusal = buildContextRefusal({
+              promptTokens: contextEstimate,
+              reservedOutputTokens: RESERVED_OUTPUT_TOKENS,
+              current: modelConfig,
+              hasAttachments:
+                (userMessageMetadata?.attachments?.length ?? 0) > 0,
+              user,
+              availability: streamAvailability,
+              locale,
+            });
             logger.warn(
               "[AI Stream] Refused before the provider call: prompt exceeds the model's context window",
               {
                 model: data.model,
+                presentedCause: contextRefusal.causeKey,
+                suggestedModelIds: contextRefusal.suggestedModelIds,
+                neededTokens: contextRefusal.neededTokens,
+                largestAvailableWindow: contextRefusal.largestWindow,
+                truncation: truncation.report?.detail ?? null,
                 modelContextWindow: compactingCheck.modelContextWindow,
                 estimatedTokens: contextEstimate,
                 latestUserTokens,
@@ -2516,21 +2552,23 @@ export class AiStreamRepository {
                 messageCount: messages.length,
               },
             );
-            const contextTooLongKey = "errors.contextTooLong";
-            const contextTooLong = aiStreamT(contextTooLongKey);
+            const contextRefusalError = fail({
+              message: contextRefusal.message,
+              errorType: ErrorResponseTypes.INVALID_REQUEST_ERROR,
+            });
             await ctx.dbWriter.emitErrorMessage({
               threadId: threadResultThreadId,
               errorType: StreamErrorType.STREAM_ERROR,
-              error: fail({
-                message: contextTooLong,
-                errorType: ErrorResponseTypes.INVALID_REQUEST_ERROR,
-              }),
-              content: contextTooLong,
+              error: contextRefusalError,
+              content: contextRefusal.message,
               parentId: ctx.lastParentId,
               sequenceId: ctx.lastSequenceId,
               user,
-              causeKey: contextTooLongKey,
+              causeKey: contextRefusal.causeKey,
             });
+            // Headless callers (ai-run on CLI/MCP, cron, sub-agents) get the
+            // same answer as the bubble instead of an empty result.
+            preparedRequest.refusal = contextRefusalError;
             ctx.cleanup();
             return;
           }
