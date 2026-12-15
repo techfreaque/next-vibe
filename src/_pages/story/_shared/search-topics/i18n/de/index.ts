@@ -22,9 +22,9 @@ export const translations: typeof enTranslations = {
       link: "Ohne Anmeldung chatten",
     },
     api: {
-      title: "API für unzensierte LLMs mit OpenAI- und Anthropic-SDKs",
+      title: "Unzensierte LLM-API (2026): OpenAI & Anthropic SDK",
       description:
-        "Binde unzensierte LLMs mit deinem OpenAI- oder Anthropic-SDK ein. Mit Modell-IDs, Tokenpreisen, Beispielaufruf und Infos zur API-Freischaltung.",
+        "Abliterierte LLMs, UncensoredLM und Medien per OpenAI- oder Anthropic-SDK aufrufen. Live-Modell-IDs, Credit-Preise und Codebeispiele. Jeder Kauf schaltet frei.",
       heading: "Wie sende ich die erste API-Anfrage?",
       answer:
         "Ein Kauf schaltet den API-Zugang frei. Erstelle dann einen Schlüssel, trage die unten genannte Adresse in dein SDK ein und verwende eine ID aus der Tabelle. Für unzensierte Modelle bestätigst du einmalig, dass du mindestens 18 bist.",

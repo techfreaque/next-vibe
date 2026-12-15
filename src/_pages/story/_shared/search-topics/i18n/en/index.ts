@@ -20,9 +20,9 @@ export const translations = {
       link: "Chat without signing up",
     },
     api: {
-      title: "Uncensored LLM API: Build with OpenAI or Anthropic SDKs",
+      title: "Uncensored LLM API (2026): OpenAI & Anthropic SDK",
       description:
-        "Run uncensored LLMs with the OpenAI or Anthropic SDK. Get model IDs, token prices and a sample request. Any purchase unlocks API access.",
+        "Call abliterated LLMs, UncensoredLM and media endpoints via OpenAI or Anthropic SDKs. Live model IDs, credit rates and code samples. Any purchase unlocks API.",
       heading: "How do I make the first API call?",
       answer:
         "Any purchase opens API access. Create a key, then point your SDK to the endpoint in the example. Use an ID from the model table. Confirm you are 18 or older once before calling uncensored models.",

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "AI Tanpa Batasan 2026: Model Tanpa Sensor yang Menjawab",
+    title: "AI Tanpa Batasan (2026): Chat Tanpa Sensor Gratis",
     description:
-      "AI tanpa batasan itu ada: model tanpa sensor menjawab yang ditolak ChatGPT. Apa yang hilang, apa yang tetap, dan tempat mencobanya gratis tanpa akun.",
+      "AI tanpa batasan benar-benar ada: model tanpa sensor dan abliterated menjawab yang ditolak ChatGPT. Lihat bedanya dan mulai gratis di browser tanpa akun.",
     category: "AI tanpa sensor",
     imageAlt: "Chat AI tanpa batasan topik",
     keywords:

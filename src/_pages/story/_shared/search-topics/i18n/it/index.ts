@@ -22,9 +22,9 @@ export const translations: typeof enTranslations = {
       link: "Chatta senza registrarti",
     },
     api: {
-      title: "API per LLM senza censura: SDK OpenAI e Anthropic",
+      title: "API LLM senza censura (2026): SDK OpenAI e Anthropic",
       description:
-        "Integra LLM senza censura con l’SDK di OpenAI o Anthropic. Trovi gli ID dei modelli, i prezzi per token e un esempio. Accedi all’API dopo un acquisto.",
+        "Chiama LLM abliterati, UncensoredLM ed endpoint media con SDK OpenAI o Anthropic. ID live, prezzi in crediti ed esempi pronti. Ogni acquisto attiva l'API.",
       heading: "Come invio la prima richiesta API?",
       answer:
         "Con un acquisto attivi l’accesso API. Crea una chiave, imposta l’indirizzo qui sotto nel tuo SDK e usa un ID della tabella. Prima di chiamare un modello senza censura, conferma una volta di avere almeno 18 anni.",
@@ -40,7 +40,8 @@ export const translations: typeof enTranslations = {
       link: "Confronta le piattaforme AI senza censura",
     },
     gpt5: {
-      title: "{{lab}} {{model}}: scheda tecnica e chat gratis con {{successor}}",
+      title:
+        "{{lab}} {{model}}: scheda tecnica e chat gratis con {{successor}}",
       description:
         "Scheda originale di {{lab}} {{model}} e chat gratis con {{successor}}, che ora risponde a ogni richiesta {{model}} su {{appName}}. Modelli senza censura a un clic.",
       heading: "Posso ancora scegliere il GPT-5 originale?",

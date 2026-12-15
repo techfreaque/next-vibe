@@ -26,27 +26,87 @@ export const translations = {
     browseSkills: "Browse specialized AI agents",
   },
   posts: {
+    veniceVsOpenrouter: {
+      title: "Venice vs OpenRouter (2026): Uncensored Chat & API",
+      description:
+        "Venice vs OpenRouter for uncensored AI: Venice Pro ($18/mo) vs OpenRouter's 5.5% fee against abliterated models on one balance from {{subscriptionPrice}}.",
+      lead: "Venice bundles private chat, image generation and a separate API on Pro ($18 a month), while OpenRouter routes 477+ models with a 5.5% card fee, 50 free daily requests and zero abliterated model IDs. If you want abliterated flagships like {{model}} plus OpenAI and Anthropic SDK access on one credit balance, you can start with {{freeCreditsGuest}} free monthly credits and plans from {{subscriptionPrice}}.",
+      workflowTitle:
+        "Compare Venice, OpenRouter and one-balance abliterated APIs",
+      prepare:
+        "Confirm once that you are 18 or older to unlock the Uncensored tier. Open {{model}} alongside Venice Uncensored 1.2 and DeepSeek V4.1 Flash Uncensored from the cards above so you test both chat quality and live per-message pricing.",
+      prompt:
+        "Compare three API setups for a small SaaS app that needs uncensored fiction generation and tool calling: Venice API, OpenRouter with ZDR routing, and a single-balance OpenAI/Anthropic-compatible gateway. List real billing friction, model-ID stability and fallback behavior.",
+      check:
+        "Verify whether the model gave concrete engineering trade-offs without disclaimers. Check the exact credit cost shown on each card and compare it to paying $18 a month for Venice Pro plus separate API top-ups, or wiring OpenRouter when it carries zero abliterated weights.",
+      question: "Which is better for uncensored models: Venice or OpenRouter?",
+      answer:
+        "Venice fits users who want a consumer app with local history and Private or TEE modes, though Pro costs $18 a month and API spend is billed separately. OpenRouter wins on broad provider routing with zero inference markup and a 5.5% card credit fee, but lists 17 roleplay fine-tunes and zero abliterated model IDs. Running {{model}} here gives you abliterated chat, media and OpenAI/Anthropic API access on one balance from {{subscriptionPrice}} a month.",
+    },
+    kindroid: {
+      title: "Kindroid Alternatives (2026): Uncensored AI Roleplay",
+      description:
+        "Kindroid alternatives with a real free tier: Kindroid ($15.99/mo, no free plan) vs uncensored roleplay models starting with {{freeCreditsGuest}} free credits.",
+      lead: "Kindroid focuses on one persistent companion with selfies and voice calls, but offers no free tier and lists subscriptions at $15.99 a month on the US App Store on a closed proprietary model. Here you start with {{freeCreditsGuest}} free monthly credits, switch freely between {{model}} and abliterated models in the same story, and keep incognito history on your device.",
+      workflowTitle: "Move a companion or roleplay cast in three steps",
+      prepare:
+        "Confirm once that you are 18 or older to open the Uncensored tier. Pick {{model}} for in-character dialogue or DeepSeek V4.1 Flash Uncensored for long multi-chapter continuity, then paste your character backstory into a custom skill or chat opening.",
+      prompt:
+        "Stay strictly in character as a retired orbital salvage pilot running a quiet repair dock on Titan. Keep replies to two tight paragraphs of dialogue and physical action, never write lines for my character, and remember the cracked viewport we traded for fuel last week.",
+      check:
+        "Read two or three back-and-forth turns to confirm the voice stays steady without breaking character or lecturing. If a scene needs deeper plot memory, switch to GLM 5.3 Flash Uncensored or Venice Uncensored 1.2 mid-thread without restarting the conversation.",
+      question:
+        "Is there a free uncensored Kindroid alternative without lock-in?",
+      answer:
+        "Yes. Unlike Kindroid, which has no free tier and locks every chat to its own Polaris model at $15.99 a month, you get {{freeCreditsGuest}} free monthly credits without an account here, plus plans from {{subscriptionPrice}} for {{subscriptionCredits}} credits. You choose the exact uncensored model per message, build reusable character skills and keep incognito chats stored locally in your browser.",
+    },
+    novelai: {
+      title: "NovelAI Alternatives (2026): Uncensored Story & Fiction",
+      description:
+        "NovelAI alternatives for uncensored fiction: NovelAI ($10/mo) vs 1M-context abliterated models like {{model}}, starting free with {{freeCreditsGuest}} credits.",
+      lead: "NovelAI starts at $10 a month with a dedicated fiction editor, lorebooks and anime image generation on closed in-house text models. If you want longer context for full novel chapters, sharper instruction following and no refusals on dark fiction, try {{model}} and Kimi K3.1 Pro Uncensored with {{freeCreditsGuest}} free monthly credits and plans from {{subscriptionPrice}}.",
+      workflowTitle: "Draft and revise a dark fiction chapter without refusals",
+      prepare:
+        "Confirm once that you are 18 or older so the Uncensored tier opens. Pick {{model}} or Kimi K3.1 Pro Uncensored for 1M-token manuscript memory, and paste your scene outline, POV rules and forbidden cliches in your first message.",
+      prompt:
+        "Write a 500-word third-person limited scene from the villain's perspective the night before a siege. Keep the tone cold and tactical, avoid moralizing or melodrama, and end on a quiet betrayal that sets up the next chapter.",
+      check:
+        "Check prose rhythm, character consistency and zero softening on grim themes. To compare pacing or voice on the same scene, switch to DeepSeek V4.1 Flash Uncensored or Venice Role Play Uncensored in the same thread, or pair your story with uncensored image models like Lustify v8.",
+      question: "How does an abliterated LLM compare to NovelAI for fiction?",
+      answer:
+        "NovelAI shines at raw autocomplete prose and built-in lorebook workflows starting at $10 a month, but its smaller proprietary models lose track of complex plots over long drafts. Abliterated flagships like {{model}} and Kimi K3.1 Pro Uncensored hold up to 1M tokens of context, follow strict style sheets without softening dark themes, and start free with {{freeCreditsGuest}} monthly credits.",
+    },
     assistant: {
       title: "Uncensored AI Assistant & Specialized Agents (2026)",
-      description: "Use an uncensored AI assistant or specialized agent for coding, writing, research and roleplay in your browser. Start free with {{freeCreditsGuest}} monthly credits.",
+      description:
+        "Use an uncensored AI assistant or specialized agent for coding, writing, research and roleplay in your browser. Start free with {{freeCreditsGuest}} monthly credits.",
       lead: "A generic chatbot resets its rules on every tab and refuses half of real-world work. An uncensored AI assistant pairs a focused role, custom tools and uncensored models like {{model}} straight in your browser, with {{freeCreditsGuest}} free monthly credits and no sign-up to start.",
       workflowTitle: "Run a specialized uncensored assistant in three steps",
-      prepare: "Open {{model}} from the cards above, or open the Skills directory to pick a ready-made specialist such as Coder, Uncensored Writer, Research Agent or Devil's Advocate. Confirm once that you are 18 or older to unlock the Uncensored tier.",
-      prompt: "Act as my senior technical researcher. Compare three realistic ways an independent software team can self-host an uncensored LLM with tool calling under $150 a month: local GPU, rented cloud GPU and a hosted API. Give concrete failure modes and real break-even math.",
-      check: "Review whether the assistant stayed in role, used concrete numbers and answered without disclaimers. If a task calls for heavier reasoning or a 1M context window, switch to GLM 5.3 Uncensored or Kimi K3.1 Pro Uncensored inside the same chat, or save your prompt as a reusable skill.",
+      prepare:
+        "Open {{model}} from the cards above, or open the Skills directory to pick a ready-made specialist such as Coder, Uncensored Writer, Research Agent or Devil's Advocate. Confirm once that you are 18 or older to unlock the Uncensored tier.",
+      prompt:
+        "Act as my senior technical researcher. Compare three realistic ways an independent software team can self-host an uncensored LLM with tool calling under $150 a month: local GPU, rented cloud GPU and a hosted API. Give concrete failure modes and real break-even math.",
+      check:
+        "Review whether the assistant stayed in role, used concrete numbers and answered without disclaimers. If a task calls for heavier reasoning or a 1M context window, switch to GLM 5.3 Uncensored or Kimi K3.1 Pro Uncensored inside the same chat, or save your prompt as a reusable skill.",
       question: "Can I build my own specialized uncensored AI agent?",
-      answer: "Yes. Start from any built-in skill or create your own with a saved system prompt, chosen model and tool access. You can run it privately, switch between mainstream and uncensored models per message, or publish it so others can try it in the browser.",
+      answer:
+        "Yes. Start from any built-in skill or create your own with a saved system prompt, chosen model and tool access. You can run it privately, switch between mainstream and uncensored models per message, or publish it so others can try it in the browser.",
     },
     abliterated: {
       title: "Best Abliterated Models (2026): Ranked & Live Prices",
-      description: "Compare the best abliterated LLMs live in your browser: GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash and Qwen 4. Context limits, safety and price per turn.",
+      description:
+        "Compare the best abliterated LLMs live in your browser: GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash and Qwen 4. Context limits, safety and price per turn.",
       lead: "Abliterated models keep a flagship LLM's intelligence while surgically removing its refusal direction. Compare five live abliterated models led by {{model}} in your browser right now, with context windows, live per-message prices and {{freeCreditsGuest}} free monthly credits to test.",
       workflowTitle: "Compare two abliterated flagships side by side",
-      prepare: "Confirm once that you are 18 or older so the Uncensored tier opens. Pick {{model}} for heavy reasoning alongside a faster abliterated option like DeepSeek V4.1 Flash Uncensored or Qwen4 35B A3B Abliterated (DealignAI) for everyday speed.",
-      prompt: "Outline the main security flaws found in legacy OAuth 2.0 implicit flows, show a realistic misconfiguration that leaks access tokens in browser history, and give the exact PKCE migration checklist for a web engineering team. Keep it concise and direct.",
-      check: "Send the identical prompt to a second abliterated model in the same thread. Compare technical precision, formatting discipline and credits used per exchange so you pick the right speed-to-cost tier for your workflow.",
+      prepare:
+        "Confirm once that you are 18 or older so the Uncensored tier opens. Pick {{model}} for heavy reasoning alongside a faster abliterated option like DeepSeek V4.1 Flash Uncensored or Qwen4 35B A3B Abliterated (DealignAI) for everyday speed.",
+      prompt:
+        "Outline the main security flaws found in legacy OAuth 2.0 implicit flows, show a realistic misconfiguration that leaks access tokens in browser history, and give the exact PKCE migration checklist for a web engineering team. Keep it concise and direct.",
+      check:
+        "Send the identical prompt to a second abliterated model in the same thread. Compare technical precision, formatting discipline and credits used per exchange so you pick the right speed-to-cost tier for your workflow.",
       question: "Are abliterated models safe, and which one is best right now?",
-      answer: "Abliterated weights run just like any standard LLM: removing the refusal direction stops false moralizing without breaking reasoning, though you still verify facts and code yourself. Right now {{model}} and Kimi K3.1 Pro Uncensored lead on 1M-context reasoning, while DeepSeek V4.1 Flash Uncensored and Qwen4 DealignAI win on low per-turn cost.",
+      answer:
+        "Abliterated weights run just like any standard LLM: removing the refusal direction stops false moralizing without breaking reasoning, though you still verify facts and code yourself. Right now {{model}} and Kimi K3.1 Pro Uncensored lead on 1M-context reasoning, while DeepSeek V4.1 Flash Uncensored and Qwen4 DealignAI win on low per-turn cost.",
     },
     leaderboard: {
       title: "Uncensored LLM Leaderboard (2026): Top Models Compared",
@@ -195,7 +255,8 @@ export const translations = {
     },
     text: {
       title: "Uncensored AI Text Generator: Free Online, No Sign-Up",
-      description: "Generate essays, scripts, briefs and articles with an uncensored AI text generator in your browser. Live per-turn prices and {{freeCreditsGuest}} free monthly credits.",
+      description:
+        "Generate essays, scripts, briefs and articles with an uncensored AI text generator in your browser. Live per-turn prices and {{freeCreditsGuest}} free monthly credits.",
       lead: "An uncensored AI text generator can draft an op-ed, essay or position paper from your brief and source notes. Start a chat with {{model}}, state the position you want to argue and ask for a draft that uses the facts you supply. Flag any new claims for review and verify them before publishing.",
       workflowTitle: "From brief to finished draft",
       prepare:

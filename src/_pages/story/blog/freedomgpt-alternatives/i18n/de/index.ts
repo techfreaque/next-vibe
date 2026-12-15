@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Unzensierte FreedomGPT-Alternativen (2026): Preise & Test",
+    title: "FreedomGPT-Alternativen (2026): Cloud vs. Offline-KI",
     description:
-      "Unzensierte Alternativen zu FreedomGPT: {{appName}}, Venice, NanoGPT, LM Studio und Ollama. Cloud vs. lokaler PC, echte Kosten, Datenschutz und Gratis-Limits.",
+      "FreedomGPT-Alternativen im Vergleich: {{appName}}, Venice, NanoGPT, LM Studio und Ollama. Cloud gegen lokale KI, echte Preise, Datenschutz und Gratis-Credits.",
     category: "Vergleich",
     imageAlt: "FreedomGPT-Alternativen im direkten Vergleich",
     keywords:

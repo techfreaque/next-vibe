@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "AI With No Restrictions: What Exists in 2026",
+    title: "AI With No Restrictions (2026): Free Uncensored Chat",
     description:
-      "AI with no restrictions exists: uncensored models that answer what ChatGPT refuses. What goes away, what stays, and where to try it free with no account.",
+      "AI with no restrictions exists: uncensored and abliterated models that answer what ChatGPT refuses. See what changes and start free online without an account.",
     category: "Uncensored AI",
     imageAlt: "An AI chat with no restrictions on topics",
     keywords:

@@ -28,27 +28,90 @@ export const translations: typeof enTranslations = {
     browseSkills: "Explorar agentes de IA especializados",
   },
   posts: {
+    veniceVsOpenrouter: {
+      title: "Venice vs OpenRouter (2026): chat sin censura y API",
+      description:
+        "Venice vs OpenRouter para IA sin censura: Venice Pro ($18/mes) y la comisión 5,5% de OpenRouter frente a modelos abliterados desde {{subscriptionPrice}}.",
+      lead: "Venice combina chat privado, imágenes y una API facturada aparte en Pro ($18 al mes), mientras OpenRouter enruta más de 477 modelos con un 5,5% de comisión en tarjeta, 50 peticiones diarias gratis y cero modelos abliterados. Si buscas modelos abliterados como {{model}} con SDK de OpenAI y Anthropic en un solo saldo, empieza gratis con {{freeCreditsGuest}} créditos al mes y planes desde {{subscriptionPrice}}.",
+      workflowTitle:
+        "Compara Venice, OpenRouter y una API abliterada unificada",
+      prepare:
+        "Confirma una vez que eres mayor de 18 años para abrir el nivel Sin censura. Abre {{model}} junto a Venice Uncensored 1.2 y DeepSeek V4.1 Flash Uncensored en las tarjetas superiores para comprobar calidad y precio por mensaje.",
+      prompt:
+        "Compara tres configuraciones de API para una app SaaS que necesita ficción sin censura y tool calling: Venice API, OpenRouter con ZDR y una pasarela compatible con OpenAI/Anthropic de saldo único. Detalla fricción de pagos, estabilidad de IDs y respaldos.",
+      check:
+        "Comprueba si el modelo entrega criterios técnicos concretos sin sermones. Revisa el coste real en créditos de cada tarjeta frente a pagar $18 al mes por Venice Pro más recargas de API, o usar OpenRouter sin pesos abliterados.",
+      question:
+        "¿Cuál conviene más para modelos sin censura: Venice u OpenRouter?",
+      answer:
+        "Venice encaja si buscas una app con historial local y modos Private o TEE, aunque Pro cuesta $18 al mes y la API se cobra aparte. OpenRouter destaca en enrutamiento con 5,5% de comisión por recarga, pero solo ofrece 17 ajustes de rol y cero modelos abliterados. Aquí {{model}} reúne chat, medios y API OpenAI/Anthropic en un saldo desde {{subscriptionPrice}} al mes.",
+    },
+    kindroid: {
+      title: "Alternativas a Kindroid (2026): rol e IA sin censura",
+      description:
+        "Alternativas a Kindroid con plan gratis real: Kindroid ($15,99/mes, sin plan gratis) frente a modelos de rol sin censura y {{freeCreditsGuest}} créditos.",
+      lead: "Kindroid gira en torno a un acompañante fijo con selfies y llamadas, pero no tiene plan gratis y cobra $15,99 al mes en la App Store de EE. UU. sobre un modelo cerrado. Aquí empiezas con {{freeCreditsGuest}} créditos gratis cada mes, alternas entre {{model}} y modelos abliterados en la misma historia y guardas el modo incógnito en tu dispositivo.",
+      workflowTitle: "Traslada tu personaje o elenco en tres pasos",
+      prepare:
+        "Confirma una vez que tienes 18 años o más para abrir el nivel Sin censura. Elige {{model}} para diálogos naturales o DeepSeek V4.1 Flash Uncensored para tramas largas y pega la ficha de tu personaje en un skill propio.",
+      prompt:
+        "Mantente estrictamente en personaje como una mecánica orbital retirada que dirige un pequeño taller en Titán. Responde en dos párrafos breves de diálogo y acción, nunca escribas líneas de mi personaje y recuerda la escotilla agrietada del último trato.",
+      check:
+        "Lee dos o tres turnos seguidos para confirmar que mantiene la voz sin romper personaje ni dar sermones. Si necesitas más memoria de trama, cambia en el mismo hilo a GLM 5.3 Flash Uncensored o Venice Uncensored 1.2.",
+      question:
+        "¿Hay una alternativa gratis y sin censura a Kindroid sin ataduras?",
+      answer:
+        "Sí. A diferencia de Kindroid, que no ofrece plan gratis y te ata a su modelo Polaris por $15,99 al mes, aquí tienes {{freeCreditsGuest}} créditos gratis al mes sin cuenta y planes desde {{subscriptionPrice}} con {{subscriptionCredits}} créditos. Eliges el modelo sin censura en cada mensaje, creas skills reutilizables y conservas los chats incógnito en tu navegador.",
+    },
+    novelai: {
+      title: "Alternativas a NovelAI (2026): ficción IA sin censura",
+      description:
+        "Alternativas a NovelAI para ficción sin censura: NovelAI ($10/mes) frente a modelos abliterados 1M como {{model}}, gratis con {{freeCreditsGuest}} créditos.",
+      lead: "NovelAI parte de $10 al mes con editor de ficción, lorebooks e imágenes anime sobre modelos cerrados propios. Si necesitas contexto largo para capítulos completos, mejor seguimiento de estilo y cero rechazos en ficción oscura, prueba {{model}} y Kimi K3.1 Pro Uncensored con {{freeCreditsGuest}} créditos gratis al mes y planes desde {{subscriptionPrice}}.",
+      workflowTitle:
+        "Escribe y pule un capítulo de ficción oscura sin rechazos",
+      prepare:
+        "Confirma una vez que eres mayor de 18 años para activar el nivel Sin censura. Selecciona {{model}} o Kimi K3.1 Pro Uncensored para hasta 1M de tokens de contexto e indica el guion de la escena, el narrador y tus reglas de estilo.",
+      prompt:
+        "Redacta una escena de 500 palabras en tercera persona limitada desde la perspectiva del antagonista la noche previa a un asedio. Mantén un tono frío y táctico, evita sermones o melodrama y cierra con una traición silenciosa para el siguiente capítulo.",
+      check:
+        "Revisa ritmo, coherencia de personajes y ausencia de suavizado en temas duros. Para comparar estilo sobre la misma escena, cambia en el mismo hilo a DeepSeek V4.1 Flash Uncensored o Venice Role Play Uncensored, o ilustra con Lustify v8.",
+      question:
+        "¿Cómo rinde un LLM abliterado frente a NovelAI para escribir novelas?",
+      answer:
+        "NovelAI brilla completando prosa con lorebooks integrados desde $10 al mes, pero sus modelos propios más pequeños pierden el hilo en manuscritos extensos. Modelos abliterados como {{model}} y Kimi K3.1 Pro Uncensored manejan hasta 1M de tokens, respetan hojas de estilo exigentes sin suavizar escenas oscuras y empiezan gratis con {{freeCreditsGuest}} créditos al mes.",
+    },
     assistant: {
       title: "Asistente de IA sin censura y agentes especializados",
-      description: "Usa un asistente de IA sin censura o un agente especializado para programar, escribir, investigar y rol en el navegador. {{freeCreditsGuest}} créditos gratis al mes.",
+      description:
+        "Usa un asistente de IA sin censura o un agente especializado para programar, escribir, investigar y rol en el navegador. {{freeCreditsGuest}} créditos gratis al mes.",
       lead: "Un chat genérico olvida tus reglas en cada pestaña y bloquea la mitad del trabajo real. Un asistente de IA sin censura combina un rol definido, herramientas y modelos sin censura como {{model}} directo en tu navegador, con {{freeCreditsGuest}} créditos gratis al mes sin registro.",
       workflowTitle: "Configura un asistente sin censura en tres pasos",
-      prepare: "Abre {{model}} desde las tarjetas superiores o entra en el directorio de Skills para elegir un especialista listo como Coder, Uncensored Writer, Research Agent o Devil's Advocate. Confirma 18+ una vez para abrir el nivel Sin censura.",
-      prompt: "Actúa como investigador técnico sénior. Compara tres opciones reales para que un equipo independiente aloje un LLM sin censura con uso de herramientas por menos de 150 dólares al mes: GPU local, GPU en la nube y API alojada. Detalla fallos reales y punto de equilibrio.",
-      check: "Comprueba que el asistente mantenga el rol, dé cifras concretas y responda sin sermones. Si la tarea exige más razonamiento o 1M de contexto, cambia a GLM 5.3 Uncensored o Kimi K3.1 Pro Uncensored en el mismo chat o guarda tu prompt como skill reutilizable.",
+      prepare:
+        "Abre {{model}} desde las tarjetas superiores o entra en el directorio de Skills para elegir un especialista listo como Coder, Uncensored Writer, Research Agent o Devil's Advocate. Confirma 18+ una vez para abrir el nivel Sin censura.",
+      prompt:
+        "Actúa como investigador técnico sénior. Compara tres opciones reales para que un equipo independiente aloje un LLM sin censura con uso de herramientas por menos de 150 dólares al mes: GPU local, GPU en la nube y API alojada. Detalla fallos reales y punto de equilibrio.",
+      check:
+        "Comprueba que el asistente mantenga el rol, dé cifras concretas y responda sin sermones. Si la tarea exige más razonamiento o 1M de contexto, cambia a GLM 5.3 Uncensored o Kimi K3.1 Pro Uncensored en el mismo chat o guarda tu prompt como skill reutilizable.",
       question: "¿Puedo crear mi propio agente de IA sin censura?",
-      answer: "Sí. Parte de cualquier skill integrado o crea el tuyo con prompt de sistema fijo, modelo elegido y acceso a herramientas. Puedes usarlo en privado, alternar entre modelos convencionales y sin censura en cada mensaje o publicarlo para que otros lo prueben en el navegador.",
+      answer:
+        "Sí. Parte de cualquier skill integrado o crea el tuyo con prompt de sistema fijo, modelo elegido y acceso a herramientas. Puedes usarlo en privado, alternar entre modelos convencionales y sin censura en cada mensaje o publicarlo para que otros lo prueben en el navegador.",
     },
     abliterated: {
       title: "Mejores modelos abliterados (2026): ranking y precios",
-      description: "Compara los mejores LLMs abliterados en tu navegador: GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash y Qwen 4. Contexto, seguridad y precio real por mensaje.",
+      description:
+        "Compara los mejores LLMs abliterados en tu navegador: GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash y Qwen 4. Contexto, seguridad y precio real por mensaje.",
       lead: "Los modelos abliterados conservan la capacidad de un LLM puntero eliminando con precisión la dirección de rechazo en sus pesos. Compara cinco modelos abliterados activos encabezados por {{model}} en el navegador, con precios reales por turno y {{freeCreditsGuest}} créditos gratis al mes.",
       workflowTitle: "Compara dos modelos abliterados cara a cara",
-      prepare: "Confirma 18+ una vez para abrir el nivel Sin censura. Elige {{model}} para análisis exigentes junto a una opción abliterada más rápida como DeepSeek V4.1 Flash Uncensored o Qwen4 35B A3B Abliterated (DealignAI) para uso diario.",
-      prompt: "Resume los fallos de seguridad clave del flujo implícito de OAuth 2.0, muestra un error de configuración típico que filtra tokens en el historial del navegador y escribe una lista directa de migración a PKCE para un equipo web.",
-      check: "Envía exactamente el mismo prompt a un segundo modelo abliterado en el mismo hilo. Compara rigor técnico, obediencia al formato y créditos gastados para quedarte con la mejor relación entre velocidad y coste.",
+      prepare:
+        "Confirma 18+ una vez para abrir el nivel Sin censura. Elige {{model}} para análisis exigentes junto a una opción abliterada más rápida como DeepSeek V4.1 Flash Uncensored o Qwen4 35B A3B Abliterated (DealignAI) para uso diario.",
+      prompt:
+        "Resume los fallos de seguridad clave del flujo implícito de OAuth 2.0, muestra un error de configuración típico que filtra tokens en el historial del navegador y escribe una lista directa de migración a PKCE para un equipo web.",
+      check:
+        "Envía exactamente el mismo prompt a un segundo modelo abliterado en el mismo hilo. Compara rigor técnico, obediencia al formato y créditos gastados para quedarte con la mejor relación entre velocidad y coste.",
       question: "¿Son seguros los modelos abliterados y cuál lidera hoy?",
-      answer: "Los pesos abliterados se comportan como cualquier LLM estándar: quitar la dirección de rechazo elimina los sermones sin destruir el razonamiento, aunque siempre conviene verificar datos y código. Hoy {{model}} y Kimi K3.1 Pro Uncensored lideran en contexto de 1M, mientras DeepSeek V4.1 Flash Uncensored y Qwen4 DealignAI destacan por su bajo coste por turno.",
+      answer:
+        "Los pesos abliterados se comportan como cualquier LLM estándar: quitar la dirección de rechazo elimina los sermones sin destruir el razonamiento, aunque siempre conviene verificar datos y código. Hoy {{model}} y Kimi K3.1 Pro Uncensored lideran en contexto de 1M, mientras DeepSeek V4.1 Flash Uncensored y Qwen4 DealignAI destacan por su bajo coste por turno.",
     },
     leaderboard: {
       title: "Ranking de LLMs sin censura (2026): Mejores modelos",
@@ -197,7 +260,8 @@ export const translations: typeof enTranslations = {
     },
     text: {
       title: "Generador de texto IA sin censura: gratis online",
-      description: "Redacta ensayos, guiones, informes y artículos con un generador de texto IA sin censura en el navegador. Precios por turno y {{freeCreditsGuest}} créditos gratis al mes.",
+      description:
+        "Redacta ensayos, guiones, informes y artículos con un generador de texto IA sin censura en el navegador. Precios por turno y {{freeCreditsGuest}} créditos gratis al mes.",
       lead: "Un generador de textos con IA sin censura redacta un artículo de opinión, un ensayo o un documento de postura a partir de tu encargo y tus fuentes. Abre un chat con {{model}}, fija la tesis que quieres defender y pide un borrador basado en los datos que aportas. Marca cualquier afirmación nueva para comprobarla antes de publicar.",
       workflowTitle: "Del encargo al borrador listo para editar",
       prepare:

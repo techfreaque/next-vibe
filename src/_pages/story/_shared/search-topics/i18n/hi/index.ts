@@ -22,9 +22,9 @@ export const translations: typeof enTranslations = {
       link: "साइन-अप के बिना चैट करें",
     },
     api: {
-      title: "बिना सेंसर वाले LLM की API: OpenAI और Anthropic SDK",
+      title: "अनसेंसर्ड LLM API (2026): OpenAI और Anthropic SDK",
       description:
-        "OpenAI या Anthropic SDK से बिना सेंसर वाले LLM चलाएँ। मॉडल ID, टोकन की कीमत और अनुरोध का उदाहरण देखें। किसी भी खरीदारी से API इस्तेमाल कर सकते हैं।",
+        "OpenAI या Anthropic SDK से एब्लिटरेटेड LLM, UncensoredLM और मीडिया एंडपॉइंट चलाएँ। लाइव मॉडल ID, क्रेडिट दरें और कोड उदाहरण। किसी भी खरीदारी से API खुलती है।",
       heading: "API को पहला अनुरोध कैसे भेजें?",
       answer:
         "खरीदारी के बाद API खुलती है। कुंजी बनाएँ, नीचे दिया पता SDK में डालें और टेबल से मॉडल ID लें। अनसेंसर्ड मॉडल को अनुरोध भेजने से पहले एक बार पुष्टि करें कि आपकी उम्र 18 साल या उससे ज़्यादा है।",

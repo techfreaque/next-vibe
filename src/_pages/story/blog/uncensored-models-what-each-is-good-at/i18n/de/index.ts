@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Unzensierte KI-Modelle 2026: Die jeweiligen Stärken",
+    title: "Unzensierte KI-Modelle (2026): Code, Fiktion & Chat",
     description:
-      "Vergleiche unzensierte KI-Modelle auf einen Blick. Sieh, was jedes Modell gut kann, wie viel Text es verarbeitet und was eine Nachricht kostet.",
+      "Vergleiche {{uncensoredCount}} aktive unzensierte KI-Modelle auf {{appName}}: GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash, Qwen 4 und UncensoredLM mit Preisen.",
     category: "Modell-Guide",
     imageAlt: "{{appName}} Guide zu unzensierten Modellen",
     keywords:

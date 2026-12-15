@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "DeepSeek R1 w 2026: czy nadal warto? Co go zastąpiło",
+    title: "DeepSeek R1 (2026): dane, czat i następcy V4",
     description:
-      "DeepSeek R1 wciąż działa, ale nie jest już najlepszy w ofercie DeepSeek. Czym jest R1, co zmieniły V4 Pro i V4.1 Flash i których buildów bez cenzury użyć.",
+      "Specyfikacja DeepSeek R1 i jego następcy: dlaczego V4 Pro i V4.1 Flash wygrywają kontekstem i szybkością oraz jak przetestować DeepSeek bez cenzury online.",
     category: "Przewodnik po modelach",
     imageAlt: "DeepSeek R1 obok aktualnych modeli DeepSeek V4",
     keywords:

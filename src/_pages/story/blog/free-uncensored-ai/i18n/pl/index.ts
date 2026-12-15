@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Czat AI bez cenzury za darmo: co dają darmowe plany (2026)",
+    title: "Darmowy czat AI bez cenzury (2026): plany bez konta",
     description:
-      "AI bez cenzury za darmo w teście: Venice, uncensored.ai, FreedomGPT, Gab AI, NanoGPT, OpenRouter, LM Studio, Ollama i {{appName}}. Limity, filtry, haczyk.",
+      "Porównanie darmowego czatu AI bez cenzury: {{appName}}, Venice, uncensored.ai, FreedomGPT, Gab AI, NanoGPT, OpenRouter, LM Studio i Ollama. Prawdziwe limity.",
     category: "Poradnik",
     imageAlt: "Darmowe AI bez cenzury w porównaniu",
     keywords:

@@ -22,9 +22,9 @@ export const translations: typeof enTranslations = {
       link: "Četovať bez registrácie",
     },
     api: {
-      title: "API pre LLM bez cenzúry: SDK OpenAI a Anthropic",
+      title: "API pre LLM bez cenzúry (2026): OpenAI a Anthropic SDK",
       description:
-        "Používajte LLM bez cenzúry cez SDK od OpenAI alebo Anthropic. Pozrite si ID modelov, ceny za token aj ukážku volania. API sprístupní každý nákup.",
+        "Volaj abliterované LLM, UncensoredLM a médiá cez OpenAI alebo Anthropic SDK. Živé ID modelov, ceny a ukážky kódu. Akýkoľvek nákup odomkne prístup k API.",
       heading: "Ako odošlem prvú požiadavku cez API?",
       answer:
         "Prístup k API získate po akomkoľvek nákupe. Vytvorte kľúč, nastavte v SDK adresu uvedenú nižšie a použite ID z tabuľky. Pred volaním modelu bez cenzúry raz potvrďte, že máte aspoň 18 rokov.",

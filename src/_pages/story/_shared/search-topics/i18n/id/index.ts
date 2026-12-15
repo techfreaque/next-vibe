@@ -22,9 +22,9 @@ export const translations: typeof enTranslations = {
       link: "Mulai chat tanpa daftar",
     },
     api: {
-      title: "API LLM Tanpa Sensor untuk SDK OpenAI dan Anthropic",
+      title: "API LLM Tanpa Sensor (2026): SDK OpenAI & Anthropic",
       description:
-        "Jalankan LLM tanpa sensor dengan SDK OpenAI atau Anthropic. Lihat ID model, tarif per token, dan contoh permintaan. Satu pembelian membuka akses API.",
+        "Panggil LLM abliterated, UncensoredLM, dan endpoint media lewat SDK OpenAI atau Anthropic. ID model aktif, tarif kredit, dan contoh kode. Pembelian membuka API.",
       heading: "Bagaimana cara mengirim permintaan API pertama?",
       answer:
         "Akses API terbuka setelah pembelian. Buat kunci, masukkan alamat di bawah ini ke pengaturan SDK, lalu pakai ID dari tabel. Konfirmasikan sekali bahwa Anda berusia minimal 18 tahun sebelum memanggil model tanpa sensor.",

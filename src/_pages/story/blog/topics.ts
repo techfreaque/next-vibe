@@ -23,6 +23,9 @@ export type BlogTopic = (typeof BLOG_TOPICS)[number];
 
 /** Section of each post on the blog index. Exhaustive: a new post needs one. */
 export const POST_TOPICS: Record<BlogPostSlug, BlogTopic> = {
+  "venice-vs-openrouter": "developers",
+  "kindroid-alternatives": "uncensored",
+  "novelai-alternatives": "uncensored",
   "uncensored-ai-assistant": "uncensored",
   "best-abliterated-models": "uncensored",
   "uncensored-llm-leaderboard": "uncensored",
@@ -160,7 +163,9 @@ export const HUB_GUIDES: Record<TopicHub, readonly BlogPostSlug[]> = {
     "janitor-ai-vs-sillytavern",
     "chub-ai-vs-character-ai",
     "venice-vs-nanogpt",
+    "venice-vs-openrouter",
     "ai-fanfiction-writing-workflow",
+    "novelai-alternatives",
     "grok-video-alternatives",
     "chatgpt-alternative-without-filters",
     "chatgpt-jailbreak-alternative",
@@ -171,6 +176,7 @@ export const HUB_GUIDES: Record<TopicHub, readonly BlogPostSlug[]> = {
     "uncensored-ai-writer",
     "ai-roleplay-without-filter",
     "spicychat-alternatives",
+    "kindroid-alternatives",
     "claude-alternatives",
     "gemini-4-vs-gpt-6-2",
     "janitor-ai-alternatives",
@@ -228,6 +234,33 @@ interface RelatedGuideSet {
 
 /** Curated hub + siblings. Posts not listed fall back to their topic. */
 const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
+  "venice-vs-openrouter": {
+    hub: "uncensored",
+    related: [
+      "venice-ai-alternatives",
+      "openrouter-alternatives",
+      "venice-vs-nanogpt",
+      "uncensored-llm-api",
+    ],
+  },
+  "kindroid-alternatives": {
+    hub: "uncensored",
+    related: [
+      "spicychat-alternatives",
+      "character-ai-alternatives",
+      "janitor-ai-alternatives",
+      "ai-roleplay-without-filter",
+    ],
+  },
+  "novelai-alternatives": {
+    hub: "uncensored",
+    related: [
+      "uncensored-ai-writer",
+      "ai-fanfiction-writing-workflow",
+      "uncensored-ai-text-generator",
+      "sillytavern-alternatives",
+    ],
+  },
   "uncensored-ai-assistant": {
     hub: "uncensored",
     related: [
@@ -303,6 +336,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "spicychat-alternatives": {
     hub: "uncensored",
     related: [
+      "kindroid-alternatives",
       "ai-roleplay-without-filter",
       "janitor-ai-alternatives",
       "chub-ai-alternatives",
@@ -315,6 +349,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "uncensored-ai-text-generator": {
     hub: "uncensored",
     related: [
+      "novelai-alternatives",
       "uncensored-ai-writer",
       "uncensored-ai-assistant",
       "ask-uncensored-ai",
@@ -487,6 +522,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "venice-vs-nanogpt": {
     hub: "uncensored",
     related: [
+      "venice-vs-openrouter",
       "venice-ai-alternatives",
       "nanogpt-alternatives",
       "venice-uncensored-1-2-guide",
@@ -503,6 +539,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "ai-fanfiction-writing-workflow": {
     hub: "uncensored",
     related: [
+      "novelai-alternatives",
       "uncensored-ai-writer",
       "ai-roleplay-without-filter",
       "chub-ai-vs-character-ai",
@@ -583,6 +620,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "sillytavern-alternatives": {
     hub: "uncensored",
     related: [
+      "novelai-alternatives",
       "chub-ai-alternatives",
       "uncensored-llm-without-gpu",
       "janitor-ai-alternatives",
@@ -679,6 +717,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "openrouter-alternatives": {
     hub: null,
     related: [
+      "venice-vs-openrouter",
       "uncensored-ai-pricing-guide",
       "uncensored-llm-api",
       "openai-anthropic-compatible-api",
@@ -695,6 +734,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "uncensored-ai-writer": {
     hub: "uncensored",
     related: [
+      "novelai-alternatives",
       "ai-roleplay-without-filter",
       "ai-fanfiction-writing-workflow",
       "best-uncensored-llm",
@@ -727,6 +767,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "uncensored-llm-api": {
     hub: "uncensored",
     related: [
+      "venice-vs-openrouter",
       "uncensored-ai-pricing-guide",
       "openai-anthropic-compatible-api",
       "deepseek-uncensored-api-quickstart",
@@ -743,6 +784,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "venice-ai-alternatives": {
     hub: "uncensored",
     related: [
+      "venice-vs-openrouter",
       "uncensored-ai-pricing-guide",
       "venice-vs-nanogpt",
       "venice-uncensored-1-2-guide",
@@ -751,6 +793,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "janitor-ai-alternatives": {
     hub: "uncensored",
     related: [
+      "kindroid-alternatives",
       "spicychat-alternatives",
       "character-ai-alternatives",
       "ai-roleplay-without-filter",
@@ -759,6 +802,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "character-ai-alternatives": {
     hub: "uncensored",
     related: [
+      "kindroid-alternatives",
       "spicychat-alternatives",
       "ai-roleplay-without-filter",
       "venice-ai-alternatives",
@@ -900,11 +944,7 @@ export const CURATED_SKILLS: Partial<
     "uncensored-writer",
     "uncensored-coder",
   ],
-  "best-abliterated-models": [
-    "uncensored-agent",
-    "uncensored-coder",
-    "hacker",
-  ],
+  "best-abliterated-models": ["uncensored-agent", "uncensored-coder", "hacker"],
   "uncensored-llm-leaderboard": [
     "uncensored-agent",
     "devils-advocate",
@@ -972,6 +1012,9 @@ export const CURATED_SKILLS: Partial<
     "fanfic-writer",
   ],
   "venice-uncensored-roleplay": ["roleplay-skill", "game-master"],
+  "venice-vs-openrouter": ["uncensored-coder", "coder", "uncensored-agent"],
+  "kindroid-alternatives": ["roleplay-skill", "game-master", "fanfic-writer"],
+  "novelai-alternatives": ["uncensored-writer", "fanfic-writer", "game-master"],
   "spicychat-alternatives": ["roleplay-skill", "game-master", "fanfic-writer"],
   "character-ai-alternatives": [
     "roleplay-skill",
@@ -1009,11 +1052,7 @@ export const CURATED_SKILLS: Partial<
     "financial-advisor",
     "business-advisor",
   ],
-  "typingmind-alternatives": [
-    "business-advisor",
-    "contract-reviewer",
-    "coder",
-  ],
+  "typingmind-alternatives": ["business-advisor", "contract-reviewer", "coder"],
   "azure-openai-alternatives": [
     "contract-reviewer",
     "legal-assistant",

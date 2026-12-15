@@ -28,27 +28,89 @@ export const translations: typeof enTranslations = {
     browseSkills: "Jelajahi agen AI spesialis",
   },
   posts: {
+    veniceVsOpenrouter: {
+      title: "Venice vs OpenRouter (2026): Chat Tanpa Sensor & API",
+      description:
+        "Venice vs OpenRouter untuk AI tanpa sensor: bandingkan Venice Pro ($18/bln) dan biaya 5,5% OpenRouter dengan model abliterated mulai {{subscriptionPrice}}.",
+      lead: "Venice menggabungkan chat privat, gambar, dan API terpisah di paket Pro ($18 per bulan), sedangkan OpenRouter merutekan 477+ model dengan biaya kartu 5,5%, 50 permintaan gratis per hari, dan nol ID model abliterated. Jika Anda ingin model abliterated seperti {{model}} plus SDK OpenAI dan Anthropic dalam satu saldo, mulai gratis dengan {{freeCreditsGuest}} kredit bulanan dan paket mulai {{subscriptionPrice}}.",
+      workflowTitle:
+        "Bandingkan Venice, OpenRouter, dan API abliterated satu saldo",
+      prepare:
+        "Konfirmasi usia 18+ sekali saja untuk membuka tingkat Tanpa sensor. Buka {{model}} bersama Venice Uncensored 1.2 dan DeepSeek V4.1 Flash Uncensored di atas untuk menguji kualitas chat dan harga per pesan.",
+      prompt:
+        "Bandingkan tiga arsitektur API untuk SaaS kecil yang butuh fiksi tanpa sensor dan tool calling: Venice API, OpenRouter dengan ZDR, dan gateway kompatibel OpenAI/Anthropic satu saldo. Jelaskan hambatan tagihan, stabilitas ID model, dan fallback.",
+      check:
+        "Pastikan model memberi analisis teknis nyata tanpa ceramah. Bandingkan biaya kredit di tiap kartu dengan membayar $18/bulan untuk Venice Pro plus isi ulang API terpisah, atau memakai OpenRouter tanpa bobot abliterated.",
+      question:
+        "Mana yang lebih baik untuk model tanpa sensor: Venice atau OpenRouter?",
+      answer:
+        "Venice cocok bagi pengguna yang menginginkan aplikasi dengan riwayat lokal dan mode Private atau TEE, tetapi Pro berharga $18/bulan dan API ditagih terpisah. OpenRouter unggul di perutean penyedia dengan biaya kartu 5,5%, namun hanya memuat 17 fine-tune roleplay dan nol ID abliterated. Di sini {{model}} menyatukan chat, media, dan API OpenAI/Anthropic di satu saldo mulai {{subscriptionPrice}} per bulan.",
+    },
+    kindroid: {
+      title: "Alternatif Kindroid (2026): Roleplay AI Tanpa Sensor",
+      description:
+        "Alternatif Kindroid dengan paket gratis nyata: Kindroid ($15,99/bln, tanpa paket gratis) lawan model roleplay tanpa sensor plus {{freeCreditsGuest}} kredit.",
+      lead: "Kindroid berfokus pada satu pendamping tetap dengan swafoto dan panggilan suara, tetapi tidak punya paket gratis dan dibanderol $15,99 per bulan di App Store AS pada model tertutup. Di sini Anda mulai dengan {{freeCreditsGuest}} kredit bulanan gratis, bebas berganti antara {{model}} dan model abliterated di cerita yang sama, serta menyimpan riwayat penyamaran di perangkat Anda.",
+      workflowTitle: "Pindahkan karakter atau alur roleplay dalam tiga langkah",
+      prepare:
+        "Konfirmasi usia 18+ sekali saja untuk membuka tingkat Tanpa sensor. Pilih {{model}} untuk dialog luwes atau DeepSeek V4.1 Flash Uncensored untuk alur panjang, lalu tempel latar karakter Anda ke dalam skill khusus.",
+      prompt:
+        "Tetap sepenuhnya dalam peran mantan mekanik orbital yang mengelola bengkel kecil di Titan. Jawab dalam dua paragraf singkat berisi dialog dan aksi, jangan pernah menulis dialog karakter saya, dan ingat jendela retak yang kita tukar minggu lalu.",
+      check:
+        "Baca dua hingga tiga giliran untuk memastikan gaya bicara konsisten tanpa keluar karakter atau menceramahi. Jika cerita butuh memori plot lebih panjang, beralihlah di thread yang sama ke GLM 5.3 Flash Uncensored atau Venice Uncensored 1.2.",
+      question:
+        "Adakah alternatif Kindroid gratis tanpa sensor dan tanpa kunci model?",
+      answer:
+        "Ya. Berbeda dengan Kindroid yang tanpa paket gratis dan mengunci chat ke model Polaris seharga $15,99/bulan, di sini Anda mendapat {{freeCreditsGuest}} kredit bulanan gratis tanpa akun serta paket mulai {{subscriptionPrice}} untuk {{subscriptionCredits}} kredit. Anda memilih model tanpa sensor tiap pesan, membuat skill sendiri, dan menyimpan chat penyamaran secara lokal.",
+    },
+    novelai: {
+      title: "Alternatif NovelAI (2026): Cerita & Fiksi Tanpa Sensor",
+      description:
+        "Alternatif NovelAI untuk fiksi tanpa sensor: NovelAI ($10/bln) vs model abliterated 1M seperti {{model}}, mulai gratis dengan {{freeCreditsGuest}} kredit.",
+      lead: "NovelAI mulai dari $10 per bulan dengan editor fiksi, lorebook, dan gambar anime di model teks tertutup miliknya. Jika Anda butuh konteks panjang untuk bab novel utuh, kepatuhan gaya yang tajam, dan nol penolakan pada fiksi gelap, coba {{model}} dan Kimi K3.1 Pro Uncensored dengan {{freeCreditsGuest}} kredit gratis bulanan dan paket mulai {{subscriptionPrice}}.",
+      workflowTitle: "Tulis dan revisi bab fiksi gelap tanpa penolakan",
+      prepare:
+        "Konfirmasi usia 18+ sekali saja untuk membuka tingkat Tanpa sensor. Pilih {{model}} atau Kimi K3.1 Pro Uncensored untuk memori naskah hingga 1M token, lalu sertakan garis besar adegan, sudut pandang, dan aturan gaya di pesan pertama.",
+      prompt:
+        "Tulis adegan 500 kata sudut pandang orang ketiga terbatas dari sisi antagonis pada malam sebelum pengepungan. Jaga nada tetap dingin dan taktis tanpa ceramah atau melodrama, lalu akhiri dengan pengkhianatan senyap untuk bab berikutnya.",
+      check:
+        "Periksa ritme prosa, konsistensi karakter, dan tidak adanya pelunakan tema gelap. Untuk membandingkan gaya pada adegan yang sama, pindah di thread yang sama ke DeepSeek V4.1 Flash Uncensored atau Venice Role Play Uncensored, atau buat gambar dengan Lustify v8.",
+      question:
+        "Bagaimana perbandingan LLM abliterated dengan NovelAI untuk menulis fiksi?",
+      answer:
+        "NovelAI unggul di pelengkapan prosa otomatis dengan lorebook bawaan mulai $10/bulan, tetapi model tertutupnya yang lebih kecil mudah lupa plot rumit di draf panjang. Model abliterated seperti {{model}} dan Kimi K3.1 Pro Uncensored menampung hingga 1M token konteks, mengikuti panduan gaya ketat tanpa melunakkan adegan gelap, dan mulai gratis dengan {{freeCreditsGuest}} kredit bulanan.",
+    },
     assistant: {
       title: "Asisten AI Tanpa Sensor & Agen Spesialis (2026)",
-      description: "Pakai asisten AI tanpa sensor atau agen spesialis untuk kode, tulisan, riset dan roleplay di browser. Mulai gratis dengan {{freeCreditsGuest}} kredit bulanan.",
+      description:
+        "Pakai asisten AI tanpa sensor atau agen spesialis untuk kode, tulisan, riset dan roleplay di browser. Mulai gratis dengan {{freeCreditsGuest}} kredit bulanan.",
       lead: "Chatbot umum lupa aturan Anda di tiap tab baru dan menolak separuh tugas nyata. Asisten AI tanpa sensor menggabungkan peran khusus, alat bantu dan model tanpa sensor seperti {{model}} langsung di browser, dengan {{freeCreditsGuest}} kredit gratis per bulan tanpa daftar.",
       workflowTitle: "Jalankan asisten spesialis dalam tiga langkah",
-      prepare: "Buka {{model}} dari kartu di atas atau jelajahi direktori Skills untuk memilih spesialis siap pakai seperti Coder, Uncensored Writer, Research Agent atau Devil's Advocate. Konfirmasi usia 18+ sekali untuk membuka tingkat Tanpa Sensor.",
-      prompt: "Berperanlah sebagai peneliti teknis senior. Bandingkan tiga cara realistis bagi tim kecil menjalankan LLM tanpa sensor dengan pemanggilan alat di bawah 150 dolar per bulan: GPU lokal, GPU cloud sewaan dan API terkelola. Jelaskan risiko nyata dan titik impasnya.",
-      check: "Periksa apakah asisten tetap pada perannya, memberi angka konkret dan menjawab tanpa ceramah. Jika butuh penalaran lebih dalam atau konteks 1M, ganti ke GLM 5.3 Uncensored atau Kimi K3.1 Pro Uncensored di chat yang sama, atau simpan prompt sebagai skill.",
+      prepare:
+        "Buka {{model}} dari kartu di atas atau jelajahi direktori Skills untuk memilih spesialis siap pakai seperti Coder, Uncensored Writer, Research Agent atau Devil's Advocate. Konfirmasi usia 18+ sekali untuk membuka tingkat Tanpa Sensor.",
+      prompt:
+        "Berperanlah sebagai peneliti teknis senior. Bandingkan tiga cara realistis bagi tim kecil menjalankan LLM tanpa sensor dengan pemanggilan alat di bawah 150 dolar per bulan: GPU lokal, GPU cloud sewaan dan API terkelola. Jelaskan risiko nyata dan titik impasnya.",
+      check:
+        "Periksa apakah asisten tetap pada perannya, memberi angka konkret dan menjawab tanpa ceramah. Jika butuh penalaran lebih dalam atau konteks 1M, ganti ke GLM 5.3 Uncensored atau Kimi K3.1 Pro Uncensored di chat yang sama, atau simpan prompt sebagai skill.",
       question: "Bisakah saya membuat agen AI tanpa sensor sendiri?",
-      answer: "Bisa. Mulai dari skill bawaan atau buat sendiri dengan system prompt tersimpan, model pilihan dan akses alat. Anda bisa memakainya secara privat, berganti antara model umum dan tanpa sensor di tiap pesan, atau memublikasikannya di browser.",
+      answer:
+        "Bisa. Mulai dari skill bawaan atau buat sendiri dengan system prompt tersimpan, model pilihan dan akses alat. Anda bisa memakainya secara privat, berganti antara model umum dan tanpa sensor di tiap pesan, atau memublikasikannya di browser.",
     },
     abliterated: {
       title: "Model Abliterated Terbaik (2026): Peringkat & Harga",
-      description: "Bandingkan LLM abliterated terbaik langsung di browser: GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash dan Qwen 4. Batas konteks, keamanan dan harga per pesan.",
+      description:
+        "Bandingkan LLM abliterated terbaik langsung di browser: GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash dan Qwen 4. Batas konteks, keamanan dan harga per pesan.",
       lead: "Model abliterated mempertahankan kecerdasan LLM papan atas sambil menghapus arah penolakan pada bobotnya. Bandingkan lima model abliterated aktif yang dipimpin {{model}} di browser sekarang, lengkap dengan harga per pesan dan {{freeCreditsGuest}} kredit gratis tiap bulan.",
       workflowTitle: "Bandingkan dua model abliterated berdampingan",
-      prepare: "Konfirmasi usia 18+ sekali agar tingkat Tanpa Sensor terbuka. Pasangkan {{model}} untuk analisis berat dengan opsi abliterated yang lebih cepat seperti DeepSeek V4.1 Flash Uncensored atau Qwen4 35B A3B Abliterated (DealignAI) untuk pemakaian harian.",
-      prompt: "Jelaskan celah keamanan utama pada alur OAuth 2.0 implicit lama, tunjukkan kesalahan konfigurasi yang membocorkan token di riwayat browser, lalu susun daftar periksa migrasi PKCE yang ringkas untuk tim web.",
-      check: "Kirim prompt yang sama persis ke model abliterated kedua di utas yang sama. Bandingkan ketepatan teknis, kepatuhan format dan kredit yang terpakai agar Anda menemukan rasio kecepatan dan biaya terbaik.",
+      prepare:
+        "Konfirmasi usia 18+ sekali agar tingkat Tanpa Sensor terbuka. Pasangkan {{model}} untuk analisis berat dengan opsi abliterated yang lebih cepat seperti DeepSeek V4.1 Flash Uncensored atau Qwen4 35B A3B Abliterated (DealignAI) untuk pemakaian harian.",
+      prompt:
+        "Jelaskan celah keamanan utama pada alur OAuth 2.0 implicit lama, tunjukkan kesalahan konfigurasi yang membocorkan token di riwayat browser, lalu susun daftar periksa migrasi PKCE yang ringkas untuk tim web.",
+      check:
+        "Kirim prompt yang sama persis ke model abliterated kedua di utas yang sama. Bandingkan ketepatan teknis, kepatuhan format dan kredit yang terpakai agar Anda menemukan rasio kecepatan dan biaya terbaik.",
       question: "Apakah model abliterated aman dan mana yang terbaik saat ini?",
-      answer: "Bobot abliterated berjalan seperti LLM biasa: menghapus arah penolakan menghentikan ceramah tanpa merusak penalaran, meski fakta dan kode tetap perlu Anda cek sendiri. Saat ini {{model}} dan Kimi K3.1 Pro Uncensored unggul di konteks 1M, sedangkan DeepSeek V4.1 Flash Uncensored dan Qwen4 DealignAI unggul di biaya rendah per pesan.",
+      answer:
+        "Bobot abliterated berjalan seperti LLM biasa: menghapus arah penolakan menghentikan ceramah tanpa merusak penalaran, meski fakta dan kode tetap perlu Anda cek sendiri. Saat ini {{model}} dan Kimi K3.1 Pro Uncensored unggul di konteks 1M, sedangkan DeepSeek V4.1 Flash Uncensored dan Qwen4 DealignAI unggul di biaya rendah per pesan.",
     },
     leaderboard: {
       title: "Peringkat LLM Tanpa Sensor (2026): Perbandingan Model",
@@ -78,7 +140,8 @@ export const translations: typeof enTranslations = {
         "Potret editorial malam seorang pemain saksofon jazz melangkah keluar dari gang bercahaya neon seusai hujan, pantulan aspal basah, lensa 50mm f/1.8 depth of field dangkal, cahaya tepi amber hangat dan butiran film alami.",
       check:
         "Periksa tangan, tekstur kain dan pencahayaan dalam resolusi penuh. Jika prompt artistik yang berani tertahan moderasi eksternal Seedream 5.5, biaya Anda nol kredit dan prompt yang sama bisa dijalankan ulang di Lustify v8 atau Chroma dalam satu klik.",
-      question: "Apakah Seedream 5.5 bisa membuat gambar NSFW atau tanpa sensor?",
+      question:
+        "Apakah Seedream 5.5 bisa membuat gambar NSFW atau tanpa sensor?",
       answer:
         "Tidak secara konsisten. Baik Seedream 5.5 maupun {{model}} berjalan di tingkat Terbuka, tempat moderasi penyedia luar masih memblokir prompt NSFW eksplisit (permintaan ditolak berbiaya nol kredit). Untuk pembuatan gambar yang benar-benar tanpa sensor setelah konfirmasi 18+, beralihlah ke Lustify v8 atau Chroma di studio yang sama.",
     },
@@ -197,7 +260,8 @@ export const translations: typeof enTranslations = {
     },
     text: {
       title: "Generator Teks AI Tanpa Sensor: Gratis di Browser",
-      description: "Buat esai, naskah, ringkasan dan artikel dengan generator teks AI tanpa sensor di browser. Harga langsung per pesan dan {{freeCreditsGuest}} kredit gratis per bulan.",
+      description:
+        "Buat esai, naskah, ringkasan dan artikel dengan generator teks AI tanpa sensor di browser. Harga langsung per pesan dan {{freeCreditsGuest}} kredit gratis per bulan.",
       lead: "AI penulis teks tanpa sensor bisa menyusun draf opini, esai, atau makalah posisi dari brief dan catatan sumber Anda. Buka chat dengan {{model}}, nyatakan posisi yang ingin Anda bela, dan minta draf yang memakai fakta dari catatan Anda. Tandai setiap klaim tambahan untuk ditinjau dan pastikan kebenarannya sebelum terbit.",
       workflowTitle: "Dari brief ke draf siap pakai",
       prepare:

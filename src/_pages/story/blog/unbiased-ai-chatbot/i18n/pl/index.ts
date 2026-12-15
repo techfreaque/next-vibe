@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Bezstronna AI? Nie istnieje. Zapytaj kilka | {{appName}}",
+    title: "Bezstronny chatbot AI (2026): porównaj modele bez cenzury",
     description:
-      "AI bez stronniczości nie istnieje. Dlaczego żaden chatbot nie jest neutralny, jak modele mainstreamowe, abliterowane i kontrariańskie ujmują to samo pytanie.",
+      "Szukasz bezstronnego chatbota AI? Porównaj na {{appName}}, jak modele mainstreamowe, abliterowane i UncensoredLM odpowiadają na dokładnie to samo pytanie.",
     category: "Poradnik",
     imageAlt: "Waga, która waży odpowiedzi kilku chatbotów AI",
     keywords:

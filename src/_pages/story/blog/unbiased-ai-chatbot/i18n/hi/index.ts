@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "निष्पक्ष AI? कोई चैटबॉट न्यूट्रल नहीं, कई से पूछें",
+    title: "निष्पक्ष AI चैटबॉट (2026): अनसेंसर्ड मॉडल की सीधी तुलना",
     description:
-      "सबसे निष्पक्ष AI खोज रहे हैं? हर चैटबॉट झुकता है। देखें मुख्यधारा, abliterated और अनसेंसर्ड मॉडल एक सवाल को कैसे फ़्रेम करते हैं, फिर खुद तय करें।",
+      "क्या कोई AI चैटबॉट पूरी तरह निष्पक्ष है? {{appName}} पर देखें कि मेनस्ट्रीम, एब्लिटरेटेड और UncensoredLM मॉडल एक ही सवाल का अलग-अलग जवाब कैसे देते हैं।",
     category: "गाइड",
     imageAlt: "कई AI चैटबॉट के जवाब तौलता तराज़ू",
     keywords:

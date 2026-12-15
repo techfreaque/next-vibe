@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "KI ohne Einschränkungen: Was es 2026 wirklich gibt",
+    title: "KI ohne Grenzen (2026): Unzensierter Chat gratis online",
     description:
-      "KI ohne Einschränkungen gibt es: unzensierte Modelle antworten, wo ChatGPT abblockt. Was wegfällt, was bleibt und wo du gratis ohne Konto startest.",
+      "KI ohne Grenzen und Einschränkungen: Unzensierte Modelle antworten direkt, wo ChatGPT blockiert. Was wirklich wegfällt und wo du gratis ohne Konto startest.",
     category: "Unzensierte KI",
     imageAlt: "Ein KI-Chat ohne Themenverbote",
     keywords:

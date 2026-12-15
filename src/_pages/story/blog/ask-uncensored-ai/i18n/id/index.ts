@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Tanya Apa Saja ke AI Tanpa Sensor: Pilih Model yang Pas",
+    title: "Tanya AI Tanpa Sensor Apa Saja: Jawaban Langsung Gratis",
     description:
-      "Tanyakan apa saja ke AI tanpa sensor dan dapatkan jawaban lugas. Model mana untuk fakta, politik atau fiksi, berapa biaya satu pertanyaan, cara cek jawabannya.",
+      "Tanya AI tanpa sensor soal apa pun dan dapatkan jawaban lugas tanpa ceramah. Pilih model tepat untuk fakta, politik, atau fiksi dengan kredit tamu gratis.",
     category: "AI tanpa sensor",
     imageAlt: "Mengajukan pertanyaan langsung ke model AI tanpa sensor",
     keywords:

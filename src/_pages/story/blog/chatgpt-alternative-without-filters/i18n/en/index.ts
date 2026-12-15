@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Uncensored ChatGPT Alternative That Answers | {{appName}}",
+    title: "Uncensored ChatGPT Alternative: Free Online Chat (2026)",
     description:
-      "The uncensored ChatGPT alternative: uncensored models next to GPT in one chat. What they answer that GPT refuses, how they compare, free credits monthly.",
+      "Looking for an uncensored AI like ChatGPT? Run official GPT alongside abliterated and uncensored models in one browser thread with free monthly credits.",
     category: "Guide",
     imageAlt: "{{appName}}: ChatGPT alternatives without restrictions",
     keywords:

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "अनसेंसर्ड DeepSeek V4: Abliterated बिल्ड ऑनलाइन, बिना GPU",
+    title: "DeepSeek अनसेंसर्ड ऑनलाइन: एब्लिटरेटेड V4.1, बिना GPU",
     description:
-      "अनसेंसर्ड DeepSeek V4.1 Flash ऑनलाइन, बिना GPU या अकाउंट: किन V4 बिल्ड से इनकार हटे हैं, V4 Pro का क्या, और लाइव कीमतें। फ़्री में आज़माएँ।",
+      "ब्राउज़र में DeepSeek अनसेंसर्ड चलाएँ, बिना GPU या अकाउंट के। एब्लिटरेटेड DeepSeek V4.1 Flash वर्ज़न, कॉन्टेक्स्ट और हर महीने फ्री क्रेडिट की तुलना देखें।",
     category: "मॉडल गाइड",
     imageAlt: "DeepSeek अनसेंसर्ड: असली DeepSeek उसके abliterated बिल्ड के साथ",
     keywords:

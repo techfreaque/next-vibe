@@ -22,9 +22,9 @@ export const translations: typeof enTranslations = {
       link: "Chatear sin registrarme",
     },
     api: {
-      title: "API de LLM sin censura para los SDK de OpenAI y Anthropic",
+      title: "API de LLM sin censura (2026): SDK OpenAI y Anthropic",
       description:
-        "Integra LLM sin censura con el SDK de OpenAI o Anthropic. Consulta los ID de modelo, el precio por token y un ejemplo. Activa la API con una compra.",
+        "Usa LLMs abliterados, UncensoredLM y medios con los SDK de OpenAI o Anthropic. IDs reales, precios por crédito y código listo. Cualquier compra activa la API.",
       heading: "¿Cómo envío la primera petición a la API?",
       answer:
         "Con una compra se activa el acceso a la API. Crea una clave, indica en el SDK la dirección de abajo y usa un ID de la tabla. Antes de llamar a un modelo sin censura, confirma una vez que tienes 18 años o más.",

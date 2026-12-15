@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Free Uncensored AI Chat: What Each Free Tier Gives (2026)",
+    title: "Free Uncensored AI Chat (2026): No Sign-Up Tiers Tested",
     description:
-      "Free uncensored AI, checked: Venice, uncensored.ai, FreedomGPT, Gab AI, NanoGPT, OpenRouter, LM Studio, Ollama, {{appName}}. Limits, filters, the catch.",
+      "Free uncensored AI chat compared: {{appName}}, Venice, uncensored.ai, FreedomGPT, Gab AI, NanoGPT, OpenRouter, LM Studio and Ollama. Real monthly limits.",
     category: "Guide",
     imageAlt: "Free uncensored AI options compared",
     keywords:

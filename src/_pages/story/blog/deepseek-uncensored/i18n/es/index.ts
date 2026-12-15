@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "DeepSeek V4 sin censura: abliterado online, sin GPU",
+    title: "DeepSeek sin censura online: V4.1 abliterado, sin GPU",
     description:
-      "DeepSeek V4.1 Flash sin censura online, sin GPU ni cuenta: qué versiones V4 quitan los rechazos, qué pasa con V4 Pro y precios en vivo. Pruébalas gratis.",
+      "Usa DeepSeek sin censura en el navegador, sin GPU ni cuenta. Compara las versiones abliteradas de DeepSeek V4.1 Flash, su contexto y créditos gratis al mes.",
     category: "Guía de modelos",
     imageAlt:
       "DeepSeek sin censura: el DeepSeek original junto a sus versiones abliteradas",

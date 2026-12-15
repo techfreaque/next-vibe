@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Interroger une IA non censurée : quel modèle choisir",
+    title: "Poser une question à une IA sans censure : accès gratuit",
     description:
-      "Une question, une réponse franche : quel modèle d'IA non censurée choisir pour les faits, la politique ou la fiction, combien ça coûte et comment vérifier.",
+      "Interrogez une IA sans censure et obtenez une réponse directe sans morale. Choisissez le bon modèle pour faits, politique ou fiction avec crédits gratuits.",
     category: "IA non censurée",
     imageAlt: "Une question directe posée à un modèle d'IA non censuré",
     keywords:

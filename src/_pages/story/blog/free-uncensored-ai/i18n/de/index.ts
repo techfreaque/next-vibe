@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Unzensierter KI-Chat gratis: Was jedes Angebot bringt (2026)",
+    title: "Gratis unzensierter KI-Chat (2026): 9 Anbieter im Test",
     description:
-      "Unzensierte KI kostenlos: Venice, uncensored.ai, FreedomGPT, Gab AI, NanoGPT, OpenRouter, LM Studio, Ollama, {{appName}} im Check. Limits, Filter, Haken.",
+      "Unzensierter KI-Chat kostenlos im Vergleich: {{appName}}, Venice, uncensored.ai, FreedomGPT, Gab AI, NanoGPT, OpenRouter, LM Studio und Ollama. Echte Limits.",
     category: "Ratgeber",
     imageAlt: "Kostenlose unzensierte KI im Vergleich",
     keywords:

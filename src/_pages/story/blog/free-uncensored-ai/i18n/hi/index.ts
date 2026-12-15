@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "फ़्री अनसेंसर्ड AI चैट: फ़्री प्लान में क्या मिलता है (2026)",
+    title: "फ्री अनसेंसर्ड AI चैट (2026): बिना साइन-अप प्लान की तुलना",
     description:
-      "फ़्री अनसेंसर्ड AI, जाँचा हुआ: Venice, uncensored.ai, FreedomGPT, Gab AI, NanoGPT, OpenRouter, LM Studio, Ollama, {{appName}}। लिमिट, फ़िल्टर, असली शर्त।",
+      "फ्री अनसेंसर्ड AI चैट की जांच: {{appName}}, Venice, uncensored.ai, FreedomGPT, Gab AI, NanoGPT, OpenRouter, LM Studio और Ollama की असली सीमाएँ और शर्तें।",
     category: "गाइड",
     imageAlt: "फ़्री अनसेंसर्ड AI विकल्पों की तुलना",
     keywords:

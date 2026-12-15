@@ -12,6 +12,9 @@ import {
 } from "next-vibe/agent/video-generation/models";
 
 export const USE_CASE_SUBJECTS = [
+  "veniceVsOpenrouter",
+  "kindroid",
+  "novelai",
   "assistant",
   "abliterated",
   "leaderboard",
@@ -31,6 +34,9 @@ export const USE_CASE_SUBJECTS = [
 export type UseCase = (typeof USE_CASE_SUBJECTS)[number];
 
 export const USE_CASE_SLUGS = {
+  veniceVsOpenrouter: "venice-vs-openrouter",
+  kindroid: "kindroid-alternatives",
+  novelai: "novelai-alternatives",
   assistant: "uncensored-ai-assistant",
   abliterated: "best-abliterated-models",
   leaderboard: "uncensored-llm-leaderboard",
@@ -49,6 +55,25 @@ export const USE_CASE_SLUGS = {
 } as const;
 
 export const CHAT_PICKS = {
+  veniceVsOpenrouter: [
+    ChatModelId.GLM_5_3_UNCENSORED,
+    ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+    ChatModelId.VENICE_UNCENSORED,
+    ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
+    ChatModelId.QWEN4_UNCENSORED_TEE,
+  ],
+  kindroid: [
+    ChatModelId.VENICE_UNCENSORED_ROLEPLAY,
+    ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+    ChatModelId.GLM_5_3_FLASH_UNCENSORED,
+    ChatModelId.VENICE_UNCENSORED,
+  ],
+  novelai: [
+    ChatModelId.GLM_5_3_UNCENSORED,
+    ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
+    ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+    ChatModelId.VENICE_UNCENSORED_ROLEPLAY,
+  ],
   assistant: [
     ChatModelId.GLM_5_3_FLASH_UNCENSORED,
     ChatModelId.GLM_5_3_UNCENSORED,

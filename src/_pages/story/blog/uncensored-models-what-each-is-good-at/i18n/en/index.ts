@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Uncensored AI Models: Where Each One Wins (2026)",
+    title: "Uncensored AI Models (2026): Coding, Fiction & Chat",
     description:
-      "Compare uncensored AI models side by side. See what each one does well, how much text it can handle and what a message costs.",
+      "Compare {{uncensoredCount}} live uncensored AI models on {{appName}}: GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash, Qwen 4 and UncensoredLM with live pricing.",
     category: "Model Guide",
     imageAlt: "{{appName}} uncensored model guide",
     keywords:

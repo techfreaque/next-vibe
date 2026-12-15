@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Model AI Tanpa Sensor: Mana yang Cocok? (2026)",
+    title: "Model AI Tanpa Sensor (2026): Coding, Fiksi & Chat",
     description:
-      "Bandingkan model AI tanpa sensor dalam satu tabel. Lihat keunggulan tiap model, seberapa banyak teks yang bisa ditangani, dan biaya per pesan.",
+      "Bandingkan {{uncensoredCount}} model AI tanpa sensor di {{appName}}: GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash, Qwen 4, dan UncensoredLM beserta harganya.",
     category: "Panduan model",
     imageAlt: "Panduan model tanpa sensor {{appName}}",
     keywords:

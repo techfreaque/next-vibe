@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Chat de IA sem censura grátis: o que cada plano dá (2026)",
+    title: "Chat de IA sem censura grátis (2026): planos sem conta",
     description:
-      "IA sem censura grátis: Venice, uncensored.ai, FreedomGPT, Gab AI, NanoGPT, OpenRouter, LM Studio, Ollama, {{appName}}. Limites, filtros, o porém.",
+      "Chat de IA sem censura grátis comparado: {{appName}}, Venice, uncensored.ai, FreedomGPT, Gab AI, NanoGPT, OpenRouter, LM Studio e Ollama. Limites reais.",
     category: "Guia",
     imageAlt: "Opções de IA sem censura grátis comparadas",
     keywords:

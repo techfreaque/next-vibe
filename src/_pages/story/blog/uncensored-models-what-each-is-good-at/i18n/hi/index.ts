@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "बिना सेंसर वाले AI मॉडल: 2026 में किसकी क्या खूबी है?",
+    title: "अनसेंसर्ड AI मॉडल (2026): कोडिंग, कहानी और चैट तुलना",
     description:
-      "बिना सेंसर वाले AI मॉडल की एक साथ तुलना करें। देखें कौन-सा मॉडल किस काम में अच्छा है, कितना टेक्स्ट संभालता है और एक संदेश का खर्च कितना है।",
+      "{{appName}} पर {{uncensoredCount}} लाइव अनसेंसर्ड AI मॉडल की तुलना: GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash, Qwen 4 और UncensoredLM, लाइव कीमतों सहित।",
     category: "मॉडल गाइड",
     imageAlt: "{{appName}} अनसेंसर्ड मॉडल गाइड",
     keywords:

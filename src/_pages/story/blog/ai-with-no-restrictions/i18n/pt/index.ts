@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "IA sem restrições: o que existe de verdade em 2026",
+    title: "IA sem restrições (2026): chat sem censura grátis",
     description:
-      "IA sem restrições existe: modelos sem censura que respondem o que o ChatGPT recusa. O que some, o que fica e onde testar grátis, sem criar conta.",
+      "IA sem restrições existe: modelos sem censura e abliterados respondem o que o ChatGPT recusa. Veja o que muda na prática e comece grátis online sem conta.",
     category: "IA sem censura",
     imageAlt: "Um chat de IA sem restrições de tema",
     keywords:

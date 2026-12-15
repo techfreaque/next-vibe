@@ -28,27 +28,87 @@ export const translations: typeof enTranslations = {
     browseSkills: "Prehliadať špecializovaných AI agentov",
   },
   posts: {
+    veniceVsOpenrouter: {
+      title: "Venice vs. OpenRouter (2026): chat bez cenzúry a API",
+      description:
+        "Venice vs. OpenRouter pre AI bez cenzúry: porovnaj Venice Pro ($18/mes.) a poplatok 5,5 % na OpenRouter s abliterovanými modelmi už od {{subscriptionPrice}}.",
+      lead: "Venice spája súkromný chat, tvorbu obrázkov a osobitne účtované API v pláne Pro ($18 mesačne), zatiaľ čo OpenRouter smeruje vyše 477 modelov s poplatkom 5,5 % za kartu, 50 bezplatnými požiadavkami denne a nulou abliterovaných ID. Ak chceš abliterované modely ako {{model}} a OpenAI aj Anthropic SDK z jedného zostatku, začni s {{freeCreditsGuest}} kreditmi zadarmo a plánmi od {{subscriptionPrice}}.",
+      workflowTitle: "Porovnaj Venice, OpenRouter a jednotné abliterované API",
+      prepare:
+        "Potvrď raz vek 18+, aby sa otvorila úroveň Bez cenzúry. Otvor {{model}} spolu s Venice Uncensored 1.2 a DeepSeek V4.1 Flash Uncensored z kariet vyššie a porovnaj kvalitu aj živú cenu za správu.",
+      prompt:
+        "Porovnaj tri API riešenia pre menší SaaS, ktorý potrebuje fikciu bez cenzúry a tool calling: Venice API, OpenRouter so ZDR smerovaním a bránu kompatibilnú s OpenAI/Anthropic na jednom zostatku. Uveď fakturačné prekážky, stabilitu ID a záložné prepínanie.",
+      check:
+        "Over, či model dáva konkrétne technické závery bez kázania. Porovnaj kreditnú cenu na kartách s $18 mesačne za Venice Pro plus zvlášť dobitie API, alebo s OpenRouter bez abliterovaných váh.",
+      question: "Čo je lepšie pre modely bez cenzúry: Venice alebo OpenRouter?",
+      answer:
+        "Venice sa hodí pre používateľov, ktorí chcú aplikáciu s lokálnou históriou a režimami Private alebo TEE, no Pro stojí $18 mesačne a API sa platí zvlášť. OpenRouter víťazí v smerovaní poskytovateľov s poplatkom 5,5 %, ale má len 17 roleplay úprav a nula abliterovaných ID. Tu ti {{model}} dáva chat, médiá a OpenAI/Anthropic API z jedného zostatku od {{subscriptionPrice}} mesačne.",
+    },
+    kindroid: {
+      title: "Alternatívy pre Kindroid (2026): roleplay bez cenzúry",
+      description:
+        "Alternatívy pre Kindroid s reálnym štartom zadarmo: Kindroid ($15,99/mes., bez free plánu) verzus roleplay modely bez cenzúry a {{freeCreditsGuest}} kreditov.",
+      lead: "Kindroid stavia na jednom stálom spoločníkovi so selfie a hlasovými hovormi, no nemá bezplatný plán a v americkom App Store stojí $15,99 mesačne na uzavretom modeli. Tu začínaš s {{freeCreditsGuest}} bezplatnými kreditmi mesačne, prepínaš medzi {{model}} a abliterovanými modelmi v jednom príbehu a inkognito históriu držíš lokálne v zariadení.",
+      workflowTitle: "Prenes svoju postavu alebo príbeh v troch krokoch",
+      prepare:
+        "Potvrď raz vek 18+, aby sa odomkla úroveň Bez cenzúry. Vyber {{model}} pre živé dialógy alebo DeepSeek V4.1 Flash Uncensored pre dlhé kapitoly a vlož pozadie postavy do vlastného skillu.",
+      prompt:
+        "Zostaň striktne v úlohe penzionovanej orbitálnej mechaničky, ktorá vedie malý opravárenský dok na Titane. Odpovedaj v dvoch stručných odsekoch dialógu a akcie, nikdy nepíš repliky za moju postavu a pamätaj na prasknutý priezor z minulého obchodu.",
+      check:
+        "Prečítaj si dva až tri ťahy a over, že hlas drží bez lámania postavy či kázania. Ak dej žiada hlbšiu pamäť, prepni v tom istom vlákne na GLM 5.3 Flash Uncensored alebo Venice Uncensored 1.2.",
+      question:
+        "Existuje bezplatná alternatíva pre Kindroid bez cenzúry a viazanosti?",
+      answer:
+        "Áno. Na rozdiel od Kindroidu bez bezplatného plánu a viazaného na vlastný model Polaris za $15,99 mesačne tu získaš {{freeCreditsGuest}} kreditov mesačne zadarmo bez účtu a plány od {{subscriptionPrice}} za {{subscriptionCredits}} kreditov. Vyberáš model bez cenzúry pre každú správu, tvoríš vlastné skilly a inkognito chaty ostávajú v tvojom prehliadači.",
+    },
+    novelai: {
+      title: "Alternatívy pre NovelAI (2026): príbehy bez cenzúry",
+      description:
+        "Alternatívy pre NovelAI na fikciu bez cenzúry: NovelAI ($10/mes.) verzus abliterované 1M modely ako {{model}}, zadarmo s {{freeCreditsGuest}} kreditmi.",
+      lead: "NovelAI začína na $10 mesačne s editorom fikcie, lorebookmi a anime grafikou na vlastných uzavretých modeloch. Ak chceš dlhší kontext na celé kapitoly, presné dodržanie štýlu a nula odmietnutí pri temnej fikcii, vyskúšaj {{model}} a Kimi K3.1 Pro Uncensored s {{freeCreditsGuest}} bezplatnými kreditmi mesačne a plánmi od {{subscriptionPrice}}.",
+      workflowTitle: "Napíš a uprav temnú kapitolu bez jediného odmietnutia",
+      prepare:
+        "Potvrď raz vek 18+, aby sa otvorila úroveň Bez cenzúry. Vyber {{model}} alebo Kimi K3.1 Pro Uncensored s pamäťou do 1M tokenov a v prvej správe zadaj osnovu scény, perspektívu a pravidlá štýlu.",
+      prompt:
+        "Napíš 500-slovnú scénu v tretej osobe obmedzenej z pohľadu antagonistu noc pred obliehaním. Udrž chladný a taktický tón bez moralizovania a melodrámy a skonči tichou zradou, ktorá otvorí ďalšiu kapitolu.",
+      check:
+        "Skontroluj rytmus prózy, konzistentnosť postáv a nulové zjemňovanie temných motívov. Na porovnanie tempa v tej istej scéne prepni v tom istom vlákne na DeepSeek V4.1 Flash Uncensored alebo Venice Role Play Uncensored, alebo pripoj ilustrácie z Lustify v8.",
+      question:
+        "Ako si vedie abliterovaný LLM v porovnaní s NovelAI pri písaní?",
+      answer:
+        "NovelAI vyniká priamom dopĺňaní prózy so vstavaným lorebookom od $10 mesačne, no jeho menšie vlastné modely strácajú niť pri dlhých rukopisoch. Abliterované modely ako {{model}} a Kimi K3.1 Pro Uncensored udržia až 1M tokenov kontextu, rešpektujú prísne pravidlá štýlu bez zjemňovania a začínajú zadarmo s {{freeCreditsGuest}} kreditmi mesačne.",
+    },
     assistant: {
       title: "AI asistent bez cenzúry a špecializovaní agenti (2026)",
-      description: "Použite AI asistenta bez cenzúry alebo špecializovaného agenta na kód, texty, výskum a roleplay v prehliadači. {{freeCreditsGuest}} kreditov mesačne zadarmo.",
+      description:
+        "Použite AI asistenta bez cenzúry alebo špecializovaného agenta na kód, texty, výskum a roleplay v prehliadači. {{freeCreditsGuest}} kreditov mesačne zadarmo.",
       lead: "Bežný chatbot na každej karte zabudne vaše pravidlá a odmietne polovicu reálnej práce. AI asistent bez cenzúry spája jasnú rolu, nástroje a modely bez cenzúry ako {{model}} priamo v prehliadači, s {{freeCreditsGuest}} kreditmi mesačne zadarmo bez účtu.",
       workflowTitle: "Spustite špecializovaného asistenta v troch krokoch",
-      prepare: "Otvorte {{model}} z kariet vyššie alebo si v adresári Skills vyberte hotového špecialistu ako Coder, Uncensored Writer, Research Agent či Devil's Advocate. Raz potvrďte 18+, aby sa otvorila úroveň Bez cenzúry.",
-      prompt: "Vystupuj ako seniorný technický analytik. Porovnaj tri reálne možnosti, ako malý tím prevádzkuje LLM bez cenzúry s volaním nástrojov pod 150 eur mesačne: lokálnu GPU, prenajatú cloudovú GPU a hostované API. Uveď konkrétne riziká a bod zlomu.",
-      check: "Skontrolujte, či asistent drží rolu, používa konkrétne čísla a odpovedá bez kázania. Pri náročnejšej analýze alebo 1M kontexte prepnite v tom istom chate na GLM 5.3 Uncensored alebo Kimi K3.1 Pro Uncensored, alebo si prompt uložte ako vlastný skill.",
+      prepare:
+        "Otvorte {{model}} z kariet vyššie alebo si v adresári Skills vyberte hotového špecialistu ako Coder, Uncensored Writer, Research Agent či Devil's Advocate. Raz potvrďte 18+, aby sa otvorila úroveň Bez cenzúry.",
+      prompt:
+        "Vystupuj ako seniorný technický analytik. Porovnaj tri reálne možnosti, ako malý tím prevádzkuje LLM bez cenzúry s volaním nástrojov pod 150 eur mesačne: lokálnu GPU, prenajatú cloudovú GPU a hostované API. Uveď konkrétne riziká a bod zlomu.",
+      check:
+        "Skontrolujte, či asistent drží rolu, používa konkrétne čísla a odpovedá bez kázania. Pri náročnejšej analýze alebo 1M kontexte prepnite v tom istom chate na GLM 5.3 Uncensored alebo Kimi K3.1 Pro Uncensored, alebo si prompt uložte ako vlastný skill.",
       question: "Môžem si vytvoriť vlastného špecializovaného AI agenta?",
-      answer: "Áno. Začnite od zabudovaného skillu alebo vytvorte vlastný s uloženým systémovým promptom, vybraným modelom a prístupom k nástrojom. Môžete ho používať súkromne, prepínať bežné a necenzurované modely pri každej správe alebo ho zverejniť v prehliadači.",
+      answer:
+        "Áno. Začnite od zabudovaného skillu alebo vytvorte vlastný s uloženým systémovým promptom, vybraným modelom a prístupom k nástrojom. Môžete ho používať súkromne, prepínať bežné a necenzurované modely pri každej správe alebo ho zverejniť v prehliadači.",
     },
     abliterated: {
       title: "Najlepšie abliterované modely (2026): rebríček a ceny",
-      description: "Porovnajte najlepšie abliterované LLM online v prehliadači: GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash a Qwen 4. Kontext, bezpečnosť a cena za výmenu.",
+      description:
+        "Porovnajte najlepšie abliterované LLM online v prehliadači: GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash a Qwen 4. Kontext, bezpečnosť a cena za výmenu.",
       lead: "Abliterované modely si zachovajú silu špičkového LLM a z váh cielene odstránia iba smer odmietania. Porovnajte päť aktívnych abliterovaných modelov na čele s {{model}} priamo v prehliadači, s cenou za správu a {{freeCreditsGuest}} kreditmi mesačne zadarmo.",
       workflowTitle: "Porovnajte dva abliterované modely vedľa seba",
-      prepare: "Raz potvrďte 18+, aby sa sprístupnila úroveň Bez cenzúry. Spojte {{model}} na hlbokú analýzu s rýchlejšou abliterovanou voľbou ako DeepSeek V4.1 Flash Uncensored alebo Qwen4 35B A3B Abliterated (DealignAI) na bežné úlohy.",
-      prompt: "Zhrň hlavné bezpečnostné chyby staršieho toku OAuth 2.0 implicit, ukáž typickú chybu konfigurácie, ktorá prezradí tokeny v histórii prehliadača, a napíš stručný zoznam migrácie na PKCE pre webový tím.",
-      check: "Pošlite rovnaký prompt druhému abliterovanému modelu v tom istom vlákne. Porovnajte technickú presnosť, dodržanie formátu a spotrebované kredity, aby ste vybrali najlepší pomer rýchlosti a ceny.",
+      prepare:
+        "Raz potvrďte 18+, aby sa sprístupnila úroveň Bez cenzúry. Spojte {{model}} na hlbokú analýzu s rýchlejšou abliterovanou voľbou ako DeepSeek V4.1 Flash Uncensored alebo Qwen4 35B A3B Abliterated (DealignAI) na bežné úlohy.",
+      prompt:
+        "Zhrň hlavné bezpečnostné chyby staršieho toku OAuth 2.0 implicit, ukáž typickú chybu konfigurácie, ktorá prezradí tokeny v histórii prehliadača, a napíš stručný zoznam migrácie na PKCE pre webový tím.",
+      check:
+        "Pošlite rovnaký prompt druhému abliterovanému modelu v tom istom vlákne. Porovnajte technickú presnosť, dodržanie formátu a spotrebované kredity, aby ste vybrali najlepší pomer rýchlosti a ceny.",
       question: "Sú abliterované modely bezpečné a ktorý dnes vedie?",
-      answer: "Abliterované váhy fungujú ako každý bežný LLM: odstránenie smeru odmietania zastaví zbytočné poučovanie bez zničenia logiky, no fakty aj kód si stále overujete sami. Dnes vedú {{model}} a Kimi K3.1 Pro Uncensored pri 1M kontexte, zatiaľ čo DeepSeek V4.1 Flash Uncensored a Qwen4 DealignAI vyhrávajú nízkou cenou za správu.",
+      answer:
+        "Abliterované váhy fungujú ako každý bežný LLM: odstránenie smeru odmietania zastaví zbytočné poučovanie bez zničenia logiky, no fakty aj kód si stále overujete sami. Dnes vedú {{model}} a Kimi K3.1 Pro Uncensored pri 1M kontexte, zatiaľ čo DeepSeek V4.1 Flash Uncensored a Qwen4 DealignAI vyhrávajú nízkou cenou za správu.",
     },
     leaderboard: {
       title: "Rebríček LLM bez cenzúry (2026): Porovnanie modelov",
@@ -71,14 +131,16 @@ export const translations: typeof enTranslations = {
       description:
         "Je ByteDance Seedream 5.5 bez cenzúry na NSFW obrázky? Porovnajte obe otvorené trasy Seedream 5.5 s Lustify v8 a Chroma vrátane ceny za obrázok.",
       lead: "Mnohí hľadajú necenzurovanú verziu ByteDance Seedream 5.5. Obe trasy Seedream 5.5 tu bežia v úrovni Otvorená: nepridávame vlastný filter, no ByteDance aj prevádzkovateľ naďalej moderujú explicitné požiadavky. Odmietnuté obrázky nestoja žiadne kredity a pre explicitné témy prepnete rovno na Lustify v8 alebo Chroma.",
-      workflowTitle: "Vyskúšajte Seedream 5.5 a prepnite úroveň jedným kliknutím",
+      workflowTitle:
+        "Vyskúšajte Seedream 5.5 a prepnite úroveň jedným kliknutím",
       prepare:
         "Otvorte obrázkové štúdio z karty {{model}} pre redakčné alebo fotorealistické scény. Ak zámer vyžaduje úroveň Bez cenzúry, raz potvrďte 18+ a vyberte Lustify v8 alebo Chroma. Pripravte si jasný popis scény.",
       prompt:
         "Redakčný nočný portrét jazzového saxofonistu vychádzajúceho z neónmi osvetlenej uličky po daždi, odrazy na mokrom asfalte, objektív 50mm f/1.8 s malou hĺbkou ostrosti, teplé jantárové protisvetlo a jemné filmové zrno.",
       check:
         "Skontrolujte ruky, textúry látok a svetlo v plnom rozlíšení. Ak odvážnejší umelecký prompt narazí na moderáciu Seedream 5.5, zaplatíte nula kreditov a ten istý prompt zopakujete na Lustify v8 alebo Chroma jedným kliknutím.",
-      question: "Dokáže Seedream 5.5 vytvárať NSFW alebo necenzurované obrázky?",
+      question:
+        "Dokáže Seedream 5.5 vytvárať NSFW alebo necenzurované obrázky?",
       answer:
         "Nie spoľahlivo. Seedream 5.5 aj {{model}} bežia v našej úrovni Otvorená, kde moderácia poskytovateľa stále blokuje explicitné NSFW prompty (odmietnuté úlohy stoja nula kreditov). Pre naozaj necenzurované obrázky po jednorazovom potvrdení 18+ prepnite na Lustify v8 alebo Chroma v tom istom štúdiu.",
     },
@@ -197,7 +259,8 @@ export const translations: typeof enTranslations = {
     },
     text: {
       title: "AI generátor textu bez cenzúry: zadarmo online",
-      description: "Píšte eseje, scenáre, briefy a články s AI generátorom textu bez cenzúry v prehliadači. Živé ceny za výmenu a {{freeCreditsGuest}} kreditov mesačne zadarmo.",
+      description:
+        "Píšte eseje, scenáre, briefy a články s AI generátorom textu bez cenzúry v prehliadači. Živé ceny za výmenu a {{freeCreditsGuest}} kreditov mesačne zadarmo.",
       lead: "AI generátor textov bez cenzúry napíše koncept komentára, eseje alebo stanoviska podľa tvojho zadania a zdrojových poznámok. Otvor čet s {{model}}, jasne pomenuj postoj, ktorý chceš obhájiť, a požiadaj o text postavený na faktoch, ktoré dodáš. Každé pridané tvrdenie daj označiť na kontrolu a pred publikovaním ho over.",
       workflowTitle: "Od zadania k hotovému konceptu",
       prepare:

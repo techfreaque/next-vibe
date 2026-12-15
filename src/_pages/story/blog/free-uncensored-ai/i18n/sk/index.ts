@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "AI čet bez cenzúry zadarmo: čo dá ktorý plán (2026)",
+    title: "Bezplatný AI chat bez cenzúry (2026): testy bez účtu",
     description:
-      "Možnosti AI bez cenzúry zadarmo: Venice, uncensored.ai, FreedomGPT, Gab AI, NanoGPT, OpenRouter, LM Studio, Ollama a {{appName}}. Limity a filtre.",
+      "Porovnanie AI chatu bez cenzúry zadarmo: {{appName}}, Venice, uncensored.ai, FreedomGPT, Gab AI, NanoGPT, OpenRouter, LM Studio a Ollama. Reálne limity.",
     category: "Návod",
     imageAlt: "Porovnanie bezplatných služieb AI bez cenzúry",
     keywords:

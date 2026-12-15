@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatif ChatGPT Tanpa Sensor yang Menjawab | {{appName}}",
+    title: "Alternatif ChatGPT Tanpa Sensor: Chat Gratis (2026)",
     description:
-      "Alternatif ChatGPT tanpa sensor: model tanpa sensor di samping GPT dalam satu chat. Yang mereka jawab saat GPT menolak, perbandingannya, kredit gratis.",
+      "Cari AI seperti ChatGPT tanpa sensor? Jalankan GPT resmi berdampingan dengan model abliterated dan tanpa sensor dalam satu thread dengan kredit gratis.",
     category: "Panduan",
     imageAlt: "{{appName}}: alternatif ChatGPT tanpa batasan",
     keywords:

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "AI modely bez cenzúry: ktorý si vybrať v roku 2026?",
+    title: "Modely AI bez cenzúry (2026): kód, fikcia a chat",
     description:
-      "Porovnajte AI modely bez cenzúry v jednej tabuľke. Zistite, v čom je každý dobrý, koľko textu zvládne a koľko stojí jedna správa.",
+      "Porovnaj {{uncensoredCount}} modelov AI bez cenzúry na {{appName}}: GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash, Qwen 4 a UncensoredLM s aktuálnymi cenami.",
     category: "Sprievodca modelmi",
     imageAlt: "Sprievodca modelmi bez cenzúry na {{appName}}",
     keywords:

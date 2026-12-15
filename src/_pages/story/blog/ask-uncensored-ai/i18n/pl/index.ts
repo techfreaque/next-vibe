@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Zapytaj AI bez cenzury: który model do jakiego pytania",
+    title: "Zapytaj AI bez cenzury: bezpośrednie odpowiedzi gratis",
     description:
-      "Zapytaj AI bez cenzury o cokolwiek i dostań konkretną odpowiedź. Który model do faktów, polityki i fikcji, ile kosztuje pytanie i jak sprawdzić odpowiedź.",
+      "Zadaj AI bez cenzury dowolne pytanie i dostaj konkretną odpowiedź bez pouczania. Dobierz model do faktów, polityki lub fikcji i zacznij z darmowymi kredytami.",
     category: "AI bez cenzury",
     imageAlt: "Bezpośrednie pytanie do modelu AI bez cenzury",
     keywords:

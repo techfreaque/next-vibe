@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Nestranná AI neexistuje. Porovnaj modely | {{appName}}",
+    title: "Nestranný AI chatbot (2026): porovnaj modely bez cenzúry",
     description:
-      "Každý model má vlastné skreslenia. Porovnaj, ako bežné, abliterované a inak trénované modely odpovedajú na tú istú otázku.",
+      "Hľadáš nestranného AI chatbota? Porovnaj na {{appName}}, ako mainstreamové, abliterované modely a UncensoredLM odpovedajú na tú istú otázku bez kázania.",
     category: "Návod",
     imageAlt: "Váhy porovnávajú odpovede viacerých četbotov",
     keywords:

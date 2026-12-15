@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "DeepSeek R1 in 2026: Still Worth It? What Replaced It",
+    title: "DeepSeek R1 (2026): Specs, Live Chat & V4 Upgrade",
     description:
-      "DeepSeek R1 is still online, but no longer DeepSeek's best. What R1 is, what V4 Pro and V4.1 Flash changed, and the uncensored DeepSeek builds to use instead.",
+      "DeepSeek R1 specs and live replacement: see why V4 Pro and V4.1 Flash beat R1 on context and speed, plus how to try uncensored DeepSeek online free.",
     category: "Model guide",
     imageAlt: "DeepSeek R1 next to the current DeepSeek V4 models",
     keywords:

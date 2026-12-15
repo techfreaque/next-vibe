@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Uncensored FreedomGPT Alternatives (2026): Tested & Priced",
+    title: "FreedomGPT Alternatives (2026): Hosted vs Offline AI",
     description:
-      "Uncensored FreedomGPT alternatives tested: {{appName}}, Venice, NanoGPT, LM Studio and Ollama. Hosted vs local GPUs, real prices, privacy and free tiers.",
+      "Compare FreedomGPT alternatives: {{appName}}, Venice, NanoGPT, LM Studio and Ollama. Hosted vs local offline AI, verified prices, privacy and free credits.",
     category: "Comparison",
     imageAlt: "FreedomGPT alternatives, compared side by side",
     keywords:

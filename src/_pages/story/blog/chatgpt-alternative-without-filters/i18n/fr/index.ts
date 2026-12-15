@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternative à ChatGPT sans censure qui répond | {{appName}}",
+    title: "Alternative à ChatGPT sans censure : chat gratuit (2026)",
     description:
-      "L’alternative à ChatGPT sans censure : des modèles sans censure à côté de GPT dans un seul chat. Ce qu’ils répondent, ce qui change, crédits offerts.",
+      "Une IA comme ChatGPT sans censure ni refus : GPT officiel aux côtés de modèles ablitérés et sans censure dans la même conversation, avec crédits gratuits.",
     category: "Guide",
     imageAlt: "{{appName}} : alternatives à ChatGPT sans censure",
     keywords:

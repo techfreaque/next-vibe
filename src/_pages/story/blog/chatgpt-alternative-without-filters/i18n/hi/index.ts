@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "अनसेंसर्ड ChatGPT विकल्प जो जवाब देता है | {{appName}}",
+    title: "अनसेंसर्ड ChatGPT विकल्प: फ्री ऑनलाइन चैट (2026)",
     description:
-      "अनसेंसर्ड ChatGPT विकल्प: एक ही चैट में GPT के साथ अनसेंसर्ड मॉडल। GPT जो मना करता है उसका जवाब, आपस में तुलना, और हर महीने फ़्री क्रेडिट।",
+      "ChatGPT जैसा अनसेंसर्ड AI चाहिए? एक ही चैट में आधिकारिक GPT के साथ एब्लिटरेटेड और अनसेंसर्ड मॉडल चलाएँ, बिना इनकार के और हर महीने फ्री क्रेडिट के साथ।",
     category: "गाइड",
     imageAlt: "{{appName}}: बिना पाबंदी वाले ChatGPT विकल्प",
     keywords:

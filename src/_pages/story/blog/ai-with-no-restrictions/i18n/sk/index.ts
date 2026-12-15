@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "AI bez obmedzení 2026: modely bez cenzúry, čo odpovedia",
+    title: "AI bez obmedzení (2026): chat bez cenzúry zadarmo",
     description:
-      "AI bez obmedzení existuje: modely bez cenzúry odpovedia aj tam, kde ChatGPT odmietne. Čo zmizne, čo zostane a kde to skúsiš zadarmo bez účtu.",
+      "AI bez obmedzení existuje: necenzurované a abliterované modely odpovedajú tam, kde ChatGPT blokuje. Čo sa reálne mení a ako začať zadarmo bez registrácie.",
     category: "AI bez cenzúry",
     imageAlt: "AI čet bez obmedzení tém",
     keywords:

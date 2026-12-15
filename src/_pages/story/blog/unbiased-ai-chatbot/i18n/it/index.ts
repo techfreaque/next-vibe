@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "IA senza pregiudizi politici? Non esiste | {{appName}}",
+    title: "Chatbot IA imparziale (2026): confronta senza censura",
     description:
-      "L'IA senza bias politici non esiste. Perché nessun chatbot è neutrale e come modelli mainstream, abliterati e controcorrente leggono la domanda.",
+      "Cerchi un chatbot IA imparziale? Confronta su {{appName}} come i modelli mainstream, abliterati e UncensoredLM rispondono alla stessa domanda senza prediche.",
     category: "Guida",
     imageAlt: "Una bilancia che pesa le risposte di diversi chatbot IA",
     keywords:

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "AI Tanpa Bias? Kenapa Tak Ada Chatbot Netral & Solusinya",
+    title: "Chatbot AI Tanpa Bias (2026): Bandingkan Model Bebas",
     description:
-      "Mencari AI paling netral? Setiap chatbot condong. Lihat cara model arus utama, abliterated, dan tanpa sensor menjawab satu pertanyaan, lalu nilai sendiri.",
+      "Mencari chatbot AI yang tidak bias? Bandingkan di {{appName}} bagaimana model mainstream, abliterated, dan UncensoredLM menjawab pertanyaan yang sama persis.",
     category: "Panduan",
     imageAlt: "Timbangan yang menimbang jawaban beberapa chatbot AI",
     keywords:

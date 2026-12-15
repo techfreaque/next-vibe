@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Chat AI Tanpa Sensor Gratis: Isi Tiap Paket Gratis (2026)",
+    title: "Chat AI Tanpa Sensor Gratis (2026): Uji Paket Tanpa Akun",
     description:
-      "AI tanpa sensor gratis, dicek: Venice, uncensored.ai, FreedomGPT, Gab AI, NanoGPT, OpenRouter, LM Studio, Ollama, {{appName}}. Batas, filter, jebakan.",
+      "Perbandingan chat AI tanpa sensor gratis: {{appName}}, Venice, uncensored.ai, FreedomGPT, Gab AI, NanoGPT, OpenRouter, LM Studio, dan Ollama. Batas aslinya.",
     category: "Panduan",
     imageAlt: "Perbandingan pilihan AI tanpa sensor gratis",
     keywords:

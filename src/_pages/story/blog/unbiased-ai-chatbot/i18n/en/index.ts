@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Unbiased AI? Why No Chatbot Is Neutral, and What Works",
+    title: "Unbiased AI Chatbot (2026): Compare Uncensored Models",
     description:
-      "Looking for the most unbiased AI? Every chatbot leans. See how mainstream, abliterated and uncensored models frame one question, then hear every side yourself.",
+      "Looking for an unbiased AI chatbot? Compare how mainstream, abliterated and UncensoredLM models answer the exact same prompt side by side on {{appName}}.",
     category: "Guide",
     imageAlt: "Scales weighing the answers of several AI chatbots",
     keywords:

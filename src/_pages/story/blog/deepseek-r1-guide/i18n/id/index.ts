@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "DeepSeek R1 Tahun 2026: Masih Layak? Ini Penggantinya",
+    title: "DeepSeek R1 (2026): Spek, Chat Online & Upgrade V4",
     description:
-      "DeepSeek R1 masih online, tapi bukan lagi yang terbaik dari DeepSeek. Apa itu R1, apa yang diubah V4 Pro dan V4.1 Flash, dan build tanpa sensor penggantinya.",
+      "Spesifikasi DeepSeek R1 dan penggantinya: kenapa V4 Pro dan V4.1 Flash mengungguli R1 di konteks dan kecepatan, plus cara coba DeepSeek tanpa sensor gratis.",
     category: "Panduan model",
     imageAlt: "DeepSeek R1 di samping model DeepSeek V4 terbaru",
     keywords:

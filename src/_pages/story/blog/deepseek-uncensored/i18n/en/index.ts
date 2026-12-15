@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Uncensored DeepSeek V4: Abliterated Builds Online, No GPU",
+    title: "DeepSeek Uncensored Online: Abliterated V4.1, No GPU",
     description:
-      "Uncensored DeepSeek V4.1 Flash online, no GPU or account: which V4 builds drop the refusals, what about V4 Pro, and live prices. Test them free.",
+      "Chat with DeepSeek Uncensored in your browser, no GPU or account. Compare abliterated DeepSeek V4.1 Flash builds, context limits and free monthly credits.",
     category: "Model Guide",
     imageAlt:
       "DeepSeek uncensored: stock DeepSeek next to its abliterated builds",

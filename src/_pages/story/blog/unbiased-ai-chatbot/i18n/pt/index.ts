@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "IA imparcial? Nenhum chatbot é neutro. Veja o que funciona",
+    title: "Chatbot de IA imparcial (2026): compare sem censura",
     description:
-      "Procura a IA mais imparcial? Todo chatbot tem lado. Veja como modelos populares, abliterados e sem censura tratam a mesma pergunta e ouça todos os lados.",
+      "Procurando um chatbot de IA imparcial? Compare no {{appName}} como modelos convencionais, abliterados e o UncensoredLM respondem à mesma pergunta lado a lado.",
     category: "Guia",
     imageAlt: "Uma balança pesando as respostas de vários chatbots de IA",
     keywords:

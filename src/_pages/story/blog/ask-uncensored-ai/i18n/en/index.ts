@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Ask Uncensored AI Anything: Pick the Right Model",
+    title: "Ask Uncensored AI Anything: Free Instant Answers",
     description:
-      "Ask uncensored AI any question and get a straight answer. Which model fits facts, politics or fiction, what one question costs, and how to check the answer.",
+      "Ask uncensored AI any question and get a direct answer without lectures. Pick the right model for facts, politics or fiction and start with free guest credits.",
     category: "Uncensored AI",
     imageAlt: "Asking an uncensored AI model a direct question",
     keywords:

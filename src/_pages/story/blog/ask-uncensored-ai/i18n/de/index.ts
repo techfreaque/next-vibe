@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Unzensierte KI fragen: welches Modell für welche Frage",
+    title: "Unzensierte KI fragen: Direkte Antworten gratis online",
     description:
-      "Frag unzensierte KI, was du willst, und hol dir eine klare Antwort. Welches Modell für Fakten, Politik oder Fiktion, was eine Frage kostet, wie du sie prüfst.",
+      "Frag unzensierte KI alles und erhalte klare Antworten ohne Belehrung. Welches Modell für Fakten, Politik oder Fiktion passt, direkt mit Gratis-Credits starten.",
     category: "Unzensierte KI",
     imageAlt: "Ein unzensiertes KI-Modell bekommt eine direkte Frage",
     keywords:

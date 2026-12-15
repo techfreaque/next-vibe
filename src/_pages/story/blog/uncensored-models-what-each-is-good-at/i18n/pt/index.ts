@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Modelos de IA sem censura: qual escolher em 2026?",
+    title: "Modelos de IA sem censura (2026): código, ficção e chat",
     description:
-      "Compare modelos de IA sem censura lado a lado. Veja em que cada um se destaca, quanto texto consegue processar e quanto custa uma mensagem.",
+      "Compare {{uncensoredCount}} modelos de IA sem censura no {{appName}}: GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash, Qwen 4 e UncensoredLM com preços ao vivo.",
     category: "Guia de modelos",
     imageAlt: "Guia de modelos sem censura do {{appName}}",
     keywords:
