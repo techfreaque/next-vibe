@@ -32,6 +32,7 @@ import {
   estimateQuotaTurn,
   isProviderQuotaOpen,
   isQuotaRouteOpen,
+  isQuotaRouteShort,
 } from "../../providers/quota-routes";
 import { isRouteStalled } from "../../providers/route-stall-breaker";
 import { type AiStreamPostRequestOutput } from "../../stream/definition";
@@ -225,11 +226,16 @@ export async function runModelCreditPhase(params: {
     !isProviderQuotaOpen(ApiProvider.GAB_AI)
       ? null
       : await lastThreadPromptTokens(data.threadId, logger);
+  // A plan route whose balance cannot cover its authorization is a certain
+  // refusal: passed over like a stalled route (quota-routes.ts).
+  const isRouteSkipped = (option: ChatModelOption): boolean =>
+    isRouteStalled(option, undefined, stallRequester) ||
+    isQuotaRouteShort(option, quotaPromptTokens);
   const failoverRoute = getChatModelForUser(
     data.model,
     user,
     availability,
-    (option) => isRouteStalled(option, undefined, stallRequester),
+    isRouteSkipped,
   );
   // Tests keep the price order: a live plan balance must not change which
   // route a recorded fixture or an assertion sees.
@@ -241,7 +247,7 @@ export async function runModelCreditPhase(params: {
           data.model,
           user,
           availability,
-          (option) => isRouteStalled(option, undefined, stallRequester),
+          isRouteSkipped,
           (option) =>
             isQuotaRouteOpen(option, logger, Date.now(), (route) =>
               estimateQuotaTurn(route, quotaPromptTokens),

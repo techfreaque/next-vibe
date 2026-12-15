@@ -56,6 +56,13 @@ const AIMLAPI_IMAGE_FAILURES = new Set([
  * Supplier blank-image failures: requested ratio, configured size and job ids
  * split one Venice qwen-edit failure into a group per size (prod 2026-12-14).
  */
+/**
+ * Plan quota route state: one group per provider and state. Credit amounts
+ * and the pace limit move with every reading (675 -> 681 split one Gab
+ * "exhausted" state into five groups, prod 2026-12-14/15).
+ */
+const QUOTA_ROUTE_STATE_CHANGED =
+  "[Quota routes] Plan quota route state changed";
 const IMAGE_ALL_BLACK =
   "[ImageGen] Provider returned an all-black image - not billed";
 /**
@@ -273,6 +280,14 @@ function getEvidence(
           field("failoverOutcome"),
           field("failureKind"),
         ]
+      : undefined;
+  }
+
+  if (message === QUOTA_ROUTE_STATE_CHANGED) {
+    const provider = field("provider");
+    const state = field("state");
+    return typeof provider === "string" && typeof state === "string"
+      ? [provider, state]
       : undefined;
   }
 
@@ -1608,6 +1623,7 @@ export function fingerprintFromEvidence(
     message !== OPENROUTER_IMAGE_REFUSAL &&
     !AIMLAPI_IMAGE_FAILURES.has(message) &&
     message !== IMAGE_ALL_BLACK &&
+    message !== QUOTA_ROUTE_STATE_CHANGED &&
     message !== IMAGE_ROUTE_FAILOVER &&
     message !== INVALID_MODEL_TOOL_ARGS &&
     message !== TOOL_CALLS_JSON_FAILURE &&

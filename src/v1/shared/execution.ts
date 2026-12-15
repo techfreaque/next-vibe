@@ -16,6 +16,7 @@ import {
   getChatModelForUser,
 } from "next-vibe/agent/ai-stream/models";
 import type { OpenUncensoredCharge } from "next-vibe/agent/ai-stream/providers/openuncensored";
+import { isQuotaRouteShort } from "next-vibe/agent/ai-stream/providers/quota-routes";
 import {
   activeProviderAccountHold,
   isRouteStalled,
@@ -135,8 +136,11 @@ export async function resolveV1Model(
   // 22:46-22:49: NanoGPT's YetaLabs Kimi route was held after a stall, yet
   // two more API calls went to it and failed.
   const model = requestedRoute
-    ? getChatModelForUser(requestedRoute.id, payer, availability, (option) =>
-        isRouteStalled(option),
+    ? getChatModelForUser(
+        requestedRoute.id,
+        payer,
+        availability,
+        (option) => isRouteStalled(option) || isQuotaRouteShort(option, null),
       )
     : undefined;
   if (requestedRoute && model && model !== requestedRoute) {

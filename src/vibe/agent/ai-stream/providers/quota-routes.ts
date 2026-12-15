@@ -21,6 +21,12 @@
  * QUOTA_READING_MAX_AGE_MS (failed refreshes) or one from a previous month
  * counts as closed: the turn takes the priced route. Process-local like the
  * route stall breaker: each HA node reads the shared plan balance itself.
+ *
+ * A closed plan route keeps its price position as a failover, but never
+ * while the balance (plan + purchased) is below the authorization the route
+ * needs (isQuotaRouteShort): that request would only be refused. State
+ * changes are logged against the state stored in platform_kv, so restarts
+ * and the second node do not log the state the plan already had.
  */
 
 import "server-only";
@@ -35,7 +41,11 @@ import {
   evaluatePacingWindow,
   type PaceReason,
 } from "../../usage-policy/pacing";
-import type { ChatModelOption } from "../models";
+import { type ChatModelOption, isQuotaFirstOption } from "../models";
+import {
+  claimQuotaRouteState,
+  type QuotaRouteStateClaim,
+} from "./quota-route-state";
 
 /** Monthly plan credits of each flat-rate provider plan. */
 export const QUOTA_PLAN_CREDITS: Readonly<
@@ -85,6 +95,11 @@ export const QUOTA_READING_MAX_AGE_MS = 15 * 60_000;
 interface QuotaReading {
   /** Plan credits left this period (purchased credits not counted). */
   readonly remaining: number;
+  /**
+   * Everything the provider can authorize a request against: plan plus
+   * purchased credits (Gab `total_available`).
+   */
+  readonly available: number;
   readonly readAt: number;
 }
 
@@ -103,13 +118,76 @@ const state: QuotaState = (globalThis.__vibeQuotaRoutes ??= {
   refreshing: new Map<string, number>(),
 });
 
-/** Store a plan reading (refresh result, tests). */
+/**
+ * Store a plan reading (refresh result, tests). `available` defaults to the
+ * plan remainder when the source states no total.
+ */
 export function recordQuotaReading(
   apiProvider: ApiProvider,
   remaining: number,
   now: number = Date.now(),
+  available: number = remaining,
 ): void {
-  state.readings.set(apiProvider, { remaining, readAt: now });
+  state.readings.set(apiProvider, { remaining, available, readAt: now });
+}
+
+declare global {
+  // eslint-disable-next-line no-var
+  var __vibeQuotaRouteHolds: Map<string, number> | undefined;
+}
+
+/**
+ * Authorization each plan route asked for in its last balance refusal (Gab
+ * states it: "can use up to 126 credits based on its maximum output
+ * setting"). It is above the price-based hold estimate: Gab holds GPT-6.1
+ * Terra's 128k output at 126 credits, the listed price gives ~67.
+ */
+const refusedHolds: Map<string, number> = (globalThis.__vibeQuotaRouteHolds ??=
+  new Map<string, number>());
+
+function holdKey(apiProvider: string, providerModel: string): string {
+  return `${apiProvider}\u0000${providerModel}`;
+}
+
+/** Store the authorization a plan route was refused for (provider wrapper). */
+export function recordQuotaHoldRefusal(
+  apiProvider: ApiProvider,
+  providerModel: string,
+  requiredCredits: number,
+): void {
+  refusedHolds.set(holdKey(apiProvider, providerModel), requiredCredits);
+}
+
+/**
+ * True when the provider's fresh balance cannot cover the authorization a
+ * plan route needs: the larger of the price-based hold for this context and
+ * the hold the provider last refused for the route. Such a request is a
+ * certain refusal, so turn setup and failover pass the route over (prod
+ * 2026-12-14/15: GPT-6.1 Terra failovers onto Gab at 118-124 available,
+ * each refused for a 126-credit hold). Without a fresh reading this month
+ * nothing is known: the route is not skipped.
+ */
+export function isQuotaRouteShort(
+  option: ChatModelOption,
+  promptTokens: number | null,
+  now: number = Date.now(),
+): boolean {
+  if (!isQuotaFirstOption(option)) {
+    return false;
+  }
+  const reading = state.readings.get(option.apiProvider);
+  if (
+    reading === undefined ||
+    now - reading.readAt >= QUOTA_READING_MAX_AGE_MS ||
+    reading.readAt < monthWindow(now).startMs
+  ) {
+    return false;
+  }
+  const hold = Math.max(
+    estimateQuotaTurn(option, promptTokens).holdCredits,
+    refusedHolds.get(holdKey(option.apiProvider, option.providerModel)) ?? 0,
+  );
+  return reading.available < hold;
 }
 
 /** The last reading of a provider's plan, if any. */
@@ -345,9 +423,31 @@ export async function loadQuotaRouteStatuses(
   return statuses;
 }
 
-/** Last state logged per provider: a line only when it changes. */
+/**
+ * Last state seen per provider in this process: the shared store
+ * (quota-route-state.ts) is asked only when it differs.
+ */
 const loggedStates = new Map<ApiProvider, string>();
 
+type QuotaRouteStateClaimer = (
+  apiProvider: ApiProvider,
+  routeState: string,
+) => Promise<QuotaRouteStateClaim>;
+
+let claimRouteState: QuotaRouteStateClaimer = claimQuotaRouteState;
+
+/** Test helper: swap the shared state store (default: platform_kv). */
+export function setQuotaRouteStateClaimer(
+  claimer: QuotaRouteStateClaimer = claimQuotaRouteState,
+): void {
+  claimRouteState = claimer;
+}
+
+/**
+ * Log a plan-route state change once: judged against the state recorded in
+ * the shared store, so a restart or the other node logs nothing while the
+ * plan stays in the state it was in, and a real change logs on one node.
+ */
 function logQuotaStateChange(
   apiProvider: ApiProvider,
   now: number,
@@ -358,19 +458,17 @@ function logQuotaStateChange(
     return;
   }
   const key = status.open ? "open" : (status.closedReason ?? "closed");
-  if (loggedStates.get(apiProvider) === key) {
+  const previousInProcess = loggedStates.get(apiProvider);
+  if (previousInProcess === key) {
     return;
   }
-  const previous = loggedStates.get(apiProvider);
   loggedStates.set(apiProvider, key);
-  if (previous === undefined && status.open) {
-    return;
-  }
   const evidence = {
     provider: apiProvider,
     planCredits: status.planCredits,
     usedCredits: status.usedCredits,
     remainingCredits: status.remainingCredits,
+    availableCredits: state.readings.get(apiProvider)?.available ?? null,
     paceLimitCredits:
       status.paceLimitCredits === null
         ? null
@@ -379,14 +477,40 @@ function logQuotaStateChange(
     burning: status.burning,
     resetsAt: status.resetsAt,
     state: key,
-    previousState: previous ?? null,
   };
-  // Reserve, exhausted and stale readings need a human; pace flips are routine.
-  if (key === "pace" || key === "open") {
-    logger.info("[Quota routes] Plan pace state changed", evidence);
-  } else {
-    logger.warn("[Quota routes] Plan quota route state changed", evidence);
-  }
+  const emit = (
+    previousState: string | null,
+    stateStoreError?: string,
+  ): void => {
+    const detail = {
+      ...evidence,
+      previousState,
+      ...(stateStoreError === undefined ? {} : { stateStoreError }),
+    };
+    // Reserve, exhausted and stale readings need a human; pace flips are routine.
+    if (key === "pace" || key === "open") {
+      logger.info("[Quota routes] Plan pace state changed", detail);
+    } else {
+      logger.warn("[Quota routes] Plan quota route state changed", detail);
+    }
+  };
+  void (async (): Promise<void> => {
+    try {
+      const claim = await claimRouteState(apiProvider, key);
+      // First state ever recorded: an open plan is no news.
+      if (claim.changed && !(claim.previous === null && status.open)) {
+        emit(claim.previous);
+      }
+    } catch (error) {
+      // The store is unreachable: judge by this process, never drop the line.
+      if (!(previousInProcess === undefined && status.open)) {
+        emit(
+          previousInProcess ?? null,
+          error instanceof Error ? error.message : String(error),
+        );
+      }
+    }
+  })();
 }
 
 const gabCreditsSchema = z.object({
@@ -395,6 +519,7 @@ const gabCreditsSchema = z.object({
     used: z.number(),
     remaining: z.number().optional(),
   }),
+  total_available: z.number().optional(),
 });
 
 async function refreshQuota(
@@ -428,7 +553,13 @@ async function refreshQuota(
       return;
     }
     const { total, used, remaining } = parsed.data.monthly_allotment;
-    recordQuotaReading(apiProvider, remaining ?? Math.max(0, total - used));
+    const planRemaining = remaining ?? Math.max(0, total - used);
+    recordQuotaReading(
+      apiProvider,
+      planRemaining,
+      Date.now(),
+      parsed.data.total_available ?? planRemaining,
+    );
   } catch (error) {
     logger.warn("[Quota routes] Gab credits request failed", {
       error: error instanceof Error ? error.message : String(error),
@@ -439,6 +570,7 @@ async function refreshQuota(
 /** Test helper: forget every reading. */
 export function clearQuotaReadings(): void {
   loggedStates.clear();
+  refusedHolds.clear();
   state.readings.clear();
   state.refreshing.clear();
 }

@@ -1723,3 +1723,28 @@ it("groups same-model image route failovers by route pair and outcome, not by pr
     ]),
   ).not.toBe(key);
 });
+
+it("groups a plan quota route state by provider and state, not by its credit numbers", () => {
+  const message = "[Quota routes] Plan quota route state changed";
+  const sample = {
+    provider: "gab-ai",
+    state: "exhausted",
+    previousState: null,
+    planCredits: 2000,
+    usedCredits: 1876.40657,
+    remainingCredits: 123.5934299999999,
+    paceLimitCredits: 675,
+    reserveCredits: 500,
+  };
+  const key = fingerprintFromEvidence("warn", null, message, [sample]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...sample, usedCredits: 1883.89311, remainingCredits: 116.1, paceLimitCredits: 681 },
+      { node: "node-b", requestId: "request-b" },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [{ ...sample, state: "stale" }]),
+  ).not.toBe(key);
+});

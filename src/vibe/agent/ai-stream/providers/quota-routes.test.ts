@@ -5,7 +5,7 @@
  * Arya answering. Pure on stored readings, no network.
  */
 
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
@@ -16,13 +16,16 @@ import {
   estimateQuotaTurn,
   isProviderQuotaOpen,
   isQuotaRouteOpen,
+  isQuotaRouteShort,
   QUOTA_BURN_HOURS,
   QUOTA_PLAN_CREDITS,
   QUOTA_READING_MAX_AGE_MS,
   QUOTA_ROUTE_RESERVE_CREDITS,
   QUOTA_UNKNOWN_PROMPT_TOKENS,
   quotaRouteStatus,
+  recordQuotaHoldRefusal,
   recordQuotaReading,
+  setQuotaRouteStateClaimer,
 } from "./quota-routes";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -45,8 +48,25 @@ function readingAt(now: number, usedCredits: number): void {
   recordQuotaReading(ApiProvider.GAB_AI, plan - usedCredits, now);
 }
 
+/** The shared state store (platform_kv on prod), in memory. */
+const storedStates = new Map<string, string>();
+
+beforeEach(() => {
+  setQuotaRouteStateClaimer((apiProvider, routeState) => {
+    const previous = storedStates.get(apiProvider) ?? null;
+    storedStates.set(apiProvider, routeState);
+    return Promise.resolve(
+      previous === routeState
+        ? { changed: false }
+        : { changed: true, previous },
+    );
+  });
+});
+
 afterEach(() => {
   clearQuotaReadings();
+  storedStates.clear();
+  setQuotaRouteStateClaimer();
 });
 
 describe("quota-first plan routes: sizes", () => {
@@ -272,5 +292,106 @@ describe("quota-first plan routes: reserve guard per request", () => {
         estimateQuotaTurn(option, 1_000),
       ),
     ).toBe(true);
+  });
+});
+
+describe("quota-first plan routes: balance below the authorization", () => {
+  const terra = chatModelOptionsPool.find(
+    (option) =>
+      option.apiProvider === ApiProvider.GAB_AI &&
+      option.providerModel === "gpt-6-1-terra",
+  );
+  const nanoTerra = chatModelOptionsPool.find(
+    (option) =>
+      option.apiProvider === ApiProvider.NANO_GPT &&
+      option.providerModel === "openai/gpt-6.1-terra",
+  );
+
+  it("skips a plan route Gab already refused at this balance", () => {
+    if (!terra || !nanoTerra) {
+      throw new Error("no GPT-6.1 Terra routes");
+    }
+    const now = dec(15);
+    // Prod 2026-12-15 00:00: 123 available, Gab asked for 126.
+    recordQuotaReading(ApiProvider.GAB_AI, 123, now);
+    expect(isQuotaRouteShort(terra, null, now)).toBe(false);
+    recordQuotaHoldRefusal(ApiProvider.GAB_AI, "gpt-6-1-terra", 126);
+    expect(isQuotaRouteShort(terra, null, now)).toBe(true);
+    // Never a priced route.
+    expect(isQuotaRouteShort(nanoTerra, null, now)).toBe(false);
+    // Purchased credits on top of the plan cover the hold again.
+    recordQuotaReading(ApiProvider.GAB_AI, 116, now, 141);
+    expect(isQuotaRouteShort(terra, null, now)).toBe(false);
+  });
+
+  it("skips a plan route whose price-based hold exceeds the balance", () => {
+    if (!terra) {
+      throw new Error("no GPT-6.1 Terra route");
+    }
+    const now = dec(15);
+    const hold = estimateQuotaTurn(terra, null).holdCredits;
+    recordQuotaReading(ApiProvider.GAB_AI, hold - 1, now);
+    expect(isQuotaRouteShort(terra, null, now)).toBe(true);
+    recordQuotaReading(ApiProvider.GAB_AI, hold + 1, now);
+    expect(isQuotaRouteShort(terra, null, now)).toBe(false);
+  });
+
+  it("decides nothing without a fresh reading of this month", () => {
+    if (!terra) {
+      throw new Error("no GPT-6.1 Terra route");
+    }
+    recordQuotaHoldRefusal(ApiProvider.GAB_AI, "gpt-6-1-terra", 126);
+    expect(isQuotaRouteShort(terra, null, dec(15))).toBe(false);
+    recordQuotaReading(ApiProvider.GAB_AI, 10, dec(15));
+    expect(
+      isQuotaRouteShort(terra, null, dec(15) + QUOTA_READING_MAX_AGE_MS),
+    ).toBe(false);
+    expect(isQuotaRouteShort(terra, null, startOfJan + HOUR)).toBe(false);
+  });
+});
+
+describe("quota-first plan routes: state change log", () => {
+  function recordingLogger(): {
+    readonly logger: typeof logger;
+    readonly warnings: string[];
+  } {
+    const warnings: string[] = [];
+    return {
+      logger: {
+        ...logger,
+        warn: (message: string): void => {
+          warnings.push(message);
+        },
+      },
+      warnings,
+    };
+  }
+  const settle = (): Promise<void> =>
+    new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+
+  it("logs a real change once and nothing after a restart in the same state", async () => {
+    const now = dec(15);
+    const first = recordingLogger();
+    readingAt(now, 1_880);
+    isQuotaRouteOpen({ apiProvider: ApiProvider.GAB_AI }, first.logger, now);
+    isQuotaRouteOpen({ apiProvider: ApiProvider.GAB_AI }, first.logger, now);
+    await settle();
+    expect(first.warnings).toEqual([
+      "[Quota routes] Plan quota route state changed",
+    ]);
+
+    // A deploy: the process forgets, the shared store still says exhausted.
+    clearQuotaReadings();
+    const restarted = recordingLogger();
+    readingAt(now + HOUR, 1_884);
+    isQuotaRouteOpen(
+      { apiProvider: ApiProvider.GAB_AI },
+      restarted.logger,
+      now + HOUR,
+    );
+    await settle();
+    expect(restarted.warnings).toEqual([]);
   });
 });

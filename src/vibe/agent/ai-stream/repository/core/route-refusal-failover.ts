@@ -33,6 +33,7 @@ import {
   type RouteRefusalOutcome,
   withContentRefusalFailover,
 } from "../../providers/content-refusal-failover";
+import { isQuotaRouteShort } from "../../providers/quota-routes";
 import {
   activeProviderFamilyHold,
   familyHoldDisplayName,
@@ -77,12 +78,14 @@ export async function resolveRouteRefusalFailover(
     (option) =>
       (option.apiProvider === refused.apiProvider &&
         option.providerModel === refused.providerModel) ||
-      isRouteStalled(option, undefined, threadId ?? undefined),
+      isRouteStalled(option, undefined, threadId ?? undefined) ||
+      isQuotaRouteShort(option, null),
   );
   // The availability filter already left out routes without a key here.
   if (
     next.apiProvider === refused.apiProvider ||
-    isRouteStalled(next, undefined, threadId ?? undefined)
+    isRouteStalled(next, undefined, threadId ?? undefined) ||
+    isQuotaRouteShort(next, null)
   ) {
     logger.info("[AI Stream] Route refusal: no other route", {
       kind,

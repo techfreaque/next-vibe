@@ -27,7 +27,7 @@ import { agentEnv } from "../../env";
 import { ApiProvider } from "../../models/models";
 import { pollDelay } from "../../shared/poll-delay";
 import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
-import { recordQuotaReading } from "./quota-routes";
+import { recordQuotaHoldRefusal, recordQuotaReading } from "./quota-routes";
 import {
   activeProviderAccountHold,
   PROVIDER_BALANCE_REPROBE_MS,
@@ -127,6 +127,9 @@ function recordGabLowBalanceHold(params: {
   // 2-minute plan reading said "open" while Gab already refused 128-credit
   // authorizations at 123 available (prod 2026-12-14 mkSRk2m1oBpS0RlU).
   recordQuotaReading(ApiProvider.GAB_AI, availableCredits);
+  // The authorization it refused: new turns skip this route while the balance
+  // stays below it (isQuotaRouteShort) instead of re-probing into a refusal.
+  recordQuotaHoldRefusal(ApiProvider.GAB_AI, model, neededCredits);
   const { hold, opened } = recordProviderAccountHold(ApiProvider.GAB_AI, {
     reason: "insufficient-balance",
     until: Date.now() + PROVIDER_BALANCE_REPROBE_MS,
