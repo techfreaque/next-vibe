@@ -596,6 +596,7 @@ it("counts a fetch-url call spent at the scraping supplier", () => {
   const run = (
     ownMs: number,
     directLaneMs?: number,
+    fetchMs = 19_845,
   ): {
     warn: ReturnType<typeof mock>;
     info: ReturnType<typeof mock>;
@@ -605,7 +606,7 @@ it("counts a fetch-url call spent at the scraping supplier", () => {
     recordFetchUrlTurnTiming("slow", {
       winningLane: "browser",
       laneMemory: "none",
-      fetchMs: 19_845,
+      fetchMs,
       ownMs,
       waitBeforeWinningLaneMs: 1,
       supplierMs: 17_094,
@@ -615,7 +616,7 @@ it("counts a fetch-url call spent at the scraping supplier", () => {
       directLaneMs,
       otherLane: { mode: "request", outcome: "failed" },
     });
-    timing.sdkStepEnded(0, 23_497, 2_892, { slow: 20_597 }, {
+    timing.sdkStepEnded(0, fetchMs + 3_652, 2_892, { slow: fetchMs + 752 }, {
       toolCalls: [
         {
           toolCallId: "slow",
@@ -647,13 +648,23 @@ it("counts a fetch-url call spent at the scraping supplier", () => {
     expect(JSON.stringify(timing.snapshot())).not.toContain("fixture-alternate-session");
     return { warn, info };
   };
-  const supplier = run(108);
+  // 19.7 s at Scrappey is inside its normal time (prod p50 23.6 s, p99 49.9 s).
+  const normal = run(108);
+  expect(normal.warn).not.toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: scrappey",
+    expect.anything(),
+  );
+  expect(normal.warn).not.toHaveBeenCalledWith(
+    "[AI Stream] Slow turn phase",
+    expect.anything(),
+  );
+  const supplier = run(108, undefined, 52_000);
   expect(supplier.warn).toHaveBeenCalledWith(
     "[AI Stream] Slow upstream wait: scrappey",
     expect.objectContaining({
       slowPhase: "tool-execution",
       slowCause: "fetch-url",
-      upstreamMs: 19_737,
+      upstreamMs: 51_892,
       slowTurnTiming: expect.objectContaining({
         fetchSupplierReceipt: { mode: "browser", requestId: "fixture-scrappey-receipt" },
         fetchAlternateSupplierReceipt: { mode: "request", sessionId: "fixture-alternate-session" },

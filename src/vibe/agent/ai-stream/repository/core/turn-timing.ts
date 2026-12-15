@@ -70,6 +70,15 @@ const MAX_TIMED_TOOL_CALLS = 32;
 const SLOW_PHASE_MS = 20_000;
 const SLOW_GENERATION_MS = 60_000;
 /**
+ * Normal time a fetch-url call spends at the scraping supplier (Scrappey),
+ * from request to returned page. Prod chat turns 2026-12-01..15 (n=43): p50
+ * 23.6 s, p90 38.3 s, p99 49.9 s, max 50.1 s; Cloudflare-protected pages need
+ * the browser lane (p50 27.3 s). The flat SLOW_PHASE_MS sat below the median,
+ * so 34 of 43 normal fetches were reported as vendor stalls. A wait above the
+ * supplier's p99 still warns and names Scrappey.
+ */
+const SCRAPPEY_FETCH_P99_MS = 50_000;
+/**
  * Output rate (tokens per second after the first output) at or above which a
  * long provider call is the model writing a long answer, not a stall. Prod
  * 2026-12-06: every "slow" provider-stream and compaction sample streamed at
@@ -1393,6 +1402,11 @@ export class TurnTiming {
           fetchWaits,
           SLOW_PHASE_MS,
         )) {
+          // A supplier wait inside its normal time is not a stall, even when
+          // it fills most of the tool call.
+          if (vendor === "scrappey" && waitMs < SCRAPPEY_FETCH_P99_MS) {
+            continue;
+          }
           consider(
             "tool-execution",
             step.longestToolMs,
