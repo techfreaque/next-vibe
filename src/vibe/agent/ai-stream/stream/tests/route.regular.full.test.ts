@@ -3,7 +3,10 @@
  *
  * The complete suite: every case including real media generation (image/music/
  * video/attachments), replayed from fetch-cache fixtures on normal runs (live
- * only on first record). No case skipped, no hacks.
+ * only on first record). No case skipped, no hacks, with one exception: the
+ * native-image steps (T11, T11e, F1b) are declared skipped, reason in the
+ * test name, when the native-image variant's pinned model has no servable
+ * route on this instance (route-base.test.ts header).
  */
 
 import "server-only";

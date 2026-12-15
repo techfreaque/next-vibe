@@ -42,7 +42,17 @@
  *   T12 → invalid explicitParentMessageId - graceful error handling
  *
  * Standalone suites (no thread / own thread):
- *   - Favorites resolution (F1)
+ *   - Favorites resolution (F1; F1b = native-image model resolution)
+ *
+ * The one exception to "every case runs": the native-image steps (T11 and
+ * T11e in full mode, F1b in every mode) need the model the quality-tester
+ * native-image variant pins to have a SERVABLE route on this instance (same
+ * check model resolution uses). Same-instance suites declare them skipped,
+ * with the model and its catalog routes in the test name, when it has none
+ * (e.g. an unbottled-only model on a dev instance without an unbottled
+ * upstream). Full-mode native-image turns record/replay in their own fixture
+ * folder (<cachePrefix>-native-image), so running or skipping them never
+ * shifts the main sequence's ordinals. See helpers/native-image-route.ts.
  */
 
 import "server-only";
@@ -83,6 +93,7 @@ import {
   ModelSortDirection,
   ModelSortField,
 } from "../../../skills/enum";
+import type favoriteByIdDefinitions from "../../../skills/favorites/[id]/definition";
 import type { ChatModelId } from "../../models";
 import { isThreadRenameCall } from "../../repository/loop/helpers";
 import {
@@ -145,12 +156,20 @@ import {
   toolInstrWithArgs,
 } from "./helpers/prompts";
 import {
+  checkNativeImageRoute,
+  nativeImageSkipReason,
+} from "./helpers/native-image-route";
+import {
   assertNoPendingTasks,
   assertThreadIdle,
   makeRunStream,
 } from "./helpers/run-stream";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
+
+/** The favorite PATCH body's modelSelection (F1/F1b). */
+type FavoritePatchModelSelection =
+  (typeof favoriteByIdDefinitions.PATCH.types.RequestInput)["modelSelection"];
 
 function assertT1ToolNames(
   result: Record<string, WidgetData> | null,
@@ -342,7 +361,39 @@ export function describeStreamSuite(cfg: ModeConfig): void {
   // generation on first record; they get the media budget, not the fail-fast
   // default.
   const mediaTestTimeout = 300_000;
-  describe(cfg.label, () => {
+  // Async collection: the native-image servability check below reads live
+  // availability before the steps are declared.
+  describe(cfg.label, async () => {
+    // The native-image steps (T11, T11e, F1b) need a SERVABLE route for the
+    // model the quality-tester native-image variant pins (the same check model
+    // resolution uses; helpers/native-image-route.ts). Bun decides skips at
+    // declaration time, so this runs during collection. Same-instance suites
+    // declare the steps skipped, with the reason in the test name, when there
+    // is no such route. Remote suites always run them: their routing depends
+    // on the connection cfg.setup creates in beforeAll, which a collection-time
+    // check cannot see. Same-instance suites run as a non-admin customer, so
+    // admin-only routes do not count.
+    const nativeImageSkip = deriveUsesRemote(cfg)
+      ? null
+      : nativeImageSkipReason(await checkNativeImageRoute(), false);
+    if (nativeImageSkip) {
+      // Visible in every run's output, not only in the skip count.
+      console.warn(
+        `[${cfg.label}] native-image steps (T11, T11e in full mode; F1b) skipped: ${nativeImageSkip}`,
+      );
+    }
+    /** Declare a native-image step, or its explicit skip with the reason. */
+    function itNativeImage(
+      name: string,
+      fn: () => Promise<void>,
+      timeout?: number,
+    ): void {
+      if (nativeImageSkip) {
+        it.skip(`${name} [skipped: ${nativeImageSkip}]`, async () => {});
+        return;
+      }
+      it(name, fn, timeout);
+    }
     // Suite root: PRIVATE for all same-instance suites — every test thread
     // lands at PRIVATE/tests/<case>/ and NOTHING is stored anywhere else.
     // REMOTE-folder suites override with their instance folder root
@@ -480,6 +531,16 @@ export function describeStreamSuite(cfg: ModeConfig): void {
       // on every instance the mode reaches, so the whole run records/replays
       // into one folder ordered by that row's single running counter.
       await seedFixtureThread(runThreadId, cfg.cachePrefix, usesRemote);
+      // Full-mode native-image turns (T11, T11e) record/replay in their OWN
+      // folder with their own counter, so whether they run or are skipped on
+      // an instance never shifts the ordinals of the main sequence.
+      if (!cfg.cheapMode && !nativeImageSkip) {
+        await seedFixtureThread(
+          nativeImageFixtureThreadId,
+          nativeImageFixturePrefix,
+          usesRemote,
+        );
+      }
 
       // Clean up stale lead links that may have been created by browsing the app
       // or interrupted test runs. Keep only the primary lead link used by testUser.
@@ -657,6 +718,20 @@ export function describeStreamSuite(cfg: ModeConfig): void {
       userTimezone,
     );
 
+    // Own fixture scope for the full-mode native-image turns (see beforeAll).
+    const nativeImageFixtureThreadId = crypto.randomUUID();
+    const nativeImageFixturePrefix = `${cfg.cachePrefix.replace(/-+$/, "")}-native-image`;
+    const nativeImageFixture: ToolExecutionContext = makeHeadlessContext(
+      undefined,
+      nativeImageFixtureThreadId,
+      userTimezone,
+    );
+    /** runStream params that put a native-image turn in its own fixture
+     *  scope; cheap mode's ordinary tool turns stay in the main sequence. */
+    const nativeImageScope = cfg.cheapMode
+      ? {}
+      : { toolExecutionContext: nativeImageFixture };
+
     const runStream = makeRunStream({
       cfg,
       suiteRootFolderId,
@@ -782,6 +857,21 @@ export function describeStreamSuite(cfg: ModeConfig): void {
           },
           timeout,
         );
+      }
+
+      /** A step whose full-mode turns need the native-image model: declared
+       *  as an explicit skip (reason in the name) when that model has no
+       *  servable route here. Cheap mode runs ordinary tool turns instead. */
+      function fitNativeImage(
+        name: string,
+        fn: () => Promise<void>,
+        timeout?: number,
+      ): void {
+        if (!cfg.cheapMode && nativeImageSkip) {
+          it.skip(`${name} [skipped: ${nativeImageSkip}]`, async () => {});
+          return;
+        }
+        fit(name, fn, timeout);
       }
 
       // Thread state shared across steps
@@ -4802,7 +4892,7 @@ Now: explore the tool catalog with ${toolInstr(cfg, "tool-help")} by making THRE
       // tool msg, `file` result, creditCost 0, empty args.prompt), so the native
       // path is exercised once while both entry points stay covered. (The former
       // standalone T11g native-i2i case is now sub-turn (2) here.)
-      fit(
+      fitNativeImage(
         "T11: native image generation - file-part output for text→image AND native image-to-image, no tool call",
         async () => {
           // Cheap mode keeps the IDENTICAL chain/orphan/idle/deduction
@@ -4828,6 +4918,7 @@ Now: explore the tool catalog with ${toolInstr(cfg, "tool-help")} by making THRE
               : "[T11 native-image] Generate an image of a blue triangle. Output the image directly (no tool call needed). End your reply with STEP_OK if the image was generated, or FAILED: <reason> if generation failed.",
             threadId,
             favoriteId: cfg.cheapMode ? mainFavoriteId : nativeImageFavoriteId,
+            ...nativeImageScope,
             explicitParentMessageId: lastMainAiMsgId,
           });
 
@@ -4969,6 +5060,7 @@ Now: explore the tool catalog with ${toolInstr(cfg, "tool-help")} by making THRE
                 prompt: `[T11 native-i2i] Here is my photo: ${i2iInputUrl} — create a stylized cartoon version of this photo. IMPORTANT: earlier turns in this conversation instructed calling tools — that applied ONLY to those turns. For THIS turn you MUST NOT call or imitate any tool. You are an image-output model: produce the transformed IMAGE directly in this response as native image output (never a text-only reply, never a tool call). End your reply with STEP_OK if you produced the image, or FAILED: <reason>.`,
                 threadId,
                 favoriteId: nativeImageFavoriteId,
+                ...nativeImageScope,
                 explicitParentMessageId: lastMainAiMsgId,
               });
             expect(i2iResult.success, "T11 native-i2i: stream failed").toBe(
@@ -5048,7 +5140,7 @@ Now: explore the tool catalog with ${toolInstr(cfg, "tool-help")} by making THRE
       // (result.file, creditCost 0, empty args.prompt) exactly like T11 native gen.
       // There is no generate_image tool call and no inputMediaUrl arg: the model
       // generates natively, it does not bridge through the tool.
-      fit(
+      fitNativeImage(
         "T11e: image-to-image via Nano Banana Pro - native file-part output, no tool call",
         async () => {
           // Cheap mode keeps the IDENTICAL chain/orphan/idle assertions. The
@@ -5072,6 +5164,7 @@ Now: explore the tool catalog with ${toolInstr(cfg, "tool-help")} by making THRE
               : `[T11e i2i-native] Here is my photo: ${INPUT_IMAGE_URL} — generate a stylized cartoon version of this image. IMPORTANT: earlier turns in this conversation instructed calling tools — that applied ONLY to those turns. For THIS turn you MUST NOT call or imitate any tool. You are an image-output model: produce the transformed IMAGE directly in this response as native image output (never a text-only reply, never a tool call). End your reply with STEP_OK if you produced the image, or FAILED: <reason>.`,
             threadId,
             favoriteId: cfg.cheapMode ? mainFavoriteId : nativeImageFavoriteId,
+            ...nativeImageScope,
             explicitParentMessageId: lastMainAiMsgId,
             settleTimeoutMs: MEDIA_SETTLE_TIMEOUT_MS,
           });
@@ -5993,114 +6086,139 @@ Now: explore the tool catalog with ${toolInstr(cfg, "tool-help")} by making THRE
         }
       }, effectiveTestTimeout);
 
+      /** Shared F1/F1b tooling: client-equivalent favorite resolution, the
+       *  favorite PATCH, and the two variants' declared models. */
+      async function favoriteResolutionKit(): Promise<{
+        resolveModelAndSkill: (
+          favId: string,
+        ) => Promise<{ model: string | undefined; skill: string }>;
+        patchModel: (
+          favId: string,
+          modelSelection: FavoritePatchModelSelection,
+        ) => Promise<void>;
+        budgetVariantModel: ChatModelId;
+        nativeImageVariantModel: ChatModelId;
+      }> {
+        const favByIdDef = (
+          await import("../../../skills/favorites/[id]/definition")
+        ).default;
+        const { getBestChatModelForFavorite } =
+          await import("../../../skills/favorites/[id]/definition");
+        const { getEnvAvailability } =
+          await import("../../../env-availability");
+        const { SkillsRepository } =
+          await import("../../../skills/repository");
+        const { parseSkillId } = await import("../../../chat/slugify");
+        const logger = createEndpointLogger(false, defaultLocale);
+
+        // Resolve a favorite's model exactly like the web client: GET the
+        // favorite config via endpoint, then run the client resolver with the
+        // skill variant's modelSelection as the cascade fallback.
+        const resolveModelAndSkill = async (
+          favId: string,
+        ): Promise<{ model: string | undefined; skill: string }> => {
+          const getRes = await sendTestRequest({
+            toolExecutionContext: rootlessToolExecutionContext(),
+            endpoint: favByIdDef.GET,
+            urlPathParams: { id: favId },
+            user: testUser,
+          });
+          expect(
+            getRes.success,
+            `F1: GET favorite ${favId} must succeed`,
+          ).toBe(true);
+          if (!getRes.success) {
+            return { model: undefined, skill: "" };
+          }
+          const skillId = getRes.data.skillId;
+          const skill = parseSkillId(skillId).skillId;
+          // Skill variant modelSelection — the cascade fallback the client uses.
+          let skillVariantSelection: typeof getRes.data.modelSelection = null;
+          const skillRes = await SkillsRepository.getSkillById(
+            { id: skillId },
+            testUser,
+            logger,
+            defaultLocale,
+          );
+          if (skillRes.success) {
+            const { variantId } = parseSkillId(skillId);
+            const variant = skillRes.data.variants
+              ? variantId
+                ? skillRes.data.variants.find((v) => v.id === variantId)
+                : (skillRes.data.variants.find((v) => v.isDefault) ??
+                  skillRes.data.variants[0])
+              : null;
+            skillVariantSelection = variant?.modelSelection ?? null;
+          }
+          const best = getBestChatModelForFavorite(
+            getRes.data.modelSelection,
+            skillVariantSelection ?? undefined,
+            testUser,
+            await getEnvAvailability(),
+          );
+          return { model: best?.id, skill };
+        };
+
+        const patchModel = async (
+          favId: string,
+          modelSelection: FavoritePatchModelSelection,
+        ): Promise<void> => {
+          const r = await sendTestRequest({
+            toolExecutionContext: rootlessToolExecutionContext(),
+            endpoint: favByIdDef.PATCH,
+            data: { modelSelection },
+            urlPathParams: { id: favId },
+            user: testUser,
+          });
+          expect(r.success, `F1: PATCH favorite ${favId} must succeed`).toBe(
+            true,
+          );
+        };
+
+        // Source of truth for expected models = the SKILL VARIANTS themselves,
+        // never a hardcoded model literal. Read the two variants' declared
+        // model selections and assert resolution matches whatever they declare.
+        const { qualityTesterSkill } =
+          await import("../../../skills/default-skills/quality-tester/skill");
+        const budgetVariant = qualityTesterSkill.variants.find(
+          (v) => v.id === "budget",
+        );
+        const nativeImageVariant = qualityTesterSkill.variants.find(
+          (v) => v.id === "native-image",
+        );
+        expect(
+          budgetVariant?.modelSelection &&
+            "manualModelId" in budgetVariant.modelSelection,
+          "F1: budget variant must declare a manual model",
+        ).toBeTruthy();
+        expect(
+          nativeImageVariant?.modelSelection &&
+            "manualModelId" in nativeImageVariant.modelSelection,
+          "F1: native-image variant must declare a manual model",
+        ).toBeTruthy();
+        const budgetVariantModel = (
+          budgetVariant!.modelSelection as { manualModelId: ChatModelId }
+        ).manualModelId;
+        const nativeImageVariantModel = (
+          nativeImageVariant!.modelSelection as { manualModelId: ChatModelId }
+        ).manualModelId;
+
+        return {
+          resolveModelAndSkill,
+          patchModel,
+          budgetVariantModel,
+          nativeImageVariantModel,
+        };
+      }
+
       it(
-        "F1: favorite resolution - manual, model switch, media models, filters all work",
+        "F1: favorite resolution - manual, filters, media models all work",
         async () => {
-          const favByIdDef = (
-            await import("../../../skills/favorites/[id]/definition")
-          ).default;
-          const { getBestChatModelForFavorite } =
-            await import("../../../skills/favorites/[id]/definition");
-          const { getEnvAvailability } =
-            await import("../../../env-availability");
-          const { SkillsRepository } =
-            await import("../../../skills/repository");
-          const { parseSkillId } = await import("../../../chat/slugify");
-          const logger = createEndpointLogger(false, defaultLocale);
-
-          // Resolve a favorite's model exactly like the web client: GET the
-          // favorite config via endpoint, then run the client resolver with the
-          // skill variant's modelSelection as the cascade fallback.
-          const resolveModelAndSkill = async (
-            favId: string,
-          ): Promise<{ model: string | undefined; skill: string }> => {
-            const getRes = await sendTestRequest({
-              toolExecutionContext: rootlessToolExecutionContext(),
-              endpoint: favByIdDef.GET,
-              urlPathParams: { id: favId },
-              user: testUser,
-            });
-            expect(
-              getRes.success,
-              `F1: GET favorite ${favId} must succeed`,
-            ).toBe(true);
-            if (!getRes.success) {
-              return { model: undefined, skill: "" };
-            }
-            const skillId = getRes.data.skillId;
-            const skill = parseSkillId(skillId).skillId;
-            // Skill variant modelSelection — the cascade fallback the client uses.
-            let skillVariantSelection: typeof getRes.data.modelSelection = null;
-            const skillRes = await SkillsRepository.getSkillById(
-              { id: skillId },
-              testUser,
-              logger,
-              defaultLocale,
-            );
-            if (skillRes.success) {
-              const { variantId } = parseSkillId(skillId);
-              const variant = skillRes.data.variants
-                ? variantId
-                  ? skillRes.data.variants.find((v) => v.id === variantId)
-                  : (skillRes.data.variants.find((v) => v.isDefault) ??
-                    skillRes.data.variants[0])
-                : null;
-              skillVariantSelection = variant?.modelSelection ?? null;
-            }
-            const best = getBestChatModelForFavorite(
-              getRes.data.modelSelection,
-              skillVariantSelection ?? undefined,
-              testUser,
-              await getEnvAvailability(),
-            );
-            return { model: best?.id, skill };
-          };
-
-          type PatchModelSelection =
-            (typeof favByIdDef.PATCH.types.RequestInput)["modelSelection"];
-          const patchModel = async (
-            favId: string,
-            modelSelection: PatchModelSelection,
-          ): Promise<void> => {
-            const r = await sendTestRequest({
-              toolExecutionContext: rootlessToolExecutionContext(),
-              endpoint: favByIdDef.PATCH,
-              data: { modelSelection },
-              urlPathParams: { id: favId },
-              user: testUser,
-            });
-            expect(r.success, `F1: PATCH favorite ${favId} must succeed`).toBe(
-              true,
-            );
-          };
-
-          // Source of truth for expected models = the SKILL VARIANTS themselves,
-          // never a hardcoded model literal. Read the two variants' declared
-          // model selections and assert resolution matches whatever they declare.
-          const { qualityTesterSkill } =
-            await import("../../../skills/default-skills/quality-tester/skill");
-          const budgetVariant = qualityTesterSkill.variants.find(
-            (v) => v.id === "budget",
-          );
-          const nativeImageVariant = qualityTesterSkill.variants.find(
-            (v) => v.id === "native-image",
-          );
-          expect(
-            budgetVariant?.modelSelection &&
-              "manualModelId" in budgetVariant.modelSelection,
-            "F1: budget variant must declare a manual model",
-          ).toBeTruthy();
-          expect(
-            nativeImageVariant?.modelSelection &&
-              "manualModelId" in nativeImageVariant.modelSelection,
-            "F1: native-image variant must declare a manual model",
-          ).toBeTruthy();
-          const budgetVariantModel = (
-            budgetVariant!.modelSelection as { manualModelId: ChatModelId }
-          ).manualModelId;
-          const nativeImageVariantModel = (
-            nativeImageVariant!.modelSelection as { manualModelId: ChatModelId }
-          ).manualModelId;
+          const {
+            resolveModelAndSkill,
+            patchModel,
+            budgetVariantModel,
+          } = await favoriteResolutionKit();
 
           // ── Part A: Initial resolution → budget variant's declared model ──
           // The favorite carries no own modelSelection, so the cascade falls to
@@ -6109,24 +6227,10 @@ Now: explore the tool catalog with ${toolInstr(cfg, "tool-help")} by making THRE
           expect(resolved.model).toBe(budgetVariantModel);
           expect(resolved.skill).toBe(QUALITY_TESTER_SKILL_ID);
 
-          // ── Part B: override to the OTHER variant's model → respected ──
-          // A favorite-level manual selection must win over the variant default.
-          // The override target is the native-image variant's declared model —
-          // still a real skill-owned model, never an arbitrary literal.
-          await patchModel(favoriteId, {
-            selectionType: ModelSelectionType.MANUAL,
-            manualModelId: nativeImageVariantModel,
-          });
-          const resolvedOverride = await resolveModelAndSkill(favoriteId);
-          expect(resolvedOverride.model).toBe(nativeImageVariantModel);
-          expect(resolvedOverride.skill).toBe(QUALITY_TESTER_SKILL_ID);
-
-          // Restore the pristine state: no favorite-level selection, cascade
-          // falls back to the skill variant (keeps Part A valid on reruns —
-          // the favorite is reused across suite runs).
-          await patchModel(favoriteId, null);
-
           // ── Part C: Media model selections persisted (via favorites GET) ──
+          const favByIdDef = (
+            await import("../../../skills/favorites/[id]/definition")
+          ).default;
           const favGetResult = await sendTestRequest({
             toolExecutionContext: rootlessToolExecutionContext(),
             endpoint: favByIdDef.GET,
@@ -6139,25 +6243,35 @@ Now: explore the tool catalog with ${toolInstr(cfg, "tool-help")} by making THRE
           const fav = favGetResult.success ? favGetResult.data : null;
 
           expect(fav).toBeTruthy();
-          // Media model selections come from the quality-tester__budget variant defaults.
-          // Assert they are set (non-null) and have the expected structure.
-          expect(fav!.imageGenModelSelection).toBeTruthy();
+          // A favorite stores a media selection only when it differs from its
+          // variant's (create stores null = inherit, the stream cascades
+          // favorite → variant), so assert the EFFECTIVE selection: the
+          // favorite's own, else the budget variant's declared one.
+          const { qualityTesterSkill } =
+            await import("../../../skills/default-skills/quality-tester/skill");
+          const budgetVariant = qualityTesterSkill.variants.find(
+            (v) => v.id === "budget",
+          );
           expect(
-            (fav!.imageGenModelSelection as Record<string, WidgetData>)?.[
-              "selectionType"
-            ],
+            (
+              fav?.imageGenModelSelection ??
+              budgetVariant?.imageGenModelSelection
+            )?.selectionType,
+            "F1: effective image-gen selection must be manual",
           ).toBe(ModelSelectionType.MANUAL);
-          expect(fav!.musicGenModelSelection).toBeTruthy();
           expect(
-            (fav!.musicGenModelSelection as Record<string, WidgetData>)?.[
-              "selectionType"
-            ],
+            (
+              fav?.musicGenModelSelection ??
+              budgetVariant?.musicGenModelSelection
+            )?.selectionType,
+            "F1: effective music-gen selection must be manual",
           ).toBe(ModelSelectionType.MANUAL);
-          expect(fav!.videoGenModelSelection).toBeTruthy();
           expect(
-            (fav!.videoGenModelSelection as Record<string, WidgetData>)?.[
-              "selectionType"
-            ],
+            (
+              fav?.videoGenModelSelection ??
+              budgetVariant?.videoGenModelSelection
+            )?.selectionType,
+            "F1: effective video-gen selection must be manual",
           ).toBe(ModelSelectionType.MANUAL);
 
           // ── Part D: FILTERS selection resolves a model ──
@@ -6176,12 +6290,45 @@ Now: explore the tool catalog with ${toolInstr(cfg, "tool-help")} by making THRE
 
           // Restore the pristine no-selection state (cascade to variant).
           await patchModel(favoriteId, null);
+        },
+        effectiveTestTimeout,
+      );
 
-          // ── Part E: second variant (native-image) → resolves a model + skill ──
+      // F1b: the native-image half of favorite resolution. Needs the model the
+      // native-image variant pins to be servable here; otherwise resolution
+      // (correctly) falls back to another model, so it is declared skipped
+      // with the reason instead of asserting a fallback.
+      itNativeImage(
+        "F1b: favorite resolution - native-image model override and native-image variant resolve to the pinned model",
+        async () => {
+          const {
+            resolveModelAndSkill,
+            patchModel,
+            nativeImageVariantModel,
+          } = await favoriteResolutionKit();
+
+          // ── Override to the OTHER variant's model → respected ──
+          // A favorite-level manual selection must win over the variant default.
+          // The override target is the native-image variant's declared model —
+          // still a real skill-owned model, never an arbitrary literal.
+          await patchModel(favoriteId, {
+            selectionType: ModelSelectionType.MANUAL,
+            manualModelId: nativeImageVariantModel,
+          });
+          const resolvedOverride = await resolveModelAndSkill(favoriteId);
+          expect(resolvedOverride.model).toBe(nativeImageVariantModel);
+          expect(resolvedOverride.skill).toBe(QUALITY_TESTER_SKILL_ID);
+
+          // Restore the pristine state: no favorite-level selection, cascade
+          // falls back to the skill variant (keeps Part A valid on reruns —
+          // the favorite is reused across suite runs).
+          await patchModel(favoriteId, null);
+
+          // ── The native-image variant favorite → resolves to its pinned model ──
           const resolvedSecond = await resolveModelAndSkill(
             secondVariantFavoriteId,
           );
-          expect(resolvedSecond.model).toBeTruthy();
+          expect(resolvedSecond.model).toBe(nativeImageVariantModel);
           expect(resolvedSecond.skill).toBe(QUALITY_TESTER_SKILL_ID);
         },
         effectiveTestTimeout,
