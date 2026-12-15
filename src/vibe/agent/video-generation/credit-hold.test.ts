@@ -224,10 +224,14 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
         Platform.NEXT_API,
       );
     // The quote is the live catalog price (markup ramps weekly), never a literal.
-    const quote = models.resolveVideoRequest(
-      models.getVideoGenModelById(model),
-      { duration: 15, saveToStudio: true },
-    ).creditCost;
+    const route = models.getVideoGenModelById(model);
+    if (!route) {
+      throw new Error("catalog is missing the video route under test");
+    }
+    const quote = models.resolveVideoRequest(route, {
+      duration: 15,
+      saveToStudio: true,
+    }).creditCost;
     expect(await generate(quote + 100)).toMatchObject({
       success: false,
       errorType: ErrorResponseTypes.CONFLICT,
