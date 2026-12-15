@@ -76,7 +76,11 @@ export function FreeTierPrompt({
   logger: EndpointLogger;
   className?: string;
 }): JSX.Element | null {
-  const { data, record } = useFreeTierFunnel(user, logger, true);
+  const { data, record, canRecordImpression } = useFreeTierFunnel(
+    user,
+    logger,
+    true,
+  );
   const prompt = data?.prompt ?? null;
   const newsletter = useNewsletterCreditBonus(
     user,
@@ -93,17 +97,16 @@ export function FreeTierPrompt({
   const [shown, setShown] = useState<PersonalPrompt | null>(null);
 
   useEffect(() => {
-    if (!data || !prompt || !ready || shown !== null) {
+    if (!data || !prompt || !ready || shown !== null || !canRecordImpression) {
       return;
     }
     if (!claimSessionSlot(prompt, logger)) {
       return;
     }
-    // Shown once the event is stored (or failed): one render, never a loop.
     void record("shown", data.stage, prompt).finally(() => {
       setShown(prompt);
     });
-  }, [data, prompt, ready, shown, record, logger]);
+  }, [data, prompt, ready, shown, record, logger, canRecordImpression]);
 
   if (!data || shown === null || shown !== prompt) {
     return null;

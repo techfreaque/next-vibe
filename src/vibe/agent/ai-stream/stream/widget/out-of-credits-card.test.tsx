@@ -112,6 +112,7 @@ void mock.module("@/credits/public-cap/funnel/hooks", () => ({
       notifyAvailable,
     },
     record: (): Promise<null> => Promise.resolve(null),
+    canRecordImpression: true,
     isRecording: false,
   }),
 }));

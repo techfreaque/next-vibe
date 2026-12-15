@@ -7,9 +7,15 @@
 
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import {
+  addDocumentListener,
+  addWindowListener,
+  getVisibilityState,
+} from "next-vibe/ui/lib/dom";
+import { isOnline } from "next-vibe/ui/lib/media";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
-import { useCallback } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
 import type { FreeTierStage } from "../pacing";
 import type { FunnelClientMetric, FunnelPrompt } from "./constants";
@@ -21,6 +27,23 @@ import definitions from "./definition";
 
 /** The stage moves at most hourly; prompts need no tighter freshness. */
 const FUNNEL_STALE_MS = 5 * 60 * 1000;
+
+function subscribeToImpressionAvailability(onChange: () => void): () => void {
+  const removeVisibility = addDocumentListener("visibilitychange", onChange);
+  const removeOnline = addWindowListener("online", onChange);
+  const removeOffline = addWindowListener("offline", onChange);
+  const removePageshow = addWindowListener("pageshow", onChange);
+  return (): void => {
+    removeVisibility();
+    removeOnline();
+    removeOffline();
+    removePageshow();
+  };
+}
+
+function canRecordVisibleImpression(): boolean {
+  return getVisibilityState() === "visible" && isOnline();
+}
 
 export function useFreeTierFunnel(
   user: JwtPayloadType,
@@ -34,7 +57,15 @@ export function useFreeTierFunnel(
     prompt: FunnelPrompt,
   ) => Promise<FreeTierFunnelPostResponseOutput | null>;
   isRecording: boolean;
+  canRecordImpression: boolean;
 } {
+  // A background render is not a prompt impression. Wait for a visible
+  // connection before claiming the session slot or starting the write.
+  const canRecordImpression = useSyncExternalStore(
+    subscribeToImpressionAvailability,
+    canRecordVisibleImpression,
+    () => false,
+  );
   const endpoint = useEndpoint(
     definitions,
     {
@@ -68,5 +99,6 @@ export function useFreeTierFunnel(
     data: response?.success ? response.data : undefined,
     record,
     isRecording: mutation.isPending,
+    canRecordImpression,
   };
 }

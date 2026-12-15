@@ -422,7 +422,7 @@ function SlotFullBody({
   const logger = useWidgetLogger();
   const pathname = usePathname();
   const funnel = useFreeTierFunnel(user, logger, true);
-  const { record } = funnel;
+  const { record, canRecordImpression } = funnel;
   const [now, setNow] = useState(() => new Date());
   const [notifyAt, setNotifyAt] = useState<string | null>(null);
   const [booking, setBooking] = useState(false);
@@ -437,12 +437,12 @@ function SlotFullBody({
     };
   }, []);
   useEffect(() => {
-    if (shownRef.current) {
+    if (shownRef.current || !canRecordImpression) {
       return;
     }
     shownRef.current = true;
     void record("shown", "slotFull", "slotFull");
-  }, [record]);
+  }, [record, canRecordImpression]);
 
   const reset = describeReset(allowance.resetsAt, locale, now);
   const isBack = now.getTime() >= new Date(allowance.resetsAt).getTime();
