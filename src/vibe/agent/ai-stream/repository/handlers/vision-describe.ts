@@ -19,7 +19,7 @@ import type {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { isToolCallCancelled } from "next-vibe/execute-tool/tool-cancel";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import type { EndpointLogger } from "next-vibe/logger/types";
+import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 
 import {
   ApiProvider,
@@ -28,12 +28,25 @@ import {
 import type { FixtureDownloadEvidence } from "../../../shared/fixture-download";
 import {
   activeProviderAccountHold,
+  isRouteStalled,
   type ProviderAccountHold,
 } from "../../providers/route-stall-breaker";
 import { AbortReason, isStreamAbort } from "../core/constants";
 import { detectVisionRefusal, isModerationError } from "./vision-refusal";
 
 type VisionGenerateResult = Awaited<ReturnType<typeof generateText>>;
+
+type VisionLogMetadata = { [key: string]: LoggerMetadata };
+
+/**
+ * The primary model's failure row, held while the fallback runs so one
+ * failover is one log row: recovered (fallback answered) or not.
+ */
+type PendingPrimaryFailure = {
+  message: string;
+  metadata: VisionLogMetadata;
+  outcome: VisionFailureAttempt["outcome"];
+};
 
 type VisionFailureAttempt = {
   apiProvider: string;
@@ -127,9 +140,56 @@ export async function describeWithVisionFallback<
   const failedAttempts: VisionFailureAttempt[] = [];
   let current: TOption | null = model;
   let isFallback = false;
+  let pendingPrimary: PendingPrimaryFailure | undefined;
+  let fallbackStartedAt = 0;
+  /**
+   * Log the held primary failure. Unrecovered it keeps its own row (the
+   * fallback's row and the terminal error follow). Recovered it becomes the
+   * one failover row (prod 12-15 3Gq1wV + vuBtrd: a NanoGPT 429 the
+   * fallback recovered made two warning groups, neither said it recovered).
+   * A provider failure stays an error after a recovery (2026-12-11 rule);
+   * a refusal or moderation block stays a warning.
+   */
+  const flushPrimary = (
+    fallbackModel: TOption | null,
+    recovered: boolean,
+  ): void => {
+    if (!pendingPrimary) {
+      return;
+    }
+    const held = pendingPrimary;
+    pendingPrimary = undefined;
+    if (!recovered || !fallbackModel) {
+      logger.warn(held.message, held.metadata);
+      return;
+    }
+    const metadata = {
+      ...held.metadata,
+      recovered: true,
+      failover: {
+        fallbackModelId: fallbackModel.id,
+        fallbackProvider: fallbackModel.apiProvider,
+        fallbackProviderModel: fallbackModel.providerModel,
+        failedOutcome: held.outcome,
+        fallbackElapsedMs: Date.now() - fallbackStartedAt,
+      },
+    };
+    if (held.outcome === "provider-error" || held.outcome === "deadline") {
+      logger.error(
+        `${logTag} Vision model failed, fallback model answered`,
+        metadata,
+      );
+      return;
+    }
+    logger.warn(
+      `${logTag} Vision model refused, fallback model answered`,
+      metadata,
+    );
+  };
 
   while (current) {
     if (attemptBudget?.callerSignal.aborted) {
+      flushPrimary(current, false);
       return { ok: false, reason: "Vision description cancelled" };
     }
     // Our provider account refuses every request (spend cap or balance hold,
@@ -158,8 +218,30 @@ export async function describeWithVisionFallback<
       current = holdFallback;
       continue;
     }
+    // One route held after an evidenced stall (e.g. NanoGPT 429
+    // model_overloaded): skip it like the chat bridge does (bridge-call.ts)
+    // instead of paying another 429 before the fallback (prod 12-15 3Gq1wV:
+    // the route was held until 16:35:26, DescribeImage still called it).
+    const stalledFallback: TOption | null =
+      !isFallback && !hold && isRouteStalled(current)
+        ? resolveFallback(current.id)
+        : null;
+    if (stalledFallback) {
+      logger.info(`${logTag} Skipping stalled vision route`, {
+        stalledModelId: current.id,
+        stalledProvider: current.apiProvider,
+        fallbackModelId: stalledFallback.id,
+        mediaSource,
+      });
+      reasons.push(`${current.id}: route stalled`);
+      attemptedModels.push(current.id);
+      isFallback = true;
+      current = stalledFallback;
+      continue;
+    }
     const gate = await params.checkCredits?.(current);
     if (gate && !gate.success) {
+      flushPrimary(current, false);
       return { ok: false, reason: gate.message, creditRefusal: gate };
     }
     let reason: string;
@@ -182,12 +264,7 @@ export async function describeWithVisionFallback<
       const text = result.text.trim();
       const refusal = detectVisionRefusal(text, result.finishReason);
       if (!refusal) {
-        if (isFallback) {
-          logger.info(`${logTag} Fallback vision model succeeded`, {
-            modelId: current.id,
-            failedModelId: model.id,
-          });
-        }
+        flushPrimary(current, true);
         return { ok: true, model: current, result, text };
       }
       reason = refusal;
@@ -197,19 +274,29 @@ export async function describeWithVisionFallback<
         finishReason: result.finishReason,
         outputEmpty: text.length === 0,
       });
-      logger.warn(`${logTag} Vision model refused`, {
-        modelId: current.id,
-        mediaSource,
-        finishReason: result.finishReason,
-        reason,
-        ...mediaContext,
-        visionAttempt: {
-          ...attemptRoute,
-          elapsedMs: Date.now() - startedAt,
-          outputEmpty: text.length === 0,
-          mediaDownload: readMediaDownload?.(),
+      const refusedRow: PendingPrimaryFailure = {
+        message: `${logTag} Vision model refused`,
+        metadata: {
+          modelId: current.id,
+          mediaSource,
+          finishReason: result.finishReason,
+          reason,
+          ...mediaContext,
+          visionAttempt: {
+            ...attemptRoute,
+            elapsedMs: Date.now() - startedAt,
+            outputEmpty: text.length === 0,
+            mediaDownload: readMediaDownload?.(),
+          },
         },
-      });
+        outcome: "unusable-output",
+      };
+      flushPrimary(current, false);
+      if (isFallback) {
+        logger.warn(refusedRow.message, refusedRow.metadata);
+      } else {
+        pendingPrimary = refusedRow;
+      }
     } catch (error) {
       const callerSignal = attemptBudget?.callerSignal;
       const cancelled =
@@ -262,11 +349,11 @@ export async function describeWithVisionFallback<
         });
         return { ok: false, reason, cancelledByUser: true };
       }
-      logger.warn(
-        moderation
+      const failedRow: PendingPrimaryFailure = {
+        message: moderation
           ? `${logTag} Vision model refused by provider moderation`
           : `${logTag} Vision model failed`,
-        {
+        metadata: {
           modelId: current.id,
           visionAttempt: {
             ...failedAttempt,
@@ -289,18 +376,22 @@ export async function describeWithVisionFallback<
           ...mediaContext,
           error: reason,
         },
-      );
-      if (cancelled) {
-        return { ok: false, reason };
-      }
-      failedAttempts.push({
-        ...failedAttempt,
         outcome: timedOut
           ? "deadline"
           : moderation
             ? "moderation"
             : "provider-error",
-      });
+      };
+      flushPrimary(current, false);
+      if (cancelled || isFallback) {
+        logger.warn(failedRow.message, failedRow.metadata);
+      } else {
+        pendingPrimary = failedRow;
+      }
+      if (cancelled) {
+        return { ok: false, reason };
+      }
+      failedAttempts.push({ ...failedAttempt, outcome: failedRow.outcome });
     }
     reasons.push(`${current.id}: ${reason}`);
     if (isFallback) {
@@ -308,19 +399,9 @@ export async function describeWithVisionFallback<
     }
     isFallback = true;
     current = resolveFallback(model.id);
-    if (current) {
-      logger.warn(`${logTag} Retrying with fallback vision model`, {
-        failedModelId: model.id,
-        mediaSource,
-        ...mediaContext,
-        fallbackModelId: current.id,
-        visionAttempt: {
-          failedProvider: model.apiProvider,
-          fallbackProvider: current.apiProvider,
-          failedAttempt: failedAttempts.at(-1),
-          elapsedMs: Date.now() - startedAt,
-        },
-      });
+    fallbackStartedAt = Date.now();
+    if (!current) {
+      flushPrimary(null, false);
     }
   }
 

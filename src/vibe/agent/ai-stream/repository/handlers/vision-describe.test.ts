@@ -13,6 +13,7 @@ import {
 import {
   clearRouteStalls,
   recordProviderAccountHold,
+  recordRouteStall,
 } from "../../providers/route-stall-breaker";
 import { AbortReason, StreamAbortError } from "../core/constants";
 import { describeWithVisionFallback } from "./vision-describe";
@@ -50,8 +51,9 @@ describe("describeWithVisionFallback", () => {
       logTag: "[Test]",
     });
     expect(warn).toHaveBeenCalledWith(
-      "[Test] Vision model refused",
+      "[Test] Vision model refused, fallback model answered",
       expect.objectContaining({
+        recovered: true,
         remoteHost: "example.test",
         urlExt: "png",
         mimeType: "image/png",
@@ -154,6 +156,7 @@ describe("describeWithVisionFallback", () => {
     }
     const modelIds: string[] = [];
     const warn = mock<typeof logger.warn>();
+    const error = mock<typeof logger.error>();
     const outcome = await describeWithVisionFallback({
       model: primary,
       mediaSource: "inline-upload",
@@ -177,31 +180,98 @@ describe("describeWithVisionFallback", () => {
         expect(signal.aborted).toBe(false);
         return Promise.resolve(fakeResult("Red bicycle.", "stop"));
       },
-      logger: { ...logger, warn },
+      logger: { ...logger, warn, error },
       logTag: "[Test]",
     });
     expect(modelIds).toEqual([primary.id, fallback.id]);
-    expect(warn).toHaveBeenCalledWith(
-      "[Test] Vision model failed",
+    // One failover, one row: an error naming the stalled route, marked recovered.
+    expect(warn).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(
+      "[Test] Vision model failed, fallback model answered",
       expect.objectContaining({
+        recovered: true,
+        failover: expect.objectContaining({
+          fallbackModelId: fallback.id,
+          failedOutcome: "deadline",
+        }),
         visionAttempt: expect.objectContaining({
           deadlineMs: 10,
           endReason: "deadline",
-        }),
-      }),
-    );
-    expect(warn).toHaveBeenCalledWith(
-      "[Test] Retrying with fallback vision model",
-      expect.objectContaining({
-        visionAttempt: expect.objectContaining({
-          failedAttempt: expect.objectContaining({
-            outcome: "deadline",
-            errorName: "TimeoutError",
-          }),
+          errorName: "TimeoutError",
         }),
       }),
     );
     expect(outcome).toMatchObject({ ok: true, text: "Red bicycle." });
+  });
+
+  test("a provider error the fallback recovers is one error row (prod 12-15 3Gq1wV + vuBtrd)", async () => {
+    if (!primary || !fallback) {
+      expect.unreachable("expected two vision routes");
+    }
+    const warn = mock<typeof logger.warn>();
+    const error = mock<typeof logger.error>();
+    const info = mock<typeof logger.info>();
+    const outcome = await describeWithVisionFallback({
+      model: primary,
+      mediaSource: "storage-file",
+      mediaContext: { mimeType: "image/gif" },
+      resolveFallback: () => fallback,
+      run: (model) =>
+        model.id === primary.id
+          ? Promise.reject(new Error("Model is temporarily overloaded."))
+          : Promise.resolve(fakeResult("A cat.", "stop")),
+      logger: { ...logger, warn, error, info },
+      logTag: "[DescribeImage]",
+    });
+    expect(outcome).toMatchObject({ ok: true, text: "A cat." });
+    expect(warn).not.toHaveBeenCalled();
+    expect(info).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(
+      "[DescribeImage] Vision model failed, fallback model answered",
+      expect.objectContaining({
+        modelId: primary.id,
+        mimeType: "image/gif",
+        recovered: true,
+        error: "Model is temporarily overloaded.",
+        failover: expect.objectContaining({
+          fallbackModelId: fallback.id,
+          fallbackProvider: fallback.apiProvider,
+          failedOutcome: "provider-error",
+        }),
+      }),
+    );
+  });
+
+  test("a refusal the fallback recovers stays a warning, marked recovered", async () => {
+    if (!primary || !fallback) {
+      expect.unreachable("expected two vision routes");
+    }
+    const warn = mock<typeof logger.warn>();
+    const error = mock<typeof logger.error>();
+    await describeWithVisionFallback({
+      model: primary,
+      mediaSource: "storage-file",
+      resolveFallback: () => fallback,
+      run: (model) =>
+        Promise.resolve(
+          model.id === primary.id
+            ? fakeResult("I'm sorry, I can't describe this image.", "stop")
+            : fakeResult("A cat.", "stop"),
+        ),
+      logger: { ...logger, warn, error },
+      logTag: "[Test]",
+    });
+    expect(error).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      "[Test] Vision model refused, fallback model answered",
+      expect.objectContaining({
+        recovered: true,
+        failover: expect.objectContaining({ failedOutcome: "unusable-output" }),
+      }),
+    );
   });
 
   test("counts a user Stop on the primary NanoGPT description and never starts fallback", async () => {
@@ -393,6 +463,45 @@ describe("describeWithVisionFallback during a provider account hold", () => {
       expect(info).toHaveBeenCalledWith(
         OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL,
         expect.objectContaining({ source: "vision-describe", skippedModelId: primary!.id, holdReason: "insufficient-balance" }),
+      );
+    } finally {
+      clearRouteStalls();
+    }
+  });
+});
+
+describe("describeWithVisionFallback on a stalled route", () => {
+  test("a route held after an overload is skipped to the fallback without another call (prod 12-15 3Gq1wV)", async () => {
+    if (!primary || !fallback) {
+      expect.unreachable("expected two vision routes");
+    }
+    clearRouteStalls();
+    recordRouteStall(primary.apiProvider, primary.providerModel, {
+      kind: "busy-on-retry",
+    });
+    try {
+      const calls: string[] = [];
+      const warn = mock<typeof logger.warn>();
+      const error = mock<typeof logger.error>();
+      const info = mock<typeof logger.info>();
+      const outcome = await describeWithVisionFallback({
+        model: primary,
+        mediaSource: "storage-file",
+        resolveFallback: () => fallback,
+        run: (model) => {
+          calls.push(model.id);
+          return Promise.resolve(fakeResult("A cat.", "stop"));
+        },
+        logger: { ...logger, warn, error, info },
+        logTag: "[Test]",
+      });
+      expect(calls).toEqual([fallback.id]);
+      expect(outcome.ok && outcome.model.id).toBe(fallback.id);
+      expect(warn).not.toHaveBeenCalled();
+      expect(error).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        "[Test] Skipping stalled vision route",
+        expect.objectContaining({ stalledModelId: primary.id, fallbackModelId: fallback.id }),
       );
     } finally {
       clearRouteStalls();
