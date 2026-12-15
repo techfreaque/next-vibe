@@ -1,0 +1,78 @@
+{
+  "type": "json",
+  "url": "https://openrouter.ai/api/v1/chat/completions",
+  "status": 200,
+  "headers": {
+    "access-control-allow-origin": "*",
+    "access-control-expose-headers": "WWW-Authenticate,PAYMENT-REQUIRED,Payment-Receipt,PAYMENT-RESPONSE,Location,X-Generation-Id,X-Audio-Media-Type,x-openrouter-error-origin,x-openrouter-error-tool,X-Provider-Name,request-id,x-openrouter-subscription-passthrough,anthropic-ratelimit-unified-status,Retry-After,cf-ray",
+    "alt-svc": "h3=\":443\"; ma=86400",
+    "cf-ray": "a6856eb2bdf05db1-FRA",
+    "connection": "keep-alive",
+    "content-encoding": "gzip",
+    "content-type": "application/json",
+    "date": "Fri, 11 Dec 2026 15:13:20 GMT",
+    "permissions-policy": "payment=(self \"https://checkout.stripe.com\" \"https://connect-js.stripe.com\" \"https://js.stripe.com\" \"https://*.js.stripe.com\" \"https://hooks.stripe.com\")",
+    "referrer-policy": "no-referrer, strict-origin-when-cross-origin",
+    "server": "cloudflare",
+    "strict-transport-security": "max-age=63072000; includeSubDomains",
+    "transfer-encoding": "chunked",
+    "x-content-type-options": "nosniff",
+    "x-generation-id": "gen-1797001997-oIhiRqPIGQXCa4ytPRXu",
+    "x-openrouter-release": "api;fe076948-6e94-43eb-b610-7a6f109ce413",
+    "set-cookie": "[redacted]"
+  },
+  "body": {
+    "id": "gen-1797001997-oIhiRqPIGQXCa4ytPRXu",
+    "object": "chat.completion",
+    "created": 1797001997,
+    "model": "qwen/qwen3.8-flash",
+    "provider": "Featherless",
+    "system_fingerprint": "fp1-nes",
+    "service_tier": null,
+    "choices": [
+      {
+        "index": 0,
+        "logprobs": null,
+        "finish_reason": "stop",
+        "native_finish_reason": "stop",
+        "message": {
+          "role": "assistant",
+          "content": "\n\nA black bear sits on a wooden log behind the metal bars of a zoo cage, lowering its head and rubbing its face as if grooming or scratching itself.",
+          "refusal": null,
+          "reasoning": "The user wants a detailed description of the video in one short sentence. The video shows a black bear inside a cage, viewed through metal bars. The bear is sitting on a log or wooden platform, appearing to scratch or groom itself, with its head lowered. The setting looks like a zoo enclosure with concrete walls and branches in the background.\n\nI need to combine these elements into a single concise sentence. Let me focus on the key details: black bear, behind cage bars, sitting on a log, possibly scratching/rubbing itself.\n\nDraft: \"A black bear sits on a log behind metal cage bars, lowering its head as if scratching or grooming itself in a zoo enclosure.\"\n\nThat's detailed yet one sentence. Good.\n",
+          "reasoning_details": [
+            {
+              "type": "reasoning.text",
+              "text": "The user wants a detailed description of the video in one short sentence. The video shows a black bear inside a cage, viewed through metal bars. The bear is sitting on a log or wooden platform, appearing to scratch or groom itself, with its head lowered. The setting looks like a zoo enclosure with concrete walls and branches in the background.\n\nI need to combine these elements into a single concise sentence. Let me focus on the key details: black bear, behind cage bars, sitting on a log, possibly scratching/rubbing itself.\n\nDraft: \"A black bear sits on a log behind metal cage bars, lowering its head as if scratching or grooming itself in a zoo enclosure.\"\n\nThat's detailed yet one sentence. Good.\n",
+              "format": "unknown",
+              "index": 0
+            }
+          ]
+        }
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 203,
+      "completion_tokens": 183,
+      "total_tokens": 386,
+      "cost": 0.00012195,
+      "is_byok": false,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0,
+        "video_tokens": 0
+      },
+      "cost_details": {
+        "upstream_inference_cost": 0.00012195,
+        "upstream_inference_prompt_cost": 0.00003045,
+        "upstream_inference_completions_cost": 0.0000915
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 149,
+        "image_tokens": 0,
+        "audio_tokens": 0
+      }
+    }
+  }
+}
