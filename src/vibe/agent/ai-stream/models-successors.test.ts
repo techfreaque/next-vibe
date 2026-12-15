@@ -359,7 +359,7 @@ describe("model browser", () => {
     for (const id of [
       ChatModelId.CLAUDE_OPUS_5_5,
       ChatModelId.GPT_6_2_SOL,
-      ChatModelId.GPT_6_2_ASTRA,
+      ChatModelId.GPT_6_3_ASTRA,
       ChatModelId.DEEPSEEK_V4_1_FLASH_CSF,
       ChatModelId.GEMINI_4_ARGON,
       ChatModelId.GEMINI_4_CARBON,
