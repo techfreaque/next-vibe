@@ -922,7 +922,7 @@ export const translations: typeof enTranslations = {
     },
     nanoGpt: {
       meta: {
-        title: "{{appName}} vs. NanoGPT (2026): Preis, Modelle & Datenschutz",
+        title: "{{appName}} vs. NanoGPT (2026): Preis, Modelle, Datenschutz",
         description:
           "{{appName}} vs. NanoGPT: Prepaid & 12-$-PRO gegen {{modelCount}} Modelle, Pläne plus nicht verfallende Pakete, abliterierte LLMs, Studio & Gratis-Credits.",
         keywords:

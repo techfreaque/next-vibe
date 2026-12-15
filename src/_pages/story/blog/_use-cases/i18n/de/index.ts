@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
         "Über gehostete APIs nicht. {{model}} läuft in unserer Stufe Offen und lässt dramatische, reife Kinoszenen deutlich freier zu als Mainstream-Tools, doch die Moderation des Anbieters blockt explizite 18+-Clips (abgelehnte Aufträge kosten null Credits). Für wirklich unzensierte Videos wechselst du nach einmaliger 18+-Bestätigung im selben Videostudio zu Seedance 2.5 Uncensored oder Seedance 2.5 Flash Uncensored.",
     },
     nsfwLlm: {
-      title: "Bestes NSFW-LLM (2026): Unzensierte Modelle für Chat",
+      title: "Bestes NSFW-LLM (2026): Unzensierte Modelle für Rollenspiel",
       description:
         "Vergleiche die besten NSFW-LLMs im Browser: {{model}}, GLM 5.3 Flash Roleplay, Qwen4 Roleplay und Artemis 31B mit {{freeCreditsGuest}} Gratis-Credits.",
       lead: "Viele Rollenspiel-Apps verstecken ein schwaches Modell hinter einer Monatsgebühr und greifen mitten in der Szene mit stillen Filtern ein. Vergleiche fünf aktive unzensierte LLMs für Erwachsenenfiktion und Dialoge rund um {{model}}, GLM 5.3 Flash Uncensored Roleplay und Artemis 31B, mit lokalem Inkognito-Verlauf im Browser und {{freeCreditsGuest}} Gratis-Credits im Monat.",
