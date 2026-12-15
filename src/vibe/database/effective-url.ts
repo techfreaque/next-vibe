@@ -31,9 +31,10 @@ function defaultHermesPostgresUrl(): string {
 }
 
 export function resolveEffectiveDatabaseUrl(raw: string): string {
-  const effective = isPreviewMode && !cliArgs.includes("--skip-db-setup")
-    ? resolveHermesDatabaseUrl(raw)
-    : raw;
+  const effective =
+    isPreviewMode && !cliArgs.includes("--skip-db-setup")
+      ? resolveHermesDatabaseUrl(raw)
+      : raw;
   if (
     !effective.startsWith("file:") ||
     effective.startsWith("file:///") ||
@@ -45,9 +46,12 @@ export function resolveEffectiveDatabaseUrl(raw: string): string {
   if (isAbsolute(path)) {
     return pathToFileURL(path).href;
   }
-  const projectRoot = z.string({
-    error: "Cannot resolve a relative PGlite DATABASE_URL without a project root. Set an absolute file URL.",
-  }).parse(findProjectEnvironment(process.cwd()).projectRoot);
+  const projectRoot = z
+    .string({
+      error:
+        "Cannot resolve a relative PGlite DATABASE_URL without a project root. Set an absolute file URL.",
+    })
+    .parse(findProjectEnvironment(process.cwd()).projectRoot);
   return pathToFileURL(resolve(projectRoot, path)).href;
 }
 
