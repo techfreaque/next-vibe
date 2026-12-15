@@ -253,7 +253,7 @@ export function createChatInputStore(
           active.attachments = { value };
           persistAttachments(active.key, value);
           show(active);
-          // Large photos are swapped for a 2048 px copy so the send upload is
+          // Large photos are swapped for a 4096 px copy (8 MB and up) so the send upload is
           // small enough to survive a weak uplink (attachment-downscale.ts).
           const draft = active;
           const shrink = async (file: File): Promise<void> => {

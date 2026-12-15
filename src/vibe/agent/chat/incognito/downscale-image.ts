@@ -70,6 +70,7 @@ export function fitWithinLongEdge(
  */
 export async function downscaleIncognitoImage(
   file: File,
+  maxEdge: number = INCOGNITO_IMAGE_MAX_EDGE_PX,
 ): Promise<{ blob: Blob; mimeType: string } | null> {
   const outputType = resizableImageMimeType(file.type);
   // No createImageBitmap: server, tests and React Native keep the original.
@@ -78,13 +79,15 @@ export async function downscaleIncognitoImage(
   }
   let bitmap: ImageBitmap;
   try {
-    bitmap = await createImageBitmap(file);
+    // Bake the EXIF rotation into the pixels: the re-encoded copy carries no
+    // EXIF block, so a sideways photo must be turned before it is drawn.
+    bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
   } catch {
     // Undecodable in this browser: the original is stored as before.
     return null;
   }
   try {
-    const target = fitWithinLongEdge(bitmap.width, bitmap.height);
+    const target = fitWithinLongEdge(bitmap.width, bitmap.height, maxEdge);
     if (!target) {
       return null;
     }
