@@ -126,6 +126,7 @@ export const translations: typeof enTranslations = {
         "Der Lauf hat mehr Ausgabe erzeugt, als die Sandbox zurückgeben kann. Schreibe weniger oder kleinere Dateien.",
       crashed:
         "Die Python-Sandbox ist unerwartet abgebrochen. Starte erneut; passiert es wieder, vereinfache den Code.",
+      cancelled: "Abgebrochen: Der Aufrufer hat den Lauf beendet.",
       unavailable:
         "Die Python-Sandbox ist auf diesem Server gerade nicht verfügbar. Versuch es in einer Minute erneut.",
     },

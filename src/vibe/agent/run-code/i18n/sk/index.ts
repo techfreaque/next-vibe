@@ -125,6 +125,7 @@ export const translations: typeof enTranslations = {
         "Beh vytvoril viac výstupu, než dokáže sandbox vrátiť. Zapisuj menej alebo menšie súbory.",
       crashed:
         "Sandbox Pythonu sa nečakane zastavil. Spusti znova; ak sa to zopakuje, zjednoduš kód.",
+      cancelled: "Zastavené: volajúci beh zrušil.",
       unavailable:
         "Sandbox Pythonu teraz na tomto serveri nie je dostupný. Skús to o minútu.",
     },

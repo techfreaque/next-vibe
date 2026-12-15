@@ -193,6 +193,66 @@ print(checks)
     expect(second.ok && second.result.stdout).toBe("second");
   }, 120_000);
 
+  it("stops a running run when its caller leaves and frees the slot", async () => {
+    const caller = new AbortController();
+    const started = Date.now();
+    const leaving = runInSandbox(
+      {
+        code: "import time\ntime.sleep(60)",
+        cwd: "/work",
+        files: [],
+        writableRoots: ["/documents"],
+      },
+      logger,
+      undefined,
+      caller.signal,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+    caller.abort();
+    const outcome = await leaving;
+    expect(outcome.ok).toBe(false);
+    expect(!outcome.ok && outcome.kind).toBe("cancelled");
+    expect(Date.now() - started).toBeLessThan(15_000);
+    // The only slot is free again: the next run starts without a queue.
+    const positions: number[] = [];
+    const next = await runInSandbox(
+      { code: 'print("next")', cwd: "/work", files: [], writableRoots: ["/documents"] },
+      logger,
+      (position) => positions.push(position),
+    );
+    expect(positions).toEqual([]);
+    expect(next.ok && next.result.stdout).toBe("next");
+  }, 120_000);
+
+  it("drops a queued run whose caller leaves, without taking a slot", async () => {
+    const busy = runInSandbox(
+      {
+        code: 'import time\ntime.sleep(3)\nprint("busy")',
+        cwd: "/work",
+        files: [],
+        writableRoots: ["/documents"],
+      },
+      logger,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const caller = new AbortController();
+    const positions: number[] = [];
+    const queued = runInSandbox(
+      { code: 'print("never")', cwd: "/work", files: [], writableRoots: ["/documents"] },
+      logger,
+      (position) => positions.push(position),
+      caller.signal,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    caller.abort();
+    const dropped = await queued;
+    expect(positions).toEqual([1]);
+    expect(!dropped.ok && dropped.kind).toBe("cancelled");
+    expect(!dropped.ok && dropped.cpuSeconds).toBe(0);
+    const done = await busy;
+    expect(done.ok && done.result.stdout).toBe("busy");
+  }, 120_000);
+
   it("never downloads packages where downloads are off (prod servers)", async () => {
     const root = join(process.cwd(), ".tmp", `run-code-bake-${crypto.randomUUID()}`);
     await mkdir(root, { recursive: true });
@@ -527,6 +587,53 @@ print(os.path.exists("/documents/rt/table.xlsx"))
     await busy;
     expect(partials).toEqual([{ queuePosition: 1 }]);
     expect(queued.success && queued.data.stdout).toBe("after the queue");
+  }, 120_000);
+
+  it("charges no base price for a run whose caller left", async () => {
+    if (!owner) {
+      expect.unreachable("owner not created");
+    }
+    const { user } = owner;
+    const usageRows = async (): Promise<number> => {
+      const wallets = await db
+        .select({ id: creditWallets.id })
+        .from(creditWallets)
+        .where(
+          or(
+            eq(creditWallets.userId, user.id),
+            eq(creditWallets.leadId, user.leadId),
+          ),
+        );
+      const rows = await db
+        .select({ id: creditTransactions.id })
+        .from(creditTransactions)
+        .where(
+          and(
+            inArray(
+              creditTransactions.walletId,
+              wallets.map(({ id }) => id),
+            ),
+            eq(creditTransactions.type, CreditTransactionType.USAGE),
+            eq(creditTransactions.feature, RUN_CODE_ALIAS),
+          ),
+        );
+      return rows.length;
+    };
+    const before = await usageRows();
+    const caller = new AbortController();
+    const started = Date.now();
+    const pending = sendTestRequest({
+      endpoint: runCodeDefinition.POST,
+      data: { code: "import time\ntime.sleep(60)" },
+      user,
+      toolExecutionContext: makeHeadlessContext(caller.signal, undefined, "UTC"),
+    });
+    setTimeout(() => caller.abort(), 2_000);
+    const res = await pending;
+    expect(res.success).toBe(false);
+    expect(Date.now() - started).toBeLessThan(20_000);
+    // A 2 s sleep uses no CPU past the included seconds: nothing to settle.
+    expect(await usageRows()).toBe(before);
   }, 120_000);
 
   it("keeps incognito files lead-owned and out of the Cortex", async () => {

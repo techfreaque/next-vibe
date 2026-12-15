@@ -9,11 +9,16 @@
  * `node:http` Server is not a `node:net` Server. Next keeps its server private,
  * so the only seam that sees it is `listen()` itself: record every HTTP server
  * that starts listening in this process (./renderer-listeners.ts closes them).
+ *
+ * The same seam bridges a client disconnect into the response `close` event
+ * Bun omits (./client-close-bridge.ts), so route handlers' `request.signal`
+ * fires when the proxy aborts its upstream request.
  */
 import { Server } from "node:http";
 
 import { z } from "zod";
 
+import { bridgeClientClose } from "./client-close-bridge";
 import { recordRendererWarmupRequest } from "./renderer-listeners";
 
 const ListenMethodSchema = z.custom<Server["listen"]>(
@@ -39,8 +44,10 @@ if (globalThis.__vibeRendererListeners === undefined) {
         if (!listeners.has(this)) {
           listeners.add(this);
           this.prependListener("request", recordRendererWarmupRequest);
+          this.prependListener("request", bridgeClientClose);
           this.once("close", () => {
             this.removeListener("request", recordRendererWarmupRequest);
+            this.removeListener("request", bridgeClientClose);
             listeners.delete(this);
           });
         }

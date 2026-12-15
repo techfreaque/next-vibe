@@ -119,6 +119,7 @@ export const translations = {
         "The run produced more output than the sandbox can return. Write fewer or smaller files.",
       crashed:
         "The Python sandbox stopped unexpectedly. Run again; if it repeats, simplify the code.",
+      cancelled: "Stopped: the caller cancelled the run.",
       unavailable:
         "The Python sandbox is not available on this server right now. Try again in a minute.",
     },

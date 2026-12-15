@@ -124,6 +124,7 @@ export const translations: typeof enTranslations = {
         "Run menghasilkan output lebih banyak daripada yang bisa dikembalikan sandbox. Tulis lebih sedikit file atau file yang lebih kecil.",
       crashed:
         "Sandbox Python berhenti tiba-tiba. Jalankan lagi; jika terulang, sederhanakan kodenya.",
+      cancelled: "Dihentikan: pemanggil membatalkan proses ini.",
       unavailable:
         "Sandbox Python sedang tidak tersedia di server ini. Coba lagi dalam satu menit.",
     },

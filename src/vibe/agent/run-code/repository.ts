@@ -142,10 +142,18 @@ export class RunCodeRepository {
           queuePosition: position,
         });
       },
+      // Tied to the caller: an HTTP client that closes or an AI turn that is
+      // stopped ends the run and frees its sandbox slot.
+      toolExecutionContext.abortSignal,
     );
 
     if (!outcome.ok) {
-      logger.warn(`${LOG_TAG} Run stopped`, {
+      // A caller that left is an outcome, not a sandbox problem.
+      const log =
+        outcome.kind === "cancelled"
+          ? logger.info.bind(logger)
+          : logger.warn.bind(logger);
+      log(`${LOG_TAG} Run stopped`, {
         kind: outcome.kind,
         cpuSeconds: outcome.cpuSeconds,
         peakMemoryMb: outcome.peakMemoryMb,
@@ -153,7 +161,18 @@ export class RunCodeRepository {
         inputFiles: plan.files.length,
         inputBytes: plan.totalBytes,
       });
-      // Like every failed tool call, a stopped run costs nothing.
+      if (outcome.kind === "cancelled") {
+        // The caller left mid-run: the base price stays unpaid like every
+        // failed call, but CPU past the included seconds already ran.
+        await RunCodeRepository.chargeOvertime({
+          cpuSeconds: outcome.cpuSeconds,
+          user,
+          locale,
+          logger,
+          toolExecutionContext,
+        });
+      }
+      // Like every failed tool call, a stopped run costs no base price.
       return fail({
         message: RunCodeRepository.failureMessage(outcome.kind, t),
         errorType:
@@ -262,6 +281,8 @@ export class RunCodeRepository {
         return t("post.errors.outputLimit");
       case "crashed":
         return t("post.errors.crashed");
+      case "cancelled":
+        return t("post.errors.cancelled");
       default:
         return t("post.errors.unavailable");
     }

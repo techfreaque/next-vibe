@@ -125,6 +125,7 @@ export const translations: typeof enTranslations = {
         "La ejecución generó más salida de la que el sandbox puede devolver. Escribe menos archivos o más pequeños.",
       crashed:
         "El sandbox de Python se detuvo de forma inesperada. Vuelve a ejecutarlo; si se repite, simplifica el código.",
+      cancelled: "Detenido: quien lo lanzó canceló la ejecución.",
       unavailable:
         "El sandbox de Python no está disponible en este servidor ahora mismo. Inténtalo de nuevo en un minuto.",
     },

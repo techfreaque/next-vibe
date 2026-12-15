@@ -99,7 +99,9 @@ export type SandboxFailureKind =
   | "memory-limit"
   | "wall-limit"
   | "output-limit"
-  | "crashed";
+  | "crashed"
+  /** The caller left (HTTP client closed, AI turn stopped). */
+  | "cancelled";
 
 export type SandboxRunOutcome =
   | {
@@ -365,21 +367,43 @@ function allowProcessExit(timer: number | NodeJS.Timeout): void {
 /**
  * Take a run slot, or wait in line for one. `onQueued` hears the caller's
  * place in line once, when it has to wait. No timeout: a queued run waits as
- * long as the runs ahead of it (each bounded by its own limits).
+ * long as the runs ahead of it (each bounded by its own limits). A caller
+ * that leaves while queued gives up its place: resolves false, no slot taken.
  */
 async function acquireSlot(
   onQueued: ((position: number) => void) | undefined,
-): Promise<void> {
+  signal: AbortSignal | undefined,
+): Promise<boolean> {
+  if (signal?.aborted) {
+    return false;
+  }
   if (pool.running < RUN_CODE_CAPACITY.concurrentRuns) {
     pool.running++;
-    return;
+    return true;
   }
-  const waiting = new Promise<void>((resolve) => {
-    pool.waiters.push(resolve);
+  let onAbort: (() => void) | undefined;
+  const admitted = await new Promise<boolean>((resolve) => {
+    const waiter = (): void => {
+      resolve(true);
+    };
+    pool.waiters.push(waiter);
+    onAbort = (): void => {
+      const index = pool.waiters.indexOf(waiter);
+      if (index !== -1) {
+        pool.waiters.splice(index, 1);
+        resolve(false);
+      }
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+    onQueued?.(pool.waiters.length);
   });
-  onQueued?.(pool.waiters.length);
-  await waiting;
-  pool.running++;
+  if (onAbort) {
+    signal?.removeEventListener("abort", onAbort);
+  }
+  if (admitted) {
+    pool.running++;
+  }
+  return admitted;
 }
 
 function releaseSlot(): void {
@@ -390,12 +414,15 @@ function releaseSlot(): void {
 
 /**
  * Run Python once in a fresh sandbox. Never rejects: every failure comes
- * back as an outcome the caller can report.
+ * back as an outcome the caller can report. `signal` is the caller's
+ * lifetime: when it aborts, a queued run leaves the line and a running one
+ * is killed at once, freeing its slot (kind "cancelled", with the CPU used).
  */
 export async function runInSandbox(
   request: SandboxRunRequest,
   logger: EndpointLogger,
   onQueued?: (position: number) => void,
+  signal?: AbortSignal,
 ): Promise<SandboxRunOutcome> {
   const started = Date.now();
   const unavailable = (detail: string): SandboxRunOutcome => ({
@@ -420,7 +447,17 @@ export async function runInSandbox(
   }
   const { assets } = prepared;
 
-  await acquireSlot(onQueued);
+  const cancelled = (): SandboxRunOutcome => ({
+    ok: false,
+    kind: "cancelled",
+    detail: "caller left before the run started",
+    cpuSeconds: 0,
+    peakMemoryMb: 0,
+    wallMs: Date.now() - started,
+  });
+  if (!(await acquireSlot(onQueued, signal))) {
+    return cancelled();
+  }
   try {
     let sandbox = pool.warm;
     let warmStart = true;
@@ -443,7 +480,12 @@ export async function runInSandbox(
     }
     // The next caller finds a booted interpreter.
     bootWarm(assets, nodeBinary, logger);
-    return await executeOnce(sandbox, request, warmStart, logger);
+    if (signal?.aborted) {
+      // Left while the interpreter booted: drop this process unused.
+      sandbox.child.kill("SIGKILL");
+      return cancelled();
+    }
+    return await executeOnce(sandbox, request, warmStart, logger, signal);
   } finally {
     releaseSlot();
   }
@@ -454,6 +496,7 @@ function executeOnce(
   request: SandboxRunRequest,
   warmStart: boolean,
   logger: EndpointLogger,
+  signal: AbortSignal | undefined,
 ): Promise<SandboxRunOutcome> {
   const { child } = sandbox;
   const pid = child.pid;
@@ -472,6 +515,7 @@ function executeOnce(
       settled = true;
       clearInterval(sampler);
       clearTimeout(wallTimer);
+      signal?.removeEventListener("abort", onAbort);
       if (!sandbox.exited) {
         child.kill("SIGKILL");
       }
@@ -507,6 +551,21 @@ function executeOnce(
     const wallTimer = setTimeout(() => {
       fail("wall-limit", `${String(RUN_CODE_LIMITS.wallSeconds)} s`);
     }, RUN_CODE_LIMITS.wallSeconds * 1000);
+    // The caller left: stop now, with the CPU measured so far, and free the
+    // slot for the next run instead of holding it until a limit.
+    const onAbort = (): void => {
+      const last = pid ? sampleProcess(pid) : null;
+      if (last) {
+        cpuSeconds = Math.max(0, last.cpuSeconds - baselineCpu);
+        peakMemoryMb = Math.max(peakMemoryMb, last.rssMb);
+      }
+      fail("cancelled", "caller left");
+    };
+    if (signal?.aborted) {
+      onAbort();
+      return;
+    }
+    signal?.addEventListener("abort", onAbort, { once: true });
 
     const tryParse = (): void => {
       const newline = sandbox.buffer.indexOf("\n");
@@ -544,7 +603,7 @@ function executeOnce(
     child.stdout?.on("data", () => {
       tryParse();
     });
-    child.on("exit", (code, signal) => {
+    child.on("exit", (code, exitSignal) => {
       sandbox.exited = true;
       if (!settled) {
         // A result line may still sit in the buffer.
@@ -554,10 +613,10 @@ function executeOnce(
         const detail = sandbox.stderrTail.slice(-500);
         logger.warn("[RunCode] Sandbox exited without a result", {
           code,
-          signal,
+          signal: exitSignal,
           stderr: detail,
         });
-        fail("crashed", detail || `exit ${String(code ?? signal)}`);
+        fail("crashed", detail || `exit ${String(code ?? exitSignal)}`);
       }
     });
 

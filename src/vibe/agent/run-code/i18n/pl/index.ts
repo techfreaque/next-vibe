@@ -125,6 +125,7 @@ export const translations: typeof enTranslations = {
         "Uruchomienie wygenerowało więcej danych, niż piaskownica może zwrócić. Zapisuj mniej plików albo mniejsze.",
       crashed:
         "Piaskownica Pythona nieoczekiwanie się zatrzymała. Uruchom ponownie; jeśli to się powtórzy, uprość kod.",
+      cancelled: "Zatrzymano: wywołujący anulował uruchomienie.",
       unavailable:
         "Piaskownica Pythona jest teraz niedostępna na tym serwerze. Spróbuj za minutę.",
     },

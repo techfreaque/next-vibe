@@ -125,6 +125,7 @@ export const translations: typeof enTranslations = {
         "L'exécution a produit plus de données que le bac à sable ne peut en renvoyer. Écrivez moins de fichiers ou des fichiers plus petits.",
       crashed:
         "Le bac à sable Python s'est arrêté de façon inattendue. Relancez ; si cela se reproduit, simplifiez le code.",
+      cancelled: "Arrêté : l'appelant a annulé l'exécution.",
       unavailable:
         "Le bac à sable Python n'est pas disponible sur ce serveur pour le moment. Réessayez dans une minute.",
     },
