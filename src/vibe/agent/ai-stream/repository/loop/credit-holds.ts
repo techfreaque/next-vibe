@@ -796,16 +796,24 @@ export class TurnCreditHolds {
     try {
       const result = await db.transaction(async (tx) => {
         const now = new Date();
-        const rows = await tx
+        // Lock in id order like every other multi-hold write (keepalive,
+        // reservation, settlement), then keep the oldest holds first.
+        const locked = await tx
           .select({
             id: creditHolds.id,
             amount: creditHolds.amount,
             expiresAt: creditHolds.expiresAt,
+            createdAt: creditHolds.createdAt,
           })
           .from(creditHolds)
           .where(inArray(creditHolds.id, this.nativeHoldIds))
-          .orderBy(creditHolds.createdAt, creditHolds.id)
+          .orderBy(creditHolds.id)
           .for("update");
+        const rows = locked.toSorted(
+          (a, b) =>
+            a.createdAt.getTime() - b.createdAt.getTime() ||
+            (a.id < b.id ? -1 : 1),
+        );
         let retained = 0;
         const released = new Set(this.nativeHoldIds);
         for (const { id, amount, expiresAt } of rows) {

@@ -1437,7 +1437,10 @@ export async function onToolError(
   // Step 4: Execute the tool (same as regular tool execution)
   const fallbackResult = invalidConfirmation
     ? { error: invalidConfirmation }
-    : await executeFallbackTool(state, part.toolName, args, part.toolCallId);
+    : await executeFallbackTool(state, part.toolName, args, part.toolCallId, {
+        toolMessageId,
+        leafMessageId: toolCallData.parentId,
+      });
 
   if (fallbackResult && "data" in fallbackResult) {
     applyEndLoop(state, toolCallData.toolCall);
@@ -1631,8 +1634,21 @@ async function executeFallbackTool(
   toolName: string,
   args: WidgetData | undefined,
   toolCallId: string,
+  callMessage: { toolMessageId: string; leafMessageId: string | null },
 ): Promise<{ data: WidgetData } | { error: ErrorResponseType } | null> {
-  const { user, locale, logger, toolExecutionContext, model, skill } = state.p;
+  const { user, locale, logger, model, skill } = state.p;
+  const sharedContext = state.p.toolExecutionContext;
+  // The same per-call identity tools-loader gives a native call: without it
+  // a model's ai-run from an incognito thread counted as a direct background
+  // run (prod bzdJzrt 2026-12-15: guest refused; a signed-in user's sub-run
+  // would have left incognito), and DETACH task ids lost their call id.
+  const toolExecutionContext = {
+    ...sharedContext,
+    waitingForRemoteResult: false as boolean | undefined,
+    callerToolCallId: toolCallId,
+    currentToolMessageId: callMessage.toolMessageId,
+    leafMessageId: callMessage.leafMessageId ?? sharedContext.leafMessageId,
+  };
 
   try {
     logger.debug(
@@ -1683,6 +1699,16 @@ async function executeFallbackTool(
       toolExecutionContext,
       platform: Platform.AI,
     });
+    // Flags the loop reads from the shared context (tools-loader does the same).
+    if (toolExecutionContext.waitingForRemoteResult) {
+      sharedContext.waitingForRemoteResult = true;
+      sharedContext.pendingTimeoutMs = toolExecutionContext.pendingTimeoutMs;
+    }
+    if (toolExecutionContext.stepHasToolsAwaitingConfirmation) {
+      sharedContext.stepHasToolsAwaitingConfirmation = true;
+    }
+    sharedContext.suppressedWakeUpToolMessageIds ??=
+      toolExecutionContext.suppressedWakeUpToolMessageIds;
 
     if (!result.success) {
       // The error goes back to the model as its tool result. Bad input /

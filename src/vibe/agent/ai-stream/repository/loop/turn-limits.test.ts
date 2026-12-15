@@ -1132,6 +1132,39 @@ it.each([
   });
 });
 
+it("gives a discovered tool call its own call identity", async () => {
+  const { loop } = makeToolLoop({ creditBalance: 100_000 });
+  const dispatch = spyOn(RouteExecuteRepository, "execute").mockResolvedValue(
+    success({ result: { imageUrl: "https://example.test/fixture.png" } }),
+  );
+  const messageId = crypto.randomUUID();
+  const parentId = crypto.randomUUID();
+  const part = {
+    type: "tool-error" as const,
+    toolName: "generate_image",
+    toolCallId: "fixture-call-identity",
+  };
+  await onToolError(loop, part, {
+    messageId,
+    toolCallData: {
+      parentId,
+      toolCall: {
+        toolCallId: part.toolCallId,
+        toolName: part.toolName,
+        args: { prompt: "Draw a bicycle." },
+      },
+    },
+  });
+  // ai-run reads callerToolCallId: without it a model's sub-run counted as a
+  // direct background run (guest refused, incognito parent left behind).
+  expect(dispatch.mock.calls[0]?.[5]).toMatchObject({
+    callerToolCallId: part.toolCallId,
+    currentToolMessageId: messageId,
+    leafMessageId: parentId,
+  });
+  expect(loop.p.toolExecutionContext.callerToolCallId).toBeUndefined();
+});
+
 it("keeps conflicting discovered image prompts out of dispatch", async () => {
   const { loop } = makeToolLoop({ creditBalance: 100_000 });
   const dispatch = spyOn(RouteExecuteRepository, "execute");

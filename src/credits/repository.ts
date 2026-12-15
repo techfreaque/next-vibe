@@ -3387,6 +3387,27 @@ export class CreditRepository {
   }
 
   /**
+   * Row-lock holds in id order before writing several of them. The keepalive
+   * timer (no pool lock) and a step's reservation (settle + keepAlive) write
+   * the same rows; unordered multi-row writes deadlocked (prod Urmg9_R
+   * 2026-12-15, 40P01 between two 13-hold expiry updates of one turn).
+   */
+  private static async lockHoldRowsInOrder(
+    tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+    holdIds: readonly string[],
+  ): Promise<void> {
+    if (holdIds.length < 2) {
+      return;
+    }
+    await tx
+      .select({ id: creditHolds.id })
+      .from(creditHolds)
+      .where(inArray(creditHolds.id, [...holdIds]))
+      .orderBy(creditHolds.id)
+      .for("update");
+  }
+
+  /**
    * Reserve credits for ONE model request, before the provider call.
    *
    * Under the pool's hold lock: spendable now (what the walk could debit)
@@ -3488,6 +3509,10 @@ export class CreditRepository {
           } as const;
         }
         const expiresAt = new Date(now.getTime() + CREDIT_HOLD_TTL_MS);
+        await CreditRepository.lockHoldRowsInOrder(tx, [
+          ...(settle ? [settle.holdId] : []),
+          ...(keepAlive ?? []),
+        ]);
         if (settle) {
           await tx
             .update(creditHolds)
@@ -3712,11 +3737,15 @@ export class CreditRepository {
     if (holdIds.length === 0) {
       return;
     }
+    const startedAt = Date.now();
     try {
-      await db
-        .update(creditHolds)
-        .set({ expiresAt: new Date(Date.now() + CREDIT_HOLD_TTL_MS) })
-        .where(inArray(creditHolds.id, [...holdIds]));
+      await db.transaction(async (tx) => {
+        await CreditRepository.lockHoldRowsInOrder(tx, holdIds);
+        await tx
+          .update(creditHolds)
+          .set({ expiresAt: new Date(startedAt + CREDIT_HOLD_TTL_MS) })
+          .where(inArray(creditHolds.id, [...holdIds]));
+      });
     } catch (error) {
       // The holds keep their previous expiry; the next tick or request retries.
       logger.error(
@@ -3724,6 +3753,8 @@ export class CreditRepository {
         parseError(error),
         {
           holds: holdIds.length,
+          // Lock wait vs instant failure (deadlock, dropped connection).
+          elapsedMs: Date.now() - startedAt,
         },
       );
     }
@@ -3738,7 +3769,12 @@ export class CreditRepository {
       return;
     }
     try {
-      await db.delete(creditHolds).where(inArray(creditHolds.id, [...holdIds]));
+      await db.transaction(async (tx) => {
+        await CreditRepository.lockHoldRowsInOrder(tx, holdIds);
+        await tx
+          .delete(creditHolds)
+          .where(inArray(creditHolds.id, [...holdIds]));
+      });
     } catch (error) {
       // They expire on their own (CREDIT_HOLD_TTL_MS); only availability suffers.
       logger.error(
@@ -3983,6 +4019,7 @@ export class CreditRepository {
         if (settlingHoldIds && settlingHoldIds.length > 0) {
           // Same lock as reserveModelRequest: the hold disappears in the same
           // commit that debits the credits it protected.
+          await CreditRepository.lockHoldRowsInOrder(tx, settlingHoldIds);
           await tx
             .delete(creditHolds)
             .where(inArray(creditHolds.id, [...settlingHoldIds]));
