@@ -25,6 +25,8 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { forwardWireObserver } from "./stream-transport";
+
 /** The refusal text kept in the log row (model output, not the prompt). */
 const LOGGED_REFUSAL_CHARS = 500;
 
@@ -136,11 +138,16 @@ export async function surfaceRefusalField(
   if (surfaced !== text) {
     headers.delete("content-length");
   }
-  return new Response(surfaced, {
+  const surfacedResponse = new Response(surfaced, {
     status: response.status,
     statusText: response.statusText,
     headers,
   });
+  // Turn timing observes the transport body; keep its reports flowing.
+  if (surfacedResponse.body) {
+    forwardWireObserver(response.body, surfacedResponse.body);
+  }
+  return surfacedResponse;
 }
 
 /**
@@ -310,7 +317,7 @@ export function surfaceStreamedRefusal(
     return `data: ${JSON.stringify(surfaced)}${carriageReturn ? "\r" : ""}`;
   };
 
-  return body.pipeThrough(
+  const surfacedBody = body.pipeThrough(
     new TransformStream<Uint8Array, Uint8Array>({
       transform(bytes, controller): void {
         const text = pendingLine + decoder.decode(bytes, { stream: true });
@@ -334,4 +341,9 @@ export function surfaceStreamedRefusal(
       },
     }),
   );
+  // Turn timing observes the transport body (first output, prelude, serving
+  // host); the wrapper forwards those reports (prod 8d2381e463 dropped them,
+  // so NanoGPT attempts lost firstOutputAtMs).
+  forwardWireObserver(body, surfacedBody);
+  return surfacedBody;
 }
