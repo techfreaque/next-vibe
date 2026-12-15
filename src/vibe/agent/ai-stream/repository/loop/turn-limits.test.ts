@@ -1463,9 +1463,9 @@ it("rejects a Cortex read without a path before dispatch and links the failed ca
 });
 
 it.each([
-  { toolName: "web-search", input: { query: "train schedules" }, field: "query" },
-  { toolName: "rename-thread", input: { title: "Weekend plans" }, field: "title" },
-])("requires the missing input before dispatching %j", async ({ toolName, input, field }) => {
+  { toolName: "web-search", input: { query: "train schedules" }, hint: "input.query: required" },
+  { toolName: "rename-thread", input: { description: "Weekend plans" }, hint: "Provide title or description" },
+])("requires the missing input before dispatching %j", async ({ toolName, input, hint }) => {
   const { loop, dispatch, stored } = makeRenameReplay([
     { args: { toolName, input: {} } },
     { args: { toolName, input } },
@@ -1474,9 +1474,7 @@ it.each([
 
   expect(dispatch).toHaveBeenCalledTimes(1);
   expect(dispatch.mock.calls[0]?.[0].input).toEqual(input);
-  expect(stored.mock.calls[0]?.[0].error?.message).toContain(
-    `input.${field}: required`,
-  );
+  expect(stored.mock.calls[0]?.[0].error?.message).toContain(hint);
 });
 
 it("reports the shape of an unrecoverable singleton wrapper input", async () => {
@@ -1499,7 +1497,7 @@ it("reports the shape of an unrecoverable singleton wrapper input", async () => 
       wrapperInputArrayLength: 1,
       wrapperInputSingletonShape: "string",
       wrapperInputSingletonEncoding: "plain-text",
-      targetFields: { inputShape: "array", missingRequiredFields: ["title"] },
+      targetFields: { inputShape: "array", missingRequiredFields: [] },
     },
   });
   expect(JSON.stringify(warning)).not.toContain("private plain text");
@@ -1672,7 +1670,7 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
   const renameSchema = asSchema(renameTool?.inputSchema);
   const searchSchema = asSchema(tools?.["web-search"]?.inputSchema);
   expect((await imageSchema.jsonSchema).required).toContain("prompt");
-  expect((await renameSchema.jsonSchema).required).toContain("title");
+  expect((await renameSchema.jsonSchema).required ?? []).not.toContain("title");
   const searchWireSchema = await searchSchema.jsonSchema;
   expect(searchWireSchema.required).toContain("query");
   expect(searchWireSchema.properties?.url).toBeUndefined();
@@ -1688,6 +1686,7 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
   ).toBe(false);
   expect((await imageSchema.validate?.({}))?.success).toBe(false);
   expect((await renameSchema.validate?.({}))?.success).toBe(false);
+  expect((await renameSchema.validate?.({ description: "Trip preview" }))?.success).toBe(true);
 
   const dispatch = spyOn(RouteExecuteRepository, "execute")
     .mockResolvedValue(success({ result: "fixture" }));
@@ -1712,7 +1711,7 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
   expect(JSON.parse(requestBodies[0] ?? "{}")).toMatchObject({
     tools: expect.arrayContaining([
       expect.objectContaining({ function: expect.objectContaining({ name: "generate_image", parameters: expect.objectContaining({ required: ["prompt"] }) }) }),
-      expect.objectContaining({ function: expect.objectContaining({ name: "rename-thread", parameters: expect.objectContaining({ required: ["title"] }) }) }),
+      expect.objectContaining({ function: expect.objectContaining({ name: "rename-thread", parameters: expect.objectContaining({ properties: expect.objectContaining({ title: expect.anything(), description: expect.anything() }) }) }) }),
       expect.objectContaining({ function: expect.objectContaining({ name: "web-search", parameters: expect.objectContaining({ required: ["query"] }) }) }),
     ]),
   });
@@ -1748,8 +1747,9 @@ it("gives OpenUncensored GLM the required tool fields without changing the execu
     "rename-thread",
   ]);
   const flashRenameSchema = asSchema(flash.tools?.["rename-thread"]?.inputSchema);
-  expect((await flashRenameSchema.jsonSchema).required).toEqual(["title"]);
+  expect((await flashRenameSchema.jsonSchema).required ?? []).not.toContain("title");
   expect((await flashRenameSchema.validate?.({}))?.success).toBe(false);
+  expect((await flashRenameSchema.validate?.({ description: "Trip preview" }))?.success).toBe(true);
 
   const fetchSetup = await ToolsSetupHandler.setupStreamingTools({
     ...setup,
@@ -2081,9 +2081,9 @@ it("gives MiniMax a direct web-search schema only when the tool is visible and a
 });
 
 it("preserves a target validation error and lets the model correct an endLoop call", async () => {
-  const missingTitle = { toolName: "rename-thread", callbackMode: "endLoop" };
+  const missingChange = { toolName: "rename-thread", callbackMode: "endLoop" };
   const { loop, replay, dispatch, stored, warnings } = makeRenameReplay([
-    { answer: "Hello!", args: missingTitle },
+    { answer: "Hello!", args: missingChange },
     { args: rename },
   ]);
   const handler = await getRouteHandler("rename-thread");
@@ -2098,29 +2098,29 @@ it("preserves a target validation error and lets the model correct an endLoop ca
   });
   expect(validation).toMatchObject({
     success: false,
-    errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    errorType: ErrorResponseTypes.BAD_REQUEST,
   });
   if (!validation || !("success" in validation) || validation.success) {
     return;
   }
   expect(validation.message).toContain(
-    "{ title: string, description?: string }",
+    "at least one field is provided",
   );
   await loop.run();
   expect(replay).toHaveBeenCalledTimes(2);
   expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
   expect(stored.mock.calls[0]?.[0].toolCall).toMatchObject({
-    args: missingTitle,
+    args: missingChange,
     error: { errorType: ErrorResponseTypes.VALIDATION_ERROR },
   });
-  expect(stored.mock.calls[0]?.[0].toolCall.args).toEqual(missingTitle);
+  expect(stored.mock.calls[0]?.[0].toolCall.args).toEqual(missingChange);
   const warning = warnings.mock.calls.find(
     ([message]) => message === "[AI Stream] Invalid model tool arguments",
   );
   expect(warning?.[1]).toMatchObject({
     toolValidationTurnEvidence: {
       source: "recorded-input",
-      targetFields: { inputShape: "missing", missingRequiredFields: ["title"] },
+      targetFields: { inputShape: "missing", missingRequiredFields: [] },
     },
   });
 });
@@ -2350,7 +2350,7 @@ it("counts a rejected rename once the model's next request carried the error", a
   timing.log(loop.p.logger, loop.p.model, "fixture", undefined);
 
   expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
-  expect(requestBodies[1]).toContain("input.title");
+  expect(requestBodies[1]).toContain("Provide title or description");
   expect(warnings).not.toHaveBeenCalledWith(
     "[AI Stream] Invalid model tool arguments",
     expect.anything(),

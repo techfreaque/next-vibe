@@ -100,6 +100,20 @@ const LOCAL_CATALOG_SLICE_MS = 8;
 const SLOW_TOOL_IMPORT_MS = 20;
 const LOCAL_EXECUTE_TOOL_HINT =
   "Use the local tool name exactly as listed, without an instance prefix. Omit instanceId.";
+const THREAD_RENAME_CHANGE_REQUIRED =
+  "Provide title or description to update the thread.";
+
+function threadRenameNeedsChange(input: WidgetData): boolean {
+  return (
+    input === undefined ||
+    (input !== null &&
+      typeof input === "object" &&
+      !Array.isArray(input) &&
+      !(input instanceof Date) &&
+      !Object.hasOwn(input, "title") &&
+      !Object.hasOwn(input, "description"))
+  );
+}
 
 function yieldEventLoopTurn(): Promise<void> {
   return new Promise<void>((resolve) => {
@@ -236,6 +250,15 @@ export function createToolFromEndpoint(
         for (const message of aiRunModelSourceIssues(raw)) {
           ctx.addIssue({ code: "custom", path: ["skill"], message });
         }
+      }
+      if (
+        toolName === THREAD_RENAME_ALIAS &&
+        threadRenameNeedsChange(normalizeArgs(raw))
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          message: THREAD_RENAME_CHANGE_REQUIRED,
+        });
       }
       return;
     }
@@ -807,6 +830,14 @@ export async function modelTargetIssues(
   }
   const offeredSchema = toolInputToJsonSchema(schema);
   const issues = unknownToolFields(offeredSchema, modelInput, "input");
+  if (
+    source === "model" &&
+    issues.length === 0 &&
+    endpoint.aliases?.includes(THREAD_RENAME_ALIAS) &&
+    threadRenameNeedsChange(modelInput)
+  ) {
+    issues.push(THREAD_RENAME_CHANGE_REQUIRED);
+  }
   if (
     source === "model" &&
     endpoint.aliases?.some(

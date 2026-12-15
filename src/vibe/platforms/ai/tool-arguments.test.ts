@@ -168,8 +168,11 @@ describe("model tool arguments", () => {
       "input.query: required",
     ]);
     expect(await modelTargetIssues(THREAD_RENAME_ALIAS, {}, signed)).toEqual([
-      "input.title: required",
+      "Provide title or description to update the thread.",
     ]);
+    expect(
+      await modelTargetIssues(THREAD_RENAME_ALIAS, { description: "" }, signed),
+    ).toEqual([]);
     expect(
       await modelTargetIssues(
         WEB_SEARCH_ALIAS,
@@ -703,7 +706,7 @@ describe("model tool arguments", () => {
       "remote-dispatch",
     );
     expect(issues).toEqual([
-      "Unknown key 'name' in input. Expected { title: string, description?: string }",
+      "Unknown key 'name' in input. Expected { title?: string, description?: string }",
     ]);
   });
 
