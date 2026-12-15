@@ -19,6 +19,12 @@ const NATIVE_VIDEO_PARTS_PER_REQUEST: Readonly<
   Partial<Record<string, number>>
 > = { [ApiProvider.NANO_GPT]: 2 };
 
+// Venice Qwen 3.6 Plus returned HTTP 400 for 29 images: it accepts at most
+// 10 image parts in the whole request (prod 2026-12-15).
+const NATIVE_IMAGE_PARTS_PER_REQUEST: Readonly<
+  Partial<Record<string, number>>
+> = { [`${ApiProvider.VENICE_AI}:qwen-3-6-plus`]: 10 };
+
 /**
  * Most image parts a route accepts in a request that also carries a native
  * video, keyed `${apiProvider}:${providerModel}`. NanoGPT's Gemini 4 Argon
@@ -32,9 +38,8 @@ const NATIVE_IMAGE_PARTS_WITH_VIDEO: Readonly<Partial<Record<string, number>>> =
 
 /**
  * Attachment ids that must reach the model as bridged text because the
- * request would exceed its route's native media caps (videos per request,
- * images next to a video). The newest attachments stay native; older ones
- * (in message order) are bridged.
+ * request would exceed its route's native media caps. The newest attachments
+ * stay native; older ones (in message order) are bridged.
  */
 export function attachmentsOverNativeCap(
   messages: readonly ChatMessage[],
@@ -43,12 +48,15 @@ export function attachmentsOverNativeCap(
   if (model === undefined) {
     return new Set();
   }
+  const route = `${model.apiProvider}:${model.providerModel}`;
   const videoLimit = NATIVE_VIDEO_PARTS_PER_REQUEST[model.apiProvider];
-  const imageLimit =
-    NATIVE_IMAGE_PARTS_WITH_VIDEO[
-      `${model.apiProvider}:${model.providerModel}`
-    ];
-  if (videoLimit === undefined && imageLimit === undefined) {
+  const imageLimit = NATIVE_IMAGE_PARTS_PER_REQUEST[route];
+  const mixedImageLimit = NATIVE_IMAGE_PARTS_WITH_VIDEO[route];
+  if (
+    videoLimit === undefined &&
+    imageLimit === undefined &&
+    mixedImageLimit === undefined
+  ) {
     return new Set();
   }
   const videoIds: string[] = [];
@@ -71,10 +79,12 @@ export function attachmentsOverNativeCap(
       ? []
       : videoIds.slice(0, Math.max(0, videoIds.length - videoLimit));
   const nativeVideos = videoIds.length - overVideos.length;
+  const effectiveImageLimit =
+    nativeVideos === 0 ? imageLimit : (mixedImageLimit ?? imageLimit);
   const overImages =
-    imageLimit === undefined || nativeVideos === 0
+    effectiveImageLimit === undefined
       ? []
-      : imageIds.slice(0, Math.max(0, imageIds.length - imageLimit));
+      : imageIds.slice(0, Math.max(0, imageIds.length - effectiveImageLimit));
   return new Set([...overVideos, ...overImages]);
 }
 
