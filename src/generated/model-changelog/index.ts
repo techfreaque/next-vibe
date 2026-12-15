@@ -4,7 +4,7 @@
  *
  * command: vibe gen
  * source: git history of the model registry and price factor files since 5ea48c1386
- * events: 1453
+ * events: 1456
  */
 
 import type { ModelChangelogEvent } from "next-vibe/agent/models/model-changelog/types";
@@ -14,6 +14,44 @@ export const MODEL_CHANGELOG_TRACKING_START = "2026-07-13";
 
 /** Newest first. */
 export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
+  {
+    date: "2026-12-15",
+    commit: "73768d9ac0",
+    type: "repriced",
+    modelId: "lyria-3-pro-preview",
+    modelType: "audio",
+    name: "Lyria 3 Pro Preview",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "clip", from: 14.9749, to: 16.1154 },
+    ],
+  },
+  {
+    date: "2026-12-15",
+    commit: "aeaa201192",
+    type: "repriced",
+    modelId: "gemini-nano-banana-2.1",
+    modelType: "text",
+    name: "Nano Banana 2.1",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "input", from: 2.8078, to: 4.37377 },
+      { metric: "output", from: 14.039, to: 21.8689 },
+    ],
+  },
+  {
+    date: "2026-12-15",
+    commit: "aeaa201192",
+    type: "repriced",
+    modelId: "gemini-3-pro-image-preview",
+    modelType: "text",
+    name: "Nano Banana Pro",
+    content: "mainstream",
+    priceChanges: [
+      { metric: "input", from: 3.74374, to: 5.83169 },
+      { metric: "output", from: 22.4624, to: 34.9902 },
+    ],
+  },
   {
     date: "2026-12-13",
     commit: "2352ee743a",
