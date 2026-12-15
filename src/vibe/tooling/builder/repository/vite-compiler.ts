@@ -420,174 +420,6 @@ function nodeAsyncHooksClientShimPlugin(): Plugin {
  * Uses `load` (not `resolveId`) so it works even when `resolve.alias`
  * pre-resolves the bare `"server-only"` specifier before plugins run.
  */
-/**
- * Blank out comments and string literals so an identifier search can tell a
- * real reference from one that only appears inside prose.
- *
- * Used by the "*-layout-client-strip" plugins to decide whether an import is
- * still referenced after the server-only exports have been removed. The
- * asymmetry that dictates the whole design: a FALSE POSITIVE only keeps an
- * import that could have been dropped, while a FALSE NEGATIVE deletes an
- * import the module still uses and the page throws `X is not defined` in the
- * browser. So when this cannot tell, it keeps the code.
- *
- * It replaced four independent `replaceAll` regexes that each swept the whole
- * file on their own. That is unsound on any file mixing code with prose: the
- * apostrophe in a comment like `// the original's <h5>` was read as an opening
- * quote and paired with the next real single-quoted string hundreds of lines
- * later, blanking every reference in between. Every import used only inside
- * that span was then dropped as unused. One left-to-right pass cannot make
- * that mistake, because by the time it reaches the apostrophe it already knows
- * it is inside a comment.
- *
- * `'` additionally only opens a string when the previous non-space character
- * is not a word character — `geht's` in JSX text is an apostrophe, `('a')` is
- * a string — and when a closing quote follows on the same line. JS string
- * literals do not span raw newlines, so that costs nothing and stops prose
- * from swallowing code.
- */
-function blankStringsAndComments(code: string): string {
-  // Keep the same UTF-16 offsets as code[index] and code.length below.
-  const out = code.split("");
-  let index = 0;
-  let lastMeaningful = "";
-
-  const blankTo = (end: number): void => {
-    for (let i = index + 1; i < end && i < out.length; i++) {
-      if (out[i] !== "\n") {
-        out[i] = " ";
-      }
-    }
-  };
-
-  while (index < code.length) {
-    const char = code[index] ?? "";
-    const next = code[index + 1] ?? "";
-
-    if (char === "/" && next === "/") {
-      const end = code.indexOf("\n", index);
-      const stop = end === -1 ? code.length : end;
-      for (let i = index; i < stop; i++) {
-        out[i] = " ";
-      }
-      index = stop;
-      continue;
-    }
-
-    if (char === "/" && next === "*") {
-      const end = code.indexOf("*/", index + 2);
-      const stop = end === -1 ? code.length : end + 2;
-      for (let i = index; i < stop; i++) {
-        if (out[i] !== "\n") {
-          out[i] = " ";
-        }
-      }
-      index = stop;
-      continue;
-    }
-
-    if (char === "`") {
-      // Template literal: blank the literal text but leave `${...}`
-      // interpolations untouched (braces tracked with a naive depth
-      // counter) — an import used only inside an interpolation, e.g.
-      // `${utmQuery(...)}`, must still count as referenced.
-      let cursor = index + 1;
-      let closed = -1;
-      let blankFrom = index + 1;
-      while (cursor < code.length) {
-        const c = code[cursor];
-        if (c === "\\") {
-          cursor += 2;
-          continue;
-        }
-        if (c === "`") {
-          closed = cursor;
-          break;
-        }
-        if (c === "$" && code[cursor + 1] === "{") {
-          for (let i = blankFrom; i < cursor; i++) {
-            if (out[i] !== "\n") {
-              out[i] = " ";
-            }
-          }
-          let depth = 1;
-          cursor += 2;
-          while (cursor < code.length && depth > 0) {
-            if (code[cursor] === "{") {
-              depth++;
-            } else if (code[cursor] === "}") {
-              depth--;
-            }
-            cursor++;
-          }
-          blankFrom = cursor;
-          continue;
-        }
-        cursor++;
-      }
-      if (closed === -1) {
-        index++;
-        continue;
-      }
-      for (let i = blankFrom; i < closed; i++) {
-        if (out[i] !== "\n") {
-          out[i] = " ";
-        }
-      }
-      lastMeaningful = char;
-      index = closed + 1;
-      continue;
-    }
-
-    if (char === '"' || char === "'") {
-      if (char === "'") {
-        // Prose apostrophe, not a delimiter: `original's`, `geht's`.
-        if (/\w/.test(lastMeaningful)) {
-          index++;
-          continue;
-        }
-      }
-      // Find the unescaped closing quote of the same kind.
-      let cursor = index + 1;
-      let closed = -1;
-      while (cursor < code.length) {
-        const c = code[cursor];
-        if (c === "\\") {
-          cursor += 2;
-          continue;
-        }
-        if (c === char) {
-          closed = cursor;
-          break;
-        }
-        // Single- and double-quoted literals cannot contain a raw newline;
-        // hitting one means this quote was never a delimiter.
-        if (c === "\n") {
-          break;
-        }
-        cursor++;
-      }
-      if (closed === -1) {
-        // Unterminated: leave the rest of the file untouched rather than
-        // blanking code that is still there.
-        index++;
-        continue;
-      }
-      blankTo(closed);
-      lastMeaningful = char;
-      index = closed + 1;
-      continue;
-    }
-
-    if (!/\s/.test(char)) {
-      lastMeaningful = char;
-    }
-    index++;
-  }
-
-  return out.join("");
-}
-
 function serverOnlyTracePlugin(
   moduleAliases: Record<string, string>,
   rootDir: string,
@@ -2051,111 +1883,21 @@ class ViteCompiler {
           {
             name: "tanstack-layout-client-strip",
             enforce: "pre",
-            async transform(
-              code: string,
-              id: string,
-              opts,
-            ): Promise<{ code: string; map: null } | undefined> {
-              // Only run for client (not SSR). Check both opts.ssr (Vite classic)
-              // and this.environment.name (Vite 6 environments API).
-              if (opts?.ssr || this.environment?.name === "ssr") {
-                return undefined;
-              }
-              // Only target layout.tsx and page.tsx in src/_pages
+            applyToEnvironment(env) {
+              return env.config.consumer === "client";
+            },
+            transform(code, id) {
+              const path = id.replaceAll("\\", "/").replace(/\?.*$/, "");
               if (
-                !id.replace(/\?.*$/, "").includes("/src/_pages/") ||
-                (!id.replace(/\?.*$/, "").endsWith("/layout.tsx") &&
-                  !id.replace(/\?.*$/, "").endsWith("/page.tsx"))
+                !path.startsWith(`${sourceWatchPrefix}_pages/`) ||
+                !/\/(?:layout|page)\.tsx$/.test(path)
               ) {
                 return undefined;
               }
-              // Only process files that export tanstackLoader
-              if (!code.includes("tanstackLoader")) {
-                return undefined;
-              }
-              // Strip server-only exports and their exclusive imports.
-              // Remove: export async function tanstackLoader(...) { ... }
-              // Remove: export default async function ...(...) { ... }
-              // Remove: imports whose bindings are no longer referenced after stripping
-              // Keep: TanstackPage, interfaces, type exports, client imports
-              let result = code;
-              // Remove export default async function (Next.js server component)
-              result = result.replace(
-                /\nexport default async function\s+\w+[\s\S]*?(?=\nexport |\nfunction |\nconst |\nclass |\ninterface |\ntype |\n\/\/|$)/,
-                "\n",
-              );
-              // Remove export async function tanstackLoader
-              result = result.replace(
-                /\nexport async function tanstackLoader[\s\S]*?(?=\nexport |\nfunction |\nconst |\nclass |\ninterface |\ntype |\n\/\/|$)/,
-                "\n",
-              );
-              // Remove Next.js-only server exports that may pull in server-only imports:
-              // generateMetadata (both `export async function` and `export const = async` forms), viewport
-              result = result.replace(
-                /\nexport async function generateMetadata[\s\S]*?(?=\nexport |\nfunction |\nconst |\nclass |\ninterface |\ntype |\n\/\/|$)/,
-                "\n",
-              );
-              result = result.replace(
-                /\nexport const generateMetadata\s*=\s*async[\s\S]*?(?=\nexport |\nfunction |\nconst |\nclass |\ninterface |\ntype |\n\/\/|$)/,
-                "\n",
-              );
-              result = result.replace(
-                /\nexport const viewport[\s\S]*?;\n/,
-                "\n",
-              );
-              // Remove import lines whose bindings are no longer referenced.
-              // Parse each `import { ... } from "..."` line, check if any of the
-              // imported names appear in the remaining non-import code, and drop
-              // the whole import line if none do.
-              const lines = result.split("\n");
-              const nonImportCode = lines
-                .filter((l) => !l.trimStart().startsWith("import "))
-                .join("\n");
-              // Comments and string literals are blanked in ONE left-to-right pass
-              // (see blankStringsAndComments): sweeping them with independent
-              // regexes let an apostrophe in prose open a string and blank the code
-              // up to the next real quote, dropping imports that were still used.
-              const nonImportCodeNoStrings =
-                blankStringsAndComments(nonImportCode);
-              const filteredLines = lines.filter((line) => {
-                const trimmed = line.trimStart();
-                // Only process value imports (not `import type`)
-                if (
-                  !trimmed.startsWith("import ") ||
-                  trimmed.startsWith("import type ")
-                ) {
-                  return true;
-                }
-                // Extract named bindings: import { Foo, Bar as Baz } from "..."
-                const namedMatch = /import\s*\{([^}]+)\}/.exec(trimmed);
-                // Default import: import Foo from "..."
-                const defaultMatch = /import\s+(\w+)\s+from/.exec(trimmed);
-                const bindings: string[] = [];
-                if (namedMatch?.[1]) {
-                  for (const part of namedMatch[1].split(",")) {
-                    const alias = part
-                      .trim()
-                      .split(/\s+as\s+/)
-                      .pop()
-                      ?.trim();
-                    if (alias) {
-                      bindings.push(alias);
-                    }
-                  }
-                } else if (defaultMatch?.[1]) {
-                  bindings.push(defaultMatch[1]);
-                }
-                // Keep the import if any binding is still used in non-import code
-                if (bindings.length === 0) {
-                  return true;
-                }
-                return bindings.some((b) => {
-                  // Use word-boundary check, excluding string literals
-                  const re = new RegExp(`\\b${b}\\b`);
-                  return re.test(nonImportCodeNoStrings);
-                });
-              });
-              return { code: filteredLines.join("\n"), map: null };
+              const rewritten = stripTanstackClientPage(code, path);
+              return rewritten === code
+                ? undefined
+                : { code: rewritten, map: null };
             },
           } as Plugin,
           // React Refresh adds `_c = TanstackPage` assignments without `var _c`
@@ -2360,6 +2102,55 @@ class ViteCompiler {
                 route: "",
                 handle: handleStyles,
               });
+
+              // These URLs are emitted by the root route's stylesheet links.
+              // Serve the CSS transform before Nitro can route a cold asset
+              // request through the application middleware as a missing file.
+              const rootStylesheets = new Set(
+                ["vibe/ui/globals.css", "vibe/ui/tanstack/fonts/fonts.css"].map(
+                  (file) =>
+                    `/${relative(ROOT_DIR, join(srcDir, file)).replaceAll("\\", "/")}`,
+                ),
+              );
+              const handleRootStyles: Connect.NextHandleFunction = (
+                req,
+                res,
+                next,
+              ): void => {
+                const path = req.url?.split("?")[0];
+                if (
+                  !path ||
+                  !rootStylesheets.has(path) ||
+                  req.headers["sec-fetch-dest"] === "script" ||
+                  (req.url !== path &&
+                    req.headers["sec-fetch-dest"] !== "style") ||
+                  (req.method !== "GET" && req.method !== "HEAD")
+                ) {
+                  next();
+                  return;
+                }
+                void (async (): Promise<void> => {
+                  try {
+                    const result = await srv.transformRequest(`${path}?direct`);
+                    if (res.destroyed) {
+                      return;
+                    }
+                    if (!result) {
+                      next();
+                      return;
+                    }
+                    res.setHeader("Content-Type", "text/css; charset=utf-8");
+                    res.setHeader("Cache-Control", "no-cache");
+                    res.end(req.method === "HEAD" ? undefined : result.code);
+                  } catch (error) {
+                    next(parseError(error));
+                  }
+                })();
+              };
+              srv.middlewares.stack.unshift({
+                route: "",
+                handle: handleRootStyles,
+              });
             },
             hotUpdate: {
               order: "post",
@@ -2416,14 +2207,14 @@ class ViteCompiler {
                 if (type !== "update") {
                   env.moduleGraph.onFileChange(sourceFile);
                 }
-                const visited = new Set<string>();
-                const scoped = targetModules.every((mod) =>
-                  collectImporterIds(mod, visited),
-                );
-                const isRunnable = isRunnableDevEnvironment(env);
-                if (isRunnable) {
+                if (isRunnableDevEnvironment(env)) {
                   const evaluated = env.runner.evaluatedModules;
-                  if (scoped) {
+                  const visited = new Set<string>();
+                  if (
+                    targetModules.every((mod) =>
+                      collectImporterIds(mod, visited),
+                    )
+                  ) {
                     evictSsrModules(evaluated, visited);
                   } else {
                     evaluated.clear();
@@ -2431,14 +2222,20 @@ class ViteCompiler {
                   return;
                 }
 
+                // The worker has the actual evaluated importer graph. Keep the
+                // changed paths even if the host's larger transform graph would
+                // exceed the in-process limit and evict every warm evaluation.
+                const scoped = triggeredByFiles.length > 0;
                 // Nitro's own hotUpdate hook already emitted a scoped reload for
                 // server-only updates and stripped them from `modules`.
                 if (
                   shouldSkipRedundantNitroReload({
-                    isRunnable,
+                    isRunnable: false,
                     type,
                     hookModulesCount: modules.length,
-                    hasDirectFileModules: Boolean(fileModules?.size),
+                    hasDirectFileModules:
+                      Boolean(fileModules?.size) &&
+                      triggeredByFiles.every((target) => target === sourceFile),
                     scoped,
                   })
                 ) {

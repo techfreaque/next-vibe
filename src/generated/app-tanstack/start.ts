@@ -15,9 +15,9 @@ import {
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { NextRequest } from "next/server";
 import { parseError } from "next-vibe/core/utils/parse-error";
-import { sanitizeRoutePath } from "next-vibe/logger/request-diagnostics";
 import { shouldUseColors } from "next-vibe/logger/colors";
 import { serverFileLog } from "next-vibe/logger/file";
+import { sanitizeRoutePath } from "next-vibe/logger/request-diagnostics";
 import { formatSinceStart } from "next-vibe/logger/uptime";
 import { fetchServerFunction } from "next-vibe/platforms/web/frameworks/tanstack-start/server-function-fetch";
 import {
@@ -29,6 +29,7 @@ import {
 import { applyResponseIdentityCookies } from "next-vibe/platforms/web/middleware/utils";
 import { readEdgeRequestId } from "next-vibe/realtime/core/proxy-timing";
 import { preloadAllLazyWidgets } from "next-vibe/unified-ui/_shared/lazy-widget";
+import { z } from "zod";
 
 import { REQUEST_ID_HEADER_NAME } from "@/env/constants";
 
@@ -92,7 +93,7 @@ function logRequest(
   } else {
     process.stdout.write(`${plain}\n`);
   }
-  void serverFileLog(plain);
+  serverFileLog(plain);
 }
 
 /**
@@ -108,7 +109,9 @@ function decodeServerFnPath(pathname: string): string {
   try {
     const encoded = pathname.slice("/_serverFn/".length);
     const json = Buffer.from(encoded, "base64").toString("utf8");
-    const parsed = JSON.parse(json) as { file?: string; export?: string };
+    const parsed = z
+      .object({ file: z.string().optional(), export: z.string().optional() })
+      .parse(JSON.parse(json));
     // Extract route name from file path (last segment before ?tss-...)
     const fileSegment = (parsed.file ?? "").split("?")[0];
     const routeName = fileSegment.split("/").pop() ?? fileSegment;
@@ -188,11 +191,10 @@ const proxyMiddleware = createMiddleware().server(async ({ next, request }) => {
   if (request.headers.has(VERIFIED_CRAWLER_HEADER)) {
     request.headers.delete(VERIFIED_CRAWLER_HEADER);
   }
-  // Preload all lazy widgets before the first SSR render. By the time this
-  // middleware runs, all route modules that call lazyWidget() have been
-  // evaluated and registered their factories. Awaiting here ensures the first
-  // SSR render never suspends on a cold Vite dynamic import.
-  if (!_widgetPreloadDone) {
+  // In dev, render-time Suspense loads only the widgets used by this page.
+  // A blanket preload runs again when Vite invalidates this entry point and
+  // can queue imports for hundreds of unrelated widgets ahead of the request.
+  if (!import.meta.env.DEV && !_widgetPreloadDone) {
     _widgetPreloadDone = true;
     await preloadAllLazyWidgets();
   }

@@ -64,33 +64,46 @@ export function getDevSsrLocaleTargets(
   };
 }
 
-/** Recorded on-disk signature (`mtimeNs:size`) at the time a `/src/` file was loaded into `require.cache`. */
-const cachedProjectSignatures = new Map<string, string>();
+interface DevSsrRequireCache {
+  cachedProjectSignatures: Map<string, string>;
+  moduleGenerations: Map<string, number>;
+  nextGeneration: number;
+  cachedDepGenerations: Map<string, Map<string, number>>;
+  parsedProjectDeps: Map<string, { signature: string; deps: string[] }>;
+}
 
-/** Monotonic generation per `/src/` file, bumped whenever that file reloads from disk. */
-const moduleGenerations = new Map<string, number>();
-let nextGeneration = 1;
+declare global {
+  var __vibeDevSsrRequireCache: DevSsrRequireCache | undefined;
+}
 
-/** Generation of each direct `/src/` dependency observed when a module was last loaded. */
-const cachedDepGenerations = new Map<string, Map<string, number>>();
-
-/** Parsed direct `/src/` dependency paths for a file at a specific on-disk signature. */
-const parsedProjectDeps = new Map<
-  string,
-  { signature: string; deps: string[] }
->();
+// Native require.cache outlives Vite evaluation generations. Its signatures
+// and dependency generations must survive the same reloads.
+const requireCache: DevSsrRequireCache =
+  (globalThis.__vibeDevSsrRequireCache ??= {
+    cachedProjectSignatures: new Map<string, string>(),
+    moduleGenerations: new Map<string, number>(),
+    nextGeneration: 1,
+    cachedDepGenerations: new Map<string, Map<string, number>>(),
+    parsedProjectDeps: new Map<string, { signature: string; deps: string[] }>(),
+  });
+const {
+  cachedProjectSignatures,
+  moduleGenerations,
+  cachedDepGenerations,
+  parsedProjectDeps,
+} = requireCache;
 
 function getGeneration(normalizedPath: string): number {
   let gen = moduleGenerations.get(normalizedPath);
   if (gen === undefined) {
-    gen = nextGeneration++;
+    gen = requireCache.nextGeneration++;
     moduleGenerations.set(normalizedPath, gen);
   }
   return gen;
 }
 
 function bumpGeneration(normalizedPath: string): number {
-  const gen = nextGeneration++;
+  const gen = requireCache.nextGeneration++;
   moduleGenerations.set(normalizedPath, gen);
   return gen;
 }
@@ -316,46 +329,25 @@ export function resolveSsrHmrTargets<TMod>(
   sourceFile: string,
   getModulesByFile: (file: string) => Set<TMod> | undefined,
 ): SsrLocaleHmrResolution<TMod> {
-  const direct = getModulesByFile(sourceFile);
-  if (direct?.size) {
-    return {
-      modules: [...direct],
-      triggeredByFiles: [sourceFile],
-    };
-  }
-
+  const files = [sourceFile];
   const localeTarget = getDevSsrLocaleTargets(sourceFile);
-  if (!localeTarget) {
-    return { modules: [], triggeredByFiles: [] };
+  if (localeTarget) {
+    // A direct import and a native require of the same dictionary can coexist.
+    // Invalidate both the direct graph and the scopes with native bindings.
+    files.push(localeTarget.enEntry, localeTarget.scopeEntry);
   }
 
-  const enModules = getModulesByFile(localeTarget.enEntry);
-  const scopeModules = getModulesByFile(localeTarget.scopeEntry);
-  const modules: TMod[] = [];
-  const seen = new Set<TMod>();
   const triggeredByFiles: string[] = [];
-
-  if (enModules?.size) {
-    triggeredByFiles.push(localeTarget.enEntry);
-    for (const mod of enModules) {
-      if (!seen.has(mod)) {
-        seen.add(mod);
-        modules.push(mod);
+  const modules = new Set<TMod>();
+  for (const file of files) {
+    const fileModules = getModulesByFile(file);
+    if (fileModules?.size) {
+      triggeredByFiles.push(file);
+      for (const target of fileModules) {
+        modules.add(target);
       }
     }
   }
 
-  if (scopeModules?.size) {
-    if (triggeredByFiles.length === 0) {
-      triggeredByFiles.push(localeTarget.scopeEntry);
-    }
-    for (const mod of scopeModules) {
-      if (!seen.has(mod)) {
-        seen.add(mod);
-        modules.push(mod);
-      }
-    }
-  }
-
-  return { modules, triggeredByFiles };
+  return { modules: [...modules], triggeredByFiles };
 }

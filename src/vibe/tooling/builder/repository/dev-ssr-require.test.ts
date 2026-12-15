@@ -40,19 +40,16 @@ function readTranslationsRecord(
   return mod.translations;
 }
 
+interface TestScopeModule {
+  scopedTranslation?: {
+    scopedT?: (locale: string) => { t: (key: string) => string };
+  };
+}
+
 function readScopeTranslator(
-  mod: Record<string, ReturnType<NodeJS.Require>>,
+  mod: TestScopeModule,
 ): (locale: string) => { t: (key: string) => string } {
-  const scoped = mod.scopedTranslation;
-  if (
-    typeof scoped === "object" &&
-    scoped !== null &&
-    "scopedT" in scoped &&
-    typeof scoped.scopedT === "function"
-  ) {
-    return scoped.scopedT;
-  }
-  return () => ({ t: (key: string) => key });
+  return mod.scopedTranslation?.scopedT ?? (() => ({ t: (key) => key }));
 }
 
 describe("dev-ssr-require", () => {
@@ -278,8 +275,20 @@ describe("dev-ssr-require", () => {
       "/repo/src/models/i18n/de/index.ts",
       (file) => graph.get(file),
     );
-    expect(deResult.triggeredByFiles).toEqual([enMod.id]);
+    expect(deResult.triggeredByFiles).toEqual([enMod.id, scopeMod.id]);
     expect(deResult.modules).toEqual([enMod, scopeMod]);
+
+    const dictionary = { id: "/repo/src/models/i18n/de/index.ts" };
+    graph.set(dictionary.id, new Set([dictionary]));
+    const sharedResult = resolveSsrHmrTargets(dictionary.id, (file) =>
+      graph.get(file),
+    );
+    expect(sharedResult.triggeredByFiles).toEqual([
+      dictionary.id,
+      enMod.id,
+      scopeMod.id,
+    ]);
+    expect(sharedResult.modules).toEqual([dictionary, enMod, scopeMod]);
 
     const directResult = resolveSsrHmrTargets(enMod.id, (file) =>
       graph.get(file),
@@ -333,8 +342,8 @@ describe("dev-ssr-require", () => {
         "export const scopedTranslation = createScopedTranslation({",
         "  en: enTranslations,",
         '  de: () => require("./de").translations,',
-        '  pl: () => ({}),',
-        '  fr: () => ({}),',
+        "  pl: () => ({}),",
+        "  fr: () => ({}),",
         '  hi: () => require("./hi").translations,',
         "});",
       ].join("\n"),
@@ -360,8 +369,8 @@ describe("dev-ssr-require", () => {
         "export const scopedTranslation = createScopedTranslation({",
         "  en: enTranslations,",
         '  de: () => require("./de").translations,',
-        '  pl: () => ({}),',
-        '  fr: () => ({}),',
+        "  pl: () => ({}),",
+        "  fr: () => ({}),",
         '  hi: () => require("./hi").translations,',
         "});",
       ].join("\n"),
@@ -390,7 +399,7 @@ describe("dev-ssr-require", () => {
       configFile: false,
       appType: "custom",
       logLevel: "silent",
-      server: { middlewareMode: true, watch: null },
+      server: { middlewareMode: true, watch: null, ws: false },
       resolve: {
         alias: [
           {
@@ -463,6 +472,8 @@ describe("dev-ssr-require", () => {
       for (const mod of modules) {
         walk(mod);
       }
+      // The SSR shim can be re-evaluated while native require.cache survives.
+      toEvict.add(devSsrRequirePath);
       for (const id of toEvict) {
         const node = ssrEnv.runner.evaluatedModules.getModuleById(id);
         if (node) {
