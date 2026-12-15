@@ -77,3 +77,25 @@ it("leads with the failed renewal for a past-due plan", async () => {
   expect(markup).toContain("widget.pastDue");
   expect(markup).not.toContain("widget.deadline");
 });
+
+it("shows the card-blocked notice and hides the move CTA when mixed-fiat blocks all switch rails", async () => {
+  response = {
+    ...available,
+    providers: [PaymentProvider.NOWPAYMENTS],
+    nowPaymentsAcceptsCards: false,
+    cardPaymentsBlocked: true,
+  };
+  const withCrypto = await renderCard();
+  expect(withCrypto).toContain('data-testid="card-payments-blocked-notice"');
+  expect(withCrypto).toContain("widget.cta");
+
+  response = {
+    ...available,
+    providers: [],
+    nowPaymentsAcceptsCards: true,
+    cardPaymentsBlocked: true,
+  };
+  const withoutCrypto = await renderCard();
+  expect(withoutCrypto).toContain('data-testid="card-payments-blocked-notice"');
+  expect(withoutCrypto).not.toContain("widget.cta");
+});

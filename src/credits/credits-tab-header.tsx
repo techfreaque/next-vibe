@@ -35,6 +35,8 @@ import type { JSX } from "react";
 import { lazy, Suspense, useContext } from "react";
 
 import { scopedTranslation as subscriptionScopedT } from "@/_pages/subscription/i18n";
+import { resolveCheckoutMethodVisibility } from "@/payment/checkout/card-access";
+import { CardPaymentsBlockedNotice } from "@/payment/checkout/card-blocked-notice";
 import {
   FREE_CREDIT_ALLOWANCE,
   FREE_CREDIT_MAX_TOTAL,
@@ -227,6 +229,20 @@ export function CreditsTabHeaderContent({
   // Server-assigned treatment for Experiment #9 (low-credit-pack-nudge-v1).
   const showPackNudge =
     isAuthenticated && !isAdmin && hasPlan && packNudge !== null;
+  const cardCheckoutVisibility = resolveCheckoutMethodVisibility({
+    checkoutProviders: currentSubscription?.checkoutProviders,
+    nowPaymentsAcceptsCards:
+      currentSubscription?.nowPaymentsAcceptsCards === true,
+    cardPaymentsBlocked: currentSubscription?.cardPaymentsBlocked === true,
+  });
+  const showOffersInHeader =
+    activeTab !== "buy" &&
+    (showPackNudge || (isAuthenticated && !isAdmin && isLowBalance));
+  const showHeaderCardBlockedNotice =
+    isAuthenticated &&
+    activeTab !== "buy" &&
+    !showOffersInHeader &&
+    cardCheckoutVisibility.cardPaymentsBlocked;
   const packNudgeRemaining = formatCredits(
     data ? data.total : (packNudge?.remainingCredits ?? 0),
   );
@@ -476,6 +492,15 @@ export function CreditsTabHeaderContent({
             </Div>
           </Div>
         )}
+
+      {showHeaderCardBlockedNotice && (
+        <Div className="px-5 pb-5 sm:px-6">
+          <CardPaymentsBlockedNotice
+            locale={currentLocale}
+            cryptoAvailable={cardCheckoutVisibility.showCryptoOption}
+          />
+        </Div>
+      )}
 
       {/* Metric cards */}
       <Div className={showBalance ? "px-5 pb-5 sm:px-6" : undefined}>

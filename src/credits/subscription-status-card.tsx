@@ -26,6 +26,7 @@ import type { JSX } from "react";
 
 import { scopedTranslation as appScopedTranslation } from "@/_pages/i18n";
 import { scopedTranslation as pageSubscriptionScopedTranslation } from "@/_pages/subscription/i18n";
+import { resolveCheckoutMethodVisibility } from "@/payment/checkout/card-access";
 import type { PaymentProviderValue } from "@/payment/enum";
 import { PaymentProvider } from "@/payment/enum";
 import { scopedTranslation as paymentScopedTranslation } from "@/payment/i18n";
@@ -109,6 +110,12 @@ export function SubscriptionStatusCard({
     !isCanceled && (initialSubscription.cancelAtPeriodEnd || Boolean(cancelAt));
   const isPastDue = status === SubscriptionStatus.PAST_DUE || moveOfferPastDue;
   const showEndDate = isCanceling || !isPastDue;
+  const checkoutVisibility = resolveCheckoutMethodVisibility({
+    checkoutProviders: initialSubscription.checkoutProviders,
+    nowPaymentsAcceptsCards:
+      initialSubscription.nowPaymentsAcceptsCards === true,
+    cardPaymentsBlocked: initialSubscription.cardPaymentsBlocked === true,
+  });
 
   const getProviderName = (provider?: string): string => {
     if (provider === PaymentProvider.NOWPAYMENTS) {
@@ -315,6 +322,8 @@ export function SubscriptionStatusCard({
               retryPaymentUrl={initialSubscription.retryPaymentUrl}
               cardCountry={initialSubscription.cardCountry}
               switchAvailable={moveOfferLive}
+              cardPaymentsBlocked={checkoutVisibility.cardPaymentsBlocked}
+              cryptoAvailable={checkoutVisibility.showCryptoOption}
               onUpdatePaymentMethod={handleManageSubscription}
             />
           )}
