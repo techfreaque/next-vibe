@@ -80,7 +80,7 @@ export interface PaymentRiskAssessment {
 
 export const LOW_USAGE_CREDITS = 25;
 export const EARLY_UPSELL_WINDOW_MINUTES = 24 * 60;
-export const PAYMENT_RISK_RULES_VERSION = 9;
+export const PAYMENT_RISK_RULES_VERSION = 10;
 
 /** Provider-agnostic scoring. Missing evidence cannot fire a signal. */
 export function scorePaymentRisk(
@@ -192,6 +192,7 @@ export function scorePaymentRisk(
   // that compare digits only): 2026 backtest, 11 of 11 kept, so it stays weak.
   const avsFailed = avsZipFailed === true;
   const avsStreetOnlyFailed = avsAddressFailed === true && !avsFailed;
+  const bothAvsChecksFailed = avsFailed && avsAddressFailed === true;
   const earlyAvsFailedPayments = facts.earlyAvsFailedPayments ?? 0;
   const addressMismatch = billingAddressMismatch || avsFailed;
   if (addressMismatch) {
@@ -376,17 +377,30 @@ export function scorePaymentRisk(
     100,
     signals.reduce((total, signal) => total + signal.points, 0),
   );
+  // Address evidence still contributes to review. It can contribute to CLEAR
+  // only when the processor explicitly failed both checks on this payment.
+  const scoreForClear = bothAvsChecksFailed
+    ? score
+    : signals.reduce(
+        (total, { code, points }) =>
+          code === PaymentRiskSignalCode.ADDRESS ||
+          code === PaymentRiskSignalCode.ADDRESS_STREET ||
+          code === PaymentRiskSignalCode.EARLY_UPSELL
+            ? total
+            : total + points,
+        0,
+      );
   const immediateEscalation =
     (processorScore ?? 0) >= 65 &&
     threeDsVerified === false &&
     ipCountry !== null &&
     paymentCountryMismatch &&
-    addressMismatch &&
+    bothAvsChecksFailed &&
     earlyRisingAttempts >= 2 &&
     usageCredits !== null &&
     usageCredits <= LOW_USAGE_CREDITS;
   const repeatedVerificationFailure =
-    avsFailed &&
+    bothAvsChecksFailed &&
     earlyAvsFailedPayments >= 2 &&
     earlyPaidPurchases >= 3 &&
     crossContinent &&
@@ -394,16 +408,17 @@ export function scorePaymentRisk(
     threeDsVerified === false;
   const clear =
     cardTesting ||
-    (score >= 95 && (immediateEscalation || repeatedVerificationFailure)) ||
-    (score >= 95 &&
-      highProcessorRisk &&
-      ((priorLostFraudDisputes > 0 &&
-        (addressMismatch || earlyRisingAttempts >= 2)) ||
-        (threeDsVerified === false &&
-          ipCountry !== null &&
-          paymentCountryMismatch &&
-          addressMismatch &&
-          earlyRisingAttempts >= 3)));
+    (scoreForClear >= 95 &&
+      (immediateEscalation ||
+        repeatedVerificationFailure ||
+        (highProcessorRisk &&
+          ((priorLostFraudDisputes > 0 &&
+            (bothAvsChecksFailed || earlyRisingAttempts >= 2)) ||
+            (threeDsVerified === false &&
+              ipCountry !== null &&
+              paymentCountryMismatch &&
+              bothAvsChecksFailed &&
+              earlyRisingAttempts >= 3)))));
   const needsIdentityReview =
     score >= 50 ||
     cardNameChurn ||

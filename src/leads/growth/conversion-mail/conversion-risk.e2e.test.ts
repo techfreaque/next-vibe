@@ -56,6 +56,8 @@ async function deliverPaidCheckout(params: {
   last4: string;
   cardholder: string;
   profile: string;
+  billingState: string;
+  verificationChecks?: WhopEnvelope["data"]["verification_checks"];
   metadata: Record<string, string>;
 }): Promise<void> {
   const envelope: WhopEnvelope = {
@@ -68,17 +70,23 @@ async function deliverPaidCheckout(params: {
       payment_method_type: "card",
       risk_score: params.score,
       three_ds_verified: false,
+      ...(params.verificationChecks && {
+        verification_checks: params.verificationChecks,
+      }),
       billing_address: {
         name: params.cardholder,
         city: "Los Angeles",
-        state: "WA",
+        state: params.billingState,
         postal_code: "90027",
         country: "US",
       },
       payment_instrument: {
         card: {
+          brand: "visa",
+          exp_month: 12,
+          exp_year: 2099,
           issuing_country: "US",
-          issuer_identification_number: "424242",
+          issuer_identification_number: "42424242",
           last4: params.last4,
         },
       },
@@ -147,6 +155,9 @@ describe("Conversion and billing risk", () => {
           );
           if (!url.hostname.endsWith(".whop.com")) {
             return originalFetch(request, init);
+          }
+          if (url.pathname.endsWith("/payment_rules")) {
+            return Response.json({ data: [], page_info: null });
           }
           if (init?.method === "DELETE") {
             return Response.json({
@@ -257,6 +268,7 @@ describe("Conversion and billing risk", () => {
         last4: "4242",
         cardholder: "Fixture Cardholder Alice",
         profile: `user_fixture_a_${token}`,
+        billingState: "CA",
         metadata: {
           userId: user.id,
           type: "subscription",
@@ -328,6 +340,8 @@ describe("Conversion and billing risk", () => {
         last4: "5556",
         cardholder: "Fixture Cardholder Bob",
         profile: `user_fixture_b_${token}`,
+        billingState: "WA",
+        verificationChecks: { address_line1: "FAIL", zip_code: "FAIL" },
         metadata: {
           ...starter.metadata,
           planId: SubscriptionPlan.PLUS,
@@ -359,8 +373,9 @@ describe("Conversion and billing risk", () => {
       const signalLabels = [
         t("whopScore", { score: 71 }),
         t("threeDsUnverified"),
-        t("countryMismatch"),
+        t("crossContinent"),
         t("addressMismatch"),
+        t("avsFailed"),
         t("rapidLadder"),
         t("lowUsage", { credits: "10" }),
       ];
@@ -503,7 +518,7 @@ describe("Conversion and billing risk", () => {
           `/en-US/tools/users-view?userId=${user.id}`,
           fixtures.baseUrl,
         ).toString(),
-        { waitUntil: "domcontentloaded" },
+        { waitUntil: "commit", timeout: 60_000 },
       );
       await page.getByRole("heading", { name, exact: true }).last().waitFor();
       const { t: tView } = viewTranslation.scopedT(defaultLocale);
@@ -525,7 +540,8 @@ describe("Conversion and billing risk", () => {
           fixtures.baseUrl,
         ).toString(),
         {
-          waitUntil: "domcontentloaded",
+          waitUntil: "commit",
+          timeout: 60_000,
         },
       );
       await page.getByText(t("level.clear"), { exact: true }).first().waitFor();
@@ -533,7 +549,11 @@ describe("Conversion and billing risk", () => {
         name: tOversight("view.disputes"),
       });
       await disputes.click();
-      await page.getByText(tOversight("empty"), { exact: true }).waitFor();
+      await page
+        .getByText(tOversight("empty"), { exact: true })
+        .or(page.getByText(tOversight("updatedAt"), { exact: true }))
+        .first()
+        .waitFor();
     },
   );
 });

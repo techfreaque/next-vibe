@@ -8,6 +8,7 @@ import {
 import {
   emailDomainCountry,
   type PaymentRiskFacts,
+  type PaymentRiskSignal,
   scorePaymentRisk,
 } from "./rules";
 import { usAddressMismatch } from "./us-address";
@@ -45,6 +46,10 @@ const risingPlans: PaymentRiskFacts = {
   usageCredits: 10,
 };
 
+function signalCodes(facts: PaymentRiskFacts): PaymentRiskSignal["code"][] {
+  return scorePaymentRisk(facts).signals.map(({ code }) => code);
+}
+
 describe("Card payment risk", () => {
   it("leaves missing evidence and ordinary country differences low", () => {
     expect(scorePaymentRisk(missingEvidence)).toEqual({
@@ -66,8 +71,14 @@ describe("Card payment risk", () => {
   });
 
   it("requires an ID check for cardholder name churn with independent weights", () => {
-    for (const [count, points] of [[2, 25], [3, 35]]) {
-      const assessment = scorePaymentRisk({ ...missingEvidence, globalCardholderNames: count });
+    for (const [count, points] of [
+      [2, 25],
+      [3, 35],
+    ]) {
+      const assessment = scorePaymentRisk({
+        ...missingEvidence,
+        globalCardholderNames: count,
+      });
       expect(assessment.level).toBe(PaymentRiskLevel.HIGH_UNCLEAR);
       expect(assessment.action).toBe(PaymentRiskAction.IDENTITY_REVIEW);
       expect(assessment.signals).toContainEqual({
@@ -76,11 +87,13 @@ describe("Card payment risk", () => {
         evidence: { count },
       });
     }
-    expect(scorePaymentRisk({
-      ...missingEvidence,
-      recentWhopAccountCount: 2,
-      differentWhopAccountNames: true,
-    }).level).toBe(PaymentRiskLevel.HIGH_UNCLEAR);
+    expect(
+      scorePaymentRisk({
+        ...missingEvidence,
+        recentWhopAccountCount: 2,
+        differentWhopAccountNames: true,
+      }).level,
+    ).toBe(PaymentRiskLevel.HIGH_UNCLEAR);
   });
 
   it("assigns zero points to a single blocked attempt", () => {
@@ -158,6 +171,8 @@ describe("Card payment risk", () => {
         ...risingPlans,
         processorScore: 91,
         earlyRisingAttempts: 3,
+        avsAddressFailed: true,
+        avsZipFailed: true,
       }),
     ).toMatchObject({
       score: 100,
@@ -177,9 +192,14 @@ describe("Card payment risk", () => {
   });
 
   it("classifies a corroborated two-plan escalation as clear at the upgrade", () => {
-    const result = scorePaymentRisk({
+    const upgrade: PaymentRiskFacts = {
       ...risingPlans,
       processorScore: 68,
+      avsAddressFailed: true,
+      avsZipFailed: true,
+    };
+    const result = scorePaymentRisk({
+      ...upgrade,
       observedUsageCredits: 148,
       processorBlockedAttempts: 2,
     });
@@ -192,9 +212,7 @@ describe("Card payment risk", () => {
         (signal) => signal.code === PaymentRiskSignalCode.PROCESSOR_BLOCKS,
       ),
     ).toBe(true);
-    expect(scorePaymentRisk({ ...risingPlans, processorScore: 68 }).level).toBe(
-      PaymentRiskLevel.CLEAR,
-    );
+    expect(scorePaymentRisk(upgrade).level).toBe(PaymentRiskLevel.CLEAR);
   });
 
   it("rates a rapid purchase sequence with repeated AVS failures on one card as clear", () => {
@@ -250,6 +268,7 @@ describe("Card payment risk", () => {
       ...shared,
       earlyRisingAttempts: 3,
       earlyPaidPurchases: 3,
+      avsAddressFailed: true,
       avsZipFailed: true,
       earlyAvsFailedPayments: 2,
       recentPaidCount: 3,
@@ -266,6 +285,7 @@ describe("Card payment risk", () => {
       { billingNameIssue: undefined },
       { threeDsVerified: true },
       { checkoutIpCountry: "CA" },
+      { avsAddressFailed: false },
     ]) {
       expect(scorePaymentRisk({ ...third, ...weaker }).level).toBe(
         PaymentRiskLevel.HIGH_UNCLEAR,
@@ -505,8 +525,57 @@ describe("Address check parts", () => {
     billingCountry: "DE",
     cardCountry: "DE",
   };
-  const codes = (facts: PaymentRiskFacts) =>
-    scorePaymentRisk(facts).signals.map(({ code }) => code);
+  it.each([
+    ["only ZIP failed", { avsZipFailed: true, avsAddressFailed: false }],
+    ["only street failed", { avsZipFailed: false, avsAddressFailed: true }],
+    ["ZIP failed and street is missing", { avsZipFailed: true }],
+    ["street failed and ZIP is missing", { avsAddressFailed: true }],
+    ["both checks are missing", {}],
+  ])(
+    "requires identity review when %s even with a score above 95",
+    (checkResult, avs) => {
+      for (const escalation of [
+        { processorScore: 68, processorBlockedAttempts: 2 },
+        { processorScore: 91, earlyRisingAttempts: 3, usageCredits: null },
+        {
+          processorScore: 91,
+          earlyRisingAttempts: 1,
+          priorLostFraudDisputes: 1,
+        },
+      ]) {
+        expect(
+          scorePaymentRisk({ ...risingPlans, ...escalation, ...avs }),
+          checkResult,
+        ).toMatchObject({
+          score: 100,
+          level: PaymentRiskLevel.HIGH_UNCLEAR,
+          action: PaymentRiskAction.IDENTITY_REVIEW,
+        });
+      }
+    },
+  );
+
+  it("requires corroborated evidence to reach the prior-fraud threshold", () => {
+    const facts: PaymentRiskFacts = {
+      ...missingEvidence,
+      processorScore: 91,
+      earlyRisingAttempts: 2,
+      priorLostFraudDisputes: 1,
+      avsZipFailed: true,
+    };
+    expect(scorePaymentRisk(facts)).toMatchObject({
+      score: 100,
+      level: PaymentRiskLevel.HIGH_UNCLEAR,
+      action: PaymentRiskAction.IDENTITY_REVIEW,
+    });
+    expect(
+      scorePaymentRisk({ ...facts, avsAddressFailed: true }),
+    ).toMatchObject({
+      score: 100,
+      level: PaymentRiskLevel.CLEAR,
+      action: PaymentRiskAction.REFUND_REVIEW,
+    });
+  });
 
   it("scores a failed postal code as the strong address signal", () => {
     const result = scorePaymentRisk({ ...base, avsZipFailed: true });
@@ -515,7 +584,7 @@ describe("Address check parts", () => {
       points: 30,
       evidence: { country: "DE", avsZipFailed: true },
     });
-    expect(codes({ ...base, avsZipFailed: true })).not.toContain(
+    expect(signalCodes({ ...base, avsZipFailed: true })).not.toContain(
       PaymentRiskSignalCode.ADDRESS_STREET,
     );
   });
@@ -527,7 +596,9 @@ describe("Address check parts", () => {
       points: 30,
       evidence: { country: "DE", avsAddressFailed: true, avsZipFailed: true },
     });
-    expect(codes(facts)).not.toContain(PaymentRiskSignalCode.ADDRESS_STREET);
+    expect(signalCodes(facts)).not.toContain(
+      PaymentRiskSignalCode.ADDRESS_STREET,
+    );
   });
 
   it("scores a street-only failure as a weak signal that cannot trigger review alone", () => {
@@ -546,7 +617,7 @@ describe("Address check parts", () => {
 
   it("ignores a street-only failure for the early upsell signal", () => {
     expect(
-      codes({
+      signalCodes({
         ...base,
         avsAddressFailed: true,
         usageCredits: 635,
