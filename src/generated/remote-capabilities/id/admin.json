@@ -1026074,6 +1026074,355 @@
     "credits": 0
   },
   {
+    "toolName": "mux_video_audio",
+    "title": "Video + Audio Mux",
+    "titleShort": "Video + Audio",
+    "description": "Menggabungkan satu klip video dan satu trek audio menjadi satu MP4 (H.264 + AAC stereo 48 kHz dengan faststart). Gunakan untuk menambahkan musik atau narasi pada klip bisu, atau mengganti/mencampur audio video asli. Masukkan inputVideoUrl dan audioUrl milik Anda. Opsi: audioMode (replace/mix), audioVolume (0-4), videoAudioVolume (0-4), audioFit (trim/loop). Maks. 30 menit. Gratis, tanpa AI.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "inputVideoUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Video",
+          "description": "Tautan klip video Anda: file yang dibuat atau diunggah di obrolan atau studio.",
+          "placeholder": "/api/id-ID/vibe/agent/chat/threads/files/...mp4",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "audioUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Audio",
+          "description": "Tautan trek audio Anda (musik, narasi, atau efek suara).",
+          "placeholder": "/api/id-ID/vibe/agent/chat/threads/files/...mp3",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "audioMode": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Mode audio",
+          "description": "Ganti menghapus suara video yang ada. Campur memadukan audio baru dengan suara asli video.",
+          "columns": 6,
+          "options": [
+            {
+              "value": "replace",
+              "label": "post.audioMode.options.replace"
+            },
+            {
+              "value": "mix",
+              "label": "post.audioMode.options.mix"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "replace": "replace",
+                    "mix": "mix"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "replace": "replace",
+                  "mix": "mix"
+                },
+                "options": ["replace", "mix"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "audioFit": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Sesuaikan audio ke video",
+          "description": "Potong memotong audio yang lebih panjang (atau menambah hening). Ulang memutar ulang audio pendek hingga video berakhir.",
+          "columns": 6,
+          "options": [
+            {
+              "value": "trim",
+              "label": "post.audioFit.options.trim"
+            },
+            {
+              "value": "loop",
+              "label": "post.audioFit.options.loop"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "trim": "trim",
+                    "loop": "loop"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "trim": "trim",
+                  "loop": "loop"
+                },
+                "options": ["trim", "loop"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "audioVolume": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Volume audio tambahan",
+          "description": "Pengali volume untuk trek audio yang ditambahkan (0 sampai 4, default 1.0, mis. 0.3 untuk musik latar).",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [{}, {}]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "videoAudioVolume": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Volume audio video asli",
+          "description": "Pengali volume untuk audio asli video saat mencampur (0 sampai 4, default 1.0).",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [{}, {}]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Kembali",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "film",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "videoUrl": {
+          "type": "text",
+          "label": "Video gabungan",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationSeconds": {
+          "type": "text",
+          "label": "Durasi dalam detik",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "width": {
+          "type": "text",
+          "label": "Lebar",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "height": {
+          "type": "text",
+          "label": "Tinggi",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "appliedAudioMode": {
+          "type": "text",
+          "label": "Mode audio",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "replace": "replace",
+                "mix": "mix"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "replace": "replace",
+              "mix": "mix"
+            },
+            "options": ["replace", "mix"]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "mixedExistingAudio": {
+          "type": "text",
+          "label": "Dicampur dengan audio asli",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reencodedVideo": {
+          "type": "text",
+          "label": "Video di-re-encode",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Video", "Audio", "AI"],
+    "aliases": ["mux_video_audio", "video-audio-mux", "video_audio_mux"],
+    "credits": 0
+  },
+  {
     "toolName": "concat_video",
     "title": "Gabungkan Klip Video",
     "titleShort": "Gabungkan Video",
@@ -1027283,6 +1027632,301 @@
     "category": "ai",
     "tags": ["Video", "Pembuatan", "AI"],
     "aliases": ["generate_video"],
+    "credits": 0
+  },
+  {
+    "toolName": "trim_video",
+    "title": "Potong Video",
+    "titleShort": "Potong Video",
+    "description": "Memotong klip video dengan presisi milidetik menggunakan startMs dan endMs. Menyalin aliran tanpa re-encode hanya jika kedua titik potong tepat pada keyframe MP4 H.264 tanpa B-frame; jika tidak, melakukan re-encode akurat per frame ke CFR H.264 + AAC stereo 48 kHz dengan faststart. Masukkan inputVideoUrl milik Anda. Maks. 30 menit. Gratis, tanpa AI.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "inputVideoUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Video",
+          "description": "Tautan video Anda: klip yang dibuat atau diunggah di obrolan atau studio Anda.",
+          "placeholder": "/api/id-ID/vibe/agent/chat/threads/files/...mp4",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "startMs": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Mulai (ms)",
+          "description": "Waktu mulai dalam milidetik (mis. 1250 untuk 1,25 dtk). Kosongkan untuk mulai dari 0 ms.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "endMs": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Akhir (ms)",
+          "description": "Waktu akhir dalam milidetik (mis. 4500 untuk 4,5 dtk). Kosongkan untuk menjaga sampai akhir video.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reencode": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Paksa re-encode",
+          "description": "Selalu re-encode akurat per frame ke H.264 + AAC meskipun potongan jatuh di keyframe.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Kembali",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "film",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "videoUrl": {
+          "type": "text",
+          "label": "Video terpotong",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationSeconds": {
+          "type": "text",
+          "label": "Durasi dalam detik",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationMs": {
+          "type": "text",
+          "label": "Durasi dalam milidetik",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "trimmedStartMs": {
+          "type": "text",
+          "label": "Mulai (ms)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "trimmedEndMs": {
+          "type": "text",
+          "label": "Akhir (ms)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "width": {
+          "type": "text",
+          "label": "Lebar",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "height": {
+          "type": "text",
+          "label": "Tinggi",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reencoded": {
+          "type": "text",
+          "label": "Di-re-encode",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Video", "Potong", "AI"],
+    "aliases": ["trim_video", "video-trim", "video_trim"],
     "credits": 0
   },
   {

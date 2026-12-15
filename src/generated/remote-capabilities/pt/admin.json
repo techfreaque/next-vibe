@@ -1026101,6 +1026101,355 @@
     "credits": 0
   },
   {
+    "toolName": "mux_video_audio",
+    "title": "Vídeo + Áudio",
+    "titleShort": "Vídeo + Áudio",
+    "description": "Combina um clipe de vídeo e uma faixa de áudio em um único MP4 (H.264 + AAC estéreo 48 kHz com faststart). Use para adicionar música ou narração em clipes mudos ou substituir/mixar o áudio original. Passe inputVideoUrl e audioUrl dos seus arquivos. Opções: audioMode (replace/mix), audioVolume (0-4), videoAudioVolume (0-4), audioFit (trim/loop). Máx. 30 minutos. Grátis, sem IA.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "inputVideoUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Vídeo",
+          "description": "Link do seu clipe de vídeo: um arquivo criado ou enviado nos seus chats ou no estúdio.",
+          "placeholder": "/api/pt-BR/vibe/agent/chat/threads/files/...mp4",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "audioUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Áudio",
+          "description": "Link da sua faixa de áudio (música, narração ou efeito sonoro).",
+          "placeholder": "/api/pt-BR/vibe/agent/chat/threads/files/...mp3",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "audioMode": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Modo de áudio",
+          "description": "Substituir remove o som original do vídeo. Mixar combina o novo áudio com o som existente do vídeo.",
+          "columns": 6,
+          "options": [
+            {
+              "value": "replace",
+              "label": "post.audioMode.options.replace"
+            },
+            {
+              "value": "mix",
+              "label": "post.audioMode.options.mix"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "replace": "replace",
+                    "mix": "mix"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "replace": "replace",
+                  "mix": "mix"
+                },
+                "options": ["replace", "mix"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "audioFit": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Ajustar áudio ao vídeo",
+          "description": "Cortar reduz áudio mais longo (ou preenche com silêncio). Repetir faz loop de áudio curto até o fim do vídeo.",
+          "columns": 6,
+          "options": [
+            {
+              "value": "trim",
+              "label": "post.audioFit.options.trim"
+            },
+            {
+              "value": "loop",
+              "label": "post.audioFit.options.loop"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "trim": "trim",
+                    "loop": "loop"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "trim": "trim",
+                  "loop": "loop"
+                },
+                "options": ["trim", "loop"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "audioVolume": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Volume do áudio adicionado",
+          "description": "Multiplicador de volume para a faixa adicionada (0 a 4, padrão 1.0, ex.: 0.3 para música de fundo).",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [{}, {}]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "videoAudioVolume": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Volume do áudio original",
+          "description": "Multiplicador de volume para o áudio original do vídeo ao mixar (0 a 4, padrão 1.0).",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [{}, {}]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Voltar",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "film",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "videoUrl": {
+          "type": "text",
+          "label": "Vídeo combinado",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationSeconds": {
+          "type": "text",
+          "label": "Duração em segundos",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "width": {
+          "type": "text",
+          "label": "Largura",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "height": {
+          "type": "text",
+          "label": "Altura",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "appliedAudioMode": {
+          "type": "text",
+          "label": "Modo de áudio",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "replace": "replace",
+                "mix": "mix"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "replace": "replace",
+              "mix": "mix"
+            },
+            "options": ["replace", "mix"]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "mixedExistingAudio": {
+          "type": "text",
+          "label": "Mixado com áudio original",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reencodedVideo": {
+          "type": "text",
+          "label": "Vídeo recodificado",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Vídeo", "Áudio", "IA"],
+    "aliases": ["mux_video_audio", "video-audio-mux", "video_audio_mux"],
+    "credits": 0
+  },
+  {
     "toolName": "concat_video",
     "title": "Juntar clipes de vídeo",
     "titleShort": "Juntar vídeos",
@@ -1027310,6 +1027659,301 @@
     "category": "ai",
     "tags": ["Vídeo", "Geração", "IA"],
     "aliases": ["generate_video"],
+    "credits": 0
+  },
+  {
+    "toolName": "trim_video",
+    "title": "Cortar vídeo",
+    "titleShort": "Cortar vídeo",
+    "description": "Corta um clipe de vídeo com precisão de milissegundos usando startMs e endMs. Faz cópia direta apenas quando ambos os cortes caem em keyframes de um MP4 H.264 sem B-frames; caso contrário, recodifica com precisão de quadro para CFR H.264 + AAC estéreo 48 kHz com faststart. Passe o inputVideoUrl de um vídeo seu. Máx. 30 minutos. Grátis, sem IA.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "inputVideoUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Vídeo",
+          "description": "Link do seu vídeo: um clipe criado ou enviado nos seus chats ou no estúdio.",
+          "placeholder": "/api/pt-BR/vibe/agent/chat/threads/files/...mp4",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "startMs": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Início (ms)",
+          "description": "Tempo inicial em milissegundos (ex.: 1250 para 1,25 s). Deixe vazio para começar em 0 ms.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "endMs": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Fim (ms)",
+          "description": "Tempo final em milissegundos (ex.: 4500 para 4,5 s). Deixe vazio para ir até o fim do vídeo.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reencode": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Forçar recodificação",
+          "description": "Sempre recodificar com precisão de quadro para H.264 + AAC, mesmo em keyframes.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Voltar",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "film",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "videoUrl": {
+          "type": "text",
+          "label": "Vídeo cortado",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationSeconds": {
+          "type": "text",
+          "label": "Duração em segundos",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationMs": {
+          "type": "text",
+          "label": "Duração em milissegundos",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "trimmedStartMs": {
+          "type": "text",
+          "label": "Início (ms)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "trimmedEndMs": {
+          "type": "text",
+          "label": "Fim (ms)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "width": {
+          "type": "text",
+          "label": "Largura",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "height": {
+          "type": "text",
+          "label": "Altura",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reencoded": {
+          "type": "text",
+          "label": "Recodificado",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Vídeo", "Cortar", "IA"],
+    "aliases": ["trim_video", "video-trim", "video_trim"],
     "credits": 0
   },
   {

@@ -1026070,6 +1026070,355 @@
     "credits": 0
   },
   {
+    "toolName": "mux_video_audio",
+    "title": "वीडियो + ऑडियो मक्स",
+    "titleShort": "वीडियो + ऑडियो",
+    "description": "एक वीडियो क्लिप और एक ऑडियो ट्रैक को एक MP4 (H.264 + 48 kHz स्टीरियो AAC, faststart) में जोड़ता है। बिना आवाज़ वाले वीडियो क्लिप में संगीत या वॉयसओवर जोड़ने या मौजूदा ऑडियो को बदलने/मिक्स करने के लिए उपयोग करें। अपने वीडियो का inputVideoUrl और ऑडियो का audioUrl दें। विकल्प: audioMode (replace/mix), audioVolume (0-4), videoAudioVolume (0-4), audioFit (trim/loop)। अधिकतम 30 मिनट। मुफ़्त, बिना AI।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "inputVideoUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "वीडियो",
+          "description": "अपने वीडियो क्लिप का लिंक: आपकी चैट या स्टूडियो में बनाई या अपलोड की गई फ़ाइल।",
+          "placeholder": "/api/hi-IN/vibe/agent/chat/threads/files/...mp4",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "audioUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "ऑडियो",
+          "description": "अपने ऑडियो ट्रैक का लिंक (संगीत, आवाज़ या साउंड इफ़ेक्ट)।",
+          "placeholder": "/api/hi-IN/vibe/agent/chat/threads/files/...mp3",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "audioMode": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "ऑडियो मोड",
+          "description": "बदलें वीडियो का मौजूदा ऑडियो हटा देता है। मिक्स नए ऑडियो को वीडियो के मौजूदा ऑडियो के साथ मिलाता है।",
+          "columns": 6,
+          "options": [
+            {
+              "value": "replace",
+              "label": "post.audioMode.options.replace"
+            },
+            {
+              "value": "mix",
+              "label": "post.audioMode.options.mix"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "replace": "replace",
+                    "mix": "mix"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "replace": "replace",
+                  "mix": "mix"
+                },
+                "options": ["replace", "mix"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "audioFit": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "ऑडियो को वीडियो के अनुसार फ़िट करें",
+          "description": "ट्रिम लंबे ऑडियो को काटता है (या छोटे ऑडियो में चुप्पी जोड़ता है)। लूप छोटे ऑडियो को वीडियो के अंत तक दोहराता है।",
+          "columns": 6,
+          "options": [
+            {
+              "value": "trim",
+              "label": "post.audioFit.options.trim"
+            },
+            {
+              "value": "loop",
+              "label": "post.audioFit.options.loop"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "trim": "trim",
+                    "loop": "loop"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "trim": "trim",
+                  "loop": "loop"
+                },
+                "options": ["trim", "loop"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "audioVolume": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "जोड़े गए ऑडियो का वॉल्यूम",
+          "description": "जोड़े गए ऑडियो ट्रैक का वॉल्यूम गुणक (0 से 4, डिफ़ॉल्ट 1.0, जैसे बैकग्राउंड संगीत के लिए 0.3)।",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [{}, {}]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "videoAudioVolume": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "मूल वीडियो ऑडियो वॉल्यूम",
+          "description": "मिक्स करते समय वीडियो के मूल ऑडियो का वॉल्यूम गुणक (0 से 4, डिफ़ॉल्ट 1.0)।",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [{}, {}]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "वापस",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "film",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "videoUrl": {
+          "type": "text",
+          "label": "संयुक्त वीडियो",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationSeconds": {
+          "type": "text",
+          "label": "सेकंड में लंबाई",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "width": {
+          "type": "text",
+          "label": "चौड़ाई",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "height": {
+          "type": "text",
+          "label": "ऊँचाई",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "appliedAudioMode": {
+          "type": "text",
+          "label": "ऑडियो मोड",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "replace": "replace",
+                "mix": "mix"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "replace": "replace",
+              "mix": "mix"
+            },
+            "options": ["replace", "mix"]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "mixedExistingAudio": {
+          "type": "text",
+          "label": "मौजूदा ऑडियो के साथ मिक्स",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reencodedVideo": {
+          "type": "text",
+          "label": "वीडियो री-एनकोड हुआ",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["वीडियो", "ऑडियो", "AI"],
+    "aliases": ["mux_video_audio", "video-audio-mux", "video_audio_mux"],
+    "credits": 0
+  },
+  {
     "toolName": "concat_video",
     "title": "वीडियो क्लिप जोड़ें",
     "titleShort": "वीडियो जोड़ें",
@@ -1027279,6 +1027628,301 @@
     "category": "ai",
     "tags": ["वीडियो", "जनरेशन", "AI"],
     "aliases": ["generate_video"],
+    "credits": 0
+  },
+  {
+    "toolName": "trim_video",
+    "title": "वीडियो ट्रिम करें",
+    "titleShort": "वीडियो ट्रिम",
+    "description": "startMs और endMs के साथ मिलीसेकंड सटीकता से वीडियो क्लिप काटें। बिना B-frame वाले H.264 MP4 के कीफ्रेम पर कट होने पर ही स्ट्रीम कॉपी करता है; वरना फ्रेम-सटीक CFR H.264 + 48 kHz स्टीरियो AAC और faststart में री-एनकोड करता है। अपने वीडियो का सटीक inputVideoUrl दें। अधिकतम 30 मिनट। मुफ़्त, बिना AI।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "inputVideoUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "वीडियो",
+          "description": "अपने वीडियो का लिंक: आपकी चैट या स्टूडियो में बनाया या अपलोड किया गया क्लिप।",
+          "placeholder": "/api/hi-IN/vibe/agent/chat/threads/files/...mp4",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "startMs": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "शुरुआत (ms)",
+          "description": "मिलीसेकंड में शुरुआती समय (जैसे 1.25 सेकंड के लिए 1250)। 0 ms से शुरू करने के लिए खाली छोड़ें।",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "endMs": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "अंत (ms)",
+          "description": "मिलीसेकंड में अंतिम समय (जैसे 4.5 सेकंड के लिए 4500)। वीडियो के अंत तक रखने के लिए खाली छोड़ें।",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reencode": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "री-एनकोड अनिवार्य करें",
+          "description": "कीफ्रेम पर कट होने पर भी हमेशा फ्रेम-सटीक H.264 + AAC में री-एनकोड करें।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "वापस",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "film",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "videoUrl": {
+          "type": "text",
+          "label": "ट्रिम किया गया वीडियो",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationSeconds": {
+          "type": "text",
+          "label": "सेकंड में लंबाई",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "durationMs": {
+          "type": "text",
+          "label": "मिलीसेकंड में लंबाई",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "trimmedStartMs": {
+          "type": "text",
+          "label": "शुरुआत (ms)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "trimmedEndMs": {
+          "type": "text",
+          "label": "अंत (ms)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "width": {
+          "type": "text",
+          "label": "चौड़ाई",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "height": {
+          "type": "text",
+          "label": "ऊँचाई",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reencoded": {
+          "type": "text",
+          "label": "री-एनकोड हुआ",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["वीडियो", "ट्रिम", "AI"],
+    "aliases": ["trim_video", "video-trim", "video_trim"],
     "credits": 0
   },
   {
