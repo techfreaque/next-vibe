@@ -2,6 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { expect, it } from "bun:test";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
+import { z } from "zod";
 
 import {
   describePgStatement,
@@ -40,18 +41,21 @@ it("attributes decoded results and pool checkouts without recording query values
     );
     expect(response.rowCount).toBe(5_000);
     const summary = summarizePgResultDecodes(startedAt, Date.now());
-    expect(summary).toEqual([
-      expect.objectContaining({
-        queryName: "SELECT cron_tasks",
-        queryId: expect.stringMatching(/^[0-9a-f]{16}$/),
-        relationOids: [expect.any(Number)],
-        columnCount: 3,
-        payloadColumns: ["metadata"],
-        decodedPacketBytes: expect.any(Number),
-        rowCount: 5_000,
-        complete: true,
-      }),
-    ]);
+    expect(summary).toHaveLength(1);
+    const decoded = summary?.[0];
+    expect(decoded).toMatchObject({
+      queryName: "SELECT cron_tasks",
+      columnCount: 3,
+      payloadColumns: ["metadata"],
+      rowCount: 5_000,
+      complete: true,
+    });
+    const shape = z.object({
+      queryId: z.string().regex(/^[0-9a-f]{16}$/),
+      relationOids: z.array(z.number()).length(1),
+      decodedPacketBytes: z.number(),
+    });
+    expect(shape.safeParse(decoded).success).toBe(true);
     expect(JSON.stringify(summary)).not.toContain("fixture-sql-literal");
     expect(JSON.stringify(summary)).not.toContain("fixture-row-value");
     expect(
@@ -60,22 +64,21 @@ it("attributes decoded results and pool checkouts without recording query values
 
     const client = await pool.connect();
     try {
-      expect(describePgPoolCheckouts(pool)).toEqual([
-        { heldMs: expect.any(Number), query: null },
-      ]);
+      const idleCheckouts = describePgPoolCheckouts(pool);
+      expect(idleCheckouts).toHaveLength(1);
+      expect(idleCheckouts?.[0]?.query).toBeNull();
+      expect(typeof idleCheckouts?.[0]?.heldMs).toBe("number");
       const statement = "SELECT id FROM cron_tasks WHERE metadata = $1";
       pgDiagnosticQueryLogger.logQuery(statement, { length: 1 });
       const reading = client.query(statement, ["fixture-row-value"]);
       const [checkout] = describePgPoolCheckouts(pool) ?? [];
       try {
-        expect(checkout).toEqual({
-          heldMs: expect.any(Number),
-          query: "SELECT cron_tasks",
-          queryId: expect.stringMatching(/^[0-9a-f]{16}$/),
-          queryCaller: expect.stringMatching(
-            /^src\/vibe\/database\/pg-result-diagnostics\.test\.ts:\d+:\d+$/,
-          ),
-        });
+        expect(typeof checkout?.heldMs).toBe("number");
+        expect(checkout?.query).toBe("SELECT cron_tasks");
+        expect(checkout?.queryId ?? "").toMatch(/^[0-9a-f]{16}$/);
+        expect(checkout?.queryCaller ?? "").toMatch(
+          /^src\/vibe\/database\/pg-result-diagnostics\.test\.ts:\d+:\d+$/,
+        );
         expect(JSON.stringify(checkout)).not.toContain("fixture-row-value");
       } finally {
         await reading;
@@ -132,6 +135,9 @@ it("labels AI history, remote capability, and dataflow queries without leaking a
       `SELECT id FROM geo_ip_databases UNION SELECT id FROM finance_provider_snapshots`,
     ),
   ).toBe("SELECT geo_ip_databases finance_provider_snapshots");
+  expect(
+    describePgStatement("/* credit-guest-pool */ SELECT id FROM leads"),
+  ).toBe("SELECT leads credit-guest-pool");
 });
 
 it("identifies large statement dispatches inside the timer interval without SQL or values", () => {

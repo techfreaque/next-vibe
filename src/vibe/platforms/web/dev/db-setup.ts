@@ -18,6 +18,7 @@ import {
   healPgliteIfCorrupted,
   isPglite,
   pgliteClient,
+  prepareDevPgliteHost,
   reopenPgliteAfterMigrations,
   retainPgliteIdleConnection,
 } from "../../../database/client";
@@ -225,10 +226,13 @@ export class DevDatabaseSetup {
           );
         }
 
+        // CLI authentication may already have initialized PGlite as a client
+        // or a non-preferred host. Finish the handoff before database work.
         // PGlite: probe the live instance before migrations. A WASM Aborted()
         // reopens the same files in a fresh engine; only if that aborts too is
         // the data directory moved aside (never deleted) for a clean DB.
         if (isPglite) {
+          await prepareDevPgliteHost();
           await healPgliteIfCorrupted();
         }
 

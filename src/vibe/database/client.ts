@@ -23,6 +23,7 @@ import {
   diagnosePgliteHost,
   isPreferredPgliteHost,
   PGLITE_STEP_DOWN_SIGNAL,
+  readHostHeartbeat,
   reclaimFromNonPreferredHost,
   startHostHeartbeat,
 } from "./pglite-host";
@@ -499,8 +500,8 @@ declare global {
  * acquisition report's per-lead first-visit lookup scanned the visited_at
  * index once per lead and leads/stats ran for minutes, blocking the host's
  * event loop and every client (2026-12-11; ANALYZE: 90 s+ -> 4 s, itself
- * under 3 s). The long-lived dev-server host analyzes after it opens the
- * engine and every few hours; short-lived CLI hosts skip it.
+ * a few seconds). Analyze one relation per queue turn so a full refresh
+ * does not hold up seed and request work for its entire duration.
  */
 function schedulePgliteAnalyze(engine: PGlite): void {
   const analyze = async (): Promise<void> => {
@@ -510,7 +511,22 @@ function schedulePgliteAnalyze(engine: PGlite): void {
     const startedAt = Date.now();
     try {
       const { serialisePglite } = await import("./pglite-server");
-      await serialisePglite(() => engine.exec("ANALYZE"));
+      const { rows } = await serialisePglite(
+        () =>
+          engine.query<{ relation: string }>(
+            "SELECT pg_catalog.format('%I.%I', schemaname, relname) AS relation FROM pg_catalog.pg_stat_user_tables",
+          ),
+        "ANALYZE catalog lookup",
+      );
+      for (const { relation } of rows) {
+        // The host can hand off the engine between two relations.
+        // eslint-disable-next-line no-await-in-loop -- give pending queries a turn between relations
+        await serialisePglite(async () => {
+          if (globalThis.__vibe_pglite_client__ === engine && !engine.closed) {
+            await engine.exec(`ANALYZE ${relation}`);
+          }
+        }, `ANALYZE ${relation}`);
+      }
       pgliteLogger.debug("[pglite] Planner statistics refreshed", {
         elapsedMs: Date.now() - startedAt,
       });
@@ -671,6 +687,35 @@ export function retainPgliteIdleConnection(): void {
   if (isPglite) {
     pool.options.min = 1;
   }
+}
+
+/**
+ * The CLI can open the database to authenticate before it dispatches dev.
+ * Register the dev process as preferred before migrations and seeds, even
+ * when ownership was already decided during that earlier CLI startup.
+ */
+export async function prepareDevPgliteHost(): Promise<void> {
+  const startupError = await pgliteReady;
+  if (startupError) {
+    return Promise.reject(startupError);
+  }
+  const resolvedUrl = resolvePgliteUrl(DATABASE_URL);
+  const port = getPglitePort(resolvedUrl);
+  await ensurePgliteOwner(port, resolvedUrl, "startup");
+
+  const engine = globalThis.__vibe_pglite_client__;
+  const stateDir = getPgliteSocketDir(resolvedUrl);
+  const heartbeat = readHostHeartbeat(stateDir);
+  if (engine && (heartbeat?.pid !== process.pid || !heartbeat.preferred)) {
+    globalThis.__vibePgliteStopHeartbeat?.();
+    globalThis.__vibePgliteStopHeartbeat = startHostHeartbeat(
+      stateDir,
+      port,
+      true,
+    );
+    schedulePgliteAnalyze(engine);
+  }
+  return undefined;
 }
 
 /** Unrelated requests can exhaust the app pool before a guest lookup gets a

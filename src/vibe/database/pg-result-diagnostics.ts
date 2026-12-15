@@ -17,6 +17,8 @@ const QUERY_CONTEXTS = [
   "ai-sibling-tools",
   "ai-walk-to-leaf",
   "cortex-upload-listing",
+  "credit-account-pool",
+  "credit-guest-pool",
   "remote-capabilities-filter",
   "remote-capabilities-names",
   "remote-capability-check",
@@ -117,7 +119,7 @@ export function enablePgResultDiagnostics(): void {
   };
 }
 
-function queryId(sql: string): string {
+export function pgStatementId(sql: string): string {
   return createHash("sha256").update(sql).digest("hex").slice(0, 16);
 }
 
@@ -158,7 +160,7 @@ export const pgDiagnosticQueryLogger = {
     if (!state) {
       return;
     }
-    const id = queryId(sql);
+    const id = pgStatementId(sql);
     let identity = state.queries.get(id);
     if (!identity) {
       // Only repo-relative source locations survive. SQL and bind values never
@@ -236,7 +238,7 @@ export function describeActivePgQuery(client: PoolClient): {
   if (!("text" in query) || typeof query.text !== "string") {
     return { query: "OTHER" };
   }
-  const id = queryId(query.text);
+  const id = pgStatementId(query.text);
   const dispatch = globalThis.__vibePgDecodeDiagnostics?.queries.get(id);
   return {
     query: dispatch?.queryName ?? describePgStatement(query.text),
@@ -271,7 +273,7 @@ export function observePgResultDecoding(client: PoolClient): void {
     if (!query || !("text" in query) || typeof query.text !== "string") {
       return;
     }
-    const id = queryId(query.text);
+    const id = pgStatementId(query.text);
     const entry = state.queries.get(id);
     result = {
       queryId: id,

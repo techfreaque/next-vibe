@@ -26,7 +26,7 @@ import { processManagesShutdown } from "../core/utils/process-shutdown";
 import { createLogger } from "../logger/create-logger";
 import { serverFileLog } from "../logger/file";
 import { databaseEnv } from "./env";
-import { describePgStatement } from "./pg-result-diagnostics";
+import { describePgStatement, pgStatementId } from "./pg-result-diagnostics";
 import { PGLITE_OWNER_PID_PARAMETER } from "./pglite-pool-client";
 
 const wireLogger = createLogger(false, defaultLocale, undefined, serverFileLog);
@@ -415,8 +415,17 @@ const QUEUE_TURN_BUDGET_MS = 8;
 const STUCK_AFTER_MS = 15_000;
 const SLOW_BATCH_MS = 500;
 
+interface StatementEvidence {
+  statement: string;
+  queryId?: string;
+}
+
+function statementEvidence(sql: string): StatementEvidence {
+  return { statement: describePgStatement(sql), queryId: pgStatementId(sql) };
+}
+
 function withWatchdog<T>(
-  describe: () => string,
+  describe: () => StatementEvidence,
   fn: () => Promise<T>,
   applicationName?: string,
 ): () => Promise<T> {
@@ -425,7 +434,7 @@ function withWatchdog<T>(
     const timer = setInterval(() => {
       wireLogger.error("[pglite] Statement is blocking the queue", {
         elapsedMs: Math.round(performance.now() - startedAt),
-        statement: describe(),
+        ...describe(),
         processId: process.pid,
         ...(applicationName ? { applicationName } : {}),
       });
@@ -439,7 +448,7 @@ function withWatchdog<T>(
       if (elapsedMs >= SLOW_BATCH_MS) {
         wireLogger.warn("[pglite] Database batch held the queue", {
           elapsedMs,
-          statement: describe(),
+          ...describe(),
           processId: process.pid,
           ...(applicationName ? { applicationName } : {}),
         });
@@ -450,7 +459,7 @@ function withWatchdog<T>(
 
 function serialise<T>(
   fn: () => Promise<T>,
-  describe = (): string => "direct",
+  describe = (): StatementEvidence => ({ statement: "direct" }),
   socket?: Socket,
   applicationName?: string,
 ): Promise<T> {
@@ -498,8 +507,11 @@ function serialise<T>(
  * by the socket server.  Call this wherever pgliteClient is used directly
  * (migrations, db-functions, etc.) to prevent concurrent WASM access.
  */
-export function serialisePglite<T>(fn: () => Promise<T>): Promise<T> {
-  return serialise(fn);
+export function serialisePglite<T>(
+  fn: () => Promise<T>,
+  statement = "direct",
+): Promise<T> {
+  return serialise(fn, () => ({ statement }));
 }
 
 // ─── Per-connection state machine ─────────────────────────────────────────────
@@ -507,11 +519,9 @@ export function serialisePglite<T>(fn: () => Promise<T>): Promise<T> {
 let nextPid = 10000;
 
 /** Human-readable label of a batch for the watchdog (first SQL in it). */
-function describeBatch(messages: Buffer, fenceType: number): string {
+function describeBatch(messages: Buffer, fenceType: number): StatementEvidence {
   if (fenceType === MSG_SIMPLE_QUERY) {
-    return describePgStatement(
-      messages.toString("utf8", 5, messages.length - 1),
-    );
+    return statementEvidence(messages.toString("utf8", 5, messages.length - 1));
   }
   let off = 0;
   while (off + 5 <= messages.length) {
@@ -520,11 +530,11 @@ function describeBatch(messages: Buffer, fenceType: number): string {
       const sql = parseSqlFromParseMessage(
         messages.subarray(off, off + 1 + bLen),
       );
-      return sql === null ? "parse" : describePgStatement(sql);
+      return sql === null ? { statement: "parse" } : statementEvidence(sql);
     }
     off += 1 + bLen;
   }
-  return "extended batch";
+  return { statement: "extended batch" };
 }
 
 /** Every accepted wire socket, so a stepping-down host can close them. */
@@ -600,7 +610,7 @@ function handleConnection(pg: PGlite, socket: Socket): void {
             setTxStatus("I");
           }
         },
-        () => "ROLLBACK (orphaned tx)",
+        () => ({ statement: "ROLLBACK (orphaned tx)" }),
         socket,
         clientApplicationName || undefined,
       ).catch((error) => {
@@ -729,7 +739,7 @@ function handleConnection(pg: PGlite, socket: Socket): void {
               socket.destroyed
                 ? null
                 : execInsertReturning(pg, sql, [], txStatus),
-            () => describePgStatement(sql),
+            () => statementEvidence(sql),
             socket,
             clientApplicationName || undefined,
           );
@@ -780,7 +790,7 @@ function handleConnection(pg: PGlite, socket: Socket): void {
                 socket.destroyed
                   ? null
                   : execInsertReturning(pg, sql, params, txStatus),
-              () => describePgStatement(sql),
+              () => statementEvidence(sql),
               socket,
               clientApplicationName || undefined,
             );
@@ -1044,7 +1054,7 @@ export async function stopServingPglite(
         liveSockets.clear();
       }
     },
-    () => "PGlite host step-down",
+    () => ({ statement: "PGlite host step-down" }),
   );
 }
 
