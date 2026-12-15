@@ -19,7 +19,10 @@ import { z } from "zod";
 
 import { contactClientRepository } from "@/contact/repository-client";
 import { configScopedTranslation } from "@/env/i18n";
-import type { EmailTemplateDefinition } from "@/messenger/registry/template";
+import type {
+  EmailRenderSkip,
+  EmailTemplateDefinition,
+} from "@/messenger/registry/template";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 
 import { EmailTemplate } from "../../messenger/providers/email/smtp-client/components/template.email";
@@ -285,6 +288,14 @@ export const newsletterWelcomeEmailTemplate: EmailTemplateDefinition<
     const t: typeof params.t = (key, values) => params.t(key, values);
     const { t: configT } = configScopedTranslation.scopedT(locale);
     try {
+      const { isSignupVerificationDeferred } =
+        await import("@/user/public/signup/verification-deferred");
+      if (isSignupVerificationDeferred(requestData.email)) {
+        return success<EmailRenderSkip>({
+          skip: true,
+          reason: "Mail delivery deferred",
+        });
+      }
       // Server-side lookup: the token goes to the mailbox only, never the API response
       const { NewsletterSubscribeRepository } = await import("./repository");
       const confirmationToken =
