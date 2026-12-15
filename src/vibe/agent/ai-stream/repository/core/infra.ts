@@ -15,6 +15,7 @@ import { z } from "zod";
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { agentEnv } from "../../../env";
 import { ApiProvider, type ModelOptionBase } from "../../../models/models";
+import { createUnreportedChatAttemptRecorder } from "../../provider-costs/estimated-attempts";
 import {
   createDbGenerationAttemptRecorder,
   recordAbsorbedProviderCharge,
@@ -147,7 +148,15 @@ export class ProviderFactory {
         return createGabAI(logger, fetchImpl);
 
       case ApiProvider.VENICE_AI:
-        return createVeniceAI(logger, fetchImpl, clientCache);
+        return createVeniceAI(
+          logger,
+          fetchImpl,
+          clientCache,
+          createUnreportedChatAttemptRecorder(modelOption, logger, {
+            threadId: toolExecutionContext.threadId,
+            messageId: toolExecutionContext.aiMessageId,
+          }),
+        );
 
       case ApiProvider.NANO_GPT:
         return createNanoGPT(

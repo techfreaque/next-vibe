@@ -223,6 +223,59 @@ describe("absorbed provider cost", () => {
     ).toBeCloseTo(0.44, 9);
   });
 
+  it("stores a Venice stream that ended without a cost as an estimated absorbed attempt", async () => {
+    const day = new Date(Date.UTC(2001, 0, 7, 12, 0));
+    const from = new Date(Date.UTC(2001, 0, 7));
+    const to = new Date(Date.UTC(2001, 0, 8));
+    const logger = createEndpointLogger(false, defaultLocale);
+    await recordAbsorbedProviderCharge(
+      {
+        apiProvider: ApiProvider.VENICE_AI,
+        modelId: "venice-uncensored",
+        providerModel: "venice-uncensored",
+        providerJobId: null,
+        httpStatus: 200,
+        costUsd: 0.002,
+        startedAt: day,
+        costSource: "estimate",
+        endedBy: "cancelled",
+        finishReason: null,
+      },
+      logger,
+    );
+    const rows = await db
+      .select({
+        id: providerGenerationAttempts.id,
+        costSource: providerGenerationAttempts.costSource,
+        endedBy: providerGenerationAttempts.endedBy,
+        ledgered: providerGenerationAttempts.ledgered,
+      })
+      .from(providerGenerationAttempts)
+      .where(
+        and(
+          eq(providerGenerationAttempts.apiProvider, ApiProvider.VENICE_AI),
+          gte(providerGenerationAttempts.startedAt, from),
+          lt(providerGenerationAttempts.startedAt, to),
+        ),
+      );
+    rowIds.push(...rows.map((r) => r.id));
+    expect(rows).toEqual([
+      {
+        id: rows[0]?.id ?? "",
+        costSource: "estimate",
+        endedBy: "cancelled",
+        ledgered: false,
+      },
+    ]);
+    expect(
+      await absorbedCostUsd({
+        from,
+        to,
+        apiProviders: [ApiProvider.VENICE_AI],
+      }),
+    ).toBeCloseTo(0.002, 9);
+  });
+
   it("counts owner-metered api-key runs as absorbed cost", async () => {
     const runId = crypto.randomUUID();
     try {

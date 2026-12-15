@@ -187,6 +187,13 @@ export async function recordAbsorbedProviderCharge(
     httpStatus: number;
     costUsd: number;
     startedAt: Date;
+    /** Default "catalog-price". */
+    costSource?: "catalog-price" | "provider-reported" | "estimate";
+    /** Default "http-error". */
+    endedBy?: "body" | "cancelled" | "body-error" | "http-error";
+    finishReason?: string | null;
+    threadId?: string;
+    messageId?: string;
   },
   logger: EndpointLogger,
 ): Promise<void> {
@@ -202,9 +209,12 @@ export async function recordAbsorbedProviderCharge(
       modelId: charge.modelId,
       providerModel: charge.providerModel,
       httpStatus: charge.httpStatus,
-      endedBy: "http-error",
+      endedBy: charge.endedBy ?? "http-error",
+      finishReason: charge.finishReason ?? null,
+      threadId: charge.threadId,
+      messageId: charge.messageId,
       providerCostUsd: charge.costUsd,
-      costSource: "catalog-price",
+      costSource: charge.costSource ?? "catalog-price",
       lookupState: "settled",
       ledgered: false,
       nextLookupAt: now,

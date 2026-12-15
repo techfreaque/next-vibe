@@ -781,6 +781,14 @@ export async function generateWithAimlapi(params: {
           );
           return success({
             imageUrl: "",
+            // A refused call that AI/ML API still charged: the repository
+            // stores it as absorbed cost (the user is never billed).
+            upstreamCostUsd:
+              typeof refusalSpent === "number" &&
+              Number.isFinite(refusalSpent) &&
+              refusalSpent > 0
+                ? refusalSpent
+                : undefined,
             providerJobId: providerRequestId ?? undefined,
             responseHeadersMs,
             firstBodyMs,

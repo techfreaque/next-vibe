@@ -23,6 +23,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import type { ApiProvider } from "../../../models/models";
+import {
+  observeChatBody,
+  type UnreportedChatAttemptRecorder,
+} from "../../provider-costs/estimated-attempts";
 import { applyClientCache } from "../openrouter/routing";
 import { logProviderRequest } from "./debug-file-logger";
 import type { ClientPromptCache } from "./prompt-cache";
@@ -93,6 +97,11 @@ export interface PromptEngineeredProviderConfig {
    * this key, so the call bills real cost x markup (see upstream-cost.ts).
    */
   upstreamCostProvider?: ApiProvider.VENICE_AI;
+  /**
+   * Records a call whose stream ended without a reported cost (cancelled,
+   * cut, no usage chunk) at an estimate; see estimated-attempts.ts.
+   */
+  recordUnreportedAttempt?: UnreportedChatAttemptRecorder;
 }
 
 /** The real cost one model call reported, filled in by the custom fetch. */
@@ -487,8 +496,30 @@ export function createPromptEngineeredProvider(
       });
     }
 
+    const recordUnreported = config.recordUnreportedAttempt;
+    const startedAt = new Date();
+    const observedResponse =
+      recordUnreported && response.body
+        ? new Response(
+            observeChatBody(response.body, {
+              signal: init?.signal,
+              onUnreported: (end): void =>
+                recordUnreported({
+                  ...end,
+                  requestChars: bodyString.length,
+                  startedAt,
+                }),
+            }),
+            {
+              status: response.status,
+              statusText: response.statusText,
+              headers: response.headers,
+            },
+          )
+        : response;
+
     return processStreamingResponseWithToolCalls(
-      response,
+      observedResponse,
       logger,
       config.label,
       config.waitForUsage,

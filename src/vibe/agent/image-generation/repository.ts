@@ -935,6 +935,28 @@ export class ImageGenerationRepository {
         if (refusal.kind === "contentPolicy") {
           providerAttempt.outcome = "content-refusal";
         }
+        const reportedRefusalUsd = generationResult.data.upstreamCostUsd;
+        if (
+          !generationResult.data.providerChargedRefusal &&
+          reportedRefusalUsd !== undefined &&
+          reportedRefusalUsd > 0
+        ) {
+          // The provider reported a charge for the refused call (AI/ML API
+          // meta.usage.usd_spent): absorbed, never billed to the user.
+          await recordAbsorbedProviderCharge(
+            {
+              apiProvider: imageRoute.apiProvider,
+              modelId: imageRoute.id,
+              providerModel: imageRoute.providerModel,
+              providerJobId: generationResult.data.providerJobId ?? null,
+              httpStatus: 200,
+              costUsd: reportedRefusalUsd,
+              startedAt: dispatchedAt,
+              costSource: "provider-reported",
+            },
+            logger,
+          );
+        }
         const provider = mediaRefusalProvider(imageModel);
         if (provider && generationResult.data.providerChargedRefusal) {
           const upstreamCostUsd = routeCatalogCredits * CREDIT_VALUE_USD;

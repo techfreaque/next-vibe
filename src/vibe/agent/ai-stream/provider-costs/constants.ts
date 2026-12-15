@@ -26,6 +26,13 @@ export const PROVIDER_ATTEMPT_COST_SOURCES = [
    * (a Venice image edit refused for its prompt).
    */
   "catalog-price",
+  /** `meta.usage.usd_spent` of a refused AI/ML API image call. */
+  "provider-reported",
+  /**
+   * Tokens we sent and streamed x the route tariff, for a call that ended
+   * before the provider reported its cost (Venice chat stream cut or stopped).
+   */
+  "estimate",
 ] as const;
 export type ProviderAttemptCostSource =
   (typeof PROVIDER_ATTEMPT_COST_SOURCES)[number];

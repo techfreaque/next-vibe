@@ -369,6 +369,37 @@ describe("generateWithAimlapi", () => {
     }
   });
 
+  test("returns the charge AI/ML API reports for a refused call so it is stored as absorbed cost", async () => {
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    try {
+      const { fetchImpl } = scriptedFetch([
+        json({
+          data: [],
+          message: "This request cannot be processed due to Provider's usage policy violation.",
+          meta: { usage: { usd_spent: 0.024 } },
+        }),
+      ]);
+      const result = await generateWithAimlapi({
+        providerModel: "google/gemini-nano-banana-2.1",
+        prompt: "fixture",
+        safetyIdentifier,
+        logger,
+        locale: "en-GLOBAL",
+        fetchImpl,
+      });
+      expect(result).toMatchObject({
+        success: true,
+        data: {
+          imageUrl: "",
+          upstreamCostUsd: 0.024,
+          refusal: { kind: "contentPolicy" },
+        },
+      });
+    } finally {
+      info.mockRestore();
+    }
+  });
+
   test("classifies a successful HTTP response with a policy refusal and no image", async () => {
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
     const info = spyOn(logger, "info").mockImplementation(() => undefined);

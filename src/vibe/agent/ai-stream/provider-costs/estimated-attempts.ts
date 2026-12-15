@@ -1,0 +1,172 @@
+/**
+ * Chat calls a provider bills but never reports a cost for: a stream the
+ * consumer cancelled, the socket cut, or one that ended without the usage
+ * chunk. Venice reports `cost.usd` only on a finished stream, so these calls
+ * were invisible to the wallet reconcile (prod 2026-12-14: $0.27-0.36 hours
+ * with stream-ended-early and slow-upstream errors). The attempt is stored
+ * as unledgered cost estimated from what we sent and streamed, at the
+ * route's token tariff (cost_source = estimate); users are never billed.
+ */
+
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import type { ApiProvider } from "../../models/models";
+import { recordAbsorbedProviderCharge } from "./recorder";
+
+/** Rough token size of English text; the estimate is marked, never billed. */
+const CHARS_PER_TOKEN = 4;
+
+export interface UnreportedChatAttempt {
+  endedBy: "body" | "cancelled" | "body-error";
+  finishReason: string | null;
+  /** Characters of the request body we sent. */
+  requestChars: number;
+  /** Characters of streamed content and reasoning. */
+  outputChars: number;
+  startedAt: Date;
+}
+
+export type UnreportedChatAttemptRecorder = (
+  attempt: UnreportedChatAttempt,
+) => void;
+
+export function estimateChatAttemptCostUsd(params: {
+  requestChars: number;
+  outputChars: number;
+  /** USD per 1M tokens. */
+  inputTokenCost: number;
+  outputTokenCost: number;
+}): number {
+  return (
+    ((params.requestChars / CHARS_PER_TOKEN) * params.inputTokenCost +
+      (params.outputChars / CHARS_PER_TOKEN) * params.outputTokenCost) /
+    1_000_000
+  );
+}
+
+/** Recorder bound to one route; undefined when the route has no token tariff. */
+export function createUnreportedChatAttemptRecorder(
+  route: {
+    apiProvider: ApiProvider;
+    id: string;
+    providerModel: string;
+    inputTokenCost?: number;
+    outputTokenCost?: number;
+  },
+  logger: EndpointLogger,
+  context?: { threadId?: string; messageId?: string },
+): UnreportedChatAttemptRecorder | undefined {
+  const { inputTokenCost, outputTokenCost } = route;
+  if (inputTokenCost === undefined || outputTokenCost === undefined) {
+    return undefined;
+  }
+  return (attempt): void => {
+    void recordAbsorbedProviderCharge(
+      {
+        apiProvider: route.apiProvider,
+        modelId: route.id,
+        providerModel: route.providerModel,
+        providerJobId: null,
+        httpStatus: 200,
+        costUsd: estimateChatAttemptCostUsd({
+          requestChars: attempt.requestChars,
+          outputChars: attempt.outputChars,
+          inputTokenCost,
+          outputTokenCost,
+        }),
+        startedAt: attempt.startedAt,
+        costSource: "estimate",
+        endedBy: attempt.endedBy,
+        finishReason: attempt.finishReason,
+        threadId: context?.threadId,
+        messageId: context?.messageId,
+      },
+      logger,
+    );
+  };
+}
+
+const CONTENT_PATTERN =
+  /"(?:content|reasoning_content|reasoning)"\s*:\s*"((?:[^"\\]|\\.)*)"/g;
+/** Venice's `cost: { usd: 0.0123 }` on the usage chunk. */
+const COST_PATTERN = /"usd"\s*:\s*[0-9]/;
+const FINISH_PATTERN = /"finish_reason"\s*:\s*"([A-Za-z0-9_-]{1,40})"/g;
+
+/**
+ * Pass an SSE body through unchanged and report once how it ended, the last
+ * finish_reason, the streamed content size and whether a cost was reported
+ * whether the stream carried a reported cost (then nothing is recorded).
+ */
+export function observeChatBody(
+  body: ReadableStream<Uint8Array>,
+  options: {
+    signal: AbortSignal | null | undefined;
+    onUnreported: (end: {
+      endedBy: UnreportedChatAttempt["endedBy"];
+      finishReason: string | null;
+      outputChars: number;
+    }) => void;
+  },
+): ReadableStream<Uint8Array> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let tail = "";
+  let finishReason: string | null = null;
+  let outputChars = 0;
+  let ended = false;
+  let reportedCost = false;
+  const scan = (text: string): void => {
+    reportedCost = reportedCost || COST_PATTERN.test(text);
+    for (const match of text.matchAll(CONTENT_PATTERN)) {
+      outputChars += (match[1] ?? "").length;
+    }
+    for (const match of text.matchAll(FINISH_PATTERN)) {
+      finishReason = match[1] ?? finishReason;
+    }
+  };
+  const end = (endedBy: UnreportedChatAttempt["endedBy"]): void => {
+    if (ended) {
+      return;
+    }
+    ended = true;
+    scan(tail);
+    if (reportedCost) {
+      return;
+    }
+    options.onUnreported({ endedBy, finishReason, outputChars });
+  };
+  return new ReadableStream<Uint8Array>({
+    pull: async (controller): Promise<void> => {
+      try {
+        const { done, value } = await reader.read();
+        if (ended) {
+          return;
+        }
+        if (done) {
+          tail += decoder.decode();
+          end("body");
+          controller.close();
+          return;
+        }
+        const text = tail + decoder.decode(value, { stream: true });
+        const lineEnd = text.lastIndexOf("\n");
+        if (lineEnd >= 0) {
+          scan(text.slice(0, lineEnd));
+          tail = text.slice(lineEnd + 1);
+        } else {
+          tail = text;
+        }
+        controller.enqueue(value);
+      } catch (error) {
+        if (!ended) {
+          end(options.signal?.aborted ? "cancelled" : "body-error");
+          controller.error(error);
+        }
+      }
+    },
+    cancel: async (reason): Promise<void> => {
+      end("cancelled");
+      await reader.cancel(reason);
+    },
+  });
+}

@@ -13,6 +13,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { agentEnv } from "../../env";
 import { ApiProvider } from "../../models/models";
+import type { UnreportedChatAttemptRecorder } from "../provider-costs/estimated-attempts";
 import {
   createPromptEngineeredProvider,
   type JSONValue,
@@ -28,6 +29,7 @@ export function createVeniceAI(
   // chain (createFixtureFetch); plain live fetch otherwise. Never global.
   fetchImpl: typeof globalThis.fetch,
   clientCache?: ClientPromptCache,
+  recordUnreportedAttempt?: UnreportedChatAttemptRecorder,
 ): {
   chat: (modelId: string) => OpenAICompatibleChatLanguageModel;
 } {
@@ -41,6 +43,8 @@ export function createVeniceAI(
     waitForUsage: true, // token-based model
     // Venice reports each call's real cost (cost.usd): bill it x markup.
     upstreamCostProvider: ApiProvider.VENICE_AI,
+    // A stream that ends without that cost (stopped, cut) is still billed.
+    recordUnreportedAttempt,
     extraBodyFields: (parsedBody): Record<string, JSONValue> => ({
       // Request usage data in streaming responses (omit the key otherwise, to
       // match the prior wire format where `undefined` was dropped by stringify).
