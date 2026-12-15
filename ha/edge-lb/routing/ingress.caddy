@@ -136,11 +136,21 @@ route {
 	@verified_relay vars edge_verified_relay 1
 	handle @verified_relay {
 		route {
-			@peer_admission_closed file {
-				root /data/ha-drain
-				try_files /{args[2]}
+			# A drained edge refuses admission probes, other /_ha paths and new
+			# sockets. A user request
+			# the peer already admitted is served: the peer chose this
+			# origin a few milliseconds before the drain marker appeared (prod
+			# 2026-12-15 01:39:08, a signup POST answered 503 in the swap
+			# race). The origin's own admission still refuses it before
+			# dispatch if the application is closed.
+			@peer_closed {
+				path /_ha/* /ws*
+				file {
+					root /data/ha-drain
+					try_files /{args[2]}
+				}
 			}
-			handle @peer_admission_closed {
+			handle @peer_closed {
 			route {
 				vars edge_phase drained-peer-admission
 				# Scheduled and selection probes accept exactly 200. A planned

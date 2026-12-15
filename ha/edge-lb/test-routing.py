@@ -359,6 +359,19 @@ https://:{h2_ingress} {{
             assert response.status == 200 and response.getheader("X-HA-Upstream") == "peer"
             assert json.loads(body)[2] == "signed-once"
             assert not own.calls and peer.calls == [("POST", "/checkout?peer-first")]
+            # A write the other edge admitted a moment before this drain marker
+            # appeared is served, not answered with a 503 (prod 2026-12-15 01:39).
+            drained_marker = work / "s1"
+            drained_marker.touch()
+            own.calls.clear()
+            response, body = request(
+                "/api/en-GLOBAL/user/public/signup", "POST", "swap-race", port=peer_ingress,
+                headers={"X-HA-Relay": "1", "Proxy-Authorization": "Bearer fixture"},
+            )
+            drained_marker.unlink()
+            assert response.status == 200 and json.loads(body)[2] == "swap-race", (response.status, body, own.calls)
+            own.calls.clear()
+            print("PASS: a user request relayed to a drained peer edge before its marker is served; probes and sockets are still refused.")
             for path in ("/api/en-US/credits", "/robots.txt"):
                 response, _ = request(path, port=s1_ingress)
                 assert response.status == 200 and response.getheader("X-HA-Upstream") == local_app

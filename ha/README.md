@@ -376,3 +376,7 @@ value on a node. `vibe build` still runs `next build` on Node and keeps
 
 See each sub-directory's README for the layer detail, and `CUTOVER-RUNBOOK.md`
 for the exact ordered switch.
+
+## Drained peer edge and in-flight user requests
+
+A drained node's edge refuses only admission probes (`204`), other `/_ha/*` paths and new sockets. A user request the other edge already relayed is served by the drained node's origin (`peer-relay`), whose own admission still refuses before dispatch when the application is closed. Before 2026-12-15 the marker also refused relayed user requests: a signup PATCH that S1 relayed to S2 a few milliseconds before the swap wrote S2's drain marker was answered `503 drained-peer-admission` (the S1 edge cannot replay a write: its body is streamed once). Install: `ingress.caddy` on both boxes (copy to the routing directory, `caddy validate`, reload), then run `python3 ha/edge-lb/test-routing.py <caddy>`.
