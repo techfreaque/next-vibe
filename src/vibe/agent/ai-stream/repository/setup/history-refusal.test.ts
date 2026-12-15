@@ -34,7 +34,7 @@ afterAll(async () => {
   await pg.close();
 });
 
-it("refuses client message history for a server thread as a typed 400, not a 500", async () => {
+it("refuses client history and missing message ids before processing the turn", async () => {
   const { setupAiStream } = await import("./setup");
   const leadId = crypto.randomUUID();
   const t = scopedTranslation.scopedT(defaultLocale).t;
@@ -62,7 +62,7 @@ it("refuses client message history for a server thread as a typed 400, not a 500
   ).mockResolvedValue({ hasSystem: false, forceSystem: false });
   const operation = spyOn(intake, "processOperation");
   try {
-    const result = await setupAiStream({
+    const setupParams: Parameters<typeof setupAiStream>[0] = {
       data,
       locale: defaultLocale,
       logger,
@@ -81,12 +81,26 @@ it("refuses client message history for a server thread as a typed 400, not a 500
       isRevival: undefined,
       favoriteIdOverride: undefined,
       timing: new TurnTiming(performance.now()),
-    });
+    };
+    const result = await setupAiStream(setupParams);
     expect(result.success).toBe(false);
     if (result.success) {
       return;
     }
     expect(result.errorType).toEqual(ErrorResponseTypes.VALIDATION_ERROR);
+
+    const missingMessageId = await setupAiStream({
+      ...setupParams,
+      data: { ...data, userMessageId: null, messageHistory: [] },
+      timing: new TurnTiming(performance.now()),
+    });
+    expect(missingMessageId).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.BAD_REQUEST,
+      message: t("route.errors.invalidRequestData", {
+        issue: "userMessageId is required",
+      }),
+    });
     expect(operation).not.toHaveBeenCalled();
   } finally {
     operation.mockRestore();

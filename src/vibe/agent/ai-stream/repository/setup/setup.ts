@@ -857,7 +857,6 @@ async function prepareAiStream(
     locale,
     params.request,
   );
-  const availability = await getEnvAvailability();
   const isIncognito = data.rootFolderId === DefaultFolderId.INCOGNITO;
 
   // Server threads read their history from the database; only incognito
@@ -884,6 +883,50 @@ async function prepareAiStream(
       "stream-history-for-server-thread",
     );
   }
+
+  const hasToolConfirmations = !!data.toolConfirmations?.length;
+  // Intake has already normalized the operation. Refuse missing message ids
+  // before reserving credits, transcribing audio, or creating a thread.
+  if (
+    !data.userMessageId &&
+    data.operation !== "answer-as-ai" &&
+    data.operation !== "wakeup-resume" &&
+    !hasToolConfirmations
+  ) {
+    const missingIdDetail = {
+      userMessageId: data.userMessageId,
+      operation: data.operation,
+      isRevival: params.isRevival,
+      headless: params.headless,
+      threadId: data.threadId,
+      refusalDetail: {
+        hasHttpRequest: params.request !== undefined,
+        isRelayReceiver: params.relayReceiver === true,
+        hasParentThread: params.parentThreadId !== undefined,
+        hasParentMessage: Boolean(data.parentMessageId),
+        threadSetupStarted: false,
+        confirmationCount: data.toolConfirmations?.length ?? 0,
+      },
+    };
+    const scriptedMissingId = foreignScriptRejectionOutcome(
+      httpCallerForLogger(logger),
+    );
+    if (scriptedMissingId === null) {
+      logger.error(
+        "User message ID must be provided by client",
+        missingIdDetail,
+      );
+    } else {
+      logger.info(scriptedMissingId, missingIdDetail);
+    }
+    return fail({
+      message: aiStreamT("route.errors.invalidRequestData", {
+        issue: "userMessageId is required",
+      }),
+      errorType: ErrorResponseTypes.BAD_REQUEST,
+    });
+  }
+  const availability = await getEnvAvailability();
 
   // The fixture chain is keyed by threadId (dedicated `fixtures` table, written
   // by the harness on every instance). Early phases (tool confirmations, STT
@@ -1268,59 +1311,6 @@ async function prepareAiStream(
     return fail({
       message: aiStreamT("post.errors.notFound.title"),
       errorType: ErrorResponseTypes.NOT_FOUND,
-    });
-  }
-
-  // Check if we have tool confirmations (don't need userMessageId in this case)
-  const hasToolConfirmations = !!(
-    data.toolConfirmations && data.toolConfirmations.length > 0
-  );
-
-  // Require userMessageId for all operations except answer-as-ai, wakeup-resume, and tool confirmations
-  if (
-    !data.userMessageId &&
-    data.operation !== "answer-as-ai" &&
-    data.operation !== "wakeup-resume" &&
-    !hasToolConfirmations
-  ) {
-    // A missing userMessageId here almost always means an internal caller
-    // (revival / headless) failed to derive its operation — the intake phase
-    // rewrites "send" → "wakeup-resume"/"answer-as-ai" and must run first.
-    // A caller that is provably not our client (a script replaying the
-    // request without the field) is counted; our own clients keep the error.
-    const missingIdDetail = {
-      userMessageId: data.userMessageId,
-      operation: data.operation,
-      isRevival: params.isRevival,
-      headless: params.headless,
-      threadId: data.threadId,
-      refusalDetail: {
-        hasHttpRequest: params.request !== undefined,
-        isRelayReceiver: params.relayReceiver === true,
-        hasParentThread: params.parentThreadId !== undefined,
-        hasParentMessage: Boolean(requestedParentMessageId),
-        threadWasCreated: threadResult.data.isNew,
-        confirmationCount: data.toolConfirmations?.length ?? 0,
-      },
-    };
-    const scriptedMissingId = foreignScriptRejectionOutcome(
-      httpCallerForLogger(logger),
-    );
-    if (scriptedMissingId === null) {
-      logger.error(
-        "User message ID must be provided by client",
-        missingIdDetail,
-      );
-    } else {
-      logger.info(scriptedMissingId, missingIdDetail);
-    }
-    // Name the missing field: "Invalid JSON" sent callers hunting for a
-    // syntax error in a body that parsed fine.
-    return fail({
-      message: aiStreamT("route.errors.invalidRequestData", {
-        issue: "userMessageId is required",
-      }),
-      errorType: ErrorResponseTypes.BAD_REQUEST,
     });
   }
 
