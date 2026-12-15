@@ -687,7 +687,7 @@ it("suspends the listener idle timer only while a request body is read", async (
   expect(events).toEqual([]);
 });
 
-it("keeps all v1 inference formats open for a silent provider without replaying the POST", async () => {
+it("keeps all v1 inference formats and image generation open for a silent provider without replaying the POST", async () => {
   const requests: string[] = [];
   const renderer = Bun.serve({
     port: 0,
@@ -720,6 +720,8 @@ it("keeps all v1 inference formats open for a silent provider without replaying 
     "/api/en-GLOBAL/v1/chat/completions",
     "/api/de-DE/v1/messages",
     "/api/en-US/v1/responses",
+    // A vendor job polled for minutes answers late, never cut at the idle limit.
+    "/api/en-GLOBAL/vibe/agent/image-generation",
   ];
   const body = JSON.stringify({ fixture: "single POST" });
   const send = (path: string): Promise<string> =>

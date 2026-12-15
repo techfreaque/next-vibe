@@ -209,12 +209,6 @@ export async function generateImageWithModelsLab(params: {
   logger: EndpointLogger;
   locale: CountryLanguage;
   signal?: AbortSignal;
-  /**
-   * `performance.now()` value after which an unfinished job is given up: a
-   * direct HTTP caller is cut by the app server's 255 s idle limit with no
-   * answer at all (prod 2026-12-15 09:34-09:38, z-image-base, 254.7 s).
-   */
-  answerByMs?: number;
   aspectRatio?: string;
   inputMediaUrl?: string;
   onProviderJobId?: (providerJobId: string) => void;
@@ -227,7 +221,6 @@ export async function generateImageWithModelsLab(params: {
     logger,
     locale,
     signal,
-    answerByMs,
     aspectRatio,
     inputMediaUrl,
     onProviderJobId,
@@ -527,27 +520,6 @@ export async function generateImageWithModelsLab(params: {
           return {
             kind: "done",
             result: aborted(),
-          };
-        }
-        if (answerByMs !== undefined && performance.now() >= answerByMs) {
-          // Answer while the connection still lives: a failure the person can
-          // retry beats a dropped request. Vendor slowness, named as such.
-          logger.warn("[ModelsLab Image] Job outlasted the HTTP answer window", {
-            provider: "ModelsLab",
-            providerModel,
-            modelId,
-            submittedJobId: submittedJobId ?? null,
-            pollAttempts: attempt,
-            failedPolls,
-            lastEtaSeconds: lastEta,
-            elapsedMs: Math.round(performance.now() - startedAt),
-          });
-          return {
-            kind: "done",
-            result: fail({
-              message: t("post.errors.generationFailed"),
-              errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-            }),
           };
         }
         transportStage = "poll";

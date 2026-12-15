@@ -99,7 +99,7 @@ import {
   snapAspectRatio,
 } from "./aspect-ratio";
 import { isAllBlackImage } from "./blank-image";
-import { IMAGE_GEN_ALIAS, IMAGE_HTTP_ANSWER_MS } from "./constants";
+import { IMAGE_GEN_ALIAS } from "./constants";
 import {
   type ImageGenerationPostRequestInput,
   type ImageGenerationPostRequestOutput,
@@ -611,13 +611,6 @@ export class ImageGenerationRepository {
 
       const dispatchedAt = new Date();
       const providerStartedAt = performance.now();
-      // A direct HTTP call (detachFromClient) is dropped by the app server's
-      // 255 s idle limit: its providers give up and answer before that.
-      const answerByMs =
-        toolExecutionContext.detachFromClient &&
-        toolExecutionContext.httpReceivedAt !== undefined
-          ? toolExecutionContext.httpReceivedAt + IMAGE_HTTP_ANSWER_MS
-          : undefined;
       const dispatchRoute = async (
         target: ModelOptionImageBased & { id: ImageGenModelId },
         targetAspectRatio: string | undefined,
@@ -633,7 +626,6 @@ export class ImageGenerationRepository {
               logger,
               locale,
               signal: toolExecutionContext.abortSignal,
-              answerByMs,
               fetchImpl,
             });
 
@@ -764,8 +756,6 @@ export class ImageGenerationRepository {
       let routeAspectRatio = aspectRatio;
       let generationResult = await dispatchRoute(imageModel, aspectRatio);
       if (
-        // No second route once the HTTP answer window is spent.
-        (answerByMs === undefined || performance.now() < answerByMs) &&
         isImageRouteOutage(
           generationResult,
           imageModel,

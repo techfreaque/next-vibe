@@ -39,7 +39,6 @@ function run(
     aspectRatio?: string;
     inputMediaUrl?: string;
     signal?: AbortSignal;
-    answerByMs?: number;
   } = {},
 ): {
   result: ReturnType<typeof generateImageWithModelsLab>;
@@ -414,25 +413,6 @@ test("warns about a slow job and delivers it when ModelsLab finishes", async () 
       lastEtaSeconds: 80,
       pollingContinues: true,
     }),
-  );
-});
-
-test("gives up a pending job inside the HTTP answer window instead of holding the request", async () => {
-  using warning = spyOn(logger, "warn").mockImplementation(() => undefined);
-  const { result, calls } = run(
-    "z-image-base",
-    [
-      mockResponse({ status: "processing", id: 123, eta: 30 }),
-      mockResponse({ status: "processing", id: 123, eta: 30 }),
-    ],
-    // Already past: the first poll is skipped and the call answers.
-    { answerByMs: performance.now() - 1 },
-  );
-  expect(await result).toMatchObject({ success: false });
-  expect(calls).toHaveLength(1);
-  expect(warning).toHaveBeenCalledWith(
-    "[ModelsLab Image] Job outlasted the HTTP answer window",
-    expect.objectContaining({ provider: "ModelsLab", submittedJobId: "123" }),
   );
 });
 

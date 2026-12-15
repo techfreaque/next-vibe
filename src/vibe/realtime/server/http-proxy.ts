@@ -314,8 +314,13 @@ const PAGE_RENDER_TIMEOUT_MS = 30_000;
 const COLD_DEV_PAGE_RENDER_TIMEOUT_MS = 60_000;
 // Long-running endpoint calls retain the app's own deadline.
 const PROXY_REQUEST_TIMEOUT_MS = 600_000;
-const V1_INFERENCE_PATH =
-  /^\/(?:api\/[^/]+\/)?v1\/(?:chat\/completions|responses|messages)\/?$/;
+// POSTs that stay silent until a provider finishes (a non-streaming
+// completion, an image job polled at the vendor): no idle timer, no proxy
+// deadline. The client hanging up, the socket and the provider's own failure
+// end them. Dropping them at Bun's 255 s idle limit gave the person no answer
+// while the paid job finished (prod 2026-12-15 09:38, image-generation).
+const SILENT_PROVIDER_PATH =
+  /^\/(?:api\/[^/]+\/)?(?:v1\/(?:chat\/completions|responses|messages)|vibe\/agent\/image-generation)\/?$/;
 const NON_PAGE_PATH =
   /^\/(?:api|v1|_next|_ha|(?:(?:[a-z]{2}-[a-z]+)\/)?(?:media|uploads?|streams?|streaming|ws|static|images))(?:\/|$)/i;
 const ASSET_EXTENSION =
@@ -1347,12 +1352,12 @@ async function forwardHttpRequest(
   // (large sync payloads) upfront so Bun fully receives them before we open the
   // proxy connection. Safe for non-idempotent POSTs (no retry).
   const contentType = req.headers.get("content-type") ?? "";
-  const isV1Inference =
-    req.method === "POST" && V1_INFERENCE_PATH.test(url.pathname);
+  const isSilentProviderCall =
+    req.method === "POST" && SILENT_PROVIDER_PATH.test(url.pathname);
   // Non-streaming inference can be silent until the provider finishes.
   // Bun's idle timer otherwise closes this request before the renderer answers.
   // The client abort and renderer connection still control its lifetime.
-  if (isV1Inference) {
+  if (isSilentProviderCall) {
     ctx.suspendIdleTimeout?.();
   }
   const shouldBufferBody =
@@ -1384,7 +1389,7 @@ async function forwardHttpRequest(
     );
     // The browser (behind the edge) is still sending: no idle deadline while
     // bytes arrive. A browser that leaves aborts req.signal via the edge.
-    const resumeIdleTimeout = isV1Inference
+    const resumeIdleTimeout = isSilentProviderCall
       ? undefined
       : ctx.suspendIdleTimeout?.();
     beginBodyUpload();
@@ -1487,7 +1492,7 @@ async function forwardHttpRequest(
           attempt,
           retryRequestId,
           proxyStartMs,
-          timeoutMs: isV1Inference
+          timeoutMs: isSilentProviderCall
             ? undefined
             : Math.min(Math.ceil(remainingMs), PROXY_REQUEST_TIMEOUT_MS),
           isApi,
@@ -1536,7 +1541,7 @@ async function forwardHttpRequest(
               // oxlint-disable-next-line promise/no-multiple-resolved -- `settled` guard prevents double-resolve; static analysis can't track it
               resolve(result);
             };
-            const timeoutHandle = isV1Inference
+            const timeoutHandle = isSilentProviderCall
               ? undefined
               : setTimeout(
                   () => {
