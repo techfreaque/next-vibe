@@ -15,7 +15,10 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { htmlLang } from "next-vibe/core/i18n/core/language-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { VERIFIED_CRAWLER_META_NAME } from "next-vibe/platforms/web/middleware/public-document";
-import { isVerifiedCrawlerDocument } from "next-vibe/platforms/web/middleware/public-document.server";
+import {
+  isDegradedPublicDocument,
+  isVerifiedCrawlerDocument,
+} from "next-vibe/platforms/web/middleware/public-document.server";
 import { Body } from "next-vibe/ui/components/body";
 import { devanagari, inter } from "next-vibe/ui/components/font";
 import { Head } from "next-vibe/ui/components/head";
@@ -106,6 +109,7 @@ interface RootLayoutData {
   theme: ThemePreference;
   availability: AgentEnvAvailability;
   verifiedCrawler: boolean;
+  reportWebVitals: boolean;
   children?: ReactNode;
 }
 
@@ -130,6 +134,8 @@ export async function tanstackLoader({
     themeCookie === "light" || themeCookie === "system" ? themeCookie : "dark";
   const availability = await getEnvAvailability();
   const verifiedCrawler = await isVerifiedCrawlerDocument();
+  const reportWebVitals =
+    !verifiedCrawler && !(await isDegradedPublicDocument());
   const structuredData = buildSiteStructuredData({
     locale,
     modelCount: getAvailableChatModelCount(false, availability),
@@ -143,6 +149,7 @@ export async function tanstackLoader({
     availability,
     emailNotice,
     verifiedCrawler,
+    reportWebVitals,
   };
 }
 
@@ -153,6 +160,7 @@ export function TanstackPage({
   theme,
   availability,
   verifiedCrawler,
+  reportWebVitals,
   children,
 }: RootLayoutData): JSX.Element {
   return (
@@ -182,7 +190,7 @@ export function TanstackPage({
           locale={locale}
           theme={theme}
           availability={availability}
-          verifiedCrawler={verifiedCrawler}
+          reportWebVitals={reportWebVitals}
         >
           {emailNotice && (
             <SessionEmailBanner

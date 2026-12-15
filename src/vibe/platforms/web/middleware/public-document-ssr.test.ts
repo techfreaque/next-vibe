@@ -23,7 +23,7 @@ import {
 const requestHeaders = new Headers();
 let requestPath = "/en-US/story";
 const readCookies = mock(() => new Map<string, { value: string }>());
-mock.module("next-vibe/ui/lib/headers", () => ({
+void mock.module("next-vibe/ui/lib/headers", () => ({
   headers: async (): Promise<Headers> => requestHeaders,
   getPathname: async (): Promise<string> => requestPath,
   cookies: readCookies,
@@ -31,17 +31,17 @@ mock.module("next-vibe/ui/lib/headers", () => ({
 
 // Next normally mounts its router and injects the font at compile time.
 const navigation = { ...navigationModule };
-mock.module("next-vibe/ui/hooks/use-navigation", () => ({
+void mock.module("next-vibe/ui/hooks/use-navigation", () => ({
   ...navigation,
   useRouter: (): Record<string, never> => ({}),
 }));
-mock.module("next-vibe/ui/components/font", () => ({
+void mock.module("next-vibe/ui/components/font", () => ({
   inter: { className: "", variable: "" },
   devanagari: { className: "", variable: "" },
 }));
 
 const agentConfig = { ...agentEnvironment };
-mock.module("next-vibe/agent/env", () => ({
+void mock.module("next-vibe/agent/env", () => ({
   ...agentConfig,
   agentPublicFlags: {
     ...agentConfig.agentPublicFlags,
@@ -52,7 +52,7 @@ mock.module("next-vibe/agent/env", () => ({
 const database = { ...databaseModule };
 const logQuery = mock();
 const db = drizzle.mock({ logger: { logQuery } });
-mock.module("next-vibe/database", () => ({
+void mock.module("next-vibe/database", () => ({
   ...database,
   db,
 }));
@@ -104,9 +104,11 @@ it("renders marked public documents without a lead or optional database reads", 
       status: NewsletterSubscriptionStatus.UNSUBSCRIBED,
       confirmed: false,
     });
-    await expect(
-      AuthRepository.getAuthMinimalUser([UserRole.ADMIN], page, logger),
-    ).rejects.toThrow("Public user");
+    await Promise.resolve(
+      expect(
+        AuthRepository.getAuthMinimalUser([UserRole.ADMIN], page, logger),
+      ).rejects.toThrow("Public user"),
+    );
   }
   expect(readCookies).not.toHaveBeenCalled();
   expect(await getEnvAvailability()).toMatchObject({
@@ -120,8 +122,9 @@ it("renders marked public documents without a lead or optional database reads", 
     locale,
     theme: "dark",
     verifiedCrawler: false,
-    structuredData: { "@graph": expect.any(Array) },
+    reportWebVitals: false,
   });
+  expect(Array.isArray(root.structuredData["@graph"])).toBe(true);
   expect(await loadLayout(pageParams)).toMatchObject({
     locale,
     hasSubscription: false,
@@ -168,8 +171,8 @@ it("renders marked public documents without a lead or optional database reads", 
   expect(skill).toMatchObject({
     skillId: "uncensored",
     user: { isPublic: true, leadId: "" },
-    skillData: { name: expect.any(String) },
   });
+  expect(typeof skill.skillData.name).toBe("string");
   expect(logQuery).not.toHaveBeenCalled();
 
   // Other platforms and unmarked pages retain their existing guest identity.
@@ -239,9 +242,11 @@ it("resolves verified crawler documents as leadless public users without enablin
   expect(guest.roles).toEqual([UserPermissionRole.PUBLIC]);
   expect(logQuery).not.toHaveBeenCalled();
 
-  await expect(
-    AuthRepository.getAuthMinimalUser([UserRole.ADMIN], page, logger),
-  ).rejects.toThrow("Public user");
+  await Promise.resolve(
+    expect(
+      AuthRepository.getAuthMinimalUser([UserRole.ADMIN], page, logger),
+    ).rejects.toThrow("Public user"),
+  );
 
   requestHeaders.delete(VERIFIED_CRAWLER_HEADER);
 });
