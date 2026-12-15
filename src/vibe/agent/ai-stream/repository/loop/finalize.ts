@@ -554,6 +554,18 @@ export async function complete(
       completion ? completion.response : streamResult.response,
       completion ? completion.finishReason : streamResult.finishReason,
     ]);
+  const upstream = readStepUpstreamCost(providerMeta);
+  const producedMedia =
+    generatedFiles.length > 0 ||
+    Boolean(state.p.ctx.dbWriter.lastGeneratedMediaUrl);
+  const meteredAimlRefusal =
+    modelConfig.apiProvider === ApiProvider.AIMLAPI &&
+    finishReason === "content-filter" &&
+    !state.p.ctx.turnHasAnswerText &&
+    !producedMedia &&
+    ((usageData.inputTokens ?? 0) > 0 ||
+      (usageData.outputTokens ?? 0) > 0 ||
+      upstream.costUsd !== null);
   const aggregateProviderJobId = recordBilledProviderRequestIds(
     state.p.provider,
     withNanoGptReceiptId(responseMeta, providerMeta),
@@ -562,7 +574,8 @@ export async function complete(
     state.p.ctx.tokenStepCount === 0 &&
       state.p.ctx.emptyModelSteps === 0 &&
       state.p.ctx.providerCutSteps === 0 &&
-      finishReason !== "error"
+      finishReason !== "error" &&
+      !meteredAimlRefusal
       ? state.p.ctx.providerJobIds
       : undefined,
     true,
@@ -584,8 +597,7 @@ export async function complete(
   );
   // A single-request turn a NanoGPT failover served reports the next
   // route's usage: those tokens are on the failover charge row.
-  const aggregateFailedOver =
-    readStepUpstreamCost(providerMeta).nanoGptRouteFailover !== undefined;
+  const aggregateFailedOver = upstream.nanoGptRouteFailover !== undefined;
   const sdkTotals = aggregateFailedOver
     ? {
         inputTokens: 0,
@@ -606,9 +618,6 @@ export async function complete(
   // real upstream cost is read from the aggregate provider metadata here.
   // A turn whose steps were tracked but all delivered nothing (empty steps
   // are kept out of the counters) must not fall back to that aggregate.
-  const producedMedia =
-    generatedFiles.length > 0 ||
-    Boolean(state.p.ctx.dbWriter.lastGeneratedMediaUrl);
   const stepTracked =
     state.p.ctx.tokenStepCount > 0 ||
     state.p.ctx.emptyModelSteps > 0 ||
@@ -624,15 +633,24 @@ export async function complete(
   // the user pays nothing for it (provider-cut.ts). Step-tracked turns drop
   // a cut step in onStepFinish.
   const providerCutTurn =
-    !stepTracked && finishReason === "error" && !state.p.nativeMeter;
+    !stepTracked &&
+    (finishReason === "error" || meteredAimlRefusal) &&
+    !state.p.nativeMeter;
   if (providerCutTurn && !aggregateFailedOver) {
     absorbProviderCutStep(
       modelConfig,
       {
-        cause: "finish-error",
+        cause: meteredAimlRefusal ? "content-filter" : "finish-error",
         inputTokens: usageData.inputTokens ?? 0,
         outputTokens: usageData.outputTokens ?? 0,
-        reportedCostUsd: readStepUpstreamCost(providerMeta).costUsd,
+        reportedCostUsd: upstream.costUsd,
+        ...(meteredAimlRefusal
+          ? {
+              cachedInputTokens,
+              cacheWriteTokens: providerCacheWriteTokens,
+              hourWriteTokens,
+            }
+          : {}),
         streamedOutputChars: Math.max(
           state.p.ctx.stepStreamedOutputChars,
           state.p.ctx.currentAssistantContent.length,
@@ -661,7 +679,7 @@ export async function complete(
         cacheWriteTokens: providerCacheWriteTokens,
         hourWriteTokens,
       },
-      readStepUpstreamCost(providerMeta),
+      upstream,
       logger,
       {
         finishReason: finishReason ?? null,

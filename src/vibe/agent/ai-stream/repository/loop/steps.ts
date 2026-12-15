@@ -955,12 +955,29 @@ export function onStepFinish(
     return;
   }
 
+  const billStep = stepProducedOutput({
+    text: stepResult.text,
+    toolCallCount: stepResult.toolCallCount,
+    fileCount: stepResult.files?.length ?? 0,
+  });
+  const upstream = readStepUpstreamCost(stepResult.providerMetadata);
+  // AI/ML API can meter input on a content filter response without returning
+  // an answer (prod 12-15 20:35 UTC, two Sonnet 5.5 requests, no customer debit).
+  const meteredAimlRefusal =
+    modelConfig.apiProvider === ApiProvider.AIMLAPI &&
+    stepResult.finishReason === "content-filter" &&
+    !billStep &&
+    (inputTokens > 0 || outputTokens > 0 || upstream.costUsd !== null);
+
   // The provider cut this step (finish_reason=error: its own error or
   // malformed frame, a stream it ended before the completion event). The
   // user pays nothing for it, last step or not; the request is absorbed
   // provider cost (provider-cut.ts). Its partial text and the error bubble
   // stay as they are. Native agent runs settle from their own run meter.
-  if (stepResult.finishReason === "error" && !state.p.nativeMeter) {
+  if (
+    (stepResult.finishReason === "error" || meteredAimlRefusal) &&
+    !state.p.nativeMeter
+  ) {
     const cutRequestId = recordBilledProviderRequestIds(
       state.p.provider,
       withNanoGptReceiptId(stepResult.response, stepResult.providerMetadata),
@@ -971,11 +988,13 @@ export function onStepFinish(
     absorbProviderCutStep(
       modelConfig,
       {
-        cause: "finish-error",
+        cause: meteredAimlRefusal ? "content-filter" : "finish-error",
         inputTokens,
         outputTokens,
-        reportedCostUsd: readStepUpstreamCost(stepResult.providerMetadata)
-          .costUsd,
+        reportedCostUsd: upstream.costUsd,
+        ...(meteredAimlRefusal
+          ? { cachedInputTokens, cacheWriteTokens, hourWriteTokens }
+          : {}),
         streamedOutputChars: Math.max(
           ctx.stepStreamedOutputChars,
           stepResult.text.length,
@@ -993,11 +1012,6 @@ export function onStepFinish(
 
   // Keep empty responses out of the visible-turn token counters.
   // OpenUncensored settles the underlying HTTP attempts regardless of output.
-  const billStep = stepProducedOutput({
-    text: stepResult.text,
-    toolCallCount: stepResult.toolCallCount,
-    fileCount: stepResult.files?.length ?? 0,
-  });
   const stepProviderJobId = recordBilledProviderRequestIds(
     state.p.provider,
     withNanoGptReceiptId(stepResult.response, stepResult.providerMetadata),
@@ -1042,7 +1056,6 @@ export function onStepFinish(
     hourWriteTokens,
     imageOutputTokens,
   };
-  const upstream = readStepUpstreamCost(stepResult.providerMetadata);
   // A NanoGPT step failed over to the model's next route reports that
   // route's usage: those tokens are on the failover charge row, so the
   // turn's own row never counts them a second time.

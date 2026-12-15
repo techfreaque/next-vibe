@@ -43,10 +43,17 @@ const RECORDS_OWN_ATTEMPTS: ReadonlySet<ApiProvider> = new Set([
 
 export interface ProviderCutStep {
   /** How the provider cut it (log evidence and the row's end). */
-  cause: "finish-error" | "provider-timeout" | "stream-failed";
+  cause:
+    | "finish-error"
+    | "provider-timeout"
+    | "stream-failed"
+    | "content-filter";
   /** Usage the provider reported for the step, when it reported any. */
   inputTokens: number;
   outputTokens: number;
+  cachedInputTokens?: number;
+  cacheWriteTokens?: number;
+  hourWriteTokens?: number;
   /** The provider's own cost for the step (its receipt), when reported. */
   reportedCostUsd: number | null;
   /** Characters the step streamed (text, reasoning, tool input). */
@@ -100,10 +107,10 @@ export function priceProviderCutStep(
       modelConfig,
       inputTokens,
       outputTokens,
+      step.cachedInputTokens ?? 0,
+      step.cacheWriteTokens ?? 0,
       0,
-      0,
-      0,
-      0,
+      step.hourWriteTokens ?? 0,
       step.startedAt,
       step.inputTokens > 0,
     ),
@@ -119,24 +126,30 @@ export function absorbProviderCutStep(
 ): void {
   const recordsOwn = RECORDS_OWN_ATTEMPTS.has(modelConfig.apiProvider);
   const price = priceProviderCutStep(modelConfig, step);
-  logger.info("[AI Stream] Provider cut the step - not billed, absorbed", {
-    model: modelConfig.id,
-    apiProvider: modelConfig.apiProvider,
-    providerModel: modelConfig.providerModel,
-    cause: step.cause,
-    providerRequestId:
-      step.providerRequestId &&
-      /^[a-z0-9_.:-]{1,128}$/i.test(step.providerRequestId)
-        ? step.providerRequestId
-        : null,
-    inputTokens: step.inputTokens,
-    outputTokens: step.outputTokens,
-    streamedOutputChars: step.streamedOutputChars,
-    absorbedCostUsd: price.costUsd,
-    costSource: price.costSource,
-    // The provider's own attempt row carries it (settled unledgered).
-    absorbedRowBy: recordsOwn ? "provider-attempts" : "cut-step",
-  });
+  const refused = step.cause === "content-filter";
+  logger.info(
+    refused
+      ? "[AI Stream] Empty AI/ML API refusal charged to platform"
+      : "[AI Stream] Provider cut the step - not billed, absorbed",
+    {
+      model: modelConfig.id,
+      apiProvider: modelConfig.apiProvider,
+      providerModel: modelConfig.providerModel,
+      cause: step.cause,
+      providerRequestId:
+        step.providerRequestId &&
+        /^[a-z0-9_.:-]{1,128}$/i.test(step.providerRequestId)
+          ? step.providerRequestId
+          : null,
+      inputTokens: step.inputTokens,
+      outputTokens: step.outputTokens,
+      streamedOutputChars: step.streamedOutputChars,
+      absorbedCostUsd: price.costUsd,
+      costSource: price.costSource,
+      // The provider's own attempt row carries it (settled unledgered).
+      absorbedRowBy: recordsOwn ? "provider-attempts" : "cut-step",
+    },
+  );
   if (recordsOwn) {
     return;
   }
@@ -155,8 +168,12 @@ export function absorbProviderCutStep(
       startedAt:
         step.startedAt === undefined ? new Date() : new Date(step.startedAt),
       costSource: price.costSource,
-      endedBy: step.cause === "finish-error" ? "body" : "body-error",
-      finishReason: step.cause === "finish-error" ? "error" : null,
+      endedBy: refused || step.cause === "finish-error" ? "body" : "body-error",
+      finishReason: refused
+        ? "content_filter"
+        : step.cause === "finish-error"
+          ? "error"
+          : null,
       threadId: step.threadId,
       messageId: step.messageId ?? undefined,
     },

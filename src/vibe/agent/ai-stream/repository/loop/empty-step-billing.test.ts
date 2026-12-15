@@ -33,6 +33,7 @@ import {
 import { creditsWithoutPlatformMarkup } from "../../../models/models";
 import { ChatModelId, getChatModelById } from "../../models";
 import * as recorder from "../../provider-costs/recorder";
+import { createAimlApi } from "../../providers/aiml-api";
 import { createNanoGPT } from "../../providers/nano-gpt";
 import {
   type GenerationAttemptRecord,
@@ -251,6 +252,72 @@ describe("stepProducedOutput", () => {
 });
 
 describe("turn completion (models without tools)", () => {
+  it("absorbs the exact receipt for an AI/ML API refusal without an answer", async () => {
+    const body = [
+      {
+        id: "aiml_refused_fixture",
+        choices: [{ index: 0, delta: {}, finish_reason: "content_filter" }],
+        usage: { prompt_tokens: 500, completion_tokens: 0, total_tokens: 500 },
+        meta: { usage: { usd_spent: 0.012 } },
+      },
+    ].map((event) => `data: ${JSON.stringify(event)}\n\n`).join("") + "data: [DONE]\n\n";
+    const provider = createAimlApi(
+      createEndpointLogger(false, defaultLocale),
+      Object.assign(async () => new Response(body, {
+        headers: { "content-type": "text/event-stream" },
+      }), { preconnect: fetch.preconnect }),
+    );
+    const { loop, run, billed, errorContents, absorbedCharges } = setup(
+      ChatModelId.GPT_5_4_PRO,
+      body,
+      provider,
+    );
+
+    await complete(loop, run());
+
+    expect(billed()).toBe(0);
+    expect(errorContents()).toEqual([
+      scopedTranslation.scopedT(defaultLocale).t("errors.contentFiltered"),
+    ]);
+    expect(absorbedCharges()).toEqual([
+      expect.objectContaining({
+        apiProvider: ApiProvider.AIMLAPI,
+        providerJobId: "aiml_refused_fixture",
+        finishReason: "content_filter",
+        costUsd: 0.012,
+        costSource: "provider-reported",
+      }),
+    ]);
+  });
+
+  it("prices a metered AI/ML refusal once when step accounting already ran", async () => {
+    const { loop, run, billed, absorbedCharges } = setup(
+      ChatModelId.GPT_5_4_PRO,
+      chunkStream({
+        finishReason: "content_filter",
+        usage: { prompt_tokens: 500, completion_tokens: 0, total_tokens: 500 },
+      }),
+    );
+    onStepFinish(loop, {
+      ...EMPTY_STEP,
+      finishReason: "content-filter",
+      usage: { inputTokens: 500, outputTokens: 0, totalTokens: 500 },
+      response: { id: "aiml_step_fixture" },
+    });
+    await complete(loop, run());
+
+    expect(billed()).toBe(0);
+    expect(absorbedCharges()).toEqual([
+      expect.objectContaining({
+        apiProvider: ApiProvider.AIMLAPI,
+        providerJobId: "aiml_step_fixture",
+        finishReason: "content_filter",
+        costUsd: calculateTokenCostUsd(loop.p.modelConfig, 500, 0),
+        costSource: "catalog-price",
+      }),
+    ]);
+  });
+
   it.each([
     ["stop", "errors.noResponse"],
     ["length", "errors.outputLimitBeforeAnswerBilled"],
