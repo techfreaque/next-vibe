@@ -32,7 +32,7 @@ import {
 import { trackBackgroundWork } from "../../core/utils/background-work";
 import {
   allowsPrivateTargets,
-  isPrivateAddress,
+  checkPublicHttpUrl,
 } from "../../core/utils/ssrf-guard";
 import { db } from "../../database";
 import { Environment } from "../../env/env-util";
@@ -63,24 +63,21 @@ export class RemoteConnectionConnectRepository {
    * the URL is acceptable. Private targets stay allowed in dev/test/preview
    * for local-to-local testing (`allowsPrivateTargets`).
    */
-  private static validateRemoteUrl(rawUrl: string): string | null {
-    let parsed: URL;
-    try {
-      parsed = new URL(rawUrl);
-    } catch {
-      return "Invalid URL";
-    }
-    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-      return "Remote URL must use http or https";
-    }
+  private static async validateRemoteUrl(
+    rawUrl: string,
+  ): Promise<string | null> {
     const isDev =
       allowsPrivateTargets() ||
       envClient.NODE_ENV === Environment.DEVELOPMENT ||
       envClient.NODE_ENV === Environment.TEST;
-    if (!isDev && isPrivateAddress(parsed.hostname)) {
-      return "Remote URL must not point to a private or loopback address";
+    // The host is resolved as well: a service name such as "redis" or a
+    // public name that points inside the network never matches the literal
+    // private ranges.
+    const refusal = await checkPublicHttpUrl(rawUrl);
+    if (refusal === null || (isDev && refusal.includes("private"))) {
+      return null;
     }
-    return null;
+    return refusal === "Invalid URL" ? refusal : `Remote URL refused: ${refusal}`;
   }
 
   /**
@@ -237,7 +234,7 @@ export class RemoteConnectionConnectRepository {
 
     // ── Step 1: SSRF guard - reject private/loopback URLs ──────────────────────
     const urlError =
-      RemoteConnectionConnectRepository.validateRemoteUrl(remoteUrl);
+      await RemoteConnectionConnectRepository.validateRemoteUrl(remoteUrl);
     if (urlError) {
       logger.warn("[CONNECT] Rejected remote URL", {
         remoteUrl,

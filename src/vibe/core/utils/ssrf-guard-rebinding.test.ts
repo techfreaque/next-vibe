@@ -73,4 +73,53 @@ describe("fetchPublicUrl DNS rebinding", () => {
       pinHttpRequest("http://rebind.example/x", "2606:4700::1111", {}).url,
     ).toBe("http://[2606:4700::1111]/x");
   });
+
+  it("refuses a redirect hop to a private literal or a service name resolving inside the network", async () => {
+    const { fetchPublicUrl } = await loadGuard();
+    for (const location of [
+      "http://169.254.169.254/latest/meta-data",
+      "http://172.20.0.5:6379/",
+      "http://[::ffff:ac14:5]/",
+      "http://redis:6379/",
+      "http://unbottled-redis:6379/",
+    ]) {
+      // The public first hop validates; "redis" resolves to the docker network.
+      answers = [["93.184.216.34"], ["172.20.0.5"]];
+      let hops = 0;
+      const calls: string[] = [];
+      const redirecting = Object.assign(
+        (input: string | URL | Request): Promise<Response> => {
+          calls.push(String(input));
+          hops += 1;
+          return Promise.resolve(
+            new Response(null, { status: 302, headers: { location } }),
+          );
+        },
+        { preconnect: globalThis.fetch.preconnect },
+      );
+      const outcomes: (string | null)[] = [];
+      const response = await fetchPublicUrl(
+        "http://public.example/start",
+        redirecting,
+        {},
+        (evidence) => outcomes.push(evidence.refusal),
+      );
+      expect(response).toBeNull();
+      expect(hops).toBe(1);
+      expect(calls).toEqual(["http://93.184.216.34/start"]);
+      expect(outcomes).toEqual([
+        "URL must not point to a private or loopback address",
+      ]);
+    }
+  });
+
+  it("refuses a service name that resolves to a docker address on the first hop", async () => {
+    const { fetchPublicUrl } = await loadGuard();
+    answers = [["172.20.0.5"]];
+    const calls: { url: string; host: string | null }[] = [];
+    expect(
+      await fetchPublicUrl("http://redis:6379/", recordingFetch(calls)),
+    ).toBeNull();
+    expect(calls).toEqual([]);
+  });
 });
