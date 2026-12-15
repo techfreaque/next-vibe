@@ -46,6 +46,7 @@ import {
 import { LINK_CLASS } from "../../compare/_shared/compare-data";
 import { ABLITERATION_SOURCES } from "../../compare/_shared/platforms";
 import type { UsParams } from "../../compare/_shared/us-facts";
+import { SubscriptionGuideLink } from "../../self-host/subscription-guide-link";
 import {
   AlternativesComparison,
   alternativesFaq,
@@ -298,6 +299,7 @@ export function TanstackPage({
               href={`/${locale}/story/uncensored-ai`}
               label={t("faq.chatLink")}
             />
+            <SubscriptionGuideLink locale={locale} />
           </Div>
         </ArticleSection>
 

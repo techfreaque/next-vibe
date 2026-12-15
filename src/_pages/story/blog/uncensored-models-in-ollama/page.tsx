@@ -52,6 +52,7 @@ import {
   StepList,
 } from "../../_shared/marketing";
 import { LINK_CLASS } from "../../compare/_shared/compare-data";
+import { SubscriptionGuideLink } from "../../self-host/subscription-guide-link";
 import { requireBlogPostLocale } from "../post-locale";
 import { blogPostSeoLocales } from "../posts-meta";
 import type { RelatedModelLink } from "../related-models-data";
@@ -475,6 +476,7 @@ export function TanstackPage({
               href={`/${locale}/story/blog/uncensored-llm-without-gpu`}
               label={t("next.noGpu")}
             />
+            <SubscriptionGuideLink locale={locale} />
           </Div>
         </ArticleSection>
 

@@ -337,7 +337,7 @@ export async function buildLlmsTxt(
     link(
       t("pages.selfHost"),
       page("/story/self-host"),
-      t("pages.selfHostDesc"),
+      selfHostT("meta.description", { appName }),
     ),
     link(
       selfHostT("subscriptionGuide.meta.title"),

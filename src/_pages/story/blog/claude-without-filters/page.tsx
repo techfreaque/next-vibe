@@ -47,6 +47,7 @@ import {
   StepList,
 } from "../../_shared/marketing";
 import type { UsParams } from "../../compare/_shared/us-facts";
+import { SubscriptionGuideLink } from "../../self-host/subscription-guide-link";
 import { guideCards } from "../guide-links";
 import {
   type ComparePair,
@@ -354,6 +355,7 @@ export function TanstackPage({
               href={`/${locale}/story/refusal-index`}
               label={t("faq.refusalLink")}
             />
+            <SubscriptionGuideLink locale={locale} />
           </Div>
         </ArticleSection>
 

@@ -43,6 +43,7 @@ import {
   BLOG_POST_DATES,
   type BlogPostSlug,
 } from "../../story/blog/posts-meta";
+import { AI_SUBSCRIPTION_GUIDE_PATH } from "../../story/self-host/subscription-path";
 import { listFaqAnswers } from "../../story/uncensored-ai-faq/faq-data";
 import { loadUncensoredFaqData } from "../../story/uncensored-ai-faq/faq-loader";
 import { listSitemapUrls, sitemapLocales } from "../sitemap.xml/build-sitemap";
@@ -247,6 +248,7 @@ describe("llms.txt", () => {
           }
         }
         expect(text).toContain(`/${locale}/story/abliterated-ai-chat)`);
+        expect(text).toContain(`/${locale}${AI_SUBSCRIPTION_GUIDE_PATH})`);
         expect(text).not.toContain("{{");
         expect(text).not.toContain(EM_DASH);
         expect(text.toLowerCase()).not.toContain("unfiltered");

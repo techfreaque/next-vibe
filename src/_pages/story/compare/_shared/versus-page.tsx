@@ -40,6 +40,7 @@ import {
 } from "../../_shared/article";
 import { Callout, CardLink, Cta } from "../../_shared/marketing";
 import { guideCards } from "../../blog/guide-links";
+import { SubscriptionGuideLink } from "../../self-host/subscription-guide-link";
 import { scopedTranslation } from "../i18n";
 import {
   allPlansText,
@@ -326,6 +327,7 @@ export function VersusPage(data: VersusPageData): JSX.Element {
           title={t(`versus.${versus}.switch.title`, stats)}
         >
           <ArticleP>{t(`versus.${versus}.switch.body`, stats)}</ArticleP>
+          {versus === "freedomGpt" && <SubscriptionGuideLink locale={locale} />}
         </ArticleSection>
 
         <ArticleSection id="faq" title={t("common.versus.faqTitle")}>
