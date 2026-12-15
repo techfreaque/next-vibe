@@ -1,12 +1,15 @@
 import { resolve } from "node:path";
+import { runInNewContext } from "node:vm";
 
 import { describe, expect, it } from "bun:test";
 
 import { withRuntimeEnvPlaceholders } from "../../../platforms/cli/runtime/runtime-env-placeholders";
+import { publicEnvScript } from "../../../platforms/web/frameworks/tanstack-start/public-env";
 import {
   resolveTanstackAppAlias,
   stripTanstackClientPage,
   tanstackPublicDefines,
+  tanstackRuntimePublicKeys,
   transformTanstackProductionLocales,
 } from "./tanstack-production";
 
@@ -41,23 +44,38 @@ describe("TanStack production build", () => {
     expect(browser).not.toContain("require(");
   });
 
-  it("defines public placeholders without embedding private environment values", () => {
-    const defines = tanstackPublicDefines(
-      withRuntimeEnvPlaceholders({
-        NODE_ENV: "production",
-        VIBE_BUILD_PLACEHOLDER_ENV: "true",
-        NEXT_PUBLIC_APP_URL: "https://example.com",
-        NEXT_PUBLIC_VIBE_MODE: "cloud",
-        OPENROUTER_API_KEY: "private",
-      }),
-    );
+  it("reads public Docker configuration at runtime, including keys absent at build", () => {
+    const buildEnv = withRuntimeEnvPlaceholders({
+      NODE_ENV: "production",
+      VIBE_BUILD_PLACEHOLDER_ENV: "true",
+      NEXT_PUBLIC_APP_URL: "https://build.example",
+      OPENROUTER_API_KEY: "private",
+    });
+    const keys = tanstackRuntimePublicKeys(buildEnv);
+    const defines = tanstackPublicDefines(buildEnv);
 
-    expect(defines).toEqual({
-      "process.env.NODE_ENV": '"production"',
-      "process.env.NEXT_PUBLIC_APP_URL":
-        '"__VIBE_RUNTIME_ENV_NEXT_PUBLIC_APP_URL__"',
-      "process.env.NEXT_PUBLIC_VIBE_MODE":
-        '"__VIBE_RUNTIME_ENV_NEXT_PUBLIC_VIBE_MODE__"',
+    expect(defines["process.env.NEXT_PUBLIC_APP_URL"]).toBe(
+      "globalThis.__vibePublicEnv.NEXT_PUBLIC_APP_URL",
+    );
+    expect(defines["process.env.NEXT_PUBLIC_PROJECT_URL"]).toBe(
+      "globalThis.__vibePublicEnv.NEXT_PUBLIC_PROJECT_URL",
+    );
+    expect(defines["process.env.OPENROUTER_API_KEY"]).toBeUndefined();
+    const env = {
+      NEXT_PUBLIC_APP_URL: "https://runtime.example",
+      NEXT_PUBLIC_PROJECT_URL: "https://runtime.example/</script>",
+      OPENROUTER_API_KEY: "private",
+    };
+    const script = publicEnvScript(keys, env);
+    expect(script).not.toContain("<");
+    expect(script).not.toContain("private");
+    const pageGlobal = {};
+    runInNewContext(script, pageGlobal);
+    expect(pageGlobal).toMatchObject({
+      __vibePublicEnv: {
+        NEXT_PUBLIC_APP_URL: env.NEXT_PUBLIC_APP_URL,
+        NEXT_PUBLIC_PROJECT_URL: env.NEXT_PUBLIC_PROJECT_URL,
+      },
     });
   });
 

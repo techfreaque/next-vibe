@@ -3,7 +3,13 @@ import { HeadContent } from "@tanstack/react-router";
 import type { JSX, ReactNode } from "react";
 
 import { RENDER_LOOP_MONITOR_SCRIPT } from "../../../logger/render-loop-monitor";
+import { publicEnvScript } from "../../../platforms/web/frameworks/tanstack-start/public-env";
 import { Script } from "./script";
+
+declare const __VIBE_PUBLIC_ENV_KEYS__: readonly string[] | undefined;
+declare global {
+  var __vibePublicEnv: Record<string, string | undefined> | undefined;
+}
 
 export interface HeadProps {
   children: ReactNode;
@@ -12,6 +18,19 @@ export interface HeadProps {
 export function Head({ children }: HeadProps): JSX.Element {
   return (
     <head>
+      {typeof __VIBE_PUBLIC_ENV_KEYS__ !== "undefined" &&
+        __VIBE_PUBLIC_ENV_KEYS__.length > 0 && (
+          <Script
+            dangerouslySetInnerHTML={{
+              __html: publicEnvScript(
+                __VIBE_PUBLIC_ENV_KEYS__,
+                typeof window === "undefined"
+                  ? process.env
+                  : (globalThis.__vibePublicEnv ?? {}),
+              ),
+            }}
+          />
+        )}
       {/* Before React DOM and React Refresh load: React reads the DevTools
           hook at startup, React Refresh wraps an existing hook. */}
       <Script

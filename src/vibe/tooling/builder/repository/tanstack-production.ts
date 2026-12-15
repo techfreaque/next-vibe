@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 
 import { parseSync, type Plugin, Visitor } from "vite";
 
+import { ENV_KEYS } from "@/generated/env/keys";
+
 import {
   transformDevSsrLocaleSource as transformSsrLocaleSource,
   transformViteClientLocaleSource,
@@ -246,6 +248,16 @@ export const tanstackEndpointMetaChunkGroup = {
   includeDependenciesRecursively: false,
 };
 
+/** Public keys the browser reads from its production instance at document load. */
+export function tanstackRuntimePublicKeys(env: NodeJS.ProcessEnv): string[] {
+  if (env["VIBE_BUILD_PLACEHOLDER_ENV"] !== "true") {
+    return [];
+  }
+  return [...new Set([...ENV_KEYS.map(({ key }) => key), ...Object.keys(env)])]
+    .filter((key) => /^NEXT_PUBLIC_[A-Z0-9_]+$/.test(key))
+    .toSorted();
+}
+
 export function tanstackPublicDefines(
   env: NodeJS.ProcessEnv,
   options?: { nodeEnv: "development" | "production"; fallbackAppUrl: string },
@@ -253,6 +265,13 @@ export function tanstackPublicDefines(
   const defines: Record<string, string> = {
     "process.env.NODE_ENV": JSON.stringify(options?.nodeEnv ?? "production"),
   };
+  const runtimeKeys = tanstackRuntimePublicKeys(env);
+  if (runtimeKeys.length > 0) {
+    for (const key of runtimeKeys) {
+      defines[`process.env.${key}`] = `globalThis.__vibePublicEnv.${key}`;
+    }
+    return defines;
+  }
   for (const [key, value] of Object.entries(env)) {
     if (key.startsWith("NEXT_PUBLIC_") && value !== undefined) {
       defines[`process.env.${key}`] = JSON.stringify(value);

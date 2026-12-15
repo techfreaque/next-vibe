@@ -76,6 +76,7 @@ import {
   tanstackEndpointMetaChunkGroup,
   tanstackInitialChunkGroup,
   tanstackPublicDefines,
+  tanstackRuntimePublicKeys,
   transformTanstackProductionLocales,
 } from "./tanstack-production";
 
@@ -1139,6 +1140,11 @@ class ViteCompiler {
       root: ROOT_DIR,
       configFile: false,
       mode: "production",
+      define: {
+        __VIBE_PUBLIC_ENV_KEYS__: JSON.stringify(
+          tanstackRuntimePublicKeys(buildEnv),
+        ),
+      },
       plugins: [
         tailwindVite(),
         splitTanstackEndpointMeta(srcDir),

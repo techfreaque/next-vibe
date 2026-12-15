@@ -32,24 +32,6 @@ COPY patches ./patches
 
 ENV NODE_ENV=production
 
-# Opt-in production image. BuildKit skips this stage for the default image.
-FROM base AS tanstack
-# The Vite compiler needs build-time dependencies such as @vitejs/plugin-react.
-RUN NODE_ENV=development bun install --frozen-lockfile --ignore-scripts
-COPY . .
-RUN RAYON_NUM_THREADS=2 UV_THREADPOOL_SIZE=2 NODE_OPTIONS=--max-old-space-size=12288 VIBE_BUILD_PLACEHOLDER_ENV=true \
-    bun src/vibe/platforms/cli/vibe-runtime.ts build --framework=tanstack --migrate=false --seed=false && \
-    (test -s .dist-tanstack/server/index.mjs && test -d .dist-tanstack/public || \
-      (echo "ERROR: TanStack production build is missing its Nitro server entry or public directory" >&2 && exit 1))
-
-ARG VIBE_IMAGE_REVISION
-RUN printf '%s\n' "$VIBE_IMAGE_REVISION" > .vibe-image-revision
-
-EXPOSE 3000 4000
-ENV PORT=3000
-ENV HOSTNAME="0.0.0.0"
-CMD ["bun", "src/vibe/platforms/cli/vibe-runtime.ts", "start", "--framework=tanstack"]
-
 FROM runtime-base AS next-deps
 COPY package.json bun.lock ./
 COPY patches ./patches
@@ -108,6 +90,26 @@ FROM next-deps AS run-code-packages
 COPY src/vibe/agent/run-code/sandbox/packages.ts src/vibe/agent/run-code/sandbox/bake-packages.ts \
     ./src/vibe/agent/run-code/sandbox/
 RUN bun --no-env-file src/vibe/agent/run-code/sandbox/bake-packages.ts
+
+# Opt-in production image. BuildKit skips this stage for the default image.
+FROM base AS tanstack
+# The Vite compiler needs build-time dependencies such as @vitejs/plugin-react.
+RUN NODE_ENV=development bun install --frozen-lockfile --ignore-scripts
+COPY . .
+RUN RAYON_NUM_THREADS=2 UV_THREADPOOL_SIZE=2 NODE_OPTIONS=--max-old-space-size=12288 VIBE_BUILD_PLACEHOLDER_ENV=true \
+    bun src/vibe/platforms/cli/vibe-runtime.ts build --framework=tanstack --migrate=false --seed=false && \
+    (test -s .dist-tanstack/server/index.mjs && test -d .dist-tanstack/public || \
+      (echo "ERROR: TanStack production build is missing its Nitro server entry or public directory" >&2 && exit 1))
+
+COPY --from=run-code-packages --link /app/.pyodide-packages ./.pyodide-packages
+
+ARG VIBE_IMAGE_REVISION
+RUN printf '%s\n' "$VIBE_IMAGE_REVISION" > .vibe-image-revision
+
+EXPOSE 3000 4000
+ENV PORT=3000
+ENV HOSTNAME="0.0.0.0"
+CMD ["bun", "src/vibe/platforms/cli/vibe-runtime.ts", "start", "--framework=tanstack"]
 
 # Trim dependency build metadata in an intermediate stage. First-party Next
 # output maps and the browser automation packages' maps stay available.
