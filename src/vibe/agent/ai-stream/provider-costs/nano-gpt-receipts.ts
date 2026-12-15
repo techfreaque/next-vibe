@@ -1,5 +1,6 @@
 import "server-only";
 
+import { and, eq, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db, trackPendingDbWork } from "next-vibe/database";
@@ -35,7 +36,123 @@ export function readNanoGptRequestId(value: string | null): string | undefined {
   return parsed.success ? parsed.data : undefined;
 }
 
-/** Save the lookup key as soon as the provider accepts the request. */
+/** How a recorded NanoGPT request's body ended, and its last finish_reason. */
+export interface NanoGptRequestEnd {
+  endedBy: "body" | "cancelled" | "body-error";
+  finishReason: string | null;
+}
+
+const FINISH_REASON_PATTERN = /"finish_reason"\s*:\s*"([A-Za-z0-9_-]{1,40})"/g;
+
+function lastFinishReason(
+  text: string,
+  previous: string | null,
+): string | null {
+  let reason = previous;
+  for (const match of text.matchAll(FINISH_REASON_PATTERN)) {
+    reason = match[1] ?? reason;
+  }
+  return reason;
+}
+
+/**
+ * Pass a NanoGPT response body through unchanged and report once how it
+ * ended: read to its end, cancelled by the consumer (stop, failover, guard)
+ * or failed while reading. A request without a NanoGPT receipt can then be
+ * told apart from one that streamed its answer (prod 12-14: receipt 404s on
+ * attempts whose end was never recorded).
+ */
+export function observeNanoGptBodyEnd(
+  body: ReadableStream<Uint8Array>,
+  signal: AbortSignal | null | undefined,
+  onEnd: (end: NanoGptRequestEnd) => void,
+): ReadableStream<Uint8Array> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  // finish_reason sits on one SSE line (or in one JSON body); keep the
+  // unterminated tail so a chunk boundary never splits the field.
+  let tail = "";
+  let finishReason: string | null = null;
+  let ended = false;
+  const end = (endedBy: NanoGptRequestEnd["endedBy"]): void => {
+    if (ended) {
+      return;
+    }
+    ended = true;
+    onEnd({ endedBy, finishReason: lastFinishReason(tail, finishReason) });
+  };
+  return new ReadableStream<Uint8Array>({
+    pull: async (controller): Promise<void> => {
+      try {
+        const { done, value } = await reader.read();
+        if (ended) {
+          return;
+        }
+        if (done) {
+          tail += decoder.decode();
+          end("body");
+          controller.close();
+          return;
+        }
+        const text = tail + decoder.decode(value, { stream: true });
+        const lineEnd = text.lastIndexOf("\n");
+        if (lineEnd >= 0) {
+          finishReason = lastFinishReason(text.slice(0, lineEnd), finishReason);
+          tail = text.slice(lineEnd + 1);
+        } else {
+          tail = text;
+        }
+        controller.enqueue(value);
+      } catch (error) {
+        if (!ended) {
+          end(signal?.aborted ? "cancelled" : "body-error");
+          controller.error(error);
+        }
+      }
+    },
+    cancel: async (reason): Promise<void> => {
+      end("cancelled");
+      await reader.cancel(reason);
+    },
+  });
+}
+
+/** Store how a recorded NanoGPT request ended (the receipt row by its id). */
+export async function recordNanoGptRequestEnd(
+  generationId: string,
+  end: NanoGptRequestEnd,
+  endedAt: Date,
+  logger: EndpointLogger,
+): Promise<void> {
+  try {
+    await db
+      .update(providerGenerationAttempts)
+      .set({
+        endedBy: end.endedBy,
+        finishReason: end.finishReason,
+        // A looked-up receipt's accounting time stays the row's end.
+        endedAt: sql`coalesce(${providerGenerationAttempts.endedAt}, ${endedAt})`,
+      })
+      .where(
+        and(
+          eq(providerGenerationAttempts.apiProvider, ApiProvider.NANO_GPT),
+          eq(providerGenerationAttempts.generationId, generationId),
+        ),
+      );
+  } catch (error) {
+    logger.error("[ProviderCosts] Failed to record a NanoGPT request end", {
+      generationId,
+      endedBy: end.endedBy,
+      error: parseError(error).message,
+    });
+  }
+}
+
+/**
+ * Save the lookup key as soon as the provider accepts the request. Returns
+ * the callback that records how its body ended (after the row exists), or
+ * undefined when nothing is recorded (outside production).
+ */
 export function recordNanoGptRequest(
   generationId: string,
   modelId: string | undefined,
@@ -43,9 +160,9 @@ export function recordNanoGptRequest(
   httpStatus: number,
   startedAt: Date,
   logger: EndpointLogger,
-): void {
+): ((end: NanoGptRequestEnd) => void) | undefined {
   if (coreEnv.NODE_ENV !== Environment.PRODUCTION) {
-    return;
+    return undefined;
   }
   const pending = db
     .insert(providerGenerationAttempts)
@@ -69,6 +186,13 @@ export function recordNanoGptRequest(
       });
     });
   trackPendingDbWork(pending);
+  return (end) => {
+    const endedAt = new Date();
+    const ending = pending.then(() =>
+      recordNanoGptRequestEnd(generationId, end, endedAt, logger),
+    );
+    trackPendingDbWork(ending);
+  };
 }
 
 type NanoGptReceiptResult =

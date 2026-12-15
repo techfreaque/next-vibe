@@ -303,7 +303,7 @@ export class ProviderCostsRepository {
           failed += 1;
           failures.add(update.lastLookupFailure ?? "unknown");
           failedRows.push(
-            `${row.generationId ?? row.id}:${row.endedBy ?? "open"}:${row.httpStatus ?? "-"}:${row.modelId ?? "-"}`,
+            `${row.generationId ?? row.id}:${row.endedBy ?? "open"}:${row.finishReason ?? "-"}:${row.httpStatus ?? "-"}:${row.modelId ?? "-"}`,
           );
         } else if (finalState === "pending") {
           retrying += 1;
@@ -409,7 +409,9 @@ export class ProviderCostsRepository {
         };
       }
     }
-    // A missing NanoGPT receipt is unresolved. The API does not assert free usage.
+    // A missing NanoGPT receipt is unresolved: the vendor documents that a
+    // 404 never means zero cost. The row's endedBy/finishReason (recorded
+    // since 12-15) show whether the request streamed to its end or was cut.
     return {
       lookupState: "failed",
       lookupAttempts,

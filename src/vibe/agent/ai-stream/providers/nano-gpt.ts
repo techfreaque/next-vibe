@@ -32,6 +32,7 @@ import type { UsageRequestType } from "@/credits/db";
 import { agentEnv } from "../../env";
 import { ApiProvider, type ModelOptionBase } from "../../models/models";
 import {
+  observeNanoGptBodyEnd,
   readNanoGptRequestId,
   recordNanoGptRequest,
 } from "../provider-costs/nano-gpt-receipts";
@@ -682,7 +683,7 @@ export function createNanoGPT(
       if (!response.ok || receiptId === undefined) {
         return response;
       }
-      recordNanoGptRequest(
+      const recordEnd = recordNanoGptRequest(
         receiptId,
         catalogModelId,
         requestModel,
@@ -694,7 +695,13 @@ export function createNanoGPT(
       // the SDK's non-streaming response and for callers that stop mid-stream.
       const headers = new Headers(response.headers);
       headers.set("x-generation-id", receiptId);
-      return new Response(response.body, {
+      // How the body ended goes on the receipt row: a receipt 404 then shows
+      // whether the request streamed to its end or was cut.
+      const body =
+        recordEnd && response.body
+          ? observeNanoGptBodyEnd(response.body, init?.signal, recordEnd)
+          : response.body;
+      return new Response(body, {
         headers,
         status: response.status,
         statusText: response.statusText,
