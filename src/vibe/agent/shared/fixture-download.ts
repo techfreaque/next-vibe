@@ -83,11 +83,20 @@ function mediaContainer(
   return "unrecognized";
 }
 
+/** Leading bytes kept from an oversized body: enough for every signature. */
+const BODY_HEAD_BYTES = 64;
+
 export async function readBoundedBody(
   response: Response,
   maxBytes: number,
 ): Promise<
-  { tooLarge: true; byteLength: number } | { tooLarge: false; data: Uint8Array }
+  | {
+      tooLarge: true;
+      byteLength: number;
+      /** First bytes of the body (container signatures). */
+      head: Uint8Array;
+    }
+  | { tooLarge: false; data: Uint8Array }
 > {
   const reader = response.body?.getReader();
   if (!reader) {
@@ -104,7 +113,12 @@ export async function readBoundedBody(
       byteLength += value.byteLength;
       if (byteLength > maxBytes) {
         await reader.cancel().catch(() => undefined);
-        return { tooLarge: true, byteLength };
+        const head = chunks[0] ?? value;
+        return {
+          tooLarge: true,
+          byteLength,
+          head: head.subarray(0, BODY_HEAD_BYTES),
+        };
       }
       chunks.push(value);
     }

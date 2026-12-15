@@ -1,17 +1,18 @@
 /**
  * Third-party reference links for image/video generation.
  *
- * Before dispatch (inlineExternalImageReference): providers fetch a public
+ * Before dispatch (inlineExternalReference): providers fetch a public
  * reference URL themselves, and CDNs that block them (signed, expiring or
  * hotlink-protected links such as Instagram/Facebook fbcdn, prod 2026-12-15)
  * fail the job with "Error while downloading". So we load the link once
  * ourselves through the SSRF guard (public addresses only, re-checked after
  * DNS and on every redirect, http(s) only), bounded in size, and accept it
  * only when the content type AND the magic bytes say image. The provider then
- * gets the bytes as a data URI, the same form our own storage files take. A
- * link that yields no image (a web page, a 403/404, a timeout) is refused
- * before the provider call: nothing is charged and the user is told to
- * attach the file instead.
+ * gets the bytes as a data URI, the same form our own storage files take.
+ * Video/audio links and images over the upload cap stay links, but only
+ * after their first bytes proved the media kind. A link that yields no such
+ * media (a web page, a 403/404, a timeout) is refused before the provider
+ * call: nothing is charged and the user is told to attach the file instead.
  *
  * After a failure (findUnusableReference): explain a failed generation whose
  * input was still a third-party link.
@@ -24,8 +25,9 @@
  * (SSRF-guarded, fixture-aware fetch) and, when it is not a loadable media
  * file, return the concrete reason instead of the provider's text.
  *
- * Only runs on the failure path, so successful generations make no extra
- * request (and recorded fixtures keep their ordinals).
+ * findUnusableReference only runs on the failure path. The pre-dispatch load
+ * takes the place of the provider's own reference fetch in recordings, so a
+ * recorded link replays at the ordinal the provider's fetch used.
  */
 
 import "server-only";
@@ -38,7 +40,9 @@ import {
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { DIRECT_FILE_DEADLINE_MS } from "../fetch-url-content/direct-fetch";
 import { readBoundedBody } from "../shared/fixture-download";
+import { describeAudioContainer } from "../speech-to-text/audio-container";
 
 export type ReferenceProbeResult =
   | {
@@ -210,18 +214,16 @@ export async function findUnusableReference(params: {
   return null;
 }
 
-/**
- * Whole-download budget for a reference link (headers + body). Same order as
- * the provider's own fetch of the link; a host that cannot deliver one image
- * in this time would fail the provider's download too.
- */
-const REFERENCE_DOWNLOAD_TIMEOUT_MS = 30_000;
-
 /** Header types that say nothing about the payload: the bytes decide. */
 const GENERIC_CONTENT_TYPES = new Set([
   "application/octet-stream",
   "binary/octet-stream",
 ]);
+
+/** Leading bytes read from a link we pass on unchanged (signatures only). */
+const SIGNATURE_BYTES = 64;
+
+export type ReferenceMediaKind = "image" | "video" | "audio";
 
 /** Image type from the leading bytes, or null when no known signature. */
 export function sniffReferenceImageType(bytes: Uint8Array): string | null {
@@ -256,45 +258,126 @@ export function sniffReferenceImageType(bytes: Uint8Array): string | null {
   return null;
 }
 
+/**
+ * Do the leading bytes carry a container of this media kind? Images: the
+ * image signatures above. Video: MP4/MOV (ISO-BMFF), WebM/MKV, Ogg. Audio:
+ * MP3, WAV, Ogg, FLAC, M4A (ISO-BMFF), WebM.
+ */
+export function hasMediaSignature(
+  bytes: Uint8Array,
+  kind: ReferenceMediaKind,
+): boolean {
+  if (kind === "image") {
+    return sniffReferenceImageType(bytes) !== null;
+  }
+  // An AVIF/HEIC still is ISO-BMFF too, but never a video or audio stream.
+  if (sniffReferenceImageType(bytes) !== null) {
+    return false;
+  }
+  const { container } = describeAudioContainer(bytes);
+  if (kind === "video") {
+    return container === "mp4" || container === "webm" || container === "ogg";
+  }
+  return (
+    (container !== "empty" && container !== "unknown") ||
+    String.fromCodePoint(...bytes.subarray(0, 4)) === "fLaC"
+  );
+}
+
+/** Media kind a specific header names, null for generic or missing types. */
+function headerMediaKind(
+  contentType: string | null,
+): ReferenceMediaKind | null {
+  if (contentType?.startsWith("image/")) {
+    return "image";
+  }
+  if (contentType?.startsWith("video/")) {
+    return "video";
+  }
+  if (contentType?.startsWith("audio/")) {
+    return "audio";
+  }
+  return null;
+}
+
+/** First bytes of a body without downloading the rest. */
+async function readSignature(response: Response): Promise<Uint8Array> {
+  const reader = response.body?.getReader();
+  if (!reader) {
+    return new Uint8Array(0);
+  }
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+  try {
+    while (length < SIGNATURE_BYTES) {
+      const { done, value } = await reader.read();
+      if (done) {
+        break;
+      }
+      chunks.push(value);
+      length += value.byteLength;
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined);
+    reader.releaseLock();
+  }
+  const head = new Uint8Array(length);
+  let offset = 0;
+  for (const chunk of chunks) {
+    head.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return head.subarray(0, SIGNATURE_BYTES);
+}
+
 export type ReferenceInlineResult =
   /** The link delivered a real image: hand the provider these bytes. */
   | { kind: "inline"; dataUri: string; mimeType: string; bytes: number }
   /**
    * Leave the reference as it is: not a public link (data URI, already
-   * inlined own file), a video/audio file (the video path's own checks
-   * decide), or an image larger than we inline (the provider fetches it,
-   * as before).
+   * inlined own file), or verified media we do not inline (a video or audio
+   * file, an image over the upload cap). The provider fetches it.
    */
-  | { kind: "keep"; reason: "not-http" | "other-media" | "too-large" }
-  /** No image behind the link: refuse before the provider call. */
+  | {
+      kind: "keep";
+      reason: "not-http" | "verified-link";
+      mediaKind?: ReferenceMediaKind;
+    }
+  /** No media behind the link: refuse before the provider call. */
   | {
       kind: "refused";
+      mediaKind: ReferenceMediaKind;
       failure: Extract<ReferenceProbeResult, { usable: false }>;
     };
 
 /**
  * Load a third-party reference link ourselves (SSRF-guarded, fixture-aware
- * fetchImpl, bounded body) and turn it into image bytes. See the file header.
+ * fetchImpl, fetch-url's download deadline) and check it is the media it
+ * should be (see the file header). A specific header type decides the kind
+ * checked; a generic or missing one falls back to `expected`.
  */
-export async function inlineExternalImageReference(params: {
+export async function inlineExternalReference(params: {
   url: string;
   fetchImpl: typeof globalThis.fetch;
+  expected: ReferenceMediaKind;
 }): Promise<ReferenceInlineResult> {
-  const { url, fetchImpl } = params;
+  const { url, fetchImpl, expected } = params;
   if (!/^https?:\/\//i.test(url)) {
     return { kind: "keep", reason: "not-http" };
   }
   const host = hostOf(url);
   const refused = (
+    mediaKind: ReferenceMediaKind,
     failure: Omit<
       Extract<ReferenceProbeResult, { usable: false }>,
       "usable" | "host"
     >,
   ): ReferenceInlineResult => ({
     kind: "refused",
+    mediaKind,
     failure: { usable: false, host, ...failure },
   });
-  const signal = AbortSignal.timeout(REFERENCE_DOWNLOAD_TIMEOUT_MS);
+  const signal = AbortSignal.timeout(DIRECT_FILE_DEADLINE_MS);
   let response: Response | null;
   let guardRefusal: string | null = null;
   try {
@@ -307,7 +390,7 @@ export async function inlineExternalImageReference(params: {
       },
     );
   } catch {
-    return refused({
+    return refused(expected, {
       reason: "unreachable",
       status: null,
       contentType: null,
@@ -315,7 +398,7 @@ export async function inlineExternalImageReference(params: {
     });
   }
   if (!response) {
-    return refused({
+    return refused(expected, {
       reason: "unreachable",
       status: null,
       contentType: null,
@@ -328,35 +411,60 @@ export async function inlineExternalImageReference(params: {
     null;
   if (!response.ok) {
     void response.body?.cancel().catch(() => undefined);
-    return refused({
+    return refused(expected, {
       reason: "unreachable",
       status: response.status,
       contentType,
       probeStage: "http-status",
     });
   }
-  if (contentType?.startsWith("video/") || contentType?.startsWith("audio/")) {
-    void response.body?.cancel().catch(() => undefined);
-    return { kind: "keep", reason: "other-media" };
-  }
+  const declaredKind = headerMediaKind(contentType);
   if (
+    declaredKind === null &&
     contentType !== null &&
-    !contentType.startsWith("image/") &&
     !GENERIC_CONTENT_TYPES.has(contentType)
   ) {
     void response.body?.cancel().catch(() => undefined);
-    return refused({
+    return refused(expected, {
       reason: "notMedia",
       status: response.status,
       contentType,
       probeStage: "content-type",
     });
   }
+  const mediaKind = declaredKind ?? expected;
+  const notMedia = (): ReferenceInlineResult =>
+    refused(mediaKind, {
+      reason: "notMedia",
+      status: response.status,
+      contentType,
+      probeStage: "magic-bytes",
+    });
+
+  if (mediaKind !== "image") {
+    // Video and audio stay links (large, and providers stream them): check
+    // the container from the first bytes only.
+    let head: Uint8Array;
+    try {
+      head = await readSignature(response);
+    } catch {
+      return refused(mediaKind, {
+        reason: "unreachable",
+        status: response.status,
+        contentType,
+        probeStage: "body",
+      });
+    }
+    return hasMediaSignature(head, mediaKind)
+      ? { kind: "keep", reason: "verified-link", mediaKind }
+      : notMedia();
+  }
+
   let body: Awaited<ReturnType<typeof readBoundedBody>>;
   try {
     body = await readBoundedBody(response, MAX_UPLOAD_BYTES);
   } catch {
-    return refused({
+    return refused(mediaKind, {
       reason: "unreachable",
       status: response.status,
       contentType,
@@ -364,16 +472,14 @@ export async function inlineExternalImageReference(params: {
     });
   }
   if (body.tooLarge) {
-    return { kind: "keep", reason: "too-large" };
+    // Too large to inline: a real image stays a link the provider fetches.
+    return hasMediaSignature(body.head, "image")
+      ? { kind: "keep", reason: "verified-link", mediaKind }
+      : notMedia();
   }
   const mimeType = sniffReferenceImageType(body.data);
   if (!mimeType) {
-    return refused({
-      reason: "notMedia",
-      status: response.status,
-      contentType,
-      probeStage: "magic-bytes",
-    });
+    return notMedia();
   }
   return {
     kind: "inline",
@@ -385,11 +491,13 @@ export async function inlineExternalImageReference(params: {
 
 /**
  * Prepare one reference for dispatch: own files and data URIs pass through,
- * a third-party image link becomes bytes, a link without an image is refused
+ * a third-party image link becomes bytes, verified video/audio (and images
+ * over the upload cap) stay links, and a link without that media is refused
  * and counted (the provider is never called, nothing of ours failed).
  */
-export async function prepareExternalImageReference(params: {
+export async function prepareExternalReference(params: {
   url: string;
+  expected: ReferenceMediaKind;
   fetchImpl: typeof globalThis.fetch;
   logger: EndpointLogger;
   logTag: "ImageGen" | "VideoGen";
@@ -399,8 +507,8 @@ export async function prepareExternalImageReference(params: {
   | { usable: true; url: string }
   | { usable: false; failure: Extract<ReferenceProbeResult, { usable: false }> }
 > {
-  const { url, fetchImpl, logger, logTag, model, provider } = params;
-  const result = await inlineExternalImageReference({ url, fetchImpl });
+  const { url, expected, fetchImpl, logger, logTag, model, provider } = params;
+  const result = await inlineExternalReference({ url, fetchImpl, expected });
   const tool = logTag === "ImageGen" ? "generate-image" : "generate-video";
   if (result.kind === "inline") {
     logger.debug(`[${logTag}] Third-party reference link sent as bytes`, {
@@ -412,14 +520,14 @@ export async function prepareExternalImageReference(params: {
   }
   if (result.kind === "keep") {
     if (result.reason !== "not-http") {
-      logger.debug(`[${logTag}] Third-party reference link kept as a link`, {
+      logger.debug(`[${logTag}] Third-party reference link verified`, {
         host: hostOf(url),
-        reason: result.reason,
+        mediaKind: result.mediaKind ?? null,
       });
     }
     return { usable: true, url };
   }
-  const { failure } = result;
+  const { failure, mediaKind } = result;
   if (failure.guardRefusal === UNKNOWN_HOST_REFUSAL) {
     logger.info(OperationalOutcome.REMOTE_IMAGE_HOST_UNKNOWN, {
       tool,
@@ -429,10 +537,11 @@ export async function prepareExternalImageReference(params: {
     });
     return { usable: false, failure };
   }
-  logger.info(OperationalOutcome.REFERENCE_LINK_NOT_AN_IMAGE, {
+  logger.info(OperationalOutcome.REFERENCE_LINK_NOT_MEDIA, {
     tool,
     model,
     provider,
+    mediaKind,
     reason: failure.reason,
     host: failure.host,
     status: failure.status,

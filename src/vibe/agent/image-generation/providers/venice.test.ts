@@ -566,7 +566,7 @@ it.each([
       expect(errors).not.toHaveBeenCalled();
       // Refused by the repository's reference pre-fetch, before Venice.
       expect(log).toHaveBeenCalledWith(
-        OperationalOutcome.REFERENCE_LINK_NOT_AN_IMAGE,
+        OperationalOutcome.REFERENCE_LINK_NOT_MEDIA,
         expect.objectContaining({ status: 200, contentType: "text/html" }),
       );
     } else if (edit || policyFrame) {

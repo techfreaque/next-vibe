@@ -48,6 +48,7 @@ import {
 import { storeOwnToolMedia } from "../shared/own-media-file";
 import type { FetchUrlContentGetResponseOutput } from "./definition";
 import {
+  DIRECT_FILE_DEADLINE_MS,
   DIRECT_FILE_MAX_BYTES,
   type DirectLaneOutcome,
   fetchDirectFile,
@@ -60,9 +61,6 @@ import {
 } from "./turn-timing-evidence";
 
 const LOG_TAG = "[FetchSaveFile]";
-
-/** Deadline of the direct download (large files on slow portals). */
-const DIRECT_FILE_DEADLINE_MS = 120_000;
 
 /** Scraper fallback only for outcomes another network path can fix. */
 const SCRAPER_RETRY_OUTCOMES: ReadonlySet<DirectLaneOutcome> = new Set([

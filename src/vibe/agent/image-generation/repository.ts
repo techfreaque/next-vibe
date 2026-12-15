@@ -144,7 +144,7 @@ import {
 } from "./providers/venice";
 import {
   findUnusableReference,
-  prepareExternalImageReference,
+  prepareExternalReference,
 } from "./reference-probe";
 
 /** Plain-language size hint for token-based (headless) image models. */
@@ -1389,8 +1389,9 @@ export class ImageGenerationRepository {
       // Own files are bytes already; a third-party link becomes bytes here
       // (CDNs that block the provider's fetch, prod 2026-12-15 fbcdn) or is
       // refused before dispatch when it holds no image.
-      const prepared = await prepareExternalImageReference({
+      const prepared = await prepareExternalReference({
         url: resolved,
+        expected: "image",
         fetchImpl,
         logger,
         logTag: "ImageGen",

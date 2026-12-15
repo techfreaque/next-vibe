@@ -413,6 +413,12 @@ async function checkRobots(
 /** Largest file the save-as-file mode downloads. */
 export const DIRECT_FILE_MAX_BYTES = 50 * 1024 * 1024;
 
+/**
+ * Deadline of a direct file download (large files on slow portals). Also the
+ * budget of generation reference links we load before dispatch.
+ */
+export const DIRECT_FILE_DEADLINE_MS = 120_000;
+
 export type DirectFileResult =
   | {
       ok: true;

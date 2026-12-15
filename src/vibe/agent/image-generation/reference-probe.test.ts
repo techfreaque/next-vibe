@@ -5,7 +5,12 @@ import { defaultLocale } from "../../core/i18n/core/config";
 import { Environment } from "../../env/env-util";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { createEndpointLogger } from "../../logger/server";
-import { findUnusableReference, probeReferenceUrl } from "./reference-probe";
+import { MAX_UPLOAD_BYTES } from "../../core/route/body-limit";
+import {
+  findUnusableReference,
+  inlineExternalReference,
+  probeReferenceUrl,
+} from "./reference-probe";
 
 function fetchReturning(response: () => Response): typeof globalThis.fetch {
   return Object.assign(
@@ -130,6 +135,166 @@ describe("findUnusableReference on a host that does not exist", () => {
       coreEnv.IS_PREVIEW_MODE = originalPreviewMode;
       warn.mockRestore();
       info.mockRestore();
+    }
+  });
+});
+
+const PNG_HEAD = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const MP4_HEAD = [
+  0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d,
+];
+const MP3_HEAD = [0x49, 0x44, 0x33, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00];
+
+/** A body of `size` bytes starting with `head` (zero padded). */
+function bodyOf(
+  head: readonly number[] | string,
+  size: number,
+): Uint8Array<ArrayBuffer> {
+  const bytes = new Uint8Array(size);
+  bytes.set(typeof head === "string" ? new TextEncoder().encode(head) : head);
+  return bytes;
+}
+
+function serving(
+  body: Uint8Array<ArrayBuffer>,
+  contentType: string,
+): typeof globalThis.fetch {
+  return fetchReturning(
+    () => new Response(body, { headers: { "content-type": contentType } }),
+  );
+}
+
+describe("inlineExternalReference", () => {
+  const OVERSIZED = MAX_UPLOAD_BYTES + 1024;
+
+  test("an oversized real image stays a link", async () => {
+    const result = await inlineExternalReference({
+      url: PAGE,
+      expected: "image",
+      fetchImpl: serving(bodyOf(PNG_HEAD, OVERSIZED), "image/png"),
+    });
+    expect(result).toEqual({
+      kind: "keep",
+      reason: "verified-link",
+      mediaKind: "image",
+    });
+  });
+
+  test("an oversized HTML body behind an image type is refused", async () => {
+    const result = await inlineExternalReference({
+      url: PAGE,
+      expected: "image",
+      fetchImpl: serving(bodyOf("<!doctype html>", OVERSIZED), "image/jpeg"),
+    });
+    expect(result).toMatchObject({
+      kind: "refused",
+      mediaKind: "image",
+      failure: { reason: "notMedia", probeStage: "magic-bytes" },
+    });
+  });
+
+  test("a video link with an MP4 signature stays a link", async () => {
+    const result = await inlineExternalReference({
+      url: PAGE,
+      expected: "video",
+      fetchImpl: serving(bodyOf(MP4_HEAD, 4096), "video/mp4"),
+    });
+    expect(result).toEqual({
+      kind: "keep",
+      reason: "verified-link",
+      mediaKind: "video",
+    });
+  });
+
+  test("a video link that is a web page is refused", async () => {
+    const page = await inlineExternalReference({
+      url: PAGE,
+      expected: "video",
+      fetchImpl: serving(bodyOf("<html></html>", 13), "text/html"),
+    });
+    expect(page).toMatchObject({
+      kind: "refused",
+      failure: { reason: "notMedia", probeStage: "content-type" },
+    });
+    const disguised = await inlineExternalReference({
+      url: PAGE,
+      expected: "video",
+      fetchImpl: serving(bodyOf("<html></html>", 13), "video/mp4"),
+    });
+    expect(disguised).toMatchObject({
+      kind: "refused",
+      mediaKind: "video",
+      failure: { reason: "notMedia", probeStage: "magic-bytes" },
+    });
+  });
+
+  test("an audio link with an MP3 signature stays a link, a web page is refused", async () => {
+    const audio = await inlineExternalReference({
+      url: PAGE,
+      expected: "audio",
+      fetchImpl: serving(bodyOf(MP3_HEAD, 2048), "audio/mpeg"),
+    });
+    expect(audio).toEqual({
+      kind: "keep",
+      reason: "verified-link",
+      mediaKind: "audio",
+    });
+    const generic = await inlineExternalReference({
+      url: PAGE,
+      expected: "audio",
+      fetchImpl: serving(bodyOf("<html>", 6), "application/octet-stream"),
+    });
+    expect(generic).toMatchObject({
+      kind: "refused",
+      mediaKind: "audio",
+      failure: { reason: "notMedia", probeStage: "magic-bytes" },
+    });
+    const page = await inlineExternalReference({
+      url: PAGE,
+      expected: "audio",
+      fetchImpl: serving(bodyOf("<html>", 6), "text/html"),
+    });
+    expect(page).toMatchObject({
+      kind: "refused",
+      failure: { reason: "notMedia" },
+    });
+  });
+
+  test("a redirect to the metadata address is refused without fetching it", async () => {
+    const originalEnvironment = coreEnv.NODE_ENV;
+    const originalPreviewMode = coreEnv.IS_PREVIEW_MODE;
+    coreEnv.NODE_ENV = Environment.PRODUCTION;
+    coreEnv.IS_PREVIEW_MODE = false;
+    const requested: string[] = [];
+    try {
+      for (const expected of ["image", "video", "audio"] as const) {
+        const result = await inlineExternalReference({
+          url: PAGE,
+          expected,
+          fetchImpl: Object.assign(
+            async (input: RequestInfo | URL): Promise<Response> => {
+              requested.push(String(input));
+              return new Response(null, {
+                status: 302,
+                headers: { location: "http://169.254.169.254/latest/" },
+              });
+            },
+            { preconnect: (): void => undefined },
+          ),
+        });
+        expect(result).toMatchObject({
+          kind: "refused",
+          failure: {
+            reason: "unreachable",
+            probeStage: "public-url-guard",
+            guardRefusal: "URL must not point to a private or loopback address",
+          },
+        });
+      }
+      expect(requested.every((url) => url === PAGE)).toBe(true);
+    } finally {
+      coreEnv.NODE_ENV = originalEnvironment;
+      coreEnv.IS_PREVIEW_MODE = originalPreviewMode;
     }
   });
 });

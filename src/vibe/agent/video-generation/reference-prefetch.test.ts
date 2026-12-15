@@ -28,18 +28,34 @@ afterEach(() => mock.restore());
 
 const REFERENCE = "https://93.184.215.14/v/t51.2885-15/photo.jpg?oe=expired";
 
-async function generate(reference: () => Response): Promise<{
+const VIDEO_REFERENCE = "https://93.184.215.16/clips/source.mp4";
+
+/** ISO-BMFF header of an MP4 (size, "ftyp", brand "isom"). */
+const MP4_HEAD = Uint8Array.from([
+  0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d,
+  0x00, 0x00, 0x02, 0x00,
+]);
+
+async function generate(
+  reference: () => Response,
+  frame: { url: string; role: "first" | "reference" } = {
+    url: REFERENCE,
+    role: "first",
+  },
+): Promise<{
   result: Awaited<ReturnType<typeof VideoGenerationRepository.generateVideo>>;
   provider: ReturnType<
     typeof spyOn<typeof modelsLabProvider, "generateVideoWithModelsLab">
   >;
   deduct: ReturnType<typeof spyOn<typeof media, "deductMediaCredits">>;
 }> {
+  const videoInput = frame.role === "reference";
   const model = models.videoGenModelOptions.find(
     (option) =>
       option.apiProvider === ApiProvider.MODELSLAB &&
-      option.inputs.includes("image") &&
-      !option.inputs.includes("video"),
+      (videoInput
+        ? option.inputs.includes("video")
+        : option.inputs.includes("image") && !option.inputs.includes("video")),
   );
   if (!model) {
     return expect.unreachable("missing a ModelsLab image-to-video route");
@@ -93,7 +109,7 @@ async function generate(reference: () => Response): Promise<{
     definition.POST.requestSchema.parse({
       model: model.id,
       prompt: "The person in the photo turns and smiles",
-      frameReferences: [{ url: REFERENCE, role: "first" }],
+      frameReferences: [frame],
     }),
     {
       isPublic: false,
@@ -140,5 +156,27 @@ describe("video generation reference links", () => {
     expect(provider.mock.calls[0]?.[0].inputImageUrl).toBe(
       `data:image/png;base64,${png.toString("base64")}`,
     );
+  });
+
+  it("passes a video link with an MP4 signature on unchanged", async () => {
+    const { result, provider } = await generate(
+      () => new Response(MP4_HEAD, { headers: { "content-type": "video/mp4" } }),
+      { url: VIDEO_REFERENCE, role: "reference" },
+    );
+    expect(result.success, JSON.stringify(result)).toBe(true);
+    expect(provider).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a video link that is a web page before the provider call", async () => {
+    const { result, provider, deduct } = await generate(
+      () =>
+        new Response("<!doctype html><title>Watch</title>", {
+          headers: { "content-type": "text/html" },
+        }),
+      { url: VIDEO_REFERENCE, role: "reference" },
+    );
+    expect(result.success).toBe(false);
+    expect(provider).not.toHaveBeenCalled();
+    expect(deduct).not.toHaveBeenCalled();
   });
 });

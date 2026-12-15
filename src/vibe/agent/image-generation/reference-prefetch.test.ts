@@ -8,6 +8,7 @@
 
 import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
 import { coreEnv } from "next-vibe/core/env";
+import { MAX_UPLOAD_BYTES } from "next-vibe/core/route/body-limit";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { success } from "next-vibe/core/route/response.schema";
 import { Environment } from "next-vibe/env/env-util";
@@ -158,7 +159,7 @@ describe("image generation reference links", () => {
     expect(deduct).not.toHaveBeenCalled();
     expect(releaseCalls).toEqual([false]);
     expect(info).toHaveBeenCalledWith(
-      OperationalOutcome.REFERENCE_LINK_NOT_AN_IMAGE,
+      OperationalOutcome.REFERENCE_LINK_NOT_MEDIA,
       expect.objectContaining({
         tool: "generate-image",
         reason: "notMedia",
@@ -188,7 +189,7 @@ describe("image generation reference links", () => {
     expect(provider).not.toHaveBeenCalled();
     expect(deduct).not.toHaveBeenCalled();
     expect(info).toHaveBeenCalledWith(
-      OperationalOutcome.REFERENCE_LINK_NOT_AN_IMAGE,
+      OperationalOutcome.REFERENCE_LINK_NOT_MEDIA,
       expect.objectContaining({
         reason: "unreachable",
         status: 403,
@@ -217,6 +218,32 @@ describe("image generation reference links", () => {
       `data:image/png;base64,${pngBytes.toString("base64")}`,
     );
     expect(deduct).toHaveBeenCalledTimes(1);
+  });
+
+  it("passes an oversized real image on as the link", async () => {
+    const big = new Uint8Array(MAX_UPLOAD_BYTES + 1024);
+    big.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const { provider } = await setup(
+      () => new Response(big, { headers: { "content-type": "image/png" } }),
+    );
+    const result = await run(SIGNED_CDN);
+    expect(result.success, JSON.stringify(result)).toBe(true);
+    expect(provider.mock.calls[0]?.[0].inputMediaUrl).toBe(SIGNED_CDN);
+  });
+
+  it("refuses an oversized HTML body before the provider call", async () => {
+    const big = new Uint8Array(MAX_UPLOAD_BYTES + 1024);
+    big.set(new TextEncoder().encode("<!doctype html><html>"));
+    const { provider, deduct } = await setup(
+      () =>
+        new Response(big, {
+          headers: { "content-type": "application/octet-stream" },
+        }),
+    );
+    const result = await run(SIGNED_CDN);
+    expect(result.success).toBe(false);
+    expect(provider).not.toHaveBeenCalled();
+    expect(deduct).not.toHaveBeenCalled();
   });
 
   it("refuses a link whose bytes are no image despite an image content type", async () => {

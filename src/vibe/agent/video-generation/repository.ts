@@ -39,7 +39,7 @@ import {
 } from "../image-generation/provider-error";
 import {
   findUnusableReference,
-  prepareExternalImageReference,
+  prepareExternalReference,
   type ReferenceProbeResult,
 } from "../image-generation/reference-probe";
 import {
@@ -269,7 +269,7 @@ function snapVideoAspectRatio(
 export class VideoGenerationRepository {
   /**
    * A third-party reference link without an image behind it, refused before
-   * the provider call (counted by prepareExternalImageReference, no charge).
+   * the provider call (counted by prepareExternalReference, no charge).
    */
   private static unusableReferenceLink(
     failure: Extract<ReferenceProbeResult, { usable: false }>,
@@ -624,28 +624,38 @@ export class VideoGenerationRepository {
       // no session, so a private-thread URL 404s for them). See
       // resolveMediaReference.
       const referenceStartedAt = performance.now();
-      // A third-party image link is loaded once (the seed image is usually
-      // also a frame reference) and reaches the provider as bytes.
+      // A third-party link is checked once (the seed image is usually also a
+      // frame reference): an image reaches the provider as bytes, a verified
+      // video/audio file stays a link, anything else is refused here.
       const preparedLinks = new Map<
         string,
-        ReturnType<typeof prepareExternalImageReference>
+        ReturnType<typeof prepareExternalReference>
       >();
       const prepareLink = (
         url: string,
-      ): ReturnType<typeof prepareExternalImageReference> => {
-        const cached = preparedLinks.get(url);
+      ): ReturnType<typeof prepareExternalReference> => {
+        const kind = detectMediaKind(url);
+        const expected =
+          kind === "video_url"
+            ? "video"
+            : kind === "audio_url"
+              ? "audio"
+              : "image";
+        const key = `${expected}:${url}`;
+        const cached = preparedLinks.get(key);
         if (cached) {
           return cached;
         }
-        const prepared = prepareExternalImageReference({
+        const prepared = prepareExternalReference({
           url,
+          expected,
           fetchImpl,
           logger,
           logTag: "VideoGen",
           model: videoModel.id,
           provider: videoModel.apiProvider,
         });
-        preparedLinks.set(url, prepared);
+        preparedLinks.set(key, prepared);
         return prepared;
       };
       let resolvedFrameReferences: typeof data.frameReferences;
@@ -658,10 +668,7 @@ export class VideoGenerationRepository {
             logger,
             locale,
           );
-          const prepared =
-            resolvedUrl && detectMediaKind(resolvedUrl) === "image_url"
-              ? await prepareLink(resolvedUrl)
-              : null;
+          const prepared = resolvedUrl ? await prepareLink(resolvedUrl) : null;
           if (prepared && !prepared.usable) {
             return this.unusableReferenceLink(prepared.failure, t);
           }
