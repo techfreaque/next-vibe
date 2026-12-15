@@ -44,60 +44,153 @@ const INDIC_CHARS_PER_TOKEN = 1.5;
 const ACCENTED_LATIN_SHARE = 0.005;
 
 /**
- * Script-aware token estimate for one text. `latinCharsPerToken` is the call
- * site's divisor for English-like text (kept so English counts do not shift).
- * Non-English text tokenizes far denser: a flat chars/4 put a Spanish prompt
- * the provider counted at 61,441 tokens at ~39,400 and let it through a
- * 32,768 window (prod 2026-12-08 01:10, XsqfNF).
+ * Character classes of one text, the inputs of estimateTextTokens. Logged
+ * with provider context overflows so the divisors can be checked against the
+ * provider's own count.
  */
-export function estimateTextTokens(
+export type TextComposition = {
+  chars: number;
+  /** ASCII and accented Latin letters. */
+  latinLetters: number;
+  accented: number;
+  /** Runs of Latin letters (words and identifier pieces). */
+  latinWords: number;
+  digits: number;
+  /** ASCII punctuation and symbols. */
+  asciiSymbols: number;
+  whitespace: number;
+  /** Cyrillic, Greek, Hebrew, Arabic. */
+  alphabet: number;
+  indic: number;
+  cjk: number;
+};
+
+export function emptyTextComposition(): TextComposition {
+  return {
+    chars: 0,
+    latinLetters: 0,
+    accented: 0,
+    latinWords: 0,
+    digits: 0,
+    asciiSymbols: 0,
+    whitespace: 0,
+    alphabet: 0,
+    indic: 0,
+    cjk: 0,
+  };
+}
+
+/** Add the character classes of `text` to `into` (returns `into`). */
+export function addTextComposition(
+  into: TextComposition,
   text: string,
-  latinCharsPerToken: number,
-): number {
-  let cjk = 0;
-  let indic = 0;
-  let alphabet = 0;
-  let latinLetters = 0;
-  let accented = 0;
+): TextComposition {
+  let inWord = false;
+  into.chars += text.length;
   for (let i = 0; i < text.length; i++) {
     const code = text.charCodeAt(i);
+    let letter = false;
     if (code < 0x80) {
       const lower = code | 0x20;
       if (lower >= 0x61 && lower <= 0x7a) {
-        latinLetters++;
+        into.latinLetters++;
+        letter = true;
+      } else if (code >= 0x30 && code <= 0x39) {
+        into.digits++;
+      } else if (
+        code === 0x20 ||
+        code === 0x09 ||
+        code === 0x0a ||
+        code === 0x0d
+      ) {
+        into.whitespace++;
+      } else if (code > 0x20 && code < 0x7f) {
+        into.asciiSymbols++;
       }
     } else if (code >= 0xc0 && code <= 0x24f) {
-      latinLetters++;
-      accented++;
+      into.latinLetters++;
+      into.accented++;
+      letter = true;
     } else if (
       (code >= 0x370 && code <= 0x52f) ||
       (code >= 0x590 && code <= 0x6ff)
     ) {
-      alphabet++;
+      into.alphabet++;
     } else if (
       (code >= 0x900 && code <= 0xdff) ||
       (code >= 0xe00 && code <= 0xe7f)
     ) {
-      indic++;
+      into.indic++;
     } else if (
       (code >= 0x3040 && code <= 0x30ff) ||
       (code >= 0x3400 && code <= 0x9fff) ||
       (code >= 0xac00 && code <= 0xd7af) ||
       (code >= 0xf900 && code <= 0xfaff)
     ) {
-      cjk++;
+      into.cjk++;
     }
+    if (letter && !inWord) {
+      into.latinWords++;
+    }
+    inWord = letter;
   }
+  return into;
+}
+
+/**
+ * Tokens per Latin word in the structure count: English prose runs ~1.2-1.3
+ * tokens per word once its punctuation is counted on its own.
+ */
+const TOKENS_PER_LATIN_WORD = 1.2;
+
+/**
+ * Script-aware token estimate from character classes. `latinCharsPerToken`
+ * is the call site's divisor for English-like text (kept so English prose
+ * counts do not shift). Non-English text tokenizes far denser: a flat
+ * chars/4 put a Spanish prompt the provider counted at 61,441 tokens at
+ * ~39,400 and let it through a 32,768 window (prod 2026-12-08 01:10, XsqfNF).
+ *
+ * Text heavy in digits and symbols (tables, logs, code, data dumps) also runs
+ * denser than chars/4: Qwen and DeepSeek tokenizers split every digit, and
+ * most punctuation is its own token. DeepInfra counted 280,427 tokens for a
+ * 862,821-char prompt (3.08 chars/token) that chars/4 put under Qwen3 235B's
+ * 262,144 window (prod 2026-12-15 04:45, JV6UvC). So the Latin part is the
+ * larger of chars/divisor and a structure count (words x 1.2 + one token per
+ * digit and per symbol). Prod single-step first turns, 30 days, minus each
+ * model's measured short-prompt overhead: GLM 5.3 168,682 chars = ~46.9k
+ * tokens (chars/4: 42.2k, structure: 49.5k), Kimi K3 68,009 chars = ~20.6k
+ * (17.0k / 20.2k), GLM 5.3 23,512 chars = ~7.3k (5.9k / 7.9k).
+ */
+export function estimateCompositionTokens(
+  composition: TextComposition,
+  latinCharsPerToken: number,
+): number {
+  const { latinLetters, accented, alphabet, indic, cjk } = composition;
   const latinDivisor =
     latinLetters > 0 && accented / latinLetters >= ACCENTED_LATIN_SHARE
       ? Math.min(latinCharsPerToken, ACCENTED_LATIN_CHARS_PER_TOKEN)
       : latinCharsPerToken;
-  const rest = text.length - cjk - indic - alphabet;
+  const rest = composition.chars - cjk - indic - alphabet;
+  const structureTokens =
+    composition.latinWords * TOKENS_PER_LATIN_WORD +
+    composition.digits +
+    composition.asciiSymbols;
   return Math.ceil(
-    rest / latinDivisor +
+    Math.max(rest / latinDivisor, structureTokens) +
       alphabet / ALPHABET_SCRIPT_CHARS_PER_TOKEN +
       indic / INDIC_CHARS_PER_TOKEN +
       cjk / CJK_CHARS_PER_TOKEN,
+  );
+}
+
+/** Script- and structure-aware token estimate for one text. */
+export function estimateTextTokens(
+  text: string,
+  latinCharsPerToken: number,
+): number {
+  return estimateCompositionTokens(
+    addTextComposition(emptyTextComposition(), text),
+    latinCharsPerToken,
   );
 }
 

@@ -10,6 +10,13 @@
 import type { ModelMessage } from "ai";
 
 import { sniffImageMediaType } from "../context/image-media-type";
+import type { TextComposition } from "../core/token-estimator";
+import {
+  addTextComposition,
+  emptyTextComposition,
+  estimateModelMessageTokens,
+  estimateSystemPromptTokens,
+} from "../core/token-estimator";
 
 const CONTEXT_OVERFLOW_PATTERN =
   /context[_ ]length|maximum context|context window|prompt is too long|too many (input )?tokens|reduce the length of/i;
@@ -193,6 +200,17 @@ export interface PromptSizeBreakdown {
   charsByPartType: Record<string, number>;
   streamFailureEvidence: {
     toolResultContentCharsByType: Record<string, number>;
+    /**
+     * Character classes of the system prompt and all text parts: with the
+     * provider's own token count in the error text they show which divisor
+     * of the pre-call estimate was off.
+     */
+    textComposition: TextComposition;
+    /**
+     * The pre-call context check's estimate for system prompt + messages
+     * (tool schemas not included), to compare with the provider's count.
+     */
+    preCallEstimateTokens: number;
   };
   largestParts: Array<{
     index: number;
@@ -215,6 +233,10 @@ export function summarizePromptSize(
   const toolResultContentCharsByType: Record<string, number> = {};
   const parts: PromptSizeBreakdown["largestParts"] = [];
   let totalChars = systemPrompt?.length ?? 0;
+  const textComposition = addTextComposition(
+    emptyTextComposition(),
+    systemPrompt ?? "",
+  );
 
   messages.forEach((message, index) => {
     const add = (
@@ -230,9 +252,13 @@ export function summarizePromptSize(
 
     if (typeof message.content === "string") {
       add("text", message.content.length);
+      addTextComposition(textComposition, message.content);
       return;
     }
     for (const part of message.content) {
+      if (part.type === "text" || part.type === "reasoning") {
+        addTextComposition(textComposition, part.text);
+      }
       if (part.type === "tool-result") {
         add(`tool-result:${part.output.type}`, partChars(part.output), {
           toolName: part.toolName,
@@ -258,7 +284,13 @@ export function summarizePromptSize(
     totalChars,
     charsByRole,
     charsByPartType,
-    streamFailureEvidence: { toolResultContentCharsByType },
+    streamFailureEvidence: {
+      toolResultContentCharsByType,
+      textComposition,
+      preCallEstimateTokens:
+        estimateModelMessageTokens([...messages]) +
+        estimateSystemPromptTokens(systemPrompt ?? ""),
+    },
     largestParts: parts.toSorted((a, b) => b.chars - a.chars).slice(0, 5),
   };
 }

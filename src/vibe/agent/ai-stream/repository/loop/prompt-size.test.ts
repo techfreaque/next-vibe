@@ -132,3 +132,17 @@ it("distinguishes tool-result text from inline media without logging either payl
   expect(JSON.stringify(summary)).not.toContain(text.text);
   expect(JSON.stringify(summary)).not.toContain(image.data);
 });
+
+it("context overflow evidence carries text composition and the pre-call estimate", () => {
+  const summary = summarizePromptSize("You are helpful.", [
+    { role: "user", content: [{ type: "text", text: "Row 12, 34.5; ok!" }] },
+  ]);
+  const { textComposition, preCallEstimateTokens } =
+    summary.streamFailureEvidence;
+  expect(textComposition.chars).toBe("You are helpful.".length + 17);
+  expect(textComposition.digits).toBe(5);
+  expect(textComposition.asciiSymbols).toBe(5);
+  expect(textComposition.latinWords).toBe(5);
+  expect(preCallEstimateTokens).toBeGreaterThan(0);
+  expect(JSON.stringify(summary)).not.toContain("Row 12");
+});

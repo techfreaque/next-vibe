@@ -47,6 +47,22 @@ describe("estimateTextTokens", () => {
     );
   });
 
+  test("digit- and symbol-heavy text counts above chars/4 (prod 12-15 JV6UvC)", () => {
+    // DeepInfra counted 280,427 tokens for 862,821 chars on Qwen3 235B
+    // (3.08 chars/token); chars/4 let it through the 262,144 window.
+    const table = "| 2026-12-15 | 04:45:39 | id=4821 | 93.50 | ok |\n".repeat(
+      17_000,
+    );
+    expect(estimateTextTokens(table, 4)).toBeGreaterThan(table.length / 3.1);
+    const code = "if (a[i] != b[i]) { return x.y(z, 1); }\n".repeat(20_000);
+    expect(estimateTextTokens(code, 4)).toBeGreaterThan(code.length / 4);
+  });
+
+  test("English prose stays at chars/4 under the structure count", () => {
+    const prose = english.repeat(1_000);
+    expect(estimateTextTokens(prose, 4)).toBe(Math.ceil(prose.length / 4));
+  });
+
   test("media parts stay fixed overheads", () => {
     expect(
       estimateModelMessageTokens([
@@ -58,7 +74,7 @@ describe("estimateTextTokens", () => {
           ],
         },
       ]),
-    ).toBe(401);
+    ).toBe(400 + estimateTextTokens("abcd", 4));
   });
 });
 
