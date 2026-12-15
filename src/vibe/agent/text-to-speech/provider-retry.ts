@@ -269,6 +269,7 @@ export type TtsRetryFetchResult =
       errorMessage: string;
       retryable: boolean;
       attempts: number;
+      callerCancelled?: true;
       networkEvidence?: {
         errorName: string | null;
         errorCode: string | null;
@@ -306,7 +307,11 @@ export async function fetchTtsWithRetry(
   const maxRetryWindowMs =
     params.maxRetryWindowMs ?? DEFAULT_MAX_RETRY_WINDOW_MS;
   const now = params.now ?? Date.now;
-  const sleep = params.sleep ?? pollDelay;
+  const { signal } = params.init;
+  const sleep =
+    params.sleep ??
+    ((ms: number, response?: Response): Promise<void> =>
+      pollDelay(ms, response, signal ?? undefined));
   const startedAt = now();
   const failures: { message: string; evidence: LoggerMetadata }[] = [];
 
@@ -321,7 +326,20 @@ export async function fetchTtsWithRetry(
     return result;
   }
 
+  function cancelled(attempts: number): TtsRetryFetchResult {
+    return finish({
+      ok: false,
+      errorMessage: "Speech request cancelled by its caller",
+      retryable: false,
+      callerCancelled: true,
+      attempts,
+    });
+  }
+
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    if (signal?.aborted) {
+      return cancelled(attempt - 1);
+    }
     try {
       const response = await params.fetchImpl(params.url, params.init);
       if (response.ok) {
@@ -334,6 +352,7 @@ export async function fetchTtsWithRetry(
       const delayMs = retryAfterMs ?? baseDelayMs * Math.pow(3, attempt - 1);
       const canRetry =
         isRetryableTtsStatus(response.status) &&
+        !signal?.aborted &&
         attempt < maxAttempts &&
         elapsedMs + delayMs < maxRetryWindowMs;
 
@@ -385,6 +404,13 @@ export async function fetchTtsWithRetry(
 
       await sleep(delayMs, response);
     } catch (error) {
+      if (
+        signal?.aborted &&
+        (error === signal.reason ||
+          (error instanceof Error && error.name === "AbortError"))
+      ) {
+        return cancelled(attempt);
+      }
       const parsed = parseError(error);
       const retryable = isRetryableTtsNetworkError(
         error instanceof Error ? error : parsed.message,
@@ -393,6 +419,7 @@ export async function fetchTtsWithRetry(
       const delayMs = baseDelayMs * Math.pow(3, attempt - 1);
       const canRetry =
         retryable &&
+        !signal?.aborted &&
         attempt < maxAttempts &&
         elapsedMs + delayMs < maxRetryWindowMs;
       const native = nativeErrorSchema.safeParse(error);

@@ -568,6 +568,7 @@ export class TtsSynthesis {
           fetchImpl,
           output,
           "openRouter",
+          signal,
           voice,
         );
       } catch (error) {
@@ -657,6 +658,7 @@ export class TtsSynthesis {
           fetchImpl,
           output,
           "nanoGPT",
+          params.signal,
         );
       case ApiProvider.OPENROUTER: {
         const synthesize = (
@@ -671,6 +673,7 @@ export class TtsSynthesis {
             fetchImpl,
             output,
             "openRouter",
+            params.signal,
           );
         if (
           model.providerModel.startsWith("canopylabs/orpheus-3b-0.1-ft:") &&
@@ -917,6 +920,7 @@ export class TtsSynthesis {
     fetchImpl: TtsFetchImpl,
     output: TtsOutputOptions,
     target: "nanoGPT" | "openRouter",
+    signal: AbortSignal,
     /** Cloned voice: the reference clip (+ transcript) rides along. */
     reference?: Pick<VoiceForSynthesis, "referenceAudio" | "transcript">,
   ): Promise<TtsProviderResult<TtsProviderAudio>> {
@@ -954,6 +958,7 @@ export class TtsSynthesis {
           : "https://api.nano-gpt.com/api/v1/audio/speech",
       init: {
         method: "POST",
+        signal,
         headers: {
           // eslint-disable-next-line i18next/no-literal-string
           Authorization: `Bearer ${apiKey}`,
@@ -998,6 +1003,17 @@ export class TtsSynthesis {
     });
 
     if (!fetchResult.ok) {
+      if (fetchResult.callerCancelled) {
+        logger.info("[TTS] Gateway speech request cancelled by its caller", {
+          provider: label,
+          model,
+          attempts: fetchResult.attempts,
+        });
+        return fail({
+          message: t("post.errors.audioFetchFailed"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        });
+      }
       logger.error("[TTS] Gateway speech API network error", {
         provider: label,
         providerFailureClass: /timed? ?out|timeout/i.test(
@@ -1013,6 +1029,7 @@ export class TtsSynthesis {
         speed: output.speed ?? null,
         inputChars: text.length,
         attempts: fetchResult.attempts,
+        ttsRequestEvidence: fetchResult.networkEvidence,
       });
       return fetchResult.retryable
         ? unavailableTtsProvider(t)

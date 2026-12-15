@@ -643,6 +643,66 @@ describe("shared TTS synthesis fallback", () => {
     expect(calls).toEqual([]);
   });
 
+  it("stops a gateway request cancelled for tool confirmation without recording a provider error", async () => {
+    const turn = new AbortController();
+    const logError = spyOn(logger, "error").mockImplementation(() => undefined);
+    const logInfo = spyOn(logger, "info").mockImplementation(() => undefined);
+    const fetchImpl = mock<TtsFetchImpl>((_url, init) => {
+      const reason = new Error("tool_confirmation");
+      turn.abort(reason);
+      expect(init?.signal?.reason).toBe(reason);
+      return Promise.reject(reason);
+    });
+    try {
+      const result = await run(fetchImpl, {
+        signal: turn.signal,
+        caller: {
+          kind: "streaming",
+          turnSignal: turn.signal,
+          audioSignal: new AbortController().signal,
+          chunkIndex: 0,
+        },
+      });
+
+      expect(result.success).toBe(false);
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+      expect(logError).not.toHaveBeenCalled();
+      expect(logInfo).toHaveBeenCalledWith(
+        "[TTS] Gateway speech request cancelled by its caller",
+        expect.objectContaining({ provider: "NanoGPT", attempts: 1 }),
+      );
+    } finally {
+      logError.mockRestore();
+      logInfo.mockRestore();
+    }
+  });
+
+  it("retains a genuine gateway failure when its caller stops concurrently", async () => {
+    const controller = new AbortController();
+    const logError = spyOn(logger, "error").mockImplementation(() => undefined);
+    const fetchImpl = mock<TtsFetchImpl>(() => {
+      controller.abort();
+      return Promise.reject(new Error("socket hang up"));
+    });
+    try {
+      const result = await run(fetchImpl, { signal: controller.signal });
+
+      expect(result.success).toBe(false);
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+      expect(logError).toHaveBeenCalledWith(
+        "[TTS] Gateway speech API network error",
+        expect.objectContaining({
+          provider: "NanoGPT",
+          providerFailureClass: "upstream-network",
+          error: "socket hang up",
+          attempts: 1,
+        }),
+      );
+    } finally {
+      logError.mockRestore();
+    }
+  });
+
   it("attributes an aborted Eden request to the caller without recording its abort reason", async () => {
     const calls: string[] = [];
     const controller = new AbortController();
