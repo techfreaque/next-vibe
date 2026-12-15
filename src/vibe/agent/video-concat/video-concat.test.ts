@@ -651,4 +651,98 @@ describe("video concat (repository + storage + ffmpeg)", () => {
       }).success,
     ).toBe(false);
   });
+
+  it("preserves clip order and exact duration when joining clips with differing timebases", async () => {
+    if (!owner) {
+      expect.unreachable("owner not created");
+    }
+    const redClip = path.join(work, "order-red.mp4");
+    const blueClip = path.join(work, "order-blue.mp4");
+    const mkRed = spawnSync(
+      "ffmpeg",
+      [
+        "-hide_banner",
+        "-y",
+        "-f",
+        "lavfi",
+        "-i",
+        "color=c=red:size=320x240:rate=24:duration=1.25",
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        redClip,
+      ],
+      { stdio: "ignore" },
+    );
+    const mkBlue = spawnSync(
+      "ffmpeg",
+      [
+        "-hide_banner",
+        "-y",
+        "-f",
+        "lavfi",
+        "-i",
+        "color=c=blue:size=320x240:rate=24:duration=1.5",
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        "-video_track_timescale",
+        "24000",
+        blueClip,
+      ],
+      { stdio: "ignore" },
+    );
+    expect(mkRed.status).toBe(0);
+    expect(mkBlue.status).toBe(0);
+    const redUrl = await upload(readFileSync(redClip), owner.user.id);
+    const blueUrl = await upload(readFileSync(blueClip), owner.user.id);
+
+    const joined = await run([redUrl, blueUrl], owner.user);
+    expect(joined.success, JSON.stringify(joined).slice(0, 400)).toBe(true);
+    if (!joined.success) {
+      return;
+    }
+    expect(joined.data.reencoded).toBe(true);
+    expect(joined.data.clipCount).toBe(2);
+    expect(Math.abs(joined.data.durationSeconds - 2.75)).toBeLessThanOrEqual(
+      0.08,
+    );
+
+    const { target } = await fetchOutputFile(joined.data.videoUrl, owner.user);
+    const sampleRgb = (ss: string): [number, number, number] => {
+      const res = spawnSync(
+        "ffmpeg",
+        [
+          "-hide_banner",
+          "-v",
+          "error",
+          "-ss",
+          ss,
+          "-i",
+          target,
+          "-frames:v",
+          "1",
+          "-vf",
+          "scale=1:1",
+          "-f",
+          "rawvideo",
+          "-pix_fmt",
+          "rgb24",
+          "-",
+        ],
+        { encoding: null },
+      );
+      expect(res.status).toBe(0);
+      const buf = res.stdout;
+      return [buf[0] ?? 0, buf[1] ?? 0, buf[2] ?? 0];
+    };
+    const [r1, , b1] = sampleRgb("0.200");
+    const [r2, , b2] = sampleRgb("2.000");
+    expect(r1).toBeGreaterThan(200);
+    expect(b1).toBeLessThan(60);
+    expect(b2).toBeGreaterThan(200);
+    expect(r2).toBeLessThan(60);
+  }, 60_000);
 });

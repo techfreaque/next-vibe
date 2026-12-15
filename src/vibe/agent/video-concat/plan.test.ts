@@ -92,6 +92,18 @@ describe("planVideoConcat", () => {
       planVideoConcat([clip("a"), clip("b", { formatName: "matroska,webm" })])
         .mode,
     ).toBe("reencode");
+    expect(
+      planVideoConcat([
+        clip("a", { video: { timeBase: "1/12288" } }),
+        clip("b", { video: { timeBase: "1/24000" } }),
+      ]),
+    ).toMatchObject({ mode: "reencode", reason: "clip 2 timebase differs" });
+    expect(
+      planVideoConcat([
+        clip("a", { video: { startTimeSeconds: 0.12 } }),
+        clip("b"),
+      ]),
+    ).toMatchObject({ mode: "reencode", reason: "clip 1 has non-zero start time" });
   });
 
   it("scales an oversized first clip down to 1920 px with even sides", () => {

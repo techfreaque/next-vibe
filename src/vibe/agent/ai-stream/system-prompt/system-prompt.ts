@@ -40,8 +40,10 @@ import { getAvailableChatModelCount } from "../../models/all-models";
 import { MUSIC_GEN_ALIAS } from "../../music-generation/constants";
 import { SOUND_EFFECT_ALIAS } from "../../sound-effects/constants";
 import { TEXT_TO_SPEECH_ALIAS } from "../../text-to-speech/constants";
+import { VIDEO_AUDIO_MUX_ALIAS } from "../../video-audio-mux/constants";
 import { VIDEO_CONCAT_ALIAS } from "../../video-concat/constants";
 import { VIDEO_FRAME_ALIAS } from "../../video-frame/constants";
+import { VIDEO_TRIM_ALIAS } from "../../video-trim/constants";
 import { FEATURED_MODELS } from "../models";
 import { promptToolFilter } from "./tool-availability";
 import type { SystemPromptFragment } from "./types";
@@ -548,6 +550,14 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
       [
         VIDEO_CONCAT_ALIAS,
         `- \`${VIDEO_CONCAT_ALIAS}\` joins 2-20 of the user's video clips into one MP4, in order (free). Send \`{"videoUrls":["<exact videoUrl 1>","<exact videoUrl 2>"]}\` in \`input\`.`,
+      ],
+      [
+        VIDEO_TRIM_ALIAS,
+        `- \`${VIDEO_TRIM_ALIAS}\` cuts a video at millisecond precision (free, no AI). Send \`{"inputVideoUrl":"<exact videoUrl>","startMs":1250,"endMs":4500}\` in \`input\` (either bound is optional; re-encodes frame-accurately unless both cuts land on exact keyframes).`,
+      ],
+      [
+        VIDEO_AUDIO_MUX_ALIAS,
+        `- \`${VIDEO_AUDIO_MUX_ALIAS}\` combines one of the user's videos with an audio track into an MP4 (H.264 + AAC, free, no AI). Send \`{"inputVideoUrl":"<exact videoUrl>","audioUrl":"<exact audioUrl>"}\` in \`input\`; optional \`audioMode\` ("replace" | "mix"), \`audioVolume\` (0-4), \`videoAudioVolume\` (0-4), \`audioFit\` ("trim" | "loop").`,
       ],
     ];
 

@@ -12,9 +12,11 @@ import { IMAGE_UPSCALER } from "../../../image-upscale/models";
 import { MUSIC_GEN_ALIAS } from "../../../music-generation/constants";
 import { SOUND_EFFECT_ALIAS } from "../../../sound-effects/constants";
 import { TEXT_TO_SPEECH_ALIAS } from "../../../text-to-speech/constants";
+import { VIDEO_AUDIO_MUX_ALIAS } from "../../../video-audio-mux/constants";
 import { VIDEO_CONCAT_ALIAS } from "../../../video-concat/constants";
 import { VIDEO_FRAME_ALIAS } from "../../../video-frame/constants";
 import { VIDEO_GEN_ALIAS } from "../../../video-generation/constants";
+import { VIDEO_TRIM_ALIAS } from "../../../video-trim/constants";
 import type { ChatMessage } from "../../db";
 import { ChatMessageRole } from "../../enum";
 import { isStorageUrl, toPortableStorageUrl } from "../../storage/storage-url";
@@ -34,6 +36,8 @@ const toolTypes = new Map<string, ThreadMediaItem["type"]>([
   [SOUND_EFFECT_ALIAS, ThreadMediaType.SOUND],
   [AUDIO_CONCAT_ALIAS, ThreadMediaType.AUDIO],
   [VIDEO_CONCAT_ALIAS, ThreadMediaType.VIDEO],
+  [VIDEO_TRIM_ALIAS, ThreadMediaType.VIDEO],
+  [VIDEO_AUDIO_MUX_ALIAS, ThreadMediaType.VIDEO],
   [IMAGE_AUDIO_VIDEO_ALIAS, ThreadMediaType.VIDEO],
 ]);
 

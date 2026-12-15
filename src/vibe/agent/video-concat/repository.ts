@@ -278,7 +278,8 @@ export class VideoConcatRepository {
       });
     }
 
-    const durationSeconds = Math.round(joined.data.durationSeconds * 10) / 10;
+    const durationSeconds =
+      Math.round(joined.data.durationSeconds * 1000) / 1000;
     logger.info(`${LOG_TAG} Clips joined`, {
       clipCount: clipBytes.length,
       durationSeconds,

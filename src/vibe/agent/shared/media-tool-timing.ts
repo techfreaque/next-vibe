@@ -36,6 +36,27 @@ export type MediaToolTiming =
       clipCount: number;
     }
   | {
+      tool: "trim_video";
+      loadMs: number;
+      probeMs: number;
+      encodeMs: number;
+      outputMs: number;
+      storeMs: number;
+      reencoded: boolean;
+      durationSeconds: number;
+    }
+  | {
+      tool: "mux_video_audio";
+      loadMs: number;
+      probeMs: number;
+      encodeMs: number;
+      outputMs: number;
+      storeMs: number;
+      reencodedVideo: boolean;
+      mixedExistingAudio: boolean;
+      durationSeconds: number;
+    }
+  | {
       tool: "describe_audio";
       resolveMs: number;
       downloadMs: number;

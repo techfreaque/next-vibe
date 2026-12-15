@@ -124,6 +124,9 @@ const probeSchema = z.object({
         r_frame_rate: z.string().optional(),
         avg_frame_rate: z.string().optional(),
         duration: z.string().optional(),
+        start_time: z.string().optional(),
+        time_base: z.string().optional(),
+        has_b_frames: z.number().optional(),
         sample_rate: z.string().optional(),
         channels: z.number().optional(),
       }),
@@ -148,6 +151,9 @@ export interface MediaProbe {
     fps: number;
     avgFps: number;
     durationSeconds: number;
+    timeBase?: string;
+    startTimeSeconds?: number;
+    hasBFrames?: number;
   } | null;
   audio: {
     codec: string;
@@ -232,6 +238,13 @@ export async function probeMedia(
               fps: parseFrameRate(video.r_frame_rate),
               avgFps: parseFrameRate(video.avg_frame_rate),
               durationSeconds: parseDuration(video.duration),
+              timeBase: video.time_base,
+              startTimeSeconds:
+                video.start_time !== undefined &&
+                Number.isFinite(Number(video.start_time))
+                  ? Number(video.start_time)
+                  : undefined,
+              hasBFrames: video.has_b_frames,
             }
           : null,
       audio: audio
@@ -278,6 +291,58 @@ const STILL_IMAGE_FORMAT = /(?:^|,)(?:image2|[a-z0-9]+_pipe)(?:,|$)/;
  */
 export function isStillImageProbe(probe: MediaProbe): boolean {
   return STILL_IMAGE_FORMAT.test(probe.formatName);
+}
+
+/**
+ * Video keyframe presentation timestamps (in seconds, sorted ascending) read
+ * from container packet headers without decoding frames.
+ */
+export async function probeKeyframeTimes(
+  filePath: string,
+  logger: EndpointLogger,
+): Promise<
+  | { keyframesSeconds: number[] }
+  | { keyframesSeconds: null; failure: FfmpegRunResult }
+> {
+  const run = await runBinary(
+    "ffprobe",
+    [
+      "-v",
+      "error",
+      "-select_streams",
+      "v:0",
+      "-show_entries",
+      "packet=pts_time,flags",
+      "-of",
+      "csv=p=0",
+      filePath,
+    ],
+    FFPROBE_TIMEOUT_MS,
+  );
+  if (!run.ok) {
+    logger.warn("[ffmpeg] ffprobe could not read keyframe packet headers", {
+      reason: run.reason,
+      exitCode: run.exitCode,
+    });
+    return { keyframesSeconds: null, failure: run };
+  }
+  const keyframesSeconds: number[] = [];
+  for (const rawLine of run.stdout.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) {
+      continue;
+    }
+    const [ptsRaw, flagsRaw] = line.split(",");
+    if (!flagsRaw || !flagsRaw.includes("K")) {
+      continue;
+    }
+    const pts = Number(ptsRaw);
+    if (Number.isFinite(pts)) {
+      keyframesSeconds.push(pts);
+    }
+  }
+  keyframesSeconds.sort((a, b) => a - b);
+  return { keyframesSeconds };
 }
 
 // ─── Job workspace ───────────────────────────────────────────────────────────

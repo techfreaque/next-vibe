@@ -226,6 +226,16 @@ function copyBlocker(clips: readonly ConcatClipProbe[]): string | null {
     if (Math.abs(probe.video.fps - base.video.fps) > FPS_TOLERANCE) {
       return `${at} frame rate differs`;
     }
+    if (
+      probe.video.timeBase &&
+      base.video?.timeBase &&
+      probe.video.timeBase !== base.video.timeBase
+    ) {
+      return `${at} timebase differs`;
+    }
+    if (Math.abs(probe.video.startTimeSeconds ?? 0) > 0.05) {
+      return `${at} has non-zero start time`;
+    }
     if (Boolean(probe.audio) !== Boolean(base.audio)) {
       return `${at} audio track presence differs`;
     }
