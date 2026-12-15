@@ -62,6 +62,16 @@ services:
       VIBE_DISABLE_PROXY: "false"
       NEXT_PUBLIC_APP_URL: "${NEXT_PUBLIC_APP_URL:-https://${HA_DOMAIN:?set HA_DOMAIN}}"
       NEXT_PUBLIC_PROJECT_URL: "${NEXT_PUBLIC_PROJECT_URL:-https://${HA_DOMAIN:?set HA_DOMAIN}}"
+    # Resolve through the public resolvers directly. S2's host resolver is the
+    # systemd-resolved stub (127.0.0.53), so Docker forwarded every lookup to
+    # that single address and its own i/o timeout fired while the stub was
+    # still failing over to its next upstream (prod 2026-12-15 00:45, two
+    # publisher lookups; S1 has plain resolv.conf entries and shows none).
+    # With these entries Docker's embedded DNS moves to the next server itself.
+    dns:
+      - 1.1.1.1
+      - 8.8.4.4
+      - 9.9.9.9
     depends_on: !override []
     networks: !override
       - app-network
