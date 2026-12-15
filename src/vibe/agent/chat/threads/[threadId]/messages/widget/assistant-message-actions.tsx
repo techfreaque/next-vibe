@@ -48,6 +48,7 @@ import { scopedTranslation } from "../i18n";
 import { CopyButton } from "./copy-button";
 import { useMessageGroupName } from "./embedded-context";
 import { MessageActionButton } from "./message-action-button";
+import { useCanDeleteMessage } from "./message-delete-permission";
 
 interface AssistantMessageActionsProps {
   messageId: string;
@@ -133,6 +134,11 @@ export function AssistantMessageActions({
     messageId,
   );
   const isMessageStreaming = liveMessage?.metadata?.isStreaming ?? false;
+  const canDelete = useCanDeleteMessage({
+    threadId,
+    authorId: liveMessage?.authorId,
+    user,
+  });
 
   const handleDelete = (): void => {
     if (liveMessage && isClientOnly(liveMessage) && rootFolderId) {
@@ -298,7 +304,7 @@ export function AssistantMessageActions({
         />
       )}
 
-      {!readOnly && (
+      {!readOnly && canDelete && (
         <MessageActionButton
           icon={Trash2}
           onClick={handleDelete}

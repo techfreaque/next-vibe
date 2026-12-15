@@ -59,6 +59,7 @@ import { useMessageGroupName } from "./embedded-context";
 import { classifyErrorBubbleLog } from "./error-bubble-log-policy";
 import { useErrorContinue, useErrorRetry } from "./error-retry-context";
 import { MessageActionButton } from "./message-action-button";
+import { useCanDeleteMessage } from "./message-delete-permission";
 import { TurnPauseNotice } from "./turn-pause-notice";
 
 /**
@@ -184,6 +185,11 @@ export function ErrorMessageBubble({
   const user = useWidgetUser();
   const platform = useWidgetPlatform();
   const { user: profileData } = useUser(user, logger);
+  const canDelete = useCanDeleteMessage({
+    threadId: message.threadId,
+    authorId: message.authorId,
+    user,
+  });
   const isTouch = useTouchDevice();
   const { group, groupHover } = useMessageGroupName();
   const [contactEndpoint, setContactEndpoint] =
@@ -463,12 +469,14 @@ export function ErrorMessageBubble({
                 : `opacity-0 ${groupHover} focus-within:opacity-100`,
             )}
           >
-            <MessageActionButton
-              icon={Trash2}
-              onClick={handleDelete}
-              title={ts("widget.common.userMessageActions.deleteMessage")}
-              variant="destructive"
-            />
+            {canDelete && (
+              <MessageActionButton
+                icon={Trash2}
+                onClick={handleDelete}
+                title={ts("widget.common.userMessageActions.deleteMessage")}
+                variant="destructive"
+              />
+            )}
           </Div>
         </Div>
       </Div>
@@ -715,12 +723,14 @@ export function ErrorMessageBubble({
             locale={locale}
             logger={logger}
           />
-          <MessageActionButton
-            icon={Trash2}
-            onClick={handleDelete}
-            title={ts("widget.common.userMessageActions.deleteMessage")}
-            variant="destructive"
-          />
+          {canDelete && (
+            <MessageActionButton
+              icon={Trash2}
+              onClick={handleDelete}
+              title={ts("widget.common.userMessageActions.deleteMessage")}
+              variant="destructive"
+            />
+          )}
         </Div>
       </Div>
     </Div>

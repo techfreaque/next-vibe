@@ -33,10 +33,11 @@ import {
   type ChatNavigationState,
   useChatNavigationStore,
 } from "../../../../../hooks/use-chat-navigation-store";
-import { useMessageEditorStore } from "../../hooks/use-message-editor-store";
 import { removeMessage } from "../../hooks/update-messages";
+import { useMessageEditorStore } from "../../hooks/use-message-editor-store";
 import { scopedTranslation } from "../../i18n";
 import { useMessageGroupName } from "../embedded-context";
+import { useCanDeleteMessage } from "../message-delete-permission";
 
 interface ThreadedMessageActionsProps {
   message: ChatMessage;
@@ -109,6 +110,11 @@ export function ThreadedMessageActions({
   const startEdit = useMessageEditorStore((s) => s.startEdit);
   const startAnswer = useMessageEditorStore((s) => s.startAnswer);
   const startReply = useMessageEditorStore((s) => s.startReply);
+  const canDelete = useCanDeleteMessage({
+    threadId: message.threadId,
+    authorId: message.authorId,
+    user,
+  });
 
   const handleDelete = (): void => {
     if (isClientOnly(message) && rootFolderId) {
@@ -362,15 +368,17 @@ export function ThreadedMessageActions({
       </Button>
 
       {/* Delete */}
-      <Button
-        variant="ghost"
-        size="unset"
-        onClick={handleDelete}
-        className="flex items-center gap-1 px-2 py-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-all"
-        title={t("widget.threadedView.actions.deleteMessage")}
-      >
-        <Span>{t("widget.threadedView.actions.delete")}</Span>
-      </Button>
+      {canDelete && (
+        <Button
+          variant="ghost"
+          size="unset"
+          onClick={handleDelete}
+          className="flex items-center gap-1 px-2 py-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-all"
+          title={t("widget.threadedView.actions.deleteMessage")}
+        >
+          <Span>{t("widget.threadedView.actions.delete")}</Span>
+        </Button>
+      )}
 
       {/* Show parent (if not root) */}
       {message.parentId && (

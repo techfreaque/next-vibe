@@ -40,6 +40,7 @@ import { useMessageEditorStore } from "../../hooks/use-message-editor-store";
 import { scopedTranslation } from "../../i18n";
 import { AiBadge } from "../ai-badge";
 import { LoadingIndicator } from "../loading-indicator";
+import { useCanDeleteMessage } from "../message-delete-permission";
 import { MessageEditor } from "../message-editor";
 import type { groupMessagesBySequence } from "../message-grouping";
 import { ModelSkillSelectorModal } from "../model-skill-selector-modal";
@@ -121,6 +122,11 @@ export const FlatMessage = memo(function FlatMessage({
   const rootFolderId = useChatNavigationStore((s) => s.currentRootFolderId);
   const { push: navigate } = useWidgetNavigation();
   const { t } = scopedTranslation.scopedT(locale);
+  const canDelete = useCanDeleteMessage({
+    threadId: message.threadId,
+    authorId: message.authorId,
+    user,
+  });
 
   const handleDelete = (): void => {
     if (isClientOnly(message) && rootFolderId) {
@@ -924,15 +930,17 @@ export const FlatMessage = memo(function FlatMessage({
             </Button>
 
             {/* Delete */}
-            <Button
-              variant="ghost"
-              size="unset"
-              onClick={handleDelete}
-              className="px-2 py-1 rounded bg-destructive/10 text-destructive hover:bg-destructive/20 hover:text-destructive/80 transition-all"
-              title={t("widget.flatView.actions.deleteMessage")}
-            >
-              [{t("widget.flatView.actions.delete")}]
-            </Button>
+            {canDelete && (
+              <Button
+                variant="ghost"
+                size="unset"
+                onClick={handleDelete}
+                className="px-2 py-1 rounded bg-destructive/10 text-destructive hover:bg-destructive/20 hover:text-destructive/80 transition-all"
+                title={t("widget.flatView.actions.deleteMessage")}
+              >
+                [{t("widget.flatView.actions.delete")}]
+              </Button>
+            )}
           </Div>
         )}
     </Div>

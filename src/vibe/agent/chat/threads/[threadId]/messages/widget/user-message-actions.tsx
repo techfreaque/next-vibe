@@ -25,6 +25,7 @@ import { scopedTranslation } from "../i18n";
 import { CopyButton } from "./copy-button";
 import { useMessageGroupName } from "./embedded-context";
 import { MessageActionButton } from "./message-action-button";
+import { useCanDeleteMessage } from "./message-delete-permission";
 
 interface UserMessageActionsProps {
   message: ChatMessage;
@@ -80,6 +81,11 @@ export function UserMessageActions({
     messageId: message.id,
   });
 
+  const canDelete = useCanDeleteMessage({
+    threadId: message.threadId,
+    authorId: message.authorId,
+    user,
+  });
   const handleDelete = (): void => {
     if (isClientOnly(message) && rootFolderId) {
       removeMessage(message.threadId, rootFolderId, logger, message.id);
@@ -166,12 +172,14 @@ export function UserMessageActions({
         />
       )}
 
-      <MessageActionButton
-        icon={Trash2}
-        onClick={handleDelete}
-        title={t("widget.common.userMessageActions.deleteMessage")}
-        variant="destructive"
-      />
+      {canDelete && (
+        <MessageActionButton
+          icon={Trash2}
+          onClick={handleDelete}
+          title={t("widget.common.userMessageActions.deleteMessage")}
+          variant="destructive"
+        />
+      )}
     </Div>
   );
 }
