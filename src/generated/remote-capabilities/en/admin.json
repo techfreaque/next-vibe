@@ -600981,6 +600981,30 @@
           },
           "schemaType": "primitive"
         },
+        "pendingPaymentId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Unfinished Checkout",
+          "description": "Unfinished Checkout",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "checkoutUrl": {
           "type": "text",
           "label": "Checkout URL",
@@ -609580,16 +609604,23 @@
                         "entries": {
                           "pending": "pending",
                           "failed": "failed",
-                          "confirming": "confirming"
+                          "confirming": "confirming",
+                          "processing": "processing"
                         }
                       },
                       "type": "enum",
                       "enum": {
                         "pending": "pending",
                         "failed": "failed",
-                        "confirming": "confirming"
+                        "confirming": "confirming",
+                        "processing": "processing"
                       },
-                      "options": ["pending", "failed", "confirming"]
+                      "options": [
+                        "pending",
+                        "failed",
+                        "confirming",
+                        "processing"
+                      ]
                     },
                     "kind": {
                       "def": {
@@ -609715,6 +609746,18 @@
                             "type": "string"
                           },
                           "type": "string"
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "bankDebit": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "boolean"
+                          },
+                          "type": "boolean"
                         }
                       },
                       "type": "optional"
@@ -720081,7 +720124,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Refresh provider quotas",
-          "description": "Request current Codex and Antigravity quotas. Claude Code uses the latest statusline snapshot.",
+          "description": "Check providers whose quota was last measured an hour ago or earlier.",
           "schema": {
             "def": {
               "type": "optional",
@@ -720154,6 +720197,42 @@
                     }
                   },
                   "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "snapshotAgeHours": {
+                "type": "text",
+                "label": "Snapshot age in hours",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "number",
+                        "checks": [{}]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "stale": {
+                "type": "text",
+                "label": "Stale snapshot",
+                "schema": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
                 },
                 "usage": {
                   "response": true

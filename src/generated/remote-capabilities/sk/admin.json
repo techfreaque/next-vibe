@@ -600975,6 +600975,30 @@
           },
           "schemaType": "primitive"
         },
+        "pendingPaymentId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Nedokončený checkout",
+          "description": "Nedokončený checkout",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "checkoutUrl": {
           "type": "text",
           "label": "Adresa URL platby",
@@ -609574,16 +609598,23 @@
                         "entries": {
                           "pending": "pending",
                           "failed": "failed",
-                          "confirming": "confirming"
+                          "confirming": "confirming",
+                          "processing": "processing"
                         }
                       },
                       "type": "enum",
                       "enum": {
                         "pending": "pending",
                         "failed": "failed",
-                        "confirming": "confirming"
+                        "confirming": "confirming",
+                        "processing": "processing"
                       },
-                      "options": ["pending", "failed", "confirming"]
+                      "options": [
+                        "pending",
+                        "failed",
+                        "confirming",
+                        "processing"
+                      ]
                     },
                     "kind": {
                       "def": {
@@ -609709,6 +609740,18 @@
                             "type": "string"
                           },
                           "type": "string"
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "bankDebit": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "boolean"
+                          },
+                          "type": "boolean"
                         }
                       },
                       "type": "optional"
@@ -720075,7 +720118,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Aktualizovať limity",
-          "description": "Vyžiada aktuálne limity Codexu a Antigravity. Claude Code používa posledný údaj zo stavového riadka.",
+          "description": "Aktualizuje kvóty, pri ktorých od posledného merania uplynula aspoň hodina.",
           "schema": {
             "def": {
               "type": "optional",
@@ -720148,6 +720191,42 @@
                     }
                   },
                   "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "snapshotAgeHours": {
+                "type": "text",
+                "label": "Vek merania v hodinách",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "number",
+                        "checks": [{}]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "stale": {
+                "type": "text",
+                "label": "Neaktuálne meranie",
+                "schema": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
                 },
                 "usage": {
                   "response": true

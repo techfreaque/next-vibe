@@ -308831,6 +308831,30 @@
           },
           "schemaType": "primitive"
         },
+        "pendingPaymentId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Niedokończony checkout",
+          "description": "Niedokończony checkout",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "checkoutUrl": {
           "type": "text",
           "label": "URL płatności",
@@ -309716,16 +309740,23 @@
                         "entries": {
                           "pending": "pending",
                           "failed": "failed",
-                          "confirming": "confirming"
+                          "confirming": "confirming",
+                          "processing": "processing"
                         }
                       },
                       "type": "enum",
                       "enum": {
                         "pending": "pending",
                         "failed": "failed",
-                        "confirming": "confirming"
+                        "confirming": "confirming",
+                        "processing": "processing"
                       },
-                      "options": ["pending", "failed", "confirming"]
+                      "options": [
+                        "pending",
+                        "failed",
+                        "confirming",
+                        "processing"
+                      ]
                     },
                     "kind": {
                       "def": {
@@ -309851,6 +309882,18 @@
                             "type": "string"
                           },
                           "type": "string"
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "bankDebit": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "boolean"
+                          },
+                          "type": "boolean"
                         }
                       },
                       "type": "optional"

@@ -601001,6 +601001,30 @@
           },
           "schemaType": "primitive"
         },
+        "pendingPaymentId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Niedokończony checkout",
+          "description": "Niedokończony checkout",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "checkoutUrl": {
           "type": "text",
           "label": "URL płatności",
@@ -609600,16 +609624,23 @@
                         "entries": {
                           "pending": "pending",
                           "failed": "failed",
-                          "confirming": "confirming"
+                          "confirming": "confirming",
+                          "processing": "processing"
                         }
                       },
                       "type": "enum",
                       "enum": {
                         "pending": "pending",
                         "failed": "failed",
-                        "confirming": "confirming"
+                        "confirming": "confirming",
+                        "processing": "processing"
                       },
-                      "options": ["pending", "failed", "confirming"]
+                      "options": [
+                        "pending",
+                        "failed",
+                        "confirming",
+                        "processing"
+                      ]
                     },
                     "kind": {
                       "def": {
@@ -609735,6 +609766,18 @@
                             "type": "string"
                           },
                           "type": "string"
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "bankDebit": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "boolean"
+                          },
+                          "type": "boolean"
                         }
                       },
                       "type": "optional"
@@ -720101,7 +720144,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Odśwież limity dostawców",
-          "description": "Pobierz bieżące limity Codex i Antigravity. Claude Code korzysta z ostatniego zapisu paska stanu.",
+          "description": "Odśwież limity, których ostatni odczyt ma co najmniej godzinę.",
           "schema": {
             "def": {
               "type": "optional",
@@ -720174,6 +720217,42 @@
                     }
                   },
                   "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "snapshotAgeHours": {
+                "type": "text",
+                "label": "Wiek odczytu w godzinach",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "number",
+                        "checks": [{}]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "stale": {
+                "type": "text",
+                "label": "Nieaktualny odczyt",
+                "schema": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
                 },
                 "usage": {
                   "response": true

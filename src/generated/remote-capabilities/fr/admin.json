@@ -601016,6 +601016,30 @@
           },
           "schemaType": "primitive"
         },
+        "pendingPaymentId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Paiement non terminé",
+          "description": "Paiement non terminé",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "checkoutUrl": {
           "type": "text",
           "label": "URL de paiement",
@@ -609615,16 +609639,23 @@
                         "entries": {
                           "pending": "pending",
                           "failed": "failed",
-                          "confirming": "confirming"
+                          "confirming": "confirming",
+                          "processing": "processing"
                         }
                       },
                       "type": "enum",
                       "enum": {
                         "pending": "pending",
                         "failed": "failed",
-                        "confirming": "confirming"
+                        "confirming": "confirming",
+                        "processing": "processing"
                       },
-                      "options": ["pending", "failed", "confirming"]
+                      "options": [
+                        "pending",
+                        "failed",
+                        "confirming",
+                        "processing"
+                      ]
                     },
                     "kind": {
                       "def": {
@@ -609750,6 +609781,18 @@
                             "type": "string"
                           },
                           "type": "string"
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "bankDebit": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "boolean"
+                          },
+                          "type": "boolean"
                         }
                       },
                       "type": "optional"
@@ -720122,7 +720165,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Actualiser les quotas",
-          "description": "Demande les quotas actuels à Codex et Antigravity. Claude Code utilise le dernier relevé de sa barre d’état.",
+          "description": "Actualise les quotas dont le dernier relevé date d’au moins une heure.",
           "schema": {
             "def": {
               "type": "optional",
@@ -720195,6 +720238,42 @@
                     }
                   },
                   "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "snapshotAgeHours": {
+                "type": "text",
+                "label": "Âge du relevé en heures",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "number",
+                        "checks": [{}]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "stale": {
+                "type": "text",
+                "label": "Relevé périmé",
+                "schema": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
                 },
                 "usage": {
                   "response": true

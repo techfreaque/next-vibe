@@ -51391,6 +51391,8 @@ const chunk5: EndpointMeta[] = [
             {
               provider: "codex",
               capturedAt: "2026-12-02T18:00:00Z",
+              snapshotAgeHours: 0,
+              stale: false,
               weekly: {
                 usedPercent: 20,
                 resetsAt: "2026-12-08T18:00:00Z",
