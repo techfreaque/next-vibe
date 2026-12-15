@@ -15,6 +15,15 @@
  * Errors: every non-2xx answer is an ERROR log with the provider's body
  * (their validation errors name the failing field in `error.details`) and
  * reaches the AI SDK unchanged.
+ *
+ * Unavailability by HTTP status (no real 402/429/5xx body seen yet,
+ * 2026-12-15): 402 holds the provider account (insufficient balance), 429
+ * holds the route (rate limited), 5xx and network failures hold the route for
+ * the requester. The chat request then fails over to the model's next route
+ * (classifyAimlApiRouteRefusal, core/route-refusal-failover.ts). The first
+ * response of each error shape logs that shape (status, relevant headers,
+ * JSON keys, error name/type/code; never request content), so the parsing
+ * can be refined from real evidence.
  */
 
 import "server-only";
@@ -23,11 +32,19 @@ import {
   OpenAICompatibleChatLanguageModel,
   type ProviderErrorStructure,
 } from "@ai-sdk/openai-compatible";
+import { APICallError } from "@ai-sdk/provider";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../env";
 import { ApiProvider } from "../../models/models";
+import type { RouteRefusalKind } from "./content-refusal-failover";
+import {
+  PROVIDER_BALANCE_REPROBE_MS,
+  recordProviderAccountHold,
+  recordRouteStall,
+  routeStallRequester,
+} from "./route-stall-breaker";
 import { logProviderRequest } from "./shared/debug-file-logger";
 import { aimlApiCostExtractor } from "./shared/upstream-cost";
 import {
@@ -105,7 +122,27 @@ export function createAimlApi(
     if (body !== undefined) {
       logProviderRequest("aiml-api", body);
     }
-    const response = await fetchImpl(input, init);
+    const model = readRequestModel(body);
+    const fetched = await fetchImpl(input, init).then(
+      (response) => ({ ok: true as const, response }),
+      (error: Error) => ({ ok: false as const, error }),
+    );
+    if (!fetched.ok) {
+      if (!isAbort(fetched.error)) {
+        // No answer at all (DNS, refused or reset connection, TLS).
+        const shape = networkErrorShape(fetched.error);
+        const firstOccurrence = isFirstErrorShape(shape);
+        logger.error(`[${AIML_API_LABEL}] Network error`, {
+          error: fetched.error.message,
+          model,
+          requestChars: body?.length ?? 0,
+          ...(firstOccurrence ? { errorShape: shape } : {}),
+        });
+        holdRoute(model, "provider-unreachable", null);
+      }
+      return Promise.reject(fetched.error);
+    }
+    const response = fetched.response;
     if (response.ok) {
       return response;
     }
@@ -115,15 +152,78 @@ export function createAimlApi(
       response.headers,
       await response.text(),
     );
+    const shape = httpErrorShape(
+      response.status,
+      response.headers,
+      upstreamError.body,
+      upstreamError.isHtmlPage,
+    );
+    const firstOccurrence = isFirstErrorShape(shape);
     logger.error(`[${AIML_API_LABEL}] API Error`, {
       status: response.status,
       statusText: response.statusText,
       body: upstreamError.summary,
       cfRay: upstreamError.cfRay,
-      model: readRequestModel(body),
+      model,
       requestChars: body?.length ?? 0,
+      ...(firstOccurrence ? { errorShape: shape } : {}),
     });
+    const kind = aimlApiUnavailableKind(response.status);
+    if (kind === "insufficient-balance") {
+      // Our wallet cannot cover requests: every AI/ML API route is skipped
+      // until the re-probe (auto top-up refills it).
+      const { opened } = recordProviderAccountHold(ApiProvider.AIMLAPI, {
+        reason: "insufficient-balance",
+        until: Date.now() + PROVIDER_BALANCE_REPROBE_MS,
+        refusal: {
+          status: response.status,
+          statusText: response.statusText,
+          body: upstreamError.body,
+          contentType: response.headers.get("content-type"),
+        },
+      });
+      if (opened) {
+        // Ops mail (once per provider, reason and UTC day).
+        void import("@/analytics/api-reliability/provider-cap-alert/repository")
+          .then(({ ProviderCapAlertRepository }) =>
+            ProviderCapAlertRepository.notifyExhausted(
+              ApiProvider.AIMLAPI,
+              logger,
+              new Date(),
+              "insufficient-balance",
+            ),
+          )
+          .catch((error: Error) => {
+            logger.error(`[${AIML_API_LABEL}] Provider hold alert failed`, {
+              error: error.message,
+            });
+          });
+      }
+    } else if (kind !== null) {
+      holdRoute(model, kind, response.headers.get("x-request-id"));
+    }
     return upstreamErrorResponse(response, upstreamError);
+  };
+
+  /** New turns skip the route while it cannot serve (route-stall-breaker). */
+  const holdRoute = (
+    model: string | null,
+    kind: "upstream-overloaded" | "provider-unreachable",
+    providerRequestId: string | null,
+  ): void => {
+    if (model === null) {
+      return;
+    }
+    recordRouteStall(ApiProvider.AIMLAPI, model, {
+      // 429: the vendor rate-limited the route (held for everyone); 5xx and
+      // network failures may be one request's: held for its requester first.
+      kind:
+        kind === "upstream-overloaded"
+          ? "upstream-overloaded"
+          : "provider-unavailable",
+      providerRequestId,
+      requester: routeStallRequester(logger),
+    });
   };
 
   return {
@@ -156,4 +256,163 @@ function readRequestModel(body: string | undefined): string | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Which unavailability an AI/ML API HTTP status means, by status alone:
+ * 402 = our balance, 429 = rate limit, 5xx = provider failure. Null for any
+ * other status (a bad request stays the caller's error).
+ */
+export function aimlApiUnavailableKind(
+  status: number,
+):
+  | "insufficient-balance"
+  | "upstream-overloaded"
+  | "provider-unreachable"
+  | null {
+  if (status === 402) {
+    return "insufficient-balance";
+  }
+  if (status === 429) {
+    return "upstream-overloaded";
+  }
+  return status >= 500 && status <= 599 ? "provider-unreachable" : null;
+}
+
+/**
+ * Route refusal of an AI/ML API request before any output: the HTTP status
+ * (aimlApiUnavailableKind) or no answer at all (network failure). A user
+ * abort is never a refusal.
+ */
+export function classifyAimlApiRouteRefusal(
+  error: Error | APICallError,
+): RouteRefusalKind | null {
+  if (isAbort(error)) {
+    return null;
+  }
+  if (!APICallError.isInstance(error)) {
+    // The fetch itself failed (connection refused / reset, DNS, TLS).
+    return error instanceof TypeError ? "provider-unreachable" : null;
+  }
+  return error.statusCode === undefined
+    ? "provider-unreachable"
+    : aimlApiUnavailableKind(error.statusCode);
+}
+
+/** A caller abort (user stop, closed client), never a provider failure. */
+function isAbort(error: Error): boolean {
+  return error.name === "AbortError" || error.name === "ResponseAborted";
+}
+
+/** The structure of an error answer, without any request or message text. */
+export type AimlApiErrorShape = {
+  readonly status: number | null;
+  readonly contentType: string | null;
+  readonly retryAfter: string | null;
+  readonly requestId: string | null;
+  readonly cfRay: string | null;
+  readonly isHtmlPage: boolean;
+  readonly topLevelKeys: string[];
+  readonly errorKeys: string[];
+  readonly errorName: string | null;
+  readonly errorType: string | null;
+  readonly errorCode: string | null;
+};
+
+const errorShapeBodySchema = z.record(z.string(), z.json());
+
+const errorFieldSchema = z.object({
+  name: z.string().nullish().catch(null),
+  type: z.string().nullish().catch(null),
+  code: z.union([z.string(), z.number()]).nullish().catch(null),
+});
+
+export function httpErrorShape(
+  status: number,
+  headers: Headers,
+  body: string,
+  isHtmlPage: boolean,
+): AimlApiErrorShape {
+  let json: z.infer<typeof errorShapeBodySchema> | undefined;
+  try {
+    json = isHtmlPage
+      ? undefined
+      : errorShapeBodySchema.safeParse(JSON.parse(body)).data;
+  } catch {
+    json = undefined;
+  }
+  const errorValue = json?.["error"];
+  const errorRecord =
+    errorValue !== null &&
+    typeof errorValue === "object" &&
+    !Array.isArray(errorValue)
+      ? errorValue
+      : undefined;
+  const errorFields = errorRecord
+    ? errorFieldSchema.safeParse(errorRecord).data
+    : undefined;
+  const code = errorFields?.code;
+  return {
+    status,
+    contentType: headers.get("content-type"),
+    retryAfter: headers.get("retry-after"),
+    requestId: headers.get("x-request-id"),
+    cfRay: headers.get("cf-ray"),
+    isHtmlPage,
+    topLevelKeys: json ? Object.keys(json).toSorted() : [],
+    errorKeys: errorRecord ? Object.keys(errorRecord).toSorted() : [],
+    errorName: errorFields?.name ?? null,
+    // A string `error` names the type itself.
+    errorType:
+      errorFields?.type ??
+      (typeof errorValue === "string" ? "string-error" : null),
+    errorCode: code === null || code === undefined ? null : String(code),
+  };
+}
+
+const networkCauseSchema = z.object({
+  code: z.string().nullish().catch(null),
+});
+
+function networkErrorShape(error: Error): AimlApiErrorShape {
+  const cause = networkCauseSchema.safeParse(error.cause).data;
+  return {
+    status: null,
+    contentType: null,
+    retryAfter: null,
+    requestId: null,
+    cfRay: null,
+    isHtmlPage: false,
+    topLevelKeys: [],
+    errorKeys: [],
+    errorName: error.name,
+    errorType: "network",
+    errorCode: cause?.code ?? null,
+  };
+}
+
+declare global {
+  // eslint-disable-next-line no-var
+  var __vibeAimlApiErrorShapes: Set<string> | undefined;
+}
+
+const seenErrorShapes: Set<string> = (globalThis.__vibeAimlApiErrorShapes ??=
+  new Set<string>());
+
+/** True the first time this process sees an error of this shape. */
+export function isFirstErrorShape(shape: AimlApiErrorShape): boolean {
+  const key = [
+    shape.status,
+    shape.isHtmlPage,
+    shape.topLevelKeys.join(","),
+    shape.errorKeys.join(","),
+    shape.errorName,
+    shape.errorType,
+    shape.errorCode,
+  ].join("|");
+  if (seenErrorShapes.has(key)) {
+    return false;
+  }
+  seenErrorShapes.add(key);
+  return true;
 }

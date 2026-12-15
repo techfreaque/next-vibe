@@ -33,6 +33,7 @@ import {
   type RouteRefusalOutcome,
   withContentRefusalFailover,
 } from "../../providers/content-refusal-failover";
+import { classifyAimlApiRouteRefusal } from "../../providers/aiml-api";
 import { isQuotaRouteShort } from "../../providers/quota-routes";
 import {
   activeProviderFamilyHold,
@@ -185,6 +186,13 @@ export function logRouteRefusalOutcome(
     );
     return;
   }
+  if (outcome.kind === "provider-unreachable") {
+    context.logger.error(
+      "[Route failover] Provider unavailable on route",
+      metadata,
+    );
+    return;
+  }
   context.logger.info(
     "[Route failover] Content-policy refusal outcome",
     metadata,
@@ -192,8 +200,9 @@ export function logRouteRefusalOutcome(
 }
 
 /**
- * Wrap a NanoGPT or Gab AI route model with the shared refusal failover; any
- * other route is returned unchanged.
+ * Wrap a NanoGPT, Gab AI or AI/ML API route model with the shared refusal
+ * failover; any other route is returned unchanged. AI/ML API fails over by
+ * HTTP status (402, 429, 5xx) or a network failure (no body shape known yet).
  */
 export function withRouteRefusalFailover(
   routeModel: LanguageModelV4,
@@ -203,7 +212,8 @@ export function withRouteRefusalFailover(
 ): LanguageModelV4 {
   if (
     refused.apiProvider !== ApiProvider.NANO_GPT &&
-    refused.apiProvider !== ApiProvider.GAB_AI
+    refused.apiProvider !== ApiProvider.GAB_AI &&
+    refused.apiProvider !== ApiProvider.AIMLAPI
   ) {
     return routeModel;
   }
@@ -211,6 +221,9 @@ export function withRouteRefusalFailover(
     routeModel,
     (kind) => resolveRouteRefusalFailover(refused, kind, context, onServing),
     (outcome) => logRouteRefusalOutcome(refused, outcome, context),
+    refused.apiProvider === ApiProvider.AIMLAPI
+      ? classifyAimlApiRouteRefusal
+      : undefined,
   );
 }
 

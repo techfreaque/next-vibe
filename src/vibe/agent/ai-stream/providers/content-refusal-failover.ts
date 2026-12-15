@@ -77,7 +77,9 @@ export type RouteRefusalKind =
   | "model-family-restricted"
   | "upstream-overloaded"
   | "upstream-empty-response"
-  | "insufficient-balance";
+  | "insufficient-balance"
+  // No answer at all, or a provider-side 5xx (AI/ML API: by status).
+  | "provider-unreachable";
 
 /** A provider's pause of one model family for our account. */
 export interface ModelFamilyRestriction {
@@ -229,6 +231,10 @@ export function withContentRefusalFailover(
     kind: RouteRefusalKind,
   ) => Promise<ContentRefusalFailoverTarget | undefined>,
   onOutcome?: (outcome: RouteRefusalOutcome) => void,
+  /** Which errors are route refusals (provider error codes by default). */
+  classify: (
+    error: Error | APICallError,
+  ) => RouteRefusalKind | null = classifyRouteRefusal,
 ): LanguageModelV4 {
   let serving: LanguageModelV4 = primary;
   let failedOver = false;
@@ -245,9 +251,7 @@ export function withContentRefusalFailover(
       return outcome.value;
     }
     const kind =
-      failedOver || model !== primary
-        ? null
-        : classifyRouteRefusal(outcome.error);
+      failedOver || model !== primary ? null : classify(outcome.error);
     if (kind === null) {
       return Promise.reject(outcome.error);
     }

@@ -5,6 +5,12 @@
  * Offline fixtures only, no network.
  */
 
+import { APICallError } from "@ai-sdk/provider";
+import type {
+  LanguageModelV4,
+  LanguageModelV4CallOptions,
+  LanguageModelV4StreamResult,
+} from "@ai-sdk/provider";
 import { describe, expect, it, mock, spyOn } from "bun:test";
 import { generateText, jsonSchema, streamText, tool } from "ai";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -23,8 +29,12 @@ import {
 import {
   AIML_API_BASE_URL,
   aimlApiErrorMessage,
+  classifyAimlApiRouteRefusal,
   createAimlApi,
+  httpErrorShape,
 } from "./aiml-api";
+import { withContentRefusalFailover } from "./content-refusal-failover";
+import { clearRouteStalls, isRouteStalled } from "./route-stall-breaker";
 import { readAimlApiCostUsd } from "./shared/upstream-cost";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -367,5 +377,242 @@ describe("AI/ML API catalog routes", () => {
       "google/gemini-2.5-flash",
       "google/gemini-3.5-flash-lite",
     ]);
+  });
+});
+
+function apiCallError(status: number | undefined): APICallError {
+  return new APICallError({
+    message: "upstream error",
+    url: `${AIML_API_BASE_URL}/chat/completions`,
+    requestBodyValues: {},
+    statusCode: status,
+    responseBody: "{}",
+  });
+}
+
+describe("AI/ML API unavailability by status", () => {
+  it("classifies 402, 429, 5xx and network failures; never a bad request or an abort", () => {
+    expect(classifyAimlApiRouteRefusal(apiCallError(402))).toBe(
+      "insufficient-balance",
+    );
+    expect(classifyAimlApiRouteRefusal(apiCallError(429))).toBe(
+      "upstream-overloaded",
+    );
+    expect(classifyAimlApiRouteRefusal(apiCallError(503))).toBe(
+      "provider-unreachable",
+    );
+    expect(classifyAimlApiRouteRefusal(apiCallError(undefined))).toBe(
+      "provider-unreachable",
+    );
+    expect(classifyAimlApiRouteRefusal(new TypeError("fetch failed"))).toBe(
+      "provider-unreachable",
+    );
+    expect(classifyAimlApiRouteRefusal(apiCallError(400))).toBe(null);
+    expect(classifyAimlApiRouteRefusal(apiCallError(401))).toBe(null);
+    const abort = new DOMException("The operation was aborted.", "AbortError");
+    expect(classifyAimlApiRouteRefusal(abort)).toBe(null);
+  });
+
+  it("a 503 before any output fails the request over to the next route and holds the route for its requester", async () => {
+    clearRouteStalls();
+    const reporter = createEndpointLogger(false, defaultLocale);
+    spyOn(reporter, "error").mockImplementation(() => undefined);
+    const fetchFixture = mock(() =>
+      Promise.resolve(
+        new Response(JSON.stringify({ status: 503, message: "down" }), {
+          status: 503,
+          statusText: "Service Unavailable",
+          headers: { "content-type": "application/json" },
+        }),
+      ),
+    );
+    const primary = createAimlApi(
+      reporter,
+      Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
+    ).chat("google/gemini-2.5-pro");
+    let nextCalls = 0;
+    const next: LanguageModelV4 = {
+      specificationVersion: "v4",
+      provider: "next",
+      modelId: "next",
+      supportedUrls: {},
+      doGenerate: (): Promise<never> =>
+        Promise.reject(new Error("doGenerate is not used here")),
+      doStream: (): Promise<LanguageModelV4StreamResult> => {
+        nextCalls += 1;
+        return Promise.resolve({
+          stream: new ReadableStream({
+            start(controller): void {
+              controller.enqueue({ type: "text-delta", id: "n", delta: "ok" });
+              controller.close();
+            },
+          }),
+        });
+      },
+    };
+    const kinds: string[] = [];
+    const recovered: boolean[] = [];
+    const wrapped = withContentRefusalFailover(
+      primary,
+      (kind) => {
+        kinds.push(kind);
+        return Promise.resolve({ model: next, onFailover: (): void => {} });
+      },
+      (outcome) => {
+        recovered.push(outcome.recovered);
+      },
+      classifyAimlApiRouteRefusal,
+    );
+    const options: LanguageModelV4CallOptions = {
+      prompt: [{ role: "user", content: [{ type: "text", text: "hi" }] }],
+    };
+    await wrapped.doStream(options);
+    expect(kinds).toEqual(["provider-unreachable"]);
+    expect(recovered).toEqual([true]);
+    expect(nextCalls).toBe(1);
+    // A 5xx may be one request's: no requester bound = held route-wide.
+    expect(
+      isRouteStalled({
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "google/gemini-2.5-pro",
+      }),
+    ).toBe(true);
+    clearRouteStalls();
+  });
+
+  it("a 429 holds the route for new turns", async () => {
+    clearRouteStalls();
+    const reporter = createEndpointLogger(false, defaultLocale);
+    spyOn(reporter, "error").mockImplementation(() => undefined);
+    const fetchFixture = mock(() =>
+      Promise.resolve(
+        new Response("{}", {
+          status: 429,
+          headers: { "content-type": "application/json", "retry-after": "30" },
+        }),
+      ),
+    );
+    await expect(
+      generateText({
+        model: createAimlApi(
+          reporter,
+          Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
+        ).chat("openai/gpt-5.2-pro"),
+        prompt: "Offline fixture",
+        maxRetries: 0,
+      }),
+    ).rejects.toMatchObject({ statusCode: 429 });
+    expect(
+      isRouteStalled({
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "openai/gpt-5.2-pro",
+      }),
+    ).toBe(true);
+    clearRouteStalls();
+  });
+
+  it("logs the raw error shape on its first occurrence only, without message text", async () => {
+    clearRouteStalls();
+    const reporter = createEndpointLogger(false, defaultLocale);
+    const error = spyOn(reporter, "error").mockImplementation(() => undefined);
+    const body = JSON.stringify({
+      status: 504,
+      message: "Gateway timeout for the user prompt",
+      error: {
+        name: "UpstreamTimeoutException",
+        type: "upstream_error",
+        code: "gateway_timeout_fixture",
+        message: "Gateway timeout for the user prompt",
+      },
+    });
+    const fetchFixture = mock(() =>
+      Promise.resolve(
+        new Response(body, {
+          status: 504,
+          headers: {
+            "content-type": "application/json",
+            "x-request-id": "aiml-shape-fixture",
+          },
+        }),
+      ),
+    );
+    const provider = createAimlApi(
+      reporter,
+      Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
+    );
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      await expect(
+        generateText({
+          model: provider.chat("google/gemini-2.5-flash"),
+          prompt: "Offline fixture",
+          maxRetries: 0,
+        }),
+      ).rejects.toMatchObject({ statusCode: 504 });
+    }
+    const apiErrors = error.mock.calls.filter(
+      ([message]) => message === "[AI/ML API] API Error",
+    );
+    expect(apiErrors).toHaveLength(2);
+    const [first, second] = apiErrors.map(([, metadata]) => metadata);
+    expect(first).toMatchObject({
+      status: 504,
+      errorShape: {
+        status: 504,
+        contentType: "application/json",
+        requestId: "aiml-shape-fixture",
+        isHtmlPage: false,
+        topLevelKeys: ["error", "message", "status"],
+        errorKeys: ["code", "message", "name", "type"],
+        errorName: "UpstreamTimeoutException",
+        errorType: "upstream_error",
+        errorCode: "gateway_timeout_fixture",
+      },
+    });
+    // The shape carries structure only, never the provider's message text.
+    expect(
+      JSON.stringify(httpErrorShape(504, new Headers(), body, false)),
+    ).not.toContain("user prompt");
+    expect(second).not.toHaveProperty("errorShape");
+    clearRouteStalls();
+  });
+
+  it("a network failure is an ERROR with its shape and holds the route", async () => {
+    clearRouteStalls();
+    const reporter = createEndpointLogger(false, defaultLocale);
+    const error = spyOn(reporter, "error").mockImplementation(() => undefined);
+    const fetchFixture = mock(() =>
+      Promise.reject(
+        new TypeError("fetch failed", {
+          cause: { code: "ECONNRESET_FIXTURE" },
+        }),
+      ),
+    );
+    await expect(
+      generateText({
+        model: createAimlApi(
+          reporter,
+          Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
+        ).chat("google/gemini-3.1-flash-lite-preview"),
+        prompt: "Offline fixture",
+        maxRetries: 0,
+      }),
+    ).rejects.toBeDefined();
+    expect(error).toHaveBeenCalledWith(
+      "[AI/ML API] Network error",
+      expect.objectContaining({
+        model: "google/gemini-3.1-flash-lite-preview",
+        errorShape: expect.objectContaining({
+          errorType: "network",
+          errorCode: "ECONNRESET_FIXTURE",
+        }),
+      }),
+    );
+    expect(
+      isRouteStalled({
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "google/gemini-3.1-flash-lite-preview",
+      }),
+    ).toBe(true);
+    clearRouteStalls();
   });
 });

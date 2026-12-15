@@ -1478,10 +1478,12 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
         // pricing page 2026-12-15: $31.74 in / $190.44 out per 1M tokens.
         // Billing uses the reported meta.usage.usd_spent; this price only
-        // when a step reports none. Long-context tier: OpenAI's 2x / 1.5x
-        // above 272K on the same rate (AI/ML API lists no tier).
+        // when a step reports none.
         inputTokenCost: 31.74,
         outputTokenCost: 190.44,
+        // Long-context tier source: OpenAI's list prices (2x input, 1.5x
+        // output above 272K prompt tokens) applied to this rate; AI/ML API
+        // publishes no tier.
         pricingTiers: [
           {
             minPromptTokens: 272000,
@@ -1824,10 +1826,12 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
         // pricing page 2026-12-15: $31.74 in / $190.44 out per 1M tokens.
         // Billing uses the reported meta.usage.usd_spent; this price only
-        // when a step reports none. Long-context tier: OpenAI's 2x / 1.5x
-        // above 272K on the same rate (AI/ML API lists no tier).
+        // when a step reports none.
         inputTokenCost: 31.74,
         outputTokenCost: 190.44,
+        // Long-context tier source: OpenAI's list prices (2x input, 1.5x
+        // output above 272K prompt tokens) applied to this rate; AI/ML API
+        // publishes no tier.
         pricingTiers: [
           {
             minPromptTokens: 272000,
@@ -3007,10 +3011,12 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
         // pricing page 2026-12-15: $1.25 in / $0.125 cached / $10 out per 1M
         // tokens. Billing uses the reported meta.usage.usd_spent; this price
-        // only when a step reports none. Long-context tier: Google's rate
-        // above 200K (AI/ML API lists no tier).
+        // only when a step reports none.
         inputTokenCost: 1.25,
         outputTokenCost: 10,
+        // Long-context tier source: Google's Gemini 2.5 Pro list prices
+        // above 200K prompt tokens ($2.50 in / $0.25 cached / $15 out);
+        // AI/ML API publishes no tier.
         pricingTiers: [
           {
             minPromptTokens: 200000,

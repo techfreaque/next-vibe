@@ -75,7 +75,11 @@ export interface RouteStallEvidence {
     // (NanoGPT 429 `model_overloaded` with Retry-After >= 60s or
     // `upstream_rate_limited` with no Retry-After): move multi-route models
     // onto their alternative route during the vendor-stated window.
-    | "upstream-overloaded";
+    | "upstream-overloaded"
+    // A 5xx answer or no answer at all (network failure) before any output
+    // (AI/ML API, by status: no body shape known yet). Can be one request's,
+    // so it holds the route for its requester first.
+    | "provider-unavailable";
   readonly providerRequestId?: string | null;
   /**
    * Who sent the failed request (thread id, else user/lead). A failure of a
