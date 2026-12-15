@@ -13,11 +13,8 @@
  * nothing older to drop: the 400 reaches the turn unchanged and ends in the
  * honest "too long for this model" bubble. A failing re-send does the same.
  *
- * Billing: a 400 rejection carries no usage and no cost on the routes that
- * send these errors (OpenRouter, NanoGPT, Parasail via UncensoredLM,
- * OpenUncensored), so there is no absorbed provider charge to record. If a
- * route ever reports a cost on such an answer, record it through
- * recordAbsorbedProviderCharge here.
+ * A flat-priced route can record the rejected request as absorbed before
+ * the wrapper replaces its response with the re-send's response.
  */
 
 import "server-only";
@@ -292,11 +289,17 @@ export function shortenChatBodyForOverflow(
  */
 export function withContextOverflowRetry<
   F extends (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>,
->(fetchImpl: F, logger: EndpointLogger, provider: string): F {
+>(
+  fetchImpl: F,
+  logger: EndpointLogger,
+  provider: string,
+  recordReplacedAttempt?: (response: Response, startedAt: Date) => void,
+): F {
   const wrapped = async (
     input: RequestInfo | URL,
     init?: RequestInit,
   ): Promise<Response> => {
+    const startedAt = recordReplacedAttempt ? new Date() : undefined;
     const response = await fetchImpl(input, init);
     if (
       response.status !== 400 ||
@@ -331,15 +334,18 @@ export function withContextOverflowRetry<
       return response;
     }
     const fitted = fitOutputToProviderRoom(parsedBody, overflow);
+    const resend = (body: ChatBody): Promise<Response> => {
+      if (startedAt) {
+        recordReplacedAttempt?.(response, startedAt);
+      }
+      return fetchImpl(input, { ...init, body: JSON.stringify(body) });
+    };
     if (fitted) {
       let resendStatus: number | null = null;
       try {
-        const resend = await fetchImpl(input, {
-          ...init,
-          body: JSON.stringify(fitted.body),
-        });
-        resendStatus = resend.status;
-        return resend;
+        const replacement = await resend(fitted.body);
+        resendStatus = replacement.status;
+        return replacement;
       } finally {
         logger.warn(
           `[${provider}] Context overflow: re-sent once with the output the window leaves`,
@@ -401,7 +407,7 @@ export function withContextOverflowRetry<
           ) / 1000,
       },
     );
-    return fetchImpl(input, { ...init, body: JSON.stringify(shortened.body) });
+    return resend(shortened.body);
   };
   return Object.assign(wrapped, fetchImpl);
 }

@@ -22,9 +22,11 @@ import {
   activeProviderAccountHold,
   clearRouteStalls,
 } from "./route-stall-breaker";
+import { withContextOverflowRetry } from "./shared/context-overflow-retry";
 import {
   CONCURRENCY_RETRY,
   createUncensoredAI,
+  createUncensoredAiRejectionRecorder,
   nextConcurrencyRetryDelayMs,
 } from "./uncensored-ai";
 
@@ -1078,7 +1080,7 @@ describe("Uncensored.ai billing and usage accounting", () => {
     expect(upstream.edgeRayId).toBe("1234567890abcdef-AMS");
   });
 
-  it("retries once with exact remaining output room when default max_tokens overflows Parasail context", async () => {
+  it.each([false, true])("absorbs a Parasail context rejection before a successful re-send with shared retry %s", async (sharedRetry) => {
     const logger = createEndpointLogger(false, "en-US");
     const seenMaxTokens: Array<number | undefined> = [];
     const fetchMock = mock(async (_input: RequestInfo | URL, init?: RequestInit) => {
@@ -1097,7 +1099,7 @@ describe("Uncensored.ai billing and usage accounting", () => {
               code: "api_error",
             },
           },
-          { status: 400 },
+          { status: 400, headers: { "sb-request-id": "fixture-context-reject" } },
         );
       }
       return Response.json({
@@ -1113,9 +1115,17 @@ describe("Uncensored.ai billing and usage accounting", () => {
       });
     });
     const absorbed = mock(() => Promise.resolve());
+    const fetchImpl = Object.assign(fetchMock, { preconnect: fetch.preconnect });
     const provider = createUncensoredAI(
       logger,
-      Object.assign(fetchMock, { preconnect: fetch.preconnect }),
+      sharedRetry
+        ? withContextOverflowRetry(
+            fetchImpl,
+            logger,
+            ApiProvider.UNCENSORED_AI,
+            createUncensoredAiRejectionRecorder(flatModel, absorbed),
+          )
+        : fetchImpl,
       flatModel,
       absorbed,
     );
@@ -1125,13 +1135,14 @@ describe("Uncensored.ai billing and usage accounting", () => {
       maxOutputTokens: 16384,
     });
     expect(result.text).toBe("Fitted reply");
-    expect(seenMaxTokens).toEqual([16384, 16383]);
+    expect(seenMaxTokens).toEqual([16384, sharedRetry ? 16382 : 16383]);
     // The rejected first request was billed; the fitted one is wallet-charged.
     expect(absorbed).toHaveBeenCalledTimes(1);
     expect(absorbed).toHaveBeenCalledWith(
       expect.objectContaining({
         apiProvider: ApiProvider.UNCENSORED_AI,
         modelId: ChatModelId.UNCENSORED_LM_V1_2,
+        providerJobId: "fixture-context-reject",
         httpStatus: 400,
         costUsd: 0.05,
       }),

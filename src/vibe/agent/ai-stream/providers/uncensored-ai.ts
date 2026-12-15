@@ -356,6 +356,30 @@ function readUncensoredTraceHeader(value: string | null): string | null {
   return value && /^[a-zA-Z0-9_.:-]{1,128}$/.test(value) ? value : null;
 }
 
+/** Price a rejected request at the flat rate without adding a wallet debit. */
+export function createUncensoredAiRejectionRecorder(
+  route?: ModelOptionBase,
+  recordAbsorbedCharge?: UncensoredAiAbsorbedChargeRecorder,
+): ((response: Response, startedAt: Date) => void) | undefined {
+  const flatCredits = route?.creditCost;
+  if (!route || typeof flatCredits !== "number" || !recordAbsorbedCharge) {
+    return undefined;
+  }
+  return (response, startedAt): void => {
+    void recordAbsorbedCharge({
+      apiProvider: ApiProvider.UNCENSORED_AI,
+      modelId: route.id,
+      providerModel: route.providerModel,
+      providerJobId:
+        readUncensoredTraceHeader(response.headers.get("sb-request-id")) ??
+        readUncensoredTraceHeader(response.headers.get("x-request-id")),
+      httpStatus: response.status,
+      costUsd: flatCredits * CREDIT_VALUE_USD,
+      startedAt,
+    });
+  };
+}
+
 /**
  * Parse Parasail's explicit context-fit 400:
  * "This model's maximum context length is 65536 tokens. However, you requested
@@ -821,6 +845,10 @@ export function createUncensoredAI(
 } {
   const apiKey = resolveUncensoredAiApiKey();
   const provider = ApiProvider.UNCENSORED_AI;
+  const recordRejection = createUncensoredAiRejectionRecorder(
+    listedRoute,
+    recordAbsorbedCharge,
+  );
 
   const customFetch = async (
     input: RequestInfo | URL,
@@ -950,21 +978,7 @@ export function createUncensoredAI(
     // ends without a wallet charge is stored as absorbed provider cost.
     let attemptStartedAt = new Date();
     const recordBilledWithoutCharge = (billed: Response): void => {
-      const flatCredits = listedRoute?.creditCost;
-      if (!recordAbsorbedCharge || typeof flatCredits !== "number") {
-        return;
-      }
-      void recordAbsorbedCharge({
-        apiProvider: ApiProvider.UNCENSORED_AI,
-        modelId: listedRoute?.id ?? parsedBody.model,
-        providerModel: parsedBody.model,
-        providerJobId:
-          readUncensoredTraceHeader(billed.headers.get("sb-request-id")) ??
-          readUncensoredTraceHeader(billed.headers.get("x-request-id")),
-        httpStatus: billed.status,
-        costUsd: flatCredits * CREDIT_VALUE_USD,
-        startedAt: attemptStartedAt,
-      });
+      recordRejection?.(billed, attemptStartedAt);
     };
 
     // Make the actual request to uncensored AI API

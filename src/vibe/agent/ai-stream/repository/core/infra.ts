@@ -59,7 +59,10 @@ import {
   preserveMalformedOpenRouterToolInput,
   withBufferedToolCalls,
 } from "../../providers/shared/tool-call-delta-buffer";
-import { createUncensoredAI } from "../../providers/uncensored-ai";
+import {
+  createUncensoredAI,
+  createUncensoredAiRejectionRecorder,
+} from "../../providers/uncensored-ai";
 import { createVeniceAI } from "../../providers/venice-ai";
 import { createFixtureFetch } from "../../testing/fetch-cache";
 import { sortObjectKeysPreservingStrings } from "../loop/helpers";
@@ -138,6 +141,12 @@ export class ProviderFactory {
             ),
             logger,
             modelOption.apiProvider,
+            modelOption.apiProvider === ApiProvider.UNCENSORED_AI
+              ? createUncensoredAiRejectionRecorder(
+                  modelOption,
+                  recordAbsorbedCharge,
+                )
+              : undefined,
           )
         : mode === "api" || mode === "bridge"
           ? waitForProviderResponse(rawFetchImpl)
