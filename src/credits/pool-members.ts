@@ -20,7 +20,7 @@
  * result. This keeps ownership checks proportional to leads in a dense graph.
  * Account walks look up both directions for each admitted lead so they can
  * use the endpoint indexes without scanning unrelated IP links. Guest walks
- * can use a hash join over both directions for large IP components.
+ * also use indexed lookups so a small component never scans the whole graph.
  */
 
 import "server-only";
@@ -126,13 +126,16 @@ export function guestPoolLeadIdsSql(
         WHERE gl.lead_id = ${leadId}::uuid OR ${isGuest}
         OFFSET 0
       ) admitted
-      JOIN (
-        SELECT ll.lead_id_1 AS source, ll.lead_id_2 AS lead_id
+      CROSS JOIN LATERAL (
+        SELECT ll.lead_id_2 AS lead_id
         FROM ${leadLeadLinks} ll
+        WHERE ll.lead_id_1 = admitted.lead_id
         UNION ALL
-        SELECT ll.lead_id_2 AS source, ll.lead_id_1 AS lead_id
+        SELECT ll.lead_id_1 AS lead_id
         FROM ${leadLeadLinks} ll
-      ) nxt ON nxt.source = admitted.lead_id
+        WHERE ll.lead_id_2 = admitted.lead_id
+        OFFSET 0
+      ) nxt
     )
     SELECT eligible.lead_id FROM guest_leads gl
     CROSS JOIN LATERAL (

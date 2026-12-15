@@ -63,9 +63,38 @@ it("follows guest IP links without crossing ownership or bot boundaries", async 
   );
 });
 
+it("uses both edge indexes for a small guest pool beside a large unrelated graph", async () => {
+  await pg.exec(`
+    CREATE INDEX credit_pool_fixture_lead1 ON lead_lead_links (lead_id_1);
+    CREATE INDEX credit_pool_fixture_lead2 ON lead_lead_links (lead_id_2);
+    INSERT INTO lead_lead_links
+      SELECT
+        ('00000000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid,
+        ('00000000-0000-0000-0000-' || lpad((i + 1)::text, 12, '0'))::uuid,
+        'ip_match'
+      FROM generate_series(1000, 11000) AS i;
+    ANALYZE lead_lead_links;
+  `);
+
+  const query = guestPoolLeadIdsSql(id(3));
+  const statement = dialect.sqlToQuery(query);
+  const plan = await pg.query<{ "QUERY PLAN": string }>(
+    `EXPLAIN (COSTS OFF) ${statement.sql}`,
+    statement.params,
+  );
+  const lines = plan.rows.map((row) => row["QUERY PLAN"]).join("\n");
+
+  expect(lines).toContain("credit_pool_fixture_lead1");
+  expect(lines).toContain("credit_pool_fixture_lead2");
+  expect(await members(query)).toEqual([3, 6, 12].map(id));
+});
+
 it("visits overlapping peer guest pools once and preserves owned seeds", async () => {
   const seedIds = [1, 3, 6, 9];
-  const seeds = sql.join(seedIds.map((n) => sql`(${id(n)}::uuid)`), sql`, `);
+  const seeds = sql.join(
+    seedIds.map((n) => sql`(${id(n)}::uuid)`),
+    sql`, `,
+  );
   const peers = await members(peerGuestPoolLeadIdsSql(sql`VALUES ${seeds}`));
   const individualPools = await Promise.all(
     seedIds.map((n) => members(guestPoolLeadIdsSql(id(n)))),
