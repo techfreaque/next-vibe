@@ -11,10 +11,18 @@ import {
   TypeValidationError,
 } from "ai";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  ErrorResponseTypes,
+  fail,
+  type ResponseType,
+  success,
+} from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
+
+import type { CreditsT } from "@/credits/i18n";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { fetchStorageFileAsBase64 } from "../../../chat/storage/url-utils";
@@ -24,7 +32,11 @@ import {
 } from "../../../describe-video/compact-video";
 import type { AgentEnvAvailability } from "../../../env-availability";
 import type { Modality } from "../../../models/enum";
-import type { ModelOptionTokenBased } from "../../../models/models";
+import {
+  ApiProvider,
+  estimateTurnCredits,
+  type ModelOptionTokenBased,
+} from "../../../models/models";
 import {
   compactImageForVision,
   toVisionImageFormat,
@@ -39,6 +51,7 @@ import {
   SpeechToTextRepository,
   type SttTranscription,
 } from "../../../speech-to-text/repository";
+import { isOwnerMetered } from "../../../usage-meter/policy";
 import {
   AUDIO_VISION_FALLBACK_MODEL_IDS,
   DEFAULT_VIDEO_VISION_MODEL_SELECTION,
@@ -75,6 +88,7 @@ import {
   type MessageVariant,
   ModalityResolver,
 } from "../core/modality-resolver";
+import { minAffordableOutputTokens } from "../core/output-cost-cap";
 import { stepOutputTokenLimit } from "../core/output-token-limit";
 import { tokenCalibrationForCreator } from "../core/token-calibration";
 import { estimateModelMessageTokens } from "../core/token-estimator";
@@ -289,6 +303,17 @@ export function getBridgeFailReason(result: string): string {
 /** A bridge-capable model option (any vision pool or a chat model). */
 type BridgeModelOption = ModelOptionTokenBased & { id: BridgeModelId };
 
+interface BridgeCreditHold {
+  id: string;
+  release: (settled?: boolean) => Promise<void>;
+}
+
+interface BridgeWallet {
+  user: JwtPayloadType;
+  locale: CountryLanguage;
+  t: CreditsT;
+}
+
 /**
  * Why one attempt ended. refusal-reply / content-filter / empty-output /
  * provider-moderation are content refusals (deterministic, never re-sent to
@@ -398,8 +423,10 @@ export type BridgeAttemptOutcome =
       result: Awaited<ReturnType<typeof aiGenerateText>>;
       output: string;
       wireCharge?: OpenUncensoredCharge;
+      creditHold?: BridgeCreditHold;
     }
   | { kind: "fail"; reason: string; failureClass: BridgeFailureClass }
+  | { kind: "wallet-refused"; reason: string }
   | { kind: "aborted" };
 
 function refusalStage(
@@ -444,6 +471,73 @@ export function retriesSameModel(
   );
 }
 
+async function reserveBridgeCredits(
+  wallet: BridgeWallet,
+  model: BridgeModelOption,
+  inputTokens: number,
+  maxOutputTokens: number | undefined,
+  logger: EndpointLogger,
+): Promise<ResponseType<BridgeCreditHold | undefined>> {
+  // Attachment bridges can run in parallel before the chat model's first
+  // request. Give each billable request its own pool hold until its debit.
+  const { user, locale, t } = wallet;
+  const outputTokens =
+    maxOutputTokens ?? Math.max(0, model.contextWindow - inputTokens);
+  const desired = estimateTurnCredits(model, inputTokens, outputTokens);
+  const minimum = estimateTurnCredits(
+    model,
+    inputTokens,
+    Math.min(outputTokens, minAffordableOutputTokens(model)),
+  );
+  if (desired <= 0) {
+    return success(undefined);
+  }
+  const { CREDIT_HOLD_KEEPALIVE_MS, CreditRepository } =
+    await import("@/credits/repository");
+  const reserved = await CreditRepository.reserveModelRequest(
+    { user, model: model.id, desired, minimum },
+    logger,
+    t,
+    locale,
+  );
+  if (!reserved.success) {
+    return reserved;
+  }
+  const id = reserved.data.holdId;
+  if (id === null) {
+    logger.warn(
+      "[GapFill] Bridge credit reservation refused before provider dispatch",
+      {
+        modelId: model.id,
+        apiProvider: model.apiProvider,
+        minimumCredits: minimum,
+        availableCredits: reserved.data.available,
+        spendableCredits: reserved.data.spendable,
+        reservedCredits: reserved.data.reserved,
+      },
+    );
+    return fail({
+      message: t("errors.insufficientCredits", { cost: minimum }),
+      errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+    });
+  }
+  const timer = setInterval(() => {
+    void CreditRepository.extendCreditHolds([id], logger);
+  }, CREDIT_HOLD_KEEPALIVE_MS);
+  if (typeof timer === "object" && "unref" in timer) {
+    timer.unref();
+  }
+  return success({
+    id,
+    release: async (settled = false) => {
+      clearInterval(timer);
+      if (!settled) {
+        await CreditRepository.releaseCreditHolds([id], logger);
+      }
+    },
+  });
+}
+
 /**
  * Run one bridge model: bounded attempts, moderation/refusal detection.
  * Refusals are deterministic, so they are never retried on the same model.
@@ -459,9 +553,11 @@ export async function attemptBridgeModel(params: {
   logger: EndpointLogger;
   errorLabel: string;
   attempts: BridgeAttemptRecord[];
+  wallet?: BridgeWallet;
   settleWireCharge: (
     model: BridgeModelOption,
     charge: OpenUncensoredCharge,
+    holdId?: string,
   ) => Promise<void>;
 }): Promise<BridgeAttemptOutcome> {
   const { model, contentPart, promptText, abortSignal, logger, attempts } =
@@ -491,22 +587,19 @@ export async function attemptBridgeModel(params: {
   // The route's own output limit (output-token-limit.ts), like every chat
   // step: without max_tokens the host applies its own default, which can sit
   // below what a reasoning model needs before it answers.
-  const maxOutputTokens = stepOutputTokenLimit(
-    model,
-    estimateModelMessageTokens(
-      messages,
-      tokenCalibrationForCreator(model.provider),
-    ),
+  const inputTokens = estimateModelMessageTokens(
+    messages,
+    tokenCalibrationForCreator(model.provider),
   );
+  const maxOutputTokens = stepOutputTokenLimit(model, inputTokens);
   for (let attempt = 0; attempt < 2; attempt++) {
-    const requestStartedAt = Date.now();
     const base = {
       modelId: model.id,
       apiProvider: model.apiProvider,
       attempt: attempt + 1,
       ...(maxOutputTokens !== undefined && { maxOutputTokens }),
     };
-    if (abortSignal.aborted) {
+    const recordAbort = (): BridgeAttemptOutcome => {
       attempts.push({
         ...base,
         stage: "aborted",
@@ -515,8 +608,47 @@ export async function attemptBridgeModel(params: {
         abortReason: abortReasonOf(abortSignal),
       });
       return { kind: "aborted" };
+    };
+    if (abortSignal.aborted) {
+      return recordAbort();
     }
     const languageModel = provider.chat(model.providerModel);
+    const reservation = params.wallet
+      ? await reserveBridgeCredits(
+          params.wallet,
+          model,
+          inputTokens,
+          maxOutputTokens,
+          logger,
+        )
+      : success(undefined);
+    if (abortSignal.aborted) {
+      if (reservation.success) {
+        await reservation.data?.release();
+      }
+      return recordAbort();
+    }
+    if (!reservation.success) {
+      const { errorCode, errorKey } = reservation.errorType;
+      const meta = {
+        modelId: model.id,
+        apiProvider: model.apiProvider,
+        errorType: errorKey,
+      };
+      if (errorCode >= 500) {
+        logger.error("[GapFill] Could not reserve bridge credits", meta);
+      } else if (errorKey !== ErrorResponseTypes.PAYMENT_REQUIRED.errorKey) {
+        logger.warn(
+          "[GapFill] Bridge billing refused before provider dispatch",
+          meta,
+        );
+      }
+      return { kind: "wallet-refused", reason: reservation.message };
+    }
+    const creditHold = reservation.data;
+    const requestStartedAt = Date.now();
+    let settlesInCaller = false;
+    let settledWireHold = false;
     let settlement: Promise<OpenUncensoredCharge | null> | undefined;
     const settle = (): Promise<OpenUncensoredCharge | null> => {
       settlement ??= (async (): Promise<OpenUncensoredCharge | null> => {
@@ -525,7 +657,8 @@ export async function attemptBridgeModel(params: {
           "gap-fill-bridge",
         );
         if (charge && charge.credits > 0) {
-          await params.settleWireCharge(model, charge);
+          await params.settleWireCharge(model, charge, creditHold?.id);
+          settledWireHold = true;
         }
         return charge;
       })();
@@ -588,12 +721,15 @@ export async function attemptBridgeModel(params: {
         upstreamRequestId,
         ...(upstreamProvider && { upstreamProvider }),
       });
+      const wireCharge = (await settle()) ?? undefined;
+      settlesInCaller = wireCharge === undefined;
       return {
         kind: "ok",
         result,
         output,
         requestStartedAt,
-        wireCharge: (await settle()) ?? undefined,
+        wireCharge,
+        creditHold: settlesInCaller ? creditHold : undefined,
       };
     } catch (attemptErr) {
       const parsedAttemptErr = parseError(attemptErr);
@@ -684,7 +820,13 @@ export async function attemptBridgeModel(params: {
         };
       }
     } finally {
-      await settle();
+      try {
+        await settle();
+      } finally {
+        if (!settlesInCaller) {
+          await creditHold?.release(settledWireHold);
+        }
+      }
     }
   }
   return {
@@ -928,6 +1070,13 @@ export async function runBridgeChain(params: {
     const attemptsBefore = attempts.length;
     const outcome = await params.attempt(current, attempts);
     addBridgeProviderTime(attempts.slice(attemptsBefore));
+    if (outcome.kind === "wallet-refused") {
+      if (attempts.length === 0) {
+        return { kind: "fail", reason: outcome.reason };
+      }
+      reasons.push(outcome.reason);
+      break;
+    }
     if (outcome.kind === "aborted") {
       const lastAttempt = attempts.at(-1);
       const abortReason = lastAttempt?.abortReason ?? "unknown";
@@ -1115,6 +1264,21 @@ async function runBridgeCall(params: {
     bridgeInputSize: typeof media === "string" ? media.length : mediaBytes,
   };
 
+  const execution = dbWriter.toolExecutionContext;
+  const ownerMetered =
+    execution.ownerUsageRun?.actorId === user.id &&
+    isOwnerMetered(
+      user,
+      execution.relayReceiver ||
+        execution.remoteHttpDispatch ||
+        execution.remoteOriginInstanceId
+        ? "inbound-remote"
+        : "local",
+    );
+  const billedWithoutWire = Boolean(chatMessageId || billWithoutMessage);
+  let creditHold: BridgeCreditHold | undefined;
+  let settledHold = false;
+
   try {
     const chain = await runBridgeChain({
       model,
@@ -1124,7 +1288,17 @@ async function runBridgeCall(params: {
           ...params,
           model: candidate,
           attempts,
-          settleWireCharge: (usedModel, charge) =>
+          wallet:
+            !ownerMetered &&
+            (billedWithoutWire ||
+              candidate.apiProvider === ApiProvider.OPENUNCENSORED)
+              ? {
+                  user,
+                  locale: dbWriter.deps.locale,
+                  t: dbWriter.deps.creditsT,
+                }
+              : undefined,
+          settleWireCharge: (usedModel, charge, holdId) =>
             dbWriter.deductAndEmitCredits({
               user,
               amount: charge.credits,
@@ -1135,6 +1309,7 @@ async function runBridgeCall(params: {
               upstreamCost: charge.upstreamCost,
               tokenUsage: charge.tokenUsage,
               providerJob: charge.providerJob,
+              settlesHoldIds: holdId === undefined ? undefined : [holdId],
             }),
         }),
       bridgeType,
@@ -1151,6 +1326,7 @@ async function runBridgeCall(params: {
     }
     const usedModel = chain.model;
     const { result, output, requestStartedAt, wireCharge } = chain.outcome;
+    creditHold = chain.outcome.creditHold;
     const cache = readCacheUsage(
       result.usage,
       result.providerMetadata,
@@ -1190,11 +1366,7 @@ async function runBridgeCall(params: {
       });
     }
 
-    if (
-      !wireCharge &&
-      creditCost > 0 &&
-      (chatMessageId || billWithoutMessage)
-    ) {
+    if (!wireCharge && creditCost > 0 && billedWithoutWire) {
       await dbWriter.deductAndEmitCredits({
         user,
         amount: creditCost,
@@ -1210,7 +1382,9 @@ async function runBridgeCall(params: {
         providerJob: mergeProviderJobIds([
           extractLanguageModelRequestId(result.response),
         ]),
+        settlesHoldIds: creditHold === undefined ? undefined : [creditHold.id],
       });
+      settledHold = true;
     }
 
     return output;
@@ -1227,6 +1401,8 @@ async function runBridgeCall(params: {
       bridgeType,
     });
     return bridgeFail(parsed.message);
+  } finally {
+    await creditHold?.release(settledHold);
   }
 }
 

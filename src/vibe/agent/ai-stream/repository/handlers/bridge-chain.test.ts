@@ -16,6 +16,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
+import { CreditRepository } from "@/credits/repository";
 
 import { createMessagesEmitter } from "../../../chat/threads/[threadId]/messages/emitter";
 import { getEnvAvailability } from "../../../env-availability";
@@ -898,11 +899,13 @@ describe("audio attachment: dedicated STT first, LLM bridge as fallback", () => 
   function harness(
     stt: Awaited<ReturnType<typeof SpeechToTextRepository.transcribe>>,
     bridgeText: string | null,
+    hasBridgeCredits = true,
   ): {
     run: () => Promise<string | null>;
     transcribe: ReturnType<typeof spyOn>;
     completed: ReturnType<typeof spyOn>;
     deduct: ReturnType<typeof spyOn>;
+    release: ReturnType<typeof spyOn>;
     bridgeCalls: LanguageModelV4CallOptions[];
     logs: ReturnType<typeof loggerSpies>;
     restore: () => void;
@@ -925,6 +928,16 @@ describe("audio attachment: dedicated STT first, LLM bridge as fallback", () => 
     const started = spyOn(dbWriter, "emitGapFillStarted").mockImplementation(() => undefined);
     const completed = spyOn(dbWriter, "emitGapFillCompleted").mockResolvedValue(undefined);
     const deduct = spyOn(dbWriter, "deductAndEmitCredits").mockResolvedValue(undefined);
+    const reserve = spyOn(CreditRepository, "reserveModelRequest").mockResolvedValue(
+      success({
+        holdId: hasBridgeCredits ? "bridge-hold" : null,
+        available: hasBridgeCredits ? 100 : 0,
+        granted: hasBridgeCredits ? 100 : 0,
+        spendable: hasBridgeCredits ? 100 : 0,
+        reserved: 0,
+      }),
+    );
+    const release = spyOn(CreditRepository, "releaseCreditHolds").mockResolvedValue(undefined);
     const transcribe = spyOn(SpeechToTextRepository, "transcribe").mockResolvedValue(stt);
     const resolveAudio = spyOn(ModalityResolver, "resolveAudioVisionModel").mockReturnValue(
       audioModel ?? null,
@@ -975,10 +988,11 @@ describe("audio attachment: dedicated STT first, LLM bridge as fallback", () => 
       transcribe,
       completed,
       deduct,
+      release,
       bridgeCalls,
       logs,
       restore: () => {
-        for (const spy of [started, completed, deduct, transcribe, resolveAudio, provider]) {
+        for (const spy of [started, completed, deduct, reserve, release, transcribe, resolveAudio, provider]) {
           spy.mockRestore();
         }
       },
@@ -1028,11 +1042,30 @@ describe("audio attachment: dedicated STT first, LLM bridge as fallback", () => 
       expect(h.bridgeCalls).toHaveLength(1);
       expect(h.deduct).toHaveBeenCalledTimes(1);
       expect(h.deduct).toHaveBeenCalledWith(
-        expect.objectContaining({ user, feature: `audio-vision-bridge:${audioModel?.id}` }),
+        expect.objectContaining({ user, feature: `audio-vision-bridge:${audioModel?.id}`, settlesHoldIds: ["bridge-hold"] }),
       );
+      expect(h.release).not.toHaveBeenCalled();
       expect(h.logs.error).toHaveBeenCalledWith(
         "[GapFill] Audio attachment transcription failed, using the audio LLM bridge",
         expect.objectContaining({ errorType: 500, fallback: "audio-vision LLM bridge" }),
+      );
+    } finally {
+      h.restore();
+    }
+  });
+
+  test("an exhausted shared wallet stops before the fallback provider request", async () => {
+    const h = harness(success(transcript("  ")), "unused", false);
+    try {
+      const output = await h.run();
+      expect(isBridgeFail(output)).toBe(true);
+      expect(h.bridgeCalls).toHaveLength(0);
+      expect(h.completed).not.toHaveBeenCalled();
+      expect(h.deduct).not.toHaveBeenCalled();
+      expect(h.release).not.toHaveBeenCalled();
+      expect(h.logs.warn).toHaveBeenCalledWith(
+        "[GapFill] Bridge credit reservation refused before provider dispatch",
+        expect.objectContaining({ availableCredits: 0, spendableCredits: 0 }),
       );
     } finally {
       h.restore();
@@ -1071,6 +1104,7 @@ describe("audio attachment: dedicated STT first, LLM bridge as fallback", () => 
       expect(reason).toContain("audio bridge:");
       expect(h.deduct).not.toHaveBeenCalled();
       expect(h.completed).not.toHaveBeenCalled();
+      expect(h.release).toHaveBeenCalledWith(["bridge-hold"], h.logs.logger);
     } finally {
       h.restore();
     }

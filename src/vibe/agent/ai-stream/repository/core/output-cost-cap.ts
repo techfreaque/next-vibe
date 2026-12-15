@@ -48,7 +48,9 @@ export const MIN_AFFORDABLE_REASONING_OUTPUT_TOKENS = 2048;
 export const MIN_AFFORDABLE_IMAGE_OUTPUT_TOKENS = 1536;
 
 /** Smallest output worth starting a step with on this model. */
-export function minAffordableOutputTokens(model: ChatModelOption): number {
+export function minAffordableOutputTokens(
+  model: Pick<ChatModelOption, "utilities" | "outputs">,
+): number {
   const base = model.utilities.includes(ModelUtility.REASONING)
     ? MIN_AFFORDABLE_REASONING_OUTPUT_TOKENS
     : MIN_AFFORDABLE_OUTPUT_TOKENS;
