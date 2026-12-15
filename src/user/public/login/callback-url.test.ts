@@ -1,6 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
-import { authPageHref, safeCallbackPath } from "./callback-url";
+import {
+  authPageHref,
+  CALLBACK_URL_MAX_LENGTH,
+  safeCallbackPath,
+} from "./callback-url";
 
 describe("safeCallbackPath", () => {
   it("keeps same-site absolute paths", () => {
@@ -19,6 +23,14 @@ describe("safeCallbackPath", () => {
     expect(safeCallbackPath("/\\evil.example")).toBeNull();
     expect(safeCallbackPath("javascript:alert(1)")).toBeNull();
     expect(safeCallbackPath("/redirect?to=https://evil.example")).toBeNull();
+  });
+});
+
+describe("safeCallbackPath length", () => {
+  it("drops a path the signup field would refuse", () => {
+    const fits = `/${"a".repeat(CALLBACK_URL_MAX_LENGTH - 1)}`;
+    expect(safeCallbackPath(fits)).toBe(fits);
+    expect(safeCallbackPath(`${fits}a`)).toBeNull();
   });
 });
 

@@ -22,6 +22,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { CALLBACK_URL_MAX_LENGTH } from "../login/callback-url";
 import { scopedTranslation } from "./i18n";
 
 const SignupFormContainer = lazyWidget(() =>
@@ -276,7 +277,7 @@ const { POST: signupPost } = createEndpoint({
         fieldType: FieldDataType.TEXT,
         label: "confirmation.callback",
         hidden: true,
-        schema: z.string().max(2048).optional(),
+        schema: z.string().max(CALLBACK_URL_MAX_LENGTH).optional(),
       }),
       pendingId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

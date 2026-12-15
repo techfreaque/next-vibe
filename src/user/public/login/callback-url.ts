@@ -8,11 +8,19 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
 export const CALLBACK_URL_PARAM = "callbackUrl";
 
+/**
+ * The signup and login definitions accept at most this many characters. A
+ * longer path (a callback that nested earlier callbacks) used to reach the
+ * hidden field and block every submit with an error the user could not see.
+ */
+export const CALLBACK_URL_MAX_LENGTH = 2048;
+
 export function safeCallbackPath(
   value: string | null | undefined,
 ): string | null {
   if (
     !value ||
+    value.length > CALLBACK_URL_MAX_LENGTH ||
     !value.startsWith("/") ||
     /[\t\r\n]/.test(value) ||
     value.startsWith("//") ||
