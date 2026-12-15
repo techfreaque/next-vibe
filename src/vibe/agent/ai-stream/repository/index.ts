@@ -102,7 +102,10 @@ import type { AiStreamT } from "../stream/i18n";
 import { buildSystemPrompt } from "../system-prompt/builder";
 import { CompactingHandler } from "./compacting/pre-stream";
 import { resolveCompactingModel } from "./compacting/summarizer-model";
-import { buildContextRefusal } from "./context/context-refusal";
+import {
+  buildContextRefusal,
+  contextRefusalLogEntry,
+} from "./context/context-refusal";
 import { rebuildWithCompactedHistory } from "./context/history";
 import {
   estimateLatestUserMessageTokens,
@@ -2521,37 +2524,40 @@ export class AiStreamRepository {
               availability: streamAvailability,
               locale,
             });
-            logger.warn(
-              "[AI Stream] Refused before the provider call: prompt exceeds the model's context window",
-              {
-                model: data.model,
-                presentedCause: contextRefusal.causeKey,
-                suggestedModelIds: contextRefusal.suggestedModelIds,
-                neededTokens: contextRefusal.neededTokens,
-                largestAvailableWindow: contextRefusal.largestWindow,
-                truncation: truncation.report?.detail ?? null,
-                modelContextWindow: compactingCheck.modelContextWindow,
-                estimatedTokens: contextEstimate,
-                latestUserTokens,
-                currentUserTextLength: effectiveContent?.length ?? 0,
-                currentUserAttachmentCount:
-                  userMessageMetadata?.attachments?.length ?? 0,
-                skippedCompactionForProtectedInput:
-                  compactingCheck.shouldCompact && currentUserCannotFit,
-                streamFailureEvidence: {
-                  providerRequestSent: false,
-                  configuredContextWindow: compactingCheck.modelContextWindow,
-                  refusalAtTokens:
-                    compactingCheck.modelContextWindow - RESERVED_OUTPUT_TOKENS,
-                  systemPromptChars: systemPrompt.length,
-                  messagesBeforeTruncation,
-                  offeredToolCount: Object.keys(tools ?? {}).length,
-                  latestUserFarOverBudget,
-                },
-                reservedOutputTokens: RESERVED_OUTPUT_TOKENS,
-                messageCount: messages.length,
+            const refusalLog = contextRefusalLogEntry(contextRefusal);
+            const refusalEvidence = {
+              model: data.model,
+              presentedCause: contextRefusal.causeKey,
+              suggestedModelIds: contextRefusal.suggestedModelIds,
+              neededTokens: contextRefusal.neededTokens,
+              largestAvailableWindow: contextRefusal.largestWindow,
+              truncation: truncation.report?.detail ?? null,
+              modelContextWindow: compactingCheck.modelContextWindow,
+              estimatedTokens: contextEstimate,
+              latestUserTokens,
+              currentUserTextLength: effectiveContent?.length ?? 0,
+              currentUserAttachmentCount:
+                userMessageMetadata?.attachments?.length ?? 0,
+              skippedCompactionForProtectedInput:
+                compactingCheck.shouldCompact && currentUserCannotFit,
+              streamFailureEvidence: {
+                providerRequestSent: false,
+                configuredContextWindow: compactingCheck.modelContextWindow,
+                refusalAtTokens:
+                  compactingCheck.modelContextWindow - RESERVED_OUTPUT_TOKENS,
+                systemPromptChars: systemPrompt.length,
+                messagesBeforeTruncation,
+                offeredToolCount: Object.keys(tools ?? {}).length,
+                latestUserFarOverBudget,
               },
-            );
+              reservedOutputTokens: RESERVED_OUTPUT_TOKENS,
+              messageCount: messages.length,
+            };
+            if (refusalLog.level === "info") {
+              logger.info(refusalLog.message, refusalEvidence);
+            } else {
+              logger.warn(refusalLog.message, refusalEvidence);
+            }
             const contextRefusalError = fail({
               message: contextRefusal.message,
               errorType: ErrorResponseTypes.INVALID_REQUEST_ERROR,

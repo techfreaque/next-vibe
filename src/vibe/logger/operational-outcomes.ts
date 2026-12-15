@@ -268,6 +268,12 @@ export const OperationalOutcome = {
   ROUTE_FAILOVER_STEP_BILLED_ON_WIRE:
     "[AI Stream] Step served by the failover route, billed from its own charge row",
   HEADLESS_CONTENT_FILTER: "Headless run ended with a provider content refusal",
+  // The prompt does not fit the chosen model and the refusal named models
+  // that can read all of it (nothing sent, nothing charged). The log line
+  // carries tokens needed, the window and the suggested models. No model
+  // fitting at all stays the warning row (a product gap).
+  CONTEXT_WINDOW_REFUSED_WITH_SUGGESTIONS:
+    "[AI Stream] Prompt over the model's context window refused before the provider call, larger models suggested",
   UNBILLED_CONTENT_FILTER_REFUSAL:
     "[AI Stream] Provider refused the turn before any output or usage",
   PROVIDER_CONTENT_POLICY_REFUSAL:

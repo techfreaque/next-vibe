@@ -12,6 +12,7 @@
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -136,6 +137,28 @@ export interface ContextRefusal {
   /** Prompt + reserved output the turn needs (estimate). */
   neededTokens: number;
   largestWindow: number;
+}
+
+/** Warning row of a refusal no available model could serve (a product gap). */
+export const CONTEXT_REFUSAL_NO_FIT_REPORT =
+  "[AI Stream] Refused before the provider call: prompt exceeds the model's context window";
+
+/**
+ * Log line of a pre-call refusal. Naming models that can read the whole
+ * prompt is the product working (the user switches): a counted outcome
+ * carrying the evidence. With no model that fits, the refusal can only say
+ * "split it": that stays a warning (prod LjNDZgbvjc7H0XVW reopened on every
+ * oversized paste although each refusal named three models that fit).
+ */
+export function contextRefusalLogEntry(
+  refusal: Pick<ContextRefusal, "suggestedModelIds">,
+): { level: "info" | "warn"; message: string } {
+  return refusal.suggestedModelIds.length > 0
+    ? {
+        level: "info",
+        message: OperationalOutcome.CONTEXT_WINDOW_REFUSED_WITH_SUGGESTIONS,
+      }
+    : { level: "warn", message: CONTEXT_REFUSAL_NO_FIT_REPORT };
 }
 
 /**
