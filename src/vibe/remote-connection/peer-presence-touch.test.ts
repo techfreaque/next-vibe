@@ -1,0 +1,60 @@
+/**
+ * A connector socket whose open insert was lost (fire-and-forget write
+ * failed) must not read as "offline" while it is connected: the next
+ * heartbeat refresh records it.
+ */
+
+import { afterAll, beforeAll, expect, it } from "bun:test";
+import { eq } from "drizzle-orm";
+
+import { db } from "../database";
+import type { JwtPrivatePayloadType } from "../identity/auth/types";
+import { createEndpointLogger } from "../logger/server";
+import type { WsConnectionData } from "../realtime/core/types";
+import { resolveTestAdminUser } from "../tooling/testing/testing-suite/resolve-test-user";
+import { remotePeerSockets } from "./db";
+import { touchPeerSockets } from "./peer-presence";
+
+const PEER_USER_ID = "00000000-0000-4000-8000-0000000000c3";
+const presenceId = crypto.randomUUID();
+let admin: JwtPrivatePayloadType;
+
+beforeAll(async () => {
+  admin = await resolveTestAdminUser();
+});
+
+afterAll(async () => {
+  await db
+    .delete(remotePeerSockets)
+    .where(eq(remotePeerSockets.id, presenceId));
+});
+
+it("records a connected socket on the heartbeat when its open row is missing", async () => {
+  const now = Date.now();
+  const socket: WsConnectionData = {
+    user: admin,
+    channels: new Set(),
+    connectedAt: now - 60_000,
+    lastInboundAt: now,
+    pongCount: 1,
+    connectorInstanceId: "fixture-connector",
+    connectorPeerUserId: PEER_USER_ID,
+    connectorPresenceId: presenceId,
+  };
+  touchPeerSockets([socket], createEndpointLogger(false, "en-US"));
+
+  let rows: { peerUserId: string | null; lastSeenAt: Date }[] = [];
+  for (let attempt = 0; attempt < 50 && rows.length === 0; attempt++) {
+    await Bun.sleep(20);
+    rows = await db
+      .select({
+        peerUserId: remotePeerSockets.peerUserId,
+        lastSeenAt: remotePeerSockets.lastSeenAt,
+      })
+      .from(remotePeerSockets)
+      .where(eq(remotePeerSockets.id, presenceId));
+  }
+  expect(rows).toHaveLength(1);
+  expect(rows[0]?.peerUserId).toBe(PEER_USER_ID);
+  expect(rows[0]?.lastSeenAt.getTime()).toBe(now);
+});

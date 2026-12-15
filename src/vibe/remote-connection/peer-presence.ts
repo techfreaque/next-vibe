@@ -223,14 +223,29 @@ export function touchPeerSockets(
   const updates: Promise<void>[] = [];
   for (const data of sockets) {
     const id = data.connectorPresenceId;
-    if (!id) {
+    const userId = connectorOwnerId(data);
+    if (!id || userId === null) {
       continue;
     }
+    // Upsert, not update: a socket whose open insert failed (fire-and-forget)
+    // would otherwise read as "offline" while it is connected; the next
+    // heartbeat records it.
+    const lastSeenAt = new Date(data.lastInboundAt);
     updates.push(
       db
-        .update(remotePeerSockets)
-        .set({ lastSeenAt: new Date(data.lastInboundAt) })
-        .where(eq(remotePeerSockets.id, id))
+        .insert(remotePeerSockets)
+        .values({
+          id,
+          userId,
+          peerUserId: data.connectorPeerUserId ?? null,
+          connectorInstanceId: data.connectorInstanceId ?? null,
+          connectedAt: new Date(data.connectedAt),
+          lastSeenAt,
+        })
+        .onConflictDoUpdate({
+          target: remotePeerSockets.id,
+          set: { lastSeenAt },
+        })
         .then((): undefined => undefined),
     );
   }
