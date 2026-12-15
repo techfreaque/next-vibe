@@ -47,10 +47,12 @@ export const translations: typeof enTranslations = {
         "साप्ताहिक और पाँच घंटे के कोटे, रीसेट का समय और खपत का लक्ष्य देखें। पता करें कि किस प्रदाता का सबसे ज़्यादा साप्ताहिक कोटा बचा है।",
       refresh: "कोटे अपडेट करें",
       refreshDescription:
-        "Codex और Antigravity से मौजूदा कोटे माँगें। Claude Code स्टेटस लाइन का आखिरी रिकॉर्ड इस्तेमाल करता है।",
+        "जिन कोटा का पिछला माप कम से कम एक घंटा पुराना है, उन्हें फिर से जाँचें।",
       weekly: "साप्ताहिक",
       fiveHour: "पाँच घंटे",
       capturedAt: "रिकॉर्ड का समय",
+      snapshotAgeHours: "पिछले माप से बीते घंटे",
+      stale: "पुराना माप",
       recommend: "सुझाया गया प्रदाता",
       unavailable: "उपलब्ध नहीं",
       windowSummary:

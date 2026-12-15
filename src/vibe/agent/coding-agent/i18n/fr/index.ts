@@ -48,10 +48,12 @@ export const translations: typeof enTranslations = {
         "Consultez les quotas hebdomadaires et sur cinq heures, les dates de réinitialisation et le rythme cible. Repérez le fournisseur qui dispose du plus de quota cette semaine.",
       refresh: "Actualiser les quotas",
       refreshDescription:
-        "Demande les quotas actuels à Codex et Antigravity. Claude Code utilise le dernier relevé de sa barre d’état.",
+        "Actualise les quotas dont le dernier relevé date d’au moins une heure.",
       weekly: "Semaine",
       fiveHour: "Cinq heures",
       capturedAt: "Heure du relevé",
+      snapshotAgeHours: "Âge du relevé en heures",
+      stale: "Relevé périmé",
       recommend: "Fournisseur recommandé",
       unavailable: "Indisponible",
       windowSummary:

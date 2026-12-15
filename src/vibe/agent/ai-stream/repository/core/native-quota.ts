@@ -20,7 +20,10 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 
-import { readSavedQuota } from "../../../coding-agent/usage/repository";
+import {
+  currentQuotaWindows,
+  readSavedQuota,
+} from "../../../coding-agent/usage/repository";
 import { QuotaProvider } from "../../../coding-agent/usage/schema";
 import { AgentUsageMeterRepository } from "../../../usage-meter/repository";
 import {
@@ -305,20 +308,7 @@ export async function checkNativeAdmissionDecision(
   }
   const storedPolicy = policyResult.data;
   const grant = grantResult.data;
-  const windows = {
-    weekly: quota.weekly
-      ? {
-          usedPercent: quota.weekly.usedPercent,
-          resetsAt: quota.weekly.resetsAt,
-        }
-      : null,
-    fiveHour: quota.fiveHour
-      ? {
-          usedPercent: quota.fiveHour.usedPercent,
-          resetsAt: quota.fiveHour.resetsAt,
-        }
-      : null,
-  };
+  const windows = currentQuotaWindows(quota);
 
   const admission = {
     provider,
@@ -341,7 +331,7 @@ export async function checkNativeAdmissionDecision(
     (storedPolicy.pacing.weeklyBudgetUsd !== null ||
       (grant?.weeklyValueBudgetUsd ?? null) !== null)
   ) {
-    const resetsAt = quota.weekly?.resetsAt ?? null;
+    const resetsAt = windows.weekly?.resetsAt ?? null;
     const [sourceSpend, userSpend] = await Promise.all([
       storedPolicy.pacing.weeklyBudgetUsd !== null
         ? readWindowListValueSpendUsd(provider, resetsAt, nowMs, locale)
@@ -437,5 +427,5 @@ export async function checkNativeQuota(
     return null;
   }
   const quota = await readSavedQuota(provider);
-  return exhaustedWindow(provider, quota, Date.now());
+  return exhaustedWindow(provider, currentQuotaWindows(quota), Date.now());
 }

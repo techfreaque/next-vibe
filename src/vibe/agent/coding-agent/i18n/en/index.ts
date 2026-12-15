@@ -45,10 +45,12 @@ export const translations = {
         "Check weekly and five-hour quotas, reset times and even-pace targets. See which provider has the most weekly quota left.",
       refresh: "Refresh provider quotas",
       refreshDescription:
-        "Request current Codex and Antigravity quotas. Claude Code uses the latest statusline snapshot.",
+        "Check providers whose quota was last measured an hour ago or earlier.",
       weekly: "Weekly",
       fiveHour: "Five hours",
       capturedAt: "Snapshot time",
+      snapshotAgeHours: "Snapshot age in hours",
+      stale: "Stale snapshot",
       recommend: "Recommended provider",
       unavailable: "Unavailable",
       windowSummary:

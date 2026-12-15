@@ -48,10 +48,12 @@ export const translations: typeof enTranslations = {
         "Skontroluj týždenné a päťhodinové limity, čas obnovenia a plán čerpania. Zisti, komu zostáva najviac z týždenného limitu.",
       refresh: "Aktualizovať limity",
       refreshDescription:
-        "Vyžiada aktuálne limity Codexu a Antigravity. Claude Code používa posledný údaj zo stavového riadka.",
+        "Aktualizuje kvóty, pri ktorých od posledného merania uplynula aspoň hodina.",
       weekly: "Týždeň",
       fiveHour: "Päť hodín",
       capturedAt: "Čas záznamu",
+      snapshotAgeHours: "Vek merania v hodinách",
+      stale: "Neaktuálne meranie",
       recommend: "Odporúčaný poskytovateľ",
       unavailable: "Nedostupné",
       windowSummary:

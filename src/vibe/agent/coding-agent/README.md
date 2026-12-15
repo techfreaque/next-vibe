@@ -50,7 +50,9 @@ vibe coding-agent-usage --refresh --output=json
 
 Check `weekly` and `fiveHour` for `claude-code`, `codex`, `antigravity-google` and `antigravity-claude`. Each reported window has `usedPercent`, an ISO `resetsAt`, and `targetPercent` for pacing usage evenly through the window. An unavailable window, reset time or target is `null`. `capturedAt` shows when the provider snapshot was taken. `recommend` uses the most remaining weekly quota among reported windows that have not expired. It is independent of the even-pace target and the five-hour usage. Use `--provider=antigravity` with a Gemini model for `antigravity-google` or a Claude model for `antigravity-claude`.
 
-Claude Code reads its existing statusline snapshot at `~/.claude/usage-limits.json`. Codex reads recent rollouts in `${CODEX_HOME:-~/.codex}/sessions` and the most recent saved quota. Antigravity reads its saved quota and queries the signed-in CLI if none is available. Use `--refresh` to query Codex account limits and Antigravity `/usage` without starting an inference turn. If a provider refresh fails, the last readable snapshot is used. Older Codex and Antigravity quota files under `~/.claude` are accepted as input.
+Claude Code reads its statusline snapshot at `~/.claude/usage-limits.json`. Codex reads rollouts in `${CODEX_HOME:-~/.codex}/sessions` and the saved quota. Antigravity reads its saved quota and queries the signed-in CLI if none is available. Older Codex and Antigravity quota files under `~/.claude` are also accepted.
+
+With `--refresh`, snapshots that are missing or at least an hour old trigger provider checks. Codex and Claude Code use a one-line turn on the signed-in subscription. Antigravity uses `/usage` for both quota pools. If a check returns no current quota, the row shows the last snapshot time and an unknown quota. Recommendations use current measurements.
 
 ## Providers and local state
 

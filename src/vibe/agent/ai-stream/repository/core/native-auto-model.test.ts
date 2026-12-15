@@ -25,6 +25,8 @@ function usage(
   return {
     provider,
     capturedAt: new Date(now).toISOString(),
+    snapshotAgeHours: 0,
+    stale: false,
     weekly: { usedPercent, resetsAt, targetPercent: null },
     fiveHour: null,
   };
@@ -96,6 +98,19 @@ describe("ai-run native subscription selection", () => {
         now,
       ),
     ).toBeNull();
+  });
+
+  it("treats a stale exhausted snapshot as unknown for both routing modes", () => {
+    const stale = { ...usage(QuotaProvider.CODEX, 100), snapshotAgeHours: 41, stale: true };
+    for (const ownerInteractive of [false, true]) {
+      const selection = evaluateAutoNativeSelection([stale], installed, now, { ownerInteractive });
+      expect(selection.selectedProvider).toBeNull();
+      expect(selection.candidates[0]).toMatchObject({
+        eligible: false,
+        reason: "unknown",
+        usedPercent: null,
+      });
+    }
   });
 
   it("respects shared pacing, pause, reserve, overrides, and owner-interactive reserve access", () => {

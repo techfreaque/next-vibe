@@ -47,10 +47,12 @@ export const translations: typeof enTranslations = {
         "Prüfe Wochen- und Fünf-Stunden-Kontingente, Rücksetzzeiten und Sollwerte. Die Empfehlung zeigt das größte verbleibende Wochenkontingent.",
       refresh: "Kontingente aktualisieren",
       refreshDescription:
-        "Aktuelle Kontingente von Codex und Antigravity abfragen. Für Claude Code gilt der letzte Stand aus der Statuszeile.",
+        "Kontingente aktualisieren, deren letzte Messung mindestens eine Stunde zurückliegt.",
       weekly: "Woche",
       fiveHour: "Fünf Stunden",
       capturedAt: "Erfasst am",
+      snapshotAgeHours: "Alter der Messung in Stunden",
+      stale: "Veraltete Messung",
       recommend: "Empfohlener Anbieter",
       unavailable: "Nicht verfügbar",
       windowSummary:

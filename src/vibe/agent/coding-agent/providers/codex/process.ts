@@ -135,6 +135,46 @@ export function spawnCodexAppServer(
   env: Environment = externalProcessEnv(process.env),
   cwd = process.cwd(),
 ): RpcTransport | AgentError {
+  return spawnCodex(["app-server"], logFd, env, cwd);
+}
+
+export function spawnCodexQuotaProbe(cwd: string): RpcTransport | AgentError {
+  const env = externalProcessEnv(process.env);
+  delete env.OPENAI_API_KEY;
+  delete env.CODEX_API_KEY;
+  return spawnCodex(
+    [
+      "exec",
+      "--json",
+      "--ignore-user-config",
+      "--ignore-rules",
+      "--skip-git-repo-check",
+      "--sandbox",
+      "read-only",
+      "--model",
+      "gpt-6.2-sol",
+      "-c",
+      "approval_policy=never",
+      "-c",
+      "forced_login_method=chatgpt",
+      "-c",
+      "model_reasoning_effort=low",
+      "-c",
+      "web_search=disabled",
+      "Reply OK.",
+    ],
+    undefined,
+    env,
+    cwd,
+  );
+}
+
+function spawnCodex(
+  args: string[],
+  logFd: number | undefined,
+  env: Environment,
+  cwd: string,
+): RpcTransport | AgentError {
   const clean = codexEnvironment(env);
   if (clean instanceof AgentError) {
     return clean;
@@ -165,8 +205,14 @@ export function spawnCodexAppServer(
   const child = spawn(
     batch ? join(systemDir, "cmd.exe") : bin,
     batch
-      ? ["/d", "/v:off", "/s", "/c", `""${bin}" app-server"`]
-      : ["app-server"],
+      ? [
+          "/d",
+          "/v:off",
+          "/s",
+          "/c",
+          `""${bin}" ${args.map((arg) => (arg.includes(" ") ? `"${arg}"` : arg)).join(" ")}"`,
+        ]
+      : args,
     {
       stdio: "pipe",
       windowsVerbatimArguments: batch,

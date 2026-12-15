@@ -14,6 +14,7 @@ import { resolveAgyBinary } from "../../../coding-agent/providers/antigravity/ru
 import { resolveCodexBinary } from "../../../coding-agent/providers/codex/process";
 import type { UsageResponse } from "../../../coding-agent/usage/definition";
 import {
+  currentQuotaWindows,
   evaluateProviderPolicySummary,
   getCodingAgentUsage,
   recommendProvider,
@@ -139,38 +140,28 @@ export function evaluateAutoNativeSelection(
       nowMs,
       weeklyUsedUsd,
     );
+    const windows = currentQuotaWindows(entry);
     const pace = evaluateSubscription(
-      {
-        weekly: entry.weekly
-          ? {
-              usedPercent: entry.weekly.usedPercent,
-              resetsAt: entry.weekly.resetsAt,
-            }
-          : null,
-        fiveHour: entry.fiveHour
-          ? {
-              usedPercent: entry.fiveHour.usedPercent,
-              resetsAt: entry.fiveHour.resetsAt,
-            }
-          : null,
-      },
+      windows,
       pacing,
       override,
       nowMs,
       ownerInteractive,
     );
     const hasFreshWeekly =
-      entry.weekly !== null &&
-      entry.weekly.resetsAt !== null &&
-      Date.parse(entry.weekly.resetsAt) > nowMs;
+      windows.weekly !== null &&
+      windows.weekly.resetsAt !== null &&
+      Date.parse(windows.weekly.resetsAt) > nowMs;
     const ownerBlockedReason: PolicyDenialReason | null =
       summary.override?.mode === "pause"
         ? "paused"
-        : !summary.eligibleOwnerInteractive
-          ? "exhausted"
-          : !hasFreshWeekly
-            ? "unknown"
-            : null;
+        : entry.stale
+          ? "unknown"
+          : !summary.eligibleOwnerInteractive
+            ? "exhausted"
+            : !hasFreshWeekly
+              ? "unknown"
+              : null;
     const reason: PolicyDenialReason | null = ownerInteractive
       ? ownerBlockedReason
       : summary.reason;
@@ -186,12 +177,12 @@ export function evaluateAutoNativeSelection(
       eligible,
       reason,
       usedPercent:
-        reportedWindow?.usedPercent ?? entry.weekly?.usedPercent ?? null,
+        reportedWindow?.usedPercent ?? windows.weekly?.usedPercent ?? null,
       targetPercent:
-        reportedWindow?.targetPercent ?? entry.weekly?.targetPercent ?? null,
+        reportedWindow?.targetPercent ?? windows.weekly?.targetPercent ?? null,
       reservePercent: summary.effectiveReservePercent,
       override: summary.override,
-      resetsAt: reportedWindow?.resetsAt ?? entry.weekly?.resetsAt ?? null,
+      resetsAt: reportedWindow?.resetsAt ?? windows.weekly?.resetsAt ?? null,
     });
 
     if (eligible) {

@@ -68,6 +68,16 @@ const { POST } = createEndpoint({
               label: "codingAgent.usage.capturedAt",
               schema: z.string().nullable(),
             }),
+            snapshotAgeHours: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "codingAgent.usage.snapshotAgeHours",
+              schema: z.number().nonnegative().nullable(),
+            }),
+            stale: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "codingAgent.usage.stale",
+              schema: z.boolean(),
+            }),
             weekly: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "codingAgent.usage.weekly",
@@ -116,6 +126,8 @@ const { POST } = createEndpoint({
           {
             provider: "codex",
             capturedAt: "2026-12-02T18:00:00Z",
+            snapshotAgeHours: 0,
+            stale: false,
             weekly: {
               usedPercent: 20,
               resetsAt: "2026-12-08T18:00:00Z",

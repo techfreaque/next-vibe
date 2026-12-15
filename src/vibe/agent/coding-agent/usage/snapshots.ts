@@ -1,5 +1,5 @@
 import { createReadStream, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { createInterface } from "node:readline";
 
 import { z } from "zod";
@@ -9,6 +9,9 @@ import type { QuotaWindow } from "./schema";
 
 export const WEEKLY_MINUTES = 10080;
 export const FIVE_HOUR_MINUTES = 300;
+const SECONDS_PER_HOUR = 3600;
+const MAX_SNAPSHOT_AGE_HOURS = 1;
+export const CODEX_QUOTA_PROBE_PREFIX = "vibe-codex-quota-";
 
 const rawTimestamp = z.union([z.number(), z.string()]).nullish();
 type RawTimestamp = z.infer<typeof rawTimestamp>;
@@ -36,60 +39,32 @@ const savedSnapshot = z.object({
   rate_limits: windowsSchema.optional(),
   windows: windowsSchema.optional(),
 });
-type Snapshot = z.infer<typeof savedSnapshot>;
+export type Snapshot = z.infer<typeof savedSnapshot>;
 
 const codexWindow = z.object({
   used_percent: percent,
   resets_at: rawTimestamp,
   window_minutes: z.number().int().positive(),
 });
-const accountWindow = z.object({
-  usedPercent: percent,
-  resetsAt: rawTimestamp,
-  windowDurationMins: z.number().int().positive().nullable(),
-});
-
-const accountLimits = z.object({
-  primary: accountWindow.nullish(),
-  secondary: accountWindow.nullish(),
-});
-
-export const codexAccountSchema = z.object({
-  rateLimits: accountLimits,
-  rateLimitsByLimitId: z.record(z.string(), accountLimits).nullish(),
-});
-
-export function parseCodexAccount(
-  account: z.infer<typeof codexAccountSchema>,
-  now: number,
-): Snapshot | undefined {
-  const limits = account.rateLimitsByLimitId?.codex ?? account.rateLimits;
-  const windows: Record<string, SavedWindow> = {};
-  for (const quota of [limits.primary, limits.secondary]) {
-    const name = windowName(quota?.windowDurationMins);
-    if (quota && name && quota.windowDurationMins !== null) {
-      windows[name] = {
-        used_percentage: quota.usedPercent,
-        resets_at: quota.resetsAt,
-        window_minutes: quota.windowDurationMins,
-      };
-    }
-  }
-  return Object.keys(windows).length
-    ? { captured_at: now, rate_limits: windows }
-    : undefined;
-}
-
-function windowName(minutes: number | null | undefined): string | undefined {
-  if (minutes === WEEKLY_MINUTES) {
-    return "seven_day";
-  }
-  return minutes === FIVE_HOUR_MINUTES ? "five_hour" : undefined;
-}
-
 const codexLimits = z.object({
+  limit_id: z.string().nullish(),
   primary: codexWindow.nullish(),
   secondary: codexWindow.nullish(),
+});
+
+const codexSessionMeta = z.object({
+  type: z.literal("session_meta"),
+  payload: z.object({ cwd: z.string() }),
+});
+
+const claudeRateLimitEvent = z.object({
+  type: z.literal("rate_limit_event"),
+  rate_limit_info: z.object({
+    rateLimitType: z.enum(["five_hour", "seven_day"]),
+    utilization: z.number().min(0).optional(),
+    resetsAt: rawTimestamp,
+    status: z.enum(["allowed", "allowed_warning", "rejected"]),
+  }),
 });
 
 const agyPayload = z.object({
@@ -150,6 +125,18 @@ export function snapshotTime(snapshot: Snapshot | undefined): number {
   return seconds(snapshot?.snapshot_ts) ?? seconds(snapshot?.captured_at) ?? 0;
 }
 
+export function snapshotAgeHours(
+  snapshot: Snapshot | undefined,
+  now: number,
+): number | null {
+  const capturedAt = snapshotTime(snapshot);
+  return capturedAt ? Math.max(0, (now - capturedAt) / SECONDS_PER_HOUR) : null;
+}
+
+export function isStaleSnapshot(ageHours: number | null): boolean {
+  return ageHours === null || ageHours >= MAX_SNAPSHOT_AGE_HOURS;
+}
+
 export function parseSnapshot(text: string): Snapshot | undefined {
   try {
     const parsed = savedSnapshot.safeParse(JSON.parse(text));
@@ -165,7 +152,11 @@ function findRateLimits(value: Json): z.infer<typeof codexLimits> | undefined {
   }
   if (!Array.isArray(value)) {
     const parsed = codexLimits.safeParse(value.rate_limits);
-    if (parsed.success && (parsed.data.primary || parsed.data.secondary)) {
+    if (
+      parsed.success &&
+      (!parsed.data.limit_id || parsed.data.limit_id === "codex") &&
+      (parsed.data.primary || parsed.data.secondary)
+    ) {
       return parsed.data;
     }
   }
@@ -227,13 +218,16 @@ export function parseCodexRolloutLine(
 
 export async function readCodexRollouts(
   home: string,
+  probeThreadId?: string,
 ): Promise<Snapshot | undefined> {
   const root = join(home, "sessions");
   if (!statSync(root, { throwIfNoEntry: false })?.isDirectory()) {
     return undefined;
   }
   const files = readdirSync(root, { recursive: true, encoding: "utf8" })
-    .filter((name) => name.endsWith(".jsonl"))
+    .filter((name) =>
+      name.endsWith(probeThreadId ? `-${probeThreadId}.jsonl` : ".jsonl"),
+    )
     .map((name) => join(root, name))
     .map((path) => ({
       path,
@@ -250,7 +244,16 @@ export async function readCodexRollouts(
     const input = createReadStream(file.path);
     const reader = createInterface({ input, crlfDelay: Infinity });
     try {
+      let firstLine = true;
       for await (const line of reader) {
+        if (firstLine) {
+          firstLine = false;
+          // Failed probes can leave a rollout. Only the successful probe's
+          // caller can promote its measurement to the quota journal.
+          if (!probeThreadId && isCodexProbeRollout(line)) {
+            break;
+          }
+        }
         const snapshot = parseCodexRolloutLine(line, file.modified);
         if (snapshot && snapshotTime(snapshot) >= snapshotTime(latest)) {
           latest = snapshot;
@@ -264,6 +267,50 @@ export async function readCodexRollouts(
     }
   }
   return latest;
+}
+
+function isCodexProbeRollout(line: string): boolean {
+  try {
+    const meta = codexSessionMeta.safeParse(JSON.parse(line));
+    return (
+      meta.success &&
+      basename(meta.data.payload.cwd).startsWith(CODEX_QUOTA_PROBE_PREFIX)
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function parseClaudeUsage(
+  report: string,
+  now: number,
+): Snapshot | undefined {
+  const windows: Record<string, SavedWindow> = {};
+  for (const line of report.split("\n")) {
+    if (!line.includes('"rate_limit_event"')) {
+      continue;
+    }
+    try {
+      const event = claudeRateLimitEvent.safeParse(JSON.parse(line));
+      if (!event.success) {
+        continue;
+      }
+      const { rateLimitType, utilization, resetsAt, status } =
+        event.data.rate_limit_info;
+      if (utilization !== undefined || status === "rejected") {
+        windows[rateLimitType] = {
+          used_percentage:
+            status === "rejected" ? 100 : Math.min(1, utilization ?? 0) * 100,
+          resets_at: resetsAt,
+        };
+      }
+    } catch {
+      // Ignore malformed CLI output and keep looking for quota events.
+    }
+  }
+  return Object.keys(windows).length
+    ? { captured_at: now, rate_limits: windows }
+    : undefined;
 }
 
 export function parseAgyUsage(

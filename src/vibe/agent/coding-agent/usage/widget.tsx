@@ -214,6 +214,13 @@ export function UsageWidget({
                 {t("codingAgent.usage.snapshot", { at: row.capturedAt })}
               </Span>
             )}
+            {row.stale && row.capturedAt && (
+              <StatusPill
+                status="stale"
+                variant="warning"
+                label={t("codingAgent.usage.stale")}
+              />
+            )}
             <WindowSummary
               title={t("codingAgent.usage.weekly")}
               quota={row.weekly}

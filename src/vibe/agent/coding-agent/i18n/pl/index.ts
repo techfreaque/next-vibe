@@ -47,10 +47,12 @@ export const translations: typeof enTranslations = {
         "Sprawdź limity tygodniowe i pięciogodzinne, terminy odnowienia i plan zużycia. Zobacz, gdzie zostało najwięcej limitu tygodniowego.",
       refresh: "Odśwież limity dostawców",
       refreshDescription:
-        "Pobierz bieżące limity Codex i Antigravity. Claude Code korzysta z ostatniego zapisu paska stanu.",
+        "Odśwież limity, których ostatni odczyt ma co najmniej godzinę.",
       weekly: "Tydzień",
       fiveHour: "Pięć godzin",
       capturedAt: "Czas zapisu",
+      snapshotAgeHours: "Wiek odczytu w godzinach",
+      stale: "Nieaktualny odczyt",
       recommend: "Polecany dostawca",
       unavailable: "Brak danych",
       windowSummary:

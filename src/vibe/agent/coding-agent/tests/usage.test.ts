@@ -2,21 +2,24 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { defaultSourcePacing } from "../../usage-policy/pacing";
+import type { UsageResponse } from "../usage/definition";
 import {
   attachPoliciesToUsageEntries,
+  currentQuotaWindows,
   recommendProvider,
+  refreshQuotaSnapshot,
 } from "../usage/repository";
 import {
   applyAgyRefusals,
-  codexAccountSchema,
   contradictsRunningWindow,
   FIVE_HOUR_MINUTES,
   normalizeWindow,
   parseAgyQuotaRefusal,
   parseAgyUsage,
-  parseCodexAccount,
+  parseClaudeUsage,
   parseCodexRolloutLine,
   parseSnapshot,
+  snapshotAgeHours,
   snapshotTime,
   WEEKLY_MINUTES,
 } from "../usage/snapshots";
@@ -48,7 +51,7 @@ test("Claude statusline preserves snapshots with only a weekly window", () => {
   assert.equal(parseSnapshot("{broken"), undefined);
 });
 
-test("Codex reads both rollout buckets by duration and uses the Codex account bucket on refresh", () => {
+test("Codex reads both rollout buckets by duration", () => {
   const snapshot = parseCodexRolloutLine(
     JSON.stringify({
       timestamp: new Date(now * 1000).toISOString(),
@@ -79,24 +82,7 @@ test("Codex reads both rollout buckets by duration and uses the Codex account bu
     50,
   );
   assert.equal(parseCodexRolloutLine('{"rate_limits":', now), undefined);
-  const account = codexAccountSchema.parse({
-    rateLimits: {
-      primary: { usedPercent: 99, windowDurationMins: 10080, resetsAt: null },
-    },
-    rateLimitsByLimitId: {
-      codex: {
-        secondary: {
-          usedPercent: 42,
-          windowDurationMins: 10080,
-          resetsAt: now + 50,
-        },
-      },
-    },
-  });
-  assert.equal(
-    parseCodexAccount(account, now)?.rate_limits?.seven_day?.used_percentage,
-    42,
-  );
+
 });
 
 test("Antigravity parses both providers, ignores disabled buckets and keeps inactive resets unset", () => {
@@ -168,13 +154,17 @@ test("recommendation ranks remaining weekly quota independently of the pace targ
       [
         {
           provider: "claude-code",
-          capturedAt: null,
+          capturedAt: new Date(now * 1000).toISOString(),
+          snapshotAgeHours: 0,
+          stale: false,
           fiveHour: null,
           weekly: null,
         },
         {
           provider: "codex",
-          capturedAt: null,
+          capturedAt: new Date(now * 1000).toISOString(),
+          snapshotAgeHours: 0,
+          stale: false,
           fiveHour: null,
           weekly: {
             usedPercent: 6,
@@ -184,13 +174,17 @@ test("recommendation ranks remaining weekly quota independently of the pace targ
         },
         {
           provider: "antigravity-google",
-          capturedAt: null,
+          capturedAt: new Date(now * 1000).toISOString(),
+          snapshotAgeHours: 0,
+          stale: false,
           fiveHour: null,
           weekly: { usedPercent: 50, resetsAt: null, targetPercent: 95 },
         },
         {
           provider: "antigravity-claude",
-          capturedAt: null,
+          capturedAt: new Date(now * 1000).toISOString(),
+          snapshotAgeHours: 0,
+          stale: false,
           fiveHour: null,
           weekly: { usedPercent: 40, resetsAt: null, targetPercent: 5 },
         },
@@ -260,24 +254,32 @@ test("policy-aware usage evaluation excludes paused, over-pace, and at-reserve s
       {
         provider: "claude-code",
         capturedAt: new Date(nowMs).toISOString(),
+        snapshotAgeHours: 0,
+        stale: false,
         weekly: { usedPercent: 10, resetsAt: midWeekReset, targetPercent: 50 },
         fiveHour: null,
       },
       {
         provider: "codex",
         capturedAt: new Date(nowMs).toISOString(),
+        snapshotAgeHours: 0,
+        stale: false,
         weekly: { usedPercent: 92, resetsAt: midWeekReset, targetPercent: 50 },
         fiveHour: null,
       },
       {
         provider: "antigravity-google",
         capturedAt: new Date(nowMs).toISOString(),
+        snapshotAgeHours: 0,
+        stale: false,
         weekly: { usedPercent: 55, resetsAt: midWeekReset, targetPercent: 50 },
         fiveHour: null,
       },
       {
         provider: "antigravity-claude",
         capturedAt: new Date(nowMs).toISOString(),
+        snapshotAgeHours: 0,
+        stale: false,
         weekly: { usedPercent: 40, resetsAt: midWeekReset, targetPercent: 50 },
         fiveHour: null,
       },
@@ -364,4 +366,73 @@ test("a fabricated untouched weekly window never beats a running one", () => {
     contradictsRunningWindow(reset, real, real.rate_limits.seven_day.resets_at + 6),
     false,
   );
+});
+
+
+test("refresh skips a fresh snapshot and probes for old or missing snapshots", async () => {
+  const fresh = { captured_at: now - 3599 };
+  const stale = { captured_at: now - 3600 };
+  const reset = { captured_at: now };
+  let probes = 0;
+  const probe = (): Promise<typeof reset> => {
+    probes += 1;
+    return Promise.resolve(reset);
+  };
+
+  assert.equal(await refreshQuotaSnapshot(fresh, now, probe), fresh);
+  assert.equal(probes, 0);
+  assert.equal(await refreshQuotaSnapshot(stale, now, probe), reset);
+  assert.equal(await refreshQuotaSnapshot(undefined, now, probe), reset);
+  assert.equal(probes, 2);
+});
+
+test("an unsuccessful refresh preserves the capture time and stale exhaustion is unknown", async () => {
+  const stale = { captured_at: now - 41 * 3600 };
+  const afterFailure = await refreshQuotaSnapshot(stale, now, () => Promise.resolve(undefined));
+  const afterOldSample = await refreshQuotaSnapshot(stale, now, () => Promise.resolve({ captured_at: now - 7200 }));
+  assert.equal(snapshotAgeHours(afterFailure, now), 41);
+  assert.equal(afterOldSample, stale);
+  assert.equal(snapshotAgeHours(undefined, now), null);
+
+  const exhausted = {
+    capturedAt: new Date(stale.captured_at * 1000).toISOString(),
+    provider: "codex",
+    snapshotAgeHours: 41,
+    stale: true,
+    weekly: {
+      usedPercent: 100,
+      resetsAt: new Date((now + 86400) * 1000).toISOString(),
+      targetPercent: 85,
+    },
+    fiveHour: null,
+  } satisfies UsageResponse["providers"][number];
+  const [unavailable, confirmed, reset] = attachPoliciesToUsageEntries(
+    [
+      exhausted,
+      { ...exhausted, stale: false, snapshotAgeHours: 0 },
+      { ...exhausted, stale: false, snapshotAgeHours: 0, weekly: { ...exhausted.weekly, usedPercent: 0 } },
+    ],
+    new Map(),
+    now * 1000,
+  );
+
+  assert.deepEqual(currentQuotaWindows(exhausted), { weekly: null, fiveHour: null });
+  assert.equal(unavailable?.policy?.reason, "unknown");
+  assert.equal(confirmed?.policy?.reason, "exhausted");
+  assert.equal(reset?.policy?.reason, null);
+  assert.equal(recommendProvider([exhausted], now), null);
+  assert.equal(recommendProvider([exhausted], now, { ownerInteractive: true }), null);
+  assert.equal(recommendProvider(reset ? [reset] : [], now), "codex");
+});
+
+test("Claude rate-limit events carry only measured subscription windows", () => {
+  const report = [
+    { type: "rate_limit_event", rate_limit_info: { rateLimitType: "five_hour", status: "allowed" } },
+    { type: "rate_limit_event", rate_limit_info: { rateLimitType: "seven_day", status: "allowed", utilization: 0.24, resetsAt: now + 86400 } },
+  ].map((event) => JSON.stringify(event)).join("\n");
+  const snapshot = parseClaudeUsage(report, now);
+  assert.equal(snapshotTime(snapshot), now);
+  assert.equal(snapshot?.rate_limits?.five_hour, undefined);
+  assert.equal(snapshot?.rate_limits?.seven_day?.used_percentage, 24);
+  assert.equal(parseClaudeUsage('{"type":"result"}', now), undefined);
 });

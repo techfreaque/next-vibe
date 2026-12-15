@@ -48,10 +48,12 @@ export const translations: typeof enTranslations = {
         "Confira as cotas semanais e de cinco horas, os horários de renovação e as metas de consumo regular. Veja qual provedor tem mais cota semanal disponível.",
       refresh: "Atualizar cotas dos provedores",
       refreshDescription:
-        "Consulte as cotas atuais do Codex e do Antigravity. Para o Claude Code, vale a última leitura da linha de status.",
+        "Atualize as cotas cuja última leitura foi feita há pelo menos uma hora.",
       weekly: "Semanal",
       fiveHour: "Cinco horas",
       capturedAt: "Hora da leitura",
+      snapshotAgeHours: "Idade da leitura em horas",
+      stale: "Leitura desatualizada",
       recommend: "Provedor recomendado",
       unavailable: "Indisponível",
       windowSummary:

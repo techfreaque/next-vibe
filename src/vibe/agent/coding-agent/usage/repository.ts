@@ -1,16 +1,15 @@
 import "server-only";
 
-import { spawn } from "node:child_process";
 import { readFile as readTextFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { parseError } from "next-vibe/core/utils/parse-error";
 import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
@@ -23,27 +22,23 @@ import {
   readAllSourcePolicies,
   type StoredSourcePolicy,
 } from "../../usage-policy/repository";
-import { resolveAgyBinary } from "../providers/antigravity/run";
-import { spawnCodexAppServer } from "../providers/codex/process";
-import type { JsonObject } from "../providers/codex/protocol";
-import { JsonRpcClient } from "../providers/codex/rpc";
 import { readQuotaSnapshot, saveQuotaSnapshot } from "../runtime/journal";
 import { stateDir } from "../runtime/paths";
-import { AgentError } from "../types";
 import type { UsageRequest, UsageResponse } from "./definition";
+import { probeAgyQuota, probeClaudeQuota, probeCodexQuota } from "./probes";
 import { type ProviderPolicySummary, QuotaProvider } from "./schema";
 import {
   AGY_REFUSAL_QUOTA_KEY,
   applyAgyRefusals,
   asIso,
-  codexAccountSchema,
   contradictsRunningWindow,
   FIVE_HOUR_MINUTES,
+  isStaleSnapshot,
   normalizeWindow,
-  parseAgyUsage,
-  parseCodexAccount,
   parseSnapshot,
   readCodexRollouts,
+  type Snapshot,
+  snapshotAgeHours,
   snapshotTime,
   WEEKLY_MINUTES,
 } from "./snapshots";
@@ -68,7 +63,9 @@ async function readFile(
   }
 }
 
-type Snapshot = NonNullable<ReturnType<typeof parseSnapshot>>;
+type UsageEntry = UsageResponse["providers"][number];
+const AGY_CACHE_KEY = "antigravity";
+const pendingProbes = new Map<string, Promise<Snapshot | undefined>>();
 
 function newest(
   ...snapshots: Array<Snapshot | undefined>
@@ -104,141 +101,85 @@ function cacheQuota(key: string, snapshot: Snapshot): void {
   }
 }
 
-async function liveCodexQuota(
-  signal: AbortSignal,
+/** Refresh only an old or missing snapshot. Preserve its timestamp if no current measurement arrives. */
+export async function refreshQuotaSnapshot(
+  saved: Snapshot | undefined,
+  now: number,
+  probe: () => Promise<Snapshot | undefined>,
 ): Promise<Snapshot | undefined> {
-  if (signal.aborted) {
-    return undefined;
+  if (!isStaleSnapshot(snapshotAgeHours(saved, now))) {
+    return saved;
   }
-  const transport = spawnCodexAppServer(undefined);
-  if (transport instanceof AgentError) {
-    return undefined;
-  }
-  const rpc = new JsonRpcClient(transport, {
-    onNotification: (): void => undefined,
-    onRequest: (): Promise<JsonObject> =>
-      Promise.reject(new Error("Unsupported account request.")),
-  });
-  const stop = (): void => {
-    void rpc.close();
-  };
-  signal.addEventListener("abort", stop, { once: true });
-  try {
-    await rpc.request("initialize", {
-      clientInfo: {
-        name: "vibe-coding-agent-usage",
-        title: null,
-        version: "1.0.0",
-      },
-    });
-    rpc.notify("initialized");
-    const account = await rpc.requestAs(
-      "account/rateLimits/read",
-      {},
-      codexAccountSchema,
-    );
-    return parseCodexAccount(account, Date.now() / 1000);
-  } catch (error) {
-    warnQuotaRead(
-      "codex",
-      "live-account-read",
-      error instanceof Error ? error : new Error(String(error)),
-    );
-    return undefined;
-  } finally {
-    signal.removeEventListener("abort", stop);
-    await rpc.close();
-  }
+  const live = await probe();
+  return live && !isStaleSnapshot(snapshotAgeHours(live, now)) ? live : saved;
 }
 
-async function liveAgyQuota(
-  bin: string,
-  signal: AbortSignal,
+function refreshUsage(
+  key: string,
+  saved: Snapshot | undefined,
+  signal: AbortSignal | undefined,
+  probe: (signal: AbortSignal) => Promise<Snapshot | undefined>,
 ): Promise<Snapshot | undefined> {
-  if (signal.aborted) {
-    return undefined;
+  if (!signal || signal.aborted) {
+    return Promise.resolve(saved);
   }
-  return new Promise((resolve) => {
-    const child = spawn(
-      bin,
-      [
-        "--print",
-        "/usage",
-        "--output-format",
-        "json",
-        "--settings",
-        '{"disableSlashCommands":false}',
-      ],
-      {
-        stdio: ["ignore", "pipe", "ignore"],
-        signal,
-        timeout: 30_000,
-        killSignal: "SIGKILL",
-      },
-    );
-    const output: Buffer[] = [];
-    child.stdout.on("data", (chunk: Buffer) => output.push(chunk));
-    child.on("error", (error) => {
-      warnQuotaRead("antigravity", "live-usage-spawn", error);
-      resolve(undefined);
-    });
-    child.on("close", (code) => {
-      if (code !== 0) {
-        usageLogger.warn("Coding agent quota read failed", {
-          provider: "antigravity",
-          source: "live-usage-exit",
-          exitCode: code,
-        });
-      }
-      resolve(
-        code === 0
-          ? parseAgyUsage(
-              Buffer.concat(output).toString("utf8"),
-              Date.now() / 1000,
-            )
-          : undefined,
-      );
-    });
+  return refreshQuotaSnapshot(saved, Date.now() / 1000, () => {
+    const running = pendingProbes.get(key);
+    if (running) {
+      return running;
+    }
+    const task = probe(signal)
+      .then((live) => {
+        if (
+          live &&
+          !isStaleSnapshot(snapshotAgeHours(live, Date.now() / 1000))
+        ) {
+          cacheQuota(key, live);
+          return live;
+        }
+        if (!signal.aborted) {
+          usageLogger.warn("Coding agent live quota read returned nothing", {
+            provider: key,
+          });
+        }
+        return undefined;
+      })
+      .catch((error: Error) => {
+        warnQuotaRead(key, "live-usage-read", error);
+        return undefined;
+      })
+      .finally(() => pendingProbes.delete(key));
+    pendingProbes.set(key, task);
+    return task;
   });
 }
 
-async function codexUsage(
-  refresh: boolean,
-  signal: AbortSignal,
-): Promise<ReturnType<typeof parseSnapshot>> {
+async function codexUsage(signal?: AbortSignal): Promise<Snapshot | undefined> {
   const home = homedir();
   const codexHome = process.env.CODEX_HOME || join(home, ".codex");
   const file =
     process.env.CODEX_USAGE_LIMITS_FILE ||
     join(home, ".claude", "codex-usage-limits.json");
-  const [rollout, legacyCache, live] = await Promise.all([
+  const [rollout, legacyCache] = await Promise.all([
     readCodexRollouts(codexHome).catch((error: Error) => {
       warnQuotaRead("codex", "rollout-read", error);
       return undefined;
     }),
     readFile(file),
-    refresh
-      ? liveCodexQuota(signal).catch((error: Error) => {
-          warnQuotaRead("codex", "live-account-read", error);
-          return undefined;
-        })
-      : undefined,
   ]);
-  if (refresh && !live) {
-    usageLogger.warn("Coding agent live quota read returned nothing", {
-      provider: "codex",
-    });
-  }
   const cached = cachedQuota(QuotaProvider.CODEX);
   const now = Date.now() / 1000;
-  const candidates = [live, rollout, cached, legacyCache].filter(
+  const candidates = [cached, rollout, legacyCache].filter(
     (item): item is Snapshot => item !== undefined,
   );
-  // A fabricated untouched window must never beat the last real snapshot.
+  // A successful explicit probe was already verified before it entered the
+  // journal. Unverified rollouts can still contain fabricated empty windows.
   const trusted = candidates.filter((item) => {
-    const contradicted = candidates.some(
-      (other) => other !== item && contradictsRunningWindow(item, other, now),
-    );
+    const contradicted =
+      item !== cached &&
+      candidates.some(
+        (other) => other !== item && contradictsRunningWindow(item, other, now),
+      );
     if (contradicted) {
       usageLogger.warn("Codex quota snapshot contradicts a running window", {
         provider: "codex",
@@ -247,44 +188,33 @@ async function codexUsage(
     }
     return !contradicted;
   });
-  const snapshot = newest(...trusted);
-  if (snapshot && snapshot !== cached) {
-    cacheQuota(QuotaProvider.CODEX, snapshot);
+  const saved = newest(...trusted);
+  if (saved && saved !== cached) {
+    cacheQuota(QuotaProvider.CODEX, saved);
   }
-  return snapshot;
+  return refreshUsage(QuotaProvider.CODEX, saved, signal, (probeSignal) =>
+    probeCodexQuota(codexHome, probeSignal),
+  );
 }
 
 async function agyUsage(
-  refresh: boolean,
-  signal: AbortSignal,
+  signal?: AbortSignal,
+  refresh = false,
 ): Promise<Snapshot | undefined> {
   const file =
     process.env.AGY_USAGE_LIMITS_FILE ||
     join(homedir(), ".claude", "agy-usage-limits.json");
-  const cached = newest(cachedQuota("antigravity"), await readFile(file));
-  // A window agy refused a turn for stays used up until its stated reset.
+  const saved = newest(cachedQuota(AGY_CACHE_KEY), await readFile(file));
+  const hasSavedWindows =
+    saved?.windows && Object.keys(saved.windows).length > 0;
+  const snapshot = await refreshUsage(
+    AGY_CACHE_KEY,
+    saved,
+    refresh || !hasSavedWindows ? signal : undefined,
+    probeAgyQuota,
+  );
   const refusal = cachedQuota(AGY_REFUSAL_QUOTA_KEY);
-  const now = Date.now() / 1000;
-  if (!refresh && cached?.windows && Object.keys(cached.windows).length) {
-    return applyAgyRefusals(cached, refusal, now);
-  }
-  const binary = resolveAgyBinary();
-  if (typeof binary !== "string") {
-    return applyAgyRefusals(cached, refusal, now);
-  }
-  const live = await liveAgyQuota(binary, signal).catch((error: Error) => {
-    warnQuotaRead("antigravity", "live-usage-read", error);
-    return undefined;
-  });
-  if (!live) {
-    usageLogger.warn("Coding agent live quota read returned nothing", {
-      provider: "antigravity",
-    });
-  }
-  if (live) {
-    cacheQuota("antigravity", live);
-  }
-  return applyAgyRefusals(live ?? cached, refusal, now);
+  return applyAgyRefusals(snapshot, refusal, Date.now() / 1000);
 }
 
 /**
@@ -300,7 +230,10 @@ export function recommendProvider(
   const ownerInteractive = options?.ownerInteractive ?? false;
   let recommend: UsageResponse["recommend"] = null;
   let mostLeft = -1;
-  for (const { provider, weekly, policy } of providers) {
+  for (const { provider, stale, weekly, policy } of providers) {
+    if (stale) {
+      continue;
+    }
     if (policy) {
       const eligible = ownerInteractive
         ? policy.eligibleOwnerInteractive
@@ -311,6 +244,7 @@ export function recommendProvider(
     }
     if (
       weekly &&
+      weekly.usedPercent < 100 &&
       (!weekly.resetsAt || Date.parse(weekly.resetsAt) > now * 1000)
     ) {
       const left = 100 - weekly.usedPercent;
@@ -340,27 +274,22 @@ const WINDOW_KEYS: Record<
   },
 };
 
+export function currentQuotaWindows(
+  entry: Pick<UsageEntry, "weekly" | "fiveHour" | "stale">,
+): Pick<UsageEntry, "weekly" | "fiveHour"> {
+  return entry.stale
+    ? { weekly: null, fiveHour: null }
+    : { weekly: entry.weekly, fiveHour: entry.fiveHour };
+}
+
 export function evaluateProviderPolicySummary(
-  entry: Pick<UsageResponse["providers"][number], "weekly" | "fiveHour">,
+  entry: Pick<UsageEntry, "weekly" | "fiveHour" | "stale">,
   pacing: SourcePacing,
   override: PacingOverride | null,
   nowMs: number,
   weeklyUsedUsd?: number | null,
 ): ProviderPolicySummary {
-  const windows = {
-    weekly: entry.weekly
-      ? {
-          usedPercent: entry.weekly.usedPercent,
-          resetsAt: entry.weekly.resetsAt,
-        }
-      : null,
-    fiveHour: entry.fiveHour
-      ? {
-          usedPercent: entry.fiveHour.usedPercent,
-          resetsAt: entry.fiveHour.resetsAt,
-        }
-      : null,
-  };
+  const windows = currentQuotaWindows(entry);
   const autonomous = evaluateSubscription(
     windows,
     pacing,
@@ -388,7 +317,7 @@ export function evaluateProviderPolicySummary(
     override: autonomous.override,
     reason,
     eligibleAutonomous: reason === null,
-    eligibleOwnerInteractive: owner.reason === null,
+    eligibleOwnerInteractive: !entry.stale && owner.reason === null,
     weeklyCeilingPercent: autonomous.weekly?.autonomousCeilingPercent ?? null,
     fiveHourCeilingPercent:
       autonomous.fiveHour?.autonomousCeilingPercent ?? null,
@@ -430,37 +359,42 @@ function providerEntry(
   const keys = WINDOW_KEYS[provider];
   // Claude Code and Codex save `rate_limits`, agy saves `windows`.
   const windows = snapshot?.rate_limits ?? snapshot?.windows;
+  const ageHours = snapshotAgeHours(snapshot, now);
   return {
     provider,
     capturedAt: asIso(snapshotTime(snapshot)),
+    snapshotAgeHours: ageHours,
+    stale: isStaleSnapshot(ageHours),
     weekly: normalizeWindow(windows?.[keys.weekly], WEEKLY_MINUTES, now),
     fiveHour: normalizeWindow(windows?.[keys.fiveHour], FIVE_HOUR_MINUTES, now),
   };
 }
 
-function claudeUsage(): Promise<Snapshot | undefined> {
-  return readFile(join(homedir(), ".claude", "usage-limits.json"));
+async function claudeUsage(
+  signal?: AbortSignal,
+): Promise<Snapshot | undefined> {
+  const saved = newest(
+    cachedQuota(QuotaProvider.CLAUDE_CODE),
+    await readFile(join(homedir(), ".claude", "usage-limits.json")),
+  );
+  return refreshUsage(
+    QuotaProvider.CLAUDE_CODE,
+    saved,
+    signal,
+    probeClaudeQuota,
+  );
 }
 
-/**
- * One provider's quota windows from saved snapshots only: never spawns a CLI
- * (the native agent provider checks this before every turn).
- */
+/** Read the last measurement for metering without launching any provider. */
 export async function readSavedQuota(
   provider: (typeof QuotaProvider)[keyof typeof QuotaProvider],
-): Promise<UsageResponse["providers"][number]> {
+): Promise<UsageEntry> {
   const snapshot =
     provider === QuotaProvider.CLAUDE_CODE
       ? await claudeUsage()
       : provider === QuotaProvider.CODEX
-        ? await codexUsage(false, new AbortController().signal)
-        : newest(
-            cachedQuota("antigravity"),
-            await readFile(
-              process.env.AGY_USAGE_LIMITS_FILE ||
-                join(homedir(), ".claude", "agy-usage-limits.json"),
-            ),
-          );
+        ? await codexUsage()
+        : await agyUsage();
   return providerEntry(provider, snapshot, Date.now() / 1000);
 }
 
@@ -468,14 +402,15 @@ export async function getCodingAgentUsage(
   data: UsageRequest,
   signal: AbortSignal,
 ): Promise<ResponseType<UsageResponse>> {
+  const refreshSignal = data.refresh ? signal : undefined;
+  const [claude, codex, agy, policies] = await Promise.all([
+    claudeUsage(refreshSignal),
+    codexUsage(refreshSignal),
+    agyUsage(signal, data.refresh),
+    readAllSourcePolicies(Date.now()),
+  ]);
   const nowMs = Date.now();
   const now = nowMs / 1000;
-  const [claude, codex, agy, policies] = await Promise.all([
-    claudeUsage(),
-    codexUsage(data.refresh ?? false, signal),
-    agyUsage(data.refresh ?? false, signal),
-    readAllSourcePolicies(nowMs),
-  ]);
   if (!policies.success) {
     return policies;
   }
@@ -484,7 +419,7 @@ export async function getCodingAgentUsage(
     providerEntry(QuotaProvider.CODEX, codex, now),
     providerEntry(QuotaProvider.ANTIGRAVITY_GOOGLE, agy, now),
     providerEntry(QuotaProvider.ANTIGRAVITY_CLAUDE, agy, now),
-  ];
+  ].map((entry) => ({ ...entry, ...currentQuotaWindows(entry) }));
   const providers = attachPoliciesToUsageEntries(
     rawProviders,
     policies.data,
