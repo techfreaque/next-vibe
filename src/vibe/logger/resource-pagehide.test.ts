@@ -310,13 +310,14 @@ describe("isIosBraveOpaqueScriptError", () => {
       extensionMarkers: "fontWrappers",
     };
     expect(isGoogleTranslateOpaqueScriptError(gtBase)).toBe(true);
+    // Before any text is translated, with no markers on the page.
     expect(
       isGoogleTranslateOpaqueScriptError({
         ...gtBase,
         fontWrapperCount: 0,
         extensionMarkers: "",
       }),
-    ).toBe(false);
+    ).toBe(true);
     expect(
       isGoogleTranslateOpaqueScriptError({
         ...gtBase,
@@ -329,12 +330,24 @@ describe("isIosBraveOpaqueScriptError", () => {
         },
       }),
     ).toBe(false);
+    // One late chunk of our own is same-origin and can never be muted.
     expect(
       isGoogleTranslateOpaqueScriptError({
         ...gtBase,
         opaqueDiag: {
           ...gtBase.opaqueDiag,
           sameOriginScriptsWithoutCors: 1,
+        },
+      }),
+    ).toBe(true);
+    expect(
+      isGoogleTranslateOpaqueScriptError({
+        ...gtBase,
+        executingScript: {
+          kind: "cross-origin" as const,
+          origin: "https://cdn.example.com",
+          applicationAsset: null,
+          cors: "unset" as const,
         },
       }),
     ).toBe(false);

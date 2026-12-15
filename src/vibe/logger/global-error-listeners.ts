@@ -1132,9 +1132,14 @@ function areAllGoogleTranslateOrigins(origins: string): boolean {
  * and `<script src="https://translate.googleapis.com/...">` without
  * `crossorigin`, plus `<font style="vertical-align: inherit">` wrappers.
  * When those injected scripts throw, browsers mute them to `"Script error."`
- * (prod `dakEG_-nzvpXye-m`). Match only when every cross-origin script on the
- * page is Google Translate, zero same-origin non-CORS scripts or iframes exist,
- * no DOM script is executing, and Google Translate DOM markers are present.
+ * (prod `dakEG_-nzvpXye-m`). Match when every cross-origin script on the page
+ * is Google Translate, no cross-origin iframe exists and no DOM script is
+ * executing. Our own scripts are same-origin and are never muted (HTML error
+ * sanitization), so the throwing script is Google's or one the browser injected
+ * outside the DOM: neither is ours. Same-origin non-CORS scripts (our own
+ * chunks) and the translated-DOM markers are no part of the condition: the
+ * 2026-12-14 Chrome 114 row failed 1.7 s into the page, before any text was
+ * translated, with one late chunk of our own on the page.
  */
 export function isGoogleTranslateOpaqueScriptError(
   params: Omit<
@@ -1162,17 +1167,13 @@ export function isGoogleTranslateOpaqueScriptError(
     params.colno === 0 &&
     params.errorSource === "opaque-cross-origin" &&
     params.opaqueDiag !== null &&
-    params.opaqueDiag.sameOriginScriptsWithoutCors === 0 &&
     params.opaqueDiag.crossOriginIframes === "" &&
     !params.opaqueDiag.isEmbeddedDocument &&
     params.executingScript === null &&
     areAllGoogleTranslateOrigins(params.opaqueDiag.crossOriginScripts) &&
     areAllGoogleTranslateOrigins(
       params.opaqueDiag.crossOriginScriptsWithoutCors,
-    ) &&
-    (params.translatedClass ||
-      params.fontWrapperCount > 0 ||
-      params.extensionMarkers.includes("googleTranslateFrame"))
+    )
   );
 }
 
