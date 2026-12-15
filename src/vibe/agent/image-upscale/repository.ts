@@ -109,9 +109,12 @@ export class ImageUpscaleRepository {
       user,
       logger,
       locale,
-      (reason) => {
-        referenceFailure = reason;
-        logger.info("[Upscale] Source image not resolvable", { reason });
+      {
+        caller: UPSCALE_IMAGE_ALIAS,
+        onFailure: (reason) => {
+          referenceFailure = reason;
+          logger.info("[Upscale] Source image not resolvable", { reason });
+        },
       },
     );
     if (!reference) {

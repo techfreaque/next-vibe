@@ -55,7 +55,7 @@ import {
   resolveActiveFavoriteConfig,
   resolveFavoriteConfig,
 } from "../skills/favorites/repository";
-import { DESCRIBE_AUDIO_PROMPT } from "./constants";
+import { DESCRIBE_AUDIO_ALIAS, DESCRIBE_AUDIO_PROMPT } from "./constants";
 import type {
   DescribeAudioPostRequestOutput,
   DescribeAudioPostResponseOutput,
@@ -103,6 +103,7 @@ export class DescribeAudioRepository {
       user,
       logger,
       locale,
+      { caller: DESCRIBE_AUDIO_ALIAS },
     );
     const resolveMs = Math.round(performance.now() - resolveStartedAt);
     if (!fileReference) {

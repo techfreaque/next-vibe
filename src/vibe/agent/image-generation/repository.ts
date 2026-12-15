@@ -1470,8 +1470,11 @@ export class ImageGenerationRepository {
       user,
       logger,
       locale,
-      (reason) => {
-        referenceFailure = reason;
+      {
+        caller: IMAGE_GEN_ALIAS,
+        onFailure: (reason) => {
+          referenceFailure = reason;
+        },
       },
     );
     if (resolved) {

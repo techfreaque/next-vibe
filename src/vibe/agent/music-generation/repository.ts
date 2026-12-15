@@ -232,6 +232,7 @@ export class MusicGenerationRepository {
           user,
           logger,
           locale,
+          { caller: MUSIC_GEN_ALIAS },
         );
         if (!resolvedReference) {
           return fail({

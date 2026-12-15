@@ -101,16 +101,13 @@ export async function loadOwnMediaFile(params: {
       return loadOwnMediaFile({ ...params, url: attachmentUrl });
     }
   }
-  const reference = await resolveMediaReference(
-    url,
-    user,
-    logger,
-    locale,
-    (reason) => {
+  const reference = await resolveMediaReference(url, user, logger, locale, {
+    caller: logTag,
+    onFailure: (reason) => {
       onFailure?.(reason);
       logger.info(`${logTag} File not resolvable`, { position, reason });
     },
-  );
+  });
   const inline = reference ? parseBase64DataUri(reference) : null;
   if (!inline) {
     if (reference) {

@@ -667,6 +667,7 @@ export class VideoGenerationRepository {
             user,
             logger,
             locale,
+            { caller: VIDEO_GEN_ALIAS },
           );
           const prepared = resolvedUrl ? await prepareLink(resolvedUrl) : null;
           if (prepared && !prepared.usable) {
@@ -712,6 +713,7 @@ export class VideoGenerationRepository {
           user,
           logger,
           locale,
+          { caller: VIDEO_GEN_ALIAS },
         );
         const prepared = resolvedUrl ? await prepareLink(resolvedUrl) : null;
         if (prepared && !prepared.usable) {

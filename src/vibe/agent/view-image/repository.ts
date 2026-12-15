@@ -27,6 +27,7 @@ import {
   rejectPdfInImageTool,
   resolveMediaReference,
 } from "../shared/media-generation";
+import { AGENT_VIEW_IMAGE_ALIAS } from "./constants";
 import type { ViewImagePostRequestInput } from "./definition";
 import type { ViewImageT } from "./i18n";
 
@@ -44,15 +45,12 @@ export class ViewImageRepository {
 
     const source = url.startsWith("data:") ? "inline image" : url;
     const referenceEvidence: { failure?: string } = {};
-    const resolved = await resolveMediaReference(
-      url,
-      user,
-      logger,
-      locale,
-      (failure) => {
+    const resolved = await resolveMediaReference(url, user, logger, locale, {
+      caller: AGENT_VIEW_IMAGE_ALIAS,
+      onFailure: (failure) => {
         referenceEvidence.failure = failure;
       },
-    );
+    });
     const inline = resolved ? parseBase64DataUri(resolved) : null;
     const readEvidence: { failure?: StorageFileReadFailure } = {};
     const base64 = inline

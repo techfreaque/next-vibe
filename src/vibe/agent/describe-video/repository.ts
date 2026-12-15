@@ -53,6 +53,7 @@ import {
   resolveFavoriteConfig,
 } from "../skills/favorites/repository";
 import { compactVideoForVision } from "./compact-video";
+import { DESCRIBE_VIDEO_ALIAS } from "./constants";
 import type {
   DescribeVideoPostRequestOutput,
   DescribeVideoPostResponseOutput,
@@ -100,6 +101,7 @@ export class DescribeVideoRepository {
       user,
       logger,
       locale,
+      { caller: DESCRIBE_VIDEO_ALIAS },
     );
     const resolveMs = Math.round(performance.now() - resolveStartedAt);
     if (!fileReference) {

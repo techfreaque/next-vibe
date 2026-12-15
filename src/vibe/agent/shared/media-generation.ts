@@ -80,8 +80,14 @@ export async function resolveMediaReference(
   user: JwtPayloadType,
   logger: EndpointLogger,
   locale: CountryLanguage,
-  onFailure?: (reason: string) => void,
+  options?:
+    | { caller: string; onFailure?: (reason: string) => void }
+    | ((reason: string) => void),
 ): Promise<string | null> {
+  const caller =
+    typeof options === "object" ? options.caller : "resolve-media-reference";
+  const onFailure =
+    typeof options === "function" ? options : options?.onFailure;
   const trimmed = url.trim();
   if (trimmed.startsWith("data:")) {
     if (BASE64_DATA_URI.test(trimmed)) {
@@ -108,7 +114,7 @@ export async function resolveMediaReference(
         user,
         logger,
         locale,
-        onFailure,
+        options,
       );
     }
   }
@@ -119,7 +125,7 @@ export async function resolveMediaReference(
       user,
       logger,
       locale,
-      "resolve-media-reference",
+      caller,
     );
     if (file.buffer.length === 0) {
       onFailure?.(file.failure ?? "attachment-content-empty");

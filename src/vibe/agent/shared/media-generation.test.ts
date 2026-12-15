@@ -390,14 +390,16 @@ describe("resolveMediaReference (own thread files)", () => {
         user,
         logger,
         "en-GLOBAL",
+        { caller: "describe_image" },
       );
       // Generic stored type falls back to the extension's mime type.
       expect(resolved).toBe(`data:image/png;base64,${png.toString("base64")}`);
       expect(getFile).toHaveBeenCalledTimes(1);
-      const [ref, caller] = getFile.mock.calls[0] ?? [];
+      const [ref, caller, , , inProcessCaller] = getFile.mock.calls[0] ?? [];
       expect(ref).toEqual({ threadId, filename: `${fileId}.png` });
       // The file route's own permission check runs for THIS user.
       expect(caller).toBe(user);
+      expect(inProcessCaller).toBe("describe_image");
 
       // Same file under our origin or a legacy route resolves the same way,
       // even with accidental leading/trailing whitespace.

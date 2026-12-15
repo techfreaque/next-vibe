@@ -67,6 +67,7 @@ import {
   resolveActiveFavoriteConfig,
   resolveFavoriteConfig,
 } from "../skills/favorites/repository";
+import { DESCRIBE_IMAGE_ALIAS } from "./constants";
 import type {
   DescribeImagePostRequestOutput,
   DescribeImagePostResponseOutput,
@@ -104,6 +105,7 @@ export class DescribeImageRepository {
       user,
       logger,
       locale,
+      { caller: DESCRIBE_IMAGE_ALIAS },
     );
     const resolveMs = Math.round(performance.now() - resolveStartedAt);
     if (!fileReference) {
