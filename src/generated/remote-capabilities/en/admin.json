@@ -512568,6 +512568,7 @@
                                     "LOW_USAGE": "signal.lowUsage",
                                     "FAST_PAYMENT": "signal.fastPayment",
                                     "EARLY_UPSELL": "signal.earlyUpsell",
+                                    "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                     "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                     "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                     "CARD_NAME_CHURN": "signal.cardNameChurn",
@@ -512595,6 +512596,7 @@
                                   "LOW_USAGE": "signal.lowUsage",
                                   "FAST_PAYMENT": "signal.fastPayment",
                                   "EARLY_UPSELL": "signal.earlyUpsell",
+                                  "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                   "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                   "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                   "CARD_NAME_CHURN": "signal.cardNameChurn",
@@ -512620,6 +512622,7 @@
                                   "signal.lowUsage",
                                   "signal.fastPayment",
                                   "signal.earlyUpsell",
+                                  "signal.sameCardRecovered",
                                   "signal.repeatedPayments",
                                   "signal.paymentIdentities",
                                   "signal.cardNameChurn",
@@ -512832,6 +512835,7 @@
                                   "LOW_USAGE": "signal.lowUsage",
                                   "FAST_PAYMENT": "signal.fastPayment",
                                   "EARLY_UPSELL": "signal.earlyUpsell",
+                                  "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                   "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                   "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                   "CARD_NAME_CHURN": "signal.cardNameChurn",
@@ -512859,6 +512863,7 @@
                                 "LOW_USAGE": "signal.lowUsage",
                                 "FAST_PAYMENT": "signal.fastPayment",
                                 "EARLY_UPSELL": "signal.earlyUpsell",
+                                "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                 "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                 "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                 "CARD_NAME_CHURN": "signal.cardNameChurn",
@@ -512884,6 +512889,7 @@
                                 "signal.lowUsage",
                                 "signal.fastPayment",
                                 "signal.earlyUpsell",
+                                "signal.sameCardRecovered",
                                 "signal.repeatedPayments",
                                 "signal.paymentIdentities",
                                 "signal.cardNameChurn",
@@ -513186,6 +513192,32 @@
                                 },
                                 "type": "number",
                                 "isFinite": true
+                              },
+                              "sameCardRecovered": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": [
+                                        {
+                                          "def": {
+                                            "type": "number",
+                                            "check": "number_format",
+                                            "abort": false,
+                                            "format": "safeint"
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        },
+                                        {}
+                                      ]
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                },
+                                "type": "optional"
                               },
                               "otherDeclines": {
                                 "def": {
@@ -513826,6 +513858,7 @@
                                   "LOW_USAGE": "signal.lowUsage",
                                   "FAST_PAYMENT": "signal.fastPayment",
                                   "EARLY_UPSELL": "signal.earlyUpsell",
+                                  "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                   "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                   "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                   "CARD_NAME_CHURN": "signal.cardNameChurn",
@@ -513853,6 +513886,7 @@
                                 "LOW_USAGE": "signal.lowUsage",
                                 "FAST_PAYMENT": "signal.fastPayment",
                                 "EARLY_UPSELL": "signal.earlyUpsell",
+                                "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                 "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                 "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                 "CARD_NAME_CHURN": "signal.cardNameChurn",
@@ -513878,6 +513912,7 @@
                                 "signal.lowUsage",
                                 "signal.fastPayment",
                                 "signal.earlyUpsell",
+                                "signal.sameCardRecovered",
                                 "signal.repeatedPayments",
                                 "signal.paymentIdentities",
                                 "signal.cardNameChurn",
@@ -514090,6 +514125,7 @@
                                 "LOW_USAGE": "signal.lowUsage",
                                 "FAST_PAYMENT": "signal.fastPayment",
                                 "EARLY_UPSELL": "signal.earlyUpsell",
+                                "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                                 "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                 "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                 "CARD_NAME_CHURN": "signal.cardNameChurn",
@@ -514117,6 +514153,7 @@
                               "LOW_USAGE": "signal.lowUsage",
                               "FAST_PAYMENT": "signal.fastPayment",
                               "EARLY_UPSELL": "signal.earlyUpsell",
+                              "SAME_CARD_RECOVERED": "signal.sameCardRecovered",
                               "REPEATED_PAYMENTS": "signal.repeatedPayments",
                               "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                               "CARD_NAME_CHURN": "signal.cardNameChurn",
@@ -514142,6 +514179,7 @@
                               "signal.lowUsage",
                               "signal.fastPayment",
                               "signal.earlyUpsell",
+                              "signal.sameCardRecovered",
                               "signal.repeatedPayments",
                               "signal.paymentIdentities",
                               "signal.cardNameChurn",
@@ -514444,6 +514482,32 @@
                               },
                               "type": "number",
                               "isFinite": true
+                            },
+                            "sameCardRecovered": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "def": {
+                                          "type": "number",
+                                          "check": "number_format",
+                                          "abort": false,
+                                          "format": "safeint"
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      },
+                                      {}
+                                    ]
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              },
+                              "type": "optional"
                             },
                             "otherDeclines": {
                               "def": {
@@ -738442,6 +738506,25 @@
         "response": true
       },
       "children": {
+        "underage": {
+          "type": "text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "consented": {
           "type": "text",
           "label": "Confirmed",

@@ -61,6 +61,7 @@ function toStatus(row: StoredConsent | undefined): UncensoredConsentStatus {
   const consentedAt = row?.uncensoredConsentAt ?? null;
   const version = row?.uncensoredConsentVersion ?? null;
   return {
+    underage: false,
     consented: isConsentCurrent(consentedAt, version),
     consentedAt,
     version,

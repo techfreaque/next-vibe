@@ -150,6 +150,7 @@ describe("guest (lead) consent", () => {
         toolExecutionContext: undefined,
       });
       expect(before.success && before.data.consented).toBe(false);
+      expect(before.success ? before.data.underage : undefined).toBe(false);
 
       const agreed = await sendTestRequest({
         endpoint: uncensoredConsentEndpoints.POST,
@@ -159,6 +160,7 @@ describe("guest (lead) consent", () => {
       });
       expect(agreed.success, JSON.stringify(agreed)).toBe(true);
       expect(agreed.success && agreed.data.consented).toBe(true);
+      expect(agreed.success ? agreed.data.underage : undefined).toBe(false);
 
       const [row] = await db
         .select()
@@ -175,6 +177,7 @@ describe("guest (lead) consent", () => {
         toolExecutionContext: undefined,
       });
       expect(withdrawn.success && withdrawn.data.consented).toBe(false);
+      expect(withdrawn.success ? withdrawn.data.underage : undefined).toBe(false);
       expect((await gateUncensored(user)).success).toBe(false);
     },
     TIMEOUT_MS,

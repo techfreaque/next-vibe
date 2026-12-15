@@ -53662,11 +53662,17 @@ const chunk5: EndpointMeta[] = [
     examples: {
       responses: {
         default: {
+          underage: false,
           consented: true,
           consentedAt: "2026-11-13T12:00:00.000Z",
           version: 1,
         },
-        missing: { consented: false, consentedAt: null, version: null },
+        missing: {
+          underage: false,
+          consented: false,
+          consentedAt: null,
+          version: null,
+        },
       },
     },
   },
@@ -53694,6 +53700,7 @@ const chunk5: EndpointMeta[] = [
       inputs: { default: { confirm: true } },
       responses: {
         default: {
+          underage: false,
           consented: true,
           consentedAt: "2026-11-13T12:00:00.000Z",
           version: 1,
@@ -53722,7 +53729,12 @@ const chunk5: EndpointMeta[] = [
     tags: ["Zgoda"],
     examples: {
       responses: {
-        default: { consented: false, consentedAt: null, version: null },
+        default: {
+          underage: false,
+          consented: false,
+          consentedAt: null,
+          version: null,
+        },
       },
     },
   },

@@ -45227,6 +45227,25 @@
         "response": true
       },
       "children": {
+        "underage": {
+          "type": "text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "consented": {
           "type": "text",
           "label": "Potvrdené",
