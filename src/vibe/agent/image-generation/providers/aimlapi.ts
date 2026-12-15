@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   ErrorResponseTypes,
   fail,
@@ -249,6 +250,18 @@ const AIMLAPI_POLICY_REFUSALS = [
 const AIMLAPI_END_USER_BLOCK =
   /requests for this end user .{0,120}?are blocked until (\d{4}-\d{2}-\d{2}T[\d:.]+Z)/i;
 const aimlapiBlockedUntil = new Map<string, number>();
+
+/** When the provider's end-user block lapses, in the reader's locale (UTC). */
+function formatBlockedUntil(until: number, locale: CountryLanguage): string {
+  return new Intl.DateTimeFormat(toIntlLocale(locale), {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "UTC",
+    timeZoneName: "short",
+  }).format(new Date(until));
+}
 
 /**
  * Stable class of a failed AI/ML API image reply for error grouping. The
@@ -504,7 +517,9 @@ export async function generateWithAimlapi(params: {
         imageUrl: "",
         refusal: {
           kind: "contentPolicy",
-          message: t("post.errors.providerRequestBlocked"),
+          message: t("post.errors.providerRequestBlocked", {
+            until: formatBlockedUntil(blockedUntil, locale),
+          }),
         },
       });
     }
@@ -708,7 +723,11 @@ export async function generateWithAimlapi(params: {
             firstBodyMs,
             refusal: {
               kind: "contentPolicy",
-              message: t("post.errors.providerRequestBlocked"),
+              message: t("post.errors.providerRequestBlocked", {
+                until: Number.isFinite(until)
+                  ? formatBlockedUntil(until, locale)
+                  : endUserBlockUntil,
+              }),
             },
           });
         }

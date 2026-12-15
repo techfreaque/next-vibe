@@ -332,7 +332,7 @@ describe("generateWithAimlapi", () => {
   test("stops sending requests for an end user the provider blocked", async () => {
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
     try {
-      const until = new Date(Date.now() + 3_600_000).toISOString();
+      const until = "2099-06-01T16:48:35.403Z";
       const { fetchImpl, calls } = scriptedFetch([
         json(
           {
@@ -353,9 +353,17 @@ describe("generateWithAimlapi", () => {
         retryDelayMs: 0,
       } satisfies Parameters<typeof generateWithAimlapi>[0];
       for (let index = 0; index < 3; index++) {
+        // Every answer, the first and the short-circuited ones, names when
+        // the provider's block ends.
         expect(await generateWithAimlapi(params)).toMatchObject({
           success: true,
-          data: { imageUrl: "", refusal: { kind: "contentPolicy" } },
+          data: {
+            imageUrl: "",
+            refusal: {
+              kind: "contentPolicy",
+              message: expect.stringContaining("until Jun 1, 04:48 PM UTC."),
+            },
+          },
         });
       }
       expect(calls.length).toBe(1);

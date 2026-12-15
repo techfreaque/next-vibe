@@ -156,7 +156,7 @@ export const translations: typeof enTranslations = {
       providerPromptRejected:
         "Penyedia gambar menolak prompt ini. Ubah prompt atau pilih model lain. Kredit Anda tidak dipotong.",
       providerRequestBlocked:
-        "Penyedia gambar menolak permintaan dari akun Anda untuk sementara. Pemblokiran ini dari penyedia, bukan dari kami. Pilih model gambar lain. Kredit Anda tidak dipotong.",
+        "Penyedia gambar memblokir permintaan dari akun Anda sampai {{until}}. Pemblokiran ini dari penyedia, bukan dari kami. Sementara itu, pilih model gambar lain. Kredit Anda tidak dipotong.",
       providerOutage:
         "Layanan penyedia gambar sedang terganggu atau kelebihan beban: {{error}}. Coba lagi satu menit lagi atau pilih model lain. Kredit Anda tidak dipotong.",
       providerError: "Kesalahan penyedia gambar: {{error}}",
