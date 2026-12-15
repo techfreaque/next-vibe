@@ -11,6 +11,9 @@
  *   Paid in DIEM, `usd` is 0: no cost is reported then (listed-price fallback).
  * - OpenUncensored: `usage.cost` on the response body or final stream chunk.
  *   Older responses may report the charge in `ou.cost_usd`.
+ * - AI/ML API: `meta.usage.usd_spent` on the response body (documented in
+ *   their chat-completions schema) and on the usage stream chunk (seen live
+ *   2026-12-15: 3 in / 1 out tokens of Gemini 3.1 Flash Lite, $0.0000025).
  *
  * Costs must be finite and positive, except for an explicit OpenUncensored
  * `usage.cost` of zero.
@@ -136,6 +139,18 @@ const uncensoredAiCostSchema = z.object({
     .nullish(),
 });
 
+const aimlApiCostSchema = z.object({
+  meta: z
+    .object({
+      usage: z
+        .object({ usd_spent: z.number().nullish() })
+        .nullish()
+        .catch(undefined),
+    })
+    .nullish()
+    .catch(undefined),
+});
+
 function positiveCost(value: number | null | undefined): number | null {
   return typeof value === "number" && Number.isFinite(value) && value > 0
     ? value
@@ -243,12 +258,44 @@ export function readUncensoredAiCostUsd(
   return positiveCost(direct?.usd);
 }
 
+/** USD an AI/ML API response or stream chunk reports, null when none. */
+export function readAimlApiCostUsd(
+  body: Parameters<MetadataExtractor["extractMetadata"]>[0]["parsedBody"],
+): number | null {
+  const parsed = aimlApiCostSchema.safeParse(body);
+  return parsed.success
+    ? positiveCost(parsed.data.meta?.usage?.usd_spent)
+    : null;
+}
+
+/**
+ * AI/ML API metadata extractor for the OpenAI-compatible chat model: the
+ * real charge of the call (`meta.usage.usd_spent`), from the response body or
+ * the last stream chunk carrying it. None reported = listed token price.
+ */
+export const aimlApiCostExtractor: MetadataExtractor = {
+  extractMetadata: ({ parsedBody }) =>
+    Promise.resolve(
+      upstreamCostMetadata(ApiProvider.AIMLAPI, readAimlApiCostUsd(parsedBody)),
+    ),
+  createStreamExtractor: () => {
+    let costUsd: number | null = null;
+    return {
+      processChunk: (parsedChunk): void => {
+        costUsd = readAimlApiCostUsd(parsedChunk) ?? costUsd;
+      },
+      buildMetadata: () => upstreamCostMetadata(ApiProvider.AIMLAPI, costUsd),
+    };
+  },
+};
+
 /** Provider metadata carrying a real upstream cost (undefined when none). */
 export function upstreamCostMetadata(
   provider:
     | ApiProvider.NANO_GPT
     | ApiProvider.VENICE_AI
-    | ApiProvider.UNCENSORED_AI,
+    | ApiProvider.UNCENSORED_AI
+    | ApiProvider.AIMLAPI,
   costUsd: number | null,
 ): { [key: string]: { usage: { cost: number } } } | undefined {
   return costUsd === null

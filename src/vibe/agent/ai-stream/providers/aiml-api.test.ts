@@ -1,0 +1,371 @@
+/**
+ * AI/ML API chat provider: request shape (native tools, usage requested),
+ * real cost from `meta.usage.usd_spent` (body and stream), error mapping,
+ * and the catalog routes it serves (models OpenRouter refuses for us).
+ * Offline fixtures only, no network.
+ */
+
+import { describe, expect, it, mock, spyOn } from "bun:test";
+import { generateText, jsonSchema, streamText, tool } from "ai";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { createEndpointLogger } from "next-vibe/logger/server";
+
+import type { AgentEnvAvailability } from "../../env-availability";
+import { ApiProvider } from "../../models/models";
+import { ChatModelId, getChatModelForUser } from "../models";
+import { chatModelDefinitions } from "../models-definitions";
+import {
+  billsUpstreamCost,
+  readStepUpstreamCost,
+} from "../repository/loop/token-accumulator";
+import {
+  AIML_API_BASE_URL,
+  aimlApiErrorMessage,
+  createAimlApi,
+} from "./aiml-api";
+import { readAimlApiCostUsd } from "./shared/upstream-cost";
+
+const logger = createEndpointLogger(false, defaultLocale);
+
+function sse(events: object[]): Response {
+  return new Response(
+    `${events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("")}data: [DONE]\n\n`,
+    { headers: { "content-type": "text/event-stream" } },
+  );
+}
+
+const chunk = {
+  id: "aiml-fixture",
+  object: "chat.completion.chunk",
+  created: 1,
+  model: "google/gemini-3.1-flash-lite-preview",
+};
+
+describe("AI/ML API chat provider", () => {
+  it("streams with native tools and usage requested, and bills the reported usd_spent", async () => {
+    let sentUrl = "";
+    let sentBody = "";
+    let sentAuth: string | null = null;
+    const fetchFixture = mock(
+      (input: RequestInfo | URL, init?: RequestInit) => {
+        sentUrl = String(input);
+        sentBody = typeof init?.body === "string" ? init.body : "";
+        sentAuth = new Headers(init?.headers).get("authorization");
+        return Promise.resolve(
+          sse([
+            {
+              ...chunk,
+              choices: [
+                { index: 0, delta: { content: "Hi" }, finish_reason: "stop" },
+              ],
+            },
+            {
+              ...chunk,
+              choices: [],
+              usage: {
+                prompt_tokens: 12,
+                completion_tokens: 1,
+                total_tokens: 13,
+              },
+              meta: { usage: { credits_used: 42, usd_spent: 0.0000214 } },
+            },
+          ]),
+        );
+      },
+    );
+    const provider = createAimlApi(
+      logger,
+      Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
+    );
+    const result = streamText({
+      model: provider.chat("google/gemini-3.1-flash-lite-preview"),
+      prompt: "Say hi",
+      maxRetries: 0,
+      tools: {
+        lookup: tool({
+          inputSchema: jsonSchema({
+            type: "object",
+            properties: { q: { type: "string" } },
+          }),
+        }),
+      },
+    });
+
+    expect(await result.text).toBe("Hi");
+    expect(sentUrl).toBe(`${AIML_API_BASE_URL}/chat/completions`);
+    expect(sentAuth).toStartWith("Bearer ");
+    const body = JSON.parse(sentBody);
+    expect(body.model).toBe("google/gemini-3.1-flash-lite-preview");
+    expect(body.stream).toBe(true);
+    expect(body.stream_options).toEqual({ include_usage: true });
+    // Native tool calling: the tool schema goes in `tools`, not the prompt.
+    expect(body.tools[0].function.name).toBe("lookup");
+    const upstream = readStepUpstreamCost(await result.providerMetadata);
+    expect(upstream.costUsd).toBe(0.0000214);
+    expect((await result.usage).inputTokens).toBe(12);
+  });
+
+  it("parses streamed native tool calls", async () => {
+    const fetchFixture = mock(() =>
+      Promise.resolve(
+        sse([
+          {
+            ...chunk,
+            choices: [
+              {
+                index: 0,
+                delta: {
+                  tool_calls: [
+                    {
+                      index: 0,
+                      id: "call_1",
+                      type: "function",
+                      function: { name: "lookup", arguments: '{"q":"x"}' },
+                    },
+                  ],
+                },
+                finish_reason: "tool_calls",
+              },
+            ],
+          },
+          {
+            ...chunk,
+            choices: [],
+            usage: { prompt_tokens: 5, completion_tokens: 3, total_tokens: 8 },
+          },
+        ]),
+      ),
+    );
+    const provider = createAimlApi(
+      logger,
+      Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
+    );
+    const result = streamText({
+      model: provider.chat("openai/gpt-5.4-pro"),
+      prompt: "Look up x",
+      maxRetries: 0,
+      tools: {
+        lookup: tool({
+          inputSchema: jsonSchema({
+            type: "object",
+            properties: { q: { type: "string" } },
+          }),
+        }),
+      },
+    });
+    const calls = await result.toolCalls;
+    expect(calls.map((call) => [call.toolName, call.input])).toEqual([
+      ["lookup", { q: "x" }],
+    ]);
+    // No usd_spent reported: no upstream cost (listed token price applies).
+    expect(readStepUpstreamCost(await result.providerMetadata).costUsd).toBe(
+      null,
+    );
+  });
+
+  it("reads usd_spent from a non-streamed response body", async () => {
+    const fetchFixture = mock(() =>
+      Promise.resolve(
+        Response.json({
+          id: "aiml-body",
+          object: "chat.completion",
+          created: 1,
+          model: "google/gemini-2.5-flash",
+          choices: [
+            {
+              index: 0,
+              message: { role: "assistant", content: "Hello" },
+              finish_reason: "stop",
+            },
+          ],
+          usage: { prompt_tokens: 4, completion_tokens: 1, total_tokens: 5 },
+          meta: { usage: { credits_used: 7, usd_spent: 0.0000037 } },
+        }),
+      ),
+    );
+    const provider = createAimlApi(
+      logger,
+      Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
+    );
+    const result = await generateText({
+      model: provider.chat("google/gemini-2.5-flash"),
+      prompt: "Hello",
+      maxRetries: 0,
+    });
+    expect(result.text).toBe("Hello");
+    expect(readStepUpstreamCost(result.providerMetadata).costUsd).toBe(
+      0.0000037,
+    );
+  });
+
+  it("ignores zero, missing and malformed usd_spent", () => {
+    expect(readAimlApiCostUsd({ meta: { usage: { usd_spent: 0 } } })).toBe(
+      null,
+    );
+    expect(readAimlApiCostUsd({ meta: null })).toBe(null);
+    expect(readAimlApiCostUsd({ meta: { usage: "x" } })).toBe(null);
+    expect(readAimlApiCostUsd({ choices: [] })).toBe(null);
+    expect(readAimlApiCostUsd({ meta: { usage: { usd_spent: 0.5 } } })).toBe(
+      0.5,
+    );
+  });
+
+  it("logs a provider error as ERROR and surfaces the failing field", async () => {
+    const reporter = createEndpointLogger(false, defaultLocale);
+    const error = spyOn(reporter, "error").mockImplementation(() => undefined);
+    // Real shape of their validation 400 (2026-12-15).
+    const body = JSON.stringify({
+      title: "Bad Request",
+      status: 400,
+      message: "Validation failed.",
+      error: {
+        name: "PublicApiValidationException",
+        type: "invalid_request_error",
+        details: [
+          {
+            path: "messages.0.content",
+            reason: "Invalid input",
+            code: "invalid_union",
+          },
+        ],
+        message: "Validation failed.",
+      },
+    });
+    const fetchFixture = mock(() =>
+      Promise.resolve(
+        new Response(body, {
+          status: 400,
+          statusText: "Bad Request",
+          headers: { "content-type": "application/json" },
+        }),
+      ),
+    );
+    const provider = createAimlApi(
+      reporter,
+      Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
+    );
+    await expect(
+      generateText({
+        model: provider.chat("google/gemini-2.5-pro"),
+        prompt: "Offline fixture",
+        maxRetries: 0,
+      }),
+    ).rejects.toMatchObject({
+      statusCode: 400,
+      responseBody: body,
+      message: "Validation failed. (messages.0.content: Invalid input)",
+    });
+    expect(fetchFixture).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(
+      "[AI/ML API] API Error",
+      expect.objectContaining({ status: 400, model: "google/gemini-2.5-pro" }),
+    );
+  });
+
+  it("formats an error without details as the provider message", () => {
+    expect(
+      aimlApiErrorMessage({ error: { message: "Insufficient balance" } }),
+    ).toBe("Insufficient balance");
+  });
+
+  it("bills the real upstream cost", () => {
+    expect(billsUpstreamCost({ apiProvider: ApiProvider.AIMLAPI })).toBe(true);
+  });
+});
+
+const publicUser: JwtPayloadType = {
+  isPublic: true,
+  leadId: "00000000-0000-4000-8000-000000000001",
+  roles: [UserPermissionRole.PUBLIC],
+};
+
+/** Prod-like keys: no OpenRouter for first-party models, no cloud mirror. */
+const aimlApiOnly: AgentEnvAvailability = {
+  openRouter: true,
+  claudeCode: false,
+  voice: false,
+  braveSearch: false,
+  mojeekSearch: false,
+  yepSearch: false,
+  kagiSearch: false,
+  anySearch: false,
+  uncensoredAI: false,
+  freedomGPT: false,
+  gabAI: false,
+  veniceAI: false,
+  nanoGPT: false,
+  scrappey: false,
+  openAiImages: false,
+  openAiStt: false,
+  replicate: false,
+  falAi: false,
+  modelsLab: false,
+  aimlApi: true,
+  edenAiStt: false,
+  deepgram: false,
+  openAiTts: false,
+  edenAiTts: false,
+  elevenlabs: false,
+  unbottledSystem: false,
+  unbottledForce: false,
+};
+
+describe("AI/ML API catalog routes", () => {
+  // Models left with only the cloud mirror after their OpenRouter routes were
+  // removed (OpenRouter refuses first-party models for our account).
+  const served: ReadonlyArray<[ChatModelId, string]> = [
+    [ChatModelId.GPT_5_4_PRO, "openai/gpt-5.4-pro"],
+    [ChatModelId.GPT_5_2_PRO, "openai/gpt-5.2-pro"],
+    [ChatModelId.GPT_5_5_PRO, "openai/gpt-5.5-pro"],
+    [ChatModelId.GEMINI_2_5_FLASH, "google/gemini-2.5-flash"],
+    [ChatModelId.GEMINI_2_5_PRO, "google/gemini-2.5-pro"],
+    [
+      ChatModelId.GEMINI_3_1_FLASH_LITE_PREVIEW,
+      "google/gemini-3.1-flash-lite-preview",
+    ],
+    [ChatModelId.GEMINI_3_5_FLASH_LITE, "google/gemini-3.5-flash-lite"],
+  ];
+
+  it.each(served)("%s has a priced AI/ML API route", (id, providerModel) => {
+    const routes = chatModelDefinitions[id].providers.filter(
+      (route) => route.apiProvider === ApiProvider.AIMLAPI,
+    );
+    expect(routes.map((route) => route.providerModel)).toEqual([providerModel]);
+    const [route] = routes;
+    expect(
+      route && "inputTokenCost" in route ? route.inputTokenCost : 0,
+    ).toBeGreaterThan(0);
+    expect(
+      route && "outputTokenCost" in route ? route.outputTokenCost : 0,
+    ).toBeGreaterThan(0);
+  });
+
+  it.each(served)(
+    "%s resolves to AI/ML API with only its key",
+    (id, providerModel) => {
+      const option = getChatModelForUser(id, publicUser, aimlApiOnly);
+      expect(option.apiProvider).toBe(ApiProvider.AIMLAPI);
+      expect(option.providerModel).toBe(providerModel);
+    },
+  );
+
+  it("video input only where their chat schema takes video_url parts", () => {
+    const videoRoutes = Object.values(chatModelDefinitions).flatMap((def) =>
+      def.providers
+        .filter(
+          (route) =>
+            route.apiProvider === ApiProvider.AIMLAPI &&
+            (
+              ("inputs" in route ? route.inputs : undefined) ?? def.inputs
+            ).includes("video"),
+        )
+        .map((route) => route.providerModel),
+    );
+    expect(videoRoutes.toSorted()).toEqual([
+      "google/gemini-2.5-flash",
+      "google/gemini-3.5-flash-lite",
+    ]);
+  });
+});

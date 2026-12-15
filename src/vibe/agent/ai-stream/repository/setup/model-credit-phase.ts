@@ -135,6 +135,10 @@ export function getMissingProviderKeyMessage(
       return agentEnv.OPENUNCENSORED_API_KEY
         ? null
         : buildMissingKeyMessage("openUncensored");
+    case ApiProvider.AIMLAPI:
+      return agentEnv.AIMLAPI_API_KEY
+        ? null
+        : buildMissingKeyMessage("aimlApi");
     case ApiProvider.OPENAI_IMAGES:
       return agentEnv.OPENAI_API_KEY
         ? null

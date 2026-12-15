@@ -16,6 +16,7 @@ import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { agentEnv } from "../../../env";
 import { ApiProvider, type ModelOptionBase } from "../../../models/models";
 import { createDbGenerationAttemptRecorder } from "../../provider-costs/recorder";
+import { createAimlApi } from "../../providers/aiml-api";
 import { createFreedomGPT } from "../../providers/freedomgpt";
 import { createGabAI } from "../../providers/gab-ai";
 import { createNanoGPT } from "../../providers/nano-gpt";
@@ -84,6 +85,7 @@ export class ProviderFactory {
         | typeof createVeniceAI
         | typeof createNanoGPT
         | typeof createOpenUncensored
+        | typeof createAimlApi
         | typeof createNativeAgent
       >
     | {
@@ -160,6 +162,9 @@ export class ProviderFactory {
           rawFetchImpl,
           failoverRoute,
         );
+
+      case ApiProvider.AIMLAPI:
+        return createAimlApi(logger, fetchImpl);
 
       default: {
         // Records every chat-completion attempt (resends included) the

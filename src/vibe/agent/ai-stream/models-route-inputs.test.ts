@@ -302,9 +302,10 @@ describe("Gemini 3.5 Flash Lite video route", () => {
   // available route for this model supports video input." and only the
   // fallback model produced the description. OpenRouter refuses Google
   // models for this account (403 provider ToS, account level), so the default
-  // video bridge is GLM 5.3 Flash and the OpenRouter route is gone: Gemini 3.5
-  // Flash Lite has no video route left and an explicit pick falls back.
-  it("the default video bridge starts on GLM 5.3 Flash and Gemini 3.5 Flash Lite has no video route", () => {
+  // video bridge is GLM 5.3 Flash and the OpenRouter route is gone. AI/ML API
+  // takes video_url parts for this model (2026-12-15): without its key an
+  // explicit pick falls back, with it the pick runs there.
+  it("the default video bridge starts on GLM 5.3 Flash and Gemini 3.5 Flash Lite video needs AI/ML API", () => {
     const defaultVision = getBestVideoVisionModel(
       DEFAULT_VIDEO_VISION_MODEL_SELECTION,
       publicUser,
@@ -325,13 +326,26 @@ describe("Gemini 3.5 Flash Lite video route", () => {
     expect(String(geminiVision?.id)).not.toBe(
       ChatModelId.GEMINI_3_5_FLASH_LITE,
     );
-    // Only the unbottled cloud mirror is left, which directOnly lacks.
+    // AI/ML API and the unbottled cloud mirror, which directOnly both lacks.
     expect(
       videoVisionModelOptions
         .filter(
           (option) => String(option.id) === ChatModelId.GEMINI_3_5_FLASH_LITE,
         )
         .map((option) => option.apiProvider),
-    ).toEqual([ApiProvider.UNBOTTLED]);
+    ).toEqual([ApiProvider.AIMLAPI, ApiProvider.UNBOTTLED]);
+
+    const withAimlApi = getBestVideoVisionModel(
+      {
+        ...DEFAULT_VIDEO_VISION_MODEL_SELECTION,
+        selectionType: ModelSelectionType.MANUAL,
+        manualModelId: VideoVisionModelId.GEMINI_3_5_FLASH_LITE,
+      },
+      publicUser,
+      { ...directOnly, aimlApi: true },
+    );
+    expect(String(withAimlApi?.id)).toBe(ChatModelId.GEMINI_3_5_FLASH_LITE);
+    expect(withAimlApi?.apiProvider).toBe(ApiProvider.AIMLAPI);
+    expect(withAimlApi?.providerModel).toBe("google/gemini-3.5-flash-lite");
   });
 });

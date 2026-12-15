@@ -1472,6 +1472,27 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     providers: [
       {
         id: ChatModelId.GPT_5_4_PRO,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "openai/gpt-5.4-pro",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15: $31.74 in / $190.44 out per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price only
+        // when a step reports none. Long-context tier: OpenAI's 2x / 1.5x
+        // above 272K on the same rate (AI/ML API lists no tier).
+        inputTokenCost: 31.74,
+        outputTokenCost: 190.44,
+        pricingTiers: [
+          {
+            minPromptTokens: 272000,
+            inputTokenCost: 63.48,
+            outputTokenCost: 285.66,
+          },
+        ],
+        maxOutputTokens: 128000,
+      },
+      {
+        id: ChatModelId.GPT_5_4_PRO,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "gpt-54-pro",
         creditCost: calculateCreditCost,
@@ -1514,6 +1535,19 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     inputs: ["text", "image"], // updated: 2026-04-03 from openrouter-api
     outputs: ["text"], // updated: 2026-04-03 from openrouter-api
     providers: [
+      {
+        id: ChatModelId.GPT_5_2_PRO,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "openai/gpt-5.2-pro",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15: $22.218 in / $177.744 out per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price only
+        // when a step reports none.
+        inputTokenCost: 22.218,
+        outputTokenCost: 177.744,
+        maxOutputTokens: 128000,
+      },
       {
         id: ChatModelId.GPT_5_2_PRO,
         apiProvider: ApiProvider.UNBOTTLED,
@@ -1782,6 +1816,27 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     inputs: ["text", "image"], // updated: 2026-07-02 from openrouter-api
     outputs: ["text"], // updated: 2026-07-02 from openrouter-api
     providers: [
+      {
+        id: ChatModelId.GPT_5_5_PRO,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "openai/gpt-5.5-pro",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15: $31.74 in / $190.44 out per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price only
+        // when a step reports none. Long-context tier: OpenAI's 2x / 1.5x
+        // above 272K on the same rate (AI/ML API lists no tier).
+        inputTokenCost: 31.74,
+        outputTokenCost: 190.44,
+        pricingTiers: [
+          {
+            minPromptTokens: 272000,
+            inputTokenCost: 63.48,
+            outputTokenCost: 285.66,
+          },
+        ],
+        maxOutputTokens: 128000,
+      },
       {
         id: ChatModelId.GPT_5_5_PRO,
         apiProvider: ApiProvider.UNBOTTLED,
@@ -2895,6 +2950,23 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     providers: [
       {
         id: ChatModelId.GEMINI_2_5_FLASH,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "google/gemini-2.5-flash",
+        // Text, images and video (their chat schema takes video_url parts,
+        // checked 2026-12-15); no audio verified on this route.
+        inputs: ["text", "image", "video"],
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15: $0.3 in / $0.03 cached / $2.5 out per 1M
+        // tokens. Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 0.3,
+        outputTokenCost: 2.5,
+        cacheReadTokenCost: 0.03,
+        maxOutputTokens: 65536,
+      },
+      {
+        id: ChatModelId.GEMINI_2_5_FLASH,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "gemini-2.5-flash",
         creditCost: calculateCreditCost,
@@ -2924,6 +2996,32 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     inputs: ["text", "image", "video", "audio"], // updated: 2026-04-03 from openrouter-api
     outputs: ["text"], // updated: 2026-04-03 from openrouter-api
     providers: [
+      {
+        id: ChatModelId.GEMINI_2_5_PRO,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "google/gemini-2.5-pro",
+        // Their chat schema for this model takes no video_url parts
+        // (validation 400, 2026-12-15).
+        inputs: ["text", "image"],
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15: $1.25 in / $0.125 cached / $10 out per 1M
+        // tokens. Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none. Long-context tier: Google's rate
+        // above 200K (AI/ML API lists no tier).
+        inputTokenCost: 1.25,
+        outputTokenCost: 10,
+        pricingTiers: [
+          {
+            minPromptTokens: 200000,
+            inputTokenCost: 2.5,
+            outputTokenCost: 15,
+            cacheReadTokenCost: 0.25,
+          },
+        ],
+        cacheReadTokenCost: 0.125,
+        maxOutputTokens: 65536,
+      },
       {
         id: ChatModelId.GEMINI_2_5_PRO,
         apiProvider: ApiProvider.UNBOTTLED,
@@ -3059,6 +3157,23 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     inputs: ["text", "image", "video", "audio"], // updated: 2026-04-03 from openrouter-api
     outputs: ["text"], // updated: 2026-04-03 from openrouter-api
     providers: [
+      {
+        id: ChatModelId.GEMINI_3_1_FLASH_LITE_PREVIEW,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "google/gemini-3.1-flash-lite-preview",
+        // Their chat schema for this model takes no video_url parts
+        // (validation 400, 2026-12-15).
+        inputs: ["text", "image"],
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15: $0.2645 in / $0.0265 cached / $1.587 out
+        // per 1M tokens. Billing uses the reported meta.usage.usd_spent; this
+        // price only when a step reports none.
+        inputTokenCost: 0.2645,
+        outputTokenCost: 1.587,
+        cacheReadTokenCost: 0.0265,
+        maxOutputTokens: 65536,
+      },
       {
         id: ChatModelId.GEMINI_3_1_FLASH_LITE_PREVIEW,
         apiProvider: ApiProvider.UNBOTTLED,
@@ -5057,6 +5172,23 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.03, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 0.08333, // updated: 2026-12-08 from nano-gpt-api
         maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.GEMINI_3_5_FLASH_LITE,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "google/gemini-3.5-flash-lite",
+        // The video route NanoGPT lacks: their chat schema takes video_url
+        // parts for this model (checked 2026-12-15); no audio verified.
+        inputs: ["text", "image", "video"],
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15: $0.3 in / $0.03 cached / $2.5 out per 1M
+        // tokens. Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 0.3,
+        outputTokenCost: 2.5,
+        cacheReadTokenCost: 0.03,
+        maxOutputTokens: 65536,
       },
       {
         id: ChatModelId.GEMINI_3_5_FLASH_LITE,
