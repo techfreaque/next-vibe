@@ -155,6 +155,11 @@ describe("lead geo resolution (dev DB)", () => {
       .select()
       .from(geoIpDatabases)
       .where(eq(geoIpDatabases.id, GEO_SOURCE_ID));
+    // A run killed before afterAll leaves the fixture behind: never restore
+    // it as the real table.
+    if (saved?.version === "test-fixture") {
+      saved = undefined;
+    }
     await storeGeoRelease("test-fixture", gzipSync(FIXTURE_CSV));
   });
 

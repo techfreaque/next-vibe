@@ -238,7 +238,10 @@ afterAll(async () => {
   await db
     .delete(freePoolClaims)
     .where(like(freePoolClaims.subnet, "2001:db8:%"));
-});
+  // Deleting every account and lead takes longer than the 5 s hook default.
+  // A cut-off cleanup leaves guests behind that the next run's same-subnet
+  // pools would join.
+}, TIMEOUT_MS);
 
 describe("ip keys", () => {
   it("IPv4 /32 and /24, IPv6 /64, mapped IPv4", () => {

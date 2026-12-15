@@ -79,10 +79,11 @@ const ALL_GUARDS: FreePoolGuards = {
 /** Test hosting ASN (private-use range) and its fixture network */
 const TEST_ASN = 4_200_000_123;
 const ASN_KEY = `asn:${String(TEST_ASN)}`;
+const ASN_FIXTURE_VERSION = "test-fixture";
 const ASN_FIXTURE_CSV = [
   '1.0.0.0,1.0.0.255,13335,"Cloudflare, Inc."',
   '100.200.0.0,100.201.255.255,64999,"Test Residential ISP"',
-  `198.18.0.0,198.19.255.255,${String(TEST_ASN)},"Farm Test Hosting Ltd"`,
+  `100.202.0.0,100.203.255.255,${String(TEST_ASN)},"Farm Test Hosting Ltd"`,
   '2001:db8::,2001:db8:ffff:ffff:ffff:ffff:ffff:ffff,64998,"Test Datacenter GmbH"',
 ].join("\n");
 
@@ -96,6 +97,10 @@ function rand(n: number): number {
   return Math.floor(Math.random() * n);
 }
 
+/** Suffix for test user agents: accounts left behind by an earlier run on
+ * this DB (same name + browser within 30 min) must never join this run's pools. */
+const RUN_UA = `run-${String(Date.now())}-${String(rand(1e6))}`;
+
 /** Fresh residential /24 (fixture: not hosting) */
 function homeNet(): string {
   const net = `100.${String(200 + rand(2))}.${String(rand(250))}`;
@@ -103,9 +108,11 @@ function homeNet(): string {
   return net;
 }
 
-/** Fresh /24 inside the test hosting ASN */
+/** Fresh /24 inside the test hosting ASN. A public range: the SSRF guard
+ * counts 198.18.0.0/15 (benchmarking) as private, and free-pool linking
+ * ignores private addresses. */
 function hostingNet(): string {
-  const net = `198.${String(18 + rand(2))}.${String(rand(250))}`;
+  const net = `100.${String(202 + rand(2))}.${String(rand(250))}`;
   subnets.push(`${net}.0/24`);
   return net;
 }
@@ -145,7 +152,7 @@ async function account(
     .where(eq(userLeadLinks.userId, user.id));
   await db
     .update(leads)
-    .set({ ipAddress: ip, userAgent })
+    .set({ ipAddress: ip, userAgent: `${userAgent} ${RUN_UA}` })
     .where(
       inArray(
         leads.id,
@@ -242,7 +249,13 @@ beforeAll(async () => {
     .select()
     .from(geoIpDatabases)
     .where(eq(geoIpDatabases.id, ASN_SOURCE_ID));
-  await storeAsnRelease("test-fixture", gzipSync(ASN_FIXTURE_CSV));
+  // A run killed before afterAll leaves the fixture behind. Never "restore"
+  // it as the real table: drop it instead, so other suites (and the dev
+  // server) never classify the fixture's ranges (2001:db8::/32) as hosting.
+  if (savedAsnRow?.version === ASN_FIXTURE_VERSION) {
+    savedAsnRow = undefined;
+  }
+  await storeAsnRelease(ASN_FIXTURE_VERSION, gzipSync(ASN_FIXTURE_CSV));
   await clearAsnClaims();
 }, TIMEOUT_MS);
 
@@ -319,9 +332,9 @@ describe("hosting ASN table", () => {
     if (!decoded) {
       return;
     }
-    expect(lookupHostingAsn(decoded, "198.18.4.20")).toBe(TEST_ASN);
-    expect(lookupHostingAsn(decoded, "198.19.255.255")).toBe(TEST_ASN);
-    expect(lookupHostingAsn(decoded, "198.20.0.1")).toBeNull();
+    expect(lookupHostingAsn(decoded, "100.202.4.20")).toBe(TEST_ASN);
+    expect(lookupHostingAsn(decoded, "100.203.255.255")).toBe(TEST_ASN);
+    expect(lookupHostingAsn(decoded, "100.204.0.1")).toBeNull();
     expect(lookupHostingAsn(decoded, "100.200.3.4")).toBeNull();
     // Consumer relay (WARP / Private Relay) is never hosting
     expect(lookupHostingAsn(decoded, "1.0.0.1")).toBeNull();
@@ -345,7 +358,7 @@ describe("hosting ASN table", () => {
   });
 
   it("resolves through the stored release", async () => {
-    expect(await hostingAsnForIp("198.18.9.9", logger)).toBe(TEST_ASN);
+    expect(await hostingAsnForIp("100.202.9.9", logger)).toBe(TEST_ASN);
     expect(await hostingAsnForIp("100.200.9.9", logger)).toBeNull();
     expect(await hostingAsnForIp(null, logger)).toBeNull();
   });

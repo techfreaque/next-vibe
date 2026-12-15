@@ -44,6 +44,7 @@ import { referralCodes, userReferrals } from "@/referral/db";
 import { LoginRepository } from "../login/repository";
 import { scopedTranslation as loginTranslation } from "../login/i18n";
 import { SignupBounceReason } from "./bounce-reason";
+import { setSignupVerificationDeferredDomainsForTests } from "./verification-deferred";
 import { recordSignupDeliveryReport } from "./bounces/repository";
 import type { sendSignupChallenge } from "./confirmation-mail";
 import { pendingSignups, signupMailAttempts } from "./db";
@@ -483,8 +484,15 @@ describe("pending signup", () => {
     expect(balance.success && balance.data.free).toBe(40);
   }, 60000);
 
-  it("confirms a Microsoft address on the first status check while its mail is paused", async () => {
-    const { act } = await start();
+  // The deferral is an incident switch (SIGNUP_EMAIL_VERIFICATION_DEFERRED_DOMAINS,
+  // read once at boot), so the tests set their own list instead of relying on
+  // the instance's .env. Since 2026-12-13 a deferred address is created and
+  // signed in by the registration call itself (no code, no status poll).
+  async function startMicrosoftSignup(): Promise<{
+    email: string;
+    started: Awaited<ReturnType<typeof SignupRepository.registerUser>>;
+    status: Awaited<ReturnType<typeof SignupRepository.confirmation>>;
+  }> {
     const user = await guest();
     const email = `signup-${randomUUID()}@outlook.com`;
     addresses.push(email);
@@ -493,18 +501,45 @@ describe("pending signup", () => {
       { email, password, confirmPassword: password, privateName: "Signup test", publicName: "Signup test", acceptTerms: true, subscribeToNewsletter: false },
       user, defaultLocale, logger, Platform.NEXT_API, t, undefined, deliver,
     );
-    if (!started.success) return expect.fail(started.message);
+    if (!started.success) {
+      throw new Error(started.message);
+    }
     const status = await SignupRepository.confirmation(
       { pendingId: started.data.pendingId, includeConfirmedStatus: true },
       user, defaultLocale, logger, Platform.NEXT_API, t, undefined, deliver,
     );
-    expect(status.success && status.data.redirectTo).toBeTruthy();
-    const [account] = await db.select().from(users).where(eq(users.email, email));
-    expect(account).toBeDefined();
-    accountIds.push(account.id);
-    // A non-Microsoft address still needs its code.
-    const other = await act({ includeConfirmedStatus: true });
-    expect(other.success && other.data.redirectTo).toBeFalsy();
+    return { email, started, status };
+  }
+
+  it("creates and signs in a Microsoft address at registration while its domain is deferred", async () => {
+    const { act } = await start();
+    setSignupVerificationDeferredDomainsForTests(["outlook.com"]);
+    try {
+      const { email, started, status } = await startMicrosoftSignup();
+      expect(started.success && started.data.redirectTo).toBeTruthy();
+      const [account] = await db.select().from(users).where(eq(users.email, email));
+      expect(account).toBeDefined();
+      accountIds.push(account.id);
+      expect(status.success && status.data.alreadyConfirmed).toBe(true);
+      // A non-Microsoft address still needs its code.
+      const other = await act({ includeConfirmedStatus: true });
+      expect(other.success && other.data.redirectTo).toBeFalsy();
+    } finally {
+      setSignupVerificationDeferredDomainsForTests(null);
+    }
+  }, 60000);
+
+  it("keeps the code for a Microsoft address when no domain is deferred", async () => {
+    setSignupVerificationDeferredDomainsForTests([]);
+    try {
+      const { email, started, status } = await startMicrosoftSignup();
+      expect(started.success && started.data.redirectTo).toBeFalsy();
+      expect(status.success && status.data.redirectTo).toBeFalsy();
+      const [account] = await db.select().from(users).where(eq(users.email, email));
+      expect(account).toBeUndefined();
+    } finally {
+      setSignupVerificationDeferredDomainsForTests(null);
+    }
   }, 60000);
 });
 

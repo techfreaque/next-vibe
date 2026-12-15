@@ -3,12 +3,20 @@ import "server-only";
 import { signupEnv } from "./env";
 import { isMicrosoftConsumerMail } from "./microsoft-mail";
 
-const deferredDomains = new Set(
+const envDeferredDomains: ReadonlySet<string> = new Set(
   signupEnv.SIGNUP_EMAIL_VERIFICATION_DEFERRED_DOMAINS?.toLowerCase()
     .split(",")
     .map((domain) => domain.trim())
     .filter(Boolean),
 );
+let deferredDomains = envDeferredDomains;
+
+/** Swap the deferred domain list (tests). null restores the env list. */
+export function setSignupVerificationDeferredDomainsForTests(
+  domains: readonly string[] | null,
+): void {
+  deferredDomains = domains ? new Set(domains) : envDeferredDomains;
+}
 
 export function signupVerificationDeferredDomains(): string[] {
   return [...deferredDomains].filter((domain) =>
@@ -25,7 +33,10 @@ export function isDeferredMicrosoftDomain(
   if (!isMicrosoftConsumerMail(email)) {
     return false;
   }
-  const domain = email.slice(email.lastIndexOf("@") + 1).trim().toLowerCase();
+  const domain = email
+    .slice(email.lastIndexOf("@") + 1)
+    .trim()
+    .toLowerCase();
   if (domains.has(domain)) {
     return true;
   }
