@@ -341,23 +341,97 @@ describe("AI/ML API catalog routes", () => {
     [ChatModelId.GPT_6_1_TERRA, "openai/gpt-6.1-terra"],
   ];
 
-  it("GPT-6.1 Terra fails over from NanoGPT to AI/ML API", () => {
-    const both: AgentEnvAvailability = { ...aimlApiOnly, nanoGPT: true };
-    expect(
-      getChatModelForUser(ChatModelId.GPT_6_1_TERRA, publicUser, both)
-        .apiProvider,
-    ).toBe(ApiProvider.NANO_GPT);
-    expect(
-      getChatModelForUser(
-        ChatModelId.GPT_6_1_TERRA,
+  // First-party frontier models with a NanoGPT primary: AI/ML API is the
+  // failover at its published price, never the primary.
+  const nanoGptFailover: ReadonlyArray<[ChatModelId, string]> = [
+    [ChatModelId.GPT_6_1_TERRA, "openai/gpt-6.1-terra"],
+    [ChatModelId.CLAUDE_HAIKU_4_5, "anthropic/claude-haiku-4.5"],
+    [ChatModelId.CLAUDE_OPUS_4_5, "anthropic/claude-opus-4.5"],
+    [ChatModelId.CLAUDE_OPUS_4_6, "anthropic/claude-opus-4-6"],
+    [ChatModelId.CLAUDE_OPUS_4_7, "anthropic/claude-opus-4.7"],
+    [ChatModelId.CLAUDE_SONNET_4_5, "anthropic/claude-sonnet-4.5"],
+    [ChatModelId.CLAUDE_SONNET_4_6, "anthropic/claude-sonnet-4.6"],
+    [ChatModelId.GPT_5_3_CODEX, "openai/gpt-5.3-codex"],
+    [ChatModelId.GPT_5_1_CODEX, "openai/gpt-5.1-codex"],
+    [ChatModelId.GPT_5_1, "openai/gpt-5-1"],
+    [ChatModelId.GPT_5_4, "openai/gpt-5-4"],
+    [ChatModelId.GPT_5_4_MINI, "openai/gpt-5.4-mini"],
+    [ChatModelId.GPT_5_4_NANO, "openai/gpt-5.4-nano"],
+    [ChatModelId.GPT_5_2, "openai/gpt-5-2"],
+    [
+      ChatModelId.GEMINI_3_1_PRO_PREVIEW_CUSTOM_TOOLS,
+      "google/gemini-3.1-pro-preview-customtools",
+    ],
+    [ChatModelId.GEMINI_3_5_FLASH, "google/gemini-3.5-flash"],
+    [ChatModelId.GEMINI_3_FLASH, "google/gemini-3-flash-preview"],
+    [ChatModelId.CLAUDE_OPUS_4_8, "anthropic/claude-opus-4.8"],
+    [ChatModelId.CLAUDE_SONNET_5, "anthropic/claude-sonnet-5"],
+    [ChatModelId.CLAUDE_OPUS_5, "anthropic/claude-opus-5"],
+    [ChatModelId.CLAUDE_FABLE_5, "anthropic/claude-fable-5"],
+    [ChatModelId.GPT_5_6_LUNA_PRO, "openai/gpt-5.6-luna-pro"],
+    [ChatModelId.GPT_5_6_TERRA_PRO, "openai/gpt-5.6-terra-pro"],
+    [ChatModelId.GPT_5_6_SOL_PRO, "openai/gpt-5.6-sol-pro"],
+    [ChatModelId.GEMINI_3_6_FLASH, "google/gemini-3.6-flash"],
+    [ChatModelId.GEMINI_3_7_FLASH, "google/gemini-3.7-flash"],
+    [ChatModelId.CLAUDE_OPUS_5_5, "anthropic/claude-opus-5.5"],
+    [ChatModelId.CLAUDE_SONNET_5_5, "anthropic/claude-sonnet-5.5"],
+    [ChatModelId.CLAUDE_HAIKU_5_5, "anthropic/claude-haiku-5.5"],
+    [ChatModelId.CLAUDE_FABLE_5_1, "anthropic/claude-fable-5.1"],
+    [ChatModelId.CLAUDE_FABLE_5_2, "anthropic/claude-fable-5.2"],
+    [ChatModelId.GPT_6_ASTRA, "openai/gpt-6-astra"],
+    [ChatModelId.GPT_6_1_SOL, "openai/gpt-6.1-sol"],
+    [ChatModelId.GPT_6_LUNA, "openai/gpt-6-luna"],
+    [ChatModelId.GEMINI_4_ARGON, "google/gemini-4-argon"],
+    [ChatModelId.GEMINI_3_8_FLASH, "google/gemini-3.8-flash"],
+    [ChatModelId.GEMINI_4_HYDROGEN, "google/gemini-4-hydrogen"],
+    [ChatModelId.GEMINI_4_CARBON, "google/gemini-4-carbon"],
+    [ChatModelId.GPT_6_2_SOL, "openai/gpt-6.2-sol"],
+    [ChatModelId.GPT_6_2_ASTRA, "openai/gpt-6.2-astra"],
+  ];
+
+  it.each(nanoGptFailover)(
+    "%s fails over from NanoGPT to AI/ML API",
+    (id, providerModel) => {
+      const both: AgentEnvAvailability = { ...aimlApiOnly, nanoGPT: true };
+      expect(getChatModelForUser(id, publicUser, both).apiProvider).toBe(
+        ApiProvider.NANO_GPT,
+      );
+      const failover = getChatModelForUser(
+        id,
         publicUser,
         both,
         (option) => option.apiProvider === ApiProvider.NANO_GPT,
-      ).apiProvider,
+      );
+      expect(failover.apiProvider).toBe(ApiProvider.AIMLAPI);
+      expect(failover.providerModel).toBe(providerModel);
+    },
+  );
+
+  // Same list price as Venice, but Venice debits 1.005x (funding factor), so
+  // AI/ML API is the cheaper route and Venice its failover.
+  it("GPT-6.3 Astra serves on AI/ML API and fails over to Venice", () => {
+    const both: AgentEnvAvailability = { ...aimlApiOnly, veniceAI: true };
+    expect(
+      getChatModelForUser(ChatModelId.GPT_6_3_ASTRA, publicUser, both)
+        .apiProvider,
     ).toBe(ApiProvider.AIMLAPI);
+    expect(
+      getChatModelForUser(
+        ChatModelId.GPT_6_3_ASTRA,
+        publicUser,
+        both,
+        (option) => option.apiProvider === ApiProvider.AIMLAPI,
+      ).apiProvider,
+    ).toBe(ApiProvider.VENICE_AI);
   });
 
-  it.each(served)("%s has a priced AI/ML API route", (id, providerModel) => {
+  const allServed = [
+    ...served,
+    ...nanoGptFailover.slice(1),
+    [ChatModelId.GPT_6_3_ASTRA, "openai/gpt-6.3-astra"],
+  ] satisfies ReadonlyArray<[ChatModelId, string]>;
+
+  it.each(allServed)("%s has a priced AI/ML API route", (id, providerModel) => {
     const routes = chatModelDefinitions[id].providers.filter(
       (route) => route.apiProvider === ApiProvider.AIMLAPI,
     );
@@ -371,7 +445,7 @@ describe("AI/ML API catalog routes", () => {
     ).toBeGreaterThan(0);
   });
 
-  it.each(served)(
+  it.each(allServed)(
     "%s resolves to AI/ML API with only its key",
     (id, providerModel) => {
       const option = getChatModelForUser(id, publicUser, aimlApiOnly);
@@ -394,7 +468,11 @@ describe("AI/ML API catalog routes", () => {
     );
     expect(videoRoutes.toSorted()).toEqual([
       "google/gemini-2.5-flash",
+      "google/gemini-3.5-flash",
       "google/gemini-3.5-flash-lite",
+      "google/gemini-4-argon",
+      "google/gemini-4-carbon",
+      "google/gemini-4-hydrogen",
     ]);
   });
 });

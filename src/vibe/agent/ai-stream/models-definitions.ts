@@ -878,6 +878,21 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
       {
         id: ChatModelId.CLAUDE_HAIKU_4_5,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "anthropic/claude-haiku-4.5",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "Claude 4.5 Haiku":
+        // $1.058 in / $5.29 out, cache $0.1058 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 1.058,
+        outputTokenCost: 5.29,
+        cacheReadTokenCost: 0.1058,
+        maxOutputTokens: 64000,
+      },
+      {
+        id: ChatModelId.CLAUDE_HAIKU_4_5,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "claude-haiku-4.5",
         creditCost: calculateCreditCost,
@@ -927,6 +942,21 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheWriteTokenCost: 6.25, // updated: 2026-12-08 from nano-gpt-api
         cacheWrite1hTokenCost: 10, // updated: 2026-12-08 from nano-gpt-api
         maxOutputTokens: 64000, // updated: 2026-12-09 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.CLAUDE_OPUS_4_5,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "anthropic/claude-opus-4.5",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "Claude Opus 4.5":
+        // $5.29 in / $26.45 out, cache $0.529 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 5.29,
+        outputTokenCost: 26.45,
+        cacheReadTokenCost: 0.529,
+        maxOutputTokens: 64000,
       },
       {
         id: ChatModelId.CLAUDE_OPUS_4_5,
@@ -982,6 +1012,21 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
       {
         id: ChatModelId.CLAUDE_OPUS_4_6,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "anthropic/claude-opus-4-6",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "Claude Opus 4.6":
+        // $5 in / $25 out, cache $0.5 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 5,
+        outputTokenCost: 25,
+        cacheReadTokenCost: 0.5,
+        maxOutputTokens: 128000,
+      },
+      {
+        id: ChatModelId.CLAUDE_OPUS_4_6,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "claude-opus-4.6",
         creditCost: calculateCreditCost,
@@ -1031,6 +1076,21 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheWriteTokenCost: 6.25, // updated: 2026-12-08 from nano-gpt-api
         cacheWrite1hTokenCost: 10, // updated: 2026-12-08 from nano-gpt-api
         maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.CLAUDE_OPUS_4_7,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "anthropic/claude-opus-4.7",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "Claude 4.7 Opus":
+        // $5 in / $25 out, cache $0.5 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 5,
+        outputTokenCost: 25,
+        cacheReadTokenCost: 0.5,
+        maxOutputTokens: 128000,
       },
       {
         id: ChatModelId.CLAUDE_OPUS_4_7,
@@ -1084,6 +1144,21 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheWriteTokenCost: 3.75, // updated: 2026-12-08 from nano-gpt-api
         cacheWrite1hTokenCost: 6, // updated: 2026-12-08 from nano-gpt-api
         maxOutputTokens: 64000, // updated: 2026-12-09 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.CLAUDE_SONNET_4_5,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "anthropic/claude-sonnet-4.5",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "Claude 4.5 Sonnet":
+        // $3.174 in / $15.87 out, cache $0.3174 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 3.174,
+        outputTokenCost: 15.87,
+        cacheReadTokenCost: 0.3174,
+        maxOutputTokens: 64000,
       },
       {
         id: ChatModelId.CLAUDE_SONNET_4_5,
@@ -1146,6 +1221,21 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheWriteTokenCost: 3.75, // updated: 2026-12-08 from nano-gpt-api
         cacheWrite1hTokenCost: 6, // updated: 2026-12-08 from nano-gpt-api
         maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.CLAUDE_SONNET_4_6,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "anthropic/claude-sonnet-4.6",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "Claude Sonnet 4.6":
+        // $3.174 in / $15.87 out, cache $0.3174 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 3.174,
+        outputTokenCost: 15.87,
+        cacheReadTokenCost: 0.3174,
+        maxOutputTokens: 64000,
       },
       {
         id: ChatModelId.CLAUDE_SONNET_4_6,
@@ -1633,6 +1723,21 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
       {
         id: ChatModelId.GPT_5_3_CODEX,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "openai/gpt-5.3-codex",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "GPT-5.3 Codex":
+        // $3.703 in / $29.624 out, cache $0.3703 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 3.703,
+        outputTokenCost: 29.624,
+        cacheReadTokenCost: 0.3703,
+        maxOutputTokens: 128000,
+      },
+      {
+        id: ChatModelId.GPT_5_3_CODEX,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "gpt-53-codex",
         creditCost: calculateCreditCost,
@@ -1679,6 +1784,20 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
       {
         id: ChatModelId.GPT_5_1_CODEX,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "openai/gpt-5.1-codex",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "GPT-5.1 Codex":
+        // $1.625 in / $13 out per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 1.625,
+        outputTokenCost: 13,
+        maxOutputTokens: 128000,
+      },
+      {
+        id: ChatModelId.GPT_5_1_CODEX,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "gpt-51-codex",
         creditCost: calculateCreditCost,
@@ -1722,6 +1841,21 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 10, // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.125, // updated: 2026-12-08 from nano-gpt-api
         maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.GPT_5_1,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "openai/gpt-5-1",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "GPT-5.1":
+        // $1.25 in / $10 out, cache $0.125 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 1.25,
+        outputTokenCost: 10,
+        cacheReadTokenCost: 0.125,
+        maxOutputTokens: 128000,
       },
       {
         id: ChatModelId.GPT_5_1,
@@ -1905,6 +2039,31 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
       {
         id: ChatModelId.GPT_5_4,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "openai/gpt-5-4",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "GPT-5.4":
+        // $2.5 in / $15 out, cache $0.25 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 2.5,
+        outputTokenCost: 15,
+        cacheReadTokenCost: 0.25,
+        // Long-context tier source: the model's list tier (NanoGPT route)
+        // scaled to this rate; AI/ML API publishes no tier.
+        pricingTiers: [
+          {
+            minPromptTokens: 272000,
+            inputTokenCost: 5,
+            outputTokenCost: 22.5,
+            cacheReadTokenCost: 0.5,
+          },
+        ],
+        maxOutputTokens: 128000,
+      },
+      {
+        id: ChatModelId.GPT_5_4,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "gpt-54",
         creditCost: calculateCreditCost,
@@ -1960,6 +2119,21 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
       {
         id: ChatModelId.GPT_5_4_MINI,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "openai/gpt-5.4-mini",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "GPT-5.4 Mini":
+        // $1.587 in / $9.522 out, cache $0.1587 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 1.587,
+        outputTokenCost: 9.522,
+        cacheReadTokenCost: 0.1587,
+        maxOutputTokens: 128000,
+      },
+      {
+        id: ChatModelId.GPT_5_4_MINI,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "gpt-5.4-mini",
         creditCost: calculateCreditCost,
@@ -2006,6 +2180,21 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
       {
         id: ChatModelId.GPT_5_4_NANO,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "openai/gpt-5.4-nano",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "GPT-5.4 Nano":
+        // $0.2116 in / $1.3225 out, cache $0.0212 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 0.2116,
+        outputTokenCost: 1.3225,
+        cacheReadTokenCost: 0.0212,
+        maxOutputTokens: 128000,
+      },
+      {
+        id: ChatModelId.GPT_5_4_NANO,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "gpt-5.4-nano",
         creditCost: calculateCreditCost,
@@ -2044,6 +2233,21 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 14, // updated: 2026-12-08 from nano-gpt-api
         cacheReadTokenCost: 0.175, // updated: 2026-12-08 from nano-gpt-api
         maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.GPT_5_2,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "openai/gpt-5-2",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "GPT-5.2":
+        // $1.75 in / $14 out, cache $0.175 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 1.75,
+        outputTokenCost: 14,
+        cacheReadTokenCost: 0.175,
+        maxOutputTokens: 128000,
       },
       {
         id: ChatModelId.GPT_5_2,
@@ -3088,6 +3292,34 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
       {
         id: ChatModelId.GEMINI_3_1_PRO_PREVIEW_CUSTOM_TOOLS,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "google/gemini-3.1-pro-preview-customtools",
+        // Their chat schema for this model takes no video_url or
+        // input_audio parts (docs-json, 2026-12-15).
+        inputs: ["text", "image"],
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "Gemini 3.1 Pro Preview Custom Tools":
+        // $2.116 in / $12.696 out, cache $0.2116 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 2.116,
+        outputTokenCost: 12.696,
+        cacheReadTokenCost: 0.2116,
+        // Long-context tier source: the model's list tier (NanoGPT route)
+        // scaled to this rate; AI/ML API publishes no tier.
+        pricingTiers: [
+          {
+            minPromptTokens: 200000,
+            inputTokenCost: 4.232,
+            outputTokenCost: 19.044,
+            cacheReadTokenCost: 0.4232,
+          },
+        ],
+        maxOutputTokens: 65536,
+      },
+      {
+        id: ChatModelId.GEMINI_3_1_PRO_PREVIEW_CUSTOM_TOOLS,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "gemini-3.1-pro-preview-customtools",
         creditCost: calculateCreditCost,
@@ -3229,6 +3461,21 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
       {
         id: ChatModelId.GEMINI_3_5_FLASH,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "google/gemini-3.5-flash",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "Gemini 3.5 Flash":
+        // $1.5 in / $9 out, cache $0.15 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 1.5,
+        outputTokenCost: 9,
+        cacheReadTokenCost: 0.15,
+        maxOutputTokens: 65536,
+      },
+      {
+        id: ChatModelId.GEMINI_3_5_FLASH,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "gemini-3.5-flash",
         creditCost: calculateCreditCost,
@@ -3273,6 +3520,24 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.05, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 0.08334, // updated: 2026-12-08 from nano-gpt-api
         maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.GEMINI_3_FLASH,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "google/gemini-3-flash-preview",
+        // Their chat schema for this model takes no video_url or
+        // input_audio parts (docs-json, 2026-12-15).
+        inputs: ["text", "image"],
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "Gemini 3 Flash":
+        // $0.5 in / $3 out, cache $0.05 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 0.5,
+        outputTokenCost: 3,
+        cacheReadTokenCost: 0.05,
+        maxOutputTokens: 65536,
       },
       {
         id: ChatModelId.GEMINI_3_FLASH,
@@ -4404,6 +4669,21 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
       {
         id: ChatModelId.CLAUDE_OPUS_4_8,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "anthropic/claude-opus-4.8",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "Claude Opus 4.8":
+        // $5.29 in / $26.45 out, cache $0.529 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 5.29,
+        outputTokenCost: 26.45,
+        cacheReadTokenCost: 0.529,
+        maxOutputTokens: 128000,
+      },
+      {
+        id: ChatModelId.CLAUDE_OPUS_4_8,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "claude-opus-4.8",
         creditCost: calculateCreditCost,
@@ -4453,6 +4733,21 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
       {
         id: ChatModelId.CLAUDE_SONNET_5,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "anthropic/claude-sonnet-5",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "Claude Sonnet 5":
+        // $2 in / $10 out, cache $0.2 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 2,
+        outputTokenCost: 10,
+        cacheReadTokenCost: 0.2,
+        maxOutputTokens: 128000,
+      },
+      {
+        id: ChatModelId.CLAUDE_SONNET_5,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "claude-sonnet-5",
         creditCost: calculateCreditCost,
@@ -4499,6 +4794,21 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheWriteTokenCost: 6.25, // updated: 2026-12-08 from nano-gpt-api
         cacheWrite1hTokenCost: 10, // updated: 2026-12-08 from nano-gpt-api
         maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.CLAUDE_OPUS_5,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "anthropic/claude-opus-5",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "Claude Opus 5":
+        // $5 in / $25 out, cache $0.5 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 5,
+        outputTokenCost: 25,
+        cacheReadTokenCost: 0.5,
+        maxOutputTokens: 128000,
       },
       {
         id: ChatModelId.CLAUDE_OPUS_5,
@@ -4585,6 +4895,21 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheWriteTokenCost: 12.5, // updated: 2026-12-08 from nano-gpt-api
         cacheWrite1hTokenCost: 20, // updated: 2026-12-08 from nano-gpt-api
         maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.CLAUDE_FABLE_5,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "anthropic/claude-fable-5",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "Claude Fable 5":
+        // $10 in / $50 out, cache $1 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 10,
+        outputTokenCost: 50,
+        cacheReadTokenCost: 1,
+        maxOutputTokens: 128000,
       },
       {
         id: ChatModelId.CLAUDE_FABLE_5,
@@ -4820,6 +5145,31 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
       {
         id: ChatModelId.GPT_5_6_LUNA_PRO,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "openai/gpt-5.6-luna-pro",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "GPT-5.6 Luna Pro":
+        // $0.2116 in / $1.2696 out, cache $0.0212 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 0.2116,
+        outputTokenCost: 1.2696,
+        cacheReadTokenCost: 0.0212,
+        // Long-context tier source: the model's list tier (NanoGPT route)
+        // scaled to this rate; AI/ML API publishes no tier.
+        pricingTiers: [
+          {
+            minPromptTokens: 272000,
+            inputTokenCost: 0.4232,
+            outputTokenCost: 1.9044,
+            cacheReadTokenCost: 0.0423,
+          },
+        ],
+        maxOutputTokens: 128000,
+      },
+      {
+        id: ChatModelId.GPT_5_6_LUNA_PRO,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "gpt-5.6-luna-pro",
         creditCost: calculateCreditCost,
@@ -4944,6 +5294,31 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.2, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 2.5, // updated: 2026-12-08 from nano-gpt-api
         maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.GPT_5_6_TERRA_PRO,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "openai/gpt-5.6-terra-pro",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "GPT-5.6 Terra Pro":
+        // $2.116 in / $12.696 out, cache $0.2116 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 2.116,
+        outputTokenCost: 12.696,
+        cacheReadTokenCost: 0.2116,
+        // Long-context tier source: the model's list tier (NanoGPT route)
+        // scaled to this rate; AI/ML API publishes no tier.
+        pricingTiers: [
+          {
+            minPromptTokens: 272000,
+            inputTokenCost: 4.232,
+            outputTokenCost: 19.044,
+            cacheReadTokenCost: 0.4232,
+          },
+        ],
+        maxOutputTokens: 128000,
       },
       {
         id: ChatModelId.GPT_5_6_TERRA_PRO,
@@ -5076,6 +5451,31 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
       {
         id: ChatModelId.GPT_5_6_SOL_PRO,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "openai/gpt-5.6-sol-pro",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "GPT-5.6 Sol Pro":
+        // $4.232 in / $21.16 out, cache $0.4232 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 4.232,
+        outputTokenCost: 21.16,
+        cacheReadTokenCost: 0.4232,
+        // Long-context tier source: the model's list tier (NanoGPT route)
+        // scaled to this rate; AI/ML API publishes no tier.
+        pricingTiers: [
+          {
+            minPromptTokens: 272000,
+            inputTokenCost: 8.464,
+            outputTokenCost: 31.74,
+            cacheReadTokenCost: 0.8464,
+          },
+        ],
+        maxOutputTokens: 128000,
+      },
+      {
+        id: ChatModelId.GPT_5_6_SOL_PRO,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "gpt-5.6-sol-pro",
         creditCost: calculateCreditCost,
@@ -5129,6 +5529,24 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.075, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 0.04167, // updated: 2026-12-08 from nano-gpt-api
         maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.GEMINI_3_6_FLASH,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "google/gemini-3.6-flash",
+        // Their chat schema for this model takes no video_url or
+        // input_audio parts (docs-json, 2026-12-15).
+        inputs: ["text", "image"],
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "Gemini 3.6 Flash":
+        // $0.75 in / $3.75 out, cache $0.075 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 0.75,
+        outputTokenCost: 3.75,
+        cacheReadTokenCost: 0.075,
+        maxOutputTokens: 65536,
       },
       {
         id: ChatModelId.GEMINI_3_6_FLASH,
@@ -5234,6 +5652,24 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.075, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 0.04167, // updated: 2026-12-08 from nano-gpt-api
         maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.GEMINI_3_7_FLASH,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "google/gemini-3.7-flash",
+        // Their chat schema for this model takes no video_url or
+        // input_audio parts (docs-json, 2026-12-15).
+        inputs: ["text", "image"],
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "Gemini 3.7 Flash":
+        // $0.75 in / $3.75 out, cache $0.075 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 0.75,
+        outputTokenCost: 3.75,
+        cacheReadTokenCost: 0.075,
+        maxOutputTokens: 65536,
       },
       {
         id: ChatModelId.GEMINI_3_7_FLASH,
@@ -5712,6 +6148,21 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
       {
         id: ChatModelId.CLAUDE_OPUS_5_5,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "anthropic/claude-opus-5.5",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "Claude Opus 5.5":
+        // $4 in / $20 out, cache $0.2 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 4,
+        outputTokenCost: 20,
+        cacheReadTokenCost: 0.2,
+        maxOutputTokens: 128000,
+      },
+      {
+        id: ChatModelId.CLAUDE_OPUS_5_5,
         apiProvider: ApiProvider.GAB_AI,
         providerModel: "claude-opus-5-5",
         creditCost: calculateCreditCost,
@@ -5784,6 +6235,21 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheWriteTokenCost: 2.5, // updated: 2026-12-08 from nano-gpt-api
         cacheWrite1hTokenCost: 4, // updated: 2026-12-08 from nano-gpt-api
         maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.CLAUDE_SONNET_5_5,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "anthropic/claude-sonnet-5.5",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "Claude Sonnet 5.5":
+        // $2 in / $10 out, cache $0.1 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 2,
+        outputTokenCost: 10,
+        cacheReadTokenCost: 0.1,
+        maxOutputTokens: 128000,
       },
       {
         id: ChatModelId.CLAUDE_SONNET_5_5,
@@ -5882,6 +6348,31 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
       {
         id: ChatModelId.CLAUDE_HAIKU_5_5,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "anthropic/claude-haiku-5.5",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "Claude Haiku 5.5":
+        // $0.1 in / $0.5 out, cache $0.01 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 0.1,
+        outputTokenCost: 0.5,
+        cacheReadTokenCost: 0.01,
+        // Long-context tier source: the model's list tier (NanoGPT route)
+        // scaled to this rate; AI/ML API publishes no tier.
+        pricingTiers: [
+          {
+            minPromptTokens: 100000,
+            inputTokenCost: 0.5,
+            outputTokenCost: 2.5,
+            cacheReadTokenCost: 0.05,
+          },
+        ],
+        maxOutputTokens: 128000,
+      },
+      {
+        id: ChatModelId.CLAUDE_HAIKU_5_5,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "claude-haiku-5.5",
         creditCost: calculateCreditCost,
@@ -5936,6 +6427,21 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheWriteTokenCost: 12.5, // updated: 2026-12-08 from nano-gpt-api
         cacheWrite1hTokenCost: 20, // updated: 2026-12-08 from nano-gpt-api
         maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.CLAUDE_FABLE_5_1,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "anthropic/claude-fable-5.1",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "Claude Fable 5.1":
+        // $10 in / $50 out, cache $0.25 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 10,
+        outputTokenCost: 50,
+        cacheReadTokenCost: 0.25,
+        maxOutputTokens: 128000,
       },
       {
         id: ChatModelId.CLAUDE_FABLE_5_1,
@@ -5998,6 +6504,21 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
       {
         id: ChatModelId.CLAUDE_FABLE_5_2,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "anthropic/claude-fable-5.2",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "Claude Fable 5.2":
+        // $8 in / $40 out, cache $0.2 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 8,
+        outputTokenCost: 40,
+        cacheReadTokenCost: 0.2,
+        maxOutputTokens: 128000,
+      },
+      {
+        id: ChatModelId.CLAUDE_FABLE_5_2,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "claude-fable-5.2",
         creditCost: calculateCreditCost,
@@ -6050,6 +6571,31 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 1, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 12.5, // updated: 2026-12-08 from nano-gpt-api
         maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.GPT_6_ASTRA,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "openai/gpt-6-astra",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "GPT-6 Astra":
+        // $10 in / $50 out, cache $1 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 10,
+        outputTokenCost: 50,
+        cacheReadTokenCost: 1,
+        // Long-context tier source: the model's list tier (NanoGPT route)
+        // scaled to this rate; AI/ML API publishes no tier.
+        pricingTiers: [
+          {
+            minPromptTokens: 272000,
+            inputTokenCost: 20,
+            outputTokenCost: 75,
+            cacheReadTokenCost: 2,
+          },
+        ],
+        maxOutputTokens: 128000,
       },
       {
         id: ChatModelId.GPT_6_ASTRA,
@@ -6115,6 +6661,31 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.1, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 2.5, // updated: 2026-12-08 from nano-gpt-api
         maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.GPT_6_1_SOL,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "openai/gpt-6.1-sol",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "GPT-6.1 Sol":
+        // $2 in / $10 out, cache $0.1 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 2,
+        outputTokenCost: 10,
+        cacheReadTokenCost: 0.1,
+        // Long-context tier source: the model's list tier (NanoGPT route)
+        // scaled to this rate; AI/ML API publishes no tier.
+        pricingTiers: [
+          {
+            minPromptTokens: 272000,
+            inputTokenCost: 4,
+            outputTokenCost: 15,
+            cacheReadTokenCost: 0.2,
+          },
+        ],
+        maxOutputTokens: 128000,
       },
       {
         id: ChatModelId.GPT_6_1_SOL,
@@ -6293,6 +6864,31 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
       {
         id: ChatModelId.GPT_6_LUNA,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "openai/gpt-6-luna",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "GPT-6 Luna":
+        // $0.1 in / $0.5 out, cache $0.01 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 0.1,
+        outputTokenCost: 0.5,
+        cacheReadTokenCost: 0.01,
+        // Long-context tier source: the model's list tier (NanoGPT route)
+        // scaled to this rate; AI/ML API publishes no tier.
+        pricingTiers: [
+          {
+            minPromptTokens: 272000,
+            inputTokenCost: 0.2,
+            outputTokenCost: 0.75,
+            cacheReadTokenCost: 0.02,
+          },
+        ],
+        maxOutputTokens: 128000,
+      },
+      {
+        id: ChatModelId.GPT_6_LUNA,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "gpt-6-luna",
         creditCost: calculateCreditCost,
@@ -6339,6 +6935,21 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.2, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 0.375, // updated: 2026-12-08 from nano-gpt-api
         maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.GEMINI_4_ARGON,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "google/gemini-4-argon",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "Gemini 4 Argon":
+        // $4 in / $20 out, cache $0.2 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 4,
+        outputTokenCost: 20,
+        cacheReadTokenCost: 0.2,
+        maxOutputTokens: 65536,
       },
       {
         id: ChatModelId.GEMINI_4_ARGON,
@@ -6402,6 +7013,24 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputs: ["text", "image"],
         cacheWriteTokenCost: 0.04167, // updated: 2026-12-08 from nano-gpt-api
         maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.GEMINI_3_8_FLASH,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "google/gemini-3.8-flash",
+        // Their chat schema for this model takes no video_url or
+        // input_audio parts (docs-json, 2026-12-15).
+        inputs: ["text", "image"],
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "Gemini 3.8 Flash":
+        // $0.75 in / $3.75 out, cache $0.075 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 0.75,
+        outputTokenCost: 3.75,
+        cacheReadTokenCost: 0.075,
+        maxOutputTokens: 65536,
       },
       {
         id: ChatModelId.GEMINI_3_8_FLASH,
@@ -6941,6 +7570,21 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
       {
         id: ChatModelId.GEMINI_4_HYDROGEN,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "google/gemini-4-hydrogen",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "Gemini 4 Hydrogen":
+        // $1.5 in / $7.5 out, cache $0.075 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 1.5,
+        outputTokenCost: 7.5,
+        cacheReadTokenCost: 0.075,
+        maxOutputTokens: 65536,
+      },
+      {
+        id: ChatModelId.GEMINI_4_HYDROGEN,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "gemini-4-hydrogen",
         creditCost: calculateCreditCost,
@@ -6984,6 +7628,21 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.2, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 0.375, // updated: 2026-12-08 from nano-gpt-api
         maxOutputTokens: 32768, // updated: 2026-12-09 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.GEMINI_4_CARBON,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "google/gemini-4-carbon",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "Gemini 4 Carbon":
+        // $4 in / $20 out, cache $0.2 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 4,
+        outputTokenCost: 20,
+        cacheReadTokenCost: 0.2,
+        maxOutputTokens: 32768,
       },
       {
         id: ChatModelId.GEMINI_4_CARBON,
@@ -7335,6 +7994,21 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
       {
         id: ChatModelId.GPT_6_2_SOL,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "openai/gpt-6.2-sol",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "GPT-6.2 Sol":
+        // $2 in / $10 out, cache $0.1 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 2,
+        outputTokenCost: 10,
+        cacheReadTokenCost: 0.1,
+        maxOutputTokens: 128000,
+      },
+      {
+        id: ChatModelId.GPT_6_2_SOL,
         apiProvider: ApiProvider.GAB_AI,
         providerModel: "gpt-6-2-sol",
         creditCost: calculateCreditCost,
@@ -7416,6 +8090,21 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         },
         maxInputTokenCost: 16, // updated: 2026-12-08 from nano-gpt-api
         maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.GPT_6_2_ASTRA,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "openai/gpt-6.2-astra",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "GPT-6.2 Astra":
+        // $8 in / $40 out, cache $0.4 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 8,
+        outputTokenCost: 40,
+        cacheReadTokenCost: 0.4,
+        maxOutputTokens: 128000,
       },
       {
         id: ChatModelId.GPT_6_2_ASTRA,
@@ -8294,6 +8983,31 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         ],
         maxInputTokenCost: 16,
         maxOutputTokens: 128000, // updated: 2026-12-12 from venice-api
+      },
+      {
+        id: ChatModelId.GPT_6_3_ASTRA,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "openai/gpt-6.3-astra",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15, row "GPT-6.3 Astra":
+        // $8 in / $40 out, cache $0.4 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price
+        // only when a step reports none.
+        inputTokenCost: 8,
+        outputTokenCost: 40,
+        cacheReadTokenCost: 0.4,
+        // Long-context tier source: the model's list tier (Venice route)
+        // scaled to this rate; AI/ML API publishes no tier.
+        pricingTiers: [
+          {
+            minPromptTokens: 272000,
+            inputTokenCost: 16,
+            outputTokenCost: 60,
+            cacheReadTokenCost: 0.8,
+          },
+        ],
+        maxOutputTokens: 128000,
       },
     ],
     utilities: [
