@@ -243,6 +243,30 @@ it("resets NanoGPT cost evidence without counting the standalone receipt announc
   });
 });
 
+it("keeps NanoGPT's own receipt after a route failover and ignores the next route's usage", () => {
+  const extractor = nanoGptCostExtractor.createStreamExtractor();
+  extractor.processChunk({ choices: [], nano_gpt_receipt_id: "nano-malformed-2" });
+  extractor.processChunk({
+    choices: [],
+    usage: { prompt_tokens: 40, completion_tokens: 30 },
+    x_nanogpt_pricing: { costUsd: 0.0004, currency: "USD" },
+  });
+  extractor.processChunk({
+    choices: [],
+    nano_gpt_route_failover: "openuncensored:glm-5.3-uncensored",
+  });
+  // The next route's usage is its own charge row (route-failover.ts).
+  extractor.processChunk({
+    choices: [],
+    usage: { prompt_tokens: 40, completion_tokens: 12, cost: 0.0017 },
+  });
+  expect(extractor.buildMetadata()?.[ApiProvider.NANO_GPT]).toEqual({
+    requestId: "nano-malformed-2",
+    routeFailover: "openuncensored:glm-5.3-uncensored",
+    usage: { cost: 0.0004 },
+  });
+});
+
 describe("NanoGPT upstream errors", () => {
   it.each([null, "0"])("repeats an explicit upstream 429 only with a retry time (%s)", async (retryAfter) => {
     clearRouteStalls();

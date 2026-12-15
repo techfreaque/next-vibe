@@ -47,6 +47,28 @@ const nanoGptReceiptIdSchema = z.object({
     .nullable(),
 });
 
+const nanoGptRouteFailoverSchema = z.object({
+  nano_gpt_route_failover: z.string().min(1).max(256),
+});
+
+/**
+ * "<apiProvider>:<providerModel>" of the route a NanoGPT stream failed over
+ * to (tool-call-delta-buffer.ts marker), undefined on every other chunk.
+ */
+export function readNanoGptRouteFailover(
+  body: Parameters<MetadataExtractor["extractMetadata"]>[0]["parsedBody"],
+): string | undefined {
+  if (
+    typeof body !== "object" ||
+    body === null ||
+    !Object.hasOwn(body, "nano_gpt_route_failover")
+  ) {
+    return undefined;
+  }
+  return nanoGptRouteFailoverSchema.safeParse(body).data
+    ?.nano_gpt_route_failover;
+}
+
 export function readNanoGptStreamReceiptId(
   body: Parameters<MetadataExtractor["extractMetadata"]>[0]["parsedBody"],
 ): string | null | undefined {
@@ -265,8 +287,19 @@ export const nanoGptCostExtractor: MetadataExtractor = {
     let promptTokens: number | null = null;
     let completionTokens: number | null = null;
     let chunkCount = 0;
+    let routeFailover: string | null = null;
     return {
       processChunk: (parsedChunk): void => {
+        if (routeFailover !== null) {
+          // The next route's chunks: its request is settled as its own
+          // charge row (route-failover.ts), never as this NanoGPT call.
+          return;
+        }
+        const failoverRoute = readNanoGptRouteFailover(parsedChunk);
+        if (failoverRoute !== undefined) {
+          routeFailover = failoverRoute;
+          return;
+        }
         const receiptId = readNanoGptStreamReceiptId(parsedChunk);
         if (receiptId !== undefined) {
           requestId = receiptId;
@@ -307,6 +340,7 @@ export const nanoGptCostExtractor: MetadataExtractor = {
         return {
           [ApiProvider.NANO_GPT]: {
             ...(requestId !== undefined ? { requestId } : {}),
+            ...(routeFailover !== null ? { routeFailover } : {}),
             ...(costUsd !== null
               ? { usage: { cost: costUsd } }
               : {

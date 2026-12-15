@@ -330,6 +330,61 @@ describe("turn completion (models without tools)", () => {
     expect(rows[1]?.type === "model" && rows[1].settlesTurnHolds).toBeFalsy();
   });
 
+  it("bills a NanoGPT step's route failover as its own row after the turn's own", async () => {
+    // NanoGPT is step-billed (no wire charge): the failover request comes
+    // from the model's own route-failover attempts.
+    const { loop, run, ctx } = setup(
+      ChatModelId.GLM_5_3_UNCENSORED,
+      chunkStream({
+        content: "Answer",
+        finishReason: "stop",
+        usage: { prompt_tokens: 40, completion_tokens: 12, cost: 0.0004 },
+      }),
+    );
+    const deduct = spyOn(
+      ctx.dbWriter,
+      "deductAndEmitCredits",
+    ).mockResolvedValue(undefined);
+    const failoverCost = {
+      upstreamCostUsd: 0.0017,
+      fallbackCostUsd: 0,
+      billingBasis: "upstream_cost" as const,
+      upstreamProvider: ApiProvider.OPENUNCENSORED,
+      requestType: "chat-turn" as const,
+    };
+    const takeFailover = spyOn(loop, "takeRouteFailoverCharges").mockResolvedValue([
+      {
+        apiProvider: ApiProvider.OPENUNCENSORED,
+        providerModel: "glm-5.3-uncensored",
+        credits: 0.4,
+        upstreamCost: failoverCost,
+        tokenUsage: { cachedInputTokens: 0, cacheWriteTokens: 0 },
+        tokens: { inputTokens: 40, outputTokens: 12 },
+        providerJob: { providerJobId: "ou_failover_fixture" },
+        requestCount: 1,
+      },
+    ]);
+
+    await complete(loop, run());
+    await billCompletedSteps(loop);
+
+    expect(takeFailover).toHaveBeenCalled();
+    const rows = deduct.mock.calls.map(([params]) => params);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({
+      apiProvider: loop.p.modelConfig.apiProvider,
+      settlesTurnHolds: true,
+    });
+    expect(rows[1]).toMatchObject({
+      amount: 0.4,
+      apiProvider: ApiProvider.OPENUNCENSORED,
+      upstreamCost: failoverCost,
+      providerJob: { providerJobId: "ou_failover_fixture" },
+      meterChargeKey: "failover:0",
+    });
+    expect(rows[1]?.type === "model" && rows[1].settlesTurnHolds).toBeFalsy();
+  });
+
   it("bills nothing for an empty stream that still reported usage", async () => {
     const { loop, run, billed, errorContents } = setup(
       ChatModelId.GROK_4_7,

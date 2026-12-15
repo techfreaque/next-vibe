@@ -88,7 +88,8 @@ interface ModelCreditPhaseResult {
   modelConfig: ChatModelOption;
   /**
    * The model's next route a dropped stream continues on mid-request
-   * (OpenUncensored -> NanoGPT, route-failover.ts). Absent = no failover.
+   * (OpenUncensored -> NanoGPT, NanoGPT -> OpenUncensored after a malformed
+   * tool call on both attempts; route-failover.ts). Absent = no failover.
    */
   midStreamFailoverRoute?: ChatModelOption;
   effectiveLeadId: string;
@@ -357,19 +358,28 @@ export async function runModelCreditPhase(params: {
 
   // OpenUncensored drops streams mid-reasoning (prod 2026-12-11): such a
   // request continues on the model's next NanoGPT route (not a replay on OU).
-  const nextRoute =
+  // NanoGPT reports a malformed final tool call on both attempts (prod
+  // 2026-12-12..14, GLM 5.3 Uncensored): it continues on OpenUncensored.
+  // Only these two take the same OpenAI-style request with native tool calls.
+  const failoverProvider =
     modelConfig.apiProvider === ApiProvider.OPENUNCENSORED
-      ? getChatModelForUser(
-          data.model,
-          user,
-          availability,
-          (option) =>
-            option.apiProvider !== ApiProvider.NANO_GPT ||
-            isRouteStalled(option, undefined, stallRequester),
-        )
-      : undefined;
+      ? ApiProvider.NANO_GPT
+      : modelConfig.apiProvider === ApiProvider.NANO_GPT
+        ? ApiProvider.OPENUNCENSORED
+        : undefined;
+  const nextRoute = failoverProvider
+    ? getChatModelForUser(
+        data.model,
+        user,
+        availability,
+        (option) =>
+          option.apiProvider !== failoverProvider ||
+          isRouteStalled(option, undefined, stallRequester),
+      )
+    : undefined;
   const midStreamFailoverRoute =
-    nextRoute?.apiProvider === ApiProvider.NANO_GPT &&
+    failoverProvider !== undefined &&
+    nextRoute?.apiProvider === failoverProvider &&
     !isRouteStalled(nextRoute, undefined, stallRequester) &&
     (getMissingProviderKeyMessage(nextRoute) === null ||
       (await hasActiveFixtureReplay(toolExecutionContext)))

@@ -18,6 +18,12 @@ import { z } from "zod";
 import { OPENUNCENSORED_BASE_URL } from "../../models/model-prices/providers/openuncensored";
 import { ApiProvider, upstreamCostToCredits } from "../../models/models";
 import { ChatModelId, chatModelOptionsPool } from "../models";
+import { createNanoGPT, takeNanoGptRouteFailoverCharges } from "./nano-gpt";
+import {
+  GARBLED_REPLACE_HEADER,
+  garbledRetryMarkerSchema,
+  ROUTE_FAILOVER_RULE,
+} from "./openrouter/garbled-guard";
 import { createOpenUncensored, takeOpenUncensoredCharge } from "./openuncensored";
 import { clearRouteStalls, isRouteStalled } from "./route-stall-breaker";
 
@@ -404,4 +410,228 @@ describe("OpenUncensored mid-stream route failover", () => {
     expect(harness.ouChatRequests()).toBe(2);
     expect(harness.nanoBodies()).toHaveLength(0);
   }, 20_000);
+});
+
+/**
+ * Prod 2026-12-12..14 (axs0zGB6, 99 rows): NanoGPT GLM 5.3 Uncensored ended
+ * both attempts of a request with "the final tool call was malformed" after
+ * answer text went out; the turn ended in an error bubble although the model
+ * has an OpenUncensored route. That request now continues there.
+ */
+describe("NanoGPT mid-stream route failover (malformed tool call on both attempts)", () => {
+  const NANO_FAILED_COST_USD = 0.0004;
+  const OU_COST_USD = 0.0017;
+  const MALFORMED =
+    "Partial response received, but the final tool call was malformed and was not executed.";
+  const MALFORMED_LOG = "[NanoGPT] Upstream reported a malformed tool call";
+  const FAILOVER_LOG =
+    "[NanoGPT] Upstream reported a malformed tool call on both attempts: failing over to the next route";
+
+  /** `answer` null = reasoning only; undefined = nothing before the error. */
+  function nanoAttempt(answer: string | null | undefined, receipt: boolean): string {
+    return `${sse(
+      ...(answer === undefined
+        ? []
+        : [{ choices: [{ index: 0, delta: { reasoning_content: "Planning a tool call" } }] }]),
+      ...(typeof answer === "string"
+        ? [{ choices: [{ index: 0, delta: { content: answer } }] }]
+        : []),
+      {
+        error: { message: MALFORMED },
+        ...(receipt
+          ? {
+              usage: { prompt_tokens: 40, completion_tokens: 30 },
+              x_nanogpt_pricing: { costUsd: NANO_FAILED_COST_USD, currency: "USD" },
+            }
+          : {}),
+      },
+    )}data: [DONE]\n\n`;
+  }
+
+  const OU_BODY = `${sse(
+    { choices: [{ index: 0, delta: { content: "Full answer" } }] },
+    { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] },
+    {
+      choices: [],
+      usage: { prompt_tokens: 40, completion_tokens: 12, cost: OU_COST_USD },
+    },
+  )}data: [DONE]\n\n`;
+
+  function nanoSetup(attempts: ReadonlyArray<string>): {
+    nanoRequests: () => number;
+    ouBodies: () => string[];
+    infoCall: (message: string) => LoggerMetadata | undefined;
+    errorCalls: (message: string) => LoggerMetadata[];
+    model: ReturnType<ReturnType<typeof createNanoGPT>["chat"]>;
+  } {
+    if (!OU_ROUTE || !NANO_ROUTE) {
+      expect.unreachable("GLM 5.3 Uncensored needs an OpenUncensored and a NanoGPT route");
+    }
+    const logger = createEndpointLogger(false, defaultLocale);
+    const info = spyOn(logger, "info");
+    spyOn(logger, "warn").mockImplementation(() => undefined);
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    let nanoRequests = 0;
+    const ouBodies: string[] = [];
+    const handler = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      const url = String(input);
+      if (url === `${OPENUNCENSORED_BASE_URL}/chat/completions`) {
+        ouBodies.push(typeof init?.body === "string" ? init.body : "");
+        return Promise.resolve(
+          new Response(OU_BODY, {
+            headers: {
+              "content-type": "text/event-stream",
+              "X-OU-Provider": "served-host",
+              "x-request-id": "ou_failover_fixture",
+            },
+          }),
+        );
+      }
+      const body = attempts[nanoRequests] ?? attempts.at(-1) ?? "";
+      nanoRequests++;
+      return Promise.resolve(
+        new Response(body, {
+          headers: {
+            "content-type": "text/event-stream",
+            "x-request-id": `nano_malformed_${nanoRequests}`,
+          },
+        }),
+      );
+    };
+    const fetchImpl = Object.assign(handler, { preconnect: fetch.preconnect });
+    // Same wiring as ProviderFactory (repository/core/infra.ts).
+    const provider = createNanoGPT(logger, fetchImpl, undefined, NANO_ROUTE.id, {
+      providerModel: NANO_ROUTE.providerModel,
+      route: OU_ROUTE,
+      send: createOpenUncensored(logger, fetchImpl, undefined, OU_ROUTE, fetchImpl)
+        .chatCompletionRequest,
+    });
+    return {
+      nanoRequests: () => nanoRequests,
+      ouBodies: () => ouBodies,
+      infoCall: (message) => info.mock.calls.find(([logged]) => logged === message)?.[1],
+      errorCalls: (message) =>
+        error.mock.calls.flatMap(([logged, metadata]) =>
+          logged === message && metadata !== undefined ? [metadata] : [],
+        ),
+      model: provider.chat(NANO_ROUTE.providerModel),
+    };
+  }
+
+  it("continues on OpenUncensored, replaces the forwarded answer and bills each provider", async () => {
+    const harness = nanoSetup([nanoAttempt(null, false), nanoAttempt("Partial", true)]);
+    const result = streamText({
+      model: harness.model,
+      prompt: "fixture",
+      maxRetries: 0,
+      includeRawChunks: true,
+      headers: { [GARBLED_REPLACE_HEADER]: "1" },
+    });
+    const markers: string[] = [];
+    let textAfterMarker = "";
+    let errors = 0;
+    for await (const part of result.fullStream) {
+      if (part.type === "raw") {
+        const marker = garbledRetryMarkerSchema.safeParse(part.rawValue);
+        if (marker.success) {
+          markers.push(JSON.stringify(part.rawValue));
+          textAfterMarker = "";
+        }
+      } else if (part.type === "text-delta" && markers.length > 0) {
+        textAfterMarker += part.text;
+      } else if (part.type === "error") {
+        errors++;
+      }
+    }
+
+    expect(errors).toBe(0);
+    expect(harness.nanoRequests()).toBe(2);
+    expect(harness.ouBodies()).toHaveLength(1);
+    expect(JSON.parse(harness.ouBodies()[0] ?? "{}").model).toBe(OU_ROUTE?.providerModel);
+    // The retry replaced attempt 1's reasoning; the failover replaces the
+    // forwarded "Partial" with the next route's answer.
+    expect(markers).toHaveLength(2);
+    expect(markers[1]).toContain(ROUTE_FAILOVER_RULE);
+    expect(textAfterMarker).toBe("Full answer");
+
+    const failoverRoute = `${ApiProvider.OPENUNCENSORED}:${OU_ROUTE?.providerModel}`;
+    expect(harness.infoCall(FAILOVER_LOG)).toMatchObject({
+      stallKind: "malformed-tool-call",
+      failoverRoute,
+      answerForwarded: true,
+    });
+    // Both malformed attempts stay error rows, recovered by the failover.
+    const rows = harness.errorCalls(MALFORMED_LOG);
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      expect(row).toMatchObject({ recovered: true });
+    }
+    expect(rows[1]).toMatchObject({
+      alreadyRetried: true,
+      retryBlockedBy: "attempt-already-retried",
+      failingOver: true,
+      failoverBlockedBy: null,
+    });
+    // The NanoGPT route is still held for new turns.
+    expect(isRouteStalled({ apiProvider: ApiProvider.NANO_GPT, providerModel: NANO_ROUTE?.providerModel ?? "" })).toBe(true);
+
+    // Row 1 (the turn's own step): what NanoGPT reported for its attempt,
+    // never the next route's usage.
+    expect((await result.providerMetadata)?.[ApiProvider.NANO_GPT]).toMatchObject({
+      routeFailover: failoverRoute,
+      usage: { cost: NANO_FAILED_COST_USD },
+    });
+    // Row 2: the failover request on OpenUncensored's reported cost.
+    const charges = takeNanoGptRouteFailoverCharges(harness.model, "chat-turn");
+    expect(charges).toHaveLength(1);
+    expect(charges[0]).toMatchObject({
+      apiProvider: ApiProvider.OPENUNCENSORED,
+      providerModel: OU_ROUTE?.providerModel,
+      credits: upstreamCostToCredits(OU_COST_USD, OU_ROUTE),
+      tokens: { inputTokens: 40, outputTokens: 12 },
+      providerJob: { providerJobId: "ou_failover_fixture" },
+      upstreamCost: {
+        upstreamCostUsd: OU_COST_USD,
+        fallbackCostUsd: 0,
+        billingBasis: "upstream_cost",
+        upstreamProvider: ApiProvider.OPENUNCENSORED,
+      },
+    });
+    // Settled once.
+    expect(takeNanoGptRouteFailoverCharges(harness.model, "chat-turn")).toEqual([]);
+  });
+
+  it("never fails over after answer text when the consumer cannot replace it", async () => {
+    const harness = nanoSetup([nanoAttempt(undefined, false), nanoAttempt("Partial", true)]);
+    const result = await drain(
+      streamText({ model: harness.model, prompt: "fixture", maxRetries: 0 }),
+    );
+
+    expect(result.errors).toBe(1);
+    expect(harness.nanoRequests()).toBe(2);
+    expect(harness.ouBodies()).toHaveLength(0);
+    expect(harness.infoCall(FAILOVER_LOG)).toBeUndefined();
+    const rows = harness.errorCalls(MALFORMED_LOG);
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      expect(row).toMatchObject({ recovered: false });
+    }
+    expect(rows[1]).toMatchObject({
+      failingOver: false,
+      failoverBlockedBy: "answer-text-forwarded",
+    });
+    expect(takeNanoGptRouteFailoverCharges(harness.model, "chat-turn")).toEqual([]);
+  });
+
+  it("fails over a reasoning-only attempt without the replace opt-in", async () => {
+    const harness = nanoSetup([nanoAttempt(undefined, false), nanoAttempt(null, false)]);
+    const result = await drain(
+      streamText({ model: harness.model, prompt: "fixture", maxRetries: 0 }),
+    );
+
+    expect(result.errors).toBe(0);
+    expect(result.text).toBe("Full answer");
+    expect(harness.ouBodies()).toHaveLength(1);
+    expect(takeNanoGptRouteFailoverCharges(harness.model, "chat-turn")).toHaveLength(1);
+  });
 });

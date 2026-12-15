@@ -88,6 +88,13 @@ export interface StepUpstreamCost {
    * OpenUncensored usage by design.
    */
   routeFailover?: string;
+  /**
+   * "<apiProvider>:<providerModel>" of the next route when a NanoGPT request
+   * was failed over to it mid-stream (malformed tool call on both attempts).
+   * That request is its own charge row (route-failover.ts); the step bills
+   * only what NanoGPT reported for its own attempt.
+   */
+  nanoGptRouteFailover?: string;
 }
 
 /** What a turn (or a set of finished steps) is charged. */
@@ -372,6 +379,8 @@ export function readStepUpstreamCost(
       providerMetadata?.[ApiProvider.NANO_GPT]?.missingCostEvidence;
     const routeFailover =
       providerMetadata?.[ApiProvider.OPENUNCENSORED]?.routeFailover;
+    const nanoGptRouteFailover =
+      providerMetadata?.[ApiProvider.NANO_GPT]?.routeFailover;
     return {
       costUsd: null,
       provider,
@@ -379,6 +388,10 @@ export function readStepUpstreamCost(
       ...(nanoGptCostEvidence === undefined ? {} : { nanoGptCostEvidence }),
       ...(typeof routeFailover === "string" && routeFailover !== ""
         ? { routeFailover }
+        : {}),
+      ...(typeof nanoGptRouteFailover === "string" &&
+      nanoGptRouteFailover !== ""
+        ? { nanoGptRouteFailover }
         : {}),
     };
   }
@@ -528,6 +541,24 @@ export class TokenAccumulator {
         ctx.upstreamProvider = upstream.provider;
       }
       return upstreamCostToCredits(upstream.costUsd, modelConfig);
+    }
+    if (usesInvoice && upstream.nanoGptRouteFailover !== undefined) {
+      // NanoGPT reported no charge for its failed attempt; the step's output
+      // came from the next route, whose request is settled as its own charge
+      // row with that route's provider. Pricing these tokens at NanoGPT's
+      // tariff would bill the same output twice.
+      ctx.upstreamCostSteps += 1;
+      logger.info(OperationalOutcome.ROUTE_FAILOVER_STEP_BILLED_ON_WIRE, {
+        model: modelConfig.id,
+        apiProvider: modelConfig.apiProvider,
+        providerModel: modelConfig.providerModel,
+        routeFailover: upstream.nanoGptRouteFailover,
+        nanoGptCostEvidence: upstream.nanoGptCostEvidence,
+        ...step,
+        finishReason: completedStep?.finishReason ?? null,
+        providerRequestId: completedStep?.providerRequestId ?? null,
+      });
+      return 0;
     }
     const usage = isJsonRecord(upstream.reportedUsage)
       ? upstream.reportedUsage

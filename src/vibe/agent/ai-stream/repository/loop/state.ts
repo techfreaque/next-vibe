@@ -21,6 +21,7 @@ import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { ChatModelId, ChatModelOption } from "../../models";
 import type { NativeTurnSession } from "../../providers/native-agent/session";
 import type { OpenUncensoredCharge } from "../../providers/openuncensored";
+import type { RouteFailoverCharge } from "../../providers/route-failover";
 import type { AiStreamT } from "../../stream/i18n";
 import type { SystemPromptParams } from "../../system-prompt/builder";
 import type { ProviderFactory } from "../core/infra";
@@ -139,6 +140,12 @@ export interface StreamLoopState {
   /** Tool calls cut off at the output limit this run (truncated-tool-calls.ts). */
   readonly truncatedToolCalls: TruncatedToolCalls;
   takeWireCharge?(): Promise<OpenUncensoredCharge | null>;
+  /**
+   * Charge rows of the requests a step-billed model (NanoGPT) failed over to
+   * its next route mid-stream (route-failover.ts). Wire-billed models carry
+   * theirs in `takeWireCharge().failoverCharges`.
+   */
+  takeRouteFailoverCharges?(): Promise<RouteFailoverCharge[]>;
 
   advanceTip(
     messageId: string | null,

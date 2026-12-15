@@ -27,8 +27,10 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import type { UsageRequestType } from "@/credits/db";
+
 import { agentEnv } from "../../env";
-import { ApiProvider } from "../../models/models";
+import { ApiProvider, type ModelOptionBase } from "../../models/models";
 import {
   readNanoGptRequestId,
   recordNanoGptRequest,
@@ -45,6 +47,11 @@ import {
   type JsonRecord,
 } from "./openrouter/routing";
 import {
+  type RouteChatRequest,
+  RouteFailoverAttempts,
+  type RouteFailoverCharge,
+} from "./route-failover";
+import {
   activeProviderAccountHold,
   activeProviderFamilyHold,
   clearEmptyResponseShape,
@@ -57,8 +64,8 @@ import {
   recordProviderAccountHold,
   recordProviderFamilyHold,
   recordRouteStall,
-  routeStallRequester,
   ROUTE_STALL_HOLD_MS,
+  routeStallRequester,
 } from "./route-stall-breaker";
 import { logProviderRequest } from "./shared/debug-file-logger";
 import { fileToolRepetitionPrompt } from "./shared/file-tool-repetition";
@@ -558,6 +565,52 @@ async function describeRequestShape(
   };
 }
 
+type ChatConfig = ConstructorParameters<
+  typeof OpenAICompatibleChatLanguageModel
+>[1];
+
+/**
+ * NanoGPT chat model that may fail a request over mid-stream to the model's
+ * next route (route-failover.ts); its failover requests are settled as their
+ * own charge rows by `takeNanoGptRouteFailoverCharges`.
+ */
+class NanoGptChatModel extends OpenAICompatibleChatLanguageModel {
+  constructor(
+    modelId: string,
+    config: ChatConfig,
+    private readonly failover: RouteFailoverAttempts | undefined,
+  ) {
+    super(modelId, config);
+  }
+
+  takeRouteFailoverCharges(operation: UsageRequestType): RouteFailoverCharge[] {
+    return this.failover?.take(operation) ?? [];
+  }
+}
+
+/**
+ * Charge rows of the requests a NanoGPT model failed over to its next route
+ * (empty for any other model and when no failover happened).
+ */
+export function takeNanoGptRouteFailoverCharges(
+  model: string | { provider: string },
+  operation: UsageRequestType,
+): RouteFailoverCharge[] {
+  return model instanceof NanoGptChatModel
+    ? model.takeRouteFailoverCharges(operation)
+    : [];
+}
+
+/** The model's next route for a mid-stream failover of NanoGPT chat turns. */
+export interface NanoGptFailoverRoute {
+  /** The NanoGPT providerModel this failover belongs to. */
+  readonly providerModel: string;
+  /** The next route (OpenUncensored for GLM 5.3 Uncensored). */
+  readonly route: ModelOptionBase;
+  /** Sends one chat-completions body to that route's provider. */
+  readonly send: RouteChatRequest;
+}
+
 function nanoGptHeaders(): Record<string, string> {
   return {
     "Content-Type": "application/json",
@@ -576,6 +629,11 @@ export function createNanoGPT(
   fetchImpl: typeof globalThis.fetch,
   clientCache?: ClientPromptCache,
   catalogModelId?: string,
+  /**
+   * Chat turns: the model's next route. A stream whose malformed tool call
+   * survived the retry continues there (tool-call-delta-buffer.ts).
+   */
+  failoverRoute?: NanoGptFailoverRoute,
 ): {
   chat: (modelId: string) => OpenAICompatibleChatLanguageModel;
   /**
@@ -591,6 +649,7 @@ export function createNanoGPT(
 } {
   const createFetch = (
     requestModel: string,
+    failover?: RouteFailoverAttempts,
   ): ((input: RequestInfo | URL, init?: RequestInit) => Promise<Response>) => {
     const fetchAttempt = async (
       input: RequestInfo | URL,
@@ -1347,6 +1406,16 @@ export function createNanoGPT(
           signal: init?.signal,
           resend: () => fetchAttempt(input, init),
         },
+        // A malformed tool call on both attempts continues on the model's
+        // next route (OpenUncensored for GLM 5.3 Uncensored), billed there.
+        ...(failover
+          ? {
+              failover: {
+                route: failover.label,
+                start: () => failover.start(init?.body, init?.signal),
+              },
+            }
+          : {}),
         // A stalled NanoGPT route passes new turns to the model's next route.
         onUpstreamStall: (evidence) => {
           const record = recordRouteStall(ApiProvider.NANO_GPT, requestModel, {
@@ -1372,21 +1441,34 @@ export function createNanoGPT(
         body,
         signal,
       }),
-    chat: (modelId: string): OpenAICompatibleChatLanguageModel =>
-      new OpenAICompatibleChatLanguageModel(modelId, {
-        provider: ApiProvider.NANO_GPT,
-        headers: nanoGptHeaders,
-        includeUsage: true,
-        supportedUrls: () => NANO_GPT_SUPPORTED_IMAGE_URLS,
-        errorStructure: nanoGptErrorStructure,
-        // Real per-call cost (x_nanogpt_pricing / usage.cost) -> provider
-        // metadata, so the call bills real cost x markup.
-        metadataExtractor: nanoGptCostExtractor,
-        url: ({ path }) => `${NANO_GPT_BASE_URL}${path}`,
-        fetch: Object.assign(createFetch(modelId), {
-          preconnect: fetchImpl.preconnect,
-        }),
-      }),
+    chat: (modelId: string): OpenAICompatibleChatLanguageModel => {
+      const failover =
+        failoverRoute?.providerModel === modelId
+          ? new RouteFailoverAttempts(
+              failoverRoute.route,
+              failoverRoute.send,
+              logger,
+            )
+          : undefined;
+      return new NanoGptChatModel(
+        modelId,
+        {
+          provider: ApiProvider.NANO_GPT,
+          headers: nanoGptHeaders,
+          includeUsage: true,
+          supportedUrls: () => NANO_GPT_SUPPORTED_IMAGE_URLS,
+          errorStructure: nanoGptErrorStructure,
+          // Real per-call cost (x_nanogpt_pricing / usage.cost) -> provider
+          // metadata, so the call bills real cost x markup.
+          metadataExtractor: nanoGptCostExtractor,
+          url: ({ path }) => `${NANO_GPT_BASE_URL}${path}`,
+          fetch: Object.assign(createFetch(modelId, failover), {
+            preconnect: fetchImpl.preconnect,
+          }),
+        },
+        failover,
+      );
+    },
   };
 }
 

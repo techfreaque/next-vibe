@@ -1082,6 +1082,100 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     );
   });
 
+  it("fails a malformed tool call on both attempts over to the next route", async () => {
+    // Prod 2026-12-12..14 (NanoGPT GLM 5.3 Uncensored): the retry answered
+    // text, then reported the malformed call again.
+    const error = mock<typeof logger.error>(() => undefined);
+    const info = mock<typeof logger.info>(() => undefined);
+    const malformedEvent = data({
+      error: { code: "malformed_tool_call", message: "Malformed tool call" },
+    });
+    const replacement = sse([
+      text("Partial."),
+      data({
+        error: { code: "malformed_tool_call", message: "Malformed tool call" },
+        x_nanogpt_pricing: { costUsd: 0.0004, currency: "USD" },
+      }),
+    ]);
+    const resend = mock(async () => replacement);
+    const start = mock(async () => sse([text("Replacement."), finish("stop")]));
+
+    const body = await withBufferedToolCalls(sse([malformedEvent]), {
+      provider: "NanoGPT",
+      providerModel: "z-ai/glm-5.3-uncensored",
+      exposeReceiptId: true,
+      logger: { ...logger, error, info },
+      retry: { resend, replaceVisible: true },
+      failover: { route: "openuncensored:glm-5.3-uncensored", start },
+    }).text();
+
+    expect(resend).toHaveBeenCalledTimes(1);
+    expect(start).toHaveBeenCalledTimes(1);
+    const events = body
+      .split("\n\n")
+      .filter((line) => line.startsWith("data: {"))
+      .map((line) => line.slice(6));
+    const markerAt = events.findIndex((event) => event.includes('"rule":"route-failover"'));
+    const receiptAt = events.findIndex((event) => event.includes('"costUsd":0.0004'));
+    const failoverAt = events.findIndex((event) =>
+      event.includes('"nano_gpt_route_failover":"openuncensored:glm-5.3-uncensored"'),
+    );
+    // Replace marker, then this route's receipt, then the failover marker,
+    // then the next route's answer.
+    expect(markerAt).toBeGreaterThan(-1);
+    expect(receiptAt).toBeGreaterThan(markerAt);
+    expect(failoverAt).toBeGreaterThan(receiptAt);
+    expect(body.indexOf("Replacement.")).toBeGreaterThan(body.indexOf("nano_gpt_route_failover"));
+    expect(body).not.toContain('"Malformed tool call"');
+    expect(info).toHaveBeenCalledWith(
+      "[NanoGPT] Upstream reported a malformed tool call on both attempts: failing over to the next route",
+      expect.objectContaining({
+        stallKind: "malformed-tool-call",
+        failoverRoute: "openuncensored:glm-5.3-uncensored",
+        answerForwarded: true,
+      }),
+    );
+    expect(error).toHaveBeenCalledTimes(2);
+    expect(error).toHaveBeenLastCalledWith(
+      "[NanoGPT] Upstream reported a malformed tool call",
+      expect.objectContaining({
+        recovered: true,
+        alreadyRetried: true,
+        failingOver: true,
+      }),
+    );
+  });
+
+  it("keeps the malformed error when answer text went out and cannot be replaced", async () => {
+    const error = mock<typeof logger.error>(() => undefined);
+    const malformedEvent = data({
+      error: { code: "malformed_tool_call", message: "Malformed tool call" },
+    });
+    const resend = mock(async () => sse([text("Partial."), malformedEvent]));
+    const start = mock(async () => sse([text("Replacement."), finish("stop")]));
+
+    const body = await withBufferedToolCalls(sse([malformedEvent]), {
+      provider: "NanoGPT",
+      providerModel: "z-ai/glm-5.3-uncensored",
+      logger: { ...logger, error },
+      retry: { resend, replaceVisible: false },
+      failover: { route: "openuncensored:glm-5.3-uncensored", start },
+    }).text();
+
+    expect(resend).toHaveBeenCalledTimes(1);
+    expect(start).not.toHaveBeenCalled();
+    expect(body).toContain("Malformed tool call");
+    expect(body).not.toContain("Replacement.");
+    expect(error).toHaveBeenLastCalledWith(
+      "[NanoGPT] Upstream reported a malformed tool call",
+      expect.objectContaining({
+        recovered: false,
+        failingOver: false,
+        failoverBlockedBy: "answer-text-forwarded",
+      }),
+    );
+  });
+
   it("reports the original and replacement hosts when the retry also fails", async () => {
     const first = new Response(
       new ReadableStream<Uint8Array>({

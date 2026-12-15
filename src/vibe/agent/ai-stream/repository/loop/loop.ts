@@ -68,6 +68,7 @@ import { DEFAULT_TURN_STEP_LIMIT } from "../../../chat/settings/constants";
 import { findTrailingRepetitionLoop } from "../../../chat/threads/[threadId]/messages/repetition-loop";
 import { ApiProvider, calculateCreditCost } from "../../../models/models";
 import type { ChatModelOption } from "../../models";
+import { takeNanoGptRouteFailoverCharges } from "../../providers/nano-gpt";
 import { NativeGatewayPump } from "../../providers/native-agent/gateway-pump";
 import {
   GARBLED_REPLACE_HEADER,
@@ -83,6 +84,7 @@ import {
   type OpenUncensoredCharge,
   takeOpenUncensoredCharge,
 } from "../../providers/openuncensored";
+import type { RouteFailoverCharge } from "../../providers/route-failover";
 import {
   activeProviderAccountHold,
   activeProviderFamilyHold,
@@ -258,14 +260,33 @@ export class StreamLoop implements StreamLoopState {
 
   private wireBillingModel?: LanguageModel;
   private wireCharge?: Promise<OpenUncensoredCharge | null>;
+  /** Step-billed model whose mid-stream failovers are their own rows. */
+  private failoverBillingModel?: LanguageModel;
+  private failoverCharges?: RouteFailoverCharge[];
 
-  takeWireCharge(): Promise<OpenUncensoredCharge | null> {
-    const { toolExecutionContext, nativeMeter } = this.p;
-    const requestType = toolExecutionContext.cronTaskId
+  private turnRequestType(): "cron-turn" | "headless-turn" | "chat-turn" {
+    const { toolExecutionContext } = this.p;
+    return toolExecutionContext.cronTaskId
       ? "cron-turn"
       : toolExecutionContext.headless
         ? "headless-turn"
         : "chat-turn";
+  }
+
+  takeRouteFailoverCharges(): Promise<RouteFailoverCharge[]> {
+    if (!this.failoverBillingModel) {
+      return Promise.resolve([]);
+    }
+    this.failoverCharges ??= takeNanoGptRouteFailoverCharges(
+      this.failoverBillingModel,
+      this.turnRequestType(),
+    );
+    return Promise.resolve(this.failoverCharges);
+  }
+
+  takeWireCharge(): Promise<OpenUncensoredCharge | null> {
+    const { nativeMeter } = this.p;
+    const requestType = this.turnRequestType();
     if (nativeMeter) {
       // A native turn bills what its CLI measured, finished or not.
       this.wireCharge ??= nativeMeter.waitForLiveTurn().then(async () => {
@@ -1256,6 +1277,8 @@ export class StreamLoop implements StreamLoopState {
     }
     if (modelConfig.apiProvider === ApiProvider.OPENUNCENSORED) {
       this.wireBillingModel = languageModel;
+    } else if (modelConfig.apiProvider === ApiProvider.NANO_GPT) {
+      this.failoverBillingModel = languageModel;
     }
     let completion: GenerateTextEndEvent | undefined;
     const streamResult = aiStreamText({

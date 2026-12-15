@@ -1,12 +1,15 @@
 /**
  * Mid-stream route failover: one request of a model sent to the model's NEXT
  * route after its first route dropped the stream before any answer text or
- * tool call (tool-call-delta-buffer.ts `failover`).
+ * tool call, or reported a malformed tool call on both attempts
+ * (tool-call-delta-buffer.ts `failover`).
  *
  * Prod 2026-12-11 (OpenUncensored GLM 5.3 Uncensored): the router cut streams
  * mid-reasoning; the turn ended with a bubble holding only reasoning. The
  * route stall breaker already moves NEW turns to the next route; this moves
- * the request in flight.
+ * the request in flight. OpenUncensored fails over to NanoGPT, NanoGPT to
+ * OpenUncensored (prod 2026-12-12..14: NanoGPT GLM 5.3 Uncensored, malformed
+ * final tool call on both attempts).
  *
  * Billing: each provider is billed for what it charged. The dropped route's
  * attempt stays on its own provider's charge; the request sent here is
@@ -27,7 +30,7 @@ import type {
 } from "@/credits/db";
 
 import {
-  type ApiProvider,
+  ApiProvider,
   calculateTokenCostUsd,
   listedCostToCredits,
   type ModelOptionBase,
@@ -42,6 +45,7 @@ import {
 import {
   readNanoGptCostUsd,
   readNanoGptStreamReceiptId,
+  readOpenUncensoredCostUsd,
 } from "./shared/upstream-cost";
 
 /** One charge row for a request the next route served. */
@@ -120,14 +124,21 @@ function deltaChars(chunk: JSONValue): number {
   return chars;
 }
 
-function observeChunk(attempt: FailoverAttempt, chunk: JSONValue): void {
+function observeChunk(
+  attempt: FailoverAttempt,
+  chunk: JSONValue,
+  apiProvider: ApiProvider,
+): void {
   const receiptId = readNanoGptStreamReceiptId(chunk);
   if (receiptId !== undefined) {
     attempt.requestId = receiptId;
     attempt.costUsd = null;
   }
   attempt.outputChars += deltaChars(chunk);
-  attempt.costUsd = readNanoGptCostUsd(chunk) ?? attempt.costUsd;
+  attempt.costUsd =
+    (apiProvider === ApiProvider.OPENUNCENSORED
+      ? readOpenUncensoredCostUsd(chunk)
+      : readNanoGptCostUsd(chunk)) ?? attempt.costUsd;
   if (!isJsonRecord(chunk) || !isJsonRecord(chunk.usage)) {
     return;
   }
@@ -152,6 +163,7 @@ function observeChunk(attempt: FailoverAttempt, chunk: JSONValue): void {
 function observeBody(
   body: ReadableStream<Uint8Array>,
   attempt: FailoverAttempt,
+  apiProvider: ApiProvider,
 ): ReadableStream<Uint8Array> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
@@ -166,7 +178,7 @@ function observeBody(
       const data = line.slice(5).trim();
       const chunk = data === "[DONE]" ? undefined : parseJson(data);
       if (chunk !== undefined) {
-        observeChunk(attempt, chunk);
+        observeChunk(attempt, chunk, apiProvider);
       }
     }
   };
@@ -279,11 +291,14 @@ export class RouteFailoverAttempts {
       attempt.endedAt = Date.now();
       return response;
     }
-    return new Response(observeBody(response.body, attempt), {
-      status: response.status,
-      statusText: response.statusText,
-      headers: response.headers,
-    });
+    return new Response(
+      observeBody(response.body, attempt, this.route.apiProvider),
+      {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+      },
+    );
   }
 
   /** One charge row per failover request with charge evidence; clears them. */

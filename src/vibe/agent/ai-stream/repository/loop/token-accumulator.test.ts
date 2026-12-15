@@ -588,6 +588,60 @@ describe("TokenAccumulator actual upstream cost billing", () => {
     }
   });
 
+  it("bills a NanoGPT step the failover route served only for NanoGPT's own receipt", () => {
+    // Prod 2026-12-12..14: NanoGPT GLM 5.3 Uncensored reported a malformed
+    // tool call on both attempts; OpenUncensored served the request and is
+    // billed as its own charge row. The step must not bill its tokens again.
+    const model = {
+      ...getChatModelById(ChatModelId.GLM_5_3_UNCENSORED),
+      apiProvider: ApiProvider.NANO_GPT,
+    };
+    const route = "openuncensored:glm-5.3-uncensored";
+    const unpriced = readStepUpstreamCost({
+      [ApiProvider.NANO_GPT]: {
+        requestId: "nano-malformed-2",
+        routeFailover: route,
+        missingCostEvidence: { sawUsage: false },
+      },
+    });
+    expect(unpriced.nanoGptRouteFailover).toBe(route);
+    const warn = spyOn(logger, "warn");
+    const info = spyOn(logger, "info");
+    try {
+      const ctx = freshCounters();
+      expect(
+        TokenAccumulator.recordUpstreamCost(ctx, model, FIRST_STEP, unpriced, logger),
+      ).toBe(0);
+      expect(warn).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.ROUTE_FAILOVER_STEP_BILLED_ON_WIRE,
+        expect.objectContaining({ routeFailover: route }),
+      );
+      // The listed token price never applies to the served tokens.
+      expect(
+        TokenAccumulator.resolveCharge(ctx, model, FIRST_STEP).credits,
+      ).toBe(0);
+
+      // A receipt NanoGPT reported for its failed attempt is its charge.
+      const receipted = freshCounters();
+      TokenAccumulator.recordUpstreamCost(
+        receipted,
+        model,
+        FIRST_STEP,
+        readStepUpstreamCost({
+          [ApiProvider.NANO_GPT]: { routeFailover: route, usage: { cost: 0.0004 } },
+        }),
+        logger,
+      );
+      expect(
+        TokenAccumulator.resolveCharge(receipted, model, FIRST_STEP).upstreamCost,
+      ).toMatchObject({ upstreamCostUsd: 0.0004, fallbackCostUsd: 0 });
+    } finally {
+      warn.mockRestore();
+      info.mockRestore();
+    }
+  });
+
   it("uses the reported price of a flat request and the flat fee for missing cost", () => {
     const flat = getChatModelById(ChatModelId.UNCENSORED_LM_V1_2);
     expect(typeof flat.creditCost).toBe("number");

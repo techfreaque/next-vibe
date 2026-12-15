@@ -26,6 +26,7 @@ import {
   withNanoGptReceiptId,
 } from "../../../shared/provider-job-id";
 import type { OpenUncensoredCharge } from "../../providers/openuncensored";
+import type { RouteFailoverCharge } from "../../providers/route-failover";
 import { RESPONSE_SHAPE_METADATA_KEY } from "../../providers/shared/streaming-tool-call-processor";
 import { AbortReason, isStreamAbort, StreamErrorType } from "../core/constants";
 import { clearStreamingState } from "../core/stream";
@@ -136,12 +137,25 @@ export function abortReasonAsError(
   );
 }
 
-/** Credits of the requests a mid-stream route failover sent to the next route. */
-function routeFailoverCredits(wireCharge: OpenUncensoredCharge | null): number {
-  const credits = (wireCharge?.failoverCharges ?? []).reduce(
-    (sum, charge) => sum + charge.credits,
-    0,
+/**
+ * The requests a mid-stream route failover sent to the model's next route:
+ * from the wire charge (OpenUncensored), else from the step-billed model
+ * (NanoGPT).
+ */
+async function routeFailoverCharges(
+  state: StreamLoopState,
+  wireCharge: OpenUncensoredCharge | null,
+): Promise<RouteFailoverCharge[]> {
+  return (
+    wireCharge?.failoverCharges ??
+    (await state.takeRouteFailoverCharges?.()) ??
+    []
   );
+}
+
+/** Credits of the requests a mid-stream route failover sent to the next route. */
+function routeFailoverCredits(charges: RouteFailoverCharge[]): number {
+  const credits = charges.reduce((sum, charge) => sum + charge.credits, 0);
   return Math.round(credits * 100) / 100;
 }
 
@@ -153,10 +167,10 @@ function routeFailoverCredits(wireCharge: OpenUncensoredCharge | null): number {
  */
 async function deductRouteFailoverCharges(
   state: StreamLoopState,
-  wireCharge: OpenUncensoredCharge | null,
+  charges: RouteFailoverCharge[],
 ): Promise<void> {
   const { ctx, model, user } = state.p;
-  for (const [index, charge] of (wireCharge?.failoverCharges ?? []).entries()) {
+  for (const [index, charge] of charges.entries()) {
     await ctx.dbWriter.deductAndEmitCredits({
       user,
       amount: charge.credits,
@@ -196,7 +210,8 @@ export async function billCompletedSteps(
     return null;
   }
   const wireCharge = (await state.takeWireCharge?.()) ?? null;
-  const failoverCredits = routeFailoverCredits(wireCharge);
+  const failoverCharges = await routeFailoverCharges(state, wireCharge);
+  const failoverCredits = routeFailoverCredits(failoverCharges);
   const steps = TokenAccumulator.unbilledCompletedSteps(ctx);
   const metered = state.p.nativeMeter?.reading();
   if (
@@ -254,7 +269,7 @@ export async function billCompletedSteps(
     });
   if (wireCharge) {
     await deduct();
-    await deductRouteFailoverCharges(state, wireCharge);
+    await deductRouteFailoverCharges(state, failoverCharges);
   }
   const turnCreditCost = ctx.dbWriter.toolExecutionContext.ownerUsageRun
     ? 0
@@ -292,6 +307,7 @@ export async function billCompletedSteps(
   }
   if (!wireCharge) {
     await deduct();
+    await deductRouteFailoverCharges(state, failoverCharges);
   }
   return { messageId, creditCost: turnCreditCost };
 }
@@ -459,7 +475,8 @@ export async function complete(
   // (deductAndEmitCredits skips amount <= 0, so the whole turn was free).
   // Actual-cost models bill the summed real per-step cost.
   const wireCharge = (await state.takeWireCharge?.()) ?? null;
-  const failoverCredits = routeFailoverCredits(wireCharge);
+  const failoverCharges = await routeFailoverCharges(state, wireCharge);
+  const failoverCredits = routeFailoverCredits(failoverCharges);
   const resolvedCharge =
     wireCharge ??
     (turnProducedOutput
@@ -525,7 +542,7 @@ export async function complete(
     ...(failoverCredits > 0
       ? {
           routeFailoverCredits: failoverCredits,
-          routeFailoverRequests: wireCharge?.failoverCharges?.length ?? 0,
+          routeFailoverRequests: failoverCharges.length,
         }
       : {}),
     upstreamCostUsd: upstreamCost?.upstreamCostUsd ?? null,
@@ -1243,7 +1260,7 @@ export async function complete(
     providerJob:
       wireCharge?.providerJob ?? mergeProviderJobIds(ctx.providerJobIds),
   });
-  await deductRouteFailoverCharges(state, wireCharge);
+  await deductRouteFailoverCharges(state, failoverCharges);
 
   // Flush ALL pending throttled writes BEFORE signaling idle. Anyone who
   // reads the thread the moment streamingState flips (queued turns, tests,

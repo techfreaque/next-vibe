@@ -1553,6 +1553,16 @@ const failureEnvelope = z.object({
     .catch(undefined),
 });
 
+function openUncensoredHeaders(): Record<string, string> {
+  return {
+    "Content-Type": "application/json",
+    // eslint-disable-next-line i18next/no-literal-string
+    Authorization: `Bearer ${agentEnv.OPENUNCENSORED_API_KEY}`,
+    "X-OU-Strategy": OPENUNCENSORED_STRATEGY,
+    "X-Title": "unbottled.ai",
+  };
+}
+
 /**
  * Create an OpenUncensored provider using the OpenAI-compatible Chat API.
  */
@@ -1571,6 +1581,16 @@ export function createOpenUncensored(
   failoverRoute?: ModelOptionBase,
 ): {
   chat: (modelId: string) => OpenAICompatibleChatLanguageModel;
+  /**
+   * One streamed chat-completions request outside the AI SDK, through the
+   * same wrapper as `chat()` (error logs, tool-call buffer, stall breaker).
+   * Used by a mid-stream route failover from NanoGPT (route-failover.ts).
+   */
+  chatCompletionRequest: (
+    modelId: string,
+    body: string,
+    signal: AbortSignal | null | undefined,
+  ) => Promise<Response>;
 } {
   const createFetch = (
     fetchChatAttempt: typeof globalThis.fetch,
@@ -1961,6 +1981,19 @@ export function createOpenUncensored(
   };
 
   return {
+    // The failover request is billed from the wire by its RouteFailoverAttempts
+    // (route-failover.ts), not as an OpenUncensored chat model attempt.
+    chatCompletionRequest: (modelId, body, signal) =>
+      createFetch(
+        fetchImpl,
+        modelId,
+        undefined,
+      )(`${OPENUNCENSORED_BASE_URL}/chat/completions`, {
+        method: "POST",
+        headers: openUncensoredHeaders(),
+        body,
+        signal,
+      }),
     chat: (modelId: string): OpenAICompatibleChatLanguageModel => {
       const attempts = new OpenUncensoredAttempts();
       const fetchChatAttempt = attempts.wrap(fetchImpl);
@@ -1980,13 +2013,7 @@ export function createOpenUncensored(
         modelId,
         {
           provider: ApiProvider.OPENUNCENSORED,
-          headers: (): Record<string, string> => ({
-            "Content-Type": "application/json",
-            // eslint-disable-next-line i18next/no-literal-string
-            Authorization: `Bearer ${agentEnv.OPENUNCENSORED_API_KEY}`,
-            "X-OU-Strategy": OPENUNCENSORED_STRATEGY,
-            "X-Title": "unbottled.ai",
-          }),
+          headers: openUncensoredHeaders,
           includeUsage: true,
           metadataExtractor: costExtractor,
           url: ({ path }) => `${OPENUNCENSORED_BASE_URL}${path}`,

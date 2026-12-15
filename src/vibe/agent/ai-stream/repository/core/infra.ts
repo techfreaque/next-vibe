@@ -67,7 +67,9 @@ export class ProviderFactory {
     timing?: TurnTiming,
     /**
      * Chat turns: the model's next route, for a mid-stream failover when the
-     * first route drops the stream before any answer (route-failover.ts).
+     * first route drops the stream before any answer (OpenUncensored ->
+     * NanoGPT) or reports a malformed tool call on both attempts (NanoGPT ->
+     * OpenUncensored; route-failover.ts).
      */
     failoverRoute?: ModelOptionBase,
     /** Native agent turn: the loop's usage meter (grant, billing, stop). */
@@ -127,7 +129,27 @@ export class ProviderFactory {
         return createVeniceAI(logger, fetchImpl, clientCache);
 
       case ApiProvider.NANO_GPT:
-        return createNanoGPT(logger, fetchImpl, clientCache, modelOption.id);
+        return createNanoGPT(
+          logger,
+          fetchImpl,
+          clientCache,
+          modelOption.id,
+          // Only OpenUncensored routes take the same OpenAI-style request
+          // with native tool calls; other providers prompt-engineer tools.
+          failoverRoute?.apiProvider === ApiProvider.OPENUNCENSORED
+            ? {
+                providerModel: modelOption.providerModel,
+                route: failoverRoute,
+                send: createOpenUncensored(
+                  logger,
+                  fetchImpl,
+                  undefined,
+                  failoverRoute,
+                  rawFetchImpl,
+                ).chatCompletionRequest,
+              }
+            : undefined,
+        );
 
       case ApiProvider.OPENUNCENSORED:
         return createOpenUncensored(

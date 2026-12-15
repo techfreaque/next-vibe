@@ -762,14 +762,21 @@ async function* transformEvents(
             ? "cannot-replace-forwarded-output"
             : null;
 
-  const failoverBlockedBy = (): string | null =>
+  /**
+   * `answerReplaceable`: the failure is one the retry would also replace
+   * forwarded answer text for (malformed tool call on both attempts), so the
+   * failover may replace it too, through the same replace marker, when the
+   * consumer understands it (`retry.replaceVisible`).
+   */
+  const failoverBlockedBy = (answerReplaceable = false): string | null =>
     !opts.failover
       ? "no-failover-route"
       : failedOver
         ? "already-failed-over"
         : opts.retry?.signal?.aborted || signal.aborted
           ? "request-aborted"
-          : answerForwarded
+          : answerForwarded &&
+              !(answerReplaceable && opts.retry?.replaceVisible === true)
             ? "answer-text-forwarded"
             : toolCallsForwarded
               ? "tool-call-forwarded"
@@ -785,8 +792,14 @@ async function* transformEvents(
    * behaviour it had without a failover route.
    */
   async function* failOver(
-    kind: "interrupted" | "body-terminated" | "eof-before-finish",
+    kind:
+      | "interrupted"
+      | "body-terminated"
+      | "eof-before-finish"
+      | "malformed-tool-call",
     failedAt: number,
+    /** The failed attempt's billing receipt (usage / pricing), if it sent one. */
+    receipt?: Chunk,
   ): AsyncGenerator<string, "started" | "aborted" | "unavailable"> {
     const failover = opts.failover;
     if (!failover) {
@@ -797,7 +810,9 @@ async function* transformEvents(
     const attemptElapsedMs = Math.round(failedAt - openedAt);
     // The failed attempt's error is recorded once the replacement ends.
     opts.logger.info(
-      `[${opts.provider}] Stream dropped before any answer: failing over to the next route`,
+      kind === "malformed-tool-call"
+        ? `[${opts.provider}] Upstream reported a malformed tool call on both attempts: failing over to the next route`
+        : `[${opts.provider}] Stream dropped before any answer: failing over to the next route`,
       {
         model,
         stallKind: kind,
@@ -807,6 +822,7 @@ async function* transformEvents(
         providerRequestId,
         providerEdgeId,
         reasoningForwarded: visibleForwarded,
+        answerForwarded,
         heldToolCalls: pending.size,
         streamFailureEvidence: {
           bodyBytes: readProgress.bodyBytes,
@@ -871,6 +887,15 @@ async function* transformEvents(
           host: droppedRoute,
         },
       });
+    }
+    if (receipt) {
+      // What the dropped route charged for its attempt stays its own charge.
+      yield sseData({ ...receipt, error: undefined, choices: [] });
+    }
+    if (opts.exposeReceiptId) {
+      // The next route's usage is settled as its own charge row
+      // (route-failover.ts): the extractor keeps this route's receipt.
+      yield sseData({ choices: [], nano_gpt_route_failover: failover.route });
     }
     return "started";
   }
@@ -1541,7 +1566,16 @@ async function* transformEvents(
             attemptElapsedMs: Math.round(performance.now() - openedAt),
           });
         }
-        const canFailOver = interrupted && failoverBlockedBy() === null;
+        // Prod 2026-12-12..14 (NanoGPT GLM 5.3 Uncensored, 99 rows): both
+        // attempts ended in "the final tool call was malformed". The model's
+        // next route gets the request instead of an error bubble; forwarded
+        // answer text is replaced exactly like the retry would.
+        const failoverBlocked =
+          interrupted || malformedOnRetry
+            ? failoverBlockedBy(malformedOnRetry)
+            : null;
+        const canFailOver =
+          (interrupted || malformedOnRetry) && failoverBlocked === null;
         if (malformed || busy || interrupted || hostOverflow) {
           const upstreamStatus =
             explicitUpstreamHttpStatus(errorMessage) ??
@@ -1580,6 +1614,10 @@ async function* transformEvents(
             retrying: canRetry,
             alreadyRetried: retried,
             retryBlockedBy,
+            ...((interrupted || malformedOnRetry) && {
+              failingOver: canFailOver,
+              failoverBlockedBy: failoverBlocked,
+            }),
             providerRequestId,
             upstreamReason: errorKey,
             upstreamErrorCode: knownErrorCode ?? undefined,
@@ -1606,7 +1644,11 @@ async function* transformEvents(
           );
         }
         if (canFailOver) {
-          const outcome = yield* failOver("interrupted", performance.now());
+          const outcome = yield* failOver(
+            malformedOnRetry ? "malformed-tool-call" : "interrupted",
+            performance.now(),
+            malformedOnRetry && hasReceipt ? chunk : undefined,
+          );
           if (outcome === "aborted") {
             return;
           }
