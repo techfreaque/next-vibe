@@ -179,6 +179,18 @@ type OpenRouterVideoPolicyRefusal = {
   upstreamCostUsd?: number;
 };
 
+/** Leading provider wording of an error reason, without quoted or trailing detail. */
+export function providerReasonPrefix(
+  reason: string | undefined,
+): string | null {
+  const prefix =
+    reason
+      ?.split(/["'`:.\n]/, 1)[0]
+      ?.trim()
+      .slice(0, 80) ?? "";
+  return prefix === "" ? null : prefix;
+}
+
 /**
  * Auto-detect the OpenRouter input-reference kind from the URL file extension.
  * .mp4/.webm/.mov → video, audio files → audio, everything else → image.
@@ -497,6 +509,10 @@ export async function generateVideoWithOpenRouter(params: {
         providerStepEvidence: {
           ...submitEvidence.providerStepEvidence,
           hasProviderMessage: Boolean(reason?.trim()),
+          // The provider's wording up to its first quote, colon or period,
+          // never the quoted input (prod 2026-12-15 yp-RYuHEWjI4OJdJ: a
+          // grok-imagine 400 logged no reason at all).
+          providerReasonPrefix: providerReasonPrefix(reason),
           reportedPolicySubject: policySubject ?? null,
           providerErrorCode:
             typeof providerErrorCode === "number" &&

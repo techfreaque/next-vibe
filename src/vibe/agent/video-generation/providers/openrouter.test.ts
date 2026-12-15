@@ -21,7 +21,10 @@ import definition from "../definition";
 import { scopedTranslation } from "../i18n";
 import * as models from "../models";
 import { VideoGenerationRepository } from "../repository";
-import { generateVideoWithOpenRouter } from "./openrouter";
+import {
+  generateVideoWithOpenRouter,
+  providerReasonPrefix,
+} from "./openrouter";
 
 let originalKey: typeof agentEnv.OPENROUTER_API_KEY;
 beforeEach(() => {
@@ -512,4 +515,40 @@ it("logs attempt telemetry when OpenRouter video refusal stats stay 404", async 
       responseStatuses: [404, 404, 404, 404, 404],
     }),
   );
+});
+
+it("logs the provider's leading wording of a submit 400, never its quoted input", async () => {
+  const logger = createEndpointLogger(false, "en-US");
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const handler = mock(async () =>
+    Response.json(
+      {
+        error: {
+          code: 400,
+          message:
+            "Reference image aspect ratio is not supported: 'private fixture'",
+        },
+      },
+      { status: 400 },
+    ),
+  );
+  const result = await generateVideoWithOpenRouter({
+    providerModel: "fixture",
+    prompt: "fixture",
+    fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
+    logger,
+    locale: "en-US",
+  });
+  expect(result.success).toBe(false);
+  expect(error).toHaveBeenCalledWith(
+    "[OpenRouter Video] Submit failed",
+    expect.objectContaining({
+      providerStepEvidence: expect.objectContaining({
+        providerReasonPrefix: "Reference image aspect ratio is not supported",
+      }),
+    }),
+  );
+  expect(JSON.stringify(error.mock.calls)).not.toContain("private fixture");
+  expect(providerReasonPrefix(undefined)).toBeNull();
+  expect(providerReasonPrefix("'quoted only'")).toBeNull();
 });
