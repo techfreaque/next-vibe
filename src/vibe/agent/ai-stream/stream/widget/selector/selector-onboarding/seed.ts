@@ -81,7 +81,7 @@ function wait(ms: number): Promise<void> {
  * onboarding offline (prod H--Lb9H34NFqWjdB / 5UCfx2NZgF6s3O6W).
  */
 function waitUntilOnlineOrUnload(): Promise<boolean> {
-  if (isOnline() !== false) {
+  if (isOnline()) {
     return Promise.resolve(true);
   }
   if (typeof window === "undefined") {
@@ -101,12 +101,12 @@ function waitUntilOnlineOrUnload(): Promise<boolean> {
       resolve(online);
     };
     stopOnline = addWindowListener("online", () => {
-      if (isOnline() !== false) {
+      if (isOnline()) {
         done(true);
       }
     });
     stopPageHide = addWindowListener("pagehide", (event) => {
-      if (!("persisted" in event) || event.persisted !== true) {
+      if (!("persisted" in event) || !event.persisted) {
         done(false);
       }
     });
@@ -173,7 +173,7 @@ export async function addSkillFavorites({
   const { user, logger, locale } = deps;
   const created: SeededFavorite[] = [];
   for (const variant of variants) {
-    if (isOnline() === false && !(await waitUntilOnlineOrUnload())) {
+    if (!isOnline() && !(await waitUntilOnlineOrUnload())) {
       break;
     }
     const merged = formatSkillId(skillId, variant?.id);
@@ -204,13 +204,13 @@ export async function addSkillFavorites({
       let result = await createOnce();
       const firstFailure = result.success ? null : result;
       if (firstFailure && isRetryableFavoriteFailure(firstFailure)) {
-        if (isOnline() === false) {
+        if (!isOnline()) {
           if (!(await waitUntilOnlineOrUnload())) {
             break;
           }
         } else {
           await wait(FAVORITE_RETRY_DELAY_MS);
-          if (isOnline() === false && !(await waitUntilOnlineOrUnload())) {
+          if (!isOnline() && !(await waitUntilOnlineOrUnload())) {
             break;
           }
         }

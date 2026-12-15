@@ -156,7 +156,8 @@ export function getGeolocation(): Promise<GeolocationCoordinates | null> {
 
 /** Browser connectivity flag (false = the OS/browser reports offline). */
 export function isOnline(): boolean {
-  return navigator.onLine;
+  // Headless runtimes can have a navigator without a connectivity flag.
+  return !Object.is(navigator.onLine, false);
 }
 
 /**
