@@ -80,8 +80,10 @@ export class ProviderFactory {
      * "chat-stream": chat turns (stream timing, no idle deadline on streams).
      * "api": v1 callers hold the request open themselves; no idle deadline
      * on any completion POST, streaming or not.
+     * "bridge": gap-fill media bridges (handlers/bridge-call.ts), a
+     * non-streaming call the chat turn holds open; same transport as "api".
      */
-    mode?: "chat-stream" | "api",
+    mode?: "chat-stream" | "api" | "bridge",
     timing?: TurnTiming,
     /**
      * Chat turns: the model's next route, for a mid-stream failover when the
@@ -132,7 +134,7 @@ export class ProviderFactory {
             logger,
             modelOption.apiProvider,
           )
-        : mode === "api"
+        : mode === "api" || mode === "bridge"
           ? waitForProviderResponse(rawFetchImpl)
           : rawFetchImpl;
     switch (modelOption.apiProvider) {
@@ -246,7 +248,7 @@ export class ProviderFactory {
                   logger,
                   "OpenRouter",
                 )
-              : mode === "api"
+              : mode === "api" || mode === "bridge"
                 ? waitForProviderResponse(scopedFetch)
                 : scopedFetch;
           // Sort all object keys in request body for stable caching

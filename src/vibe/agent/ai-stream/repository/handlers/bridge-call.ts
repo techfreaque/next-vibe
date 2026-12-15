@@ -2,7 +2,7 @@
 
 import "server-only";
 
-import type { FilePart, ImagePart } from "ai";
+import type { FilePart, ImagePart, ModelMessage } from "ai";
 import {
   APICallError,
   generateText as aiGenerateText,
@@ -67,6 +67,9 @@ import {
   type MessageVariant,
   ModalityResolver,
 } from "../core/modality-resolver";
+import { stepOutputTokenLimit } from "../core/output-token-limit";
+import { tokenCalibrationForCreator } from "../core/token-calibration";
+import { estimateModelMessageTokens } from "../core/token-estimator";
 import { isProviderTermsRefusalText } from "../errors/provider-error-key";
 import { readCacheUsage, TokenAccumulator } from "../loop/token-accumulator";
 import { addBridgeProviderTime } from "./bridge-provider-time";
@@ -250,7 +253,7 @@ type BridgeModelOption = ModelOptionTokenBased & { id: BridgeModelId };
 /**
  * Why one attempt ended. refusal-reply / content-filter / empty-output /
  * provider-moderation are content refusals (deterministic, never re-sent to
- * the same model); attempt-deadline and request-error are provider errors.
+ * the same model); request-error is a provider error.
  */
 type BridgeAttemptStage =
   | "ok"
@@ -258,7 +261,6 @@ type BridgeAttemptStage =
   | "content-filter"
   | "empty-output"
   | "provider-moderation"
-  | "attempt-deadline"
   | "request-error"
   | "aborted";
 
@@ -270,13 +272,14 @@ type BridgeAttemptStage =
 export interface BridgeAttemptRecord {
   modelId: string;
   apiProvider: string;
-  /** 1 or 2: the same model gets one retry after a request error (never after a deadline). */
+  /** 1 or 2: the same model gets one retry after a transient request error. */
   attempt: number;
   stage: BridgeAttemptStage;
   durationMs: number;
-  deadlineMs: number;
-  /** Who ended a failed call: our parent stream, our deadline, or upstream. */
-  endedBy?: "parent-stream" | "attempt-deadline" | "provider-or-sdk";
+  /** Output budget sent with the call (route maxOutputTokens, output-token-limit.ts). */
+  maxOutputTokens?: number;
+  /** Who ended a failed call: our parent stream (stop, drain) or upstream / transport. */
+  endedBy?: BridgeAttemptEndedBy;
   /** Parent stream abort reason (e.g. user_cancelled). */
   abortReason?: string;
   upstreamStatus?: number;
@@ -291,8 +294,18 @@ export interface BridgeAttemptRecord {
   /** Usage of an answered call: tells a long write from a slow upstream. */
   outputTokens?: number;
   reasoningTokens?: number;
+  /**
+   * Characters of the raw answer and of the returned reasoning on an
+   * unusable answer: tells "reasoning held the answer" from "nothing written"
+   * (prod uNAuFp 12-15: 408 of 411 output tokens were reasoning, text empty).
+   */
+  textChars?: number;
+  reasoningChars?: number;
   error?: string;
 }
+
+/** Who ended a failed bridge call. */
+export type BridgeAttemptEndedBy = "parent-stream" | "provider-or-sdk";
 
 /** Record the wire shape without retaining a provider body or header value. */
 export function describeBridgeResponse(error: APICallError): {
@@ -375,15 +388,11 @@ function abortReasonOf(signal: AbortSignal): string {
 
 /**
  * Whether a failed bridge attempt gets a second call on the same model.
- * Only a transient request error on the first attempt does. A deadline means
- * this payload needs longer than the attempt budget on this model: re-sending
- * it waits a second full deadline for the same result (12-08: a 17.5 MB video
- * hit 150 s twice on GLM 5.3 Flash, then Qwen described it), so the chain
- * falls back to the next model instead.
+ * Only a transient request error on the first attempt does.
  */
 export function retriesSameModel(
   attemptIndex: number,
-  endedBy: "parent-stream" | "attempt-deadline" | "provider-or-sdk",
+  endedBy: BridgeAttemptEndedBy,
   apiError?: Pick<APICallError, "isRetryable" | "statusCode">,
 ): boolean {
   return (
@@ -402,7 +411,7 @@ export function retriesSameModel(
  * Every call lands in `attempts`; only debug lines are logged here, the
  * caller writes ONE row per bridge outcome.
  */
-async function attemptBridgeModel(params: {
+export async function attemptBridgeModel(params: {
   model: BridgeModelOption;
   toolExecutionContext: ToolExecutionContext;
   contentPart: ImagePart | FilePart;
@@ -422,21 +431,41 @@ async function attemptBridgeModel(params: {
     model,
     logger,
     params.toolExecutionContext,
+    undefined,
+    "bridge",
   );
 
-  // Bridge calls are auxiliary (a description, not the turn itself) and
-  // upload large inline payloads (base64 video/audio) - a hung provider
-  // connection must never stall the whole stream for the 15-min stream
-  // budget. Bound each attempt; retry once after a request error, fall back
-  // to the next model after a deadline.
-  const BRIDGE_ATTEMPT_TIMEOUT_MS = 150_000;
+  // No attempt deadline of our own (AGENTS.md: abort only on real dead
+  // connections). The former fixed 150 s cut ended live calls: prod uNAuFp
+  // 12-15 cut MiMo V2.6 Flash at 150 s on a 1.1 MB MP3 that the same model
+  // described ~50 s into the next turn; successful bridges took up to 124 s
+  // (Qwen, 17.5 MB video, 7BhWFW). A non-streaming answer is silent until it
+  // is complete, so the provider transport waits like a v1 call
+  // (waitForProviderResponse): a call ends on the user's stop or a drain
+  // (parent signal), the provider's own error, or a closed connection.
+  const messages: ModelMessage[] = [
+    {
+      role: "user" as const,
+      content: [contentPart, { type: "text" as const, text: promptText }],
+    },
+  ];
+  // The route's own output limit (output-token-limit.ts), like every chat
+  // step: without max_tokens the host applies its own default, which can sit
+  // below what a reasoning model needs before it answers.
+  const maxOutputTokens = stepOutputTokenLimit(
+    model,
+    estimateModelMessageTokens(
+      messages,
+      tokenCalibrationForCreator(model.provider),
+    ),
+  );
   for (let attempt = 0; attempt < 2; attempt++) {
     const requestStartedAt = Date.now();
     const base = {
       modelId: model.id,
       apiProvider: model.apiProvider,
       attempt: attempt + 1,
-      deadlineMs: BRIDGE_ATTEMPT_TIMEOUT_MS,
+      ...(maxOutputTokens !== undefined && { maxOutputTokens }),
     };
     if (abortSignal.aborted) {
       attempts.push({
@@ -448,7 +477,6 @@ async function attemptBridgeModel(params: {
       });
       return { kind: "aborted" };
     }
-    const attemptDeadline = AbortSignal.timeout(BRIDGE_ATTEMPT_TIMEOUT_MS);
     const languageModel = provider.chat(model.providerModel);
     let settlement: Promise<OpenUncensoredCharge | null> | undefined;
     const settle = (): Promise<OpenUncensoredCharge | null> => {
@@ -467,13 +495,9 @@ async function attemptBridgeModel(params: {
     try {
       const result = await aiGenerateText({
         model: languageModel,
-        abortSignal: AbortSignal.any([abortSignal, attemptDeadline]),
-        messages: [
-          {
-            role: "user" as const,
-            content: [contentPart, { type: "text" as const, text: promptText }],
-          },
-        ],
+        abortSignal,
+        messages,
+        maxOutputTokens,
       });
       const output = result.text.trim();
       const refusal = detectVisionRefusal(output, result.finishReason);
@@ -500,6 +524,8 @@ async function attemptBridgeModel(params: {
           durationMs,
           finishReason: result.finishReason,
           ...answerUsage,
+          textChars: result.text.length,
+          reasoningChars: result.reasoningText?.length ?? 0,
           upstreamRequestId,
           ...(upstreamProvider && { upstreamProvider }),
           error: refusal,
@@ -549,11 +575,9 @@ async function attemptBridgeModel(params: {
           return frame ? [frame] : [];
         })
         .slice(0, 5);
-      const endedBy = abortSignal.aborted
+      const endedBy: BridgeAttemptEndedBy = abortSignal.aborted
         ? "parent-stream"
-        : attemptDeadline.aborted
-          ? "attempt-deadline"
-          : "provider-or-sdk";
+        : "provider-or-sdk";
       const record: BridgeAttemptRecord = {
         ...base,
         stage: "request-error",
@@ -607,11 +631,7 @@ async function attemptBridgeModel(params: {
           requester: routeStallRequester(logger),
         });
       }
-      attempts.push({
-        ...record,
-        stage:
-          endedBy === "attempt-deadline" ? "attempt-deadline" : "request-error",
-      });
+      attempts.push(record);
       logger.debug(`[GapFill] ${params.errorLabel} bridge attempt failed`, {
         modelId: model.id,
         attempt: attempt + 1,
@@ -932,10 +952,7 @@ export async function runBridgeChain(params: {
           const failedProviders = [
             ...new Set(
               priorAttempts
-                .filter(
-                  ({ stage }) =>
-                    stage === "request-error" || stage === "attempt-deadline",
-                )
+                .filter(({ stage }) => stage === "request-error")
                 .map(({ apiProvider }) => apiProvider),
             ),
           ];
@@ -987,7 +1004,7 @@ export async function runBridgeChain(params: {
   // Every tried provider explicitly refused the media under its content policy:
   // zero credits are billed to the user and GapFillExecutor instructs the chat
   // model to tell the user plainly that the attachment could not be described.
-  // Keep empty-output, attempt-deadline, request-error, and mixed chains at error.
+  // Keep empty-output, request-error, and mixed chains at error.
   if (allExplicitContentRefusals) {
     logger.info(
       OperationalOutcome.GAP_FILL_BRIDGE_CONTENT_REFUSED,

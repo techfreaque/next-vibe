@@ -1,6 +1,9 @@
 import { describe, expect, spyOn, test } from "bun:test";
+import type { LanguageModelV4CallOptions } from "@ai-sdk/provider";
 import type { generateText } from "ai";
 import { APICallError, JSONParseError } from "ai";
+import { MockLanguageModelV4 } from "ai/test";
+import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
@@ -15,7 +18,9 @@ import {
   recordRouteStall,
 } from "../../providers/route-stall-breaker";
 import { VideoVisionModelId, videoVisionModelOptions } from "../../vision-models";
+import { ProviderFactory } from "../core/infra";
 import {
+  attemptBridgeModel,
   type BridgeAttemptOutcome,
   type BridgeAttemptRecord,
   describeBridgeResponse,
@@ -25,9 +30,8 @@ import {
 } from "./bridge-call";
 import { measureBridgeProviderTime, type BridgeProviderTimeMeter } from "./bridge-provider-time";
 
-test("a deadline falls back to the next model, a request error retries once (prod 7BhWFW)", () => {
+test("a request error retries once on the same model, a parent stop never", () => {
   expect(retriesSameModel(0, "provider-or-sdk")).toBe(true);
-  expect(retriesSameModel(0, "attempt-deadline")).toBe(false);
   expect(retriesSameModel(1, "provider-or-sdk")).toBe(false);
   expect(retriesSameModel(0, "parent-stream")).toBe(false);
 });
@@ -143,7 +147,7 @@ describe("runBridgeChain", () => {
       model: gemini,
       resolveFallback: () => null,
       attempt: async (m, attempts: BridgeAttemptRecord[]) => {
-        attempts.push({ modelId: m.id, apiProvider: m.apiProvider, attempt: 1, stage: "ok", durationMs: 5, deadlineMs: 150_000, upstreamRequestId: "fixture-bridge-receipt", upstreamProvider: "FixtureHost" });
+        attempts.push({ modelId: m.id, apiProvider: m.apiProvider, attempt: 1, stage: "ok", durationMs: 5, upstreamRequestId: "fixture-bridge-receipt", upstreamProvider: "FixtureHost" });
         return okOutcome();
       },
     }));
@@ -185,7 +189,6 @@ describe("runBridgeChain", () => {
             attempt: 1,
             stage: "refusal-reply",
             durationMs: 900,
-            deadlineMs: 150_000,
             upstreamRequestId: `fixture-refused-${calls}`,
             error: "model refused: I cannot",
           });
@@ -201,7 +204,6 @@ describe("runBridgeChain", () => {
           attempt: 1,
           stage: "ok",
           durationMs: 1200,
-          deadlineMs: 150_000,
           upstreamRequestId: "fixture-described",
         });
         return okOutcome();
@@ -247,7 +249,6 @@ describe("runBridgeChain", () => {
             attempt: 1,
             stage: "request-error",
             durationMs: 900,
-            deadlineMs: 150_000,
             error: "upstream 502",
           });
           return {
@@ -262,7 +263,6 @@ describe("runBridgeChain", () => {
           attempt: 1,
           stage: "ok",
           durationMs: 1200,
-          deadlineMs: 150_000,
         });
         return okOutcome();
       },
@@ -298,7 +298,6 @@ describe("runBridgeChain", () => {
           attempt: 1,
           stage: "provider-moderation",
           durationMs: 300,
-          deadlineMs: 150_000,
         });
         return {
           kind: "fail",
@@ -335,7 +334,6 @@ describe("runBridgeChain", () => {
           attempt: 1,
           stage: m.id === gemini.id ? "refusal-reply" : "empty-output",
           durationMs: 300,
-          deadlineMs: 150_000,
           error: "empty description",
         });
         return {
@@ -370,7 +368,6 @@ describe("runBridgeChain", () => {
             attempt: 1,
             stage: "refusal-reply",
             durationMs: 300,
-            deadlineMs: 150_000,
             error: "model refused",
           });
           return {
@@ -385,7 +382,6 @@ describe("runBridgeChain", () => {
           attempt: 1,
           stage: "request-error",
           durationMs: 1000,
-          deadlineMs: 150_000,
           error: "upstream 502",
         });
         return {
@@ -416,7 +412,7 @@ describe("runBridgeChain", () => {
         return fallbacks === 1 ? mimo : glm;
       },
       attempt: async (m, attempts) => {
-        attempts.push({ modelId: m.id, apiProvider: m.apiProvider, attempt: 1, stage: "request-error", durationMs: 10_000, deadlineMs: 150_000, error: "Connect Timeout Error" });
+        attempts.push({ modelId: m.id, apiProvider: m.apiProvider, attempt: 1, stage: "request-error", durationMs: 10_000, error: "Connect Timeout Error" });
         return { kind: "fail", reason: "Connect Timeout Error", failureClass: "provider-error" };
       },
     });
@@ -433,7 +429,7 @@ describe("runBridgeChain", () => {
       model: gemini,
       resolveFallback: () => mimo,
       attempt: async (m, attempts) => {
-        attempts.push({ modelId: m.id, apiProvider: m.apiProvider, attempt: 1, stage: "aborted", durationMs: 40, deadlineMs: 150_000, endedBy: "parent-stream", abortReason: "user_cancelled" });
+        attempts.push({ modelId: m.id, apiProvider: m.apiProvider, attempt: 1, stage: "aborted", durationMs: 40, endedBy: "parent-stream", abortReason: "user_cancelled" });
         return { kind: "aborted" };
       },
     });
@@ -458,10 +454,10 @@ describe("runBridgeChain", () => {
       attempt: async (m, attempts) => {
         calls++;
         if (calls === 1) {
-          attempts.push({ modelId: m.id, apiProvider: m.apiProvider, attempt: 1, stage: "refusal-reply", durationMs: 19_561, deadlineMs: 150_000, error: "model refused: explicit content", finishReason: "stop" });
+          attempts.push({ modelId: m.id, apiProvider: m.apiProvider, attempt: 1, stage: "refusal-reply", durationMs: 19_561, error: "model refused: explicit content", finishReason: "stop" });
           return { kind: "fail", reason: "model refused", failureClass: "content-refusal" };
         }
-        attempts.push({ modelId: m.id, apiProvider: m.apiProvider, attempt: 1, stage: "aborted", durationMs: 108, deadlineMs: 150_000, endedBy: "parent-stream", abortReason: "user_cancelled" });
+        attempts.push({ modelId: m.id, apiProvider: m.apiProvider, attempt: 1, stage: "aborted", durationMs: 108, endedBy: "parent-stream", abortReason: "user_cancelled" });
         return { kind: "aborted" };
       },
     });
@@ -482,7 +478,7 @@ describe("runBridgeChain", () => {
       model: gemini,
       resolveFallback: () => mimo,
       attempt: async (m, attempts) => {
-        attempts.push({ modelId: m.id, apiProvider: m.apiProvider, attempt: 1, stage: "aborted", durationMs: 40, deadlineMs: 150_000, endedBy: "parent-stream", abortReason: "server_shutdown" });
+        attempts.push({ modelId: m.id, apiProvider: m.apiProvider, attempt: 1, stage: "aborted", durationMs: 40, endedBy: "parent-stream", abortReason: "server_shutdown" });
         return { kind: "aborted" };
       },
     });
@@ -503,10 +499,10 @@ describe("runBridgeChain", () => {
       attempt: async (m, attempts) => {
         calls++;
         if (calls === 1) {
-          attempts.push({ modelId: m.id, apiProvider: m.apiProvider, attempt: 1, stage: "request-error", durationMs: 250, deadlineMs: 150_000, error: "upstream 502" });
+          attempts.push({ modelId: m.id, apiProvider: m.apiProvider, attempt: 1, stage: "request-error", durationMs: 250, error: "upstream 502" });
           return { kind: "fail", reason: "upstream 502", failureClass: "provider-error" };
         }
-        attempts.push({ modelId: m.id, apiProvider: m.apiProvider, attempt: 1, stage: "aborted", durationMs: 40, deadlineMs: 150_000, endedBy: "parent-stream", abortReason: "user_cancelled" });
+        attempts.push({ modelId: m.id, apiProvider: m.apiProvider, attempt: 1, stage: "aborted", durationMs: 40, endedBy: "parent-stream", abortReason: "user_cancelled" });
         return { kind: "aborted" };
       },
     });
@@ -607,7 +603,7 @@ describe("runBridgeChain during a provider account hold", () => {
         resolveFallback: ({ tried }) => (tried.some((m) => m.id === mimo.id) ? null : mimo),
         attempt: async (m, attempts) => {
           attempted.push(m.id);
-          attempts.push({ modelId: m.id, apiProvider: m.apiProvider, attempt: 1, stage: "ok", durationMs: 5, deadlineMs: 150_000 });
+          attempts.push({ modelId: m.id, apiProvider: m.apiProvider, attempt: 1, stage: "ok", durationMs: 5 });
           return okOutcome();
         },
       });
@@ -639,7 +635,7 @@ describe("runBridgeChain during a provider account hold", () => {
         resolveFallback: ({ tried }) => (tried.some((m) => m.id === glm.id) ? null : glm),
         attempt: async (m, attempts) => {
           attempted.push(m.id);
-          attempts.push({ modelId: m.id, apiProvider: m.apiProvider, attempt: 1, stage: "ok", durationMs: 5, deadlineMs: 150_000 });
+          attempts.push({ modelId: m.id, apiProvider: m.apiProvider, attempt: 1, stage: "ok", durationMs: 5 });
           return okOutcome();
         },
       });
@@ -654,5 +650,121 @@ describe("runBridgeChain during a provider account hold", () => {
     } finally {
       clearRouteStalls();
     }
+  });
+});
+
+describe("attemptBridgeModel (prod uNAuFp 12-15)", () => {
+  function mockProvider(
+    text: string,
+    reasoning: string,
+    calls: LanguageModelV4CallOptions[],
+  ): {
+    restore: () => void;
+    modes: (string | undefined)[];
+  } {
+    const modes: (string | undefined)[] = [];
+    const spy = spyOn(ProviderFactory, "getProviderForModel").mockImplementation(
+      (_model, _logger, _ctx, _cache, mode) => {
+        modes.push(mode);
+        return {
+          chat: () =>
+            new MockLanguageModelV4({
+              doGenerate: async (options) => {
+                calls.push(options);
+                return {
+                  content: [
+                    ...(reasoning ? [{ type: "reasoning" as const, text: reasoning }] : []),
+                    { type: "text" as const, text },
+                  ],
+                  finishReason: { unified: "stop" as const, raw: "stop" },
+                  usage: {
+                    inputTokens: { total: 900, noCache: 900, cacheRead: undefined, cacheWrite: undefined },
+                    outputTokens: { total: 411, text: 3, reasoning: 408 },
+                  },
+                  warnings: [],
+                };
+              },
+            }),
+        };
+      },
+    );
+    return { restore: () => spy.mockRestore(), modes };
+  }
+
+  const audioPart = {
+    type: "file" as const,
+    data: "SUQzBAAAAAAA",
+    mediaType: "audio/mpeg",
+  };
+
+  test("sends the route's output budget, waits without an attempt deadline and records why an answer was empty", async () => {
+    const calls: LanguageModelV4CallOptions[] = [];
+    const provider = mockProvider("  ", "The clip is a German monologue", calls);
+    const parent = new AbortController();
+    const attempts: BridgeAttemptRecord[] = [];
+    try {
+      const outcome = await attemptBridgeModel({
+        model: mimo,
+        toolExecutionContext: rootlessToolExecutionContext(),
+        contentPart: audioPart,
+        promptText: "Describe this audio.",
+        abortSignal: parent.signal,
+        logger: createEndpointLogger(false, "en-US"),
+        errorLabel: "Audio-vision LLM",
+        attempts,
+        settleWireCharge: async () => undefined,
+      });
+      expect(outcome.kind).toBe("fail");
+    } finally {
+      provider.restore();
+    }
+    // Non-streaming transport without Bun's idle cut (waitForProviderResponse).
+    expect(provider.modes).toEqual(["bridge"]);
+    expect(calls).toHaveLength(1);
+    // One source of truth: the route's catalog output limit.
+    expect(mimo.maxOutputTokens).toBeGreaterThan(0);
+    expect(calls[0]?.maxOutputTokens).toBe(mimo.maxOutputTokens);
+    // The only abort source is the parent stream: no timeout signal of ours.
+    expect(calls[0]?.abortSignal?.aborted).toBe(false);
+    parent.abort("user_cancelled");
+    expect(calls[0]?.abortSignal?.aborted).toBe(true);
+    expect(attempts).toEqual([
+      expect.objectContaining({
+        stage: "empty-output",
+        maxOutputTokens: mimo.maxOutputTokens,
+        outputTokens: 411,
+        reasoningTokens: 408,
+        textChars: 2,
+        reasoningChars: "The clip is a German monologue".length,
+      }),
+    ]);
+    expect(attempts[0]).not.toHaveProperty("deadlineMs");
+  });
+
+  test("a described clip passes through with the budget", async () => {
+    const calls: LanguageModelV4CallOptions[] = [];
+    const provider = mockProvider("A man speaks German for 74 seconds.", "", calls);
+    const attempts: BridgeAttemptRecord[] = [];
+    try {
+      const outcome = await attemptBridgeModel({
+        model: mimo,
+        toolExecutionContext: rootlessToolExecutionContext(),
+        contentPart: audioPart,
+        promptText: "Describe this audio.",
+        abortSignal: new AbortController().signal,
+        logger: createEndpointLogger(false, "en-US"),
+        errorLabel: "Audio-vision LLM",
+        attempts,
+        settleWireCharge: async () => undefined,
+      });
+      expect(outcome.kind === "ok" && outcome.output).toBe(
+        "A man speaks German for 74 seconds.",
+      );
+    } finally {
+      provider.restore();
+    }
+    expect(attempts).toEqual([
+      expect.objectContaining({ stage: "ok", maxOutputTokens: mimo.maxOutputTokens }),
+    ]);
   });
 });
