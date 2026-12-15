@@ -2,23 +2,17 @@
 
 import type { ThemeProviderProps as NextThemesProviderProps } from "next-themes";
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes";
-import React, { type JSX, useEffect, useSyncExternalStore } from "react";
+import React, { type JSX, useEffect } from "react";
 
 import { useLogger } from "../hooks/use-logger";
 import { setCookie } from "../lib/cookies";
 import { storage } from "../lib/storage";
 import type { StyleType } from "../utils/style-type";
-
-export const THEME_COOKIE_NAME = "theme_v2";
-
-/** Theme choice: an explicit mode, or "system" to follow the OS setting. */
-export type ThemePreference = "light" | "dark" | "system";
-
-function isThemePreference(
-  value: string | null | undefined,
-): value is ThemePreference {
-  return value === "light" || value === "dark" || value === "system";
-}
+import {
+  isThemePreference,
+  THEME_COOKIE_NAME,
+  type ThemePreference,
+} from "./theme-preference";
 
 /** Mirrors the theme CHOICE (light/dark/system) to a non-expiring cookie so
  *  SSR can read it. next-themes owns localStorage; the head script resolves
@@ -51,7 +45,7 @@ export type ThemeProviderProps = {
 export function ThemeProvider({
   children,
   defaultTheme = "dark",
-  storageKey = "theme_v2",
+  storageKey = THEME_COOKIE_NAME,
   attribute = "class",
   ...props
 }: ThemeProviderProps &
@@ -69,46 +63,4 @@ export function ThemeProvider({
       {children}
     </NextThemesProvider>
   );
-}
-
-export interface UseThemeToggleReturn {
-  onToggleTheme: () => void;
-  /** Resolved theme actually shown (system already mapped to light/dark). */
-  theme: "light" | "dark";
-  /** The stored choice, including "system". */
-  preference: ThemePreference;
-  setPreference: (preference: ThemePreference) => void;
-  isMounted: boolean;
-}
-
-const noopSubscribe = (): (() => void) => () => undefined;
-
-// false during SSR + hydration, true on the client afterwards
-function useIsMounted(): boolean {
-  return useSyncExternalStore(
-    noopSubscribe,
-    () => true,
-    () => false,
-  );
-}
-
-export function useThemeToggle(): UseThemeToggleReturn {
-  const { setTheme, resolvedTheme, theme: storedTheme } = useTheme();
-  const theme = resolvedTheme === "dark" ? "dark" : "light";
-  const preference: ThemePreference = isThemePreference(storedTheme)
-    ? storedTheme
-    : theme;
-  const isMounted = useIsMounted();
-
-  function onToggleTheme(): void {
-    setTheme(theme === "dark" ? "light" : "dark");
-  }
-
-  return {
-    onToggleTheme,
-    theme,
-    preference,
-    setPreference: setTheme,
-    isMounted,
-  };
 }
