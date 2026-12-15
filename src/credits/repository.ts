@@ -53,6 +53,7 @@ import {
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageAndCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
+  type ErrorResponseType,
   ErrorResponseTypes,
   fail,
   type ResponseType,
@@ -1277,6 +1278,9 @@ export class CreditRepository {
       const newWallet = await withTransaction(
         logger,
         async (tx) => {
+          if (!(await CreditRepository.lockWalletOwner(tx, userId))) {
+            return null;
+          }
           const [wallet] = await tx
             .insert(creditWallets)
             .values({
@@ -1308,6 +1312,9 @@ export class CreditRepository {
         transaction,
       );
 
+      if (newWallet === null) {
+        return CreditRepository.walletOwnerMissing(t);
+      }
       if (newWallet) {
         return success(newWallet);
       }
@@ -1339,6 +1346,26 @@ export class CreditRepository {
     }
 
     return success(wallet);
+  }
+
+  /** Serialize wallet work with account erasure, which locks the user first. */
+  private static async lockWalletOwner(
+    tx: DbTransaction,
+    userId: string,
+  ): Promise<boolean> {
+    const [owner] = await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.id, userId))
+      .for("key share");
+    return owner !== undefined;
+  }
+
+  private static walletOwnerMissing(t: CreditsT): ErrorResponseType {
+    return fail({
+      message: t("errors.userNotFound"),
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
   }
 
   /**
@@ -3504,6 +3531,12 @@ export class CreditRepository {
         ? await import("@/api-keys/unlock/remote-inference")
         : undefined;
       const outcome = await db.transaction(async (tx) => {
+        if (
+          identifier.userId &&
+          !(await CreditRepository.lockWalletOwner(tx, identifier.userId))
+        ) {
+          return { kind: "wallet-owner-missing" } as const;
+        }
         await CreditRepository.lockPoolHolds(tx, poolKey);
         const walletRun = nativeScope
           ? await lockNativeWalletRun(tx, nativeScope)
@@ -3672,6 +3705,9 @@ export class CreditRepository {
       });
       if (outcome.kind === "remote-refusal") {
         return outcome.error;
+      }
+      if (outcome.kind === "wallet-owner-missing") {
+        return CreditRepository.walletOwnerMissing(t);
       }
       if (outcome.kind === "native-run-unavailable") {
         return fail({
@@ -4016,6 +4052,12 @@ export class CreditRepository {
       const deductFromWallets = async (
         tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
       ): Promise<ResponseType<DeductCreditsResult>> => {
+        if (
+          identifier.userId &&
+          !(await CreditRepository.lockWalletOwner(tx, identifier.userId))
+        ) {
+          return CreditRepository.walletOwnerMissing(t);
+        }
         const requiresFullAmountWithHolds =
           !allowPartial || feature === CreditFeature.TEXT_TO_SPEECH;
         const poolKey = freeTierPoolKey(pool);
@@ -6368,7 +6410,10 @@ export class CreditRepository {
         // The debit rolled back with its hold deletion: free the holds, the
         // caller fails closed (stops the stream) on a failed model charge.
         await CreditRepository.releaseCreditHolds(holdIds, logger);
-        if (creditPolicyReason(result.errorType.errorKey)) {
+        if (
+          result.errorType.errorKey === ErrorResponseTypes.NOT_FOUND.errorKey ||
+          creditPolicyReason(result.errorType.errorKey)
+        ) {
           return result;
         }
         // deductCredits has several silent fail paths (invalid amount, missing

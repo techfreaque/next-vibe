@@ -21,7 +21,6 @@
 import "server-only";
 
 import { eq, inArray } from "drizzle-orm";
-import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import {
   type ErrorResponseType,
   ErrorResponseTypes,
@@ -134,8 +133,7 @@ export type RequestHoldOutcome =
   /** The hold could not be read or written (fail closed). */
   | {
       kind: "failed";
-      message: TranslatedKeyType;
-      inferenceRefusal?: ErrorResponseType;
+      error: ErrorResponseType;
     };
 
 /**
@@ -542,8 +540,7 @@ export class TurnCreditHolds {
     if (!result.success) {
       return {
         kind: "failed",
-        message: result.message,
-        inferenceRefusal: result.inferenceAccess ? result : undefined,
+        error: result,
       };
     }
     const { holdId, granted, available, spendable, reserved } = result.data;
@@ -692,7 +689,7 @@ export class TurnCreditHolds {
     if (!result.success) {
       return {
         kind: "refused",
-        outcome: { kind: "failed", message: result.message },
+        outcome: { kind: "failed", error: result },
       };
     }
     const { holdId, granted, available, spendable, reserved } = result.data;

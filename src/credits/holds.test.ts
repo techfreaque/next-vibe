@@ -188,6 +188,30 @@ describe("per-request credit holds", () => {
     await deleteTestUser(spender.user.id);
   });
 
+  it("rejects holds and debits for a stale signed-in actor without charging the lead", async () => {
+    const user = { ...spender.user, id: crypto.randomUUID() };
+    const balanceBefore = await unheld();
+    const error = vi.spyOn(logger, "error");
+    try {
+      const hold = await CreditRepository.reserveModelRequest(
+        { user, model, desired: 1, minimum: 1 },
+        logger,
+        creditsT,
+        defaultLocale,
+      );
+      const debit = await CreditRepository.deductCreditsForModelUsage(
+        user, 1, model, logger, creditsT, defaultLocale,
+      );
+      const missingOwner = { success: false, errorType: ErrorResponseTypes.NOT_FOUND };
+      expect(hold).toMatchObject(missingOwner);
+      expect(debit).toMatchObject(missingOwner);
+      expect(error).not.toHaveBeenCalled();
+      expect(await unheld()).toBeCloseTo(balanceBefore, 6);
+    } finally {
+      error.mockRestore();
+    }
+  });
+
   it("reports every hold of a multi-step reply with the refusal", async () => {
     const total = await unheld();
     const amount = Math.floor((total / 6) * 1_000_000) / 1_000_000;

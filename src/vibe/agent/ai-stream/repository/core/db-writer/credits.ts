@@ -6,6 +6,7 @@
 
 import "server-only";
 
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
@@ -308,10 +309,12 @@ export async function deductAndEmitCredits(
 
   // One retry absorbs transient DB failures (pool hiccup, lock timeout).
   let deductResult = await deduct();
-  const retriedDeduction = !deductResult.success;
   const firstDeductionError = deductResult.success
     ? null
     : deductResult.errorType.errorKey;
+  const retriedDeduction =
+    firstDeductionError !== null &&
+    firstDeductionError !== ErrorResponseTypes.NOT_FOUND.errorKey;
   if (retriedDeduction) {
     await new Promise<void>((resolve) => {
       setTimeout(resolve, BILLING_RETRY_DELAY_MS);
@@ -407,17 +410,23 @@ export async function deductAndEmitCredits(
   // already streamed cannot be recalled, so stop the stream before any
   // further billed step/tool and leave a full record for reconciliation.
   w.billingFailed = true;
+  const missingAccount =
+    deductResult.errorType.errorKey === ErrorResponseTypes.NOT_FOUND.errorKey;
   w.deps.logger.error(
-    "[MessageDbWriter] Credit deduction failed after retry — stopping stream (fail closed)",
+    missingAccount
+      ? "[MessageDbWriter] Credit deduction refused for a missing account, stopping stream"
+      : "[MessageDbWriter] Credit deduction failed after retry — stopping stream (fail closed)",
     {
       amount: params.amount,
       feature: params.feature,
       type: params.type,
       model: params.type === "model" ? params.model : (params.model ?? null),
-      userId: params.user.isPublic ? null : params.user.id,
-      leadId: params.user.leadId,
-      threadId: w.lastThreadId,
-      messageId: w.lastAssistantMessageId,
+      ...(!missingAccount && {
+        userId: params.user.isPublic ? null : params.user.id,
+        leadId: params.user.leadId,
+        threadId: w.lastThreadId,
+        messageId: w.lastAssistantMessageId,
+      }),
       totalCreditsDeductedSoFar: w.totalCreditsDeducted,
       firstDeductionError,
       error: deductResult.message,

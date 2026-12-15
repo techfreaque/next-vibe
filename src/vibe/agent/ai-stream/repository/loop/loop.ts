@@ -706,23 +706,27 @@ export class StreamLoop implements StreamLoopState {
     if (held.kind !== "granted") {
       const { ctx, logger, modelConfig, threadId, user } = this.p;
       if (held.kind === "failed") {
-        if (held.inferenceRefusal) {
-          this.inferenceRefusal = held.inferenceRefusal;
+        if (held.error.inferenceAccess) {
+          this.inferenceRefusal = held.error;
           await ctx.dbWriter.emitErrorMessage({
             threadId,
             user,
-            content: held.message,
-            error: held.inferenceRefusal,
+            content: held.error.message,
+            error: held.error,
             errorType: StreamErrorType.STREAM_ERROR,
             parentId: ctx.lastParentId,
             sequenceId: ctx.lastSequenceId,
           });
           return null;
         }
+        const errorType = held.error.errorType.errorKey;
         logger.warn("[AI Stream] Credit hold unavailable - ending loop", {
           model: modelConfig.id,
-          threadId,
           steps: stepNumber,
+          errorType,
+          ...(errorType !== ErrorResponseTypes.NOT_FOUND.errorKey && {
+            threadId,
+          }),
         });
         return null;
       }
@@ -990,22 +994,16 @@ export class StreamLoop implements StreamLoopState {
         : await this.creditHolds.reserve({ inputTokens, cap, budgetModel });
       endHold?.();
       if (held.kind === "failed") {
-        const error =
-          held.inferenceRefusal ??
-          fail({
-            message: held.message,
-            errorType: ErrorResponseTypes.INTERNAL_ERROR,
-          });
         await ctx.dbWriter.emitErrorMessage({
           threadId,
           user,
-          content: held.message,
-          error,
+          content: held.error.message,
+          error: held.error,
           errorType: StreamErrorType.STREAM_ERROR,
           parentId: ctx.lastParentId,
           sequenceId: ctx.lastSequenceId,
         });
-        return error;
+        return held.error;
       }
       if (held.kind === "refused") {
         poolRefusal = held;
