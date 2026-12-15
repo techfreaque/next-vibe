@@ -5,7 +5,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 
-import { ApiProvider } from "../models/models";
+import { ApiProvider, chargeForRouteCredits } from "../models/models";
 import * as media from "../shared/media-generation";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -31,15 +31,21 @@ it("quotes Grok Lite with the requested duration, resolution and first frame", (
     frameReferences: [firstFrame],
   };
   expect(models.cheapestVideoResolution(model)).toBe("480p");
-  expect(definition.POST.dynamicCredits?.({ request })).toBe(57.3);
+  // Provider credits: per-second rate at the resolution x seconds, plus
+  // OpenRouter's 1-credit first-frame fee. The retail factor comes from the
+  // catalog (markup, price ramp), so markup steps never stale this test.
+  const quote = (providerCredits: number): number =>
+    chargeForRouteCredits(model, providerCredits);
+  expect(definition.POST.dynamicCredits?.({ request })).toBe(quote(2 * 10 + 1));
+  // 20 s is past Grok Lite's 15 s maximum and snaps to 15 s.
   expect(
     definition.POST.dynamicCredits?.({ request: { ...request, duration: 20 } }),
-  ).toBe(84.6);
+  ).toBe(quote(2 * 15 + 1));
   expect(
     definition.POST.dynamicCredits?.({
       request: { ...request, duration: 15, resolution: "1080p" },
     }),
-  ).toBe(575.6);
+  ).toBe(quote(14 * 15 + 1));
   expect(
     definition.POST.dynamicCredits?.({ request, response: { creditCost: 66 } }),
   ).toBe(66);
