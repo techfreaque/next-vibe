@@ -94,7 +94,7 @@ describe("compareHydratedText", () => {
 describe("locateHydrationMismatch", () => {
   it("uses the failure-time document when navigation beats the HTML response", async () => {
     const live = new JSDOM(
-      '<!doctype html><html lang="fr"><body><main><a>Chat</a></main></body></html>',
+      '<!doctype html><html lang="fr"><head><script src="/_next/static/main.js?dpl=client-build"></script></head><body><main><a>Chat</a></main></body></html>',
     ).window;
     const original = {
       document: Object.getOwnPropertyDescriptor(globalThis, "document"),
@@ -128,7 +128,7 @@ describe("locateHydrationMismatch", () => {
       const requestId = "00000000-0000-4000-8000-000000000001";
       response.resolve(
         new Response(
-          '<!doctype html><html lang="en"><body><main><a>Back to chat</a></main></body></html>',
+          '<!doctype html><html lang="en"><head><script src="/_next/static/main.js?dpl=server-build"></script></head><body><main><a>Back to chat</a></main></body></html>',
           {
             headers: {
               "server-timing":
@@ -160,6 +160,8 @@ describe("locateHydrationMismatch", () => {
           {
             clientReadyState: "loading",
             clientVisibility: "hidden",
+            clientBuildId: "client-build",
+            comparisonBuildId: "server-build",
             comparisonEdgeNode: "s2",
             comparisonEdgeRequestId: requestId,
             serverDocument: {

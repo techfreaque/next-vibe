@@ -27,12 +27,9 @@
 import {
   addDocumentListener,
   addWindowListener,
-  getDocumentBody,
-  getElementById,
   getReadyState,
   getReferrer,
   getVisibilityState,
-  querySelector,
 } from "next-vibe/ui/lib/dom";
 import { getCurrentPathname, reloadPage } from "next-vibe/ui/lib/location";
 import { isOnline } from "next-vibe/ui/lib/media";
@@ -498,16 +495,16 @@ export function currentBuildId(): string | null {
   if (detectedBuildId !== undefined) {
     return detectedBuildId;
   }
-  const buildId = detectBuildId();
+  const buildId = readDocumentBuildId(document);
   if (buildId !== null || getReadyState() === "complete") {
     detectedBuildId = buildId;
   }
   return buildId;
 }
 
-function detectBuildId(): string | null {
+export function readDocumentBuildId(doc: Document): string | null {
   try {
-    const nextData = getElementById("__NEXT_DATA__")?.textContent;
+    const nextData = doc.getElementById("__NEXT_DATA__")?.textContent;
     if (nextData) {
       const parsed = z
         .object({ buildId: z.string().optional() })
@@ -517,19 +514,18 @@ function detectBuildId(): string | null {
       }
     }
     // App Router publishes the deployment id in asset URLs when configured.
-    const script = querySelector<HTMLScriptElement>(
+    const script = doc.querySelector<HTMLScriptElement>(
       'script[src*="/_next/static/"][src*="dpl="]',
     );
-    const deploymentId = script && new URL(script.src).searchParams.get("dpl");
+    const assetQuery = script?.src.split("?", 2)[1]?.split("#", 1)[0];
+    const deploymentId = new URLSearchParams(assetQuery).get("dpl");
     if (deploymentId) {
       return deploymentId;
     }
     // Otherwise the build id is on the root row of Next's inlined Flight data.
     let tail = "";
     const scripts =
-      getDocumentBody()?.querySelectorAll<HTMLScriptElement>(
-        "script:not([src])",
-      );
+      doc.body?.querySelectorAll<HTMLScriptElement>("script:not([src])");
     for (const inline of scripts ?? []) {
       const call = /^self\.__next_f\.push\((\[1,.*\])\)$/.exec(inline.text);
       if (!call?.[1]) {

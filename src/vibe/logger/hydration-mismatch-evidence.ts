@@ -31,6 +31,9 @@ import {
   querySelector,
 } from "next-vibe/ui/lib/dom";
 
+import { currentBuildId, readDocumentBuildId } from "./chunk-reload";
+import { readPageBuildId } from "./page-build-header";
+
 const SKIPPED_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE"]);
 const MAX_PATH_DEPTH = 10;
 const MAX_REPORTED = 5;
@@ -436,6 +439,8 @@ export async function locateHydrationMismatch(
     receipt: {
       clientReadyState: DocumentReadyState;
       clientVisibility: DocumentVisibilityState;
+      clientBuildId: string | null;
+      comparisonBuildId: string | null;
       comparisonEdgeNode: ReturnType<typeof readEdgeTimingHeader>;
       comparisonEdgeRequestId: ReturnType<typeof readEdgeRequestTimingHeader>;
       /** Why the compared server document has the text nodes it has. */
@@ -472,6 +477,7 @@ export async function locateHydrationMismatch(
       querySelector("html")?.getAttribute("lang")?.slice(0, 35) || null;
     const clientReadyState = getReadyState();
     const clientVisibility = getVisibilityState();
+    const clientBuildId = readPageBuildId(currentBuildId());
     // Translator evidence is read with the client text, before navigation.
     const root = querySelector("html");
     const clientDocument = {
@@ -503,6 +509,8 @@ export async function locateHydrationMismatch(
       {
         clientReadyState,
         clientVisibility,
+        clientBuildId,
+        comparisonBuildId: readPageBuildId(readDocumentBuildId(server)),
         comparisonEdgeNode: readEdgeTimingHeader(timing),
         comparisonEdgeRequestId: readEdgeRequestTimingHeader(timing),
         serverDocument: {
