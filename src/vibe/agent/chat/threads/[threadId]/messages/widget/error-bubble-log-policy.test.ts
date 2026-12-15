@@ -4,7 +4,10 @@ import {
   OperationalOutcome,
 } from "next-vibe/logger/operational-outcomes";
 
-import { StreamErrorType } from "../../../../../ai-stream/repository/core/constants";
+import {
+  CONTEXT_REFUSAL_CAUSES,
+  StreamErrorType,
+} from "../../../../../ai-stream/repository/core/constants";
 import { classifyErrorBubbleLog } from "./error-bubble-log-policy";
 
 describe("classifyErrorBubbleLog", () => {
@@ -153,5 +156,37 @@ describe("classifyErrorBubbleLog", () => {
       level: "error",
       message: "Chat: Error message bubble shown to user",
     });
+  });
+
+  it("counts a server-logged context-window refusal bubble, keeps other stream errors", () => {
+    expect(
+      classifyErrorBubbleLog({
+        errorType: StreamErrorType.STREAM_ERROR,
+        isCreditRefusal: false,
+        isLocalOnly: false,
+        streamErrorCause: CONTEXT_REFUSAL_CAUSES.switchModel,
+      }),
+    ).toEqual({
+      level: "info",
+      message: OperationalOutcome.CONTEXT_REFUSAL_BUBBLE_SHOWN,
+    });
+    // A local-only copy has no server row behind it.
+    expect(
+      classifyErrorBubbleLog({
+        errorType: StreamErrorType.STREAM_ERROR,
+        isCreditRefusal: false,
+        isLocalOnly: true,
+        streamErrorCause: CONTEXT_REFUSAL_CAUSES.splitText,
+      }).level,
+    ).toBe("error");
+    // A provider-side "context too long" is not the pre-call refusal.
+    expect(
+      classifyErrorBubbleLog({
+        errorType: StreamErrorType.STREAM_ERROR,
+        isCreditRefusal: false,
+        isLocalOnly: false,
+        streamErrorCause: "errors.contextTooLong",
+      }).level,
+    ).toBe("error");
   });
 });

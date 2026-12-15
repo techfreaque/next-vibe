@@ -260,6 +260,7 @@ export function ErrorMessageBubble({
       isLocalOnly: message.metadata?.isLocalOnly === true,
       isExpectedClientFailure: clientFailure?.expected === true,
       isReportedByTransport: clientFailure?.reportedByTransport === true,
+      streamErrorCause: message.metadata?.streamError?.cause,
     });
     const logPayload = {
       component: "ErrorMessageBubble",

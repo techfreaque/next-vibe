@@ -26,23 +26,16 @@ import {
   meetsRangeConstraint,
 } from "../../../models/models";
 import { ContentLevelDB } from "../../../skills/enum";
+import {
+  CONTEXT_REFUSAL_CAUSES,
+  type ContextRefusalCause,
+} from "../core/constants";
 import type { ChatModelOption } from "../../models";
 import { chatModelOptionsPool, isLegacyChatModel } from "../../models";
 import { scopedTranslation } from "./i18n";
 import { promptFitsContextWindow } from "./token-budget";
 
-/**
- * Stable cause ids of a pre-call context refusal (streamError.cause, the
- * bubble report and the server row group by them).
- */
-export const CONTEXT_REFUSAL_CAUSES = {
-  switchModel: "contextRefusal.switchModel",
-  splitText: "contextRefusal.splitText",
-  removeAttachment: "contextRefusal.removeAttachment",
-} as const;
-
-type ContextRefusalCause =
-  (typeof CONTEXT_REFUSAL_CAUSES)[keyof typeof CONTEXT_REFUSAL_CAUSES];
+export { CONTEXT_REFUSAL_CAUSES } from "../core/constants";
 
 /** How many models the refusal names. */
 const MAX_SUGGESTED_MODELS = 3;

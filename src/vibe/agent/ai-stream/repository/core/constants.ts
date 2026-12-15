@@ -72,6 +72,26 @@ export function getModelCompactTriggerCap(model: {
  * Error type strings written to chatMessages.errorType for stream-generated error messages.
  * Used server-side (emitErrorMessage) and client-side (ErrorMessageBubble) to determine rendering.
  */
+/**
+ * Stable cause ids of a pre-call context-window refusal (streamError.cause).
+ * The server's "[AI Stream] Refused before the provider call" row holds the
+ * evidence; the bubble report and that row group by these ids. Client-safe.
+ */
+export const CONTEXT_REFUSAL_CAUSES = {
+  switchModel: "contextRefusal.switchModel",
+  splitText: "contextRefusal.splitText",
+  removeAttachment: "contextRefusal.removeAttachment",
+} as const;
+
+export type ContextRefusalCause =
+  (typeof CONTEXT_REFUSAL_CAUSES)[keyof typeof CONTEXT_REFUSAL_CAUSES];
+
+export function isContextRefusalCause(
+  cause: string | null | undefined,
+): cause is ContextRefusalCause {
+  return Object.values(CONTEXT_REFUSAL_CAUSES).some((id) => id === cause);
+}
+
 export enum StreamErrorType {
   /** Unhandled/unexpected stream failure - shown as a bug-reportable error */
   STREAM_ERROR = "STREAM_ERROR",

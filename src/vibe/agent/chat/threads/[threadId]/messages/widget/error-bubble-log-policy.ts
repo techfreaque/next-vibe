@@ -1,6 +1,9 @@
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 
-import { StreamErrorType } from "../../../../../ai-stream/repository/core/constants";
+import {
+  isContextRefusalCause,
+  StreamErrorType,
+} from "../../../../../ai-stream/repository/core/constants";
 
 export interface ErrorBubbleLogClassification {
   level: "info" | "warn" | "error";
@@ -17,6 +20,10 @@ export interface ErrorBubbleLogClassification {
  *   unbilled, and rendered with localized refusal copy plus Retry and
  *   Try-another-model actions: count them as a client operational outcome
  *   instead of opening a duplicate warning row.
+ * - Server-persisted pre-call context-window refusals (streamError.cause is a
+ *   CONTEXT_REFUSAL_CAUSES id) are logged once server-side ("Refused before
+ *   the provider call", tokens needed, window, suggested models), unbilled,
+ *   and the bubble names what to do: count them like content-filter refusals.
  * - All other errors stay at `error` (or `warn` for a local-only refusal).
  */
 export function classifyErrorBubbleLog({
@@ -25,12 +32,14 @@ export function classifyErrorBubbleLog({
   isLocalOnly,
   isExpectedClientFailure = false,
   isReportedByTransport = false,
+  streamErrorCause = null,
 }: {
   errorType: string | null | undefined;
   isCreditRefusal: boolean;
   isLocalOnly: boolean;
   isExpectedClientFailure?: boolean;
   isReportedByTransport?: boolean;
+  streamErrorCause?: string | null;
 }): ErrorBubbleLogClassification {
   if (isCreditRefusal) {
     return {
@@ -54,6 +63,12 @@ export function classifyErrorBubbleLog({
     return {
       level: "info",
       message: OperationalOutcome.PROVIDER_HOLD_BUBBLE_SHOWN,
+    };
+  }
+  if (isContextRefusalCause(streamErrorCause) && !isLocalOnly) {
+    return {
+      level: "info",
+      message: OperationalOutcome.CONTEXT_REFUSAL_BUBBLE_SHOWN,
     };
   }
   if (errorType === StreamErrorType.CONTENT_FILTERED) {

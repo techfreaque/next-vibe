@@ -52,6 +52,8 @@ export const OperationalOutcome = {
     "[browser] Injected image without a source failed to load",
   CONTENT_FILTER_BUBBLE_SHOWN:
     "[chat] Provider content-filter refusal rendered",
+  CONTEXT_REFUSAL_BUBBLE_SHOWN:
+    "[chat] Context-window refusal rendered with model suggestions",
   WS_TRANSPORT_RESTORED: "[WS Client] Transport reopened after an outage",
   WS_REPLAY_RESTORED: "[WS Client] Subscriptions recovered after reconnect",
   WS_CLOSED_ON_UNLOAD: "[WS Client] Socket closed on page unload",
@@ -432,6 +434,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.FOREIGN_SOURCELESS_IMAGE,
   OperationalOutcome.LOCAL_MEDIA_FORMAT_UNSUPPORTED,
   OperationalOutcome.CONTENT_FILTER_BUBBLE_SHOWN,
+  OperationalOutcome.CONTEXT_REFUSAL_BUBBLE_SHOWN,
   OperationalOutcome.WS_TRANSPORT_RESTORED,
   OperationalOutcome.WS_REPLAY_RESTORED,
   OperationalOutcome.WS_CLOSED_ON_UNLOAD,
