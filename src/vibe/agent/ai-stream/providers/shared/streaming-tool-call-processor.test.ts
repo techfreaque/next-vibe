@@ -966,7 +966,11 @@ describe("response shape of a reasoning-only step (prod 2026-12-14 H4g9I5BKynq7W
     });
   });
 
-  it("reaches the finish part of a Venice-style step that only reasoned", async () => {
+  it.each([
+    { finishReason: "stop", upstreamToolCallChunks: 0 },
+    { finishReason: "tool_calls", upstreamToolCallChunks: 0 },
+    { finishReason: "tool_calls", upstreamToolCallChunks: 1 },
+  ])("records the output shape for a Venice $finishReason finish with $upstreamToolCallChunks native tool chunks", async ({ finishReason, upstreamToolCallChunks }) => {
     const lines = [
       {
         id: "x",
@@ -975,7 +979,10 @@ describe("response shape of a reasoning-only step (prod 2026-12-14 H4g9I5BKynq7W
         ],
       },
       { id: "x", choices: [{ index: 0, delta: { content: "\n\n" } }] },
-      { id: "x", choices: [{ index: 0, delta: {}, finish_reason: "stop" }] },
+      ...(upstreamToolCallChunks > 0
+        ? [{ id: "x", choices: [{ index: 0, delta: { tool_calls: [{}] } }] }]
+        : []),
+      { id: "x", choices: [{ index: 0, delta: {}, finish_reason: finishReason }] },
       {
         id: "x",
         choices: [],
@@ -987,7 +994,12 @@ describe("response shape of a reasoning-only step (prod 2026-12-14 H4g9I5BKynq7W
       Promise.resolve(
         new Response(
           `${lines.map((line) => `data: ${JSON.stringify(line)}\n\n`).join("")}data: [DONE]\n\n`,
-          { headers: { "Content-Type": "text/event-stream" } },
+          {
+            headers: {
+              "Content-Type": "text/event-stream",
+              "x-request-id": "fixture-venice-receipt",
+            },
+          },
         ),
       ),
     );
@@ -1020,7 +1032,10 @@ describe("response shape of a reasoning-only step (prod 2026-12-14 H4g9I5BKynq7W
       toolMarkupDetected: false,
       toolCallCount: 0,
       echoedToolResults: 0,
-      finishReason: "stop",
+      finishReason,
+      ...(finishReason === "tool_calls"
+        ? { providerRequestId: "fixture-venice-receipt", upstreamToolCallChunks }
+        : {}),
     });
   });
 });

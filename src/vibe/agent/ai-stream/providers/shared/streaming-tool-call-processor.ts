@@ -384,6 +384,8 @@ export async function processStreamingResponseWithToolCalls(
   let finishReason: string | null = null;
   let hasFinished = false;
   let hasSentFinalChunks = false;
+  let upstreamToolCallChunks = 0;
+  let activeResponse = response;
   /** A `<tool_calls>` tag was seen: the rest of the response is tool markup. */
   let hasDetectedToolCalls = false;
   /** accumulatedContent[0, forwardedUpTo) has been streamed as visible text. */
@@ -703,8 +705,8 @@ export async function processStreamingResponseWithToolCalls(
       });
     }
 
-    onResponseShape?.(
-      promptResponseShape({
+    onResponseShape?.({
+      ...promptResponseShape({
         content: accumulatedContent,
         reasoningChars: forwardedReasoningChars,
         visibleChars: forwardedUpTo,
@@ -713,7 +715,19 @@ export async function processStreamingResponseWithToolCalls(
         echoedToolResults,
         finishReason,
       }),
-    );
+      ...(finishReason === "tool_calls" && !toolCalls?.length
+        ? {
+            // A finish frame that claims tool calls can arrive with no
+            // parsed call. Preserve counts and a receipt to tell whether
+            // the provider sent native tool deltas to this prompt route.
+            upstreamToolCallChunks,
+            providerRequestId:
+              readStreamTraceId(activeResponse.headers.get("x-request-id")) ??
+              readStreamTraceId(activeResponse.headers.get("request-id")) ??
+              readStreamTraceId(baseId),
+          }
+        : {}),
+    });
 
     // Send finish chunk with usage data
     // Use "tool_calls" if we have tool calls, otherwise use "stop"
@@ -753,7 +767,6 @@ export async function processStreamingResponseWithToolCalls(
         return;
       }
 
-      let activeResponse = response;
       let reader = response.body.getReader();
       let openedAt = performance.now();
       let firstChunkAt: number | null = null;
@@ -877,6 +890,13 @@ export async function processStreamingResponseWithToolCalls(
                 missingChoiceIndexEvents += 1;
               }
               const delta = choice?.delta;
+              const nativeToolCalls = delta?.["tool_calls"];
+              if (
+                Array.isArray(nativeToolCalls) &&
+                nativeToolCalls.length > 0
+              ) {
+                upstreamToolCallChunks += 1;
+              }
               const hasContentInThisChunk = !!delta?.content;
               const reasoningDelta =
                 delta?.reasoning_content || delta?.reasoning || "";
@@ -1191,6 +1211,7 @@ export async function processStreamingResponseWithToolCalls(
                   dataAfterDone = false;
                   malformedEvents = 0;
                   missingChoiceIndexEvents = 0;
+                  upstreamToolCallChunks = 0;
                   baseId = "";
                   created = 0;
                   model = "";
