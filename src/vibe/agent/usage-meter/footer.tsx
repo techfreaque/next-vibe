@@ -37,7 +37,8 @@ export function usageFooterSources(
       }
       seen.add(entry.id);
       const source = entry.source;
-      const key = source.kind === "remote-wallet" ? source.instanceId : source.provider;
+      const key =
+        source.kind === "remote-wallet" ? source.instanceId : source.provider;
       const sourceKey = `${source.kind}:${key}`;
       const row = sources.get(sourceKey) ?? {
         source,
@@ -114,10 +115,13 @@ export function OwnerUsageFooter({
     <Div className="flex flex-col gap-1 text-xs text-muted-foreground">
       {sources.map((row) => {
         const { source } = row;
-        const id = source.kind === "remote-wallet" ? source.instanceId : source.provider;
+        const id =
+          source.kind === "remote-wallet" ? source.instanceId : source.provider;
         let sourceName = id;
         if (source.kind === "subscription") {
-          const provider = isSubscriptionPolicySource(id) ? policyT(`sources.${id}`) : id;
+          const provider = isSubscriptionPolicySource(id)
+            ? policyT(`sources.${id}`)
+            : id;
           sourceName = t("footerSubscription", { provider });
         } else if (source.kind === "api-key") {
           sourceName = t("footerApiKey", { provider: id });

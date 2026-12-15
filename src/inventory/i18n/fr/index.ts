@@ -540,7 +540,8 @@ export const translations: typeof enTranslations = {
 
   // Stock adjust
   valuation: {
-    shortfallCatchUp: "Rattrapage du coût des unités sorties avant l'arrivée du stock",
+    shortfallCatchUp:
+      "Rattrapage du coût des unités sorties avant l'arrivée du stock",
     booked: "Comptabilisé au grand livre",
     notBooked: "Stock mis à jour, aucune écriture passée",
     openChart: "Ouvrir le plan comptable",

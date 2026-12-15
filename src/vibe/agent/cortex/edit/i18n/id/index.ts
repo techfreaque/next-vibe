@@ -67,7 +67,10 @@ export const translations: typeof enTranslations = {
         title: "Akses ditolak",
         description: "Berkas ini tidak bisa diedit",
       },
-      notFound: { title: "Tidak ditemukan", description: "Berkas tidak ada", candidates:
+      notFound: {
+        title: "Tidak ditemukan",
+        description: "Berkas tidak ada",
+        candidates:
           "Tidak ada file di {{path}}. File bernama {{name}}: {{candidates}}. Edit lagi dengan jalur lengkap file yang dimaksud.",
       },
       findNotFound:

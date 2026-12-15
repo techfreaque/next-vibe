@@ -70,7 +70,10 @@ export const translations: typeof enTranslations = {
         title: "No hay acceso",
         description: "No puedo editar esto.",
       },
-      notFound: { title: "No encontrado", description: "El archivo no existe", candidates:
+      notFound: {
+        title: "No encontrado",
+        description: "El archivo no existe",
+        candidates:
           "No hay ningún archivo en {{path}}. Archivos llamados {{name}}: {{candidates}}. Vuelve a editar con la ruta completa del que buscas.",
       },
       findNotFound:

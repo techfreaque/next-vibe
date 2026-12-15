@@ -22,11 +22,7 @@ import {
   projectsServerError,
 } from "../../../shared/access";
 import { releaseVoidedEntries } from "../../../shared/billing";
-import {
-  canChangeEntry,
-  loadOpenProject,
-  refuseIfInvoiced,
-} from "../../write";
+import { canChangeEntry, loadOpenProject, refuseIfInvoiced } from "../../write";
 import type { TimesheetDeleteResponseOutput } from "./definition";
 
 export class TimesheetDeleteRepository {

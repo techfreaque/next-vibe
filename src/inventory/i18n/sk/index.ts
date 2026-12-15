@@ -533,7 +533,8 @@ export const translations: typeof enTranslations = {
     },
   },
   valuation: {
-    shortfallCatchUp: "Doúčtovanie nákladov na jednotky vydané pred príjmom tovaru",
+    shortfallCatchUp:
+      "Doúčtovanie nákladov na jednotky vydané pred príjmom tovaru",
     booked: "Zaúčtované v hlavnej knihe",
     notBooked: "Zásoba sa zmenila, nič sa nezaúčtovalo",
     openChart: "Otvoriť účtový rozvrh",

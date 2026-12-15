@@ -136,8 +136,7 @@ export const translations = {
     },
     cutoff: {
       symptom: "Answer stops mid-sentence",
-      cause:
-        "max_tokens hit, the model's output limit, or the balance limit.",
+      cause: "max_tokens hit, the model's output limit, or the balance limit.",
       fix: "Raise max_tokens within the cap, or top up.",
     },
     stock: {

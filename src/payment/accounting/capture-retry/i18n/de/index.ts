@@ -4,7 +4,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Zahlungsbuchungen nachholen",
     titleShort: "Buchungen nachholen",
-    description: "Bucht Zahlungen erneut, deren Webhook vor dem Eintrag im Anbieter-Ledger kam. Whop, Stripe und NOWPayments, mit wachsenden Pausen zwischen den Versuchen.",
+    description:
+      "Bucht Zahlungen erneut, deren Webhook vor dem Eintrag im Anbieter-Ledger kam. Whop, Stripe und NOWPayments, mit wachsenden Pausen zwischen den Versuchen.",
     tag: "Zahlungen",
     submit: "Jetzt ausführen",
     yes: "Ja",
@@ -27,11 +28,26 @@ export const translations: typeof enTranslations = {
       dryRun: "Probelauf",
     },
     errors: {
-      unauthorized: { title: "Nicht angemeldet", description: "Als Admin anmelden, um das auszuführen" },
-      forbidden: { title: "Nicht erlaubt", description: "Nur Admins dürfen Zahlungsbuchungen nachholen" },
-      server: { title: "Serverfehler", description: "Zahlungsbuchungen konnten nicht nachgeholt werden" },
-      unknown: { title: "Unbekannter Fehler", description: "Etwas ist schiefgelaufen" },
-      validation: { title: "Ungültige Eingabe", description: "Prüfe die Obergrenze" },
+      unauthorized: {
+        title: "Nicht angemeldet",
+        description: "Als Admin anmelden, um das auszuführen",
+      },
+      forbidden: {
+        title: "Nicht erlaubt",
+        description: "Nur Admins dürfen Zahlungsbuchungen nachholen",
+      },
+      server: {
+        title: "Serverfehler",
+        description: "Zahlungsbuchungen konnten nicht nachgeholt werden",
+      },
+      unknown: {
+        title: "Unbekannter Fehler",
+        description: "Etwas ist schiefgelaufen",
+      },
+      validation: {
+        title: "Ungültige Eingabe",
+        description: "Prüfe die Obergrenze",
+      },
     },
     success: {
       title: "Nachholen abgeschlossen",
@@ -40,6 +56,7 @@ export const translations: typeof enTranslations = {
   },
   task: {
     name: "Zahlungsbuchungen nachholen",
-    description: "Alle 10 Minuten: bucht Zahlungen, deren Webhook vor dem Anbieter-Ledger kam",
+    description:
+      "Alle 10 Minuten: bucht Zahlungen, deren Webhook vor dem Anbieter-Ledger kam",
   },
 };

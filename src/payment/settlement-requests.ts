@@ -35,7 +35,9 @@ export function settlementRequestIdentity(input: {
     documentId: input.documentId,
     requestKey: input.requestKey,
     requestDigest: createHash("sha256")
-      .update(JSON.stringify([input.operation, input.documentId, ...input.parts]))
+      .update(
+        JSON.stringify([input.operation, input.documentId, ...input.parts]),
+      )
       .digest("hex"),
   };
 }

@@ -4,7 +4,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "भुगतान की बुकिंग दोबारा करें",
     titleShort: "बुकिंग दोबारा",
-    description: "उन भुगतानों को फिर से बुक करता है जिनका webhook प्रोवाइडर के लेजर में दिखने से पहले आ गया। Whop, Stripe और NOWPayments, हर कोशिश के बीच बढ़ते अंतराल के साथ।",
+    description:
+      "उन भुगतानों को फिर से बुक करता है जिनका webhook प्रोवाइडर के लेजर में दिखने से पहले आ गया। Whop, Stripe और NOWPayments, हर कोशिश के बीच बढ़ते अंतराल के साथ।",
     tag: "भुगतान",
     submit: "अभी चलाएं",
     yes: "हां",
@@ -27,9 +28,18 @@ export const translations: typeof enTranslations = {
       dryRun: "ट्रायल रन",
     },
     errors: {
-      unauthorized: { title: "लॉग इन नहीं", description: "इसे चलाने के लिए एडमिन के रूप में लॉग इन करें" },
-      forbidden: { title: "अनुमति नहीं", description: "सिर्फ एडमिन भुगतान की बुकिंग दोबारा कर सकते हैं" },
-      server: { title: "सर्वर त्रुटि", description: "भुगतान की बुकिंग दोबारा नहीं हो सकी" },
+      unauthorized: {
+        title: "लॉग इन नहीं",
+        description: "इसे चलाने के लिए एडमिन के रूप में लॉग इन करें",
+      },
+      forbidden: {
+        title: "अनुमति नहीं",
+        description: "सिर्फ एडमिन भुगतान की बुकिंग दोबारा कर सकते हैं",
+      },
+      server: {
+        title: "सर्वर त्रुटि",
+        description: "भुगतान की बुकिंग दोबारा नहीं हो सकी",
+      },
       unknown: { title: "अज्ञात त्रुटि", description: "कुछ गलत हो गया" },
       validation: { title: "गलत इनपुट", description: "सीमा जांचें" },
     },
@@ -40,6 +50,7 @@ export const translations: typeof enTranslations = {
   },
   task: {
     name: "भुगतान की बुकिंग दोबारा करें",
-    description: "हर 10 मिनट: उन भुगतानों को बुक करता है जिनका webhook प्रोवाइडर लेजर से पहले आया",
+    description:
+      "हर 10 मिनट: उन भुगतानों को बुक करता है जिनका webhook प्रोवाइडर लेजर से पहले आया",
   },
 };

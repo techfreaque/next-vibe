@@ -2,7 +2,8 @@ export const translations = {
   post: {
     title: "Retry payment bookings",
     titleShort: "Retry bookings",
-    description: "Book payments again whose webhook arrived before the provider's ledger showed them. Whop, Stripe and NOWPayments, with growing pauses between tries.",
+    description:
+      "Book payments again whose webhook arrived before the provider's ledger showed them. Whop, Stripe and NOWPayments, with growing pauses between tries.",
     tag: "Payments",
     submit: "Run now",
     yes: "Yes",
@@ -25,9 +26,18 @@ export const translations = {
       dryRun: "Dry run",
     },
     errors: {
-      unauthorized: { title: "Not signed in", description: "Sign in as an admin to run this" },
-      forbidden: { title: "Not allowed", description: "Only admins can retry payment bookings" },
-      server: { title: "Server error", description: "Payment bookings could not be retried" },
+      unauthorized: {
+        title: "Not signed in",
+        description: "Sign in as an admin to run this",
+      },
+      forbidden: {
+        title: "Not allowed",
+        description: "Only admins can retry payment bookings",
+      },
+      server: {
+        title: "Server error",
+        description: "Payment bookings could not be retried",
+      },
       unknown: { title: "Unknown error", description: "Something went wrong" },
       validation: { title: "Invalid input", description: "Check the limit" },
     },
@@ -38,6 +48,7 @@ export const translations = {
   },
   task: {
     name: "Retry payment bookings",
-    description: "Every 10 minutes: books payments whose webhook came before the provider's ledger",
+    description:
+      "Every 10 minutes: books payments whose webhook came before the provider's ledger",
   },
 };

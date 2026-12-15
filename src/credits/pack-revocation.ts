@@ -71,7 +71,9 @@ export async function revokeFromPacksInTx(
     const [pack] = await tx
       .select({ id: creditPacks.id, remaining: creditPacks.remaining })
       .from(creditPacks)
-      .where(and(eq(creditPacks.id, packId), eq(creditPacks.walletId, walletId)))
+      .where(
+        and(eq(creditPacks.id, packId), eq(creditPacks.walletId, walletId)),
+      )
       .for("update")
       .limit(1);
     if (!pack || pack.remaining <= 0) {

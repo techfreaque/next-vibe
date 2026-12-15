@@ -54,8 +54,7 @@ export const translations: typeof enTranslations = {
       description:
         "uncensored.chat के विकल्प देखें: {{model}} जैसे एब्लिटरेटेड मॉडल, लोकल इनकॉग्निटो चैट और हर माह {{freeCreditsGuest}} फ्री क्रेडिट।",
       lead: "uncensored.chat सीमित ट्रायल, फिक्स्ड प्लान और सर्वर पर सहेजे इतिहास के साथ बंद चैट देता है, जहाँ आप ओपन-वेट मॉडल नहीं चुन सकते। मल्टी-मॉडल मंच पर आप हर संदेश के लिए {{model}}, Kimi K3.1 Pro Uncensored, DeepSeek V4.1 Flash Uncensored या UncensoredLM v1.2 चुनते हैं, ब्राउज़र-लोकल इनकॉग्निटो, हर महीने {{freeCreditsGuest}} फ्री क्रेडिट और {{subscriptionPrice}} से प्लान के साथ।",
-      workflowTitle:
-        "तीन आसान चरणों में uncensored.chat का बेहतर विकल्प आज़माएँ",
+      workflowTitle: "तीन आसान चरणों में uncensored.chat का बेहतर विकल्प आज़माएँ",
       prepare:
         "अनसेंसर्ड टियर खोलने के लिए एक बार 18+ आयु की पुष्टि करें और यदि आप चैट केवल ब्राउज़र में रखना चाहते हैं तो इनकॉग्निटो मोड चालू करें। ऊपर के कार्ड से {{model}} के साथ DeepSeek V4.1 Flash Uncensored और UncensoredLM v1.2 खोलें।",
       prompt:
@@ -71,8 +70,7 @@ export const translations: typeof enTranslations = {
       description:
         "ऐप स्टोर AI ऐप्स पर रोक क्यों लगाते हैं और मोबाइल ब्राउज़र से iPhone व Android पर {{model}} कैसे चलाएँ, {{freeCreditsGuest}} फ्री क्रेडिट।",
       lead: "Apple App Store और Google Play की नीतियाँ नेटिव AI ऐप्स को वयस्क और खुले मोड हटाने या छिपाने पर मजबूर करती हैं; कई रोलप्ले ऐप्स iOS पर पहले से सीमित आते हैं। iPhone या Android की होम स्क्रीन पर अनसेंसर्ड वेब ऐप जोड़ने से स्टोर की सेंसरशिप खत्म हो जाती है और आपको {{model}}, Venice Role Play Uncensored, वॉइस इनपुट और लोकल इनकॉग्निटो हर महीने {{freeCreditsGuest}} फ्री क्रेडिट से मिलते हैं।",
-      workflowTitle:
-        "तीन चरणों में अपने फ़ोन पर अनसेंसर्ड AI ऐप सेट करें",
+      workflowTitle: "तीन चरणों में अपने फ़ोन पर अनसेंसर्ड AI ऐप सेट करें",
       prepare:
         "iPhone पर Safari या Android पर Chrome में unbottled.ai खोलें और बिना स्टोर रोक के फ़ुल-स्क्रीन आइकन के लिए होम स्क्रीन पर जोड़ें चुनें। एक बार 18+ पुष्टि करें और {{model}} या Venice Uncensored 1.2 चुनें।",
       prompt:
@@ -88,8 +86,7 @@ export const translations: typeof enTranslations = {
       description:
         "बिना लॉगिन प्राइवेट अनसेंसर्ड AI: हार्डवेयर TEE पर {{model}}, ब्राउज़र-लोकल इनकॉग्निटो और हर महीने {{freeCreditsGuest}} फ्री क्रेडिट।",
       lead: "असली AI निजता के तीन साफ़ स्तर होते हैं: चैट इतिहास कहाँ रहता है, इनफ़रेंस के समय प्रॉम्प्ट कौन पढ़ सकता है और भुगतान कैसे होता है। यहाँ आप बिना खाते के हर महीने {{freeCreditsGuest}} फ्री क्रेडिट आज़माते हैं, इनकॉग्निटो चैट केवल ब्राउज़र में रखते हैं, {{model}} पर हार्डवेयर TEE चलाते हैं, कार्ड या क्रिप्टो से भुगतान करते हैं या ओपन-सोर्स स्टैक स्वयं होस्ट करते हैं।",
-      workflowTitle:
-        "तीन साफ़ चरणों में प्राइवेट अनसेंसर्ड AI चैट सुरक्षित करें",
+      workflowTitle: "तीन साफ़ चरणों में प्राइवेट अनसेंसर्ड AI चैट सुरक्षित करें",
       prepare:
         "इनकॉग्निटो थ्रेड खोलें ताकि संदेश कभी आपके ब्राउज़र से बाहर न जाएँ, और अनसेंसर्ड मॉडल खोलने के लिए एक बार 18+ पुष्टि करें। हार्डवेयर TEE के लिए {{model}} चुनें या इसे Venice Uncensored 1.2 और {{subscriptionPrice}} से प्लान के साथ आज़माएँ।",
       prompt:
@@ -105,8 +102,7 @@ export const translations: typeof enTranslations = {
       description:
         "2026 के सबसे कम रोक वाले AI मॉडल देखें: {{model}} जैसे एब्लिटरेटेड LLM, UncensoredLM v1.2 और ओपन मीडिया, शुरुआत {{subscriptionPrice}} से।",
       lead: "हर सार्वजनिक AI मंच कानूनी सीमाएँ मानता है, लेकिन मुख्यधारा के चैटबॉट डार्क फिक्शन, सुरक्षा जांच और सीधी बहस पर भी बेवजह रोक लगाते हैं। सबसे कम प्रतिबंध वाला सेटअप {{model}} जैसे एब्लिटरेटेड मॉडल, UncensoredLM v1.2 और ओपन इमेज या वीडियो टियर को एक ब्राउज़र टैब में जोड़ता है, हर महीने {{freeCreditsGuest}} फ्री क्रेडिट और {{subscriptionPrice}} से प्लान के साथ।",
-      workflowTitle:
-        "तीन चरणों में अपने काम के लिए सबसे आज़ाद AI चुनें",
+      workflowTitle: "तीन चरणों में अपने काम के लिए सबसे आज़ाद AI चुनें",
       prepare:
         "अनसेंसर्ड टियर खोलने के लिए एक बार 18+ आयु की पुष्टि करें। एब्लिटरेटेड तर्क और स्वतंत्र प्रशिक्षण की तुलना करने के लिए ऊपर के कार्ड से {{model}} के साथ UncensoredLM v1.2 और DeepSeek V4.1 Flash Uncensored खोलें।",
       prompt:
@@ -122,8 +118,7 @@ export const translations: typeof enTranslations = {
       description:
         "क्या Alibaba {{model}} NSFW वीडियो के लिए अनसेंसर्ड है? {{model}} की ओपन टियर सीमा की Seedance 2.5 Uncensored और प्रति क्लिप कीमत से तुलना करें।",
       lead: "कई क्रिएटर Alibaba {{model}} का अनसेंसर्ड रूप खोजते हैं। यहाँ होस्टेड {{model}} हमारे ओपन टियर में चलता है: हम अपनी तरफ से कोई अतिरिक्त फ़िल्टर नहीं लगाते, पर प्रदाता की मॉडरेशन स्पष्ट वयस्क दृश्य रोकती है। अस्वीकृत क्लिप के शून्य क्रेडिट कटते हैं, और असली अनसेंसर्ड वीडियो के लिए आप उसी बैलेंस से Seedance 2.5 Uncensored या Seedance 2.5 Flash Uncensored पर जा सकते हैं।",
-      workflowTitle:
-        "Wan 3.0 आज़माएँ और एक क्लिक में अनसेंसर्ड वीडियो पर जाएँ",
+      workflowTitle: "Wan 3.0 आज़माएँ और एक क्लिक में अनसेंसर्ड वीडियो पर जाएँ",
       prepare:
         "सिनेमैटिक मोशन और नाटकीय दृश्यों के लिए {{model}} कार्ड से वीडियो स्टूडियो खोलें, या अनसेंसर्ड टियर के लिए एक बार 18+ पुष्टि करके Seedance 2.5 Uncensored या Seedance 2.5 Flash Uncensored चुनें। पहले कैमरा और मूवमेंट का स्पष्ट प्रॉम्प्ट तैयार रखें।",
       prompt:
@@ -139,8 +134,7 @@ export const translations: typeof enTranslations = {
       description:
         "ब्राउज़र में बेस्ट NSFW LLM की तुलना करें: {{model}}, GLM 5.3 Flash Roleplay, Qwen4 Roleplay और Artemis 31B, शुरुआत {{freeCreditsGuest}} फ्री क्रेडिट से।",
       lead: "ज़्यादातर रोलप्ले ऐप मासिक शुल्क के पीछे कमजोर मॉडल छिपाते हैं और सीन के बीच चुपचाप रोक लगा देते हैं। वयस्क फिक्शन और संवाद के लिए बने पाँच लाइव अनसेंसर्ड LLM की तुलना करें, जिनमें {{model}}, GLM 5.3 Flash Uncensored Roleplay और Artemis 31B शामिल हैं, स्थानीय इनकॉग्निटो इतिहास और {{freeCreditsGuest}} मासिक फ्री क्रेडिट के साथ।",
-      workflowTitle:
-        "अपनी लेखन शैली के लिए बेस्ट NSFW LLM चुनें और परखें",
+      workflowTitle: "अपनी लेखन शैली के लिए बेस्ट NSFW LLM चुनें और परखें",
       prepare:
         "अनसेंसर्ड टियर खोलने के लिए एक बार 18+ पुष्टि करें और यदि आप चैट केवल अपने ब्राउज़र में रखना चाहते हैं तो इनकॉग्निटो मोड चालू करें। ऊपर के कार्ड से {{model}} के साथ GLM 5.3 Flash Uncensored Roleplay या Artemis 31B खोलें।",
       prompt:

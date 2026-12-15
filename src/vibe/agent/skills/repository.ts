@@ -87,11 +87,7 @@ import type {
   SkillUpdateResponseOutput,
 } from "./[id]/definition";
 import skillIdDefinitions from "./[id]/definition";
-import {
-  DEFAULT_SKILLS,
-  type Skill,
-  type SkillVariant,
-} from "./config";
+import { DEFAULT_SKILLS, type Skill, type SkillVariant } from "./config";
 import {
   LEGACY_NO_SKILL_SLUG,
   NO_SKILL_ID,

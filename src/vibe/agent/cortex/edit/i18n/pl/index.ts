@@ -66,7 +66,10 @@ export const translations: typeof enTranslations = {
         title: "Brak dostępu",
         description: "Nie możesz tego edytować",
       },
-      notFound: { title: "Nie znaleziono", description: "Plik nie istnieje", candidates:
+      notFound: {
+        title: "Nie znaleziono",
+        description: "Plik nie istnieje",
+        candidates:
           "Pod {{path}} nie ma pliku. Pliki o nazwie {{name}}: {{candidates}}. Edytuj ponownie, podając pełną ścieżkę właściwego pliku.",
       },
       findNotFound:

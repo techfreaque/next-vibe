@@ -95,16 +95,14 @@ export const translations: typeof enTranslations = {
     anyStatus: "कोई भी स्थिति",
     anyChannel: "कोई भी स्रोत",
     searchPlaceholder: "सप्लायर, नंबर या फ़ाइल",
-    description:
-      "सप्लायर के बिल और रसीदें, जिन्हें बिल बनने से पहले एक बार देखना है।",
+    description: "सप्लायर के बिल और रसीदें, जिन्हें बिल बनने से पहले एक बार देखना है।",
     intakeAction: "दस्तावेज़ जोड़ें",
     reviewAction: "जाँचें",
     openBill: "ड्राफ्ट बिल खोलें",
     refresh: "ताज़ा करें",
     selectCompany: "जाँच वाले दस्तावेज़ देखने के लिए कंपनी चुनें।",
     emptyTitle: "जाँचने को कुछ नहीं",
-    emptyDescription:
-      "सप्लायर के नए दस्तावेज़ यहाँ आते हैं। जाँचें और एक क्लिक में बिल बनाएँ।",
+    emptyDescription: "सप्लायर के नए दस्तावेज़ यहाँ आते हैं। जाँचें और एक क्लिक में बिल बनाएँ।",
     loading: "समीक्षा इनबॉक्स लोड हो रहा है...",
     confidenceLabel: "विश्वसनीयता: {{percent}}%",
     duplicateAlert: "{{count}} मौजूदा बिल का संभावित डुप्लिकेट",
@@ -137,8 +135,7 @@ export const translations: typeof enTranslations = {
       "समान दस्तावेज़ (SHA-256 मेल) पहले से कतार में है — मौजूदा आइटम लौटाया जा रहा है।",
     success: {
       title: "दस्तावेज़ समीक्षा के लिए कतारबद्ध",
-      description:
-        "दस्तावेज़ पार्स, स्कोर किया गया और समीक्षा इनबॉक्स में जोड़ा गया।",
+      description: "दस्तावेज़ पार्स, स्कोर किया गया और समीक्षा इनबॉक्स में जोड़ा गया।",
     },
   },
 
@@ -164,8 +161,7 @@ export const translations: typeof enTranslations = {
     alreadyResolved: "यह समीक्षा आइटम पहले से हल हो चुका है ({{status}})।",
     draftCreatedBanner:
       "ड्राफ्ट AP बिल बनाया गया (कभी भी स्वतः GL में पोस्ट नहीं होता)।",
-    rejectedBanner:
-      "दस्तावेज़ अस्वीकृत। कोई बिल या लेजर प्रविष्टि नहीं बनाई गई।",
+    rejectedBanner: "दस्तावेज़ अस्वीकृत। कोई बिल या लेजर प्रविष्टि नहीं बनाई गई।",
     correctionsSavedBanner: "सुधार सहेजे गए (संशोधन {{revision}})।",
     success: {
       title: "समीक्षा अपडेट हो गई",
@@ -188,8 +184,7 @@ export const translations: typeof enTranslations = {
     },
     forbidden: {
       title: "पहुंच अस्वीकृत",
-      description:
-        "आपको इस कंपनी के समीक्षा इनबॉक्स तक पहुंचने की अनुमति नहीं है।",
+      description: "आपको इस कंपनी के समीक्षा इनबॉक्स तक पहुंचने की अनुमति नहीं है।",
     },
     notFound: {
       title: "नहीं मिला",
@@ -212,8 +207,7 @@ export const translations: typeof enTranslations = {
       description: "समीक्षा आइटम एक साथ बदला गया या पहले ही हल हो चुका है।",
     },
     invalidXml: "अमान्य या असुरक्षित UBL XML पेलोड: {{detail}}",
-    missingPayload:
-      "या तो UBL XML पेलोड या संरचित दस्तावेज़ फ़ील्ड प्रदान करें।",
+    missingPayload: "या तो UBL XML पेलोड या संरचित दस्तावेज़ फ़ील्ड प्रदान करें।",
     missingResolutionNote: "दस्तावेज़ अस्वीकार करते समय कारण आवश्यक है।",
     missingApprovalFields:
       "ड्राफ्ट बिल के लिए आपूर्तिकर्ता नाम, जारी तिथि, मुद्रा और वैध पंक्ति या सकारात्मक योग आवश्यक है।",

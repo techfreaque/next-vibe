@@ -54,8 +54,7 @@ export const translations: typeof enTranslations = {
       description:
         "Alternativas a uncensored.chat con modelos abliterados reales como {{model}}, historial local en incógnito y {{freeCreditsGuest}} créditos gratis.",
       lead: "uncensored.chat ofrece un chat cerrado con prueba limitada, planes de acceso fijo e historial alojado en sus servidores, sin dejarte elegir pesos abiertos concretos. En una plataforma multimodelo escoges por mensaje entre {{model}}, Kimi K3.1 Pro Uncensored, DeepSeek V4.1 Flash Uncensored o UncensoredLM v1.2, con historial local en modo incógnito, {{freeCreditsGuest}} créditos gratis al mes y planes desde {{subscriptionPrice}}.",
-      workflowTitle:
-        "Prueba una alternativa a uncensored.chat en tres pasos",
+      workflowTitle: "Prueba una alternativa a uncensored.chat en tres pasos",
       prepare:
         "Confirma una vez que eres mayor de 18 años para abrir el nivel Sin censura y activa el modo incógnito si quieres guardar tus chats solo en el navegador. Abre {{model}} junto a DeepSeek V4.1 Flash Uncensored y UncensoredLM v1.2 en las tarjetas superiores.",
       prompt:
@@ -122,8 +121,7 @@ export const translations: typeof enTranslations = {
       description:
         "¿Alibaba {{model}} es sin censura para vídeo NSFW? Compara el nivel Abierto de {{model}} con Seedance 2.5 Uncensored y precios reales por clip.",
       lead: "Muchos creadores buscan una versión sin censura de Alibaba {{model}}. Aquí {{model}} corre en nuestro nivel Abierto: no añadimos filtros propios, pero la moderación del proveedor sigue bloqueando escenas adultas explícitas. Los intentos rechazados cuestan cero créditos, y para vídeo realmente sin censura puedes pasar al instante a Seedance 2.5 Uncensored o Seedance 2.5 Flash Uncensored con el mismo saldo.",
-      workflowTitle:
-        "Prueba Wan 3.0 y cambia a vídeo sin censura en un clic",
+      workflowTitle: "Prueba Wan 3.0 y cambia a vídeo sin censura en un clic",
       prepare:
         "Abre el estudio de vídeo desde la tarjeta de {{model}} para planos cinematográficos y escenas dramáticas, o confirma 18+ una vez y elige Seedance 2.5 Uncensored o Seedance 2.5 Flash Uncensored si tu guion exige el nivel Sin censura. Redacta primero una orden clara de cámara y movimiento.",
       prompt:

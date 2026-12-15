@@ -115,10 +115,15 @@ export class ImageUpscaleRepository {
       },
     );
     if (!reference) {
-      return withRouteFailureSource(fail({
-        message: t("post.errors.imageUnavailable"),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      }), "handler-result", "image-upscale-source-unavailable", { referenceFailure });
+      return withRouteFailureSource(
+        fail({
+          message: t("post.errors.imageUnavailable"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        }),
+        "handler-result",
+        "image-upscale-source-unavailable",
+        { referenceFailure },
+      );
     }
     const inline = parseBase64DataUri(reference);
     if (inline) {
@@ -133,16 +138,21 @@ export class ImageUpscaleRepository {
         blocked: response === null,
       });
       void response?.body?.cancel().catch(() => undefined);
-      return withRouteFailureSource(fail({
-        message: t("post.errors.imageUnreachable", {
-          host,
-          status: String(response?.status ?? "-"),
+      return withRouteFailureSource(
+        fail({
+          message: t("post.errors.imageUnreachable", {
+            host,
+            status: String(response?.status ?? "-"),
+          }),
+          errorType: ErrorResponseTypes.NOT_FOUND,
         }),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      }), "handler-result", "image-upscale-source-download-failed", {
-        httpStatus: response?.status ?? null,
-        blocked: response === null,
-      });
+        "handler-result",
+        "image-upscale-source-download-failed",
+        {
+          httpStatus: response?.status ?? null,
+          blocked: response === null,
+        },
+      );
     }
     return success(Buffer.from(await response.arrayBuffer()));
   }

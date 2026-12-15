@@ -1,7 +1,8 @@
 export const translations = {
   meta: {
     title: "Venice Uncensored 1.2: Online Chat, API ID & Price",
-    description: "Try Venice Uncensored 1.2 online without refusals: exact chat and API model IDs, live price per turn, limits and when Venice Role Play fits better.",
+    description:
+      "Try Venice Uncensored 1.2 online without refusals: exact chat and API model IDs, live price per turn, limits and when Venice Role Play fits better.",
     category: "Model Guide",
     imageAlt:
       "Venice Uncensored 1.2 and Venice Role Play Uncensored, model IDs side by side",

@@ -141,8 +141,7 @@ export const translations: typeof enTranslations = {
     },
     cutoff: {
       symptom: "Jawaban berhenti di tengah kalimat",
-      cause:
-        "max_tokens tercapai, batas output model, atau batas saldo.",
+      cause: "max_tokens tercapai, batas output model, atau batas saldo.",
       fix: "Naikkan max_tokens dalam batas yang ada, atau isi ulang saldo.",
     },
     stock: {

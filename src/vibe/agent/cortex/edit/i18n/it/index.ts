@@ -70,7 +70,10 @@ export const translations: typeof enTranslations = {
         title: "Nessun accesso",
         description: "Non è possibile modificare questo",
       },
-      notFound: { title: "Non trovato", description: "Il file non esiste", candidates:
+      notFound: {
+        title: "Non trovato",
+        description: "Il file non esiste",
+        candidates:
           "Nessun file in {{path}}. File con il nome {{name}}: {{candidates}}. Modifica di nuovo con il percorso completo del file che intendi.",
       },
       findNotFound:

@@ -50,7 +50,8 @@ export function useSkill(
           // match on initial render (no data yet) → hydration mismatch → blank flash.
           enabled:
             canLookup &&
-            (resolvedInitialData !== undefined || typeof window !== "undefined"),
+            (resolvedInitialData !== undefined ||
+              typeof window !== "undefined"),
           refetchOnWindowFocus: false,
           staleTime: isBuiltIn ? Infinity : 5 * 60 * 1000,
         },

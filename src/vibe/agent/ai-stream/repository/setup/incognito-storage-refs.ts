@@ -260,7 +260,9 @@ export async function restrictIncognitoHistoryStorage(
   const affectedToolNames = new Set<string>();
   let oldestMissingCreatedAtMs: number | undefined;
   const prunedToolMessagesByThread = new Map<string, PrunedToolPatch[]>();
-  const noteMissingMessageAge = (createdAt: Date | string | undefined): void => {
+  const noteMissingMessageAge = (
+    createdAt: Date | string | undefined,
+  ): void => {
     if (!createdAt) {
       return;
     }
@@ -269,7 +271,10 @@ export async function restrictIncognitoHistoryStorage(
     if (!Number.isFinite(ms)) {
       return;
     }
-    if (oldestMissingCreatedAtMs === undefined || ms < oldestMissingCreatedAtMs) {
+    if (
+      oldestMissingCreatedAtMs === undefined ||
+      ms < oldestMissingCreatedAtMs
+    ) {
       oldestMissingCreatedAtMs = ms;
     }
   };
@@ -353,7 +358,8 @@ export async function restrictIncognitoHistoryStorage(
           preservedToolResults += 1;
         }
         if (allMissing && message.threadId && message.id) {
-          const patches = prunedToolMessagesByThread.get(message.threadId) ?? [];
+          const patches =
+            prunedToolMessagesByThread.get(message.threadId) ?? [];
           patches.push({ id: message.id, toolCall });
           prunedToolMessagesByThread.set(message.threadId, patches);
         }
@@ -420,8 +426,9 @@ export async function restrictIncognitoHistoryStorage(
       missingFiles > 0 && oldestMissingCreatedAtMs !== undefined
         ? Math.max(
             0,
-            Math.round(((Date.now() - oldestMissingCreatedAtMs) / 3_600_000) * 10) /
-              10,
+            Math.round(
+              ((Date.now() - oldestMissingCreatedAtMs) / 3_600_000) * 10,
+            ) / 10,
           )
         : undefined;
     const refusalDetail = {

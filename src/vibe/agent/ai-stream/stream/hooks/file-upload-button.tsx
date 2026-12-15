@@ -21,7 +21,12 @@ import {
   PopoverTrigger,
 } from "next-vibe/ui/components/popover";
 import { Span } from "next-vibe/ui/components/span";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "next-vibe/ui/components/tooltip";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "next-vibe/ui/components/tooltip";
 import { toast } from "next-vibe/ui/hooks/use-toast";
 import type { JSX } from "react";
 import { memo, useRef, useState } from "react";
@@ -33,7 +38,9 @@ interface FileUploadButtonProps {
   disabled?: boolean;
   locale: CountryLanguage;
   attachments: File[];
-  onFilesSelected: (files: File[] | ((prev: File[]) => File[])) => boolean | void;
+  onFilesSelected: (
+    files: File[] | ((prev: File[]) => File[]),
+  ) => boolean | void;
   onRemoveFile: (index: number) => void;
   shouldPreviewSelection?: (files: readonly File[]) => boolean;
   /** Dynamic accept attribute based on model capabilities and env availability */

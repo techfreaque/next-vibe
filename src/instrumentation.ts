@@ -75,7 +75,10 @@ export const onRequestError: Instrumentation.onRequestError = async (
       routerKind: context.routerKind,
     };
     if (error instanceof Error && isClientPipeDisconnect(error)) {
-      logger.info("[Next] Client disconnected while piping route response", meta);
+      logger.info(
+        "[Next] Client disconnected while piping route response",
+        meta,
+      );
       return;
     }
     logger.error(

@@ -15,7 +15,7 @@ import {
 } from "../db";
 import { RfqStatus, type RfqStatusValue, RfqVendorStatus } from "../enum";
 import type { RfqHeader } from "../fields";
-import { nextRfqNumber,type SourcingTransaction } from "../server";
+import { nextRfqNumber, type SourcingTransaction } from "../server";
 
 type Client = Pick<typeof db, "select">;
 

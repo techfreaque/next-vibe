@@ -120,6 +120,7 @@ export const translations: typeof enTranslations = {
   },
   requestKey: {
     label: "Clé de requête",
-    description: "Renvoyez la même clé pour réessayer sans comptabiliser deux fois. Utilisez une nouvelle clé pour la suivante.",
+    description:
+      "Renvoyez la même clé pour réessayer sans comptabiliser deux fois. Utilisez une nouvelle clé pour la suivante.",
   },
 };

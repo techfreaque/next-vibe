@@ -126,6 +126,7 @@ export const translations: typeof enTranslations = {
   },
   requestKey: {
     label: "Chiave richiesta",
-    description: "Invia la stessa chiave per riprovare senza registrare due volte. Usa una chiave nuova per la prossima.",
+    description:
+      "Invia la stessa chiave per riprovare senza registrare due volte. Usa una chiave nuova per la prossima.",
   },
 };

@@ -44,7 +44,11 @@ export function readLeadDatabasePhaseHeader(value: string | null): {
 } | null {
   const [phase, stall] = value?.split(";", 2) ?? [];
   return phase && leadDatabasePhases.has(phase)
-    ? { phase, rendererStallMs: readLeadCheckoutDelayHeader(stall ?? null) ?? undefined }
+    ? {
+        phase,
+        rendererStallMs:
+          readLeadCheckoutDelayHeader(stall ?? null) ?? undefined,
+      }
     : null;
 }
 

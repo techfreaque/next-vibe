@@ -541,7 +541,8 @@ export const translations: typeof enTranslations = {
 
   // Stock adjust
   valuation: {
-    shortfallCatchUp: "Ajuste de custo das unidades baixadas antes da entrada do estoque",
+    shortfallCatchUp:
+      "Ajuste de custo das unidades baixadas antes da entrada do estoque",
     booked: "Lançado no razão",
     notBooked: "Estoque atualizado, nenhum lançamento contábil",
     openChart: "Abrir plano de contas",

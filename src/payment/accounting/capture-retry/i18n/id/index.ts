@@ -4,7 +4,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Ulangi pencatatan pembayaran",
     titleShort: "Ulangi pencatatan",
-    description: "Mencatat ulang pembayaran yang webhook-nya tiba sebelum muncul di buku besar penyedia. Whop, Stripe, dan NOWPayments, dengan jeda yang makin panjang di antara percobaan.",
+    description:
+      "Mencatat ulang pembayaran yang webhook-nya tiba sebelum muncul di buku besar penyedia. Whop, Stripe, dan NOWPayments, dengan jeda yang makin panjang di antara percobaan.",
     tag: "Pembayaran",
     submit: "Jalankan sekarang",
     yes: "Ya",
@@ -27,11 +28,26 @@ export const translations: typeof enTranslations = {
       dryRun: "Uji coba",
     },
     errors: {
-      unauthorized: { title: "Belum masuk", description: "Masuk sebagai admin untuk menjalankan ini" },
-      forbidden: { title: "Tidak diizinkan", description: "Hanya admin yang bisa mengulang pencatatan pembayaran" },
-      server: { title: "Kesalahan server", description: "Pencatatan pembayaran tidak bisa diulang" },
-      unknown: { title: "Kesalahan tidak dikenal", description: "Terjadi masalah" },
-      validation: { title: "Input tidak valid", description: "Periksa batasnya" },
+      unauthorized: {
+        title: "Belum masuk",
+        description: "Masuk sebagai admin untuk menjalankan ini",
+      },
+      forbidden: {
+        title: "Tidak diizinkan",
+        description: "Hanya admin yang bisa mengulang pencatatan pembayaran",
+      },
+      server: {
+        title: "Kesalahan server",
+        description: "Pencatatan pembayaran tidak bisa diulang",
+      },
+      unknown: {
+        title: "Kesalahan tidak dikenal",
+        description: "Terjadi masalah",
+      },
+      validation: {
+        title: "Input tidak valid",
+        description: "Periksa batasnya",
+      },
     },
     success: {
       title: "Pengulangan selesai",
@@ -40,6 +56,7 @@ export const translations: typeof enTranslations = {
   },
   task: {
     name: "Ulangi pencatatan pembayaran",
-    description: "Setiap 10 menit: mencatat pembayaran yang webhook-nya tiba sebelum buku besar penyedia",
+    description:
+      "Setiap 10 menit: mencatat pembayaran yang webhook-nya tiba sebelum buku besar penyedia",
   },
 };

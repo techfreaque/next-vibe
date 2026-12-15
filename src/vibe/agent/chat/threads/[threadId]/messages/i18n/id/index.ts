@@ -27,7 +27,8 @@ export const translations: typeof enTranslations = {
   showNewerMessages: "Tampilkan pesan lebih baru",
   transcribing: "Mentranskripsi audio...",
   uploadingAttachments: "Mengunggah berkas...",
-  attachmentNotStored: "Tidak lagi tersimpan di perangkat ini (penyimpanan browser penuh)",
+  attachmentNotStored:
+    "Tidak lagi tersimpan di perangkat ini (penyimpanan browser penuh)",
   gapFill: {
     transcribingAudio: "Mentranskripsi audio…",
     analyzingImage: "Menganalisis gambar…",

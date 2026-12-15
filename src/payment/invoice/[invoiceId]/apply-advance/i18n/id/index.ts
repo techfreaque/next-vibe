@@ -123,6 +123,7 @@ export const translations: typeof enTranslations = {
   },
   requestKey: {
     label: "Kunci permintaan",
-    description: "Kirim kunci yang sama untuk mengulang tanpa mencatat dua kali. Pakai kunci baru untuk permintaan berikutnya.",
+    description:
+      "Kirim kunci yang sama untuk mengulang tanpa mencatat dua kali. Pakai kunci baru untuk permintaan berikutnya.",
   },
 };

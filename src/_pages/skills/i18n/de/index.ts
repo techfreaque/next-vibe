@@ -9,7 +9,8 @@ export const translations: typeof enTranslations = {
   createCta: "Skill erstellen",
   meta: {
     title: "Spezialisierte KI-Agenten & Skills | {{appName}}",
-    description: "Entdecke spezialisierte KI-Agenten für Code, Schreiben, Recherche, Recht und unzensiertes Rollenspiel. Jeder Skill bringt Prompt und Tools mit, gratis starten.",
+    description:
+      "Entdecke spezialisierte KI-Agenten für Code, Schreiben, Recherche, Recht und unzensiertes Rollenspiel. Jeder Skill bringt Prompt und Tools mit, gratis starten.",
     category: "KI-Skills",
     imageAlt: "KI-Skills auf {{appName}}",
     keywords:

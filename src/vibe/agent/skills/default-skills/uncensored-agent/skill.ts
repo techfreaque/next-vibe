@@ -72,7 +72,8 @@ export const uncensoredAgentSkill: Skill = {
     {
       id: "kimi",
       variantName: "skills.uncensoredAgent.variants.kimi" as const,
-      description: "skills.uncensoredAgent.variantInfo.kimi.description" as const,
+      description:
+        "skills.uncensoredAgent.variantInfo.kimi.description" as const,
       strength: "skills.uncensoredAgent.variantInfo.kimi.strength" as const,
       weakness: "skills.uncensoredAgent.variantInfo.kimi.weakness" as const,
       modelSelection: {
@@ -100,7 +101,8 @@ export const uncensoredAgentSkill: Skill = {
     {
       id: "glm",
       variantName: "skills.uncensoredAgent.variants.glm" as const,
-      description: "skills.uncensoredAgent.variantInfo.glm.description" as const,
+      description:
+        "skills.uncensoredAgent.variantInfo.glm.description" as const,
       strength: "skills.uncensoredAgent.variantInfo.glm.strength" as const,
       weakness: "skills.uncensoredAgent.variantInfo.glm.weakness" as const,
       modelSelection: {

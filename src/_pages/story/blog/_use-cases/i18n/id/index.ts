@@ -54,8 +54,7 @@ export const translations: typeof enTranslations = {
       description:
         "Bandingkan alternatif uncensored.chat: model abliterated seperti {{model}}, riwayat lokal incognito, dan {{freeCreditsGuest}} kredit gratis.",
       lead: "uncensored.chat menawarkan chat tertutup dengan uji coba terbatas, paket akses tetap, dan riwayat di server, tanpa memberi Anda pilihan bobot terbuka secara transparan. Di hub multi-model Anda bebas memilih {{model}}, Kimi K3.1 Pro Uncensored, DeepSeek V4.1 Flash Uncensored, atau UncensoredLM v1.2 per pesan, lengkap dengan riwayat lokal incognito, {{freeCreditsGuest}} kredit gratis tiap bulan, dan paket mulai {{subscriptionPrice}}.",
-      workflowTitle:
-        "Uji alternatif uncensored.chat dalam tiga langkah cepat",
+      workflowTitle: "Uji alternatif uncensored.chat dalam tiga langkah cepat",
       prepare:
         "Konfirmasi sekali usia 18 tahun ke atas untuk membuka tier Tanpa Sensor, lalu aktifkan mode incognito bila ingin riwayat tersimpan hanya di browser. Buka {{model}} bersama DeepSeek V4.1 Flash Uncensored dan UncensoredLM v1.2 dari kartu di atas.",
       prompt:
@@ -79,7 +78,8 @@ export const translations: typeof enTranslations = {
         "Berikan ringkasan padat lima menit untuk dibaca di perjalanan soal penyebab nyata krisis minyak 1973: aktor utama, efek domino ekonomi, dan dua sudut pandang sejarah yang berbeda tanpa melunakkan fakta.",
       check:
         "Uji kenyamanan mengetik di ponsel, dikte suara, dan perpindahan instan antara {{model}} untuk balasan singkat dan Venice Role Play Uncensored untuk adegan panjang. Nyalakan mode incognito kapan saja agar percakapan tetap hanya di perangkat Anda.",
-      question: "Kenapa aplikasi AI di App Store dan Google Play tetap menyensor?",
+      question:
+        "Kenapa aplikasi AI di App Store dan Google Play tetap menyensor?",
       answer:
         "Pedoman konten Apple dan Google mewajibkan pengembang membatasi topik dewasa agar aplikasi tidak dicabut, sehingga aplikasi toko memperketat filter bahkan di paket berbayar. Web app di layar utama berjalan langsung di browser ponsel dengan katalog penuh tanpa sensor, termasuk {{model}} dan Venice Uncensored 1.2, mulai gratis dengan {{freeCreditsGuest}} kredit per bulan dan paket dari {{subscriptionPrice}}.",
     },
@@ -105,8 +105,7 @@ export const translations: typeof enTranslations = {
       description:
         "Bandingkan AI paling bebas di 2026: LLM abliterated seperti {{model}}, UncensoredLM v1.2, dan media terbuka di browser mulai {{subscriptionPrice}}.",
       lead: "Setiap platform AI publik tetap menjaga batas hukum, namun chatbot arus utama menolak jauh melampaui hukum untuk fiksi gelap, riset keamanan, dan debat blak-blakan. Pilihan paling bebas memadukan model abliterated seperti {{model}} dengan UncensoredLM v1.2 serta tier gambar dan video terbuka di satu tab browser, mulai {{freeCreditsGuest}} kredit gratis per bulan dan paket dari {{subscriptionPrice}}.",
-      workflowTitle:
-        "Uji dalam tiga langkah AI tanpa batasan yang paling pas",
+      workflowTitle: "Uji dalam tiga langkah AI tanpa batasan yang paling pas",
       prepare:
         "Konfirmasi sekali bahwa usia Anda 18 tahun ke atas untuk membuka tier Tanpa Sensor. Buka {{model}} bersama UncensoredLM v1.2 dan DeepSeek V4.1 Flash Uncensored dari kartu di atas agar Anda bisa membandingkan bobot abliterated dan pelatihan mandiri.",
       prompt:
@@ -122,8 +121,7 @@ export const translations: typeof enTranslations = {
       description:
         "Apakah Alibaba {{model}} tanpa sensor untuk video NSFW? Bandingkan batas tier Terbuka {{model}} dengan Seedance 2.5 Uncensored beserta harga klip.",
       lead: "Banyak kreator mencari versi tanpa sensor dari Alibaba {{model}}. Di sini {{model}} berjalan di tier Terbuka kami: kami tidak menambah filter sendiri, tetapi moderasi penyedia asal tetap memblokir adegan dewasa eksplisit. Klip yang ditolak tidak memotong kredit, dan untuk video benar-benar tanpa sensor Anda bisa langsung beralih ke Seedance 2.5 Uncensored atau Seedance 2.5 Flash Uncensored memakai saldo yang sama.",
-      workflowTitle:
-        "Coba Wan 3.0 lalu pindah mulus ke video tanpa sensor",
+      workflowTitle: "Coba Wan 3.0 lalu pindah mulus ke video tanpa sensor",
       prepare:
         "Buka studio video dari kartu {{model}} untuk adegan sinematik dan dramatis, atau konfirmasi 18+ sekali lalu pilih Seedance 2.5 Uncensored atau Seedance 2.5 Flash Uncensored saat konsep Anda butuh tier Tanpa Sensor. Siapkan satu prompt kamera dan gerakan yang jelas.",
       prompt:
@@ -139,8 +137,7 @@ export const translations: typeof enTranslations = {
       description:
         "Bandingkan LLM NSFW terbaik di browser: {{model}}, GLM 5.3 Flash Roleplay, Qwen4 Roleplay, dan Artemis 31B mulai {{freeCreditsGuest}} kredit gratis.",
       lead: "Banyak aplikasi roleplay menyembunyikan model lemah di balik biaya bulanan dan menyisipkan penolakan diam-diam di tengah adegan. Bandingkan lima LLM tanpa sensor yang dirancang untuk fiksi dewasa dan dialog, dipimpin {{model}}, GLM 5.3 Flash Uncensored Roleplay, dan Artemis 31B, dengan riwayat samaran lokal dan {{freeCreditsGuest}} kredit gratis setiap bulan.",
-      workflowTitle:
-        "Pilih dan uji LLM NSFW terbaik untuk gaya tulisan Anda",
+      workflowTitle: "Pilih dan uji LLM NSFW terbaik untuk gaya tulisan Anda",
       prepare:
         "Konfirmasi sekali usia 18+ untuk membuka tier Tanpa Sensor dan nyalakan mode samaran jika ingin percakapan hanya tersimpan di browser Anda. Buka {{model}} bersama GLM 5.3 Flash Uncensored Roleplay atau Artemis 31B dari kartu di atas.",
       prompt:

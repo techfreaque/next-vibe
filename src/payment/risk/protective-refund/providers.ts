@@ -453,9 +453,15 @@ async function inspectWhopPayment(
           ...(inspection.diagnostic ?? {}),
         };
         if (isRefundStillSettling(inspection)) {
-          logger?.info("Protective refund Whop inspection did not confirm", evidence);
+          logger?.info(
+            "Protective refund Whop inspection did not confirm",
+            evidence,
+          );
         } else {
-          logger?.warn("Protective refund Whop inspection did not confirm", evidence);
+          logger?.warn(
+            "Protective refund Whop inspection did not confirm",
+            evidence,
+          );
         }
       }
       return inspection;

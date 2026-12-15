@@ -69,7 +69,10 @@ export class WhopCatalogRepository {
       });
     }
     if (!dryRun) {
-      const merchantId = whopMerchantId(credentials.environment, accountId.data);
+      const merchantId = whopMerchantId(
+        credentials.environment,
+        accountId.data,
+      );
       const liveCatalog = await listLiveWhopCatalogOffers();
       const offers = [
         ...result.data

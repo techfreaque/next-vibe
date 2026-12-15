@@ -54,8 +54,7 @@ export const translations: typeof enTranslations = {
       description:
         "Porovnaj alternatívy k uncensored.chat: abliterované modely ako {{model}}, lokálna história inkognito a {{freeCreditsGuest}} kreditov zadarmo.",
       lead: "uncensored.chat ponúka uzavretý chat s krátkou skúškou, pevnými balíkmi a históriou na serveri, bez výberu konkrétnych otvorených váh. Na viacmodelovej platforme si pri každej správe vyberieš {{model}}, Kimi K3.1 Pro Uncensored, DeepSeek V4.1 Flash Uncensored či UncensoredLM v1.2, s lokálnou inkognito históriou, {{freeCreditsGuest}} kreditmi zadarmo mesačne a plánmi od {{subscriptionPrice}}.",
-      workflowTitle:
-        "Vyskúšaj alternatívu k uncensored.chat v troch krokoch",
+      workflowTitle: "Vyskúšaj alternatívu k uncensored.chat v troch krokoch",
       prepare:
         "Raz potvrď vek 18+, aby sa odomkol stupeň Bez cenzúry, a zapni inkognito, ak majú správy ostať iba v prehliadači. Otvor {{model}} vedľa DeepSeek V4.1 Flash Uncensored a UncensoredLM v1.2 z kariet vyššie.",
       prompt:
@@ -88,8 +87,7 @@ export const translations: typeof enTranslations = {
       description:
         "Súkromný AI chat bez prihlásenia: {{model}} v enkláve TEE, lokálne inkognito, žiadne reklamné trackery a {{freeCreditsGuest}} kreditov zadarmo.",
       lead: "Skutočné súkromie v AI má tri jasné vrstvy: kde leží história, kto môže čítať prompty počas výpočtu a ako platíš. Tu si bez účtu vyskúšaš {{freeCreditsGuest}} kreditov zadarmo mesačne, držíš inkognito vlákna výhradne v prehliadači, bežíš v hardvérovej enkláve TEE cez {{model}}, platíš kartou alebo kryptom, prípadne si celý open-source stack hostuješ sám.",
-      workflowTitle:
-        "Zabezpeč si súkromný AI chat bez cenzúry v troch krokoch",
+      workflowTitle: "Zabezpeč si súkromný AI chat bez cenzúry v troch krokoch",
       prepare:
         "Otvor inkognito vlákno, aby história nikdy neopustila pamäť prehliadača, a raz potvrď 18+ pre necenzurované modely. Vyber {{model}} pre hardvérové TEE spracovanie alebo ho skombinuj s Venice Uncensored 1.2 a plánmi od {{subscriptionPrice}}.",
       prompt:
@@ -122,8 +120,7 @@ export const translations: typeof enTranslations = {
       description:
         "Je Alibaba {{model}} bez cenzúry pre NSFW video? Porovnaj Otvorený stupeň {{model}} so Seedance 2.5 Uncensored a živou cenou za klip.",
       lead: "Mnohí tvorcovia hľadajú necenzurovanú verziu Alibaba {{model}}. Hostovaný {{model}} tu beží v Otvorenom stupni: nepridávame vlastnú moderáciu, no filter poskytovateľa stále blokuje explicitné scény pre dospelých. Odmietnuté klipy stoja nula kreditov a pre skutočne necenzurované video prepneš z toho istého zostatku priamo na Seedance 2.5 Uncensored alebo Seedance 2.5 Flash Uncensored.",
-      workflowTitle:
-        "Vyskúšaj Wan 3.0 a čisto prepni na necenzurované video",
+      workflowTitle: "Vyskúšaj Wan 3.0 a čisto prepni na necenzurované video",
       prepare:
         "Otvor video štúdio z karty {{model}} pre filmový pohyb a dramatické scény, alebo raz potvrď 18+ a vyber Seedance 2.5 Uncensored či Seedance 2.5 Flash Uncensored pre stupeň Bez cenzúry. Najprv si priprav konkrétny opis kamery a pohybu.",
       prompt:
@@ -139,8 +136,7 @@ export const translations: typeof enTranslations = {
       description:
         "Porovnaj najlepšie NSFW LLM v prehliadači: {{model}}, GLM 5.3 Flash Roleplay, Qwen4 Roleplay a Artemis 31B s {{freeCreditsGuest}} kreditmi zadarmo.",
       lead: "Väčšina roleplay aplikácií skrýva slabý model za mesačný poplatok a uprostred scény potichu vkladá zásahy filtrov. Porovnaj päť živých LLM bez cenzúry pre dospelú fikciu a dialógy na čele s {{model}}, GLM 5.3 Flash Uncensored Roleplay a Artemis 31B, s lokálnou inkognito históriou a {{freeCreditsGuest}} bezplatnými kreditmi mesačne.",
-      workflowTitle:
-        "Vyber a otestuj najlepší NSFW LLM pre svoj štýl písania",
+      workflowTitle: "Vyber a otestuj najlepší NSFW LLM pre svoj štýl písania",
       prepare:
         "Raz potvrď vek 18+ pre odomknutie stupňa Bez cenzúry a zapni režim inkognito, ak chceš históriu držať iba v prehliadači. Otvor {{model}} vedľa GLM 5.3 Flash Uncensored Roleplay alebo Artemis 31B z kariet vyššie.",
       prompt:

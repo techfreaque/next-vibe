@@ -3,7 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   meta: {
     title: "Venice Uncensored 1.2: Online-Chat, API-ID & Preis",
-    description: "Teste Venice Uncensored 1.2 online ohne Ablehnungen: genaue Chat- und API-Modell-IDs, Live-Preis pro Nachricht, Grenzen und wann Role Play besser passt.",
+    description:
+      "Teste Venice Uncensored 1.2 online ohne Ablehnungen: genaue Chat- und API-Modell-IDs, Live-Preis pro Nachricht, Grenzen und wann Role Play besser passt.",
     category: "Modell-Ratgeber",
     imageAlt:
       "Venice Uncensored 1.2 und Venice Role Play Uncensored mit ihren Modell-IDs",

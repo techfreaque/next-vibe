@@ -1452,7 +1452,10 @@ const PROMOTED_SUBTYPES: readonly Subtype[] = [
  */
 export async function promoteTemplateSubtypes(
   logger: EndpointLogger,
-  template: { country: string; nodes: readonly { code: string; subtype: Subtype }[] },
+  template: {
+    country: string;
+    nodes: readonly { code: string; subtype: Subtype }[];
+  },
   storedNodes: readonly { id: string; code: string; subtype: Subtype }[],
 ): Promise<void> {
   for (const node of template.nodes) {

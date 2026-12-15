@@ -535,7 +535,8 @@ export const translations: typeof enTranslations = {
   },
 
   valuation: {
-    shortfallCatchUp: "Kostennachbuchung für Einheiten, die vor dem Wareneingang ausgegeben wurden",
+    shortfallCatchUp:
+      "Kostennachbuchung für Einheiten, die vor dem Wareneingang ausgegeben wurden",
     booked: "Im Hauptbuch gebucht",
     notBooked: "Bestand bewegt, keine Buchung im Hauptbuch",
     openChart: "Kontenplan öffnen",

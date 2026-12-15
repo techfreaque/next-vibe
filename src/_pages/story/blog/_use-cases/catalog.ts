@@ -95,10 +95,7 @@ export const CHAT_PICKS = {
     ChatModelId.UNCENSORED_LM_V1_2,
     ChatModelId.QWEN_4_35B_UNCENSORED,
   ],
-  wan30: [
-    ChatModelId.GLM_5_3_UNCENSORED,
-    ChatModelId.GLM_5_3_FLASH_UNCENSORED,
-  ],
+  wan30: [ChatModelId.GLM_5_3_UNCENSORED, ChatModelId.GLM_5_3_FLASH_UNCENSORED],
   nsfwLlm: [
     ChatModelId.VENICE_UNCENSORED_ROLEPLAY,
     ChatModelId.GLM_5_3_FLASH_ROLEPLAY,

@@ -182,7 +182,8 @@ if (pages.length === 0) {
   usage("no pages matched --page filter");
 }
 
-const GUEST_401 = /Failed to load resource: the server responded with a status of 401\b/;
+const GUEST_401 =
+  /Failed to load resource: the server responded with a status of 401\b/;
 const isOwn = (u) => {
   try {
     return ownHosts.has(new URL(u).hostname);

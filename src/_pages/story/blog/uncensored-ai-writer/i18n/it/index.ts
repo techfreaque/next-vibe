@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
     backToBlog: "Torna al blog",
     category: "Guida alla scrittura",
     readTime: "8 min di lettura",
-    title: "Scrittore di storie IA senza censura: trama integra, zero prediche.",
+    title:
+      "Scrittore di storie IA senza censura: trama integra, zero prediche.",
     subtitle:
       "Confronta {{count}} modelli senza censura per la narrativa, dal costo di un messaggio alle pagine che riescono a leggere insieme.",
   },

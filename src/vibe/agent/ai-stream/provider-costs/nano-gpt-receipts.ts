@@ -61,7 +61,8 @@ function carriesRefundedError(text: string): boolean {
       return false;
     }
     try {
-      return refundedErrorSchema.safeParse(parseJsonData(line.slice(5))).success;
+      return refundedErrorSchema.safeParse(parseJsonData(line.slice(5)))
+        .success;
     } catch {
       return false;
     }

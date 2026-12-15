@@ -9,17 +9,15 @@ import { createEnumOptions } from "next-vibe/unified-ui/_shared/enum";
 import { scopedTranslation } from "./i18n";
 
 /** Lifecycle of an internal purchase request. */
-export const {
-  enum: RequisitionStatus,
-  options: RequisitionStatusOptions,
-} = createEnumOptions(scopedTranslation, {
-  SUBMITTED: "enums.requisitionStatus.submitted",
-  APPROVED: "enums.requisitionStatus.approved",
-  REJECTED: "enums.requisitionStatus.rejected",
-  SOURCING: "enums.requisitionStatus.sourcing",
-  ORDERED: "enums.requisitionStatus.ordered",
-  CANCELLED: "enums.requisitionStatus.cancelled",
-});
+export const { enum: RequisitionStatus, options: RequisitionStatusOptions } =
+  createEnumOptions(scopedTranslation, {
+    SUBMITTED: "enums.requisitionStatus.submitted",
+    APPROVED: "enums.requisitionStatus.approved",
+    REJECTED: "enums.requisitionStatus.rejected",
+    SOURCING: "enums.requisitionStatus.sourcing",
+    ORDERED: "enums.requisitionStatus.ordered",
+    CANCELLED: "enums.requisitionStatus.cancelled",
+  });
 export const RequisitionStatusDB = [
   RequisitionStatus.SUBMITTED,
   RequisitionStatus.APPROVED,
@@ -51,15 +49,20 @@ export const { enum: ConvertTarget, options: ConvertTargetOptions } =
     ORDER: "enums.convertTarget.order",
     RFQ: "enums.convertTarget.rfq",
   });
-export const ConvertTargetDB = [ConvertTarget.ORDER, ConvertTarget.RFQ] as const;
+export const ConvertTargetDB = [
+  ConvertTarget.ORDER,
+  ConvertTarget.RFQ,
+] as const;
 
 /** A request for quotation is open until a supplier is awarded or it is cancelled. */
-export const { enum: RfqStatus, options: RfqStatusOptions } =
-  createEnumOptions(scopedTranslation, {
+export const { enum: RfqStatus, options: RfqStatusOptions } = createEnumOptions(
+  scopedTranslation,
+  {
     OPEN: "enums.rfqStatus.open",
     AWARDED: "enums.rfqStatus.awarded",
     CANCELLED: "enums.rfqStatus.cancelled",
-  });
+  },
+);
 export const RfqStatusDB = [
   RfqStatus.OPEN,
   RfqStatus.AWARDED,

@@ -530,7 +530,8 @@ export const translations: typeof enTranslations = {
   },
 
   valuation: {
-    shortfallCatchUp: "Korekta kosztu jednostek wydanych przed przyjęciem towaru",
+    shortfallCatchUp:
+      "Korekta kosztu jednostek wydanych przed przyjęciem towaru",
     booked: "Zaksięgowano w księdze głównej",
     notBooked: "Stan magazynu zmieniony, bez księgowania",
     openChart: "Otwórz plan kont",

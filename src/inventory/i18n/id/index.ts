@@ -537,7 +537,8 @@ export const translations: typeof enTranslations = {
 
   // Stock adjust
   valuation: {
-    shortfallCatchUp: "Penyesuaian biaya unit yang dikeluarkan sebelum stok masuk",
+    shortfallCatchUp:
+      "Penyesuaian biaya unit yang dikeluarkan sebelum stok masuk",
     booked: "Sudah dijurnal ke buku besar",
     notBooked: "Stok berubah, tidak ada jurnal",
     openChart: "Buka bagan akun",

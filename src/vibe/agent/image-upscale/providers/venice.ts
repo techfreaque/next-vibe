@@ -28,7 +28,11 @@ const MAX_TIMER_MS = 2 ** 31 - 1;
 
 const errorBodySchema = z.object({
   error: z.union([z.string(), z.object({ message: z.string() })]).optional(),
-  venice_request_id: z.string().regex(/^[a-z0-9._:-]{1,128}$/i).optional().catch(undefined),
+  venice_request_id: z
+    .string()
+    .regex(/^[a-z0-9._:-]{1,128}$/i)
+    .optional()
+    .catch(undefined),
 });
 
 export type VeniceUpscaleOutcome =
@@ -83,7 +87,8 @@ export async function upscaleWithVenice(params: {
   fetchImpl: typeof globalThis.fetch;
   abortSignal?: AbortSignal;
 }): Promise<ResponseType<VeniceUpscaleOutcome>> {
-  const { providerModel, image, factor, logger, fetchImpl, abortSignal } = params;
+  const { providerModel, image, factor, logger, fetchImpl, abortSignal } =
+    params;
   const failureEvidence = async (
     response: Response,
   ): Promise<VeniceUpscaleFailureEvidence> => {
@@ -106,17 +111,21 @@ export async function upscaleWithVenice(params: {
   let firstFailure: VeniceUpscaleFailureEvidence | undefined;
   let retryDelayMs: number | null = null;
   try {
-    const body = JSON.stringify({ image: image.toString("base64"), scale: factor });
-    const send = (): Promise<Response> => fetchImpl(VENICE_UPSCALE_URL, {
-      method: "POST",
-      headers: {
-        // eslint-disable-next-line i18next/no-literal-string
-        Authorization: `Bearer ${agentEnv.VENICE_AI_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body,
-      signal: abortSignal,
+    const body = JSON.stringify({
+      image: image.toString("base64"),
+      scale: factor,
     });
+    const send = (): Promise<Response> =>
+      fetchImpl(VENICE_UPSCALE_URL, {
+        method: "POST",
+        headers: {
+          // eslint-disable-next-line i18next/no-literal-string
+          Authorization: `Bearer ${agentEnv.VENICE_AI_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body,
+        signal: abortSignal,
+      });
     const initialResponse = await send();
     let response = initialResponse;
     if (response.status === 429) {
@@ -124,17 +133,23 @@ export async function upscaleWithVenice(params: {
       const { headers } = response;
       const retryAfter = parseRetryAfterMs(headers, now);
       const requestReset = Number(headers.get("x-ratelimit-reset-requests"));
-      const failedReset = headers.get("x-ratelimit-remaining") === "0"
-        ? Number(headers.get("x-ratelimit-resets"))
-        : 0;
+      const failedReset =
+        headers.get("x-ratelimit-remaining") === "0"
+          ? Number(headers.get("x-ratelimit-resets"))
+          : 0;
       const resetAt = Math.max(
         Number.isSafeInteger(requestReset) ? requestReset : 0,
         Number.isSafeInteger(failedReset) ? failedReset : 0,
       );
-      retryDelayMs = retryAfter === null && resetAt === 0
-        ? null
-        : Math.max(0, retryAfter ?? 0, resetAt - now);
-      if (retryDelayMs !== null && retryDelayMs <= MAX_TIMER_MS && !abortSignal?.aborted) {
+      retryDelayMs =
+        retryAfter === null && resetAt === 0
+          ? null
+          : Math.max(0, retryAfter ?? 0, resetAt - now);
+      if (
+        retryDelayMs !== null &&
+        retryDelayMs <= MAX_TIMER_MS &&
+        !abortSignal?.aborted
+      ) {
         firstFailure = await failureEvidence(response);
         await pollDelay(retryDelayMs, response, abortSignal);
         if (!abortSignal?.aborted) {
@@ -153,25 +168,36 @@ export async function upscaleWithVenice(params: {
       });
     }
     if (!response.ok) {
-      const evidence = firstFailure && response === initialResponse
-        ? firstFailure
-        : await failureEvidence(response);
+      const evidence =
+        firstFailure && response === initialResponse
+          ? firstFailure
+          : await failureEvidence(response);
       if (firstFailure) {
         logger.error("[Upscale] Venice upscale failed", {
           ...firstFailure,
           retryDelayMs,
           recovered: false,
           retryAborted: abortSignal?.aborted ?? false,
-          replacementStatus: response === initialResponse ? null : evidence.status,
-          replacementProviderJobId: response === initialResponse ? null : evidence.providerJobId,
+          replacementStatus:
+            response === initialResponse ? null : evidence.status,
+          replacementProviderJobId:
+            response === initialResponse ? null : evidence.providerJobId,
         });
       }
       if (response.status === 422) {
         logger.info("[Upscale] Venice refused the image", evidence);
-        return success({ ok: false, kind: "contentRejected", message: evidence.message });
+        return success({
+          ok: false,
+          kind: "contentRejected",
+          message: evidence.message,
+        });
       }
       if (!firstFailure) {
-        logger.error("[Upscale] Venice upscale failed", { ...evidence, retryDelayMs, recovered: false });
+        logger.error("[Upscale] Venice upscale failed", {
+          ...evidence,
+          retryDelayMs,
+          recovered: false,
+        });
       }
       return success({
         ok: false,

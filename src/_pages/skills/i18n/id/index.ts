@@ -9,7 +9,8 @@ export const translations: typeof enTranslations = {
   createCta: "Buat skill",
   meta: {
     title: "Agen AI Spesialis & Skill Tanpa Sensor | {{appName}}",
-    description: "Jelajahi agen AI spesialis untuk kode, penulisan, riset, hukum dan roleplay tanpa sensor. Setiap skill membawa prompt dan alat sendiri, mulai gratis.",
+    description:
+      "Jelajahi agen AI spesialis untuk kode, penulisan, riset, hukum dan roleplay tanpa sensor. Setiap skill membawa prompt dan alat sendiri, mulai gratis.",
     category: "Skill AI",
     imageAlt: "Skill AI di {{appName}}",
     keywords:

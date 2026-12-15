@@ -541,7 +541,8 @@ export const translations: typeof enTranslations = {
 
   // Stock adjust
   valuation: {
-    shortfallCatchUp: "Ajuste de coste de unidades entregadas antes de la entrada de stock",
+    shortfallCatchUp:
+      "Ajuste de coste de unidades entregadas antes de la entrada de stock",
     booked: "Contabilizado en el libro mayor",
     notBooked: "Existencias actualizadas, sin asiento contable",
     openChart: "Abrir plan de cuentas",

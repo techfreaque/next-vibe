@@ -123,7 +123,10 @@ export async function openOrderQuantities(
         eq(warehouseTransfers.status, TransferStatus.IN_TRANSIT),
       ),
     )
-    .groupBy(warehouseTransfers.toWarehouseId, warehouseTransferItems.productId);
+    .groupBy(
+      warehouseTransfers.toWarehouseId,
+      warehouseTransferItems.productId,
+    );
   for (const row of inTransit) {
     const key = `${row.warehouseId}:${row.productId}`;
     onOrder.set(key, quantity((onOrder.get(key) ?? 0) + row.open));

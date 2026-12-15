@@ -14,8 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Volver al blog",
     category: "Comparación de modelos",
     readTime: "10 min de lectura",
-    title:
-      "Mejores generadores de video IA: {{modelCount}} modelos en vivo",
+    title: "Mejores generadores de video IA: {{modelCount}} modelos en vivo",
     subtitle:
       "Kling vs Seedance, Veo vs Sora, Wan, Hailuo, Grok Imagine y Gemini Omni. Estado real de los filtros, precio por segundo al día, duración de los clips, control de fotogramas y sonido.",
   },

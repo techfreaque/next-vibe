@@ -1,7 +1,8 @@
 export const translations = {
   meta: {
     title: "Best Uncensored LLM (2026): Top Models & Live Prices",
-    description: "Compare the best uncensored LLMs for coding, reasoning, roleplay and chat: GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash and UncensoredLM. Try free online.",
+    description:
+      "Compare the best uncensored LLMs for coding, reasoning, roleplay and chat: GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash and UncensoredLM. Try free online.",
     category: "Model Guide",
     imageAlt: "The best uncensored LLMs, ranked by job",
     keywords:

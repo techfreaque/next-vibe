@@ -314,7 +314,10 @@ export function leadFailureResponse(
   if (renderPublic) {
     return leadlessPublicDocument();
   }
-  const longestStallMs = Math.max(0, ...overlappingStalls.map((stall) => stall.stallMs));
+  const longestStallMs = Math.max(
+    0,
+    ...overlappingStalls.map((stall) => stall.stallMs),
+  );
   const leadDatabasePhase = databaseDeadline?.phase ?? "driver";
   const failurePhase = creationStage ?? operation;
   const responseInit = {
@@ -323,9 +326,10 @@ export function leadFailureResponse(
       "Cache-Control": "no-store",
       "Server-Timing": leadFailureTimingHeader(creationStage ?? "lookup"),
       ...(details.driverFailure && {
-        [LEAD_DATABASE_PHASE_HEADER]: longestStallMs > 0
-          ? `${leadDatabasePhase};${Math.round(longestStallMs)}`
-          : leadDatabasePhase,
+        [LEAD_DATABASE_PHASE_HEADER]:
+          longestStallMs > 0
+            ? `${leadDatabasePhase};${Math.round(longestStallMs)}`
+            : leadDatabasePhase,
       }),
       ...(requestId ? { [REQUEST_ID_HEADER_NAME]: requestId } : {}),
       ...(status === 503

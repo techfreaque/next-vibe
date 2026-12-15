@@ -39,7 +39,8 @@ export const translations = {
     },
   },
   errors: {
-    requestKeyConflict: "This request key already belongs to a different request.",
+    requestKeyConflict:
+      "This request key already belongs to a different request.",
     validation: {
       title: "Check the input",
       description: "Some fields are invalid",
@@ -115,6 +116,7 @@ export const translations = {
   },
   requestKey: {
     label: "Request key",
-    description: "Send the same key to retry this request without booking it twice. Use a new key for the next one.",
+    description:
+      "Send the same key to retry this request without booking it twice. Use a new key for the next one.",
   },
 };

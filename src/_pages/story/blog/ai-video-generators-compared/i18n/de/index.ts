@@ -14,8 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Modellvergleich",
     readTime: "10 Min. Lesezeit",
-    title:
-      "Beste KI-Videogeneratoren im Test: {{modelCount}} Live-Modelle",
+    title: "Beste KI-Videogeneratoren im Test: {{modelCount}} Live-Modelle",
     subtitle:
       "Kling vs Seedance, Veo vs Sora, Wan, Hailuo, Grok Imagine und Gemini Omni. Ehrlicher Filter-Status, echter Preis pro Sekunde, Cliplängen, Frames und Ton.",
   },

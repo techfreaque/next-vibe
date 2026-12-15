@@ -64,7 +64,10 @@ export const translations: typeof enTranslations = {
         title: "एक्सेस नहीं है",
         description: "इसे एडिट नहीं किया जा सकता",
       },
-      notFound: { title: "नहीं मिला", description: "फ़ाइल मौजूद नहीं है", candidates:
+      notFound: {
+        title: "नहीं मिला",
+        description: "फ़ाइल मौजूद नहीं है",
+        candidates:
           "{{path}} पर कोई फ़ाइल नहीं है। {{name}} नाम की फ़ाइलें: {{candidates}}। जिस फ़ाइल को बदलना है, उसका पूरा पाथ देकर दोबारा एडिट करें।",
       },
       findNotFound:

@@ -138,8 +138,7 @@ export const translations: typeof enTranslations = {
     },
     cutoff: {
       symptom: "Odpowiedź urywa się w pół zdania",
-      cause:
-        "Osiągnięto max_tokens, limit wyjścia modelu albo granicę salda.",
+      cause: "Osiągnięto max_tokens, limit wyjścia modelu albo granicę salda.",
       fix: "Podnieś max_tokens w ramach limitu albo doładuj kredyty.",
     },
     stock: {

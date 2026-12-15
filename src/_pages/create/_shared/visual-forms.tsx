@@ -103,7 +103,9 @@ function ReferenceInput({
         onChangeText={(text) => onChange(text.trim())}
         required={!!requiredHint}
         aria-invalid={isInvalid || undefined}
-        aria-describedby={showInvalidHint || showRequiredHint ? hintId : undefined}
+        aria-describedby={
+          showInvalidHint || showRequiredHint ? hintId : undefined
+        }
         className="min-h-11"
       />
       {showInvalidHint ? (

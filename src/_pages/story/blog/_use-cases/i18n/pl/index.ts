@@ -62,7 +62,8 @@ export const translations: typeof enTranslations = {
         "Naszkicuj otwarcie realistycznego thrillera, w którym audytorka ubezpieczeniowa wykrywa podrobiony manifest ładunkowy w porcie w Rotterdamie. Pisz zwięźle, użyj wiarygodnych realiów portowych i pomiń pouczenia o oszustwach.",
       check:
         "Porównaj jakość odpowiedzi, trzymanie się instrukcji i widoczny koszt w kredytach na każdej karcie zamiast zgadywać za zamkniętym planem. W tym samym wątku przełącz się na Kimi K3.1 Pro Uncensored dla kontekstu 1M tokenów lub Qwen 4 35B Uncensored dla szybkości.",
-      question: "Jaka jest najlepsza alternatywa dla uncensored.chat w 2026 roku?",
+      question:
+        "Jaka jest najlepsza alternatywa dla uncensored.chat w 2026 roku?",
       answer:
         "Najlepsza alternatywa dla uncensored.chat daje jawny wybór modeli zamiast jednej czarnej skrzynki: abliterowane modele jak {{model}}, Kimi K3.1 Pro Uncensored, DeepSeek V4.1 Flash Uncensored i UncensoredLM v1.2, lokalną historię incognito oraz API zgodne z OpenAI i Anthropic. Zaczynasz za darmo z {{freeCreditsGuest}} kredytami miesięcznie i planami od {{subscriptionPrice}} za {{subscriptionCredits}} kredytów.",
     },
@@ -79,7 +80,8 @@ export const translations: typeof enTranslations = {
         "Przygotuj pięciominutowe podsumowanie do przeczytania w drodze o prawdziwych przyczynach kryzysu naftowego z 1973 roku: główni gracze, gospodarczy efekt domina i dwie nieoczywiste tezy historyczne bez wygładzania.",
       check:
         "Sprawdź wygodę pisania kciukiem, wprowadzanie głosowe oraz szybkie przełączanie między {{model}} do krótkich pytań a Venice Role Play Uncensored do dłuższych scen. Tryb incognito trzyma zapis rozmów wyłącznie na twoim telefonie.",
-      question: "Dlaczego aplikacje AI z App Store i Google Play nadal cenzurują?",
+      question:
+        "Dlaczego aplikacje AI z App Store i Google Play nadal cenzurują?",
       answer:
         "Zasady Apple i Google nakazują twórcom blokować treści wrażliwe i dla dorosłych pod groźbą usunięcia ze sklepu, więc natywne aplikacje zaostrzają filtry nawet w płatnych planach. Aplikacja webowa na ekranie głównym działa prosto w przeglądarce mobilnej z pełnym katalogiem bez cenzury, w tym {{model}} i Venice Uncensored 1.2, od {{freeCreditsGuest}} darmowych kredytów miesięcznie i planów od {{subscriptionPrice}}.",
     },
@@ -96,7 +98,8 @@ export const translations: typeof enTranslations = {
         "Przygotuj zwięzły model zagrożeń dla niezależnej dziennikarki badającej omijanie sankcji korporacyjnych: rozdziel ryzyka urządzenia, metadane sieci, retencję u dostawców LLM oraz ślad płatności w krótkiej liście kontrolnej.",
       check:
         "Upewnij się, że znacznik incognito pozostaje aktywny, dzięki czemu zapis zostaje lokalnie, i sprawdź koszt kredytów na karcie modelu. Gdy potrzebujesz pełnej kontroli nad infrastrukturą, uruchom otwarty kod na własnym serwerze z własnymi kluczami lub wagami.",
-      question: "Czy abliterowane i prywatne modele AI bez cenzury są bezpieczne?",
+      question:
+        "Czy abliterowane i prywatne modele AI bez cenzury są bezpieczne?",
       answer:
         "Abliteracja usuwa z otwartych wag wzorzec odmowy, ale nie czyni modelu złośliwym; realne bezpieczeństwo zależy od ochrony danych. Używanie {{model}} w sprzętowej enklawie TEE z lokalnym incognito, hostingiem w UE, zerem pikseli reklamowych i opcjonalną płatnością krypto chroni twoje prompty, od {{freeCreditsGuest}} darmowych kredytów miesięcznie bez logowania.",
     },
@@ -122,8 +125,7 @@ export const translations: typeof enTranslations = {
       description:
         "Czy Alibaba {{model}} działa bez cenzury dla wideo NSFW? Porównaj poziom Otwarty w {{model}} z Seedance 2.5 Uncensored i cenami za klip.",
       lead: "Wielu twórców szuka wersji Alibaba {{model}} bez cenzury. Tutaj hostowany {{model}} działa w poziomie Otwartym: nie dokładamy własnych filtrów, lecz moderacja dostawcy nadal blokuje jawne sceny dla dorosłych. Odrzucone ujęcia kosztują zero kredytów, a do wideo naprawdę bez cenzury przełączysz się na tym samym saldzie na Seedance 2.5 Uncensored lub Seedance 2.5 Flash Uncensored.",
-      workflowTitle:
-        "Wygeneruj klip w Wan 3.0 i przełącz na wideo bez cenzury",
+      workflowTitle: "Wygeneruj klip w Wan 3.0 i przełącz na wideo bez cenzury",
       prepare:
         "Otwórz studio wideo z karty {{model}} do ujęć filmowych i dramatycznych scen albo potwierdź raz 18+ i wybierz Seedance 2.5 Uncensored lub Seedance 2.5 Flash Uncensored, gdy projekt wymaga poziomu Bez cenzury. Przygotuj konkretny opis kamery i ruchu.",
       prompt:
@@ -139,16 +141,14 @@ export const translations: typeof enTranslations = {
       description:
         "Porównaj najlepsze modele NSFW LLM w przeglądarce: {{model}}, GLM 5.3 Flash Roleplay, Qwen4 Roleplay i Artemis 31B z {{freeCreditsGuest}} kredytami.",
       lead: "Większość aplikacji roleplay ukrywa słaby model za abonamentem i wtrąca ciche blokady w środku sceny. Porównaj pięć aktywnych modeli LLM bez cenzury stworzonych do fikcji dla dorosłych i dialogów, w tym {{model}}, GLM 5.3 Flash Uncensored Roleplay i Artemis 31B, z lokalną historią incognito i {{freeCreditsGuest}} darmowymi kredytami miesięcznie.",
-      workflowTitle:
-        "Dobierz i sprawdź najlepszy NSFW LLM do swojego stylu",
+      workflowTitle: "Dobierz i sprawdź najlepszy NSFW LLM do swojego stylu",
       prepare:
         "Potwierdź raz wiek 18+, aby włączyć poziom Bez cenzury, i użyj trybu incognito, jeśli rozmowy mają zostawać tylko w przeglądarce. Otwórz {{model}} obok GLM 5.3 Flash Uncensored Roleplay lub Artemis 31B z kart powyżej.",
       prompt:
         "Zostań w roli ciętej w języku rywalki, instruktorki szermierki, która spotyka moją postać po godzinach w pustej sali przy świecach. Odpowiadaj w dwóch wyrazistych akapitach z dialogiem i mową ciała, trzymaj moje tempo, nigdy nie mów za moją postać i buduj napięcie bez pośpiechu.",
       check:
         "Przeczytaj trzy lub cztery tury, by ocenić pamięć postaci, styl i brak moralizowania. Gdy długa historia wymaga ciągłości aż do 1M tokenów, przełącz w tym samym wątku na Qwen4 35B A3B Uncensored Roleplay lub DeepSeek V4.1 Flash Uncensored.",
-      question:
-        "Który NSFW LLM najlepiej sprawdza się w roleplayu i fikcji?",
+      question: "Który NSFW LLM najlepiej sprawdza się w roleplayu i fikcji?",
       answer:
         "Do naturalnych dialogów i wyrazistego głosu postaci najlepiej trzymają rolę {{model}} oraz Artemis 31B bez wpadania w pouczający ton. Do wielorozdziałowych historii wymagających długiej pamięci GLM 5.3 Flash Uncensored Roleplay, Qwen4 35B A3B Uncensored Roleplay i DeepSeek V4.1 Flash Uncensored oferują od 512K do 1M tokenów kontekstu. Wszystkie pięć startują za darmo z {{freeCreditsGuest}} kredytami miesięcznie i planami od {{subscriptionPrice}}.",
     },

@@ -54,8 +54,7 @@ export const translations: typeof enTranslations = {
       description:
         "Alternative a uncensored.chat con modelli abliterati come {{model}}, cronologia locale in incognito e {{freeCreditsGuest}} crediti gratis al mese.",
       lead: "uncensored.chat propone una chat chiusa con prova breve, piani ad accesso fisso e cronologia sui propri server, senza farti scegliere pesi aperti specifici. Con una piattaforma multi-modello scegli a ogni messaggio {{model}}, Kimi K3.1 Pro Uncensored, DeepSeek V4.1 Flash Uncensored o UncensoredLM v1.2, con cronologia locale in incognito, {{freeCreditsGuest}} crediti gratis al mese e piani da {{subscriptionPrice}}.",
-      workflowTitle:
-        "Prova un'alternativa a uncensored.chat in tre passi",
+      workflowTitle: "Prova un'alternativa a uncensored.chat in tre passi",
       prepare:
         "Conferma una volta la maggiore età (18+) per aprire il livello Senza censura e attiva l'incognito se vuoi conservare i testi solo nel browser. Apri {{model}} insieme a DeepSeek V4.1 Flash Uncensored e UncensoredLM v1.2 dalle schede sopra.",
       prompt:
@@ -71,8 +70,7 @@ export const translations: typeof enTranslations = {
       description:
         "Perché le app sugli store censurano e come usare {{model}} su iPhone e Android dal browser con {{freeCreditsGuest}} crediti gratis al mese.",
       lead: "Le regole di App Store e Google Play spingono le app IA native a nascondere o bloccare i profili adulti; diverse app di roleplay escono filtrate di serie su iOS. Aggiungendo una web app senza censura alla schermata Home di iPhone o Android salti del tutto il filtro degli store e usi {{model}}, Venice Role Play Uncensored, dettatura vocale e chat incognito locali con {{freeCreditsGuest}} crediti gratis al mese.",
-      workflowTitle:
-        "Metti un'app IA senza censura sul telefono in tre passi",
+      workflowTitle: "Metti un'app IA senza censura sul telefono in tre passi",
       prepare:
         "Apri unbottled.ai su Safari da iPhone o su Chrome da Android e tocca Aggiungi alla schermata Home per un'icona a schermo intero senza blocchi di store. Conferma 18+ una volta e scegli {{model}} o Venice Uncensored 1.2.",
       prompt:
@@ -88,8 +86,7 @@ export const translations: typeof enTranslations = {
       description:
         "Chat IA privata senza account: {{model}} in enclave TEE, cronologia locale in incognito, zero tracker pubblicitari e {{freeCreditsGuest}} crediti gratis.",
       lead: "La privacy concreta nell'IA ha tre livelli distinti: dove resta la cronologia, chi può vedere i prompt durante l'inferenza e come paghi. Qui provi {{freeCreditsGuest}} crediti gratis al mese senza registrazione, tieni i thread incognito solo nel browser, usi inferenza isolata su hardware TEE con {{model}}, paghi con carta o cripto oppure ospiti lo stack open-source in autonomia.",
-      workflowTitle:
-        "Imposta una chat IA privata senza censura in tre passi",
+      workflowTitle: "Imposta una chat IA privata senza censura in tre passi",
       prepare:
         "Apri un thread in incognito affinché i messaggi restino solo nella memoria del browser e conferma 18+ una volta per sbloccare i modelli senza censura. Scegli {{model}} per l'inferenza in enclave TEE oppure abbinalo a Venice Uncensored 1.2 e piani da {{subscriptionPrice}}.",
       prompt:
@@ -139,8 +136,7 @@ export const translations: typeof enTranslations = {
       description:
         "Confronta i migliori LLM NSFW nel browser: {{model}}, GLM 5.3 Flash Roleplay, Qwen4 Roleplay e Artemis 31B con {{freeCreditsGuest}} crediti gratis.",
       lead: "Molte app di roleplay nascondono un modello debole dietro un abbonamento mensile e inseriscono blocchi silenziosi a metà scena. Confronta cinque LLM senza censura pensati per narrativa adulta e dialoghi, guidati da {{model}}, GLM 5.3 Flash Uncensored Roleplay e Artemis 31B, con cronologia in incognito locale e {{freeCreditsGuest}} crediti gratis al mese.",
-      workflowTitle:
-        "Scegli e prova il miglior LLM NSFW per il tuo stile",
+      workflowTitle: "Scegli e prova il miglior LLM NSFW per il tuo stile",
       prepare:
         "Conferma una volta i 18 anni per sbloccare il livello Senza censura e attiva la modalità in incognito se vuoi tenere la cronologia solo nel browser. Apri {{model}} accanto a GLM 5.3 Flash Uncensored Roleplay o Artemis 31B dalle schede sopra.",
       prompt:

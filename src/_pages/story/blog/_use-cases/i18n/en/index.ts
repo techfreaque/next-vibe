@@ -52,8 +52,7 @@ export const translations = {
       description:
         "Compare uncensored.chat alternatives with named abliterated models like {{model}}, incognito local history and {{freeCreditsGuest}} free monthly credits.",
       lead: "uncensored.chat offers closed hosted chat with a limited trial, fixed-access paid tiers and server-side history, without letting you pick open-weight checkpoints. Switching to a multi-model hub lets you choose {{model}}, Kimi K3.1 Pro Uncensored, DeepSeek V4.1 Flash Uncensored or UncensoredLM v1.2 per message, with incognito browser-local history, {{freeCreditsGuest}} free monthly credits and plans from {{subscriptionPrice}}.",
-      workflowTitle:
-        "Test an uncensored.chat alternative in three quick steps",
+      workflowTitle: "Test an uncensored.chat alternative in three quick steps",
       prepare:
         "Confirm once that you are 18 or older to open the Uncensored tier, and toggle incognito mode if you want transcripts stored only in your browser. Open {{model}} alongside DeepSeek V4.1 Flash Uncensored and UncensoredLM v1.2 from the cards above.",
       prompt:
@@ -69,8 +68,7 @@ export const translations = {
       description:
         "Why App Store AI apps add filters, and how mobile web apps run {{model}} on iPhone and Android with {{freeCreditsGuest}} free monthly credits.",
       lead: "Apple App Store and Google Play review rules push native mobile AI apps to hide or disable mature modes; even popular roleplay apps ship restricted on iOS. Installing an uncensored web app to your iPhone or Android home screen bypasses store censorship completely, giving you {{model}}, Venice Role Play Uncensored, voice input and browser-local incognito chats starting with {{freeCreditsGuest}} free monthly credits.",
-      workflowTitle:
-        "Set up an uncensored AI app on your phone in three steps",
+      workflowTitle: "Set up an uncensored AI app on your phone in three steps",
       prepare:
         "Open unbottled.ai in Safari on iPhone or Chrome on Android and tap Add to Home Screen for a full-screen app icon with zero store gatekeeping. Confirm 18+ once to unlock the Uncensored tier, then pick {{model}} or Venice Uncensored 1.2.",
       prompt:
@@ -137,8 +135,7 @@ export const translations = {
       description:
         "Compare the best NSFW LLMs live in your browser: {{model}}, GLM 5.3 Flash Roleplay, Qwen4 Roleplay and Artemis 31B with {{freeCreditsGuest}} free credits.",
       lead: "Most roleplay apps hide an underpowered model behind a monthly paywall and inject hidden safety rewrites mid-scene. Compare five live uncensored LLMs tuned for adult fiction and character dialogue, led by {{model}}, GLM 5.3 Flash Uncensored Roleplay and Artemis 31B, with incognito browser-local history and {{freeCreditsGuest}} free monthly credits.",
-      workflowTitle:
-        "Pick and test the best NSFW LLM for your writing style",
+      workflowTitle: "Pick and test the best NSFW LLM for your writing style",
       prepare:
         "Confirm once that you are 18 or older to unlock the Uncensored tier, and turn on incognito mode if you want transcripts kept only in your browser. Open {{model}} alongside GLM 5.3 Flash Uncensored Roleplay or Artemis 31B from the cards above.",
       prompt:

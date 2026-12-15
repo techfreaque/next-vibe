@@ -220,9 +220,8 @@ export class InvoiceReversePaymentRepository {
               )
           ).map((row) => [row.id, row.subtype]),
         );
-        const subtypeOf = (
-          line: (typeof lines)[number],
-        ): string | undefined => subtypes.get(line.accountId);
+        const subtypeOf = (line: (typeof lines)[number]): string | undefined =>
+          subtypes.get(line.accountId);
         if (
           lines.length < 2 ||
           validateJournalLines(

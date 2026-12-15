@@ -72,13 +72,20 @@ export class ImageCropRepository {
       locale,
       logger,
       logTag: LOG_TAG,
-      onFailure: (reason) => { referenceFailure = reason; },
+      onFailure: (reason) => {
+        referenceFailure = reason;
+      },
     });
     if (!loaded) {
-      return withRouteFailureSource(fail({
-        message: t("post.errors.imageUnavailable"),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      }), "handler-result", "image-crop-source-unavailable", { referenceFailure });
+      return withRouteFailureSource(
+        fail({
+          message: t("post.errors.imageUnavailable"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        }),
+        "handler-result",
+        "image-crop-source-unavailable",
+        { referenceFailure },
+      );
     }
     if (loaded.bytes.length > IMAGE_TOOL_MAX_INPUT_BYTES) {
       return fail({

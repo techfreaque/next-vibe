@@ -161,9 +161,10 @@ export async function remainingControlFunctionalUnits(
     .select({
       units: sql<string>`coalesce(sum(${journalEntryLines.amount}), 0)`,
       functionalUnits: sql<string>`coalesce(sum(${journalEntryLines.functionalAmount}), 0)`,
-      missing: sql<number>`count(*) filter (where ${journalEntryLines.functionalAmount} is null)`.mapWith(
-        Number,
-      ),
+      missing:
+        sql<number>`count(*) filter (where ${journalEntryLines.functionalAmount} is null)`.mapWith(
+          Number,
+        ),
     })
     .from(journalEntryLines)
     .innerJoin(

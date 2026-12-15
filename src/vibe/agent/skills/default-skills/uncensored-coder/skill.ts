@@ -76,7 +76,8 @@ export const uncensoredCoderSkill: Skill = {
     {
       id: "kimi",
       variantName: "skills.uncensoredCoder.variants.kimi" as const,
-      description: "skills.uncensoredCoder.variantInfo.kimi.description" as const,
+      description:
+        "skills.uncensoredCoder.variantInfo.kimi.description" as const,
       strength: "skills.uncensoredCoder.variantInfo.kimi.strength" as const,
       weakness: "skills.uncensoredCoder.variantInfo.kimi.weakness" as const,
       modelSelection: {
@@ -99,7 +100,8 @@ export const uncensoredCoderSkill: Skill = {
     {
       id: "glm",
       variantName: "skills.uncensoredCoder.variants.glm" as const,
-      description: "skills.uncensoredCoder.variantInfo.glm.description" as const,
+      description:
+        "skills.uncensoredCoder.variantInfo.glm.description" as const,
       strength: "skills.uncensoredCoder.variantInfo.glm.strength" as const,
       weakness: "skills.uncensoredCoder.variantInfo.glm.weakness" as const,
       modelSelection: {
@@ -144,7 +146,8 @@ export const uncensoredCoderSkill: Skill = {
     {
       id: "flash",
       variantName: "skills.uncensoredCoder.variants.flash" as const,
-      description: "skills.uncensoredCoder.variantInfo.flash.description" as const,
+      description:
+        "skills.uncensoredCoder.variantInfo.flash.description" as const,
       strength: "skills.uncensoredCoder.variantInfo.flash.strength" as const,
       weakness: "skills.uncensoredCoder.variantInfo.flash.weakness" as const,
       modelSelection: {

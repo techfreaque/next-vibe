@@ -41,7 +41,8 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
-    requestKeyConflict: "Dieser Anfrageschlüssel gehört bereits zu einer anderen Anfrage.",
+    requestKeyConflict:
+      "Dieser Anfrageschlüssel gehört bereits zu einer anderen Anfrage.",
     validation: {
       title: "Eingabe prüfen",
       description: "Einige Felder sind ungültig",
@@ -121,6 +122,7 @@ export const translations: typeof enTranslations = {
   },
   requestKey: {
     label: "Anfrageschlüssel",
-    description: "Mit demselben Schlüssel wiederholen Sie die Anfrage, ohne doppelt zu buchen. Für die nächste Buchung einen neuen Schlüssel verwenden.",
+    description:
+      "Mit demselben Schlüssel wiederholen Sie die Anfrage, ohne doppelt zu buchen. Für die nächste Buchung einen neuen Schlüssel verwenden.",
   },
 };

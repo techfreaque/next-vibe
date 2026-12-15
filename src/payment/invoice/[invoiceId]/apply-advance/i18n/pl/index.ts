@@ -119,6 +119,7 @@ export const translations: typeof enTranslations = {
   },
   requestKey: {
     label: "Klucz żądania",
-    description: "Ten sam klucz pozwala ponowić żądanie bez podwójnego księgowania. Do kolejnego użyj nowego klucza.",
+    description:
+      "Ten sam klucz pozwala ponowić żądanie bez podwójnego księgowania. Do kolejnego użyj nowego klucza.",
   },
 };

@@ -793,10 +793,9 @@ const MarkdownImage = memo(function MarkdownImage({
   const reportedInvalidSrc = useRef<string | null>(null);
 
   const trimmedSrc = src?.trim() ?? "";
-  const isLocalStorageUrl = trimmedSrc.startsWith("/") && isStorageUrl(trimmedSrc);
-  const storageRef = isLocalStorageUrl
-    ? parseStorageFileRef(trimmedSrc)
-    : null;
+  const isLocalStorageUrl =
+    trimmedSrc.startsWith("/") && isStorageUrl(trimmedSrc);
+  const storageRef = isLocalStorageUrl ? parseStorageFileRef(trimmedSrc) : null;
   const invalidStorageThreadLength =
     storageRef &&
     !attachmentThreadIdSchema.safeParse(storageRef.threadId).success

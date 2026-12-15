@@ -4,7 +4,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Relancer la comptabilisation des paiements",
     titleShort: "Relancer les écritures",
-    description: "Comptabilise à nouveau les paiements dont le webhook est arrivé avant leur apparition dans le registre du prestataire. Whop, Stripe et NOWPayments, avec des pauses de plus en plus longues entre les essais.",
+    description:
+      "Comptabilise à nouveau les paiements dont le webhook est arrivé avant leur apparition dans le registre du prestataire. Whop, Stripe et NOWPayments, avec des pauses de plus en plus longues entre les essais.",
     tag: "Paiements",
     submit: "Lancer maintenant",
     yes: "Oui",
@@ -27,11 +28,27 @@ export const translations: typeof enTranslations = {
       dryRun: "Simulation",
     },
     errors: {
-      unauthorized: { title: "Non connecté", description: "Connecte-toi en admin pour lancer ceci" },
-      forbidden: { title: "Non autorisé", description: "Seuls les admins peuvent relancer la comptabilisation" },
-      server: { title: "Erreur serveur", description: "La comptabilisation des paiements n'a pas pu être relancée" },
-      unknown: { title: "Erreur inconnue", description: "Un problème est survenu" },
-      validation: { title: "Saisie invalide", description: "Vérifie la limite" },
+      unauthorized: {
+        title: "Non connecté",
+        description: "Connecte-toi en admin pour lancer ceci",
+      },
+      forbidden: {
+        title: "Non autorisé",
+        description: "Seuls les admins peuvent relancer la comptabilisation",
+      },
+      server: {
+        title: "Erreur serveur",
+        description:
+          "La comptabilisation des paiements n'a pas pu être relancée",
+      },
+      unknown: {
+        title: "Erreur inconnue",
+        description: "Un problème est survenu",
+      },
+      validation: {
+        title: "Saisie invalide",
+        description: "Vérifie la limite",
+      },
     },
     success: {
       title: "Relance terminée",
@@ -40,6 +57,7 @@ export const translations: typeof enTranslations = {
   },
   task: {
     name: "Relancer la comptabilisation des paiements",
-    description: "Toutes les 10 minutes : comptabilise les paiements dont le webhook précède le registre du prestataire",
+    description:
+      "Toutes les 10 minutes : comptabilise les paiements dont le webhook précède le registre du prestataire",
   },
 };

@@ -54,7 +54,12 @@ const DEMO_STOCK: {
     reorderQuantity: 30,
   },
   { sku: "PRT-SKETCHBOOK", main: [25, 8], reorderQuantity: 20 },
-  { sku: DEMO_STOCK_SKU, main: [24, 5], secondary: [3, 2], reorderQuantity: 12 },
+  {
+    sku: DEMO_STOCK_SKU,
+    main: [24, 5],
+    secondary: [3, 2],
+    reorderQuantity: 12,
+  },
   { sku: "MER-TOTE", main: [70, 15], secondary: [20, 10], reorderQuantity: 50 },
   { sku: "MER-MUG", main: [3, 6], secondary: [9, 4], reorderQuantity: 24 },
   {
@@ -288,12 +293,13 @@ export async function dev(
     if (transfer.status === "draft") {
       continue;
     }
-    const dispatched = await InventoryTransferDispatchRepository.dispatchTransfer(
-      { transferId: transfer.id },
-      adminId,
-      logger,
-      locale,
-    );
+    const dispatched =
+      await InventoryTransferDispatchRepository.dispatchTransfer(
+        { transferId: transfer.id },
+        adminId,
+        logger,
+        locale,
+      );
     if (!dispatched.success) {
       logger.warn("Demo transfer could not be dispatched", {
         transferId: transfer.id,
@@ -301,13 +307,12 @@ export async function dev(
       continue;
     }
     if (transfer.status === "received") {
-      const received =
-        await InventoryTransferReceiveRepository.receiveTransfer(
-          { transferId: transfer.id },
-          adminId,
-          logger,
-          locale,
-        );
+      const received = await InventoryTransferReceiveRepository.receiveTransfer(
+        { transferId: transfer.id },
+        adminId,
+        logger,
+        locale,
+      );
       if (!received.success) {
         logger.warn("Demo transfer could not be received", {
           transferId: transfer.id,

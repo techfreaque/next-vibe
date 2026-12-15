@@ -54,8 +54,7 @@ export const translations: typeof enTranslations = {
       description:
         "Alternativas ao uncensored.chat com modelos abliterados como {{model}}, histórico local anônimo e {{freeCreditsGuest}} créditos grátis por mês.",
       lead: "O uncensored.chat oferece um chat fechado com teste limitado, planos fixos e histórico salvo em servidor, sem deixar você escolher pesos abertos pelo nome. Numa plataforma multimodelo você escolhe a cada mensagem entre {{model}}, Kimi K3.1 Pro Uncensored, DeepSeek V4.1 Flash Uncensored ou UncensoredLM v1.2, com histórico local anônimo, {{freeCreditsGuest}} créditos grátis por mês e planos a partir de {{subscriptionPrice}}.",
-      workflowTitle:
-        "Teste uma alternativa ao uncensored.chat em três passos",
+      workflowTitle: "Teste uma alternativa ao uncensored.chat em três passos",
       prepare:
         "Confirme uma vez ter 18 anos ou mais para liberar o nível Sem censura e ative o modo anônimo se quiser manter as conversas só no navegador. Abra {{model}} ao lado de DeepSeek V4.1 Flash Uncensored e UncensoredLM v1.2 nos cartões acima.",
       prompt:
@@ -139,16 +138,14 @@ export const translations: typeof enTranslations = {
       description:
         "Compare os melhores LLMs NSFW no navegador: {{model}}, GLM 5.3 Flash Roleplay, Qwen4 Roleplay e Artemis 31B com {{freeCreditsGuest}} créditos grátis.",
       lead: "Muitos aplicativos de roleplay escondem um modelo fraco atrás de mensalidade e inserem bloqueios silenciosos no meio da cena. Compare cinco LLMs sem censura voltados para ficção adulta e diálogo, liderados por {{model}}, GLM 5.3 Flash Uncensored Roleplay e Artemis 31B, com histórico anônimo local e {{freeCreditsGuest}} créditos grátis por mês.",
-      workflowTitle:
-        "Escolha e teste o melhor LLM NSFW para o seu estilo",
+      workflowTitle: "Escolha e teste o melhor LLM NSFW para o seu estilo",
       prepare:
         "Confirme uma vez que tem 18+ para liberar o nível Sem censura e ative o modo anônimo se quiser manter as conversas apenas no navegador. Abra {{model}} junto com GLM 5.3 Flash Uncensored Roleplay ou Artemis 31B nos cartões acima.",
       prompt:
         "Fique rigorosamente no papel de uma instrutora de esgrima rival de língua afiada que encontra meu personagem após o expediente numa sala vazia à luz de velas. Responda em dois parágrafos vivos de diálogo e linguagem corporal, acompanhe meu ritmo, nunca fale pelo meu personagem e sustente a tensão sem apressar a cena.",
       check:
         "Leia três ou quatro turnos para avaliar memória da personagem, variedade de escrita e zero sermão. Troque para Qwen4 35B A3B Uncensored Roleplay ou DeepSeek V4.1 Flash Uncensored no mesmo chat quando uma história longa pedir até 1M de tokens de contexto.",
-      question:
-        "Qual LLM NSFW funciona melhor para roleplay e ficção adulta?",
+      question: "Qual LLM NSFW funciona melhor para roleplay e ficção adulta?",
       answer:
         "Para diálogos naturais e voz consistente, {{model}} e Artemis 31B mantêm a personagem firme sem cair em sermões. Para histórias longas de vários capítulos, GLM 5.3 Flash Uncensored Roleplay, Qwen4 35B A3B Uncensored Roleplay e DeepSeek V4.1 Flash Uncensored entregam de 512K a 1M de tokens de memória. Os cinco começam grátis com {{freeCreditsGuest}} créditos mensais e planos a partir de {{subscriptionPrice}}.",
     },

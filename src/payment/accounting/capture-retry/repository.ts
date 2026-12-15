@@ -63,8 +63,7 @@ export class PaymentAccountingCaptureRepository {
     }
     let evidenceId: string | undefined;
     try {
-      const { captureVerifiedAccountingEvidence } =
-        await import("../capture");
+      const { captureVerifiedAccountingEvidence } = await import("../capture");
       evidenceId = await captureVerifiedAccountingEvidence(
         provider,
         body,

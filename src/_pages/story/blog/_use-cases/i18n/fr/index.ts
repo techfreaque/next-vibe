@@ -54,15 +54,15 @@ export const translations: typeof enTranslations = {
       description:
         "Comparez les alternatives à uncensored.chat : LLM ablitérés comme {{model}}, historique local privé et {{freeCreditsGuest}} crédits gratuits par mois.",
       lead: "uncensored.chat propose un chat fermé avec essai limité, formules fixes et historique hébergé côté serveur, sans choix transparent de modèles ouverts. Sur une plateforme multimodèle, vous choisissez à chaque message {{model}}, Kimi K3.1 Pro Uncensored, DeepSeek V4.1 Flash Uncensored ou UncensoredLM v1.2, avec historique local en mode incognito, {{freeCreditsGuest}} crédits gratuits par mois et offres dès {{subscriptionPrice}}.",
-      workflowTitle:
-        "Testez une alternative à uncensored.chat en trois étapes",
+      workflowTitle: "Testez une alternative à uncensored.chat en trois étapes",
       prepare:
         "Confirmez une fois votre majorité (18+) pour ouvrir le niveau Sans censure et activez le mode incognito si vous voulez garder vos échanges uniquement dans le navigateur. Ouvrez {{model}} avec DeepSeek V4.1 Flash Uncensored et UncensoredLM v1.2.",
       prompt:
         "Esquissez le début réaliste d'un polar financier où une auditrice d'assurance repère un manifeste maritime falsifié à Rotterdam. Ton sec, détails portuaires plausibles et aucune leçon de morale sur la fraude.",
       check:
         "Comparez la finesse des réponses, le suivi des consignes et le coût en crédits affiché sur chaque carte au lieu de payer à l'aveugle. Passez à Kimi K3.1 Pro Uncensored pour 1M de tokens de contexte ou Qwen 4 35B Uncensored pour la vitesse.",
-      question: "Quelle est la meilleure alternative à uncensored.chat en 2026 ?",
+      question:
+        "Quelle est la meilleure alternative à uncensored.chat en 2026 ?",
       answer:
         "La meilleure alternative à uncensored.chat offre un vrai choix de modèles nommés plutôt qu'un moteur opaque : LLM ablitérés comme {{model}}, Kimi K3.1 Pro Uncensored, DeepSeek V4.1 Flash Uncensored et UncensoredLM v1.2, mode incognito local et API compatible OpenAI ou Anthropic. Vous démarrez avec {{freeCreditsGuest}} crédits gratuits par mois et des offres dès {{subscriptionPrice}} pour {{subscriptionCredits}} crédits.",
     },
@@ -79,7 +79,8 @@ export const translations: typeof enTranslations = {
         "Prépare-moi un briefing de cinq minutes pour le trajet sur les vraies causes du choc pétrolier de 1973 : acteurs clés, effets économiques en chaîne et deux lectures historiques à contre-courant sans rien édulcorer.",
       check:
         "Vérifiez la réactivité sur mobile, la dictée vocale et la bascule fluide entre {{model}} pour les réponses rapides et Venice Role Play Uncensored pour les scènes longues. Activez le mode incognito pour tout garder sur votre téléphone.",
-      question: "Pourquoi les applis IA des stores iOS et Android censurent-elles ?",
+      question:
+        "Pourquoi les applis IA des stores iOS et Android censurent-elles ?",
       answer:
         "Les directives d'Apple et de Google imposent de restreindre les contenus sensibles sous peine de retrait, si bien que les applis natives durcissent leurs filtres même sur abonnement payant. Une web app placée sur l'écran d'accueil tourne dans votre navigateur mobile avec tout le catalogue sans censure, dont {{model}} et Venice Uncensored 1.2, dès {{freeCreditsGuest}} crédits gratuits par mois et offres dès {{subscriptionPrice}}.",
     },
@@ -88,8 +89,7 @@ export const translations: typeof enTranslations = {
       description:
         "Chat IA privé sans inscription ni traceurs : {{model}} en enclave TEE, historique local incognito et {{freeCreditsGuest}} crédits gratuits par mois.",
       lead: "Une vraie confidentialité IA repose sur trois niveaux distincts : où vit l'historique, qui peut lire vos prompts pendant le calcul et comment vous réglez. Ici vous testez {{freeCreditsGuest}} crédits gratuits par mois sans compte, gardez vos fils incognito dans le navigateur, utilisez l'enclave matérielle TEE sur {{model}}, payez par carte ou crypto, ou auto-hébergez la stack open-source.",
-      workflowTitle:
-        "Sécurisez un chat IA privé sans censure en trois étapes",
+      workflowTitle: "Sécurisez un chat IA privé sans censure en trois étapes",
       prepare:
         "Ouvrez un fil incognito afin que vos messages ne quittent jamais le stockage local du navigateur, puis confirmez 18+ une fois. Choisissez {{model}} pour l'inférence en enclave matérielle TEE ou associez-le à Venice Uncensored 1.2 et aux offres dès {{subscriptionPrice}}.",
       prompt:
@@ -147,8 +147,7 @@ export const translations: typeof enTranslations = {
         "Reste strictement dans le rôle d'une maîtresse d'armes rivale à l'esprit vif qui retrouve mon personnage après la fermeture dans une salle éclairée à la bougie. Réponds en deux paragraphes denses mêlant dialogue et gestuelle, suis mon tempo, ne parle jamais pour moi et tiens la tension sans brusquer la scène.",
       check:
         "Relisez trois ou quatre tours pour vérifier la mémoire du personnage, la richesse du style et l'absence de morale. Basculez sur Qwen4 35B A3B Uncensored Roleplay ou DeepSeek V4.1 Flash Uncensored dans le même fil dès qu'un récit exige jusqu'à 1M de tokens.",
-      question:
-        "Quel LLM NSFW choisir pour le roleplay et la fiction adulte ?",
+      question: "Quel LLM NSFW choisir pour le roleplay et la fiction adulte ?",
       answer:
         "Pour une voix vivante et des répliques naturelles, {{model}} et Artemis 31B restent fidèles au personnage sans jamais faire la morale. Pour les récits longs à plusieurs chapitres, GLM 5.3 Flash Uncensored Roleplay, Qwen4 35B A3B Uncensored Roleplay et DeepSeek V4.1 Flash Uncensored tiennent 512K à 1M de tokens. Les cinq démarrent gratuitement avec {{freeCreditsGuest}} crédits mensuels et des offres dès {{subscriptionPrice}}.",
     },

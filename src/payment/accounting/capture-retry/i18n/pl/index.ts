@@ -4,7 +4,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Ponów księgowanie płatności",
     titleShort: "Ponów księgowanie",
-    description: "Księguje ponownie płatności, których webhook przyszedł, zanim pojawiły się w rejestrze dostawcy. Whop, Stripe i NOWPayments, z coraz dłuższymi przerwami między próbami.",
+    description:
+      "Księguje ponownie płatności, których webhook przyszedł, zanim pojawiły się w rejestrze dostawcy. Whop, Stripe i NOWPayments, z coraz dłuższymi przerwami między próbami.",
     tag: "Płatności",
     submit: "Uruchom teraz",
     yes: "Tak",
@@ -27,9 +28,18 @@ export const translations: typeof enTranslations = {
       dryRun: "Próba",
     },
     errors: {
-      unauthorized: { title: "Brak logowania", description: "Zaloguj się jako admin, aby to uruchomić" },
-      forbidden: { title: "Brak dostępu", description: "Tylko admini mogą ponawiać księgowanie płatności" },
-      server: { title: "Błąd serwera", description: "Nie udało się ponowić księgowania płatności" },
+      unauthorized: {
+        title: "Brak logowania",
+        description: "Zaloguj się jako admin, aby to uruchomić",
+      },
+      forbidden: {
+        title: "Brak dostępu",
+        description: "Tylko admini mogą ponawiać księgowanie płatności",
+      },
+      server: {
+        title: "Błąd serwera",
+        description: "Nie udało się ponowić księgowania płatności",
+      },
       unknown: { title: "Nieznany błąd", description: "Coś poszło nie tak" },
       validation: { title: "Błędne dane", description: "Sprawdź limit" },
     },
@@ -40,6 +50,7 @@ export const translations: typeof enTranslations = {
   },
   task: {
     name: "Ponów księgowanie płatności",
-    description: "Co 10 minut: księguje płatności, których webhook przyszedł przed rejestrem dostawcy",
+    description:
+      "Co 10 minut: księguje płatności, których webhook przyszedł przed rejestrem dostawcy",
   },
 };

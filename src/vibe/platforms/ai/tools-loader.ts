@@ -64,10 +64,7 @@ import {
   EXECUTE_TOOL_ALIAS,
 } from "../../execute-tool/constants";
 import type { JwtPayloadType } from "../../identity/auth/types";
-import {
-  filterUserPermissionRoles,
-  UserRole,
-} from "../../identity/roles/enum";
+import { filterUserPermissionRoles, UserRole } from "../../identity/roles/enum";
 import type { EndpointLogger } from "../../logger/types";
 import { RunningTaskRegistry } from "../../tasks/watchdog/registry";
 import {
@@ -1412,9 +1409,7 @@ export function warmDefaultAiTools(): Promise<number> {
       loaded++;
       endpoint.scopedTranslation.scopedT(defaultLocale);
       if (alias === EXECUTE_TOOL_ALIAS) {
-        toolInputToJsonSchema(
-          generateInputSchema(endpoint, [UserRole.PUBLIC]),
-        );
+        toolInputToJsonSchema(generateInputSchema(endpoint, [UserRole.PUBLIC]));
       }
     }
     return loaded;

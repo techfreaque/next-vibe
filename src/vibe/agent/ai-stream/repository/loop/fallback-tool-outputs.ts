@@ -37,7 +37,11 @@ export class FallbackToolOutputs {
   }
 
   /** Record a call's outcome. The first outcome wins. */
-  settle(toolCallId: string, output: FallbackOutcome, rejectedInput = false): void {
+  settle(
+    toolCallId: string,
+    output: FallbackOutcome,
+    rejectedInput = false,
+  ): void {
     const entry = this.entry(toolCallId);
     if (output && !this.outputs.has(toolCallId)) {
       this.outputs.set(toolCallId, output);

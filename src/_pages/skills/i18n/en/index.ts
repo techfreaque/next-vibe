@@ -7,7 +7,8 @@ export const translations = {
   createCta: "Create a skill",
   meta: {
     title: "Specialized AI Agents & Uncensored Skills | {{appName}}",
-    description: "Browse specialized AI agents for coding, writing, research, legal review and uncensored roleplay. Pick a skill with its own prompt and tools, try free.",
+    description:
+      "Browse specialized AI agents for coding, writing, research, legal review and uncensored roleplay. Pick a skill with its own prompt and tools, try free.",
     category: "AI Skills",
     imageAlt: "AI skills on {{appName}}",
     keywords:

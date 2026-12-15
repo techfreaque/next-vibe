@@ -3,7 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   meta: {
     title: "LLM Tanpa Sensor Terbaik (2026): Model & Harga",
-    description: "Bandingkan LLM tanpa sensor terbaik untuk kode, penalaran, roleplay dan chat: GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash dan UncensoredLM. Coba gratis online.",
+    description:
+      "Bandingkan LLM tanpa sensor terbaik untuk kode, penalaran, roleplay dan chat: GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash dan UncensoredLM. Coba gratis online.",
     category: "Panduan model",
     imageAlt: "LLM tanpa sensor terbaik, diurutkan per tugas",
     keywords:

@@ -2,14 +2,7 @@
 
 import type { DivRefObject } from "next-vibe/ui/components/div";
 import { Div } from "next-vibe/ui/components/div";
-import {
-  type JSX,
-  lazy,
-  Suspense,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type JSX, lazy, Suspense, useEffect, useRef, useState } from "react";
 
 import type { ContactFormSectionProps } from "./contact-form-section-inner";
 

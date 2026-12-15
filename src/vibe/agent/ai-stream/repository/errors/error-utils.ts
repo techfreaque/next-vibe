@@ -34,7 +34,9 @@ export function upstreamHttpAttempt(error: APICallError): {
   let failureBody = upstreamFailureBody.safeParse(error.data).data;
   if (!failureBody?.error?.code && !failureBody?.code && error.responseBody) {
     try {
-      failureBody = upstreamFailureBody.safeParse(JSON.parse(error.responseBody)).data;
+      failureBody = upstreamFailureBody.safeParse(
+        JSON.parse(error.responseBody),
+      ).data;
     } catch {
       failureBody = undefined;
     }
@@ -42,8 +44,9 @@ export function upstreamHttpAttempt(error: APICallError): {
   return {
     status: error.statusCode ?? null,
     providerRequestId:
-      extractHeaderRequestId(error.responseHeaders)?.match(/^[a-z0-9_.:-]{1,128}$/i)?.[0] ??
-      null,
+      extractHeaderRequestId(error.responseHeaders)?.match(
+        /^[a-z0-9_.:-]{1,128}$/i,
+      )?.[0] ?? null,
     code: failureBody?.error?.code ?? failureBody?.code ?? null,
   };
 }

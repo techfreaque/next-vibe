@@ -57,7 +57,8 @@ export const DEMO_PRODUCTS: DemoProduct[] = [
   {
     sku: "DES-LOGO",
     name: "Logo design package",
-    description: "Three directions, two revision rounds, files for print and web.",
+    description:
+      "Three directions, two revision rounds, files for print and web.",
     kind: "service",
     category: "design",
     price: 1450,

@@ -535,7 +535,8 @@ export const translations: typeof enTranslations = {
 
   // Stock adjust
   valuation: {
-    shortfallCatchUp: "Rettifica del costo delle unità scaricate prima dell'arrivo della merce",
+    shortfallCatchUp:
+      "Rettifica del costo delle unità scaricate prima dell'arrivo della merce",
     booked: "Registrato in contabilità generale",
     notBooked: "Giacenza aggiornata, nessuna registrazione contabile",
     openChart: "Apri il piano dei conti",

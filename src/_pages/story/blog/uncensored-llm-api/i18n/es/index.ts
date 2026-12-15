@@ -96,7 +96,8 @@ export const translations: typeof enTranslations = {
     intro: "Las aristas duras, antes de lanzar.",
     stateless:
       "Sin estado. No guardamos ninguna conversación. Envía el historial completo en cada turno.",
-    maxTokens: "Sin tope de salida propio: cada petición puede llegar al límite de salida completo del modelo.",
+    maxTokens:
+      "Sin tope de salida propio: cada petición puede llegar al límite de salida completo del modelo.",
     rateLimit:
       "Sin límite fijo de peticiones. El consumo se cobra por solicitud desde tus créditos y se aplica una protección antiabuso generosa. Los 429 de los proveedores pasan con la cabecera Retry-After.",
     tools:

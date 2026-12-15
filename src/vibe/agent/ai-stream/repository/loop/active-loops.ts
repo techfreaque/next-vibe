@@ -140,7 +140,13 @@ export function isDraining(): boolean {
 export async function trackActiveLoop<Result>(
   loop: Pick<
     ActiveLoop,
-    "id" | "abort" | "creditHoldIds" | "pendingTools" | "threadId" | "userId" | "leadId"
+    | "id"
+    | "abort"
+    | "creditHoldIds"
+    | "pendingTools"
+    | "threadId"
+    | "userId"
+    | "leadId"
   >,
   execute: (setPhase: (phase: ActiveLoopPhase) => void) => Promise<Result>,
 ): Promise<Result> {
@@ -247,7 +253,16 @@ export function activeAiWork(): ActiveAiWork {
     ),
     runs: Array.from(
       activeRuns,
-      ({ id, threadId, userId, leadId, kind, phase, startedAt, lastProgressAt }) => ({
+      ({
+        id,
+        threadId,
+        userId,
+        leadId,
+        kind,
+        phase,
+        startedAt,
+        lastProgressAt,
+      }) => ({
         id,
         ...(threadId ? { threadId } : {}),
         ...(userId ? { userId } : {}),

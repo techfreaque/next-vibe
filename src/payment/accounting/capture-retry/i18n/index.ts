@@ -18,6 +18,4 @@ export const scopedTranslation = createScopedTranslation({
 export type CaptureRetryTranslationKey =
   (typeof scopedTranslation)["ScopedTranslationKey"];
 
-export type CaptureRetryT = ReturnType<
-  typeof scopedTranslation.scopedT
->["t"];
+export type CaptureRetryT = ReturnType<typeof scopedTranslation.scopedT>["t"];

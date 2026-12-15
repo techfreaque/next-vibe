@@ -471,31 +471,28 @@ const { DELETE } = createEndpoint({
           : null;
         // The user's delete is done: the store no longer has the row and the
         // local copy goes next. Counted, with what the client held.
-        data.logger.info(
-          OperationalOutcome.CHAT_DELETE_ALREADY_GONE,
-          {
-            cachedRow: cached ? "present" : "absent",
-            cachedRole: cached?.role ?? null,
-            cachedAgeMs:
-              cachedAgeMs !== null && Number.isFinite(cachedAgeMs)
-                ? cachedAgeMs
-                : null,
-            cachedIsLeaf: cached
-              ? !cachedMessages.some((m) => m.parentId === cached.id)
+        data.logger.info(OperationalOutcome.CHAT_DELETE_ALREADY_GONE, {
+          cachedRow: cached ? "present" : "absent",
+          cachedRole: cached?.role ?? null,
+          cachedAgeMs:
+            cachedAgeMs !== null && Number.isFinite(cachedAgeMs)
+              ? cachedAgeMs
               : null,
-            cachedHasContent: cached ? !!cached.content : null,
-            cachedErrorType: cached?.errorType ?? null,
-            threadCachedMessageCount: cachedMessages.length,
-            messageId: data.pathParams.messageId,
-            threadId: data.pathParams.threadId,
-            rootFolderId: data.requestData.rootFolderId,
-            messageSource:
-              data.requestData.rootFolderId === DefaultFolderId.INCOGNITO
-                ? "incognito-storage"
-                : "server",
-            errorKey: data.error.errorType.errorKey,
-          },
-        );
+          cachedIsLeaf: cached
+            ? !cachedMessages.some((m) => m.parentId === cached.id)
+            : null,
+          cachedHasContent: cached ? !!cached.content : null,
+          cachedErrorType: cached?.errorType ?? null,
+          threadCachedMessageCount: cachedMessages.length,
+          messageId: data.pathParams.messageId,
+          threadId: data.pathParams.threadId,
+          rootFolderId: data.requestData.rootFolderId,
+          messageSource:
+            data.requestData.rootFolderId === DefaultFolderId.INCOGNITO
+              ? "incognito-storage"
+              : "server",
+          errorKey: data.error.errorType.errorKey,
+        });
         removeMessage(
           data.pathParams.threadId,
           data.requestData.rootFolderId,

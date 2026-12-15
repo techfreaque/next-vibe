@@ -77,7 +77,9 @@ export class RemoteConnectionConnectRepository {
     if (refusal === null || (isDev && refusal.includes("private"))) {
       return null;
     }
-    return refusal === "Invalid URL" ? refusal : `Remote URL refused: ${refusal}`;
+    return refusal === "Invalid URL"
+      ? refusal
+      : `Remote URL refused: ${refusal}`;
   }
 
   /**

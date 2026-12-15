@@ -9,7 +9,8 @@ export const translations: typeof enTranslations = {
   createCta: "Utwórz umiejętność",
   meta: {
     title: "Wyspecjalizowani agenci AI i skille | {{appName}}",
-    description: "Przeglądaj wyspecjalizowanych agentów AI do kodu, pisania, badań, prawa i roleplay bez cenzury. Każdy skill ma własny prompt i narzędzia, zacznij za darmo.",
+    description:
+      "Przeglądaj wyspecjalizowanych agentów AI do kodu, pisania, badań, prawa i roleplay bez cenzury. Każdy skill ma własny prompt i narzędzia, zacznij za darmo.",
     category: "Umiejętności AI",
     imageAlt: "Umiejętności AI na {{appName}}",
     keywords:
