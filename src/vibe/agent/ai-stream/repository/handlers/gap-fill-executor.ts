@@ -33,8 +33,8 @@ import { isJsonRecord } from "../../providers/openrouter/routing";
 import { reserveFixtureOrdinals } from "../../testing/fetch-cache";
 import {
   attachmentIdOfPart,
-  isOverNativeCapPart,
   formatBridgedAttachmentText,
+  isOverNativeCapPart,
 } from "../context/bridged-attachment";
 import type { MessageDbWriter } from "../core/message-db-writer";
 import type { BridgeContext } from "../core/modality-resolver";
@@ -175,6 +175,18 @@ export class GapFillExecutor {
           ...(result !== null && isBridgeFail(result)
             ? { failReason: getBridgeFailReason(result).slice(0, 160) }
             : {}),
+          ...(meter.textSource && {
+            textPath: meter.textSource.path,
+            ...(meter.textSource.provider && {
+              textProvider: meter.textSource.provider,
+            }),
+            ...(meter.textSource.model && {
+              textModel: meter.textSource.model,
+            }),
+            ...(meter.textSource.sttFallback && {
+              sttFallback: meter.textSource.sttFallback,
+            }),
+          }),
         });
         return result;
       };

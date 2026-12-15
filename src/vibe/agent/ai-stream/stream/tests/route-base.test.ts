@@ -4486,8 +4486,9 @@ Now: explore the tool catalog with ${toolInstr(cfg, "tool-help")} by making THRE
           await assertDeductedLocal(testUser, beforeMulti, afterMulti, 0, 30);
 
           // ── Part C: Audio attachment (attachment path → audioVisionModel gap-fill) ──
-          // Music file passed as attachment → gap-fill.bridgeStt() → audioVisionModel (Gemini Flash)
-          // Verifies audio vision bridge, NOT STT. STT is only for the voice widget (audioInput).
+          // Music file passed as attachment → gap-fill.bridgeStt(): the dedicated STT route
+          // (same as voice input) first; music has no speech, so the empty transcript falls
+          // back to the audioVisionModel bridge.
           // Result: user message has attachments + gap-fill variant (text description of music)
           await pinBalance(testUser, 50);
           const beforeVoice = await getBalance(testUser);
@@ -4519,9 +4520,8 @@ Now: explore the tool catalog with ${toolInstr(cfg, "tool-help")} by making THRE
           const voiceUserMsg = voiceSorted.find((m) => m.role === "user");
           expect(voiceUserMsg!.attachments![0]!.mimeType).toBe("audio/mpeg");
 
-          // Attachment path: gap-fill MUST write an audioVisionModel variant with a real description.
-          // This is audio VISION (Gemini), NOT STT (Whisper/Deepgram).
-          // STT is only used when the user submits audio via the voice widget (audioInput field).
+          // Attachment path: gap-fill MUST write a variant with a real description
+          // (STT transcript, or the audioVisionModel bridge when STT has no speech).
           const voiceVariants = voiceUserMsg!.variants ?? [];
           expect(
             voiceVariants.length > 0,
@@ -4696,7 +4696,8 @@ Now: explore the tool catalog with ${toolInstr(cfg, "tool-help")} by making THRE
           // ── Part E: Voice WAV attachment → gap-fill audioVisionModel bridge ──
           // The budget variant's chat model does NOT support audio input.
           // Attaching a WAV file triggers GapFillExecutor.bridgeStt() → the
-          // variant's configured audioVisionModel.
+          // dedicated STT route first (spoken words), the variant's configured
+          // audioVisionModel only when STT fails or hears no speech.
           // The gap-fill produces a text transcription/description stored as a variant.
           // The main model then receives the text description instead of the raw file.
           await pinBalance(testUser, 50);

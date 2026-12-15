@@ -132,6 +132,12 @@ export type AttachmentBridgeCall = {
   providerReceipts?: readonly MediaProviderAttempt[];
   outcome: "described" | "failed" | "cancelled" | "unchanged";
   failReason?: string;
+  /** Audio attachments: stt (dedicated route) or llm-bridge produced the text. */
+  textPath?: "stt" | "llm-bridge";
+  textProvider?: string;
+  textModel?: string;
+  /** Why an audio attachment fell back from STT to the LLM bridge. */
+  sttFallback?: "stt-failed" | "no-speech" | "stt-unavailable";
 };
 
 type SlowCandidate = {

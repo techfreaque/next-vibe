@@ -33,6 +33,10 @@ import {
 } from "../../../shared/provider-job-id";
 import { ContentLevel } from "../../../skills/enum";
 import {
+  SpeechToTextRepository,
+  type SttTranscription,
+} from "../../../speech-to-text/repository";
+import {
   AUDIO_VISION_FALLBACK_MODEL_IDS,
   DEFAULT_VIDEO_VISION_MODEL_SELECTION,
   IMAGE_VISION_FALLBACK_MODEL_IDS,
@@ -72,7 +76,11 @@ import { tokenCalibrationForCreator } from "../core/token-calibration";
 import { estimateModelMessageTokens } from "../core/token-estimator";
 import { isProviderTermsRefusalText } from "../errors/provider-error-key";
 import { readCacheUsage, TokenAccumulator } from "../loop/token-accumulator";
-import { addBridgeProviderTime } from "./bridge-provider-time";
+import {
+  addBridgeProviderTime,
+  addBridgeSttTime,
+  recordBridgeTextSource,
+} from "./bridge-provider-time";
 import {
   AUDIO_CONTENT_REFUSAL_FALLBACK_IDS,
   type BridgeFailureClass,
@@ -1191,6 +1199,176 @@ async function runBridgeCall(params: {
   }
 }
 
+/** File extension speech providers read the format from, per audio MIME type. */
+const AUDIO_UPLOAD_EXTENSIONS: Record<string, string> = {
+  "audio/mpeg": "mp3",
+  "audio/mp3": "mp3",
+  "audio/mp4": "m4a",
+  "audio/m4a": "m4a",
+  "audio/x-m4a": "m4a",
+  "audio/x-wav": "wav",
+  "audio/wave": "wav",
+  "audio/x-flac": "flac",
+};
+
+/** Raw bytes of an audio attachment part (inline data or our storage URL). */
+async function audioAttachmentBytes(
+  data: FilePart["data"],
+): Promise<Buffer | null> {
+  const inline = inlineDataToBuffer(data);
+  if (inline) {
+    return inline;
+  }
+  const href =
+    data instanceof URL ? data.href : typeof data === "string" ? data : null;
+  if (!href) {
+    return null;
+  }
+  const base64 = await fetchStorageFileAsBase64(href);
+  return base64 ? Buffer.from(base64, "base64") : null;
+}
+
+/**
+ * The text the chat model reads for an STT-transcribed audio attachment
+ * (wrapped by formatBridgedAttachmentText like every bridge output, and
+ * cached as the attachment's variant). It names the file and says plainly
+ * that only the spoken words are known, so the model does not claim to have
+ * heard voice, tone, music or other sounds.
+ */
+export function formatSttTranscript(
+  filename: string | undefined,
+  sttModelId: string,
+  text: string,
+): string {
+  const name = filename ? `"${filename}"` : "the audio file";
+  return `Speech transcript of ${name} (speech-to-text model ${sttModelId}). Words only: voice, tone, music and other sounds are not described.\n${text}`;
+}
+
+/** Why an audio attachment went to the LLM bridge instead of an STT transcript. */
+type SttAttachmentOutcome =
+  | { kind: "transcript"; transcription: SttTranscription }
+  | {
+      kind: "fallback";
+      reason: "stt-failed" | "no-speech" | "stt-unavailable";
+      /** STT failure message (shown to the model only if the bridge fails too). */
+      detail?: string;
+    }
+  | { kind: "aborted" };
+
+/**
+ * Transcribe an audio attachment on the dedicated STT route voice input uses.
+ *
+ * Fallback rule (to the audio LLM bridge), evidence only:
+ * - STT failed: provider error, no route/credentials, rejected format, a
+ *   wallet refusal (nothing is billed for a failed transcription), or the
+ *   bytes could not be read.
+ * - No speech: STT succeeded but returned an empty transcript (music, sound
+ *   effects, noise, silence). The STT call is billed like voice input bills
+ *   an empty recording; the LLM bridge then describes the sound.
+ * Not used: confidence or language thresholds (no measured cut-off; providers
+ * report them inconsistently) and a prompt-intent check ("what's the tone?")
+ * that keyword lists in 10 locales cannot make reliable. The transcript label
+ * tells the model it only has the words, so it says so instead of guessing.
+ */
+async function transcribeAudioAttachment(params: {
+  part: FilePart;
+  fileData: FilePart;
+  bridgeContext: BridgeContext;
+  abortSignal: AbortSignal;
+  logger: EndpointLogger;
+  user: JwtPayloadType;
+  locale: CountryLanguage;
+  availability: AgentEnvAvailability;
+  toolExecutionContext: ToolExecutionContext;
+}): Promise<SttAttachmentOutcome> {
+  const { part, fileData, logger, user } = params;
+  const bytes = await audioAttachmentBytes(fileData.data);
+  if (!bytes || bytes.byteLength === 0) {
+    logger.warn(
+      "[GapFill] Audio attachment bytes unavailable for speech-to-text, using the audio LLM bridge",
+      { mediaType: fileData.mediaType },
+    );
+    return { kind: "fallback", reason: "stt-unavailable" };
+  }
+  const mimeType = fileData.mediaType.split(";")[0]?.trim() || "audio/webm";
+  const extension =
+    AUDIO_UPLOAD_EXTENSIONS[mimeType] ?? mimeType.split("/")[1] ?? "webm";
+  const file = new File(
+    [new Uint8Array(bytes)],
+    part.filename ?? `audio.${extension}`,
+    { type: mimeType },
+  );
+  const startedAt = performance.now();
+  const result = await SpeechToTextRepository.transcribe(
+    [file],
+    user,
+    params.locale,
+    logger,
+    ModalityResolver.resolveSttSelection(params.bridgeContext),
+    {
+      ...params.toolExecutionContext,
+      abortSignal: AbortSignal.any([
+        params.toolExecutionContext.abortSignal,
+        params.abortSignal,
+      ]),
+    },
+  );
+  const elapsedMs = Math.round(performance.now() - startedAt);
+  if (params.abortSignal.aborted) {
+    return { kind: "aborted" };
+  }
+  addBridgeSttTime(
+    result.success
+      ? result.data.provider
+      : (ModalityResolver.resolveSttModel(
+          params.bridgeContext,
+          user,
+          params.availability,
+        )?.apiProvider ?? "stt"),
+    elapsedMs,
+  );
+  if (!result.success) {
+    // Same levels as a failed voice-input transcription (intake/messages.ts):
+    // provider and server failures (5xx) stay errors although the bridge may
+    // still recover the turn; a too-short file is already reported by STT;
+    // other refusals (wallet, rejected audio) warn.
+    const errorCode = result.errorType.errorCode;
+    const failureMeta = {
+      error: result.message,
+      errorType: errorCode,
+      mediaType: mimeType,
+      fileSize: file.size,
+      elapsedMs,
+      fallback: "audio-vision LLM bridge",
+    };
+    const message =
+      "[GapFill] Audio attachment transcription failed, using the audio LLM bridge";
+    if (errorCode >= 500) {
+      logger.error(message, failureMeta);
+    } else if (
+      (await SpeechToTextRepository.assessRecordingLength([file])).tooShort
+    ) {
+      logger.debug(message, failureMeta);
+    } else {
+      logger.warn(message, failureMeta);
+    }
+    return { kind: "fallback", reason: "stt-failed", detail: result.message };
+  }
+  if (result.data.text.trim() === "") {
+    logger.info(
+      "[GapFill] Audio attachment has no speech, describing it with the audio LLM bridge",
+      {
+        sttModelId: result.data.sttModelId,
+        sttProvider: result.data.provider,
+        durationSeconds: result.data.duration,
+        creditCost: result.data.creditCost,
+      },
+    );
+    return { kind: "fallback", reason: "no-speech" };
+  }
+  return { kind: "transcript", transcription: result.data };
+}
+
 export class BridgeCall {
   static async bridgeAttachment(params: {
     part: ImagePart | FilePart;
@@ -1274,7 +1452,7 @@ export class BridgeCall {
       });
     }
 
-    // Audio file → audio-vision bridge
+    // Audio file → dedicated STT first, audio-vision LLM bridge as fallback
     return BridgeCall.bridgeStt({
       part,
       chatMessageId,
@@ -1283,6 +1461,7 @@ export class BridgeCall {
       abortSignal: params.abortSignal,
       logger,
       user,
+      locale,
       modality,
       bridgeType,
       availability,
@@ -1386,6 +1565,7 @@ export class BridgeCall {
     abortSignal: AbortSignal;
     logger: EndpointLogger;
     user: JwtPayloadType;
+    locale: CountryLanguage;
     modality: Modality;
     bridgeType: "stt" | "vision" | "translation" | "tts";
     availability: AgentEnvAvailability;
@@ -1404,35 +1584,93 @@ export class BridgeCall {
       availability,
     } = params;
 
-    // Audio attachment bridging uses audio-vision LLM only (e.g. Gemini).
-    // Dedicated STT models (Whisper, Deepgram) are reserved for the voice UI
-    // transcription flow, not for gap-filling audio file attachments.
+    const fileData = resolveFilePart(part, "audio/webm");
+    if (!fileData) {
+      logger.warn(
+        "[GapFill] Audio FilePart has no data or url, skipping audio bridge",
+      );
+      return bridgeFail("audio data unavailable");
+    }
+
+    // Dedicated STT first: the same route, model selection, credit check and
+    // billing as voice input (SpeechToTextRepository.transcribe). The audio
+    // LLM bridge runs only when STT gives no usable transcript.
+    const stt = await transcribeAudioAttachment({
+      part,
+      fileData,
+      bridgeContext,
+      abortSignal: params.abortSignal,
+      logger,
+      user,
+      locale: params.locale,
+      availability,
+      toolExecutionContext: params.toolExecutionContext,
+    });
+    if (stt.kind === "aborted") {
+      return null;
+    }
+    if (stt.kind === "transcript") {
+      const { transcription } = stt;
+      recordBridgeTextSource({
+        path: "stt",
+        provider: transcription.provider,
+        model: transcription.sttModelId,
+      });
+      const output = formatSttTranscript(
+        part.filename,
+        transcription.sttModelId,
+        transcription.text,
+      );
+      if (chatMessageId) {
+        await dbWriter.emitGapFillCompleted({
+          messageId: chatMessageId,
+          bridgeType: "stt",
+          modality,
+          variant: {
+            modality: "text",
+            content: output,
+            modelId: transcription.sttModelId,
+            creditCost: transcription.creditCost,
+            createdAt: new Date().toISOString(),
+            bridgeType: "stt",
+            ...(attachmentIdOfPart(part)
+              ? { attachmentId: attachmentIdOfPart(part) }
+              : {}),
+          },
+        });
+      }
+      return output;
+    }
+
     const audioVisionModel = ModalityResolver.resolveAudioVisionModel(
       bridgeContext,
       user,
       availability,
     );
+    recordBridgeTextSource({
+      path: "llm-bridge",
+      sttFallback: stt.reason,
+      ...(audioVisionModel && {
+        provider: audioVisionModel.apiProvider,
+        model: audioVisionModel.id,
+      }),
+    });
     if (!audioVisionModel) {
       logger.warn(
         "[GapFill] No audio-vision model configured, skipping audio bridge",
         {
           modality,
+          sttFallback: stt.reason,
         },
       );
       return bridgeFail(
-        "no audio-vision model configured — add one in favorite settings",
+        stt.detail
+          ? `speech-to-text failed (${stt.detail}) and no audio-vision model is configured — add one in favorite settings`
+          : "no audio-vision model configured — add one in favorite settings",
       );
     }
 
-    const fileData = resolveFilePart(part, "audio/webm");
-    if (!fileData) {
-      logger.warn(
-        "[GapFill] Audio FilePart has no data or url, skipping audio-vision bridge",
-      );
-      return bridgeFail("audio data unavailable");
-    }
-
-    return runBridgeCall({
+    const bridged = await runBridgeCall({
       model: audioVisionModel,
       resolveFallback: bridgeFallbackResolver("audio", user, availability),
       toolExecutionContext: params.toolExecutionContext,
@@ -1449,6 +1687,13 @@ export class BridgeCall {
       logger,
       errorLabel: "Audio-vision LLM",
     });
+    // Both failed: the chat model hears that transcription failed, with
+    // both reasons (GapFillExecutor's existing failure notice).
+    return bridged !== null && isBridgeFail(bridged) && stt.detail
+      ? bridgeFail(
+          `speech-to-text: ${stt.detail}; audio bridge: ${getBridgeFailReason(bridged)}`,
+        )
+      : bridged;
   }
 
   /**

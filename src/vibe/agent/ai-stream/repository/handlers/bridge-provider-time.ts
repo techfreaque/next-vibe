@@ -22,6 +22,20 @@ export interface BridgeProviderTimeMeter {
   /** Request time by the provider actually attempted, including fallbacks. */
   byProvider: Map<string, number>;
   providerReceipts: BridgeProviderReceipt[];
+  /** Which path produced the text the chat model got (audio attachments). */
+  textSource?: BridgeTextSource;
+}
+
+/**
+ * Producer of a bridged attachment's text: the dedicated speech-to-text
+ * route (same one voice input uses) or the LLM bridge. `sttFallback` says
+ * why an audio attachment went to the LLM bridge after trying STT.
+ */
+export interface BridgeTextSource {
+  path: "stt" | "llm-bridge";
+  provider?: string;
+  model?: string;
+  sttFallback?: "stt-failed" | "no-speech" | "stt-unavailable";
 }
 
 const meters = new AsyncLocalStorage<BridgeProviderTimeMeter>();
@@ -31,6 +45,32 @@ export function measureBridgeProviderTime<T>(
   call: () => Promise<T>,
 ): Promise<T> {
   return meters.run(meter, call);
+}
+
+/** Record which path produced the bridged text (no-op outside a tracked call). */
+export function recordBridgeTextSource(source: BridgeTextSource): void {
+  const meter = meters.getStore();
+  if (!meter) {
+    return;
+  }
+  meter.textSource = { ...meter.textSource, ...source };
+}
+
+/**
+ * Add the dedicated STT request time of a tracked bridge call: it is upstream
+ * wait like a bridge model attempt (STT has no token receipt).
+ */
+export function addBridgeSttTime(provider: string, durationMs: number): void {
+  const meter = meters.getStore();
+  if (!meter) {
+    return;
+  }
+  meter.ms += durationMs;
+  meter.attempts += 1;
+  meter.byProvider.set(
+    provider,
+    (meter.byProvider.get(provider) ?? 0) + durationMs,
+  );
 }
 
 export function addBridgeProviderTime(
