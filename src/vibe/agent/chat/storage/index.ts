@@ -12,6 +12,14 @@ export interface ByteRange {
   end: number;
 }
 
+/** Size and validators of stored bytes, without opening a response body. */
+export interface StoredFileStat {
+  size: number;
+  /** Strong validator: S3 ETag, or size + mtime for the filesystem. */
+  etag: string;
+  lastModified: Date;
+}
+
 export interface StoredFileContent {
   body: ReadableStream<Uint8Array<ArrayBuffer>>;
   length: number;
@@ -137,6 +145,12 @@ export interface StorageAdapter {
 
   /** Size of the stored bytes, without opening a response body. */
   getFileSize(threadId: string, filename: string): Promise<number | null>;
+
+  /** Size, ETag and Last-Modified of the stored bytes (HEAD / stat). */
+  getFileStat(
+    threadId: string,
+    filename: string,
+  ): Promise<StoredFileStat | null>;
 
   /** Open the stored bytes by filename, optionally for an inclusive byte range. */
   readFileContent(

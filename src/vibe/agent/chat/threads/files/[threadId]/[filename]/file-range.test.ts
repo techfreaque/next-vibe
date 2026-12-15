@@ -168,6 +168,84 @@ test.each(fullResponseHeaders)("serves the full file for %j", async (headers) =>
   expect(await response?.bytes()).toEqual(new Uint8Array(bytes));
 });
 
+test("every full and partial answer carries ETag and Last-Modified", async () => {
+  const full = await requestFile("GET");
+  const partial = await requestFile("GET", { Range: "bytes=0-1" });
+  const head = await requestFile("HEAD");
+  const etag = full?.headers.get("ETag");
+  expect(etag).toMatch(/^"[0-9a-f]+-[0-9a-f]+"$/);
+  expect(full?.headers.get("Last-Modified")).toMatch(/GMT$/);
+  expect(partial?.status).toBe(206);
+  expect(partial?.headers.get("ETag")).toBe(etag);
+  expect(head?.headers.get("ETag")).toBe(etag);
+});
+
+test("answers a matching If-None-Match or fresh If-Modified-Since with 304 and no body", async () => {
+  const full = await requestFile("GET");
+  const etag = full?.headers.get("ETag") ?? "";
+  const modified = full?.headers.get("Last-Modified") ?? "";
+  const matching: Record<string, string>[] = [
+    { "If-None-Match": etag },
+    { "If-None-Match": `W/${etag}, "other"` },
+    { "If-None-Match": "*" },
+    { "If-Modified-Since": modified },
+    { "If-None-Match": etag, Range: "bytes=0-1" },
+  ];
+  for (const headers of matching) {
+    const response = await requestFile("GET", headers);
+    expect(response?.status).toBe(304);
+    expect(response?.body).toBeNull();
+    expect(response?.headers.get("ETag")).toBe(etag);
+    expect(response?.headers.get("Cache-Control")).toBe(cacheControl);
+  }
+  const stale = await requestFile("GET", { "If-None-Match": '"old"' });
+  expect(stale?.status).toBe(200);
+  const staleSince = await requestFile("GET", {
+    "If-Modified-Since": new Date(Date.parse(modified) - 5_000).toUTCString(),
+  });
+  expect(staleSince?.status).toBe(200);
+  // If-None-Match wins over a matching If-Modified-Since.
+  const mismatch = await requestFile("GET", {
+    "If-None-Match": '"old"',
+    "If-Modified-Since": modified,
+  });
+  expect(mismatch?.status).toBe(200);
+});
+
+test("If-Range keeps the range for the current validators and answers the whole file otherwise", async () => {
+  const full = await requestFile("GET");
+  const etag = full?.headers.get("ETag") ?? "";
+  const modified = full?.headers.get("Last-Modified") ?? "";
+  const byEtag = await requestFile("GET", { Range: "bytes=2-3", "If-Range": etag });
+  expect(byEtag?.status).toBe(206);
+  expect(byEtag?.headers.get("Content-Range")).toBe(`bytes 2-3/${bytes.length}`);
+  const byDate = await requestFile("GET", { Range: "bytes=2-3", "If-Range": modified });
+  expect(byDate?.status).toBe(206);
+  const old = await requestFile("GET", { Range: "bytes=2-3", "If-Range": '"old"' });
+  expect(old?.status).toBe(200);
+  expect(old?.headers.get("Content-Range")).toBeNull();
+  expect(await old?.bytes()).toEqual(new Uint8Array(bytes));
+});
+
+test("a stranger gets 404, never a 304, even with the owner's validators", async () => {
+  const full = await requestFile("GET");
+  const etag = full?.headers.get("ETag") ?? "";
+  const modified = full?.headers.get("Last-Modified") ?? "";
+  const validators: Record<string, string>[] = [
+    { "If-None-Match": etag },
+    { "If-None-Match": "*" },
+    { "If-Modified-Since": modified },
+  ];
+  for (const headers of validators) {
+    const response = await requestFile("GET", headers, false);
+    expect(response?.status).toBe(404);
+    expect(response?.headers.get("ETag")).toBeNull();
+    const head = await requestFile("HEAD", headers, false);
+    expect(head?.status).toBe(404);
+    expect(head?.headers.get("ETag")).toBeNull();
+  }
+});
+
 test("?download= names the file as an attachment with the stored extension", async () => {
   const named = await requestFile("GET", {}, true, "?download=unbottled-kling-2026-11-26.tmp");
   expect(named?.status).toBe(200);

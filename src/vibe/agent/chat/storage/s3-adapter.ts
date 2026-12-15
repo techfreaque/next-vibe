@@ -27,6 +27,7 @@ import type {
   ListedFileDeleteOptions,
   StorageAdapter,
   StoredFileContent,
+  StoredFileStat,
 } from "./index";
 import { storedFileMetadataSchema } from "./local-adapter";
 import { logChatStorageReadFailure } from "./read-error";
@@ -524,6 +525,13 @@ export class S3StorageAdapter implements StorageAdapter {
     threadId: string,
     filename: string,
   ): Promise<number | null> {
+    return (await this.getFileStat(threadId, filename))?.size ?? null;
+  }
+
+  async getFileStat(
+    threadId: string,
+    filename: string,
+  ): Promise<StoredFileStat | null> {
     if (
       agentEnv.CHAT_STORAGE_TYPE !== "s3" ||
       !isSinglePathSegment(threadId) ||
@@ -538,7 +546,18 @@ export class S3StorageAdapter implements StorageAdapter {
           Key: `chat-attachments/${threadId}/${filename}`,
         }),
       );
-      return result.ContentLength ?? null;
+      if (result.ContentLength === undefined) {
+        return null;
+      }
+      const lastModified = result.LastModified ?? new Date(0);
+      return {
+        size: result.ContentLength,
+        // An object without an ETag is identified by size and write time.
+        etag:
+          result.ETag ??
+          `"${result.ContentLength.toString(16)}-${lastModified.getTime().toString(16)}"`,
+        lastModified,
+      };
     } catch (error) {
       this.logObjectReadFailure(
         "s3-head-object",

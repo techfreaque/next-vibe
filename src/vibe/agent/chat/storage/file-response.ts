@@ -1,4 +1,6 @@
-import type { ByteRange } from "./index";
+import { createHash } from "node:crypto";
+
+import type { ByteRange, StoredFileStat } from "./index";
 import { getStorageAdapter } from "./index";
 
 export interface StoredFileSource {
@@ -54,6 +56,56 @@ function resolveByteRange(
     : { start, end: Math.min(end, size - 1) };
 }
 
+/** `W/"x"` and `"x"` name the same entity for If-None-Match. */
+function weakEtag(tag: string): string {
+  return tag.trim().replace(/^W\//, "");
+}
+
+/** If-None-Match: `*`, or any listed tag equal under weak comparison. */
+export function etagListMatches(header: string, etag: string): boolean {
+  const wanted = weakEtag(etag);
+  return header
+    .split(",")
+    .map((tag) => tag.trim())
+    .some((tag) => tag === "*" || weakEtag(tag) === wanted);
+}
+
+/** HTTP dates carry whole seconds. */
+function wholeSeconds(date: Date): number {
+  return Math.floor(date.getTime() / 1000);
+}
+
+function validatorsFor(
+  stat: StoredFileStat | null,
+  inlineBytes: Uint8Array<ArrayBuffer> | undefined,
+  pcmPreview: boolean,
+): { etag: string; lastModified: Date | null; size: number } | null {
+  const suffix = pcmPreview ? "-wav" : "";
+  if (inlineBytes) {
+    const digest = createHash("sha1").update(inlineBytes).digest("hex");
+    return {
+      etag: `"${digest}${suffix}"`,
+      lastModified: stat?.lastModified ?? null,
+      size: inlineBytes.byteLength,
+    };
+  }
+  if (!stat) {
+    return null;
+  }
+  const base = stat.etag.replace(/^W\//, "");
+  return {
+    etag: pcmPreview ? `${base.slice(0, -1)}${suffix}"` : base,
+    lastModified: stat.lastModified,
+    size: stat.size,
+  };
+}
+
+/**
+ * Stored files are id-addressed and written once, but a delete must show on
+ * the next view: the response stays `private, no-cache` (every use asks the
+ * server, after the permission check) and carries validators, so a repeat
+ * view or a seek costs a 304 or a range, never the full body again.
+ */
 export async function serveStoredFile(
   { threadId, filename, contentType, inlineBytes }: StoredFileSource,
   request: Request | undefined,
@@ -66,9 +118,48 @@ export async function serveStoredFile(
   headers.set("Accept-Ranges", "bytes");
 
   const head = request?.method === "HEAD";
-  // HEAD ignores Range. Without a validator, If-Range requires a full response.
+  const stat = await storage.getFileStat(threadId, filename);
+  if (!stat && !inlineBytes) {
+    return null;
+  }
+  const validators = validatorsFor(stat, inlineBytes, pcmPreview);
+  if (validators) {
+    headers.set("ETag", validators.etag);
+    if (validators.lastModified) {
+      headers.set("Last-Modified", validators.lastModified.toUTCString());
+    }
+  }
+  const readsConditionally = request?.method === "GET" || head;
+  if (validators && readsConditionally && request) {
+    const noneMatch = request.headers.get("If-None-Match");
+    const modifiedSince = request.headers.get("If-Modified-Since");
+    const sinceMs = modifiedSince ? Date.parse(modifiedSince) : Number.NaN;
+    const notModified =
+      noneMatch !== null
+        ? etagListMatches(noneMatch, validators.etag)
+        : validators.lastModified !== null &&
+          Number.isFinite(sinceMs) &&
+          wholeSeconds(validators.lastModified) <= Math.floor(sinceMs / 1000);
+    if (notModified) {
+      headers.delete("Content-Type");
+      headers.delete("Accept-Ranges");
+      return new Response(null, { status: 304, headers });
+    }
+  }
+  // If-Range keeps the range only while the stored bytes are the ones the
+  // client already holds; anything else answers the whole file.
+  const ifRange = request?.headers.get("If-Range") ?? null;
+  const ifRangeHolds =
+    ifRange === null ||
+    (validators !== null &&
+      (ifRange.trim().startsWith('"')
+        ? ifRange.trim() === validators.etag
+        : validators.lastModified !== null &&
+          Date.parse(ifRange) ===
+            wholeSeconds(validators.lastModified) * 1000));
+  // HEAD ignores Range.
   const rangeHeader =
-    request?.method === "GET" && !request.headers.has("If-Range")
+    request?.method === "GET" && ifRangeHolds
       ? request.headers.get("Range")
       : null;
   // Ignore malformed ranges, unknown units, and multipart ranges.
@@ -77,9 +168,7 @@ export async function serveStoredFile(
   let range: ByteRange | undefined;
   let waveHeader: Buffer<ArrayBuffer> | undefined;
   if (head || first || last || pcmPreview) {
-    const storedSize =
-      inlineBytes?.byteLength ??
-      (await storage.getFileSize(threadId, filename));
+    const storedSize = inlineBytes?.byteLength ?? stat?.size ?? null;
     if (storedSize === null) {
       return null;
     }

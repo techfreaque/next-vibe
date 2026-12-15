@@ -20,6 +20,7 @@ import type {
   ListedFileDeleteOptions,
   StorageAdapter,
   StoredFileContent,
+  StoredFileStat,
 } from "./index";
 import { logChatFilesystemReadFailure } from "./read-error";
 import { buildStorageFileUrl, isSinglePathSegment } from "./url-utils";
@@ -407,10 +408,17 @@ export class LocalStorageAdapter implements StorageAdapter {
       : filePath;
   }
 
-  private async statFile(filePath: string): Promise<number | null> {
+  private async statFile(filePath: string): Promise<StoredFileStat | null> {
     try {
       const stat = await fs.stat(filePath);
-      return stat.isFile() ? stat.size : null;
+      if (!stat.isFile()) {
+        return null;
+      }
+      return {
+        size: stat.size,
+        etag: `"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`,
+        lastModified: stat.mtime,
+      };
     } catch (error) {
       logChatFilesystemReadFailure(
         "local-stat-file",
@@ -424,6 +432,13 @@ export class LocalStorageAdapter implements StorageAdapter {
     threadId: string,
     filename: string,
   ): Promise<number | null> {
+    return (await this.getFileStat(threadId, filename))?.size ?? null;
+  }
+
+  async getFileStat(
+    threadId: string,
+    filename: string,
+  ): Promise<StoredFileStat | null> {
     const filePath = this.resolveFilePath(threadId, filename);
     return filePath === null ? null : this.statFile(filePath);
   }
