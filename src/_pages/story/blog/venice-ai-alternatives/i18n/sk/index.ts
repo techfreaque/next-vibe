@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Alternatívy k Venice AI (2026): čet bez cenzúry a API",
     description:
-      "Porovnaj Venice AI (18 $/mes. Pro) s {{appName}} (od 8 $/mes.), NanoGPT, FreedomGPT a lokálnym behom. Reálne ceny, abliterované modely, súkromie a API.",
+      "Porovnaj Venice AI (18 $/mes. Pro) s {{appName}} (od {{subPrice}}), NanoGPT, FreedomGPT a lokálnou AI. Abliterované modely, súkromie a jednotné API.",
     category: "Porovnanie",
     imageAlt: "Porovnanie alternatív k Venice AI",
     keywords:
@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
   intro: {
     answer:
       "Najlepšia alternatíva k Venice AI závisí od toho, prečo odchádzaš. NanoGPT, ak chceš platiť podľa spotreby a mať obrovský výber modelov. LM Studio, ak chceš úplné súkromie na vlastnom zariadení. {{appName}}, ak chceš modely bez cenzúry, otvorené aj bežné modely v jednom čete so spoločným zostatkom. Nižšie porovnávame všetkých {{count}} podľa ceny, súkromia, filtra a API.",
-    lead: "Venice si vybudovalo meno na dvoch sľuboch: súkromie a čet bez cenzúry. Veľa z toho dodržiava. Bezplatný plán však dáva 10 textových zadaní denne, filter pre dospelých vyžaduje Pro a jeho API nemá natívny endpoint Anthropic.",
+    lead: "Venice spája lokálnu históriu s modelmi bez cenzúry, no bezplatný plán končí pri 10 textových zadaniach denne, vypnutie filtra pre dospelých vyžaduje Pro za 18 $/mes. a API sa účtuje zvlášť bez natívneho Anthropic endpointu.",
     p2: "Alternatívy sme porovnali podľa cien, zásad súkromia a filtrov, ktoré zverejňovali k {{date}}. S Venice spolupracujeme ako zákazník. {{appName}} cez Venice sprístupňuje {{veniceModels}} modelov, z toho {{veniceUncensored}} bez cenzúry. Uvádzame aj to, kde má Venice navrch.",
   },
   criteria: {

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "अनसेंसर्ड AI वीडियो जनरेटर? लाइव मॉडल | {{appName}}",
+    title: "बेस्ट AI वीडियो जनरेटर (2026): Kling, Seedance, Veo, Wan",
     description:
-      "क्या कोई अनसेंसर्ड AI वीडियो जनरेटर है? ईमानदार जवाब, साथ में {{modelCount}} वीडियो मॉडल की तुलना: Kling, Seedance, Veo 3.1, Sora 2, Wan। असली कीमतें।",
+      "{{modelCount}} लाइव AI वीडियो मॉडल तुलना: Kling 3.0, Seedance 2.5 Uncensored, Veo 3.1, Sora 2 और Wan 3.0। असली क्लिप कीमत, ऑडियो और बिना वॉटरमार्क।",
     category: "मॉडल तुलना",
     imageAlt: "{{appName}}: AI वीडियो जनरेटर की आमने-सामने तुलना",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "ब्लॉग पर वापस",
     category: "मॉडल तुलना",
     readTime: "10 मिनट का पढ़ना",
-    title: "अनसेंसर्ड AI वीडियो जनरेटर? {{modelCount}} मॉडल की तुलना",
+    title: "बेस्ट AI वीडियो जनरेटर तुलना: {{modelCount}} लाइव मॉडल",
     subtitle:
       "Kling vs Seedance, Veo vs Sora, Wan, Hailuo, Grok Imagine और Gemini Omni। ईमानदार फ़िल्टर स्थिति, प्रति सेकंड असली कीमत, क्लिप लंबाई, फ़्रेम और साउंड।",
   },

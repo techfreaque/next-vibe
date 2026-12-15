@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "AI do pisania opowiadań bez cenzury | {{appName}}",
+    title: "Pisanie Historii AI Bez Cenzury (2026): Powieści i Fikcja",
     description:
-      "Pisz horrory, powieści i sceny dla dorosłych z AI bez cenzury. Sprawdź ceny i zobacz, ile stron rękopisu mieści każdy model.",
+      "Pisz powieści, mroczną fikcję i dorosłe sceny bez wygładzania. Porównaj modele 1M kontekstu GLM 5.3, Kimi K3.1 Pro, DeepSeek oraz darmowe kredyty.",
     category: "Poradnik pisarski",
     imageAlt: "Nieocenzurowana AI pisze mroczną scenę",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Wróć do bloga",
     category: "Poradnik pisarski",
     readTime: "8 min czytania",
-    title: "AI do pisania opowiadań bez cenzury",
+    title: "Pisarz AI bez cenzury: Twoje sceny bez wygładzania.",
     subtitle:
       "Do wyboru masz {{count}} modeli bez cenzury. Sprawdź, ile stron każdy przeczyta naraz i ile kosztuje wiadomość wraz z odpowiedzią.",
   },

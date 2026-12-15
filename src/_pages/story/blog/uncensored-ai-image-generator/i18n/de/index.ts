@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Unzensierter KI-Bildgenerator mit Fotobearbeitung",
+    title: "Unzensierter KI-Bildgenerator (2026): Gratis ohne GPU",
     description:
-      "Erstelle Bilder aus Text oder bearbeite eigene Fotos mit unzensierter KI. Vergleiche die Modelle, ihre Stärken und die Kosten pro Bild.",
+      "Erstelle und bearbeite unzensierte KI-Bilder im Browser mit Lustify v8, Chroma, Z-Image Turbo & Seedream 5.5. Live-Preis pro Bild, ohne GPU, gratis testen.",
     category: "Modellvergleich",
     imageAlt: "{{appName}}: unzensierte KI-Bildgeneratoren im Vergleich",
     keywords:

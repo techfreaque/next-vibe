@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternativas ao Claude: mainstream e sem censura (2026)",
+    title: "Alternativas ao Claude (2026): Sem Censura e Sem Limites",
     description:
-      "O Claude bate no limite de uso e recusa ficção. Compare {{appName}}, ChatGPT, Gemini, Grok, DeepSeek, Kimi, Venice, NanoGPT e OpenRouter em preço e filtros.",
+      "Cansou dos limites de uso ou recusas de ficção no Claude? Compare {{appName}}, DeepSeek, Kimi, GLM, GPT, Gemini, Venice e OpenRouter em preço e filtros.",
     category: "Comparação",
     imageAlt: "Alternativas ao Claude, mainstream e sem censura, comparadas",
     keywords:

@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Alternatif Venice AI (2026): Chat Tanpa Sensor & API",
     description:
-      "Bandingkan Venice AI ($18/bln Pro) dengan {{appName}} (mulai $8/bln), NanoGPT, FreedomGPT, dan app lokal. Harga asli, model abliterated, privasi, dan API.",
+      "Bandingkan Venice AI ($18/bln Pro) dengan {{appName}} (mulai {{subPrice}}), NanoGPT, FreedomGPT, dan AI lokal. Model abliterated, privasi, dan satu API.",
     category: "Perbandingan",
     imageAlt: "Alternatif Venice AI, dibandingkan berdampingan",
     keywords:
@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
   intro: {
     answer:
       "Alternatif Venice AI terbaik tergantung alasan Anda pindah. NanoGPT untuk bayar sesuai pakai dan pilihan model yang sangat banyak, LM Studio untuk privasi total di perangkat sendiri, {{appName}} untuk model tanpa sensor, terbuka, dan arus utama dalam satu chat dengan satu saldo. Di bawah, semua {{count}} dibandingkan dari harga, privasi, filter, dan API.",
-    lead: "Venice dikenal karena dua janji: privat dan tanpa sensor. Keduanya sebagian besar ditepati. Tapi tier gratisnya hanya 10 prompt teks per hari, filter dewasa butuh Pro, dan API-nya tidak punya endpoint Anthropic native.",
+    lead: "Venice memadukan riwayat lokal dengan inferensi tanpa sensor, tetapi paket gratisnya dibatasi 10 prompt teks per hari, membuka filter dewasa butuh Pro $18/bulan, dan tagihan API terpisah tanpa endpoint Anthropic bawaan.",
     p2: "Jadi berikut alternatifnya, dicek dari halaman harga, privasi, dan filter mereka sendiri pada {{date}}. Pengungkapan penuh: kami membeli dari Venice. {{appName}} saat ini menjalankan {{veniceModels}} model lewat Venice, {{veniceUncensored}} di antaranya tanpa sensor. Kami juga menyebut di mana Venice unggul.",
   },
   criteria: {

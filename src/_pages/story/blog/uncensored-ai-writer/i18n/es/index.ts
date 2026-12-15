@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Generador de historias con IA sin censura | {{appName}}",
+    title: "Escritor de Historias IA Sin Censura (2026): Ficción Oscura",
     description:
-      "Escribe relatos de terror, novelas y escenas para adultos con IA sin censura. Compara los modelos por precio y por páginas de manuscrito.",
+      "Escribe novelas, ficción oscura y escenas adultas sin suavizar. Compara GLM 5.3, Kimi K3.1 Pro y DeepSeek con 1M de contexto y créditos gratis online.",
     category: "Guía de escritura",
     imageAlt: "Una IA sin censura escribe una escena de ficción oscura",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Volver al blog",
     category: "Guía de escritura",
     readTime: "8 min de lectura",
-    title: "Generador de historias con IA sin censura",
+    title: "Escritor de historias IA sin censura: tu trama sin suavizar.",
     subtitle:
       "Compara {{count}} modelos sin censura para ficción. Mira cuántas páginas admite cada uno y cuánto cuesta probarlo con una escena.",
   },

@@ -262,7 +262,7 @@ export const translations = {
       readTime: "11 min read",
     },
     videoGenerators: {
-      title: "Uncensored AI video generator? Every video model compared",
+      title: "Best AI video generators compared: Kling, Seedance, Veo & Wan",
       category: "Guide",
       excerpt:
         "Every video model on one account, side by side: text or image to video, first and last frame, clip length, resolution, sound and the real price per second. Which one fits which job, and where each one falls short.",

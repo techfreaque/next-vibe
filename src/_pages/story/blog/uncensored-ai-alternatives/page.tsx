@@ -201,7 +201,7 @@ export function TanstackPage({
               t("uai.price", stats),
               t("uai.api", stats),
               t("uai.media"),
-              t("uai.privacy"),
+              t("uai.privacy", stats),
             ]}
           />
           <ArticleP>{t("uai.why")}</ArticleP>
@@ -214,7 +214,9 @@ export function TanstackPage({
                 rel="noopener noreferrer nofollow"
                 className={LINK_CLASS}
               >
-                {compareT(`common.sourceKinds.${source.kind}`)}
+                {compareT(`common.sourceKinds.${source.kind}`, {
+                  name: uaiPlatform.name,
+                })}
               </ExternalLink>
             ))}
           </Span>
@@ -252,7 +254,7 @@ export function TanstackPage({
           <ArticleList
             items={[
               t("us.models", stats),
-              t("us.switch"),
+              t("us.switch", stats),
               t("us.media"),
               t("us.price", stats),
               t("us.api", stats),

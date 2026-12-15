@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Alternatywy dla Venice AI (2026): czat bez cenzury i API",
     description:
-      "Porównaj Venice AI (18 $/mies. Pro) z {{appName}} (od 8 $/mies.), NanoGPT, FreedomGPT i modelami lokalnymi. Ceny, modele abliterowane, prywatność i API.",
+      "Porównaj Venice AI (18 $/mies. Pro) z {{appName}} (od {{subPrice}}), NanoGPT, FreedomGPT i lokalnym AI. Modele abliterowane, prywatność i jedno API.",
     category: "Porównanie",
     imageAlt: "Alternatywy dla Venice AI w porównaniu",
     keywords:
@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
   intro: {
     answer:
       "Najlepsza alternatywa dla Venice AI zależy od tego, czego szukasz. Płatność za użycie i ogromny wybór modeli: NanoGPT. Pełna prywatność na własnym komputerze: LM Studio. Modele bez cenzury, otwarte i te z głównego nurtu w jednym czacie, na jednym saldzie: {{appName}}. Niżej porównujemy wszystkie {{count}} pod kątem ceny, prywatności, filtrów i API.",
-    lead: "Venice zbudowało markę na dwóch obietnicach: prywatność i brak cenzury. Spore części obu dotrzymuje. Ale darmowy plan to 10 promptów tekstowych dziennie, filtr dla dorosłych wymaga Pro, a jego API nie ma natywnego endpointu Anthropic.",
+    lead: "Venice łączy lokalną historię z modelami bez cenzury, ale darmowy plan daje tylko 10 promptów dziennie, wyłączenie filtra 18+ wymaga Pro za 18 $/mies., a API rozlicza się osobno bez natywnego endpointu Anthropic.",
     p2: "Oto alternatywy, sprawdzone {{date}} na ich własnych cennikach, politykach prywatności i stronach o filtrach. Uczciwie: kupujemy od Venice. {{appName}} kieruje dziś przez Venice {{veniceModels}} modeli, z czego {{veniceUncensored}} bez cenzury. Mówimy też, gdzie Venice wygrywa.",
   },
   criteria: {

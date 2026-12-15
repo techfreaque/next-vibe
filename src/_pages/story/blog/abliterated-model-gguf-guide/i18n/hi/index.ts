@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Abliterated GGUF मॉडल: सही क्वांट चुनें | {{appName}}",
+    title: "Abliterated GGUF मॉडल (2026): Q4_K_M, VRAM और साइज गाइड",
     description:
-      "Abliterated मॉडल के लिए GGUF क्वांटाइज़ेशन चुनें: पैरामीटर से फ़ाइल साइज़ निकालें, मेमोरी प्लान करें और 20 GB डाउनलोड से पहले मॉडल कार्ड जाँचें।",
+      "Ollama और LM Studio के लिए सही GGUF क्वांट (Q4_K_M बनाम Q8_0) चुनें: VRAM अनुमान, मॉडल कार्ड जांच, या बिना GPU के ब्राउज़र में अनसेंसर्ड मॉडल चलाएँ।",
     category: "लोकल गाइड",
     imageAlt: "Abliterated GGUF क्वांटाइज़ेशन का साइज़ निकालना",
     keywords:

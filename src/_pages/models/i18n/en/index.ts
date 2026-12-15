@@ -7,9 +7,9 @@ export const translations = {
   meta: {
     category: "AI Models",
     index: {
-      title: "{{count}} Uncensored & Top AI Models: Prices | {{appName}}",
+      title: "{{count}} AI Models Online (2026): Uncensored & Top LLMs",
       description:
-        "Compare mainstream, open and uncensored AI chat models plus image, video and voice on {{appName}}. Live per-message prices, context windows and free credits.",
+        "Compare live per-message prices & context across DeepSeek, GLM, Kimi, Qwen, Claude, GPT, image and video models on {{appName}}. Free browser credits.",
       imageAlt: "AI model directory on {{appName}}",
       keywords:
         "AI models, LLM comparison, uncensored AI, open source AI, AI pricing, {{appName}}",

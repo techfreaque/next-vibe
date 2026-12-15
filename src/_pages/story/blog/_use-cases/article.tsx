@@ -33,6 +33,40 @@ import type { UseCasePageData, UseCaseProps } from "./loader";
 const STEPS = ["prepare", "prompt", "check"] as const;
 const MODEL_ICONS = { chat: MessageSquare, image: Image, video: Video };
 
+type InArticleLinkKey =
+  | "vsVenice"
+  | "comparePlatforms"
+  | "modelsCatalog"
+  | "janitorAlternatives"
+  | "vsJanitor"
+  | "skillsDirectory"
+  | "storyWriter"
+  | "imageGenerator"
+  | "createImage";
+
+const IN_ARTICLE_LINKS: Partial<
+  Record<UseCase, readonly { path: string; key: InArticleLinkKey }[]>
+> = {
+  veniceVsOpenrouter: [
+    { path: "/story/compare/unbottled-vs-venice", key: "vsVenice" },
+    { path: "/story/compare/uncensored-ai-platforms", key: "comparePlatforms" },
+    { path: "/models", key: "modelsCatalog" },
+  ],
+  kindroid: [
+    { path: "/story/blog/janitor-ai-alternatives", key: "janitorAlternatives" },
+    { path: "/story/compare/unbottled-vs-janitor-ai", key: "vsJanitor" },
+    { path: "/skills", key: "skillsDirectory" },
+  ],
+  novelai: [
+    { path: "/story/blog/uncensored-ai-writer", key: "storyWriter" },
+    {
+      path: "/story/blog/uncensored-ai-image-generator",
+      key: "imageGenerator",
+    },
+    { path: "/create/image", key: "createImage" },
+  ],
+};
+
 export async function buildUseCaseMetadata(
   subject: UseCase,
   { params }: UseCaseProps,
@@ -140,10 +174,19 @@ export function UseCaseArticle({
             data={buildFaqStructuredData([{ question, answer }])}
           />
           <ArticleP>{answer}</ArticleP>
-          <CardLink
-            href={`/${locale}/story/blog/best-uncensored-llm`}
-            label={t("common.bestLink")}
-          />
+          <Div className="flex flex-wrap gap-3">
+            <CardLink
+              href={`/${locale}/story/blog/best-uncensored-llm`}
+              label={t("common.bestLink")}
+            />
+            {(IN_ARTICLE_LINKS[subject] ?? []).map((item) => (
+              <CardLink
+                key={item.path}
+                href={`/${locale}${item.path}`}
+                label={t(`common.links.${item.key}`)}
+              />
+            ))}
+          </Div>
         </ArticleSection>
 
         <ArticleEnd

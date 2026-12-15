@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Abliterierte GGUF-Modelle: den Quant wählen | {{appName}}",
+    title: "Abliterierte GGUF-Modelle (2026): Q4_K_M, VRAM & Größen",
     description:
-      "GGUF-Quantisierung für ein abliteriertes Modell wählen: Dateigröße aus den Parametern schätzen, Speicher planen, Model Card vor 20 GB Download prüfen.",
+      "Wähle die passende GGUF-Quantisierung (Q4_K_M vs. Q8_0) für Ollama & LM Studio: VRAM schätzen, Model-Card prüfen oder unzensiert ohne GPU im Browser nutzen.",
     category: "Lokal-Guide",
     imageAlt: "Größe abliterierter GGUF-Quantisierungen schätzen",
     keywords:

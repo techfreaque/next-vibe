@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Claude के विकल्प: मेनस्ट्रीम और अनसेंसर्ड (2026)",
+    title: "Claude के विकल्प (2026): अनसेंसर्ड और बिना सीमा चैट",
     description:
-      "Claude की यूसेज लिमिट खत्म होती है और फ़िक्शन मना करता है। {{appName}}, ChatGPT, Gemini, Grok, DeepSeek, Kimi, Venice, NanoGPT, OpenRouter की तुलना।",
+      "Claude की उपयोग सीमा या फिक्शन इनकार से परेशान हैं? {{appName}}, DeepSeek, Kimi, GLM, GPT, Gemini, Venice और OpenRouter की कीमत व फिल्टर तुलना देखें।",
     category: "तुलना",
     imageAlt: "Claude के विकल्प, मेनस्ट्रीम और अनसेंसर्ड, तुलना में",
     keywords:

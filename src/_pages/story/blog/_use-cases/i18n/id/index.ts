@@ -26,6 +26,17 @@ export const translations: typeof enTranslations = {
     tryTitle: "Coba alur kerjanya",
     browseModels: "Lihat daftar model",
     browseSkills: "Jelajahi agen AI spesialis",
+    links: {
+      vsVenice: "unbottled.ai vs Venice AI",
+      comparePlatforms: "Bandingkan 14 platform AI tanpa sensor",
+      modelsCatalog: "Lihat katalog model AI & harga langsung",
+      janitorAlternatives: "Perbandingan alternatif Janitor AI",
+      vsJanitor: "unbottled.ai vs Janitor AI",
+      skillsDirectory: "Jelajahi skill roleplay & teman AI",
+      storyWriter: "Panduan penulis cerita AI tanpa sensor",
+      imageGenerator: "Generator gambar AI tanpa sensor",
+      createImage: "Buka studio gambar AI",
+    },
   },
   posts: {
     veniceVsOpenrouter: {

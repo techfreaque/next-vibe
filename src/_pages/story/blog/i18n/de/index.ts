@@ -272,7 +272,7 @@ export const translations: typeof enTranslations = {
       readTime: "11 Min. Lesezeit",
     },
     videoGenerators: {
-      title: "Unzensierter KI-Videogenerator? Alle Videomodelle im Vergleich",
+      title: "Beste KI-Videogeneratoren im Test: Kling, Seedance, Veo & Wan",
       category: "Ratgeber",
       excerpt:
         "Alle Videomodelle in einem Account, direkt nebeneinander: Text oder Bild zu Video, erstes und letztes Frame, Cliplänge, Auflösung, Ton und der echte Preis pro Sekunde. Welches Modell für welchen Job taugt und wo jedes an Grenzen stößt.",

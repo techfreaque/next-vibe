@@ -688,9 +688,9 @@ export const translations: typeof enTranslations = {
   versus: {
     venice: {
       meta: {
-        title: "Alternatywa dla Venice AI: {{appName}} vs Venice AI 2026",
+        title: "{{appName}} vs Venice AI (2026): Ceny, Modele i API",
         description:
-          "{{appName}} vs Venice.ai: ceny, modele bez cenzury, Mature Filter, prywatność i API obok siebie. Kupujemy od Venice, więc mówimy dokładnie, kto gdzie wygrywa.",
+          "{{appName}} vs Venice AI: Venice Pro (18 $/mies.) kontra {{modelCount}} modeli na jednym saldzie czatu i API, wagi abliterowane, prywatność i darmowe kredyty.",
         keywords:
           "Venice AI alternatywa, Venice AI opinie, Venice AI cena, Venice AI bez cenzury, czy Venice AI jest bez cenzury, Venice AI Mature Filter, Venice Pro, Venice AI API, czat AI bez cenzury, AI bez cenzury, Venice AI alternative, Venice.ai vs, Venice AI review, Venice uncensored, VVV DIEM, {{appName}} vs Venice",
       },
@@ -921,9 +921,9 @@ export const translations: typeof enTranslations = {
     },
     nanoGpt: {
       meta: {
-        title: "Alternatywa dla NanoGPT: {{appName}} vs NanoGPT 2026",
+        title: "{{appName}} vs NanoGPT (2026): Ceny, Modele i API",
         description:
-          "{{appName}} vs NanoGPT: płatność za użycie czy plany, modele bez cenzury i abliterowane, prywatność, API, media. Kupujemy od NanoGPT i mówimy, gdzie wygrywa.",
+          "{{appName}} vs NanoGPT: prepaid i PRO za 12 $ kontra {{modelCount}} modeli, plany i pakiety bez wygasania, modele abliterowane, studio i darmowe kredyty.",
         keywords:
           "NanoGPT alternatywa, NanoGPT opinie, NanoGPT cena, NanoGPT bez cenzury, API AI bez cenzury, modele abliterowane API, AI płatność za użycie, AI bez cenzury, NanoGPT alternative, NanoGPT vs, nano-gpt review, NanoGPT pricing, NanoGPT PRO, NanoGPT uncensored, uncensored AI API, {{appName}} vs NanoGPT",
       },

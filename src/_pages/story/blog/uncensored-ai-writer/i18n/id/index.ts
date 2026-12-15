@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "AI penulis cerita tanpa sensor | {{appName}}",
+    title: "Penulis Cerita AI Tanpa Sensor (2026): Novel & Fiksi Gelap",
     description:
-      "Tulis cerita horor, novel, dan adegan dewasa dengan AI tanpa sensor. Bandingkan biaya pesan dan jumlah halaman yang sanggup dibaca setiap model.",
+      "Tulis novel, fiksi gelap, dan adegan dewasa tanpa dilunakkan. Bandingkan GLM 5.3, Kimi K3.1 Pro, DeepSeek konteks 1M, biaya adegan, dan kredit gratis.",
     category: "Panduan menulis",
     imageAlt: "AI penulis tanpa sensor sedang menyusun adegan fiksi kelam",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Kembali ke Blog",
     category: "Panduan menulis",
     readTime: "8 menit baca",
-    title: "AI penulis cerita tanpa sensor",
+    title: "Penulis cerita AI tanpa sensor: alur utuh tanpa dilunakkan.",
     subtitle:
       "Bandingkan {{count}} model tanpa sensor untuk fiksi. Cek berapa halaman naskah yang bisa dibaca sekaligus dan biaya untuk satu pesan beserta balasannya.",
   },

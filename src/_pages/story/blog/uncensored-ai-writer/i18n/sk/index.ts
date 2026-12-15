@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "AI na písanie príbehov bez cenzúry | {{appName}}",
+    title: "AI Spisovateľ Príbehov Bez Cenzúry (2026): Romány & Fikcia",
     description:
-      "Napíš horor, román alebo scénu pre dospelých s AI bez cenzúry. Porovnaj cenu za správu a počet strán, ktoré zvládne každý model.",
+      "Píš romány, temnú fikciu a dospelé scény bez zjemňovania. Porovnaj 1M modely GLM 5.3, Kimi K3.1 Pro a DeepSeek s bezplatnými kreditmi v prehliadači.",
     category: "Sprievodca písaním",
     imageAlt: "AI bez cenzúry píše scénu do temného príbehu",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Späť na blog",
     category: "Sprievodca písaním",
     readTime: "8 min čítania",
-    title: "AI na písanie príbehov bez cenzúry",
+    title: "AI spisovateľ príbehov bez cenzúry: tvoj dej bez zjemňovania.",
     subtitle:
       "Porovnaj {{count}} modelov bez cenzúry. Zistíš, koľko strán rukopisu každý spracuje naraz a koľko stojí jedna správa s odpoveďou.",
   },

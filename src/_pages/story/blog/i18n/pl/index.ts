@@ -271,7 +271,7 @@ export const translations: typeof enTranslations = {
       readTime: "11 min czytania",
     },
     videoGenerators: {
-      title: "Generator wideo AI bez cenzury? Porównanie wszystkich modeli",
+      title: "Najlepsze generatory wideo AI: Kling, Seedance, Veo i Wan",
       category: "Poradnik",
       excerpt:
         "Wszystkie modele wideo na jednym koncie, obok siebie: tekst albo obraz na wideo, pierwsza i ostatnia klatka, długość klipu, rozdzielczość, dźwięk i prawdziwa cena za sekundę. Który model do jakiej roboty i gdzie każdy ma swoje granice.",

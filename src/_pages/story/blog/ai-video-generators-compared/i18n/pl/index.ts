@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Generator wideo AI bez cenzury? Modele | {{appName}}",
+    title: "Najlepsze Generatory Wideo AI (2026): Kling, Seedance, Veo",
     description:
-      "Czy istnieje generator wideo AI bez cenzury? Uczciwa odpowiedź i {{modelCount}} modeli wideo w porównaniu: Kling, Seedance, Veo, Sora, Wan. Realne ceny.",
+      "Porównaj {{modelCount}} modeli wideo AI na żywo: Kling 3.0, Seedance 2.5 Uncensored, Veo 3.1, Sora 2 i Wan 3.0. Ceny za klip, dźwięk i brak znaku wodnego.",
     category: "Porównanie modeli",
     imageAlt: "{{appName}}: generatory wideo AI porównane obok siebie",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Wróć do bloga",
     category: "Porównanie modeli",
     readTime: "10 min czytania",
-    title: "Generator wideo AI bez cenzury? {{modelCount}} modeli porównanych",
+    title: "Najlepsze generatory wideo AI: {{modelCount}} modeli na żywo",
     subtitle:
       "Kling vs Seedance, Veo vs Sora, Wan, Hailuo, Grok Imagine i Gemini Omni. Uczciwy status filtrów, realna cena za sekundę, długości klipów, klatki i dźwięk.",
   },

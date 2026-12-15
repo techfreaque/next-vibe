@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Uncensored AI Image Generator for Creation and Editing",
+    title: "Uncensored AI Image Generator (2026): Free Online, No GPU",
     description:
-      "Generate images from text or edit your own photos with uncensored AI. Compare what each model does well and see the price per image before you pick.",
+      "Generate and edit uncensored AI images online with Lustify v8, Chroma, Z-Image Turbo and Seedream 5.5. Live price per image, no GPU and free credits.",
     category: "Model Comparison",
     imageAlt: "{{appName}}: uncensored AI image generators compared",
     keywords:

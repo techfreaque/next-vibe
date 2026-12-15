@@ -433,7 +433,7 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
       readTime: "11 min de leitura",
     },
     videoGenerators: {
-      title: "Gerador de vídeo com IA sem censura? Todos os modelos comparados",
+      title: "Melhores geradores de vídeo IA: Kling, Seedance, Veo e Wan",
       category: "Guia",
       excerpt:
         "Todos os modelos de vídeo numa conta, lado a lado: texto ou imagem para vídeo, primeiro e último quadro, duração, resolução, som e o preço real por segundo. Qual serve para cada tarefa e onde cada um deixa a desejar.",

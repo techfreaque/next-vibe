@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Generador de imágenes con IA sin censura: crea y edita",
+    title: "Generador de Imágenes IA Sin Censura (2026): Gratis Online",
     description:
-      "Genera imágenes a partir de texto o retoca tus propias fotos con IA sin censura. Compara los modelos y consulta el coste por imagen antes de elegir.",
+      "Crea y edita imágenes IA sin censura online con Lustify v8, Chroma, Z-Image Turbo y Seedream 5.5. Precio real por imagen, sin GPU y créditos gratis.",
     category: "Comparación de modelos",
     imageAlt: "{{appName}}: generadores de imágenes IA sin censura comparados",
     keywords:

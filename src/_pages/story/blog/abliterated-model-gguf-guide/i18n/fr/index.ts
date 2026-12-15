@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Modèles ablitérés GGUF : quel quant choisir | {{appName}}",
+    title: "Modèles GGUF Ablitérés (2026): Q4_K_M, VRAM & Taille",
     description:
-      "Choisir la quantification GGUF d'un modèle ablitéré : estimer la taille, prévoir la mémoire et lire la fiche du modèle avant de télécharger 20 Go.",
+      "Choisissez la quantification GGUF (Q4_K_M ou Q8_0) pour Ollama et LM Studio : calculez la VRAM, vérifiez la fiche ou testez des modèles sans censure sans GPU.",
     category: "Guide local",
     imageAlt: "Estimer la taille des quantifications GGUF d'un modèle ablitéré",
     keywords:

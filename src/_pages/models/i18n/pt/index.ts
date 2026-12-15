@@ -9,9 +9,9 @@ export const translations: typeof enTranslations = {
   meta: {
     category: "Modelos de IA",
     index: {
-      title: "{{count}} modelos de IA, com e sem censura: preços | {{appName}}",
+      title: "{{count}} Modelos de IA Online (2026): Sem Censura e Top",
       description:
-        "Compare modelos de chat de IA populares, abertos e sem censura, além de imagem, vídeo e voz no {{appName}}. Preço por mensagem, contexto e créditos grátis.",
+        "Compare preços por mensagem e contexto de DeepSeek, GLM, Kimi, Qwen, Claude, GPT, imagem e vídeo no {{appName}}. Teste grátis no navegador com créditos.",
       imageAlt: "Catálogo de modelos de IA no {{appName}}",
       keywords:
         "modelos de IA, comparação de LLM, IA sem censura, IA de código aberto, preço de IA, {{appName}}",

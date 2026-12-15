@@ -9,9 +9,9 @@ export const translations: typeof enTranslations = {
   meta: {
     category: "Model AI",
     index: {
-      title: "{{count}} model AI teratas & tanpa sensor: harga | {{appName}}",
+      title: "{{count}} Model AI Online (2026): Tanpa Sensor & LLM Top",
       description:
-        "Bandingkan model chat AI populer, open, dan tanpa sensor plus gambar, video, dan suara di {{appName}}. Harga per pesan, context window, kredit gratis.",
+        "Bandingkan harga per pesan & konteks DeepSeek, GLM, Kimi, Qwen, Claude, GPT, gambar, dan video di {{appName}}. Coba langsung dengan kredit gratis browser.",
       imageAlt: "Direktori model AI di {{appName}}",
       keywords:
         "model AI, perbandingan LLM, AI tanpa sensor, AI open source, harga AI, {{appName}}",

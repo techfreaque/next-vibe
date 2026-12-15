@@ -26,6 +26,17 @@ export const translations: typeof enTranslations = {
     tryTitle: "Probier es selbst aus",
     browseModels: "Modelle ansehen",
     browseSkills: "Spezialisierte KI-Agenten entdecken",
+    links: {
+      vsVenice: "unbottled.ai vs. Venice AI",
+      comparePlatforms: "14 unzensierte KI-Plattformen im Vergleich",
+      modelsCatalog: "Alle Live-KI-Modelle & Preise ansehen",
+      janitorAlternatives: "Janitor-AI-Alternativen im Vergleich",
+      vsJanitor: "unbottled.ai vs. Janitor AI",
+      skillsDirectory: "KI-Rollenspiel- & Begleiter-Skills entdecken",
+      storyWriter: "Ratgeber: Unzensierter KI-Story-Writer",
+      imageGenerator: "Unzensierte KI-Bildgeneratoren im Vergleich",
+      createImage: "KI-Bildstudio öffnen",
+    },
   },
   posts: {
     veniceVsOpenrouter: {

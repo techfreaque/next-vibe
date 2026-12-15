@@ -26,6 +26,17 @@ export const translations: typeof enTranslations = {
     tryTitle: "Metti alla prova il flusso",
     browseModels: "Esplora i modelli",
     browseSkills: "Esplora gli agenti IA specializzati",
+    links: {
+      vsVenice: "unbottled.ai contro Venice AI",
+      comparePlatforms: "Confronta 14 piattaforme IA senza censura",
+      modelsCatalog: "Esplora modelli IA e prezzi dal vivo",
+      janitorAlternatives: "Alternative a Janitor AI a confronto",
+      vsJanitor: "unbottled.ai contro Janitor AI",
+      skillsDirectory: "Scopri skill di roleplay e compagni IA",
+      storyWriter: "Guida allo scrittore di storie IA senza censura",
+      imageGenerator: "Generatori di immagini IA senza censura",
+      createImage: "Apri studio immagini IA",
+    },
   },
   posts: {
     veniceVsOpenrouter: {

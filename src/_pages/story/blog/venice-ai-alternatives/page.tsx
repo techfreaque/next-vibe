@@ -27,6 +27,7 @@ import {
   toModelSlug,
 } from "@/_pages/models/_shared/model-facts";
 import { configScopedTranslation } from "@/env/i18n";
+import { getPricingParams } from "@/products/repository-client";
 
 import {
   ArticleBody,
@@ -122,11 +123,12 @@ export const generateMetadata = async ({
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
+  const { subscriptionPrice: subPrice } = getPricingParams(locale);
   return metadataGenerator(locale, {
     path: `story/blog/${SLUG}`,
     title: t("meta.title", { appName }),
     category: t("meta.category"),
-    description: t("meta.description", { appName }),
+    description: t("meta.description", { appName, subPrice }),
     imageAlt: t("meta.imageAlt", { appName }),
     keywords: [t("meta.keywords", { appName })],
   });

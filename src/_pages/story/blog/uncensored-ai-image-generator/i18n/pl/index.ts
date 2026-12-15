@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Generator obrazów AI bez cenzury. Twórz i edytuj",
+    title: "Generator Obrazów AI Bez Cenzury (2026): Online Bez GPU",
     description:
-      "Twórz obrazy z opisu albo edytuj własne zdjęcia z AI bez cenzury w przeglądarce. Porównaj modele i sprawdź cenę za obraz.",
+      "Twórz i edytuj obrazy AI bez cenzury w przeglądarce: Lustify v8, Chroma, Z-Image Turbo i Seedream 5.5. Cena za obraz na żywo, bez GPU i darmowe kredyty.",
     category: "Porównanie modeli",
     imageAlt: "{{appName}}: generatory obrazów AI bez cenzury w porównaniu",
     keywords:

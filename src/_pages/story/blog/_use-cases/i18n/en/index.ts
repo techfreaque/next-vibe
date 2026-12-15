@@ -24,6 +24,17 @@ export const translations = {
     tryTitle: "Try the workflow",
     browseModels: "Browse models",
     browseSkills: "Browse specialized AI agents",
+    links: {
+      vsVenice: "unbottled.ai vs Venice AI",
+      comparePlatforms: "Compare 14 uncensored AI platforms",
+      modelsCatalog: "Browse live AI models & prices",
+      janitorAlternatives: "Janitor AI alternatives compared",
+      vsJanitor: "unbottled.ai vs Janitor AI",
+      skillsDirectory: "Explore AI roleplay & companion skills",
+      storyWriter: "Uncensored AI story writer guide",
+      imageGenerator: "Uncensored AI image generators compared",
+      createImage: "Open AI image studio",
+    },
   },
   posts: {
     veniceVsOpenrouter: {

@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Uncensored AI Video Generator? Live Models | {{appName}}",
+    title: "Best AI Video Generators (2026): Kling, Seedance, Veo, Wan",
     description:
-      "Is there an uncensored AI video generator? The honest answer, plus {{modelCount}} video models compared: Kling, Seedance, Veo 3.1, Sora 2, Wan. Real prices.",
+      "Compare {{modelCount}} live AI video generators: Kling 3.0, Seedance 2.5 Uncensored, Veo 3.1, Sora 2 and Wan 3.0. Real per-clip prices, audio and no watermark.",
     category: "Model Comparison",
     imageAlt: "{{appName}}: AI video generators compared side by side",
     keywords:
@@ -12,7 +12,7 @@ export const translations = {
     backToBlog: "Back to Blog",
     category: "Model Comparison",
     readTime: "10 min read",
-    title: "Uncensored AI video generator? {{modelCount}} models compared",
+    title: "Best AI video generators compared: {{modelCount}} live models",
     subtitle:
       "Kling vs Seedance, Veo vs Sora, Wan, Hailuo, Grok Imagine and Gemini Omni. Honest filter status, live price per second, clip lengths, frame control and sound.",
   },

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Generator Gambar AI Tanpa Sensor: Buat dan Edit",
+    title: "Generator Gambar AI Tanpa Sensor (2026): Online Tanpa GPU",
     description:
-      "Buat gambar dari teks atau edit foto sendiri dengan AI tanpa sensor. Bandingkan keunggulan tiap model dan cek biaya per gambar sebelum memilih.",
+      "Buat dan edit gambar AI tanpa sensor di browser pakai Lustify v8, Chroma, Z-Image Turbo, dan Seedream 5.5. Harga per gambar transparan, tanpa GPU, gratis.",
     category: "Perbandingan Model",
     imageAlt: "{{appName}}: perbandingan generator gambar AI tanpa sensor",
     keywords:

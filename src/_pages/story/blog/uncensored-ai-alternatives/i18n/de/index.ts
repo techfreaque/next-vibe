@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "uncensored.ai Alternativen (2026): Modelle, Preis & API",
+    title: "uncensored.ai-Alternativen (2026): Chat, Modelle & API",
     description:
-      "uncensored.ai Alternativen im Vergleich: {{appName}} (mit UncensoredLM), Venice, NanoGPT, FreedomGPT, Gab AI und LM Studio bei Modellen, API, Medien und Preis.",
+      "Vergleiche uncensored.ai-Alternativen: {{appName}} mit UncensoredLM, abliterierten Modellen, Bildstudio & Gratis-Credits, Venice, NanoGPT, FreedomGPT & lokal.",
     category: "Vergleich",
     imageAlt: "uncensored.ai Alternativen im direkten Vergleich",
     keywords:

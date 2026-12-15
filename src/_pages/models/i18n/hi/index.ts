@@ -9,9 +9,9 @@ export const translations: typeof enTranslations = {
   meta: {
     category: "AI मॉडल",
     index: {
-      title: "{{count}} अनसेंसर्ड और टॉप AI मॉडल: कीमतें | {{appName}}",
+      title: "{{count}} AI मॉडल ऑनलाइन (2026): अनसेंसर्ड और टॉप LLM",
       description:
-        "{{appName}} पर मेनस्ट्रीम, ओपन और अनसेंसर्ड AI चैट मॉडल के साथ इमेज, वीडियो और वॉइस की तुलना करें। प्रति मैसेज असली कीमत, कॉन्टेक्स्ट और फ़्री क्रेडिट।",
+        "{{appName}} पर DeepSeek, GLM, Kimi, Qwen, Claude, GPT, इमेज और वीडियो मॉडल की प्रति-मैसेज कीमत व कॉन्टेक्स्ट तुलना करें। फ्री ब्राउज़र क्रेडिट से शुरू करें।",
       imageAlt: "{{appName}} पर AI मॉडल डायरेक्टरी",
       keywords:
         "AI मॉडल, LLM तुलना, अनसेंसर्ड AI, ओपन सोर्स AI, AI कीमत, हिंदी में AI, {{appName}}",

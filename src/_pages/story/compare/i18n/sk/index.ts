@@ -691,9 +691,9 @@ export const translations: typeof enTranslations = {
   versus: {
     venice: {
       meta: {
-        title: "{{appName}} a Venice AI | Porovnanie 2026",
+        title: "{{appName}} vs. Venice AI (2026): Cena, Modely a API",
         description:
-          "{{appName}} a Venice.ai vedľa seba: ceny, modely bez cenzúry, filter pre dospelých, súkromie a API. Od Venice nakupujeme, preto férovo píšeme, kto v čom vedie.",
+          "{{appName}} vs. Venice AI: Venice Pro (18 $/mes.) verzus {{modelCount}} modelov na jednom zostatku pre chat aj API, abliterované váhy, súkromie a kredity zadarmo.",
         keywords:
           "alternatíva k Venice AI, porovnanie Venice.ai, recenzia Venice AI, ceny Venice AI, Venice Pro, Venice bez cenzúry, filter obsahu Venice AI, Venice AI API, VVV DIEM, AI čet bez cenzúry, {{appName}} a Venice",
       },
@@ -922,9 +922,9 @@ export const translations: typeof enTranslations = {
     },
     nanoGpt: {
       meta: {
-        title: "{{appName}} a NanoGPT | Porovnanie 2026",
+        title: "{{appName}} vs. NanoGPT (2026): Cena, Modely a API",
         description:
-          "{{appName}} a NanoGPT: platba za spotrebu či predplatné, modely bez cenzúry aj abliterované, súkromie, API, médiá. Od NanoGPT nakupujeme a píšeme, kde vedie.",
+          "{{appName}} vs. NanoGPT: predplatený kredit a 12 $ PRO verzus {{modelCount}} modelov, plány s balíkmi bez expirácie, štúdio médií a kredity zadarmo.",
         keywords:
           "alternatíva k NanoGPT, porovnanie NanoGPT, recenzia nano-gpt, ceny NanoGPT, NanoGPT PRO, NanoGPT bez cenzúry, API pre abliterované modely, abliterated models API, platby za AI podľa spotreby, API pre AI bez cenzúry, {{appName}} a NanoGPT",
       },

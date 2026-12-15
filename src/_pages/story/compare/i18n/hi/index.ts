@@ -673,9 +673,9 @@ export const translations: typeof enTranslations = {
   versus: {
     venice: {
       meta: {
-        title: "{{appName}} vs Venice AI: ईमानदार तुलना 2026",
+        title: "{{appName}} vs Venice AI (2026): कीमत, मॉडल और API",
         description:
-          "{{appName}} vs Venice.ai: कीमत, अनसेंसर्ड मॉडल, mature फ़िल्टर, प्राइवेसी और API आमने-सामने। हम Venice से खरीदते हैं, इसलिए साफ़ बताते हैं कौन कहाँ जीतता है।",
+          "{{appName}} बनाम Venice AI: Venice Pro ($18/माह) बनाम एक ही चैट+API बैलेंस में {{modelCount}} मॉडल, abliterated वेट, प्राइवेसी और फ्री क्रेडिट तुलना।",
         keywords:
           "Venice AI alternative, Venice.ai vs, Venice AI review, Venice AI pricing, Venice Pro, Venice uncensored, is Venice AI uncensored, Venice AI mature filter, Venice AI API, VVV DIEM, अनसेंसर्ड AI चैट, Venice AI का विकल्प, {{appName}} vs Venice",
       },
@@ -904,9 +904,9 @@ export const translations: typeof enTranslations = {
     },
     nanoGpt: {
       meta: {
-        title: "{{appName}} vs NanoGPT: ईमानदार तुलना 2026",
+        title: "{{appName}} vs NanoGPT (2026): कीमत, मॉडल और प्राइवेसी",
         description:
-          "{{appName}} vs NanoGPT: पे-एज़-यू-गो बनाम प्लान, अनसेंसर्ड और abliterated मॉडल, प्राइवेसी, API, मीडिया। हम NanoGPT से खरीदते हैं और बताते हैं वह कहाँ जीतता है।",
+          "{{appName}} बनाम NanoGPT: प्रीपेड और $12 PRO बनाम {{modelCount}} मॉडल, प्लान व बिना एक्सपायरी पैक, abliterated मॉडल, मीडिया स्टूडियो और फ्री क्रेडिट।",
         keywords:
           "NanoGPT alternative, NanoGPT vs, nano-gpt review, NanoGPT pricing, NanoGPT PRO, NanoGPT uncensored, abliterated models API, pay as you go AI, अनसेंसर्ड AI API, NanoGPT का विकल्प, {{appName}} vs NanoGPT",
       },

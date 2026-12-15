@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "NoFilterGPT के विकल्प: अनसेंसर्ड AI चैट की तुलना (2026)",
+    title: "NoFilterGPT के विकल्प (2026): फ्री अनसेंसर्ड AI चैट",
     description:
-      "NoFilterGPT की तुलना Venice, Unrestricted.chat, {{appName}} और Ollama जैसे लोकल AI से करें। मॉडल चुनाव, फ़्री सीमा, प्राइवेसी और API एक्सेस जाँचें।",
+      "NoFilterGPT के अकेले अनाम मॉडल की तुलना {{appName}}, Venice, Unrestricted.chat और Ollama से करें। असली कीमत, फ्री मासिक क्रेडिट, प्राइवेसी और API देखें।",
     category: "तुलना",
     imageAlt: "NoFilterGPT के विकल्प, आमने-सामने तुलना",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "ब्लॉग पर वापस",
     category: "तुलना",
     readTime: "8 मिनट का पढ़ना",
-    title: "NoFilterGPT के विकल्प, ज़्यादा मॉडल चुनाव के साथ",
+    title: "असली मॉडल चुनने की आज़ादी वाले NoFilterGPT विकल्प",
     subtitle:
       "{{count}} विकल्प और {{appName}}, उनके अपने प्राइसिंग, प्राइवेसी और फ़िल्टर पेज के आधार पर तुलना।",
   },

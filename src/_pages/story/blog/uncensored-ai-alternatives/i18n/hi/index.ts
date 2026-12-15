@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "uncensored.ai के विकल्प (2026): मॉडल, कीमत और API",
+    title: "uncensored.ai के विकल्प (2026): फ्री चैट, मॉडल और API",
     description:
-      "uncensored.ai के विकल्पों की तुलना करें: {{appName}} (UncensoredLM सहित), Venice, NanoGPT, FreedomGPT, Gab AI और LM Studio। मॉडल, API, मीडिया और प्राइवेसी।",
+      "uncensored.ai के विकल्प तुलना: {{appName}} (UncensoredLM, abliterated मॉडल, मीडिया स्टूडियो, फ्री क्रेडिट), Venice, NanoGPT, FreedomGPT और LM Studio।",
     category: "तुलना",
     imageAlt: "uncensored.ai विकल्पों की सीधी तुलना",
     keywords:

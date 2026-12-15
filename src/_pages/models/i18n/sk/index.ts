@@ -9,9 +9,9 @@ export const translations: typeof enTranslations = {
   meta: {
     category: "Modely AI",
     index: {
-      title: "{{count}} AI modelov bez cenzúry a top: ceny | {{appName}}",
+      title: "{{count}} AI Modelov Online (2026): Bez Cenzúry aj Top",
       description:
-        "Porovnaj bežné, otvorené aj necenzurované AI chat modely plus obrázky, video a hlas na {{appName}}. Skutočné ceny za správu, kontext a kredity zadarmo.",
+        "Porovnaj ceny za správu a kontext pri DeepSeek, GLM, Kimi, Qwen, Claude, GPT, obrázkoch a videu na {{appName}}. Začni s bezplatnými kreditmi v prehliadači.",
       imageAlt: "Katalóg modelov AI na {{appName}}",
       keywords:
         "modely AI, porovnanie LLM, AI bez cenzúry, AI s otvoreným zdrojovým kódom, ceny AI, {{appName}}",

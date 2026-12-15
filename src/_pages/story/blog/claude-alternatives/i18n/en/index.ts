@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Claude Alternatives: Mainstream & Uncensored (2026)",
+    title: "Claude Alternatives (2026): Uncensored & No-Limit Chat",
     description:
-      "Claude hits usage limits and refuses fiction. Compare {{appName}}, ChatGPT, Gemini, Grok, DeepSeek, Kimi, Venice, NanoGPT, OpenRouter on price and filters.",
+      "Hit Claude usage caps or fiction refusals? Compare {{appName}}, DeepSeek, Kimi, GLM, GPT, Gemini, Venice and OpenRouter on context, filters and free credits.",
     category: "Comparison",
     imageAlt: "Claude alternatives, mainstream and uncensored, compared",
     keywords:

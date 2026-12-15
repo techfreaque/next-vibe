@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Abliterated GGUF Models: Choose the Quant | {{appName}}",
+    title: "Abliterated GGUF Models (2026): Q4_K_M, VRAM & Size Guide",
     description:
-      "Pick a GGUF quantization for an abliterated model: estimate file size from parameters, plan memory, and check the model card before a 20 GB download.",
+      "Pick the right abliterated GGUF quant (Q4_K_M vs Q8_0) for Ollama and LM Studio: estimate VRAM, check model cards, or run uncensored models without a GPU.",
     category: "Local Guide",
     imageAlt: "Estimating the size of abliterated GGUF quantizations",
     keywords:

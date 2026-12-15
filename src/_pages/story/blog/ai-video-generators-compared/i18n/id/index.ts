@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Generator video AI tanpa sensor? Model live | {{appName}}",
+    title: "Generator Video AI Terbaik (2026): Kling, Seedance, Veo",
     description:
-      "Adakah generator video AI tanpa sensor? Jawaban jujur, plus {{modelCount}} model video dibandingkan: Kling, Seedance, Veo 3.1, Sora 2, Wan. Harga asli.",
+      "Bandingkan {{modelCount}} model video AI langsung: Kling 3.0, Seedance 2.5 Uncensored, Veo 3.1, Sora 2, dan Wan 3.0. Harga per klip, audio, tanpa watermark.",
     category: "Perbandingan model",
     imageAlt: "{{appName}}: generator video AI dibandingkan berdampingan",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Kembali ke blog",
     category: "Perbandingan model",
     readTime: "10 menit baca",
-    title: "Generator video AI tanpa sensor? {{modelCount}} model dibandingkan",
+    title: "Perbandingan generator video AI terbaik: {{modelCount}} model",
     subtitle:
       "Kling vs Seedance, Veo vs Sora, Wan, Hailuo, Grok Imagine, dan Gemini Omni. Status filter apa adanya, harga live per detik, durasi klip, kontrol frame, dan suara.",
   },

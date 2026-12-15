@@ -26,6 +26,17 @@ export const translations: typeof enTranslations = {
     tryTitle: "इस तरीके को आज़माएँ",
     browseModels: "मॉडल देखें",
     browseSkills: "विशेषज्ञ AI एजेंट देखें",
+    links: {
+      vsVenice: "unbottled.ai बनाम Venice AI",
+      comparePlatforms: "14 अनसेंसर्ड AI प्लेटफ़ॉर्म की तुलना करें",
+      modelsCatalog: "लाइव AI मॉडल और कीमतें देखें",
+      janitorAlternatives: "Janitor AI के विकल्पों की तुलना",
+      vsJanitor: "unbottled.ai बनाम Janitor AI",
+      skillsDirectory: "AI रोलप्ले और साथी स्किल्स देखें",
+      storyWriter: "अनसेंसर्ड AI स्टोरी राइटर गाइड",
+      imageGenerator: "अनसेंसर्ड AI इमेज जनरेटर तुलना",
+      createImage: "AI इमेज स्टूडियो खोलें",
+    },
   },
   posts: {
     veniceVsOpenrouter: {

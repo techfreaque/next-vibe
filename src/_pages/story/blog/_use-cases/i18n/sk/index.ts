@@ -26,6 +26,17 @@ export const translations: typeof enTranslations = {
     tryTitle: "Vyskúšaj tento postup",
     browseModels: "Prehliadať modely",
     browseSkills: "Prehliadať špecializovaných AI agentov",
+    links: {
+      vsVenice: "unbottled.ai vs. Venice AI",
+      comparePlatforms: "Porovnať 14 platforiem AI bez cenzúry",
+      modelsCatalog: "Prehľad živých AI modelov a cien",
+      janitorAlternatives: "Alternatívy k Janitor AI v porovnaní",
+      vsJanitor: "unbottled.ai vs. Janitor AI",
+      skillsDirectory: "Preskúmať skilly pre roleplay a spoločníkov",
+      storyWriter: "Sprievodca: AI spisovateľ príbehov bez cenzúry",
+      imageGenerator: "Generátory obrázkov AI bez cenzúry",
+      createImage: "Otvoriť AI obrázkové štúdio",
+    },
   },
   posts: {
     veniceVsOpenrouter: {

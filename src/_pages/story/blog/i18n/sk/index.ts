@@ -266,7 +266,7 @@ export const translations: typeof enTranslations = {
       readTime: "11 min čítania",
     },
     videoGenerators: {
-      title: "Generátor videa AI bez cenzúry? Porovnanie všetkých modelov",
+      title: "Najlepšie AI video generátory: Kling, Seedance, Veo a Wan",
       category: "Návod",
       excerpt:
         "Všetky modely na video v jednom účte. Porovnaj tvorbu z textu či obrázka, prvý a posledný záber, dĺžku klipu, rozlíšenie, zvuk a cenu za sekundu. Zisti, čo sa hodí na tvoju úlohu.",

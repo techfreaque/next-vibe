@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Geschichten schreiben mit KI ohne Zensur | {{appName}}",
+    title: "Unzensierter KI-Story-Writer (2026): Romane & Dark Fiction",
     description:
-      "Schreib Romane, düstere Geschichten und Erwachsenenszenen mit unzensierter KI. Vergleiche Preise und sieh, wie viele Seiten jedes Modell auf einmal liest.",
+      "Schreibe Romane, Dark Fiction und erwachsene Szenen ohne Zensur. Vergleiche 1M-Kontext-Modelle wie GLM 5.3, Kimi K3.1 Pro, DeepSeek & Gratis-Credits.",
     category: "Schreib-Guide",
     imageAlt: "Eine unzensierte KI schreibt eine düstere Romanszene",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Schreib-Guide",
     readTime: "8 Min. Lesezeit",
-    title: "Unzensierte KI für deine Geschichten. Die harte Szene bleibt drin.",
+    title: "Unzensierter KI-Story-Writer: Deine Geschichte ohne Weichzeichner",
     subtitle:
       "Vergleich {{count}} unzensierte Modelle für düstere Geschichten und Szenen für Erwachsene. Die Tabelle zeigt, wie viele Seiten deines Manuskripts jedes Modell auf einmal verarbeitet.",
   },

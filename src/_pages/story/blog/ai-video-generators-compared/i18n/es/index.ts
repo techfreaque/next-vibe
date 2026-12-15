@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "¿Generador de vídeo IA sin censura? Modelos | {{appName}}",
+    title: "Mejores Generadores de Video IA (2026): Kling, Seedance",
     description:
-      "¿Existe un generador de vídeo IA sin censura? La respuesta real y {{modelCount}} modelos comparados: Kling, Seedance, Veo 3.1, Sora 2 y Wan. Precios reales.",
+      "Compara {{modelCount}} generadores de video IA en vivo: Kling 3.0, Seedance 2.5 Uncensored, Veo 3.1, Sora 2 y Wan 3.0. Precio por clip, audio y sin marca.",
     category: "Comparación de modelos",
     imageAlt: "{{appName}}: generadores de vídeo IA comparados lado a lado",
     keywords:
@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     category: "Comparación de modelos",
     readTime: "10 min de lectura",
     title:
-      "¿Generador de vídeo IA sin censura? {{modelCount}} modelos comparados",
+      "Mejores generadores de video IA: {{modelCount}} modelos en vivo",
     subtitle:
       "Kling vs Seedance, Veo vs Sora, Wan, Hailuo, Grok Imagine y Gemini Omni. Estado real de los filtros, precio por segundo al día, duración de los clips, control de fotogramas y sonido.",
   },

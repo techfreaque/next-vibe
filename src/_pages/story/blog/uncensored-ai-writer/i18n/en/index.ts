@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Uncensored AI Story Writer & Text Generator | {{appName}}",
+    title: "Uncensored AI Story Writer (2026): Novels & Dark Fiction",
     description:
-      "An uncensored AI writer for novels, dark fiction and adult scenes. Which models write without softening, how many pages each one holds, what a scene costs.",
+      "Write novels, dark fiction and adult scenes with an uncensored AI story writer. Compare 1M-context GLM 5.3, Kimi K3.1 Pro, DeepSeek and free credits.",
     category: "Writing Guide",
     imageAlt: "An uncensored AI writer drafting a dark fiction scene",
     keywords:
@@ -12,7 +12,7 @@ export const translations = {
     backToBlog: "Back to Blog",
     category: "Writing Guide",
     readTime: "8 min read",
-    title: "An uncensored AI story writer. Your story, unsoftened.",
+    title: "Uncensored AI story writer: your scenes, unsoftened.",
     subtitle:
       "{{count}} uncensored models that write villains, violence and adult scenes straight, with how many pages of your manuscript each one holds. Read live from our model registry.",
   },

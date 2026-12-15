@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Model GGUF Abliterated: Pilih Kuantisasi | {{appName}}",
+    title: "Model GGUF Abliterated (2026): Panduan Q4_K_M & VRAM",
     description:
-      "Pilih kuantisasi GGUF untuk model abliterated: hitung ukuran file dari jumlah parameter, rencanakan memori, dan cek model card sebelum mengunduh 20 GB.",
+      "Pilih kuantisasi GGUF abliterated (Q4_K_M vs Q8_0) untuk Ollama dan LM Studio: hitung VRAM, cek model card, atau jalankan AI tanpa sensor tanpa GPU lokal.",
     category: "Panduan Lokal",
     imageAlt: "Menghitung ukuran kuantisasi GGUF untuk model abliterated",
     keywords:

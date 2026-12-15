@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "बिना सेंसर वाला AI इमेज जनरेटर: तस्वीरें बनाएँ और बदलें",
+    title: "अनसेंसर्ड AI इमेज जनरेटर (2026): ऑनलाइन, बिना GPU",
     description:
-      "लिखकर नई तस्वीर बनाएँ या बिना सेंसर वाली AI से अपनी फ़ोटो में बदलाव करें। मॉडल चुनने से पहले उनकी खूबियाँ और हर तस्वीर की कीमत देखें।",
+      "Lustify v8, Chroma, Z-Image Turbo और Seedream 5.5 से ब्राउज़र में अनसेंसर्ड AI इमेज बनाएँ और एडिट करें। हर इमेज की लाइव कीमत, बिना GPU और फ्री क्रेडिट।",
     category: "मॉडल तुलना",
     imageAlt: "{{appName}}: अनसेंसर्ड AI इमेज जनरेटर की तुलना",
     keywords:

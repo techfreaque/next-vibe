@@ -688,9 +688,9 @@ export const translations: typeof enTranslations = {
   versus: {
     venice: {
       meta: {
-        title: "Venice-AI-Alternative: {{appName}} vs Venice im Vergleich",
+        title: "{{appName}} vs. Venice AI (2026): Preis, Modelle & API",
         description:
-          "{{appName}} vs Venice.ai: Preise, unzensierte Modelle, Mature Filter, Datenschutz und API im Vergleich. Wir kaufen bei Venice ein und sagen, wer vorne liegt.",
+          "{{appName}} vs. Venice AI: Venice Pro (18 $/Monat) gegen {{modelCount}} Modelle auf einem Chat- & API-Guthaben, abliterierte LLMs, Datenschutz & gratis testen.",
         keywords:
           "Venice AI Alternative, Venice AI Erfahrungen, Venice AI Test, Venice AI Preise, Venice AI unzensiert, ist Venice AI unzensiert, unzensierte KI, KI ohne Filter, unzensierter KI-Chat, Venice AI alternative, Venice.ai vs, Venice AI review, Venice AI pricing, Venice Pro, Venice uncensored, Venice AI mature filter, Venice AI API, VVV DIEM, uncensored AI chat, {{appName}} vs Venice",
       },
@@ -922,9 +922,9 @@ export const translations: typeof enTranslations = {
     },
     nanoGpt: {
       meta: {
-        title: "NanoGPT-Alternative: {{appName}} vs NanoGPT im Vergleich",
+        title: "{{appName}} vs. NanoGPT (2026): Preis, Modelle & Privacy",
         description:
-          "{{appName}} vs NanoGPT: Pay-as-you-go gegen Tarife, unzensierte und abliterierte Modelle, Datenschutz, API, Medien. Als NanoGPT-Kunde sagen wir, wo es führt.",
+          "{{appName}} vs. NanoGPT: Prepaid & 12-$-PRO gegen {{modelCount}} Modelle, Pläne plus nicht verfallende Pakete, abliterierte LLMs, Studio & Gratis-Credits.",
         keywords:
           "NanoGPT Alternative, NanoGPT Erfahrungen, NanoGPT Preise, NanoGPT unzensiert, unzensierte KI API, abliterierte Modelle, KI ohne Abo, unzensierte KI, KI ohne Filter, NanoGPT alternative, NanoGPT vs, nano-gpt review, NanoGPT pricing, NanoGPT PRO, NanoGPT uncensored, abliterated models API, pay as you go AI, uncensored AI API, {{appName}} vs NanoGPT",
       },

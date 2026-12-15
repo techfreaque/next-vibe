@@ -688,9 +688,9 @@ export const translations: typeof enTranslations = {
   versus: {
     venice: {
       meta: {
-        title: "{{appName}} vs Venice AI: Perbandingan Jujur 2026",
+        title: "{{appName}} vs Venice AI (2026): Harga, Model & API",
         description:
-          "{{appName}} vs Venice.ai: harga, model tanpa sensor, filter dewasa, privasi, dan API. Kami membeli dari Venice, jadi kami jujur soal kelebihannya.",
+          "{{appName}} vs Venice AI: Venice Pro ($18/bln) dibanding {{modelCount}} model dalam satu saldo chat+API, bobot abliterated, privasi, dan kredit tamu gratis.",
         keywords:
           "alternatif Venice AI, Venice.ai vs, ulasan Venice AI, harga Venice AI, Venice Pro, Venice uncensored, apakah Venice AI tanpa sensor, filter dewasa Venice AI, Venice AI API, VVV DIEM, chat AI tanpa sensor, {{appName}} vs Venice",
       },
@@ -921,9 +921,9 @@ export const translations: typeof enTranslations = {
     },
     nanoGpt: {
       meta: {
-        title: "{{appName}} vs NanoGPT: Perbandingan Jujur 2026",
+        title: "{{appName}} vs NanoGPT (2026): Harga, Model & Privasi",
         description:
-          "{{appName}} vs NanoGPT: bayar per pakai vs paket, model tanpa sensor dan abliterated, privasi, API, media. Kami pelanggan NanoGPT, ini ulasan jujur.",
+          "{{appName}} vs NanoGPT: saldo prabayar & PRO $12 dibanding {{modelCount}} model, paket tanpa kedaluwarsa, bobot abliterated, studio media, dan kredit gratis.",
         keywords:
           "alternatif NanoGPT, NanoGPT vs, ulasan nano-gpt, harga NanoGPT, NanoGPT PRO, NanoGPT uncensored, API model abliterated, AI bayar sesuai pemakaian, API AI tanpa sensor, {{appName}} vs NanoGPT",
       },

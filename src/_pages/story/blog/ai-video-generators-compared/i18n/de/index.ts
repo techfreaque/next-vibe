@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Unzensierter KI-Videogenerator? Live-Modelle | {{appName}}",
+    title: "Beste KI-Videogeneratoren (2026): Kling, Seedance, Veo",
     description:
-      "Gibt es einen unzensierten KI-Videogenerator? Die ehrliche Antwort, dazu {{modelCount}} Videomodelle im Vergleich: Kling, Seedance, Veo, Sora, Wan. Echte Preise.",
+      "Vergleiche {{modelCount}} Live-KI-Videomodelle: Kling 3.0, Seedance 2.5 Uncensored, Veo 3.1, Sora 2 & Wan 3.0. Echte Clip-Preise, Ton & ohne Wasserzeichen.",
     category: "Modellvergleich",
     imageAlt: "{{appName}}: KI-Videogeneratoren im direkten Vergleich",
     keywords:
@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     category: "Modellvergleich",
     readTime: "10 Min. Lesezeit",
     title:
-      "Unzensierter KI-Videogenerator? {{modelCount}} Modelle im Vergleich",
+      "Beste KI-Videogeneratoren im Test: {{modelCount}} Live-Modelle",
     subtitle:
       "Kling vs Seedance, Veo vs Sora, Wan, Hailuo, Grok Imagine und Gemini Omni. Ehrlicher Filter-Status, echter Preis pro Sekunde, Cliplängen, Frames und Ton.",
   },

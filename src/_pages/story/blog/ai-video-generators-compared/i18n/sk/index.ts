@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Generátor videa AI bez cenzúry? Modely | {{appName}}",
+    title: "Najlepšie AI Video Generátory (2026): Kling, Seedance, Veo",
     description:
-      "Existuje generátor videa AI bez cenzúry? Úprimná odpoveď a porovnanie {{modelCount}} video modelov: Kling, Seedance, Veo, Sora, Wan. Skutočné ceny.",
+      "Porovnaj {{modelCount}} živých AI video modelov: Kling 3.0, Seedance 2.5 Uncensored, Veo 3.1, Sora 2 a Wan 3.0. Reálne ceny za klip, zvuk a bez vodoznaku.",
     category: "Porovnanie modelov",
     imageAlt: "{{appName}}: porovnanie generátorov videa s AI",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Späť na blog",
     category: "Porovnanie modelov",
     readTime: "10 min čítania",
-    title: "Generátor videa AI bez cenzúry? {{modelCount}} modelov",
+    title: "Najlepšie AI video generátory: {{modelCount}} modelov v teste",
     subtitle:
       "Kling, Seedance, Veo, Sora, Wan, Hailuo, Grok Imagine a Gemini Omni. Úprimný stav filtrov, cena za sekundu, dĺžka klipu, snímky a zvuk.",
   },

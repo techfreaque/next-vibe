@@ -426,7 +426,7 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
       readTime: "11 menit baca",
     },
     videoGenerators: {
-      title: "Generator video AI tanpa sensor? Semua model video dibandingkan",
+      title: "Generator video AI terbaik: Kling, Seedance, Veo & Wan",
       category: "Panduan",
       excerpt:
         "Setiap model video dalam satu akun, berdampingan: teks atau gambar ke video, frame pertama dan terakhir, durasi klip, resolusi, suara, dan harga nyata per detik. Mana yang cocok untuk tugas apa, dan di mana kekurangannya.",

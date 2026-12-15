@@ -9,9 +9,9 @@ export const translations: typeof enTranslations = {
   meta: {
     category: "KI-Modelle",
     index: {
-      title: "{{count}} Unzensierte & Top-KI-Modelle: Preise | {{appName}}",
+      title: "{{count}} KI-Modelle online (2026): Unzensiert & Top-LLMs",
       description:
-        "Vergleiche Mainstream-, Open- und unzensierte KI-Chatmodelle sowie Bild, Video und Stimme auf {{appName}}. Echte Preise pro Nachricht, Kontext, Gratis-Credits.",
+        "Vergleiche Live-Preise pro Nachricht & Kontext von DeepSeek, GLM, Kimi, Qwen, Claude, GPT sowie Bild- und Videomodellen auf {{appName}}. Gratis testen.",
       imageAlt: "KI-Modellverzeichnis auf {{appName}}",
       keywords:
         "KI-Modelle, LLM-Vergleich, unzensierte KI, Open-Source-KI, KI-Preise, {{appName}}",
