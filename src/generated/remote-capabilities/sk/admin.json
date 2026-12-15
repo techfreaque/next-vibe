@@ -124088,6 +124088,387 @@
               },
               "schemaType": "primitive"
             },
+            "feedbackImpact": {
+              "type": "badge",
+              "label": "Dosah spätnej väzby",
+              "enumOptions": [
+                {
+                  "value": "feedback.impact.criticalBug",
+                  "label": "feedback.impact.criticalBug"
+                },
+                {
+                  "value": "feedback.impact.bug",
+                  "label": "feedback.impact.bug"
+                },
+                {
+                  "value": "feedback.impact.feature",
+                  "label": "feedback.impact.feature"
+                },
+                {
+                  "value": "feedback.impact.smallFix",
+                  "label": "feedback.impact.smallFix"
+                },
+                {
+                  "value": "feedback.impact.none",
+                  "label": "feedback.impact.none"
+                }
+              ],
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "CRITICAL_BUG": "feedback.impact.criticalBug",
+                        "BUG": "feedback.impact.bug",
+                        "FEATURE": "feedback.impact.feature",
+                        "SMALL_FIX": "feedback.impact.smallFix",
+                        "NONE": "feedback.impact.none"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "CRITICAL_BUG": "feedback.impact.criticalBug",
+                      "BUG": "feedback.impact.bug",
+                      "FEATURE": "feedback.impact.feature",
+                      "SMALL_FIX": "feedback.impact.smallFix",
+                      "NONE": "feedback.impact.none"
+                    },
+                    "options": [
+                      "feedback.impact.criticalBug",
+                      "feedback.impact.bug",
+                      "feedback.impact.feature",
+                      "feedback.impact.smallFix",
+                      "feedback.impact.none"
+                    ]
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "feedbackTaskTitles": {
+              "type": "text",
+              "label": "Prepojené projektové úlohy",
+              "schema": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "linkedTasks": {
+              "type": "text",
+              "label": "Prepojené projektové úlohy",
+              "hidden": true,
+              "schema": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "id": {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        },
+                        "title": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "nullable"
+                        },
+                        "status": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "BACKLOG": "enums.taskStatus.backlog",
+                                  "TODO": "enums.taskStatus.todo",
+                                  "IN_PROGRESS": "enums.taskStatus.inProgress",
+                                  "REVIEW": "enums.taskStatus.review",
+                                  "WAITING_DEPLOY": "enums.taskStatus.waitingDeploy",
+                                  "WAITING_DECISION": "enums.taskStatus.waitingDecision",
+                                  "DONE": "enums.taskStatus.done",
+                                  "CANCELLED": "enums.taskStatus.cancelled"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "BACKLOG": "enums.taskStatus.backlog",
+                                "TODO": "enums.taskStatus.todo",
+                                "IN_PROGRESS": "enums.taskStatus.inProgress",
+                                "REVIEW": "enums.taskStatus.review",
+                                "WAITING_DEPLOY": "enums.taskStatus.waitingDeploy",
+                                "WAITING_DECISION": "enums.taskStatus.waitingDecision",
+                                "DONE": "enums.taskStatus.done",
+                                "CANCELLED": "enums.taskStatus.cancelled"
+                              },
+                              "options": [
+                                "enums.taskStatus.backlog",
+                                "enums.taskStatus.todo",
+                                "enums.taskStatus.inProgress",
+                                "enums.taskStatus.review",
+                                "enums.taskStatus.waitingDeploy",
+                                "enums.taskStatus.waitingDecision",
+                                "enums.taskStatus.done",
+                                "enums.taskStatus.cancelled"
+                              ]
+                            }
+                          },
+                          "type": "nullable"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "id": {
+                        "def": {
+                          "type": "string",
+                          "format": "uuid",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      },
+                      "title": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "nullable"
+                      },
+                      "status": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "enum",
+                              "entries": {
+                                "BACKLOG": "enums.taskStatus.backlog",
+                                "TODO": "enums.taskStatus.todo",
+                                "IN_PROGRESS": "enums.taskStatus.inProgress",
+                                "REVIEW": "enums.taskStatus.review",
+                                "WAITING_DEPLOY": "enums.taskStatus.waitingDeploy",
+                                "WAITING_DECISION": "enums.taskStatus.waitingDecision",
+                                "DONE": "enums.taskStatus.done",
+                                "CANCELLED": "enums.taskStatus.cancelled"
+                              }
+                            },
+                            "type": "enum",
+                            "enum": {
+                              "BACKLOG": "enums.taskStatus.backlog",
+                              "TODO": "enums.taskStatus.todo",
+                              "IN_PROGRESS": "enums.taskStatus.inProgress",
+                              "REVIEW": "enums.taskStatus.review",
+                              "WAITING_DEPLOY": "enums.taskStatus.waitingDeploy",
+                              "WAITING_DECISION": "enums.taskStatus.waitingDecision",
+                              "DONE": "enums.taskStatus.done",
+                              "CANCELLED": "enums.taskStatus.cancelled"
+                            },
+                            "options": [
+                              "enums.taskStatus.backlog",
+                              "enums.taskStatus.todo",
+                              "enums.taskStatus.inProgress",
+                              "enums.taskStatus.review",
+                              "enums.taskStatus.waitingDeploy",
+                              "enums.taskStatus.waitingDecision",
+                              "enums.taskStatus.done",
+                              "enums.taskStatus.cancelled"
+                            ]
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "feedbackState": {
+              "type": "badge",
+              "label": "Odmena za spätnú väzbu",
+              "enumOptions": [
+                {
+                  "value": "feedback.state.unclassified",
+                  "label": "feedback.state.unclassified"
+                },
+                {
+                  "value": "feedback.state.noReward",
+                  "label": "feedback.state.noReward"
+                },
+                {
+                  "value": "feedback.state.needsAccount",
+                  "label": "feedback.state.needsAccount"
+                },
+                {
+                  "value": "feedback.state.needsTasks",
+                  "label": "feedback.state.needsTasks"
+                },
+                {
+                  "value": "feedback.state.waiting",
+                  "label": "feedback.state.waiting"
+                },
+                {
+                  "value": "feedback.state.legacyPaid",
+                  "label": "feedback.state.legacyPaid"
+                },
+                {
+                  "value": "feedback.state.granted",
+                  "label": "feedback.state.granted"
+                }
+              ],
+              "schema": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "UNCLASSIFIED": "feedback.state.unclassified",
+                    "NO_REWARD": "feedback.state.noReward",
+                    "NEEDS_ACCOUNT": "feedback.state.needsAccount",
+                    "NEEDS_TASKS": "feedback.state.needsTasks",
+                    "WAITING": "feedback.state.waiting",
+                    "LEGACY_PAID": "feedback.state.legacyPaid",
+                    "GRANTED": "feedback.state.granted"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "UNCLASSIFIED": "feedback.state.unclassified",
+                  "NO_REWARD": "feedback.state.noReward",
+                  "NEEDS_ACCOUNT": "feedback.state.needsAccount",
+                  "NEEDS_TASKS": "feedback.state.needsTasks",
+                  "WAITING": "feedback.state.waiting",
+                  "LEGACY_PAID": "feedback.state.legacyPaid",
+                  "GRANTED": "feedback.state.granted"
+                },
+                "options": [
+                  "feedback.state.unclassified",
+                  "feedback.state.noReward",
+                  "feedback.state.needsAccount",
+                  "feedback.state.needsTasks",
+                  "feedback.state.waiting",
+                  "feedback.state.legacyPaid",
+                  "feedback.state.granted"
+                ]
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "feedbackGrantedCredits": {
+              "type": "text",
+              "label": "Pripísané kredity",
+              "schema": {
+                "def": {
+                  "type": "number",
+                  "checks": [{}]
+                },
+                "type": "number",
+                "isFinite": true
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "feedbackSummary": {
+              "type": "text",
+              "label": "Vydaná zmena",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "feedbackTopUpPromised": {
+              "type": "text",
+              "label": "Prisľúbené doplatenie kreditov",
+              "schema": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "feedbackLegacyGrantId": {
+              "type": "text",
+              "label": "ID transakcie pôvodnej odmeny",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
             "subject": {
               "type": "badge",
               "label": "Predmet z kontaktného formulára",
@@ -124991,6 +125372,203 @@
           },
           "schemaType": "primitive"
         },
+        "feedbackImpact": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Dosah spätnej väzby",
+          "options": [
+            {
+              "value": "feedback.impact.criticalBug",
+              "label": "feedback.impact.criticalBug"
+            },
+            {
+              "value": "feedback.impact.bug",
+              "label": "feedback.impact.bug"
+            },
+            {
+              "value": "feedback.impact.feature",
+              "label": "feedback.impact.feature"
+            },
+            {
+              "value": "feedback.impact.smallFix",
+              "label": "feedback.impact.smallFix"
+            },
+            {
+              "value": "feedback.impact.none",
+              "label": "feedback.impact.none"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "CRITICAL_BUG": "feedback.impact.criticalBug",
+                        "BUG": "feedback.impact.bug",
+                        "FEATURE": "feedback.impact.feature",
+                        "SMALL_FIX": "feedback.impact.smallFix",
+                        "NONE": "feedback.impact.none"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "CRITICAL_BUG": "feedback.impact.criticalBug",
+                      "BUG": "feedback.impact.bug",
+                      "FEATURE": "feedback.impact.feature",
+                      "SMALL_FIX": "feedback.impact.smallFix",
+                      "NONE": "feedback.impact.none"
+                    },
+                    "options": [
+                      "feedback.impact.criticalBug",
+                      "feedback.impact.bug",
+                      "feedback.impact.feature",
+                      "feedback.impact.smallFix",
+                      "feedback.impact.none"
+                    ]
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "feedbackTaskIds": {
+          "type": "form_field",
+          "fieldType": "text_array",
+          "label": "Prepojené projektové úlohy",
+          "description": "Nahraďte prepojenia týmito ID úloh. Prázdny zoznam odstráni všetky prepojenia.",
+          "placeholder": "Zadajte jedno ID projektovej úlohy na riadok.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "checks": [{}]
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "feedbackSummary": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Vydaná zmena",
+          "description": "Opíšte vydanú zmenu v jazyku osoby, ktorá podnet poslala. Zobrazí sa jej tento text.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "feedbackTopUpPromised": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Prisľúbené doplatenie kreditov",
+          "description": "Dodržte skorší prísľub a doplaťte rozdiel oproti pôvodnej odmene.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "feedbackLegacyGrantId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "ID transakcie pôvodnej odmeny",
+          "description": "Pripojte overenú pôvodnú odmenu zaznamenanú bez odkazu na tento podnet.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "ticket": {
           "type": "container",
           "usage": {
@@ -125564,6 +126142,387 @@
               },
               "schemaType": "primitive"
             },
+            "feedbackImpact": {
+              "type": "badge",
+              "label": "Dosah spätnej väzby",
+              "enumOptions": [
+                {
+                  "value": "feedback.impact.criticalBug",
+                  "label": "feedback.impact.criticalBug"
+                },
+                {
+                  "value": "feedback.impact.bug",
+                  "label": "feedback.impact.bug"
+                },
+                {
+                  "value": "feedback.impact.feature",
+                  "label": "feedback.impact.feature"
+                },
+                {
+                  "value": "feedback.impact.smallFix",
+                  "label": "feedback.impact.smallFix"
+                },
+                {
+                  "value": "feedback.impact.none",
+                  "label": "feedback.impact.none"
+                }
+              ],
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "CRITICAL_BUG": "feedback.impact.criticalBug",
+                        "BUG": "feedback.impact.bug",
+                        "FEATURE": "feedback.impact.feature",
+                        "SMALL_FIX": "feedback.impact.smallFix",
+                        "NONE": "feedback.impact.none"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "CRITICAL_BUG": "feedback.impact.criticalBug",
+                      "BUG": "feedback.impact.bug",
+                      "FEATURE": "feedback.impact.feature",
+                      "SMALL_FIX": "feedback.impact.smallFix",
+                      "NONE": "feedback.impact.none"
+                    },
+                    "options": [
+                      "feedback.impact.criticalBug",
+                      "feedback.impact.bug",
+                      "feedback.impact.feature",
+                      "feedback.impact.smallFix",
+                      "feedback.impact.none"
+                    ]
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "feedbackTaskTitles": {
+              "type": "text",
+              "label": "Prepojené projektové úlohy",
+              "schema": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "linkedTasks": {
+              "type": "text",
+              "label": "Prepojené projektové úlohy",
+              "hidden": true,
+              "schema": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "id": {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        },
+                        "title": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "nullable"
+                        },
+                        "status": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "BACKLOG": "enums.taskStatus.backlog",
+                                  "TODO": "enums.taskStatus.todo",
+                                  "IN_PROGRESS": "enums.taskStatus.inProgress",
+                                  "REVIEW": "enums.taskStatus.review",
+                                  "WAITING_DEPLOY": "enums.taskStatus.waitingDeploy",
+                                  "WAITING_DECISION": "enums.taskStatus.waitingDecision",
+                                  "DONE": "enums.taskStatus.done",
+                                  "CANCELLED": "enums.taskStatus.cancelled"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "BACKLOG": "enums.taskStatus.backlog",
+                                "TODO": "enums.taskStatus.todo",
+                                "IN_PROGRESS": "enums.taskStatus.inProgress",
+                                "REVIEW": "enums.taskStatus.review",
+                                "WAITING_DEPLOY": "enums.taskStatus.waitingDeploy",
+                                "WAITING_DECISION": "enums.taskStatus.waitingDecision",
+                                "DONE": "enums.taskStatus.done",
+                                "CANCELLED": "enums.taskStatus.cancelled"
+                              },
+                              "options": [
+                                "enums.taskStatus.backlog",
+                                "enums.taskStatus.todo",
+                                "enums.taskStatus.inProgress",
+                                "enums.taskStatus.review",
+                                "enums.taskStatus.waitingDeploy",
+                                "enums.taskStatus.waitingDecision",
+                                "enums.taskStatus.done",
+                                "enums.taskStatus.cancelled"
+                              ]
+                            }
+                          },
+                          "type": "nullable"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "id": {
+                        "def": {
+                          "type": "string",
+                          "format": "uuid",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      },
+                      "title": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "nullable"
+                      },
+                      "status": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "enum",
+                              "entries": {
+                                "BACKLOG": "enums.taskStatus.backlog",
+                                "TODO": "enums.taskStatus.todo",
+                                "IN_PROGRESS": "enums.taskStatus.inProgress",
+                                "REVIEW": "enums.taskStatus.review",
+                                "WAITING_DEPLOY": "enums.taskStatus.waitingDeploy",
+                                "WAITING_DECISION": "enums.taskStatus.waitingDecision",
+                                "DONE": "enums.taskStatus.done",
+                                "CANCELLED": "enums.taskStatus.cancelled"
+                              }
+                            },
+                            "type": "enum",
+                            "enum": {
+                              "BACKLOG": "enums.taskStatus.backlog",
+                              "TODO": "enums.taskStatus.todo",
+                              "IN_PROGRESS": "enums.taskStatus.inProgress",
+                              "REVIEW": "enums.taskStatus.review",
+                              "WAITING_DEPLOY": "enums.taskStatus.waitingDeploy",
+                              "WAITING_DECISION": "enums.taskStatus.waitingDecision",
+                              "DONE": "enums.taskStatus.done",
+                              "CANCELLED": "enums.taskStatus.cancelled"
+                            },
+                            "options": [
+                              "enums.taskStatus.backlog",
+                              "enums.taskStatus.todo",
+                              "enums.taskStatus.inProgress",
+                              "enums.taskStatus.review",
+                              "enums.taskStatus.waitingDeploy",
+                              "enums.taskStatus.waitingDecision",
+                              "enums.taskStatus.done",
+                              "enums.taskStatus.cancelled"
+                            ]
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "feedbackState": {
+              "type": "badge",
+              "label": "Odmena za spätnú väzbu",
+              "enumOptions": [
+                {
+                  "value": "feedback.state.unclassified",
+                  "label": "feedback.state.unclassified"
+                },
+                {
+                  "value": "feedback.state.noReward",
+                  "label": "feedback.state.noReward"
+                },
+                {
+                  "value": "feedback.state.needsAccount",
+                  "label": "feedback.state.needsAccount"
+                },
+                {
+                  "value": "feedback.state.needsTasks",
+                  "label": "feedback.state.needsTasks"
+                },
+                {
+                  "value": "feedback.state.waiting",
+                  "label": "feedback.state.waiting"
+                },
+                {
+                  "value": "feedback.state.legacyPaid",
+                  "label": "feedback.state.legacyPaid"
+                },
+                {
+                  "value": "feedback.state.granted",
+                  "label": "feedback.state.granted"
+                }
+              ],
+              "schema": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "UNCLASSIFIED": "feedback.state.unclassified",
+                    "NO_REWARD": "feedback.state.noReward",
+                    "NEEDS_ACCOUNT": "feedback.state.needsAccount",
+                    "NEEDS_TASKS": "feedback.state.needsTasks",
+                    "WAITING": "feedback.state.waiting",
+                    "LEGACY_PAID": "feedback.state.legacyPaid",
+                    "GRANTED": "feedback.state.granted"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "UNCLASSIFIED": "feedback.state.unclassified",
+                  "NO_REWARD": "feedback.state.noReward",
+                  "NEEDS_ACCOUNT": "feedback.state.needsAccount",
+                  "NEEDS_TASKS": "feedback.state.needsTasks",
+                  "WAITING": "feedback.state.waiting",
+                  "LEGACY_PAID": "feedback.state.legacyPaid",
+                  "GRANTED": "feedback.state.granted"
+                },
+                "options": [
+                  "feedback.state.unclassified",
+                  "feedback.state.noReward",
+                  "feedback.state.needsAccount",
+                  "feedback.state.needsTasks",
+                  "feedback.state.waiting",
+                  "feedback.state.legacyPaid",
+                  "feedback.state.granted"
+                ]
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "feedbackGrantedCredits": {
+              "type": "text",
+              "label": "Pripísané kredity",
+              "schema": {
+                "def": {
+                  "type": "number",
+                  "checks": [{}]
+                },
+                "type": "number",
+                "isFinite": true
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "feedbackSummary": {
+              "type": "text",
+              "label": "Vydaná zmena",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "feedbackTopUpPromised": {
+              "type": "text",
+              "label": "Prisľúbené doplatenie kreditov",
+              "schema": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "feedbackLegacyGrantId": {
+              "type": "text",
+              "label": "ID transakcie pôvodnej odmeny",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
             "assignee": {
               "type": "text",
               "label": "Pridelené",
@@ -125783,35 +126742,6 @@
           },
           "schemaType": "primitive"
         },
-        "skipFeedbackCredits": {
-          "type": "form_field",
-          "fieldType": "boolean",
-          "label": "Bez kreditov za spätnú väzbu (spam alebo duplikát)",
-          "description": "Hlásenia chýb a návrhy funkcií od prihlásených používateľov dostanú pri prvej odpovedi 800 kreditov. Pri spame alebo duplikáte zaškrtnite.",
-          "columns": 12,
-          "schema": {
-            "def": {
-              "type": "default",
-              "innerType": {
-                "def": {
-                  "type": "optional",
-                  "innerType": {
-                    "def": {
-                      "type": "boolean"
-                    },
-                    "type": "boolean"
-                  }
-                },
-                "type": "optional"
-              }
-            },
-            "type": "default"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
         "success": {
           "type": "alert",
           "schema": {
@@ -125926,39 +126856,6 @@
                   "type": "boolean"
                 },
                 "type": "boolean"
-              }
-            },
-            "type": "nullable"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "feedbackCredits": {
-          "type": "text",
-          "label": "Pripísané kredity za spätnú väzbu",
-          "schema": {
-            "def": {
-              "type": "nullable",
-              "innerType": {
-                "def": {
-                  "type": "number",
-                  "checks": [
-                    {
-                      "def": {
-                        "type": "number",
-                        "check": "number_format",
-                        "abort": false,
-                        "format": "safeint"
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    }
-                  ]
-                },
-                "type": "number",
-                "isFinite": true
               }
             },
             "type": "nullable"
@@ -126972,6 +127869,329 @@
                     },
                     "type": "transform"
                   }
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "feedbackImpact": {
+                "type": "badge",
+                "label": "Dosah spätnej väzby",
+                "enumOptions": [
+                  {
+                    "value": "feedback.impact.criticalBug",
+                    "label": "feedback.impact.criticalBug"
+                  },
+                  {
+                    "value": "feedback.impact.bug",
+                    "label": "feedback.impact.bug"
+                  },
+                  {
+                    "value": "feedback.impact.feature",
+                    "label": "feedback.impact.feature"
+                  },
+                  {
+                    "value": "feedback.impact.smallFix",
+                    "label": "feedback.impact.smallFix"
+                  },
+                  {
+                    "value": "feedback.impact.none",
+                    "label": "feedback.impact.none"
+                  }
+                ],
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "CRITICAL_BUG": "feedback.impact.criticalBug",
+                          "BUG": "feedback.impact.bug",
+                          "FEATURE": "feedback.impact.feature",
+                          "SMALL_FIX": "feedback.impact.smallFix",
+                          "NONE": "feedback.impact.none"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "CRITICAL_BUG": "feedback.impact.criticalBug",
+                        "BUG": "feedback.impact.bug",
+                        "FEATURE": "feedback.impact.feature",
+                        "SMALL_FIX": "feedback.impact.smallFix",
+                        "NONE": "feedback.impact.none"
+                      },
+                      "options": [
+                        "feedback.impact.criticalBug",
+                        "feedback.impact.bug",
+                        "feedback.impact.feature",
+                        "feedback.impact.smallFix",
+                        "feedback.impact.none"
+                      ]
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "feedbackTaskTitles": {
+                "type": "text",
+                "label": "Prepojené projektové úlohy",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "linkedTasks": {
+                "type": "text",
+                "label": "Prepojené projektové úlohy",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "id": {
+                            "def": {
+                              "type": "string",
+                              "format": "uuid",
+                              "check": "string_format",
+                              "abort": false,
+                              "pattern": {}
+                            },
+                            "type": "string"
+                          },
+                          "title": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "nullable"
+                          },
+                          "status": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "BACKLOG": "enums.taskStatus.backlog",
+                                    "TODO": "enums.taskStatus.todo",
+                                    "IN_PROGRESS": "enums.taskStatus.inProgress",
+                                    "REVIEW": "enums.taskStatus.review",
+                                    "WAITING_DEPLOY": "enums.taskStatus.waitingDeploy",
+                                    "WAITING_DECISION": "enums.taskStatus.waitingDecision",
+                                    "DONE": "enums.taskStatus.done",
+                                    "CANCELLED": "enums.taskStatus.cancelled"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "BACKLOG": "enums.taskStatus.backlog",
+                                  "TODO": "enums.taskStatus.todo",
+                                  "IN_PROGRESS": "enums.taskStatus.inProgress",
+                                  "REVIEW": "enums.taskStatus.review",
+                                  "WAITING_DEPLOY": "enums.taskStatus.waitingDeploy",
+                                  "WAITING_DECISION": "enums.taskStatus.waitingDecision",
+                                  "DONE": "enums.taskStatus.done",
+                                  "CANCELLED": "enums.taskStatus.cancelled"
+                                },
+                                "options": [
+                                  "enums.taskStatus.backlog",
+                                  "enums.taskStatus.todo",
+                                  "enums.taskStatus.inProgress",
+                                  "enums.taskStatus.review",
+                                  "enums.taskStatus.waitingDeploy",
+                                  "enums.taskStatus.waitingDecision",
+                                  "enums.taskStatus.done",
+                                  "enums.taskStatus.cancelled"
+                                ]
+                              }
+                            },
+                            "type": "nullable"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "id": {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        },
+                        "title": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "nullable"
+                        },
+                        "status": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "BACKLOG": "enums.taskStatus.backlog",
+                                  "TODO": "enums.taskStatus.todo",
+                                  "IN_PROGRESS": "enums.taskStatus.inProgress",
+                                  "REVIEW": "enums.taskStatus.review",
+                                  "WAITING_DEPLOY": "enums.taskStatus.waitingDeploy",
+                                  "WAITING_DECISION": "enums.taskStatus.waitingDecision",
+                                  "DONE": "enums.taskStatus.done",
+                                  "CANCELLED": "enums.taskStatus.cancelled"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "BACKLOG": "enums.taskStatus.backlog",
+                                "TODO": "enums.taskStatus.todo",
+                                "IN_PROGRESS": "enums.taskStatus.inProgress",
+                                "REVIEW": "enums.taskStatus.review",
+                                "WAITING_DEPLOY": "enums.taskStatus.waitingDeploy",
+                                "WAITING_DECISION": "enums.taskStatus.waitingDecision",
+                                "DONE": "enums.taskStatus.done",
+                                "CANCELLED": "enums.taskStatus.cancelled"
+                              },
+                              "options": [
+                                "enums.taskStatus.backlog",
+                                "enums.taskStatus.todo",
+                                "enums.taskStatus.inProgress",
+                                "enums.taskStatus.review",
+                                "enums.taskStatus.waitingDeploy",
+                                "enums.taskStatus.waitingDecision",
+                                "enums.taskStatus.done",
+                                "enums.taskStatus.cancelled"
+                              ]
+                            }
+                          },
+                          "type": "nullable"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "feedbackState": {
+                "type": "badge",
+                "label": "Odmena za spätnú väzbu",
+                "enumOptions": [
+                  {
+                    "value": "feedback.state.unclassified",
+                    "label": "feedback.state.unclassified"
+                  },
+                  {
+                    "value": "feedback.state.noReward",
+                    "label": "feedback.state.noReward"
+                  },
+                  {
+                    "value": "feedback.state.needsAccount",
+                    "label": "feedback.state.needsAccount"
+                  },
+                  {
+                    "value": "feedback.state.needsTasks",
+                    "label": "feedback.state.needsTasks"
+                  },
+                  {
+                    "value": "feedback.state.waiting",
+                    "label": "feedback.state.waiting"
+                  },
+                  {
+                    "value": "feedback.state.legacyPaid",
+                    "label": "feedback.state.legacyPaid"
+                  },
+                  {
+                    "value": "feedback.state.granted",
+                    "label": "feedback.state.granted"
+                  }
+                ],
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "UNCLASSIFIED": "feedback.state.unclassified",
+                      "NO_REWARD": "feedback.state.noReward",
+                      "NEEDS_ACCOUNT": "feedback.state.needsAccount",
+                      "NEEDS_TASKS": "feedback.state.needsTasks",
+                      "WAITING": "feedback.state.waiting",
+                      "LEGACY_PAID": "feedback.state.legacyPaid",
+                      "GRANTED": "feedback.state.granted"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "UNCLASSIFIED": "feedback.state.unclassified",
+                    "NO_REWARD": "feedback.state.noReward",
+                    "NEEDS_ACCOUNT": "feedback.state.needsAccount",
+                    "NEEDS_TASKS": "feedback.state.needsTasks",
+                    "WAITING": "feedback.state.waiting",
+                    "LEGACY_PAID": "feedback.state.legacyPaid",
+                    "GRANTED": "feedback.state.granted"
+                  },
+                  "options": [
+                    "feedback.state.unclassified",
+                    "feedback.state.noReward",
+                    "feedback.state.needsAccount",
+                    "feedback.state.needsTasks",
+                    "feedback.state.waiting",
+                    "feedback.state.legacyPaid",
+                    "feedback.state.granted"
+                  ]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "feedbackGrantedCredits": {
+                "type": "text",
+                "label": "Pripísané kredity",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [{}]
+                  },
+                  "type": "number",
+                  "isFinite": true
                 },
                 "usage": {
                   "response": true
@@ -128646,33 +129866,6 @@
               },
               "type": "string"
             }
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "feedbackCreditsGranted": {
-          "type": "text",
-          "label": "Pridelené kredity za spätnú väzbu",
-          "schema": {
-            "def": {
-              "type": "number",
-              "checks": [
-                {
-                  "def": {
-                    "type": "number",
-                    "check": "number_format",
-                    "abort": false,
-                    "format": "safeint"
-                  },
-                  "type": "number",
-                  "isFinite": true
-                }
-              ]
-            },
-            "type": "number",
-            "isFinite": true
           },
           "usage": {
             "response": true

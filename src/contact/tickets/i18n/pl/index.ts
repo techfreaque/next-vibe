@@ -188,9 +188,51 @@ export const translations: typeof enTranslations = {
       "Codziennie: rozwiązuje zgłoszenia, które od 7 dni czekają na klienta bez odpowiedzi.",
   },
 
+  feedback: {
+    impactLabel: "Znaczenie zgłoszenia",
+    tasksLabel: "Powiązane zadania projektowe",
+    stateLabel: "Nagroda za zgłoszenie",
+    grantedLabel: "Przyznane kredyty",
+    summaryLabel: "Wdrożona zmiana",
+    summaryHelp:
+      "Opisz w języku zgłaszającego, co zostało wdrożone. Ten tekst trafi do zgłaszającego.",
+    tasksHelp:
+      "Zastąp powiązania podanymi identyfikatorami zadań. Pusta lista usuwa wszystkie powiązania.",
+    topUpLabel: "Obiecane wyrównanie",
+    topUpHelp:
+      "Dotrzymaj wcześniejszej obietnicy i dopłać różnicę do poprzedniej nagrody.",
+    legacyGrantLabel: "Identyfikator transakcji poprzedniej nagrody",
+    legacyGrantHelp:
+      "Powiąż zweryfikowaną nagrodę, którą przyznano bez numeru zgłoszenia.",
+    invalidTasks: "Nie znaleziono co najmniej jednego zadania projektowego.",
+    invalidLegacyGrant:
+      "Ta transakcja nie jest nagrodą za zgłoszenie przyznaną tej osobie.",
+    impact: {
+      criticalBug: "Błąd krytyczny (1500)",
+      bug: "Naprawa błędu (800)",
+      feature: "Wdrożona funkcja (400)",
+      smallFix: "Drobna zmiana interfejsu lub tekstu (200)",
+      none: "Pytanie, duplikat lub znany problem (0)",
+    },
+    state: {
+      unclassified: "Nie oceniono zgłoszenia",
+      noReward: "Nagroda nie przysługuje",
+      needsAccount: "Brak konta zgłaszającego",
+      needsTasks: "Brak powiązanych zadań",
+      waiting: "Oczekuje na wdrożenie",
+      legacyPaid: "Wypłacono według poprzednich zasad",
+      granted: "Przyznano kredyty",
+    },
+    shipped: "Wdrożyliśmy zmianę dotyczącą Twojego zgłoszenia „{{title}}”.",
+    credited: "+{{amount}} kredytów za zgłoszenie. Dziękujemy!",
+    save: "Zapisz dane zgłoszenia",
+    taskIdHint: "Wpisz po jednym identyfikatorze zadania w wierszu.",
+    empty: "Brak",
+  },
+
   notes: {
     feedbackNoAccount:
-      "Zgłoszenie nie ma konta, więc 800 kredytów za opinię nie zostało przyznanych. Poproś o e-mail konta i przyznaj je ręcznie.",
+      "Do zgłoszenia nie przypisano konta, na które można było przelać kredyty.",
   },
   mailSync: {
     reviewedMatches:
@@ -213,7 +255,6 @@ export const translations: typeof enTranslations = {
     repliesFiled: "Dopisane odpowiedzi",
     answersFiled: "Dopisane odpowiedzi klientów",
     alreadyOnTicket: "Już w zgłoszeniu",
-    feedbackCreditsGranted: "Przyznane kredyty za opinię",
     ticketRefs: "Zgłoszenia",
     failedMailboxes: "Niedostępne skrzynki",
     success: {
@@ -355,12 +396,6 @@ export const translations: typeof enTranslations = {
         description:
           "Zostaw puste: odpowiedź ustawia 'czeka na klienta', dołączony mail klienta otwiera zgłoszenie ponownie, notatka nie zmienia statusu.",
       },
-      skipFeedbackCredits: {
-        label: "Bez kredytów za feedback (spam lub duplikat)",
-        description:
-          "Zgłoszenia błędów i propozycje funkcji od zalogowanych użytkowników dostają 800 kredytów przy pierwszej odpowiedzi. Zaznacz przy spamie lub duplikacie.",
-      },
-      feedbackCredits: "Przyznane kredyty za feedback",
       response: {
         mailed: "Odpowiedź zapisana w {{ticketRef}} i wysłana klientowi.",
         noAddress:
@@ -478,7 +513,8 @@ export const translations: typeof enTranslations = {
     assigneeNotSupport:
       "Zgłoszenie może prowadzić tylko administrator wsparcia.",
     ticketNotFound: "Brak zgłoszenia {{ticketId}} na tym koncie.",
-    ticketNotFoundStaff: "Zgłoszenie {{ticketId}} nie należy do tego konta. Zespół otwiera każde zgłoszenie przez support-ticket-admin.",
+    ticketNotFoundStaff:
+      "Zgłoszenie {{ticketId}} nie należy do tego konta. Zespół otwiera każde zgłoszenie przez support-ticket-admin.",
     database: "Nie udało się odczytać ani zapisać zgłoszenia: {{error}}",
     messageNotSaved: "Wiadomość nie została zapisana. Spróbuj ponownie.",
     nothingToUpdate: "Podaj status, priorytet lub kategorię do zmiany.",

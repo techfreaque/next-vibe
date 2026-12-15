@@ -188,9 +188,51 @@ export const translations: typeof enTranslations = {
       "A diario: resuelve los tickets que llevan 7 días esperando al cliente sin respuesta.",
   },
 
+  feedback: {
+    impactLabel: "Impacto del aporte",
+    tasksLabel: "Tareas vinculadas de Proyectos",
+    stateLabel: "Recompensa por el aporte",
+    grantedLabel: "Créditos concedidos",
+    summaryLabel: "Cambio publicado",
+    summaryHelp:
+      "Describe qué se publicó en el idioma de quien abrió el ticket. Esa persona verá el texto.",
+    tasksHelp:
+      "Sustituye los vínculos por estos ID de tareas. Envía una lista vacía para quitar todos los vínculos.",
+    topUpLabel: "Complemento de créditos prometido",
+    topUpHelp:
+      "Cumple la promesa anterior de abonar la diferencia respecto a la recompensa previa.",
+    legacyGrantLabel: "ID de la transacción anterior",
+    legacyGrantHelp:
+      "Vincula una recompensa anterior verificada que se registró sin referencia al ticket.",
+    invalidTasks: "No se encontraron una o más tareas de Proyectos.",
+    invalidLegacyGrant:
+      "Esta transacción no corresponde a una recompensa válida para quien abrió el ticket.",
+    impact: {
+      criticalBug: "Error crítico (1500)",
+      bug: "Corrección de error (800)",
+      feature: "Función publicada (400)",
+      smallFix: "Mejora menor de interfaz o texto (200)",
+      none: "Pregunta, duplicado o problema conocido (0)",
+    },
+    state: {
+      unclassified: "Impacto sin asignar",
+      noReward: "Sin recompensa",
+      needsAccount: "Falta la cuenta de quien abrió el ticket",
+      needsTasks: "Sin tareas vinculadas",
+      waiting: "Pendiente de publicación",
+      legacyPaid: "Pagada con las reglas anteriores",
+      granted: "Créditos concedidos",
+    },
+    shipped: "Ya está disponible el cambio de tu ticket «{{title}}».",
+    credited: "+{{amount}} créditos por tu aporte. ¡Gracias!",
+    save: "Guardar datos del aporte",
+    taskIdHint: "Escribe un ID de tarea por línea.",
+    empty: "Ninguno",
+  },
+
   notes: {
     feedbackNoAccount:
-      "Este ticket no tiene cuenta, así que no se concedieron los 800 créditos por comentarios. Pide el correo de la cuenta y concédelos a mano.",
+      "El ticket no tenía una cuenta a la que abonar los créditos.",
   },
   mailSync: {
     reviewedMatches:
@@ -213,7 +255,6 @@ export const translations: typeof enTranslations = {
     repliesFiled: "Respuestas guardadas",
     answersFiled: "Respuestas de clientes guardadas",
     alreadyOnTicket: "Ya estaban en el ticket",
-    feedbackCreditsGranted: "Créditos por comentarios concedidos",
     ticketRefs: "Tickets",
     failedMailboxes: "Buzones no disponibles",
     success: {
@@ -356,12 +397,6 @@ export const translations: typeof enTranslations = {
         description:
           "Déjalo vacío: una respuesta pone 'esperando al cliente', un correo del cliente archivado reabre el ticket y una nota mantiene el estado.",
       },
-      skipFeedbackCredits: {
-        label: "Sin créditos por feedback (spam o duplicado)",
-        description:
-          "Los informes de errores y las peticiones de funciones de usuarios con cuenta reciben 800 créditos con la primera respuesta. Márcalo si es spam o un duplicado.",
-      },
-      feedbackCredits: "Créditos por feedback otorgados",
       response: {
         mailed:
           "Respuesta guardada en {{ticketRef}} y enviada al cliente por correo.",
@@ -479,7 +514,8 @@ export const translations: typeof enTranslations = {
     assigneeNotSupport:
       "Solo un admin de soporte puede ser responsable de un ticket.",
     ticketNotFound: "No hay ningún ticket {{ticketId}} en esta cuenta.",
-    ticketNotFoundStaff: "El ticket {{ticketId}} no pertenece a esta cuenta. El equipo abre cualquier ticket con support-ticket-admin.",
+    ticketNotFoundStaff:
+      "El ticket {{ticketId}} no pertenece a esta cuenta. El equipo abre cualquier ticket con support-ticket-admin.",
     database: "No se pudo leer ni guardar el ticket: {{error}}",
     messageNotSaved: "El mensaje no se guardó. Inténtalo de nuevo.",
     nothingToUpdate:

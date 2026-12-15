@@ -54,7 +54,10 @@ beforeAll(async () => {
       name text, email text, company text, subject text, message text, priority text,
       status text, category text, user_id uuid, lead_id uuid, assigned_to_user_id uuid,
       locale text, page text, created_at timestamp, updated_at timestamp,
-      last_activity_at timestamp
+      last_activity_at timestamp,
+      feedback_impact text, feedback_task_ids uuid[] NOT NULL DEFAULT '{}',
+      feedback_summary text, feedback_top_up_promised boolean NOT NULL DEFAULT false,
+      feedback_legacy_grant_id uuid
     );
     CREATE TABLE contact_ticket_messages (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), contact_id uuid REFERENCES contact(id) ON DELETE CASCADE,

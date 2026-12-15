@@ -38,8 +38,10 @@ import {
 } from "../../enum";
 import {
   EXAMPLE_TICKET_ID,
+  exampleTicketFeedback,
   ticketAdminRoles,
   ticketErrorTypes,
+  ticketFeedbackFields,
   ticketSummaryFields,
 } from "../../fields";
 import { scopedTranslation } from "../../i18n";
@@ -127,6 +129,7 @@ const fields = customWidgetObject({
         usage: { response: true },
         children: {
           ...ticketSummaryFields,
+          ...ticketFeedbackFields,
           requesterName: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "fields.requesterName",
@@ -204,6 +207,10 @@ const { GET } = createEndpoint({
         "status",
         "priority",
         "assigneeName",
+        "feedbackImpact",
+        "feedbackTaskTitles",
+        "feedbackState",
+        "feedbackGrantedCredits",
         "messageCount",
         "lastActivityAt",
       ],
@@ -279,6 +286,7 @@ const { GET } = createEndpoint({
       default: {
         tickets: [
           {
+            ...exampleTicketFeedback,
             id: EXAMPLE_TICKET_ID,
             ticketRef: "T-42",
             title: "Image generation stops halfway in long chats",

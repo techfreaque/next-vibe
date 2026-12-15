@@ -8,10 +8,6 @@
  * - USER_EMAIL: files a mail the user sent (e.g. an answer to a ticket mail)
  *   as the user's message; the ticket opens again.
  *
- * The first reply on a signed-in user's bug report or feature request grants
- * them 800 feedback credits once per ticket; skipFeedbackCredits opts spam or
- * duplicates out (src/contact/tickets/feedback-credits.ts).
- *
  * CLI: vibe support-ticket-admin-reply --ticketId=T-42 --body="..."
  * On a remote instance the reply needs the operator's confirmation
  * (requiresConfirmation): answer the prompt, or pass --yes when no terminal
@@ -108,14 +104,6 @@ const { POST } = createEndpoint({
         columns: 6,
         schema: z.enum(ContactStatus).optional(),
       }),
-      skipFeedbackCredits: requestField(scopedTranslation, {
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.BOOLEAN,
-        label: "admin.reply.skipFeedbackCredits.label",
-        description: "admin.reply.skipFeedbackCredits.description",
-        columns: 12,
-        schema: z.boolean().optional().default(false),
-      }),
       success: responseField(scopedTranslation, {
         type: WidgetType.ALERT,
         schema: translatedValueSchema,
@@ -142,11 +130,6 @@ const { POST } = createEndpoint({
         label: "fields.emailDelivered",
         schema: z.boolean().nullable(),
       }),
-      feedbackCredits: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
-        label: "admin.reply.feedbackCredits",
-        schema: z.number().int().nullable(),
-      }),
     },
   }),
 
@@ -172,7 +155,6 @@ const { POST } = createEndpoint({
         ticketStatus: ContactStatus.WAITING_FOR_USER,
         messageId: EXAMPLE_REPLY_ID,
         emailDelivered: true,
-        feedbackCredits: 800,
       },
       note: {
         success: "Internal note saved on T-42.",
@@ -180,7 +162,6 @@ const { POST } = createEndpoint({
         ticketStatus: ContactStatus.IN_PROGRESS,
         messageId: EXAMPLE_REPLY_ID,
         emailDelivered: null,
-        feedbackCredits: null,
       },
     },
   },

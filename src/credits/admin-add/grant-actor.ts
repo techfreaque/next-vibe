@@ -33,6 +33,8 @@ export interface CreditGrantActor {
 export interface AdminCreditGrant {
   reason: CreditGrantReasonValue;
   actor: CreditGrantActor;
+  /** Ticket reference for the automatic grant and its durable ledger key. */
+  supportTicket?: { id: string; grantKey: string };
 }
 
 /** A grant may only commit when it names a real actor and surface. */

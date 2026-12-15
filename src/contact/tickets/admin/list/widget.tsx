@@ -77,7 +77,7 @@ export function SupportTicketsAdminListWidget({
         {tickets.length === 0 && <Span>{t("admin.list.empty")}</Span>}
         {tickets.map((ticket) => (
           <Span key={ticket.id}>
-            {`${ticket.waitingOnSupport ? "● " : "  "}${ticket.ticketRef} · ${t(ticket.status)} · ${t(ticket.category)} · ${ticket.requesterName}${ticket.requesterEmail ? ` <${ticket.requesterEmail}>` : ""} · ${ticket.title}`}
+            {`${ticket.waitingOnSupport ? "● " : "  "}${ticket.ticketRef} · ${t(ticket.status)} · ${t(ticket.category)} · ${ticket.requesterName}${ticket.requesterEmail ? ` <${ticket.requesterEmail}>` : ""} · ${ticket.title} · ${t(ticket.feedbackState)}${ticket.feedbackImpact ? ` · ${t(ticket.feedbackImpact)}` : ""}${ticket.feedbackTaskTitles ? ` · ${ticket.feedbackTaskTitles}` : ""}`}
           </Span>
         ))}
       </Div>
@@ -135,6 +135,13 @@ export function SupportTicketsAdminListWidget({
                 {ticket.requesterName}
                 {ticket.requesterEmail ? ` · ${ticket.requesterEmail}` : ""}
                 {ticket.isGuest ? ` · ${t("widget.guest")}` : ""}
+              </Span>
+              <Span className="text-xs text-muted-foreground">
+                {t(ticket.feedbackState)}
+                {ticket.feedbackImpact ? ` · ${t(ticket.feedbackImpact)}` : ""}
+                {ticket.feedbackTaskTitles
+                  ? ` · ${ticket.feedbackTaskTitles}`
+                  : ""}
               </Span>
             </Div>
           ))}

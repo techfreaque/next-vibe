@@ -14,7 +14,20 @@ export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
     email: undefined,
-    handler: ({ data, logger, t }) =>
-      SupportTicketRepository.autoResolveStale(data, logger, t),
+    handler: ({
+      data,
+      user,
+      platform,
+      request,
+      toolExecutionContext,
+      logger,
+      t,
+    }) =>
+      SupportTicketRepository.autoResolveStale(data, logger, t, {
+        user,
+        platform,
+        request,
+        toolExecutionContext,
+      }),
   },
 });

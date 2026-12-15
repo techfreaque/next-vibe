@@ -13,7 +13,16 @@ import { TaskCommentRepository } from "./repository";
 export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
-    handler: ({ data, urlPathParams, user, logger, locale, platform }) =>
+    handler: ({
+      data,
+      urlPathParams,
+      user,
+      logger,
+      locale,
+      platform,
+      request,
+      toolExecutionContext,
+    }) =>
       TaskCommentRepository.commentTask(
         urlPathParams.taskId,
         data,
@@ -21,6 +30,7 @@ export const { POST, tools } = endpointsHandler({
         platform,
         logger,
         locale,
+        { user, platform, request, toolExecutionContext },
       ),
   },
 });

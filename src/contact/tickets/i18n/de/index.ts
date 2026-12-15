@@ -188,9 +188,51 @@ export const translations: typeof enTranslations = {
       "Täglich: Tickets, die seit 7 Tagen ohne Kundenantwort warten, auf gelöst setzen.",
   },
 
+  feedback: {
+    impactLabel: "Auswirkung des Feedbacks",
+    tasksLabel: "Verknüpfte Projektaufgaben",
+    stateLabel: "Feedback-Prämie",
+    grantedLabel: "Gutgeschriebene Credits",
+    summaryLabel: "Veröffentlichte Änderung",
+    summaryHelp:
+      "Beschreibe in der Sprache der meldenden Person, was jetzt verfügbar ist. Sie sieht diesen Text.",
+    tasksHelp:
+      "Ersetzt die Verknüpfungen durch diese Projektaufgaben-IDs. Eine leere Liste entfernt alle Verknüpfungen.",
+    topUpLabel: "Zugesagte Nachzahlung",
+    topUpHelp:
+      "Löst eine frühere Zusage ein und schreibt die Differenz zur alten Prämie gut.",
+    legacyGrantLabel: "Transaktions-ID der alten Prämie",
+    legacyGrantHelp:
+      "Verknüpfe eine nachgewiesene frühere Feedback-Gutschrift ohne Ticketbezug.",
+    invalidTasks: "Mindestens eine Projektaufgabe wurde nicht gefunden.",
+    invalidLegacyGrant:
+      "Diese Transaktion ist keine gültige Feedback-Gutschrift für die meldende Person.",
+    impact: {
+      criticalBug: "Kritischer Fehler (1.500)",
+      bug: "Fehlerbehebung (800)",
+      feature: "Neue Funktion (400)",
+      smallFix: "Kleine Verbesserung an Oberfläche oder Text (200)",
+      none: "Frage, doppelte Meldung oder bekannter Fehler (0)",
+    },
+    state: {
+      unclassified: "Auswirkung noch offen",
+      noReward: "Keine Prämie fällig",
+      needsAccount: "Benutzerkonto fehlt",
+      needsTasks: "Keine Aufgaben verknüpft",
+      waiting: "Veröffentlichung steht aus",
+      legacyPaid: "Nach der alten Regel gutgeschrieben",
+      granted: "Credits gutgeschrieben",
+    },
+    shipped: "Die Änderung zu deiner Meldung „{{title}}“ ist jetzt verfügbar.",
+    credited: "+{{amount}} Credits für dein Feedback. Danke!",
+    save: "Feedback-Daten speichern",
+    taskIdHint: "Eine Projektaufgaben-ID pro Zeile eingeben.",
+    empty: "Keine",
+  },
+
   notes: {
     feedbackNoAccount:
-      "Kein Konto am Ticket, daher keine 800 Feedback-Credits. Nach der Konto-E-Mail fragen und die Credits von Hand gutschreiben.",
+      "Für dieses Ticket war kein Konto hinterlegt, dem wir Feedback-Credits gutschreiben konnten.",
   },
   mailSync: {
     reviewedMatches: "Geprüfte Zuordnungen (Ticket und Message-ID je Zeile)",
@@ -212,7 +254,6 @@ export const translations: typeof enTranslations = {
     repliesFiled: "Abgelegte Antworten",
     answersFiled: "Abgelegte Kundenantworten",
     alreadyOnTicket: "Schon im Ticket",
-    feedbackCreditsGranted: "Feedback-Credits vergeben",
     ticketRefs: "Tickets",
     failedMailboxes: "Nicht erreichbare Postfächer",
     success: {
@@ -357,12 +398,6 @@ export const translations: typeof enTranslations = {
         description:
           "Leer lassen: Eine Antwort setzt 'Wartet auf Kunden', eine abgelegte Kundenmail öffnet das Ticket wieder, eine Notiz lässt den Status unverändert.",
       },
-      skipFeedbackCredits: {
-        label: "Keine Feedback-Credits (Spam oder Duplikat)",
-        description:
-          "Fehlerberichte und Feature-Wünsche angemeldeter Nutzer bringen mit der ersten Antwort 800 Credits. Bei Spam oder Duplikaten anhaken.",
-      },
-      feedbackCredits: "Gutgeschriebene Feedback-Credits",
       response: {
         mailed:
           "Antwort in {{ticketRef}} gespeichert und an den Kunden gemailt.",
@@ -481,7 +516,8 @@ export const translations: typeof enTranslations = {
   errors: {
     assigneeNotSupport: "Nur Admins im Support können ein Ticket übernehmen.",
     ticketNotFound: "Kein Ticket {{ticketId}} für dieses Konto gefunden.",
-    ticketNotFoundStaff: "Kein Ticket {{ticketId}} gehört zu diesem Konto. Support-Mitarbeiter öffnen jedes Ticket mit support-ticket-admin.",
+    ticketNotFoundStaff:
+      "Kein Ticket {{ticketId}} gehört zu diesem Konto. Support-Mitarbeiter öffnen jedes Ticket mit support-ticket-admin.",
     database:
       "Das Ticket konnte nicht gelesen oder gespeichert werden: {{error}}",
     messageNotSaved:

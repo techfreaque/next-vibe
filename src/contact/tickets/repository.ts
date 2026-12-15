@@ -46,6 +46,7 @@ import { userRoles, users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { contactPartners } from "@/contacts/db";
+import { projectTasks } from "@/projects/db";
 
 import { type Contact, contacts } from "../db";
 import { ContactStatus, ContactSubject } from "../enum";
@@ -87,6 +88,7 @@ import {
   formatTicketRef,
   parseTicketRef,
   parseTicketSubjectTag,
+  SUPPORT_TICKETS_AUTO_RESOLVE_TASK_ID,
   TICKET_AUTO_RESOLVE_BATCH,
   TICKET_AUTO_RESOLVE_DAYS,
   TICKET_MAIL_SYNC_SAME_REPLY_MINUTES,
@@ -100,8 +102,11 @@ import {
   TicketReplyKind,
 } from "./enum";
 import {
-  grantTicketFeedbackCredits,
+  feedbackDetails,
+  settleOutstandingTicketFeedback,
+  settleTicketFeedback,
   type TicketAnswerCall,
+  validLegacyFeedbackGrant,
 } from "./feedback-credits";
 import type { SupportTicketsT } from "./i18n";
 import type {
@@ -113,6 +118,7 @@ import {
   sendTicketReplyMail,
   sendTicketUserMessageMail,
 } from "./notifications";
+import { ticketTitle, truncate } from "./title";
 
 type TicketStatus = (typeof ContactStatus)[keyof typeof ContactStatus];
 type TicketCategoryValue = (typeof TicketCategory)[keyof typeof TicketCategory];
@@ -133,7 +139,6 @@ const REOPEN_ON_USER_MESSAGE: readonly TicketStatus[] = [
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
-const TITLE_MAX_CHARS = 120;
 const MAX_PAGE_SIZE = 200;
 
 /** Category a new ticket gets from the contact form subject. */
@@ -156,23 +161,6 @@ export function ticketCategoryForSubject(
     default:
       return TicketCategory.OTHER;
   }
-}
-
-function truncate(text: string, max: number): string {
-  const flat = text.replaceAll(/\s+/gu, " ").trim();
-  return flat.length > max ? `${flat.slice(0, max - 1).trimEnd()}…` : flat;
-}
-
-/** First line of the opening message; the subject label when it is empty. */
-function ticketTitle(
-  contact: Pick<Contact, "message" | "subject">,
-  t: SupportTicketsT,
-): string {
-  const firstLine = contact.message
-    .split("\n")
-    .map((line) => line.trim())
-    .find((line) => line.length > 0);
-  return firstLine ? truncate(firstLine, TITLE_MAX_CHARS) : t(contact.subject);
 }
 
 /** Matches a ticket by uuid or by its reference ("T-42", "42"). */
@@ -726,6 +714,7 @@ export class SupportTicketRepository {
     data: SupportTicketsAutoResolveRequestOutput,
     logger: EndpointLogger,
     t: SupportTicketsT,
+    call?: TicketAnswerCall,
   ): Promise<ResponseType<SupportTicketsAutoResolveResponseOutput>> {
     const cutoff = new Date(
       Date.now() - TICKET_AUTO_RESOLVE_DAYS * 24 * 60 * 60 * 1000,
@@ -741,6 +730,12 @@ export class SupportTicketRepository {
           .from(contacts)
           .where(stale);
         return success({ resolved: 0, due: due?.value ?? 0 });
+      }
+      if (
+        call?.toolExecutionContext.cronTaskId ===
+        SUPPORT_TICKETS_AUTO_RESOLVE_TASK_ID
+      ) {
+        await settleOutstandingTicketFeedback(call, logger);
       }
       let resolved = 0;
       for (;;) {
@@ -841,9 +836,10 @@ export class SupportTicketRepository {
           .where(withoutStatus)
           .groupBy(contacts.status),
       ]);
-      const [stats, names] = await Promise.all([
+      const [stats, names, details] = await Promise.all([
         messageStats(rows.map((row) => row.id)),
         assigneeNames(rows.map((row) => row.assignedToUserId)),
+        feedbackDetails(rows),
       ]);
       const countFor = (status: TicketStatus): number =>
         statusCounts.find((row) => row.status === status)?.value ?? 0;
@@ -853,6 +849,7 @@ export class SupportTicketRepository {
           const rowStats = stats.get(row.id);
           return {
             ...toSummary(row, rowStats, t),
+            ...details(row),
             requesterName: row.name,
             requesterEmail: row.email,
             isGuest: row.userId === null,
@@ -900,7 +897,7 @@ export class SupportTicketRepository {
       if (!contact) {
         return notFound(t, urlPathParams.ticketId);
       }
-      const [messages, stats, supportAgents] = await Promise.all([
+      const [messages, stats, supportAgents, details] = await Promise.all([
         db
           .select({
             id: contactTicketMessages.id,
@@ -916,11 +913,16 @@ export class SupportTicketRepository {
           .orderBy(contactTicketMessages.createdAt),
         messageStats([contact.id]),
         listSupportAgents(),
+        feedbackDetails([contact]),
       ]);
       const names = await assigneeNames([contact.assignedToUserId]);
       return success({
         ticket: {
           ...toSummary(contact, stats.get(contact.id), t),
+          ...details(contact),
+          feedbackSummary: contact.feedbackSummary,
+          feedbackTopUpPromised: contact.feedbackTopUpPromised,
+          feedbackLegacyGrantId: contact.feedbackLegacyGrantId,
           subject: contact.subject,
           assignee: toAssignee(contact.assignedToUserId, names),
         },
@@ -946,8 +948,16 @@ export class SupportTicketRepository {
     urlPathParams: SupportTicketDetailUrlParams,
     logger: EndpointLogger,
     t: SupportTicketsT,
+    call?: TicketAnswerCall,
   ): Promise<ResponseType<SupportTicketAdminUpdateResponseOutput>> {
+    const updateFeedback =
+      data.feedbackImpact !== undefined ||
+      data.feedbackTaskIds !== undefined ||
+      data.feedbackSummary !== undefined ||
+      data.feedbackTopUpPromised !== undefined ||
+      data.feedbackLegacyGrantId !== undefined;
     if (
+      !updateFeedback &&
       !data.status &&
       !data.priority &&
       !data.category &&
@@ -975,6 +985,34 @@ export class SupportTicketRepository {
           });
         }
       }
+      const feedbackTaskIds = data.feedbackTaskIds?.map((id) =>
+        id.toLowerCase(),
+      );
+      const uniqueTaskIds = feedbackTaskIds && [...new Set(feedbackTaskIds)];
+      if (uniqueTaskIds?.length) {
+        const tasks = await db
+          .select({ id: projectTasks.id })
+          .from(projectTasks)
+          .where(inArray(projectTasks.id, uniqueTaskIds));
+        if (tasks.length !== uniqueTaskIds.length) {
+          return fail({
+            message: t("feedback.invalidTasks"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+      }
+      if (
+        data.feedbackLegacyGrantId &&
+        !(await validLegacyFeedbackGrant(
+          contact.userId,
+          data.feedbackLegacyGrantId,
+        ))
+      ) {
+        return fail({
+          message: t("feedback.invalidLegacyGrant"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
       const [updated] = await db
         .update(contacts)
         .set({
@@ -982,6 +1020,14 @@ export class SupportTicketRepository {
           ...(data.status && { status: data.status }),
           ...(data.priority && { priority: data.priority }),
           ...(data.category && { category: data.category }),
+          feedbackImpact: data.feedbackImpact,
+          feedbackTaskIds: uniqueTaskIds,
+          feedbackSummary:
+            data.feedbackSummary === undefined
+              ? undefined
+              : data.feedbackSummary?.trim() || null,
+          feedbackTopUpPromised: data.feedbackTopUpPromised,
+          feedbackLegacyGrantId: data.feedbackLegacyGrantId,
           updatedAt: new Date(),
         })
         .where(eq(contacts.id, contact.id))
@@ -996,14 +1042,26 @@ export class SupportTicketRepository {
         category: updated.category,
         assignedToUserId: updated.assignedToUserId,
       });
-      const [stats, names] = await Promise.all([
-        messageStats([updated.id]),
-        assigneeNames([updated.assignedToUserId]),
+      if (updateFeedback && call) {
+        await settleTicketFeedback(updated.id, call, logger);
+      }
+      const current =
+        updateFeedback && call
+          ? ((await SupportTicketRepository.findTicket(updated.id)) ?? updated)
+          : updated;
+      const [stats, names, details] = await Promise.all([
+        messageStats([current.id]),
+        assigneeNames([current.assignedToUserId]),
+        feedbackDetails([current]),
       ]);
       return success({
         ticket: {
-          ...toSummary(updated, stats.get(updated.id), t),
-          assignee: toAssignee(updated.assignedToUserId, names),
+          ...toSummary(current, stats.get(current.id), t),
+          ...details(current),
+          feedbackSummary: current.feedbackSummary,
+          feedbackTopUpPromised: current.feedbackTopUpPromised,
+          feedbackLegacyGrantId: current.feedbackLegacyGrantId,
+          assignee: toAssignee(current.assignedToUserId, names),
         },
       });
     } catch (error) {
@@ -1107,18 +1165,11 @@ export class SupportTicketRepository {
           .set({ emailDelivered })
           .where(eq(contactTicketMessages.id, message.id));
       }
-      // Support answered: a bug report or feature request earns its feedback
-      // credits now, once per ticket, unless support opts the ticket out.
-      const feedbackCredits =
-        kind === TicketReplyKind.REPLY && !data.skipFeedbackCredits
-          ? await grantTicketFeedbackCredits(contact, call, logger)
-          : null;
       logger.info("Support ticket: support message", {
         ticketRef,
         kind,
         status: nextStatus,
         emailDelivered,
-        feedbackCredits,
       });
 
       const successKey =
@@ -1137,7 +1188,6 @@ export class SupportTicketRepository {
         ticketStatus: nextStatus,
         messageId: message.id,
         emailDelivered,
-        feedbackCredits,
       });
     } catch (error) {
       return dbFailure(t, logger, "support reply", parseError(error));
@@ -1244,8 +1294,6 @@ export class SupportTicketRepository {
    * ticket, so the ticket page, the API and the mail agree. Applies when the
    * subject carries "[#T-n]" and the mail went to that ticket's requester.
    * Never fails the send: returns the ticket reference it filed on, or null.
-   * The first answer on a bug report or feature request grants its feedback
-   * credits (see feedback-credits.ts).
    */
   static async recordMailboxReply(
     mail: MailboxSupportReply,
@@ -1273,7 +1321,9 @@ export class SupportTicketRepository {
       ) {
         logger.warn(
           "Mailbox reply not filed: recipient is not the ticket's requester",
-          { ticketRef },
+          {
+            ticketRef,
+          },
         );
         return null;
       }
@@ -1313,14 +1363,8 @@ export class SupportTicketRepository {
       if (!filed) {
         return ticketRef;
       }
-      const feedbackCredits = await grantTicketFeedbackCredits(
-        contact,
-        call,
-        logger,
-      );
       logger.info("Support ticket: mailbox reply filed", {
         ticketRef,
-        feedbackCredits,
       });
       return ticketRef;
     } catch (error) {

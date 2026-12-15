@@ -184,9 +184,51 @@ export const translations = {
       "Daily: resolve tickets waiting for the customer with no answer for 7 days.",
   },
 
+  feedback: {
+    impactLabel: "Feedback impact",
+    tasksLabel: "Linked Projects tasks",
+    stateLabel: "Feedback reward",
+    grantedLabel: "Credits granted",
+    summaryLabel: "Shipped change",
+    summaryHelp:
+      "Describe what shipped in the reporter’s language. The reporter sees this text.",
+    tasksHelp:
+      "Replace the linked tasks with these Projects task IDs. Send an empty list to clear the links.",
+    topUpLabel: "Promised credit top-up",
+    topUpHelp:
+      "Honor an earlier promise to pay the difference above a legacy grant.",
+    legacyGrantLabel: "Legacy grant transaction ID",
+    legacyGrantHelp:
+      "Link a verified legacy feedback grant that was recorded without a ticket reference.",
+    invalidTasks: "One or more Projects tasks could not be found.",
+    invalidLegacyGrant:
+      "This transaction is not an eligible feedback grant for the reporter.",
+    impact: {
+      criticalBug: "Critical bug (1,500)",
+      bug: "Bug fix (800)",
+      feature: "Feature shipped (400)",
+      smallFix: "Small UX or copy fix (200)",
+      none: "Question, duplicate or known issue (0)",
+    },
+    state: {
+      unclassified: "No impact set",
+      noReward: "No reward due",
+      needsAccount: "Needs a reporter account",
+      needsTasks: "No tasks linked",
+      waiting: "Waiting for the work to ship",
+      legacyPaid: "Paid under the previous policy",
+      granted: "Credits granted",
+    },
+    shipped: "The change for your report “{{title}}” is live.",
+    credited: "+{{amount}} credits for your feedback. Thank you!",
+    save: "Save feedback details",
+    taskIdHint: "Enter one Projects task ID per line.",
+    empty: "None",
+  },
+
   notes: {
     feedbackNoAccount:
-      "No account on this ticket, so the 800 feedback credits were not granted. Ask for the account email and grant them by hand.",
+      "This ticket had no account to receive feedback credits.",
   },
   mailSync: {
     reviewedMatches: "Reviewed matches (one ticket and Message-ID per line)",
@@ -208,7 +250,6 @@ export const translations = {
     repliesFiled: "Replies filed",
     answersFiled: "Customer answers filed",
     alreadyOnTicket: "Already on the ticket",
-    feedbackCreditsGranted: "Feedback credits granted",
     ticketRefs: "Tickets",
     failedMailboxes: "Mailboxes not reachable",
     success: {
@@ -347,12 +388,6 @@ export const translations = {
         description:
           "Leave empty: a reply sets 'waiting for customer', a filed customer mail reopens the ticket, a note keeps the status.",
       },
-      skipFeedbackCredits: {
-        label: "No feedback credits (spam or duplicate)",
-        description:
-          "Bug reports and feature requests from signed-in users earn 800 credits with the first reply. Tick this for spam or duplicates.",
-      },
-      feedbackCredits: "Feedback credits granted",
       response: {
         mailed: "Reply saved on {{ticketRef}} and mailed to the customer.",
         noAddress:
@@ -466,7 +501,8 @@ export const translations = {
   errors: {
     assigneeNotSupport: "Only support admins can own a ticket.",
     ticketNotFound: "No ticket {{ticketId}} found for this account.",
-    ticketNotFoundStaff: "No ticket {{ticketId}} belongs to this account. Staff open any ticket with support-ticket-admin.",
+    ticketNotFoundStaff:
+      "No ticket {{ticketId}} belongs to this account. Staff open any ticket with support-ticket-admin.",
     database: "The ticket could not be read or saved: {{error}}",
     messageNotSaved: "The message was not saved. Try again.",
     nothingToUpdate: "Give a status, priority or category to change.",

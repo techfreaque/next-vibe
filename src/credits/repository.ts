@@ -104,7 +104,10 @@ import {
   ApiProvider,
   getFreeTierCreditRatio,
 } from "../vibe/agent/models/models";
-import { withTransaction } from "../vibe/database/utils/repository-helpers";
+import {
+  type DbTransaction,
+  withTransaction,
+} from "../vibe/database/utils/repository-helpers";
 import { createEndpointEmitter } from "../vibe/realtime/core/emitter";
 import {
   type AdminCreditGrant,
@@ -1215,8 +1218,10 @@ export class CreditRepository {
     userId: string,
     logger: EndpointLogger,
     t: CreditsT,
+    transaction?: DbTransaction,
   ): Promise<ResponseType<CreditWallet>> {
-    const [existingWallet] = await db
+    const executor = transaction ?? db;
+    const [existingWallet] = await executor
       .select()
       .from(creditWallets)
       .where(eq(creditWallets.userId, userId))
@@ -1231,7 +1236,7 @@ export class CreditRepository {
           walletId: existingWallet.id,
           freeCreditsRemaining: existingWallet.freeCreditsRemaining,
         });
-        const [updated] = await db
+        const [updated] = await executor
           .update(creditWallets)
           .set({ freeCreditsRemaining: 0 })
           .where(eq(creditWallets.id, existingWallet.id))
@@ -1245,7 +1250,7 @@ export class CreditRepository {
       // Backfill freePeriodId if it's null (for existing wallets)
       if (!existingWallet.freePeriodId && existingWallet.freePeriodStart) {
         const periodId = `${existingWallet.freePeriodStart.getFullYear()}-${String(existingWallet.freePeriodStart.getMonth() + 1).padStart(2, "0")}`;
-        const [updated] = await db
+        const [updated] = await executor
           .update(creditWallets)
           .set({ freePeriodId: periodId })
           .where(eq(creditWallets.id, existingWallet.id))
@@ -1269,34 +1274,39 @@ export class CreditRepository {
     const periodId = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 
     try {
-      const newWallet = await withTransaction(logger, async (tx) => {
-        const [wallet] = await tx
-          .insert(creditWallets)
-          .values({
-            userId,
-            balance: 0,
-            freeCreditsRemaining: initialCredits,
-            freePeriodStart: now,
-            freePeriodId: periodId,
-          })
-          .onConflictDoNothing() // Handle race condition
-          .returning();
+      const newWallet = await withTransaction(
+        logger,
+        async (tx) => {
+          const [wallet] = await tx
+            .insert(creditWallets)
+            .values({
+              userId,
+              balance: 0,
+              freeCreditsRemaining: initialCredits,
+              freePeriodStart: now,
+              freePeriodId: periodId,
+            })
+            .onConflictDoNothing() // Handle race condition
+            .returning();
 
-        if (wallet) {
-          // CRITICAL: User wallets ALWAYS have 0 free credits
-          // Free credits can ONLY exist in lead wallets
-          // User wallets contain ONLY paid credits from purchases
+          if (wallet) {
+            // CRITICAL: User wallets ALWAYS have 0 free credits
+            // Free credits can ONLY exist in lead wallets
+            // User wallets contain ONLY paid credits from purchases
 
-          logger.debug("Created new user wallet", {
-            userId,
-            walletId: wallet.id,
-            initialCredits: 0,
-            periodId,
-          });
-        }
+            logger.debug("Created new user wallet", {
+              userId,
+              walletId: wallet.id,
+              initialCredits: 0,
+              periodId,
+            });
+          }
 
-        return wallet;
-      });
+          return wallet;
+        },
+        undefined,
+        transaction,
+      );
 
       if (newWallet) {
         return success(newWallet);
@@ -1312,7 +1322,7 @@ export class CreditRepository {
     }
 
     // Race condition: another process created it, fetch it
-    const [wallet] = await db
+    const [wallet] = await executor
       .select()
       .from(creditWallets)
       .where(eq(creditWallets.userId, userId))
@@ -2900,6 +2910,8 @@ export class CreditRepository {
      * stored on the ledger row. Unknown: totalPaid 0 / USD as before.
      */
     paid?: CreditGrantPayment,
+    /** Outer write that also records the originating business operation. */
+    transaction?: DbTransaction,
   ): Promise<ResponseType<AddUserCreditsResult>> {
     const grantReason: CreditGrantReasonValue | undefined = adminGrant?.reason;
     if (adminGrant && !isCompleteGrantActor(adminGrant.actor)) {
@@ -2920,6 +2932,7 @@ export class CreditRepository {
         userId,
         logger,
         t,
+        transaction,
       );
       if (!walletResult.success) {
         return walletResult;
@@ -2943,6 +2956,7 @@ export class CreditRepository {
       const invoiceKey = paidInvoiceId
         ? `subscription-invoice:${paidInvoiceId}`
         : undefined;
+      const grantKey = adminGrant?.supportTicket?.grantKey ?? invoiceKey;
       // Atomic: insert pack, increment balance, create transaction in one transaction
       const result = await withTransaction(
         logger,
@@ -2972,8 +2986,8 @@ export class CreditRepository {
                   sql`${creditTransactions.amount} > 0`,
                   or(
                     sql`${creditTransactions.metadata}->>'sessionId' = ${sessionId}`,
-                    invoiceKey
-                      ? sql`${creditTransactions.metadata}->>'grantKey' = ${invoiceKey}`
+                    grantKey
+                      ? sql`${creditTransactions.metadata}->>'grantKey' = ${grantKey}`
                       : undefined,
                   ),
                 ),
@@ -3041,7 +3055,10 @@ export class CreditRepository {
 
           const purchaseMetadata: PurchaseMetadata = {
             packQuantity: 1,
-            ...(invoiceKey && { grantKey: invoiceKey }),
+            ...(grantKey && { grantKey }),
+            ...(adminGrant?.supportTicket && {
+              supportTicketId: adminGrant.supportTicket.id,
+            }),
             ...(sessionId && {
               sessionId,
               totalPaid: paid?.amount ?? 0,
@@ -3094,6 +3111,8 @@ export class CreditRepository {
           }
           return { packId: newPack.id, granted: true };
         },
+        undefined,
+        transaction,
       );
 
       if (result) {
@@ -3110,7 +3129,10 @@ export class CreditRepository {
       // ON CONFLICT hit: the concurrent winner has committed by now (the
       // insert waited on it), so a fresh statement sees its pack.
       const winnerId = sessionId
-        ? await CreditRepository.findPackIdBySessionId(db, sessionId)
+        ? await CreditRepository.findPackIdBySessionId(
+            transaction ?? db,
+            sessionId,
+          )
         : undefined;
       if (!winnerId) {
         logger.error("Credit grant conflicted but no existing pack found", {

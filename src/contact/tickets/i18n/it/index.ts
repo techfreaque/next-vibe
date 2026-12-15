@@ -188,9 +188,51 @@ export const translations: typeof enTranslations = {
       "Ogni giorno: risolve i ticket in attesa del cliente senza risposta da 7 giorni.",
   },
 
+  feedback: {
+    impactLabel: "Impatto della segnalazione",
+    tasksLabel: "Attività collegate in Progetti",
+    stateLabel: "Ricompensa per la segnalazione",
+    grantedLabel: "Crediti assegnati",
+    summaryLabel: "Modifica pubblicata",
+    summaryHelp:
+      "Descrivi la modifica nella lingua di chi ha aperto il ticket. La persona vedrà questo testo.",
+    tasksHelp:
+      "Sostituisci i collegamenti con questi ID di attività. Invia un elenco vuoto per rimuoverli tutti.",
+    topUpLabel: "Integrazione di crediti promessa",
+    topUpHelp:
+      "Mantieni l’impegno a versare la differenza rispetto alla ricompensa precedente.",
+    legacyGrantLabel: "ID della transazione precedente",
+    legacyGrantHelp:
+      "Collega una ricompensa precedente verificata e registrata senza un riferimento al ticket.",
+    invalidTasks: "Una o più attività di Progetti non sono state trovate.",
+    invalidLegacyGrant:
+      "Questa transazione non corrisponde a una ricompensa valida per chi ha aperto il ticket.",
+    impact: {
+      criticalBug: "Bug critico (1.500)",
+      bug: "Bug corretto (800)",
+      feature: "Funzionalità rilasciata (400)",
+      smallFix: "Piccolo ritocco all’interfaccia o al testo (200)",
+      none: "Domanda, duplicato o problema noto (0)",
+    },
+    state: {
+      unclassified: "Impatto da definire",
+      noReward: "Nessuna ricompensa prevista",
+      needsAccount: "Manca l’account di chi ha aperto il ticket",
+      needsTasks: "Nessuna attività collegata",
+      waiting: "In attesa del rilascio",
+      legacyPaid: "Pagata secondo le regole precedenti",
+      granted: "Crediti assegnati",
+    },
+    shipped: "La modifica per il tuo ticket «{{title}}» è disponibile.",
+    credited: "+{{amount}} crediti per la tua segnalazione. Grazie!",
+    save: "Salva i dati della segnalazione",
+    taskIdHint: "Inserisci un ID attività per riga.",
+    empty: "Nessuno",
+  },
+
   notes: {
     feedbackNoAccount:
-      "Nessun account su questo ticket, quindi gli 800 crediti feedback non sono stati assegnati. Chiedi l'email dell'account e assegnali a mano.",
+      "Il ticket non era associato a un account a cui assegnare i crediti.",
   },
   mailSync: {
     reviewedMatches:
@@ -213,7 +255,6 @@ export const translations: typeof enTranslations = {
     repliesFiled: "Risposte archiviate",
     answersFiled: "Repliche dei clienti archiviate",
     alreadyOnTicket: "Già nel ticket",
-    feedbackCreditsGranted: "Crediti feedback assegnati",
     ticketRefs: "Ticket",
     failedMailboxes: "Caselle non raggiungibili",
     success: {
@@ -358,12 +399,6 @@ export const translations: typeof enTranslations = {
         description:
           "Se lo lascia vuoto: una risposta imposta 'in attesa del cliente', un'email del cliente archiviata riapre il ticket, una nota non cambia lo stato.",
       },
-      skipFeedbackCredits: {
-        label: "Niente crediti feedback (spam o duplicato)",
-        description:
-          "Segnalazioni di bug e richieste di funzioni da utenti registrati ricevono 800 crediti alla prima risposta. Spunta in caso di spam o duplicati.",
-      },
-      feedbackCredits: "Crediti feedback assegnati",
       response: {
         mailed:
           "Risposta salvata in {{ticketRef}} e inviata al cliente via email.",
@@ -483,7 +518,8 @@ export const translations: typeof enTranslations = {
     assigneeNotSupport:
       "Solo un admin del supporto può essere responsabile di un ticket.",
     ticketNotFound: "Nessun ticket {{ticketId}} trovato per questo account.",
-    ticketNotFoundStaff: "Il ticket {{ticketId}} non appartiene a questo account. Lo staff apre qualsiasi ticket con support-ticket-admin.",
+    ticketNotFoundStaff:
+      "Il ticket {{ticketId}} non appartiene a questo account. Lo staff apre qualsiasi ticket con support-ticket-admin.",
     database: "Impossibile leggere o salvare il ticket: {{error}}",
     messageNotSaved: "Il messaggio non è stato salvato. Riprovi.",
     nothingToUpdate:

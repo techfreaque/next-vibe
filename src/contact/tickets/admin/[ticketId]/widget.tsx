@@ -13,6 +13,7 @@ import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Checkbox } from "next-vibe/ui/components/checkbox";
 import { Div } from "next-vibe/ui/components/div";
+import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
 import {
   Select,
@@ -22,6 +23,7 @@ import {
   SelectValue,
 } from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
+import { Textarea } from "next-vibe/ui/components/textarea";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { isValidEnumValue } from "next-vibe/unified-ui/_shared/enum";
@@ -46,11 +48,16 @@ import {
 } from "next-vibe/unified-ui/templates/record/form-view";
 import { useRecordPage } from "next-vibe/unified-ui/templates/record/page-context";
 import { RecordStatusbar } from "next-vibe/unified-ui/templates/record/statusbar";
+import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
+import { TextArrayFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-array-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
+import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useState } from "react";
+
+import { scopedTranslation as projectsTranslation } from "@/projects/i18n";
 
 import {
   type ContactPriority,
@@ -64,14 +71,19 @@ import {
   TicketConversation,
   TicketStatusPill,
 } from "../../[ticketId]/widget";
+import type { TicketCategory } from "../../enum";
 import {
   TicketAuthorType,
-  TicketCategory,
   TicketCategoryDB,
+  TicketImpactDB,
   TicketReplyKind,
 } from "../../enum";
 import type { SupportTicketsT } from "../../i18n";
 import type definitions from "./definition";
+import type {
+  SupportTicketAdminResponseOutput,
+  SupportTicketAdminUpdateRequestOutput,
+} from "./definition";
 import replyDefinitions from "./reply/definition";
 
 type TicketStatusValue = (typeof ContactStatus)[keyof typeof ContactStatus];
@@ -144,7 +156,6 @@ export function SupportTicketAdminWidget(): JSX.Element {
     TicketReplyKind.REPLY,
   );
   const [pendingStatus, setPendingStatus] = useState<string | undefined>();
-  const [skipFeedbackCredits, setSkipFeedbackCredits] = useState(false);
   const [updateError, setUpdateError] = useState<string | null>(null);
 
   if (!value) {
@@ -166,12 +177,9 @@ export function SupportTicketAdminWidget(): JSX.Element {
     await apiClient.refetchEndpointVariants(list.GET, logger);
   };
 
-  const update = async (patch: {
-    status?: TicketStatusValue;
-    priority?: PriorityValue;
-    category?: CategoryValue;
-    assignedToUserId?: string | null;
-  }): Promise<void> => {
+  const update = async (
+    patch: SupportTicketAdminUpdateRequestOutput,
+  ): Promise<void> => {
     setUpdateError(null);
     setPendingStatus(patch.status);
     const { default: adminDefinitions } = await import("./definition");
@@ -199,8 +207,6 @@ export function SupportTicketAdminWidget(): JSX.Element {
       {
         body,
         kind: replyKind,
-        skipFeedbackCredits:
-          replyKind === TicketReplyKind.REPLY && skipFeedbackCredits,
       },
       { ticketId: ticket.id },
       locale,
@@ -247,9 +253,7 @@ export function SupportTicketAdminWidget(): JSX.Element {
   if (isCli) {
     return (
       <Div className="flex flex-col gap-2">
-        <Span className="font-semibold">
-          {`${ticket.ticketRef} · ${ticket.title}`}
-        </Span>
+        <Span className="font-semibold">{`${ticket.ticketRef} · ${ticket.title}`}</Span>
         <Span>
           {`${t(ticket.status)} · ${t(ticket.category)}`}
           {ticket.priority ? ` · ${t(ticket.priority)}` : ""}
@@ -260,9 +264,7 @@ export function SupportTicketAdminWidget(): JSX.Element {
           {requester.isGuest ? ` · ${t("widget.guest")}` : ""}
           {requester.locale ? ` · ${requester.locale}` : ""}
         </Span>
-        <Span>
-          {`${t("fields.assignee")}: ${ticket.assignee?.name ?? t("widget.unassigned")}`}
-        </Span>
+        <Span>{`${t("fields.assignee")}: ${ticket.assignee?.name ?? t("widget.unassigned")}`}</Span>
         <TicketConversation
           messages={messages}
           t={t}
@@ -369,14 +371,6 @@ export function SupportTicketAdminWidget(): JSX.Element {
     },
   ];
 
-  // A signed-in user's bug report or feature request earns feedback credits
-  // with the first reply; support can opt spam or duplicates out here.
-  const earnsFeedbackCredits =
-    replyKind === TicketReplyKind.REPLY &&
-    !requester.isGuest &&
-    (ticket.category === TicketCategory.BUG ||
-      ticket.category === TicketCategory.FEATURE_REQUEST);
-
   const composer = editable ? (
     <TicketComposer
       placeholder={t(`widget.composer.${replyKindKey(replyKind)}.placeholder`)}
@@ -404,21 +398,6 @@ export function SupportTicketAdminWidget(): JSX.Element {
               {t(kind)}
             </Button>
           ))}
-          {earnsFeedbackCredits && (
-            <Div className="ml-auto flex flex-row items-center gap-2">
-              <Checkbox
-                id={`ticket-${ticket.id}-skip-feedback-credits`}
-                checked={skipFeedbackCredits}
-                onCheckedChange={(checked) => setSkipFeedbackCredits(checked)}
-              />
-              <Label
-                htmlFor={`ticket-${ticket.id}-skip-feedback-credits`}
-                className="text-xs text-muted-foreground"
-              >
-                {t("admin.reply.skipFeedbackCredits.label")}
-              </Label>
-            </Div>
-          )}
         </Div>
       }
     />
@@ -463,7 +442,65 @@ export function SupportTicketAdminWidget(): JSX.Element {
           fields={requesterFields}
         />
         <RecordFieldGroup title={t("widget.triage")} fields={triageFields} />
+        <RecordFieldGroup
+          title={t("feedback.stateLabel")}
+          fields={[
+            {
+              id: "feedbackImpact",
+              label: t("feedback.impactLabel"),
+              value: ticket.feedbackImpact
+                ? t(ticket.feedbackImpact)
+                : t("feedback.state.unclassified"),
+            },
+            {
+              id: "feedbackState",
+              label: t("feedback.stateLabel"),
+              value: t(ticket.feedbackState),
+            },
+            {
+              id: "feedbackGrantedCredits",
+              label: t("feedback.grantedLabel"),
+              value: new Intl.NumberFormat(locale).format(
+                ticket.feedbackGrantedCredits,
+              ),
+            },
+            {
+              id: "feedbackTasks",
+              label: t("feedback.tasksLabel"),
+              value:
+                ticket.linkedTasks.length === 0 ? (
+                  t("feedback.empty")
+                ) : (
+                  <Div className="flex flex-col gap-1">
+                    {ticket.linkedTasks.map((task) => (
+                      <Span key={task.id}>
+                        {task.title ?? task.id}
+                        {task.status
+                          ? ` · ${projectsTranslation.scopedT(locale).t(task.status)}`
+                          : ""}
+                      </Span>
+                    ))}
+                  </Div>
+                ),
+            },
+          ]}
+        />
       </RecordFieldGroups>
+      {editable && (
+        <FeedbackEditor
+          key={JSON.stringify([
+            ticket.id,
+            ticket.feedbackImpact,
+            ticket.linkedTasks.map((task) => task.id),
+            ticket.feedbackSummary,
+            ticket.feedbackTopUpPromised,
+            ticket.feedbackLegacyGrantId,
+          ])}
+          ticket={ticket}
+          t={t}
+          onSave={update}
+        />
+      )}
     </RecordSheet>
   );
 
@@ -518,6 +555,136 @@ export function SupportTicketAdminWidget(): JSX.Element {
   );
 }
 
+function FeedbackEditor({
+  ticket,
+  t,
+  onSave,
+}: {
+  ticket: SupportTicketAdminResponseOutput["ticket"];
+  t: SupportTicketsT;
+  onSave: (patch: SupportTicketAdminUpdateRequestOutput) => Promise<void>;
+}): JSX.Element {
+  const [impact, setImpact] = useState(ticket.feedbackImpact);
+  const savedTaskIds = ticket.linkedTasks.map((task) => task.id).join("\n");
+  const [taskIds, setTaskIds] = useState(savedTaskIds);
+  const [summary, setSummary] = useState(ticket.feedbackSummary ?? "");
+  const [topUp, setTopUp] = useState(ticket.feedbackTopUpPromised);
+  const [legacyGrantId, setLegacyGrantId] = useState(
+    ticket.feedbackLegacyGrantId ?? "",
+  );
+  const [saving, setSaving] = useState(false);
+  const changed =
+    impact !== ticket.feedbackImpact ||
+    taskIds !== savedTaskIds ||
+    summary !== (ticket.feedbackSummary ?? "") ||
+    topUp !== ticket.feedbackTopUpPromised ||
+    legacyGrantId !== (ticket.feedbackLegacyGrantId ?? "");
+
+  const save = async (): Promise<void> => {
+    setSaving(true);
+    try {
+      await onSave({
+        feedbackImpact: impact,
+        feedbackTaskIds: taskIds.split(/\s+/u).filter(Boolean),
+        feedbackSummary: summary.trim() || null,
+        feedbackTopUpPromised: topUp,
+        feedbackLegacyGrantId: legacyGrantId.trim() || null,
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Div className="mt-4 flex flex-col gap-3 border-t pt-4">
+      <Div className="grid gap-3 sm:grid-cols-2">
+        <Div className="flex flex-col gap-1">
+          <Label htmlFor="ticket-feedback-impact">
+            {t("feedback.impactLabel")}
+          </Label>
+          <Select
+            value={impact ?? UNASSIGNED_VALUE}
+            onValueChange={(next) =>
+              setImpact(TicketImpactDB.find((value) => value === next) ?? null)
+            }
+          >
+            <SelectTrigger id="ticket-feedback-impact" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={UNASSIGNED_VALUE}>
+                {t("feedback.state.unclassified")}
+              </SelectItem>
+              {TicketImpactDB.map((value) => (
+                <SelectItem key={value} value={value}>
+                  {t(value)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Div>
+        <Div className="flex flex-col gap-1">
+          <Label htmlFor="ticket-feedback-tasks">
+            {t("feedback.tasksLabel")}
+          </Label>
+          <Textarea
+            id="ticket-feedback-tasks"
+            value={taskIds}
+            onChangeText={setTaskIds}
+            rows={2}
+            placeholder={t("feedback.taskIdHint")}
+          />
+        </Div>
+      </Div>
+      <Div className="flex flex-col gap-1">
+        <Label htmlFor="ticket-feedback-summary">
+          {t("feedback.summaryLabel")}
+        </Label>
+        <Textarea
+          id="ticket-feedback-summary"
+          value={summary}
+          onChangeText={setSummary}
+          rows={2}
+          maxLength={800}
+          placeholder={t("feedback.summaryHelp")}
+        />
+      </Div>
+      <Div className="flex flex-row items-center gap-2">
+        <Checkbox
+          id="ticket-feedback-top-up"
+          checked={topUp}
+          onCheckedChange={setTopUp}
+        />
+        <Label htmlFor="ticket-feedback-top-up">
+          {t("feedback.topUpLabel")}
+        </Label>
+      </Div>
+      {
+        <Div className="flex flex-col gap-1">
+          <Label htmlFor="ticket-feedback-legacy-grant">
+            {t("feedback.legacyGrantLabel")}
+          </Label>
+          <Input
+            id="ticket-feedback-legacy-grant"
+            value={legacyGrantId}
+            onChangeText={setLegacyGrantId}
+            placeholder={t("feedback.legacyGrantHelp")}
+          />
+        </Div>
+      }
+      <Div>
+        <Button
+          type="button"
+          disabled={!changed || saving}
+          onClick={() => void save()}
+        >
+          {t("feedback.save")}
+        </Button>
+      </Div>
+    </Div>
+  );
+}
+
 function replyKindKey(kind: ReplyKindValue): "reply" | "note" | "userEmail" {
   if (kind === TicketReplyKind.NOTE) {
     return "note";
@@ -540,9 +707,7 @@ export function SupportTicketAdminUpdateWidget({
     const { ticket } = value;
     return (
       <WidgetShell className="gap-2">
-        <Span className="font-semibold">
-          {`${ticket.ticketRef} · ${ticket.title}`}
-        </Span>
+        <Span className="font-semibold">{`${ticket.ticketRef} · ${ticket.title}`}</Span>
         <Div className="flex flex-row flex-wrap items-center gap-2">
           <TicketStatusPill status={ticket.status} t={t} audience="support" />
           <Span className="text-sm text-muted-foreground">
@@ -568,6 +733,26 @@ export function SupportTicketAdminUpdateWidget({
           field={field.children.category}
         />
       </Div>
+      <SelectFieldWidget
+        fieldName="feedbackImpact"
+        field={field.children.feedbackImpact}
+      />
+      <TextArrayFieldWidget
+        fieldName="feedbackTaskIds"
+        field={field.children.feedbackTaskIds}
+      />
+      <TextareaFieldWidget
+        fieldName="feedbackSummary"
+        field={field.children.feedbackSummary}
+      />
+      <BooleanFieldWidget
+        fieldName="feedbackTopUpPromised"
+        field={field.children.feedbackTopUpPromised}
+      />
+      <TextFieldWidget
+        fieldName="feedbackLegacyGrantId"
+        field={field.children.feedbackLegacyGrantId}
+      />
       <SubmitButtonWidget<typeof definitions.PATCH>
         field={{
           text: "widget.save",

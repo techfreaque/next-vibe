@@ -353,7 +353,7 @@ describe("support tickets", () => {
       {
         body: "Reproduced locally, fix queued.",
         kind: TicketReplyKind.NOTE,
-        skipFeedbackCredits: false,
+
       },
       { ticketId: ref },
       answerCall(),
@@ -367,7 +367,7 @@ describe("support tickets", () => {
       {
         body: "Fixed in today's release.",
         kind: TicketReplyKind.REPLY,
-        skipFeedbackCredits: false,
+
       },
       { ticketId: id },
       answerCall(),
@@ -600,7 +600,7 @@ describe("support tickets", () => {
         data: {
           body: "Customer tries to answer as support.",
           kind: TicketReplyKind.REPLY,
-          skipFeedbackCredits: false,
+
         },
         urlPathParams: { ticketId: ref },
         user: owner.user,
@@ -681,7 +681,7 @@ describe("support tickets", () => {
       {
         body: "Looking into it.",
         kind: TicketReplyKind.REPLY,
-        skipFeedbackCredits: true,
+
       },
       { ticketId: ref },
       answerCall(),
@@ -727,7 +727,7 @@ describe("support tickets", () => {
       {
         body: "Fixed in today's release.",
         kind: TicketReplyKind.REPLY,
-        skipFeedbackCredits: false,
+
       },
       { ticketId: ref },
       answerCall(),

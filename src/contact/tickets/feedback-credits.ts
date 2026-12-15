@@ -1,267 +1,502 @@
-/**
- * Feedback credits: a bug report, feature request or feedback ticket from a
- * signed-in user earns TICKET_FEEDBACK_CREDITS once, when support answers
- * the ticket, whatever channel the answer goes out on
- * (support-ticket-admin-reply, mail-send/mail-reply, or a reply from a mail
- * client the ticket mail sync files).
- *
- * - Once per ticket: only the first support answer grants, and the grant's
- *   idempotency key is the ticket id, so retries and races never pay twice.
- * - Not for questions or billing tickets. A guest ticket (no account to
- *   credit) gets an internal note instead, once. Support opts a spam or
- *   duplicate ticket out with
- *   skipFeedbackCredits on that first reply (final: later answers are not
- *   the first), or by moving it to another category before answering.
- * - A feedback grant given by hand after the ticket was opened counts as the
- *   ticket's grant (grants before this automation carried no ticket key).
- *
- * The grant is a normal admin grant: reason "feedback", the answering admin
- * as actor in credit_grant_audit, and the ops alert mail. A failed grant is
- * logged and never fails the reply.
- */
+/** Settles a ticket's feedback reward after all of its Projects work ships. */
 
 import "server-only";
 
-import { and, eq, gte, isNotNull, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, ne, or, sql } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
-import {
-  type CountryLanguage,
-  defaultLocale,
-} from "next-vibe/core/i18n/core/config";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
-import { buildCreditGrantActor } from "@/credits/admin-add/grant-audit";
-import { AdminAddCreditsRepository } from "@/credits/admin-add/repository";
-import { creditPacks, creditWallets } from "@/credits/db";
-import { CreditGrantReason } from "@/credits/enum";
+import {
+  buildCreditGrantActor,
+  sendCreditGrantAlert,
+} from "@/credits/admin-add/grant-audit";
+import { creditTransactions, creditWallets } from "@/credits/db";
+import { CreditGrantReason, CreditTransactionType } from "@/credits/enum";
+import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
+import { CreditRepository } from "@/credits/repository";
+import { projectTasks } from "@/projects/db";
+import { ProjectTaskStatus } from "@/projects/enum";
 
-import type { Contact } from "../db";
-import { ContactSubject } from "../enum";
+import { type Contact, contacts } from "../db";
+import { generateTicketAccessToken } from "./access-token";
 import { formatTicketRef } from "./constants";
 import { contactTicketMessages } from "./db";
-import { TicketAuthorType, TicketCategory } from "./enum";
+import {
+  TicketAuthorType,
+  TicketFeedbackState,
+  TicketImpact,
+  ticketImpactCredits,
+} from "./enum";
+import { scopedTranslation } from "./i18n";
+import { sendTicketReplyMail } from "./notifications";
+import { ticketTitle } from "./title";
 
-/** Credits a qualifying ticket earns (owner policy). */
-export const TICKET_FEEDBACK_CREDITS = 800;
+const LEGACY_PREFIX = "support-ticket-feedback:";
+const IMPACT_PREFIX = "support-ticket-impact:";
 
-const GRANT_KEY_PREFIX = "support-ticket-feedback:";
-
-/** Idempotency key of the feedback grant for one ticket. */
 export function ticketFeedbackGrantKey(contactId: string): string {
-  return `${GRANT_KEY_PREFIX}${contactId}`;
+  return `${LEGACY_PREFIX}${contactId}`;
 }
 
-/** The call that answered the ticket: the grant's actor comes from it. */
+export function ticketImpactGrantKey(contactId: string): string {
+  return `${IMPACT_PREFIX}${contactId}`;
+}
+
 export interface TicketAnswerCall {
-  /** The support account that answered. */
   user: JwtPrivatePayloadType;
   platform: Platform;
   request: NextRequest | undefined;
   toolExecutionContext: ToolExecutionContext;
 }
 
-import { TICKET_NOTE_FEEDBACK_NO_ACCOUNT } from "./system-notes";
+type TicketDb = Pick<typeof db, "select">;
+type FeedbackTask = Pick<
+  typeof projectTasks.$inferSelect,
+  "id" | "title" | "status"
+>;
+type FeedbackTicket = Pick<
+  Contact,
+  | "id"
+  | "userId"
+  | "feedbackImpact"
+  | "feedbackTaskIds"
+  | "feedbackTopUpPromised"
+  | "feedbackLegacyGrantId"
+>;
 
-export {
-  isTicketSystemNote,
-  TICKET_NOTE_FEEDBACK_NO_ACCOUNT,
-  TICKET_SYSTEM_NOTES,
-} from "./system-notes";
-
-/**
- * When the automatic grant went live (commit 8d0411eb60). Support answers
- * written in the app since then already decided the grant (granted, or
- * opted out with skipFeedbackCredits); older ones decided nothing.
- */
-const FEEDBACK_AUTOMATION_SINCE = new Date("2026-12-11T09:12:34.000Z");
-
-/** Ticket kinds that earn feedback credits: bugs, feature requests, feedback. */
-function isFeedbackTicket(
-  contact: Pick<Contact, "category" | "subject">,
-): boolean {
-  return (
-    contact.category === TicketCategory.BUG ||
-    contact.category === TicketCategory.FEATURE_REQUEST ||
-    contact.subject === ContactSubject.FEEDBACK
-  );
+interface FeedbackGrant {
+  id: string;
+  sessionId: string | null;
+  grantKey: string | null;
+  userId: string | null;
+  amount: number;
 }
 
-/** One internal note per ticket: no account, so no feedback credits. */
-async function noteMissingAccount(
-  contact: Pick<Contact, "id" | "ticketNumber">,
-  logger: EndpointLogger,
-): Promise<void> {
-  const [existing] = await db
-    .select({ id: contactTicketMessages.id })
-    .from(contactTicketMessages)
-    .where(
-      and(
-        eq(contactTicketMessages.contactId, contact.id),
-        eq(contactTicketMessages.authorType, TicketAuthorType.NOTE),
-        eq(contactTicketMessages.body, TICKET_NOTE_FEEDBACK_NO_ACCOUNT),
-      ),
-    )
-    .limit(1);
-  if (existing) {
-    return;
-  }
-  await db.insert(contactTicketMessages).values({
-    contactId: contact.id,
-    authorType: TicketAuthorType.NOTE,
-    authorUserId: null,
-    authorName: null,
-    body: TICKET_NOTE_FEEDBACK_NO_ACCOUNT,
-  });
-  logger.info("Support ticket: feedback credits need an account", {
-    ticketRef: formatTicketRef(contact.ticketNumber),
-  });
+type FeedbackState =
+  (typeof TicketFeedbackState)[keyof typeof TicketFeedbackState];
+
+interface FeedbackDetails {
+  feedbackImpact: FeedbackTicket["feedbackImpact"];
+  feedbackTaskTitles: string;
+  linkedTasks: {
+    id: string;
+    title: string | null;
+    status: FeedbackTask["status"] | null;
+  }[];
+  feedbackState: FeedbackState;
+  feedbackGrantedCredits: number;
 }
 
-/**
- * Whether support already answered the ticket in the app since the grant
- * was automated: that answer made the decision (paid or opted out).
- */
-async function decidedInApp(contactId: string): Promise<boolean> {
-  const [row] = await db
-    .select({ id: contactTicketMessages.id })
-    .from(contactTicketMessages)
-    .where(
-      and(
-        eq(contactTicketMessages.contactId, contactId),
-        eq(contactTicketMessages.authorType, TicketAuthorType.SUPPORT),
-        isNotNull(contactTicketMessages.authorUserId),
-        gte(contactTicketMessages.createdAt, FEEDBACK_AUTOMATION_SINCE),
-      ),
-    )
-    .limit(1);
-  return row !== undefined;
-}
+const sessionId = sql<
+  string | null
+>`${creditTransactions.metadata}->>'sessionId'`;
+const grantKey = sql<
+  string | null
+>`${creditTransactions.metadata}->>'grantKey'`;
 
-/** Whether the support answer just saved is the ticket's only one. */
-async function isFirstSupportAnswer(contactId: string): Promise<boolean> {
-  const answers = await db
-    .select({ id: contactTicketMessages.id })
-    .from(contactTicketMessages)
-    .where(
-      and(
-        eq(contactTicketMessages.contactId, contactId),
-        eq(contactTicketMessages.authorType, TicketAuthorType.SUPPORT),
-      ),
-    )
-    .limit(2);
-  return answers.length === 1;
-}
+const feedbackGrant = and(
+  eq(creditTransactions.type, CreditTransactionType.PURCHASE),
+  eq(creditTransactions.grantReason, CreditGrantReason.FEEDBACK),
+  gt(creditTransactions.amount, 0),
+);
 
-/**
- * A feedback grant this user already got for this ticket: the automatic one
- * (keyed by the ticket) or one given by hand since the ticket was opened.
- */
-async function alreadyRewarded(
-  contact: Pick<Contact, "id" | "createdAt"> & { userId: string },
+/** Only an actual ledger credit issued to the reporter can be linked as a legacy payment. */
+export async function validLegacyFeedbackGrant(
+  userId: string | null,
+  transactionId: string,
 ): Promise<boolean> {
-  const key = ticketFeedbackGrantKey(contact.id);
-  const [row] = await db
-    .select({ id: creditPacks.id })
-    .from(creditPacks)
-    .innerJoin(creditWallets, eq(creditWallets.id, creditPacks.walletId))
+  if (!userId) {
+    return false;
+  }
+  const [grant] = await db
+    .select({ id: creditTransactions.id })
+    .from(creditTransactions)
+    .innerJoin(creditWallets, eq(creditWallets.id, creditTransactions.walletId))
     .where(
       and(
-        eq(creditWallets.userId, contact.userId),
-        eq(creditPacks.grantReason, CreditGrantReason.FEEDBACK),
-        gte(creditPacks.createdAt, contact.createdAt),
-        sql`(coalesce(${creditPacks.metadata}->>'sessionId', '') = ${key}
-          OR coalesce(${creditPacks.metadata}->>'sessionId', '') NOT LIKE ${`${GRANT_KEY_PREFIX}%`})`,
+        feedbackGrant,
+        eq(creditWallets.userId, userId),
+        eq(creditTransactions.id, transactionId),
+        sql`${grantKey} IS NULL`,
+        sql`coalesce(${sessionId}, '') NOT LIKE ${`${LEGACY_PREFIX}%`}`,
       ),
-    )
-    .limit(1);
-  return row !== undefined;
+    );
+  return grant !== undefined;
 }
 
-/**
- * Grants the ticket's feedback credits after support's answer was saved on
- * it. Returns the credits granted by this call, or null (not eligible, no
- * account, already decided or granted, or failed).
- *
- * `answer`: "app" for an answer written through the ticket tools (only the
- * first answer decides, so its opt-out holds); "mailClient" for a reply the
- * mail sync filed (pays unless an app answer since the automation already
- * decided).
- */
-export async function grantTicketFeedbackCredits(
-  contact: Pick<
-    Contact,
-    | "id"
-    | "ticketNumber"
-    | "category"
-    | "subject"
-    | "userId"
-    | "createdAt"
-    | "locale"
-  >,
+async function loadFeedbackGrants(
+  reader: TicketDb,
+  tickets: FeedbackTicket[],
+): Promise<FeedbackGrant[]> {
+  return await reader
+    .select({
+      id: creditTransactions.id,
+      sessionId,
+      grantKey,
+      userId: creditWallets.userId,
+      amount: creditTransactions.amount,
+    })
+    .from(creditTransactions)
+    .innerJoin(creditWallets, eq(creditWallets.id, creditTransactions.walletId))
+    .where(
+      and(
+        feedbackGrant,
+        or(
+          inArray(
+            grantKey,
+            tickets.map((ticket) => ticketImpactGrantKey(ticket.id)),
+          ),
+          and(
+            inArray(
+              sessionId,
+              tickets.map((ticket) => ticketFeedbackGrantKey(ticket.id)),
+            ),
+            sql`${grantKey} IS NULL`,
+          ),
+          inArray(
+            creditTransactions.id,
+            tickets.flatMap((ticket) =>
+              ticket.feedbackLegacyGrantId
+                ? [ticket.feedbackLegacyGrantId]
+                : [],
+            ),
+          ),
+        ),
+      ),
+    );
+}
+
+function paidFeedback(
+  ticket: FeedbackTicket,
+  grants: FeedbackGrant[],
+): { reward: FeedbackGrant | undefined; legacy: FeedbackGrant | undefined } {
+  const reward = grants.find(
+    (row) => row.grantKey === ticketImpactGrantKey(ticket.id),
+  );
+  const legacy = grants.find(
+    (row) =>
+      row.grantKey === null &&
+      (row.sessionId === ticketFeedbackGrantKey(ticket.id) ||
+        (row.id === ticket.feedbackLegacyGrantId &&
+          row.userId === ticket.userId)),
+  );
+  return { reward, legacy };
+}
+
+function feedbackDue(
+  ticket: FeedbackTicket,
+  legacy: FeedbackGrant | undefined,
+): number {
+  const amount = ticket.feedbackImpact
+    ? ticketImpactCredits[ticket.feedbackImpact]
+    : 0;
+  if (!legacy) {
+    return amount;
+  }
+  // An old batch grant may cover several tickets. Each reviewed link accounts for up to 800.
+  return ticket.feedbackTopUpPromised && legacy.amount >= 800
+    ? Math.max(0, amount - 800)
+    : 0;
+}
+
+async function loadFeedbackTasks(
+  taskIds: string[],
+): Promise<Map<string, FeedbackTask>> {
+  if (taskIds.length === 0) {
+    return new Map();
+  }
+  const tasks = await db
+    .select({
+      id: projectTasks.id,
+      title: projectTasks.title,
+      status: projectTasks.status,
+    })
+    .from(projectTasks)
+    .where(inArray(projectTasks.id, taskIds));
+  return new Map(tasks.map((task) => [task.id, task]));
+}
+
+export async function feedbackDetails(
+  tickets: FeedbackTicket[],
+): Promise<(ticket: FeedbackTicket) => FeedbackDetails> {
+  if (tickets.length === 0) {
+    return (ticket: FeedbackTicket): FeedbackDetails =>
+      feedbackDetail(ticket, new Map(), []);
+  }
+  const [grants, tasks] = await Promise.all([
+    loadFeedbackGrants(db, tickets),
+    loadFeedbackTasks([
+      ...new Set(tickets.flatMap((ticket) => ticket.feedbackTaskIds)),
+    ]),
+  ]);
+  return (ticket: FeedbackTicket): FeedbackDetails =>
+    feedbackDetail(ticket, tasks, grants);
+}
+
+function feedbackDetail(
+  ticket: FeedbackTicket,
+  tasks: Map<string, FeedbackTask>,
+  grants: FeedbackGrant[],
+): FeedbackDetails {
+  const { reward, legacy } = paidFeedback(ticket, grants);
+  const due = feedbackDue(ticket, legacy);
+  const linkedTasks = ticket.feedbackTaskIds.map((id) => {
+    const task = tasks.get(id);
+    return { id, title: task?.title ?? null, status: task?.status ?? null };
+  });
+  let state: FeedbackState;
+  if (reward) {
+    state = TicketFeedbackState.GRANTED;
+  } else if (legacy && due === 0) {
+    state = TicketFeedbackState.LEGACY_PAID;
+  } else if (ticket.feedbackImpact === null) {
+    state = TicketFeedbackState.UNCLASSIFIED;
+  } else if (due === 0) {
+    state = TicketFeedbackState.NO_REWARD;
+  } else if (!ticket.userId) {
+    state = TicketFeedbackState.NEEDS_ACCOUNT;
+  } else if (linkedTasks.length === 0) {
+    state = TicketFeedbackState.NEEDS_TASKS;
+  } else {
+    state = TicketFeedbackState.WAITING;
+  }
+  return {
+    feedbackImpact: ticket.feedbackImpact,
+    // Collection cells render scalar values. Detail also returns the typed task records.
+    feedbackTaskTitles: linkedTasks
+      .map((task) => task.title ?? task.id)
+      .join(" · "),
+    linkedTasks,
+    feedbackState: state,
+    feedbackGrantedCredits:
+      (reward?.amount ?? 0) + Math.min(800, legacy?.amount ?? 0),
+  };
+}
+
+export async function settleTicketFeedback(
+  ticketId: string,
   call: TicketAnswerCall,
   logger: EndpointLogger,
-  answer: "app" | "mailClient" = "app",
-): Promise<number | null> {
-  if (!isFeedbackTicket(contact)) {
-    return null;
-  }
-  const ticketRef = formatTicketRef(contact.ticketNumber);
+): Promise<void> {
   try {
-    const decided =
-      answer === "app"
-        ? !(await isFirstSupportAnswer(contact.id))
-        : await decidedInApp(contact.id);
-    if (decided) {
-      return null;
-    }
-    const userId = contact.userId;
-    if (userId === null) {
-      await noteMissingAccount(contact, logger);
-      return null;
-    }
-    if (await alreadyRewarded({ ...contact, userId })) {
-      return null;
-    }
     const actor = await buildCreditGrantActor({ ...call, logger });
-    const locale: CountryLanguage = contact.locale ?? defaultLocale;
-    const granted = await AdminAddCreditsRepository.addCredits(
-      {
-        targetUserId: userId,
-        amount: TICKET_FEEDBACK_CREDITS,
-        reason: CreditGrantReason.FEEDBACK,
-      },
-      actor,
-      logger,
-      locale,
-      undefined,
-      ticketFeedbackGrantKey(contact.id),
-    );
-    if (!granted.success) {
-      logger.error("Support ticket: feedback credit grant failed", {
-        ticketRef,
-        error: granted.message,
-      });
-      return null;
-    }
-    if (!granted.data.granted) {
-      return null;
-    }
-    logger.info("Support ticket: feedback credits granted", {
-      ticketRef,
-      amount: TICKET_FEEDBACK_CREDITS,
+    const grant = await db.transaction(async (tx) => {
+      // Serialize against triage changes and other task completions for this ticket.
+      const [ticket] = await tx
+        .select()
+        .from(contacts)
+        .where(eq(contacts.id, ticketId))
+        .for("update");
+      if (
+        !ticket?.userId ||
+        !ticket.feedbackImpact ||
+        ticket.feedbackTaskIds.length === 0 ||
+        ticketImpactCredits[ticket.feedbackImpact] === 0
+      ) {
+        return null;
+      }
+      const tasks = await tx
+        .select({ status: projectTasks.status })
+        .from(projectTasks)
+        .where(inArray(projectTasks.id, ticket.feedbackTaskIds))
+        .orderBy(projectTasks.id)
+        .for("share");
+      if (
+        tasks.length !== ticket.feedbackTaskIds.length ||
+        tasks.some((task) => task.status !== ProjectTaskStatus.DONE)
+      ) {
+        return null;
+      }
+      const { reward, legacy } = paidFeedback(
+        ticket,
+        await loadFeedbackGrants(tx, [ticket]),
+      );
+      const amount = feedbackDue(ticket, legacy);
+      if (reward || amount === 0) {
+        return null;
+      }
+      const [recipient] = await tx
+        .select({ email: users.email })
+        .from(users)
+        .where(eq(users.id, ticket.userId))
+        .for("key share");
+      // A deleted account cannot receive credits.
+      if (!recipient) {
+        return null;
+      }
+      const locale = ticket.locale ?? defaultLocale;
+      const { t: creditT } = creditsTranslation.scopedT(locale);
+      const key = ticketImpactGrantKey(ticket.id);
+      const granted = await CreditRepository.addUserCredits(
+        ticket.userId,
+        amount,
+        "bonus",
+        logger,
+        creditT,
+        undefined,
+        legacy ? key : ticketFeedbackGrantKey(ticket.id),
+        undefined,
+        {
+          reason: CreditGrantReason.FEEDBACK,
+          actor,
+          supportTicket: { id: ticket.id, grantKey: key },
+        },
+        undefined,
+        tx,
+      );
+      if (!granted.success) {
+        logger.error("Support ticket: feedback grant failed", {
+          ticketRef: formatTicketRef(ticket.ticketNumber),
+          error: granted.message,
+        });
+        return null;
+      }
+      if (!granted.data.granted) {
+        return null;
+      }
+      const { t } = scopedTranslation.scopedT(locale);
+      const title = ticketTitle(ticket, t);
+      const body = [
+        ticket.feedbackSummary ?? t("feedback.shipped", { title }),
+        t("feedback.credited", {
+          amount: new Intl.NumberFormat(locale).format(amount),
+        }),
+      ].join("\n\n");
+      const now = new Date();
+      const [message] = await tx
+        .insert(contactTicketMessages)
+        .values({
+          contactId: ticket.id,
+          authorType: TicketAuthorType.SUPPORT,
+          authorUserId: call.user.id,
+          body,
+          createdAt: now,
+        })
+        .returning({ id: contactTicketMessages.id });
+      await tx
+        .update(contacts)
+        .set({ lastActivityAt: now, updatedAt: now })
+        .where(eq(contacts.id, ticket.id));
+      return {
+        ticket,
+        userId: ticket.userId,
+        recipientEmail: recipient.email,
+        amount,
+        packId: granted.data.packId,
+        messageId: message.id,
+        locale,
+        title,
+        body,
+        now,
+      };
     });
-    return TICKET_FEEDBACK_CREDITS;
+    if (!grant) {
+      return;
+    }
+    const delivered = await sendTicketReplyMail(
+      {
+        ticketNumber: grant.ticket.ticketNumber,
+        title: grant.title,
+        name: grant.ticket.name,
+        email: grant.ticket.email ?? grant.recipientEmail,
+        body: grant.body,
+        linkLocale: grant.locale,
+        leadId: grant.ticket.leadId,
+        accessToken: generateTicketAccessToken(grant.ticket.id),
+      },
+      call.user,
+      logger,
+    );
+    await db
+      .update(contactTicketMessages)
+      .set({ emailDelivered: delivered })
+      .where(eq(contactTicketMessages.id, grant.messageId));
+    await sendCreditGrantAlert(
+      {
+        targetUserId: grant.userId,
+        targetEmail: grant.recipientEmail,
+        amount: grant.amount,
+        reason: CreditGrantReason.FEEDBACK,
+        packId: grant.packId,
+        actor,
+        grantedAt: grant.now,
+      },
+      logger,
+    );
   } catch (error) {
     logger.error(
-      "Support ticket: feedback credit grant failed",
+      "Support ticket: settling feedback failed",
       parseError(error),
-      { ticketRef },
+      { ticketId },
     );
-    return null;
+  }
+}
+
+export async function settleFeedbackForTask(
+  taskId: string,
+  call: TicketAnswerCall,
+  logger: EndpointLogger,
+): Promise<void> {
+  try {
+    const tickets = await db
+      .select({ id: contacts.id })
+      .from(contacts)
+      .where(
+        and(
+          sql`${contacts.feedbackTaskIds} @> ARRAY[${taskId}]::uuid[]`,
+          ne(contacts.feedbackImpact, TicketImpact.NONE),
+        ),
+      );
+    for (const { id } of tickets) {
+      await settleTicketFeedback(id, call, logger);
+    }
+  } catch (error) {
+    logger.error(
+      "Support ticket: looking up feedback for a shipped task failed",
+      parseError(error),
+      { taskId },
+    );
+  }
+}
+
+/** Recovers completions whose post-commit hook was interrupted or failed. */
+export async function settleOutstandingTicketFeedback(
+  call: TicketAnswerCall,
+  logger: EndpointLogger,
+): Promise<void> {
+  try {
+    const tickets = await db
+      .select({ id: contacts.id })
+      .from(contacts)
+      .where(
+        and(
+          ne(contacts.feedbackImpact, TicketImpact.NONE),
+          sql`${contacts.userId} IS NOT NULL AND cardinality(${contacts.feedbackTaskIds}) > 0`,
+          sql`NOT EXISTS (
+        SELECT 1 FROM unnest(${contacts.feedbackTaskIds}) AS linked(task_id)
+        LEFT JOIN ${projectTasks} ON ${projectTasks.id} = linked.task_id
+        WHERE ${projectTasks.status} IS DISTINCT FROM ${ProjectTaskStatus.DONE}
+      )`,
+          sql`NOT EXISTS (
+        SELECT 1 FROM ${creditTransactions}
+        WHERE ${grantKey} = ${IMPACT_PREFIX} || ${contacts.id}::text
+      )`,
+        ),
+      );
+    for (const { id } of tickets) {
+      await settleTicketFeedback(id, call, logger);
+    }
+  } catch (error) {
+    logger.error(
+      "Support ticket: reconciling outstanding feedback failed",
+      parseError(error),
+    );
   }
 }

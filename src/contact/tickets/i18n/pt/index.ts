@@ -188,9 +188,52 @@ export const translations: typeof enTranslations = {
       "Diariamente: resolve chamados que aguardam o cliente há 7 dias sem resposta.",
   },
 
+  feedback: {
+    impactLabel: "Impacto do feedback",
+    tasksLabel: "Tarefas vinculadas de Projetos",
+    stateLabel: "Recompensa pelo feedback",
+    grantedLabel: "Créditos concedidos",
+    summaryLabel: "Mudança publicada",
+    summaryHelp:
+      "Descreva a mudança no idioma de quem abriu o chamado. Essa pessoa verá o texto.",
+    tasksHelp:
+      "Substitua os vínculos por estes IDs de tarefas. Envie uma lista vazia para remover todos os vínculos.",
+    topUpLabel: "Complemento de créditos prometido",
+    topUpHelp:
+      "Cumpra a promessa anterior de creditar a diferença sobre a recompensa já paga.",
+    legacyGrantLabel: "ID da transação anterior",
+    legacyGrantHelp:
+      "Vincule uma recompensa anterior verificada que foi registrada sem referência ao chamado.",
+    invalidTasks: "Uma ou mais tarefas de Projetos não foram encontradas.",
+    invalidLegacyGrant:
+      "Esta transação não é uma recompensa válida para quem abriu o chamado.",
+    impact: {
+      criticalBug: "Erro crítico (1.500)",
+      bug: "Erro corrigido (800)",
+      feature: "Recurso publicado (400)",
+      smallFix: "Pequena melhoria de interface ou texto (200)",
+      none: "Dúvida, duplicata ou problema conhecido (0)",
+    },
+    state: {
+      unclassified: "Impacto a definir",
+      noReward: "Sem recompensa",
+      needsAccount: "Falta a conta de quem abriu o chamado",
+      needsTasks: "Nenhuma tarefa vinculada",
+      waiting: "Aguardando publicação",
+      legacyPaid: "Paga pela regra anterior",
+      granted: "Créditos concedidos",
+    },
+    shipped: "A mudança do seu chamado «{{title}}» já está disponível.",
+    credited:
+      "+{{amount}} créditos pelo seu feedback. Agradecemos a contribuição!",
+    save: "Salvar dados do feedback",
+    taskIdHint: "Digite um ID de tarefa por linha.",
+    empty: "Nenhum",
+  },
+
   notes: {
     feedbackNoAccount:
-      "Este chamado não tem conta, então os 800 créditos de feedback não foram concedidos. Peça o e-mail da conta e conceda-os manualmente.",
+      "O chamado não tinha uma conta que pudesse receber os créditos.",
   },
   mailSync: {
     reviewedMatches:
@@ -213,7 +256,6 @@ export const translations: typeof enTranslations = {
     repliesFiled: "Respostas registradas",
     answersFiled: "Respostas de clientes registradas",
     alreadyOnTicket: "Já estavam no chamado",
-    feedbackCreditsGranted: "Créditos de feedback concedidos",
     ticketRefs: "Chamados",
     failedMailboxes: "Caixas inacessíveis",
     success: {
@@ -355,12 +397,6 @@ export const translations: typeof enTranslations = {
         description:
           "Deixe vazio: uma resposta define 'aguardando o cliente', um e-mail do cliente registrado reabre o chamado e uma nota mantém o status.",
       },
-      skipFeedbackCredits: {
-        label: "Sem créditos de feedback (spam ou duplicado)",
-        description:
-          "Relatos de bug e pedidos de funcionalidade de usuários com conta ganham 800 créditos na primeira resposta. Marque em caso de spam ou duplicado.",
-      },
-      feedbackCredits: "Créditos de feedback concedidos",
       response: {
         mailed:
           "Resposta salva em {{ticketRef}} e enviada ao cliente por e-mail.",
@@ -479,7 +515,8 @@ export const translations: typeof enTranslations = {
     assigneeNotSupport:
       "Só um admin do suporte pode ser responsável por um ticket.",
     ticketNotFound: "Nenhum chamado {{ticketId}} encontrado nesta conta.",
-    ticketNotFoundStaff: "O chamado {{ticketId}} não pertence a esta conta. A equipe abre qualquer chamado com support-ticket-admin.",
+    ticketNotFoundStaff:
+      "O chamado {{ticketId}} não pertence a esta conta. A equipe abre qualquer chamado com support-ticket-admin.",
     database: "Não foi possível ler ou salvar o chamado: {{error}}",
     messageNotSaved: "A mensagem não foi salva. Tente de novo.",
     nothingToUpdate:

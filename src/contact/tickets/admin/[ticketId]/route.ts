@@ -13,7 +13,21 @@ export const { GET, PATCH, tools } = endpointsHandler({
       SupportTicketRepository.getAdmin(urlPathParams, logger, t),
   },
   [Methods.PATCH]: {
-    handler: ({ data, urlPathParams, logger, t }) =>
-      SupportTicketRepository.updateAdmin(data, urlPathParams, logger, t),
+    handler: ({
+      data,
+      urlPathParams,
+      user,
+      platform,
+      request,
+      toolExecutionContext,
+      logger,
+      t,
+    }) =>
+      SupportTicketRepository.updateAdmin(data, urlPathParams, logger, t, {
+        user,
+        platform,
+        request,
+        toolExecutionContext,
+      }),
   },
 });

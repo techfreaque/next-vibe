@@ -38,6 +38,8 @@ import {
   TicketAuthorTypeOptions,
   TicketCategory,
   TicketCategoryOptions,
+  TicketImpact,
+  TicketImpactOptions,
 } from "../../enum";
 import {
   assigneeField,
@@ -45,8 +47,10 @@ import {
   EXAMPLE_MESSAGE_ID,
   EXAMPLE_REPLY_ID,
   EXAMPLE_TICKET_ID,
+  exampleTicketFeedback,
   ticketAdminRoles,
   ticketErrorTypes,
+  ticketFeedbackFields,
   ticketSummaryFields,
 } from "../../fields";
 import { scopedTranslation } from "../../i18n";
@@ -70,7 +74,30 @@ const ticketIdField = requestUrlPathParamsField(scopedTranslation, {
   schema: z.string().min(1).max(64),
 });
 
+const feedbackFields = {
+  ...ticketFeedbackFields,
+  feedbackSummary: responseField(scopedTranslation, {
+    type: WidgetType.TEXT,
+    label: "feedback.summaryLabel",
+    schema: z.string().nullable(),
+  }),
+  feedbackTopUpPromised: responseField(scopedTranslation, {
+    type: WidgetType.TEXT,
+    label: "feedback.topUpLabel",
+    schema: z.boolean(),
+  }),
+  feedbackLegacyGrantId: responseField(scopedTranslation, {
+    type: WidgetType.TEXT,
+    label: "feedback.legacyGrantLabel",
+    schema: z.uuid().nullable(),
+  }),
+};
+
 const EXAMPLE_TICKET = {
+  ...exampleTicketFeedback,
+  feedbackSummary: null,
+  feedbackTopUpPromised: false,
+  feedbackLegacyGrantId: null,
   id: EXAMPLE_TICKET_ID,
   ticketRef: "T-42",
   title: "Image generation stops halfway in long chats",
@@ -113,6 +140,7 @@ const { GET } = createEndpoint({
         usage: { response: true },
         children: {
           ...ticketSummaryFields,
+          ...feedbackFields,
           subject: responseField(scopedTranslation, {
             type: WidgetType.BADGE,
             label: "fields.subject",
@@ -333,10 +361,50 @@ const { PATCH } = createEndpoint({
         columns: 12,
         schema: z.uuid().nullable().optional(),
       }),
+      feedbackImpact: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.SELECT,
+        label: "feedback.impactLabel",
+        options: TicketImpactOptions,
+        schema: z.enum(TicketImpact).nullable().optional(),
+      }),
+      feedbackTaskIds: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT_ARRAY,
+        label: "feedback.tasksLabel",
+        description: "feedback.tasksHelp",
+        placeholder: "feedback.taskIdHint",
+        schema: z.array(z.uuid()).max(50).optional(),
+      }),
+      feedbackSummary: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXTAREA,
+        label: "feedback.summaryLabel",
+        description: "feedback.summaryHelp",
+        schema: z.string().trim().max(800).nullable().optional(),
+      }),
+      feedbackTopUpPromised: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "feedback.topUpLabel",
+        description: "feedback.topUpHelp",
+        schema: z.boolean().optional(),
+      }),
+      feedbackLegacyGrantId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "feedback.legacyGrantLabel",
+        description: "feedback.legacyGrantHelp",
+        schema: z.uuid().nullable().optional(),
+      }),
       ticket: objectField(scopedTranslation, {
         type: WidgetType.CONTAINER,
         usage: { response: true },
-        children: { ...ticketSummaryFields, assignee: assigneeField },
+        children: {
+          ...ticketSummaryFields,
+          ...feedbackFields,
+          assignee: assigneeField,
+        },
       }),
     },
   }),
@@ -350,6 +418,11 @@ const { PATCH } = createEndpoint({
         status: ContactStatus.IN_PROGRESS,
         priority: ContactPriority.HIGH,
         assignedToUserId: EXAMPLE_AGENT_ID,
+        feedbackImpact: TicketImpact.BUG,
+        feedbackTaskIds: exampleTicketFeedback.linkedTasks.map(
+          (task) => task.id,
+        ),
+        feedbackSummary: "Image generation now finishes in long chats.",
       },
     },
     responses: {

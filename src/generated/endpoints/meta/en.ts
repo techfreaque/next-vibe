@@ -7751,6 +7751,20 @@ const chunk0: EndpointMeta[] = [
       responses: {
         default: {
           ticket: {
+            feedbackImpact: "feedback.impact.bug",
+            feedbackTaskTitles: "Fix image generation in long chats",
+            linkedTasks: [
+              {
+                id: "c709f747-fceb-4225-a367-a608cb160c85",
+                title: "Fix image generation in long chats",
+                status: "enums.taskStatus.waitingDeploy",
+              },
+            ],
+            feedbackState: "feedback.state.waiting",
+            feedbackGrantedCredits: 0,
+            feedbackSummary: null,
+            feedbackTopUpPromised: false,
+            feedbackLegacyGrantId: null,
             id: "7d1f3c2a-5b6e-4f80-9a1b-2c3d4e5f6a7b",
             ticketRef: "T-42",
             title: "Image generation stops halfway in long chats",
@@ -7833,12 +7847,29 @@ const chunk0: EndpointMeta[] = [
           status: "status.inProgress",
           priority: "priority.high",
           assignedToUserId: "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
+          feedbackImpact: "feedback.impact.bug",
+          feedbackTaskIds: ["c709f747-fceb-4225-a367-a608cb160c85"],
+          feedbackSummary: "Image generation now finishes in long chats.",
           ticketId: "T-42",
         },
       },
       responses: {
         default: {
           ticket: {
+            feedbackImpact: "feedback.impact.bug",
+            feedbackTaskTitles: "Fix image generation in long chats",
+            linkedTasks: [
+              {
+                id: "c709f747-fceb-4225-a367-a608cb160c85",
+                title: "Fix image generation in long chats",
+                status: "enums.taskStatus.waitingDeploy",
+              },
+            ],
+            feedbackState: "feedback.state.waiting",
+            feedbackGrantedCredits: 0,
+            feedbackSummary: null,
+            feedbackTopUpPromised: false,
+            feedbackLegacyGrantId: null,
             id: "7d1f3c2a-5b6e-4f80-9a1b-2c3d4e5f6a7b",
             ticketRef: "T-42",
             title: "Image generation stops halfway in long chats",
@@ -7895,7 +7926,6 @@ const chunk0: EndpointMeta[] = [
           ticketStatus: "status.waitingForUser",
           messageId: "9f3b5e4c-7d80-4ba2-9c3d-4e5f6a7b8c9d",
           emailDelivered: true,
-          feedbackCredits: 800,
         },
         note: {
           success: "Internal note saved on T-42.",
@@ -7903,7 +7933,6 @@ const chunk0: EndpointMeta[] = [
           ticketStatus: "status.inProgress",
           messageId: "9f3b5e4c-7d80-4ba2-9c3d-4e5f6a7b8c9d",
           emailDelivered: null,
-          feedbackCredits: null,
         },
       },
     },
@@ -7928,6 +7957,10 @@ const chunk0: EndpointMeta[] = [
           "status",
           "priority",
           "assigneeName",
+          "feedbackImpact",
+          "feedbackTaskTitles",
+          "feedbackState",
+          "feedbackGrantedCredits",
           "messageCount",
           "lastActivityAt",
         ],
@@ -8008,6 +8041,17 @@ const chunk0: EndpointMeta[] = [
         default: {
           tickets: [
             {
+              feedbackImpact: "feedback.impact.bug",
+              feedbackTaskTitles: "Fix image generation in long chats",
+              linkedTasks: [
+                {
+                  id: "c709f747-fceb-4225-a367-a608cb160c85",
+                  title: "Fix image generation in long chats",
+                  status: "enums.taskStatus.waitingDeploy",
+                },
+              ],
+              feedbackState: "feedback.state.waiting",
+              feedbackGrantedCredits: 0,
               id: "7d1f3c2a-5b6e-4f80-9a1b-2c3d4e5f6a7b",
               ticketRef: "T-42",
               title: "Image generation stops halfway in long chats",
@@ -8184,7 +8228,6 @@ const chunk0: EndpointMeta[] = [
           repliesFiled: 2,
           answersFiled: 1,
           alreadyOnTicket: 3,
-          feedbackCreditsGranted: 1,
           ticketRefs: ["T-10", "T-14"],
           failedMailboxes: 0,
         },
@@ -8194,7 +8237,6 @@ const chunk0: EndpointMeta[] = [
           repliesFiled: 31,
           answersFiled: 9,
           alreadyOnTicket: 38,
-          feedbackCreditsGranted: 6,
           ticketRefs: ["T-10", "T-14", "T-29"],
           failedMailboxes: 0,
         },

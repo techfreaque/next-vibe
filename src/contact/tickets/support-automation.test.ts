@@ -8,9 +8,7 @@
  * - Access tokens: the token in the ticket mail link opens that one ticket
  *   (read, reply, resolve) without the owner's session; a wrong token or the
  *   token of another ticket reads as not found.
- * - Feedback credits: the first support answer on a signed-in user's bug
- *   report or feature request grants 800 credits once; the opt-out flag,
- *   other categories, guests and earlier hand-made grants get none.
+ * - Feedback credits settle once when linked Projects work is done.
  */
 
 import "server-only";
@@ -45,12 +43,21 @@ import {
 } from "vitest";
 
 import { AdminAddCreditsRepository } from "@/credits/admin-add/repository";
-import { creditPacks, creditWallets } from "@/credits/db";
+import { creditPacks, creditTransactions, creditWallets } from "@/credits/db";
 import { CreditGrantReason, CreditGrantSurface } from "@/credits/enum";
 import { SmtpSendingRepository } from "@/messenger/providers/email/smtp-client/sending/repository";
 import type { SystemMailboxConfig } from "@/messenger/system-mailbox/config";
 import { scopedTranslation as mailboxScopedTranslation } from "@/messenger/system-mailbox/i18n";
 import { SystemMailboxRepository } from "@/messenger/system-mailbox/repository";
+import { projectTasks, projects } from "@/projects/db";
+import { ProjectTaskStatus } from "@/projects/enum";
+import { TaskCommentRepository } from "@/projects/task/[taskId]/comment/repository";
+import { TaskMoveRepository } from "@/projects/task/[taskId]/move/repository";
+import { TaskUpdateRepository } from "@/projects/task/[taskId]/update/repository";
+import {
+  createProjectsCompany,
+  deleteProjectsCompany,
+} from "@/projects/tests/fixture";
 
 import { contacts } from "../db";
 import { ContactStatus, ContactSubject } from "../enum";
@@ -60,11 +67,16 @@ import { generateTicketAccessToken } from "./access-token";
 import { formatTicketRef } from "./constants";
 import { contactTicketMessages } from "./db";
 import {
-  TICKET_FEEDBACK_CREDITS,
   type TicketAnswerCall,
   ticketFeedbackGrantKey,
+  ticketImpactGrantKey,
 } from "./feedback-credits";
-import { TicketAuthorType, TicketReplyKind } from "./enum";
+import {
+  TicketAuthorType,
+  TicketFeedbackState,
+  TicketImpact,
+  TicketReplyKind,
+} from "./enum";
 import { scopedTranslation } from "./i18n";
 import {
   defaultMailIntakeDeps,
@@ -81,6 +93,8 @@ const requesterEmail = `automation-${stamp}@example.com`;
 
 let owner: TestUser;
 let admin: TestUser;
+let companyId: string;
+let projectId: string;
 const createdContactIds: string[] = [];
 
 const mailboxConfig: SystemMailboxConfig = {
@@ -198,20 +212,98 @@ async function openTicket(
   };
 }
 
-async function reply(
-  ref: string,
-  body: string,
-  skipFeedbackCredits = false,
-): Promise<number | null> {
+async function reply(ref: string, body: string): Promise<void> {
   const result = await SupportTicketRepository.replyAdmin(
-    { body, kind: TicketReplyKind.REPLY, skipFeedbackCredits },
+    { body, kind: TicketReplyKind.REPLY },
     { ticketId: ref },
     answerCall(),
     logger,
     t,
   );
   expect(result.success, JSON.stringify(result)).toBe(true);
-  return result.success ? result.data.feedbackCredits : null;
+}
+
+async function task(
+  title: string,
+  status: (typeof ProjectTaskStatus)[keyof typeof ProjectTaskStatus] = ProjectTaskStatus.TODO,
+): Promise<string> {
+  const [row] = await db
+    .insert(projectTasks)
+    .values({ companyId, projectId, title, status })
+    .returning({ id: projectTasks.id });
+  if (!row) {
+    return "";
+  }
+  return row.id;
+}
+
+async function move(
+  taskId: string,
+  status: (typeof ProjectTaskStatus)[keyof typeof ProjectTaskStatus],
+): Promise<void> {
+  const result = await TaskMoveRepository.moveTask(
+    taskId,
+    { status },
+    admin.user.id,
+    Platform.CLI,
+    logger,
+    defaultLocale,
+    answerCall(),
+  );
+  expect(result.success, JSON.stringify(result)).toBe(true);
+}
+
+async function ledger(ticketId: string) {
+  return await db
+    .select({
+      amount: creditTransactions.amount,
+      reason: creditTransactions.grantReason,
+      ticketId: sql<string>`${creditTransactions.metadata}->>'supportTicketId'`,
+    })
+    .from(creditTransactions)
+    .where(
+      sql`${creditTransactions.metadata}->>'grantKey' = ${ticketImpactGrantKey(ticketId)}`,
+    );
+}
+
+async function oldFeedbackGrant(
+  ticketId?: string,
+): Promise<string | undefined> {
+  const manual = await AdminAddCreditsRepository.addCredits(
+    {
+      targetUserId: owner.user.id,
+      amount: 800,
+      reason: CreditGrantReason.FEEDBACK,
+    },
+    {
+      actorUserId: admin.user.id,
+      actorLeadId: admin.user.leadId,
+      actorRoles: [...admin.user.roles],
+      surface: CreditGrantSurface.CLI,
+      platform: Platform.CLI,
+      remoteInstanceId: null,
+      remoteUserId: null,
+      threadId: null,
+      toolCallId: null,
+      aiMessageId: null,
+      cronTaskId: null,
+      requestId: null,
+      ip: null,
+    },
+    logger,
+    defaultLocale,
+    undefined,
+    ticketId ? ticketFeedbackGrantKey(ticketId) : undefined,
+  );
+  expect(manual.success, JSON.stringify(manual)).toBe(true);
+  if (!manual.success || !manual.data.packId) {
+    return undefined;
+  }
+  const [row] = await db
+    .select({ id: creditTransactions.id })
+    .from(creditTransactions)
+    .where(eq(creditTransactions.packId, manual.data.packId));
+  return row?.id;
 }
 
 /** Feedback packs on the user's wallet since `since`. */
@@ -394,6 +486,19 @@ describe("support ticket automation", () => {
         roles: [...c.data.user.roles, UserPermissionRole.ADMIN],
       },
     };
+    const fixture = await createProjectsCompany({
+      ownerUserId: admin.user.id,
+      name: `Feedback lifecycle ${stamp}`,
+    });
+    expect(fixture).not.toBeNull();
+    if (fixture) {
+      companyId = fixture.companyId;
+      const [project] = await db
+        .insert(projects)
+        .values({ companyId, name: "Feedback work" })
+        .returning({ id: projects.id });
+      projectId = project?.id ?? "";
+    }
   });
 
   afterEach(() => {
@@ -404,6 +509,9 @@ describe("support ticket automation", () => {
   afterAll(async () => {
     if (createdContactIds.length > 0) {
       await db.delete(contacts).where(inArray(contacts.id, createdContactIds));
+    }
+    if (companyId) {
+      await deleteProjectsCompany(companyId);
     }
     await deleteTestUser(owner.user.id);
     await deleteTestUser(admin.user.id);
@@ -642,110 +750,195 @@ describe("support ticket automation", () => {
 
   // ─── Feedback credits ──────────────────────────────────────────────────────
 
-  it("the first support answer on a bug report grants 800 credits once", async () => {
-    withoutMailbox();
-    stubSmtp();
-    const { id, ref } = await openTicket(
+  it("waits for all linked tasks to ship and grants and replies exactly once", async () => {
+    const mail = withMailbox();
+    const ticket = await openTicket(
       owner.user,
-      `Feedback bug report. ${stamp}`,
+      `Bug with two changes. ${stamp}`,
     );
-    expect(await reply(ref, "Thanks, we are on it.")).toBe(
-      TICKET_FEEDBACK_CREDITS,
-    );
-    expect(await reply(ref, "Fixed now.")).toBeNull();
-    const packs = (await feedbackPacks(owner.user.id)).filter(
-      (pack) => pack.sessionId === ticketFeedbackGrantKey(id),
-    );
-    expect(packs).toEqual([
-      { amount: TICKET_FEEDBACK_CREDITS, sessionId: ticketFeedbackGrantKey(id) },
-    ]);
-  });
-
-  it("opt-out, questions, guests and hand-made grants earn nothing", async () => {
-    withoutMailbox();
-    stubSmtp();
-    const spam = await openTicket(
-      owner.user,
-      `Duplicate feature request. ${stamp}`,
-      ContactSubject.FEATURE_REQUEST,
-    );
-    expect(await reply(spam.ref, "Duplicate of an earlier ticket.", true)).toBeNull();
-    // The opt-out is final: a later answer is not the first one.
-    expect(await reply(spam.ref, "Closing this one.")).toBeNull();
-
-    const question = await openTicket(
-      owner.user,
-      `How do I export a chat? ${stamp}`,
-      ContactSubject.HELP_SUPPORT,
-    );
-    expect(await reply(question.ref, "Use the export button.")).toBeNull();
-
-    const guest: JWTPublicPayloadType = {
-      isPublic: true,
-      leadId: crypto.randomUUID(),
-      roles: [UserPermissionRole.PUBLIC],
-    };
-    const guestBug = await openTicket(guest, `Guest bug report. ${stamp}`);
-    expect(await reply(guestBug.ref, "Thanks for the report.")).toBeNull();
-
-    const handled = await openTicket(
-      owner.user,
-      `Bug already rewarded by hand. ${stamp}`,
-    );
-    const manual = await AdminAddCreditsRepository.addCredits(
+    await db
+      .update(contacts)
+      .set({ locale: "de-DE" })
+      .where(eq(contacts.id, ticket.id));
+    const first = await task("Change one");
+    const second = await task("Change two");
+    const update = await SupportTicketRepository.updateAdmin(
       {
-        targetUserId: owner.user.id,
-        amount: TICKET_FEEDBACK_CREDITS,
-        reason: CreditGrantReason.FEEDBACK,
+        feedbackImpact: TicketImpact.BUG,
+        feedbackTaskIds: [first, second, first],
+        feedbackSummary: "Der Chat lädt jetzt wieder vollständig.",
       },
-      {
-        actorUserId: admin.user.id,
-        actorLeadId: admin.user.leadId,
-        actorRoles: [...admin.user.roles],
-        surface: CreditGrantSurface.CLI,
-        platform: Platform.CLI,
-        remoteInstanceId: null,
-        remoteUserId: null,
-        threadId: null,
-        toolCallId: null,
-        aiMessageId: null,
-        cronTaskId: null,
-        requestId: null,
-        ip: null,
-      },
+      { ticketId: ticket.ref },
+      logger,
+      t,
+      answerCall(),
+    );
+    expect(
+      update.success && update.data.ticket.linkedTasks.map(({ id }) => id),
+    ).toEqual([first, second]);
+    expect(update.success && update.data.ticket.feedbackState).toBe(
+      TicketFeedbackState.WAITING,
+    );
+
+    await move(first, ProjectTaskStatus.DONE);
+    await move(second, ProjectTaskStatus.WAITING_DEPLOY);
+    expect(await ledger(ticket.id)).toEqual([]);
+    expect(mail).not.toHaveBeenCalled();
+
+    const updateTask = await TaskUpdateRepository.updateTask(
+      second,
+      { status: ProjectTaskStatus.DONE },
+      admin.user.id,
+      Platform.CLI,
       logger,
       defaultLocale,
+      answerCall(),
     );
-    expect(manual.success, JSON.stringify(manual)).toBe(true);
-    expect(await reply(handled.ref, "Fixed, thanks.")).toBeNull();
+    expect(updateTask.success).toBe(true);
+    await move(second, ProjectTaskStatus.DONE);
+    await move(first, ProjectTaskStatus.IN_PROGRESS);
+    await move(first, ProjectTaskStatus.DONE);
 
-    const keys = new Set(
-      (await feedbackPacks(owner.user.id)).map((pack) => pack.sessionId),
+    expect(await ledger(ticket.id)).toEqual([
+      { amount: 800, reason: CreditGrantReason.FEEDBACK, ticketId: ticket.id },
+    ]);
+    expect(mail).toHaveBeenCalledTimes(1);
+    const detail = await SupportTicketRepository.getAdmin(
+      { ticketId: ticket.ref },
+      logger,
+      t,
     );
-    for (const ticket of [spam, question, handled]) {
-      expect(keys.has(ticketFeedbackGrantKey(ticket.id))).toBe(false);
-    }
+    expect(detail.success && detail.data.ticket.feedbackState).toBe(
+      TicketFeedbackState.GRANTED,
+    );
+    expect(
+      detail.success && detail.data.messages.map((message) => message.body),
+    ).toContain(
+      "Der Chat lädt jetzt wieder vollständig.\n\n+800 Credits für dein Feedback. Danke!",
+    );
   });
 
-  it("support's mailbox answer on a feature request grants the credits too", async () => {
-    const { id, ref } = await openTicket(
+  it("only honors a promised difference on a previously rewarded ticket", async () => {
+    const mail = withMailbox();
+    const promised = await openTicket(
+      owner.user,
+      `Promised critical top-up. ${stamp}`,
+    );
+    const ordinary = await openTicket(
+      owner.user,
+      `Legacy critical reward. ${stamp}`,
+    );
+    const manual = await openTicket(
+      owner.user,
+      `Manual paid critical reward. ${stamp}`,
+    );
+    await oldFeedbackGrant(promised.id);
+    await oldFeedbackGrant(ordinary.id);
+    const manualReceipt = await oldFeedbackGrant();
+    expect(manualReceipt).toBeDefined();
+    const taskId = await task("Ship billing correction");
+    for (const ticket of [ordinary, promised, manual]) {
+      const result = await SupportTicketRepository.updateAdmin(
+        {
+          feedbackImpact: TicketImpact.CRITICAL_BUG,
+          feedbackTaskIds: [taskId],
+          feedbackTopUpPromised: ticket === promised,
+          feedbackLegacyGrantId: ticket === manual ? manualReceipt : undefined,
+        },
+        { ticketId: ticket.ref },
+        logger,
+        t,
+        answerCall(),
+      );
+      expect(result.success, JSON.stringify(result)).toBe(true);
+    }
+    const commented = await TaskCommentRepository.commentTask(
+      taskId,
+      { body: "Shipped.", status: ProjectTaskStatus.DONE },
+      admin.user.id,
+      Platform.CLI,
+      logger,
+      defaultLocale,
+      answerCall(),
+    );
+    expect(commented.success).toBe(true);
+    await move(taskId, ProjectTaskStatus.DONE);
+    expect(await ledger(ordinary.id)).toEqual([]);
+    expect(await ledger(manual.id)).toEqual([]);
+    expect(await ledger(promised.id)).toEqual([
+      {
+        amount: 700,
+        reason: CreditGrantReason.FEEDBACK,
+        ticketId: promised.id,
+      },
+    ]);
+    expect(mail).toHaveBeenCalledTimes(1);
+    const detail = await SupportTicketRepository.getAdmin(
+      { ticketId: ordinary.ref },
+      logger,
+      t,
+    );
+    expect(detail.success && detail.data.ticket.feedbackState).toBe(
+      TicketFeedbackState.LEGACY_PAID,
+    );
+  });
+
+  it("grants when already shipped tasks are linked and sends nothing for zero or unset impact", async () => {
+    const mail = withMailbox();
+    const work = await task("Already shipped", ProjectTaskStatus.DONE);
+    const zero = await openTicket(owner.user, `Known issue. ${stamp}`);
+    const unset = await openTicket(owner.user, `Unclassified issue. ${stamp}`);
+    const feature = await openTicket(owner.user, `Shipped feature. ${stamp}`);
+    for (const [ticket, feedbackImpact] of [
+      [zero, TicketImpact.NONE],
+      [unset, null],
+      [feature, TicketImpact.FEATURE],
+    ] as const) {
+      const result = await SupportTicketRepository.updateAdmin(
+        { feedbackImpact, feedbackTaskIds: [work] },
+        { ticketId: ticket.ref },
+        logger,
+        t,
+        answerCall(),
+      );
+      expect(result.success).toBe(true);
+    }
+    expect(await ledger(zero.id)).toEqual([]);
+    expect(await ledger(unset.id)).toEqual([]);
+    expect(await ledger(feature.id)).toEqual([
+      { amount: 400, reason: CreditGrantReason.FEEDBACK, ticketId: feature.id },
+    ]);
+    expect(mail).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not grant on the first support reply in the app or mailbox", async () => {
+    withMailbox();
+    const bug = await openTicket(
+      owner.user,
+      `Bug answered before work. ${stamp}`,
+    );
+    await reply(bug.ref, "Thanks, we are on it.");
+    const idea = await openTicket(
       owner.user,
       `Feature request answered by mail. ${stamp}`,
       ContactSubject.FEATURE_REQUEST,
     );
     const filed = await SupportTicketRepository.recordMailboxReply(
       {
-        subject: `Re: [#${ref}] Feature request answered by mail`,
+        subject: `Re: [#${idea.ref}] Feature request answered by mail`,
         to: requesterEmail,
         body: "Good idea, it is on the list.",
       },
       answerCall(),
       logger,
     );
-    expect(filed).toBe(ref);
+    expect(filed).toBe(idea.ref);
     const keys = (await feedbackPacks(owner.user.id)).map(
       (pack) => pack.sessionId,
     );
-    expect(keys).toContain(ticketFeedbackGrantKey(id));
+    expect(keys).not.toContain(ticketFeedbackGrantKey(bug.id));
+    expect(keys).not.toContain(ticketFeedbackGrantKey(idea.id));
+    expect(await ledger(bug.id)).toEqual([]);
+    expect(await ledger(idea.id)).toEqual([]);
   });
 });

@@ -44,10 +44,7 @@ import {
   TICKET_MAIL_SYNC_NOTIFY_HOURS,
 } from "../constants";
 import { contactTicketMessages } from "../db";
-import {
-  grantTicketFeedbackCredits,
-  type TicketAnswerCall,
-} from "../feedback-credits";
+import type { TicketAnswerCall } from "../feedback-credits";
 import type { SupportTicketsT } from "../i18n";
 import { parseCustomerMail } from "../mail-intake/parse";
 import { OPEN_TICKET_STATUSES, SupportTicketRepository } from "../repository";
@@ -356,7 +353,6 @@ export class SupportTicketMailSyncRepository {
       repliesFiled: 0,
       answersFiled: 0,
       alreadyOnTicket: 0,
-      feedbackCreditsGranted: 0,
       failedMailboxes: 0,
     };
     const ticketRefs = new Set<string>();
@@ -478,24 +474,6 @@ export class SupportTicketMailSyncRepository {
               counts.repliesFiled++;
             } else {
               counts.answersFiled++;
-            }
-          }
-          if (
-            folder === "sent" &&
-            (outcome === "filed" || outcome === "alreadyOnTicket") &&
-            !data.dryRun
-          ) {
-            // A bug, feature or feedback ticket earns its credits once,
-            // whatever channel support answered on (idempotent per ticket;
-            // grants given by hand count).
-            const granted = await grantTicketFeedbackCredits(
-              contact,
-              call,
-              logger,
-              "mailClient",
-            );
-            if (granted !== null) {
-              counts.feedbackCreditsGranted++;
             }
           }
         };

@@ -186,9 +186,49 @@ export const translations: typeof enTranslations = {
     taskDescription: "रोज़: 7 दिन से ग्राहक के जवाब का इंतज़ार कर रहे टिकट हल करना।",
   },
 
+  feedback: {
+    impactLabel: "फ़ीडबैक का असर",
+    tasksLabel: "जुड़े हुए प्रोजेक्ट टास्क",
+    stateLabel: "फ़ीडबैक का इनाम",
+    grantedLabel: "दिए गए क्रेडिट",
+    summaryLabel: "जारी किया गया बदलाव",
+    summaryHelp:
+      "रिपोर्ट भेजने वाले की भाषा में लिखें कि क्या जारी हुआ। यह संदेश उन्हें दिखेगा।",
+    tasksHelp:
+      "जुड़े हुए टास्क की जगह ये प्रोजेक्ट टास्क ID लगाएँ। सभी लिंक हटाने के लिए खाली सूची भेजें।",
+    topUpLabel: "अतिरिक्त क्रेडिट का वादा",
+    topUpHelp: "पुराने इनाम और नई राशि का अंतर देकर पहले का वादा पूरा करें।",
+    legacyGrantLabel: "पुराने इनाम की ट्रांज़ैक्शन ID",
+    legacyGrantHelp: "उस पुराने, सत्यापित इनाम को जोड़ें जिसमें टिकट नंबर दर्ज नहीं था।",
+    invalidTasks: "एक या अधिक प्रोजेक्ट टास्क नहीं मिले।",
+    invalidLegacyGrant:
+      "इस ट्रांज़ैक्शन में रिपोर्ट भेजने वाले को फ़ीडबैक का मान्य इनाम नहीं दिया गया था।",
+    impact: {
+      criticalBug: "गंभीर बग (1,500)",
+      bug: "बग ठीक किया गया (800)",
+      feature: "फ़ीचर जारी किया गया (400)",
+      smallFix: "इंटरफ़ेस या टेक्स्ट में छोटा सुधार (200)",
+      none: "सवाल, डुप्लिकेट या पहले से ज्ञात समस्या (0)",
+    },
+    state: {
+      unclassified: "असर तय नहीं है",
+      noReward: "कोई इनाम नहीं",
+      needsAccount: "रिपोर्ट भेजने वाले का खाता चाहिए",
+      needsTasks: "कोई टास्क नहीं जुड़ा",
+      waiting: "रिलीज़ का इंतज़ार है",
+      legacyPaid: "पुराने नियम के तहत दिया गया",
+      granted: "क्रेडिट दिए गए",
+    },
+    shipped: "आपकी रिपोर्ट “{{title}}” से जुड़ा बदलाव अब उपलब्ध है।",
+    credited: "आपके फ़ीडबैक के लिए +{{amount}} क्रेडिट। धन्यवाद!",
+    save: "फ़ीडबैक की जानकारी सेव करें",
+    taskIdHint: "हर लाइन में एक प्रोजेक्ट टास्क ID लिखें।",
+    empty: "कोई नहीं",
+  },
+
   notes: {
     feedbackNoAccount:
-      "इस टिकट से कोई अकाउंट जुड़ा नहीं है, इसलिए 800 फ़ीडबैक क्रेडिट नहीं दिए गए। अकाउंट ईमेल पूछें और क्रेडिट खुद दें।",
+      "इस टिकट से कोई खाता जुड़ा नहीं था, इसलिए फ़ीडबैक क्रेडिट नहीं दिए गए।",
   },
   mailSync: {
     reviewedMatches: "जाँचे गए मिलान (हर पंक्ति में एक टिकट और Message-ID)",
@@ -210,7 +250,6 @@ export const translations: typeof enTranslations = {
     repliesFiled: "जोड़े गए जवाब",
     answersFiled: "जोड़े गए ग्राहक जवाब",
     alreadyOnTicket: "टिकट में पहले से",
-    feedbackCreditsGranted: "फ़ीडबैक क्रेडिट दिए गए",
     ticketRefs: "टिकट",
     failedMailboxes: "न पहुंचे मेलबॉक्स",
     success: {
@@ -348,12 +387,6 @@ export const translations: typeof enTranslations = {
         description:
           "खाली छोड़ें: जवाब देने पर 'ग्राहक के जवाब का इंतज़ार' लगता है, ग्राहक का ईमेल दर्ज करने पर टिकट फिर खुलता है, नोट से स्टेटस नहीं बदलता।",
       },
-      skipFeedbackCredits: {
-        label: "फ़ीडबैक क्रेडिट नहीं (स्पैम या डुप्लिकेट)",
-        description:
-          "साइन इन किए यूज़र की बग रिपोर्ट और फ़ीचर रिक्वेस्ट पर पहले जवाब के साथ 800 क्रेडिट मिलते हैं। स्पैम या डुप्लिकेट हो तो इसे चुनें।",
-      },
-      feedbackCredits: "दिए गए फ़ीडबैक क्रेडिट",
       response: {
         mailed: "जवाब {{ticketRef}} पर सेव हुआ और ग्राहक को ईमेल हो गया।",
         noAddress:
@@ -467,7 +500,8 @@ export const translations: typeof enTranslations = {
   errors: {
     assigneeNotSupport: "टिकट की ज़िम्मेदारी सिर्फ़ सपोर्ट एडमिन ले सकते हैं।",
     ticketNotFound: "इस अकाउंट में टिकट {{ticketId}} नहीं मिला।",
-    ticketNotFoundStaff: "टिकट {{ticketId}} इस अकाउंट का नहीं है। स्टाफ किसी भी टिकट को support-ticket-admin से खोलता है।",
+    ticketNotFoundStaff:
+      "टिकट {{ticketId}} इस अकाउंट का नहीं है। स्टाफ किसी भी टिकट को support-ticket-admin से खोलता है।",
     database: "टिकट पढ़ा या सेव नहीं हो सका: {{error}}",
     messageNotSaved: "मैसेज सेव नहीं हुआ। फिर से कोशिश करें।",
     nothingToUpdate: "बदलने के लिए स्टेटस, प्रायोरिटी या कैटेगरी चुनें।",

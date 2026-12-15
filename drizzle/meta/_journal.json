@@ -2354,6 +2354,13 @@
       "when": 1797359575281,
       "tag": "20261215183255_reorder_companion_modes",
       "breakpoints": true
+    },
+    {
+      "idx": 336,
+      "version": "7",
+      "when": 1797361604371,
+      "tag": "20261215190644_support_feedback_impact",
+      "breakpoints": true
     }
   ]
 }

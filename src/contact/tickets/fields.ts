@@ -15,6 +15,8 @@ import { UserRole } from "next-vibe/identity/roles/enum";
 import { responseField } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { ProjectTaskStatus } from "@/projects/enum";
+
 import {
   ContactPriority,
   ContactPriorityOptions,
@@ -26,6 +28,10 @@ import {
   TicketAuthorTypeOptions,
   TicketCategory,
   TicketCategoryOptions,
+  TicketFeedbackState,
+  TicketFeedbackStateOptions,
+  TicketImpact,
+  TicketImpactOptions,
 } from "./enum";
 import { scopedTranslation } from "./i18n";
 
@@ -198,3 +204,54 @@ export const EXAMPLE_TICKET_ID = "7d1f3c2a-5b6e-4f80-9a1b-2c3d4e5f6a7b";
 export const EXAMPLE_MESSAGE_ID = "8e2a4d3b-6c7f-4a91-8b2c-3d4e5f6a7b8c";
 export const EXAMPLE_AGENT_ID = "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
 export const EXAMPLE_REPLY_ID = "9f3b5e4c-7d80-4ba2-9c3d-4e5f6a7b8c9d";
+
+export const ticketFeedbackFields = {
+  feedbackImpact: responseField(scopedTranslation, {
+    type: WidgetType.BADGE,
+    label: "feedback.impactLabel",
+    enumOptions: TicketImpactOptions,
+    schema: z.enum(TicketImpact).nullable(),
+  }),
+  feedbackTaskTitles: responseField(scopedTranslation, {
+    type: WidgetType.TEXT,
+    label: "feedback.tasksLabel",
+    schema: z.string(),
+  }),
+  linkedTasks: responseField(scopedTranslation, {
+    type: WidgetType.TEXT,
+    label: "feedback.tasksLabel",
+    hidden: true,
+    schema: z.array(
+      z.object({
+        id: z.uuid(),
+        title: z.string().nullable(),
+        status: z.enum(ProjectTaskStatus).nullable(),
+      }),
+    ),
+  }),
+  feedbackState: responseField(scopedTranslation, {
+    type: WidgetType.BADGE,
+    label: "feedback.stateLabel",
+    enumOptions: TicketFeedbackStateOptions,
+    schema: z.enum(TicketFeedbackState),
+  }),
+  feedbackGrantedCredits: responseField(scopedTranslation, {
+    type: WidgetType.TEXT,
+    label: "feedback.grantedLabel",
+    schema: z.number().nonnegative(),
+  }),
+};
+
+export const exampleTicketFeedback = {
+  feedbackImpact: TicketImpact.BUG,
+  feedbackTaskTitles: "Fix image generation in long chats",
+  linkedTasks: [
+    {
+      id: "c709f747-fceb-4225-a367-a608cb160c85",
+      title: "Fix image generation in long chats",
+      status: ProjectTaskStatus.WAITING_DEPLOY,
+    },
+  ],
+  feedbackState: TicketFeedbackState.WAITING,
+  feedbackGrantedCredits: 0,
+};

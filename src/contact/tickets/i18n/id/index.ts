@@ -189,9 +189,51 @@ export const translations: typeof enTranslations = {
       "Setiap hari: selesaikan tiket yang sudah 7 hari menunggu pelanggan tanpa balasan.",
   },
 
+  feedback: {
+    impactLabel: "Dampak masukan",
+    tasksLabel: "Tugas Proyek terkait",
+    stateLabel: "Hadiah untuk masukan",
+    grantedLabel: "Kredit yang diberikan",
+    summaryLabel: "Perubahan yang dirilis",
+    summaryHelp:
+      "Jelaskan perubahan dalam bahasa pelapor. Pelapor akan melihat teks ini.",
+    tasksHelp:
+      "Ganti tautan dengan daftar ID tugas ini. Kirim daftar kosong untuk menghapus semua tautan.",
+    topUpLabel: "Tambahan kredit yang dijanjikan",
+    topUpHelp:
+      "Penuhi janji sebelumnya dengan memberikan selisih dari hadiah lama.",
+    legacyGrantLabel: "ID transaksi hadiah lama",
+    legacyGrantHelp:
+      "Tautkan hadiah lama terverifikasi yang dicatat tanpa referensi tiket.",
+    invalidTasks: "Satu atau beberapa tugas Proyek tidak ditemukan.",
+    invalidLegacyGrant:
+      "Transaksi ini bukan pemberian hadiah masukan yang sah untuk pelapor.",
+    impact: {
+      criticalBug: "Bug kritis (1.500)",
+      bug: "Perbaikan bug (800)",
+      feature: "Fitur dirilis (400)",
+      smallFix: "Perbaikan kecil pada antarmuka atau teks (200)",
+      none: "Pertanyaan, duplikat, atau masalah yang sudah diketahui (0)",
+    },
+    state: {
+      unclassified: "Dampak belum ditentukan",
+      noReward: "Tidak ada hadiah",
+      needsAccount: "Akun pelapor diperlukan",
+      needsTasks: "Belum ada tugas terkait",
+      waiting: "Menunggu rilis",
+      legacyPaid: "Sudah diberikan sesuai aturan lama",
+      granted: "Kredit sudah diberikan",
+    },
+    shipped: "Perubahan untuk laporan Anda “{{title}}” sudah tersedia.",
+    credited: "+{{amount}} kredit untuk masukan Anda. Terima kasih!",
+    save: "Simpan data masukan",
+    taskIdHint: "Masukkan satu ID tugas Proyek per baris.",
+    empty: "Tidak ada",
+  },
+
   notes: {
     feedbackNoAccount:
-      "Tiket ini tidak punya akun, jadi 800 kredit masukan tidak diberikan. Minta email akunnya lalu berikan kreditnya secara manual.",
+      "Tiket ini tidak terhubung ke akun yang bisa menerima kredit.",
   },
   mailSync: {
     reviewedMatches:
@@ -215,7 +257,6 @@ export const translations: typeof enTranslations = {
     repliesFiled: "Balasan dimasukkan",
     answersFiled: "Tanggapan pelanggan dimasukkan",
     alreadyOnTicket: "Sudah ada di tiket",
-    feedbackCreditsGranted: "Kredit masukan diberikan",
     ticketRefs: "Tiket",
     failedMailboxes: "Kotak surat tak terjangkau",
     success: {
@@ -357,12 +398,6 @@ export const translations: typeof enTranslations = {
         description:
           "Biarkan kosong: balasan mengubah status ke 'menunggu pelanggan', email pelanggan yang dicatat membuka tiket lagi, catatan tidak mengubah status.",
       },
-      skipFeedbackCredits: {
-        label: "Tanpa kredit masukan (spam atau duplikat)",
-        description:
-          "Laporan bug dan permintaan fitur dari pengguna yang masuk akun mendapat 800 kredit pada balasan pertama. Centang untuk spam atau duplikat.",
-      },
-      feedbackCredits: "Kredit masukan yang diberikan",
       response: {
         mailed:
           "Balasan tersimpan di {{ticketRef}} dan sudah dikirim ke email pelanggan.",
@@ -478,7 +513,8 @@ export const translations: typeof enTranslations = {
   errors: {
     assigneeNotSupport: "Hanya admin dukungan yang bisa menangani tiket.",
     ticketNotFound: "Tiket {{ticketId}} tidak ditemukan untuk akun ini.",
-    ticketNotFoundStaff: "Tiket {{ticketId}} bukan milik akun ini. Staf membuka tiket apa pun dengan support-ticket-admin.",
+    ticketNotFoundStaff:
+      "Tiket {{ticketId}} bukan milik akun ini. Staf membuka tiket apa pun dengan support-ticket-admin.",
     database: "Tiket tidak bisa dibaca atau disimpan: {{error}}",
     messageNotSaved: "Pesan tidak tersimpan. Coba lagi.",
     nothingToUpdate: "Isi status, prioritas, atau kategori yang ingin diubah.",

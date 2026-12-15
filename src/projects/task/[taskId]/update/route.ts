@@ -13,7 +13,16 @@ import { TaskUpdateRepository } from "./repository";
 export const { PATCH, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.PATCH]: {
-    handler: ({ data, urlPathParams, user, logger, locale, platform }) =>
+    handler: ({
+      data,
+      urlPathParams,
+      user,
+      logger,
+      locale,
+      platform,
+      request,
+      toolExecutionContext,
+    }) =>
       TaskUpdateRepository.updateTask(
         urlPathParams.taskId,
         data,
@@ -21,6 +30,7 @@ export const { PATCH, tools } = endpointsHandler({
         platform,
         logger,
         locale,
+        { user, platform, request, toolExecutionContext },
       ),
   },
 });

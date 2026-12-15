@@ -111,9 +111,11 @@ export interface FreeResetMetadata {
 }
 
 export interface PurchaseMetadata {
-  /** Durable receipt for a paid subscription invoice (uq_transactions_grant_key). */
+  /** Durable receipt for a paid invoice or support feedback grant (uq_transactions_grant_key). */
   grantKey?: string;
   bonusGrant?: true;
+  /** Support ticket whose shipped work earned this grant. */
+  supportTicketId?: string;
   sessionId?: string;
   /** Set (instead of sessionId) on a duplicate grant neutralised by the uq_packs_session_id migration */
   duplicateOfSessionId?: string;
@@ -597,7 +599,9 @@ export const creditGrantAudit = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     transactionId: uuid("transaction_id").references(
       () => creditTransactions.id,
-      { onDelete: "set null" },
+      {
+        onDelete: "set null",
+      },
     ),
     packId: uuid("pack_id"),
     targetUserId: uuid("target_user_id"),

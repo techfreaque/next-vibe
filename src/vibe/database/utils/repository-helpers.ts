@@ -8,24 +8,24 @@ import type { EndpointLogger } from "../../logger/types";
 import { db } from "..";
 import { leadEmailUniqueViolation } from "../error-diagnostics";
 
-/**
- * Transaction Utilities
- */
+export type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /**
  * Execute a function within a transaction
  *
  * @param fn - The function to execute within the transaction
  * @param onRollback - Return a result for a deliberate rollback
+ * @param parent - Use a savepoint in an existing transaction
  * @returns The result of the function
  */
 export async function withTransaction<T>(
   logger: EndpointLogger,
-  fn: (tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) => Promise<T>,
+  fn: (tx: DbTransaction) => Promise<T>,
   onRollback?: () => T,
+  parent?: DbTransaction,
 ): Promise<T> {
   try {
-    return await db.transaction(fn);
+    return await (parent ?? db).transaction(fn);
   } catch (error) {
     if (error instanceof TransactionRollbackError && onRollback) {
       return onRollback();

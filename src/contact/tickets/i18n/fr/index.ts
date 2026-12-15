@@ -189,9 +189,51 @@ export const translations: typeof enTranslations = {
       "Chaque jour : résoudre les tickets en attente du client sans réponse depuis 7 jours.",
   },
 
+  feedback: {
+    impactLabel: "Impact du signalement",
+    tasksLabel: "Tâches Projet associées",
+    stateLabel: "Récompense du signalement",
+    grantedLabel: "Crédits attribués",
+    summaryLabel: "Changement mis en ligne",
+    summaryHelp:
+      "Décrivez la mise en ligne dans la langue de la personne qui a ouvert le ticket. Elle verra ce texte.",
+    tasksHelp:
+      "Remplacez les liens par ces identifiants de tâches. Envoyez une liste vide pour tout dissocier.",
+    topUpLabel: "Complément de crédits promis",
+    topUpHelp:
+      "Honorez la promesse de verser la différence par rapport à l’ancienne récompense.",
+    legacyGrantLabel: "Identifiant de l’ancienne transaction",
+    legacyGrantHelp:
+      "Associez une récompense vérifiée qui avait été enregistrée sans référence au ticket.",
+    invalidTasks: "Au moins une tâche Projet est introuvable.",
+    invalidLegacyGrant:
+      "Cette transaction ne correspond pas à une récompense valable pour la personne qui a ouvert le ticket.",
+    impact: {
+      criticalBug: "Bug critique (1 500)",
+      bug: "Bug corrigé (800)",
+      feature: "Fonctionnalité publiée (400)",
+      smallFix: "Petite retouche d’interface ou de texte (200)",
+      none: "Question, doublon ou problème connu (0)",
+    },
+    state: {
+      unclassified: "Impact à renseigner",
+      noReward: "Aucune récompense prévue",
+      needsAccount: "Compte de la personne requis",
+      needsTasks: "Aucune tâche associée",
+      waiting: "En attente de mise en ligne",
+      legacyPaid: "Versée selon l’ancien barème",
+      granted: "Crédits attribués",
+    },
+    shipped: "Le changement lié à votre ticket « {{title}} » est en ligne.",
+    credited: "+{{amount}} crédits pour votre retour. Merci !",
+    save: "Enregistrer les détails du signalement",
+    taskIdHint: "Saisissez un identifiant de tâche par ligne.",
+    empty: "Aucun",
+  },
+
   notes: {
     feedbackNoAccount:
-      "Aucun compte sur ce ticket : les 800 crédits de retour n'ont pas été accordés. Demandez l'e-mail du compte et accordez-les à la main.",
+      "Aucun compte ne permettait de créditer la récompense pour ce ticket.",
   },
   mailSync: {
     reviewedMatches:
@@ -214,7 +256,6 @@ export const translations: typeof enTranslations = {
     repliesFiled: "Réponses classées",
     answersFiled: "Retours clients classés",
     alreadyOnTicket: "Déjà dans le ticket",
-    feedbackCreditsGranted: "Crédits de retour accordés",
     ticketRefs: "Tickets",
     failedMailboxes: "Boîtes injoignables",
     success: {
@@ -360,12 +401,6 @@ export const translations: typeof enTranslations = {
         description:
           "Laissez vide : une réponse passe le ticket 'en attente du client', un e-mail client classé le rouvre, une note ne change pas le statut.",
       },
-      skipFeedbackCredits: {
-        label: "Pas de crédits feedback (spam ou doublon)",
-        description:
-          "Les rapports de bug et demandes de fonctionnalité des utilisateurs connectés rapportent 800 crédits dès la première réponse. Cochez pour un spam ou un doublon.",
-      },
-      feedbackCredits: "Crédits feedback accordés",
       response: {
         mailed:
           "Réponse enregistrée sur {{ticketRef}} et envoyée au client par e-mail.",
@@ -484,7 +519,8 @@ export const translations: typeof enTranslations = {
     assigneeNotSupport:
       "Seul un admin du support peut être responsable d'un ticket.",
     ticketNotFound: "Aucun ticket {{ticketId}} pour ce compte.",
-    ticketNotFoundStaff: "Le ticket {{ticketId}} n'appartient pas à ce compte. L'équipe ouvre n'importe quel ticket avec support-ticket-admin.",
+    ticketNotFoundStaff:
+      "Le ticket {{ticketId}} n'appartient pas à ce compte. L'équipe ouvre n'importe quel ticket avec support-ticket-admin.",
     database: "Impossible de lire ou d'enregistrer le ticket : {{error}}",
     messageNotSaved: "Le message n'a pas été enregistré. Réessayez.",
     nothingToUpdate:

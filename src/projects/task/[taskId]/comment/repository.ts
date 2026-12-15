@@ -17,8 +17,13 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
+import {
+  settleFeedbackForTask,
+  type TicketAnswerCall,
+} from "@/contact/tickets/feedback-credits";
+
 import { projectTasks } from "../../../db";
-import { TaskActivityKind } from "../../../enum";
+import { ProjectTaskStatus, TaskActivityKind } from "../../../enum";
 import {
   canWriteProjects,
   loadTask,
@@ -40,10 +45,11 @@ export class TaskCommentRepository {
     platform: Platform,
     logger: EndpointLogger,
     locale: CountryLanguage,
+    feedbackCall?: TicketAnswerCall,
   ): Promise<ResponseType<TaskCommentResponseOutput>> {
     const actor = taskActor(userId, data.agent, platform);
     try {
-      return await db.transaction(async (tx) => {
+      const result = await db.transaction(async (tx) => {
         const access = await loadTask(taskId, actor.userId, logger, locale, tx);
         if (!access.success) {
           return access;
@@ -96,6 +102,14 @@ export class TaskCommentRepository {
         logger.info("Task commented", { taskId, moved: moving });
         return success({ activityId, task: taskSummary(updated) });
       });
+      if (
+        feedbackCall &&
+        result.success &&
+        data.status === ProjectTaskStatus.DONE
+      ) {
+        await settleFeedbackForTask(taskId, feedbackCall, logger);
+      }
+      return result;
     } catch (error) {
       logger.error("Failed to comment on task", parseError(error));
       return projectsServerError(locale);

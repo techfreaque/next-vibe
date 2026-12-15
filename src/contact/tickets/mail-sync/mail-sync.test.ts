@@ -44,9 +44,8 @@ import {
   vi,
 } from "vitest";
 
-import { AdminAddCreditsRepository } from "@/credits/admin-add/repository";
 import { creditPacks, creditWallets } from "@/credits/db";
-import { CreditGrantReason, CreditGrantSurface } from "@/credits/enum";
+import { CreditGrantReason } from "@/credits/enum";
 import { messengerEnv } from "@/messenger/env";
 import { SmtpSendingRepository } from "@/messenger/providers/email/smtp-client/sending/repository";
 import { scopedTranslation as mailboxScopedTranslation } from "@/messenger/system-mailbox/i18n";
@@ -60,11 +59,7 @@ import { ContactRepository } from "../../repository";
 import { formatTicketRef } from "../constants";
 import { contactTicketMessages } from "../db";
 import { TicketAuthorType, TicketReplyKind } from "../enum";
-import {
-  TICKET_FEEDBACK_CREDITS,
-  TICKET_NOTE_FEEDBACK_NO_ACCOUNT,
-  type TicketAnswerCall,
-} from "../feedback-credits";
+import type { TicketAnswerCall } from "../feedback-credits";
 import { scopedTranslation } from "../i18n";
 import { SupportTicketRepository } from "../repository";
 import { resolveSupportMailbox, type SupportMailbox } from "./mailboxes";
@@ -338,14 +333,22 @@ describe("support mailbox env", () => {
       IMAP_PORT: 1993,
       IMAP_SECURE: true,
     };
-    expect(resolveSupportMailbox({}, undefined, shared, "other@example.com")).toBeNull();
-    expect(resolveSupportMailbox({}, undefined, shared, "support@example.com")).toEqual({
+    expect(
+      resolveSupportMailbox({}, undefined, shared, "other@example.com"),
+    ).toBeNull();
+    expect(
+      resolveSupportMailbox({}, undefined, shared, "support@example.com"),
+    ).toEqual({
       address: "support@example.com",
-      imap: { host: "inbox.example.com", username: "Support@example.com",
-        password: "test-password", port: 1993, secure: true },
+      imap: {
+        host: "inbox.example.com",
+        username: "Support@example.com",
+        password: "test-password",
+        port: 1993,
+        secure: true,
+      },
     });
   });
-
 });
 
 describe("support ticket mail sync", () => {
@@ -520,7 +523,6 @@ describe("support ticket mail sync", () => {
       {
         body: "We refunded the **double charge**. It shows in 3 days.",
         kind: TicketReplyKind.REPLY,
-        skipFeedbackCredits: true,
       },
       { ticketId: ref },
       {
@@ -560,7 +562,9 @@ describe("support ticket mail sync", () => {
     expect(run.success && run.data.repliesFiled).toBe(0);
     const messages = await thread(id);
     expect(messages).toHaveLength(2);
-    expect(messages[1]?.sourceMessageId).toBe(`<app-copy-${stamp}@example.com>`);
+    expect(messages[1]?.sourceMessageId).toBe(
+      `<app-copy-${stamp}@example.com>`,
+    );
     expect(messages[1]?.sourceMailbox).toBeNull();
   });
 
@@ -695,7 +699,7 @@ describe("support ticket mail sync", () => {
     expect(await statusOf(id)).toBe(ContactStatus.RESOLVED);
   });
 
-  it("pays a feedback ticket's credits once for a mail-client answer, never twice", async () => {
+  it("files the first answer from a mail client without granting feedback credits", async () => {
     withoutSystemMailbox();
     stubSmtp();
     const bug = await openTicket(`Mail sync bug report. ${stamp}`, {
@@ -703,103 +707,21 @@ describe("support ticket mail sync", () => {
     });
     fakeMailboxes({
       "support@example.com": {
-        sent: [mailClientReply(bug.ref, "bug", "Fixed, thanks for the report.")],
+        sent: [
+          mailClientReply(bug.ref, "bug", "Fixed, thanks for the report."),
+        ],
         inbox: [],
       },
     });
-    const dry = await SupportTicketMailSyncRepository.run(
-      { dryRun: true, days: 2 },
-      adminCall(),
-      logger,
-      t,
-    );
-    expect(dry.success && dry.data.feedbackCreditsGranted).toBe(0);
-    expect(await feedbackPacks(owner.user.id)).toHaveLength(0);
-
     const run = await SupportTicketMailSyncRepository.run(
       { dryRun: false, days: 2 },
       adminCall(),
       logger,
       t,
     );
-    expect(run.success && run.data.feedbackCreditsGranted).toBe(1);
-    const again = await SupportTicketMailSyncRepository.run(
-      { dryRun: false, days: 2 },
-      adminCall(),
-      logger,
-      t,
-    );
-    expect(again.success && again.data.feedbackCreditsGranted).toBe(0);
-    expect(await feedbackPacks(owner.user.id)).toEqual([
-      {
-        amount: TICKET_FEEDBACK_CREDITS,
-        sessionId: `support-ticket-feedback:${bug.id}`,
-      },
-    ]);
-
-    // Granted by hand after the ticket was opened: the sync skips it.
-    const handled = await openTicket(`Mail sync feedback, paid by hand. ${stamp}`, {
-      subject: ContactSubject.FEEDBACK,
-    });
-    const manual = await AdminAddCreditsRepository.addCredits(
-      {
-        targetUserId: owner.user.id,
-        amount: TICKET_FEEDBACK_CREDITS,
-        reason: CreditGrantReason.FEEDBACK,
-      },
-      {
-        actorUserId: admin.user.id,
-        actorLeadId: admin.user.leadId,
-        actorRoles: [...admin.user.roles],
-        surface: CreditGrantSurface.CLI,
-        platform: Platform.CLI,
-        remoteInstanceId: null,
-        remoteUserId: null,
-        threadId: null,
-        toolCallId: null,
-        aiMessageId: null,
-        cronTaskId: null,
-        requestId: null,
-        ip: null,
-      },
-      logger,
-      defaultLocale,
-    );
-    expect(manual.success, JSON.stringify(manual)).toBe(true);
-
-    // A guest's feature request: no account, so a note instead, once.
-    const guest = await openTicket(`Mail sync guest idea. ${stamp}`, {
-      subject: ContactSubject.FEATURE_REQUEST,
-      guest: true,
-    });
-    fakeMailboxes({
-      "support@example.com": {
-        sent: [
-          mailClientReply(handled.ref, "handled", "Thanks, noted."),
-          mailClientReply(guest.ref, "guest", "Good idea, it is on the list."),
-        ],
-        inbox: [],
-      },
-    });
-    for (let pass = 0; pass < 2; pass++) {
-      const result = await SupportTicketMailSyncRepository.run(
-        { dryRun: false, days: 2 },
-        adminCall(),
-        logger,
-        t,
-      );
-      expect(result.success && result.data.feedbackCreditsGranted).toBe(0);
-    }
-    expect(await feedbackPacks(owner.user.id)).toHaveLength(2);
-    const notes = (await thread(guest.id)).filter(
-      (m) => m.authorType === TicketAuthorType.NOTE,
-    );
-    expect(notes.map((m) => m.body)).toEqual([TICKET_NOTE_FEEDBACK_NO_ACCOUNT]);
-    expect(
-      (await thread(handled.id)).some(
-        (m) => m.authorType === TicketAuthorType.NOTE,
-      ),
-    ).toBe(false);
+    expect(run.success && run.data.repliesFiled).toBe(1);
+    expect(await thread(bug.id)).toHaveLength(2);
+    expect(await feedbackPacks(owner.user.id)).toHaveLength(0);
   });
 
   it("fails clearly when no support mailbox is set up", async () => {

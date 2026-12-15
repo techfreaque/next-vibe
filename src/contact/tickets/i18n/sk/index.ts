@@ -186,9 +186,51 @@ export const translations: typeof enTranslations = {
       "Denne: vyrieši tikety, ktoré 7 dní čakajú na zákazníka bez odpovede.",
   },
 
+  feedback: {
+    impactLabel: "Dosah spätnej väzby",
+    tasksLabel: "Prepojené projektové úlohy",
+    stateLabel: "Odmena za spätnú väzbu",
+    grantedLabel: "Pripísané kredity",
+    summaryLabel: "Vydaná zmena",
+    summaryHelp:
+      "Opíšte vydanú zmenu v jazyku osoby, ktorá podnet poslala. Zobrazí sa jej tento text.",
+    tasksHelp:
+      "Nahraďte prepojenia týmito ID úloh. Prázdny zoznam odstráni všetky prepojenia.",
+    topUpLabel: "Prisľúbené doplatenie kreditov",
+    topUpHelp:
+      "Dodržte skorší prísľub a doplaťte rozdiel oproti pôvodnej odmene.",
+    legacyGrantLabel: "ID transakcie pôvodnej odmeny",
+    legacyGrantHelp:
+      "Pripojte overenú pôvodnú odmenu zaznamenanú bez odkazu na tento podnet.",
+    invalidTasks: "Najmenej jedna projektová úloha sa nenašla.",
+    invalidLegacyGrant:
+      "Táto transakcia nie je platnou odmenou pre osobu, ktorá poslala podnet.",
+    impact: {
+      criticalBug: "Kritická chyba (1 500)",
+      bug: "Opravená chyba (800)",
+      feature: "Vydaná funkcia (400)",
+      smallFix: "Drobná úprava rozhrania alebo textu (200)",
+      none: "Otázka, duplicita alebo známy problém (0)",
+    },
+    state: {
+      unclassified: "Dosah nie je určený",
+      noReward: "Bez nároku na odmenu",
+      needsAccount: "Chýba účet odosielateľa",
+      needsTasks: "Žiadne prepojené úlohy",
+      waiting: "Čaká na vydanie",
+      legacyPaid: "Vyplatené podľa pôvodných pravidiel",
+      granted: "Kredity pripísané",
+    },
+    shipped: "Zmena k vášmu podnetu „{{title}}“ je už dostupná.",
+    credited: "+{{amount}} kreditov za spätnú väzbu. Ďakujeme!",
+    save: "Uložiť údaje o podnete",
+    taskIdHint: "Zadajte jedno ID projektovej úlohy na riadok.",
+    empty: "Žiadne",
+  },
+
   notes: {
     feedbackNoAccount:
-      "Tiket nemá účet, preto sa 800 kreditov za spätnú väzbu nepridelilo. Vypýtajte si e-mail účtu a pridelte ich ručne.",
+      "K podnetu nebol priradený účet, na ktorý sa dali pripísať kredity.",
   },
   mailSync: {
     reviewedMatches:
@@ -211,7 +253,6 @@ export const translations: typeof enTranslations = {
     repliesFiled: "Uložené odpovede",
     answersFiled: "Uložené reakcie zákazníkov",
     alreadyOnTicket: "Už v tikete",
-    feedbackCreditsGranted: "Pridelené kredity za spätnú väzbu",
     ticketRefs: "Tikety",
     failedMailboxes: "Nedostupné schránky",
     success: {
@@ -351,12 +392,6 @@ export const translations: typeof enTranslations = {
         description:
           "Nechajte prázdne: odpoveď nastaví 'čaká na zákazníka', založený e-mail zákazníka tiket znova otvorí, poznámka stav nemení.",
       },
-      skipFeedbackCredits: {
-        label: "Bez kreditov za spätnú väzbu (spam alebo duplikát)",
-        description:
-          "Hlásenia chýb a návrhy funkcií od prihlásených používateľov dostanú pri prvej odpovedi 800 kreditov. Pri spame alebo duplikáte zaškrtnite.",
-      },
-      feedbackCredits: "Pripísané kredity za spätnú väzbu",
       response: {
         mailed:
           "Odpoveď je uložená v {{ticketRef}} a odoslaná zákazníkovi e-mailom.",
@@ -471,7 +506,8 @@ export const translations: typeof enTranslations = {
   errors: {
     assigneeNotSupport: "Tiket môže riešiť iba admin podpory.",
     ticketNotFound: "Tiket {{ticketId}} pre tento účet neexistuje.",
-    ticketNotFoundStaff: "Tiket {{ticketId}} nepatrí tomuto účtu. Tím otvára ľubovoľný tiket cez support-ticket-admin.",
+    ticketNotFoundStaff:
+      "Tiket {{ticketId}} nepatrí tomuto účtu. Tím otvára ľubovoľný tiket cez support-ticket-admin.",
     database: "Tiket sa nepodarilo načítať ani uložiť: {{error}}",
     messageNotSaved: "Správa sa neuložila. Skúste to znova.",
     nothingToUpdate:
