@@ -533,6 +533,7 @@ export async function runRelayBranch(
         userId,
         user,
         attachments: data.attachments ?? undefined,
+        attachmentAudioModes: data.attachmentAudioModes,
         logger,
         t: aiStreamT,
       });
@@ -623,6 +624,7 @@ export async function runRelayBranch(
       subFolderId: data.subFolderId ?? null,
       toolConfirmations: relayToolConfirmations,
       attachments: relayAttachments,
+      attachmentAudioModes: data.attachmentAudioModes,
       messageHistory: relayMessageHistory,
       executionContext: {
         ...relayExecutionContext,

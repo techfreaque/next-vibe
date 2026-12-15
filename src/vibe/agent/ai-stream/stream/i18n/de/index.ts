@@ -218,7 +218,14 @@ export const translations: typeof enTranslations = {
       },
     },
   },
+  words: "Nur das Gesagte",
+  everything: "Alles anhören",
   post: {
+    attachmentAudioModes: {
+      label: "Auswertung je Audiodatei",
+      description:
+        "Die Reihenfolge entspricht den Anhängen. Ohne Angabe wird alles angehört.",
+    },
     title: "KI-Stream-Chat",
     titleShort: "KI-Chat",
     description: "Streamen Sie KI-gestützte Chat-Antworten mit OpenAI GPT-4o",

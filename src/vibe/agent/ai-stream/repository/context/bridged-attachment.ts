@@ -13,6 +13,10 @@
 
 import type { ProviderOptions } from "@ai-sdk/provider-utils";
 
+import {
+  type AudioAttachmentMode,
+  audioAttachmentModeSchema,
+} from "../../stream/audio-attachment-mode";
 import type { MessageVariant } from "../core/modality-resolver";
 
 /** providerOptions namespace carrying our own per-part data (ignored by providers). */
@@ -81,12 +85,23 @@ export function cachedAttachmentDescription(
 export function attachmentPartOptions(
   attachmentId: string,
   overNativeCap = false,
+  audioMode?: AudioAttachmentMode,
 ): ProviderOptions {
   return {
-    [PART_META_NAMESPACE]: overNativeCap
-      ? { attachmentId, overNativeCap: true }
-      : { attachmentId },
+    [PART_META_NAMESPACE]: {
+      attachmentId,
+      ...(overNativeCap && { overNativeCap }),
+      ...(audioMode && { audioMode }),
+    },
   };
+}
+
+export function audioModeOfPart(part: {
+  providerOptions?: ProviderOptions;
+}): AudioAttachmentMode | undefined {
+  return audioAttachmentModeSchema.safeParse(
+    part.providerOptions?.[PART_META_NAMESPACE]?.["audioMode"],
+  ).data;
 }
 
 /** True for a part the converter marked as over its route's native cap. */

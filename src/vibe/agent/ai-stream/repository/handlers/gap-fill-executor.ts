@@ -177,6 +177,7 @@ export class GapFillExecutor {
             : {}),
           ...(meter.textSource && {
             textPath: meter.textSource.path,
+            textReason: meter.textSource.reason,
             ...(meter.textSource.provider && {
               textProvider: meter.textSource.provider,
             }),

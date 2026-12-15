@@ -19,6 +19,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { chatMessages } from "../../../chat/db";
 import type { AiStreamT } from "../../stream/i18n";
 import type { MessageDbWriter } from "../core/message-db-writer";
+import {
+  type StoredAttachment,
+  toStoredAttachments,
+} from "../intake/attachment-upload";
 
 // ============================================================================
 // FILE-ATTACHMENT-HANDLER
@@ -122,23 +126,11 @@ export class FileAttachmentHandler {
     userMessageId: string;
     /** The stream's thread: the message is only touched inside it. */
     threadId: string;
-    attachments: Array<{
-      id: string;
-      url: string;
-      filename: string;
-      mimeType: string;
-      size: number;
-    }>;
+    attachments: StoredAttachment[];
     logger: EndpointLogger;
   }): Promise<number> {
     const { userMessageId, threadId, attachments, logger } = params;
-    const stored = attachments.map((attachment) => ({
-      id: attachment.id,
-      url: attachment.url,
-      filename: attachment.filename,
-      mimeType: attachment.mimeType,
-      size: attachment.size,
-    }));
+    const stored = toStoredAttachments(attachments);
 
     const updated = await db
       .update(chatMessages)

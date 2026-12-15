@@ -572,6 +572,7 @@ export async function runWsProviderStream(params: {
       toolConfirmations: data.toolConfirmations ?? null,
       messageHistory: data.messageHistory ?? [],
       attachments: data.attachments ?? [],
+      attachmentAudioModes: data.attachmentAudioModes,
       resumeToken: null,
       voiceMode: { enabled: false },
       // STT happens ON THE EXECUTOR: the wire audio file rides through so the

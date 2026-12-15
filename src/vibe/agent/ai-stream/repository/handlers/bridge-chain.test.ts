@@ -8,7 +8,11 @@ import {
   rootlessToolExecutionContext,
 } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { ErrorResponseTypes, fail, success } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  fail,
+  success,
+} from "next-vibe/core/route/response.schema";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
@@ -23,13 +27,17 @@ import { getEnvAvailability } from "../../../env-availability";
 import { ApiProvider } from "../../../models/models";
 import { scopedTranslation as sttScopedTranslation } from "../../../speech-to-text/i18n";
 import { SttModelId } from "../../../speech-to-text/models";
-import { SpeechToTextRepository, type SttTranscription } from "../../../speech-to-text/repository";
+import {
+  SpeechToTextRepository,
+  type SttTranscription,
+} from "../../../speech-to-text/repository";
 import { ContentLevel, ModelSelectionType } from "../../../skills/enum";
 import {
   clearRouteStalls,
   recordProviderAccountHold,
   recordRouteStall,
 } from "../../providers/route-stall-breaker";
+import { AudioAttachmentMode } from "../../stream/audio-attachment-mode";
 import {
   audioVisionModelOptions,
   imageVisionModelOptions,
@@ -53,7 +61,10 @@ import {
   retriesSameModel,
   runBridgeChain,
 } from "./bridge-call";
-import { measureBridgeProviderTime, type BridgeProviderTimeMeter } from "./bridge-provider-time";
+import {
+  measureBridgeProviderTime,
+  type BridgeProviderTimeMeter,
+} from "./bridge-provider-time";
 
 test("a request error retries once on the same model, a parent stop never", () => {
   expect(retriesSameModel(0, "provider-or-sdk")).toBe(true);
@@ -869,7 +880,7 @@ describe("attemptBridgeModel (prod uNAuFp 12-15)", () => {
   });
 });
 
-describe("audio attachment: dedicated STT first, LLM bridge as fallback", () => {
+describe("audio attachment listening choice", () => {
   const audioModel = audioVisionModelOptions[0];
   const sttT = sttScopedTranslation.scopedT(defaultLocale).t;
   const user: JwtPayloadType = {
@@ -880,10 +891,8 @@ describe("audio attachment: dedicated STT first, LLM bridge as fallback", () => 
   };
   const audioPart = {
     type: "file" as const,
-    data: Buffer.from("fixture audio bytes, not a real recording").toString("base64"),
-    mediaType: "audio/mpeg",
-    filename: "interview.mp3",
-    providerOptions: attachmentPartOptions("fixture-audio"),
+    mediaType: "audio/wav",
+    filename: "test-voice.wav",
   };
   const transcript = (text: string): SttTranscription => ({
     text,
@@ -901,7 +910,8 @@ describe("audio attachment: dedicated STT first, LLM bridge as fallback", () => 
     bridgeText: string | null,
     hasBridgeCredits = true,
   ): {
-    run: () => Promise<string | null>;
+    run: (mode?: AudioAttachmentMode | null) => Promise<string | null>;
+    meter: BridgeProviderTimeMeter;
     transcribe: ReturnType<typeof spyOn>;
     completed: ReturnType<typeof spyOn>;
     deduct: ReturnType<typeof spyOn>;
@@ -925,10 +935,19 @@ describe("audio attachment: dedicated STT first, LLM bridge as fallback", () => 
       () => undefined,
       toolExecutionContext,
     );
-    const started = spyOn(dbWriter, "emitGapFillStarted").mockImplementation(() => undefined);
-    const completed = spyOn(dbWriter, "emitGapFillCompleted").mockResolvedValue(undefined);
-    const deduct = spyOn(dbWriter, "deductAndEmitCredits").mockResolvedValue(undefined);
-    const reserve = spyOn(CreditRepository, "reserveModelRequest").mockResolvedValue(
+    const started = spyOn(dbWriter, "emitGapFillStarted").mockImplementation(
+      () => undefined,
+    );
+    const completed = spyOn(dbWriter, "emitGapFillCompleted").mockResolvedValue(
+      undefined,
+    );
+    const deduct = spyOn(dbWriter, "deductAndEmitCredits").mockResolvedValue(
+      undefined,
+    );
+    const reserve = spyOn(
+      CreditRepository,
+      "reserveModelRequest",
+    ).mockResolvedValue(
       success({
         holdId: hasBridgeCredits ? "bridge-hold" : null,
         available: hasBridgeCredits ? 100 : 0,
@@ -937,13 +956,23 @@ describe("audio attachment: dedicated STT first, LLM bridge as fallback", () => 
         reserved: 0,
       }),
     );
-    const release = spyOn(CreditRepository, "releaseCreditHolds").mockResolvedValue(undefined);
-    const transcribe = spyOn(SpeechToTextRepository, "transcribe").mockResolvedValue(stt);
-    const resolveAudio = spyOn(ModalityResolver, "resolveAudioVisionModel").mockReturnValue(
-      audioModel ?? null,
-    );
+    const release = spyOn(
+      CreditRepository,
+      "releaseCreditHolds",
+    ).mockResolvedValue(undefined);
+    const transcribe = spyOn(
+      SpeechToTextRepository,
+      "transcribe",
+    ).mockResolvedValue(stt);
+    const resolveAudio = spyOn(
+      ModalityResolver,
+      "resolveAudioVisionModel",
+    ).mockReturnValue(audioModel ?? null);
     const bridgeCalls: LanguageModelV4CallOptions[] = [];
-    const provider = spyOn(ProviderFactory, "getProviderForModel").mockImplementation(() => ({
+    const provider = spyOn(
+      ProviderFactory,
+      "getProviderForModel",
+    ).mockImplementation(() => ({
       chat: () =>
         new MockLanguageModelV4({
           doGenerate: async (options) => {
@@ -961,7 +990,12 @@ describe("audio attachment: dedicated STT first, LLM bridge as fallback", () => 
               content: [{ type: "text" as const, text: bridgeText }],
               finishReason: { unified: "stop" as const, raw: "stop" },
               usage: {
-                inputTokens: { total: 900, noCache: 900, cacheRead: undefined, cacheWrite: undefined },
+                inputTokens: {
+                  total: 900,
+                  noCache: 900,
+                  cacheRead: undefined,
+                  cacheWrite: undefined,
+                },
                 outputTokens: { total: 40, text: 40, reasoning: 0 },
               },
               warnings: [],
@@ -969,21 +1003,47 @@ describe("audio attachment: dedicated STT first, LLM bridge as fallback", () => 
           },
         }),
     }));
+    const meter: BridgeProviderTimeMeter = {
+      ms: 0,
+      attempts: 0,
+      byProvider: new Map(),
+      providerReceipts: [],
+    };
     return {
-      run: async () => {
-        const availability = { ...(await getEnvAvailability()), openRouter: true };
-        return BridgeCall.bridgeAttachment({
-          part: audioPart,
-          chatMessageId: "00000000-0000-4000-8000-000000000009",
-          bridgeContext: { skill: null, favorite: null },
-          dbWriter,
-          abortSignal: new AbortController().signal,
-          logger: logs.logger,
-          user,
-          toolExecutionContext,
-          locale: defaultLocale,
-          availability,
-        });
+      meter,
+      run: async (
+        mode: AudioAttachmentMode | null = AudioAttachmentMode.WORDS,
+      ) => {
+        const availability = {
+          ...(await getEnvAvailability()),
+          openRouter: true,
+        };
+        const fixture = Bun.file(
+          "src/generated/ai-fixtures/media/test-voice.wav",
+        );
+        const part = {
+          ...audioPart,
+          data: Buffer.from(await fixture.arrayBuffer()).toString("base64"),
+          providerOptions: attachmentPartOptions(
+            "fixture-audio",
+            false,
+            mode ?? undefined,
+          ),
+        };
+        return measureBridgeProviderTime(meter, () =>
+          BridgeCall.bridgeAttachment({
+            part,
+            chatMessageId: "00000000-0000-4000-8000-000000000009",
+            bridgeContext: { skill: null, favorite: null },
+            dbWriter,
+            abortSignal: new AbortController().signal,
+            logger: logs.logger,
+            user,
+            toolExecutionContext,
+            locale: defaultLocale,
+            availability,
+          }),
+        );
       },
       transcribe,
       completed,
@@ -992,7 +1052,16 @@ describe("audio attachment: dedicated STT first, LLM bridge as fallback", () => 
       bridgeCalls,
       logs,
       restore: () => {
-        for (const spy of [started, completed, deduct, reserve, release, transcribe, resolveAudio, provider]) {
+        for (const spy of [
+          started,
+          completed,
+          deduct,
+          reserve,
+          release,
+          transcribe,
+          resolveAudio,
+          provider,
+        ]) {
           spy.mockRestore();
         }
       },
@@ -1005,9 +1074,17 @@ describe("audio attachment: dedicated STT first, LLM bridge as fallback", () => 
     try {
       const output = await h.run();
       expect(output).toBe(
-        formatSttTranscript("interview.mp3", SttModelId.WHISPER_LARGE_V3, "We ship on Monday."),
+        formatSttTranscript(
+          "test-voice.wav",
+          SttModelId.WHISPER_LARGE_V3,
+          "We ship on Monday.",
+        ),
       );
-      expect(output).toContain('Speech transcript of "interview.mp3"');
+      expect(output).toContain('Speech transcript of "test-voice.wav"');
+      expect(h.meter.textSource).toMatchObject({
+        path: "stt",
+        reason: "words-selected",
+      });
       // Voice input's route: transcribe() checks the wallet and bills STT itself.
       expect(h.transcribe).toHaveBeenCalledTimes(1);
       expect(h.transcribe.mock.calls[0]?.[1]).toBe(user);
@@ -1031,23 +1108,80 @@ describe("audio attachment: dedicated STT first, LLM bridge as fallback", () => 
     }
   });
 
+  test.each([
+    { mode: AudioAttachmentMode.EVERYTHING, reason: "everything-selected" },
+    { mode: null, reason: "default" },
+  ])("audio description wins for $reason", async ({ mode, reason }) => {
+    const h = harness(
+      success(transcript("We ship on Monday.")),
+      "Speech over traffic noise.",
+    );
+    try {
+      expect(await h.run(mode)).toBe("Speech over traffic noise.");
+      expect(h.bridgeCalls).toHaveLength(1);
+      expect(h.transcribe).not.toHaveBeenCalled();
+      expect(h.deduct).toHaveBeenCalledTimes(1);
+      expect(h.meter.textSource).toMatchObject({
+        path: "llm-bridge",
+        reason,
+      });
+    } finally {
+      h.restore();
+    }
+  });
+
+  test("audio description failure falls back to the spoken words", async () => {
+    const h = harness(success(transcript("We ship on Monday.")), null);
+    try {
+      expect(await h.run(AudioAttachmentMode.EVERYTHING)).toContain(
+        "We ship on Monday.",
+      );
+      expect(h.bridgeCalls.length).toBeGreaterThan(0);
+      expect(h.transcribe).toHaveBeenCalledTimes(1);
+      expect(h.deduct).not.toHaveBeenCalled();
+      expect(h.meter.textSource).toMatchObject({
+        path: "stt",
+        reason: "llm-bridge-failed",
+      });
+    } finally {
+      h.restore();
+    }
+  });
+
   test("an STT provider error falls back to the LLM bridge, logs an error and bills only the bridge", async () => {
     const h = harness(
-      fail({ message: sttT("post.errors.transcriptionFailed", { error: "upstream 502" }), errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR }),
+      fail({
+        message: sttT("post.errors.transcriptionFailed", {
+          error: "upstream 502",
+        }),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      }),
       "A woman speaks German over traffic noise.",
     );
     try {
       const output = await h.run();
       expect(output).toBe("A woman speaks German over traffic noise.");
+      expect(h.meter.textSource).toMatchObject({
+        path: "llm-bridge",
+        reason: "stt-failed",
+        sttFallback: "stt-failed",
+      });
       expect(h.bridgeCalls).toHaveLength(1);
       expect(h.deduct).toHaveBeenCalledTimes(1);
       expect(h.deduct).toHaveBeenCalledWith(
-        expect.objectContaining({ user, feature: `audio-vision-bridge:${audioModel?.id}`, settlesHoldIds: ["bridge-hold"] }),
+        expect.objectContaining({
+          user,
+          feature: `audio-vision-bridge:${audioModel?.id}`,
+          settlesHoldIds: ["bridge-hold"],
+        }),
       );
       expect(h.release).not.toHaveBeenCalled();
       expect(h.logs.error).toHaveBeenCalledWith(
         "[GapFill] Audio attachment transcription failed, using the audio LLM bridge",
-        expect.objectContaining({ errorType: 500, fallback: "audio-vision LLM bridge" }),
+        expect.objectContaining({
+          errorType: 500,
+          fallback: "audio-vision LLM bridge",
+        }),
       );
     } finally {
       h.restore();
@@ -1073,7 +1207,10 @@ describe("audio attachment: dedicated STT first, LLM bridge as fallback", () => 
   });
 
   test("an empty transcript (music, noise) falls back to the LLM bridge", async () => {
-    const h = harness(success(transcript("  ")), "Instrumental lo-fi beat, no vocals.");
+    const h = harness(
+      success(transcript("  ")),
+      "Instrumental lo-fi beat, no vocals.",
+    );
     try {
       const output = await h.run();
       expect(output).toBe("Instrumental lo-fi beat, no vocals.");
@@ -1082,7 +1219,10 @@ describe("audio attachment: dedicated STT first, LLM bridge as fallback", () => 
       expect(h.deduct).toHaveBeenCalledTimes(1);
       expect(h.logs.info).toHaveBeenCalledWith(
         "[GapFill] Audio attachment has no speech, describing it with the audio LLM bridge",
-        expect.objectContaining({ sttModelId: SttModelId.WHISPER_LARGE_V3, creditCost: 0.4 }),
+        expect.objectContaining({
+          sttModelId: SttModelId.WHISPER_LARGE_V3,
+          creditCost: 0.4,
+        }),
       );
       expect(h.logs.error).not.toHaveBeenCalled();
     } finally {
@@ -1092,15 +1232,23 @@ describe("audio attachment: dedicated STT first, LLM bridge as fallback", () => 
 
   test("STT and the LLM bridge both failing returns the failure with both reasons, nothing billed by the bridge", async () => {
     const h = harness(
-      fail({ message: sttT("post.errors.noSttProviderConfigured"), errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR }),
+      fail({
+        message: sttT("post.errors.noSttProviderConfigured"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      }),
       null,
     );
     try {
       const output = await h.run();
       expect(output).not.toBeNull();
       expect(output !== null && isBridgeFail(output)).toBe(true);
-      const reason = output !== null && isBridgeFail(output) ? getBridgeFailReason(output) : "";
-      expect(reason).toContain(`speech-to-text: ${sttT("post.errors.noSttProviderConfigured")}`);
+      const reason =
+        output !== null && isBridgeFail(output)
+          ? getBridgeFailReason(output)
+          : "";
+      expect(reason).toContain(
+        `speech-to-text: ${sttT("post.errors.noSttProviderConfigured")}`,
+      );
       expect(reason).toContain("audio bridge:");
       expect(h.deduct).not.toHaveBeenCalled();
       expect(h.completed).not.toHaveBeenCalled();

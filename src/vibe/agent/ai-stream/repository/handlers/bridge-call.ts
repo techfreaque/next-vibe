@@ -69,6 +69,7 @@ import {
   recordRouteStall,
   routeStallRequester,
 } from "../../providers/route-stall-breaker";
+import { AudioAttachmentMode } from "../../stream/audio-attachment-mode";
 import {
   type AudioVisionModelId,
   filterAudioVisionModels,
@@ -78,7 +79,10 @@ import {
   type ImageVisionModelId,
   type VideoVisionModelId,
 } from "../../vision-models";
-import { attachmentIdOfPart } from "../context/bridged-attachment";
+import {
+  attachmentIdOfPart,
+  audioModeOfPart,
+} from "../context/bridged-attachment";
 import { sniffImageMediaType } from "../context/image-media-type";
 import { AbortReason } from "../core/constants";
 import { ProviderFactory } from "../core/infra";
@@ -97,6 +101,7 @@ import { readCacheUsage, TokenAccumulator } from "../loop/token-accumulator";
 import {
   addBridgeProviderTime,
   addBridgeSttTime,
+  type BridgeTextSource,
   recordBridgeTextSource,
 } from "./bridge-provider-time";
 import {
@@ -471,6 +476,12 @@ export function retriesSameModel(
   );
 }
 
+function unrefTimer(handle: number | { unref?: () => void }): void {
+  if (typeof handle !== "number") {
+    handle.unref?.();
+  }
+}
+
 async function reserveBridgeCredits(
   wallet: BridgeWallet,
   model: BridgeModelOption,
@@ -524,9 +535,7 @@ async function reserveBridgeCredits(
   const timer = setInterval(() => {
     void CreditRepository.extendCreditHolds([id], logger);
   }, CREDIT_HOLD_KEEPALIVE_MS);
-  if (typeof timer === "object" && "unref" in timer) {
-    timer.unref();
-  }
+  unrefTimer(timer);
   return success({
     id,
     release: async (settled = false) => {
@@ -1229,6 +1238,8 @@ async function runBridgeCall(params: {
   user: JwtPayloadType;
   logger: EndpointLogger;
   errorLabel: string;
+  /** Present only for LLM calls describing uploaded audio. */
+  audioTextEvidence?: Pick<BridgeTextSource, "reason" | "sttFallback">;
 }): Promise<BridgeCallResult> {
   const {
     model,
@@ -1387,6 +1398,14 @@ async function runBridgeCall(params: {
       settledHold = true;
     }
 
+    if (params.audioTextEvidence) {
+      recordBridgeTextSource({
+        ...params.audioTextEvidence,
+        path: "llm-bridge",
+        provider: usedModel.apiProvider,
+        model: usedModel.id,
+      });
+    }
     return output;
   } catch (err) {
     // Not a model failure (those are caught per attempt): provider setup,
@@ -1480,6 +1499,7 @@ type SttAttachmentOutcome =
 async function transcribeAudioAttachment(params: {
   part: FilePart;
   fileData: FilePart;
+  canFallBackToDescription: boolean;
   bridgeContext: BridgeContext;
   abortSignal: AbortSignal;
   logger: EndpointLogger;
@@ -1488,11 +1508,16 @@ async function transcribeAudioAttachment(params: {
   availability: AgentEnvAvailability;
   toolExecutionContext: ToolExecutionContext;
 }): Promise<SttAttachmentOutcome> {
-  const { part, fileData, logger, user } = params;
+  const { part, fileData, logger, user, canFallBackToDescription } = params;
   const bytes = await audioAttachmentBytes(fileData.data);
+  if (params.abortSignal.aborted) {
+    return { kind: "aborted" };
+  }
   if (!bytes || bytes.byteLength === 0) {
     logger.warn(
-      "[GapFill] Audio attachment bytes unavailable for speech-to-text, using the audio LLM bridge",
+      canFallBackToDescription
+        ? "[GapFill] Audio attachment bytes unavailable for speech-to-text, using the audio LLM bridge"
+        : "[GapFill] Audio attachment bytes unavailable for speech-to-text fallback",
       { mediaType: fileData.mediaType },
     );
     return { kind: "fallback", reason: "stt-unavailable" };
@@ -1546,10 +1571,11 @@ async function transcribeAudioAttachment(params: {
       mediaType: mimeType,
       fileSize: file.size,
       elapsedMs,
-      fallback: "audio-vision LLM bridge",
+      ...(canFallBackToDescription && { fallback: "audio-vision LLM bridge" }),
     };
-    const message =
-      "[GapFill] Audio attachment transcription failed, using the audio LLM bridge";
+    const message = canFallBackToDescription
+      ? "[GapFill] Audio attachment transcription failed, using the audio LLM bridge"
+      : "[GapFill] Audio attachment transcription fallback failed";
     if (errorCode >= 500) {
       logger.error(message, failureMeta);
     } else if (
@@ -1563,7 +1589,9 @@ async function transcribeAudioAttachment(params: {
   }
   if (result.data.text.trim() === "") {
     logger.info(
-      "[GapFill] Audio attachment has no speech, describing it with the audio LLM bridge",
+      canFallBackToDescription
+        ? "[GapFill] Audio attachment has no speech, describing it with the audio LLM bridge"
+        : "[GapFill] Audio attachment transcription fallback found no speech",
       {
         sttModelId: result.data.sttModelId,
         sttProvider: result.data.provider,
@@ -1659,8 +1687,8 @@ export class BridgeCall {
       });
     }
 
-    // Audio file → dedicated STT first, audio-vision LLM bridge as fallback
-    return BridgeCall.bridgeStt({
+    // Audio file → honor the uploaded file’s listening preference.
+    return BridgeCall.bridgeAudio({
       part,
       chatMessageId,
       bridgeContext,
@@ -1765,7 +1793,7 @@ export class BridgeCall {
     });
   }
 
-  private static async bridgeStt(params: {
+  private static async bridgeAudio(params: {
     part: FilePart;
     chatMessageId: string | null;
     bridgeContext: BridgeContext;
@@ -1800,12 +1828,71 @@ export class BridgeCall {
       return bridgeFail("audio data unavailable");
     }
 
-    // Dedicated STT first: the same route, model selection, credit check and
-    // billing as voice input (SpeechToTextRepository.transcribe). The audio
-    // LLM bridge runs only when STT gives no usable transcript.
+    const mode = audioModeOfPart(part);
+    const describe = (
+      evidence: Pick<BridgeTextSource, "reason" | "sttFallback">,
+    ): Promise<BridgeCallResult> => {
+      const audioVisionModel = ModalityResolver.resolveAudioVisionModel(
+        bridgeContext,
+        user,
+        availability,
+      );
+      if (!audioVisionModel) {
+        logger.warn("[GapFill] No audio-vision model configured", {
+          modality,
+          ...evidence,
+        });
+        return Promise.resolve(
+          bridgeFail(
+            "no audio-vision model configured — add one in favorite settings",
+          ),
+        );
+      }
+
+      return runBridgeCall({
+        model: audioVisionModel,
+        resolveFallback: bridgeFallbackResolver("audio", user, availability),
+        toolExecutionContext: params.toolExecutionContext,
+        contentPart: fileData,
+        promptText: BRIDGE_PROMPTS.audio,
+        abortSignal: params.abortSignal,
+        chatMessageId,
+        attachmentId: attachmentIdOfPart(part),
+        bridgeType,
+        modality,
+        creditFeaturePrefix: "audio-vision-bridge",
+        dbWriter,
+        user,
+        logger,
+        errorLabel: "Audio-vision LLM",
+        audioTextEvidence: evidence,
+      });
+    };
+
+    if (params.abortSignal.aborted) {
+      return null;
+    }
+    let descriptionFailure: string | undefined;
+    if (mode !== AudioAttachmentMode.WORDS) {
+      const described = await describe({
+        reason: mode ? "everything-selected" : "default",
+      });
+      if (described === null || !isBridgeFail(described)) {
+        return described;
+      }
+      descriptionFailure = getBridgeFailReason(described);
+      logger.debug(
+        "[GapFill] Falling back to speech-to-text for audio attachment",
+        {
+          reason: descriptionFailure,
+        },
+      );
+    }
+
     const stt = await transcribeAudioAttachment({
       part,
       fileData,
+      canFallBackToDescription: mode === AudioAttachmentMode.WORDS,
       bridgeContext,
       abortSignal: params.abortSignal,
       logger,
@@ -1821,6 +1908,10 @@ export class BridgeCall {
       const { transcription } = stt;
       recordBridgeTextSource({
         path: "stt",
+        reason:
+          descriptionFailure === undefined
+            ? "words-selected"
+            : "llm-bridge-failed",
         provider: transcription.provider,
         model: transcription.sttModelId,
       });
@@ -1850,58 +1941,21 @@ export class BridgeCall {
       return output;
     }
 
-    const audioVisionModel = ModalityResolver.resolveAudioVisionModel(
-      bridgeContext,
-      user,
-      availability,
-    );
-    recordBridgeTextSource({
-      path: "llm-bridge",
-      sttFallback: stt.reason,
-      ...(audioVisionModel && {
-        provider: audioVisionModel.apiProvider,
-        model: audioVisionModel.id,
-      }),
-    });
-    if (!audioVisionModel) {
-      logger.warn(
-        "[GapFill] No audio-vision model configured, skipping audio bridge",
-        {
-          modality,
-          sttFallback: stt.reason,
-        },
-      );
+    const sttFailure = stt.detail ?? stt.reason;
+    if (descriptionFailure !== undefined) {
       return bridgeFail(
-        stt.detail
-          ? `speech-to-text failed (${stt.detail}) and no audio-vision model is configured — add one in favorite settings`
-          : "no audio-vision model configured — add one in favorite settings",
+        `audio bridge: ${descriptionFailure}; speech-to-text: ${sttFailure}`,
       );
     }
-
-    const bridged = await runBridgeCall({
-      model: audioVisionModel,
-      resolveFallback: bridgeFallbackResolver("audio", user, availability),
-      toolExecutionContext: params.toolExecutionContext,
-      contentPart: fileData,
-      promptText: BRIDGE_PROMPTS.audio,
-      abortSignal: params.abortSignal,
-      chatMessageId,
-      attachmentId: attachmentIdOfPart(part),
-      bridgeType,
-      modality,
-      creditFeaturePrefix: "audio-vision-bridge",
-      dbWriter,
-      user,
-      logger,
-      errorLabel: "Audio-vision LLM",
+    const described = await describe({
+      reason: stt.reason,
+      sttFallback: stt.reason,
     });
-    // Both failed: the chat model hears that transcription failed, with
-    // both reasons (GapFillExecutor's existing failure notice).
-    return bridged !== null && isBridgeFail(bridged) && stt.detail
+    return described !== null && isBridgeFail(described)
       ? bridgeFail(
-          `speech-to-text: ${stt.detail}; audio bridge: ${getBridgeFailReason(bridged)}`,
+          `speech-to-text: ${sttFailure}; audio bridge: ${getBridgeFailReason(described)}`,
         )
-      : bridged;
+      : described;
   }
 
   /**

@@ -213,7 +213,14 @@ export const translations: typeof enTranslations = {
       },
     },
   },
+  words: "Tylko to, co powiedziano",
+  everything: "Posłuchaj wszystkiego",
   post: {
+    attachmentAudioModes: {
+      label: "Co odsłuchać w każdym pliku",
+      description:
+        "Zachowaj kolejność załączników. Jeśli nic nie wybierzesz, odsłuchamy całość.",
+    },
     title: "Czat strumieniowy AI",
     titleShort: "Chat AI",
     description:

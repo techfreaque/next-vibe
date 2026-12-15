@@ -304,6 +304,7 @@ export async function createUserMessageWithAttachments(params: {
   userId: string | undefined;
   user: JwtPayloadType;
   attachments?: File[];
+  attachmentAudioModes?: AiStreamPostRequestOutput["attachmentAudioModes"];
   logger: EndpointLogger;
   t: AiStreamT;
   /** Fixture chain — used to embed the user message at write time. */
@@ -441,7 +442,10 @@ export async function createUserMessageWithAttachments(params: {
 
     // Convert to base64 immediately for AI (both modes)
     attachmentMetadata = await Promise.all(
-      attachments.map(async (file) => {
+      attachments.map(async (file, index) => {
+        const audioMode = file.type.startsWith("audio/")
+          ? params.attachmentAudioModes?.[index]
+          : undefined;
         const buffer = Buffer.from(await file.arrayBuffer());
         return {
           id: "", // Replaced by the stored file id after upload (server mode)
@@ -449,6 +453,7 @@ export async function createUserMessageWithAttachments(params: {
           filename: file.name,
           mimeType: file.type,
           size: file.size,
+          ...(audioMode && { audioMode }),
           data: buffer.toString("base64"), // For immediate AI use, never persisted
         };
       }),

@@ -16,6 +16,8 @@
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import type { AudioAttachmentMode } from "../../stream/audio-attachment-mode";
+
 /** Attachment as persisted in `chat_messages.metadata.attachments`. */
 export interface StoredAttachment {
   id: string;
@@ -23,6 +25,7 @@ export interface StoredAttachment {
   filename: string;
   mimeType: string;
   size: number;
+  audioMode?: AudioAttachmentMode;
 }
 
 /** In-memory attachment for the current AI turn (carries the bytes). */
@@ -57,6 +60,7 @@ export function toStoredAttachments(
     filename: attachment.filename,
     mimeType: attachment.mimeType,
     size: attachment.size,
+    ...(attachment.audioMode && { audioMode: attachment.audioMode }),
   }));
 }
 
@@ -78,7 +82,9 @@ export function chainAttachmentPersist(params: {
   persist: (attachments: StoredAttachment[]) => Promise<number>;
   userMessageId: string;
   threadId: string;
-  files: ReadonlyArray<{ mimeType: string; size: number }>;
+  files: ReadonlyArray<
+    Pick<StoredAttachment, "mimeType" | "size" | "audioMode">
+  >;
   logger: EndpointLogger;
 }): Promise<AttachmentUploadOutcome> {
   const { uploadPromise, rowWritten, persist, userMessageId, threadId, files } =
@@ -100,7 +106,11 @@ export function chainAttachmentPersist(params: {
         );
         return { success: false, userMessageId };
       }
-      const updatedRows = await persist(result.data);
+      const attachments = result.data.map((attachment, index) => {
+        const audioMode = files[index]?.audioMode;
+        return audioMode ? { ...attachment, audioMode } : attachment;
+      });
+      const updatedRows = await persist(attachments);
       if (updatedRows === 0) {
         params.logger.error(
           "[File Processing] Uploaded attachments but the user message row is missing",
@@ -111,7 +121,7 @@ export function chainAttachmentPersist(params: {
         );
         return { success: false, userMessageId };
       }
-      return { success: true, userMessageId, attachments: result.data };
+      return { success: true, userMessageId, attachments };
     })
     .catch((error): AttachmentUploadOutcome => {
       params.logger.error(

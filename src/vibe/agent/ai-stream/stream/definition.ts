@@ -53,6 +53,10 @@ import {
   imageVisionModelSelectionSchema,
   videoVisionModelSelectionSchema,
 } from "../vision-models";
+import {
+  AudioAttachmentModeOptions,
+  audioAttachmentModeSchema,
+} from "./audio-attachment-mode";
 import { AI_STREAM_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
 import { messageContentSchema } from "./message-content-schema";
@@ -404,6 +408,24 @@ const { POST } = createEndpoint({
                   }),
               ),
           ]),
+        }),
+      ),
+
+      // Parallel to attachments so File objects keep the existing multipart
+      // contract. Missing entries use the full audio description.
+      attachmentAudioModes: requestDataArrayOptionalField(
+        scopedTranslation,
+        {
+          type: WidgetType.CONTAINER,
+          title: "post.attachmentAudioModes.label",
+          description: "post.attachmentAudioModes.description",
+        },
+        requestField(scopedTranslation, {
+          type: WidgetType.FORM_FIELD,
+          fieldType: FieldDataType.SELECT,
+          label: "post.attachmentAudioModes.label",
+          options: AudioAttachmentModeOptions,
+          schema: audioAttachmentModeSchema,
         }),
       ),
 

@@ -45,6 +45,7 @@ import {
 import type { CreditUsageChannelValue } from "@/credits/usage-channel";
 
 import type { TurnTimingMetadata } from "../ai-stream/repository/core/turn-timing-schema";
+import type { AudioAttachmentMode } from "../ai-stream/stream/audio-attachment-mode";
 
 const vector1024 = customType<{
   data: number[];
@@ -310,6 +311,7 @@ export type MessageMetadata = {
     filename: string;
     mimeType: string;
     size: number;
+    audioMode?: AudioAttachmentMode;
     data?: string; // base64 data for incognito mode
   }[];
 

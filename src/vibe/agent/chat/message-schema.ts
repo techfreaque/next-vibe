@@ -26,6 +26,7 @@ import type { ChatModelId } from "../ai-stream/models";
 import { NATIVE_CLIS } from "../ai-stream/providers/native-agent/tool-name";
 import type { MessageVariant } from "../ai-stream/repository/core/modality-resolver";
 import { turnTimingSchema } from "../ai-stream/repository/core/turn-timing-schema";
+import { audioAttachmentModeSchema } from "../ai-stream/stream/audio-attachment-mode";
 import type { Modality } from "../models/enum";
 import { ttsLanguageSchema } from "../shared/speech-language";
 import type { FavoriteConfig } from "../skills/favorites/db";
@@ -96,6 +97,7 @@ const attachmentSchema = z.object({
   filename: z.string(),
   mimeType: z.string(),
   size: z.number(),
+  audioMode: tolerant(audioAttachmentModeSchema),
   data: z.string().optional(),
 });
 

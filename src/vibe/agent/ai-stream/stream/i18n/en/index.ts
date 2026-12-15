@@ -259,7 +259,13 @@ export const translations = {
         "Please log in to use persistent folders. Use incognito mode for anonymous chats.",
     },
   },
+  words: "Just the words",
+  everything: "Listen to everything",
   post: {
+    attachmentAudioModes: {
+      label: "How to use each audio file",
+      description: "In attachment order. Leave blank to listen to everything.",
+    },
     title: "AI Stream Chat",
     titleShort: "AI Chat",
     description:

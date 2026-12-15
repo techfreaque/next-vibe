@@ -263,7 +263,14 @@ export const translations: typeof enTranslations = {
         "Por favor inicie sesión para usar carpetas persistentes. Utilice el modo incógnito para chats anónimos.",
     },
   },
+  words: "Solo lo que se dice",
+  everything: "Escuchar todo",
   post: {
+    attachmentAudioModes: {
+      label: "Qué escuchar en cada archivo",
+      description:
+        "Sigue el orden de los adjuntos. Si lo dejas en blanco, se escuchará todo.",
+    },
     title: "AI Stream Chat",
     titleShort: "AI Chat",
     description:

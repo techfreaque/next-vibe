@@ -264,7 +264,14 @@ export const translations: typeof enTranslations = {
         "Connectez-vous pour utiliser les dossiers persistants. Utilisez le mode incognito pour discuter anonymement.",
     },
   },
+  words: "Les paroles seulement",
+  everything: "Tout écouter",
   post: {
+    attachmentAudioModes: {
+      label: "Écoute de chaque fichier audio",
+      description:
+        "Suis l’ordre des pièces jointes. Si tu ne précises rien, tout sera écouté.",
+    },
     title: "Chat IA en streaming",
     titleShort: "Chat IA",
     description:

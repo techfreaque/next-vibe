@@ -33,6 +33,12 @@ export interface BridgeProviderTimeMeter {
  */
 export interface BridgeTextSource {
   path: "stt" | "llm-bridge";
+  reason:
+    | "words-selected"
+    | "everything-selected"
+    | "default"
+    | "llm-bridge-failed"
+    | NonNullable<BridgeTextSource["sttFallback"]>;
   provider?: string;
   model?: string;
   sttFallback?: "stt-failed" | "no-speech" | "stt-unavailable";
@@ -53,7 +59,7 @@ export function recordBridgeTextSource(source: BridgeTextSource): void {
   if (!meter) {
     return;
   }
-  meter.textSource = { ...meter.textSource, ...source };
+  meter.textSource = source;
 }
 
 /**

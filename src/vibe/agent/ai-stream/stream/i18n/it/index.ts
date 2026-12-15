@@ -264,7 +264,14 @@ export const translations: typeof enTranslations = {
         "Si prega di accedere per utilizzare cartelle persistenti. Utilizzare la modalità incognito per chat anonime.",
     },
   },
+  words: "Solo il parlato",
+  everything: "Ascolta tutto",
   post: {
+    attachmentAudioModes: {
+      label: "Cosa ascoltare in ciascun file audio",
+      description:
+        "Segui l’ordine degli allegati. Lascia vuoto per ascoltare tutto.",
+    },
     title: "AI Stream Chat",
     titleShort: "Chatta AI",
     description:

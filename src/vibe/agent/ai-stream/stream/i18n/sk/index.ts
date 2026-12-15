@@ -263,7 +263,14 @@ export const translations: typeof enTranslations = {
         "Ak chceš ukladať čety do priečinkov, prihlás sa. Na anonymné čety použi režim inkognito.",
     },
   },
+  words: "Len to, čo zaznelo",
+  everything: "Vypočuť všetko",
   post: {
+    attachmentAudioModes: {
+      label: "Čo počúvať v každom zvukovom súbore",
+      description:
+        "Dodrž poradie príloh. Ak nič nevyberieš, spracuje sa celý zvuk.",
+    },
     title: "Čet s AI",
     titleShort: "Čet s AI",
     description:

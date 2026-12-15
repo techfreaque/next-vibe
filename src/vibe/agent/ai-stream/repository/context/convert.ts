@@ -49,8 +49,8 @@ import {
   stripPromptUnsafeControls,
 } from "./attachment-text";
 import {
-  supportsAttachmentNatively,
   attachmentsOverNativeCap,
+  supportsAttachmentNatively,
 } from "./attachments";
 import {
   attachmentPartOptions,
@@ -403,6 +403,7 @@ export async function toAiSdkMessage(
                 providerOptions: attachmentPartOptions(
                   attachment.id,
                   overNativeCapIds.has(attachment.id),
+                  attachment.audioMode,
                 ),
               }
             : {};

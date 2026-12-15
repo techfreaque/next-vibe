@@ -256,7 +256,14 @@ export const translations: typeof enTranslations = {
         "स्थायी फ़ोल्डर इस्तेमाल करने के लिए लॉग इन करें। गुमनाम चैट के लिए इनकॉग्निटो मोड इस्तेमाल करें।",
     },
   },
+  words: "सिर्फ़ कही गई बातें",
+  everything: "सब कुछ सुनें",
   post: {
+    attachmentAudioModes: {
+      label: "हर ऑडियो में क्या सुनना है",
+      description:
+        "फ़ाइलें जिस क्रम में जोड़ी हैं, उसी क्रम में चुनें। खाली छोड़ने पर सब कुछ सुना जाएगा।",
+    },
     title: "AI स्ट्रीम चैट",
     titleShort: "AI चैट",
     description:

@@ -12,6 +12,8 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
 import { ChatMessageRole } from "../../../chat/enum";
+import { messageMetadataSchema } from "../../../chat/message-schema";
+import { AudioAttachmentMode } from "../../stream/audio-attachment-mode";
 import { scopedTranslation } from "../../stream/i18n";
 import {
   type AttachmentUploadResult,
@@ -31,7 +33,9 @@ test.each([DefaultFolderId.PRIVATE, DefaultFolderId.INCOGNITO])(
     );
     setHttpSecurityContext(logger, httpRequest.headers, undefined, httpRequest);
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
-    const valid = new File(["int total = 1;"], "fixture.c", { type: "text/x-c" });
+    const valid = new File(["int total = 1;"], "fixture.c", {
+      type: "text/x-c",
+    });
     const invalid = new File(["<p>saved sample</p>"], "fixture.html", {
       type: "text/html",
     });
@@ -89,6 +93,75 @@ test.each([DefaultFolderId.PRIVATE, DefaultFolderId.INCOGNITO])(
     );
   },
 );
+
+test("preserves each audio choice in inline history and the stored row", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const bytes = await Bun.file(
+    "src/generated/ai-fixtures/media/test-voice.wav",
+  ).arrayBuffer();
+  const attachments = [
+    new File([bytes], "first.wav", { type: "audio/wav" }),
+    new File(["Notes"], "notes.txt", { type: "text/plain" }),
+    new File([bytes], "second.wav", { type: "audio/wav" }),
+  ];
+  const result = await createUserMessageWithAttachments({
+    userMessageId: "message-fixture",
+    operation: "send",
+    hasToolConfirmations: false,
+    isIncognito: true,
+    threadId: "thread-fixture",
+    rootFolderId: DefaultFolderId.INCOGNITO,
+    effectiveRole: ChatMessageRole.USER,
+    effectiveContent: "",
+    effectiveParentMessageId: null,
+    userId: undefined,
+    user: {
+      isPublic: true,
+      leadId: "lead-fixture",
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    attachments,
+    attachmentAudioModes: [
+      AudioAttachmentMode.WORDS,
+      AudioAttachmentMode.WORDS,
+      AudioAttachmentMode.EVERYTHING,
+    ],
+    logger,
+    t: scopedTranslation.scopedT(defaultLocale).t,
+  });
+  const expectedModes = [
+    AudioAttachmentMode.WORDS,
+    undefined,
+    AudioAttachmentMode.EVERYTHING,
+  ];
+  const inline = result.success ? (result.data.attachmentMetadata ?? []) : [];
+  const parsed = messageMetadataSchema.parse({ attachments: inline });
+  expect(parsed.attachments?.map((attachment) => attachment.audioMode)).toEqual(
+    expectedModes,
+  );
+
+  const uploaded = toStoredAttachments(inline).map((attachment, index) => ({
+    ...attachment,
+    id: String(index),
+    audioMode: undefined,
+  }));
+  const outcome = await chainAttachmentPersist({
+    uploadPromise: Promise.resolve({ success: true, data: uploaded }),
+    rowWritten: Promise.resolve(),
+    persist: (stored) => {
+      expect(stored.map((attachment) => attachment.audioMode)).toEqual(
+        expectedModes,
+      );
+      expect(stored.every((attachment) => !("data" in attachment))).toBe(true);
+      return Promise.resolve(1);
+    },
+    userMessageId: "message-fixture",
+    threadId: "thread-fixture",
+    files: inline,
+    logger,
+  });
+  expect(outcome.success).toBe(true);
+});
 
 const stored: StoredAttachment[] = [
   {
@@ -156,9 +229,7 @@ describe("chainAttachmentPersist", () => {
 
   test("a row update that matched nothing is an error, not a success", async () => {
     const logger = createEndpointLogger(false, defaultLocale);
-    const errorSpy = spyOn(logger, "error").mockImplementation(
-      () => undefined,
-    );
+    const errorSpy = spyOn(logger, "error").mockImplementation(() => undefined);
     const outcome = await chainAttachmentPersist({
       uploadPromise: Promise.resolve({ success: true, data: stored }),
       rowWritten: Promise.resolve(),
@@ -181,9 +252,7 @@ describe("chainAttachmentPersist", () => {
 
   test("an upload failure is logged with context and never persists", async () => {
     const logger = createEndpointLogger(false, defaultLocale);
-    const errorSpy = spyOn(logger, "error").mockImplementation(
-      () => undefined,
-    );
+    const errorSpy = spyOn(logger, "error").mockImplementation(() => undefined);
     let persisted = false;
     const failed: AttachmentUploadResult = {
       success: false,
@@ -212,9 +281,7 @@ describe("chainAttachmentPersist", () => {
 
   test("a storage throw resolves to a logged failure instead of rejecting", async () => {
     const logger = createEndpointLogger(false, defaultLocale);
-    const errorSpy = spyOn(logger, "error").mockImplementation(
-      () => undefined,
-    );
+    const errorSpy = spyOn(logger, "error").mockImplementation(() => undefined);
     const outcome = await chainAttachmentPersist({
       uploadPromise: Promise.reject(new Error("S3 PutObject timed out")),
       rowWritten: Promise.resolve(),

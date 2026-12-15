@@ -264,7 +264,14 @@ export const translations: typeof enTranslations = {
         "Entre na sua conta para usar pastas com histórico. Para conversar sem conta, use o modo anônimo.",
     },
   },
+  words: "Só o que foi dito",
+  everything: "Ouvir tudo",
   post: {
+    attachmentAudioModes: {
+      label: "O que ouvir em cada arquivo de áudio",
+      description:
+        "Siga a ordem dos anexos. Se não escolher nada, o áudio todo será ouvido.",
+    },
     title: "Chat com IA em tempo real",
     titleShort: "Chat com IA",
     description:

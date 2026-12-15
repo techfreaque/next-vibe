@@ -263,7 +263,14 @@ export const translations: typeof enTranslations = {
         "Masuk untuk memakai folder yang tersimpan. Gunakan mode samaran untuk mengobrol tanpa identitas.",
     },
   },
+  words: "Ucapan saja",
+  everything: "Dengarkan semuanya",
   post: {
+    attachmentAudioModes: {
+      label: "Cara mendengarkan tiap file audio",
+      description:
+        "Ikuti urutan lampiran. Kosongkan jika ingin mendengarkan semuanya.",
+    },
     title: "Obrolan AI dengan streaming",
     titleShort: "Obrolan AI",
     description:
