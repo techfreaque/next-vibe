@@ -1,10 +1,11 @@
 /**
  * Remote Connection Database Schema
  *
- * Three tables:
+ * Four tables:
  * - `instance_identities`     - per-user self-identity records (who am I?)
  * - `remote_connections`      - actual outbound connections with tokens (who do I talk to?)
  * - `remote_connection_audit` - append-only lifecycle/denial trail (serving side)
+ * - `remote_peer_sockets`     - live reverse-ws connector sockets on this hub
  */
 
 import { getTableColumns, relations, sql } from "drizzle-orm";
@@ -428,6 +429,38 @@ export const remoteConnectionAudit = pgTable(
   (t) => [
     index("remote_connection_audit_user_created_idx").on(t.userId, t.createdAt),
   ],
+);
+
+/**
+ * Reverse-ws connector sockets currently open on THIS hub, one row per socket,
+ * written by the WS server (any node: the DB is shared) on open, refreshed on
+ * every heartbeat tick with the socket's last inbound frame time, deleted on
+ * close. A peer reached over reverse-ws is reachable ONLY through such a
+ * socket, so dispatch reads this before sending (peer-presence.ts). A row a
+ * dead node left behind stops being refreshed and ages out after the same
+ * heartbeat window that closes a silent socket.
+ */
+export const remotePeerSockets = pgTable(
+  "remote_peer_sockets",
+  {
+    /** Minted by the hub per socket. */
+    id: uuid("id").primaryKey(),
+    /** The hub account the connector authenticated as. */
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /**
+     * The connector's own user id on the peer (= remote_connections.remote_user_id
+     * on this side). Null for connectors that predate the handshake parameter.
+     */
+    peerUserId: text("peer_user_id"),
+    /** The peer's label for this hub (diagnostics). */
+    connectorInstanceId: text("connector_instance_id"),
+    connectedAt: timestamp("connected_at").notNull(),
+    /** Last inbound frame (message, ping or pong) on the socket. */
+    lastSeenAt: timestamp("last_seen_at").notNull(),
+  },
+  (t) => [index("remote_peer_sockets_user_idx").on(t.userId)],
 );
 
 export const selectRemoteConnectionSchema =

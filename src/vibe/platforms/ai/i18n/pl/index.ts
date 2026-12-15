@@ -77,6 +77,18 @@ export const translations: typeof enTranslations = {
           detail:
             'Brak lokalnego serwera pod {{hubUrl}}, który odbierze wynik "{{toolName}}" z {{instanceId}} ({{detail}}). Najpierw go uruchom (`vibe dev`, dla Hermesa `vibe --hermes dev`) i spróbuj ponownie.',
         },
+        peerOffline: {
+          detail:
+            'Instancja "{{instanceId}}" jest offline: nie ma otwartego połączenia z tym serwerem, więc "{{toolName}}" nie zostało wysłane. Uruchom ją albo połącz ponownie i spróbuj jeszcze raz.',
+        },
+        peerLost: {
+          detail:
+            'Instancja "{{instanceId}}" rozłączyła się, zanim "{{toolName}}" zwróciło wynik. Ten wynik już nie dotrze. Uruchom ją albo połącz ponownie i spróbuj jeszcze raz.',
+        },
+        remoteDeadline: {
+          detail:
+            'Instancja "{{instanceId}}" nie przysłała wyniku "{{toolName}}" przed terminem. Wywołanie zostało przerwane. Spróbuj ponownie albo sprawdź tę instancję.',
+        },
         instanceNotConnected: {
           detail:
             'Brak połączonej instancji "{{instanceId}}". Pomiń instanceId, żeby uruchomić "{{toolName}}" tutaj, albo użyj id instancji z twoich połączeń.',

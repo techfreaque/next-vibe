@@ -51,6 +51,11 @@ import {
 import type { EndpointLogger } from "../../logger/types";
 import { isWebSocketDrainActive } from "../../platforms/web/drain";
 import {
+  recordPeerSocketClose,
+  recordPeerSocketOpen,
+  touchPeerSockets,
+} from "../../remote-connection/peer-presence";
+import {
   wsHandshakeRefusalCookie,
   WsHandshakeRefusalReason,
 } from "../core/handshake-refusal";
@@ -71,6 +76,7 @@ import {
   parseWsClientMessage,
   WS_BROWSER_HEARTBEAT_FRAME,
   WS_BROWSER_HEARTBEAT_PARAM,
+  WS_CONNECTOR_PEER_USER_PARAM,
   WS_DOCUMENT_BUILD_PARAM,
   WS_SELF_HUB_PARAM,
 } from "../core/types";
@@ -1082,6 +1088,9 @@ export function startWebSocketServer(
         }
         const connectorInstanceId =
           url.searchParams.get("connectorInstanceId") ?? undefined;
+        const connectorPeerUserId = connectorInstanceId
+          ? (url.searchParams.get(WS_CONNECTOR_PEER_USER_PARAM) ?? undefined)
+          : undefined;
 
         const connectedAt = Date.now();
         const abortedBeforeUpgrade = req.signal.aborted;
@@ -1094,6 +1103,7 @@ export function startWebSocketServer(
             lastInboundAt: connectedAt,
             pongCount: 0,
             connectorInstanceId,
+            connectorPeerUserId,
             requestId,
             selfHub: selfHub || undefined,
             restartFrame: url.searchParams.get("rf") === "1" || undefined,
@@ -1351,6 +1361,7 @@ export function startWebSocketServer(
         }
         if (ws.data.connectorInstanceId) {
           connectorSockets.set(ws.data.connectorInstanceId, ws);
+          recordPeerSocketOpen(ws.data, logger);
         }
         logger.debug(
           `[WS] Connection opened (channels: ${initialChannels.join(", ") || "none"})`,
@@ -1605,6 +1616,7 @@ export function startWebSocketServer(
         ) {
           connectorSockets.delete(connectorInstanceId);
         }
+        recordPeerSocketClose(ws.data, logger);
         // Diagnose before unsubscribing (channelCount is part of the report).
         const diagnosis = shuttingDown
           ? null
@@ -1757,6 +1769,12 @@ export function startWebSocketServer(
       }
       recordWsPingWrite(ws.data, ws.ping(WS_PERIODIC_PING_PAYLOAD), now);
     }
+    touchPeerSockets(
+      [...heartbeatSockets]
+        .filter((ws) => ws.data.connectorPresenceId !== undefined)
+        .map((ws) => ws.data),
+      logger,
+    );
   }, WS_PING_INTERVAL_MS);
 
   return {

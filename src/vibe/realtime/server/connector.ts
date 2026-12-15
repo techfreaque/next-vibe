@@ -53,7 +53,7 @@ import { buildUserWsChannel } from "../core/channel";
 import type { AnyEndpointEventEnvelope } from "../core/structured-events";
 import { SYNC_DOMAINS } from "../core/sync-domain";
 import type { WsWireMessage } from "../core/types";
-import { parseWsFrame } from "../core/types";
+import { parseWsFrame, WS_CONNECTOR_PEER_USER_PARAM } from "../core/types";
 import bridgeDefinition from "../remote-event-bridge/definition";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -296,7 +296,10 @@ class WsConnection {
       .replace(/^https:\/\//, "wss://")
       .replace(/^http:\/\//, "ws://")
       .replace(/\/$/, "");
-    const wsUrl = `${wsBase}/ws?token=${encodeURIComponent(token)}&leadId=${encodeURIComponent(leadId)}&connectorInstanceId=${encodeURIComponent(this.instanceId)}&requestId=${requestId}${retryParams}`;
+    // connectorPeerUserId: our user id here = the peer's remote_user_id for
+    // us, so the hub can tell which of the account's peers this socket serves
+    // (remote-connection/peer-presence.ts).
+    const wsUrl = `${wsBase}/ws?token=${encodeURIComponent(token)}&leadId=${encodeURIComponent(leadId)}&connectorInstanceId=${encodeURIComponent(this.instanceId)}&${WS_CONNECTOR_PEER_USER_PARAM}=${encodeURIComponent(this.config.userId)}&requestId=${requestId}${retryParams}`;
 
     // Subscribe to the bridge endpoint's user-scoped channel on the peer —
     // the bridge transport is a regular scope:"user" event, so the peer's

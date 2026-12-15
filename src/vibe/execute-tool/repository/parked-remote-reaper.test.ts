@@ -1,0 +1,307 @@
+/**
+ * Parked remote-call reaper.
+ *
+ * Prod 2026-10-30..12-15: 46 AI runs parked for a peer's result that never
+ * came (the peer was offline, or the parking process restarted and took the
+ * deadline timer with it). Nothing ever failed them. The reaper must fail
+ * exactly those, revive the runs it settles on time, settle an old backlog
+ * without starting turns, leave live calls alone, and never fire a parked
+ * task twice.
+ */
+
+import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test";
+import { eq, inArray, like } from "drizzle-orm";
+
+import { defaultLocale } from "../../core/i18n/core/config";
+import { db } from "../../database";
+import type { JwtPrivatePayloadType } from "../../identity/auth/types";
+import { createEndpointLogger } from "../../logger/server";
+import { scopedTranslation } from "../../platforms/ai/i18n";
+import {
+  remoteConnections,
+  SyncScopeSchema,
+} from "../../remote-connection/db";
+import {
+  type PeerPresence,
+  PeerPresenceRepository,
+} from "../../remote-connection/peer-presence";
+import { cronTasks } from "../../tasks/cron/db";
+import { CronTaskStatus } from "../../tasks/enum";
+import { resolveTestAdminUser } from "../../tooling/testing/testing-suite/resolve-test-user";
+import { CallbackMode } from "../constants";
+import { PARKED_RESUME_TASK_PREFIX, TaskCompletion } from "./completion";
+import {
+  connectionForCallId,
+  ParkedRemoteCallReaper,
+  REMOTE_CALL_EXPIRED_MESSAGE,
+} from "./parked-remote-reaper";
+import { REMOTE_PEER_LOST_MESSAGE } from "./remote-peer-lost";
+import * as resultHandler from "./result-handler";
+
+const MIN = 60_000;
+const tag = crypto.randomUUID().slice(0, 8);
+const offlinePeer = `reaper-off-${tag}`;
+const livePeer = `reaper-live-${tag}`;
+const offlinePeerUserId = crypto.randomUUID();
+const livePeerUserId = crypto.randomUUID();
+const callIdFor = (peer: string, name: string): string =>
+  `remote-ws-${peer}-call-${name}-${tag}`;
+const calls = {
+  offlineFresh: callIdFor(offlinePeer, "fresh"),
+  offlineBacklog: callIdFor(offlinePeer, "backlog"),
+  liveExpired: callIdFor(livePeer, "expired"),
+  liveFresh: callIdFor(livePeer, "fresh"),
+  settledOld: callIdFor(livePeer, "settled"),
+};
+const parkedId = (callId: string): string =>
+  `${PARKED_RESUME_TASK_PREFIX}${callId}`;
+
+const live: PeerPresence = {
+  state: "live",
+  reason: "peer-socket-live",
+  liveSockets: 1,
+  lastSeenAgeMs: 1_000,
+};
+const offline: PeerPresence = {
+  state: "offline",
+  reason: "no-socket",
+  liveSockets: 0,
+  lastSeenAgeMs: null,
+};
+
+describe("parked remote-call reaper", () => {
+  let admin: JwtPrivatePayloadType;
+  const logger = createEndpointLogger(false, defaultLocale);
+
+  async function park(callId: string, ageMinutes: number): Promise<void> {
+    await TaskCompletion.parkResumeStreamTask({
+      taskId: callId,
+      callbackMode: CallbackMode.WAKE_UP,
+      threadId: crypto.randomUUID(),
+      toolMessageId: null,
+      leafMessageId: null,
+      modelId: null,
+      skillId: null,
+      favoriteId: null,
+      subAgentDepth: 0,
+      ownerUserId: admin.id,
+      selfInstanceId: null,
+      logger,
+    });
+    const at = new Date(Date.now() - ageMinutes * MIN);
+    await db
+      .update(cronTasks)
+      .set({ createdAt: at, updatedAt: at })
+      .where(eq(cronTasks.id, parkedId(callId)));
+  }
+
+  beforeAll(async () => {
+    admin = await resolveTestAdminUser();
+    for (const [instanceId, remoteUserId] of [
+      [offlinePeer, offlinePeerUserId],
+      [livePeer, livePeerUserId],
+    ] as const) {
+      await db.insert(remoteConnections).values({
+        userId: admin.id,
+        instanceId,
+        remoteUrl: "http://localhost:3999",
+        token: "",
+        leadId: admin.leadId,
+        isActive: true,
+        isReverseEntry: true,
+        transportMode: "reverse-ws",
+        remoteTransportMode: "direct-http",
+        remoteUserId,
+        syncScope: SyncScopeSchema.parse({}),
+      });
+    }
+    await park(calls.offlineFresh, 2);
+    await park(calls.offlineBacklog, 3 * 24 * 60);
+    await park(calls.liveExpired, 18);
+    await park(calls.liveFresh, 2);
+    await park(calls.settledOld, 3 * 24 * 60);
+    await db
+      .update(cronTasks)
+      .set({
+        taskInput: {
+          threadId: crypto.randomUUID(),
+          callbackMode: CallbackMode.WAKE_UP,
+          wakeUpTaskId: calls.settledOld,
+          wakeUpStatus: "completed",
+        },
+        updatedAt: new Date(Date.now() - 2 * 24 * 60 * MIN),
+      })
+      .where(eq(cronTasks.id, parkedId(calls.settledOld)));
+  });
+
+  afterAll(async () => {
+    await db
+      .delete(cronTasks)
+      .where(like(cronTasks.id, `${PARKED_RESUME_TASK_PREFIX}%${tag}`));
+    await db
+      .delete(remoteConnections)
+      .where(inArray(remoteConnections.instanceId, [offlinePeer, livePeer]));
+  });
+
+  it("matches a callId to the longest connection label it was sent over", () => {
+    const peers = [
+      {
+        instanceId: "atlas",
+        isActive: true,
+        transportMode: "reverse-ws" as const,
+        remoteTransportMode: null,
+        remoteUserId: null,
+      },
+      {
+        instanceId: "atlas-be9df79a",
+        isActive: true,
+        transportMode: "reverse-ws" as const,
+        remoteTransportMode: null,
+        remoteUserId: null,
+      },
+    ];
+    expect(
+      connectionForCallId("remote-ws-atlas-be9df79a-call-1-abc", peers)
+        ?.instanceId,
+    ).toBe("atlas-be9df79a");
+    expect(
+      connectionForCallId("remote-ws-atlas-call-1-abc", peers)?.instanceId,
+    ).toBe("atlas");
+    expect(connectionForCallId("remote-ws-hermes-call-1", peers)).toBeNull();
+  });
+
+  it("fails lost and expired parked calls, revives only timely ones, never fires twice", async () => {
+    const presence = spyOn(PeerPresenceRepository, "resolve").mockImplementation(
+      async ({ remoteUserId }) =>
+        remoteUserId === offlinePeerUserId ? offline : live,
+    );
+    // The settle itself (revival of a real thread) is covered by the result
+    // handler's own tests; here it must be reached with the right failure.
+    const settle = spyOn(
+      resultHandler,
+      "settleRemoteCallResult",
+    ).mockResolvedValue();
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT(defaultLocale);
+    try {
+      const result = await ParkedRemoteCallReaper.sweep({
+        batchSize: 1000,
+        timelyWindowMs: 5 * MIN,
+        dryRun: false,
+        logger,
+        locale: defaultLocale,
+      });
+      expect(result.removed).toBeGreaterThanOrEqual(1);
+
+      const settledCalls = new Map(
+        settle.mock.calls.map(([params]) => [params.callId, params]),
+      );
+      // Peer offline, settled on time: the run continues with the failure.
+      expect(settledCalls.get(calls.offlineFresh)).toMatchObject({
+        status: "failed",
+        hint: t("executeTool.post.errors.peerLost.detail", {
+          instanceId: offlinePeer,
+          toolName: "execute-tool",
+        }),
+        user: { id: admin.id },
+      });
+      // Peer connected but the deadline passed with no result (the parking
+      // process lost its timer): failed like the in-memory backstop would.
+      expect(settledCalls.get(calls.liveExpired)).toMatchObject({
+        status: "failed",
+        hint: t("executeTool.post.errors.remoteDeadline.detail", {
+          instanceId: livePeer,
+          toolName: "execute-tool",
+        }),
+      });
+      // Still legitimately pending: untouched.
+      expect(settledCalls.has(calls.liveFresh)).toBe(false);
+      // Backlog: settled failed without starting a turn.
+      expect(settledCalls.has(calls.offlineBacklog)).toBe(false);
+
+      const rows = await db
+        .select({
+          id: cronTasks.id,
+          enabled: cronTasks.enabled,
+          lastExecutionStatus: cronTasks.lastExecutionStatus,
+          wakeUpStatus: cronTasks.taskInput,
+        })
+        .from(cronTasks)
+        .where(
+          inArray(
+            cronTasks.id,
+            Object.values(calls).map((callId) => parkedId(callId)),
+          ),
+        );
+      const byId = new Map(rows.map((row) => [row.id, row]));
+      const backlog = byId.get(parkedId(calls.offlineBacklog));
+      expect(backlog?.enabled).toBe(false);
+      expect(backlog?.lastExecutionStatus).toBe(CronTaskStatus.FAILED);
+      expect(backlog?.wakeUpStatus).toMatchObject({ wakeUpStatus: "failed" });
+      expect(byId.get(parkedId(calls.liveFresh))?.wakeUpStatus).not.toHaveProperty(
+        "wakeUpStatus",
+      );
+      // A settled anchor past every dispatch deadline is gone.
+      expect(byId.has(parkedId(calls.settledOld))).toBe(false);
+
+      // One error row per lost call, with the peer, transports and ids.
+      const lost = error.mock.calls.filter(
+        ([message]) => message === REMOTE_PEER_LOST_MESSAGE,
+      );
+      expect(lost).toContainEqual([
+        REMOTE_PEER_LOST_MESSAGE,
+        expect.objectContaining({
+          stage: "parked",
+          requestTransport: "reverse-ws",
+          resultTransport: "direct-http",
+          refusalDetail: expect.objectContaining({
+            instanceId: offlinePeer,
+            callId: calls.offlineFresh,
+            callbackMode: CallbackMode.WAKE_UP,
+            revived: true,
+          }),
+        }),
+      ]);
+      expect(lost).toContainEqual([
+        REMOTE_PEER_LOST_MESSAGE,
+        expect.objectContaining({
+          refusalDetail: expect.objectContaining({
+            callId: calls.offlineBacklog,
+            revived: false,
+          }),
+        }),
+      ]);
+      expect(error).toHaveBeenCalledWith(
+        REMOTE_CALL_EXPIRED_MESSAGE,
+        expect.objectContaining({
+          refusalDetail: expect.objectContaining({
+            callId: calls.liveExpired,
+          }),
+        }),
+      );
+
+      // A late peer result for the settled backlog call finds it settled:
+      // owned by the parked task (true), not fired again, status kept.
+      const fired = await TaskCompletion.enableAndFireParkedResumeTask({
+        taskId: calls.offlineBacklog,
+        status: "completed",
+        output: { late: true },
+        locale: defaultLocale,
+        logger,
+        abortSignal: new AbortController().signal,
+        expectedUserId: admin.id,
+      });
+      expect(fired).toBe(true);
+      const [afterLate] = await db
+        .select({ enabled: cronTasks.enabled, taskInput: cronTasks.taskInput })
+        .from(cronTasks)
+        .where(eq(cronTasks.id, parkedId(calls.offlineBacklog)));
+      expect(afterLate?.enabled).toBe(false);
+      expect(afterLate?.taskInput).toMatchObject({ wakeUpStatus: "failed" });
+    } finally {
+      presence.mockRestore();
+      settle.mockRestore();
+      error.mockRestore();
+    }
+  });
+});

@@ -73,6 +73,7 @@ import { scopedTranslation as aiStreamScopedTranslation } from "../stream/i18n";
 import {
   STALE_RUN_QUEUED_MAX_AGE_MS,
   STALE_RUN_REAPER_RUN_PREFIX,
+  STALE_RUN_SWEEP_INTERVAL_MINUTES,
 } from "./constants";
 import type {
   StaleRunReaperPostRequestOutput,
@@ -188,6 +189,24 @@ export class StaleRunReaperRepository {
           }
         }
       }
+
+      // Remote calls parked for a result that can no longer arrive (peer
+      // offline, or past their deadline after a restart lost the in-memory
+      // backstop): fail them through the shared settle path so their runs
+      // continue (execute-tool/repository/parked-remote-reaper.ts).
+      const { ParkedRemoteCallReaper } =
+        await import("../../../execute-tool/repository/parked-remote-reaper");
+      await ParkedRemoteCallReaper.sweep({
+        batchSize: data.batchSize,
+        timelyWindowMs: STALE_RUN_SWEEP_INTERVAL_MINUTES * MINUTE_MS,
+        dryRun: data.dryRun,
+        logger,
+        locale,
+      }).catch((error: Error) => {
+        logger.error("[StaleRuns] Parked remote call sweep failed", {
+          error: parseError(error).message,
+        });
+      });
 
       if (candidates.length > 0) {
         logger.warn("[StaleRuns] Stuck streaming threads found", {

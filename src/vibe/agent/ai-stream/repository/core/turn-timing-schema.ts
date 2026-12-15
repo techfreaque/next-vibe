@@ -80,7 +80,8 @@ export const turnTimingSchema = z.object({
       longestToolRemote: z.boolean().optional(),
       /**
        * How the peer dispatch ended: its answer, no answer inside the inline
-       * wait (parked for a late result), a lost result channel or a stop.
+       * wait (parked for a late result), the peer's socket gone by then, a
+       * lost result channel or a stop.
        */
       longestToolRemoteDispatch: z
         .object({
@@ -89,6 +90,7 @@ export const turnTimingSchema = z.object({
             "result",
             "failed",
             "wait-upgraded",
+            "peer-lost",
             "result-channel-lost",
             "cancelled",
           ]),

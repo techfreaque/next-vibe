@@ -1,7 +1,8 @@
 /**
  * Stale Run Reaper Cron Task
  * Every 5 minutes: frees chat threads left 'streaming' by a process that died
- * mid-answer. The first pulse after boot runs it too, so threads orphaned by
+ * mid-answer, and settles remote calls parked for a result that can no longer
+ * arrive (peer offline, or past their deadline after a restart). The first pulse after boot runs it too, so threads orphaned by
  * the restart itself are freed once their heartbeat is past the threshold
  * (the threshold is the grace period: a run that was live before the restart
  * on the peer node keeps beating and is never touched).
@@ -23,6 +24,7 @@ import {
   STALE_RUN_BATCH_SIZE,
   STALE_RUN_LOCAL_THRESHOLD_MINUTES,
   STALE_RUN_REMOTE_THRESHOLD_MINUTES,
+  STALE_RUN_SWEEP_INTERVAL_MINUTES,
 } from "./constants";
 import definitions from "./definition";
 import { tools } from "./route";
@@ -31,7 +33,10 @@ const staleRunReaperTask = createCronTask(definitions.POST, tools.POST, {
   id: "stale-run-reaper",
   name: "task.name",
   description: "task.description",
-  schedule: CRON_SCHEDULE_HELPERS.everyMinutesFrom(5, 2),
+  schedule: CRON_SCHEDULE_HELPERS.everyMinutesFrom(
+    STALE_RUN_SWEEP_INTERVAL_MINUTES,
+    2,
+  ),
   category: TaskCategory.MAINTENANCE,
   enabled: true,
   hidden: true,

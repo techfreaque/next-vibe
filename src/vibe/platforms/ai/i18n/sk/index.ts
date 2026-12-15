@@ -80,6 +80,18 @@ export const translations: typeof enTranslations = {
           detail:
             "Na adrese {{hubUrl}} nebeží server, ktorý by prijal výsledok nástroja „{{toolName}}“ z inštancie {{instanceId}} ({{detail}}). Spustite ho príkazom `vibe dev` alebo pre Hermes `vibe --hermes dev` a skúste znova.",
         },
+        peerOffline: {
+          detail:
+            "Inštancia „{{instanceId}}“ je offline: nemá otvorené spojenie s týmto serverom, preto sa „{{toolName}}“ neodoslal. Spustite ju alebo ju znova pripojte a skúste to znova.",
+        },
+        peerLost: {
+          detail:
+            "Inštancia „{{instanceId}}“ sa odpojila skôr, než „{{toolName}}“ vrátil výsledok, takže ten už nepríde. Spustite ju alebo ju znova pripojte a skúste to znova.",
+        },
+        remoteDeadline: {
+          detail:
+            "Inštancia „{{instanceId}}“ neposlala výsledok „{{toolName}}“ do termínu. Volanie sa zastavilo, skúste to znova alebo skontrolujte túto inštanciu.",
+        },
         instanceNotConnected: {
           detail:
             "Žiadna pripojená inštancia „{{instanceId}}“. Vynechajte instanceId, aby „{{toolName}}“ bežal tu, alebo použite id inštancie z vašich pripojení.",

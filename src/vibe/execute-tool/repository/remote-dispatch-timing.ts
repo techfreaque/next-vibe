@@ -11,6 +11,8 @@ export type RemoteDispatchOutcome =
   | "result"
   | "failed"
   | "wait-upgraded"
+  /** No answer inside the inline wait and the peer's socket is gone. */
+  | "peer-lost"
   | "result-channel-lost"
   | "cancelled";
 

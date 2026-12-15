@@ -33,6 +33,7 @@ import type { WidgetData } from "../../core/utils/json";
 import { db } from "../../database";
 import { isCliPlatform, Platform } from "../../platforms/platforms";
 import type { KeyedSignalLoss } from "../../realtime/server/keyed-signal";
+import { PeerPresenceRepository } from "../../remote-connection/peer-presence";
 import type { RemoteConnInfo } from "../../remote-connection/types";
 import { CronTaskStatus } from "../../tasks/enum";
 import {
@@ -47,6 +48,7 @@ import { ExecuteToolGuards } from "./guards";
 import { PendingCalls } from "./pending-calls";
 import { validateRemoteCliInput } from "./remote-cli-validate";
 import { recordRemoteDispatchReceipt } from "./remote-dispatch-timing";
+import { logRemotePeerLost } from "./remote-peer-lost";
 import { ResultSignals } from "./result-signals";
 import { generateTaskId } from "./task-id";
 import { callToolDirect } from "./transport/direct";
@@ -83,6 +85,18 @@ export class RemoteDispatch {
    * hub that is down fails in milliseconds via `lost`.
    */
   private static readonly RESULT_CHANNEL_READY_MS = 5000;
+
+  /**
+   * How long a dispatched call may wait for its result before the backstop
+   * fails it. Tools declaring timeoutMs: 0 (interactive sessions, loops)
+   * legitimately run past the standard backstop. The parked-call reaper
+   * applies the same deadline after a restart lost the in-memory timer.
+   */
+  static pendingDeadlineMs(toolTimeoutMs: number | undefined): number {
+    return toolTimeoutMs === 0
+      ? RemoteDispatch.NO_TIMEOUT_INLINE_MS
+      : RemoteDispatch.PENDING_CALL_DEADLINE_MS;
+  }
 
   /** The fail() for a result subscription that can no longer deliver. */
   private static resultChannelLostFail(params: {
@@ -501,7 +515,10 @@ export class RemoteDispatch {
     // attached one, else the original call's context). Identical for every mode
     // — only registration params differ per mode below.
     const onDeadline = async (): Promise<void> => {
-      const errorMessage = `Remote call deadline exceeded dispatching ${toolName} to ${instanceId}`;
+      const errorMessage = t("executeTool.post.errors.remoteDeadline.detail", {
+        toolName,
+        instanceId,
+      });
       const outcome = PendingCalls.complete(callId, {
         status: "failed",
         output: { error: errorMessage },
@@ -559,11 +576,9 @@ export class RemoteDispatch {
     const { token } = connInfo;
     const dispatchToolDef = await getEndpoint(toolName);
     const isBounded = dispatchToolDef?.timeoutMs !== 0;
-    // Tools declaring timeoutMs: 0 (interactive sessions, loops) legitimately
-    // run past the standard backstop.
-    const pendingDeadlineMs = isBounded
-      ? RemoteDispatch.PENDING_CALL_DEADLINE_MS
-      : RemoteDispatch.NO_TIMEOUT_INLINE_MS;
+    const pendingDeadlineMs = RemoteDispatch.pendingDeadlineMs(
+      dispatchToolDef?.timeoutMs,
+    );
     // Use the SYNCHRONOUS inline HTTP leg (callToolDirect — result in the HTTP
     // response) when:
     //   - control-plane (non-AI, bounded) calls, OR
@@ -645,6 +660,40 @@ export class RemoteDispatch {
       callbackMode,
       callId,
     });
+
+    // A reverse-ws peer is reachable ONLY through the socket it holds to our
+    // hub, and the hub does not replay a request published while nobody
+    // listens. With no such socket the request would vanish and every mode
+    // would wait for a result that cannot come (prod 2026-12-04..15: parked
+    // runs never revived). Refuse it before anything is registered or parked,
+    // so WAIT, END_LOOP, DETACH and WAKE_UP all get the same honest error.
+    const presence = await PeerPresenceRepository.resolve({
+      userId: user.id,
+      transportMode: connInfo.transportMode,
+      remoteUserId: connInfo.remoteUserId,
+      logger,
+    });
+    if (presence.state === "offline") {
+      logger.info(OperationalOutcome.REMOTE_PEER_OFFLINE_REFUSED, {
+        toolName,
+        instanceId,
+        callbackMode,
+        platform,
+        requestTransport: connInfo.transportMode,
+        resultTransport: connInfo.remoteTransportMode,
+        peerPresence: presence,
+      });
+      return {
+        kind: "return",
+        value: fail({
+          message: t("executeTool.post.errors.peerOffline.detail", {
+            instanceId,
+            toolName,
+          }),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        }),
+      };
+    }
 
     // Hold the outbound connector open until the RESULT settles. On a reverse-ws
     // topology the tool-execute-result arrives over OUR connector's subscription
@@ -960,7 +1009,24 @@ export class RemoteDispatch {
       callerSignal.removeEventListener("abort", onCallerAbort);
       resultSub.cancel();
     }
-    if (waitStartedAt !== undefined) {
+    const waitMs =
+      waitStartedAt === undefined
+        ? null
+        : Math.round(performance.now() - waitStartedAt);
+    // No answer inside the inline wait: before parking for a late result, ask
+    // whether the peer can still deliver one. Its socket gone (closed, or
+    // silent past the heartbeat deadline) means the request leg is dead.
+    const presenceAfterWait =
+      raced === null
+        ? await PeerPresenceRepository.resolve({
+            userId: user.id,
+            transportMode: connInfo.transportMode,
+            remoteUserId: connInfo.remoteUserId,
+            logger,
+          })
+        : null;
+    const peerLost = presenceAfterWait?.state === "offline";
+    if (waitMs !== null) {
       // Whose time a long tool step was: the peer's answer, its silence past
       // the inline wait, or a lost result channel (turn-timing.ts).
       recordRemoteDispatchReceipt(toolExecutionContext.callerToolCallId, {
@@ -969,7 +1035,9 @@ export class RemoteDispatch {
           raced === "caller-aborted"
             ? "cancelled"
             : raced === null
-              ? "wait-upgraded"
+              ? peerLost
+                ? "peer-lost"
+                : "wait-upgraded"
               : "loss" in raced
                 ? "result-channel-lost"
                 : raced.status === "failed"
@@ -978,8 +1046,37 @@ export class RemoteDispatch {
         requestTransport: connInfo.transportMode,
         resultTransport: connInfo.remoteTransportMode,
         inlineTimeoutMs,
-        waitMs: Math.round(performance.now() - waitStartedAt),
+        waitMs,
       });
+    }
+    if (raced === null && peerLost && presenceAfterWait) {
+      // Same settle as every other lost remote call: an error row with the
+      // peer and transports, and the caller gets the failure now. The stream
+      // is live and blocked right here, so the failure IS the revival.
+      PendingCalls.discard(callId);
+      logRemotePeerLost(logger, {
+        stage: "inline-wait",
+        instanceId,
+        toolName,
+        callId,
+        runId: toolExecutionContext.streamRunId ?? null,
+        callbackMode,
+        requestTransport: connInfo.transportMode,
+        resultTransport: connInfo.remoteTransportMode,
+        peerPresence: presenceAfterWait,
+        waitedMs: waitMs,
+        revived: true,
+      });
+      return {
+        kind: "return",
+        value: fail({
+          message: t("executeTool.post.errors.peerLost.detail", {
+            instanceId,
+            toolName,
+          }),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        }),
+      };
     }
     if (raced === "caller-aborted") {
       return stopCancelledWait("awaiting-result");

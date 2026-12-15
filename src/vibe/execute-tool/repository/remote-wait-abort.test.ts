@@ -9,6 +9,7 @@ import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { createEndpointLogger } from "../../logger/server";
 import { scopedTranslation } from "../../platforms/ai/i18n";
 import { Platform } from "../../platforms/platforms";
+import { PeerPresenceRepository } from "../../remote-connection/peer-presence";
 import { RemoteConnectionRepository } from "../../remote-connection/repository";
 import { CallbackMode } from "../constants";
 import { ControlSignals } from "./control-signals";
@@ -50,7 +51,16 @@ it.each(["caller closes", "peer responds", "peer reports a cap"])(
       token: null,
       leadId: user.leadId,
       isReverseEntry: true,
+      remoteUserId: null,
     });
+    const presence = spyOn(PeerPresenceRepository, "resolve").mockResolvedValue(
+      {
+        state: "live",
+        reason: "peer-socket-live",
+        liveSockets: 1,
+        lastSeenAgeMs: 0,
+      },
+    );
     const subscribe = spyOn(ResultSignals, "subscribe").mockReturnValue({
       ready: Promise.resolve(),
       signal: reply.promise,
@@ -155,6 +165,7 @@ it.each(["caller closes", "peer responds", "peer reports a cap"])(
         PendingCalls.discard(id);
       }
       lookup.mockRestore();
+      presence.mockRestore();
       subscribe.mockRestore();
       emit.mockRestore();
       warn.mockRestore();
@@ -245,6 +256,7 @@ it("counts a model naming a tool absent from a populated remote snapshot and poi
     token: "fixture-token",
     leadId: "00000000-0000-4000-8000-000000000002",
     isReverseEntry: false,
+    remoteUserId: null,
   });
   const capCheck = spyOn(
     RemoteConnectionRepository,

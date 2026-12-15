@@ -98,6 +98,11 @@ it("reconnects after a failed credentials read and links back to the dropped soc
   }, 12_000);
   try {
     await pg.exec(`
+      CREATE TABLE users (
+        id uuid PRIMARY KEY,
+        is_active boolean NOT NULL DEFAULT true,
+        is_banned boolean NOT NULL DEFAULT false
+      );
       CREATE TABLE remote_connections (
         id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
         user_id uuid NOT NULL, instance_id text NOT NULL, remote_url text NOT NULL,
@@ -115,6 +120,8 @@ it("reconnects after a failed credentials read and links back to the dropped soc
         created_at timestamp NOT NULL DEFAULT now(), updated_at timestamp NOT NULL DEFAULT now()
       )
     `);
+    // Connections of a suspended or banned owner are not served.
+    await pg.query(`INSERT INTO users (id) VALUES ($1)`, [ownerId]);
     await pg.query(
       `INSERT INTO remote_connections (user_id, instance_id, remote_url, token, lead_id, remote_user_id)
        VALUES ($1, $2, $3, 'fixture-token', $4, $5)`,

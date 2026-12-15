@@ -107,6 +107,12 @@ export const MAX_WS_CLIENT_FRAME_BYTES = 1024 * 1024;
 export const WS_BROWSER_HEARTBEAT_PARAM = "hb";
 export const WS_BROWSER_HEARTBEAT_FRAME = '{"type":"heartbeat"}';
 
+/**
+ * Connector handshake: the connector's own user id on its instance, so the hub
+ * knows which of the account's peers this socket serves.
+ */
+export const WS_CONNECTOR_PEER_USER_PARAM = "connectorPeerUserId";
+
 /** Browser document revision, distinct from the revision serving the upgrade. */
 export const WS_DOCUMENT_BUILD_PARAM = "pageBuild";
 
@@ -456,6 +462,14 @@ export interface WsConnectionData {
    * can forcibly close it on disconnect without waiting for the client side.
    */
   connectorInstanceId?: string;
+  /**
+   * Connector sockets only: the connector's own user id on the peer, sent in
+   * the handshake. Names which remote_connections row this socket serves
+   * (remote_user_id). Absent on connectors that predate the parameter.
+   */
+  connectorPeerUserId?: string;
+  /** Connector sockets only: this socket's remote_peer_sockets row id. */
+  connectorPresenceId?: string;
   /**
    * The process's own loopback subscription to its hub (KeyedRemoteSignal).
    * Kept through a deploy drain: its waiter runs in this process and cannot

@@ -8,10 +8,14 @@ import "server-only";
 import { and, desc, eq, lt, sql as sqlFn } from "drizzle-orm";
 
 import { chatMessages, chatThreads } from "../../agent/chat/db";
-import { defaultLocale } from "../../core/i18n/core/config";
+import {
+  type CountryLanguage,
+  defaultLocale,
+} from "../../core/i18n/core/config";
 import type { RemoteEventHandlerProps } from "../../core/route/handler-realtime";
 import type { WidgetData } from "../../core/utils/json";
 import { db } from "../../database";
+import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
 import { dbUserIdToOwner } from "../../tasks/cron/db";
 import { resolveTaskOwnerUser } from "../../tasks/cron/resolve-task-user";
@@ -145,23 +149,48 @@ export async function handleToolResult(
     output = { ...(output ?? {}), message: hint };
   }
 
+  await settleRemoteCallResult({
+    callId: taskId,
+    status,
+    output,
+    hint,
+    user: props.user,
+    locale: props.locale,
+    logger,
+  });
+}
+
+/**
+ * Settle a dispatched remote call with its outcome: the ONE path every way a
+ * remote call can end goes through (the peer's tool-execute-result, or a
+ * failure this side establishes, e.g. the peer's socket gone), so WAIT,
+ * END_LOOP, DETACH, WAKE_UP and await-task parks all resume the same way
+ * whoever settled them.
+ */
+export async function settleRemoteCallResult(params: {
+  callId: string;
+  status: "completed" | "failed";
+  output: Record<string, WidgetData> | null;
+  hint?: string;
+  /** The account the call belongs to (the wire user for peer results). */
+  user: JwtPrivatePayloadType;
+  locale: CountryLanguage;
+  logger: EndpointLogger;
+}): Promise<void> {
+  const { callId, status, output, hint, user, locale, logger } = params;
   // Publish the result to the dispatching call's pub/sub channel FIRST. The
   // dispatcher subscribed INLINE when it sent the request (ResultSignals) — the
   // bus crosses PROCESSES (proxy ↔ app; a test harness running the loop out of
   // the server process), so this resolves the waiter wherever it lives, without
   // relying on the in-memory PendingCalls being in THIS process.
-  ResultSignals.deliver(taskId, { status, output, hint }, props.user, logger);
+  ResultSignals.deliver(callId, { status, output, hint }, user, logger);
 
   // User-scoped: a peer of account A must never resolve account B's call.
-  const outcome = PendingCalls.complete(
-    taskId,
-    { status, output },
-    props.user.id,
-  );
+  const outcome = PendingCalls.complete(callId, { status, output }, user.id);
   if (outcome.kind === "foreign") {
     logger.warn(
       "[RouteExecute] tool-execute-result: pending call belongs to another user — dropped",
-      { callId: taskId, userId: props.user.id },
+      { callId, userId: user.id },
     );
     return;
   }
@@ -181,17 +210,17 @@ export async function handleToolResult(
     // unbounded resumed AI turn (prod 2026-12-14 y02TJwgC94BWAA_- /
     // _8wYN043PtjpiWpB: 90s default route timeout). Detach has no parked task.
     void TaskCompletion.enableAndFireParkedResumeTask({
-      taskId,
+      taskId: callId,
       status,
       output: storedOutput,
-      locale: props.locale,
+      locale,
       logger,
       abortSignal: new AbortController().signal,
-      expectedUserId: props.user.id,
+      expectedUserId: user.id,
     }).catch((err: Error) => {
       logger.error(
         "[RouteExecute] tool-execute-result: parked revival failed",
-        { callId: taskId, error: err.message },
+        { callId, error: err.message },
       );
     });
     return;
@@ -211,14 +240,14 @@ export async function handleToolResult(
     await db
       .insert(pendingCallResults)
       .values({
-        callId: pendingResultKey(props.user.id, taskId),
+        callId: pendingResultKey(user.id, callId),
         status,
         output,
       })
       .onConflictDoNothing()
       .catch((err: Error) => {
         logger.warn("[RouteExecute] failed to persist detached tool result", {
-          callId: taskId,
+          callId,
           error: err.message,
         });
       });
@@ -228,20 +257,37 @@ export async function handleToolResult(
       .where(lt(pendingCallResults.createdAt, new Date(Date.now() - 3_600_000)))
       .catch(() => undefined);
 
-    // Parked-thread wakeUp: revive the thread asynchronously from its tool
-    // message after the durable result row has committed so the bridge POST
-    // acks delivery immediately without blocking on the resumed AI turn.
-    void reviveFromToolMessage(
-      taskId,
+    // Parked-thread wakeUp: revive the thread asynchronously after the
+    // durable result row has committed so the bridge POST acks delivery
+    // immediately without blocking on the resumed AI turn. The parked
+    // resume task carries the full revival context and survives restarts
+    // (the process that parked it may be gone); the tool message anchor is
+    // the fallback when nothing was parked.
+    void TaskCompletion.enableAndFireParkedResumeTask({
+      taskId: callId,
       status,
-      storedOutput,
+      output: storedOutput,
+      locale,
       logger,
-      props.user.id,
-    ).catch((err: Error) => {
-      logger.error(
-        "[RouteExecute] tool-execute-result: fallback revival failed",
-        { callId: taskId, error: err.message },
-      );
-    });
+      abortSignal: new AbortController().signal,
+      expectedUserId: user.id,
+    })
+      .then(async (firedParked) =>
+        firedParked
+          ? undefined
+          : reviveFromToolMessage(
+              callId,
+              status,
+              storedOutput,
+              logger,
+              user.id,
+            ),
+      )
+      .catch((err: Error) => {
+        logger.error(
+          "[RouteExecute] tool-execute-result: fallback revival failed",
+          { callId, error: err.message },
+        );
+      });
   }
 }

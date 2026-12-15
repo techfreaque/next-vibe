@@ -733,23 +733,68 @@ export class CronTasksRepository {
   }
 
   /**
-   * Merge additional fields into a task's taskInput, then enable it.
-   * Used when revival context (wakeUpStatus/wakeUpResult) is only known at result time.
-   * Returns true if the row was found and updated.
+   * Settle a parked task once: merge the result fields into its taskInput and
+   * enable it, unless `settledKey` is already in its taskInput (an earlier
+   * settle ran). Used when revival context (wakeUpStatus/wakeUpResult) is
+   * only known at result time.
    */
-  static async enableWithTaskInputMerge(
+  static async enableWithTaskInputMergeOnce(
     id: string,
     extraInput: Record<string, WidgetData>,
-  ): Promise<boolean> {
-    const result = await db
+    settledKey: string,
+  ): Promise<"merged" | "already-settled" | "missing"> {
+    const merged = await db
       .update(cronTasks)
       .set({
         enabled: true,
         updatedAt: new Date(),
         taskInput: sql`${cronTasks.taskInput} || ${JSON.stringify(extraInput)}::jsonb`,
       })
-      .where(eq(cronTasks.id, id));
-    return (result.rowCount ?? 0) > 0;
+      .where(
+        and(
+          eq(cronTasks.id, id),
+          sql`${cronTasks.taskInput}->>${settledKey} IS NULL`,
+        ),
+      )
+      .returning({ id: cronTasks.id });
+    if (merged.length > 0) {
+      return "merged";
+    }
+    const [existing] = await db
+      .select({ id: cronTasks.id })
+      .from(cronTasks)
+      .where(eq(cronTasks.id, id))
+      .limit(1);
+    return existing ? "already-settled" : "missing";
+  }
+
+  /**
+   * Settle a parked task once WITHOUT firing it: merge the result fields,
+   * mark its last run failed and keep it disabled. For a parked call whose
+   * revival would land in a conversation that already moved on. False when
+   * the task is gone or an earlier settle ran (`settledKey` present).
+   */
+  static async settleParkedWithoutFiring(
+    id: string,
+    extraInput: Record<string, WidgetData>,
+    settledKey: string,
+  ): Promise<boolean> {
+    const settled = await db
+      .update(cronTasks)
+      .set({
+        enabled: false,
+        lastExecutionStatus: CronTaskStatus.FAILED,
+        updatedAt: new Date(),
+        taskInput: sql`${cronTasks.taskInput} || ${JSON.stringify(extraInput)}::jsonb`,
+      })
+      .where(
+        and(
+          eq(cronTasks.id, id),
+          sql`${cronTasks.taskInput}->>${settledKey} IS NULL`,
+        ),
+      )
+      .returning({ id: cronTasks.id });
+    return settled.length > 0;
   }
 
   /** Delete tasks by ids — best-effort. */

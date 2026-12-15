@@ -55,6 +55,9 @@ import {
 import { scopedTranslation as revivalScopedTranslation } from "../revival/i18n";
 import type { WakeUpConfirmRaceResult } from "./types-dispatch";
 
+/** Id prefix of the disabled resume-stream task a parked call revives through. */
+export const PARKED_RESUME_TASK_PREFIX = "resume-stream-parked-";
+
 export class TaskCompletion {
   /**
    * Serialize a handler's fail() response into the stored task output,
@@ -844,7 +847,7 @@ export class TaskCompletion {
       logger,
     } = opts;
 
-    const resumeTaskId = `resume-stream-parked-${taskId}`;
+    const resumeTaskId = `${PARKED_RESUME_TASK_PREFIX}${taskId}`;
 
     await CronTasksRepository.insertTypedOrIgnore(revivalEndpoints.POST, {
       id: resumeTaskId,
@@ -905,7 +908,7 @@ export class TaskCompletion {
     expectedUserId?: string;
   }): Promise<boolean> {
     const { taskId, status, output, locale, logger, abortSignal } = params;
-    const parkedId = `resume-stream-parked-${taskId}`;
+    const parkedId = `${PARKED_RESUME_TASK_PREFIX}${taskId}`;
     if (params.expectedUserId !== undefined) {
       const [ownerRow] = await db
         .select({ userId: cronTasks.userId })
@@ -931,12 +934,25 @@ export class TaskCompletion {
     if (wakeUpResult !== undefined) {
       extraInput["wakeUpResult"] = wakeUpResult;
     }
-    const found = await CronTasksRepository.enableWithTaskInputMerge(
+    // A parked task stands for ONE pending result and fires once. A second
+    // settle (a late peer result after the call was failed for a lost peer,
+    // or a deadline in another process) finds wakeUpStatus already merged
+    // and leaves the revival that already ran alone. `true`: a parked task
+    // owns this call, so callers must not fall back to another revival.
+    const settle = await CronTasksRepository.enableWithTaskInputMergeOnce(
       parkedId,
       extraInput,
+      "wakeUpStatus",
     );
-    if (!found) {
+    if (settle === "missing") {
       return false;
+    }
+    if (settle === "already-settled") {
+      logger.debug(
+        "[TaskCompletion] parked resume-stream already settled - not fired again",
+        { parkedId, taskId, wakeUpStatus },
+      );
+      return true;
     }
     logger.debug(
       "[TaskCompletion] Enabled parked resume-stream task for fire",

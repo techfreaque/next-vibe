@@ -13,6 +13,9 @@ export const STALE_RUN_LOCAL_THRESHOLD_MINUTES = 10;
 export const STALE_RUN_REMOTE_THRESHOLD_MINUTES = 30;
 export const STALE_RUN_BATCH_SIZE = 50;
 
+/** The reaper runs every 5 minutes (task.ts). */
+export const STALE_RUN_SWEEP_INTERVAL_MINUTES = 5;
+
 /**
  * Queued messages only auto-start when the user queued one this recently. A
  * queue left behind months ago (prod had 16 messages from August) would

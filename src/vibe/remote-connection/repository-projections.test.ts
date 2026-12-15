@@ -12,6 +12,11 @@ void mock.module("../database", () => ({ db: testDb }));
 
 beforeAll(async () => {
   await pg.exec(`
+    CREATE TABLE users (
+      id uuid PRIMARY KEY,
+      is_active boolean NOT NULL DEFAULT true,
+      is_banned boolean NOT NULL DEFAULT false
+    );
     CREATE TABLE remote_connections (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       user_id uuid NOT NULL,
@@ -113,6 +118,8 @@ describe("remote_connections narrow projections and SQL capability lookups", () 
       makeCapability("gamma_tool", "hermes"),
     ];
 
+    // Connections of a suspended or banned owner are filtered out.
+    await pg.query(`INSERT INTO users (id) VALUES ($1)`, [userId]);
     await pg.query(
       `INSERT INTO remote_connections (
          user_id, instance_id, remote_url, token, lead_id,
@@ -139,6 +146,7 @@ describe("remote_connections narrow projections and SQL capability lookups", () 
       token: "secret-jwt-token",
       leadId: "lead-h",
       isReverseEntry: false,
+      remoteUserId: null,
     });
     expect(transport !== null && "capabilities" in transport).toBe(false);
 

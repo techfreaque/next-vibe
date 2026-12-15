@@ -1064,6 +1064,7 @@ export class TurnTiming {
       const remoteOutcome = slowStep?.longestToolRemoteDispatch?.outcome;
       if (
         remoteOutcome === "wait-upgraded" ||
+        remoteOutcome === "peer-lost" ||
         remoteOutcome === "result-channel-lost"
       ) {
         return `remote-${remoteOutcome}`;

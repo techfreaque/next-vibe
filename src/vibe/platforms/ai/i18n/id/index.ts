@@ -80,6 +80,18 @@ export const translations: typeof enTranslations = {
           detail:
             'Tidak ada server lokal di {{hubUrl}} untuk menerima hasil "{{toolName}}" dari {{instanceId}} ({{detail}}). Jalankan dulu (`vibe dev`, atau `vibe --hermes dev` untuk Hermes), lalu coba lagi.',
         },
+        peerOffline: {
+          detail:
+            'Instance "{{instanceId}}" sedang offline: tidak ada koneksi terbuka ke server ini, jadi "{{toolName}}" tidak dikirim. Jalankan atau sambungkan ulang instance itu, lalu coba lagi.',
+        },
+        peerLost: {
+          detail:
+            'Instance "{{instanceId}}" terputus sebelum "{{toolName}}" mengembalikan hasil, jadi hasil itu tidak akan sampai. Jalankan atau sambungkan ulang instance itu, lalu coba lagi.',
+        },
+        remoteDeadline: {
+          detail:
+            'Instance "{{instanceId}}" tidak mengirim hasil "{{toolName}}" sebelum batas waktu. Panggilan dihentikan, coba lagi atau periksa instance itu.',
+        },
         instanceNotConnected: {
           detail:
             'Tidak ada instance terhubung bernama "{{instanceId}}". Hapus instanceId agar "{{toolName}}" berjalan di sini, atau pakai id instance dari koneksi Anda.',

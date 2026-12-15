@@ -206,6 +206,10 @@ export const OperationalOutcome = {
     "[RouteExecute] Model named a tool not listed in the peer's capability snapshot",
   REMOTE_WAIT_CALLER_CANCELLED:
     "[RouteExecute] Remote wait ended because its caller stopped",
+  // The peer is reached only through the socket it holds to this hub and no
+  // such socket is open: the call is refused before it is sent.
+  REMOTE_PEER_OFFLINE_REFUSED:
+    "[RouteExecute] Peer instance offline, call refused before dispatch",
   CSRF_GOOGLE_PROXY_REJECTED:
     "[CSRF] Mutating request relayed by a Google user-triggered proxy rejected",
   INVALID_SKILL_LANDING_LINK: "Public skill landing rejected a null link",

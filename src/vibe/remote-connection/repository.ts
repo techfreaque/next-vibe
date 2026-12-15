@@ -784,6 +784,8 @@ export class RemoteConnectionRepository {
     token: string | null;
     leadId: string;
     isReverseEntry: boolean;
+    /** The peer-side user id; names the peer's connector socket (peer-presence.ts). */
+    remoteUserId: string | null;
   } | null> {
     const [row] = await db
       .select({
@@ -795,6 +797,7 @@ export class RemoteConnectionRepository {
         token: remoteConnections.token,
         leadId: remoteConnections.leadId,
         isReverseEntry: remoteConnections.isReverseEntry,
+        remoteUserId: remoteConnections.remoteUserId,
       })
       .from(remoteConnections)
       .where(
@@ -817,6 +820,7 @@ export class RemoteConnectionRepository {
       localUrl: row.localUrl,
       leadId: row.leadId,
       isReverseEntry: row.isReverseEntry,
+      remoteUserId: row.remoteUserId ?? null,
       token: row.token
         ? RemoteConnectionRepository.decryptToken(row.token)
         : null,

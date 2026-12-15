@@ -79,6 +79,18 @@ export const translations: typeof enTranslations = {
           detail:
             'Nessun server locale su {{hubUrl}} per ricevere il risultato di "{{toolName}}" da {{instanceId}} ({{detail}}). Avvialo prima (`vibe dev`, oppure `vibe --hermes dev` per Hermes) e riprova.',
         },
+        peerOffline: {
+          detail:
+            'L\'istanza "{{instanceId}}" è offline: non ha nessuna connessione aperta con questo server, quindi "{{toolName}}" non è stato inviato. Avviala o ricollegala, poi riprova.',
+        },
+        peerLost: {
+          detail:
+            'L\'istanza "{{instanceId}}" è andata offline prima che "{{toolName}}" restituisse un risultato, che quindi non arriverà più. Avviala o ricollegala, poi riprova.',
+        },
+        remoteDeadline: {
+          detail:
+            'L\'istanza "{{instanceId}}" non ha inviato il risultato di "{{toolName}}" entro la scadenza. La chiamata è stata interrotta: riprova o controlla quell\'istanza.',
+        },
         instanceNotConnected: {
           detail:
             'Nessuna istanza collegata "{{instanceId}}". Togli instanceId per eseguire "{{toolName}}" qui, oppure usa l\'id di una delle tue connessioni.',
