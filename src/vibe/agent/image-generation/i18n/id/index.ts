@@ -104,6 +104,8 @@ export const translations: typeof enTranslations = {
         "Gambar dari tautan di {{host}} gagal dimuat (HTTP {{status}}). Periksa tautan atau unggah gambar. Kredit Anda tidak dipotong.",
       referenceUnavailable:
         "Gambar acuan tidak tersedia. Gambar mungkin sudah dihapus atau berasal dari obrolan yang tidak dapat Anda buka. Gunakan gambar dari obrolan ini atau unggah kembali.",
+      referenceUnreadable:
+        "{{model}} tidak bisa membaca gambar acuan ini. Tidak ada biaya yang ditagih. Simpan sebagai PNG atau JPEG lalu unggah lagi, atau pilih model lain.",
       validation_failed: {
         title: "Kesalahan validasi",
         description: "Periksa prompt dan pengaturan Anda",

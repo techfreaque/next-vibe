@@ -105,6 +105,8 @@ export const translations: typeof enTranslations = {
         "Não foi possível carregar a imagem em {{host}} (HTTP {{status}}). Confira o link ou envie o arquivo. Nenhum crédito foi cobrado.",
       referenceUnavailable:
         "A imagem de referência foi excluída ou está em uma conversa que você não pode acessar. Use uma imagem desta conversa ou envie o arquivo de novo.",
+      referenceUnreadable:
+        "{{model}} não consegue ler esta imagem de referência. Nada foi cobrado. Salve como PNG ou JPEG e envie de novo, ou escolha outro modelo.",
       validation_failed: {
         title: "Erro de validação",
         description: "Confira o prompt e as configurações",

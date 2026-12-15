@@ -105,6 +105,8 @@ export const translations: typeof enTranslations = {
         "Le lien d'image vers {{host}} ne se charge pas (HTTP {{status}}). Vérifie le lien ou importe l'image. Rien ne t'a été facturé.",
       referenceUnavailable:
         "L'image de référence n'est pas disponible. Elle a été supprimée, ou elle appartient à une discussion que vous ne pouvez pas ouvrir. Utilisez une image de cette discussion ou renvoyez-la.",
+      referenceUnreadable:
+        "{{model}} ne peut pas lire cette image de référence. Rien n'a été facturé. Enregistrez-la en PNG ou JPEG et renvoyez-la, ou choisissez un autre modèle.",
       validation_failed: {
         title: "Erreur de validation",
         description: "Vérifiez votre prompt et vos réglages",

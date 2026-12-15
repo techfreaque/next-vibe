@@ -345,7 +345,7 @@ async function stageModelsLabImage(params: {
   const uploadDataUri = await prepareInlineFrameImage(
     dataUri,
     logger,
-    "[ModelsLab Video] WebP frame conversion failed",
+    "[ModelsLab Video] Frame conversion to PNG failed",
   );
   const response = await fetchImpl(MODELSLAB_BASE64_UPLOAD_URL, {
     method: "POST",

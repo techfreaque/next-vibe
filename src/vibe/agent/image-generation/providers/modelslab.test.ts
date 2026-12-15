@@ -341,6 +341,77 @@ test("uploads an inline WebP reference as PNG", async () => {
   );
 });
 
+test("uploads an inline GIF reference as PNG (the upload API rejects GIF)", async () => {
+  const { default: sharp } = await import("sharp");
+  const gif = await sharp({
+    create: {
+      width: 4,
+      height: 4,
+      channels: 3,
+      background: { r: 10, g: 20, b: 30 },
+    },
+  })
+    .gif()
+    .toBuffer();
+  const inputMediaUrl = `data:image/gif;base64,${gif.toString("base64")}`;
+  const { result, calls } = run(
+    "gemini-3.1-t2i",
+    [
+      mockResponse({ status: "success", output: [IMAGE] }),
+      mockResponse({ status: "success", proxy_links: IMAGE }),
+    ],
+    { inputMediaUrl },
+  );
+  expect((await result).success).toBe(true);
+  expect(calls[0]?.url).toBe(`${API}/v6/base64_to_url`);
+  expect(String(calls[0]?.body.base64_string)).toStartWith(
+    "data:image/png;base64,",
+  );
+});
+
+test("a refused reference upload says so and hands over to the next route", async () => {
+  using warning = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const refused = (): Response =>
+    mockResponse({
+      status: "error",
+      message: "base64 string format not supported",
+    });
+  const alone = await run("nano-banana-pro", [refused()], {
+    inputMediaUrl: "data:image/png;base64,AAAA",
+  }).result;
+  expect(alone.success).toBe(false);
+  if (alone.success) {
+    return;
+  }
+  // The bytes came from this chat: never "deleted or not yours".
+  expect(alone.message).toContain("could not read this reference image");
+  expect(providerJobFailures(alone)).toBeUndefined();
+
+  const { result, calls } = run("nano-banana-pro", [refused()], {
+    inputMediaUrl: "data:image/png;base64,AAAA",
+    nextRouteAvailable: true,
+  });
+  const handedOver = await result;
+  expect(handedOver.success).toBe(false);
+  expect(calls).toHaveLength(1);
+  if (handedOver.success) {
+    return;
+  }
+  expect(providerJobFailures(handedOver)).toEqual([
+    expect.objectContaining({
+      provider: "ModelsLab",
+      stage: "reference-upload",
+      httpStatus: 200,
+      status: "error",
+      message: "base64 string format not supported",
+    }),
+  ]);
+  expect(warning).toHaveBeenCalledWith(
+    "[ModelsLab Image] Reference upload failed",
+    expect.objectContaining({ providerStatus: "error" }),
+  );
+});
+
 test("stops when a v6 job reports a final (non provider-side) failure", async () => {
   using warning = spyOn(logger, "warn").mockImplementation(() => undefined);
   const { result, calls } = run("z-image-base", [

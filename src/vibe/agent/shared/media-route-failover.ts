@@ -16,7 +16,7 @@ import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
 /** One provider-side job failure, kept as failover evidence. */
 export type ProviderJobFailure = {
   provider: string;
-  stage: "submit" | "poll";
+  stage: "reference-upload" | "submit" | "poll";
   httpStatus: number;
   status: string | null;
   code: string | null;

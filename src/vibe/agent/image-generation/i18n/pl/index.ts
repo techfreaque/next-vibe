@@ -100,9 +100,11 @@ export const translations: typeof enTranslations = {
       referenceNotImage:
         "Link z {{host}} otwiera stronę, a nie plik obrazu. Użyj bezpośredniego linku do obrazu (prawy klik na obraz, kopiuj adres obrazu) albo wgraj plik.",
       referenceUnreachable:
-        "Link do obrazu z {{host}} się nie ładuje (HTTP {{status}}). Sprawdź link albo wgraj obraz. Nic nie pobraliśmy.",
+        "Link do obrazu z {{host}} się nie ładuje (HTTP {{status}}). Sprawdź link albo wgraj obraz. Nie pobraliśmy żadnej opłaty.",
       referenceUnavailable:
         "Obraz referencyjny jest niedostępny. Został usunięty albo należy do czatu, do którego nie masz dostępu. Użyj obrazu z tego czatu albo wgraj go ponownie.",
+      referenceUnreadable:
+        "{{model}} nie odczyta tego obrazu referencyjnego. Nie pobraliśmy żadnej opłaty. Zapisz go jako PNG albo JPEG i wgraj ponownie albo wybierz inny model.",
       validation_failed: {
         title: "Błąd walidacji",
         description: "Sprawdź swój opis i ustawienia",

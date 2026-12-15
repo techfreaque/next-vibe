@@ -104,6 +104,8 @@ export const translations: typeof enTranslations = {
         "Il link dell'immagine su {{host}} non si carica (HTTP {{status}}). Controlla il link o carica l'immagine. Non ti è stato addebitato nulla.",
       referenceUnavailable:
         "L'immagine di riferimento non è disponibile. E 'stato cancellato, o appartiene a una chat che non si può aprire. Utilizzare un'immagine da questa chat o caricarlo di nuovo.",
+      referenceUnreadable:
+        "{{model}} non riesce a leggere questa immagine di riferimento. Non ti è stato addebitato nulla. Salvala come PNG o JPEG e caricala di nuovo, oppure scegli un altro modello.",
       validation_failed: {
         title: "Errore di convalida",
         description: "Controllare il prompt e le impostazioni",

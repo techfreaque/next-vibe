@@ -350,7 +350,7 @@ export async function generateVideoWithOpenRouter(params: {
       ? await prepareInlineFrameImage(
           frame.url,
           logger,
-          "[OpenRouter Video] WebP frame conversion failed",
+          "[OpenRouter Video] Frame conversion to PNG failed",
         )
       : frame.url;
     if (frame.role === "first") {

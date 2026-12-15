@@ -726,12 +726,14 @@ export async function generateImageWithModelsLab(params: {
       transportStage = "reference-upload";
       // V7 validates each init_image entry as a URL. Stage browser uploads
       // and private attachment bytes with ModelsLab's temporary upload API.
-      // Private generated images arrive as inline WebP; the temporary upload
-      // API takes PNG/JPEG (the video adapter normalizes the same way).
+      // The temporary upload API takes PNG/JPEG only: private generated
+      // images arrive as inline WebP and uploads can be GIF (prod 12-15:
+      // "base64 string format not supported"), so both become PNG first
+      // (the video adapter normalizes the same way).
       const uploadDataUri = await prepareInlineFrameImage(
         referenceUrl,
         logger,
-        "[ModelsLab Image] WebP reference conversion failed",
+        "[ModelsLab Image] Reference conversion to PNG failed",
       );
       const uploadResponse = await fetchImpl(
         `${MODELSLAB_IMAGE_API}/v6/base64_to_url`,
@@ -776,10 +778,34 @@ export async function generateImageWithModelsLab(params: {
           uploadedMimeType: uploadDataUri.slice(5, uploadDataUri.indexOf(";")),
           base64Chars: referenceUrl.length,
         });
-        return fail({
-          message: t("post.errors.referenceUnavailable"),
+        // Nothing was submitted, so nothing is billed. The bytes are ours and
+        // readable (they were inlined from this chat), so "deleted or not
+        // yours" was the wrong answer (prod 12-15 GIF reference). Another
+        // vendor of the same model may take the image as is.
+        const rejected = fail({
+          message: t("post.errors.referenceUnreadable", {
+            model: providerModel,
+          }),
           errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         });
+        if (nextRouteAvailable) {
+          return markRetryableElsewhere(rejected, [
+            {
+              provider: "ModelsLab",
+              stage: "reference-upload",
+              httpStatus: uploadResponse.status,
+              status: uploaded?.success ? uploaded.data.status : null,
+              code: uploaded?.success ? (uploaded.data.code ?? null) : null,
+              message: uploaded?.success
+                ? (uploaded.data.message ?? null)
+                : uploadText.slice(0, 300),
+              jobId: null,
+              pollAttempt: null,
+              elapsedMs: Math.round(performance.now() - startedAt),
+            },
+          ]);
+        }
+        return rejected;
       }
       referenceUrl = url;
     }

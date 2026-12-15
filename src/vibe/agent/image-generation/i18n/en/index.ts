@@ -103,6 +103,8 @@ export const translations = {
         "The image link on {{host}} does not load (HTTP {{status}}). Check the link or upload the image instead. You were not charged.",
       referenceUnavailable:
         "The reference image is not available. It was deleted, or it belongs to a chat you cannot open. Use an image from this chat or upload it again.",
+      referenceUnreadable:
+        "{{model}} could not read this reference image. Nothing was charged. Save it as PNG or JPEG and upload it again, or pick another model.",
       validation_failed: {
         title: "Validation Error",
         description: "Please check your prompt and settings",

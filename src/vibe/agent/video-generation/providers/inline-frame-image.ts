@@ -6,14 +6,27 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { parseBase64DataUri } from "../../shared/media-generation";
 
-// Private generated images reach providers as inline WebP. Normalize them for
-// upload endpoints that expect PNG or JPEG, preserving dimensions and alpha.
+/** Inline image types upload endpoints (ModelsLab base64_to_url) take as is. */
+const PASSTHROUGH_INLINE_PREFIXES = [
+  "data:image/png;",
+  "data:image/jpeg;",
+  "data:image/jpg;",
+] as const;
+
+// Private generated images reach providers as inline WebP, user uploads can be
+// GIF, AVIF, TIFF and so on. Normalize every inline image that is not PNG or
+// JPEG for upload endpoints that expect those, preserving dimensions and
+// alpha (an animated GIF keeps its first frame). ModelsLab answered a 4.8 MB
+// GIF reference with "base64 string format not supported" (prod 2026-12-15).
 export async function prepareInlineFrameImage(
   url: string,
   logger: EndpointLogger,
   conversionFailureMessage: string,
 ): Promise<string> {
-  if (!url.startsWith("data:image/webp;")) {
+  if (
+    !url.startsWith("data:image/") ||
+    PASSTHROUGH_INLINE_PREFIXES.some((prefix) => url.startsWith(prefix))
+  ) {
     return url;
   }
   const inline = parseBase64DataUri(url);
@@ -34,6 +47,8 @@ export async function prepareInlineFrameImage(
   } catch (error) {
     logger.warn(conversionFailureMessage, {
       reason: parseError(error).message,
+      mimeType: url.slice(5, url.indexOf(";")),
+      base64Chars: inline.base64.length,
     });
   }
   return url;
