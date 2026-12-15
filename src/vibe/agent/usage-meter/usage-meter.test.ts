@@ -14,6 +14,12 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { userRoles } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import {
+  clearLocalBroadcast,
+  getLocalBroadcast,
+  registerLocalBroadcast,
+} from "next-vibe/realtime/core/local-broadcast";
+import { LocalPubSubAdapter } from "next-vibe/realtime/server/pubsub/local-adapter";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 
 import {
@@ -59,7 +65,21 @@ const apiModel = chatModelOptionsPool.find(
   (route) => route.apiProvider === ApiProvider.OPENROUTER,
 );
 
+const broadcast = new LocalPubSubAdapter();
+const previousBroadcast = getLocalBroadcast();
+
 beforeAll(async () => {
+  registerLocalBroadcast({
+    broadcastToAll: (channel, event, data) =>
+      broadcast.publish(channel, event, data),
+    broadcastBatch: (events) => {
+      for (const { channel, event, data } of events) {
+        broadcast.publish(channel, event, data);
+      }
+    },
+    isChannelLive: () => true,
+    closeConnectorSocket: () => undefined,
+  });
   const database = { ...(await import("next-vibe/database/index")) };
   const client = { ...(await import("next-vibe/database/client")) };
   void mock.module("next-vibe/database/index", () => ({
@@ -91,6 +111,11 @@ beforeAll(async () => {
 
 afterAll(async () => {
   coreEnv.NEXT_PUBLIC_VIBE_MODE = initialMode;
+  if (previousBroadcast) {
+    registerLocalBroadcast(previousBroadcast);
+  } else {
+    clearLocalBroadcast();
+  }
   await pg.close();
 });
 
@@ -130,16 +155,11 @@ async function withOfflineStreamReplay(
   const { isFixtureReplayOnly } =
     await import("../ai-stream/testing/fetch-cache");
   const pubsub = await import("next-vibe/realtime/server/pubsub");
-  const { LocalPubSubAdapter } =
-    await import("next-vibe/realtime/server/pubsub/local-adapter");
-  const { clearLocalBroadcast, registerLocalBroadcast } =
-    await import("next-vibe/realtime/core/local-broadcast");
   const messageIndex = await import("../cortex/embeddings/message-embed");
   const desktop = await import("../desktop/shared/repository");
   const replayMode = process.env["VIBE_FIXTURE_REPLAY_ONLY"];
   const instanceMode = coreEnv.NEXT_PUBLIC_VIBE_MODE;
   process.env["VIBE_FIXTURE_REPLAY_ONLY"] = "1";
-  const broadcast = new LocalPubSubAdapter();
   const adapter = spyOn(pubsub, "getPubSubAdapter").mockReturnValue(broadcast);
   const inputIndex = spyOn(
     messageIndex,
@@ -156,23 +176,11 @@ async function withOfflineStreamReplay(
       globalThis.fetch,
     ),
   );
-  registerLocalBroadcast({
-    broadcastToAll: (channel, event, data) =>
-      broadcast.publish(channel, event, data),
-    broadcastBatch: (events) => {
-      for (const { channel, event, data } of events) {
-        broadcast.publish(channel, event, data);
-      }
-    },
-    isChannelLive: () => true,
-    closeConnectorSocket: () => undefined,
-  });
   try {
     expect(isFixtureReplayOnly(undefined)).toBe(true);
     await run();
     expect(outsideReplay).not.toHaveBeenCalled();
   } finally {
-    clearLocalBroadcast();
     adapter.mockRestore();
     inputIndex.mockRestore();
     replyIndex.mockRestore();
