@@ -893,6 +893,7 @@ export const translations: typeof enTranslations = {
     callMode: "Mode panggilan",
     callModeDescription: "AI akan merespons dengan suara",
     tapToRecord: "Ketuk untuk merekam",
+    tapToPlay: "Ketuk untuk memutar jawaban",
     recording: {
       paused: "Dijeda",
       resume: "Lanjutkan",

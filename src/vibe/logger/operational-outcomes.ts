@@ -46,6 +46,11 @@ export const OperationalOutcome = {
   CRAWLER_IMAGE_SKIPPED: "[browser] Automated crawler skipped image fetch",
   FOREIGN_SCRIPT_LOAD_FAILED:
     "[browser] Foreign cross-origin script failed to load",
+  // play() refused a streamed TTS chunk (autoplay policy: the tap that unlocked
+  // playback expired before the answer arrived). The chunk and the rest of the
+  // queue wait, and a tap-to-play control resumes them.
+  TTS_AUTOPLAY_BLOCKED:
+    "[TTS-PLAY] Autoplay blocked by the browser, tap-to-play offered",
   LOCAL_MEDIA_FORMAT_UNSUPPORTED:
     "[media] Local file codec unsupported by the browser, file row shown",
   FOREIGN_SOURCELESS_IMAGE:
@@ -432,6 +437,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.CRAWLER_IMAGE_SKIPPED,
   OperationalOutcome.FOREIGN_SCRIPT_LOAD_FAILED,
   OperationalOutcome.FOREIGN_SOURCELESS_IMAGE,
+  OperationalOutcome.TTS_AUTOPLAY_BLOCKED,
   OperationalOutcome.LOCAL_MEDIA_FORMAT_UNSUPPORTED,
   OperationalOutcome.CONTENT_FILTER_BUBBLE_SHOWN,
   OperationalOutcome.CONTEXT_REFUSAL_BUBBLE_SHOWN,

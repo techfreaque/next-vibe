@@ -885,6 +885,7 @@ export const translations: typeof enTranslations = {
     callMode: "Anrufmodus",
     callModeDescription: "KI antwortet mit Sprache",
     tapToRecord: "Zum Aufnehmen tippen",
+    tapToPlay: "Zum Abspielen der Antwort tippen",
     recording: {
       paused: "Pausiert",
       resume: "Fortsetzen",

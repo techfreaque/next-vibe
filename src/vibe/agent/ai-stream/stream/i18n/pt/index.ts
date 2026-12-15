@@ -899,6 +899,7 @@ export const translations: typeof enTranslations = {
     callMode: "Modo de chamada",
     callModeDescription: "A IA vai responder por voz",
     tapToRecord: "Toque para gravar",
+    tapToPlay: "Toque para ouvir a resposta",
     recording: {
       paused: "Em pausa",
       resume: "Retomar",

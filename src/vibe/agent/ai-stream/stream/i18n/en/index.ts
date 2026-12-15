@@ -883,6 +883,7 @@ export const translations = {
     callMode: "Call mode",
     callModeDescription: "AI will respond with voice",
     tapToRecord: "Tap to record",
+    tapToPlay: "Tap to play the answer",
     recording: {
       paused: "Paused",
       resume: "Resume",

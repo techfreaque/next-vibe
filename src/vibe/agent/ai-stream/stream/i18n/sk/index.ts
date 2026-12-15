@@ -888,6 +888,7 @@ export const translations: typeof enTranslations = {
     callMode: "Volací režim",
     callModeDescription: "AI bude reagovať hlasom",
     tapToRecord: "Ťuknutím spustiť nahrávanie",
+    tapToPlay: "Ťuknutím prehrať odpoveď",
     recording: {
       paused: "Pozastavené",
       resume: "Pokračovať",

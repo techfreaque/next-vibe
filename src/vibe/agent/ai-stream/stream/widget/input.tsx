@@ -117,6 +117,7 @@ import { InferenceAccessCard } from "./inference-access-card";
 import { assessMediaRequest, recommendMediaModel } from "./media-compatibility";
 import { OutOfCreditsCard, SignInToPostCard } from "./out-of-credits-card";
 import { Selector } from "./selector";
+import { TapToPlayButton } from "./tap-to-play-button";
 import { ToolsButton } from "./tools-button";
 import { useInputHandlers } from "./use-input-handlers";
 
@@ -1230,6 +1231,9 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
               </Tooltip>
             </TooltipProvider>
           )}
+
+          {/* Browser refused autoplay of the spoken answer: tap to start it */}
+          <TapToPlayButton label={t("voiceMode.tapToPlay")} logger={logger} />
 
           {/* Stop button (visible when streaming) */}
           {showStopButton && (

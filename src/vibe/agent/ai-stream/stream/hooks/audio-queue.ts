@@ -7,6 +7,7 @@
  * primed for instant playback - eliminating gaps between chunks.
  */
 
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { getUserActivation } from "next-vibe/ui/lib/media";
 
@@ -18,6 +19,7 @@ import {
   isOwnTeardownAbort,
   SILENT_WAV_DATA_URI,
 } from "../../../text-to-speech/audio-diagnostics";
+import { useAutoplayBlockStore } from "./audio-autoplay-block";
 
 /** How many seconds before the current chunk ends to start preloading the next */
 const PREFETCH_LEAD_TIME_S = 5;
@@ -63,11 +65,35 @@ export class AudioQueueManager {
   private pendingPreloads: Map<number, () => void> = new Map();
   /** Detaches the playing chunk's listeners and settles its promise */
   private currentPlaybackCancel: (() => void) | null = null;
+  /** Set while play() is refused: taps call it to start the waiting chunk. */
+  private resumeBlocked: (() => void) | null = null;
+  /** When the last user gesture unlocked the shared player (activation age). */
+  private lastGestureAt: number | null = null;
   private threadId: string | null = null;
   private discardedThreads = new Set<string>();
 
   constructor(logger: EndpointLogger) {
     this.logger = logger;
+  }
+
+  private clearBlock(): void {
+    this.resumeBlocked = null;
+    if (useAutoplayBlockStore.getState().blockedChunkIndex !== null) {
+      useAutoplayBlockStore.getState().clear();
+    }
+  }
+
+  /**
+   * Start the chunk the browser refused. Call it from the tap handler itself:
+   * play() has to run inside that gesture. Returns false when nothing waits.
+   */
+  resumeBlockedPlayback(): boolean {
+    const resume = this.resumeBlocked;
+    if (!resume) {
+      return false;
+    }
+    resume();
+    return true;
   }
 
   primeForGesture(): void {
@@ -79,6 +105,7 @@ export class AudioQueueManager {
       return;
     }
     const audio = new Audio(SILENT_WAV_DATA_URI);
+    this.lastGestureAt = Date.now();
     this.gesturePlayer = audio;
     this.releasePreloads();
     void audio.play().catch((error: Error) => {
@@ -425,6 +452,7 @@ export class AudioQueueManager {
         this.currentAudioCleanup?.();
         this.currentAudioCleanup = null;
         this.currentPlaybackCancel = null;
+        this.clearBlock();
       };
 
       const onEnded = (): void => {
@@ -452,6 +480,64 @@ export class AudioQueueManager {
         reject(e);
       };
 
+      const playedAfterTap = (): void => {
+        this.clearBlock();
+      };
+
+      /**
+       * The browser refused play(): keep this chunk (and the queue behind it)
+       * waiting and offer a tap-to-play control. The tap runs play() on the
+       * same element inside its own gesture.
+       */
+      const holdForTap = (e: Error, afterTap: boolean): void => {
+        logger.info(OperationalOutcome.TTS_AUTOPLAY_BLOCKED, {
+          chunkIndex,
+          afterTap,
+          errorName: e.name,
+          gesturePrimedElement: audio === this.gesturePlayer,
+          userActivationActive: getUserActivation().isActive,
+          userActivationHasBeenActive: getUserActivation().hasBeenActive,
+          msSinceGestureUnlock:
+            this.lastGestureAt === null
+              ? null
+              : Date.now() - this.lastGestureAt,
+        });
+        this.resumeBlocked = (): void => {
+          void audio.play().then(playedAfterTap, (retry: Error) => {
+            if (cancelled) {
+              return;
+            }
+            if (classifyPlayRejection(retry) === "autoplay-policy") {
+              holdForTap(retry, true);
+              return;
+            }
+            failPlay(retry);
+          });
+        };
+        useAutoplayBlockStore.getState().setBlocked(chunkIndex);
+      };
+
+      const failPlay = (e: Error): void => {
+        logger.error("[TTS-PLAY] play() failed", e, {
+          ...describeAudioElement(audio),
+          ...describeAudioSource(audio, audioData),
+          component: "AudioQueueManager",
+          chunkIndex,
+          failureKind: classifyPlayRejection(e),
+          stoppedByUs: cancelled,
+          gesturePrimedElement: audio === this.gesturePlayer,
+          userActivationActive: getUserActivation().isActive,
+          userActivationHasBeenActive: getUserActivation().hasBeenActive,
+        });
+        this.clearBlock();
+        if (cancelled) {
+          // stop() already detached and settled this playback
+          return;
+        }
+        detach();
+        reject(e);
+      };
+
       const startPlayback = (): void => {
         playRequested = true;
         audio.play().catch((e: Error) => {
@@ -462,27 +548,11 @@ export class AudioQueueManager {
           if (isOwnTeardownAbort(e, cancelled)) {
             return;
           }
-          logger.error("[TTS-PLAY] play() failed", e, {
-            ...describeAudioElement(audio),
-            ...describeAudioSource(audio, audioData),
-            component: "AudioQueueManager",
-            chunkIndex,
-            failureKind: classifyPlayRejection(e),
-            stoppedByUs: cancelled,
-            gesturePrimedElement: audio === this.gesturePlayer,
-            // Autoplay rejections: was there a user gesture at all, and is it
-            // still transient-active? iOS needs play() inside the gesture;
-            // streamed chunks start later (fix: one element unlocked on the
-            // send/mic tap and reused for every chunk).
-            userActivationActive: getUserActivation().isActive,
-            userActivationHasBeenActive: getUserActivation().hasBeenActive,
-          });
-          if (cancelled) {
-            // stop() already detached and settled this playback
+          if (!cancelled && classifyPlayRejection(e) === "autoplay-policy") {
+            holdForTap(e, false);
             return;
           }
-          detach();
-          reject(e);
+          failPlay(e);
         });
       };
 
@@ -539,6 +609,7 @@ export class AudioQueueManager {
       this.currentAudio = null;
     }
     this.isPlaying = false;
+    this.clearBlock();
     this.releasePreloads();
     this.nextExpectedChunk = 0;
 
