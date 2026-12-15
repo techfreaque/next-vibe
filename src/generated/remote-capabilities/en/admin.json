@@ -1040336,6 +1040336,318 @@
           },
           "schemaType": "primitive"
         },
+        "OUTREACH_ROOT": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Path to the private outreach queues and authoritative sent log on the runner host.",
+          "description": "Path to the private outreach queues and authoritative sent log on the runner host.",
+          "placeholder": "/var/lib/outreach",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "OUTREACH_SENT_LOG": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Legacy override for the authoritative outreach sent log path.",
+          "description": "Legacy override for the authoritative outreach sent log path.",
+          "placeholder": "",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "OUTREACH_DEFERRED_DIR": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Legacy override for the deferred queue directory and shared flock path.",
+          "description": "Legacy override for the deferred queue directory and shared flock path.",
+          "placeholder": "",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "OUTREACH_LEGACY_SENT_ARCHIVE": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Private historical cold-send corpus, if legacy runners use a separate archive.",
+          "description": "Private historical cold-send corpus, if legacy runners use a separate archive.",
+          "placeholder": "/var/lib/outreach-archive/sent-emails-all.txt",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "OUTREACH_DAILY_CAP": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Maximum cold sends per UTC day.",
+          "description": "Maximum cold sends per UTC day.",
+          "placeholder": "",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "OUTREACH_FOLLOWUP_CAP": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Maximum follow-up sends per UTC day.",
+          "description": "Maximum follow-up sends per UTC day.",
+          "placeholder": "",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "OUTREACH_BOUNCE_WINDOW_DAYS": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "UTC days in the rolling outreach bounce window.",
+          "description": "UTC days in the rolling outreach bounce window.",
+          "placeholder": "",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "OUTREACH_BOUNCE_PCT": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Verified bounce percentage above which the cold wave trickles.",
+          "description": "Verified bounce percentage above which the cold wave trickles.",
+          "placeholder": "",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "OUTREACH_BOUNCE_MIN_SENT": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Minimum verified sends before the soft bounce gate applies.",
+          "description": "Minimum verified sends before the soft bounce gate applies.",
+          "placeholder": "",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "OUTREACH_BOUNCE_HARD_PCT": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Verified bounce percentage above which cold sends stop.",
+          "description": "Verified bounce percentage above which cold sends stop.",
+          "placeholder": "",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "OUTREACH_BOUNCE_HARD_MIN_SENT": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Minimum verified sends before the hard bounce gate applies.",
+          "description": "Minimum verified sends before the hard bounce gate applies.",
+          "placeholder": "",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "OUTREACH_UNVERIFIED_BOUNCE_PCT": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Unverified bounce percentage above which cold sends require verification.",
+          "description": "Unverified bounce percentage above which cold sends require verification.",
+          "placeholder": "",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "OUTREACH_TRICKLE_PER_WAVE": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Maximum cold sends per wave during a soft bounce pause.",
+          "description": "Maximum cold sends per wave during a soft bounce pause.",
+          "placeholder": "",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "EMAIL_FROM_EMAIL": {
           "type": "form_field",
           "fieldType": "email",

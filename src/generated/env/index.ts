@@ -49,6 +49,11 @@ import {
   leadsCampaignsEnvSchema,
 } from "../../leads/campaigns/env";
 import {
+  outreachDispatchEnv,
+  outreachDispatchEnvExamples,
+  outreachDispatchEnvSchema,
+} from "../../leads/outreach/dispatch/env";
+import {
   messengerEnv,
   messengerEnvExamples,
   messengerEnvSchema,
@@ -238,6 +243,11 @@ export const envModules: Record<
     schema: leadsCampaignsEnvSchema,
     examples: leadsCampaignsEnvExamples,
   },
+  outreachDispatch: {
+    env: outreachDispatchEnv,
+    schema: outreachDispatchEnvSchema,
+    examples: outreachDispatchEnvExamples,
+  },
   messenger: {
     env: messengerEnv,
     schema: messengerEnvSchema,
@@ -362,6 +372,7 @@ export const envSchema = apiKeysEnvSchema
   .merge(financeEnvSchema)
   .merge(googleSheetsEnvSchema)
   .merge(leadsCampaignsEnvSchema)
+  .merge(outreachDispatchEnvSchema)
   .merge(messengerEnvSchema)
   .merge(imapClientEnvSchema)
   .merge(billMailboxEnvSchema)
