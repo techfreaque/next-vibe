@@ -201,6 +201,13 @@ export class DescribeImageRepository {
           evidence.disposition === "policy-refusal" &&
           (evidence.policyReason === "URL host does not resolve" ||
             evidence.policyReason === UNKNOWN_HOST_REFUSAL);
+        // A public image proxy can reject a copied link with HTTP 400.
+        // Ask for the original image as an upload or a direct link.
+        const rejectedPublicLink =
+          evidence.disposition === "http-failure" &&
+          evidence.status === 400 &&
+          evidence.redirectHops === 0 &&
+          ownPath.ownPathKind === null;
         // A direct link whose host does not exist in DNS points nowhere, like
         // a direct 404 (prod QwUKG2bot07kAVYP: a model asked 8x for a made-up
         // storage host). Not one of our hosts, not a transient DNS failure.
@@ -231,7 +238,7 @@ export class DescribeImageRepository {
           ...ownPath,
           ...(placeholderHost && { placeholderHost: true }),
         });
-        if (unresolvedHost) {
+        if (unresolvedHost || rejectedPublicLink) {
           const { t: tAgent } = agentScopedTranslation.scopedT(locale);
           return fail({
             message: tAgent("media.remoteImageMissing"),

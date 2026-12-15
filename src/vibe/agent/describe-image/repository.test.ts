@@ -352,7 +352,10 @@ it.each([
   },
 );
 
-it("policy-refusal on an unresolvable placeholder host keeps the warning and returns actionable image guidance", async () => {
+it.each([
+  { disposition: "policy-refusal", policyReason: "URL host does not resolve" },
+  { disposition: "http-failure", status: 400 },
+] as const)("keeps the warning and returns actionable image guidance for $disposition", async (failure) => {
   const logger = createEndpointLogger(false, "en-US");
   const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
   const { t } = scopedTranslation.scopedT("en-US");
@@ -379,9 +382,8 @@ it("policy-refusal on an unresolvable placeholder host keeps the warning and ret
     evidence: {
       host: "storage.example.com",
       elapsedMs: 5,
-      disposition: "policy-refusal",
-      policyReason: "URL host does not resolve",
       redirectHops: 0,
+      ...failure,
     },
   });
   const result = await DescribeImageRepository.describeImage(
@@ -408,10 +410,7 @@ it("policy-refusal on an unresolvable placeholder host keeps the warning and ret
     "[DescribeImage] Remote media could not be loaded",
     expect.objectContaining({
       placeholderHost: true,
-      mediaDownload: expect.objectContaining({
-        disposition: "policy-refusal",
-        policyReason: "URL host does not resolve",
-      }),
+      mediaDownload: expect.objectContaining(failure),
     }),
   );
 });
