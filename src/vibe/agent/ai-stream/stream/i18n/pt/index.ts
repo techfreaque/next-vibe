@@ -632,6 +632,8 @@ export const translations: typeof enTranslations = {
       "{{model}} parou de responder. Tente de novo ou escolha outro modelo.",
     providerStallTimeoutPartial:
       "{{model}} parou no meio da resposta. Salvamos o que já estava pronto. Retome, tente de novo ou escolha outro modelo.",
+    antigravityToolPermissionDenied:
+      "O Antigravity interrompeu a tarefa porque uma ferramenta não recebeu permissão.",
     noResponse: "A IA não gerou uma resposta. Tente novamente.",
     creditBudgetReached:
       "Seus créditos acabaram no meio da resposta. Adicione créditos para continuar.",

@@ -637,6 +637,8 @@ export const translations: typeof enTranslations = {
       "{{model}} ha smesso di rispondere. Riprova o scegli un altro modello.",
     providerStallTimeoutPartial:
       "{{model}} si è fermato a metà risposta. La risposta parziale è salvata: continuala, riprova o scegli un altro modello.",
+    antigravityToolPermissionDenied:
+      "Antigravity ha interrotto l’attività perché è stato negato il permesso a uno strumento.",
     noResponse: "Lo AI non ha generato una risposta. Per favore, riprovate.",
     creditBudgetReached:
       "Crediti esauriti. La risposta si è interrotta quando hai finito i crediti. Ricarica per continuare.",

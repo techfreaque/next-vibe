@@ -19,6 +19,7 @@ import {
   jsonObjectSchema,
   jsonSchema,
 } from "../codex/protocol";
+import { ANTIGRAVITY_TOOL_PERMISSION_DENIED } from "./constants";
 
 const usageSchema = z.object({
   inputTokens: z.number().optional(),
@@ -65,7 +66,7 @@ const promptResultSchema = z.object({
 const textPartSchema = z.object({ text: z.string() });
 
 /** Text of an ACP content block, or of a list of tool-call content entries. */
-function contentText(content: Json | undefined): string {
+export function contentText(content: Json | undefined): string {
   if (content === undefined || content === null) {
     return "";
   }
@@ -115,6 +116,11 @@ export class AntigravityNativeMapper {
     return [{ type: "session", sessionId }];
   }
 
+  /** A concurrent ACP prompt starts its own answer block on the same turn. */
+  nextPrompt(): NativeEvent[] {
+    return [...this.closeText(), ...this.closeReasoning()];
+  }
+
   /** Maps one ACP notification. Everything except `session/update` maps to nothing. */
   push(method: string, params: JsonObject): NativeEvent[] {
     if (this.ended || method !== "session/update") {
@@ -158,7 +164,7 @@ export class AntigravityNativeMapper {
       case "tool_call_update": {
         const callId = update.toolCallId;
         if (!callId) {
-          return [];
+          return update.sessionUpdate === "tool_call" ? this.nextPrompt() : [];
         }
         const events: NativeEvent[] = [];
         if (!this.started.has(callId)) {
@@ -218,7 +224,11 @@ export class AntigravityNativeMapper {
   }
 
   /** The `session/prompt` response ended the turn. */
-  finish(result: Json, interrupted: boolean): NativeEvent[] {
+  finish(
+    result: Json,
+    interrupted: boolean,
+    permissionDenied = false,
+  ): NativeEvent[] {
     if (this.ended) {
       return [];
     }
@@ -228,12 +238,22 @@ export class AntigravityNativeMapper {
     const usage = parsed.success ? parsed.data.usage : undefined;
     const resolvedUsage = usage ? toUsage(usage) : this.pendingTurnUsage;
     this.pendingTurnUsage = undefined;
+    const finalText = this.text.trim() ? this.text : this.lastText;
+    const empty = !finalText.trim();
     const status =
-      interrupted || stopReason === "cancelled"
+      interrupted || (stopReason === "cancelled" && !permissionDenied)
         ? "interrupted"
-        : stopReason === "refusal"
+        : stopReason === "refusal" || empty || permissionDenied
           ? "failed"
           : "completed";
+    const error =
+      status === "failed"
+        ? permissionDenied
+          ? ANTIGRAVITY_TOOL_PERMISSION_DENIED
+          : stopReason === "refusal"
+            ? "Antigravity stopped: refusal."
+            : "Antigravity ended the turn without answer text."
+        : undefined;
     return [
       ...this.closeText(),
       ...this.closeReasoning(),
@@ -249,13 +269,11 @@ export class AntigravityNativeMapper {
       {
         type: "turn-end",
         status,
-        finalText: this.text || this.lastText,
+        finalText,
         ...(status === "completed" && this.lastMessageId
           ? { cursor: this.lastMessageId }
           : {}),
-        ...(status === "failed"
-          ? { error: `Antigravity stopped: ${stopReason ?? "unknown"}.` }
-          : {}),
+        ...(error ? { error } : {}),
       },
     ];
   }
@@ -283,7 +301,7 @@ export class AntigravityNativeMapper {
       {
         type: "turn-end",
         status,
-        finalText: this.text || this.lastText,
+        finalText: this.lastText,
         ...(status === "failed" ? { error } : {}),
       },
     ];
@@ -295,7 +313,7 @@ export class AntigravityNativeMapper {
     }
     const blockId = this.openText;
     this.openText = undefined;
-    if (this.text) {
+    if (this.text.trim()) {
       this.lastText = this.text;
     }
     this.text = "";

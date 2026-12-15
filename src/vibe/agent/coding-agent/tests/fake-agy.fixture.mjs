@@ -12,7 +12,7 @@
 //   REFUSAL      returns ACP's refusal stop reason
 //   CRASH        exits with code 2 before responding to `session/prompt`
 //   anything else streams chunks and finishes with `stopReason: "end_turn"`.
-import { appendFileSync, writeSync } from "node:fs";
+import { appendFileSync, readFileSync, writeSync } from "node:fs";
 import process from "node:process";
 import { createInterface } from "node:readline";
 
@@ -116,6 +116,74 @@ function finishPrompt(
   if (activePromptId === id) {
     activePromptId = null;
   }
+}
+
+/** @param {RequestId} promptId @param {string} prompt */
+function requestNativeTool(promptId, prompt) {
+  const command = prompt.includes("ACP_COMMAND");
+  const path = prompt.includes("ACP_OUTSIDE_READ")
+    ? "../outside.txt"
+    : "workspace.txt";
+  const rawInput = command
+    ? { CommandLine: "printf fixture", WaitMsBeforeAsync: 100 }
+    : prompt.includes("ACP_UNKNOWN_READ")
+      ? undefined
+      : { Path: path, StartLine: 1, EndLine: 1 };
+  const call = {
+    toolCallId: "native-acp-call",
+    ...(command && { name: "run_command" }),
+    kind: command ? "execute" : "read",
+    title: "Synthetic workspace operation",
+    ...(rawInput && { rawInput }),
+  };
+  send({
+    method: "session/update",
+    params: {
+      sessionId,
+      update: {
+        ...call,
+        sessionUpdate: "tool_call",
+        status: "pending",
+      },
+    },
+  });
+  pendingPermissionResolve = (result) => {
+    const allowed = result?.outcome?.optionId === "once";
+    const output = allowed
+      ? command
+        ? "Command permission granted"
+        : readFileSync(path, "utf8")
+      : "Permission denied by ACP client";
+    send({
+      method: "session/update",
+      params: {
+        sessionId,
+        update: {
+          sessionUpdate: "tool_call_update",
+          toolCallId: call.toolCallId,
+          status: allowed ? "completed" : "failed",
+          content: [
+            { type: "content", content: { type: "text", text: output } },
+          ],
+        },
+      },
+    });
+    finishPrompt(promptId, allowed ? output : undefined);
+  };
+  send({
+    id: "native-acp-permission",
+    method: "session/request_permission",
+    params: {
+      sessionId,
+      // ACP permission updates may omit the input already sent on tool_call.
+      toolCall: { toolCallId: call.toolCallId, kind: call.kind },
+      options: [
+        { optionId: "always", kind: "allow_always" },
+        { optionId: "once", kind: "allow_once" },
+        { optionId: "deny", kind: "reject_once" },
+      ],
+    },
+  });
 }
 
 /** @param {RequestId} promptId */
@@ -437,6 +505,14 @@ createInterface({ input: process.stdin }).on("line", (raw) => {
       }
       if (text.includes("GATEWAY_PERM")) {
         requestGatewayPermissions(id);
+        return;
+      }
+      if (
+        /\bACP_(?:WORKSPACE_READ|UNKNOWN_READ|OUTSIDE_READ|COMMAND)\b/.test(
+          text,
+        )
+      ) {
+        requestNativeTool(id, text);
         return;
       }
       if (text.includes("PERM")) {

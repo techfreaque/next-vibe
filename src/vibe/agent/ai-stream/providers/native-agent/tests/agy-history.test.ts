@@ -370,6 +370,7 @@ describe(
         "completed",
         result.error ?? "Antigravity run failed",
       );
+      assert("message" in result);
       assert.equal(result.message, "through ACP");
       assert.deepEqual(calls, ["echo"]);
       assert.deepEqual(
@@ -379,18 +380,17 @@ describe(
         [],
       );
       const requests = probe();
-      const cancelled = { outcome: { outcome: "cancelled" } };
-      for (const id of [
-        "native-tool",
-        "foreign-server",
-        "foreign-session",
-        "allow-always-only",
-      ]) {
+      for (const id of ["native-tool", "foreign-server", "allow-always-only"]) {
         assert.deepEqual(
           requests.find(({ message }) => message?.id === id)?.message?.result,
-          cancelled,
+          { outcome: { outcome: "selected", optionId: "deny" } },
         );
       }
+      assert.deepEqual(
+        requests.find(({ message }) => message?.id === "foreign-session")
+          ?.message?.result,
+        { outcome: { outcome: "cancelled" } },
+      );
       assert.deepEqual(
         requests.find(({ message }) => message?.id === "gateway-tool")?.message
           ?.result,

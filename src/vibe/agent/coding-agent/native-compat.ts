@@ -557,14 +557,17 @@ export async function runNativeCodingAgent(params: {
     });
     active = false;
     const message = result.success ? (result.data.text ?? "") : "";
+    const emptyAntigravityReply = model.cli === "agy" && !message.trim();
     const status = signal.aborted
       ? AgentStatus.INTERRUPTED
-      : result.success
+      : result.success && !emptyAntigravityReply
         ? AgentStatus.COMPLETED
         : AgentStatus.FAILED;
     const error =
-      status === AgentStatus.FAILED && !result.success
-        ? result.message
+      status === AgentStatus.FAILED
+        ? result.success
+          ? streamTranslation.scopedT(locale).t("errors.noResponse")
+          : result.message
         : undefined;
     if (!name) {
       return error

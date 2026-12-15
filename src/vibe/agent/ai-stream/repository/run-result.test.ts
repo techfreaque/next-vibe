@@ -9,6 +9,7 @@ import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { ANTIGRAVITY_TOOL_PERMISSION_DENIED } from "../../coding-agent/providers/antigravity/constants";
 import { scopedTranslation } from "../stream/i18n";
 import { AbortReason } from "./core/constants";
 import type { shapeRunResult } from "./run-result";
@@ -161,6 +162,34 @@ it("returns the localized refusal when the provider filters a textless headless 
       });
     }
   }
+});
+
+it("keeps the Antigravity permission refusal even after interim text, without exposing unmapped provider errors", async () => {
+  expect(
+    await result(
+      {
+        ...turn,
+        lastAiMessageContent: "Interim narration",
+        providerFailureFinishReason: "error",
+        providerErrorText: ANTIGRAVITY_TOOL_PERMISSION_DENIED,
+      },
+      "append",
+    ),
+  ).toMatchObject({
+    success: false,
+    message: t("errors.antigravityToolPermissionDenied"),
+  });
+  expect(
+    await result(
+      {
+        ...turn,
+        providerFailureFinishReason: "error",
+        providerErrorText:
+          "Synthetic provider configuration failure at /private/example.cfg",
+      },
+      "append",
+    ),
+  ).toMatchObject({ success: false, message: t("errors.streamError") });
 });
 
 it("counts no-charge headless refusals and warns on lost writes or charged runs", async () => {

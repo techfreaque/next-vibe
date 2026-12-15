@@ -2150,6 +2150,7 @@ export class StreamLoop implements StreamLoopState {
             toolCallId: effectiveToolCallId,
             toolName: part.toolName,
             input: WidgetDataSchema.safeParse(part.input).data,
+            providerExecuted: part.providerExecuted,
             error:
               part.error instanceof Error
                 ? part.error
@@ -2897,13 +2898,7 @@ export class StreamLoop implements StreamLoopState {
   /** Process tool-error event from stream — see loop/tool-parts.ts for the
    *  full fallback-execution contract. */
   private async onToolError(
-    part: {
-      type: "tool-error";
-      toolCallId: string;
-      toolName: string;
-      input?: WidgetData;
-      error?: WidgetData | Error;
-    },
+    part: Parameters<typeof onToolError>[1],
     pendingToolMessage: PendingToolData | undefined,
   ): Promise<{
     currentParentId: string | null;

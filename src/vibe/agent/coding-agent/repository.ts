@@ -48,6 +48,7 @@ import type {
   CodingAgentListRequest,
   CodingAgentListResponse,
 } from "./list/definition";
+import { currentNativeLast, readNativeLast } from "./list/native-last";
 import {
   interruptNativeCodingAgent,
   type NativeCodingContext,
@@ -1015,6 +1016,7 @@ async function listAgents(
   const agents: AgentSummary[] = [];
   let detailDir = dir;
   let detail: AgentMeta | undefined;
+  let detailLast: AgentMeta["last"];
   for (const agentName of [...names].toSorted()) {
     const live = active.get(agentName);
     const legacy = readMeta(dir, agentName);
@@ -1026,6 +1028,11 @@ async function listAgents(
       detailDir = native && nativeDir ? nativeDir : dir;
     }
     if (live) {
+      if (name === agentName) {
+        detailLast = native
+          ? currentNativeLast(native, live.threadId)
+          : saved?.last;
+      }
       agents.push({
         name: agentName,
         threadId: live.threadId,
@@ -1041,16 +1048,30 @@ async function listAgents(
           : undefined;
       const activeNative =
         session && session.claim.streamingState !== ThreadStreamingState.IDLE;
+      const cachedLast = native
+        ? currentNativeLast(native, session?.thread.id)
+        : saved.last;
+      const last =
+        native && nativeContext && session && !activeNative && !cachedLast
+          ? await readNativeLast(
+              nativeContext.user.id,
+              session.thread.id,
+              native,
+            )
+          : cachedLast;
+      if (name === agentName) {
+        detailLast = last;
+      }
       agents.push({
         name: agentName,
         threadId: session?.thread.id ?? saved.threadId,
         provider: saved.provider ?? CodingAgentProvider.CODEX,
         status: activeNative
           ? AgentStatus.RUNNING
-          : (saved.last?.status ?? AgentStatus.IDLE),
+          : (last?.status ?? AgentStatus.IDLE),
         cwd: saved.cwd,
         startedAt: saved.startedAt,
-        finishedAt: activeNative ? undefined : saved.last?.finishedAt,
+        finishedAt: activeNative ? undefined : last?.finishedAt,
       });
     }
   }
@@ -1068,8 +1089,8 @@ async function listAgents(
   return {
     agents,
     tail: nativeTail ?? transcriptTail(detailDir, name, lines),
-    ...(detail?.last?.message ? { lastMessage: detail.last.message } : {}),
-    ...(detail?.last?.error ? { lastError: detail.last.error } : {}),
+    ...(detailLast?.message ? { lastMessage: detailLast.message } : {}),
+    ...(detailLast?.error ? { lastError: detailLast.error } : {}),
   };
 }
 

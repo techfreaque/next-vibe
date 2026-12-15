@@ -8,6 +8,7 @@
  * no hint whether to wait, retry, or switch model (prod 2026-11-17: 56 turns).
  */
 
+import { ANTIGRAVITY_TOOL_PERMISSION_DENIED } from "../../../coding-agent/providers/antigravity/constants";
 import type { AiStreamTranslationKey } from "../../stream/i18n";
 import { isContextOverflowText } from "../loop/prompt-size";
 
@@ -116,6 +117,9 @@ export function providerErrorTranslationKey(
   const httpFailure = upstreamHttpFailureClass(upstreamStatus);
   if (!providerErrorText) {
     return httpFailure ? "errors.providerBusy" : null;
+  }
+  if (providerErrorText === ANTIGRAVITY_TOOL_PERMISSION_DENIED) {
+    return "errors.antigravityToolPermissionDenied";
   }
   if (
     /\bimage exceeds (?:the )?(?:\d+(?:\.\d+)?\s*(?:Mi?B|Ki?B|bytes?|pixels?)|maximum (?:size|dimensions?))\b|(?:downloaded )?image(?: content)? (?:cannot|must not) exceed \d+(?:\.\d+)?\s*(?:Mi?B|Ki?B|MB|KB|bytes?)/i.test(

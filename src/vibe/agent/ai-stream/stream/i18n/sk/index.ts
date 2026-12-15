@@ -625,6 +625,8 @@ export const translations: typeof enTranslations = {
       "{{model}} prestal odpovedať. Skús znova alebo vyber iný model.",
     providerStallTimeoutPartial:
       "{{model}} sa zastavil uprostred odpovede. Čiastočná odpoveď je uložená: pokračuj v nej, skús znova alebo vyber iný model.",
+    antigravityToolPermissionDenied:
+      "Antigravity prerušilo úlohu, pretože nástroj nedostal povolenie.",
     noResponse: "AI nevygenerovala odpoveď. Skús znova.",
     creditBudgetReached:
       "Minuli sa ti kredity a odpoveď sa zastavila. Ak chceš pokračovať, doplň si kredity.",

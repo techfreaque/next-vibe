@@ -634,6 +634,8 @@ export const translations: typeof enTranslations = {
       "{{model}} dejó de responder. Inténtalo de nuevo o elige otro modelo.",
     providerStallTimeoutPartial:
       "{{model}} se detuvo a mitad de la respuesta. La parte generada está guardada: continúala, inténtalo de nuevo o elige otro modelo.",
+    antigravityToolPermissionDenied:
+      "Antigravity detuvo la tarea porque se denegó el permiso de una herramienta.",
     noResponse: "El AI no generó una respuesta. Por favor, inténtalo de nuevo.",
     creditBudgetReached:
       "Se agotaron los créditos. La respuesta se interrumpió cuando se agotó el saldo. Recarga para continuar.",

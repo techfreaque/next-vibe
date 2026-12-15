@@ -615,6 +615,8 @@ export const translations: typeof enTranslations = {
       "{{model}} ने जवाब देना बंद कर दिया। दोबारा कोशिश करें या दूसरा मॉडल चुनें।",
     providerStallTimeoutPartial:
       "{{model}} जवाब के बीच में रुक गया। अब तक का जवाब सेव है: उसे जारी रखें, दोबारा कोशिश करें या दूसरा मॉडल चुनें।",
+    antigravityToolPermissionDenied:
+      "एक टूल को अनुमति नहीं मिली, इसलिए Antigravity ने काम रोक दिया।",
     noResponse: "AI ने कोई जवाब नहीं बनाया। दोबारा कोशिश करें।",
     creditBudgetReached:
       "क्रेडिट खत्म। आपका बैलेंस जहाँ खत्म हुआ वहीं जवाब रुक गया। जारी रखने के लिए टॉप अप करें।",

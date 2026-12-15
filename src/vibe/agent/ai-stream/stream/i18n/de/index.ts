@@ -597,6 +597,8 @@ export const translations: typeof enTranslations = {
       "{{model}} antwortet nicht mehr. Versuch es erneut oder wähle ein anderes Modell.",
     providerStallTimeoutPartial:
       "{{model}} ist mitten in der Antwort stehen geblieben. Die Teilantwort ist gespeichert: setz sie fort, versuch es erneut oder wähle ein anderes Modell.",
+    antigravityToolPermissionDenied:
+      "Antigravity hat den Lauf beendet, weil ein Tool keine Berechtigung erhalten hat.",
     noResponse:
       "Die KI hat keine Antwort generiert. Bitte versuchen Sie es erneut.",
     creditBudgetReached:

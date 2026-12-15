@@ -26,7 +26,8 @@ import {
 import { oneLine } from "../codex/events";
 import { type Json, type JsonObject, jsonSchema } from "../codex/protocol";
 import type { RunInput } from "../codex/run";
-import { AntigravityNativeMapper } from "./native-mapper";
+import { AntigravityNativeMapper, contentText } from "./native-mapper";
+import { acpToolIdentitySchema, canPermitAntigravityTool } from "./permissions";
 
 export const DEFAULT_ANTIGRAVITY_MODEL = "gemini-4-neon-high";
 
@@ -134,8 +135,10 @@ export interface AntigravitySessionOptions {
   mcpServers?: readonly StdioMcpServer[];
   /** Name of the MCP registration for this run's verified Vibe gateway. */
   gatewayName?: string | undefined;
-  /** Use terminal sandboxing and reserve permission grants for the Vibe gateway. */
+  /** Use the native runner's prompt, tool attribution and permission policy. */
   sandboxed?: boolean;
+  /** Omit terminal restrictions only for a validated explicit full-access policy. */
+  fullAccess?: boolean;
   bin?: string;
   env?: Readonly<Record<string, string | undefined>>;
   /**
@@ -235,14 +238,11 @@ const sessionUpdateSchema = z.object({
     .object({
       sessionUpdate: z.string(),
       messageId: z.string().optional(),
-      content: z
-        .object({
-          type: z.string().optional(),
-          text: z.string().optional(),
-        })
-        .optional(),
+      content: jsonSchema.optional(),
       title: z.string().optional(),
       name: z.string().nullish(),
+      kind: z.string().optional(),
+      rawInput: jsonSchema.optional(),
       status: z.string().optional(),
       toolCallId: z.string().optional(),
     })
@@ -251,9 +251,7 @@ const sessionUpdateSchema = z.object({
 
 const permissionRequestSchema = z.object({
   sessionId: z.string().optional(),
-  toolCall: z
-    .object({ toolCallId: z.string().min(1), name: z.string() })
-    .optional(),
+  toolCall: acpToolIdentitySchema.optional(),
   options: z
     .array(
       z.object({
@@ -405,6 +403,11 @@ export class AntigravityRun {
   private readonly usageFile: string;
   private readonly mapper = new AntigravityNativeMapper();
   private readonly gatewayCalls = new Set<string>();
+  private readonly announcedTools = new Map<
+    string,
+    { seq: number; call: z.infer<typeof acpToolIdentitySchema> }
+  >();
+  private waitingForAnswerAfterDenial = false;
   private loadingSessionId: string | undefined;
   private replayedTurns: AntigravityReplayedTurn[] = [];
   private replayedCursor: string | undefined;
@@ -448,7 +451,7 @@ export class AntigravityRun {
     const args = this.options.sandboxed
       ? [
           "acp",
-          "--sandbox",
+          ...(this.options.fullAccess ? [] : ["--sandbox"]),
           "--disable-telemetry",
           "--include-default-customizations=false",
         ]
@@ -785,6 +788,7 @@ export class AntigravityRun {
     );
     this.needsResponseHeading = false;
     this.sawToolSinceText = true;
+    this.emit(this.mapper.nextPrompt());
     const next = this.launchPrompt([{ type: "text", text: message }]);
 
     let ackTimer: ReturnType<typeof setTimeout> | undefined;
@@ -867,6 +871,7 @@ export class AntigravityRun {
 
   private launchPrompt(prompt: JsonObject[]): ActivePrompt {
     const seq = ++this.promptSeq;
+    this.waitingForAnswerAfterDenial = false;
     const settled = Promise.withResolvers<void>();
     const failed = Promise.withResolvers<never>();
     // Prevent unhandled rejection if no caller races on `failed`.
@@ -916,17 +921,16 @@ export class AntigravityRun {
       this.emit(this.mapper.usage(rawResult));
       return;
     }
-    this.emit(this.mapper.finish(rawResult, this.interrupted));
-    const stopReason = parsed.success ? parsed.data.stopReason : undefined;
-    if (this.interrupted || stopReason === "cancelled") {
-      this.end("interrupted");
-      return;
+    const events = this.mapper.finish(
+      rawResult,
+      this.interrupted,
+      this.waitingForAnswerAfterDenial,
+    );
+    const terminal = events.find((event) => event.type === "turn-end");
+    this.emit(events);
+    if (terminal) {
+      this.end(terminal.status, terminal.error, false, terminal.finalText);
     }
-    if (stopReason === "refusal") {
-      this.end("failed", "Antigravity stopped: refusal.");
-      return;
-    }
-    this.end("completed");
   }
 
   private onPromptFailed(seq: number, error: Error): void {
@@ -1047,7 +1051,7 @@ export class AntigravityRun {
     update: NonNullable<z.infer<typeof sessionUpdateSchema>["update"]>,
   ): void {
     if (update.sessionUpdate === "user_message_chunk") {
-      const text = update.content?.text;
+      const text = contentText(update.content);
       if (!text) {
         return;
       }
@@ -1063,7 +1067,7 @@ export class AntigravityRun {
       if (update.messageId) {
         this.replayedCursor = update.messageId;
       }
-      const text = update.content?.text;
+      const text = contentText(update.content);
       if (!text) {
         return;
       }
@@ -1107,6 +1111,15 @@ export class AntigravityRun {
       (update.sessionUpdate === "tool_call" ||
         update.sessionUpdate === "tool_call_update")
     ) {
+      if (sessionId === this.threadId && update.sessionUpdate === "tool_call") {
+        const identity = acpToolIdentitySchema.safeParse(update);
+        if (identity.success) {
+          this.announcedTools.set(identity.data.toolCallId, {
+            seq: this.activePrompt.seq,
+            call: identity.data,
+          });
+        }
+      }
       if (sessionId === this.threadId && this.isGatewayTool(update.name)) {
         this.gatewayCalls.add(update.toolCallId);
       }
@@ -1121,9 +1134,12 @@ export class AntigravityRun {
     }
     switch (update.sessionUpdate) {
       case "agent_message_chunk": {
-        const text = update.content?.text;
+        const text = contentText(update.content);
         if (!text) {
           return;
+        }
+        if (text.trim()) {
+          this.waitingForAnswerAfterDenial = false;
         }
         if (this.sawToolSinceText) {
           this.output = "";
@@ -1183,7 +1199,7 @@ export class AntigravityRun {
         jsonrpc: "2.0",
         id,
         result: this.options.sandboxed
-          ? this.gatewayPermission(params)
+          ? this.nativePermission(params)
           : selectPermissionOption(params),
       });
       return;
@@ -1215,23 +1231,48 @@ export class AntigravityRun {
     );
   }
 
-  private gatewayPermission(params: JsonObject): JsonObject {
+  private nativePermission(params: JsonObject): JsonObject {
     const request = permissionRequestSchema.safeParse(params).data;
     const call = request?.toolCall;
     if (
-      this.activePrompt &&
-      !this.interrupted &&
-      request?.sessionId === this.threadId &&
-      call &&
-      this.isGatewayTool(call.name)
+      !this.activePrompt ||
+      this.interrupted ||
+      request?.sessionId !== this.threadId
     ) {
-      const option = request.options?.find(({ kind }) => kind === "allow_once");
-      if (option) {
+      return { outcome: { outcome: "cancelled" } };
+    }
+    const option = request.options?.find(({ kind }) => kind === "allow_once");
+    const announced = call && this.announcedTools.get(call.toolCallId);
+    if (
+      option &&
+      call &&
+      (!announced || announced.seq === this.activePrompt.seq)
+    ) {
+      if (
+        this.isGatewayTool(call.name) &&
+        (!announced?.call.name || announced.call.name === call.name)
+      ) {
         this.gatewayCalls.add(call.toolCallId);
         return { outcome: { outcome: "selected", optionId: option.optionId } };
       }
+      if (
+        canPermitAntigravityTool({
+          cwd: this.input.cwd,
+          fullAccess: this.options.fullAccess === true,
+          request: call,
+          announced: announced?.call,
+        })
+      ) {
+        return { outcome: { outcome: "selected", optionId: option.optionId } };
+      }
     }
-    return { outcome: { outcome: "cancelled" } };
+    this.waitingForAnswerAfterDenial = true;
+    const rejection = request.options?.find(
+      ({ kind }) => kind === "reject_once",
+    );
+    return rejection
+      ? { outcome: { outcome: "selected", optionId: rejection.optionId } }
+      : { outcome: { outcome: "cancelled" } };
   }
 
   private rejectPending(reason: string): void {
@@ -1256,6 +1297,7 @@ export class AntigravityRun {
     status: RunResult["status"],
     error?: string,
     emitTerminal = true,
+    finalText?: string,
   ): void {
     if (this.ended) {
       return;
@@ -1275,10 +1317,9 @@ export class AntigravityRun {
       name: this.input.name,
       threadId: this.threadId,
       status,
-      message: (this.output.trim()
-        ? this.output
-        : this.lastNonEmptyOutput
-      ).trim(),
+      message:
+        finalText?.trim() ??
+        (this.output.trim() ? this.output : this.lastNonEmptyOutput).trim(),
       error,
     });
   }

@@ -621,6 +621,8 @@ export const translations = {
       "{{model}} stopped responding. Try again or pick another model.",
     providerStallTimeoutPartial:
       "{{model}} stopped mid-answer. The partial answer is saved: continue it, try again or pick another model.",
+    antigravityToolPermissionDenied:
+      "Antigravity stopped because a tool permission was denied.",
     noResponse: "The AI did not generate a response. Please try again.",
     creditBudgetReached:
       "Out of credits. The reply stopped where your balance ran out. Top up to keep going.",

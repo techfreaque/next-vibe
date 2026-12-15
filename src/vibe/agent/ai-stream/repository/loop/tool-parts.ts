@@ -1168,6 +1168,7 @@ export async function onToolError(
     type: "tool-error";
     toolCallId: string;
     toolName: string;
+    providerExecuted?: boolean;
     /** Raw input from the AI SDK — present even when validation fails before execute(). */
     input?: WidgetData;
     error?: WidgetData | Error;
@@ -1260,6 +1261,13 @@ export async function onToolError(
   }
 
   const { messageId: toolMessageId, toolCallData } = pendingToolMessage;
+
+  if (
+    part.providerExecuted &&
+    parseNativeToolName(part.toolName)?.cli === "agy"
+  ) {
+    return emitOriginalToolError(state, part, toolMessageId, toolCallData);
+  }
 
   if (pendingToolMessage.validationIssues) {
     const issues = await logValidationFailure(

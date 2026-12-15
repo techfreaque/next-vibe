@@ -7,7 +7,6 @@
  * - Fake-CLI wire verification for Codex and Antigravity via `createEnforcedNativeCliRunner`
  */
 
-import { afterAll, describe, expect, it } from "bun:test";
 import { spawnSync } from "node:child_process";
 import {
   chmodSync,
@@ -23,6 +22,7 @@ import {
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { afterAll, describe, expect, it } from "bun:test";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { z } from "zod";
@@ -213,7 +213,10 @@ describe("native run auth and safe defaults at actual run setup", () => {
     for (const [auth, expectedCode] of [
       [nonAdmin, "admin_required"],
       [publicUser, "admin_required"],
-      [{ user: null, isIncognito: false, relayReceiver: false }, "admin_required"],
+      [
+        { user: null, isIncognito: false, relayReceiver: false },
+        "admin_required",
+      ],
       [incognitoAdmin, "local_only"],
       [remoteRelayAdmin, "local_only"],
     ] as const) {
@@ -558,19 +561,40 @@ describe("provider capability contracts: sandbox, network, OS sandbox and effort
   });
 
   it("enforces Antigravity honest sandbox, network and per-model effort contracts", () => {
-    for (const badSandbox of ["read-only", "danger-full-access"] as const) {
-      const result = evaluateNativeRunPolicy(
+    expect(
+      evaluateNativeRunPolicy(
         baseParams({
           cli: "agy",
           baseModel: "gemini-4-neon-high",
-          runOptions: { sandbox: badSandbox },
+          runOptions: { sandbox: "read-only" },
         }),
-      );
-      expect(result.ok).toBe(false);
-      if (!result.ok) {
-        expect(result.code).toBe("unsupported_sandbox");
-      }
-    }
+      ),
+    ).toMatchObject({ ok: false, code: "unsupported_sandbox" });
+    expect(
+      evaluateNativeRunPolicy(
+        baseParams({
+          cli: "agy",
+          baseModel: "gemini-4-neon-high",
+          runOptions: { sandbox: "danger-full-access" },
+        }),
+      ),
+    ).toMatchObject({ ok: false, code: "unsupported_network" });
+    expect(
+      evaluateNativeRunPolicy(
+        baseParams({
+          cli: "agy",
+          baseModel: "gemini-4-neon-high",
+          runOptions: { sandbox: "danger-full-access", network: "on" },
+        }),
+      ),
+    ).toMatchObject({
+      ok: true,
+      policy: {
+        sandbox: "danger-full-access",
+        network: "on",
+        networkEnforced: false,
+      },
+    });
 
     const agyNetOff = evaluateNativeRunPolicy(
       baseParams({
@@ -796,7 +820,9 @@ describe("Claude launch spec, env scrubbing and claude-session hardening", () =>
       expect(launch.success).toBe(true);
       if (launch.success) {
         expect(launch.data.settingsFile).toBeUndefined();
-        expect(launch.data.args).toContain("--allow-dangerously-skip-permissions");
+        expect(launch.data.args).toContain(
+          "--allow-dangerously-skip-permissions",
+        );
         expect(
           launch.data.args[launch.data.args.indexOf("--permission-mode") + 1],
         ).toBe("bypassPermissions");
@@ -1157,7 +1183,9 @@ createInterface({ input: process.stdin }).on("line", (raw) => {
         });
 
         // CLI mismatch rejected cleanly without throwing.
-        const claudePolicy = resolveNativeRunPolicy(baseParams({ cli: "claude" }));
+        const claudePolicy = resolveNativeRunPolicy(
+          baseParams({ cli: "claude" }),
+        );
         expect(claudePolicy.success).toBe(true);
         if (claudePolicy.success) {
           const mismatch = createNativeCliRunnerForPolicy({

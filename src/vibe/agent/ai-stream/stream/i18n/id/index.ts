@@ -628,6 +628,8 @@ export const translations: typeof enTranslations = {
       "{{model}} berhenti merespons. Coba lagi atau pilih model lain.",
     providerStallTimeoutPartial:
       "{{model}} berhenti di tengah jawaban. Bagian yang sudah ada tersimpan. Lanjutkan, coba lagi, atau pilih model lain.",
+    antigravityToolPermissionDenied:
+      "Antigravity menghentikan tugas karena izin untuk salah satu alat ditolak.",
     noResponse: "AI tidak menghasilkan respons. Coba lagi.",
     creditBudgetReached:
       "Kredit habis. Jawaban berhenti saat saldo habis. Isi ulang untuk melanjutkan.",

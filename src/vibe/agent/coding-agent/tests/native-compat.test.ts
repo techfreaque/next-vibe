@@ -5,7 +5,11 @@ import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, spyOn } from "bun:test";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { success } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  fail,
+  success,
+} from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -13,8 +17,9 @@ import { Platform } from "next-vibe/platforms/platforms";
 import { ChatModelId } from "../../ai-stream/models";
 import { AiStreamRepository } from "../../ai-stream/repository";
 import * as names from "../../ai-stream/run/names/repository";
+import { scopedTranslation as streamTranslation } from "../../ai-stream/stream/i18n";
 import codingEndpoints from "../definition";
-import { CodingAgentProvider } from "../enum";
+import { CodingAgentProvider, Sandbox } from "../enum";
 import { scopedTranslation } from "../i18n";
 import * as nativeCompat from "../native-compat";
 import {
@@ -559,4 +564,75 @@ it("uses saved chat events for a named native tail and skips them at lines=0", a
     data: { tail: "", lastMessage: "reply: Review the example" },
   });
   expect(readTail).toHaveBeenCalledTimes(1);
+});
+
+it("keeps explicit Antigravity full access on native ai-stream", async () => {
+  expect(
+    await submit({
+      name: "full-access",
+      provider: CodingAgentProvider.ANTIGRAVITY,
+      sandbox: Sandbox.FULL_ACCESS,
+      prompt: "Check the synthetic workspace",
+    }),
+  ).toMatchObject({ success: true });
+  expect(runAi.mock.calls[0]?.[0].nativePolicy).toMatchObject({
+    cli: "agy",
+    sandbox: "danger-full-access",
+    network: "on",
+    networkEnforced: false,
+  });
+});
+
+it("records a denied Antigravity turn in list and rejects an empty success", async () => {
+  const provider = CodingAgentProvider.ANTIGRAVITY;
+  const denied = streamTranslation
+    .scopedT(defaultLocale)
+    .t("errors.antigravityToolPermissionDenied");
+  runAi.mockResolvedValueOnce(
+    fail({
+      message: denied,
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    }),
+  );
+  expect(
+    await submit({
+      name: "denied-tool",
+      provider,
+      prompt: "Check the workspace",
+    }),
+  ).toMatchObject({ success: false });
+  expect(
+    await CodingAgentRouteRepository.list({
+      ...actor(),
+      data: { name: "denied-tool", lines: 0 },
+      t,
+    }),
+  ).toMatchObject({
+    success: true,
+    data: { agents: [{ status: "failed" }], lastError: denied },
+  });
+
+  runAi.mockResolvedValueOnce(reply(crypto.randomUUID(), "  "));
+  expect(
+    await submit({
+      name: "empty-tool",
+      provider,
+      prompt: "Run the synthetic tool",
+    }),
+  ).toMatchObject({ success: false });
+  expect(
+    await CodingAgentRouteRepository.list({
+      ...actor(),
+      data: { name: "empty-tool", lines: 0 },
+      t,
+    }),
+  ).toMatchObject({
+    success: true,
+    data: {
+      agents: [{ status: "failed" }],
+      lastError: streamTranslation
+        .scopedT(defaultLocale)
+        .t("errors.noResponse"),
+    },
+  });
 });

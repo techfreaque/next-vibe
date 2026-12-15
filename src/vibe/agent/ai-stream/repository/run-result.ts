@@ -121,16 +121,20 @@ export async function shapeRunResult(params: {
   const providerFailure = headlessResult.providerFailureFinishReason;
   const contentFiltered = providerFailure === "content-filter";
   const providerFailed = Boolean(providerFailure || providerError);
+  const providerErrorKey = providerErrorTranslationKey(providerError);
   // With no assistant write, lastAiMessageId may be a committed user,
   // error or previous-turn message for callers that need a continuation ID.
   // Only this run's own visible text can turn a provider failure into a partial answer.
-  if (providerFailed && !stripThinkTags(rawText ?? "")) {
+  if (
+    providerFailed &&
+    (!stripThinkTags(rawText ?? "").trim() ||
+      providerErrorKey === "errors.antigravityToolPermissionDenied")
+  ) {
     return fail({
       message: t(
         contentFiltered
           ? "errors.contentFiltered"
-          : (providerErrorTranslationKey(providerError) ??
-              "errors.streamError"),
+          : (providerErrorKey ?? "errors.streamError"),
       ),
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
     });

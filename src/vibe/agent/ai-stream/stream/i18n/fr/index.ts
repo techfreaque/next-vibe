@@ -632,6 +632,8 @@ export const translations: typeof enTranslations = {
       "{{model}} ne répond plus. Réessayez ou choisissez un autre modèle.",
     providerStallTimeoutPartial:
       "{{model}} s’est arrêté en pleine réponse. La réponse partielle est enregistrée : poursuivez-la, réessayez ou choisissez un autre modèle.",
+    antigravityToolPermissionDenied:
+      "Antigravity a interrompu la tâche après le refus d’une autorisation d’outil.",
     noResponse: "L'IA n'a généré aucune réponse. Veuillez réessayer.",
     creditBudgetReached:
       "Crédits épuisés. La réponse s'arrête là où votre solde s'est vidé. Rechargez pour continuer.",

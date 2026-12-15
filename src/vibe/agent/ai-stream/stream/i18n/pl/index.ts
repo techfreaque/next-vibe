@@ -590,6 +590,8 @@ export const translations: typeof enTranslations = {
       "{{model}} przestał odpowiadać. Spróbuj ponownie albo wybierz inny model.",
     providerStallTimeoutPartial:
       "{{model}} zatrzymał się w połowie odpowiedzi. Częściowa odpowiedź jest zapisana: kontynuuj ją, spróbuj ponownie albo wybierz inny model.",
+    antigravityToolPermissionDenied:
+      "Antigravity przerwało zadanie, bo narzędzie nie otrzymało uprawnień.",
     noResponse: "AI nie wygenerowało odpowiedzi. Spróbuj ponownie.",
     creditBudgetReached:
       "Kredyty się skończyły. Odpowiedź urwała się tam, gdzie zabrakło salda. Doładuj konto, żeby kontynuować.",

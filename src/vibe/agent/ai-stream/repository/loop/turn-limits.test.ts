@@ -1029,6 +1029,48 @@ it("records the allowance scope of a discovered tool refusal", async () => {
   );
 });
 
+it("keeps an Antigravity provider tool error without redispatching it through Vibe", async () => {
+  const { loop } = makeToolLoop({ creditBalance: 100_000 });
+  const dispatch = spyOn(RouteExecuteRepository, "execute").mockResolvedValue(
+    fail({
+      message: t("errors.toolExecutionError"),
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    }),
+  );
+  const stored = spyOn(loop.p.ctx.dbWriter, "emitToolResult");
+  await onToolError(
+    loop,
+    {
+      type: "tool-error",
+      toolName: "native:agy:read",
+      toolCallId: "fixture-read",
+      providerExecuted: true,
+      error: "The provider denied the file read",
+    },
+    {
+      messageId: crypto.randomUUID(),
+      toolCallData: {
+        parentId: null,
+        toolCall: {
+          toolCallId: "fixture-read",
+          toolName: "native:agy:read",
+          args: { Path: "workspace.txt" },
+        },
+      },
+    },
+  );
+
+  expect(dispatch).not.toHaveBeenCalled();
+  expect(stored.mock.calls[0]?.[0]).toMatchObject({
+    toolCall: { status: "failed" },
+    error: {
+      message: t("errors.toolExecutionErrorDetail", {
+        error: "The provider denied the file read",
+      }),
+    },
+  });
+});
+
 it("validates a discovered tool before showing its confirmation", async () => {
   const { loop } = makeToolLoop({ creditBalance: 100_000 });
   const stored = spyOn(loop.p.ctx.dbWriter, "emitToolResult");

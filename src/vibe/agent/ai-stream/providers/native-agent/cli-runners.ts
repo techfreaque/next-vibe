@@ -188,15 +188,14 @@ export function createNativeCliRunner({
     prompt,
     resume: resumeSessionId,
     history,
-    sandbox: cli === "agy" ? "workspace-write" : effectiveSandbox,
+    sandbox: effectiveSandbox,
   };
   const env = buildNativeCliProcessEnv(process.env);
 
   if (cli === "agy") {
     // Give this registration its own namespace so saved MCP servers and
     // permission requests from previous runs cannot match the active gateway.
-    // AntigravityRun always keeps `sandboxed: true` so telemetry/customization
-    // isolation and gateway-only permissions are never weakened.
+    // Native permission checks also apply when the owner disables terminal restrictions.
     const gateway = findRunGateway(runDir, mcpServers);
     const gatewayName = gateway && `vibe${randomBytes(6).toString("hex")}`;
     return new AntigravityRun(
@@ -220,6 +219,7 @@ export function createNativeCliRunner({
             : server,
         ),
         sandboxed: true,
+        fullAccess: effectiveSandbox === "danger-full-access",
         env,
       },
     );

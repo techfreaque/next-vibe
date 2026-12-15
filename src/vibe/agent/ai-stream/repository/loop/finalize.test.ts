@@ -60,6 +60,12 @@ const completionCases: {
     messageKey: "errors.streamError",
   },
   {
+    scenario: "Antigravity tool permission denial",
+    finishReason: "stop",
+    providerError: "antigravity_tool_permission_denied",
+    messageKey: "errors.antigravityToolPermissionDenied",
+  },
+  {
     scenario: "provider API credit refusal",
     finishReason: "stop",
     providerError: "Insufficient API credits. Please purchase more credits.",

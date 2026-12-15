@@ -113,19 +113,19 @@ export const NATIVE_CLI_CAPABILITIES: Readonly<
   },
   agy: {
     cli: "agy",
-    verifiedCliVersion: "1.5.30",
-    supportedSandboxes: ["workspace-write"],
+    verifiedCliVersion: "1.5.31",
+    supportedSandboxes: ["workspace-write", "danger-full-access"],
     defaultNetwork: "provider-default",
     networkBySandbox: {
       "read-only": [],
       "workspace-write": ["on"],
-      "danger-full-access": [],
+      "danger-full-access": ["on"],
     },
     requiresOsSandboxForRepoWrite: false,
     supportsRepoCwd: true,
     defaultSupportedEfforts: AGY_STANDARD_EFFORTS,
     notes:
-      "AntigravityRun enforces --sandbox --disable-telemetry --include-default-customizations=false and gateway-only permissions (workspace-write). read-only, danger-full-access and explicit network=off are rejected because agy acp / AntigravityRun do not enforce them without dropping isolation.",
+      "Antigravity ACP --sandbox enables terminal restrictions. The native runner independently gates requests for local file reads, commands and the Vibe gateway. Explicit danger-full-access omits --sandbox and can grant a known run_command once. There is no enforceable ACP network-off or read-only flag.",
   },
   "open-code": {
     cli: "open-code",
