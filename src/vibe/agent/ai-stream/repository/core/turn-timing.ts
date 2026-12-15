@@ -317,6 +317,16 @@ const OPENUNCENSORED_TIMING_P99 = new Map<
   ],
 ]);
 /**
+ * Normal provider time of one model step on every route of a model, where
+ * the flat SLOW_GENERATION_MS sits below it. Gemini 4 Argon: prod
+ * chat_messages turnTiming steps (sdkProviderMs), 14 days to 2026-12-15,
+ * n=80: p50 15.5 s, p90 45.6 s, p99 88.2 s, max 180.5 s. A step above the
+ * p99 still warns and names the vendor.
+ */
+const MODEL_STEP_P99_MS = new Map<ChatModelId, number>([
+  [ChatModelId.GEMINI_4_ARGON, 88_200],
+]);
+/**
  * Normal generation time per media provider model (`provider:providerModel`).
  * A diffusion or video job takes its model's time on every request, so a flat
  * SLOW_PHASE_MS reported most normal runs as vendor stalls (prod 2026-12-14:
@@ -1400,6 +1410,7 @@ export class TurnTiming {
     const generationThreshold = Math.max(
       SLOW_GENERATION_MS,
       upstreamP99?.generationMs ?? 0,
+      MODEL_STEP_P99_MS.get(model) ?? 0,
     );
     const firstByteThreshold = Math.max(
       SLOW_PHASE_MS,

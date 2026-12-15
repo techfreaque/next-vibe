@@ -20,6 +20,7 @@ type Completion = {
 function logProviderStep(
   providerMs: number,
   completion: Completion,
+  model: ChatModelId = ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
 ): { warn: ReturnType<typeof mock>; info: ReturnType<typeof mock> } {
   let now = 0;
   const clock = spyOn(performance, "now").mockImplementation(() => now);
@@ -47,7 +48,7 @@ function logProviderStep(
     const info = mock<typeof logger.info>(() => undefined);
     timing.log(
       { ...logger, warn, info },
-      ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
+      model,
       "nano-gpt",
       "run-fixture",
     );
@@ -120,6 +121,31 @@ it.each([
     );
   },
 );
+
+it("measures a Gemini 4 Argon step against its measured p99 (88.2 s)", () => {
+  // Prod 2026-12-01..15 (n=80): p50 15.5 s, p90 45.6 s, p99 88.2 s. The flat
+  // 60 s generation minimum reported normal Argon steps as vendor stalls.
+  const trickle = {
+    outputTokens: 400,
+    firstOutputMs: 2_000,
+    longestOutputGapMs: 3_000,
+  };
+  expect(
+    logProviderStep(80_000, trickle, ChatModelId.GEMINI_4_ARGON).warn,
+  ).not.toHaveBeenCalled();
+  // The same step on a model without a measured baseline still warns.
+  expect(logProviderStep(80_000, trickle).warn).toHaveBeenCalledWith(
+    expect.stringMatching(/^\[AI Stream\] Slow upstream wait: /),
+    expect.objectContaining({ slowPhase: "provider-stream" }),
+  );
+  // Above the p99 it warns and names the vendor.
+  expect(
+    logProviderStep(95_000, trickle, ChatModelId.GEMINI_4_ARGON).warn,
+  ).toHaveBeenCalledWith(
+    expect.stringMatching(/^\[AI Stream\] Slow upstream wait: /),
+    expect.objectContaining({ slowPhase: "provider-stream", upstreamMs: 95_000 }),
+  );
+});
 
 it("counts a steady compaction summary and a stalled one as an upstream wait", () => {
   const run = (
