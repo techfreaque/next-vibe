@@ -794,6 +794,8 @@ function dropEvidence(
       : undefined,
     lastFailedRetryTransport: lastFailedRetryTransport(),
     offlineMs: reportedAt - droppedAt,
+    // Compare the page clock with server receive time to align reconnect logs.
+    reportedAtMs: reportedAt,
     noticeableDownMs: currentNoticeableDownMs(),
     attempts: dropReconnectCount,
     failedHandshakesDuringDrop,

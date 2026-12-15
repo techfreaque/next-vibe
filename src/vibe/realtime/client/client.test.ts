@@ -344,6 +344,11 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
         deadlineObservedBy: "deadline-check",
       },
     });
+    // Page clock at report time: the server receive time minus it aligns the
+    // page's timestamps with the edge access logs.
+    expect(errors[0]).toMatchObject({
+      context: { reportedAtMs: expect.any(Number) },
+    });
     expect(errors[1]).toMatchObject({
       message: "[WS Client] Fast reconnect attempts exhausted",
       context: {
