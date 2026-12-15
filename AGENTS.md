@@ -133,7 +133,7 @@ Explore -> implement -> verify -> report. Keep going until blocked by something 
 
 Never say "should work": prove it. If something looks wrong while testing, fix it.
 
-1. **`vibe check <touched files>` -> 0 errors**, including pre-existing ones in touched files unless told otherwise. Check ONLY the files you touched, ONCE at the end of your task, not between edits. A repo-wide check needs several GB of RAM and parallel agents running it crash the machine, so `vibe check` refuses a run without paths (or on the root or `src`) from a coding agent. The single full check is the deploy gate's (`vibe check --full`, orchestrator only). It takes 30 s+: launch it in the background and keep working, read the result when you circle back. Never stack several checks.
+1. **`vibe check <touched files>` -> 0 errors**, including pre-existing ones in touched files unless told otherwise. Check ONLY the files you touched, ONCE at the end of your task, not between edits. A repo-wide check needs several GB of RAM and parallel agents running it crash the machine, so `vibe check` refuses a run without paths (or on the root or `src`) from a coding agent. The single full check is the deploy gate's (`vibe check --full`, orchestrator only). It takes 30 s+: launch it in the background and keep working, read the result when you circle back. Never stack several checks. `vibe check` also formats the files: commit its formatting changes with your work, never revert them.
 2. **`vibe gen` -> 0 warnings.**
 3. **Tests:** run only the tests related to your change (touched files + direct tests). The full and long e2e suites run once before a deploy.
 4. **CLI:** `vibe <alias> "<arg>"`: fields render, layout intentional, data correct.
