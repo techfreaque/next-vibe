@@ -18,6 +18,8 @@ import { createGabAI } from "../gab-ai";
 import { createPromptEngineeredProvider } from "./openai-compatible-provider";
 import {
   indexPromptTools,
+  maskedMarkupShape,
+  maskedMarkupTailShape,
   stripEchoedToolResults,
 } from "./prompt-tool-call-parser";
 import {
@@ -28,8 +30,6 @@ import {
   RESPONSE_SHAPE_METADATA_KEY,
   unfinishedToolCall,
   explainUnparsedToolCall,
-  maskedMarkupShape,
-  maskedMarkupTailShape,
   unparsedToolCall,
 } from "./streaming-tool-call-processor";
 import {

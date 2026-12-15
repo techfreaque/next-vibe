@@ -17,6 +17,8 @@ import { isStreamAbort } from "../../repository/core/constants";
 import { providerErrorTranslationKey } from "../../repository/errors/provider-error-key";
 import {
   indexPromptTools,
+  maskedMarkupShape,
+  maskedMarkupTailShape,
   type ParsedToolCall,
   type PromptToolIndex,
   scanToolCalls,
@@ -276,31 +278,6 @@ function isJsonObject(
     typeof value === "object" &&
     !Array.isArray(value)
   );
-}
-
-/**
- * The markup body with every letter run as `a` and every digit run as `9`,
- * punctuation and whitespace kept (collapsed): `fn(query="x y")` reads
- * `a(a="a a")`. Shows which format the model wrote, never what it wrote.
- */
-export function maskedMarkupShape(body: string): string {
-  return maskShape(body.slice(0, 400)).slice(0, 120);
-}
-
-/**
- * The masked shape of the body's end: where a long block went wrong is often
- * past the head (prod KrP-SsRX 2026-12-15: a 519-char body whose 120-char
- * head shape ended inside the arguments, the broken closers unseen).
- */
-export function maskedMarkupTailShape(body: string): string {
-  return maskShape(body.slice(-400)).slice(-120);
-}
-
-function maskShape(text: string): string {
-  return text
-    .replace(/\p{L}+/gu, "a")
-    .replace(/\p{N}+/gu, "9")
-    .replace(/\s+/g, " ");
 }
 
 /** The `"name"` of a block, when it reads like a tool name. */

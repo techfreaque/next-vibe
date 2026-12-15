@@ -271,6 +271,30 @@ describe("rejected tool-call JSON evidence", () => {
     return call?.[1].parserRepairEvidence;
   };
 
+  // Prod 2026-12-15 PPEtYA8hwlBI2HmC: a balanced 37-char UncensoredLM block
+  // failed with Bun's "Expected '}'" and no offset; the row had no shape.
+  it("saves the masked block shape and the offered tool it names", () => {
+    const error = mock(() => undefined);
+    const raw = '[{"name":"web-search" "arguments":{"query":"secret plan 42"}}]';
+    expect(tryParseToolCallsJson(raw, { ...logger, error }, INDEX)).toBeNull();
+    const evidence = error.mock.calls[0] as unknown as
+      | [string, Record<string, unknown>]
+      | undefined;
+    expect(evidence?.[1]).toMatchObject({
+      rawShape: '[{"a":"a-a" "a":{"a":"a a 9"}}]',
+      rawTailShape: null,
+      namedTool: "web-search",
+    });
+    expect(JSON.stringify(error.mock.calls)).not.toContain("secret");
+
+    const unoffered = mock(() => undefined);
+    tryParseToolCallsJson('[{"name":"private-word" "x":1}]', {
+      ...logger,
+      error: unoffered,
+    }, INDEX);
+    expect(JSON.stringify(unoffered.mock.calls)).not.toContain("private");
+  });
+
   it("classes a Python None as a bare word without saving the text", () => {
     const evidence = evidenceFor('[{"name":"lookup","arguments":None}]');
     expect(evidence?.bareWordAtOffset).toBe("none");

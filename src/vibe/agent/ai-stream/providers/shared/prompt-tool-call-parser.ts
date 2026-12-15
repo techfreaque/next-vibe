@@ -568,6 +568,14 @@ export function tryParseToolCallsJson(
         parserErrorOffset: position >= 0 ? position : null,
         startsWithArray: trimmed.startsWith("["),
         endsWithArray: trimmed.endsWith("]"),
+        // Which format failed, without the model's text (prod 2026-12-15
+        // PPEtYA8hwlBI2HmC: a 37-char UncensoredLM block next to one that
+        // parsed; Bun named only the expected "}" and several shapes fit).
+        rawShape: maskedMarkupShape(trimmed),
+        rawTailShape:
+          trimmed.length > 120 ? maskedMarkupTailShape(trimmed) : null,
+        // The offered tool the block names, never free text.
+        namedTool: offeredToolName(trimmed, tools),
         parserRepairEvidence: {
           ...shape,
           adjacentArraySeparator: adjacentArrays !== trimmed,
@@ -582,6 +590,42 @@ export function tryParseToolCallsJson(
     }
   }
   return null;
+}
+
+/**
+ * The markup body with every letter run as `a` and every digit run as `9`,
+ * punctuation and whitespace kept (collapsed): `fn(query="x y")` reads
+ * `a(a="a a")`. Shows which format the model wrote, never what it wrote.
+ */
+export function maskedMarkupShape(body: string): string {
+  return maskShape(body.slice(0, 400)).slice(0, 120);
+}
+
+/**
+ * The masked shape of the body's end: where a long block went wrong is often
+ * past the head (prod KrP-SsRX 2026-12-15: a 519-char body whose 120-char
+ * head shape ended inside the arguments, the broken closers unseen).
+ */
+export function maskedMarkupTailShape(body: string): string {
+  return maskShape(body.slice(-400)).slice(-120);
+}
+
+function maskShape(text: string): string {
+  return text
+    .replace(/\p{L}+/gu, "a")
+    .replace(/\p{N}+/gu, "9")
+    .replace(/\s+/g, " ");
+}
+
+/** The tool a failed block names, only when it is an offered tool. */
+function offeredToolName(
+  raw: string,
+  tools: PromptToolIndex | null,
+): string | null {
+  const name = /"(?:name|toolName|tool_name|tool)"\s*:\s*"([^"]{1,64})"/.exec(
+    raw,
+  )?.[1];
+  return name !== undefined && tools?.has(name) ? name : null;
 }
 
 const VALID_JSON_ESCAPES = '"\\/bfnrtu';
