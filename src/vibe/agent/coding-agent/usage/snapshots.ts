@@ -388,3 +388,41 @@ export function applyAgyRefusals(
       }
     : meter;
 }
+
+/** Tolerance when comparing a window's reset to capture time plus its length. */
+const FRESH_WINDOW_TOLERANCE_SECONDS = 300;
+
+/**
+ * A snapshot that reports the weekly window as untouched (0% used, reset at
+ * exactly capture time plus the window length) while an older snapshot still
+ * has that window running (used, reset in the future, earlier than the fresh
+ * one) is a fabricated empty window, not a reset. Codex rollouts and failed
+ * reads produce these; trusting them hides an exhausted quota.
+ */
+export function contradictsRunningWindow(
+  candidate: Snapshot,
+  older: Snapshot,
+  now: number,
+): boolean {
+  const fresh = candidate.rate_limits?.seven_day;
+  const running = older.rate_limits?.seven_day;
+  if (!fresh || !running || fresh.used_percentage >= 0.5) {
+    return false;
+  }
+  const freshReset = seconds(fresh.resets_at);
+  const runningReset = seconds(running.resets_at);
+  if (freshReset === undefined || runningReset === undefined) {
+    return false;
+  }
+  const capturedAt = snapshotTime(candidate);
+  const looksFabricated =
+    Math.abs(freshReset - (capturedAt + WEEKLY_MINUTES * 60)) <=
+    FRESH_WINDOW_TOLERANCE_SECONDS;
+  return (
+    looksFabricated &&
+    running.used_percentage > 0 &&
+    runningReset > now &&
+    runningReset < freshReset - 3600 &&
+    snapshotTime(older) <= capturedAt
+  );
+}

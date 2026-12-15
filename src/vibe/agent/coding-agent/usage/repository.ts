@@ -5,10 +5,13 @@ import { readFile as readTextFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
   defaultSourcePacing,
@@ -34,6 +37,7 @@ import {
   applyAgyRefusals,
   asIso,
   codexAccountSchema,
+  contradictsRunningWindow,
   FIVE_HOUR_MINUTES,
   normalizeWindow,
   parseAgyUsage,
@@ -43,6 +47,16 @@ import {
   snapshotTime,
   WEEKLY_MINUTES,
 } from "./snapshots";
+
+const usageLogger = createEndpointLogger(false, defaultLocale);
+
+function warnQuotaRead(provider: string, source: string, error: Error): void {
+  usageLogger.warn("Coding agent quota read failed", {
+    provider,
+    source,
+    message: parseError(error).message,
+  });
+}
 
 async function readFile(
   file: string,
@@ -124,7 +138,12 @@ async function liveCodexQuota(
       codexAccountSchema,
     );
     return parseCodexAccount(account, Date.now() / 1000);
-  } catch {
+  } catch (error) {
+    warnQuotaRead(
+      "codex",
+      "live-account-read",
+      error instanceof Error ? error : new Error(String(error)),
+    );
     return undefined;
   } finally {
     signal.removeEventListener("abort", stop);
@@ -159,8 +178,18 @@ async function liveAgyQuota(
     );
     const output: Buffer[] = [];
     child.stdout.on("data", (chunk: Buffer) => output.push(chunk));
-    child.on("error", () => resolve(undefined));
+    child.on("error", (error) => {
+      warnQuotaRead("antigravity", "live-usage-spawn", error);
+      resolve(undefined);
+    });
     child.on("close", (code) => {
+      if (code !== 0) {
+        usageLogger.warn("Coding agent quota read failed", {
+          provider: "antigravity",
+          source: "live-usage-exit",
+          exitCode: code,
+        });
+      }
       resolve(
         code === 0
           ? parseAgyUsage(
@@ -183,12 +212,42 @@ async function codexUsage(
     process.env.CODEX_USAGE_LIMITS_FILE ||
     join(home, ".claude", "codex-usage-limits.json");
   const [rollout, legacyCache, live] = await Promise.all([
-    readCodexRollouts(codexHome).catch(() => undefined),
+    readCodexRollouts(codexHome).catch((error: Error) => {
+      warnQuotaRead("codex", "rollout-read", error);
+      return undefined;
+    }),
     readFile(file),
-    refresh ? liveCodexQuota(signal).catch(() => undefined) : undefined,
+    refresh
+      ? liveCodexQuota(signal).catch((error: Error) => {
+          warnQuotaRead("codex", "live-account-read", error);
+          return undefined;
+        })
+      : undefined,
   ]);
+  if (refresh && !live) {
+    usageLogger.warn("Coding agent live quota read returned nothing", {
+      provider: "codex",
+    });
+  }
   const cached = cachedQuota(QuotaProvider.CODEX);
-  const snapshot = newest(live, rollout, cached, legacyCache);
+  const now = Date.now() / 1000;
+  const candidates = [live, rollout, cached, legacyCache].filter(
+    (item): item is Snapshot => item !== undefined,
+  );
+  // A fabricated untouched window must never beat the last real snapshot.
+  const trusted = candidates.filter((item) => {
+    const contradicted = candidates.some(
+      (other) => other !== item && contradictsRunningWindow(item, other, now),
+    );
+    if (contradicted) {
+      usageLogger.warn("Codex quota snapshot contradicts a running window", {
+        provider: "codex",
+        capturedAt: asIso(snapshotTime(item)),
+      });
+    }
+    return !contradicted;
+  });
+  const snapshot = newest(...trusted);
   if (snapshot && snapshot !== cached) {
     cacheQuota(QuotaProvider.CODEX, snapshot);
   }
@@ -213,7 +272,15 @@ async function agyUsage(
   if (typeof binary !== "string") {
     return applyAgyRefusals(cached, refusal, now);
   }
-  const live = await liveAgyQuota(binary, signal).catch(() => undefined);
+  const live = await liveAgyQuota(binary, signal).catch((error: Error) => {
+    warnQuotaRead("antigravity", "live-usage-read", error);
+    return undefined;
+  });
+  if (!live) {
+    usageLogger.warn("Coding agent live quota read returned nothing", {
+      provider: "antigravity",
+    });
+  }
   if (live) {
     cacheQuota("antigravity", live);
   }

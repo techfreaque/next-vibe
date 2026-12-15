@@ -9,6 +9,7 @@ import {
 import {
   applyAgyRefusals,
   codexAccountSchema,
+  contradictsRunningWindow,
   FIVE_HOUR_MINUTES,
   normalizeWindow,
   parseAgyQuotaRefusal,
@@ -322,5 +323,45 @@ test("policy-aware usage evaluation excludes paused, over-pace, and at-reserve s
   assert.equal(
     recommendProvider(onlyReserve, now, { ownerInteractive: true }),
     "codex",
+  );
+});
+
+test("a fabricated untouched weekly window never beats a running one", () => {
+  const now = 1_797_300_000;
+  const real = {
+    captured_at: now - 86_400,
+    rate_limits: {
+      seven_day: {
+        used_percentage: 100,
+        resets_at: now + 360_000,
+        window_minutes: 10080,
+      },
+    },
+  };
+  const fabricated = {
+    captured_at: now - 10,
+    rate_limits: {
+      seven_day: {
+        used_percentage: 0,
+        resets_at: now - 10 + 7 * 86_400,
+        window_minutes: 10080,
+      },
+    },
+  };
+  assert.equal(contradictsRunningWindow(fabricated, real, now), true);
+  assert.equal(contradictsRunningWindow(real, fabricated, now), false);
+  const reset = {
+    ...fabricated,
+    captured_at: real.rate_limits.seven_day.resets_at + 5,
+    rate_limits: {
+      seven_day: {
+        ...fabricated.rate_limits.seven_day,
+        resets_at: real.rate_limits.seven_day.resets_at + 5 + 7 * 86_400,
+      },
+    },
+  };
+  assert.equal(
+    contradictsRunningWindow(reset, real, real.rate_limits.seven_day.resets_at + 6),
+    false,
   );
 });
