@@ -24,6 +24,7 @@ import {
   recordChromeIosTranslatorFailure,
   isCrawlerSkippedImageResource,
   isForeignCrossOriginScriptResource,
+  extensionWrappedFetchFailure,
   isGatewayOutsideOurEdges,
   isForeignProxyRateLimitedResource,
   isForeignSourcelessImage,
@@ -1800,5 +1801,27 @@ describe("isGatewayOutsideOurEdges", () => {
     expect(isGatewayOutsideOurEdges({ ...base, responseStatus: 404 })).toBe(false);
     expect(isGatewayOutsideOurEdges({ ...base, applicationBundle: false })).toBe(false);
     expect(isGatewayOutsideOurEdges({ ...base, resourceOrigin: "cross-origin" })).toBe(false);
+  });
+});
+
+describe("extensionWrappedFetchFailure", () => {
+  const stack = [
+    "TypeError: Failed to fetch",
+    "    at o (chrome-extension://hoklmmgfnpapgjgcpechhaamimifchmp/frame_ant/frame_ant.js:2:18187)",
+    "    at window.fetch (chrome-extension://hoklmmgfnpapgjgcpechhaamimifchmp/frame_ant/frame_ant.js:2:18252)",
+    "    at window.fetch (chrome-extension://oonoadkimgojccagjodobdhppfghhgkf/injected.js:71:28)",
+    "    at B (https://unbottled.ai/_next/static/chunks/130824-5c55df55850cfbfb.js:1:28809)",
+  ].join("\n");
+  it("names the extension on top of a network failure its fetch wrapper forked", () => {
+    expect(extensionWrappedFetchFailure("Failed to fetch", stack)).toEqual({
+      extensionId: "hoklmmgfnpapgjgcpechhaamimifchmp",
+      wrapperFrames: 2,
+    });
+  });
+  it("leaves our own fetch failures and other errors alone", () => {
+    const own = "TypeError: Failed to fetch\n    at B (https://unbottled.ai/_next/static/chunks/a.js:1:1)";
+    expect(extensionWrappedFetchFailure("Failed to fetch", own)).toBeNull();
+    expect(extensionWrappedFetchFailure("Boom", stack)).toBeNull();
+    expect(extensionWrappedFetchFailure("Failed to fetch", null)).toBeNull();
   });
 });

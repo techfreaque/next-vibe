@@ -3761,6 +3761,58 @@ export function isMaskedExtensionApiRejection(
   );
 }
 
+const NETWORK_FETCH_FAILURE =
+  /^(?:TypeError: )?(?:Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.?)$/;
+const EXTENSION_FRAME =
+  /\b(?:chrome|moz|safari-web)-extension:\/\/([A-Za-z0-9_-]+)\//;
+
+/**
+ * An extension that patches `window.fetch` forks the promise of every request
+ * it wraps. When the network drops one, the extension's own fork rejects
+ * unhandled (prod 4cf6e1b9: top frame in the extension's `window.fetch`
+ * wrapper, a second extension's wrapper below it, our request's own failure
+ * reported separately as a transport failure). Returns the id of the extension
+ * whose frame is on top, or null when the rejection is not that shape.
+ */
+export function extensionWrappedFetchFailure(
+  message: string,
+  stack: string | null | undefined,
+): { extensionId: string; wrapperFrames: number } | null {
+  if (!NETWORK_FETCH_FAILURE.test(message.trim()) || !stack) {
+    return null;
+  }
+  const frames = stack
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith("at "));
+  const top = frames[0] ? EXTENSION_FRAME.exec(frames[0]) : null;
+  const wrapperFrames = frames.filter(
+    (line) =>
+      line.startsWith("at window.fetch (") && EXTENSION_FRAME.test(line),
+  ).length;
+  return top?.[1] !== undefined && wrapperFrames > 0
+    ? { extensionId: top[1], wrapperFrames }
+    : null;
+}
+
+function recordExtensionWrappedFetchFailure(
+  logger: EndpointLogger,
+  message: string,
+  stack: string | null | undefined,
+): boolean {
+  const failure = extensionWrappedFetchFailure(message, stack);
+  if (!failure) {
+    return false;
+  }
+  logger.info(OperationalOutcome.EXTENSION_EXCEPTION, {
+    source: "unhandledrejection",
+    extensionFailureKind: "extension-wrapped-fetch-network-failure",
+    extensionId: failure.extensionId,
+    extensionFetchWrapperFrames: failure.wrapperFrames,
+  });
+  return true;
+}
+
 function recordMaskedExtensionApiRejection(
   logger: EndpointLogger,
   message: string,
@@ -3799,7 +3851,8 @@ function handleUnhandledRejection(
         reason.message,
         reason.stack,
       ) ||
-      recordMaskedExtensionApiRejection(logger, reason.message, reason.stack)
+      recordMaskedExtensionApiRejection(logger, reason.message, reason.stack) ||
+      recordExtensionWrappedFetchFailure(logger, reason.message, reason.stack)
     ) {
       return;
     }
