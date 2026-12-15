@@ -16,18 +16,21 @@
  * is never imported at runtime — the type crosses as a type-only import, which
  * erases at compile time.
  *
- * A single module-level store, not a context-scoped one: there is exactly one
- * availability per surface, so nothing needs its own scoped instance. Step 5 is
- * why it is a store at all — those handlers run outside the tree and cannot
- * call a hook, which is what lets vibe core drop `AgentEnvAvailability` from
- * its handler contexts entirely.
+ * React readers use the document's context. Client handlers outside the React
+ * tree use the store seeded by the same provider.
  */
 
 "use client";
 
-import type { JSX, ReactNode } from "react";
-import { useLayoutEffect, useSyncExternalStore } from "react";
-import { createStore } from "zustand";
+import {
+  type Context,
+  createContext,
+  type JSX,
+  type ReactNode,
+  useContext,
+  useLayoutEffect,
+} from "react";
+import { createStore, type StoreApi } from "zustand";
 
 import type { AgentEnvAvailability } from "./env-availability";
 
@@ -36,9 +39,20 @@ interface AgentAvailabilityState {
   availability: AgentEnvAvailability | null;
 }
 
-const store = createStore<AgentAvailabilityState>(() => ({
-  availability: null,
-}));
+declare global {
+  var __vibeAgentAvailabilityContext:
+    | Context<AgentEnvAvailability | null>
+    | undefined;
+  var __vibeAgentAvailabilityStore:
+    | StoreApi<AgentAvailabilityState>
+    | undefined;
+}
+
+// HMR and lazy SSR chunks can evaluate this module separately from the root.
+const AvailabilityContext = (globalThis.__vibeAgentAvailabilityContext ??=
+  createContext<AgentEnvAvailability | null>(null));
+const store = (globalThis.__vibeAgentAvailabilityStore ??=
+  createStore<AgentAvailabilityState>(() => ({ availability: null })));
 
 /**
  * Seeds the store with the value its surface computed. The root layout passes
@@ -55,9 +69,7 @@ export function AgentAvailabilityProvider({
   availability: AgentEnvAvailability;
   children: ReactNode;
 }): JSX.Element {
-  // Server renders use the availability for this document. The shared store
-  // may still hold values from a previous render after a dev hot reload.
-  if (typeof window === "undefined" || store.getState().availability === null) {
+  if (store.getState().availability === null) {
     store.setState({ availability });
   }
   useLayoutEffect(() => {
@@ -65,16 +77,16 @@ export function AgentAvailabilityProvider({
       store.setState({ availability });
     }
   }, [availability]);
-  return <>{children}</>;
+  return (
+    <AvailabilityContext.Provider value={availability}>
+      {children}
+    </AvailabilityContext.Provider>
+  );
 }
 
 /** Availability for agent components. Re-renders when the value changes. */
 export function useProviderAvailability(): AgentEnvAvailability {
-  const availability = useSyncExternalStore(
-    store.subscribe,
-    () => store.getState().availability,
-    () => store.getState().availability,
-  );
+  const availability = useContext(AvailabilityContext);
   if (!availability) {
     // oxlint-disable-next-line restricted/restricted-syntax
     throw new Error(

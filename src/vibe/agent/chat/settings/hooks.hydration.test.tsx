@@ -1,5 +1,3 @@
-/// <reference path="../../../unified-ui/hooks/jsdom.d.ts" />
-
 import { expect, it, mock } from "bun:test";
 import { JSDOM } from "jsdom";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -12,7 +10,10 @@ import { renderToString } from "react-dom/server";
 
 import { ChatModelId, getChatModelById } from "../../ai-stream/models";
 import type { AgentEnvAvailability } from "../../env-availability";
-import { AgentAvailabilityProvider } from "../../env-availability-store";
+import {
+  AgentAvailabilityProvider,
+  useProviderAvailability,
+} from "../../env-availability-store";
 import type { ChatSettingsGetResponseOutput } from "./definition";
 import { ChatSettingsRepositoryClient } from "./repository-client";
 
@@ -68,6 +69,24 @@ void mock.module("next-vibe/unified-ui/hooks/use-endpoint", () => ({
 void mock.module("../../models/uncensored-consent/hooks", () => ({
   useUncensoredConsent: (): { underage: boolean } => ({ underage }),
 }));
+
+function ProviderLabel(): JSX.Element {
+  return <span>{useProviderAvailability().openRouter ? "open" : "closed"}</span>;
+}
+
+it("keeps each SSR reader bound to its enclosing availability provider", () => {
+  const html = renderToString(
+    <AgentAvailabilityProvider availability={availability}>
+      <AgentAvailabilityProvider
+        availability={{ ...availability, openRouter: false }}
+      >
+        <ProviderLabel />
+      </AgentAvailabilityProvider>
+      <ProviderLabel />
+    </AgentAvailabilityProvider>,
+  );
+  expect(html).toBe("<span>closed</span><span>open</span>");
+});
 
 it("hydrates the SSR model label before displaying a linked model from the live cache", async () => {
   const { useChatSettings } = await import("./hooks");
