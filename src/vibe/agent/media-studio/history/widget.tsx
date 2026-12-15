@@ -542,6 +542,7 @@ function HistoryCard({
           {done && item.kind === "video" && item.url && (
             <VideoFrameAction
               videoUrl={item.url}
+              name={item.title}
               compact
               className={tileButton}
             />

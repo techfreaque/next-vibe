@@ -584,6 +584,7 @@ export function VideoGenerationContainer({
               <Div className="absolute top-2 right-2 flex items-center gap-1.5 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-within:opacity-100">
                 <VideoFrameAction
                   videoUrl={result.videoUrl}
+                  name={form?.getValues("prompt") || undefined}
                   className="shadow-lg"
                 />
                 <ExternalLink

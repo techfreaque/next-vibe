@@ -32,14 +32,18 @@ import { useMemo, useState } from "react";
 
 import videoFrameDefinitions from "./definition";
 import { scopedTranslation } from "./i18n";
+import { VideoFrameSourceNameProvider } from "./source-context";
 
 export function VideoFrameAction({
   videoUrl,
+  name,
   compact = false,
   className,
 }: {
   /** The stored videoUrl (portable storage URL), not a resolved src. */
   videoUrl: string;
+  /** Title shown for the clip in the dialog (defaults to its file name). */
+  name?: string;
   /** Icon only (tile toolbars). */
   compact?: boolean;
   className?: string;
@@ -88,14 +92,16 @@ export function VideoFrameAction({
             <DialogDescription>{t("widget.saveFrameHint")}</DialogDescription>
           </DialogHeader>
           {open && (
-            <EndpointsPage
-              logger={logger}
-              endpoint={{ POST: videoFrameDefinitions.POST }}
-              locale={locale}
-              user={user}
-              platform={platform}
-              endpointOptions={endpointOptions}
-            />
+            <VideoFrameSourceNameProvider value={name}>
+              <EndpointsPage
+                logger={logger}
+                endpoint={{ POST: videoFrameDefinitions.POST }}
+                locale={locale}
+                user={user}
+                platform={platform}
+                endpointOptions={endpointOptions}
+              />
+            </VideoFrameSourceNameProvider>
           )}
         </DialogContent>
       </Dialog>
