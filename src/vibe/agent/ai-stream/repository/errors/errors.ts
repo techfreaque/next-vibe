@@ -1074,8 +1074,11 @@ export class AbortErrorHandler {
               : streamAbort?.reason === AbortReason.SERVER_SHUTDOWN
                 ? StreamErrorType.STREAM_INTERRUPTED
                 : StreamErrorType.STREAM_ERROR;
+          // An abort that carries its own failure (a failed compaction) was
+          // logged where it happened; this line only joins it to the bubble.
+          const presentedError = streamAbort?.presentedError;
           if (emitErrorType === StreamErrorType.STREAM_ERROR) {
-            logger.warn("[AI Stream] Interruption shown to chat", {
+            const interruptionMeta = {
               threadId,
               abortReason: streamAbort?.reason ?? "unclassified-abort",
               cancelSource: streamAbort?.cancelSource ?? null,
@@ -1091,22 +1094,37 @@ export class AbortErrorHandler {
                 partialOutputChars: ctx.currentAssistantContent.length,
                 completedSteps: ctx.tokenStepCount,
               },
-            });
+            };
+            if (presentedError) {
+              logger.info(
+                "[AI Stream] Explained interruption shown to chat",
+                interruptionMeta,
+              );
+            } else {
+              logger.warn(
+                "[AI Stream] Interruption shown to chat",
+                interruptionMeta,
+              );
+            }
           }
-          const interruptionMessage = abortInterruptionMessage(streamAbort, t, {
-            modelName: modelConfig.name,
-            hasPartialContent,
-          });
+          const interruptionMessage =
+            presentedError?.message ??
+            abortInterruptionMessage(streamAbort, t, {
+              modelName: modelConfig.name,
+              hasPartialContent,
+            });
           await ctx.dbWriter.emitErrorMessage({
             threadId,
             messageId: errorMessageId,
             errorType: emitErrorType,
-            error: fail({
-              message: interruptionMessage,
-              errorType: isProviderTimeout
-                ? ErrorResponseTypes.EXTERNAL_SERVICE_ERROR
-                : ErrorResponseTypes.VALIDATION_ERROR,
-            }),
+            error:
+              presentedError ??
+              fail({
+                message: interruptionMessage,
+                errorType: isProviderTimeout
+                  ? ErrorResponseTypes.EXTERNAL_SERVICE_ERROR
+                  : ErrorResponseTypes.VALIDATION_ERROR,
+              }),
             content: interruptionMessage,
             parentId: ctx.lastParentId,
             sequenceId: ctx.sequenceId,

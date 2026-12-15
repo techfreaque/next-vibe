@@ -103,6 +103,13 @@ describe("providerErrorTranslationKey", () => {
         403,
       ),
     ).toBe("errors.contentFiltered");
+    // StepFun via OpenRouter, HTTP 451 (prod 2026-12-15).
+    expect(
+      providerErrorTranslationKey(
+        '[StepFun] The content you provided or machine outputted is blocked. HTTP 451 {"error":{"message":"Provider returned error","code":451,"metadata":{"raw":"{\\"error\\":{\\"message\\":\\"The content you provided or machine outputted is blocked.\\",\\"type\\":\\"censorship_blocked\\"}}"}}}',
+        451,
+      ),
+    ).toBe("errors.contentFiltered");
   });
 
   it("distinguishes an empty provider response from a generic 502 or a dropped stream", () => {

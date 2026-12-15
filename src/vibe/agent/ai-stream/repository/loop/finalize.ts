@@ -1102,6 +1102,9 @@ export async function complete(
       maxOutputTokens: ctx.creditBudgetOutputTokens,
       configuredOutputModalities: modelConfig.outputs,
       loopStopped: ctx.creditBudgetStopped,
+      // Prompt-engineered routes: where output tokens went when no text
+      // arrived (reasoning field, whitespace, unclosed <think>, tool markup).
+      responseShape: providerMeta?.[RESPONSE_SHAPE_METADATA_KEY] ?? null,
       providerStepEvidence,
       streamFailureEvidence: {
         errorMessageId:

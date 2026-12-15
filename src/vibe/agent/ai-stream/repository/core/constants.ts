@@ -3,6 +3,8 @@
  * Shared constants for AI streaming functionality
  */
 
+import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
+
 /**
  * Default token threshold for triggering history compacting.
  * When estimated input tokens exceed this, older messages are summarized before the next AI call.
@@ -127,6 +129,11 @@ export enum AbortReason {
   PROVIDER_FIRST_TOKEN_TIMEOUT = "provider_first_token_timeout",
   /** Provider stopped sending output mid-stream for longer than its stall budget. */
   PROVIDER_STALL_TIMEOUT = "provider_stall_timeout",
+  /**
+   * The history could not be compacted (summary request failed, input too
+   * large, route paused): the next step would not fit. The abort carries the
+   * compaction's own failure as `presentedError`.
+   */
   CONTEXT_WINDOW_GUARD = "context_window_guard",
   /** A credit deduction failed after retry — stop before the next billed step */
   BILLING_FAILED = "billing_failed",
@@ -187,6 +194,12 @@ export class StreamAbortError extends Error {
       | "request-signal"
       | "response-body"
       | "thread-gone",
+    /**
+     * The failure the user is shown for this abort when the code that aborted
+     * already knows it (a failed compaction names the provider failure). The
+     * abort handler persists it instead of the generic "generation stopped".
+     */
+    readonly presentedError?: ErrorResponseType,
   ) {
     super(reason);
     this.name = "AbortError";

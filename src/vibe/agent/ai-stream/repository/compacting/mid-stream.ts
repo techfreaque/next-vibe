@@ -286,12 +286,16 @@ export class MidStreamCompactingHandler {
         messageId: compactingMessageId,
         errorMessage: message,
       });
-      ctx.dbWriter.emitError(
-        fail({ message, errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR }),
-        compactingMessageId,
-      );
       streamAbortController.abort(
-        new StreamAbortError(AbortReason.CONTEXT_WINDOW_GUARD),
+        new StreamAbortError(
+          AbortReason.CONTEXT_WINDOW_GUARD,
+          undefined,
+          undefined,
+          fail({
+            message,
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          }),
+        ),
       );
       return null;
     }
@@ -304,12 +308,13 @@ export class MidStreamCompactingHandler {
         messageId: compactingMessageId,
         errorMessage: message,
       });
-      ctx.dbWriter.emitError(
-        fail({ message, errorType: ErrorResponseTypes.BAD_REQUEST }),
-        compactingMessageId,
-      );
       streamAbortController.abort(
-        new StreamAbortError(AbortReason.CONTEXT_WINDOW_GUARD),
+        new StreamAbortError(
+          AbortReason.CONTEXT_WINDOW_GUARD,
+          undefined,
+          undefined,
+          fail({ message, errorType: ErrorResponseTypes.BAD_REQUEST }),
+        ),
       );
       return null;
     }
@@ -569,18 +574,21 @@ export class MidStreamCompactingHandler {
       errorMessage,
     });
 
-    // Error message is a child of the compacting bubble so it appears inline
-    // in the thread beneath the failed compacting, not as an orphaned root message.
-    ctx.dbWriter.emitError(
-      fail({
-        message: t(params.messageKey ?? "errors.compactingStreamError"),
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-      }),
-      compactingMessageId,
-    );
-
+    // The abort handler persists this failure as the turn's error message.
+    // A separate live-only error event here used to vanish on reload and
+    // left the generic "generation stopped, partial answer saved" as the
+    // only record (prod 2026-12-15 yBR5z1frEhiM4W69: NanoGPT reset the
+    // summary request mid-body and the user read "stopped" with no answer).
     streamAbortController.abort(
-      new StreamAbortError(AbortReason.CONTEXT_WINDOW_GUARD),
+      new StreamAbortError(
+        AbortReason.CONTEXT_WINDOW_GUARD,
+        undefined,
+        undefined,
+        fail({
+          message: t(params.messageKey ?? "errors.compactingStreamError"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        }),
+      ),
     );
   }
 }

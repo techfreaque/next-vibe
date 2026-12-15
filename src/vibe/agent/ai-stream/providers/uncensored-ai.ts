@@ -41,6 +41,8 @@ import { indexPromptTools } from "./shared/prompt-tool-call-parser";
 import {
   type OpenAIResponse as StreamingChunk,
   processStreamingResponseWithToolCalls,
+  type PromptResponseShape,
+  RESPONSE_SHAPE_METADATA_KEY,
   streamResponseSchema,
 } from "./shared/streaming-tool-call-processor";
 import {
@@ -344,6 +346,10 @@ interface UncensoredAiCallCapture {
   costUsd: number | null;
   proxyRequestId: string | null;
   edgeRayId: string | null;
+  /** Where the finished response's output went (no text). An empty answer
+   * with output tokens (prod 2026-12-15 cL_qO-L8sKF4SI9p: 161 tokens, 0
+   * chars, finish "stop") is unexplained without it. */
+  responseShape: PromptResponseShape | null;
 }
 
 function readUncensoredTraceHeader(value: string | null): string | null {
@@ -612,6 +618,7 @@ class UncensoredAiChatModel extends OpenAICompatibleChatLanguageModel {
       costUsd: null,
       proxyRequestId: null,
       edgeRayId: null,
+      responseShape: null,
     };
     const result = await retryConcurrencyRefusals(
       () => uncensoredAiCalls.run(capture, () => super.doGenerate(options)),
@@ -668,6 +675,7 @@ class UncensoredAiChatModel extends OpenAICompatibleChatLanguageModel {
       costUsd: null,
       proxyRequestId: null,
       edgeRayId: null,
+      responseShape: null,
     };
     const result = await retryConcurrencyRefusals(
       () => uncensoredAiCalls.run(capture, () => super.doStream(options)),
@@ -750,6 +758,9 @@ class UncensoredAiChatModel extends OpenAICompatibleChatLanguageModel {
                       : {}),
                   },
                 },
+                ...(capture.responseShape
+                  ? { [RESPONSE_SHAPE_METADATA_KEY]: capture.responseShape }
+                  : {}),
               },
             });
           },
@@ -1059,6 +1070,11 @@ export function createUncensoredAI(
             return retried;
           },
         },
+        costCapture
+          ? (shape): void => {
+              costCapture.responseShape = shape;
+            }
+          : undefined,
       );
     }
 

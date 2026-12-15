@@ -14,6 +14,7 @@ import {
   rootlessToolExecutionContext,
 } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -677,6 +678,7 @@ async function abortWith(
   reason: AbortReason,
   content: string,
   answerText: boolean,
+  presentedError?: ConstructorParameters<typeof StreamAbortError>[3],
 ): Promise<Harness> {
   const harness = setup(ChatModelId.GROK_4_7, chunkStream({}));
   const { loop, ctx } = harness;
@@ -684,7 +686,7 @@ async function abortWith(
   ctx.currentAssistantContent = content;
   ctx.stepHasAnswerText = answerText;
   await AbortErrorHandler.handleAbortError({
-    error: new StreamAbortError(reason),
+    error: new StreamAbortError(reason, undefined, undefined, presentedError),
     ctx,
     completedCharge: null,
     logger: loop.p.logger,
@@ -1110,6 +1112,26 @@ describe("cut-off step on abort", () => {
         }),
       }),
     ]);
+  });
+
+  // Prod 2026-12-15 yBR5z1frEhiM4W69: NanoGPT reset the compaction summary
+  // request; the only persisted bubble read "generation stopped, partial
+  // answer saved" although nothing was saved and the cause was known.
+  it("a failed compaction shows its own failure, not the generic stop", async () => {
+    const { t } = scopedTranslation.scopedT(defaultLocale);
+    const message = t("errors.compactingException");
+    const { errorContents, interruptionTypes, warningCalls } = await abortWith(
+      AbortReason.CONTEXT_WINDOW_GUARD,
+      "",
+      false,
+      fail({ message, errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR }),
+    );
+    expect(interruptionTypes()).toEqual([StreamErrorType.STREAM_ERROR]);
+    expect(errorContents()).toEqual([message]);
+    expect(errorContents()).not.toContain(t("info.streamInterrupted"));
+    expect(
+      warningCalls().map(([line]) => line),
+    ).not.toContain("[AI Stream] Interruption shown to chat");
   });
 
   it("a user stop bills what streamed and ends the turn without an error message", async () => {

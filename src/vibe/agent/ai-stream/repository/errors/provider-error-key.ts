@@ -18,8 +18,11 @@ import { isContextOverflowText } from "../loop/prompt-size";
 const PROVIDER_TERMS_REFUSAL_PATTERN =
   /violation of (?:the )?provider terms of service/i;
 
+// "The content you provided or machine outputted is blocked." with type
+// censorship_blocked (StepFun via OpenRouter, HTTP 451, prod 2026-12-15
+// 1wc3_kCmfziW9eOG): the upstream refused the request content.
 const CONTENT_FILTER_PATTERN =
-  /inappropriate content|\bprohibited[ _-]content\b|content.?filter|content.?policy|\bblocked by (?:the )?safety filters?\b|moderation|flagged/i;
+  /inappropriate content|\bprohibited[ _-]content\b|content.?filter|content.?policy|\bblocked by (?:the )?safety filters?\b|moderation|flagged|\bcensorship[ _-]blocked\b|\bcontent you provided(?: or machine outputted)? is blocked\b/i;
 
 /**
  * The router refused the request under its upstream's Terms of Service
