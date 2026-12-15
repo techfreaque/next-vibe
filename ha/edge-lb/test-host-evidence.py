@@ -171,6 +171,48 @@ class Evidence(unittest.TestCase):
             "other",
         )
 
+    def test_edge_upload_receipt_reports_an_upload_that_ended_early(self):
+        domain = "example.test"
+        request_id = "9f6b5a32-3637-4d51-ba3f-2c63c2a9496b"
+        cut = {
+            "level": "info",
+            "logger": "http.log.access.unbottled_api_write",
+            "msg": "handled request",
+            "status": 0,
+            "bytes_read": 17390250,
+            "request_content_length": "17681374",
+            "duration": 20.775233933,
+            "api_request_id": request_id,
+            "api_path": "/api/en-GLOBAL/vibe/agent/ai-stream/stream",
+        }
+        self.assertEqual(
+            host.runtime_diagnostic_receipt("caddy", json.dumps(cut), domain),
+            (
+                "warn",
+                "Edge upload receipt",
+                {
+                    "edgeReceiptRequestId": request_id,
+                    "bytesRead": 17390250,
+                    "contentLength": 17681374,
+                    "elapsedMs": 20775,
+                },
+                None,
+            ),
+        )
+        for changed in (
+            {"bytes_read": 17681374},
+            {"status": 200},
+            {"api_request_id": "not-a-uuid"},
+            {"request_content_length": "0"},
+            {"logger": "http.log.access.unbottled_failures"},
+        ):
+            with self.subTest(changed=changed):
+                self.assertIsNone(
+                    host.runtime_diagnostic_receipt(
+                        "caddy", json.dumps({**cut, **changed}), domain
+                    )
+                )
+
     def test_postgres_log_prefix_records_sqlstate_without_verbose_logging(self):
         examples = (
             ("42703", "column private_column does not exist", "undefined column"),

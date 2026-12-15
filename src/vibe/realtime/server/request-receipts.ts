@@ -24,7 +24,9 @@ export type RequestReceiptOutcome =
   /** The browser closed the connection while the body was still arriving. */
   | "client-left-during-upload"
   /** The body arrived in full, the browser left before response headers. */
-  | "client-left-before-response";
+  | "client-left-before-response"
+  /** The edge saw the upload end early; it may never have reached an app node. */
+  | "edge-upload-cut";
 
 export interface RequestReceipt {
   outcome: RequestReceiptOutcome;
@@ -38,13 +40,25 @@ export interface RequestReceipt {
   at: number;
 }
 
+/**
+ * Message of the host report the edge sends for an upload it saw end early
+ * (Caddy access log: status 0/499, bytes read below Content-Length). The
+ * client-log intake stores it as a receipt instead of an error row.
+ * Keep in step with ha/edge-lb/host-evidence.py.
+ */
+export const EDGE_UPLOAD_RECEIPT_MESSAGE = "Edge upload receipt";
+
 const RECEIPT_TTL_MS = 30 * 60 * 1000;
 const MAX_LOCAL_RECEIPTS = 2000;
 const REDIS_TIMEOUT_MS = 1000;
 const KEY_PREFIX = "request-receipt:";
 const REQUEST_ID_PATTERN = /^[0-9a-f-]{36}$/i;
 const receiptSchema = z.object({
-  outcome: z.enum(["client-left-during-upload", "client-left-before-response"]),
+  outcome: z.enum([
+    "client-left-during-upload",
+    "client-left-before-response",
+    "edge-upload-cut",
+  ]),
   receivedBytes: z.number().nullish(),
   contentLength: z.number().nullish(),
   elapsedMs: z.number(),

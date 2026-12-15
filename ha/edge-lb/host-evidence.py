@@ -479,6 +479,50 @@ def incomplete_response_request_id(event):
     return None
 
 
+EDGE_UPLOAD_RECEIPT_MESSAGE = "Edge upload receipt"  # same string in request-receipts.ts
+API_WRITE_LOGGER = "http.log.access.unbottled_api_write"
+
+
+def edge_upload_receipt(event):
+    """Receipt for an API upload the edge saw end early (client gone mid-body).
+
+    Caddy logs these as status 0 (or 499) with bytes_read below the announced
+    Content-Length. The report carries only the browser's request id and the
+    byte counts; the client-log intake stores it so the browser's later
+    failure report says where the upload died, even when no app node ever saw
+    the request.
+    """
+    if event.get("logger") != API_WRITE_LOGGER or event.get("status") not in (0, 499):
+        return None
+    request_id = request_uuid(event.get("api_request_id"))
+    try:
+        announced = int(event.get("request_content_length") or 0)
+    except (TypeError, ValueError):
+        return None
+    read = event.get("bytes_read")
+    duration = event.get("duration")
+    if (
+        not request_id
+        or type(read) is not int
+        or announced <= 0
+        or read >= announced
+        or not isinstance(duration, (int, float))
+        or isinstance(duration, bool)
+    ):
+        return None
+    return (
+        "warn",
+        EDGE_UPLOAD_RECEIPT_MESSAGE,
+        {
+            "edgeReceiptRequestId": request_id,
+            "bytesRead": read,
+            "contentLength": announced,
+            "elapsedMs": int(duration * 1000),
+        },
+        None,
+    )
+
+
 def runtime_diagnostic_receipt(role, line, domain):
     """Return bounded reporting labels and safe receipt metadata.
 
@@ -715,6 +759,9 @@ def runtime_diagnostic_receipt(role, line, domain):
             return None
         if not isinstance(event, dict):
             return None
+        upload_receipt = edge_upload_receipt(event)
+        if upload_receipt:
+            return upload_receipt
         level = event.get("level")
         if level not in ("warn", "error", "fatal", "panic"):
             return None
@@ -947,6 +994,11 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
                 if (
                     stderr
                     or role in STDOUT_DIAGNOSTIC_ROLES
+                    or (
+                        role == "caddy"
+                        and API_WRITE_LOGGER in line
+                        and ('"status":0,' in line or '"status":499,' in line)
+                    )
                     or "⚠" in line
                     or LEVEL.search(ANSI.sub("", line))
                 ):

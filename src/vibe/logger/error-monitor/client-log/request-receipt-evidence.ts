@@ -10,6 +10,7 @@ import "server-only";
 
 import {
   readRequestReceipt,
+  recordRequestReceipt,
   type RequestReceiptStore,
 } from "../../../realtime/server/request-receipts";
 import type { LoggerMetadata } from "../../types";
@@ -64,4 +65,66 @@ export async function requestReceiptEvidence(
     }
   }
   return { serverReceipt: "none-recorded" };
+}
+
+const EDGE_REQUEST_ID = /^[0-9a-f-]{36}$/i;
+
+function receiptNumber(value: LoggerMetadata | undefined): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0
+    ? value
+    : null;
+}
+
+/**
+ * Stores the edge's report of an upload that ended early under the browser's
+ * request id (host report: hostRuntimeReceipt.edgeReceiptRequestId, bytesRead,
+ * contentLength, elapsedMs). Malformed reports are ignored.
+ */
+export async function edgeUploadReceipt(
+  metadata: ClientLogRequestOutput["metadata"],
+  store?: RequestReceiptStore,
+): Promise<void> {
+  for (const entry of metadata ?? []) {
+    if (
+      entry === null ||
+      typeof entry !== "object" ||
+      Array.isArray(entry) ||
+      entry instanceof Date
+    ) {
+      continue;
+    }
+    const receipt = entry["hostRuntimeReceipt"];
+    if (
+      receipt === null ||
+      typeof receipt !== "object" ||
+      Array.isArray(receipt) ||
+      receipt instanceof Date
+    ) {
+      continue;
+    }
+    const requestId = receipt["edgeReceiptRequestId"];
+    const elapsedMs = receiptNumber(receipt["elapsedMs"]);
+    if (
+      typeof requestId === "string" &&
+      EDGE_REQUEST_ID.test(requestId) &&
+      elapsedMs !== null
+    ) {
+      // An app node's own receipt knows more (and came first): keep it.
+      if (await readRequestReceipt(requestId, store)) {
+        return;
+      }
+      await recordRequestReceipt(
+        requestId,
+        {
+          outcome: "edge-upload-cut",
+          receivedBytes: receiptNumber(receipt["bytesRead"]),
+          contentLength: receiptNumber(receipt["contentLength"]),
+          elapsedMs,
+          at: Date.now(),
+        },
+        store,
+      );
+      return;
+    }
+  }
 }

@@ -11,6 +11,7 @@ import type { CountryLanguage } from "../../../core/i18n/core/config";
 import type { ResponseType } from "../../../core/route/response.schema";
 import { success } from "../../../core/route/response.schema";
 import type { JwtPayloadType } from "../../../identity/auth/types";
+import { EDGE_UPLOAD_RECEIPT_MESSAGE } from "../../../realtime/server/request-receipts";
 import { persistErrorLog } from "../../db-persist";
 import { isFileLoggingEnabled } from "../../debug";
 import { isForeignErrorSource } from "../../error-source";
@@ -32,7 +33,10 @@ import {
   FOREIGN_SOURCE_FINGERPRINT_IGNORE_KEYS,
 } from "./fingerprint-keys";
 import { isNetworkFailureReport, leadNetworkEvidence } from "./lead-network";
-import { requestReceiptEvidence } from "./request-receipt-evidence";
+import {
+  edgeUploadReceipt,
+  requestReceiptEvidence,
+} from "./request-receipt-evidence";
 
 function extractTabId(
   metadata: ClientLogRequestOutput["metadata"],
@@ -119,6 +123,12 @@ export class ClientLogRepository {
         );
         return success({ ok: true });
       }
+    }
+    if (data.message === EDGE_UPLOAD_RECEIPT_MESSAGE) {
+      // The edge's own record of an upload that ended early: evidence for the
+      // browser's later failure report, never an error row.
+      await edgeUploadReceipt(data.metadata);
+      return success({ ok: true });
     }
     const message = `[client] ${data.message}`;
     // A lost request from a client that routes every call through another
