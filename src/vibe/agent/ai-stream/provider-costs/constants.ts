@@ -28,6 +28,8 @@ export const PROVIDER_ATTEMPT_COST_SOURCES = [
   "catalog-price",
   /** `meta.usage.usd_spent` of a refused AI/ML API image call. */
   "provider-reported",
+  /** NanoGPT fully refunds attempts that return malformed_tool_call. */
+  "provider-refund",
   /**
    * Tokens we sent and streamed x the route tariff, for a call that ended
    * before the provider reported its cost (Venice chat stream cut or stopped).

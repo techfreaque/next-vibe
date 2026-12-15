@@ -2,6 +2,7 @@ import "server-only";
 
 import { and, eq, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
+import { parseJsonData } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db, trackPendingDbWork } from "next-vibe/database";
 import { Environment } from "next-vibe/env/env-util";
@@ -14,7 +15,10 @@ import {
   PROVIDER_ATTEMPT_JITTER_MS,
   PROVIDER_ATTEMPT_RETRY_DELAYS_MS,
 } from "./constants";
-import { providerGenerationAttempts } from "./db";
+import {
+  type NewProviderGenerationAttempt,
+  providerGenerationAttempts,
+} from "./db";
 import { firstLookupAt } from "./recorder";
 
 const requestIdSchema = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/);
@@ -40,9 +44,52 @@ export function readNanoGptRequestId(value: string | null): string | undefined {
 export interface NanoGptRequestEnd {
   endedBy: "body" | "cancelled" | "body-error";
   finishReason: string | null;
+  fullyRefunded?: true;
 }
 
 const FINISH_REASON_PATTERN = /"finish_reason"\s*:\s*"([A-Za-z0-9_-]{1,40})"/g;
+const refundedErrorSchema = z.object({
+  error: z.object({ code: z.literal("malformed_tool_call") }),
+});
+
+function carriesRefundedError(text: string): boolean {
+  if (!text.includes("malformed_tool_call")) {
+    return false;
+  }
+  return text.split("\n").some((line) => {
+    if (!line.startsWith("data:") || !line.includes("malformed_tool_call")) {
+      return false;
+    }
+    try {
+      return refundedErrorSchema.safeParse(parseJsonData(line.slice(5))).success;
+    } catch {
+      return false;
+    }
+  });
+}
+
+function refundSettlement(
+  endedAt: Date,
+): Pick<
+  NewProviderGenerationAttempt,
+  | "providerCostUsd"
+  | "costSource"
+  | "ledgered"
+  | "lookupState"
+  | "lastLookupFailure"
+  | "settledAt"
+> {
+  // The request-billing endpoint reports the primary charge before the
+  // automatic refund. NanoGPT confirmed the net cost of this error is zero.
+  return {
+    providerCostUsd: 0,
+    costSource: "provider-refund",
+    ledgered: false,
+    lookupState: "settled",
+    lastLookupFailure: null,
+    settledAt: endedAt,
+  };
+}
 
 function lastFinishReason(
   text: string,
@@ -73,13 +120,20 @@ export function observeNanoGptBodyEnd(
   // unterminated tail so a chunk boundary never splits the field.
   let tail = "";
   let finishReason: string | null = null;
+  let fullyRefunded = false;
   let ended = false;
   const end = (endedBy: NanoGptRequestEnd["endedBy"]): void => {
     if (ended) {
       return;
     }
     ended = true;
-    onEnd({ endedBy, finishReason: lastFinishReason(tail, finishReason) });
+    onEnd({
+      endedBy,
+      finishReason: lastFinishReason(tail, finishReason),
+      ...(fullyRefunded || carriesRefundedError(tail)
+        ? { fullyRefunded: true }
+        : {}),
+    });
   };
   return new ReadableStream<Uint8Array>({
     pull: async (controller): Promise<void> => {
@@ -97,7 +151,9 @@ export function observeNanoGptBodyEnd(
         const text = tail + decoder.decode(value, { stream: true });
         const lineEnd = text.lastIndexOf("\n");
         if (lineEnd >= 0) {
-          finishReason = lastFinishReason(text.slice(0, lineEnd), finishReason);
+          const lines = text.slice(0, lineEnd);
+          finishReason = lastFinishReason(lines, finishReason);
+          fullyRefunded ||= carriesRefundedError(lines);
           tail = text.slice(lineEnd + 1);
         } else {
           tail = text;
@@ -132,6 +188,7 @@ export async function recordNanoGptRequestEnd(
         finishReason: end.finishReason,
         // A looked-up receipt's accounting time stays the row's end.
         endedAt: sql`coalesce(${providerGenerationAttempts.endedAt}, ${endedAt})`,
+        ...(end.fullyRefunded ? refundSettlement(endedAt) : {}),
       })
       .where(
         and(
@@ -150,32 +207,59 @@ export async function recordNanoGptRequestEnd(
 
 /**
  * Save the lookup key as soon as the provider accepts the request. Returns
- * the callback that records how its body ended (after the row exists), or
- * undefined when nothing is recorded (outside production).
+ * the callback that records how its body ended, or undefined outside production.
  */
 export function recordNanoGptRequest(
-  generationId: string,
+  generationId: string | undefined,
   modelId: string | undefined,
   providerModel: string,
   httpStatus: number,
   startedAt: Date,
   logger: EndpointLogger,
-): ((end: NanoGptRequestEnd) => void) | undefined {
+): ((end: NanoGptRequestEnd) => Promise<void>) | undefined {
   if (coreEnv.NODE_ENV !== Environment.PRODUCTION) {
     return undefined;
   }
+  const attempt = {
+    id: crypto.randomUUID(),
+    apiProvider: ApiProvider.NANO_GPT,
+    generationId,
+    modelId,
+    providerModel,
+    httpStatus,
+    startedAt,
+  };
+  if (generationId === undefined) {
+    // The error code is evidence of a full refund even without a receipt ID.
+    return async (end) => {
+      if (!end.fullyRefunded) {
+        return;
+      }
+      const endedAt = new Date();
+      const ending = db
+        .insert(providerGenerationAttempts)
+        .values({
+          ...attempt,
+          endedBy: end.endedBy,
+          finishReason: end.finishReason,
+          endedAt,
+          ...refundSettlement(endedAt),
+        })
+        .execute()
+        .then(() => undefined)
+        .catch((error) => {
+          logger.error(
+            "[ProviderCosts] Failed to record a refunded NanoGPT request",
+            { providerModel, error: parseError(error).message },
+          );
+        });
+      trackPendingDbWork(ending);
+      return ending;
+    };
+  }
   const pending = db
     .insert(providerGenerationAttempts)
-    .values({
-      id: crypto.randomUUID(),
-      apiProvider: ApiProvider.NANO_GPT,
-      generationId,
-      modelId,
-      providerModel,
-      httpStatus,
-      startedAt,
-      nextLookupAt: firstLookupAt(new Date()),
-    })
+    .values({ ...attempt, nextLookupAt: firstLookupAt(new Date()) })
     .execute()
     .then(() => undefined)
     .catch((error) => {
@@ -192,6 +276,7 @@ export function recordNanoGptRequest(
       recordNanoGptRequestEnd(generationId, end, endedAt, logger),
     );
     trackPendingDbWork(ending);
+    return ending;
   };
 }
 

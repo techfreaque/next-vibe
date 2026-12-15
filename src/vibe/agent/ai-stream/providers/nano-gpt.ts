@@ -683,7 +683,13 @@ export function createNanoGPT(
       const receiptId = readNanoGptRequestId(
         response.headers.get("x-request-id"),
       );
-      if (!response.ok || receiptId === undefined) {
+      if (!response.ok) {
+        return response;
+      }
+      const streamed = response.headers
+        .get("content-type")
+        ?.includes("text/event-stream");
+      if (receiptId === undefined && !streamed) {
         return response;
       }
       const recordEnd = recordNanoGptRequest(
@@ -697,12 +703,16 @@ export function createNanoGPT(
       // The response body id is a completion id. Use the billing header for
       // the SDK's non-streaming response and for callers that stop mid-stream.
       const headers = new Headers(response.headers);
-      headers.set("x-generation-id", receiptId);
+      if (receiptId !== undefined) {
+        headers.set("x-generation-id", receiptId);
+      }
       // How the body ended goes on the receipt row: a receipt 404 then shows
       // whether the request streamed to its end or was cut.
       const body =
         recordEnd && response.body
-          ? observeNanoGptBodyEnd(response.body, init?.signal, recordEnd)
+          ? observeNanoGptBodyEnd(response.body, init?.signal, (end) => {
+              void recordEnd(end);
+            })
           : response.body;
       return new Response(body, {
         headers,

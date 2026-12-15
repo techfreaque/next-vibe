@@ -372,6 +372,24 @@ export class ProviderCostsRepository {
             ? null
             : isLedgered;
 
+        if (!data.dryRun) {
+          // The NanoGPT body observer can settle a refund while this worker
+          // awaits the provider's gross charge receipt.
+          const [written] = await db
+            .update(providerGenerationAttempts)
+            .set(update)
+            .where(
+              and(
+                eq(providerGenerationAttempts.id, row.id),
+                eq(providerGenerationAttempts.lookupState, "pending"),
+              ),
+            )
+            .returning({ id: providerGenerationAttempts.id });
+          if (!written) {
+            continue;
+          }
+        }
+
         const finalState = update.lookupState ?? row.lookupState;
         const cost = update.providerCostUsd ?? row.providerCostUsd;
         if (finalState === "settled") {
@@ -390,13 +408,6 @@ export class ProviderCostsRepository {
         } else if (finalState === "settled" && cost !== null) {
           absorbedCostUsd += cost;
         }
-        if (data.dryRun) {
-          continue;
-        }
-        await db
-          .update(providerGenerationAttempts)
-          .set(update)
-          .where(eq(providerGenerationAttempts.id, row.id));
       }
 
       if (absorbedCostUsd > 0) {

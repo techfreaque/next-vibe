@@ -1,7 +1,9 @@
 import { afterAll, describe, expect, it, mock } from "bun:test";
 import { eq } from "drizzle-orm";
+import { coreEnv } from "next-vibe/core/env";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
+import { Environment } from "next-vibe/env/env-util";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { ApiProvider } from "../../models/models";
@@ -11,6 +13,7 @@ import {
   type NanoGptRequestEnd,
   nextNanoGptLookup,
   observeNanoGptBodyEnd,
+  recordNanoGptRequest,
   recordNanoGptRequestEnd,
 } from "./nano-gpt-receipts";
 
@@ -114,6 +117,45 @@ describe("NanoGPT request end", () => {
     expect(ends).toEqual([{ endedBy: "cancelled", finishReason: null }]);
   });
 
+  it("recognizes the vendor refund on a split error frame even when the retry cancels the body", async () => {
+    const ends: NanoGptRequestEnd[] = [];
+    const frames = [
+      'data: {"error":{"code":"malformed_',
+      'tool_call"},"usage":{"cost":0.007}}\r\n\r\n',
+    ];
+    const body = observeNanoGptBodyEnd(
+      chunked(frames),
+      undefined,
+      (end) => ends.push(end),
+    );
+    const reader = body.getReader();
+    const decoder = new TextDecoder();
+    for (const frame of frames) {
+      expect(decoder.decode((await reader.read()).value)).toBe(frame);
+    }
+    await reader.cancel();
+    expect(ends).toEqual([
+      { endedBy: "cancelled", finishReason: null, fullyRefunded: true },
+    ]);
+  });
+
+  it("keeps a content-filter finish and model text mentioning the code outside the refund rule", async () => {
+    const ends: NanoGptRequestEnd[] = [];
+    const frame = {
+      choices: [{
+        delta: { content: '{"error":{"code":"malformed_tool_call"}}' },
+        finish_reason: "content_filter",
+      }],
+    };
+    const body = observeNanoGptBodyEnd(
+      chunked([`data: ${JSON.stringify(frame)}\n\n`]),
+      undefined,
+      (end) => ends.push(end),
+    );
+    await new Response(body).text();
+    expect(ends).toEqual([{ endedBy: "body", finishReason: "content_filter" }]);
+  });
+
   it("reports a failed read as body-error, or as a cancel when the request was aborted", async () => {
     const failed: NanoGptRequestEnd[] = [];
     const broken = observeNanoGptBodyEnd(
@@ -184,5 +226,81 @@ describe("NanoGPT request end", () => {
     expect(second?.endedBy).toBe("body");
     expect(second?.finishReason).toBe("stop");
     expect(second?.endedAt?.getTime()).toBe(endedAt.getTime());
+  });
+
+  it("replaces a settled gross charge with the vendor's zero net cost", async () => {
+    const refundRowId = crypto.randomUUID();
+    const refundReceipt = `req_refund-${refundRowId}`;
+    const endedAt = new Date();
+    await db.insert(providerGenerationAttempts).values({
+      id: refundRowId,
+      apiProvider: ApiProvider.NANO_GPT,
+      generationId: refundReceipt,
+      startedAt: endedAt,
+      providerCostUsd: 0.007,
+      costSource: "generation-lookup",
+      lookupState: "settled",
+      ledgered: false,
+    });
+    try {
+      await recordNanoGptRequestEnd(
+        refundReceipt,
+        { endedBy: "cancelled", finishReason: "error", fullyRefunded: true },
+        endedAt,
+        createEndpointLogger(false, defaultLocale),
+      );
+      const [row] = await db.select().from(providerGenerationAttempts)
+        .where(eq(providerGenerationAttempts.id, refundRowId));
+      expect(row).toMatchObject({
+        endedBy: "cancelled",
+        finishReason: "error",
+        providerCostUsd: 0,
+        costSource: "provider-refund",
+        lookupState: "settled",
+        ledgered: false,
+      });
+    } finally {
+      await db.delete(providerGenerationAttempts)
+        .where(eq(providerGenerationAttempts.id, refundRowId));
+    }
+  });
+
+  it("keeps a zero net cost record when the refund has no receipt header", async () => {
+    const providerModel = `fixture/${crypto.randomUUID()}`;
+    const startedAt = new Date();
+    const logger = createEndpointLogger(false, defaultLocale);
+    const environment = coreEnv.NODE_ENV;
+    try {
+      coreEnv.NODE_ENV = Environment.PRODUCTION;
+      const recordEnd = recordNanoGptRequest(
+        undefined,
+        undefined,
+        providerModel,
+        200,
+        startedAt,
+        logger,
+      );
+      coreEnv.NODE_ENV = environment;
+      expect(recordEnd).toBeDefined();
+      await recordEnd?.({
+        endedBy: "body",
+        finishReason: "error",
+        fullyRefunded: true,
+      });
+      const rows = await db.select().from(providerGenerationAttempts)
+        .where(eq(providerGenerationAttempts.providerModel, providerModel));
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        generationId: null,
+        providerCostUsd: 0,
+        costSource: "provider-refund",
+        lookupState: "settled",
+        ledgered: false,
+      });
+    } finally {
+      coreEnv.NODE_ENV = environment;
+      await db.delete(providerGenerationAttempts)
+        .where(eq(providerGenerationAttempts.providerModel, providerModel));
+    }
   });
 });

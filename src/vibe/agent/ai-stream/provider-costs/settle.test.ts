@@ -24,6 +24,7 @@ import { CreditRepository } from "@/credits/repository";
 
 import type { CutOffCostResult } from "../repository/errors/cut-off-cost";
 import { providerGenerationAttempts } from "./db";
+import { recordNanoGptRequestEnd } from "./nano-gpt-receipts";
 import { attemptRow } from "./recorder";
 import { ProviderCostsRepository } from "./repository";
 
@@ -86,6 +87,50 @@ async function insertAttempt(
 }
 
 describe("ProviderCostsRepository.settle", () => {
+  it("keeps a refund settled when the gross charge lookup was already in flight", async () => {
+    const generationId = `req_${stamp}-ConcurrentRefund`;
+    const rowId = await insertAttempt(generationId, null, 0, ApiProvider.NANO_GPT);
+    const now = new Date();
+    const lookups: string[] = [];
+    ProviderCostsRepository.deps = {
+      ...originalDeps,
+      lookupNanoGpt: async (id) => {
+        lookups.push(id);
+        await recordNanoGptRequestEnd(
+          id,
+          { endedBy: "body", finishReason: "error", fullyRefunded: true },
+          now,
+          logger,
+        );
+        return { kind: "receipt", usd: 0.007, accountedAt: now };
+      },
+    };
+    try {
+      const result = await ProviderCostsRepository.settle(
+        { batchSize: 1, dryRun: false },
+        logger,
+        defaultLocale,
+      );
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.absorbedCostUsd).toBe(0);
+      }
+      expect(lookups).toEqual([generationId]);
+      const [row] = await db.select().from(providerGenerationAttempts)
+        .where(eq(providerGenerationAttempts.id, rowId));
+      expect(row).toMatchObject({
+        lookupState: "settled",
+        providerCostUsd: 0,
+        costSource: "provider-refund",
+        ledgered: false,
+      });
+    } finally {
+      ProviderCostsRepository.deps = originalDeps;
+      await db.delete(providerGenerationAttempts)
+        .where(eq(providerGenerationAttempts.id, rowId));
+    }
+  });
+
   it("prices unledgered attempts and leaves the user's ledger alone", async () => {
     const created = await createTestUser(`provider-costs-${stamp}@example.com`);
     expect(created.success).toBe(true);
