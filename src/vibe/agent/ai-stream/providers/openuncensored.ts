@@ -71,6 +71,10 @@ import { logProviderRequest } from "./shared/debug-file-logger";
 import { fileToolRepetitionPrompt } from "./shared/file-tool-repetition";
 import type { ClientPromptCache } from "./shared/prompt-cache";
 import {
+  surfaceRefusalField,
+  surfaceStreamRefusal,
+} from "./shared/refusal-field";
+import {
   requestAnswersToolResults,
   UPSTREAM_COMPLETION_MISSING,
   withBufferedToolCalls,
@@ -1935,51 +1939,68 @@ export function createOpenUncensored(
           logger,
         });
       }
-      return withBufferedToolCalls(response, {
-        provider: "OpenUncensored",
-        providerModel: modelId,
-        fileToolRepetitionPrompt: replaceVisibleRequested
-          ? fileToolRepetitionPrompt(modelId, init?.body)
-          : undefined,
-        requiresTerminalEvent: true,
-        responseHost: readResponseHost(response.headers),
-        readResponseHost: (retryResponse) =>
-          readResponseHost(retryResponse.headers),
+      // A model's `refusal` field (dropped by the SDK) ends as the
+      // content-filter refusal it is (shared/refusal-field.ts).
+      const refusalField = {
         logger,
-        retry: {
-          replaceVisible: replaceVisibleRequested,
-          bodyReadBeforeFirstByteOnly: true,
-          signal: init?.signal,
-          resend: () => request("mid-stream-retry"),
-        },
-        ...(failover
-          ? {
-              failover: {
-                route: failover.label,
-                start: () => failover.start(init?.body, init?.signal),
+        provider: "OpenUncensored",
+        model: modelId,
+      };
+      return withBufferedToolCalls(
+        await surfaceRefusalField(response, refusalField),
+        {
+          provider: "OpenUncensored",
+          providerModel: modelId,
+          fileToolRepetitionPrompt: replaceVisibleRequested
+            ? fileToolRepetitionPrompt(modelId, init?.body)
+            : undefined,
+          requiresTerminalEvent: true,
+          responseHost: readResponseHost(response.headers),
+          readResponseHost: (retryResponse) =>
+            readResponseHost(retryResponse.headers),
+          logger,
+          retry: {
+            replaceVisible: replaceVisibleRequested,
+            bodyReadBeforeFirstByteOnly: true,
+            signal: init?.signal,
+            resend: () =>
+              request("mid-stream-retry").then((resent) =>
+                surfaceStreamRefusal(resent, refusalField),
+              ),
+          },
+          ...(failover
+            ? {
+                failover: {
+                  route: failover.label,
+                  start: () => failover.start(init?.body, init?.signal),
+                },
+                // An empty step after tool results goes to that route too.
+                answersToolResults: requestAnswersToolResults(init?.body),
+              }
+            : {}),
+          // New turns on this model fail over to its next route (NanoGPT for
+          // GLM 5.3 Uncensored) while the stall holds.
+          onUpstreamStall: (evidence) => {
+            const record = recordRouteStall(
+              ApiProvider.OPENUNCENSORED,
+              modelId,
+              {
+                ...evidence,
+                requester: routeStallRequester(logger),
               },
-              // An empty step after tool results goes to that route too.
-              answersToolResults: requestAnswersToolResults(init?.body),
-            }
-          : {}),
-        // New turns on this model fail over to its next route (NanoGPT for
-        // GLM 5.3 Uncensored) while the stall holds.
-        onUpstreamStall: (evidence) => {
-          const record = recordRouteStall(ApiProvider.OPENUNCENSORED, modelId, {
-            ...evidence,
-            requester: routeStallRequester(logger),
-          });
-          logger.info(
-            "[OpenUncensored] Upstream stall: route held for new turns",
-            {
-              holdScope: record.scope,
-              model: modelId,
-              ...evidence,
-              stallsInHold: record.stalls,
-            },
-          );
+            );
+            logger.info(
+              "[OpenUncensored] Upstream stall: route held for new turns",
+              {
+                holdScope: record.scope,
+                model: modelId,
+                ...evidence,
+                stallsInHold: record.stalls,
+              },
+            );
+          },
         },
-      });
+      );
     };
   };
 

@@ -71,6 +71,10 @@ import { logProviderRequest } from "./shared/debug-file-logger";
 import { fileToolRepetitionPrompt } from "./shared/file-tool-repetition";
 import type { ClientPromptCache } from "./shared/prompt-cache";
 import {
+  surfaceRefusalField,
+  surfaceStreamRefusal,
+} from "./shared/refusal-field";
+import {
   requestAnswersToolResults,
   withBufferedToolCalls,
 } from "./shared/tool-call-delta-buffer";
@@ -1400,53 +1404,70 @@ export function createNanoGPT(
       // (prod 2026-11-25..27: GLM 5.3 Uncensored, DeepSeek V4.1 Flash, 14
       // turns ended in an error bubble). The chat loop opts in to replacing
       // already-visible text via the replace marker header.
-      return withBufferedToolCalls(response, {
-        provider: "NanoGPT",
-        providerModel: requestModel,
-        exposeReceiptId: true,
-        onStreamOutcome: lastHeld
-          ? (outcome) => {
-              logRetriedRequest(outcome.recovered, {
-                status: response.status,
-                ...outcome,
-              });
-            }
-          : undefined,
-        fileToolRepetitionPrompt: replaceVisibleRequested
-          ? fileToolRepetitionPrompt(requestModel, init?.body)
-          : undefined,
+      // A model's `refusal` field (dropped by the SDK) ends as the
+      // content-filter refusal it is (shared/refusal-field.ts).
+      const refusalField = {
         logger,
-        retry: {
-          replaceVisible: replaceVisibleRequested,
-          signal: init?.signal,
-          resend: () => fetchAttempt(input, init),
-        },
-        // A malformed tool call on both attempts continues on the model's
-        // next route (OpenUncensored for GLM 5.3 Uncensored), billed there.
-        ...(failover
-          ? {
-              failover: {
-                route: failover.label,
-                start: () => failover.start(init?.body, init?.signal),
+        provider: "NanoGPT",
+        model: requestModel,
+      };
+      return withBufferedToolCalls(
+        await surfaceRefusalField(response, refusalField),
+        {
+          provider: "NanoGPT",
+          providerModel: requestModel,
+          exposeReceiptId: true,
+          onStreamOutcome: lastHeld
+            ? (outcome) => {
+                logRetriedRequest(outcome.recovered, {
+                  status: response.status,
+                  ...outcome,
+                });
+              }
+            : undefined,
+          fileToolRepetitionPrompt: replaceVisibleRequested
+            ? fileToolRepetitionPrompt(requestModel, init?.body)
+            : undefined,
+          logger,
+          retry: {
+            replaceVisible: replaceVisibleRequested,
+            signal: init?.signal,
+            resend: () =>
+              fetchAttempt(input, init).then((resent) =>
+                surfaceStreamRefusal(resent, refusalField),
+              ),
+          },
+          // A malformed tool call on both attempts continues on the model's
+          // next route (OpenUncensored for GLM 5.3 Uncensored), billed there.
+          ...(failover
+            ? {
+                failover: {
+                  route: failover.label,
+                  start: () => failover.start(init?.body, init?.signal),
+                },
+                // An empty step after tool results goes to that route too.
+                answersToolResults: requestAnswersToolResults(init?.body),
+              }
+            : {}),
+          // A stalled NanoGPT route passes new turns to the model's next route.
+          onUpstreamStall: (evidence) => {
+            const record = recordRouteStall(
+              ApiProvider.NANO_GPT,
+              requestModel,
+              {
+                ...evidence,
+                requester: routeStallRequester(logger),
               },
-              // An empty step after tool results goes to that route too.
-              answersToolResults: requestAnswersToolResults(init?.body),
-            }
-          : {}),
-        // A stalled NanoGPT route passes new turns to the model's next route.
-        onUpstreamStall: (evidence) => {
-          const record = recordRouteStall(ApiProvider.NANO_GPT, requestModel, {
-            ...evidence,
-            requester: routeStallRequester(logger),
-          });
-          logger.info("[NanoGPT] Upstream stall: route held for new turns", {
-            model: requestModel,
-            holdScope: record.scope,
-            ...evidence,
-            stallsInHold: record.stalls,
-          });
+            );
+            logger.info("[NanoGPT] Upstream stall: route held for new turns", {
+              model: requestModel,
+              holdScope: record.scope,
+              ...evidence,
+              stallsInHold: record.stalls,
+            });
+          },
         },
-      });
+      );
     };
   };
 

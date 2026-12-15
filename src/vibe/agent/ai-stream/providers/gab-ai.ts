@@ -38,6 +38,10 @@ import {
 } from "./route-stall-breaker";
 import { logProviderRequest } from "./shared/debug-file-logger";
 import { createPromptEngineeredProvider } from "./shared/openai-compatible-provider";
+import {
+  surfaceRefusalField,
+  surfaceStreamRefusal,
+} from "./shared/refusal-field";
 import { withBufferedToolCalls } from "./shared/tool-call-delta-buffer";
 import {
   summarizeUpstreamError,
@@ -210,16 +214,28 @@ export function createGabAI(
   const promptFetch = Object.assign(
     async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
       const { init: cleanInit, replaceVisible } = stripReplaceHeader(init);
-      return withBufferedToolCalls(await fetchImpl(input, cleanInit), {
-        provider: "GabAI",
-        providerModel: "arya",
-        logger,
-        retry: {
-          signal: cleanInit?.signal,
-          replaceVisible,
-          resend: () => fetchImpl(input, cleanInit),
+      // A model's `refusal` field (dropped by the SDK) ends as the
+      // content-filter refusal it is (shared/refusal-field.ts).
+      const refusalField = { logger, provider: "GabAI", model: "arya" };
+      return withBufferedToolCalls(
+        await surfaceRefusalField(
+          await fetchImpl(input, cleanInit),
+          refusalField,
+        ),
+        {
+          provider: "GabAI",
+          providerModel: "arya",
+          logger,
+          retry: {
+            signal: cleanInit?.signal,
+            replaceVisible,
+            resend: () =>
+              fetchImpl(input, cleanInit).then((resent) =>
+                surfaceStreamRefusal(resent, refusalField),
+              ),
+          },
         },
-      });
+      );
     },
     { preconnect: fetchImpl.preconnect },
   );
@@ -266,18 +282,24 @@ export function createGabAI(
           },
         });
       }
+      // A model's `refusal` field (dropped by the SDK) ends as the
+      // content-filter refusal it is (shared/refusal-field.ts).
+      const refusalField = { logger, provider: "GabAI", model: requestModel };
       const wrapStream = (
         okResponse: Response,
         resendInit: RequestInit | undefined,
       ): Response =>
-        withBufferedToolCalls(okResponse, {
+        withBufferedToolCalls(surfaceStreamRefusal(okResponse, refusalField), {
           provider: "GabAI",
           providerModel: requestModel,
           logger,
           retry: {
             signal: resendInit?.signal,
             replaceVisible,
-            resend: () => fetchImpl(input, resendInit),
+            resend: () =>
+              fetchImpl(input, resendInit).then((resent) =>
+                surfaceStreamRefusal(resent, refusalField),
+              ),
           },
           onLowBalance: ({
             neededCredits,

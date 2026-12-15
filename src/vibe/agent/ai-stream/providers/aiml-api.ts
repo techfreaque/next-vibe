@@ -46,6 +46,7 @@ import {
   routeStallRequester,
 } from "./route-stall-breaker";
 import { logProviderRequest } from "./shared/debug-file-logger";
+import { surfaceRefusalField } from "./shared/refusal-field";
 import { aimlApiCostExtractor } from "./shared/upstream-cost";
 import {
   summarizeUpstreamError,
@@ -154,7 +155,14 @@ export function createAimlApi(
     }
     const response = fetched.response;
     if (response.ok) {
-      return response;
+      // A model's `refusal` field (dropped by the SDK) ends as the
+      // content-filter refusal it is (prod 12-15 06:58: GPT-6.1 Terra ended
+      // a tool-results step with `stop`, 4 output tokens and no text).
+      return surfaceRefusalField(response, {
+        logger,
+        provider: AIML_API_LABEL,
+        model,
+      });
     }
     const upstreamError = summarizeUpstreamError(
       AIML_API_LABEL,

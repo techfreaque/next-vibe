@@ -203,7 +203,8 @@ export function logRouteRefusalOutcome(
 /**
  * Wrap a NanoGPT, Gab AI or AI/ML API route model with the shared refusal
  * failover; any other route is returned unchanged. AI/ML API fails over by
- * HTTP status (402, 429, 5xx) or a network failure (no body shape known yet).
+ * HTTP status (402, 429, 5xx), a network failure or a model refusal before
+ * any output (the `refusal` field, surfaced as a content-filter finish).
  */
 export function withRouteRefusalFailover(
   routeModel: LanguageModelV4,
@@ -225,8 +226,11 @@ export function withRouteRefusalFailover(
     refused.apiProvider === ApiProvider.AIMLAPI
       ? classifyAimlApiRouteRefusal
       : undefined,
-    // NanoGPT also sends refusals as the first event of an HTTP 200 stream.
-    refused.apiProvider === ApiProvider.NANO_GPT
+    // NanoGPT also sends refusals as the first event of an HTTP 200 stream;
+    // both answer a model's `refusal` field as a content-filter finish
+    // (shared/refusal-field.ts), which fails over before any output.
+    refused.apiProvider === ApiProvider.NANO_GPT ||
+      refused.apiProvider === ApiProvider.AIMLAPI
       ? classifyRouteRefusalPart
       : undefined,
   );

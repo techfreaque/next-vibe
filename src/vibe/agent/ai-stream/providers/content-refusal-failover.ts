@@ -30,6 +30,7 @@ import "server-only";
 import type {
   LanguageModelV4,
   LanguageModelV4CallOptions,
+  LanguageModelV4GenerateResult,
   LanguageModelV4StreamPart,
 } from "@ai-sdk/provider";
 import { APICallError } from "@ai-sdk/provider";
@@ -219,6 +220,14 @@ const EMPTY_AFTER_RETRIES_MESSAGE =
 export function classifyRouteRefusalPart(
   part: LanguageModelV4StreamPart,
 ): RouteRefusalKind | null {
+  // A finish under the content filter before any answer, reasoning or tool
+  // part: the provider refused this request (a model's `delta.refusal`
+  // answer is surfaced as such a finish, shared/refusal-field.ts).
+  if (part.type === "finish") {
+    return part.finishReason.unified === "content-filter"
+      ? "content-policy"
+      : null;
+  }
   if (part.type !== "error") {
     return null;
   }
@@ -239,8 +248,34 @@ export function classifyRouteRefusalPart(
   return null;
 }
 
+/** A finish under the content filter with nothing before it. */
+const CONTENT_FILTER_BEFORE_OUTPUT =
+  "Provider content filter before any output (finish_reason content_filter)";
+
+/**
+ * A non-streamed answer the provider refused: finish `content-filter` and no
+ * text or tool call (the generate twin of a first-part refusal).
+ */
+export function classifyRouteRefusalResult(
+  result: LanguageModelV4GenerateResult,
+): RouteRefusalKind | null {
+  if (result.finishReason.unified !== "content-filter") {
+    return null;
+  }
+  const answered = result.content.some(
+    (part) =>
+      part.type === "tool-call" ||
+      ((part.type === "text" || part.type === "reasoning") &&
+        part.text.length > 0),
+  );
+  return answered ? null : "content-policy";
+}
+
 /** The message of an in-stream error part, as an Error for the outcome. */
 function streamPartError(part: LanguageModelV4StreamPart): Error {
+  if (part.type === "finish") {
+    return new Error(CONTENT_FILTER_BEFORE_OUTPUT);
+  }
   const parsed =
     part.type === "error" ? streamErrorSchema.safeParse(part.error) : null;
   return new Error(parsed?.data?.message ?? "Provider stream error part");
@@ -301,17 +336,32 @@ export function withContentRefusalFailover(
 
   const run = async <T>(
     call: (model: LanguageModelV4) => PromiseLike<T>,
+    /** A resolved answer that is itself a refusal (generate only). */
+    classifyValue?: (value: T) => RouteRefusalKind | null,
   ): Promise<T> => {
     const model = serving;
-    const outcome = await Promise.resolve(call(model)).then(
+    const first = await Promise.resolve(call(model)).then(
       (value) => ({ ok: true as const, value }),
       (error: Error) => ({ ok: false as const, error }),
     );
-    if (outcome.ok) {
-      return outcome.value;
+    const refusedValue =
+      first.ok && classifyValue && !failedOver && model === primary
+        ? classifyValue(first.value)
+        : null;
+    if (first.ok && refusedValue === null) {
+      return first.value;
     }
+    // A refused answer stands as the answer when no next route takes it.
+    const outcome = first.ok
+      ? {
+          ok: false as const,
+          error: new Error(CONTENT_FILTER_BEFORE_OUTPUT),
+          refused: first.value,
+        }
+      : { ...first, refused: undefined };
     const kind =
-      failedOver || model !== primary ? null : classify(outcome.error);
+      refusedValue ??
+      (failedOver || model !== primary ? null : classify(outcome.error));
     if (kind === null) {
       return Promise.reject(outcome.error);
     }
@@ -325,7 +375,9 @@ export function withContentRefusalFailover(
         error: outcome.error,
         nextError: null,
       });
-      return Promise.reject(outcome.error);
+      return outcome.refused !== undefined
+        ? outcome.refused
+        : Promise.reject(outcome.error);
     }
     next.onFailover();
     serving = next.model;
@@ -341,7 +393,9 @@ export function withContentRefusalFailover(
       nextError: nextOutcome.ok ? null : nextOutcome.error,
     });
     if (!nextOutcome.ok) {
-      return Promise.reject(nextOutcome.error);
+      return outcome.refused !== undefined
+        ? outcome.refused
+        : Promise.reject(nextOutcome.error);
     }
     return nextOutcome.value;
   };
@@ -354,7 +408,11 @@ export function withContentRefusalFailover(
       return serving.supportedUrls;
     },
     doGenerate: (options: LanguageModelV4CallOptions) =>
-      run((model) => model.doGenerate(options)),
+      run(
+        (model) => model.doGenerate(options),
+        // Where first-event refusals fail over, a refused answer does too.
+        classifyPart ? classifyRouteRefusalResult : undefined,
+      ),
     doStream: async (options: LanguageModelV4CallOptions) => {
       const result = await run((model) => model.doStream(options));
       if (!classifyPart || failedOver || serving !== primary) {

@@ -26,10 +26,11 @@ import type { ApiProvider } from "../../../models/models";
 import { applyClientCache } from "../openrouter/routing";
 import { logProviderRequest } from "./debug-file-logger";
 import type { ClientPromptCache } from "./prompt-cache";
+import { surfaceRefusalField } from "./refusal-field";
 import {
   type OpenAIResponse,
-  type PromptResponseShape,
   processStreamingResponseWithToolCalls,
+  type PromptResponseShape,
   RESPONSE_SHAPE_METADATA_KEY,
   streamResponseSchema,
 } from "./streaming-tool-call-processor";
@@ -375,7 +376,14 @@ export function createPromptEngineeredProvider(
     const bodyString = JSON.stringify(requestBody);
     logProviderRequest(config.logTag, bodyString);
 
-    const response = await fetchImpl(input, { ...init, body: bodyString });
+    const fetched = await fetchImpl(input, { ...init, body: bodyString });
+    // A model's `refusal` field (dropped by the SDK) ends as the
+    // content-filter refusal it is (refusal-field.ts).
+    const response = await surfaceRefusalField(fetched, {
+      logger,
+      provider: config.label,
+      model: parsedBody.model,
+    });
 
     if (!response.ok) {
       const upstreamError = summarizeUpstreamError(

@@ -45,6 +45,10 @@ import { bindRouteStallRequester } from "../../providers/route-stall-breaker";
 import { logProviderRequest } from "../../providers/shared/debug-file-logger";
 import type { ClientPromptCache } from "../../providers/shared/prompt-cache";
 import {
+  surfaceRefusalField,
+  surfaceStreamRefusal,
+} from "../../providers/shared/refusal-field";
+import {
   waitForProviderResponse,
   waitForProviderStream,
 } from "../../providers/shared/stream-transport";
@@ -298,36 +302,49 @@ export class ProviderFactory {
               const allowFallback =
                 !isJsonRecord(providerPreferences) ||
                 providerPreferences["allow_fallbacks"] !== false;
-              return withBufferedToolCalls(guarded, {
-                provider: "OpenRouter",
-                providerModel:
-                  typeof parsed["model"] === "string"
-                    ? parsed["model"]
-                    : undefined,
+              // A model's `refusal` field (dropped by the SDK) ends as the
+              // content-filter refusal it is (shared/refusal-field.ts).
+              const refusalField = {
                 logger,
-                retry: {
-                  replaceVisible: replaceAfterRelease,
-                  signal: options?.signal,
-                  routesPastHost: allowFallback,
-                  resend: (failedHost) => {
-                    if (
-                      failedHost !== null &&
-                      allowFallback &&
-                      typeof parsed["model"] === "string"
-                    ) {
-                      recordOpenRouterHostStall(parsed["model"], failedHost);
-                    }
-                    return fetchWithGarbledGuard(
-                      url,
-                      init,
-                      failedHost !== null && allowFallback
-                        ? withIgnoredProvider(parsed, failedHost)
-                        : parsed,
-                      guardOptions,
-                    );
+                provider: "OpenRouter",
+                model:
+                  typeof parsed["model"] === "string" ? parsed["model"] : null,
+              };
+              return withBufferedToolCalls(
+                await surfaceRefusalField(guarded, refusalField),
+                {
+                  provider: "OpenRouter",
+                  providerModel:
+                    typeof parsed["model"] === "string"
+                      ? parsed["model"]
+                      : undefined,
+                  logger,
+                  retry: {
+                    replaceVisible: replaceAfterRelease,
+                    signal: options?.signal,
+                    routesPastHost: allowFallback,
+                    resend: (failedHost) => {
+                      if (
+                        failedHost !== null &&
+                        allowFallback &&
+                        typeof parsed["model"] === "string"
+                      ) {
+                        recordOpenRouterHostStall(parsed["model"], failedHost);
+                      }
+                      return fetchWithGarbledGuard(
+                        url,
+                        init,
+                        failedHost !== null && allowFallback
+                          ? withIgnoredProvider(parsed, failedHost)
+                          : parsed,
+                        guardOptions,
+                      ).then((resent) =>
+                        surfaceStreamRefusal(resent, refusalField),
+                      );
+                    },
                   },
                 },
-              });
+              );
             }
 
             if (parsed !== undefined) {
