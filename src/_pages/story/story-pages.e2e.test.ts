@@ -10,6 +10,7 @@ import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { describe, expect } from "vitest";
 
 import { BLOG_POST_DATES } from "./blog/posts-meta";
+import { AI_SUBSCRIPTION_GUIDE_PATH } from "./self-host/subscription-path";
 
 const PHONE = { width: 390, height: 844 } as const;
 
@@ -22,6 +23,7 @@ const PAGES: readonly string[] = [
   "/story/careers",
   "/story/framework",
   "/story/self-host",
+  AI_SUBSCRIPTION_GUIDE_PATH,
   "/story/business",
   "/story/build-a-skill",
   "/story/earn",

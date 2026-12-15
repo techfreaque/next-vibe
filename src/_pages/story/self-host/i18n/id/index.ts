@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Self-host {{appName}}: AI, Akuntansi & CRM di Server Anda",
+    title: "Host Chat AI Sendiri dengan ChatGPT, Claude, dan Gemini",
     description:
-      "Self-host {{appName}}: git clone, bun i, vibe dev. Semua {{modelCount}} model AI lewat akun Anda, plus akuntansi, CRM, dan newsletter. Data tetap di DB Anda.",
+      "Pakai ChatGPT, Claude, atau Gemini di chat AI sendiri, untuk subagen dan tugas terjadwal. Hubungkan {{appName}} untuk memakai model tanpa sensor.",
     category: "Self-Host",
     imageAlt: "Self-host {{appName}} di perangkat Anda sendiri",
     keywords:
@@ -12,12 +12,110 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     badge: "Gratis dan open source",
-    title: "Server Anda.",
-    titleHighlight: "AI Anda. Bisnis Anda.",
+    title: "Langganan AI Anda.",
+    titleHighlight: "Chat milik Anda.",
     subtitle:
-      "Jalankan {{appName}} di perangkat Anda sendiri. Masuk dengan akun {{appName}} Anda dan semua {{modelCount}} model langsung berfungsi. Tanpa kunci penyedia. Akuntansi, CRM, newsletter, dan agent ada di aplikasi yang sama.",
+      "Jalankan aplikasi chat AI sendiri dan hubungkan akun {{appName}} untuk memakai model tanpa sensor. Pakai Codex (ChatGPT), Claude Code (Claude), atau Gemini (Google) dengan akun yang sudah Anda punya untuk chat, subagen, dan tugas terjadwal tanpa biaya tambahan per token selama tercakup dalam langganan.",
     ctaStart: "Unduh installer",
     ctaGithub: "Lihat di GitHub",
+  },
+  subscriptions: {
+    heroCta: "Lihat model untuk tiap akun",
+    title: "Pilih akun yang sudah Anda punya",
+    intro:
+      "Aplikasi menjalankan CLI di komputer Anda. Model dan kuota berasal dari penyedia akun yang Anda gunakan untuk masuk.",
+    table: {
+      account: "Akun",
+      models: "Model dan CLI",
+      work: "Kegunaan",
+      activities: "Chat, subagen, coding, dan tugas terjadwal",
+      rows: {
+        chatgpt: {
+          account: "Paket ChatGPT",
+          model: "GPT-6.2 Sol",
+          cli: "Codex CLI",
+        },
+        claude: {
+          account: "Paket Claude",
+          model: "Claude Haiku 5.5",
+          cli: "Claude Code",
+        },
+        google: {
+          account: "Akun Google",
+          model: "Gemini 4 Neon",
+          cli: "Antigravity",
+        },
+      },
+    },
+    setup: {
+      title: "Hubungkan akun lewat terminal",
+      steps: {
+        login: {
+          title: "Masuk di komputer host",
+          body: "Pasang CLI dan masuk sebagai pengguna sistem yang menjalankan aplikasi. Pakai `codex login` untuk ChatGPT, masuk lewat Claude Code untuk Claude, atau jalankan `agy acp --login` untuk Google.",
+        },
+        wizard: {
+          title: "Selesaikan penyiapan",
+          body: "Asisten penyiapan memeriksa apakah Claude Code terpasang. Asisten tidak memeriksa status masuk di CLI mana pun. Kalau hanya memakai model CLI, lewati langkah akun dan kunci API.",
+        },
+        pick: {
+          title: "Pilih model di chat",
+          body: "Buka chat privat sebagai admin, lalu pilih model Codex, Claude Code, atau Gemini di Antigravity.",
+        },
+      },
+      cta: "Unduh dan siapkan aplikasi",
+    },
+    usage: {
+      title: "Lihat pemakaian di bawah jawaban",
+      body: "Di bawah jawaban, pemilik bisa melihat sumber, biaya pemakaian (0 dolar AS untuk langganan), dan perubahan kuota mingguan jika bisa diukur.",
+      alt: "Rincian pemakaian langganan Codex di bawah jawaban. Biayanya 0 dolar AS.",
+      caption:
+        "Tangkapan layar Atlas saat rekaman jawaban Codex diputar ulang di chat.",
+      pacing:
+        "Atur laju pemakaian dan sisihkan cadangan untuk tiap langganan. Kuota yang tersisa masih bisa dipakai hingga kuota diperbarui.",
+    },
+    limits:
+      "Model ini memerlukan akun admin. Ketentuan dan kuota penyedia berlaku. Kami menguji langsung Claude Code, Codex, dan Gemini di Antigravity. OpenCode dan Claude di Antigravity diuji dengan rekaman.",
+  },
+  subscriptionGuide: {
+    meta: {
+      title: "Pakai ChatGPT, Claude, atau Gemini di Chat Sendiri",
+      description:
+        "Hubungkan langganan ChatGPT atau Claude, atau akun Google, ke chat AI sendiri. Lihat cara masuk lewat CLI, aturan kuota, dan akses model.",
+    },
+    title: "Pakai langganan AI di chat sendiri",
+    intro:
+      "Sudah punya akun ChatGPT, Claude, atau Google? Masuk lewat CLI yang sesuai, lalu pilih modelnya di server sendiri.",
+    link: "Baca panduan penyiapan langganan",
+    cta: "Bandingkan akun dan siapkan chat",
+    faqTitle: "Cara memakai langganan Anda",
+    framework: "Lihat cara kerja loop agen",
+    faq: {
+      chatgpt: {
+        q: "Bisakah saya memakai paket ChatGPT di chat sendiri?",
+        a: "Bisa. Pasang Codex CLI di komputer yang menjalankan aplikasi. Jalankan `codex login`, masuk ke ChatGPT, lalu pilih model Codex di chat privat sebagai admin.",
+      },
+      claude: {
+        q: "Bagaimana cara memakai langganan Claude?",
+        a: "Pasang Claude Code di komputer host dan masuk ke akun. Asisten penyiapan memeriksa apakah Claude Code terpasang. Setelah penyiapan, pilih model Claude Code di pemilih model.",
+      },
+      gemini: {
+        q: "Bagaimana cara memakai Gemini dengan akun Google?",
+        a: "Pasang CLI Antigravity di komputer host dan jalankan `agy acp --login`. Masuk dengan akun Google, lalu pilih Gemini di Antigravity dari pemilih model.",
+      },
+      charges: {
+        q: "Apakah saya harus bayar token lagi?",
+        a: "Pemakaian dihitung ke dalam kuota penyedia. Saldo lokal pemilik tidak berkurang dan biaya 0 dolar AS tercantum di bawah jawaban. Perubahan kuota mingguan juga muncul jika bisa diukur.",
+      },
+      access: {
+        q: "Bisakah pengguna lain memakai model ini?",
+        a: "Pemilih model dan eksekusi chat mewajibkan akun admin untuk model ini. Kebijakan pemakaian menyimpan izin per pengguna. Untuk model ini, akun admin tetap diperlukan meski sudah punya izin.",
+      },
+      models: {
+        q: "Apakah model tanpa sensor tersedia di aplikasi yang sama?",
+        a: "Ya. Hubungkan akun {{appName}} dan pilih model tanpa sensor dari katalog. Codex, Claude, dan Gemini tetap mengikuti perilaku model dan ketentuan penyedianya masing-masing.",
+      },
+    },
   },
   diagram: {
     link: "Satu kali masuk",
@@ -115,8 +213,8 @@ export const translations: typeof enTranslations = {
           body: "Email Anda, kata sandi Anda. Ini menggantikan default bawaan. Kunci keamanan sudah dibuat.",
         },
         ai: {
-          title: "Hubungkan akun {{appName}} Anda",
-          body: "Masukkan email dan kata sandi {{appName}} Anda. Selesai.",
+          title: "Pakai akun AI yang sudah ada",
+          body: "Untuk langganan lewat CLI, masuk di komputer host dan lewati langkah ini. Untuk memakai katalog {{appName}}, masuk ke akun Anda di sini.",
         },
         extras: {
           title: "Tambahan, saat dibutuhkan",
@@ -128,9 +226,9 @@ export const translations: typeof enTranslations = {
   },
   ai: {
     eyebrow: "Hubungkan AI",
-    title: "Satu kali masuk. Semua model.",
+    title: "Hubungkan penyedia AI lain",
     intro:
-      "Instance Anda menjalankan aplikasinya. {{appName}} menjalankan modelnya.",
+      "Hubungkan akun {{appName}} untuk mengakses katalog, termasuk model tanpa sensor, atau gunakan kunci API sendiri.",
     account: {
       badge: "Disarankan",
       title: "Akun {{appName}} Anda",
@@ -155,10 +253,6 @@ export const translations: typeof enTranslations = {
       },
       cta: "Buat akun {{appName}} Anda",
       pricing: "Lihat paket",
-    },
-    claude: {
-      title: "Claude Code di perangkat ini",
-      body: "Sudah login dengan CLI claude? Wizard mendeteksinya. Model Claude berjalan di langganan Claude Anda. Tidak ada yang perlu diisi.",
     },
     keys: {
       title: "Kunci penyedia Anda sendiri",

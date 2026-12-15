@@ -146,6 +146,26 @@ export const translations: typeof enTranslations = {
     allModels: "Tutti i modelli senza censura",
     catalog: "Sfoglia il catalogo dei modelli",
   },
+  agentSubscriptions: {
+    title: "Avvia agenti con i tuoi abbonamenti",
+    intro:
+      "Sulla tua istanza, il ciclo degli agenti di next-vibe usa Claude Code, Codex CLI e Gemini in Antigravity per chat e sottoagenti con i tuoi account.",
+    features: {
+      sessions: {
+        title: "Trova le esecuzioni in background",
+        body: "Apri l’esecuzione di un sottoagente dalla cartella in background della conversazione che l’ha avviato. Dai un nome alla sessione per riprenderla più tardi con `ai-run`.",
+      },
+      callbacks: {
+        title: "Decidi quando riprendere il lavoro",
+        body: "Con `WAIT`, l’agente principale aspetta il risultato. Con `DETACH`, il sottoagente continua da solo. `WAKE_UP` fa ripartire l’agente principale quando arriva il risultato.",
+      },
+      metering: {
+        title: "Misura l’uso del titolare",
+        body: "Il registro indica fonte, costo di 0 USD per le esecuzioni in abbonamento e variazione della quota, quando misurabile. Imposta il ritmo e la riserva per ciascun abbonamento.",
+      },
+    },
+    cta: "Configura l’abbonamento sulla tua istanza",
+  },
   mcp: {
     eyebrow: "MCP e CLI",
     title: "Il tuo agente conosce già la tua app.",

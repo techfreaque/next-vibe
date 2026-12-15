@@ -146,6 +146,26 @@ export const translations: typeof enTranslations = {
     allModels: "Semua model tanpa sensor",
     catalog: "Jelajahi katalog model",
   },
+  agentSubscriptions: {
+    title: "Jalankan agen dengan langganan Anda",
+    intro:
+      "Di server sendiri, loop agen next-vibe menjalankan Claude Code, Codex CLI, dan Gemini di Antigravity untuk chat dan subagen lewat akun Anda.",
+    features: {
+      sessions: {
+        title: "Temukan tugas di folder latar belakang",
+        body: "Buka tugas subagen dari folder latar belakang percakapan yang memanggilnya. Beri nama sesi agar bisa dilanjutkan nanti dengan `ai-run`.",
+      },
+      callbacks: {
+        title: "Tentukan kapan agen utama lanjut",
+        body: "Dengan `WAIT`, agen utama menunggu hasil. `DETACH` membiarkan subagen berjalan sendiri. `WAKE_UP` menjalankan kembali agen utama saat hasil tiba.",
+      },
+      metering: {
+        title: "Catat pemakaian pemilik",
+        body: "Catat sumber, biaya 0 dolar AS untuk pemakaian langganan, dan perubahan kuota jika bisa diukur. Tetapkan laju pemakaian dan cadangan untuk tiap langganan.",
+      },
+    },
+    cta: "Siapkan langganan di server Anda",
+  },
   mcp: {
     eyebrow: "MCP dan CLI",
     title: "Agent Anda sudah mengenal aplikasi Anda.",

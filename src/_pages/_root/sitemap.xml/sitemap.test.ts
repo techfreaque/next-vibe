@@ -182,6 +182,7 @@ describe("sitemap.xml", () => {
       "/help",
       "/docs/api",
       "/story/self-host",
+      "/story/self-host/use-your-ai-subscription",
       "/story/framework",
       "/story/business",
       "/story/build-a-skill",

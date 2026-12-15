@@ -147,6 +147,26 @@ export const translations: typeof enTranslations = {
     allModels: "Wszystkie modele bez cenzury",
     catalog: "Przeglądaj katalog modeli",
   },
+  agentSubscriptions: {
+    title: "Uruchamiaj agentów na swoim abonamencie",
+    intro:
+      "Na własnej instancji pętla agentów next-vibe obsługuje Claude Code, Codex CLI i Gemini w Antigravity. Czat i podagenci działają na Twoich kontach.",
+    features: {
+      sessions: {
+        title: "Zajrzyj do zadań w tle",
+        body: "Otwórz uruchomienie podagenta z folderu zadań w tle rozmowy nadrzędnej. Nadaj sesji nazwę, żeby później wznowić ją poleceniem `ai-run`.",
+      },
+      callbacks: {
+        title: "Wybierz moment wznowienia pracy",
+        body: "Przy `WAIT` agent nadrzędny czeka na wynik. `DETACH` pozwala podagentowi pracować dalej samodzielnie. `WAKE_UP` wznawia pracę agenta nadrzędnego, gdy wynik jest gotowy.",
+      },
+      metering: {
+        title: "Sprawdź zużycie właściciela",
+        body: "Aplikacja zapisuje źródło i zerowy koszt wywołania w ramach abonamentu oraz zmianę limitu, gdy da się ją zmierzyć. Każdy abonament ma osobne tempo zużycia i rezerwę.",
+      },
+    },
+    cta: "Skonfiguruj abonament na własnej instancji",
+  },
   mcp: {
     eyebrow: "MCP i CLI",
     title: "Twój agent już zna twoją aplikację.",

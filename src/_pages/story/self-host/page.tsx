@@ -3,8 +3,8 @@
  *
  * One install is the whole suite (AI, agents, accounting/ERP, CRM, payments,
  * framework); the suite section links /story/business and /story/framework.
- * Primary path: connect the instance to an unbottled.ai account (every
- * model, no provider keys). Setup: the desktop installer per OS (assets of
+ * Use local CLI subscriptions or connect the instance to an unbottled.ai
+ * account. Setup: the desktop installer per OS (assets of
  * the latest GitHub release), or for developers git clone, bun i, vibe dev;
  * the first-run wizard at /setup does the rest. Fully server-rendered; only
  * copy buttons, the OS highlight of the downloads and the platform tabs of
@@ -41,8 +41,19 @@ import { Server } from "next-vibe/ui/components/icons/Server";
 import { Sliders } from "next-vibe/ui/components/icons/Sliders";
 import { Terminal } from "next-vibe/ui/components/icons/Terminal";
 import { Users } from "next-vibe/ui/components/icons/Users";
+import { Image } from "next-vibe/ui/components/image";
+import { Li } from "next-vibe/ui/components/li";
+import { Ol } from "next-vibe/ui/components/ol";
 import { Span } from "next-vibe/ui/components/span";
 import { Summary } from "next-vibe/ui/components/summary";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "next-vibe/ui/components/table";
 import { H3, P } from "next-vibe/ui/components/typography";
 import type { IconComponent } from "next-vibe/ui/lib/helper";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
@@ -51,6 +62,7 @@ import type { JSX, ReactNode } from "react";
 import { GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 
+import { renderRich } from "../../docs/api/_components/doc-blocks";
 import { ContactFormSection } from "../_components/contact-form-section";
 import { PersonalShowcase } from "../_components/personal-showcase";
 import type { InstallerDownloads } from "../_shared/installer-download/download-model";
@@ -69,6 +81,7 @@ import { Prereqs } from "../_shared/quickstart/prereqs";
 import { QUICKSTART_COMMANDS } from "../_shared/quickstart/quickstart";
 import { TerminalCard } from "../_shared/quickstart/terminal";
 import { scopedTranslation } from "./i18n";
+import { AI_SUBSCRIPTION_GUIDE_PATH } from "./subscription-path";
 
 export interface SelfHostPageData {
   locale: CountryLanguage;
@@ -137,6 +150,8 @@ const BROWSER_STEPS = ["open", "admin", "ai", "extras"] as const;
 const LOCAL_FACTS = ["docker", "postgres", "config"] as const;
 const ACCOUNT_POINTS = ["models", "local", "sync", "paid"] as const;
 const KEY_PROVIDERS = ["openrouter", "venice", "nanogpt"] as const;
+const SUBSCRIPTION_ACCOUNTS = ["chatgpt", "claude", "google"] as const;
+const SUBSCRIPTION_STEPS = ["login", "wizard", "pick"] as const;
 
 /** What one install brings; the business modules link deeper below the grid. */
 const SUITE = [
@@ -303,6 +318,108 @@ function OptionCard({
   );
 }
 
+function SubscriptionSection({
+  locale,
+}: {
+  locale: CountryLanguage;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  return (
+    <PageSection
+      id="subscriptions"
+      title={t("subscriptions.title")}
+      intro={t("subscriptions.intro")}
+    >
+      <Div className="overflow-hidden rounded-xl border border-border bg-card">
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-muted/50 hover:bg-muted/50">
+              <TableHead className="h-auto whitespace-normal px-3 py-3 sm:px-5">
+                {t("subscriptions.table.account")}
+              </TableHead>
+              <TableHead className="h-auto whitespace-normal px-3 py-3 sm:px-5">
+                {t("subscriptions.table.models")}
+              </TableHead>
+              <TableHead className="h-auto whitespace-normal px-3 py-3 sm:px-5">
+                {t("subscriptions.table.work")}
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {SUBSCRIPTION_ACCOUNTS.map((account) => (
+              <TableRow key={account}>
+                <TableCell className="whitespace-normal px-3 py-3 align-top font-medium sm:px-5">
+                  {t(`subscriptions.table.rows.${account}.account`)}
+                </TableCell>
+                <TableCell className="whitespace-normal px-3 py-3 align-top sm:px-5">
+                  {t(`subscriptions.table.rows.${account}.model`)}
+                  <Span className="mt-1 block text-xs text-muted-foreground">
+                    {t(`subscriptions.table.rows.${account}.cli`)}
+                  </Span>
+                </TableCell>
+                <TableCell className="whitespace-normal px-3 py-3 align-top text-muted-foreground sm:px-5">
+                  {t("subscriptions.table.activities")}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Div>
+      <Div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
+        <Div className="rounded-xl border border-border bg-card p-5 md:p-6">
+          <H3 className="text-xl font-semibold tracking-tight">
+            {t("subscriptions.setup.title")}
+          </H3>
+          <Ol className="mt-4 ml-5 list-decimal space-y-4 marker:font-semibold marker:text-primary">
+            {SUBSCRIPTION_STEPS.map((step) => (
+              <Li key={step} className="pl-1">
+                <Span className="font-medium">
+                  {t(`subscriptions.setup.steps.${step}.title`)}
+                </Span>
+                <P className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                  {renderRich(t(`subscriptions.setup.steps.${step}.body`))}
+                </P>
+              </Li>
+            ))}
+          </Ol>
+          <Div className="mt-3">
+            <CardLink href="#download" label={t("subscriptions.setup.cta")} />
+          </Div>
+        </Div>
+        <Div className="rounded-xl border border-border bg-card p-5 md:p-6">
+          <H3 className="text-xl font-semibold tracking-tight">
+            {t("subscriptions.usage.title")}
+          </H3>
+          <P className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            {t("subscriptions.usage.body")}
+          </P>
+          <Image
+            src="/images/self-host/subscription-usage.png"
+            alt={t("subscriptions.usage.alt")}
+            width={670}
+            height={190}
+            unoptimized
+            className="mt-4 h-auto w-full rounded-lg"
+          />
+          <P className="mt-2 text-xs leading-relaxed text-muted-foreground">
+            {t("subscriptions.usage.caption")}
+          </P>
+          <P className="mt-4 border-t border-border pt-4 text-sm leading-relaxed text-muted-foreground">
+            {t("subscriptions.usage.pacing")}
+          </P>
+        </Div>
+      </Div>
+      <P className="mt-5 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+        {t("subscriptions.limits")}
+      </P>
+      <CardLink
+        href={`/${locale}${AI_SUBSCRIPTION_GUIDE_PATH}`}
+        label={t("subscriptionGuide.link")}
+      />
+    </PageSection>
+  );
+}
+
 export function TanstackPage({
   locale,
   modelCount,
@@ -342,33 +459,17 @@ export function TanstackPage({
               arrow={false}
             />
             <Cta
-              href={GITHUB_REPO_URL}
-              label={t("hero.ctaGithub")}
-              icon={Github}
+              href="#subscriptions"
+              label={t("subscriptions.heroCta")}
+              icon={ArrowDown}
               variant="secondary"
-              external
+              arrow={false}
             />
           </>
         }
-      >
-        <ConnectionDiagram
-          link={t("diagram.link", vars)}
-          instance={{
-            label: t("diagram.instance.label"),
-            title: t("diagram.instance.title"),
-            points: INSTANCE_POINTS.map((key) =>
-              t(`diagram.instance.points.${key}`, vars),
-            ),
-          }}
-          account={{
-            label: t("diagram.account.label", vars),
-            title: t("diagram.account.title", vars),
-            points: ACCOUNT_SIDE_POINTS.map((key) =>
-              t(`diagram.account.points.${key}`, vars),
-            ),
-          }}
-        />
-      </PageHero>
+      />
+
+      <SubscriptionSection locale={locale} />
 
       <PageSection
         id="suite"
@@ -576,11 +677,6 @@ export function TanstackPage({
 
           <Div className="flex min-w-0 flex-col gap-6">
             <OptionCard
-              icon={Bot}
-              title={t("ai.claude.title")}
-              body={t("ai.claude.body")}
-            />
-            <OptionCard
               icon={Key}
               title={t("ai.keys.title")}
               body={t("ai.keys.body", vars)}
@@ -605,6 +701,25 @@ export function TanstackPage({
             </OptionCard>
           </Div>
         </Div>
+        <Div className="mt-6">
+          <ConnectionDiagram
+            link={t("diagram.link", vars)}
+            instance={{
+              label: t("diagram.instance.label"),
+              title: t("diagram.instance.title"),
+              points: INSTANCE_POINTS.map((key) =>
+                t(`diagram.instance.points.${key}`, vars),
+              ),
+            }}
+            account={{
+              label: t("diagram.account.label", vars),
+              title: t("diagram.account.title", vars),
+              points: ACCOUNT_SIDE_POINTS.map((key) =>
+                t(`diagram.account.points.${key}`, vars),
+              ),
+            }}
+          />
+        </Div>
       </PageSection>
 
       <PersonalShowcase locale={locale} onStoryPage />
@@ -622,7 +737,17 @@ export function TanstackPage({
           <FeatureCard icon={Terminal} title={t("own.cards.api.title")}>
             {t("own.cards.api.body")}
           </FeatureCard>
-          <FeatureCard icon={Github} title={t("own.cards.code.title")}>
+          <FeatureCard
+            icon={Github}
+            title={t("own.cards.code.title")}
+            footer={
+              <CardLink
+                href={GITHUB_REPO_URL}
+                label={t("hero.ctaGithub")}
+                external
+              />
+            }
+          >
             {t("own.cards.code.body", vars)}
           </FeatureCard>
         </FeatureGrid>

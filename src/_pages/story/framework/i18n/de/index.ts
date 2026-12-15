@@ -147,6 +147,26 @@ export const translations: typeof enTranslations = {
     allModels: "Alle unzensierten Modelle",
     catalog: "Zum Modellkatalog",
   },
+  agentSubscriptions: {
+    title: "Agenten mit deinem KI-Abo",
+    intro:
+      "Auf deiner eigenen Instanz nutzt die Agentenschleife von next-vibe Claude Code, Codex CLI und Gemini in Antigravity für Chats und Subagenten über deine Konten.",
+    features: {
+      sessions: {
+        title: "Subagenten im Hintergrund finden",
+        body: "Den Lauf eines Subagenten öffnest du im Hintergrundordner seines Ursprungschats. Vergib einen Sitzungsnamen, um später mit `ai-run` weiterzumachen.",
+      },
+      callbacks: {
+        title: "Entscheide, wann es weitergeht",
+        body: "Mit `WAIT` wartet der übergeordnete Agent auf das Ergebnis. Mit `DETACH` arbeitet der Subagent eigenständig weiter. Bei `WAKE_UP` setzt der übergeordnete Agent seine Arbeit fort, sobald das Ergebnis da ist.",
+      },
+      metering: {
+        title: "Verbrauch der Betreiberläufe erfassen",
+        body: "Das Protokoll erfasst, aus welchem Abo der Aufruf kommt, dass er 0 Dollar kostet und wie sich das Kontingent verändert, wenn das messbar ist. Verbrauchstempo und Reserve stellst du je Abo ein.",
+      },
+    },
+    cta: "KI-Abo für deine Instanz einrichten",
+  },
   mcp: {
     eyebrow: "MCP und CLI",
     title: "Dein Agent kennt deine App schon.",

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "{{appName}} na własnym serwerze: AI, księgowość i CRM",
+    title: "Własny czat AI z ChatGPT, Claude i Gemini",
     description:
-      "Hostuj {{appName}} u siebie: git clone, bun i, vibe dev. {{modelCount}} modeli AI przez twoje konto, plus księgowość, CRM i newslettery. Dane w twojej bazie.",
+      "Korzystaj z konta ChatGPT, Claude lub Google we własnym czacie AI, także w zadaniach cyklicznych. Konto {{appName}} daje dostęp do modeli bez cenzury.",
     category: "Self-Host",
     imageAlt: "{{appName}} na własnym komputerze",
     keywords:
@@ -12,12 +12,110 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     badge: "Darmowe i open source",
-    title: "Twój serwer.",
-    titleHighlight: "Twoje AI. Twoje księgi.",
+    title: "Twoje abonamenty.",
+    titleHighlight: "Twój własny czat.",
     subtitle:
-      "Uruchom {{appName}} na swoim komputerze. Zaloguj się kontem {{appName}} i działają wszystkie {{modelCount}} modele. Bez kluczy dostawców. Księgowość, CRM, newslettery i agenci są w tej samej aplikacji.",
+      "Uruchom czat AI u siebie i połącz konto {{appName}}, by mieć dostęp do modeli bez cenzury. Przez Codex (ChatGPT), Claude Code (Claude) lub Gemini (Google) na swoim dotychczasowym koncie możesz czatować, uruchamiać podagentów i planować zadania bez dopłat za tokeny w ramach abonamentu.",
     ctaStart: "Pobierz instalator",
     ctaGithub: "Zobacz na GitHubie",
+  },
+  subscriptions: {
+    heroCta: "Sprawdź, co daje Twoje konto",
+    title: "Masz już konto AI?",
+    intro:
+      "Aplikacja uruchamia klienta CLI na Twoim komputerze. Model i limit użycia zapewnia dostawca, u którego się zalogujesz.",
+    table: {
+      account: "Konto",
+      models: "Model i CLI",
+      work: "Zastosowania",
+      activities: "Czat, podagenci, programowanie i zadania cykliczne",
+      rows: {
+        chatgpt: {
+          account: "Abonament ChatGPT",
+          model: "GPT-6.2 Sol",
+          cli: "Codex CLI",
+        },
+        claude: {
+          account: "Abonament Claude",
+          model: "Claude Haiku 5.5",
+          cli: "Claude Code",
+        },
+        google: {
+          account: "Konto Google",
+          model: "Gemini 4 Neon",
+          cli: "Antigravity",
+        },
+      },
+    },
+    setup: {
+      title: "Połącz konto przez CLI",
+      steps: {
+        login: {
+          title: "Zaloguj się na hoście",
+          body: "Zainstaluj CLI i zaloguj się z konta systemowego, na którym działa aplikacja. Wpisz `codex login` dla ChatGPT, zaloguj się w Claude Code lub wpisz `agy acp --login` dla Google.",
+        },
+        wizard: {
+          title: "Dokończ konfigurację",
+          body: "Kreator sprawdza, czy Claude Code jest zainstalowany. Nie sprawdza logowania w żadnym CLI. Jeśli chcesz korzystać tylko z CLI, pomiń krok z kontem i kluczami API.",
+        },
+        pick: {
+          title: "Wybierz model w czacie",
+          body: "Otwórz prywatny czat jako administrator i wybierz model Codex, Claude Code lub Gemini w Antigravity.",
+        },
+      },
+      cta: "Pobierz instalator i skonfiguruj aplikację",
+    },
+    usage: {
+      title: "Sprawdź zużycie pod odpowiedzią",
+      body: "Pod odpowiedzią właściciel widzi źródło, koszt wywołania (0 USD w ramach abonamentu) i zmianę wykorzystania tygodniowego limitu, jeśli udało się ją zmierzyć.",
+      alt: "Rozliczenie abonamentu Codex pod odpowiedzią. Koszt wywołania to 0 dolarów.",
+      caption:
+        "Zrzut z Atlasa po odtworzeniu w czacie zarejestrowanej odpowiedzi Codex.",
+      pacing:
+        "Ustal tempo zużycia i odłóż rezerwę dla siebie osobno dla każdego abonamentu. Niewykorzystany limit zostaje do dyspozycji aż do resetu.",
+    },
+    limits:
+      "Te modele wymagają konta administratora. Obowiązują warunki i limity dostawcy. Na żywo sprawdziliśmy Claude Code, Codex i Gemini w Antigravity. OpenCode i Claude w Antigravity sprawdziliśmy, odtwarzając nagrania.",
+  },
+  subscriptionGuide: {
+    meta: {
+      title: "ChatGPT, Claude lub Gemini we własnej aplikacji do czatu",
+      description:
+        "Podłącz abonament ChatGPT, Claude lub konto Google do własnego czatu AI. Sprawdź logowanie przez CLI, zasady limitów i dostęp do modeli.",
+    },
+    title: "Twój abonament AI we własnym czacie",
+    intro:
+      "Masz konto ChatGPT, Claude lub Google? Zaloguj się przez odpowiednie CLI i wybierz model we własnej instancji.",
+    link: "Przeczytaj instrukcję podłączenia abonamentu",
+    cta: "Porównaj konta i skonfiguruj czat",
+    faqTitle: "Jak używać własnego abonamentu",
+    framework: "Zobacz, jak działa pętla agentów",
+    faq: {
+      chatgpt: {
+        q: "Czy mogę używać abonamentu ChatGPT we własnym czacie?",
+        a: "Tak. Zainstaluj Codex CLI na komputerze, na którym działa aplikacja. Wpisz `codex login`, zaloguj się do ChatGPT i jako administrator wybierz model Codex w prywatnym czacie.",
+      },
+      claude: {
+        q: "Jak korzystać z abonamentu Claude?",
+        a: "Zainstaluj Claude Code na hoście i zaloguj się. Kreator sprawdza, czy Claude Code jest zainstalowany. Po konfiguracji wybierz model Claude Code na liście modeli.",
+      },
+      gemini: {
+        q: "Jak uruchomić Gemini na koncie Google?",
+        a: "Zainstaluj CLI Antigravity na hoście i wpisz `agy acp --login`. Zaloguj się przez Google, po czym wybierz Gemini w Antigravity na liście modeli.",
+      },
+      charges: {
+        q: "Czy za tokeny płacę drugi raz?",
+        a: "Wywołanie zużywa limit dostawcy. Nie obciąża lokalnego salda właściciela, a koszt pod odpowiedzią to 0 USD. Jeśli da się to zmierzyć, czat pokazuje zmianę wykorzystania tygodniowego limitu.",
+      },
+      access: {
+        q: "Czy pozostali użytkownicy mogą korzystać z tych modeli?",
+        a: "Lista modeli i wywołania w czacie wymagają konta administratora. Zasady zużycia zapisują uprawnienia poszczególnych użytkowników. Nawet przy przyznanym uprawnieniu te modele wymagają konta administratora.",
+      },
+      models: {
+        q: "Czy w tym samym czacie są modele bez cenzury?",
+        a: "Tak. Połącz konto {{appName}} i wybierz model bez cenzury z katalogu. Codex, Claude i Gemini mają własne zasady działania i obowiązują je warunki odpowiednich dostawców.",
+      },
+    },
   },
   diagram: {
     link: "Jedno logowanie",
@@ -114,8 +212,8 @@ export const translations: typeof enTranslations = {
           body: "Twój e-mail, twoje hasło. Zastępuje wbudowany domyślny login. Klucze bezpieczeństwa są już wygenerowane.",
         },
         ai: {
-          title: "Połącz konto {{appName}}",
-          body: "Wpisz e-mail i hasło do {{appName}}. Gotowe.",
+          title: "Skorzystaj z konta AI, które już masz",
+          body: "Jeśli korzystasz z abonamentu przez CLI, zaloguj się na hoście i pomiń ten krok. Aby korzystać z katalogu {{appName}}, zaloguj się tutaj na swoje konto.",
         },
         extras: {
           title: "Dodatki, gdy będą potrzebne",
@@ -127,8 +225,9 @@ export const translations: typeof enTranslations = {
   },
   ai: {
     eyebrow: "Połącz AI",
-    title: "Jedno logowanie. Każdy model.",
-    intro: "Twoja instancja obsługuje aplikację. {{appName}} obsługuje modele.",
+    title: "Podłącz innych dostawców AI",
+    intro:
+      "Połącz konto {{appName}}, by korzystać z katalogu, w tym modeli bez cenzury, lub podaj własny klucz API.",
     account: {
       badge: "Polecane",
       title: "Twoje konto {{appName}}",
@@ -153,10 +252,6 @@ export const translations: typeof enTranslations = {
       },
       cta: "Załóż konto {{appName}}",
       pricing: "Zobacz plany",
-    },
-    claude: {
-      title: "Claude Code na tym komputerze",
-      body: "Zalogowany w claude CLI? Kreator sam to wykryje. Modele Claude działają w ramach twojej subskrypcji Claude. Nic nie wpisujesz.",
     },
     keys: {
       title: "Własne klucze dostawców",

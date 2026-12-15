@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Self-host {{appName}}: AI, účtovníctvo a CRM",
+    title: "Vlastný AI čet s ChatGPT, Claude a Gemini",
     description:
-      "Spusti {{appName}} na vlastnom serveri: git clone, bun i, vibe dev. {{modelCount}} modelov AI cez tvoj účet, účtovníctvo, CRM a newslettery. Dáta v tvojej DB.",
+      "Použi ChatGPT, Claude alebo Gemini vo vlastnom AI čete, cez podagentov aj v plánovaných úlohách. S účtom {{appName}} máš modely bez cenzúry.",
     category: "Vlastný server",
     imageAlt: "Služba {{appName}} na vlastnom zariadení",
     keywords:
@@ -12,12 +12,110 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     badge: "Zadarmo a s otvoreným kódom",
-    title: "Tvoj server.",
-    titleHighlight: "Tvoja AI. Tvoja firma.",
+    title: "Tvoje predplatné.",
+    titleHighlight: "Tvoj vlastný čet.",
     subtitle:
-      "Spusti {{appName}} na vlastnom zariadení. Prihlás sa účtom {{appName}} a získaš prístup ku všetkým modelom ({{modelCount}}). Kľúče poskytovateľov nepotrebuješ. Súčasťou aplikácie je účtovníctvo, CRM, odber noviniek aj agenti.",
+      "Spusť si vlastný AI čet a prepoj ho s účtom {{appName}}, aby si mal prístup k modelom bez cenzúry. Cez Codex (ChatGPT), Claude Code (Claude) alebo Gemini (Google) na svojom súčasnom účte spustíš čet, podagentov aj plánované úlohy bez príplatku za tokeny pri použití predplatného.",
     ctaStart: "Stiahnuť inštalátor",
     ctaGithub: "Zobraziť na GitHube",
+  },
+  subscriptions: {
+    heroCta: "Pozri si možnosti účtov",
+    title: "Vyber účet, ktorý už máš",
+    intro:
+      "Aplikácia spúšťa nástroj CLI na tvojom počítači. Model aj limit používania určuje poskytovateľ, ku ktorému sa prihlásiš.",
+    table: {
+      account: "Účet",
+      models: "Model a CLI",
+      work: "Na čo slúži",
+      activities: "Čet, podagenti, programovanie a plánované úlohy",
+      rows: {
+        chatgpt: {
+          account: "Predplatné ChatGPT",
+          model: "GPT-6.2 Sol",
+          cli: "Codex CLI",
+        },
+        claude: {
+          account: "Predplatné Claude",
+          model: "Claude Haiku 5.5",
+          cli: "Claude Code",
+        },
+        google: {
+          account: "Účet Google",
+          model: "Gemini 4 Neon",
+          cli: "Antigravity",
+        },
+      },
+    },
+    setup: {
+      title: "Pripoj účet cez terminál",
+      steps: {
+        login: {
+          title: "Prihlás sa na hostiteľskom počítači",
+          body: "Nainštaluj CLI a prihlás sa pod systémovým účtom, ktorý spúšťa aplikáciu. Pre ChatGPT použi `codex login`, pre Claude prihlásenie v Claude Code a pre Google `agy acp --login`.",
+        },
+        wizard: {
+          title: "Dokonči nastavenie",
+          body: "Sprievodca overí, či je Claude Code nainštalovaný. Prihlásenie v CLI nekontroluje. Ak chceš používať len tieto modely, preskoč krok s účtom a API kľúčmi.",
+        },
+        pick: {
+          title: "Vyber model v čete",
+          body: "Ako správca otvor súkromný čet a vyber model Codex, Claude Code alebo Gemini v Antigravity.",
+        },
+      },
+      cta: "Stiahni a nastav aplikáciu",
+    },
+    usage: {
+      title: "Spotreba pod každou odpoveďou",
+      body: "Pod odpoveďou vidí vlastník zdroj, cenu spustenia (pri predplatnom 0 USD) aj zmenu týždennej kvóty, ak sa ju podarilo zmerať.",
+      alt: "Prehľad použitia predplatného Codex pod odpoveďou. Cena spustenia je 0 dolárov.",
+      caption:
+        "Snímka z Atlasu pri prehratí zaznamenanej odpovede Codex v čete.",
+      pacing:
+        "Nastav tempo čerpania a rezervu pre seba pri každom predplatnom. Čo neminieš, zostane k dispozícii do obnovenia kvóty.",
+    },
+    limits:
+      "Tieto modely vyžadujú účet správcu. Platia podmienky a kvóty poskytovateľa. Claude Code, Codex a Gemini v Antigravity sme otestovali naživo. OpenCode a Claude v Antigravity sme preverili prehratím záznamov.",
+  },
+  subscriptionGuide: {
+    meta: {
+      title: "Použi ChatGPT, Claude alebo Gemini vo vlastnom čete",
+      description:
+        "Pripoj predplatné ChatGPT či Claude alebo účet Google k vlastnému AI četu. Zisti, ako sa prihlásiť cez CLI, aké sú kvóty a kto má prístup.",
+    },
+    title: "Tvoje AI predplatné vo vlastnom čete",
+    intro:
+      "Máš už účet ChatGPT, Claude alebo Google? Prihlás sa cez príslušné CLI a vyber jeho model vo vlastnej inštancii.",
+    link: "Prečítaj si návod na nastavenie",
+    cta: "Porovnaj účty a nastav čet",
+    faqTitle: "Ako použiť vlastné predplatné",
+    framework: "Pozri si, ako funguje slučka agentov",
+    faq: {
+      chatgpt: {
+        q: "Môžem použiť predplatné ChatGPT vo vlastnom čete?",
+        a: "Áno. Nainštaluj Codex CLI na počítač s aplikáciou. Spusť `codex login`, prihlás sa do ChatGPT a ako správca si v súkromnom čete vyber model Codex.",
+      },
+      claude: {
+        q: "Ako využijem predplatné Claude?",
+        a: "Nainštaluj Claude Code na hostiteľskom počítači a prihlás sa. Sprievodca overí, či je Claude Code nainštalovaný. Po nastavení vyber model Claude Code zo zoznamu modelov.",
+      },
+      gemini: {
+        q: "Ako použijem Gemini s účtom Google?",
+        a: "Nainštaluj CLI Antigravity na hostiteľskom počítači a zadaj `agy acp --login`. Prihlás sa cez Google a v zozname modelov vyber Gemini v Antigravity.",
+      },
+      charges: {
+        q: "Zaplatím za tokeny znova?",
+        a: "Beh čerpá kvótu od poskytovateľa. Miestny kredit vlastníka sa neznižuje a pod odpoveďou je cena 0 USD. Ak je možné zmenu zmerať, vidíš aj zmenu týždennej kvóty.",
+      },
+      access: {
+        q: "Môžu tieto modely použiť ďalší používatelia?",
+        a: "Pri výbere aj spustení v čete vyžadujú tieto modely účet správcu. Pravidlá používania ukladajú povolenia pre jednotlivých používateľov. Účet správcu je potrebný aj s povolením.",
+      },
+      models: {
+        q: "Môžem v tom istom čete používať modely bez cenzúry?",
+        a: "Áno. Pripoj účet {{appName}} a vyber si z katalógu model bez cenzúry. Pri Codexe, Claude a Gemini naďalej platí správanie modelu a podmienky jeho poskytovateľa.",
+      },
+    },
   },
   diagram: {
     link: "Jedno prihlásenie",
@@ -117,8 +215,8 @@ export const translations: typeof enTranslations = {
           body: "Zadaj e-mailovú adresu a heslo. Nahradia zabudované predvolené údaje. Bezpečnostné kľúče sú už pripravené.",
         },
         ai: {
-          title: "Pripoj účet {{appName}}",
-          body: "Zadaj e-mailovú adresu a heslo účtu {{appName}}. Hotovo.",
+          title: "Použi svoj účet AI",
+          body: "Pri predplatnom cez CLI sa prihlás na hostiteľskom počítači a tento krok preskoč. Ak chceš katalóg {{appName}}, prihlás sa tu do svojho účtu.",
         },
         extras: {
           title: "Ďalšie možnosti podľa potreby",
@@ -130,8 +228,9 @@ export const translations: typeof enTranslations = {
   },
   ai: {
     eyebrow: "Pripojenie AI",
-    title: "Jedno prihlásenie ku všetkým modelom.",
-    intro: "Aplikácia beží na tvojej inštancii. Modely bežia na {{appName}}.",
+    title: "Pripoj ďalších poskytovateľov AI",
+    intro:
+      "Pripoj účet {{appName}} a získaj prístup ku katalógu vrátane modelov bez cenzúry alebo použi vlastný kľúč API.",
     account: {
       badge: "Odporúčané",
       title: "Tvoj účet {{appName}}",
@@ -156,10 +255,6 @@ export const translations: typeof enTranslations = {
       },
       cta: "Vytvoriť účet {{appName}}",
       pricing: "Pozrieť si predplatné",
-    },
-    claude: {
-      title: "Claude Code na tomto zariadení",
-      body: "Si prihlásený cez claude CLI? Sprievodca to rozpozná. Modely Claude využijú tvoje predplatné Claude. Nič ďalšie zadávať nemusíš.",
     },
     keys: {
       title: "Vlastné kľúče poskytovateľov",

@@ -43,6 +43,7 @@ import {
 } from "../../story/blog/posts-meta";
 import { UNCENSORED_AI_FAQ_PATH } from "../../story/blog/topics";
 import { listCompareEntries } from "../../story/compare/_shared/platforms";
+import { AI_SUBSCRIPTION_GUIDE_PATH } from "../../story/self-host/subscription-path";
 import { FAQ_UPDATED_DATE } from "../../story/uncensored-ai-faq/faq-data";
 
 /** Date of the latest built-in skill landing page and catalog update. */
@@ -59,6 +60,7 @@ export const SITEMAP_STATIC_PATHS: readonly string[] = [
   "/story/careers",
   "/story/framework",
   "/story/self-host",
+  AI_SUBSCRIPTION_GUIDE_PATH,
   "/story/business",
   "/story/build-a-skill",
   "/story/earn",

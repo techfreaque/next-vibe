@@ -147,6 +147,26 @@ export const translations: typeof enTranslations = {
     allModels: "Všetky modely bez cenzúry",
     catalog: "Prehliadať katalóg modelov",
   },
+  agentSubscriptions: {
+    title: "Spúšťaj agentov cez svoje predplatné",
+    intro:
+      "Na vlastnej inštancii používa slučka agentov next-vibe Claude Code, Codex CLI a Gemini v Antigravity. Čet aj podagenti bežia cez tvoje účty.",
+    features: {
+      sessions: {
+        title: "Nájdi úlohy na pozadí",
+        body: "Beh podagenta otvoríš z priečinka úloh na pozadí v nadradenom čete. Pomenuj reláciu, aby si v nej mohol pokračovať cez `ai-run`.",
+      },
+      callbacks: {
+        title: "Urči, kedy bude agent pokračovať",
+        body: "S `WAIT` nadradený agent počká na výsledok. `DETACH` nechá podagenta pracovať samostatne. `WAKE_UP` obnoví prácu nadradeného agenta, keď dorazí výsledok.",
+      },
+      metering: {
+        title: "Sleduj spotrebu vlastných behov",
+        body: "Záznam obsahuje zdroj, cenu 0 USD pri predplatnom aj zmenu kvóty, ak sa dá zmerať. Tempo čerpania aj rezervu nastavíš pre každé predplatné zvlášť.",
+      },
+    },
+    cta: "Nastav predplatné na vlastnej inštancii",
+  },
   mcp: {
     eyebrow: "MCP a CLI",
     title: "Tvoj agent už pozná tvoju aplikáciu.",

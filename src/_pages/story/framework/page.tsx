@@ -96,6 +96,8 @@ import {
   CardLink,
   Cta,
   CtaRow,
+  FeatureCard,
+  FeatureGrid,
   PageHero,
   PageSection,
   StatGrid,
@@ -117,6 +119,7 @@ import {
   SURFACE_MCP_CALL,
 } from "../_shared/surface-snippets";
 import { TOPIC_HUB_PATHS } from "../blog/topics";
+import { AI_SUBSCRIPTION_GUIDE_PATH } from "../self-host/subscription-path";
 import { scopedTranslation } from "./i18n";
 
 export const revalidate = 3600;
@@ -341,6 +344,11 @@ const MORE_SURFACES = [
 const MATURITY = ["stable", "beta", "churn"] as const;
 
 const MCP_POINTS = ["stdio", "roles", "connect", "help"] as const;
+const SUBSCRIPTION_FEATURES = [
+  { key: "sessions", icon: Bot },
+  { key: "callbacks", icon: Clock },
+  { key: "metering", icon: Coins },
+] as const;
 
 /** Browser steps after `vibe dev`, shared with the self-host page. */
 const SELF_HOST_STEPS = ["open", "admin", "account", "provider"] as const;
@@ -821,6 +829,30 @@ export function TanstackPage({
               />
             </CtaRow>
           </Div>
+        </Div>
+      </PageSection>
+
+      <PageSection
+        id="agent-subscriptions"
+        title={t("agentSubscriptions.title")}
+        intro={t("agentSubscriptions.intro")}
+      >
+        <FeatureGrid columns={3}>
+          {SUBSCRIPTION_FEATURES.map(({ key, icon }) => (
+            <FeatureCard
+              key={key}
+              icon={icon}
+              title={t(`agentSubscriptions.features.${key}.title`)}
+            >
+              {renderRich(t(`agentSubscriptions.features.${key}.body`))}
+            </FeatureCard>
+          ))}
+        </FeatureGrid>
+        <Div className="mt-5">
+          <CardLink
+            href={`/${locale}${AI_SUBSCRIPTION_GUIDE_PATH}`}
+            label={t("agentSubscriptions.cta")}
+          />
         </Div>
       </PageSection>
 

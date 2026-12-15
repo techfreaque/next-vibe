@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Auto-héberger {{appName}} : IA, compta et CRM",
+    title: "Hébergez votre chat IA avec ChatGPT, Claude et Gemini",
     description:
-      "Auto-hébergez {{appName}} : git clone, bun i, vibe dev. {{modelCount}} modèles IA via votre compte, plus compta, CRM et newsletters. Vos données dans votre base.",
+      "Utilisez ChatGPT, Claude ou Gemini dans votre propre chat IA, avec sous-agents et tâches planifiées. Accédez aux modèles non censurés via {{appName}}.",
     category: "Auto-hébergement",
     imageAlt: "Auto-héberger {{appName}} sur votre machine",
     keywords:
@@ -12,12 +12,110 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     badge: "Gratuit et open source",
-    title: "Votre serveur.",
-    titleHighlight: "Votre IA. Vos comptes.",
+    title: "Vos abonnements IA.",
+    titleHighlight: "Votre propre chat.",
     subtitle:
-      "Lancez {{appName}} sur votre machine. Connectez votre compte {{appName}} et les {{modelCount}} modèles fonctionnent. Aucune clé de fournisseur. Comptabilité, CRM, newsletters et agents sont dans la même app.",
+      "Hébergez votre chat IA et reliez votre compte {{appName}} pour accéder aux modèles non censurés. Utilisez Codex (ChatGPT), Claude Code (Claude) ou Gemini (Google) avec votre compte actuel pour discuter, lancer des sous-agents et planifier des tâches sans frais supplémentaires par jeton pour les exécutions couvertes par l’abonnement.",
     ctaStart: "Télécharger l'installateur",
     ctaGithub: "Voir sur GitHub",
+  },
+  subscriptions: {
+    heroCta: "Voir les modèles par compte",
+    title: "Partez du compte que vous avez",
+    intro:
+      "L’application lance le client en ligne de commande sur votre machine. Le fournisseur auprès duquel vous vous connectez fournit le modèle et fixe le quota.",
+    table: {
+      account: "Compte",
+      models: "Modèle et CLI",
+      work: "Usages",
+      activities: "Chat, sous-agents, développement et tâches planifiées",
+      rows: {
+        chatgpt: {
+          account: "Abonnement ChatGPT",
+          model: "GPT-6.2 Sol",
+          cli: "Codex CLI",
+        },
+        claude: {
+          account: "Abonnement Claude",
+          model: "Claude Haiku 5.5",
+          cli: "Claude Code",
+        },
+        google: {
+          account: "Compte Google",
+          model: "Gemini 4 Neon",
+          cli: "Antigravity",
+        },
+      },
+    },
+    setup: {
+      title: "Reliez votre compte par la CLI",
+      steps: {
+        login: {
+          title: "Connectez-vous sur la machine",
+          body: "Installez la CLI et connectez-vous sous le compte système qui exécute l’application. Lancez `codex login` pour ChatGPT, connectez-vous dans Claude Code pour Claude ou lancez `agy acp --login` pour Google.",
+        },
+        wizard: {
+          title: "Terminez la configuration",
+          body: "L’assistant vérifie que Claude Code est installé. Il ne vérifie la connexion à aucune CLI. Si vous utilisez uniquement ces modèles, passez l’étape du compte et des clés API.",
+        },
+        pick: {
+          title: "Choisissez votre modèle",
+          body: "Ouvrez une conversation privée en tant qu’administrateur et sélectionnez un modèle Codex, Claude Code ou Gemini dans Antigravity.",
+        },
+      },
+      cta: "Télécharger et installer l’application",
+    },
+    usage: {
+      title: "Suivez le coût de chaque réponse",
+      body: "Sous la réponse, le propriétaire voit la source, le coût de l’exécution (0 USD avec un abonnement) et la variation du quota hebdomadaire quand elle a pu être mesurée.",
+      alt: "Utilisation de l’abonnement Codex sous une réponse. L’exécution coûte 0 dollar.",
+      caption:
+        "Capture d’Atlas pendant la lecture dans le chat d’une réponse Codex enregistrée.",
+      pacing:
+        "Réglez le rythme de consommation et gardez une réserve pour vous sur chaque abonnement. Le quota non consommé reste disponible jusqu’à sa remise à zéro.",
+    },
+    limits:
+      "Ces modèles exigent un compte administrateur. Les conditions et quotas du fournisseur s’appliquent. Nous avons testé Claude Code, Codex et Gemini dans Antigravity en direct. Pour OpenCode et Claude dans Antigravity, les tests ont utilisé des enregistrements.",
+  },
+  subscriptionGuide: {
+    meta: {
+      title: "Utilisez ChatGPT, Claude ou Gemini dans votre chat",
+      description:
+        "Reliez votre abonnement ChatGPT ou Claude, ou votre compte Google, à votre propre chat IA. Découvrez la connexion par CLI, les quotas et l’accès.",
+    },
+    title: "Votre abonnement IA dans votre propre chat",
+    intro:
+      "Vous avez déjà un compte ChatGPT, Claude ou Google ? Connectez-vous dans le client CLI correspondant et choisissez son modèle sur votre instance.",
+    link: "Lire le guide de configuration",
+    cta: "Comparer les comptes et configurer le chat",
+    faqTitle: "Comment utiliser votre abonnement",
+    framework: "Voir comment tourne la boucle d’agents",
+    faq: {
+      chatgpt: {
+        q: "Puis-je utiliser mon abonnement ChatGPT dans mon propre chat ?",
+        a: "Oui. Installez Codex CLI sur la machine qui exécute l’application. Lancez `codex login`, connectez-vous à ChatGPT et choisissez un modèle Codex dans une conversation privée en tant qu’administrateur.",
+      },
+      claude: {
+        q: "Comment utiliser mon abonnement Claude ?",
+        a: "Installez Claude Code sur la machine et connectez-vous. L’assistant vérifie que Claude Code est installé. Une fois la configuration terminée, choisissez un modèle Claude Code dans le sélecteur.",
+      },
+      gemini: {
+        q: "Comment utiliser Gemini avec mon compte Google ?",
+        a: "Installez la CLI Antigravity sur la machine et lancez `agy acp --login`. Connectez-vous à Google, puis choisissez Gemini dans Antigravity dans le sélecteur.",
+      },
+      charges: {
+        q: "Est-ce que je repaie les jetons ?",
+        a: "L’exécution puise dans le quota du fournisseur. Le solde local du propriétaire reste intact et le chat affiche un coût de 0 USD sous la réponse. Il affiche aussi la variation du quota hebdomadaire quand elle est mesurable.",
+      },
+      access: {
+        q: "Les autres utilisateurs peuvent-ils choisir ces modèles ?",
+        a: "Le sélecteur et les appels du chat exigent un compte administrateur pour ces modèles. La politique d’usage conserve les autorisations par utilisateur. Un compte administrateur reste requis même avec une autorisation.",
+      },
+      models: {
+        q: "Le même chat propose-t-il des modèles non censurés ?",
+        a: "Oui. Reliez un compte {{appName}} et choisissez un modèle non censuré du catalogue. Codex, Claude et Gemini gardent le comportement de leur modèle et obéissent aux conditions de leur fournisseur.",
+      },
+    },
   },
   diagram: {
     link: "Une seule connexion",
@@ -115,8 +213,8 @@ export const translations: typeof enTranslations = {
           body: "Votre e-mail, votre mot de passe. Il remplace l'accès par défaut. Les clés de sécurité sont déjà générées.",
         },
         ai: {
-          title: "Connectez votre compte {{appName}}",
-          body: "Saisissez l'e-mail et le mot de passe de votre compte {{appName}}. C'est tout.",
+          title: "Utilisez votre compte IA",
+          body: "Pour un abonnement via la CLI, connectez-vous sur la machine et passez cette étape. Pour le catalogue {{appName}}, connectez-vous ici avec votre compte.",
         },
         extras: {
           title: "Les extras, quand vous en avez besoin",
@@ -128,9 +226,9 @@ export const translations: typeof enTranslations = {
   },
   ai: {
     eyebrow: "Connecter l'IA",
-    title: "Une connexion. Tous les modèles.",
+    title: "Reliez d’autres fournisseurs d’IA",
     intro:
-      "Votre instance fait tourner l'appli. {{appName}} fait tourner les modèles.",
+      "Reliez votre compte {{appName}} pour accéder au catalogue et à ses modèles non censurés, ou utilisez votre propre clé API.",
     account: {
       badge: "Recommandé",
       title: "Votre compte {{appName}}",
@@ -155,10 +253,6 @@ export const translations: typeof enTranslations = {
       },
       cta: "Créer votre compte {{appName}}",
       pricing: "Voir les offres",
-    },
-    claude: {
-      title: "Claude Code sur cette machine",
-      body: "Connecté avec la CLI claude ? L'assistant le détecte. Les modèles Claude tournent sur votre abonnement Claude. Rien à saisir.",
     },
     keys: {
       title: "Vos propres clés de fournisseur",

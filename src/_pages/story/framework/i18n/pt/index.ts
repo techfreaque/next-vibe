@@ -147,6 +147,26 @@ export const translations: typeof enTranslations = {
     allModels: "Todos os modelos sem censura",
     catalog: "Ver o catálogo de modelos",
   },
+  agentSubscriptions: {
+    title: "Rode agentes com suas assinaturas",
+    intro:
+      "Na sua própria instância, o loop de agentes do next-vibe usa Claude Code, Codex CLI e Gemini no Antigravity para chats e subagentes com suas contas.",
+    features: {
+      sessions: {
+        title: "Encontre as tarefas em segundo plano",
+        body: "Abra a execução do subagente na pasta de tarefas em segundo plano da conversa que o chamou. Dê um nome à sessão para retomá-la depois com `ai-run`.",
+      },
+      callbacks: {
+        title: "Escolha quando o agente retoma",
+        body: "Com `WAIT`, o agente principal aguarda o resultado. `DETACH` deixa o subagente seguir por conta própria. `WAKE_UP` retoma o agente principal assim que o resultado chega.",
+      },
+      metering: {
+        title: "Acompanhe o consumo do dono",
+        body: "O registro mostra a origem, o custo de US$ 0 nas execuções cobertas pela assinatura e a variação da cota quando dá para medir. Defina um ritmo de uso e uma reserva por assinatura.",
+      },
+    },
+    cta: "Configurar a assinatura na sua instância",
+  },
   mcp: {
     eyebrow: "MCP e CLI",
     title: "Seu agente já conhece seu app.",

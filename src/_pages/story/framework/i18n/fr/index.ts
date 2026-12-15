@@ -148,6 +148,26 @@ export const translations: typeof enTranslations = {
     allModels: "Tous les modèles non censurés",
     catalog: "Parcourir le catalogue de modèles",
   },
+  agentSubscriptions: {
+    title: "Lancez vos agents sur abonnement",
+    intro:
+      "Sur votre instance, la boucle d’agents de next-vibe pilote Claude Code, Codex CLI et Gemini dans Antigravity. Les conversations et les sous-agents utilisent vos propres comptes.",
+    features: {
+      sessions: {
+        title: "Retrouvez les tâches en arrière-plan",
+        body: "Ouvrez l’exécution du sous-agent dans le dossier d’arrière-plan de la conversation qui l’a lancé. Nommez la session pour la reprendre plus tard avec `ai-run`.",
+      },
+      callbacks: {
+        title: "Réglez la reprise de l’agent",
+        body: "Avec `WAIT`, l’agent parent attend le résultat. `DETACH` laisse le sous-agent travailler seul. `WAKE_UP` relance l’agent parent dès que le résultat arrive.",
+      },
+      metering: {
+        title: "Mesurez l’usage du propriétaire",
+        body: "Le suivi indique la source, le coût de 0 USD pour les exécutions sur abonnement et la variation du quota quand elle est mesurable. Réglez le rythme et la réserve de chaque abonnement.",
+      },
+    },
+    cta: "Configurer votre abonnement sur votre instance",
+  },
   mcp: {
     eyebrow: "MCP et CLI",
     title: "Votre agent connaît déjà votre app.",

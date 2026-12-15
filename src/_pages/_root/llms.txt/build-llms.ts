@@ -5,7 +5,6 @@
  * constants, referral config), so the file never drifts from the pages.
  */
 
-import { scopedTranslation as skillsScopedTranslation } from "next-vibe/agent/skills/i18n";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import {
   getAvailableChatModelCount,
@@ -14,6 +13,7 @@ import {
 } from "next-vibe/agent/models/all-models";
 import { formatContextWindow } from "next-vibe/agent/models/context-window";
 import { formatModelCountClaim } from "next-vibe/agent/models/model-count-claim";
+import { scopedTranslation as skillsScopedTranslation } from "next-vibe/agent/skills/i18n";
 import {
   type CountryLanguage,
   defaultLocale,
@@ -64,6 +64,8 @@ import {
 } from "../../story/compare/_shared/platforms";
 import { scopedTranslation as compareScopedTranslation } from "../../story/compare/i18n";
 import { scopedTranslation as securityTranslation } from "../../story/security/i18n";
+import { scopedTranslation as selfHostTranslation } from "../../story/self-host/i18n";
+import { AI_SUBSCRIPTION_GUIDE_PATH } from "../../story/self-host/subscription-path";
 import { scopedTranslation as uncensoredChatTranslation } from "../../story/uncensored-ai/i18n";
 import {
   FAQ_ANCHORS,
@@ -269,6 +271,7 @@ export async function buildLlmsTxt(
   const { t: abliteratedT } = abliteratedChatTranslation.scopedT(locale);
   const { t: securityT } = securityTranslation.scopedT(locale);
   const { t: faqT } = faqTranslation.scopedT(locale);
+  const { t: selfHostT } = selfHostTranslation.scopedT(locale);
   const faqUrl = page(UNCENSORED_AI_FAQ_PATH);
   const faqAnswerUrl = (id: QuestionId): string =>
     `${faqUrl}#${FAQ_ANCHORS[id]}`;
@@ -335,6 +338,11 @@ export async function buildLlmsTxt(
       t("pages.selfHost"),
       page("/story/self-host"),
       t("pages.selfHostDesc"),
+    ),
+    link(
+      selfHostT("subscriptionGuide.meta.title"),
+      page(AI_SUBSCRIPTION_GUIDE_PATH),
+      selfHostT("subscriptionGuide.meta.description"),
     ),
     link(t("pages.business"), page("/story/business"), t("pages.businessDesc")),
     link(

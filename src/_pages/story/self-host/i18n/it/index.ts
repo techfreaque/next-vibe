@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "{{appName}} self-hosted: IA, contabilità e CRM",
+    title: "Chat IA sul tuo server con ChatGPT, Claude e Gemini",
     description:
-      "Ospita {{appName}} sul tuo server: git clone, bun i, vibe dev. {{modelCount}} modelli AI con il tuo account, contabilità, CRM e newsletter. Dati nel tuo DB.",
+      "Usa ChatGPT, Claude o Gemini nella tua chat IA, coi sottoagenti e le attività pianificate. Collega {{appName}} per i modelli senza censura.",
     category: "Self-hosting",
     imageAlt: "{{appName}} in self-hosting sulla tua macchina",
     keywords:
@@ -12,12 +12,110 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     badge: "Gratis e open source",
-    title: "Il tuo server.",
-    titleHighlight: "La tua AI. I tuoi conti.",
+    title: "I tuoi abbonamenti.",
+    titleHighlight: "La tua chat.",
     subtitle:
-      "Avvia {{appName}} sulla tua macchina. Accedi con il tuo account {{appName}} e funzionano tutti i {{modelCount}} modelli. Nessuna chiave dei provider. Contabilità, CRM, newsletter e agenti sono nella stessa app.",
+      "Ospita la tua chat IA e collega un account {{appName}} per accedere ai modelli senza censura. Con Codex (ChatGPT), Claude Code (Claude) o Gemini (Google) sul tuo account puoi chattare, avviare sottoagenti e pianificare attività senza costi aggiuntivi per token sulle esecuzioni in abbonamento.",
     ctaStart: "Scarica l'installer",
     ctaGithub: "Vedi su GitHub",
+  },
+  subscriptions: {
+    heroCta: "Vedi i modelli per account",
+    title: "Parti dall’account che hai",
+    intro:
+      "L’app avvia il client da terminale sulla tua macchina. Il fornitore a cui accedi mette a disposizione il modello e stabilisce la quota.",
+    table: {
+      account: "Account",
+      models: "Modello e CLI",
+      work: "Cosa puoi fare",
+      activities: "Chat, sottoagenti, sviluppo e attività pianificate",
+      rows: {
+        chatgpt: {
+          account: "Piano ChatGPT",
+          model: "GPT-6.2 Sol",
+          cli: "Codex CLI",
+        },
+        claude: {
+          account: "Piano Claude",
+          model: "Claude Haiku 5.5",
+          cli: "Claude Code",
+        },
+        google: {
+          account: "Account Google",
+          model: "Gemini 4 Neon",
+          cli: "Antigravity",
+        },
+      },
+    },
+    setup: {
+      title: "Collega l’account da terminale",
+      steps: {
+        login: {
+          title: "Accedi sulla macchina",
+          body: "Installa la CLI e accedi con l’utente di sistema che esegue l’app. Digita `codex login` per ChatGPT, accedi in Claude Code per Claude oppure esegui `agy acp --login` per Google.",
+        },
+        wizard: {
+          title: "Completa la configurazione",
+          body: "La procedura guidata controlla se Claude Code è installato. Non verifica l’accesso ad alcuna CLI. Se usi solo questi modelli, salta il passaggio dell’account e delle chiavi API.",
+        },
+        pick: {
+          title: "Scegli il modello in chat",
+          body: "Apri una chat privata da amministratore e seleziona un modello Codex, Claude Code o Gemini in Antigravity.",
+        },
+      },
+      cta: "Scarica e configura l’app",
+    },
+    usage: {
+      title: "Vedi quanto costa ogni risposta",
+      body: "Sotto la risposta, il titolare vede la fonte, il costo dell’esecuzione (0 USD in abbonamento) e la variazione della quota settimanale, quando è possibile misurarla.",
+      alt: "Riepilogo dell’abbonamento Codex sotto una risposta. Il costo dell’esecuzione è zero dollari.",
+      caption:
+        "Schermata di Atlas con una risposta Codex registrata e riprodotta in chat.",
+      pacing:
+        "Imposta il ritmo di consumo e una riserva per te per ciascun abbonamento. La parte inutilizzata rimane disponibile fino al rinnovo della quota.",
+    },
+    limits:
+      "Per questi modelli serve un account amministratore. Valgono le condizioni e le quote del fornitore. Abbiamo provato dal vivo Claude Code, Codex e Gemini in Antigravity. Per OpenCode e Claude in Antigravity abbiamo usato le registrazioni.",
+  },
+  subscriptionGuide: {
+    meta: {
+      title: "Usa ChatGPT, Claude o Gemini nella tua chat",
+      description:
+        "Collega il tuo abbonamento ChatGPT o Claude, o l’account Google, alla tua chat IA. Scopri come accedere da CLI, quali quote valgono e chi può usarle.",
+    },
+    title: "Il tuo abbonamento IA nella tua chat",
+    intro:
+      "Hai già un account ChatGPT, Claude o Google? Accedi con la CLI corrispondente e scegli il modello nella tua istanza.",
+    link: "Leggi la guida alla configurazione",
+    cta: "Confronta gli account e configura la chat",
+    faqTitle: "Come usare l’abbonamento",
+    framework: "Scopri come funziona il ciclo degli agenti",
+    faq: {
+      chatgpt: {
+        q: "Posso usare il piano ChatGPT nella mia chat?",
+        a: "Sì. Installa Codex CLI sul computer che esegue l’app. Digita `codex login`, accedi a ChatGPT e scegli un modello Codex in una chat privata da amministratore.",
+      },
+      claude: {
+        q: "Come uso il mio abbonamento Claude?",
+        a: "Installa Claude Code sulla macchina e accedi. La procedura guidata controlla se Claude Code è installato. Al termine scegli un modello Claude Code nel selettore.",
+      },
+      gemini: {
+        q: "Come uso Gemini con il mio account Google?",
+        a: "Installa la CLI di Antigravity sulla macchina ed esegui `agy acp --login`. Accedi con Google e scegli Gemini in Antigravity nel selettore dei modelli.",
+      },
+      charges: {
+        q: "Devo pagare di nuovo per i token?",
+        a: "L’esecuzione usa la quota del fornitore. Il saldo locale del titolare resta intatto e la chat mostra un costo di 0 USD sotto la risposta. Quando può misurarla, mostra anche la variazione della quota settimanale.",
+      },
+      access: {
+        q: "Gli altri utenti possono usare questi modelli?",
+        a: "La selezione e l’esecuzione di questi modelli in chat richiedono un account amministratore. Le regole di utilizzo salvano le autorizzazioni per utente. Per questi modelli serve comunque un account amministratore.",
+      },
+      models: {
+        q: "Ci sono modelli senza censura nella stessa app?",
+        a: "Sì. Collega un account {{appName}} e scegli un modello senza censura dal catalogo. Codex, Claude e Gemini mantengono il comportamento dei loro modelli e le condizioni dei rispettivi fornitori.",
+      },
+    },
   },
   diagram: {
     link: "Un solo accesso",
@@ -115,8 +213,8 @@ export const translations: typeof enTranslations = {
           body: "La tua email, la tua password. Sostituisce l'accesso predefinito. Le chiavi di sicurezza sono già generate.",
         },
         ai: {
-          title: "Collega il tuo account {{appName}}",
-          body: "Inserisci email e password di {{appName}}. Fatto.",
+          title: "Usa l’account IA che hai già",
+          body: "Per un abbonamento tramite CLI, accedi sulla macchina e salta questo passaggio. Per usare il catalogo {{appName}}, accedi qui con il tuo account.",
         },
         extras: {
           title: "Extra, quando servono",
@@ -128,8 +226,9 @@ export const translations: typeof enTranslations = {
   },
   ai: {
     eyebrow: "Collega l'IA",
-    title: "Un accesso. Ogni modello.",
-    intro: "La tua istanza fa girare l'app. {{appName}} fa girare i modelli.",
+    title: "Collega altri fornitori di IA",
+    intro:
+      "Collega il tuo account {{appName}} per accedere al catalogo, compresi i modelli senza censura, oppure usa una tua chiave API.",
     account: {
       badge: "Consigliato",
       title: "Il tuo account {{appName}}",
@@ -154,10 +253,6 @@ export const translations: typeof enTranslations = {
       },
       cta: "Crea il tuo account {{appName}}",
       pricing: "Vedi i piani",
-    },
-    claude: {
-      title: "Claude Code su questa macchina",
-      body: "Hai fatto login con la CLI claude? La procedura lo rileva. I modelli Claude girano sul tuo abbonamento Claude. Niente da inserire.",
     },
     keys: {
       title: "Le tue chiavi dei provider",

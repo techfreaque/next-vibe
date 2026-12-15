@@ -401,6 +401,10 @@ function pageMetaSamples(
       title: selfHostT.scopedT(locale).t("meta.title", stats),
       description: selfHostT.scopedT(locale).t("meta.description", stats),
     },
+    selfHostSubscriptionGuide: {
+      title: selfHostT.scopedT(locale).t("subscriptionGuide.meta.title"),
+      description: selfHostT.scopedT(locale).t("subscriptionGuide.meta.description"),
+    },
     refusalIndex: {
       title: refusalT.scopedT(locale).t("meta.title", stats),
       description: refusalT.scopedT(locale).t("meta.description", stats),

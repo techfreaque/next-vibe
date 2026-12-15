@@ -144,6 +144,26 @@ export const translations = {
     allModels: "All uncensored models",
     catalog: "Browse the model catalog",
   },
+  agentSubscriptions: {
+    title: "Run agents on your subscriptions",
+    intro:
+      "On a self-hosted instance, the next-vibe agent loop drives Claude Code, Codex CLI and Antigravity Gemini for chat and sub-agent runs under your own accounts.",
+    features: {
+      sessions: {
+        title: "Find runs in Background",
+        body: "Open a child run from its parent’s Background folder. Give a session a name to resume it later with `ai-run`.",
+      },
+      callbacks: {
+        title: "Choose when the parent resumes",
+        body: "With `WAIT`, the parent waits for the result. `DETACH` lets the child keep running on its own. `WAKE_UP` starts the parent again when the result arrives.",
+      },
+      metering: {
+        title: "Meter the owner’s runs",
+        body: "Record the source and $0 in cash cost for subscription runs, along with quota change when measurable. Set a pace and a reserve for each subscription.",
+      },
+    },
+    cta: "Set up your subscription for self-hosting",
+  },
   mcp: {
     eyebrow: "MCP and CLI",
     title: "Your agent already knows your app.",
