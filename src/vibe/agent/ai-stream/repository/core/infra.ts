@@ -80,8 +80,8 @@ export class ProviderFactory {
     /**
      * Chat turns: the model's next route, for a mid-stream failover when the
      * first route drops the stream before any answer (OpenUncensored ->
-     * NanoGPT) or reports a malformed tool call on both attempts (NanoGPT ->
-     * OpenUncensored; route-failover.ts).
+     * NanoGPT) or reports a malformed tool call or busy on both attempts
+     * (NanoGPT -> OpenUncensored or AI/ML API; route-failover.ts).
      */
     failoverRoute?: ModelOptionBase,
     /** Native agent turn: the loop's usage meter (grant, billing, stop). */
@@ -151,8 +151,9 @@ export class ProviderFactory {
           fetchImpl,
           clientCache,
           modelOption.id,
-          // Only OpenUncensored routes take the same OpenAI-style request
-          // with native tool calls; other providers prompt-engineer tools.
+          // Only OpenUncensored and AI/ML API routes take the same
+          // OpenAI-style request with native tool calls; other providers
+          // prompt-engineer tools.
           failoverRoute?.apiProvider === ApiProvider.OPENUNCENSORED
             ? {
                 providerModel: modelOption.providerModel,
@@ -165,7 +166,13 @@ export class ProviderFactory {
                   rawFetchImpl,
                 ).chatCompletionRequest,
               }
-            : undefined,
+            : failoverRoute?.apiProvider === ApiProvider.AIMLAPI
+              ? {
+                  providerModel: modelOption.providerModel,
+                  route: failoverRoute,
+                  send: createAimlApi(logger, fetchImpl).chatCompletionRequest,
+                }
+              : undefined,
         );
 
       case ApiProvider.OPENUNCENSORED:

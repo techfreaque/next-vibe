@@ -9,7 +9,8 @@
  * route stall breaker already moves NEW turns to the next route; this moves
  * the request in flight. OpenUncensored fails over to NanoGPT, NanoGPT to
  * OpenUncensored (prod 2026-12-12..14: NanoGPT GLM 5.3 Uncensored, malformed
- * final tool call on both attempts).
+ * final tool call on both attempts) or AI/ML API (prod 2026-12-15: NanoGPT
+ * GPT-6.1 Terra, busy on both attempts).
  *
  * Billing: each provider is billed for what it charged. The dropped route's
  * attempt stays on its own provider's charge; the request sent here is
@@ -43,6 +44,7 @@ import {
   parseJsonValue,
 } from "./openrouter/routing";
 import {
+  readAimlApiCostUsd,
   readNanoGptCostUsd,
   readNanoGptStreamReceiptId,
   readOpenUncensoredCostUsd,
@@ -192,7 +194,9 @@ function observeChunk(
   attempt.costUsd =
     (apiProvider === ApiProvider.OPENUNCENSORED
       ? readOpenUncensoredCostUsd(chunk)
-      : readNanoGptCostUsd(chunk)) ?? attempt.costUsd;
+      : apiProvider === ApiProvider.AIMLAPI
+        ? readAimlApiCostUsd(chunk)
+        : readNanoGptCostUsd(chunk)) ?? attempt.costUsd;
   if (!isJsonRecord(chunk) || !isJsonRecord(chunk.usage)) {
     return;
   }

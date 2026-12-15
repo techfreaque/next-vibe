@@ -113,6 +113,16 @@ export function createAimlApi(
   fetchImpl: typeof globalThis.fetch,
 ): {
   chat: (modelId: string) => OpenAICompatibleChatLanguageModel;
+  /**
+   * One raw chat-completions request (a NanoGPT request failing over to this
+   * route mid-stream; route-failover.ts). Same error handling and route holds
+   * as the chat model's requests.
+   */
+  chatCompletionRequest: (
+    modelId: string,
+    body: string,
+    signal: AbortSignal | null | undefined,
+  ) => Promise<Response>;
 } {
   const customFetch = async (
     input: RequestInfo | URL,
@@ -227,6 +237,15 @@ export function createAimlApi(
   };
 
   return {
+    // The body already names the route's model (route-failover.ts sets it),
+    // so the model argument is not read here.
+    chatCompletionRequest: (...[, body, signal]) =>
+      customFetch(`${AIML_API_BASE_URL}/chat/completions`, {
+        method: "POST",
+        headers: aimlApiHeaders(),
+        body,
+        signal,
+      }),
     chat: (modelId: string): OpenAICompatibleChatLanguageModel =>
       new OpenAICompatibleChatLanguageModel(modelId, {
         provider: ApiProvider.AIMLAPI,

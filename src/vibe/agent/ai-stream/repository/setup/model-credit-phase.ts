@@ -89,8 +89,9 @@ interface ModelCreditPhaseResult {
   modelConfig: ChatModelOption;
   /**
    * The model's next route a dropped stream continues on mid-request
-   * (OpenUncensored -> NanoGPT, NanoGPT -> OpenUncensored after a malformed
-   * tool call on both attempts; route-failover.ts). Absent = no failover.
+   * (OpenUncensored -> NanoGPT, NanoGPT -> OpenUncensored or AI/ML API after
+   * a malformed tool call or a busy answer on both attempts;
+   * route-failover.ts). Absent = no failover.
    */
   midStreamFailoverRoute?: ChatModelOption;
   effectiveLeadId: string;
@@ -370,26 +371,29 @@ export async function runModelCreditPhase(params: {
   // request continues on the model's next NanoGPT route (not a replay on OU).
   // NanoGPT reports a malformed final tool call on both attempts (prod
   // 2026-12-12..14, GLM 5.3 Uncensored): it continues on OpenUncensored.
-  // Only these two take the same OpenAI-style request with native tool calls.
-  const failoverProvider =
+  // NanoGPT answers busy on both attempts (prod 2026-12-15, GPT-6.1 Terra):
+  // it continues on the model's AI/ML API route.
+  // Only these take the same OpenAI-style request with native tool calls.
+  const failoverProviders: readonly ApiProvider[] =
     modelConfig.apiProvider === ApiProvider.OPENUNCENSORED
-      ? ApiProvider.NANO_GPT
+      ? [ApiProvider.NANO_GPT]
       : modelConfig.apiProvider === ApiProvider.NANO_GPT
-        ? ApiProvider.OPENUNCENSORED
-        : undefined;
-  const nextRoute = failoverProvider
-    ? getChatModelForUser(
-        data.model,
-        user,
-        availability,
-        (option) =>
-          option.apiProvider !== failoverProvider ||
-          isRouteStalled(option, undefined, stallRequester),
-      )
-    : undefined;
+        ? [ApiProvider.OPENUNCENSORED, ApiProvider.AIMLAPI]
+        : [];
+  const nextRoute =
+    failoverProviders.length > 0
+      ? getChatModelForUser(
+          data.model,
+          user,
+          availability,
+          (option) =>
+            !failoverProviders.includes(option.apiProvider) ||
+            isRouteStalled(option, undefined, stallRequester),
+        )
+      : undefined;
   const midStreamFailoverRoute =
-    failoverProvider !== undefined &&
-    nextRoute?.apiProvider === failoverProvider &&
+    nextRoute !== undefined &&
+    failoverProviders.includes(nextRoute.apiProvider) &&
     !isRouteStalled(nextRoute, undefined, stallRequester) &&
     (getMissingProviderKeyMessage(nextRoute) === null ||
       (await hasActiveFixtureReplay(toolExecutionContext)))

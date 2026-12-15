@@ -36,6 +36,8 @@
  *     the upstream drops the stream (interrupted part, terminated body, EOF
  *     before the terminal event) before any answer text or tool call went
  *     out (`failover`). Reasoning already forwarded is replaced the same way.
+ *     A malformed tool call or a busy answer on both attempts fails over
+ *     too; answer text is then replaced like the retry replaces it.
  */
 
 import "server-only";
@@ -797,6 +799,7 @@ async function* transformEvents(
       | "body-terminated"
       | "eof-before-finish"
       | "malformed-tool-call"
+      | "busy-on-retry"
       | "empty-after-retries",
     failedAt: number,
     /** The failed attempt's billing receipt (usage / pricing), if it sent one. */
@@ -815,7 +818,9 @@ async function* transformEvents(
         ? `[${opts.provider}] Upstream reported a malformed tool call on both attempts: failing over to the next route`
         : kind === "empty-after-retries"
           ? `[${opts.provider}] Upstream returned an empty response after its retries: failing over to the next route`
-          : `[${opts.provider}] Stream dropped before any answer: failing over to the next route`,
+          : kind === "busy-on-retry"
+            ? `[${opts.provider}] Upstream reported busy on both attempts: failing over to the next route`
+            : `[${opts.provider}] Stream dropped before any answer: failing over to the next route`,
       {
         model,
         stallKind: kind,
@@ -1628,12 +1633,19 @@ async function* transformEvents(
         // attempts ended in "the final tool call was malformed". The model's
         // next route gets the request instead of an error bubble; forwarded
         // answer text is replaced exactly like the retry would.
+        // Prod 2026-12-15 06:26 (ZA-rjoFRh9cyi_lK, NanoGPT GPT-6.1 Terra):
+        // the busy retry answered 166 chars, then "Service temporarily
+        // unavailable" again; the turn ended in a busy bubble while the model
+        // had an AI/ML API route. Busy on both attempts goes to the next
+        // route; its answer text replaces the retry's like the retry
+        // replaced the first attempt's.
         const failoverBlocked =
-          interrupted || malformedOnRetry
-            ? failoverBlockedBy(malformedOnRetry)
+          interrupted || malformedOnRetry || busyOnRetry
+            ? failoverBlockedBy(malformedOnRetry || busyOnRetry)
             : null;
         const canFailOver =
-          (interrupted || malformedOnRetry) && failoverBlocked === null;
+          (interrupted || malformedOnRetry || busyOnRetry) &&
+          failoverBlocked === null;
         if (malformed || busy || interrupted || hostOverflow) {
           const upstreamStatus =
             explicitUpstreamHttpStatus(errorMessage) ??
@@ -1672,7 +1684,7 @@ async function* transformEvents(
             retrying: canRetry,
             alreadyRetried: retried,
             retryBlockedBy,
-            ...((interrupted || malformedOnRetry) && {
+            ...((interrupted || malformedOnRetry || busyOnRetry) && {
               failingOver: canFailOver,
               failoverBlockedBy: failoverBlocked,
             }),
@@ -1703,9 +1715,13 @@ async function* transformEvents(
         }
         if (canFailOver) {
           const outcome = yield* failOver(
-            malformedOnRetry ? "malformed-tool-call" : "interrupted",
+            malformedOnRetry
+              ? "malformed-tool-call"
+              : busyOnRetry
+                ? "busy-on-retry"
+                : "interrupted",
             performance.now(),
-            malformedOnRetry && hasReceipt ? chunk : undefined,
+            (malformedOnRetry || busyOnRetry) && hasReceipt ? chunk : undefined,
           );
           if (outcome === "aborted") {
             return;

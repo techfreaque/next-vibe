@@ -18,6 +18,7 @@ import { z } from "zod";
 import { OPENUNCENSORED_BASE_URL } from "../../models/model-prices/providers/openuncensored";
 import { ApiProvider, upstreamCostToCredits } from "../../models/models";
 import { ChatModelId, chatModelOptionsPool } from "../models";
+import { AIML_API_BASE_URL, createAimlApi } from "./aiml-api";
 import {
   createNanoGPT,
   nanoGptRouteFailoversStarted,
@@ -639,6 +640,158 @@ describe("NanoGPT mid-stream route failover (malformed tool call on both attempt
     expect(result.text).toBe("Full answer");
     expect(harness.ouBodies()).toHaveLength(1);
     expect(takeNanoGptRouteFailoverCharges(harness.model, "chat-turn")).toHaveLength(1);
+  });
+});
+
+describe("NanoGPT mid-stream route failover (busy on both attempts)", () => {
+  // Prod 2026-12-15 06:26 (ZA-rjoFRh9cyi_lK, GPT-6.1 Terra): NanoGPT answered
+  // "Service temporarily unavailable" mid-answer, the busy retry streamed
+  // 166 chars and answered busy again; the turn ended in a busy bubble while
+  // the model had an AI/ML API route.
+  const TERRA_NANO = chatModelOptionsPool.find(
+    (option) =>
+      option.id === ChatModelId.GPT_6_1_TERRA &&
+      option.apiProvider === ApiProvider.NANO_GPT,
+  );
+  const TERRA_AIML = chatModelOptionsPool.find(
+    (option) =>
+      option.id === ChatModelId.GPT_6_1_TERRA &&
+      option.apiProvider === ApiProvider.AIMLAPI,
+  );
+  const AIML_COST_USD = 0.0031;
+  const BUSY_LOG = "[NanoGPT] Upstream reported busy mid-stream";
+  const FAILOVER_LOG =
+    "[NanoGPT] Upstream reported busy on both attempts: failing over to the next route";
+
+  function busyAttempt(answer: string): string {
+    return sse(
+      { choices: [{ index: 0, delta: { content: answer } }] },
+      {
+        error: {
+          message: "Service temporarily unavailable. Please try again later.",
+          code: "stream_truncated",
+          status: 502,
+        },
+      },
+    );
+  }
+
+  const AIML_BODY = `${sse(
+    { choices: [{ index: 0, delta: { content: "Full answer" } }] },
+    { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] },
+    {
+      choices: [],
+      usage: { prompt_tokens: 50, completion_tokens: 9 },
+      meta: { usage: { usd_spent: AIML_COST_USD } },
+    },
+  )}data: [DONE]\n\n`;
+
+  it("continues on the AI/ML API route, replaces the forwarded answer and bills it there", async () => {
+    if (!TERRA_NANO || !TERRA_AIML) {
+      expect.unreachable("GPT-6.1 Terra needs a NanoGPT and an AI/ML API route");
+    }
+    const logger = createEndpointLogger(false, defaultLocale);
+    const info = spyOn(logger, "info");
+    spyOn(logger, "warn").mockImplementation(() => undefined);
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    let nanoRequests = 0;
+    const aimlBodies: string[] = [];
+    const handler = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      if (String(input) === `${AIML_API_BASE_URL}/chat/completions`) {
+        aimlBodies.push(typeof init?.body === "string" ? init.body : "");
+        return Promise.resolve(
+          new Response(AIML_BODY, {
+            headers: { "content-type": "text/event-stream", "x-request-id": "aiml_failover_fixture" },
+          }),
+        );
+      }
+      nanoRequests++;
+      return Promise.resolve(
+        new Response(busyAttempt(nanoRequests === 1 ? "First try" : "Second try"), {
+          headers: {
+            "content-type": "text/event-stream",
+            "x-request-id": `nano_busy_${nanoRequests}`,
+          },
+        }),
+      );
+    };
+    const fetchImpl = Object.assign(handler, { preconnect: fetch.preconnect });
+    // Same wiring as ProviderFactory (repository/core/infra.ts).
+    const provider = createNanoGPT(logger, fetchImpl, undefined, TERRA_NANO.id, {
+      providerModel: TERRA_NANO.providerModel,
+      route: TERRA_AIML,
+      send: createAimlApi(logger, fetchImpl).chatCompletionRequest,
+    });
+    const model = provider.chat(TERRA_NANO.providerModel);
+    const result = streamText({
+      model,
+      prompt: "fixture",
+      maxRetries: 0,
+      includeRawChunks: true,
+      headers: { [GARBLED_REPLACE_HEADER]: "1" },
+    });
+    const markers: string[] = [];
+    let textAfterMarker = "";
+    let errors = 0;
+    for await (const part of result.fullStream) {
+      if (part.type === "raw") {
+        const marker = garbledRetryMarkerSchema.safeParse(part.rawValue);
+        if (marker.success) {
+          markers.push(JSON.stringify(part.rawValue));
+          textAfterMarker = "";
+        }
+      } else if (part.type === "text-delta" && markers.length > 0) {
+        textAfterMarker += part.text;
+      } else if (part.type === "error") {
+        errors++;
+      }
+    }
+
+    expect(errors).toBe(0);
+    expect(nanoRequests).toBe(2);
+    expect(aimlBodies).toHaveLength(1);
+    expect(JSON.parse(aimlBodies[0] ?? "{}").model).toBe(TERRA_AIML.providerModel);
+    // The busy retry replaced "First try"; the failover replaces "Second try".
+    expect(markers).toHaveLength(2);
+    expect(markers[1]).toContain(ROUTE_FAILOVER_RULE);
+    expect(textAfterMarker).toBe("Full answer");
+
+    const failoverRoute = `${ApiProvider.AIMLAPI}:${TERRA_AIML.providerModel}`;
+    expect(
+      info.mock.calls.find(([logged]) => logged === FAILOVER_LOG)?.[1],
+    ).toMatchObject({ stallKind: "busy-on-retry", failoverRoute, answerForwarded: true });
+    // Both busy attempts stay error rows, recovered by the failover.
+    const rows = error.mock.calls.flatMap(([logged, metadata]) =>
+      logged === BUSY_LOG && metadata !== undefined ? [metadata] : [],
+    );
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      expect(row).toMatchObject({ recovered: true });
+    }
+    expect(rows[1]).toMatchObject({
+      alreadyRetried: true,
+      failingOver: true,
+      failoverBlockedBy: null,
+    });
+    // The NanoGPT route stays held for new turns.
+    expect(
+      isRouteStalled({ apiProvider: ApiProvider.NANO_GPT, providerModel: TERRA_NANO.providerModel }),
+    ).toBe(true);
+
+    // The failover request is billed on AI/ML API's reported charge.
+    const charges = takeNanoGptRouteFailoverCharges(model, "chat-turn");
+    expect(charges).toHaveLength(1);
+    expect(charges[0]).toMatchObject({
+      apiProvider: ApiProvider.AIMLAPI,
+      providerModel: TERRA_AIML.providerModel,
+      credits: upstreamCostToCredits(AIML_COST_USD, TERRA_AIML),
+      tokens: { inputTokens: 50, outputTokens: 9 },
+      upstreamCost: {
+        upstreamCostUsd: AIML_COST_USD,
+        billingBasis: "upstream_cost",
+        upstreamProvider: ApiProvider.AIMLAPI,
+      },
+    });
   });
 });
 
