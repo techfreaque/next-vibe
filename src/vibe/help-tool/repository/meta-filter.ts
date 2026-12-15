@@ -247,7 +247,8 @@ export function buildCategories(
     if (!cat) {
       continue;
     }
-    const sub = tool.subCategory ?? cat;
+    // An empty subCategory string means none: count it under the category name.
+    const sub = tool.subCategory ? tool.subCategory : cat;
     const subMap = categoryMap.get(cat) ?? new Map<string, number>();
     subMap.set(sub, (subMap.get(sub) ?? 0) + 1);
     categoryMap.set(cat, subMap);

@@ -975,8 +975,16 @@ export class HelpRepository {
           ...catalogMeta,
         });
       }
-      // Above COMPACT_CATEGORY_ONLY_THRESHOLD: return only categories, no tool names (saves tokens)
-      if (matchedCount > COMPACT_CATEGORY_ONLY_THRESHOLD) {
+      // Above COMPACT_CATEGORY_ONLY_THRESHOLD: return only categories, no tool
+      // names (saves tokens). Only for an unnarrowed listing: a caller that
+      // already passed category/subCategory asked for that category's tools, so
+      // it gets the paged names list below (with the sub-category breakdown)
+      // instead of a hint to narrow by the category it just named.
+      const narrowedByCategory = !!category || !!data.subCategory;
+      if (
+        matchedCount > COMPACT_CATEGORY_ONLY_THRESHOLD &&
+        !narrowedByCategory
+      ) {
         return success({
           tools: [] satisfies HelpToolMetadataSerialized[],
           totalCount,
@@ -1012,8 +1020,9 @@ export class HelpRepository {
         totalCount,
         matchedCount,
         // Drop the categories array when it would just echo the single category
-        // the caller already filtered by.
-        ...(singleCategory ? {} : { categories }),
+        // the caller already filtered by; keep it when the result spans several
+        // pages, where its sub-category breakdown is how the caller narrows.
+        ...(singleCategory && totalPages <= 1 ? {} : { categories }),
         hint: t("get.hints.compactList", {
           matched: matchedCount,
           detailThreshold: COMPACT_FULL_DETAIL_THRESHOLD,
