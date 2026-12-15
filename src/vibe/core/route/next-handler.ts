@@ -571,6 +571,25 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
         );
       }
 
+      // The handler's abort signal follows the HTTP client's disconnect
+      // until an `outlivesClient` endpoint detaches it (paid upstream work).
+      const clientGone = new AbortController();
+      let clientDetached = false;
+      const onClientGone = (): void => {
+        if (!clientDetached) {
+          clientGone.abort(request.signal.reason);
+        }
+      };
+      if (request.signal.aborted) {
+        onClientGone();
+      } else {
+        request.signal.addEventListener("abort", onClientGone, { once: true });
+      }
+      const detachFromClient = (): void => {
+        clientDetached = true;
+        request.signal.removeEventListener("abort", onClientGone);
+      };
+
       // Call shared generic handler (does auth, permissions, validation, business logic, email, SMS)
       traceStage = "endpoint";
       const result = await genericHandler({
@@ -611,7 +630,8 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
           leafMessageId: undefined,
           waitingForRemoteResult: undefined,
           favoriteId: undefined,
-          abortSignal: request.signal,
+          abortSignal: clientGone.signal,
+          detachFromClient,
           callerCallbackMode: undefined,
           onEscalatedTaskCancel: undefined,
           escalateToTask: undefined,

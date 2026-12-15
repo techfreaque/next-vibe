@@ -414,6 +414,15 @@ export interface ApiEndpoint<
    * Default: DEFAULT_ENDPOINT_TIMEOUT_MS (90s). Set to 0 for no timeout.
    */
   readonly timeoutMs?: number;
+  /**
+   * Paid upstream work (media generation, vision/speech models, inference
+   * runs, coding agents): an HTTP caller that disconnects does not abort the
+   * handler. The run finishes, saves its result and bills like a completed
+   * call instead of throwing away work the supplier already charges for.
+   * Endpoints without it stop when their HTTP caller leaves. An AI turn's own
+   * stop signal is unaffected.
+   */
+  readonly outlivesClient?: true;
   /** Icon identifier */
   readonly icon: IconKey;
 
@@ -870,6 +879,7 @@ export function buildEndpoint<
     requiresConfirmation: config.requiresConfirmation,
     streamTimeoutMs: config.streamTimeoutMs,
     timeoutMs: config.timeoutMs,
+    outlivesClient: config.outlivesClient,
     defaultAiPinned: config.defaultAiPinned,
     defaultWebPinned: config.defaultWebPinned,
     admin: config.admin,

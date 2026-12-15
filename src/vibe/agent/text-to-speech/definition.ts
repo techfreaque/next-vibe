@@ -40,6 +40,7 @@ const { POST } = createEndpoint({
   allowedRoles: [UserRole.ADMIN, UserRole.CUSTOMER, UserRole.PUBLIC],
   defaultWebPinned: [UserRole.ADMIN, UserRole.CUSTOMER, UserRole.PUBLIC],
   timeoutMs: 0,
+  outlivesClient: true,
   title: "post.title",
   titleShort: "post.titleShort",
   description: "post.description",

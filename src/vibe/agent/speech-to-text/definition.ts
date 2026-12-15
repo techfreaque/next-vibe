@@ -70,6 +70,7 @@ const { POST } = createEndpoint({
   subCategory: "Generation",
   tags: ["hotkey.tags.speech", "hotkey.tags.transcription", "hotkey.tags.ai"],
   timeoutMs: 0,
+  outlivesClient: true,
   fields: customWidgetObject({
     render: SpeechToTextContainer,
     usage: { request: "data", response: true } as const,

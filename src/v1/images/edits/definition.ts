@@ -56,6 +56,7 @@ const { POST } = createEndpoint({
     UserRole.SKILL_OFF,
   ] as const,
   timeoutMs: 0,
+  outlivesClient: true,
   fields: objectField(scopedTranslation, {
     type: WidgetType.CONTAINER,
     title: "media.images.edits.title",

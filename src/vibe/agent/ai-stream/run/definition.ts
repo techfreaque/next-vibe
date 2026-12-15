@@ -86,6 +86,7 @@ const { POST: runPost } = createEndpoint({
   dynamicCredits: ({ response }) => response?.creditCost ?? undefined,
   defaultExpanded: true,
   timeoutMs: 0,
+  outlivesClient: true,
 
   icon: "sparkles",
   category: "ai",

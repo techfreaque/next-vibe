@@ -49,8 +49,9 @@ const MEDIA_URL_LOCALE = "en-GLOBAL";
  * The context a tool repository runs under for one /v1 call: headless, no
  * chat thread, files owned by the key's account. `threadId` is the storage
  * namespace for the call's files (a fresh one per call; no thread row).
- * `signal` aborts the provider call (the request's signal for sync calls;
- * none for background jobs, which must outlive the request). The fixture
+ * `signal` aborts the provider call: the handler's context signal for sync
+ * calls (their definitions are `outlivesClient`, so a hung-up HTTP caller
+ * never cuts off a paid generation); none for background jobs. The fixture
  * scope survives so tests record/replay the provider calls.
  */
 export function mediaToolContext(

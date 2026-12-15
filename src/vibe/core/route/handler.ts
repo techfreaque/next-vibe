@@ -820,6 +820,13 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
       return success({ messageId: deductResult.data.messageId, feature });
     };
 
+    // Paid upstream work outlives an HTTP caller that hangs up: the run
+    // finishes, keeps its result and bills (a client gone before this point
+    // already aborted the signal, so no paid work starts for it).
+    if (endpoint.outlivesClient) {
+      toolExecutionContext.detachFromClient?.();
+    }
+
     const effectiveTimeoutMs =
       endpoint.timeoutMs === 0
         ? null // explicit 0 = no timeout

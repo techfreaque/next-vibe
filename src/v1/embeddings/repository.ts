@@ -254,7 +254,7 @@ export class V1EmbeddingsRepository {
             ? { dimensions: data.dimensions }
             : {}),
         }),
-        signal: request?.signal,
+        signal: params.toolExecutionContext.abortSignal,
       });
     } catch (error) {
       logger.error("[v1/embeddings] Upstream request failed", {

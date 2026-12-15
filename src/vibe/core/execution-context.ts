@@ -302,6 +302,13 @@ export interface ToolExecutionContext {
    */
   abortSignal: AbortSignal;
   /**
+   * Set only for a direct HTTP call: stops the HTTP client's disconnect from
+   * reaching `abortSignal` (and every signal derived from it). The generic
+   * handler calls it for an endpoint marked `outlivesClient`, so paid upstream
+   * work finishes and bills instead of being cut off mid-way.
+   */
+  detachFromClient?: () => void;
+  /**
    * Background task (cron_tasks.id) this stream runs on behalf of. Set by the
    * pulse and by async-tool goroutines; absent for interactive chat. The task
    * budget guard and watchdog key spend / turn / tool-call counts on it.

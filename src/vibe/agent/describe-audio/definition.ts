@@ -59,6 +59,7 @@ const { POST } = createEndpoint({
 
   dynamicCredits: ({ response }) => response?.creditCost,
   timeoutMs: 0,
+  outlivesClient: true,
 
   fields: customWidgetObject({
     render: DescribeAudioContainer,

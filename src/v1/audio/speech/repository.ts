@@ -142,7 +142,7 @@ export class V1AudioSpeechRepository {
         ttsT,
         mediaToolContext(
           params.toolExecutionContext,
-          request?.signal,
+          params.toolExecutionContext.abortSignal,
           undefined,
         ),
         {

@@ -369,7 +369,7 @@ export class V1ImagesRepository {
     // One storage namespace per call, owned by the key's account.
     const toolContext = mediaToolContext(
       params.toolExecutionContext,
-      request?.signal,
+      params.toolExecutionContext.abortSignal,
       crypto.randomUUID(),
     );
     const { t: imageT } = imageScopedTranslation.scopedT(locale);

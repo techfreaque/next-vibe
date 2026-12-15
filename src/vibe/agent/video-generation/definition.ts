@@ -54,6 +54,7 @@ const { POST } = createEndpoint({
   titleShort: "post.titleShort",
   description: "post.description",
   timeoutMs: 0,
+  outlivesClient: true,
   icon: "video",
   category: "ai",
   ui: { scope: "self", webPage: { path: "create/video" } },

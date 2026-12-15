@@ -202,7 +202,7 @@ export class V1AudioTranscriptionsRepository {
         route.id,
         mediaToolContext(
           params.toolExecutionContext,
-          request?.signal,
+          params.toolExecutionContext.abortSignal,
           undefined,
         ),
         { language, task },

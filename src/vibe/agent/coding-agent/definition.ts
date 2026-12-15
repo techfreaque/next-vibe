@@ -78,6 +78,7 @@ const { POST } = createEndpoint({
 
   // No timeout - sessions can run indefinitely
   timeoutMs: 0,
+  outlivesClient: true,
 
   cli: {
     firstCliArgKey: "name",

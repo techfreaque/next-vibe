@@ -37,6 +37,7 @@ const { POST } = createEndpoint({
   titleShort: "embeddings.post.titleShort",
   description: "embeddings.post.description",
   icon: "layers",
+  outlivesClient: true,
   category: "ai",
   subCategory: "Inference",
   tags: ["tags.api"],
