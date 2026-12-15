@@ -216,6 +216,8 @@ export class ProviderCostsRepository {
         new Date(startTime),
       );
       const ledgeredIds = await ProviderCostsRepository.findLedgeredIds(rows);
+      const billedEstimates =
+        await ProviderCostsRepository.findBilledEstimateMessages(rows);
 
       let settled = 0;
       let lookedUp = 0;
@@ -231,12 +233,17 @@ export class ProviderCostsRepository {
 
       for (const row of rows) {
         const isNanoGpt = row.apiProvider === NANO_GPT_PROVIDER_ID;
-        const isLedgered =
-          row.absorptionReason === null &&
-          row.generationId !== null &&
-          ledgeredIds.get(row.apiProvider)?.has(row.generationId) === true;
+        const isEstimate = row.costSource === "estimate";
+        const isLedgered = isEstimate
+          ? row.messageId !== null &&
+            billedEstimates.get(row.apiProvider)?.has(row.messageId) === true
+          : row.absorptionReason === null &&
+            row.generationId !== null &&
+            ledgeredIds.get(row.apiProvider)?.has(row.generationId) === true;
         let update: RowUpdate;
-        if (row.providerCostUsd !== null || row.generationId === null) {
+        if (isEstimate) {
+          update = { lookupState: "settled", settledAt: new Date(deps.now()) };
+        } else if (row.providerCostUsd !== null || row.generationId === null) {
           update = {
             lookupState: row.generationId === null ? "no-id" : "settled",
             settledAt: new Date(deps.now()),
@@ -289,7 +296,9 @@ export class ProviderCostsRepository {
           );
         }
         update.ledgered =
-          row.generationId === null && row.absorptionReason === null
+          !isEstimate &&
+          row.generationId === null &&
+          row.absorptionReason === null
             ? null
             : isLedgered;
 
@@ -462,6 +471,53 @@ export class ProviderCostsRepository {
       }
       return rows;
     });
+  }
+
+  /**
+   * Messages whose turn charged a cut-off step by estimate (a usage row with
+   * a fallback cost), per provider, for the estimated attempts among `rows`:
+   * that charge covers the attempt, so it is not absorbed cost.
+   */
+  private static async findBilledEstimateMessages(
+    rows: readonly ProviderGenerationAttemptRow[],
+  ): Promise<Map<string, Set<string>>> {
+    const messageIds = [
+      ...new Set(
+        rows.flatMap((row) =>
+          row.costSource === "estimate" && row.messageId !== null
+            ? [row.messageId]
+            : [],
+        ),
+      ),
+    ];
+    const found = new Map<string, Set<string>>();
+    if (messageIds.length === 0) {
+      return found;
+    }
+    const matches = await db
+      .select({
+        apiProvider: sql<
+          string | null
+        >`${creditTransactions.metadata}->>'apiProvider'`,
+        messageId: creditTransactions.messageId,
+      })
+      .from(creditTransactions)
+      .where(
+        and(
+          eq(creditTransactions.type, CreditTransactionType.USAGE),
+          sql`${creditTransactions.amount} < 0`,
+          inArray(creditTransactions.messageId, messageIds),
+          sql`coalesce((${creditTransactions.metadata}->>'fallbackCostUsd')::numeric, 0) > 0`,
+        ),
+      );
+    for (const match of matches) {
+      if (match.apiProvider !== null && match.messageId !== null) {
+        const ids = found.get(match.apiProvider) ?? new Set<string>();
+        ids.add(match.messageId);
+        found.set(match.apiProvider, ids);
+      }
+    }
+    return found;
   }
 
   /** Generation ids of `rows` that a usage ledger row carries. */

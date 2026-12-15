@@ -194,6 +194,12 @@ export async function recordAbsorbedProviderCharge(
     finishReason?: string | null;
     threadId?: string;
     messageId?: string;
+    /**
+     * Leave the row pending so the settle task decides after the turn
+     * billed: a cut-off step the normal path charged (fallback cost on a
+     * ledger row of the same message) is covered, not absorbed.
+     */
+    deferLedgerCheck?: boolean;
   },
   logger: EndpointLogger,
 ): Promise<void> {
@@ -215,12 +221,21 @@ export async function recordAbsorbedProviderCharge(
       messageId: charge.messageId,
       providerCostUsd: charge.costUsd,
       costSource: charge.costSource ?? "catalog-price",
-      lookupState: "settled",
-      ledgered: false,
-      nextLookupAt: now,
+      ...(charge.deferLedgerCheck
+        ? {
+            lookupState: "pending" as const,
+            ledgered: null,
+            nextLookupAt: firstLookupAt(now),
+            settledAt: null,
+          }
+        : {
+            lookupState: "settled" as const,
+            ledgered: false,
+            nextLookupAt: now,
+            settledAt: now,
+          }),
       startedAt: charge.startedAt,
       endedAt: now,
-      settledAt: now,
     });
   } catch (error) {
     logger.error(

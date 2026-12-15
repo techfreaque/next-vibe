@@ -80,6 +80,8 @@ export function createUnreportedChatAttemptRecorder(
         finishReason: attempt.finishReason,
         threadId: context?.threadId,
         messageId: context?.messageId,
+        // The normal path may have billed the cut-off step already.
+        deferLedgerCheck: context?.messageId !== undefined,
       },
       logger,
     );
