@@ -1,3 +1,5 @@
+/// <reference path="../../../unified-ui/hooks/jsdom.d.ts" />
+
 import { expect, it, mock } from "bun:test";
 import { JSDOM } from "jsdom";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
