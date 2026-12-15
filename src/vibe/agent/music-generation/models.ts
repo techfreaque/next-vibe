@@ -313,9 +313,20 @@ export const musicGenModelDefinitions: Record<
     inputs: ["text"],
     outputs: ["audio"],
     providers: [
-      // The OpenRouter route is removed (account-level 403 ToS for Google
-      // models since 2026-12-08): only an instance connected to the unbottled
-      // cloud can serve this model until OpenRouter serves it again.
+      // OpenRouter refuses Google models for this account since 2026-12-08
+      // (account-level 403 ToS), so its route is removed. Venice serves the
+      // model as "lyria-3-pro": flat $0.10 per song, MP3, prompt up to 5,000
+      // characters. Venice rejects duration_seconds for it (400, checked
+      // 2026-12-15): Lyria picks the song length itself, up to 3 minutes, and
+      // the provider reports the rendered length from the MP3.
+      {
+        id: MusicGenModelId.LYRIA_3_PRO_PREVIEW,
+        apiProvider: ApiProvider.VENICE_AI,
+        providerModel: "lyria-3-pro",
+        creditCostPerClip: 10, // updated: 2026-12-15 from https://api.venice.ai/api/v1/models?type=all ($0.10/generation)
+        defaultDurationSeconds: 30,
+        supportedDurations: [MusicDuration.LONG],
+      },
       {
         id: MusicGenModelId.LYRIA_3_PRO_PREVIEW,
         apiProvider: ApiProvider.UNBOTTLED,

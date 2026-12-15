@@ -2,7 +2,8 @@
  * Venice.ai token price fetcher.
  * Public, keyless model lists:
  * GET https://api.venice.ai/api/v1/models?type=text  (per-1M-token USD)
- * GET https://api.venice.ai/api/v1/models?type=all (USD per generation or edit)
+ * GET https://api.venice.ai/api/v1/models?type=all (USD per generation or edit;
+ *   flat-priced music routes read pricing.generation the same way)
  * POST https://api.venice.ai/api/v1/video/quote (USD per clip; the video
  *   list carries no prices, so each Venice video route is quoted per
  *   resolution at its longest clip and divided back to $/s)
@@ -15,6 +16,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { imageGenModelDefinitions } from "../../../image-generation/models";
+import { musicGenModelDefinitions } from "../../../music-generation/models";
 import { videoGenModelDefinitions } from "../../../video-generation/models";
 import type { Modality } from "../../enum";
 import {
@@ -224,7 +226,10 @@ export class VenicePriceFetcher extends PriceFetcher {
         },
       });
 
-    const imageModels = await this.fetchImageModels(logger);
+    const mediaModels = await this.fetchMediaModels(logger);
+    const imageModels = mediaModels.filter(
+      (model) => model.type === "image" || model.type === "inpaint",
+    );
     const imageById = new Map(imageModels.map((m) => [m.id, m]));
     for (const def of Object.values(imageGenModelDefinitions)) {
       for (const providerConfig of def.providers) {
@@ -262,17 +267,64 @@ export class VenicePriceFetcher extends PriceFetcher {
       }
     }
 
+    this.collectMusicPrices(
+      mediaModels.filter((model) => model.type === "music"),
+      updates,
+      failures,
+    );
     await this.collectVideoPrices(updates, settingsUpdates, failures);
 
     return {
       provider: this.providerName,
-      modelsFound: models.length + imageModels.length,
+      modelsFound: models.length + mediaModels.length,
       modelsUpdated: updates.filter((u) => u.field === "inputTokenCost").length,
       updates,
       modalityUpdates,
       settingsUpdates,
       failures,
     };
+  }
+
+  /**
+   * Venice music routes priced per clip: the flat pricing.generation USD.
+   * Duration-tiered or per-second music models have no flat price and are
+   * reported as a failure, never billed at a guessed tier.
+   */
+  private collectMusicPrices(
+    musicModels: VeniceModel[],
+    updates: ProviderPriceResult["updates"],
+    failures: ProviderPriceResult["failures"],
+  ): void {
+    const musicById = new Map(musicModels.map((m) => [m.id, m]));
+    for (const def of Object.values(musicGenModelDefinitions)) {
+      for (const providerConfig of def.providers) {
+        if (
+          providerConfig.apiProvider !== ApiProvider.VENICE_AI ||
+          providerConfig.creditCostPerClip === undefined
+        ) {
+          continue;
+        }
+        const usd = musicById.get(providerConfig.providerModel)?.model_spec
+          ?.pricing?.generation?.usd;
+        if (usd === undefined) {
+          failures.push({
+            modelId: providerConfig.id,
+            provider: ApiProvider.VENICE_AI,
+            reason: `No flat generation price in Venice.ai API (${providerConfig.providerModel})`,
+          });
+          continue;
+        }
+        updates.push({
+          modelId: providerConfig.id,
+          name: def.name,
+          provider: ApiProvider.VENICE_AI,
+          field: "creditCostPerClip",
+          value: this.usdToCredits(usd),
+          source: "venice-api",
+          providerModel: providerConfig.providerModel,
+        });
+      }
+    }
   }
 
   /**
@@ -385,8 +437,8 @@ export class VenicePriceFetcher extends PriceFetcher {
     }
   }
 
-  /** Image list failures only cost the image prices — never the text ones. */
-  private async fetchImageModels(
+  /** Media list failures only cost the media prices — never the text ones. */
+  private async fetchMediaModels(
     logger: EndpointLogger,
   ): Promise<VeniceModel[]> {
     try {
@@ -395,7 +447,7 @@ export class VenicePriceFetcher extends PriceFetcher {
         headers: { Accept: "application/json" },
       });
       if (!response.ok) {
-        logger.warn("Venice.ai image models API failed", {
+        logger.warn("Venice.ai media models API failed", {
           status: response.status,
         });
         return [];
@@ -403,11 +455,9 @@ export class VenicePriceFetcher extends PriceFetcher {
       const parsed = veniceModelsResponseSchema.safeParse(
         await response.json(),
       );
-      return (parsed.success ? (parsed.data.data ?? []) : []).filter(
-        (model) => model.type === "image" || model.type === "inpaint",
-      );
+      return parsed.success ? (parsed.data.data ?? []) : [];
     } catch (err) {
-      logger.warn("Venice.ai image models API failed", {
+      logger.warn("Venice.ai media models API failed", {
         error: parseError(err).message,
       });
       return [];

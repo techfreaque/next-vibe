@@ -65,6 +65,7 @@ import { generateMusicWithModelsLab } from "./providers/modelslab";
 import { generateMusicWithOpenRouter } from "./providers/openrouter";
 import { generateMusicWithReplicate } from "./providers/replicate";
 import { generateMusicWithUnbottled } from "./providers/unbottled";
+import { generateMusicWithVenice } from "./providers/venice";
 
 export class MusicGenerationRepository {
   /**
@@ -307,6 +308,19 @@ export class MusicGenerationRepository {
               threadId: toolExecutionContext.threadId,
               messageId: toolExecutionContext.aiMessageId,
             }),
+          });
+          break;
+
+        case ApiProvider.VENICE_AI:
+          // Venice reports no cost per job: billed at the listed price.
+          generationResult = await generateMusicWithVenice({
+            providerModel: audioModel.providerModel,
+            prompt: data.prompt,
+            durationSeconds,
+            onProviderJobId,
+            logger,
+            locale,
+            fetchImpl,
           });
           break;
 
