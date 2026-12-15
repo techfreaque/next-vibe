@@ -57,6 +57,34 @@ export type DirectLaneOutcome =
   | "transport-error"
   | "no-budget";
 
+const TLS_CERTIFICATE_CODES = new Set([
+  "CERT_HAS_EXPIRED",
+  "CERT_NOT_YET_VALID",
+  "DEPTH_ZERO_SELF_SIGNED_CERT",
+  "SELF_SIGNED_CERT_IN_CHAIN",
+  "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+  "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
+  "ERR_TLS_CERT_ALTNAME_INVALID",
+  "HOSTNAME_MISMATCH",
+  "CERT_REVOKED",
+]);
+
+/**
+ * Our own fetch refused the site's certificate. The site presents a broken
+ * certificate to every client, so this is the site's fault, not a supplier's.
+ */
+export function isTlsCertificateFailure(
+  evidence: DirectLaneEvidence | undefined,
+): boolean {
+  const code = evidence?.transportError?.code;
+  return (
+    evidence?.outcome === "transport-error" &&
+    code !== null &&
+    code !== undefined &&
+    TLS_CERTIFICATE_CODES.has(code)
+  );
+}
+
 /** Log evidence of the direct lane. Never carries the URL or the page. */
 export interface DirectLaneEvidence {
   outcome: DirectLaneOutcome;

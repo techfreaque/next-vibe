@@ -3,7 +3,7 @@ import "server-only";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 
 import { onPgliteReopen, onPoolRebuild, pool } from "./client";
-import { pgDiagnosticQueryLogger } from "./pg-result-diagnostics";
+import { pgDispatchLogger } from "./recent-dispatches";
 
 /**
  * Build a Drizzle client registered with a single domain's schema cluster.
@@ -22,7 +22,7 @@ export function createRelationalDb<
   TSchema extends Record<string, unknown>,
 >(schema: TSchema): NodePgDatabase<TSchema> {
   const buildCurrent = (): NodePgDatabase<TSchema> =>
-    drizzle(pool, { schema, logger: pgDiagnosticQueryLogger });
+    drizzle(pool, { schema, logger: pgDispatchLogger });
 
   let inner = buildCurrent();
 

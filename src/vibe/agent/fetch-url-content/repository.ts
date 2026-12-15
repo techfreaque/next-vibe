@@ -43,6 +43,7 @@ import {
   type DirectLaneEvidence,
   type DirectLaneResult,
   fetchDirect,
+  isTlsCertificateFailure,
 } from "./direct-fetch";
 import {
   DIRECT_FIRST_DEADLINE_MS,
@@ -2422,13 +2423,20 @@ export class FetchUrlContentRepository {
         result.solutionVerified === true
           ? result.targetStatusCode
           : (priorVerifiedStatus ?? otherLaneSiteStatus);
+      // Our own fetch met the site's broken certificate (expired, self-signed,
+      // wrong host): the site is the cause, and the scraper lanes that failed
+      // beside it could not load it either (prod 2026-12-15 rtsss.frsc.gov.ng,
+      // CERT_HAS_EXPIRED on the direct lane, scraper HTTP 500/timeout).
+      const directProvedTls = isTlsCertificateFailure(result.directLane);
       const networkFailure =
         result.failureStage === "target-network"
           ? result.targetNetworkFailure
           : proxyFallbackFailed &&
               firstAttempt?.failureStage === "target-network"
             ? firstAttempt.targetNetworkFailure
-            : undefined;
+            : directProvedTls
+              ? "tls"
+              : undefined;
       // Every lane hit its deadline before scraper headers while this process
       // received headers for other fetches, right after the same host
       // answered a verified 403/429: the site is holding our exits.
@@ -2523,11 +2531,13 @@ export class FetchUrlContentRepository {
           !targetNoContent &&
           !blockedAfterRefusal &&
           result.failureStage !== "target-status" &&
-          result.failureStage !== "target-network"
+          result.failureStage !== "target-network" &&
+          !directProvedTls
         ) {
           logger.error("Fetch URL error", { ...evidence, siteRefusal });
         } else if (
           !blockedAfterRefusal &&
+          !directProvedTls &&
           phases.length > 1 &&
           firstAttempt?.failureStage?.startsWith("proxy-") &&
           !firstAttempt.cancelledByHedge &&

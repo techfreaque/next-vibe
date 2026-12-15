@@ -3,8 +3,8 @@ import { Socket } from "node:net";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { Pool, PoolClient } from "pg";
 
-import { pgDiagnosticQueryLogger } from "../../database/pg-result-diagnostics";
 import { describePgPoolCheckouts } from "../../database/pool";
+import { pgDispatchLogger } from "../../database/recent-dispatches";
 import { GUEST_LEAD_DB_BUDGET_MS } from "../../realtime/core/proxy-timing";
 
 type LeadDatabasePhase =
@@ -383,7 +383,7 @@ export function withLeadLookupDeadline<T>(
 ): Promise<T> {
   return withBoundedCheckout(pool, deadlineMs, (client, setPhase) => {
     setPhase("lookup");
-    return lookup(drizzle(client, { logger: pgDiagnosticQueryLogger }));
+    return lookup(drizzle(client, { logger: pgDispatchLogger }));
   });
 }
 
@@ -403,7 +403,7 @@ export function withLeadDatabaseDeadline<T>(
     pool,
     deadlineMs,
     async (client, setPhase, deadline, isExpired) => {
-      const connection = drizzle(client, { logger: pgDiagnosticQueryLogger });
+      const connection = drizzle(client, { logger: pgDispatchLogger });
       if (findReusable) {
         setPhase("find-reusable-guest");
         const reusable = await findReusable(connection);

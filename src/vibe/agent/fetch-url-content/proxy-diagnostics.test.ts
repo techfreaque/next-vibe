@@ -4279,3 +4279,75 @@ describe("Quiet browser hedge", () => {
     }
   });
 });
+
+it("names a site's expired certificate as the answer when the scraper lanes failed and our own fetch refused the certificate", async () => {
+  const apiKey = agentEnv.SCRAPPEY_API_KEY;
+  agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";
+  const service = FetchUrlContentRepository.getFetchUrlService();
+  const fetchUrl = service.fetchUrl.bind(service);
+  service.clearScrappeyAccountHold();
+  const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+  const fixture: typeof fetch = Object.assign(
+    async (input: RequestInfo | URL) => {
+      const target = String(input);
+      if (target.startsWith("https://publisher.scrappey.com/")) {
+        return Response.json(
+          { data: "error", error: "CODE-0031" },
+          { status: 500 },
+        );
+      }
+      if (target.endsWith("/robots.txt")) {
+        return new Response("", { status: 404 });
+      }
+      const failure = new TypeError("fetch failed");
+      Object.assign(failure, { code: "CERT_HAS_EXPIRED" });
+      throw failure;
+    },
+    { preconnect: fetch.preconnect },
+  );
+  const scrape = spyOn(service, "fetchUrl").mockImplementation((url) =>
+    fetchUrl(url, fixture),
+  );
+  const logger = createEndpointLogger(false, "en-US");
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const { t } = scopedTranslation.scopedT("en-US");
+  const url = `https://expired-certificate.example.test/${crypto.randomUUID()}`;
+  const context = rootlessToolExecutionContext();
+  context.callerToolCallId = `expired-certificate-${crypto.randomUUID()}`;
+  try {
+    const result = await FetchUrlContentRepository.fetchUrl(
+      url,
+      undefined,
+      logger,
+      t,
+      context,
+    );
+    expect(result).toMatchObject({
+      success: true,
+      isErrorResponse: true,
+      data: {
+        fetchedUrl: url,
+        content: "",
+        message: expect.stringContaining("secure connection"),
+      },
+    });
+    expect(error).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      "[Fetch URL] Site returned a refusal",
+      expect.objectContaining({
+        directLane: expect.objectContaining({
+          outcome: "transport-error",
+          transportError: { name: "TypeError", code: "CERT_HAS_EXPIRED" },
+        }),
+        failureKind: "tls",
+      }),
+    );
+  } finally {
+    error.mockRestore();
+    info.mockRestore();
+    scrape.mockRestore();
+    list.mockRestore();
+    agentEnv.SCRAPPEY_API_KEY = apiKey;
+  }
+});

@@ -12,7 +12,6 @@ import {
   pool,
   recreatePool,
 } from "./client";
-import { pgDiagnosticQueryLogger } from "./pg-result-diagnostics";
 import {
   describePgPoolCheckouts,
   GUEST_LEAD_POOL_KEY,
@@ -21,6 +20,7 @@ import {
   takeProcessSharedPool,
 } from "./pool";
 import { runOnPgPoolLane } from "./query-context";
+import { pgDispatchLogger } from "./recent-dispatches";
 
 export {
   getLivePgliteClient,
@@ -57,7 +57,7 @@ interface RawPoolShim {
 // pool is non-null at this point: isPglite initialises pool in client.ts,
 // standard mode initialises pool in client.ts.
 export let db: NodePgDatabase = drizzle(pool, {
-  logger: pgDiagnosticQueryLogger,
+  logger: pgDispatchLogger,
 });
 
 export let rawPool: RawPoolShim = pool;
@@ -96,7 +96,7 @@ export function getLongRunningDb(): NodePgDatabase {
   }
   if (!longRunningDb) {
     longRunningDb = drizzle(getLongRunningPool(), {
-      logger: pgDiagnosticQueryLogger,
+      logger: pgDispatchLogger,
     });
   }
   return longRunningDb;
@@ -223,7 +223,7 @@ export function reopenDatabase(): void {
     return;
   }
   const newPool = recreatePool();
-  db = drizzle(newPool, { logger: pgDiagnosticQueryLogger });
+  db = drizzle(newPool, { logger: pgDispatchLogger });
   rawPool = newPool;
   databaseClosed = false;
   databaseClosing = false;
