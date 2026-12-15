@@ -825,6 +825,13 @@ export class StreamLoop implements StreamLoopState {
       dailyLimitMessage,
     } = this.p;
     const routeModel = this.p.provider.chat(modelConfig.providerModel);
+    if (modelConfig.apiProvider === ApiProvider.NANO_GPT) {
+      // The route model itself, never the refusal-failover wrapper below: its
+      // mid-stream failover requests (and their count) live on the NanoGPT
+      // model class, which the wrapper hides. Prod 2026-12-15: every
+      // NanoGPT -> OpenUncensored failover request went unbilled.
+      this.failoverBillingModel = routeModel;
+    }
     // A NanoGPT refusal before any output (content-policy 400, paused model
     // family 403) sends the request once to the model's next route
     // (core/route-refusal-failover.ts, shared with compaction).
@@ -1289,8 +1296,6 @@ export class StreamLoop implements StreamLoopState {
     }
     if (modelConfig.apiProvider === ApiProvider.OPENUNCENSORED) {
       this.wireBillingModel = languageModel;
-    } else if (modelConfig.apiProvider === ApiProvider.NANO_GPT) {
-      this.failoverBillingModel = languageModel;
     }
     let completion: GenerateTextEndEvent | undefined;
     const streamResult = aiStreamText({
