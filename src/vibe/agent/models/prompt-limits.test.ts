@@ -98,14 +98,26 @@ describe("media prompt limit tables", () => {
   it("caps every prompt schema (tools and /v1 API) at the longest model limit", () => {
     expect(IMAGE_PROMPT_MAX_CHARS).toBe(32768);
     expect(VIDEO_PROMPT_MAX_CHARS).toBe(25000);
-    expect(MUSIC_PROMPT_MAX_CHARS).toBe(4100);
+    expect(MUSIC_PROMPT_MAX_CHARS).toBe(5000);
     const caps = [
-      [imageDefinition.POST.fields.children.prompt.schema, IMAGE_PROMPT_MAX_CHARS],
-      [v1ImageGenerations.POST.fields.children.prompt.schema, IMAGE_PROMPT_MAX_CHARS],
+      [
+        imageDefinition.POST.fields.children.prompt.schema,
+        IMAGE_PROMPT_MAX_CHARS,
+      ],
+      [
+        v1ImageGenerations.POST.fields.children.prompt.schema,
+        IMAGE_PROMPT_MAX_CHARS,
+      ],
       [v1ImageEdits.POST.fields.children.prompt.schema, IMAGE_PROMPT_MAX_CHARS],
-      [videoDefinition.POST.fields.children.prompt.schema, VIDEO_PROMPT_MAX_CHARS],
+      [
+        videoDefinition.POST.fields.children.prompt.schema,
+        VIDEO_PROMPT_MAX_CHARS,
+      ],
       [v1Videos.POST.fields.children.prompt.schema, VIDEO_PROMPT_MAX_CHARS],
-      [musicDefinition.POST.fields.children.prompt.schema, MUSIC_PROMPT_MAX_CHARS],
+      [
+        musicDefinition.POST.fields.children.prompt.schema,
+        MUSIC_PROMPT_MAX_CHARS,
+      ],
       [v1Music.POST.fields.children.prompt.schema, MUSIC_PROMPT_MAX_CHARS],
     ] as const;
     for (const [schema, max] of caps) {
@@ -156,6 +168,7 @@ describe("media prompt limit tables", () => {
       expect({ id, limit: getVideoPromptLimit(id) }).toEqual({ id, limit });
     }
     expect(getMusicPromptLimit(MusicGenModelId.ELEVENLABS_MUSIC)).toBe(4100);
+    expect(getMusicPromptLimit(MusicGenModelId.LYRIA_3_PRO_PREVIEW)).toBe(5000);
     expect(getMusicPromptLimit(MusicGenModelId.LYRIA_3)).toBe(
       DEFAULT_MEDIA_PROMPT_CHARS,
     );

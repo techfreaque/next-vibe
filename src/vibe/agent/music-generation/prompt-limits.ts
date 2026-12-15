@@ -3,6 +3,9 @@
  *
  * Sources, checked 2026-12-07:
  * - ElevenLabs Music documents `prompt` as at most 4,100 characters.
+ * - Lyria 3 Pro Preview runs on Venice "lyria-3-pro": prompt_character_limit
+ *   5,000 in https://api.venice.ai/api/v1/models?type=all (2026-12-15). The
+ *   2,000 default came from the removed OpenRouter route.
  * - No published limit (MusicGen, ModelsLab music, Sonauto, Lyria): the
  *   DEFAULT_MEDIA_PROMPT_CHARS cap these routes always ran under.
  */
@@ -26,7 +29,7 @@ export const MUSIC_PROMPT_LIMITS: Readonly<
   [MusicGenModelId.CASSETTE_MUSIC]: DEFAULT,
   [MusicGenModelId.SONAUTO_SONG]: DEFAULT,
   [MusicGenModelId.LYRIA_3]: DEFAULT,
-  [MusicGenModelId.LYRIA_3_PRO_PREVIEW]: DEFAULT,
+  [MusicGenModelId.LYRIA_3_PRO_PREVIEW]: { maxChars: 5000 },
   [MusicGenModelId.LYRIA_3_CLIP_PREVIEW]: DEFAULT,
 };
 
