@@ -12,6 +12,7 @@ import {
 } from "next-vibe/agent/chat/storage/download-name";
 import { resolveMediaSrc } from "next-vibe/agent/chat/storage/media-src";
 import { IMAGE_UPSCALER } from "next-vibe/agent/image-upscale/models";
+import { VideoFrameAction } from "next-vibe/agent/video-frame/frame-action";
 import { Audio } from "next-vibe/ui/components/audio";
 import { Button, buttonVariants } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -537,6 +538,13 @@ function HistoryCard({
                 </Link>
               )}
             </>
+          )}
+          {done && item.kind === "video" && item.url && (
+            <VideoFrameAction
+              videoUrl={item.url}
+              compact
+              className={tileButton}
+            />
           )}
           {done && download && (
             <ExternalLink

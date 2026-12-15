@@ -1025830,6 +1025830,274 @@
     "credits": 0
   },
   {
+    "toolName": "extract_video_frame",
+    "title": "वीडियो से फ्रेम सेव करें",
+    "titleShort": "वीडियो फ्रेम",
+    "description": "वीडियो का एक फ्रेम इमेज के रूप में सेव करता है: आखिरी फ्रेम (डिफ़ॉल्ट), पहला फ्रेम, या किसी समय पर का फ्रेम। आखिरी फ्रेम अगले generate_video क्लिप का स्टार्ट फ्रेम बनता है, ताकि क्लिप जुड़कर लंबा सीन बनें। videoUrl दें: यहाँ बने या इस यूज़र के अपलोड किए क्लिप की सटीक videoUrl (दूसरों की फ़ाइलें और बाहरी लिंक नहीं चलते)। वैकल्पिक: position (last, first, timestamp), timestamp (सेकंड या m:ss, जैसे 14.9 या 0:14.9) और format (webp डिफ़ॉल्ट, png बिना क्वालिटी लॉस)। मुफ़्त, बिना AI। imageUrl (generate_video में frameReferences [{url, role: first}] के रूप में इस्तेमाल करें), timestampSeconds, videoDurationSeconds, width और height लौटाता है।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "videoUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "वीडियो",
+          "description": "आपके वीडियो का लिंक: आपकी चैट या स्टूडियो में बना या अपलोड किया क्लिप।",
+          "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp4",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "position": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "फ्रेम",
+          "description": "आखिरी फ्रेम से अगला क्लिप शुरू होता है। पहला फ्रेम शुरुआत दिखाता है। समय चुनने पर उसी पल का फ्रेम मिलता है।",
+          "columns": 6,
+          "options": [
+            {
+              "value": "last",
+              "label": "post.position.options.last"
+            },
+            {
+              "value": "first",
+              "label": "post.position.options.first"
+            },
+            {
+              "value": "timestamp",
+              "label": "post.position.options.timestamp"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "first": "first",
+                    "last": "last",
+                    "timestamp": "timestamp"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "first": "first",
+                  "last": "last",
+                  "timestamp": "timestamp"
+                },
+                "options": ["first", "last", "timestamp"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "timestamp": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "समय",
+          "description": "सेकंड या मिनट:सेकंड, जैसे 14.9 या 0:14.9।",
+          "placeholder": "0:14.9",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "format": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "इमेज फ़ॉर्मैट",
+          "description": "WebP छोटी फ़ाइल है। PNG हर पिक्सेल रखता है।",
+          "columns": 6,
+          "options": [
+            {
+              "value": "webp",
+              "label": "post.format.options.webp"
+            },
+            {
+              "value": "png",
+              "label": "post.format.options.png"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "png": "png",
+                    "webp": "webp"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "png": "png",
+                  "webp": "webp"
+                },
+                "options": ["png", "webp"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "वापस",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "image",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "imageUrl": {
+          "type": "text",
+          "label": "फ्रेम इमेज",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "timestampSeconds": {
+          "type": "text",
+          "label": "समय (सेकंड)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "videoDurationSeconds": {
+          "type": "text",
+          "label": "वीडियो की लंबाई (सेकंड)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "width": {
+          "type": "text",
+          "label": "चौड़ाई",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "height": {
+          "type": "text",
+          "label": "ऊँचाई",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["वीडियो", "फ्रेम", "इमेज"],
+    "aliases": ["extract_video_frame", "video-frame"],
+    "credits": 0
+  },
+  {
     "toolName": "generate_video",
     "title": "वीडियो बनाएँ",
     "titleShort": "वीडियो बनाएँ",

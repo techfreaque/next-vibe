@@ -98916,6 +98916,274 @@
     "credits": 0
   },
   {
+    "toolName": "extract_video_frame",
+    "title": "Uložiť snímku z videa",
+    "titleShort": "Snímka z videa",
+    "description": "Uloží jednu snímku videa ako obrázok: poslednú (predvolene), prvú alebo snímku v zadanom čase. Posledná snímka poslúži ako úvodná snímka ďalšieho klipu generate_video, takže klipy spojíš do dlhšej scény. Odovzdaj videoUrl: presnú videoUrl klipu vytvoreného tu alebo nahraného týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Voliteľne position (last, first, timestamp), timestamp (sekundy alebo m:ss, napr. 14.9 alebo 0:14.9) a format (webp predvolene, png bezstratovo). Zadarmo, bez AI. Vráti imageUrl (použiteľné ako frameReferences [{url, role: first}] v generate_video), timestampSeconds, videoDurationSeconds, width a height.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "videoUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Video",
+          "description": "Odkaz na tvoje video: klip vytvorený alebo nahraný v tvojich chatoch alebo v štúdiu.",
+          "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp4",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "position": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Snímka",
+          "description": "Posledná snímka otvorí ďalší klip. Prvá ukáže začiatok. Čas vezme snímku v zadanom momente.",
+          "columns": 6,
+          "options": [
+            {
+              "value": "last",
+              "label": "post.position.options.last"
+            },
+            {
+              "value": "first",
+              "label": "post.position.options.first"
+            },
+            {
+              "value": "timestamp",
+              "label": "post.position.options.timestamp"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "first": "first",
+                    "last": "last",
+                    "timestamp": "timestamp"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "first": "first",
+                  "last": "last",
+                  "timestamp": "timestamp"
+                },
+                "options": ["first", "last", "timestamp"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "timestamp": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Čas",
+          "description": "Sekundy alebo minúty:sekundy, napr. 14,9 alebo 0:14,9.",
+          "placeholder": "0:14.9",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "format": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Formát obrázka",
+          "description": "WebP je malý. PNG zachová každý pixel.",
+          "columns": 6,
+          "options": [
+            {
+              "value": "webp",
+              "label": "post.format.options.webp"
+            },
+            {
+              "value": "png",
+              "label": "post.format.options.png"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "png": "png",
+                    "webp": "webp"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "png": "png",
+                  "webp": "webp"
+                },
+                "options": ["png", "webp"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Späť",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "image",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "imageUrl": {
+          "type": "text",
+          "label": "Obrázok snímky",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "timestampSeconds": {
+          "type": "text",
+          "label": "Čas snímky (sekundy)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "videoDurationSeconds": {
+          "type": "text",
+          "label": "Dĺžka videa (sekundy)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "width": {
+          "type": "text",
+          "label": "Šírka",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "height": {
+          "type": "text",
+          "label": "Výška",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Video", "Snímka", "Obrázok"],
+    "aliases": ["extract_video_frame", "video-frame"],
+    "credits": 0
+  },
+  {
     "toolName": "generate_video",
     "title": "Vytvoriť video",
     "titleShort": "Vytvoriť video",

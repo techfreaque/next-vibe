@@ -13,6 +13,7 @@ import { MUSIC_GEN_ALIAS } from "../../../music-generation/constants";
 import { SOUND_EFFECT_ALIAS } from "../../../sound-effects/constants";
 import { TEXT_TO_SPEECH_ALIAS } from "../../../text-to-speech/constants";
 import { VIDEO_CONCAT_ALIAS } from "../../../video-concat/constants";
+import { VIDEO_FRAME_ALIAS } from "../../../video-frame/constants";
 import { VIDEO_GEN_ALIAS } from "../../../video-generation/constants";
 import type { ChatMessage } from "../../db";
 import { ChatMessageRole } from "../../enum";
@@ -26,6 +27,7 @@ const toolTypes = new Map<string, ThreadMediaItem["type"]>([
   [UPSCALE_IMAGE_ALIAS, ThreadMediaType.IMAGE],
   [IMAGE_CONCAT_ALIAS, ThreadMediaType.IMAGE],
   [IMAGE_CROP_ALIAS, ThreadMediaType.IMAGE],
+  [VIDEO_FRAME_ALIAS, ThreadMediaType.IMAGE],
   [VIDEO_GEN_ALIAS, ThreadMediaType.VIDEO],
   [TEXT_TO_SPEECH_ALIAS, ThreadMediaType.AUDIO],
   [MUSIC_GEN_ALIAS, ThreadMediaType.AUDIO],

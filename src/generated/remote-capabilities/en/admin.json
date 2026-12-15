@@ -1025834,6 +1025834,274 @@
     "credits": 0
   },
   {
+    "toolName": "extract_video_frame",
+    "title": "Save a Video Frame",
+    "titleShort": "Video Frame",
+    "description": "Save one frame of a video as an image: the last frame (default), the first frame, or the frame at a timestamp. Use the last frame as the start frame of the next generate_video clip to chain clips into a longer scene. Pass videoUrl: the exact videoUrl of a clip made here or uploaded by this user (other people's files and outside links are refused). Optional position (last, first, timestamp), timestamp (seconds or m:ss, e.g. 14.9 or 0:14.9) and format (webp default, png lossless). Free, no AI. Returns imageUrl (usable as frameReferences [{url, role: first}] in generate_video), timestampSeconds, videoDurationSeconds, width and height.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "videoUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Video",
+          "description": "Link to your video: a clip you made or uploaded in your chats or the studio.",
+          "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp4",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "position": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Frame",
+          "description": "Last frame starts the next clip. First frame shows the opening. Timestamp takes the frame at the time you enter.",
+          "columns": 6,
+          "options": [
+            {
+              "value": "last",
+              "label": "post.position.options.last"
+            },
+            {
+              "value": "first",
+              "label": "post.position.options.first"
+            },
+            {
+              "value": "timestamp",
+              "label": "post.position.options.timestamp"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "first": "first",
+                    "last": "last",
+                    "timestamp": "timestamp"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "first": "first",
+                  "last": "last",
+                  "timestamp": "timestamp"
+                },
+                "options": ["first", "last", "timestamp"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "timestamp": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Timestamp",
+          "description": "Seconds or minutes:seconds, e.g. 14.9 or 0:14.9.",
+          "placeholder": "0:14.9",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "format": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Image format",
+          "description": "WebP is small. PNG keeps every pixel.",
+          "columns": 6,
+          "options": [
+            {
+              "value": "webp",
+              "label": "post.format.options.webp"
+            },
+            {
+              "value": "png",
+              "label": "post.format.options.png"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "png": "png",
+                    "webp": "webp"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "png": "png",
+                  "webp": "webp"
+                },
+                "options": ["png", "webp"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Back",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "image",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "imageUrl": {
+          "type": "text",
+          "label": "Frame image",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "timestampSeconds": {
+          "type": "text",
+          "label": "Taken at (seconds)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "videoDurationSeconds": {
+          "type": "text",
+          "label": "Video length (seconds)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "width": {
+          "type": "text",
+          "label": "Width",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "height": {
+          "type": "text",
+          "label": "Height",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Video", "Frame", "Image"],
+    "aliases": ["extract_video_frame", "video-frame"],
+    "credits": 0
+  },
+  {
     "toolName": "generate_video",
     "title": "Generate Video",
     "titleShort": "Generate Video",

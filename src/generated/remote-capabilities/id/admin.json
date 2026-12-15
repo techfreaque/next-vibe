@@ -1025834,6 +1025834,274 @@
     "credits": 0
   },
   {
+    "toolName": "extract_video_frame",
+    "title": "Simpan frame dari video",
+    "titleShort": "Frame video",
+    "description": "Menyimpan satu frame video sebagai gambar: frame terakhir (default), frame pertama, atau frame pada waktu tertentu. Frame terakhir jadi frame awal klip generate_video berikutnya, sehingga klip tersambung menjadi adegan yang lebih panjang. Kirim videoUrl: videoUrl persis dari klip yang dibuat di sini atau diunggah pengguna ini (file orang lain dan tautan luar ditolak). Opsional position (last, first, timestamp), timestamp (detik atau m:ss, mis. 14.9 atau 0:14.9) dan format (webp default, png tanpa kehilangan kualitas). Gratis, tanpa AI. Mengembalikan imageUrl (bisa dipakai sebagai frameReferences [{url, role: first}] di generate_video), timestampSeconds, videoDurationSeconds, width dan height.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "videoUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Video",
+          "description": "Tautan ke videomu: klip yang kamu buat atau unggah di chat atau studio.",
+          "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp4",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "position": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Frame",
+          "description": "Frame terakhir membuka klip berikutnya. Frame pertama menunjukkan awal. Waktu mengambil frame pada detik yang kamu isi.",
+          "columns": 6,
+          "options": [
+            {
+              "value": "last",
+              "label": "post.position.options.last"
+            },
+            {
+              "value": "first",
+              "label": "post.position.options.first"
+            },
+            {
+              "value": "timestamp",
+              "label": "post.position.options.timestamp"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "first": "first",
+                    "last": "last",
+                    "timestamp": "timestamp"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "first": "first",
+                  "last": "last",
+                  "timestamp": "timestamp"
+                },
+                "options": ["first", "last", "timestamp"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "timestamp": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Waktu",
+          "description": "Detik atau menit:detik, mis. 14,9 atau 0:14,9.",
+          "placeholder": "0:14.9",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "format": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Format gambar",
+          "description": "WebP berukuran kecil. PNG menjaga setiap piksel.",
+          "columns": 6,
+          "options": [
+            {
+              "value": "webp",
+              "label": "post.format.options.webp"
+            },
+            {
+              "value": "png",
+              "label": "post.format.options.png"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "png": "png",
+                    "webp": "webp"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "png": "png",
+                  "webp": "webp"
+                },
+                "options": ["png", "webp"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Kembali",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "image",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "imageUrl": {
+          "type": "text",
+          "label": "Gambar frame",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "timestampSeconds": {
+          "type": "text",
+          "label": "Diambil pada (detik)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "videoDurationSeconds": {
+          "type": "text",
+          "label": "Durasi video (detik)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "width": {
+          "type": "text",
+          "label": "Lebar",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "height": {
+          "type": "text",
+          "label": "Tinggi",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Video", "Frame", "Gambar"],
+    "aliases": ["extract_video_frame", "video-frame"],
+    "credits": 0
+  },
+  {
     "toolName": "generate_video",
     "title": "Buat video",
     "titleShort": "Buat video",

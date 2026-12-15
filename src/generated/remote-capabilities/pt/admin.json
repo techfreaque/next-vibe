@@ -1025861,6 +1025861,274 @@
     "credits": 0
   },
   {
+    "toolName": "extract_video_frame",
+    "title": "Salvar um quadro do vídeo",
+    "titleShort": "Quadro do vídeo",
+    "description": "Salva um quadro de um vídeo como imagem: o último (padrão), o primeiro ou o de um instante específico. O último quadro vira o quadro inicial do próximo clipe de generate_video, para encadear clipes numa cena mais longa. Passe videoUrl: a videoUrl exata de um clipe criado aqui ou enviado por este usuário (arquivos de outras pessoas e links externos são recusados). Opcional: position (last, first, timestamp), timestamp (segundos ou m:ss, ex. 14.9 ou 0:14.9) e format (webp padrão, png sem perdas). Grátis, sem IA. Retorna imageUrl (usável como frameReferences [{url, role: first}] em generate_video), timestampSeconds, videoDurationSeconds, width e height.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "videoUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Vídeo",
+          "description": "Link do seu vídeo: um clipe criado ou enviado nos seus chats ou no estúdio.",
+          "placeholder": "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp4",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "position": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Quadro",
+          "description": "O último quadro abre o próximo clipe. O primeiro mostra o início. Instante pega o quadro no tempo que você informar.",
+          "columns": 6,
+          "options": [
+            {
+              "value": "last",
+              "label": "post.position.options.last"
+            },
+            {
+              "value": "first",
+              "label": "post.position.options.first"
+            },
+            {
+              "value": "timestamp",
+              "label": "post.position.options.timestamp"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "first": "first",
+                    "last": "last",
+                    "timestamp": "timestamp"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "first": "first",
+                  "last": "last",
+                  "timestamp": "timestamp"
+                },
+                "options": ["first", "last", "timestamp"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "timestamp": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Instante",
+          "description": "Segundos ou minutos:segundos, ex. 14,9 ou 0:14,9.",
+          "placeholder": "0:14.9",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "format": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Formato da imagem",
+          "description": "WebP é leve. PNG preserva cada pixel.",
+          "columns": 6,
+          "options": [
+            {
+              "value": "webp",
+              "label": "post.format.options.webp"
+            },
+            {
+              "value": "png",
+              "label": "post.format.options.png"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "png": "png",
+                    "webp": "webp"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "png": "png",
+                  "webp": "webp"
+                },
+                "options": ["png", "webp"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Voltar",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "post.submitButton.label",
+          "loadingText": "post.submitButton.loadingText",
+          "icon": "image",
+          "variant": "primary",
+          "size": "default",
+          "className": "w-full"
+        },
+        "imageUrl": {
+          "type": "text",
+          "label": "Imagem do quadro",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "timestampSeconds": {
+          "type": "text",
+          "label": "Capturado em (segundos)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "videoDurationSeconds": {
+          "type": "text",
+          "label": "Duração do vídeo (segundos)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "width": {
+          "type": "text",
+          "label": "Largura",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "height": {
+          "type": "text",
+          "label": "Altura",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Vídeo", "Quadro", "Imagem"],
+    "aliases": ["extract_video_frame", "video-frame"],
+    "credits": 0
+  },
+  {
     "toolName": "generate_video",
     "title": "Gerar vídeo",
     "titleShort": "Gerar vídeo",

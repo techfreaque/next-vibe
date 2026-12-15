@@ -37,6 +37,7 @@ import {
   ModelSelectorTrigger,
 } from "../models/widget/model-selector";
 import { ModelSelectionType } from "../skills/enum";
+import { VideoFrameAction } from "../video-frame/frame-action";
 import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "./constants";
 import type definition from "./definition";
 import type { VideoGenerationPostRequestOutput } from "./definition";
@@ -579,8 +580,12 @@ export function VideoGenerationContainer({
                 controls
                 className="w-full max-h-[400px] object-contain"
               />
-              {/* Download overlay */}
-              <Div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+              {/* Actions: always shown on touch screens, on hover elsewhere */}
+              <Div className="absolute top-2 right-2 flex items-center gap-1.5 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-within:opacity-100">
+                <VideoFrameAction
+                  videoUrl={result.videoUrl}
+                  className="shadow-lg"
+                />
                 <ExternalLink
                   href={resolveMediaSrc(result.videoUrl)}
                   download="generated-video.mp4"

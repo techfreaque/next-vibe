@@ -41,6 +41,7 @@ import { MUSIC_GEN_ALIAS } from "../../music-generation/constants";
 import { SOUND_EFFECT_ALIAS } from "../../sound-effects/constants";
 import { TEXT_TO_SPEECH_ALIAS } from "../../text-to-speech/constants";
 import { VIDEO_CONCAT_ALIAS } from "../../video-concat/constants";
+import { VIDEO_FRAME_ALIAS } from "../../video-frame/constants";
 import { FEATURED_MODELS } from "../models";
 import { promptToolFilter } from "./tool-availability";
 import type { SystemPromptFragment } from "./types";
@@ -539,6 +540,10 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
       [
         IMAGE_AUDIO_VIDEO_ALIAS,
         `- \`${IMAGE_AUDIO_VIDEO_ALIAS}\` turns one image plus one audio file into an MP4 (the image stays on screen for the whole audio; no video model, free). Send \`{"imageUrl":"<exact imageUrl>","audioUrl":"<exact audioUrl>"}\` in \`input\`.`,
+      ],
+      [
+        VIDEO_FRAME_ALIAS,
+        `- \`${VIDEO_FRAME_ALIAS}\` saves one frame of the user's video as an image (free, no AI). Send \`{"videoUrl":"<exact videoUrl>"}\` in \`input\` for the last frame, \`"position":"first"\` for the first, or \`"timestamp":"0:14.9"\` for that moment. To continue a clip, pass the returned imageUrl to generate_video as \`frameReferences: [{"url":"<imageUrl>","role":"first"}]\`.`,
       ],
       [
         VIDEO_CONCAT_ALIAS,
