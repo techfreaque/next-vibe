@@ -376752,7 +376752,7 @@
         },
         "outputAspectRatio": {
           "type": "text",
-          "label": "Rapporto di ispezione",
+          "label": "Proporzioni",
           "schema": {
             "def": {
               "type": "optional",
@@ -376781,6 +376781,42 @@
                   "type": "string"
                 },
                 "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "slowProvider": {
+          "type": "text",
+          "label": "Fornitore lento",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "vendor": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "waitedSeconds": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
               }
             },
             "type": "optional"
