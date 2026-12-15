@@ -193,12 +193,28 @@ export function explainUnparsedToolCall(
     // the turn ended empty. With execute-tool offered, the call goes through
     // it, which runs the named tool or answers the model that it does not
     // exist, so the model reads the real outcome.
-    const wrapped = tools.has(EXECUTE_TOOL_ALIAS)
-      ? unofferedCallViaExecuteTool(body, callName)
-      : null;
-    return wrapped
-      ? { call: wrapped, reason: null }
-      : { call: null, reason: "tool-not-offered" };
+    if (!tools.has(EXECUTE_TOOL_ALIAS)) {
+      return { call: null, reason: "tool-not-offered" };
+    }
+    const wrapped = unofferedCallViaExecuteTool(body, callName);
+    if (wrapped) {
+      return { call: wrapped, reason: null };
+    }
+    // Broken JSON naming an unoffered tool (prod KrP-SsRX 2026-12-15:
+    // Uncensored LM wrote generate_image with arguments that did not parse;
+    // the turn ended as an empty answer). It goes back through execute-tool
+    // as invalid input, so the model reads the parse error and resends it.
+    const rawUnoffered = body.slice(args.index + args[0].length).trim();
+    return rawUnoffered === ""
+      ? { call: null, reason: "empty-arguments" }
+      : {
+          call: {
+            name: EXECUTE_TOOL_ALIAS,
+            arguments: {},
+            rawArguments: `{"toolName": ${JSON.stringify(callName)}, "input": ${rawUnoffered}}`,
+          },
+          reason: null,
+        };
   }
   const rawArguments = body.slice(args.index + args[0].length).trim();
   return rawArguments === ""
@@ -268,12 +284,23 @@ function isJsonObject(
  * `a(a="a a")`. Shows which format the model wrote, never what it wrote.
  */
 export function maskedMarkupShape(body: string): string {
-  return body
-    .slice(0, 400)
+  return maskShape(body.slice(0, 400)).slice(0, 120);
+}
+
+/**
+ * The masked shape of the body's end: where a long block went wrong is often
+ * past the head (prod KrP-SsRX 2026-12-15: a 519-char body whose 120-char
+ * head shape ended inside the arguments, the broken closers unseen).
+ */
+export function maskedMarkupTailShape(body: string): string {
+  return maskShape(body.slice(-400)).slice(-120);
+}
+
+function maskShape(text: string): string {
+  return text
     .replace(/\p{L}+/gu, "a")
     .replace(/\p{N}+/gu, "9")
-    .replace(/\s+/g, " ")
-    .slice(0, 120);
+    .replace(/\s+/g, " ");
 }
 
 /** The `"name"` of a block, when it reads like a tool name. */
@@ -559,6 +586,15 @@ export async function processStreamingResponseWithToolCalls(
               model,
               markupChars: markup.length,
               bodyChars: body.length,
+              // Which format failed, without the model's text.
+              markupBodyShape: maskedMarkupShape(body),
+              markupBodyTailShape: maskedMarkupTailShape(body),
+              // Set when the call went back through execute-tool.
+              unofferedToolName:
+                unparsed.name === EXECUTE_TOOL_ALIAS &&
+                calledToolName(body) !== EXECUTE_TOOL_ALIAS
+                  ? calledToolName(body)
+                  : null,
               visibleOutputChars: toolMarkupStart,
               finishReason,
               parserEvidence: held.parseFailure?.evidence ?? null,
@@ -588,6 +624,7 @@ export async function processStreamingResponseWithToolCalls(
             // Structure of the body without its text (prod 2026-12-11
             // IgLNNzBK: a 209-char body that is neither JSON nor a tag).
             markupBodyShape: maskedMarkupShape(body),
+            markupBodyTailShape: maskedMarkupTailShape(body),
             // The tool a closed block named when it is not offered.
             unofferedToolName:
               unparsedDecision?.reason === "tool-not-offered"

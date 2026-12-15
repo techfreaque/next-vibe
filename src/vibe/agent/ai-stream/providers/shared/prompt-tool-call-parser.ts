@@ -434,6 +434,30 @@ export function tryParseToolCallsJson(
     }
   }
 
+  // Some models close the call array after the first call and append the
+  // next calls after it, sometimes with a second closing `]` (prod 2026-12-15
+  // KrP-SsRX: UncensoredLM `[{...}]{...}]`, Bun "Unable to parse JSON string",
+  // openContainers=0, unmatchedClosingDelimiters=1). Continue the array
+  // outside quoted strings and require every entry to be a complete call.
+  if (trimmed.startsWith("[")) {
+    const continued = jsonStr.replaceAll(
+      /"(?:[^"\\]|\\[\s\S])*"|\]\s*\{|\}\s*\{/g,
+      (part) =>
+        part.startsWith('"') ? part : part.startsWith("]") ? ",{" : "},{",
+    );
+    if (continued !== jsonStr) {
+      const parsedContinued = adjacentToolCallObjects.safeParse(
+        parseJson(continued.endsWith("]") ? continued : `${continued}]`),
+      );
+      if (parsedContinued.success) {
+        logger?.info("Parsed tool calls continued after a closed array", {
+          toolCallCount: parsedContinued.data.length,
+        });
+        return parsedContinued.data;
+      }
+    }
+  }
+
   // Some models emit a short non-JSON prefix inside `<tool_calls>` (e.g.
   // `json\n...` or `(` instead of `[`), omit the opening `[` before one or more
   // call objects while keeping the closing `]`, or omit the opening `[{` and

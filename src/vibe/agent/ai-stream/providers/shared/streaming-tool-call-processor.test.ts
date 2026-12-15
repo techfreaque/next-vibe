@@ -29,6 +29,7 @@ import {
   unfinishedToolCall,
   explainUnparsedToolCall,
   maskedMarkupShape,
+  maskedMarkupTailShape,
   unparsedToolCall,
 } from "./streaming-tool-call-processor";
 import {
@@ -575,8 +576,13 @@ describe("processStreamingResponseWithToolCalls", () => {
     );
   });
 
-  it("reports dispatcher availability when malformed markup names an unoffered tool", async () => {
+  it("returns malformed markup naming an unoffered tool through execute-tool", async () => {
+    // Prod 2026-12-15 (KrP-SsRX / cL_qO-L8): Uncensored LM named
+    // generate_image with arguments that did not parse; the block was dropped
+    // and the user got an empty-answer error. Now the model reads the
+    // invalid-input error and resends the call.
     const warn = mock(() => undefined);
+    const info = mock(() => undefined);
     const result = await run(
       upstream(
         [
@@ -586,23 +592,56 @@ describe("processStreamingResponseWithToolCalls", () => {
         "stop",
       ),
       true,
-      { ...logger, warn },
+      { ...logger, warn, info },
       [{ type: "function", function: { name: "execute-tool" } }],
     );
-    expect(result.toolCalls).toEqual([]);
+    expect(result.toolCalls).toEqual(["execute-tool"]);
+    expect(result.finishReason).toBe("tool_calls");
     expect(result.text).toBe("I'll describe the next step. ");
-    expect(warn).toHaveBeenCalledWith(
-      "[test] Tool-call markup did not parse",
+    expect(warn).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      "[test] Returned an unparsed tool call to the model",
       expect.objectContaining({
-        notReturnedBecause: "tool-not-offered",
         unofferedToolName: "generate_image",
-        executeToolOffered: true,
-        offeredToolCount: 1,
+        markupBodyShape: '[{"a":"a_a","a":{"a":"a"}]]',
+        markupBodyTailShape: '[{"a":"a_a","a":{"a":"a"}]]',
         parserEvidence: expect.objectContaining({
           parserStage: "structural-repair",
         }),
       }),
     );
+    expect(JSON.stringify(info.mock.calls)).not.toContain("fixture");
+  });
+
+  it("keeps the warning for malformed markup naming an unoffered tool without execute-tool", async () => {
+    const warn = mock(() => undefined);
+    const result = await run(
+      upstream(
+        [
+          '<tool_calls>[{"name":"generate_image","arguments":{"prompt":"fixture"}]]</tool_calls>',
+        ],
+        "stop",
+      ),
+      true,
+      { ...logger, warn },
+      [{ type: "function", function: { name: "lookup" } }],
+    );
+    expect(result.toolCalls).toEqual([]);
+    expect(warn).toHaveBeenCalledWith(
+      "[test] Tool-call markup did not parse",
+      expect.objectContaining({
+        notReturnedBecause: "tool-not-offered",
+        unofferedToolName: "generate_image",
+        executeToolOffered: false,
+        markupBodyTailShape: '[{"a":"a_a","a":{"a":"a"}]]',
+      }),
+    );
+  });
+
+  it("masks the end of a long markup body", () => {
+    const body = `[{"name": "x", "arguments": {"prompt": "${"word ".repeat(200)}", "n": 12}]]`;
+    expect(maskedMarkupTailShape(body).endsWith('a ", "a": 9}]]')).toBe(true);
+    expect(maskedMarkupTailShape(body).length).toBeLessThanOrEqual(120);
   });
 
   it("masks every word and number of a markup body shape", () => {
@@ -733,15 +772,31 @@ describe("processStreamingResponseWithToolCalls", () => {
       name: "execute-tool",
       arguments: { toolName: "web-search", input: { query: "fixture" } },
     });
-    // Unparsable or non-object arguments stay out of the call list.
+    // Unparsable or non-object arguments go back as invalid execute-tool
+    // input, so the model reads why and resends the call.
     expect(
       unparsedToolCall(
         '[{"name": "web-search", "arguments": {"q": 1 2}]',
         tools,
       ),
-    ).toBeNull();
+    ).toEqual({
+      name: "execute-tool",
+      arguments: {},
+      rawArguments: '{"toolName": "web-search", "input": {"q": 1 2}]}',
+    });
     expect(
       unparsedToolCall('[{"name": "web-search", "arguments": 5}]', tools),
+    ).toEqual({
+      name: "execute-tool",
+      arguments: {},
+      rawArguments: '{"toolName": "web-search", "input": 5}]}',
+    });
+    // Without execute-tool an unoffered tool stays out of the call list.
+    expect(
+      unparsedToolCall(
+        '[{"name": "web-search", "arguments": {"q": 1 2}]',
+        indexPromptTools([{ function: { name: "lookup" } }]),
+      ),
     ).toBeNull();
   });
 

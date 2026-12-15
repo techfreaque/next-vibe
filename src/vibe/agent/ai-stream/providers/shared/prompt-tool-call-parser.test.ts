@@ -570,6 +570,27 @@ describe("echoed stored call rows (prod 2026-11-30, thread 117f0875)", () => {
     ]);
   });
 
+  it("continues a call array the model closed after its first call", () => {
+    // Prod 2026-12-15 (KrP-SsRXl0byUoWO): UncensoredLM closed the array after
+    // one call and appended the next one, ending with a second `]`.
+    const first = '{"name": "crop_image", "arguments": {"x": 1, "label": "a ]{ b"}}';
+    const second = '{"name": "crop_image", "arguments": {"x": 2}}';
+    const expected: ParsedToolCall[] = [
+      { name: "crop_image", arguments: { x: 1, label: "a ]{ b" } },
+      { name: "crop_image", arguments: { x: 2 } },
+    ];
+    expect(parse(`<tool_calls>[${first}]${second}]</tool_calls>`).toolCalls).toEqual(
+      expected,
+    );
+    expect(parse(`<tool_calls>[${first}] ${second}</tool_calls>`).toolCalls).toEqual(
+      expected,
+    );
+    expect(
+      parse('<tool_calls>[{"name": "crop_image", "arguments": {}}]{"x": 1}]</tool_calls>')
+        .toolCalls,
+    ).toBeNull();
+  });
+
   it("rejects adjacent non-tool objects inside an array", () => {
     const raw = '<tool_calls>[{"foo": 1} {"bar": 2}]</tool_calls>';
     const { toolCalls } = parse(raw);
