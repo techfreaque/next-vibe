@@ -64,6 +64,7 @@ export class AwaitTaskRepository {
     platform: Platform,
   ): Promise<ResponseType<AwaitTaskResponseOutput>> {
     const { taskId } = data;
+    const startedAt = performance.now();
     // Non-admins await only their own calls. A row without an owner (a system
     // cron job, a guest's call) is never theirs: await-task returns its last
     // result and then deletes the row.
@@ -333,7 +334,8 @@ export class AwaitTaskRepository {
         // Task execution history is the canonical result store for EVERY mode
         // (detach never backfills the tool message). Read it first; only fall
         // back to the tool-message backfill (wakeUp/wait) if history is empty.
-        let storedResult = await AwaitTaskRepository.readStoredResult(taskId);
+        let { result: storedResult } =
+          await AwaitTaskRepository.readStoredResult(taskId);
         if (storedResult === undefined && effectiveToolMessageId) {
           // Poll briefly: the DB row flips terminal before the tool message backfill lands.
           for (let attempt = 0; attempt < 15; attempt++) {
@@ -386,16 +388,17 @@ export class AwaitTaskRepository {
       // The caller's inline WAIT stays open (await-task declares timeoutMs: 0).
       // 10 min runaway-task backstop.
       if (!effectiveThreadId || !effectiveToolMessageId) {
+        const waitStartedAt = performance.now();
         await PendingCalls.waitForTaskCompletion(taskId, 600_000);
         // Single read after the signal (or after timeout — covers a
         // completion that landed in another process before registration).
         const [row] = await db
-          .select({ lastExecutionStatus: cronTasks.lastExecutionStatus })
+          .select({ status: cronTasks.lastExecutionStatus })
           .from(cronTasks)
           .where(eq(cronTasks.id, taskId))
           .limit(1);
-        const terminal =
-          !row || AwaitTaskRepository.isTerminal(row.lastExecutionStatus);
+        const completedAt = performance.now();
+        const terminal = !row || AwaitTaskRepository.isTerminal(row.status);
         if (!terminal) {
           logger.warn(
             "[AwaitTask] Cross-instance wait exhausted — returning pending",
@@ -408,13 +411,18 @@ export class AwaitTaskRepository {
             originalArgs,
           });
         }
-        const status = row?.lastExecutionStatus ?? CronTaskStatus.COMPLETED;
-        const settledResult =
+        const status = row?.status ?? CronTaskStatus.COMPLETED;
+        const { result: settledResult, durationMs: taskExecutionMs } =
           await AwaitTaskRepository.readStoredResult(taskId);
         await AwaitTaskRepository.cleanupTask(taskId, logger);
         logger.info("[AwaitTask] Cross-instance wait settled — delivering", {
           taskId,
           status,
+          originalToolName,
+          taskExecutionMs,
+          lookupMs: Math.round(waitStartedAt - startedAt),
+          completionWaitMs: Math.round(completedAt - waitStartedAt),
+          resultReadMs: Math.round(performance.now() - completedAt),
         });
         return success<AwaitTaskResponseOutput>({
           status,
@@ -452,16 +460,17 @@ export class AwaitTaskRepository {
       // the authoritative DB row on each tick (the signal can fire early, be
       // missed on a registration race, or wake before the row is visibly
       // terminal). 10-min backstop covers a genuinely runaway task.
+      const waitStartedAt = performance.now();
       const inlineDeadline = Date.now() + 600_000;
-      let afterUpgradeStatus: typeof CronTaskStatusValue | null = null;
-      while (afterUpgradeStatus === null) {
+      let completedStatus: typeof CronTaskStatusValue | null = null;
+      while (true) {
         const [row] = await db
-          .select({ lastExecutionStatus: cronTasks.lastExecutionStatus })
+          .select({ status: cronTasks.lastExecutionStatus })
           .from(cronTasks)
           .where(eq(cronTasks.id, taskId))
           .limit(1);
-        if (row && AwaitTaskRepository.isTerminal(row.lastExecutionStatus)) {
-          afterUpgradeStatus = row.lastExecutionStatus;
+        if (row && AwaitTaskRepository.isTerminal(row.status)) {
+          completedStatus = row.status;
           break;
         }
         // Task row vanished (cleaned up by a sibling await or thread delete):
@@ -478,15 +487,25 @@ export class AwaitTaskRepository {
           Math.min(remaining, 500),
         );
       }
-      if (afterUpgradeStatus !== null) {
+      if (completedStatus !== null) {
+        const completedAt = performance.now();
+        const { result: inlineResult, durationMs: taskExecutionMs } =
+          await AwaitTaskRepository.readStoredResult(taskId);
+        await AwaitTaskRepository.cleanupTask(taskId, logger);
         logger.info(
           "[AwaitTask] Task completed during inline wait — delivering inline",
-          { taskId, status: afterUpgradeStatus },
+          {
+            taskId,
+            status: completedStatus,
+            originalToolName,
+            taskExecutionMs,
+            lookupMs: Math.round(waitStartedAt - startedAt),
+            completionWaitMs: Math.round(completedAt - waitStartedAt),
+            resultReadMs: Math.round(performance.now() - completedAt),
+          },
         );
-        const inlineResult = await AwaitTaskRepository.readStoredResult(taskId);
-        await AwaitTaskRepository.cleanupTask(taskId, logger);
         return success<AwaitTaskResponseOutput>({
-          status: afterUpgradeStatus,
+          status: completedStatus,
           result: inlineResult,
           waiting: false,
           originalToolName,
@@ -501,7 +520,8 @@ export class AwaitTaskRepository {
         "[AwaitTask] Inline wait ended without a terminal row — delivering best-effort",
         { taskId, threadId: effectiveThreadId },
       );
-      const fallbackResult = await AwaitTaskRepository.readStoredResult(taskId);
+      const { result: fallbackResult } =
+        await AwaitTaskRepository.readStoredResult(taskId);
       await AwaitTaskRepository.cleanupTask(taskId, logger);
       return success<AwaitTaskResponseOutput>({
         status:
@@ -535,18 +555,23 @@ export class AwaitTaskRepository {
   }
 
   /** Latest execution-history result for a task, or undefined when empty. */
-  private static async readStoredResult(
-    taskId: string,
-  ): Promise<WidgetData | undefined> {
+  private static async readStoredResult(taskId: string): Promise<{
+    result: WidgetData | undefined;
+    durationMs: number | null;
+  }> {
     const [execRow] = await db
-      .select({ result: cronTaskExecutions.result })
+      .select({
+        result: cronTaskExecutions.result,
+        durationMs: cronTaskExecutions.durationMs,
+      })
       .from(cronTaskExecutions)
       .where(eq(cronTaskExecutions.taskId, taskId))
       .orderBy(desc(cronTaskExecutions.startedAt))
       .limit(1);
-    return execRow?.result !== null && execRow?.result !== undefined
-      ? execRow.result
-      : undefined;
+    return {
+      result: execRow?.result ?? undefined,
+      durationMs: execRow?.durationMs ?? null,
+    };
   }
 
   /**

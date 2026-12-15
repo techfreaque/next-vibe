@@ -322,17 +322,25 @@ export class PendingCalls {
     taskId: string,
     timeoutMs: number,
   ): Promise<TaskCompletionSignal | null> {
-    const signalPromise = new Promise<TaskCompletionSignal>((resolve) => {
+    return new Promise<TaskCompletionSignal | null>((resolve) => {
       const list = PendingCalls.taskWaiters.get(taskId) ?? [];
-      PendingCalls.taskWaiters.set(taskId, list);
-      list.push(resolve);
-    });
-    const timeoutPromise = new Promise<null>((resolve) => {
-      setTimeout(() => {
+      const onCompletion = (signal: TaskCompletionSignal): void => {
+        clearTimeout(timer);
+        resolve(signal);
+      };
+      const timer = setTimeout(() => {
+        const index = list.indexOf(onCompletion);
+        if (index >= 0) {
+          list.splice(index, 1);
+        }
+        if (list.length === 0) {
+          PendingCalls.taskWaiters.delete(taskId);
+        }
         resolve(null);
       }, timeoutMs);
+      list.push(onCompletion);
+      PendingCalls.taskWaiters.set(taskId, list);
     });
-    return Promise.race([signalPromise, timeoutPromise]);
   }
 
   /* ── Internals ──────────────────────────────────────────────────────────── */
