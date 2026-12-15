@@ -22,6 +22,7 @@ import { pollDelay } from "../../shared/poll-delay";
 import { extractHeaderRequestId } from "../../shared/provider-job-id";
 import { parseRetryAfterMs } from "../../shared/retry-after";
 import { scopedTranslation } from "../i18n";
+import { aimlapiEndUserBlocks } from "./aimlapi-end-user-block";
 
 /**
  * AI/ML API (aimlapi.com) image generation, OpenAI format:
@@ -244,12 +245,12 @@ const AIMLAPI_POLICY_REFUSALS = [
  * AI/ML API blocks an end user (our `safety_identifier`) after repeated
  * provider-reported policy violations: every call answers HTTP 403 "requests
  * for this end user ... are blocked until <ISO time>" (prod 2026-12-14: 16
- * error groups in 15 minutes from one user retrying). Remember the block so
- * we stop sending doomed requests until it lapses.
+ * error groups in 15 minutes from one user retrying). The block is kept in
+ * the shared store (both HA nodes) so no node sends a doomed request until it
+ * lapses.
  */
 const AIMLAPI_END_USER_BLOCK =
   /requests for this end user .{0,120}?are blocked until (\d{4}-\d{2}-\d{2}T[\d:.]+Z)/i;
-const aimlapiBlockedUntil = new Map<string, number>();
 
 /** When the provider's end-user block lapses, in the reader's locale (UTC). */
 function formatBlockedUntil(until: number, locale: CountryLanguage): string {
@@ -505,25 +506,25 @@ export async function generateWithAimlapi(params: {
     });
   }
 
-  const blockedUntil = aimlapiBlockedUntil.get(safetyIdentifier);
+  const blockedUntil = await aimlapiEndUserBlocks.blockedUntil(
+    safetyIdentifier,
+    Date.now(),
+  );
   if (blockedUntil !== undefined) {
-    if (blockedUntil > Date.now()) {
-      logger.info(OperationalOutcome.AIMLAPI_IMAGE_POLICY_REFUSED, {
-        model: providerModel,
-        refusalKind: "endUserBlocked",
-        blockedUntil: new Date(blockedUntil).toISOString(),
-      });
-      return success({
-        imageUrl: "",
-        refusal: {
-          kind: "contentPolicy",
-          message: t("post.errors.providerRequestBlocked", {
-            until: formatBlockedUntil(blockedUntil, locale),
-          }),
-        },
-      });
-    }
-    aimlapiBlockedUntil.delete(safetyIdentifier);
+    logger.info(OperationalOutcome.AIMLAPI_IMAGE_POLICY_REFUSED, {
+      model: providerModel,
+      refusalKind: "endUserBlocked",
+      blockedUntil: new Date(blockedUntil).toISOString(),
+    });
+    return success({
+      imageUrl: "",
+      refusal: {
+        kind: "contentPolicy",
+        message: t("post.errors.providerRequestBlocked", {
+          until: formatBlockedUntil(blockedUntil, locale),
+        }),
+      },
+    });
   }
 
   try {
@@ -705,7 +706,11 @@ export async function generateWithAimlapi(params: {
         if (endUserBlockUntil) {
           const until = Date.parse(endUserBlockUntil);
           if (Number.isFinite(until)) {
-            aimlapiBlockedUntil.set(safetyIdentifier, until);
+            await aimlapiEndUserBlocks.record(
+              safetyIdentifier,
+              until,
+              Date.now(),
+            );
           }
           // One error per block (later calls short-circuit above); the
           // provider's own decision, so it stays an error and is never billed.
