@@ -274,3 +274,46 @@ it("writes only the touched thread and deletes a thread's key with it", async ()
   expect(JSON.parse(stored.get("incognito_message_threads") ?? "{}")).not.toHaveProperty("t2");
   expect((await storage.getMessagesForThread("t1", logger)).map((row) => row.id)).toEqual(["a1"]);
 });
+
+it("merges an old blob an older tab writes after the move, dropping nothing", async () => {
+  stored.set("incognito_messages", legacyBlob([inThread("a1", "t1")]));
+  await storage.getMessagesForThread("t1", logger);
+  expect(stored.has("incognito_messages")).toBe(false);
+  // The new build keeps writing; an older tab then rewrites the old key with
+  // its own view: it knows a1 and a message the new build never saw.
+  await storage.saveMessage(inThread("a2", "t1"), logger);
+  stored.set(
+    "incognito_messages",
+    legacyBlob([inThread("a1", "t1"), inThread("old-only", "t1"), inThread("c1", "t3")]),
+  );
+  const ids = (await storage.getMessagesForThread("t1", logger)).map((row) => row.id).toSorted();
+  expect(ids).toEqual(["a1", "a2", "old-only"]);
+  expect((await storage.getMessagesForThread("t3", logger)).map((row) => row.id)).toEqual(["c1"]);
+  expect(stored.has("incognito_messages")).toBe(false);
+});
+
+it("two tabs moving the same blob converge on one copy of every message", async () => {
+  const blob = legacyBlob([inThread("a1", "t1"), inThread("b1", "t2")]);
+  stored.set("incognito_messages", blob);
+  // Both tabs read the old blob before either removes it.
+  const [first, second] = await Promise.all([
+    storage.getMessagesForThread("t1", logger),
+    storage.getMessagesForThread("t2", logger),
+  ]);
+  expect(first.map((row) => row.id)).toEqual(["a1"]);
+  expect(second.map((row) => row.id)).toEqual(["b1"]);
+  stored.set("incognito_messages", blob);
+  expect((await storage.getMessagesForThread("t1", logger)).map((row) => row.id)).toEqual(["a1"]);
+  const state = await storage.loadIncognitoState(logger);
+  expect(Object.keys(state.messages).toSorted()).toEqual(["a1", "b1"]);
+});
+
+it("keeps the newer copy of a message both stores hold", async () => {
+  const stale = { ...inThread("m", "t1"), content: "stale", updatedAt: new Date(1_000) };
+  const fresh = { ...inThread("m", "t1"), content: "fresh", updatedAt: new Date(2_000) };
+  stored.set("incognito_messages", legacyBlob([stale]));
+  await storage.getMessagesForThread("t1", logger);
+  await storage.saveMessage(fresh, logger);
+  stored.set("incognito_messages", legacyBlob([stale]));
+  expect((await storage.getMessagesForThread("t1", logger)).map((row) => row.content)).toEqual(["fresh"]);
+});

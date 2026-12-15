@@ -277,10 +277,35 @@ async function writeThreadMessages(
   return serialized.length;
 }
 
+function stamp(message: ChatMessage): number {
+  const time = new Date(message.updatedAt).getTime();
+  return Number.isFinite(time) ? time : 0;
+}
+
 /**
- * Move the old single blob to per-thread keys. The per-thread keys become
- * exactly the old blob's threads (the blob is authoritative while it exists),
- * then they are read back; only a verified copy lets the old key go.
+ * Union of two message maps. A message in both keeps the newer copy (the
+ * first map on a tie). Never drops a message either side holds: a tab still
+ * running the previous build can write the old blob at any time.
+ */
+export function mergeMessageMaps(
+  preferred: MessageMap,
+  other: MessageMap,
+): MessageMap {
+  const merged: MessageMap = { ...preferred };
+  for (const [id, message] of Object.entries(other)) {
+    const held = merged[id];
+    if (!held || stamp(message) > stamp(held)) {
+      merged[id] = message;
+    }
+  }
+  return merged;
+}
+
+/**
+ * Merge the old single blob into the per-thread keys, then remove it once
+ * every changed key reads back identical. Safe to run again whenever the old
+ * key reappears (an older tab wrote it) and from two tabs at once: both
+ * compute the same union.
  */
 async function migrateLegacyMessages(
   legacy: MessageMap,
@@ -290,42 +315,45 @@ async function migrateLegacyMessages(
   for (const message of Object.values(legacy)) {
     (byThread[message.threadId] ??= {})[message.id] = message;
   }
-  const staleSizes = await readThreadSizes(logger);
-  const sizes: Record<string, number> = {};
+  const sizes = await readThreadSizes(logger);
   const written = new Map<string, string>();
-  for (const [threadId, messages] of Object.entries(byThread)) {
-    const serialized = JSON.stringify(messages);
+  for (const [threadId, group] of Object.entries(byThread)) {
+    const existing = await getItem(
+      messageThreadKey(threadId),
+      messagesMapSchema,
+      {},
+      logger,
+    );
+    const serialized = JSON.stringify(mergeMessageMaps(existing, group));
+    if (threadId in sizes && serialized === JSON.stringify(existing)) {
+      continue;
+    }
     await largeStorage.setItem(messageThreadKey(threadId), serialized, logger);
     written.set(threadId, serialized);
     sizes[threadId] = serialized.length;
   }
+  const serializedSizes = JSON.stringify(sizes);
   await largeStorage.setItem(
     STORAGE_KEYS.MESSAGE_THREADS,
-    JSON.stringify(sizes),
+    serializedSizes,
     logger,
   );
+  if (
+    pageIsHidden() ||
+    (await largeStorage.getItem(STORAGE_KEYS.MESSAGE_THREADS, logger)) !==
+      serializedSizes
+  ) {
+    return false;
+  }
   for (const [threadId, serialized] of written) {
     if (
-      pageIsHidden() ||
       (await largeStorage.getItem(messageThreadKey(threadId), logger)) !==
-        serialized
+      serialized
     ) {
       return false;
     }
   }
-  if (
-    (await largeStorage.getItem(STORAGE_KEYS.MESSAGE_THREADS, logger)) !==
-    JSON.stringify(sizes)
-  ) {
-    return false;
-  }
   await largeStorage.removeItem(STORAGE_KEYS.MESSAGES, logger);
-  // Keys of threads a failed earlier attempt left behind: not in the blob.
-  for (const threadId of Object.keys(staleSizes)) {
-    if (!(threadId in sizes)) {
-      await largeStorage.removeItem(messageThreadKey(threadId), logger);
-    }
-  }
   logger.info("[incognito] moved messages to per-thread storage", {
     threads: written.size,
   });
@@ -369,9 +397,6 @@ async function prepareMessageStore(
 /** Every stored message, from whichever store is the source of truth. */
 async function readAllMessages(logger: EndpointLogger): Promise<MessageMap> {
   const store = await prepareMessageStore(logger);
-  if (store.mode === "legacy") {
-    return store.messages;
-  }
   const all: MessageMap = {};
   for (const threadId of Object.keys(await readThreadSizes(logger))) {
     Object.assign(
@@ -379,7 +404,7 @@ async function readAllMessages(logger: EndpointLogger): Promise<MessageMap> {
       await getItem(messageThreadKey(threadId), messagesMapSchema, {}, logger),
     );
   }
-  return all;
+  return store.mode === "legacy" ? mergeMessageMaps(all, store.messages) : all;
 }
 
 async function findThreadOfMessage(
@@ -967,9 +992,15 @@ export async function getMessagesForThread(
 ): Promise<ChatMessage[]> {
   const messages = await inMessageQueue(logger, async () => {
     const store = await prepareMessageStore(logger);
+    const stored = await getItem(
+      messageThreadKey(threadId),
+      messagesMapSchema,
+      {},
+      logger,
+    );
     return store.mode === "legacy"
-      ? store.messages
-      : getItem(messageThreadKey(threadId), messagesMapSchema, {}, logger);
+      ? mergeMessageMaps(stored, store.messages)
+      : stored;
   });
 
   return Object.values(messages)
