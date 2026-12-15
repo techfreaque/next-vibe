@@ -922,6 +922,24 @@ it("handles attested Google user-triggered fetchers on private thread attachment
   );
   expect((await middleware(pngNav, options)).status).toBe(307);
 
+  // A link followed from another app arrives cross-site without activation.
+  const crossSiteNav = new NextRequest(
+    new URL(
+      `/api/${defaultLocale}/vibe/agent/chat/threads/files/${crypto.randomUUID()}/${crypto.randomUUID()}.webp`,
+      "https://example.test",
+    ),
+    {
+      headers: {
+        "x-request-id": requestId,
+        accept: "text/html,application/xhtml+xml",
+        "sec-fetch-mode": "navigate",
+        "sec-fetch-dest": "document",
+        "sec-fetch-site": "cross-site",
+      },
+    },
+  );
+  expect((await middleware(crossSiteNav, options)).status).toBe(307);
+
   // Non-Google IP, unattested Google IP, or Google IP with referer still warn.
   const privatePath = `/api/${defaultLocale}/vibe/agent/chat/threads/files/${crypto.randomUUID()}/${crypto.randomUUID()}.png`;
   const nonGoogle = new NextRequest(new URL(privatePath, "https://example.test"), {

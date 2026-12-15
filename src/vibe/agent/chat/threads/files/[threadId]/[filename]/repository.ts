@@ -492,6 +492,17 @@ export class ChatFileRepository {
                 ?.replace(/[^a-z0-9._:/ -]/gi, "")
                 .trim()
                 .slice(0, 64) || null;
+            // Which kind of page asked: a stored record (Studio result, /v1
+            // job, voice clip, saved media) that still points at a vanished
+            // file is a data-loss bug on our side; no record means a browser
+            // holding a link from local-only state (incognito thread).
+            const referencedByStoredRecord = isThreadNamespaceCandidate(
+              data.threadId,
+            )
+              ? (await findReferencedNamespaces([data.threadId])).has(
+                  data.threadId.toLowerCase(),
+                )
+              : null;
             logger.error(
               "Chat file not found: no thread row and no file metadata",
               {
@@ -499,6 +510,7 @@ export class ChatFileRepository {
                 isPublic: user.isPublic,
                 isSkillAvatarNamespace:
                   data.threadId === SKILL_AVATAR_STORAGE_NAMESPACE,
+                referencedByStoredRecord,
                 refusalDetail: {
                   ...describeAttachmentRequest(request),
                   attachmentTargetTag: await attachmentTargetTag(

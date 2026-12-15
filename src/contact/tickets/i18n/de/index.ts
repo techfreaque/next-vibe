@@ -481,6 +481,7 @@ export const translations: typeof enTranslations = {
   errors: {
     assigneeNotSupport: "Nur Admins im Support können ein Ticket übernehmen.",
     ticketNotFound: "Kein Ticket {{ticketId}} für dieses Konto gefunden.",
+    ticketNotFoundStaff: "Kein Ticket {{ticketId}} gehört zu diesem Konto. Support-Mitarbeiter öffnen jedes Ticket mit support-ticket-admin.",
     database:
       "Das Ticket konnte nicht gelesen oder gespeichert werden: {{error}}",
     messageNotSaved:

@@ -478,6 +478,7 @@ export const translations: typeof enTranslations = {
     assigneeNotSupport:
       "Zgłoszenie może prowadzić tylko administrator wsparcia.",
     ticketNotFound: "Brak zgłoszenia {{ticketId}} na tym koncie.",
+    ticketNotFoundStaff: "Zgłoszenie {{ticketId}} nie należy do tego konta. Zespół otwiera każde zgłoszenie przez support-ticket-admin.",
     database: "Nie udało się odczytać ani zapisać zgłoszenia: {{error}}",
     messageNotSaved: "Wiadomość nie została zapisana. Spróbuj ponownie.",
     nothingToUpdate: "Podaj status, priorytet lub kategorię do zmiany.",

@@ -466,6 +466,7 @@ export const translations = {
   errors: {
     assigneeNotSupport: "Only support admins can own a ticket.",
     ticketNotFound: "No ticket {{ticketId}} found for this account.",
+    ticketNotFoundStaff: "No ticket {{ticketId}} belongs to this account. Staff open any ticket with support-ticket-admin.",
     database: "The ticket could not be read or saved: {{error}}",
     messageNotSaved: "The message was not saved. Try again.",
     nothingToUpdate: "Give a status, priority or category to change.",

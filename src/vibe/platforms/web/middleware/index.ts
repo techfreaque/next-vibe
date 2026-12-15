@@ -1152,9 +1152,12 @@ export async function middleware(
           // A pasted address or bookmark can have no page initiator or
           // activation header. Let its top-level document reach sign-in.
           (fetchUser === null &&
-            fetchSite === "none" &&
+            // A link followed from another app or site arrives cross-site
+            // without the activation header (prod 2026-12-15 00:34: Chrome
+            // mobile, no cookie, no referer).
+            ((fetchSite === "none" && referer === null) ||
+              fetchSite === "cross-site") &&
             acceptsHtml &&
-            referer === null &&
             origin === null &&
             !request.headers.has("cookie"))) &&
         !request.headers.has("range")

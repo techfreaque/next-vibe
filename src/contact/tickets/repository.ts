@@ -318,9 +318,23 @@ function toSummary(
   };
 }
 
-function notFound(t: SupportTicketsT, ticketId: string): ResponseType<never> {
+function notFound(
+  t: SupportTicketsT,
+  ticketId: string,
+  customerToolCaller?: JwtPayloadType,
+): ResponseType<never> {
+  // Staff asking the customer-side tool for a ticket that is not theirs:
+  // point at the staff tool (prod 2026-12: a signed-in admin agent asked
+  // support-ticket for T-115, which belongs to a customer).
+  const staffCaller =
+    customerToolCaller !== undefined &&
+    !customerToolCaller.isPublic &&
+    customerToolCaller.roles.includes(UserRole.ADMIN);
   return fail({
-    message: t("errors.ticketNotFound", { ticketId }),
+    message: t(
+      staffCaller ? "errors.ticketNotFoundStaff" : "errors.ticketNotFound",
+      { ticketId },
+    ),
     errorType: ErrorResponseTypes.NOT_FOUND,
   });
 }
@@ -545,7 +559,7 @@ export class SupportTicketRepository {
         data.token,
       );
       if (!access) {
-        return notFound(t, urlPathParams.ticketId);
+        return notFound(t, urlPathParams.ticketId, user);
       }
       const { contact } = access;
       const messages = await db
@@ -589,7 +603,7 @@ export class SupportTicketRepository {
         data.token,
       );
       if (!access) {
-        return notFound(t, urlPathParams.ticketId);
+        return notFound(t, urlPathParams.ticketId, user);
       }
       const { contact } = access;
       const nextStatus = REOPEN_ON_USER_MESSAGE.includes(contact.status)
@@ -671,7 +685,7 @@ export class SupportTicketRepository {
         data.token,
       );
       if (!access) {
-        return notFound(t, urlPathParams.ticketId);
+        return notFound(t, urlPathParams.ticketId, user);
       }
       const { contact } = access;
       const ticketRef = formatTicketRef(contact.ticketNumber);

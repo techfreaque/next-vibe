@@ -471,6 +471,7 @@ export const translations: typeof enTranslations = {
   errors: {
     assigneeNotSupport: "Tiket môže riešiť iba admin podpory.",
     ticketNotFound: "Tiket {{ticketId}} pre tento účet neexistuje.",
+    ticketNotFoundStaff: "Tiket {{ticketId}} nepatrí tomuto účtu. Tím otvára ľubovoľný tiket cez support-ticket-admin.",
     database: "Tiket sa nepodarilo načítať ani uložiť: {{error}}",
     messageNotSaved: "Správa sa neuložila. Skúste to znova.",
     nothingToUpdate:

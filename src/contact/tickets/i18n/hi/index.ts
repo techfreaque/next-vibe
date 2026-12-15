@@ -467,6 +467,7 @@ export const translations: typeof enTranslations = {
   errors: {
     assigneeNotSupport: "टिकट की ज़िम्मेदारी सिर्फ़ सपोर्ट एडमिन ले सकते हैं।",
     ticketNotFound: "इस अकाउंट में टिकट {{ticketId}} नहीं मिला।",
+    ticketNotFoundStaff: "टिकट {{ticketId}} इस अकाउंट का नहीं है। स्टाफ किसी भी टिकट को support-ticket-admin से खोलता है।",
     database: "टिकट पढ़ा या सेव नहीं हो सका: {{error}}",
     messageNotSaved: "मैसेज सेव नहीं हुआ। फिर से कोशिश करें।",
     nothingToUpdate: "बदलने के लिए स्टेटस, प्रायोरिटी या कैटेगरी चुनें।",

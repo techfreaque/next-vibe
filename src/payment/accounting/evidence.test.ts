@@ -717,3 +717,16 @@ it("accepts a final Stripe chargeback only with a matching withdrawn balance", (
   expect(read("won", -800)).toBeUndefined();
   expect(read("lost", -790)).toBeUndefined();
 });
+
+it("reads a paid Whop sale whose substatus is still incomplete, never a failed one", () => {
+  expect(
+    readVerifiedWhopSaleScope(
+      whopSaleBody({ ...whopSale, substatus: "incomplete" }),
+    ),
+  ).toBeDefined();
+  expect(
+    readVerifiedWhopSaleScope(
+      whopSaleBody({ ...whopSale, substatus: "failed" }),
+    ),
+  ).toBeUndefined();
+});

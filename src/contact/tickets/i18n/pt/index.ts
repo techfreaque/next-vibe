@@ -479,6 +479,7 @@ export const translations: typeof enTranslations = {
     assigneeNotSupport:
       "Só um admin do suporte pode ser responsável por um ticket.",
     ticketNotFound: "Nenhum chamado {{ticketId}} encontrado nesta conta.",
+    ticketNotFoundStaff: "O chamado {{ticketId}} não pertence a esta conta. A equipe abre qualquer chamado com support-ticket-admin.",
     database: "Não foi possível ler ou salvar o chamado: {{error}}",
     messageNotSaved: "A mensagem não foi salva. Tente de novo.",
     nothingToUpdate:

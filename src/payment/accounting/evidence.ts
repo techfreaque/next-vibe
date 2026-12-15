@@ -381,7 +381,11 @@ const whopSale = z.object({
   ...whopAccountFields,
   id: whopPaymentId,
   status: z.literal("paid"),
-  substatus: z.literal("succeeded").nullish(),
+  // "incomplete" arrives on a paid sale whose card capture is still settling
+  // (prod 2026-12-15 00:31: payment.succeeded, status paid, substatus
+  // incomplete). The ledger lookup still has to corroborate it before any
+  // evidence is saved; refusing the envelope here left it unretriable.
+  substatus: z.enum(["succeeded", "incomplete"]).nullish(),
   billing_reason: z.enum([
     "one_time",
     "subscription_create",
