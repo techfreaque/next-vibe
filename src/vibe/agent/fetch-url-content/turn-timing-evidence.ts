@@ -3,7 +3,7 @@
  * "Slow turn phase" warning. The tool result the model sees stays unchanged;
  * the turn timing reads this by the AI SDK tool call id once the step ends.
  */
-import type { FetchLaneMemory } from "./repository";
+import type { FetchLaneMemory, ScrapeAttempt } from "./repository";
 
 export type FetchUrlSupplierReceipt = {
   mode: "browser" | "request";
@@ -68,4 +68,119 @@ export function takeFetchUrlTurnTiming(
   const timing = timings.get(toolCallId);
   timings.delete(toolCallId);
   return timing;
+}
+
+function supplierReceipt(
+  attempt: ScrapeAttempt | undefined,
+): FetchUrlSupplierReceipt | undefined {
+  return attempt &&
+    (attempt.proxyRequestId ||
+      attempt.proxyEdgeRequestId ||
+      attempt.proxySessionId)
+    ? {
+        mode: attempt.mode,
+        requestId: attempt.proxyRequestId,
+        edgeId: attempt.proxyEdgeRequestId,
+        sessionId: attempt.proxySessionId,
+      }
+    : undefined;
+}
+
+/**
+ * Record whose time one fetch-url call spent: scraper supplier, our direct
+ * fetch of the site, or our own work. Every lane path of the tool (page
+ * fetch and save-as-file download) records through here, so a slow turn
+ * always names the vendor (prod yNvMBgKb 12-15: a 73 s incognito saveTo
+ * download carried no lanes and read as our own slow tool execution).
+ * If the scraper never served a response, its span runs through its last
+ * completion; direct site time stays separate.
+ */
+export function recordFetchLaneTiming(params: {
+  toolCallId: string | undefined;
+  /** Date.now() when the tool call started. */
+  startedAt: number;
+  /** Every scraper lane that ran. */
+  phases: readonly ScrapeAttempt[];
+  /** The lane whose timing decided the outcome. */
+  lane: ScrapeAttempt | undefined;
+  winningLane: FetchUrlTurnTiming["winningLane"];
+  laneMemory: FetchLaneMemory | undefined;
+  cacheLookupMs: number;
+  directLaneMs: number | undefined;
+  siteRefusalStatus?: number;
+}): void {
+  const {
+    toolCallId,
+    startedAt,
+    phases,
+    lane,
+    winningLane,
+    laneMemory,
+    cacheLookupMs,
+    directLaneMs,
+    siteRefusalStatus,
+  } = params;
+  if (!toolCallId) {
+    return;
+  }
+  const fetchMs = Date.now() - startedAt;
+  if (!lane) {
+    if (directLaneMs === undefined) {
+      return;
+    }
+    recordFetchUrlTurnTiming(toolCallId, {
+      winningLane,
+      laneMemory: laneMemory ?? "none",
+      fetchMs,
+      ownMs: Math.max(0, fetchMs - directLaneMs),
+      waitBeforeWinningLaneMs: 0,
+      siteRefusalStatus,
+      directLaneMs,
+    });
+    return;
+  }
+  const laneStartMs = Math.max(0, Date.parse(lane.startedAt) - startedAt);
+  const scraperStartMs = phases.reduce(
+    (earliest, attempt) =>
+      Math.min(
+        earliest,
+        Math.max(0, Date.parse(attempt.startedAt) - startedAt),
+      ),
+    laneStartMs,
+  );
+  const scraperEndMs = phases.reduce(
+    (latest, attempt) =>
+      Math.max(
+        latest,
+        Math.max(0, Date.parse(attempt.startedAt) - startedAt) +
+          attempt.elapsedMs,
+      ),
+    laneStartMs + lane.elapsedMs,
+  );
+  const scraperSpanMs = Math.max(0, scraperEndMs - scraperStartMs);
+  const loser = phases.find((attempt) => attempt !== lane);
+  recordFetchUrlTurnTiming(toolCallId, {
+    winningLane,
+    laneMemory: laneMemory ?? "none",
+    fetchMs,
+    ownMs: Math.max(0, fetchMs - scraperSpanMs - (directLaneMs ?? 0)),
+    waitBeforeWinningLaneMs: Math.max(0, laneStartMs - cacheLookupMs),
+    supplierMs: lane.proxyReportedElapsedMs,
+    supplierTransitMs:
+      lane.proxyReportedElapsedMs === undefined
+        ? undefined
+        : Math.max(0, lane.elapsedMs - lane.proxyReportedElapsedMs),
+    supplierAntibotProvider: lane.supplierAntibotProvider,
+    supplierReceipt: supplierReceipt(lane),
+    alternateSupplierReceipt: supplierReceipt(loser),
+    siteRefusalStatus,
+    directLaneMs,
+    otherLane: loser && {
+      mode: loser.mode,
+      outcome: loser.cancelledByHedge ? "cancelled" : "failed",
+      proxyErrorCode: loser.proxyErrorCode,
+      unsolvedChallenge:
+        loser.providerStepEvidence?.supplierError?.reportsUnsolvedChallenge,
+    },
+  });
 }

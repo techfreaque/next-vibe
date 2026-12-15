@@ -1,0 +1,127 @@
+/**
+ * fetch-url-content saveTo: the turn's slow-phase warning must learn whose
+ * time a download was. A 73 s incognito video download (direct lane) carried
+ * no lanes and read as our own slow tool execution (prod 2026-12-15).
+ */
+
+import { expect, it, spyOn } from "bun:test";
+import {
+  DefaultFolderId,
+  rootlessToolExecutionContext,
+} from "next-vibe/core/execution-context";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import { createCliBypassUser } from "next-vibe/platforms/cli/auth/cli-bypass-user";
+
+import { getStorageAdapter } from "../chat/storage";
+import { scopedTranslation } from "./i18n";
+import { FetchUrlSaveRepository } from "./save-file";
+import { takeFetchUrlTurnTiming } from "./turn-timing-evidence";
+
+const SITE_MS = 120;
+
+function slowSite(): typeof globalThis.fetch {
+  return Object.assign(
+    async (input: string | URL | Request): Promise<Response> => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (URL.parse(url)?.hostname !== "files.example.com") {
+        // The scraper lanes: the site refuses them too.
+        return Response.json({ solution: { statusCode: 403, verified: true } });
+      }
+      if (url.endsWith("/robots.txt")) {
+        return new Response("", { status: 404 });
+      }
+      if (url.endsWith("/private/clip.mp4")) {
+        return new Response("", { status: 403 });
+      }
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, SITE_MS);
+      });
+      return new Response(new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]), {
+        status: 200,
+        headers: { "content-type": "video/mp4" },
+      });
+    },
+    { preconnect: globalThis.fetch.preconnect },
+  );
+}
+
+function incognitoCall(toolCallId: string): ReturnType<
+  typeof rootlessToolExecutionContext
+> {
+  return {
+    ...rootlessToolExecutionContext(),
+    callerToolCallId: toolCallId,
+    threadId: crypto.randomUUID(),
+    rootFolderId: DefaultFolderId.INCOGNITO,
+  };
+}
+
+it("records the direct download lane of an incognito saveTo for the slow-turn warning", async () => {
+  const upload = spyOn(getStorageAdapter(), "uploadFile").mockImplementation(
+    async (_file, metadata) => ({
+      url: `/api/en-GLOBAL/agent/chat/files/${metadata.threadId}/clip.mp4`,
+      fileId: "clip",
+      metadata: {
+        id: "clip",
+        filename: metadata.filename,
+        originalFilename: metadata.filename,
+        mimeType: metadata.mimeType,
+        size: 8,
+        uploadedAt: new Date(),
+        threadId: metadata.threadId,
+      },
+    }),
+  );
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const toolCallId = `call_${crypto.randomUUID()}`;
+  try {
+    const result = await FetchUrlSaveRepository.saveToFile({
+      url: "https://files.example.com/media/clip.mp4",
+      saveTo: "/documents/",
+      user: createCliBypassUser(),
+      locale: defaultLocale,
+      logger: createEndpointLogger(false, defaultLocale),
+      t,
+      toolExecutionContext: incognitoCall(toolCallId),
+      fetchImpl: slowSite(),
+    });
+    expect(result.success, result.success ? "" : result.message).toBe(true);
+
+    const lanes = takeFetchUrlTurnTiming(toolCallId);
+    expect(lanes?.winningLane).toBe("direct");
+    expect(lanes?.laneMemory).toBe("none");
+    if (!lanes?.directLaneMs) {
+      expect.unreachable("direct lane time missing");
+    }
+    // The site's time is the direct lane's, not ours.
+    expect(lanes.directLaneMs).toBeGreaterThanOrEqual(SITE_MS - 10);
+    expect(lanes.ownMs).toBeLessThan(lanes.directLaneMs);
+    expect(lanes.fetchMs).toBeGreaterThanOrEqual(lanes.directLaneMs);
+  } finally {
+    upload.mockRestore();
+  }
+});
+
+it("records the lanes of a saveTo download every lane refused", async () => {
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const toolCallId = `call_${crypto.randomUUID()}`;
+  {
+    const result = await FetchUrlSaveRepository.saveToFile({
+      url: "https://files.example.com/private/clip.mp4",
+      saveTo: "/documents/",
+      user: createCliBypassUser(),
+      locale: defaultLocale,
+      logger: createEndpointLogger(false, defaultLocale),
+      t,
+      toolExecutionContext: incognitoCall(toolCallId),
+      fetchImpl: slowSite(),
+    });
+    expect(result.success).toBe(false);
+    const lanes = takeFetchUrlTurnTiming(toolCallId);
+    expect(typeof lanes?.directLaneMs).toBe("number");
+    expect(lanes?.winningLane).toBeUndefined();
+    // The scraper lane ran after the direct lane; the site refused both.
+    expect(lanes?.siteRefusalStatus).toBe(403);
+  }
+});

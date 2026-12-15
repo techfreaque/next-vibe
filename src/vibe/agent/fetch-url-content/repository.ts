@@ -68,9 +68,8 @@ import {
 } from "./scrappey-envelope";
 import { decodeScrappeyBody } from "./scrappey-response";
 import {
-  type FetchUrlSupplierReceipt,
   type FetchUrlTurnTiming,
-  recordFetchUrlTurnTiming,
+  recordFetchLaneTiming,
 } from "./turn-timing-evidence";
 
 interface FetchUrlResult {
@@ -1424,6 +1423,7 @@ class FetchUrlService {
     return {
       ok: true,
       scraperAttempts: result.scraperAttempts,
+      laneMemory: result.laneMemory,
       statuslessPageMode: result.statuslessPageMode,
       data: {
         html: result.data.solution.response,
@@ -2333,95 +2333,26 @@ export class FetchUrlContentRepository {
         directFirst: { ...directFirst },
       });
     }
-    const receiptFor = (
-      attempt: ScrapeAttempt | undefined,
-    ): FetchUrlSupplierReceipt | undefined =>
-      attempt &&
-      (attempt.proxyRequestId ||
-        attempt.proxyEdgeRequestId ||
-        attempt.proxySessionId)
-        ? {
-            mode: attempt.mode,
-            requestId: attempt.proxyRequestId,
-            edgeId: attempt.proxyEdgeRequestId,
-            sessionId: attempt.proxySessionId,
-          }
-        : undefined;
-    // Split supplier and local time. If the scraper never serves a response,
-    // measure through its last completion and keep direct site time separate.
+    // Split supplier and local time. Our server's own fetch of the site runs
+    // after scraper lanes failed or during a supplier account hold (phases
+    // empty): the site's time, not our processing (prod ppUNMVzo 2026-12-14
+    // 08:11: 25 s direct deadline during Scrappey 403 hold blamed
+    // [AI Stream] Slow turn phase).
     const recordLaneTiming = (
       lane: ScrapeAttempt | undefined,
       winningLane: FetchUrlTurnTiming["winningLane"],
       siteRefusalStatus?: number,
     ): void => {
-      if (!toolExecutionContext.callerToolCallId) {
-        return;
-      }
-      const fetchMs = Date.now() - startedAt;
-      // Our server's own fetch of the site runs after scraper lanes failed or
-      // during a supplier account hold (phases empty): the site's time, not
-      // our processing (prod ppUNMVzo 2026-12-14 08:11: 25 s direct deadline
-      // during Scrappey 403 hold blamed [AI Stream] Slow turn phase).
-      const directLaneMs = result.directLane?.elapsedMs;
-      if (!lane) {
-        if (directLaneMs === undefined) {
-          return;
-        }
-        recordFetchUrlTurnTiming(toolExecutionContext.callerToolCallId, {
-          winningLane,
-          laneMemory: result.laneMemory ?? "none",
-          fetchMs,
-          ownMs: Math.max(0, fetchMs - directLaneMs),
-          waitBeforeWinningLaneMs: 0,
-          siteRefusalStatus,
-          directLaneMs,
-        });
-        return;
-      }
-      const cacheLookupMs = result.cacheLookup?.elapsedMs ?? 0;
-      const laneStartMs = Math.max(0, Date.parse(lane.startedAt) - startedAt);
-      const scraperStartMs = phases.reduce(
-        (earliest, attempt) =>
-          Math.min(
-            earliest,
-            Math.max(0, Date.parse(attempt.startedAt) - startedAt),
-          ),
-        laneStartMs,
-      );
-      const scraperEndMs = phases.reduce(
-        (latest, attempt) =>
-          Math.max(
-            latest,
-            Math.max(0, Date.parse(attempt.startedAt) - startedAt) +
-              attempt.elapsedMs,
-          ),
-        laneStartMs + lane.elapsedMs,
-      );
-      const scraperSpanMs = Math.max(0, scraperEndMs - scraperStartMs);
-      const loser = phases.find((attempt) => attempt !== lane);
-      recordFetchUrlTurnTiming(toolExecutionContext.callerToolCallId, {
+      recordFetchLaneTiming({
+        toolCallId: toolExecutionContext.callerToolCallId,
+        startedAt,
+        phases,
+        lane,
         winningLane,
-        laneMemory: result.laneMemory ?? "none",
-        fetchMs,
-        ownMs: Math.max(0, fetchMs - scraperSpanMs - (directLaneMs ?? 0)),
-        waitBeforeWinningLaneMs: Math.max(0, laneStartMs - cacheLookupMs),
-        supplierMs: lane.proxyReportedElapsedMs,
-        supplierTransitMs:
-          lane.proxyReportedElapsedMs === undefined
-            ? undefined
-            : Math.max(0, lane.elapsedMs - lane.proxyReportedElapsedMs),
-        supplierAntibotProvider: lane.supplierAntibotProvider,
-        supplierReceipt: receiptFor(lane),
-        alternateSupplierReceipt: receiptFor(loser),
+        laneMemory: result.laneMemory,
+        cacheLookupMs: result.cacheLookup?.elapsedMs ?? 0,
+        directLaneMs: result.directLane?.elapsedMs,
         siteRefusalStatus,
-        directLaneMs,
-        otherLane: loser && {
-          mode: loser.mode,
-          outcome: loser.cancelledByHedge ? "cancelled" : "failed",
-          proxyErrorCode: loser.proxyErrorCode,
-          unsolvedChallenge:
-            loser.providerStepEvidence?.supplierError?.reportsUnsolvedChallenge,
-        },
       });
     };
     const lastCompletedLane = phases.reduce<ScrapeAttempt | undefined>(

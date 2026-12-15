@@ -53,6 +53,11 @@ import {
   fetchDirectFile,
 } from "./direct-fetch";
 import type { FetchUrlContentT } from "./i18n";
+import type { FetchLaneMemory, ScrapeAttempt } from "./repository";
+import {
+  type FetchUrlTurnTiming,
+  recordFetchLaneTiming,
+} from "./turn-timing-evidence";
 
 const LOG_TAG = "[FetchSaveFile]";
 
@@ -300,12 +305,36 @@ export class FetchUrlSaveRepository {
       DIRECT_FILE_DEADLINE_MS,
       DIRECT_FILE_MAX_BYTES,
     );
+    // Whose time the download was (site via our direct lane, scraper
+    // supplier, or our own storage), for the turn's slow-phase warning:
+    // a 73 s incognito video download read as our own slow tool execution
+    // (prod yNvMBgKb 2026-12-15).
+    let scraperPhases: ScrapeAttempt[] = [];
+    let scraperLane: ScrapeAttempt | undefined;
+    let laneMemory: FetchLaneMemory | undefined;
+    let winningLane: FetchUrlTurnTiming["winningLane"] = direct.ok
+      ? "direct"
+      : undefined;
+    const recordLanes = (siteRefusalStatus?: number): void => {
+      recordFetchLaneTiming({
+        toolCallId: toolExecutionContext.callerToolCallId,
+        startedAt,
+        phases: scraperPhases,
+        lane: scraperLane,
+        winningLane,
+        laneMemory,
+        cacheLookupMs: 0,
+        directLaneMs: direct.evidence.elapsedMs,
+        siteRefusalStatus,
+      });
+    };
     if (direct.ok) {
       bytes = direct.bytes;
       headerType = direct.contentType;
       dispositionName = direct.dispositionName;
       statusCode = direct.statusCode;
     } else if (direct.evidence.outcome === "too-large") {
+      recordLanes();
       return fail({
         message: t("get.errors.saveTo.tooLarge", {
           limit: Math.round(DIRECT_FILE_MAX_BYTES / (1024 * 1024)),
@@ -313,6 +342,7 @@ export class FetchUrlSaveRepository {
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     } else if (direct.evidence.outcome === "ssrf-refused") {
+      recordLanes();
       return fail({
         message: t("get.errors.saveTo.notPublic"),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -324,6 +354,25 @@ export class FetchUrlSaveRepository {
           url,
           fetcher,
         );
+      scraperPhases = scraped.scraperAttempts ?? [];
+      laneMemory = scraped.laneMemory;
+      const delivered = scraperPhases.find(
+        (attempt) =>
+          attempt.ok ||
+          (scraped.ok && attempt.mode === scraped.statuslessPageMode),
+      );
+      // The lane that answered, else the last one to finish.
+      scraperLane =
+        delivered ??
+        scraperPhases.reduce<ScrapeAttempt | undefined>(
+          (last, attempt) =>
+            !last ||
+            Date.parse(attempt.startedAt) + attempt.elapsedMs >
+              Date.parse(last.startedAt) + last.elapsedMs
+              ? attempt
+              : last,
+          undefined,
+        );
       const wantsHtml = /\.html?$/i.test(saveTo.trim());
       const text = scraped.ok
         ? textFromScraperBody(scraped.data.html, wantsHtml)
@@ -332,6 +381,7 @@ export class FetchUrlSaveRepository {
         bytes = new TextEncoder().encode(text);
         statusCode = scraped.data.statusCode;
         lane = "scraper";
+        winningLane = delivered?.mode;
       }
     }
 
@@ -341,6 +391,11 @@ export class FetchUrlSaveRepository {
         status: direct.evidence.status,
         elapsedMs: direct.evidence.elapsedMs,
       });
+      recordLanes(
+        direct.evidence.status !== undefined && direct.evidence.status >= 400
+          ? direct.evidence.status
+          : undefined,
+      );
       return fail({
         message:
           direct.evidence.outcome === "robots-disallowed"
@@ -378,6 +433,7 @@ export class FetchUrlSaveRepository {
         logTag: LOG_TAG,
       });
       if (!stored) {
+        recordLanes();
         return fail({
           message: t("get.errors.saveTo.storeFailed"),
           errorType: ErrorResponseTypes.INTERNAL_ERROR,
@@ -396,6 +452,7 @@ export class FetchUrlSaveRepository {
         logger,
       });
       if (!saved.success) {
+        recordLanes();
         return saved;
       }
       savedPath = saved.data.path;
@@ -417,6 +474,7 @@ export class FetchUrlSaveRepository {
         size: bytes.byteLength,
         mimeType: finalMime,
       });
+    recordLanes();
     const incognitoSummary = t("get.saveTo.savedIncognito", {
       url: downloadUrl,
       size: bytes.byteLength,
