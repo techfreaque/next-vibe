@@ -497,7 +497,7 @@ export class VideoGenerationRepository {
     ) {
       return fail({
         message: t("post.errors.unsupportedResolution", {
-          model: data.model,
+          model: videoModel.name,
           resolution: data.resolution,
           supported: videoModel.supportedResolutions.join(", "),
         }),

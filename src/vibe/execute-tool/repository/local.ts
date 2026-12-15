@@ -5,7 +5,7 @@
  *   1. Pre-execution gates (permission cascade + requiresConfirmation) — ./guards.
  *   2. Execute the target via RouteExecutionExecutor.executeGenericHandler.
  *   3. Race that execution against a mid-flight control signal — ./local-control.
- *   4. Discard the result if the stream was cancelled mid-execution.
+ *   4. Keep a settled result even when the stream was cancelled mid-execution.
  *   5. Return the success data directly.
  *
  * Everything this file needs beyond "call the handler" is behind one call each,
@@ -21,11 +21,7 @@ import "server-only";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 
 import type { ResponseType } from "../../core/route/response.schema";
-import {
-  ErrorResponseTypes,
-  fail,
-  success,
-} from "../../core/route/response.schema";
+import { success } from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
 import type { CallbackModeValue } from "../constants";
 import type { RouteExecuteRequestOutput } from "../definition";
@@ -43,15 +39,8 @@ export class LocalExecution {
     callbackMode: CallbackModeValue | null;
   }): Promise<ResponseType<WidgetData>> {
     const { ctx, data, input, instanceId, callbackMode } = params;
-    const {
-      toolName,
-      user,
-      locale,
-      logger,
-      t,
-      toolExecutionContext,
-      platform,
-    } = ctx;
+    const { toolName, user, locale, logger, toolExecutionContext, platform } =
+      ctx;
     const { preloadedHandler, urlPathParams } = ctx;
 
     logger.debug("[RouteExecute] Executing route", { toolName });
@@ -116,18 +105,17 @@ export class LocalExecution {
     // Non-control path: await the execution to settle.
     const result = await execPromise;
 
-    // Discard result if stream was cancelled during tool execution.
-    // The abort signal may have fired while the tool was running - any result
-    // returned after cancellation should be ignored to prevent ghost responses.
+    // The stream was cancelled or superseded while the tool ran. A result the
+    // target already produced is delivered anyway: it may be billed and stored
+    // (a finished video, prod 2026-12-14: 395 and 20.6 credits charged for
+    // clips that were then dropped as a "Validation Error"). The aborted
+    // stream does not continue the turn, so the result only lands on its tool
+    // message. A failure keeps its own reason.
     if (toolExecutionContext.abortSignal.aborted) {
       logger.debug(
-        "[RouteExecute] Stream was cancelled during tool execution - discarding result",
-        { toolName },
+        "[RouteExecute] Stream was cancelled during tool execution - keeping the settled result",
+        { toolName, success: result.success },
       );
-      return fail({
-        message: t("executeTool.post.errors.validation.title"),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
     }
 
     if (!result.success) {
