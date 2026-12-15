@@ -2366,6 +2366,9 @@ export class FetchUrlContentRepository {
       },
       undefined,
     );
+    // Baseline for every exit of this call; the outcome branches below
+    // replace it with the lane that decided the answer.
+    recordLaneTiming(lastCompletedLane, undefined);
 
     if (!result.ok) {
       const firstAttempt = phases[0];

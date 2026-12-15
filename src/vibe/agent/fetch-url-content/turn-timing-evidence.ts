@@ -125,14 +125,15 @@ export function recordFetchLaneTiming(params: {
   }
   const fetchMs = Date.now() - startedAt;
   if (!lane) {
-    if (directLaneMs === undefined) {
-      return;
-    }
+    // No scraper lane ran (cache, validation, direct lane only): still record
+    // the fetch time, so a slow fetch-url turn shows whether the time was
+    // inside the fetch or around it (prod ppUNMVzo 12-15 02:29: a 25.9 s
+    // fetch-url step carried no lanes at all).
     recordFetchUrlTurnTiming(toolCallId, {
       winningLane,
       laneMemory: laneMemory ?? "none",
       fetchMs,
-      ownMs: Math.max(0, fetchMs - directLaneMs),
+      ownMs: Math.max(0, fetchMs - (directLaneMs ?? 0)),
       waitBeforeWinningLaneMs: 0,
       siteRefusalStatus,
       directLaneMs,

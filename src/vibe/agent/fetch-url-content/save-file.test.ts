@@ -125,3 +125,21 @@ it("records the lanes of a saveTo download every lane refused", async () => {
     expect(lanes?.siteRefusalStatus).toBe(403);
   }
 });
+
+it("records the fetch time when no scraper or direct lane ran", async () => {
+  const { recordFetchLaneTiming } = await import("./turn-timing-evidence");
+  recordFetchLaneTiming({
+    toolCallId: "call-no-lane",
+    startedAt: Date.now() - 40,
+    phases: [],
+    lane: undefined,
+    winningLane: undefined,
+    laneMemory: undefined,
+    cacheLookupMs: 3,
+    directLaneMs: undefined,
+  });
+  const lanes = takeFetchUrlTurnTiming("call-no-lane");
+  expect(lanes?.fetchMs).toBeGreaterThanOrEqual(40);
+  expect(lanes?.ownMs).toBe(lanes?.fetchMs);
+  expect(lanes?.directLaneMs).toBeUndefined();
+});

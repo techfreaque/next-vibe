@@ -864,6 +864,11 @@ export async function runCompactingLLM(params: {
     return routePaused(errorObj) ?? { status: "exception", error: errorObj };
   } finally {
     providerTiming.elapsedMs = elapsedMs();
+    // A summary that never finished (deadline, abort, stream error) gets no
+    // SDK step timing, so its whole provider request read as our own slow
+    // step-compaction (prod 2xZyifKa 12-15: nano-gpt GLM streamed a 521k-char
+    // looping summary until the 600 s deadline). The request is the vendor's.
+    providerTiming.sdkProviderMs ??= providerTiming.elapsedMs;
     providerTiming.summaryChars = compactedSummary.length;
     try {
       await settleWireCharge();
