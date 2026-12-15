@@ -446,16 +446,22 @@ describe("quota-first plan routes: state change log", () => {
   function recordingLogger(): {
     readonly logger: typeof logger;
     readonly warnings: string[];
+    readonly infos: string[];
   } {
     const warnings: string[] = [];
+    const infos: string[] = [];
     return {
       logger: {
         ...logger,
         warn: (message: string): void => {
           warnings.push(message);
         },
+        info: (message: string): void => {
+          infos.push(message);
+        },
       },
       warnings,
+      infos,
     };
   }
   const settle = (): Promise<void> =>
@@ -470,7 +476,9 @@ describe("quota-first plan routes: state change log", () => {
     isQuotaRouteOpen({ apiProvider: ApiProvider.GAB_AI }, first.logger, now);
     isQuotaRouteOpen({ apiProvider: ApiProvider.GAB_AI }, first.logger, now);
     await settle();
-    expect(first.warnings).toEqual([
+    // A state change is routine (the router fails over): info, never a warning.
+    expect(first.warnings).toEqual([]);
+    expect(first.infos).toEqual([
       "[Quota routes] Plan quota route state changed",
     ]);
 
@@ -485,5 +493,24 @@ describe("quota-first plan routes: state change log", () => {
     );
     await settle();
     expect(restarted.warnings).toEqual([]);
+    expect(restarted.infos).toEqual([]);
+  });
+
+  it("does not log a stale reading as a plan state", async () => {
+    const now = dec(15);
+    const first = recordingLogger();
+    readingAt(now, 1_880);
+    isQuotaRouteOpen({ apiProvider: ApiProvider.GAB_AI }, first.logger, now);
+    await settle();
+    expect(first.infos).toHaveLength(1);
+    // The reading ages out: no flip to "stale", nothing logged.
+    isQuotaRouteOpen(
+      { apiProvider: ApiProvider.GAB_AI },
+      first.logger,
+      now + 48 * HOUR,
+    );
+    await settle();
+    expect(first.infos).toHaveLength(1);
+    expect(first.warnings).toEqual([]);
   });
 });

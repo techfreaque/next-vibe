@@ -532,7 +532,14 @@ function logQuotaStateChange(
   logger: EndpointLogger,
 ): void {
   const status = quotaRouteStatus(apiProvider, now);
-  if (status === undefined || status.closedReason === "no-reading") {
+  // "stale" is the age of the reading, not a plan state: the background
+  // refresh repairs it, and logging it made a plan flap stale <-> exhausted
+  // (a group per flip, prod 2026-12-15 03:00-09:20).
+  if (
+    status === undefined ||
+    status.closedReason === "no-reading" ||
+    status.closedReason === "stale"
+  ) {
     return;
   }
   const key = status.open ? "open" : (status.closedReason ?? "closed");
@@ -565,11 +572,13 @@ function logQuotaStateChange(
       previousState,
       ...(stateStoreError === undefined ? {} : { stateStoreError }),
     };
-    // Reserve, exhausted and stale readings need a human; pace flips are routine.
+    // A plan changing state is routine: the router fails over to the next
+    // route on its own. Only the failover itself failing is a warning, and
+    // that is logged where the request finds no route.
     if (key === "pace" || key === "open") {
       logger.info("[Quota routes] Plan pace state changed", detail);
     } else {
-      logger.warn("[Quota routes] Plan quota route state changed", detail);
+      logger.info("[Quota routes] Plan quota route state changed", detail);
     }
   };
   void (async (): Promise<void> => {

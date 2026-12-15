@@ -561,6 +561,15 @@ export class SignupRepository {
             statusCheck: Boolean(data.includeConfirmedStatus),
             callerPlatform: platform,
             isPublic: user.isPublic,
+            // Which fields the body carried: an empty-string token (magic
+            // link opened without its #fragment) reads differently from a
+            // body with no field at all.
+            bodyFields: {
+              token: data.token === undefined ? "absent" : "empty",
+              code: data.code === undefined ? "absent" : "empty",
+              newEmail: data.newEmail === undefined ? "absent" : "present",
+              includeConfirmedStatus: data.includeConfirmedStatus,
+            },
             refusalDetail: {
               leadFingerprint: createHash("sha256")
                 .update(user.leadId)
