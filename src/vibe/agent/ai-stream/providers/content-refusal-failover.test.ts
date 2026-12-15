@@ -10,11 +10,14 @@ import { APICallError } from "@ai-sdk/provider";
 import type {
   LanguageModelV4,
   LanguageModelV4CallOptions,
+  LanguageModelV4StreamPart,
   LanguageModelV4StreamResult,
 } from "@ai-sdk/provider";
 
 import {
+  classifyRouteRefusalPart,
   isContentPolicyRefusal,
+  type RouteRefusalOutcome,
   withContentRefusalFailover,
 } from "./content-refusal-failover";
 
@@ -152,5 +155,175 @@ describe("content-policy failover", () => {
       secondRefusal,
     );
     expect(resolved).toBe(1);
+  });
+});
+
+/** A model whose every stream sends exactly these parts. */
+function partsModel(
+  label: string,
+  parts: LanguageModelV4StreamPart[],
+): LanguageModelV4 & { calls: number } {
+  const model = {
+    calls: 0,
+    specificationVersion: "v4" as const,
+    provider: label,
+    modelId: label,
+    supportedUrls: {},
+    doGenerate: (): Promise<never> =>
+      Promise.reject(new Error("doGenerate is not used here")),
+    doStream: (): Promise<LanguageModelV4StreamResult> => {
+      model.calls += 1;
+      return Promise.resolve({
+        stream: new ReadableStream<LanguageModelV4StreamPart>({
+          start(controller): void {
+            for (const part of parts) {
+              controller.enqueue(part);
+            }
+            controller.close();
+          },
+        }),
+      });
+    },
+  };
+  return model;
+}
+
+async function readParts(
+  model: LanguageModelV4,
+): Promise<LanguageModelV4StreamPart[]> {
+  const { stream } = await model.doStream(options);
+  const parts: LanguageModelV4StreamPart[] = [];
+  for await (const part of stream) {
+    parts.push(part);
+  }
+  return parts;
+}
+
+const finish: LanguageModelV4StreamPart = {
+  type: "finish",
+  finishReason: { unified: "error", raw: undefined },
+  usage: {
+    inputTokens: {
+      total: 0,
+      noCache: undefined,
+      cacheRead: undefined,
+      cacheWrite: undefined,
+    },
+    outputTokens: { total: 0, text: undefined, reasoning: undefined },
+  },
+};
+
+// Prod 2026-12-15 05:40 (Gemini 4 Argon): HTTP 200, first event this error.
+const inStreamRefusal: LanguageModelV4StreamPart[] = [
+  { type: "stream-start", warnings: [] },
+  {
+    type: "error",
+    error: {
+      message:
+        "Your prompt was blocked by safety filters. Please revise and try again.",
+      type: "content_policy_violation",
+      code: "content_policy_violation",
+    },
+  },
+  finish,
+];
+
+describe("in-stream route refusal failover", () => {
+  it("classifies NanoGPT's in-stream refusals like the HTTP answers", () => {
+    expect(classifyRouteRefusalPart(inStreamRefusal[1])).toBe("content-policy");
+    expect(
+      classifyRouteRefusalPart({
+        type: "error",
+        error: {
+          message:
+            "The model returned an empty response despite retries across available sources. This is usually a temporary upstream issue.",
+        },
+      }),
+    ).toBe("upstream-empty-response");
+    expect(
+      classifyRouteRefusalPart({ type: "error", error: { message: "boom" } }),
+    ).toBe(null);
+    expect(
+      classifyRouteRefusalPart({ type: "text-delta", id: "t", delta: "x" }),
+    ).toBe(null);
+  });
+
+  it("continues a refused stream on the next route before any output", async () => {
+    const nano = partsModel("nano", inStreamRefusal);
+    const next = partsModel("aiml", [
+      { type: "stream-start", warnings: [] },
+      { type: "text-delta", id: "t", delta: "answer" },
+      finish,
+    ]);
+    const outcomes: RouteRefusalOutcome[] = [];
+    let failovers = 0;
+    const model = withContentRefusalFailover(
+      nano,
+      async () => ({
+        model: next,
+        onFailover: (): void => {
+          failovers += 1;
+        },
+      }),
+      (outcome) => outcomes.push(outcome),
+      undefined,
+      classifyRouteRefusalPart,
+    );
+    const parts = await readParts(model);
+    expect(parts.map((part) => part.type)).toEqual([
+      "stream-start",
+      "text-delta",
+      "finish",
+    ]);
+    expect(failovers).toBe(1);
+    expect(outcomes.map((o) => [o.kind, o.ending])).toEqual([
+      ["content-policy", "recovered"],
+    ]);
+    // Later requests of the turn stay on the next route.
+    await readParts(model);
+    expect(nano.calls).toBe(1);
+    expect(next.calls).toBe(2);
+  });
+
+  it("lets the in-stream refusal stand without another route", async () => {
+    const outcomes: RouteRefusalOutcome[] = [];
+    const model = withContentRefusalFailover(
+      partsModel("nano", inStreamRefusal),
+      async () => undefined,
+      (outcome) => outcomes.push(outcome),
+      undefined,
+      classifyRouteRefusalPart,
+    );
+    const parts = await readParts(model);
+    expect(parts.map((part) => part.type)).toEqual([
+      "stream-start",
+      "error",
+      "finish",
+    ]);
+    expect(outcomes.map((o) => o.ending)).toEqual(["no-other-route"]);
+  });
+
+  it("never fails over once the stream carried output", async () => {
+    let resolved = 0;
+    const model = withContentRefusalFailover(
+      partsModel("nano", [
+        { type: "text-delta", id: "t", delta: "partial" },
+        inStreamRefusal[1],
+        finish,
+      ]),
+      async () => {
+        resolved += 1;
+        return undefined;
+      },
+      undefined,
+      undefined,
+      classifyRouteRefusalPart,
+    );
+    expect((await readParts(model)).map((part) => part.type)).toEqual([
+      "text-delta",
+      "error",
+      "finish",
+    ]);
+    expect(resolved).toBe(0);
   });
 });

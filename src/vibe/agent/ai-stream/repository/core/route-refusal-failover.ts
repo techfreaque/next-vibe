@@ -27,13 +27,14 @@ import {
   getChatModelById,
   getChatModelForUser,
 } from "../../models";
+import { classifyAimlApiRouteRefusal } from "../../providers/aiml-api";
 import {
+  classifyRouteRefusalPart,
   type ContentRefusalFailoverTarget,
   type RouteRefusalKind,
   type RouteRefusalOutcome,
   withContentRefusalFailover,
 } from "../../providers/content-refusal-failover";
-import { classifyAimlApiRouteRefusal } from "../../providers/aiml-api";
 import { isQuotaRouteShort } from "../../providers/quota-routes";
 import {
   activeProviderFamilyHold,
@@ -223,6 +224,10 @@ export function withRouteRefusalFailover(
     (outcome) => logRouteRefusalOutcome(refused, outcome, context),
     refused.apiProvider === ApiProvider.AIMLAPI
       ? classifyAimlApiRouteRefusal
+      : undefined,
+    // NanoGPT also sends refusals as the first event of an HTTP 200 stream.
+    refused.apiProvider === ApiProvider.NANO_GPT
+      ? classifyRouteRefusalPart
       : undefined,
   );
 }

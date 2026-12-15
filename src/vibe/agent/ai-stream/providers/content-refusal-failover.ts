@@ -30,6 +30,7 @@ import "server-only";
 import type {
   LanguageModelV4,
   LanguageModelV4CallOptions,
+  LanguageModelV4StreamPart,
 } from "@ai-sdk/provider";
 import { APICallError } from "@ai-sdk/provider";
 import { z } from "zod";
@@ -196,6 +197,59 @@ export function classifyRouteRefusal(
   }
 }
 
+/** The error object of an in-stream error part (OpenAI-compatible chunk). */
+const streamErrorSchema = z.object({
+  message: z.string().nullish().catch(null),
+  code: z.string().nullish().catch(null),
+});
+
+/** NanoGPT's in-stream "empty response despite retries" message. */
+const EMPTY_AFTER_RETRIES_MESSAGE =
+  "The model returned an empty response despite retries across available sources.";
+
+/**
+ * Which route refusal an in-stream error part reports, if any. NanoGPT can
+ * answer HTTP 200 and send its refusal as the first stream event instead of
+ * a 4xx/5xx: prod 2026-12-15 05:40 (Hzo1DIht2Yt_imld, Gemini 4 Argon) an
+ * in-stream `content_policy_violation` after 62 s ended the turn in a
+ * content-filter bubble while the model had three other routes; 05:34
+ * (kSQ2OBn3-16twMf9, GPT-6.1 Terra) the same for "empty response despite
+ * retries". Same kinds as the HTTP answers (`classifyRouteRefusal`).
+ */
+export function classifyRouteRefusalPart(
+  part: LanguageModelV4StreamPart,
+): RouteRefusalKind | null {
+  if (part.type !== "error") {
+    return null;
+  }
+  const parsed = streamErrorSchema.safeParse(part.error);
+  if (!parsed.success) {
+    return null;
+  }
+  const { code, message } = parsed.data;
+  if (code === "content_policy_violation") {
+    return "content-policy";
+  }
+  if (
+    code === "empty_response" ||
+    message?.startsWith(EMPTY_AFTER_RETRIES_MESSAGE) === true
+  ) {
+    return "upstream-empty-response";
+  }
+  return null;
+}
+
+/** The message of an in-stream error part, as an Error for the outcome. */
+function streamPartError(part: LanguageModelV4StreamPart): Error {
+  const parsed =
+    part.type === "error" ? streamErrorSchema.safeParse(part.error) : null;
+  return new Error(parsed?.data?.message ?? "Provider stream error part");
+}
+
+/** Stream parts that carry no answer: held while the stream start is read. */
+const PRELUDE_PART_TYPES: ReadonlySet<LanguageModelV4StreamPart["type"]> =
+  new Set(["stream-start", "response-metadata", "raw"]);
+
 /** NanoGPT's 400 content_policy_violation ("blocked by safety filters"). */
 export function isContentPolicyRefusal(error: Error | APICallError): boolean {
   return classifyRouteRefusal(error) === "content-policy";
@@ -235,6 +289,12 @@ export function withContentRefusalFailover(
   classify: (
     error: Error | APICallError,
   ) => RouteRefusalKind | null = classifyRouteRefusal,
+  /**
+   * Which in-stream error parts are route refusals: a refusal sent as the
+   * stream's first event (before any answer, reasoning or tool part) fails
+   * over like the HTTP answer. Omitted: the stream is passed through.
+   */
+  classifyPart?: (part: LanguageModelV4StreamPart) => RouteRefusalKind | null,
 ): LanguageModelV4 {
   let serving: LanguageModelV4 = primary;
   let failedOver = false;
@@ -295,7 +355,114 @@ export function withContentRefusalFailover(
     },
     doGenerate: (options: LanguageModelV4CallOptions) =>
       run((model) => model.doGenerate(options)),
-    doStream: (options: LanguageModelV4CallOptions) =>
-      run((model) => model.doStream(options)),
+    doStream: async (options: LanguageModelV4CallOptions) => {
+      const result = await run((model) => model.doStream(options));
+      if (!classifyPart || failedOver || serving !== primary) {
+        return result;
+      }
+      return {
+        ...result,
+        stream: watchStreamStart(result.stream, options, classifyPart),
+      };
+    },
   };
+
+  /**
+   * Pass the primary route's stream through, except a route refusal sent as
+   * its first event: then the request goes ONCE to the next route and that
+   * route's stream continues in its place (nothing was shown yet). No next
+   * route, or it fails to start: the refusal (or the next route's error)
+   * reaches the turn as before.
+   */
+  function watchStreamStart(
+    stream: ReadableStream<LanguageModelV4StreamPart>,
+    options: LanguageModelV4CallOptions,
+    classifyStartPart: (
+      part: LanguageModelV4StreamPart,
+    ) => RouteRefusalKind | null,
+  ): ReadableStream<LanguageModelV4StreamPart> {
+    let active = stream.getReader();
+    let watching = true;
+    let held: LanguageModelV4StreamPart[] = [];
+    const flushHeld = (
+      controller: ReadableStreamDefaultController<LanguageModelV4StreamPart>,
+    ): void => {
+      for (const part of held) {
+        controller.enqueue(part);
+      }
+      held = [];
+    };
+    return new ReadableStream<LanguageModelV4StreamPart>({
+      async pull(controller): Promise<void> {
+        for (;;) {
+          const read = await active.read();
+          if (read.done) {
+            flushHeld(controller);
+            controller.close();
+            return;
+          }
+          const part = read.value;
+          if (!watching) {
+            controller.enqueue(part);
+            return;
+          }
+          if (PRELUDE_PART_TYPES.has(part.type)) {
+            held.push(part);
+            continue;
+          }
+          watching = false;
+          const kind = failedOver ? null : classifyStartPart(part);
+          if (kind === null) {
+            flushHeld(controller);
+            controller.enqueue(part);
+            return;
+          }
+          failedOver = true;
+          const error = streamPartError(part);
+          const next = await resolveNext(kind);
+          if (!next) {
+            onOutcome?.({
+              kind,
+              recovered: false,
+              ending: "no-other-route",
+              error,
+              nextError: null,
+            });
+            flushHeld(controller);
+            controller.enqueue(part);
+            return;
+          }
+          next.onFailover();
+          serving = next.model;
+          const started = await Promise.resolve(
+            next.model.doStream(options),
+          ).then(
+            (value) => ({ ok: true as const, value }),
+            (nextError: Error) => ({ ok: false as const, error: nextError }),
+          );
+          onOutcome?.({
+            kind,
+            recovered: started.ok,
+            ending: started.ok ? "recovered" : "next-route-failed",
+            error,
+            nextError: started.ok ? null : started.error,
+          });
+          if (!started.ok) {
+            // The primary stream's remainder (its finish) still follows.
+            flushHeld(controller);
+            controller.enqueue({ type: "error", error: started.error });
+            return;
+          }
+          // The refused stream ends here; the next route's own prelude
+          // (stream-start, response metadata) replaces the held one.
+          held = [];
+          void active.cancel().catch(() => undefined);
+          active = started.value.stream.getReader();
+        }
+      },
+      cancel(reason): Promise<void> {
+        return active.cancel(reason);
+      },
+    });
+  }
 }
