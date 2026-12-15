@@ -33,6 +33,7 @@ import { creditTransactions } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
 
 import { ApiProvider } from "../../models/models";
+import { agentUsageLedger } from "../../usage-meter/db";
 import {
   type CutOffCostResult,
   reconcileCutOffStepCost,
@@ -513,6 +514,36 @@ export class ProviderCostsRepository {
       const providerIds = found.get(apiProvider) ?? new Set<string>();
       for (const id of [match.providerJobId, ...(match.providerJobIds ?? [])]) {
         if (id && wanted.has(id)) {
+          providerIds.add(id);
+        }
+      }
+      found.set(apiProvider, providerIds);
+    }
+    // Owner-metered runs carry the receipt ids in the meter entry instead.
+    const metered = await db
+      .select({
+        provider: sql<
+          string | null
+        >`${agentUsageLedger.entry}->'evidence'->>'provider'`,
+        ids: sql<
+          string[] | null
+        >`${agentUsageLedger.entry}->'evidence'->'providerRequestIds'`,
+      })
+      .from(agentUsageLedger)
+      .where(
+        and(
+          gte(
+            agentUsageLedger.createdAt,
+            new Date(earliest - LEDGER_LOOKBACK_MS),
+          ),
+          sql`(${agentUsageLedger.entry}->'evidence'->'providerRequestIds') ?| ${idArray}`,
+        ),
+      );
+    for (const row of metered) {
+      const apiProvider = row.provider ?? ApiProvider.OPENROUTER;
+      const providerIds = found.get(apiProvider) ?? new Set<string>();
+      for (const id of row.ids ?? []) {
+        if (wanted.has(id)) {
           providerIds.add(id);
         }
       }

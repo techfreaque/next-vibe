@@ -16,6 +16,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { shapeAbsorbedCosts } from "@/finance/absorbed-costs/repository";
 
 import { absorbedCostGroups, absorbedCostUsd } from "./absorbed";
+import { agentUsageLedger } from "../../usage-meter/db";
 import { type NewProviderGenerationAttempt, providerGenerationAttempts } from "./db";
 import { recordAbsorbedProviderCharge } from "./recorder";
 
@@ -220,5 +221,45 @@ describe("absorbed provider cost", () => {
         apiProviders: [ApiProvider.VENICE_AI],
       }),
     ).toBeCloseTo(0.44, 9);
+  });
+
+  it("counts owner-metered api-key runs as absorbed cost", async () => {
+    const runId = crypto.randomUUID();
+    try {
+      await db.insert(agentUsageLedger).values({
+        runId,
+        chargeKey: `metered-${stamp}`,
+        actorId: crypto.randomUUID(),
+        feature: "kimi-k3",
+        source: `api-key:${ApiProvider.OPENROUTER}`,
+        reportedCostUsd: 0.31,
+        createdAt: DAY_1,
+        entry: {
+          id: crypto.randomUUID(),
+          source: { kind: "api-key", provider: ApiProvider.OPENROUTER },
+          cashCost: { usd: 0.31, basis: "reported" },
+          evidence: {
+            provider: ApiProvider.OPENROUTER,
+            providerModel: null,
+            upstreamProvider: null,
+            requestCount: null,
+            providerRequestIds: [],
+            attempts: [],
+            nativeReportedUsd: null,
+            quotaShare: null,
+          },
+          listValue: { basis: "unavailable" },
+          settlement: "completed-turn",
+        },
+      });
+      const usd = await absorbedCostUsd({
+        from: FROM,
+        to: TO,
+        apiProviders: [ApiProvider.OPENROUTER],
+      });
+      expect(usd).toBeGreaterThanOrEqual(0.31);
+    } finally {
+      await db.delete(agentUsageLedger).where(eq(agentUsageLedger.runId, runId));
+    }
   });
 });

@@ -15,6 +15,7 @@ import "server-only";
 import { and, eq, gte, inArray, isNotNull, lt, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
+import { agentUsageLedger } from "../../usage-meter/db";
 import { providerGenerationAttempts } from "./db";
 
 export interface AbsorbedCostGroup {
@@ -106,5 +107,22 @@ export async function absorbedCostUsd(params: {
         isNotNull(table.providerCostUsd),
       ),
     );
-  return Number(row?.usd ?? 0);
+  // Owner-metered runs (admin on our own provider key) debit no wallet: the
+  // usage meter row is their ledger, so the provider spend is absorbed cost.
+  const [metered] = await db
+    .select({
+      usd: sql<string>`coalesce(sum(${agentUsageLedger.reportedCostUsd}), 0)`,
+    })
+    .from(agentUsageLedger)
+    .where(
+      and(
+        inArray(
+          agentUsageLedger.source,
+          params.apiProviders.map((provider) => `api-key:${provider}`),
+        ),
+        gte(agentUsageLedger.createdAt, params.from),
+        lt(agentUsageLedger.createdAt, params.to),
+      ),
+    );
+  return Number(row?.usd ?? 0) + Number(metered?.usd ?? 0);
 }
