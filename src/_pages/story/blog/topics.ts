@@ -23,6 +23,9 @@ export type BlogTopic = (typeof BLOG_TOPICS)[number];
 
 /** Section of each post on the blog index. Exhaustive: a new post needs one. */
 export const POST_TOPICS: Record<BlogPostSlug, BlogTopic> = {
+  "uncensored-chat-alternatives": "uncensored",
+  "uncensored-ai-apps": "uncensored",
+  "private-uncensored-ai": "uncensored",
   "best-unrestricted-ai": "uncensored",
   "wan-3-0-uncensored": "media",
   "best-nsfw-llm": "uncensored",
@@ -140,6 +143,9 @@ export const HUB_GUIDES: Record<TopicHub, readonly BlogPostSlug[]> = {
   uncensored: [
     "best-uncensored-ai",
     "best-unrestricted-ai",
+    "uncensored-ai-apps",
+    "private-uncensored-ai",
+    "uncensored-chat-alternatives",
     "best-uncensored-llm",
     "best-nsfw-llm",
     "best-abliterated-models",
@@ -209,6 +215,8 @@ export const HUB_GUIDES: Record<TopicHub, readonly BlogPostSlug[]> = {
   abliterated: [
     "best-abliterated-models",
     "best-unrestricted-ai",
+    "private-uncensored-ai",
+    "uncensored-chat-alternatives",
     "abliterated-vs-uncensored-models",
     "best-uncensored-llm",
     "uncensored-llm-leaderboard",
@@ -241,6 +249,33 @@ interface RelatedGuideSet {
 
 /** Curated hub + siblings. Posts not listed fall back to their topic. */
 const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
+  "uncensored-chat-alternatives": {
+    hub: "uncensored",
+    related: [
+      "ai-chat-no-sign-up",
+      "unblocked-ai-chat",
+      "nanogpt-alternatives",
+      "uncensored-llm-leaderboard",
+    ],
+  },
+  "uncensored-ai-apps": {
+    hub: "uncensored",
+    related: [
+      "best-uncensored-ai",
+      "ai-chat-no-sign-up",
+      "ai-roleplay-without-filter",
+      "grok-alternative",
+    ],
+  },
+  "private-uncensored-ai": {
+    hub: "abliterated",
+    related: [
+      "ai-chat-no-sign-up",
+      "abliterated-vs-uncensored-models",
+      "uncensored-llm-without-gpu",
+      "best-abliterated-models",
+    ],
+  },
   "best-unrestricted-ai": {
     hub: "uncensored",
     related: [
@@ -306,6 +341,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "best-abliterated-models": {
     hub: "abliterated",
     related: [
+      "private-uncensored-ai",
       "abliterated-vs-uncensored-models",
       "uncensored-llm-leaderboard",
       "qwen-uncensored-model-guide",
@@ -331,6 +367,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "uncensored-ai-pricing-guide": {
     hub: "uncensored",
     related: [
+      "private-uncensored-ai",
       "free-uncensored-ai",
       "openrouter-alternatives",
       "uncensored-llm-api",
@@ -340,9 +377,9 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
     hub: "uncensored",
     related: [
       "best-unrestricted-ai",
+      "uncensored-chat-alternatives",
       "ai-with-no-restrictions",
       "ai-chat-no-sign-up",
-      "free-uncensored-ai",
     ],
   },
   "qwen-uncensored-model-guide": {
@@ -429,9 +466,9 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
     hub: "uncensored",
     related: [
       "best-unrestricted-ai",
+      "uncensored-ai-apps",
+      "uncensored-chat-alternatives",
       "uncensored-llm-leaderboard",
-      "best-uncensored-llm",
-      "ai-with-no-restrictions",
     ],
   },
   "ask-uncensored-ai": {
@@ -675,6 +712,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "nanogpt-alternatives": {
     hub: "uncensored",
     related: [
+      "uncensored-chat-alternatives",
       "openrouter-alternatives",
       "venice-ai-alternatives",
       "uncensored-llm-api",
@@ -747,6 +785,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "grok-alternative": {
     hub: "uncensored",
     related: [
+      "uncensored-ai-apps",
       "chatgpt-alternative-without-filters",
       "unbiased-ai-chatbot",
       "grok-video-alternatives",
@@ -798,14 +837,16 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "ai-chat-no-sign-up": {
     hub: "uncensored",
     related: [
+      "private-uncensored-ai",
+      "uncensored-chat-alternatives",
       "unblocked-ai-chat",
-      "free-uncensored-ai",
       "uncensored-ai-pricing-guide",
     ],
   },
   "uncensored-llm-without-gpu": {
     hub: "uncensored",
     related: [
+      "private-uncensored-ai",
       "free-uncensored-ai",
       "best-uncensored-llm",
       "uncensored-llm-api",
@@ -849,15 +890,16 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "character-ai-alternatives": {
     hub: "uncensored",
     related: [
+      "uncensored-ai-apps",
       "kindroid-alternatives",
       "spicychat-alternatives",
       "ai-roleplay-without-filter",
-      "venice-ai-alternatives",
     ],
   },
   "abliterated-vs-uncensored-models": {
     hub: "abliterated",
     related: [
+      "private-uncensored-ai",
       "best-abliterated-models",
       "uncensored-llm-leaderboard",
       "best-uncensored-llm",
@@ -883,9 +925,9 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
     hub: "uncensored",
     related: [
       "best-nsfw-llm",
+      "uncensored-ai-apps",
       "spicychat-alternatives",
       "character-ai-alternatives",
-      "uncensored-ai-writer",
     ],
   },
   "model-refresh-uncensored-providers": {
@@ -976,6 +1018,21 @@ export const BUSINESS_HUB_SKILLS: readonly SeoTitleSkillId[] = [
 export const CURATED_SKILLS: Partial<
   Record<BlogPostSlug, readonly SeoTitleSkillId[]>
 > = {
+  "uncensored-chat-alternatives": [
+    "uncensored-agent",
+    "uncensored-writer",
+    "roleplay-skill",
+  ],
+  "uncensored-ai-apps": [
+    "uncensored-agent",
+    "roleplay-skill",
+    "uncensored-writer",
+  ],
+  "private-uncensored-ai": [
+    "uncensored-agent",
+    "uncensored-coder",
+    "devils-advocate",
+  ],
   "best-unrestricted-ai": [
     "uncensored-agent",
     "devils-advocate",

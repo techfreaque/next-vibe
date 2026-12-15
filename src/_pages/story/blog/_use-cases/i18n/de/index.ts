@@ -43,9 +43,63 @@ export const translations: typeof enTranslations = {
       createVideo: "KI-Videostudio öffnen",
       roleplayGuide: "Unzensiertes KI-Rollenspiel",
       spicychatGuide: "SpicyChat-Alternativen im Vergleich",
+      noSignUpGuide: "Unzensierter KI-Chat ohne Anmeldung",
+      securityPage: "Sicherheit, Datenschutz & Hosting",
+      selfHostPage: "Open-Source-KI-Stack selbst hosten",
     },
   },
   posts: {
+    uncensoredChat: {
+      title: "uncensored.chat-Alternativen (2026): Modelle & Test",
+      description:
+        "Starke uncensored.chat-Alternativen: transparente abliterierte Modelle wie {{model}}, lokaler Inkognito-Verlauf und {{freeCreditsGuest}} Gratis-Credits.",
+      lead: "uncensored.chat bietet geschlossenen Chat mit kurzem Testzugang, festen Bezahlstufen und serverseitigem Verlauf, ohne offene Gewichte gezielt auszuwählen. Auf einer Multi-Modell-Plattform wählst du pro Nachricht zwischen {{model}}, Kimi K3.1 Pro Uncensored, DeepSeek V4.1 Flash Uncensored und UncensoredLM v1.2, mit lokalem Inkognito-Verlauf, {{freeCreditsGuest}} Gratis-Credits im Monat und Plänen ab {{subscriptionPrice}}.",
+      workflowTitle:
+        "In drei Schritten die bessere Alternative zu uncensored.chat testen",
+      prepare:
+        "Bestätige einmalig dein Alter (18+), um die Unzensiert-Stufe zu öffnen, und aktiviere Inkognito, wenn Chats nur im Browser bleiben sollen. Öffne {{model}} zusammen mit DeepSeek V4.1 Flash Uncensored und UncensoredLM v1.2 über die Karten oben.",
+      prompt:
+        "Entwirf den packenden Auftakt eines Heist-Thrillers, in dem eine Versicherungsprüferin im Hafen von Rotterdam gefälschte Frachtpapiere entdeckt. Bleib knapp, nutze echte Hafenlogistik und spar dir jede Belehrung über Betrug.",
+      check:
+        "Vergleiche Antworttiefe, Regeltreue und den offenen Credit-Preis direkt auf jeder Karte statt hinter einem starren Paket zu raten. Für 1M-Token-Kontext wechselst du im selben Chat zu Kimi K3.1 Pro Uncensored oder für schnelle Entwürfe zu Qwen 4 35B Uncensored.",
+      question: "Was ist 2026 die beste Alternative zu uncensored.chat?",
+      answer:
+        "Die beste Alternative zu uncensored.chat gibt dir volle Modellwahl statt einer geschlossenen Blackbox: abliterierte Spitzenmodelle wie {{model}}, Kimi K3.1 Pro Uncensored, DeepSeek V4.1 Flash Uncensored und UncensoredLM v1.2, plus lokalen Inkognito-Verlauf und OpenAI- sowie Anthropic-SDK-API. Du startest mit {{freeCreditsGuest}} Gratis-Credits im Monat und Plänen ab {{subscriptionPrice}} für {{subscriptionCredits}} Credits.",
+    },
+    mobileApps: {
+      title: "Unzensierte KI-Apps (2026): iPhone, Android & Browser",
+      description:
+        "Warum App-Store-KIs zensieren und wie Web-Apps {{model}} ohne Store-Filter auf iPhone & Android bringen, ab {{freeCreditsGuest}} Gratis-Credits.",
+      lead: "Die Richtlinien von Apple App Store und Google Play zwingen native KI-Apps dazu, freie und erwachsene Modi zu verstecken oder abzuschalten; selbst bekannte Rollenspiel-Apps starten unter iOS gefiltert. Legst du eine unzensierte Web-App auf den Startbildschirm von iPhone oder Android, entfällt die Store-Zensur komplett: {{model}}, Venice Role Play Uncensored, Spracheingabe und lokaler Inkognito-Chat ab {{freeCreditsGuest}} Gratis-Credits im Monat.",
+      workflowTitle:
+        "Unzensierte KI-App in drei Schritten aufs Smartphone holen",
+      prepare:
+        "Öffne unbottled.ai auf dem iPhone in Safari oder auf Android in Chrome und tippe auf Zum Home-Bildschirm hinzufügen für ein Vollbild-Icon ohne Store-Hürden. Bestätige einmalig 18+ und wähle {{model}} oder Venice Uncensored 1.2.",
+      prompt:
+        "Gib mir ein knackiges Fünf-Minuten-Briefing für den Arbeitsweg über die wahren Ursachen der Ölkrise 1973: zentrale Akteure, wirtschaftliche Kettenreaktionen und zwei unbequeme historische Deutungen ohne Weichspüler.",
+      check:
+        "Teste schnelles Tippen, Spracheingabe und den direkten Wechsel zwischen {{model}} für flotte Antworten unterwegs und Venice Role Play Uncensored für lange Szenen. Aktiviere Inkognito, sobald ein Verlauf nur lokal auf dem Gerät bleiben soll.",
+      question: "Warum zensieren KI-Apps aus App Store und Play Store weiter?",
+      answer:
+        "Die Store-Regeln von Apple und Google verlangen strenge Inhaltsgrenzen, sonst droht der Rauswurf der App. Deshalb schärfen native Store-Apps Filter oft sogar in bezahlten Tarifen nach. Eine Web-App auf dem Startbildschirm läuft direkt im mobilen Browser mit dem kompletten unzensierten Katalog rund um {{model}} und Venice Uncensored 1.2, ab {{freeCreditsGuest}} Gratis-Credits im Monat und Plänen ab {{subscriptionPrice}}.",
+    },
+    privateAi: {
+      title: "Private unzensierte KI (2026): TEE, Inkognito & Schutz",
+      description:
+        "Private unzensierte KI ohne Login: {{model}} in Hardware-TEE, lokaler Inkognito-Verlauf, null Werbe-Tracker und {{freeCreditsGuest}} Gratis-Credits.",
+      lead: "Echte KI-Privatsphäre hat drei klare Ebenen: wo dein Verlauf liegt, wer Prompts während der Berechnung sehen kann und wie du bezahlst. Hier startest du ohne Konto mit {{freeCreditsGuest}} Gratis-Credits im Monat, behältst Inkognito-Chats rein lokal im Browser, nutzt Hardware-Enklaven mit {{model}}, zahlst per Karte oder Krypto oder hostest den offenen Stack komplett selbst.",
+      workflowTitle:
+        "Privaten unzensierten KI-Chat in drei Schritten absichern",
+      prepare:
+        "Öffne einen Inkognito-Thread, damit dein Chatverlauf den Browser nie verlässt, und bestätige einmalig 18+ für unzensierte Modelle. Wähle {{model}} für Hardware-TEE-Ausführung oder kombiniere es mit Venice Uncensored 1.2 und Tarifen ab {{subscriptionPrice}}.",
+      prompt:
+        "Erstelle ein knappes Bedrohungsmodell für eine freie Journalistin, die Firmen-Sanktionsumgehungen recherchiert: trenne sauber zwischen Geräterisiken, Netzwerk-Metadaten, Speicherregeln von KI-Anbietern und Zahlungsspuren.",
+      check:
+        "Achte darauf, dass der Inkognito-Modus aktiv bleibt und alle Texte lokal auf deinem Gerät bleiben, während jede Karte den exakten Credit-Preis zeigt. Für volle Hoheit über die Infrastruktur lässt sich der Open-Source-Stack mit eigenen API-Keys oder lokalen Gewichten selbst betreiben.",
+      question: "Sind abliterierte und private unzensierte KI-Modelle sicher?",
+      answer:
+        "Abliteration entfernt Ablehnungsmuster aus offenen Gewichten, macht ein Sprachmodell aber nicht unsicher; entscheidend ist der Umgang mit deinen Daten. Mit {{model}} in einer Hardware-TEE, lokalem Inkognito-Verlauf, EU-Hosting, null Werbe-Pixeln und optionaler Krypto-Zahlung bleiben deine Prompts geschützt, ab {{freeCreditsGuest}} Gratis-Credits im Monat ohne Anmeldung.",
+    },
     unrestricted: {
       title: "Beste KI ohne Einschränkungen (2026): Unzensierte Modelle",
       description:

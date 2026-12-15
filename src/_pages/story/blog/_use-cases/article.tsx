@@ -49,11 +49,29 @@ type InArticleLinkKey =
   | "seedanceGuide"
   | "createVideo"
   | "roleplayGuide"
-  | "spicychatGuide";
+  | "spicychatGuide"
+  | "noSignUpGuide"
+  | "securityPage"
+  | "selfHostPage";
 
 const IN_ARTICLE_LINKS: Partial<
   Record<UseCase, readonly { path: string; key: InArticleLinkKey }[]>
 > = {
+  uncensoredChat: [
+    { path: "/story/compare/uncensored-ai-platforms", key: "comparePlatforms" },
+    { path: "/story/blog/ai-chat-no-sign-up", key: "noSignUpGuide" },
+    { path: "/story/blog/uncensored-llm-leaderboard", key: "leaderboardGuide" },
+  ],
+  mobileApps: [
+    { path: "/story/uncensored-ai", key: "uncensoredHub" },
+    { path: "/story/blog/ai-chat-no-sign-up", key: "noSignUpGuide" },
+    { path: "/skills", key: "skillsDirectory" },
+  ],
+  privateAi: [
+    { path: "/story/security", key: "securityPage" },
+    { path: "/story/self-host", key: "selfHostPage" },
+    { path: "/story/blog/ai-chat-no-sign-up", key: "noSignUpGuide" },
+  ],
   unrestricted: [
     { path: "/story/uncensored-ai", key: "uncensoredHub" },
     { path: "/story/compare/uncensored-ai-platforms", key: "comparePlatforms" },

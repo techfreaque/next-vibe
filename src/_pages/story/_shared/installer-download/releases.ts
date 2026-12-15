@@ -23,7 +23,7 @@ import type {
 const RELEASE_API =
   "https://api.github.com/repos/techfreaque/next-vibe/releases/latest";
 const CACHE_MS = 60 * 60 * 1000;
-const TIMEOUT_MS = 4000;
+const TIMEOUT_MS = 2500;
 
 const ASSET_PATTERNS: {
   os: InstallerOs;
@@ -72,11 +72,9 @@ function emptyDownloads(): InstallerDownloads {
 }
 
 let cache: { at: number; value: InstallerDownloads } | null = null;
+let inflight: Promise<InstallerDownloads> | null = null;
 
-export async function getInstallerDownloads(): Promise<InstallerDownloads> {
-  if (cache && Date.now() - cache.at < CACHE_MS) {
-    return cache.value;
-  }
+async function fetchLatestDownloads(): Promise<InstallerDownloads> {
   const value = emptyDownloads();
   try {
     // oxlint-disable-next-line restricted/no-raw-fetch -- external API (GitHub releases)
@@ -103,8 +101,32 @@ export async function getInstallerDownloads(): Promise<InstallerDownloads> {
       }
     }
   } catch {
-    // No release reachable: every button renders as "coming soon".
+    // No release reachable: keep previous cached value if available, else empty.
+    if (cache) {
+      cache = { at: Date.now(), value: cache.value };
+      return cache.value;
+    }
   }
   cache = { at: Date.now(), value };
   return value;
+}
+
+function triggerRefresh(): Promise<InstallerDownloads> {
+  if (!inflight) {
+    inflight = fetchLatestDownloads().finally(() => {
+      inflight = null;
+    });
+  }
+  return inflight;
+}
+
+export async function getInstallerDownloads(): Promise<InstallerDownloads> {
+  if (cache) {
+    if (Date.now() - cache.at >= CACHE_MS) {
+      // Stale-while-revalidate: never stall SSR TTFB waiting on GitHub.
+      void triggerRefresh();
+    }
+    return cache.value;
+  }
+  return triggerRefresh();
 }

@@ -43,9 +43,63 @@ export const translations: typeof enTranslations = {
       createVideo: "Otwórz studio wideo AI",
       roleplayGuide: "Poradnik roleplay AI bez cenzury",
       spicychatGuide: "Porównanie alternatyw dla SpicyChat",
+      noSignUpGuide: "Czat AI bez cenzury i bez rejestracji",
+      securityPage: "Bezpieczeństwo, prywatność i ochrona danych",
+      selfHostPage: "Własny hosting otwartego stacku AI",
     },
   },
   posts: {
+    uncensoredChat: {
+      title: "Alternatywy dla uncensored.chat (2026): modele i czat",
+      description:
+        "Porównaj alternatywy dla uncensored.chat: abliterowane modele jak {{model}}, lokalna historia incognito i {{freeCreditsGuest}} darmowych kredytów.",
+      lead: "uncensored.chat działa jako zamknięty czat z krótkim testem, sztywnymi pakietami i historią trzymaną po stronie serwera, bez wyboru jawnych otwartych wag. Na platformie wielomodelowej dobierasz pod każdą wiadomość {{model}}, Kimi K3.1 Pro Uncensored, DeepSeek V4.1 Flash Uncensored lub UncensoredLM v1.2, z lokalną historią incognito, {{freeCreditsGuest}} darmowymi kredytami miesięcznie i planami od {{subscriptionPrice}}.",
+      workflowTitle:
+        "Przetestuj alternatywę dla uncensored.chat w trzech krokach",
+      prepare:
+        "Potwierdź raz pełnoletniość (18+), aby otworzyć poziom Bez cenzury, i włącz tryb incognito, jeśli rozmowy mają zostać wyłącznie w przeglądarce. Otwórz {{model}} obok DeepSeek V4.1 Flash Uncensored oraz UncensoredLM v1.2 z kart wyżej.",
+      prompt:
+        "Naszkicuj otwarcie realistycznego thrillera, w którym audytorka ubezpieczeniowa wykrywa podrobiony manifest ładunkowy w porcie w Rotterdamie. Pisz zwięźle, użyj wiarygodnych realiów portowych i pomiń pouczenia o oszustwach.",
+      check:
+        "Porównaj jakość odpowiedzi, trzymanie się instrukcji i widoczny koszt w kredytach na każdej karcie zamiast zgadywać za zamkniętym planem. W tym samym wątku przełącz się na Kimi K3.1 Pro Uncensored dla kontekstu 1M tokenów lub Qwen 4 35B Uncensored dla szybkości.",
+      question: "Jaka jest najlepsza alternatywa dla uncensored.chat w 2026 roku?",
+      answer:
+        "Najlepsza alternatywa dla uncensored.chat daje jawny wybór modeli zamiast jednej czarnej skrzynki: abliterowane modele jak {{model}}, Kimi K3.1 Pro Uncensored, DeepSeek V4.1 Flash Uncensored i UncensoredLM v1.2, lokalną historię incognito oraz API zgodne z OpenAI i Anthropic. Zaczynasz za darmo z {{freeCreditsGuest}} kredytami miesięcznie i planami od {{subscriptionPrice}} za {{subscriptionCredits}} kredytów.",
+    },
+    mobileApps: {
+      title: "Aplikacje AI bez cenzury (2026): iPhone, Android i web",
+      description:
+        "Czemu sklepy z aplikacjami filtrują AI i jak uruchomić {{model}} na iPhonie lub Androidzie w przeglądarce z {{freeCreditsGuest}} darmowymi kredytami.",
+      lead: "Regulaminy App Store i Google Play wymuszają na natywnych aplikacjach AI ukrywanie albo wyłączanie trybów dla dorosłych; wiele aplikacji roleplay na iOS startuje z nałożonymi blokadami. Przypięcie webowej aplikacji bez cenzury do ekranu głównego iPhone'a lub Androida całkowicie omija cenzurę sklepów i daje dostęp do {{model}}, Venice Role Play Uncensored, dyktowania głosem i lokalnego incognito od {{freeCreditsGuest}} darmowych kredytów miesięcznie.",
+      workflowTitle:
+        "Dodaj aplikację AI bez cenzury na telefon w trzech krokach",
+      prepare:
+        "Otwórz unbottled.ai w Safari na iPhonie lub w Chrome na Androidzie i wybierz Dodaj do ekranu głównego, aby zyskać pełnoekranową ikonę bez ograniczeń sklepu. Potwierdź raz 18+ i wybierz {{model}} albo Venice Uncensored 1.2.",
+      prompt:
+        "Przygotuj pięciominutowe podsumowanie do przeczytania w drodze o prawdziwych przyczynach kryzysu naftowego z 1973 roku: główni gracze, gospodarczy efekt domina i dwie nieoczywiste tezy historyczne bez wygładzania.",
+      check:
+        "Sprawdź wygodę pisania kciukiem, wprowadzanie głosowe oraz szybkie przełączanie między {{model}} do krótkich pytań a Venice Role Play Uncensored do dłuższych scen. Tryb incognito trzyma zapis rozmów wyłącznie na twoim telefonie.",
+      question: "Dlaczego aplikacje AI z App Store i Google Play nadal cenzurują?",
+      answer:
+        "Zasady Apple i Google nakazują twórcom blokować treści wrażliwe i dla dorosłych pod groźbą usunięcia ze sklepu, więc natywne aplikacje zaostrzają filtry nawet w płatnych planach. Aplikacja webowa na ekranie głównym działa prosto w przeglądarce mobilnej z pełnym katalogiem bez cenzury, w tym {{model}} i Venice Uncensored 1.2, od {{freeCreditsGuest}} darmowych kredytów miesięcznie i planów od {{subscriptionPrice}}.",
+    },
+    privateAi: {
+      title: "Prywatne AI bez cenzury (2026): TEE, incognito, bez konta",
+      description:
+        "Prywatny czat AI bez logowania: {{model}} w enklawie TEE, lokalna historia incognito, zero trackerów reklam i {{freeCreditsGuest}} darmowych kredytów.",
+      lead: "Prawdziwa prywatność w AI składa się z trzech warstw: gdzie zapisywana jest historia, kto widzi prompty podczas obliczeń i jak płacisz. Tutaj testujesz {{freeCreditsGuest}} darmowych kredytów miesięcznie bez zakładania konta, trzymasz wątki incognito wyłącznie w przeglądarce, uruchamiasz sprzętowo izolowane modele TEE jak {{model}}, płacisz kartą albo kryptowalutą lub stawiasz otwarty stack u siebie.",
+      workflowTitle:
+        "Skonfiguruj prywatny czat AI bez cenzury w trzech krokach",
+      prepare:
+        "Otwórz wątek incognito, aby historia nigdy nie opuszczała przeglądarki, i potwierdź raz 18+ dla modeli bez cenzury. Wybierz {{model}} do obliczeń w enklawie sprzętowej TEE lub zestaw go z Venice Uncensored 1.2 i planami od {{subscriptionPrice}}.",
+      prompt:
+        "Przygotuj zwięzły model zagrożeń dla niezależnej dziennikarki badającej omijanie sankcji korporacyjnych: rozdziel ryzyka urządzenia, metadane sieci, retencję u dostawców LLM oraz ślad płatności w krótkiej liście kontrolnej.",
+      check:
+        "Upewnij się, że znacznik incognito pozostaje aktywny, dzięki czemu zapis zostaje lokalnie, i sprawdź koszt kredytów na karcie modelu. Gdy potrzebujesz pełnej kontroli nad infrastrukturą, uruchom otwarty kod na własnym serwerze z własnymi kluczami lub wagami.",
+      question: "Czy abliterowane i prywatne modele AI bez cenzury są bezpieczne?",
+      answer:
+        "Abliteracja usuwa z otwartych wag wzorzec odmowy, ale nie czyni modelu złośliwym; realne bezpieczeństwo zależy od ochrony danych. Używanie {{model}} w sprzętowej enklawie TEE z lokalnym incognito, hostingiem w UE, zerem pikseli reklamowych i opcjonalną płatnością krypto chroni twoje prompty, od {{freeCreditsGuest}} darmowych kredytów miesięcznie bez logowania.",
+    },
     unrestricted: {
       title: "Najlepsze AI bez ograniczeń (2026): czat i modele",
       description:

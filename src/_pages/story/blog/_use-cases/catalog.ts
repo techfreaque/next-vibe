@@ -12,6 +12,9 @@ import {
 } from "next-vibe/agent/video-generation/models";
 
 export const USE_CASE_SUBJECTS = [
+  "uncensoredChat",
+  "mobileApps",
+  "privateAi",
   "unrestricted",
   "wan30",
   "nsfwLlm",
@@ -37,6 +40,9 @@ export const USE_CASE_SUBJECTS = [
 export type UseCase = (typeof USE_CASE_SUBJECTS)[number];
 
 export const USE_CASE_SLUGS = {
+  uncensoredChat: "uncensored-chat-alternatives",
+  mobileApps: "uncensored-ai-apps",
+  privateAi: "private-uncensored-ai",
   unrestricted: "best-unrestricted-ai",
   wan30: "wan-3-0-uncensored",
   nsfwLlm: "best-nsfw-llm",
@@ -61,6 +67,27 @@ export const USE_CASE_SLUGS = {
 } as const;
 
 export const CHAT_PICKS = {
+  uncensoredChat: [
+    ChatModelId.GLM_5_3_UNCENSORED,
+    ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
+    ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+    ChatModelId.UNCENSORED_LM_V1_2,
+    ChatModelId.QWEN_4_35B_UNCENSORED,
+  ],
+  mobileApps: [
+    ChatModelId.GLM_5_3_FLASH_UNCENSORED,
+    ChatModelId.VENICE_UNCENSORED,
+    ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+    ChatModelId.VENICE_UNCENSORED_ROLEPLAY,
+    ChatModelId.QWEN_4_35B_UNCENSORED,
+  ],
+  privateAi: [
+    ChatModelId.QWEN4_UNCENSORED_TEE,
+    ChatModelId.VENICE_UNCENSORED,
+    ChatModelId.GLM_5_3_UNCENSORED,
+    ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+    ChatModelId.UNCENSORED_LM_V1_2,
+  ],
   unrestricted: [
     ChatModelId.GLM_5_3_UNCENSORED,
     ChatModelId.KIMI_K3_1_PRO_UNCENSORED,

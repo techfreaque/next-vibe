@@ -43,9 +43,63 @@ export const translations: typeof enTranslations = {
       createVideo: "Otvoriť AI video štúdio",
       roleplayGuide: "Sprievodca AI roleplayom bez cenzúry",
       spicychatGuide: "Porovnanie alternatív k SpicyChat",
+      noSignUpGuide: "AI chat bez cenzúry a bez registrácie",
+      securityPage: "Bezpečnosť, súkromie a ochrana dát",
+      selfHostPage: "Vlastný hosting otvoreného AI stacku",
     },
   },
   posts: {
+    uncensoredChat: {
+      title: "Alternatívy k uncensored.chat (2026): modely a chat",
+      description:
+        "Porovnaj alternatívy k uncensored.chat: abliterované modely ako {{model}}, lokálna história inkognito a {{freeCreditsGuest}} kreditov zadarmo.",
+      lead: "uncensored.chat ponúka uzavretý chat s krátkou skúškou, pevnými balíkmi a históriou na serveri, bez výberu konkrétnych otvorených váh. Na viacmodelovej platforme si pri každej správe vyberieš {{model}}, Kimi K3.1 Pro Uncensored, DeepSeek V4.1 Flash Uncensored či UncensoredLM v1.2, s lokálnou inkognito históriou, {{freeCreditsGuest}} kreditmi zadarmo mesačne a plánmi od {{subscriptionPrice}}.",
+      workflowTitle:
+        "Vyskúšaj alternatívu k uncensored.chat v troch krokoch",
+      prepare:
+        "Raz potvrď vek 18+, aby sa odomkol stupeň Bez cenzúry, a zapni inkognito, ak majú správy ostať iba v prehliadači. Otvor {{model}} vedľa DeepSeek V4.1 Flash Uncensored a UncensoredLM v1.2 z kariet vyššie.",
+      prompt:
+        "Navrhni realistický úvod trileru o lúpeži, v ktorom poisťovacia audítorka odhalí falošný nákladný list v prístave Rotterdam. Píš ostro, použi vierohodnú prístavnú logistiku a vynechaj akékoľvek kázanie o podvodoch.",
+      check:
+        "Porovnaj presnosť odpovedí, dodržiavanie pokynov a živú cenu v kreditoch priamo na karte namiesto hádania za pevným plánom. V tom istom vlákne prepni na Kimi K3.1 Pro Uncensored pre 1M tokenov alebo Qwen 4 35B Uncensored pre rýchle koncepty.",
+      question: "Aká je najlepšia alternatíva k uncensored.chat v roku 2026?",
+      answer:
+        "Najlepšia alternatíva k uncensored.chat dáva jasný výber modelov namiesto jedného skrytého jadra: abliterované modely ako {{model}}, Kimi K3.1 Pro Uncensored, DeepSeek V4.1 Flash Uncensored a UncensoredLM v1.2, lokálne inkognito a OpenAI či Anthropic API. Začínaš zadarmo s {{freeCreditsGuest}} kreditmi mesačne a plánmi od {{subscriptionPrice}} za {{subscriptionCredits}} kreditov.",
+    },
+    mobileApps: {
+      title: "AI aplikácie bez cenzúry (2026): iPhone, Android a web",
+      description:
+        "Prečo obchody s aplikáciami filtrujú AI a ako spustiť {{model}} na iPhone aj Androide v prehliadači s {{freeCreditsGuest}} kreditmi zadarmo.",
+      lead: "Pravidlá App Store a Google Play nútia natívne AI aplikácie skrývať alebo vypínať režimy pre dospelých; viaceré roleplay aplikácie na iOS prichádzajú z výroby obmedzené. Pridaním webovej aplikácie bez cenzúry na plochu iPhonu alebo Androidu obídeš cenzúru obchodov naplno a získaš {{model}}, Venice Role Play Uncensored, hlasový vstup a lokálne inkognito od {{freeCreditsGuest}} kreditov zadarmo mesačne.",
+      workflowTitle:
+        "Pridaj si AI aplikáciu bez cenzúry do mobilu v troch krokoch",
+      prepare:
+        "Otvor unbottled.ai v Safari na iPhone alebo v Chrome na Androide a zvoľ Pridať na plochu pre celoobrazovkovú ikonu bez zásahov obchodu. Raz potvrď 18+ a vyber {{model}} alebo Venice Uncensored 1.2.",
+      prompt:
+        "Priprav mi svižný päťminútový prehľad na cestu o skutočných príčinách ropného šoku z roku 1973: kľúčoví aktéri, ekonomický dominový efekt a dva nekonvenčné historické pohľady bez zjemňovania.",
+      check:
+        "Otestuj rýchle písanie na mobile, diktovanie hlasom a okamžité prepínanie medzi {{model}} na rýchle otázky a Venice Role Play Uncensored na dlhé scény. Zapni inkognito vždy, keď chceš nechať konverzáciu len v mobile.",
+      question: "Prečo AI aplikácie z App Store a Google Play stále cenzurujú?",
+      answer:
+        "Podmienky Apple a Google vyžadujú obmedziť citlivé a dospelé výstupy pod hrozbou stiahnutia z obchodu, takže natívne aplikácie sprísňujú filtre aj pri platených plánoch. Webová aplikácia na ploche beží priamo v mobilnom prehliadači s celým necenzurovaným katalógom vrátane {{model}} a Venice Uncensored 1.2, od {{freeCreditsGuest}} kreditov zadarmo mesačne a plánov od {{subscriptionPrice}}.",
+    },
+    privateAi: {
+      title: "Súkromná AI bez cenzúry (2026): TEE, inkognito bez účtu",
+      description:
+        "Súkromný AI chat bez prihlásenia: {{model}} v enkláve TEE, lokálne inkognito, žiadne reklamné trackery a {{freeCreditsGuest}} kreditov zadarmo.",
+      lead: "Skutočné súkromie v AI má tri jasné vrstvy: kde leží história, kto môže čítať prompty počas výpočtu a ako platíš. Tu si bez účtu vyskúšaš {{freeCreditsGuest}} kreditov zadarmo mesačne, držíš inkognito vlákna výhradne v prehliadači, bežíš v hardvérovej enkláve TEE cez {{model}}, platíš kartou alebo kryptom, prípadne si celý open-source stack hostuješ sám.",
+      workflowTitle:
+        "Zabezpeč si súkromný AI chat bez cenzúry v troch krokoch",
+      prepare:
+        "Otvor inkognito vlákno, aby história nikdy neopustila pamäť prehliadača, a raz potvrď 18+ pre necenzurované modely. Vyber {{model}} pre hardvérové TEE spracovanie alebo ho skombinuj s Venice Uncensored 1.2 a plánmi od {{subscriptionPrice}}.",
+      prompt:
+        "Vypracuj stručný model hrozieb pre nezávislú novinárku skúmajúcu obchádzanie firemných sankcií: oddeľ riziká zariadenia, sieťové metadáta, ukladanie dát u LLM poskytovateľov a stopu platieb do jasného zoznamu.",
+      check:
+        "Over, že indikátor inkognito ostáva zapnutý, takže prepisy zostávajú len v tvojom zariadení, a skontroluj cenu na karte modelu. Pre úplnú kontrolu nad infraštruktúrou si spusti otvorený kód s vlastnými API kľúčmi alebo lokálnymi váhami.",
+      question: "Sú abliterované a súkromné AI modely bezpečné na používanie?",
+      answer:
+        "Abliterácia odstraňuje z otvorených váh vzorec odmietania bez toho, aby z modelu robila hrozbu; podstatné je nakladanie s dátami. Beh {{model}} v hardvérovej TEE s lokálnym inkognitom, hostingom v EÚ, nulovými reklamnými pixelmi a voliteľnou krypto platbou chráni tvoje prompty, od {{freeCreditsGuest}} kreditov zadarmo mesačne bez registrácie.",
+    },
     unrestricted: {
       title: "Najlepšia AI bez obmedzení (2026): chat a modely",
       description:

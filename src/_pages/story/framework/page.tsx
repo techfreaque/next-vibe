@@ -234,11 +234,38 @@ function featuredRank(id: string): number {
   return index === -1 ? FEATURED_ABLITERATED.length : index;
 }
 
+let cachedEndpointStats: {
+  endpointCount: number;
+  moduleCounts: number[];
+} | null = null;
+
+async function getEndpointStats(): Promise<{
+  endpointCount: number;
+  moduleCounts: number[];
+}> {
+  if (cachedEndpointStats !== null) {
+    return cachedEndpointStats;
+  }
+  const { endpointsMeta } = await import("@/generated/endpoints/meta/en");
+  const allPaths = endpointsMeta.map((meta) => meta.path);
+  cachedEndpointStats = {
+    endpointCount: endpointsMeta.length,
+    moduleCounts: MODULES.map(({ prefixes }) =>
+      countModuleEndpoints(allPaths, prefixes),
+    ),
+  };
+  return cachedEndpointStats;
+}
+
 export async function tanstackLoader({
   params,
 }: Props): Promise<FrameworkPageData> {
   const { locale } = await params;
-  const availability = await getEnvAvailability();
+  const [availability, endpointStats, downloads] = await Promise.all([
+    getEnvAvailability(),
+    getEndpointStats(),
+    getInstallerDownloads(),
+  ]);
   const uncensored = listModelFacts(availability)
     .filter((model) => isApiCallable(model))
     .flatMap((model) => {
@@ -252,21 +279,15 @@ export async function tanstackLoader({
         a.model.name.localeCompare(b.model.name),
     );
   const worldview = uncensored.find(({ kind }) => kind === "ownWorldview");
-  const { endpointsMeta } = await import("@/generated/endpoints/meta/en");
   return {
     locale,
     modelCount: getAvailableChatModelCount(false, availability),
-    endpointCount: endpointsMeta.length,
+    endpointCount: endpointStats.endpointCount,
     apiBaseUrl: buildPublicApiBaseUrl(HOSTED_API_ORIGIN, locale),
     abliterated: uncensored
       .filter(({ kind }) => kind !== "ownWorldview")
       .map(({ model }) => ({ id: model.id, slug: model.slug })),
-    moduleCounts: MODULES.map(({ prefixes }) =>
-      countModuleEndpoints(
-        endpointsMeta.map((meta) => meta.path),
-        prefixes,
-      ),
-    ),
+    moduleCounts: endpointStats.moduleCounts,
     worldview:
       worldview === undefined
         ? null
@@ -276,7 +297,7 @@ export async function tanstackLoader({
             name: worldview.model.name.trim(),
           },
     platform: Platform.NEXT_PAGE,
-    downloads: await getInstallerDownloads(),
+    downloads,
   };
 }
 

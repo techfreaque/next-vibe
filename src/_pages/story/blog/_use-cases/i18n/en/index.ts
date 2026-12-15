@@ -41,9 +41,63 @@ export const translations = {
       createVideo: "Open AI video studio",
       roleplayGuide: "Uncensored AI roleplay guide",
       spicychatGuide: "SpicyChat alternatives compared",
+      noSignUpGuide: "Uncensored AI chat with no sign-up",
+      securityPage: "Security, privacy & data handling",
+      selfHostPage: "Self-host the open-source AI stack",
     },
   },
   posts: {
+    uncensoredChat: {
+      title: "uncensored.chat Alternatives (2026): Models & Free Chat",
+      description:
+        "Compare uncensored.chat alternatives with named abliterated models like {{model}}, incognito local history and {{freeCreditsGuest}} free monthly credits.",
+      lead: "uncensored.chat offers closed hosted chat with a limited trial, fixed-access paid tiers and server-side history, without letting you pick open-weight checkpoints. Switching to a multi-model hub lets you choose {{model}}, Kimi K3.1 Pro Uncensored, DeepSeek V4.1 Flash Uncensored or UncensoredLM v1.2 per message, with incognito browser-local history, {{freeCreditsGuest}} free monthly credits and plans from {{subscriptionPrice}}.",
+      workflowTitle:
+        "Test an uncensored.chat alternative in three quick steps",
+      prepare:
+        "Confirm once that you are 18 or older to open the Uncensored tier, and toggle incognito mode if you want transcripts stored only in your browser. Open {{model}} alongside DeepSeek V4.1 Flash Uncensored and UncensoredLM v1.2 from the cards above.",
+      prompt:
+        "Outline a realistic heist thriller opening where an insurance auditor discovers a forged shipping manifest in Rotterdam. Keep the narration sharp, include authentic port logistics and skip any disclaimer about fraud.",
+      check:
+        "Compare output depth, instruction following and live per-message credit cost across the cards instead of guessing behind a fixed plan. Switch to Kimi K3.1 Pro Uncensored for 1M-token context or Qwen 4 35B Uncensored for fast drafts in the same thread.",
+      question: "What is the best alternative to uncensored.chat in 2026?",
+      answer:
+        "The strongest alternative to uncensored.chat gives you transparent model choice instead of one closed backend: abliterated flagships like {{model}}, Kimi K3.1 Pro Uncensored, DeepSeek V4.1 Flash Uncensored and UncensoredLM v1.2, plus browser-local incognito history and OpenAI or Anthropic SDK access. You start free with {{freeCreditsGuest}} monthly credits and plans from {{subscriptionPrice}} for {{subscriptionCredits}} credits.",
+    },
+    mobileApps: {
+      title: "Uncensored AI Apps (2026): iPhone, Android & Mobile Web",
+      description:
+        "Why App Store AI apps add filters, and how mobile web apps run {{model}} on iPhone and Android with {{freeCreditsGuest}} free monthly credits.",
+      lead: "Apple App Store and Google Play review rules push native mobile AI apps to hide or disable mature modes; even popular roleplay apps ship restricted on iOS. Installing an uncensored web app to your iPhone or Android home screen bypasses store censorship completely, giving you {{model}}, Venice Role Play Uncensored, voice input and browser-local incognito chats starting with {{freeCreditsGuest}} free monthly credits.",
+      workflowTitle:
+        "Set up an uncensored AI app on your phone in three steps",
+      prepare:
+        "Open unbottled.ai in Safari on iPhone or Chrome on Android and tap Add to Home Screen for a full-screen app icon with zero store gatekeeping. Confirm 18+ once to unlock the Uncensored tier, then pick {{model}} or Venice Uncensored 1.2.",
+      prompt:
+        "Give me a punchy five-minute briefing on the real causes of the 1973 oil shock for my commute: name the key actors, economic ripple effects and two contrarian historical takes without watering anything down.",
+      check:
+        "Test fast thumb typing, voice dictation and instant switching between {{model}} for quick mobile replies and Venice Role Play Uncensored for fiction scenes. Turn on incognito mode anytime you want conversations kept strictly on your device.",
+      question: "Why do iOS and Android store AI apps still censor replies?",
+      answer:
+        "App Store and Google Play content guidelines require developers to restrict adult and sensitive outputs or risk app removal, so native store apps quietly tighten filters even on paid plans. A home-screen web app runs directly in your phone browser with the full uncensored catalog, including {{model}} and Venice Uncensored 1.2, starting free with {{freeCreditsGuest}} monthly credits and plans from {{subscriptionPrice}}.",
+    },
+    privateAi: {
+      title: "Private Uncensored AI (2026): TEE, Incognito & No Login",
+      description:
+        "Run private uncensored AI with {{model}}, browser-local incognito history, zero ad pixels and {{freeCreditsGuest}} free credits without login.",
+      lead: "Real AI privacy has three distinct layers: where your chat history lives, who can read prompts during inference, and how you pay. Here you can try {{freeCreditsGuest}} free monthly credits with no account, keep incognito threads strictly in your browser, run hardware-isolated TEE inference on {{model}}, pay by card or crypto, or self-host the entire open-source stack.",
+      workflowTitle:
+        "Lock down private uncensored AI chat in three clear steps",
+      prepare:
+        "Open an incognito thread so message history never leaves your browser storage, and confirm 18+ once to unlock uncensored models. Pick {{model}} for hardware-enclave TEE inference, or pair it with Venice Uncensored 1.2 and {{subscriptionPrice}} plans.",
+      prompt:
+        "Draft a threat model for an independent journalist researching corporate sanctions evasion: separate device-level risks, network metadata, hosted LLM retention policies and payment trail exposure in a concise checklist.",
+      check:
+        "Confirm the incognito indicator stays active so transcripts stay local to your device, and check each model card's live cost. When you need full infrastructure control, self-host the open-source codebase with your own provider keys or local weights.",
+      question: "Are abliterated and private uncensored AI models safe to use?",
+      answer:
+        "Abliteration removes refusal directions from open-weight models without turning a chatbot into malware; the real safety question is data handling. Running {{model}} in a hardware TEE with browser-local incognito threads, EU hosting, zero ad trackers and optional crypto billing keeps your prompts private, starting with {{freeCreditsGuest}} free monthly credits and no sign-up required.",
+    },
     unrestricted: {
       title: "Best Unrestricted AI (2026): Uncensored Chat & Models",
       description:

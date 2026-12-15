@@ -53,28 +53,34 @@ export async function tanstackLoader({
   const { locale } = await params;
   const logger = createEndpointLogger(false, locale);
 
-  const user = await AuthRepository.getAuthMinimalUser(
-    [UserRole.PUBLIC, UserRole.CUSTOMER],
-    { platform: Platform.NEXT_PAGE, locale },
-    logger,
-  );
+  const [user, envAvailability] = await Promise.all([
+    AuthRepository.getAuthMinimalUser(
+      [UserRole.PUBLIC, UserRole.CUSTOMER],
+      { platform: Platform.NEXT_PAGE, locale },
+      logger,
+    ),
+    getEnvAvailability(),
+  ]);
 
   let userProfile: StandardUserType | undefined = undefined;
   let hasSubscription = false;
+  let newsletterStatus: StatusGetResponseOutput | undefined = undefined;
   if (!user.isPublic) {
     // DB state only: webhooks keep it current. A live Stripe check here ran
     // on every page view of every subscriber.
-    const [subscriptionResponse, userProfileResponse] = await Promise.all([
-      SubscriptionRepository.getSubscription(user.id, logger, locale, {
-        syncWithProvider: false,
-      }),
-      UserRepository.getUserById(
-        user.id,
-        UserDetailLevel.STANDARD,
-        locale,
-        logger,
-      ),
-    ]);
+    const [subscriptionResponse, userProfileResponse, ownNewsletterStatus] =
+      await Promise.all([
+        SubscriptionRepository.getSubscription(user.id, logger, locale, {
+          syncWithProvider: false,
+        }),
+        UserRepository.getUserById(
+          user.id,
+          UserDetailLevel.STANDARD,
+          locale,
+          logger,
+        ),
+        NewsletterStatusRepository.getOwnStatusSafe(user, logger),
+      ]);
     hasSubscription =
       subscriptionResponse.success &&
       subscriptionResponse.data.status === SubscriptionStatus.ACTIVE;
@@ -82,18 +88,16 @@ export async function tanstackLoader({
     userProfile = userProfileResponse.success
       ? userProfileResponse.data
       : undefined;
+    newsletterStatus = ownNewsletterStatus;
+  } else {
+    newsletterStatus = await NewsletterStatusRepository.getOwnStatusSafe(
+      user,
+      logger,
+    );
   }
 
   const isAdmin = !user.isPublic && user.roles.includes(UserRole.ADMIN);
-  const totalModelCount = getAvailableChatModelCount(
-    isAdmin,
-    await getEnvAvailability(),
-  );
-
-  const newsletterStatus = await NewsletterStatusRepository.getOwnStatusSafe(
-    user,
-    logger,
-  );
+  const totalModelCount = getAvailableChatModelCount(isAdmin, envAvailability);
 
   return {
     locale,

@@ -43,9 +43,63 @@ export const translations: typeof enTranslations = {
       createVideo: "Apri studio video IA",
       roleplayGuide: "Guida al roleplay IA senza censura",
       spicychatGuide: "Alternative a SpicyChat a confronto",
+      noSignUpGuide: "Chat IA senza censura e senza registrazione",
+      securityPage: "Sicurezza, privacy e gestione dei dati",
+      selfHostPage: "Self-hosting dello stack IA open-source",
     },
   },
   posts: {
+    uncensoredChat: {
+      title: "Alternative a uncensored.chat (2026): modelli e chat",
+      description:
+        "Alternative a uncensored.chat con modelli abliterati come {{model}}, cronologia locale in incognito e {{freeCreditsGuest}} crediti gratis al mese.",
+      lead: "uncensored.chat propone una chat chiusa con prova breve, piani ad accesso fisso e cronologia sui propri server, senza farti scegliere pesi aperti specifici. Con una piattaforma multi-modello scegli a ogni messaggio {{model}}, Kimi K3.1 Pro Uncensored, DeepSeek V4.1 Flash Uncensored o UncensoredLM v1.2, con cronologia locale in incognito, {{freeCreditsGuest}} crediti gratis al mese e piani da {{subscriptionPrice}}.",
+      workflowTitle:
+        "Prova un'alternativa a uncensored.chat in tre passi",
+      prepare:
+        "Conferma una volta la maggiore età (18+) per aprire il livello Senza censura e attiva l'incognito se vuoi conservare i testi solo nel browser. Apri {{model}} insieme a DeepSeek V4.1 Flash Uncensored e UncensoredLM v1.2 dalle schede sopra.",
+      prompt:
+        "Scrivi la scaletta iniziale di un thriller realistico in cui una revisora assicurativa scopre una polizza di carico falsificata al porto di Rotterdam. Stile asciutto, dettagli logistici credibili e nessuna predica sulle frodi.",
+      check:
+        "Confronta precisione, tenuta delle istruzioni e costo reale in crediti su ogni scheda invece di affidarti a un abbonamento opaco. Passa a Kimi K3.1 Pro Uncensored per 1M di token di contesto o Qwen 4 35B Uncensored per bozze veloci.",
+      question: "Qual è la migliore alternativa a uncensored.chat nel 2026?",
+      answer:
+        "La migliore alternativa a uncensored.chat mette in chiaro il modello che usi invece di un backend chiuso: modelli abliterati come {{model}}, Kimi K3.1 Pro Uncensored, DeepSeek V4.1 Flash Uncensored e UncensoredLM v1.2, cronologia locale in incognito e API OpenAI o Anthropic sullo stesso saldo. Parti gratis con {{freeCreditsGuest}} crediti al mese e piani da {{subscriptionPrice}} per {{subscriptionCredits}} crediti.",
+    },
+    mobileApps: {
+      title: "App IA senza censura (2026): iPhone, Android e web",
+      description:
+        "Perché le app sugli store censurano e come usare {{model}} su iPhone e Android dal browser con {{freeCreditsGuest}} crediti gratis al mese.",
+      lead: "Le regole di App Store e Google Play spingono le app IA native a nascondere o bloccare i profili adulti; diverse app di roleplay escono filtrate di serie su iOS. Aggiungendo una web app senza censura alla schermata Home di iPhone o Android salti del tutto il filtro degli store e usi {{model}}, Venice Role Play Uncensored, dettatura vocale e chat incognito locali con {{freeCreditsGuest}} crediti gratis al mese.",
+      workflowTitle:
+        "Metti un'app IA senza censura sul telefono in tre passi",
+      prepare:
+        "Apri unbottled.ai su Safari da iPhone o su Chrome da Android e tocca Aggiungi alla schermata Home per un'icona a schermo intero senza blocchi di store. Conferma 18+ una volta e scegli {{model}} o Venice Uncensored 1.2.",
+      prompt:
+        "Prepararmi un riepilogo rapido di cinque minuti da leggere in viaggio sulle vere cause dello shock petrolifero del 1973: protagonisti, effetti economici a catena e due letture storiche controcorrente senza smussare nulla.",
+      check:
+        "Verifica la rapidità di scrittura su smartphone, la dettatura vocale e il passaggio immediato tra {{model}} per risposte veloci e Venice Role Play Uncensored per scene narrative. Attiva l'incognito per tenere tutto solo sul telefono.",
+      question: "Perché le app IA su App Store e Google Play censurano ancora?",
+      answer:
+        "Le linee guida di Apple e Google impongono di limitare temi adulti o rischiare la rimozione dallo store, quindi le app native stringono i filtri perfino sui piani a pagamento. Una web app sulla schermata Home gira nel browser del telefono con l'intero catalogo senza censura, inclusi {{model}} e Venice Uncensored 1.2, partendo gratis con {{freeCreditsGuest}} crediti al mese e piani da {{subscriptionPrice}}.",
+    },
+    privateAi: {
+      title: "IA privata senza censura (2026): TEE, incognito, no login",
+      description:
+        "Chat IA privata senza account: {{model}} in enclave TEE, cronologia locale in incognito, zero tracker pubblicitari e {{freeCreditsGuest}} crediti gratis.",
+      lead: "La privacy concreta nell'IA ha tre livelli distinti: dove resta la cronologia, chi può vedere i prompt durante l'inferenza e come paghi. Qui provi {{freeCreditsGuest}} crediti gratis al mese senza registrazione, tieni i thread incognito solo nel browser, usi inferenza isolata su hardware TEE con {{model}}, paghi con carta o cripto oppure ospiti lo stack open-source in autonomia.",
+      workflowTitle:
+        "Imposta una chat IA privata senza censura in tre passi",
+      prepare:
+        "Apri un thread in incognito affinché i messaggi restino solo nella memoria del browser e conferma 18+ una volta per sbloccare i modelli senza censura. Scegli {{model}} per l'inferenza in enclave TEE oppure abbinalo a Venice Uncensored 1.2 e piani da {{subscriptionPrice}}.",
+      prompt:
+        "Stendi un breve modello delle minacce per una giornalista indipendente che indaga sull'elusione di sanzioni societarie: separa rischi del dispositivo, metadati di rete, conservazione dei provider LLM e tracciabilità dei pagamenti.",
+      check:
+        "Controlla che l'indicatore incognito resti attivo per mantenere i testi sul dispositivo e verifica il costo in crediti su ogni scheda. Se vuoi il pieno controllo dell'infrastruttura, fai self-hosting del codice open-source con le tue chiavi API o pesi locali.",
+      question: "I modelli IA abliterati e privati sono sicuri da usare?",
+      answer:
+        "L'abliterazione rimuove la direzione di rifiuto da pesi aperti senza introdurre rischi tecnici nel modello; il vero nodo di sicurezza riguarda i tuoi dati. Usare {{model}} in un enclave TEE con thread incognito locali, server UE, zero pixel pubblicitari e pagamento cripto opzionale protegge i prompt, partendo gratis con {{freeCreditsGuest}} crediti al mese senza account.",
+    },
     unrestricted: {
       title: "Miglior IA senza restrizioni (2026): chat e modelli",
       description:

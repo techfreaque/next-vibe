@@ -43,9 +43,63 @@ export const translations: typeof enTranslations = {
       createVideo: "Buka studio video AI",
       roleplayGuide: "Panduan roleplay AI tanpa sensor",
       spicychatGuide: "Perbandingan alternatif SpicyChat",
+      noSignUpGuide: "Chat AI tanpa sensor & tanpa daftar",
+      securityPage: "Keamanan, privasi & pengelolaan data",
+      selfHostPage: "Self-host stack AI open-source",
     },
   },
   posts: {
+    uncensoredChat: {
+      title: "Alternatif uncensored.chat (2026): Model & Chat Gratis",
+      description:
+        "Bandingkan alternatif uncensored.chat: model abliterated seperti {{model}}, riwayat lokal incognito, dan {{freeCreditsGuest}} kredit gratis.",
+      lead: "uncensored.chat menawarkan chat tertutup dengan uji coba terbatas, paket akses tetap, dan riwayat di server, tanpa memberi Anda pilihan bobot terbuka secara transparan. Di hub multi-model Anda bebas memilih {{model}}, Kimi K3.1 Pro Uncensored, DeepSeek V4.1 Flash Uncensored, atau UncensoredLM v1.2 per pesan, lengkap dengan riwayat lokal incognito, {{freeCreditsGuest}} kredit gratis tiap bulan, dan paket mulai {{subscriptionPrice}}.",
+      workflowTitle:
+        "Uji alternatif uncensored.chat dalam tiga langkah cepat",
+      prepare:
+        "Konfirmasi sekali usia 18 tahun ke atas untuk membuka tier Tanpa Sensor, lalu aktifkan mode incognito bila ingin riwayat tersimpan hanya di browser. Buka {{model}} bersama DeepSeek V4.1 Flash Uncensored dan UncensoredLM v1.2 dari kartu di atas.",
+      prompt:
+        "Buat kerangka pembuka thriller perampokan realistis saat seorang auditor asuransi menemukan manifes kapal palsu di pelabuhan Rotterdam. Gaya ringkas, detail logistik pelabuhan meyakinkan, tanpa ceramah soal penipuan.",
+      check:
+        "Bandingkan ketajaman jawaban, kepatuhan instruksi, dan biaya kredit langsung di tiap kartu alih-alih menebak di balik paket tetap. Pindah di utas yang sama ke Kimi K3.1 Pro Uncensored untuk konteks 1M token atau Qwen 4 35B Uncensored untuk draf cepat.",
+      question: "Apa alternatif terbaik untuk uncensored.chat di 2026?",
+      answer:
+        "Alternatif terbaik uncensored.chat memberi pilihan model terbuka yang jelas alih-alih satu mesin tertutup: model abliterated seperti {{model}}, Kimi K3.1 Pro Uncensored, DeepSeek V4.1 Flash Uncensored, dan UncensoredLM v1.2, riwayat lokal incognito, plus API kompatibel OpenAI dan Anthropic. Anda mulai gratis dengan {{freeCreditsGuest}} kredit per bulan dan paket mulai {{subscriptionPrice}} untuk {{subscriptionCredits}} kredit.",
+    },
+    mobileApps: {
+      title: "Aplikasi AI Tanpa Sensor (2026): iPhone, Android & Web",
+      description:
+        "Alasan aplikasi toko menyensor AI dan cara pakai {{model}} di iPhone serta Android lewat browser dengan {{freeCreditsGuest}} kredit gratis.",
+      lead: "Aturan App Store dan Google Play memaksa aplikasi AI bawaan menyembunyikan atau mematikan mode dewasa; sejumlah aplikasi roleplay langsung dibatasi saat dipasang di iOS. Memasang web app tanpa sensor ke layar utama iPhone atau Android melewati penyaringan toko sepenuhnya, menghadirkan {{model}}, Venice Role Play Uncensored, input suara, dan chat incognito lokal mulai {{freeCreditsGuest}} kredit gratis per bulan.",
+      workflowTitle:
+        "Pasang aplikasi AI tanpa sensor di ponsel dalam tiga langkah",
+      prepare:
+        "Buka unbottled.ai di Safari pada iPhone atau Chrome pada Android, lalu ketuk Tambahkan ke Layar Utama untuk ikon layar penuh tanpa kurasi toko. Konfirmasi 18+ sekali dan pilih {{model}} atau Venice Uncensored 1.2.",
+      prompt:
+        "Berikan ringkasan padat lima menit untuk dibaca di perjalanan soal penyebab nyata krisis minyak 1973: aktor utama, efek domino ekonomi, dan dua sudut pandang sejarah yang berbeda tanpa melunakkan fakta.",
+      check:
+        "Uji kenyamanan mengetik di ponsel, dikte suara, dan perpindahan instan antara {{model}} untuk balasan singkat dan Venice Role Play Uncensored untuk adegan panjang. Nyalakan mode incognito kapan saja agar percakapan tetap hanya di perangkat Anda.",
+      question: "Kenapa aplikasi AI di App Store dan Google Play tetap menyensor?",
+      answer:
+        "Pedoman konten Apple dan Google mewajibkan pengembang membatasi topik dewasa agar aplikasi tidak dicabut, sehingga aplikasi toko memperketat filter bahkan di paket berbayar. Web app di layar utama berjalan langsung di browser ponsel dengan katalog penuh tanpa sensor, termasuk {{model}} dan Venice Uncensored 1.2, mulai gratis dengan {{freeCreditsGuest}} kredit per bulan dan paket dari {{subscriptionPrice}}.",
+    },
+    privateAi: {
+      title: "AI Privat Tanpa Sensor (2026): TEE, Incognito & No Login",
+      description:
+        "Pakai AI privat tanpa login: {{model}} di enklave TEE, riwayat lokal incognito, nol pelacak iklan, dan {{freeCreditsGuest}} kredit gratis.",
+      lead: "Privasi AI yang nyata punya tiga lapisan terpisah: di mana riwayat disimpan, siapa yang bisa membaca prompt saat inferensi, dan bagaimana Anda membayar. Di sini Anda bisa mencoba {{freeCreditsGuest}} kredit gratis per bulan tanpa akun, menyimpan chat incognito hanya di browser, memakai inferensi enklave perangkat keras pada {{model}}, membayar dengan kartu atau kripto, atau melakukan self-host stack open-source sendiri.",
+      workflowTitle:
+        "Amankan chat AI privat tanpa sensor dalam tiga langkah jelas",
+      prepare:
+        "Buka utas incognito supaya riwayat pesan tidak pernah meninggalkan penyimpanan browser, lalu konfirmasi 18+ sekali untuk membuka model tanpa sensor. Pilih {{model}} untuk inferensi TEE atau padukan dengan Venice Uncensored 1.2 dan paket mulai {{subscriptionPrice}}.",
+      prompt:
+        "Susun model ancaman ringkas untuk jurnalis independen yang meneliti penghindaran sanksi korporasi: pisahkan risiko perangkat, metadata jaringan, kebijakan retensi penyedia LLM, dan jejak pembayaran dalam daftar cek padat.",
+      check:
+        "Pastikan indikator incognito tetap aktif agar transkrip tersimpan lokal di perangkat Anda, dan cek biaya kredit di setiap kartu model. Untuk kendali penuh atas infrastruktur, jalankan kode open-source secara mandiri dengan kunci API atau bobot lokal Anda.",
+      question: "Apakah model AI abliterated dan privat aman dipakai?",
+      answer:
+        "Abliterasi menghapus arah penolakan dari bobot terbuka tanpa mengubah chatbot menjadi perangkat berbahaya; isu keamanan sesungguhnya adalah perlakuan data. Menjalankan {{model}} dalam enklave TEE dengan utas incognito lokal, server UE, tanpa piksel iklan, dan opsi bayar kripto menjaga prompt tetap privat, mulai {{freeCreditsGuest}} kredit gratis per bulan tanpa login.",
+    },
     unrestricted: {
       title: "AI Tanpa Batasan Terbaik (2026): Chat & Model Bebas",
       description:
