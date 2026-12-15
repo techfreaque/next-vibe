@@ -417,6 +417,39 @@ class Evidence(unittest.TestCase):
             ("warn", "Caddy HTTP/3 listener configuration", {"listenerPort": "19381"}, None),
         )
 
+    def test_render_shed_of_a_hosting_network_is_counted_by_the_app_and_a_residential_one_stays_an_error(self):
+        domain = "example.test"
+        shed = {
+            "level": "error",
+            "logger": edge.FAILURE_LOGGER,
+            "msg": "handled request",
+            "status": 503,
+            "edge_phase": "peer-relay",
+            "edge_path": "/en-GB/story",
+            "surface": None,
+            "upstream": "127.0.0.1",
+            "upstream_readiness": "v1-anonymous-render-capacity",
+            "edge_request_id": "22222222-2222-4222-8222-222222222222",
+        }
+        residential = {**shed, "upstream_readiness_detail": "renderer-capacity-network"}
+        self.assertEqual(
+            host.runtime_diagnostic("caddy", json.dumps(residential), domain),
+            ("error", "Caddy application capacity returned HTTP 503"),
+        )
+        hosting = {**shed, "upstream_readiness_detail": "renderer-capacity-network-hosting"}
+        self.assertIsNone(host.runtime_diagnostic("caddy", json.dumps(hosting), domain))
+        self.assertIsNone(host.runtime_diagnostic_receipt("caddy", json.dumps(hosting), domain))
+        # The node cap and an unknown detail never count as hosting.
+        for detail in ("renderer-capacity-total", "renderer-capacity-network-hosting-x", ""):
+            event = {**shed, "upstream_readiness_detail": detail}
+            self.assertEqual(
+                host.runtime_diagnostic("caddy", json.dumps(event), domain),
+                ("error", "Caddy application capacity returned HTTP 503"),
+            )
+        # The edge reporter never reported app-counted sheds.
+        self.assertFalse(edge.is_hosting_shed(residential))
+        self.assertTrue(edge.is_hosting_shed(hosting))
+
     def test_drained_scheduled_admission_health_keeps_error_severity_and_receipts(self):
         domain = "example.test"
         drained_health = {

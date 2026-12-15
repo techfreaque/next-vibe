@@ -71,6 +71,7 @@ import {
   admitAnonymousRender,
   ANONYMOUS_RENDER_RETRY_AFTER_S,
   ANONYMOUS_RENDER_SHED_READINESS,
+  anonymousRenderShedDetail,
   type AnonymousRenderSlot,
   recordAnonymousRenderShed,
   reportAnonymousRenderLeadDelay,
@@ -404,6 +405,8 @@ interface HttpProxyContext {
   nextPort: number;
   peerAddress?: string;
   isRendererReady?: () => boolean;
+  /** Hosting/VPN ASN of a client address from the in-memory table, or null. */
+  hostingAsnOf?: (ip: string | undefined) => number | null;
   isDevSsrPriming?: () => boolean;
   pageRenderTimeoutMs?: number;
   databaseReadiness?: (requireReady?: boolean) => Promise<AbortSignal>;
@@ -512,8 +515,12 @@ export async function handleHttpProxy(
         )
       : initialAdmission;
   if (admission?.admitted === false && !req.signal.aborted) {
-    recordAnonymousRenderShed(admission, url.pathname, ctx.logger);
-    return anonymousRenderShedResponse(req, admission.scope);
+    const hostingAsn =
+      ctx.hostingAsnOf?.(
+        req.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
+      ) ?? null;
+    recordAnonymousRenderShed(admission, url.pathname, ctx.logger, hostingAsn);
+    return anonymousRenderShedResponse(req, admission.scope, hostingAsn);
   }
   const renderSlot = admission?.admitted ? admission.slot : undefined;
   // A client that leaves mid-body frees its slot even if no read is pending.
@@ -569,6 +576,7 @@ export async function handleHttpProxy(
 function anonymousRenderShedResponse(
   req: Request,
   scope: "network" | "total",
+  hostingAsn: number | null,
 ): Response {
   return new Response(req.method === "HEAD" ? null : PROXY_LOADING_HTML, {
     status: 503,
@@ -578,7 +586,7 @@ function anonymousRenderShedResponse(
       "cache-control": "no-store",
       "server-timing": proxyTimingHeader("anonymous-render-capacity"),
       "x-ha-readiness": ANONYMOUS_RENDER_SHED_READINESS,
-      "x-ha-readiness-detail": `renderer-capacity-${scope}`,
+      "x-ha-readiness-detail": anonymousRenderShedDetail(scope, hostingAsn),
     },
   });
 }

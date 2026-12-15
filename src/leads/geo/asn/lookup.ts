@@ -106,6 +106,24 @@ async function asnTableNow(logger: EndpointLogger): Promise<AsnTable | null> {
   return state.loading;
 }
 
+/**
+ * Hosting/VPN ASN from the table already in memory, never waiting on the
+ * database: the caller is a path that runs while the database is congested
+ * (the anonymous render gate). A stale or missing table starts a background
+ * refresh; until it lands the address reads as not hosting (the conservative
+ * answer: the caller keeps treating it as a real visitor).
+ */
+export function hostingAsnFromCache(
+  ip: string | null | undefined,
+  logger: EndpointLogger,
+): number | null {
+  const state = cache();
+  if (Date.now() - state.checkedAt >= RECHECK_MS) {
+    void asnTableNow(logger);
+  }
+  return ip && state.table ? lookupHostingAsn(state.table, ip) : null;
+}
+
 /** Force the next lookup to re-read the stored version (after an update). */
 export function invalidateAsnCache(): void {
   globalThis.__vibeAsnCache = { ...cache(), checkedAt: 0, loading: null };

@@ -24,8 +24,10 @@ import {
   ANONYMOUS_RENDERS_PER_NETWORK,
   ANONYMOUS_RENDERS_TOTAL,
   anonymousRenderLimits,
+  anonymousRenderShedDetail,
   anonymousRendersInFlight,
   clientNetworkKey,
+  recordAnonymousRenderShed,
   reportAnonymousRenderLeadDelay,
   resetAnonymousRenderLimit,
   waitForAnonymousRender,
@@ -456,5 +458,48 @@ describe("proxy admission", () => {
     }
     expect(await Promise.all(pages)).toEqual(Array<number>(10).fill(200));
     expect(anonymousRendersInFlight()).toBe(0);
+  });
+});
+
+describe("hosting-network sheds", () => {
+  it("marks only a network-cap shed of a hosting ASN as hosting", () => {
+    expect(anonymousRenderShedDetail("network", 4134)).toBe(
+      "renderer-capacity-network-hosting",
+    );
+    // A residential network (no hosting ASN) stays a plain network shed.
+    expect(anonymousRenderShedDetail("network", null)).toBe(
+      "renderer-capacity-network",
+    );
+    // The node cap says nothing about who asked.
+    expect(anonymousRenderShedDetail("total", 4134)).toBe(
+      "renderer-capacity-total",
+    );
+  });
+
+  it("counts hosting sheds with network, locale and ASN evidence in one outcome", async () => {
+    const info = mock((_message: string, ..._metadata: LoggerMetadata[]) => {});
+    const refusal = {
+      admitted: false as const,
+      scope: "network" as const,
+      network: "198.51.0.0/16",
+      networkInFlight: 4,
+      totalInFlight: 16,
+    };
+    const spy = { ...logger, info };
+    recordAnonymousRenderShed(refusal, "/fr-FR/story/self-host", spy, 64512);
+    recordAnonymousRenderShed(refusal, "/en-GB/story", spy, 64512);
+    recordAnonymousRenderShed(refusal, "/en-GB/story/business", spy, null);
+    await Bun.sleep(1100);
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.ANONYMOUS_RENDER_SHED,
+      expect.objectContaining({
+        outcomeCount: 3,
+        networkCapShed: 3,
+        hostingNetworkShed: 2,
+        hostingAsns: "AS64512 x2",
+        topNetworks: "198.51.0.0/16 x3",
+        topLocales: "en-GB x2, fr-FR x1",
+      }),
+    );
   });
 });

@@ -758,6 +758,8 @@ def runtime_diagnostic_receipt(role, line, domain):
             status = event.get("status")
             if type(status) is not int or not 400 <= status < 600:
                 return None
+            if reporter.is_hosting_shed(event):
+                return None  # Counted by the app with its evidence.
             if reporter.is_app_counted(event):
                 surface = "application capacity"
             elif event.get("edge_path") == "/_ha/admit":

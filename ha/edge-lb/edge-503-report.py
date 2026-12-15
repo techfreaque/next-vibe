@@ -61,6 +61,11 @@ NOT_USER_SURFACES = {"ha-admission-health"}
 # page from the peer. Reporting them again made one shed burst (2026-12-11
 # 09:37-09:52, 329 counted sheds) look like a 304-request edge outage.
 APP_COUNTED_READINESS = {"v1-anonymous-render-capacity"}
+# A network-cap shed of a hosting/VPN ASN (the app's offline table): the cap
+# refusing a scraper is the defence working, so the app's counted outcome
+# (network, count, locales, ASN) is the record. A shed of any other network
+# refused a real visitor and stays an error row.
+HOSTING_SHED_DETAIL = "renderer-capacity-network-hosting"
 MAX_PENDING = 200
 FIRST_RUN_LOOKBACK = datetime.timedelta(minutes=2)
 SAMPLE_IDS = 5
@@ -69,7 +74,7 @@ ARCHIVE_PREFIX = "edge-failures-"
 READINESS_DETAIL = re.compile(
     r"(?:db-(?:not-writable-primary|payload-mismatch|(?:connect|query)-(?:[A-Z0-9_]{2,32}|failed|timeout))"
     r"|renderer-(?:(?:http-[1-5][0-9]{2}|deadline|closed-before-response|connection-refused|socket-error)"
-    r"(?:-cpu-steal-(?:[3-9][0-9]|100)pct-[1-9][0-9]{0,8}ms)?|capacity-(?:network|total))"
+    r"(?:-cpu-steal-(?:[3-9][0-9]|100)pct-[1-9][0-9]{0,8}ms)?|capacity-(?:network-hosting|network|total))"
     r"|sample-stale)"
 )
 LEAD_FAILURE = re.compile(
@@ -151,6 +156,10 @@ def is_reportable_failure(event: dict) -> bool:
 
 def is_app_counted(event: dict) -> bool:
     return event.get("upstream_readiness") in APP_COUNTED_READINESS
+
+
+def is_hosting_shed(event: dict) -> bool:
+    return is_app_counted(event) and readiness_detail(event) == HOSTING_SHED_DETAIL
 
 
 def text(value: object) -> str:

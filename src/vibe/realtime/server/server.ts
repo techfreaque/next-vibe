@@ -29,6 +29,7 @@ import type { ServerWebSocket } from "bun";
 import { z } from "zod";
 
 import { REQUEST_ID_HEADER_NAME } from "@/env/constants";
+import { hostingAsnFromCache } from "@/leads/geo/asn/lookup";
 
 import { coreEnv } from "../../core/env";
 import type { CountryLanguage } from "../../core/i18n/core/config";
@@ -909,6 +910,13 @@ export function startWebSocketServer(
           performance.now() - handshakeStartedAt,
         );
 
+        // A self-hub caller is waiting on the principal's private channel.
+        // A guest upgrade would report the signal as ready before its first
+        // subscribe is denied. Fail the handshake so the caller sees the loss.
+        if (selfHub && auth?.source === "rejected-query") {
+          return new Response("Self-hub identity rejected", { status: 403 });
+        }
+
         if (!auth) {
           const cookieHeader = req.headers.get("cookie") ?? "";
           const credentials = describeWsUpgradeCredentials(
@@ -1257,6 +1265,7 @@ export function startWebSocketServer(
           };
         },
         isRendererReady: options.isRendererReady,
+        hostingAsnOf: (ip) => hostingAsnFromCache(ip, logger),
         isDevSsrPriming: options.isDevSsrPriming,
         isShuttingDown: () => shuttingDown,
       });

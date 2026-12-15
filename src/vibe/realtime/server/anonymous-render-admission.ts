@@ -64,6 +64,22 @@ export const ANONYMOUS_RENDER_RETRY_AFTER_S = 5;
  * the shed is counted here as ANONYMOUS_RENDER_SHED, not an edge failure.
  */
 export const ANONYMOUS_RENDER_SHED_READINESS = "v1-anonymous-render-capacity";
+/**
+ * `X-HA-Readiness-Detail` of a shed answer: the cap that refused, and for a
+ * network cap whether the network is a hosting/VPN ASN in our offline table.
+ * The host monitor counts a hosting-network shed as the app's own outcome
+ * (the sheds are the defence working) and keeps a shed of any other network
+ * an error: a real visitor was refused.
+ */
+export function anonymousRenderShedDetail(
+  scope: "network" | "total",
+  hostingAsn: number | null,
+): string {
+  return scope === "network" && hostingAsn !== null
+    ? "renderer-capacity-network-hosting"
+    : `renderer-capacity-${scope}`;
+}
+
 /** Floor of the adaptive node limit: anonymous pages never stop entirely. */
 export const ANONYMOUS_RENDERS_MIN_TOTAL = 4;
 
@@ -345,6 +361,11 @@ interface ShedBatch {
   byScope: Record<"network" | "total", number>;
   networks: Map<string, number>;
   paths: Map<string, number>;
+  /** Locale segment of the shed page paths (en-GB, fr-FR, ...). */
+  locales: Map<string, number>;
+  /** Hosting ASN of the shed network, when it is a hosting/VPN network. */
+  hostingAsns: Map<string, number>;
+  hostingShed: number;
   maxTotalInFlight: number;
 }
 
@@ -366,6 +387,7 @@ export function recordAnonymousRenderShed(
   refusal: Extract<AnonymousRenderAdmission, { admitted: false }>,
   pathname: string,
   logger: EndpointLogger,
+  hostingAsn: number | null = null,
 ): void {
   if (!shedBatch) {
     const batch: ShedBatch = {
@@ -373,6 +395,9 @@ export function recordAnonymousRenderShed(
       byScope: { network: 0, total: 0 },
       networks: new Map(),
       paths: new Map(),
+      locales: new Map(),
+      hostingAsns: new Map(),
+      hostingShed: 0,
       maxTotalInFlight: 0,
     };
     shedBatch = batch;
@@ -392,6 +417,9 @@ export function recordAnonymousRenderShed(
           : null,
         topNetworks: topEntries(batch.networks, 5),
         topPaths: topEntries(batch.paths, 5),
+        topLocales: topEntries(batch.locales, 5),
+        hostingNetworkShed: batch.hostingShed,
+        hostingAsns: topEntries(batch.hostingAsns, 5),
       });
     }, SHED_REPORT_BATCH_MS);
   }
@@ -407,4 +435,15 @@ export function recordAnonymousRenderShed(
   );
   const route = sanitizeRoutePath(pathname);
   shedBatch.paths.set(route, (shedBatch.paths.get(route) ?? 0) + 1);
+  const locale = /^\/([a-z]{2}-(?:[A-Z]{2}|GLOBAL))(?:\/|$)/.exec(
+    pathname,
+  )?.[1];
+  if (locale) {
+    shedBatch.locales.set(locale, (shedBatch.locales.get(locale) ?? 0) + 1);
+  }
+  if (hostingAsn !== null) {
+    shedBatch.hostingShed++;
+    const key = `AS${String(hostingAsn)}`;
+    shedBatch.hostingAsns.set(key, (shedBatch.hostingAsns.get(key) ?? 0) + 1);
+  }
 }
