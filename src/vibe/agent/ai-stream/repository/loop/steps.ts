@@ -45,6 +45,7 @@ import {
   readImageOutputTokens,
   readStepUpstreamCost,
   TokenAccumulator,
+  withoutFailoverTokens,
 } from "./token-accumulator";
 
 /**
@@ -968,11 +969,19 @@ export function onStepFinish(
     hourWriteTokens,
     imageOutputTokens,
   };
-  TokenAccumulator.accumulate(state.p.ctx, stepTokens);
+  const upstream = readStepUpstreamCost(stepResult.providerMetadata);
+  // A NanoGPT step failed over to the model's next route reports that
+  // route's usage: those tokens are on the failover charge row, so the
+  // turn's own row never counts them a second time.
+  TokenAccumulator.accumulate(
+    state.p.ctx,
+    upstream.nanoGptRouteFailover === undefined
+      ? stepTokens
+      : withoutFailoverTokens(stepTokens),
+  );
   // This step's images are billed from its real usage now; only images of a
   // later, cut-off step are left for the abort path's estimate.
   state.p.ctx.stepImageCount = 0;
-  const upstream = readStepUpstreamCost(stepResult.providerMetadata);
   const stepCharge = TokenAccumulator.recordUpstreamCost(
     state.p.ctx,
     modelConfig,

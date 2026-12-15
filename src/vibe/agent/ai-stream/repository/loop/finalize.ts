@@ -345,6 +345,7 @@ export async function runAbortHandler(
     ctx: state.p.ctx,
     completedCharge,
     openUncensoredSettled: Boolean(await state.takeWireCharge?.()),
+    cutOffStepFailedOver: state.cutOffStepFailedOver?.() ?? false,
     settledNativeUsage: state.p.nativeMeter?.reading(),
     logger: state.p.logger,
     threadId: state.p.threadId,
@@ -404,15 +405,26 @@ export async function complete(
       modelConfig.apiProvider === ApiProvider.CLAUDE_CODE ||
       modelConfig.apiProvider === ApiProvider.NATIVE_AGENT,
   );
-  const sdkTotals = {
-    inputTokens: usageData.inputTokens ?? 0,
-    outputTokens: usageData.outputTokens ?? 0,
-    cachedInputTokens,
-    imageOutputTokens: readImageOutputTokens(
-      usageData,
-      producedImageFile(generatedFiles),
-    ),
-  };
+  // A single-request turn a NanoGPT failover served reports the next
+  // route's usage: those tokens are on the failover charge row.
+  const aggregateFailedOver =
+    readStepUpstreamCost(providerMeta).nanoGptRouteFailover !== undefined;
+  const sdkTotals = aggregateFailedOver
+    ? {
+        inputTokens: 0,
+        outputTokens: 0,
+        cachedInputTokens: 0,
+        imageOutputTokens: 0,
+      }
+    : {
+        inputTokens: usageData.inputTokens ?? 0,
+        outputTokens: usageData.outputTokens ?? 0,
+        cachedInputTokens,
+        imageOutputTokens: readImageOutputTokens(
+          usageData,
+          producedImageFile(generatedFiles),
+        ),
+      };
   // Models without tools never register onStepFinish, so their single step's
   // real upstream cost is read from the aggregate provider metadata here.
   // A turn whose steps were tracked but all delivered nothing (empty steps
@@ -464,7 +476,7 @@ export async function complete(
   } = TokenAccumulator.finalize(
     state.p.ctx,
     sdkTotals,
-    providerCacheWriteTokens,
+    aggregateFailedOver ? 0 : providerCacheWriteTokens,
   );
   const finalTotalTokens =
     finalUncachedInputTokens + finalCachedInputTokens + finalOutputTokens;

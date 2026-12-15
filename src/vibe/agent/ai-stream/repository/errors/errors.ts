@@ -576,6 +576,12 @@ export class AbortErrorHandler {
     ctx: ToolExecutionContextImpl;
     completedCharge: { messageId: string | null; creditCost: number } | null;
     openUncensoredSettled?: boolean;
+    /**
+     * The cut-off step was failed over to the model's next route mid-stream
+     * (NanoGPT -> OpenUncensored): billCompletedSteps already deducted that
+     * request as its own charge row, so no cut-off estimate is billed here.
+     */
+    cutOffStepFailedOver?: boolean;
     settledNativeUsage?: NativeMeteredTokens | undefined;
     logger: EndpointLogger;
     threadId: string;
@@ -718,10 +724,21 @@ export class AbortErrorHandler {
             streamAbort !== null && isProviderTimeoutAbort(streamAbort);
           const billsCutOffStep =
             !params.openUncensoredSettled &&
+            !params.cutOffStepFailedOver &&
             (!providerTimedOut ||
               ctx.stepHasAnswerText ||
               cutOffImageCount > 0);
-          if (!billsCutOffStep && !params.openUncensoredSettled) {
+          if (params.cutOffStepFailedOver) {
+            logger.info(
+              "[AI Stream] Cut-off step was served by the failover route - billed as its own charge row",
+              {
+                model,
+                apiProvider: modelConfig.apiProvider,
+                abortReason: streamAbort?.reason ?? error.name,
+                estimatedCredits: stepEstimate.credits,
+              },
+            );
+          } else if (!billsCutOffStep && !params.openUncensoredSettled) {
             logger.info(
               "[AI Stream] Provider timed out before any answer text - cut-off step not billed",
               {

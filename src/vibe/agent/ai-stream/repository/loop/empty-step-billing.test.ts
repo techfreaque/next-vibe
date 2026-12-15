@@ -385,6 +385,48 @@ describe("turn completion (models without tools)", () => {
     expect(rows[1]?.type === "model" && rows[1].settlesTurnHolds).toBeFalsy();
   });
 
+  it("counts a failed-over NanoGPT step's tokens only on the failover row", async () => {
+    const { loop, ctx, run } = setup(
+      ChatModelId.GLM_5_3_UNCENSORED,
+      chunkStream({ content: "Answer", finishReason: "stop" }),
+    );
+    const deduct = spyOn(
+      ctx.dbWriter,
+      "deductAndEmitCredits",
+    ).mockResolvedValue(undefined);
+    // Step 1: served by NanoGPT itself.
+    onStepFinish(loop, {
+      ...EMPTY_STEP,
+      text: "Looked it up.",
+      toolCallCount: 1,
+      finishReason: "tool-calls",
+      providerMetadata: { [ApiProvider.NANO_GPT]: { usage: { cost: 0.001 } } },
+    });
+    // Step 2: failed over; the usage is the next route's.
+    onStepFinish(loop, {
+      ...EMPTY_STEP,
+      text: "Answer",
+      usage: { inputTokens: 4000, outputTokens: 900, totalTokens: 4900 },
+      providerMetadata: {
+        [ApiProvider.NANO_GPT]: {
+          routeFailover: "openuncensored:glm-5.3-uncensored",
+          usage: { cost: 0.0004 },
+        },
+      },
+    });
+    expect(ctx.tokenStepCount).toBe(2);
+    expect(ctx.tokenOutput).toBe(200);
+    expect(ctx.tokenUncachedInput).toBe(500);
+
+    await complete(loop, run());
+
+    expect(deduct.mock.calls[0]?.[0]).toMatchObject({
+      apiProvider: loop.p.modelConfig.apiProvider,
+      turnBudget: { totalInputTokens: 500, totalOutputTokens: 200 },
+      upstreamCost: { upstreamCostUsd: 0.0014 },
+    });
+  });
+
   it("bills nothing for an empty stream that still reported usage", async () => {
     const { loop, run, billed, errorContents } = setup(
       ChatModelId.GROK_4_7,
@@ -955,6 +997,70 @@ describe("cut-off step on abort", () => {
         type: "model",
         providerJob: { providerJobId: cachedId },
       });
+    },
+  );
+
+  it.each([true, false])(
+    "a user stop while a NanoGPT failover serves the step charges once (failed over: %s)",
+    async (failedOver) => {
+      const { loop, ctx } = setup(ChatModelId.GLM_5_3_UNCENSORED, "");
+      const deduct = spyOn(
+        ctx.dbWriter,
+        "deductAndEmitCredits",
+      ).mockResolvedValue(undefined);
+      spyOn(loop, "cutOffStepFailedOver").mockReturnValue(failedOver);
+      const failoverCost = {
+        upstreamCostUsd: 0,
+        fallbackCostUsd: 0.0009,
+        billingBasis: "token_price" as const,
+        upstreamProvider: ApiProvider.OPENUNCENSORED,
+        requestType: "chat-turn" as const,
+      };
+      spyOn(loop, "takeRouteFailoverCharges").mockResolvedValue(
+        failedOver
+          ? [
+              {
+                apiProvider: ApiProvider.OPENUNCENSORED,
+                providerModel: "glm-5.3-uncensored",
+                credits: 0.3,
+                upstreamCost: failoverCost,
+                tokenUsage: { cachedInputTokens: 0, cacheWriteTokens: 0 },
+                tokens: { inputTokens: 40, outputTokens: 9 },
+                providerJob: { providerJobId: "ou_inflight_fixture" },
+                requestCount: 1,
+              },
+            ]
+          : [],
+      );
+      ctx.currentAssistantMessageId = crypto.randomUUID();
+      ctx.currentAssistantContent = "Partial answer from the failover route.";
+      ctx.stepHasAnswerText = true;
+      const error = new StreamAbortError(AbortReason.USER_CANCELLED);
+      loop.p.streamAbortController.abort(error);
+      await runAbortHandler(loop, error);
+
+      // A zero-amount call only releases the turn's holds (no ledger row).
+      const debits = deduct.mock.calls
+        .map(([params]) => params)
+        .filter((params) => params.amount > 0);
+      expect(debits).toHaveLength(1);
+      const debit = debits[0];
+      if (failedOver) {
+        // Only the in-flight failover request, never a cut-off estimate too.
+        expect(debit).toMatchObject({
+          amount: 0.3,
+          apiProvider: ApiProvider.OPENUNCENSORED,
+          providerJob: { providerJobId: "ou_inflight_fixture" },
+        });
+      } else {
+        // No failover: the cut-off step is billed as before.
+        expect(debit).toMatchObject({
+          type: "model",
+          apiProvider: loop.p.modelConfig.apiProvider,
+          settlesTurnHolds: true,
+        });
+        expect(debit?.amount).toBeGreaterThan(0);
+      }
     },
   );
 

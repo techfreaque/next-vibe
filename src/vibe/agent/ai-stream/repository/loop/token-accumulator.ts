@@ -374,13 +374,17 @@ export function readStepUpstreamCost(
       : undefined;
   const usage = entry?.usage;
   const reportedUsage = usage ?? null;
+  const nanoGptRouteFailover =
+    providerMetadata?.[ApiProvider.NANO_GPT]?.routeFailover;
+  const failedOver =
+    typeof nanoGptRouteFailover === "string" && nanoGptRouteFailover !== ""
+      ? { nanoGptRouteFailover }
+      : {};
   if (!isJsonRecord(usage)) {
     const nanoGptCostEvidence =
       providerMetadata?.[ApiProvider.NANO_GPT]?.missingCostEvidence;
     const routeFailover =
       providerMetadata?.[ApiProvider.OPENUNCENSORED]?.routeFailover;
-    const nanoGptRouteFailover =
-      providerMetadata?.[ApiProvider.NANO_GPT]?.routeFailover;
     return {
       costUsd: null,
       provider,
@@ -389,10 +393,7 @@ export function readStepUpstreamCost(
       ...(typeof routeFailover === "string" && routeFailover !== ""
         ? { routeFailover }
         : {}),
-      ...(typeof nanoGptRouteFailover === "string" &&
-      nanoGptRouteFailover !== ""
-        ? { nanoGptRouteFailover }
-        : {}),
+      ...failedOver,
     };
   }
   const upstream = isJsonRecord(usage.costDetails)
@@ -411,6 +412,23 @@ export function readStepUpstreamCost(
     ...(costs.length === 0 && costKey !== undefined
       ? { metadataProvider: costKey }
       : {}),
+    ...failedOver,
+  };
+}
+
+/**
+ * A step's counters without the tokens a mid-stream route failover served:
+ * those are carried by the failover request's own charge row.
+ */
+export function withoutFailoverTokens(step: StepTokens): StepTokens {
+  return {
+    ...step,
+    inputTokens: 0,
+    outputTokens: 0,
+    cachedInputTokens: 0,
+    cacheWriteTokens: 0,
+    hourWriteTokens: 0,
+    imageOutputTokens: 0,
   };
 }
 

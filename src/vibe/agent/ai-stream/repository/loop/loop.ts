@@ -68,7 +68,10 @@ import { DEFAULT_TURN_STEP_LIMIT } from "../../../chat/settings/constants";
 import { findTrailingRepetitionLoop } from "../../../chat/threads/[threadId]/messages/repetition-loop";
 import { ApiProvider, calculateCreditCost } from "../../../models/models";
 import type { ChatModelOption } from "../../models";
-import { takeNanoGptRouteFailoverCharges } from "../../providers/nano-gpt";
+import {
+  nanoGptRouteFailoversStarted,
+  takeNanoGptRouteFailoverCharges,
+} from "../../providers/nano-gpt";
 import { NativeGatewayPump } from "../../providers/native-agent/gateway-pump";
 import {
   GARBLED_REPLACE_HEADER,
@@ -263,6 +266,15 @@ export class StreamLoop implements StreamLoopState {
   /** Step-billed model whose mid-stream failovers are their own rows. */
   private failoverBillingModel?: LanguageModel;
   private failoverCharges?: RouteFailoverCharge[];
+  /** Failovers the step-billed model had started when this step began. */
+  private failoversAtStepStart = 0;
+
+  cutOffStepFailedOver(): boolean {
+    return (
+      nanoGptRouteFailoversStarted(this.failoverBillingModel) >
+      this.failoversAtStepStart
+    );
+  }
 
   private turnRequestType(): "cron-turn" | "headless-turn" | "chat-turn" {
     const { toolExecutionContext } = this.p;
@@ -1285,6 +1297,9 @@ export class StreamLoop implements StreamLoopState {
       model: languageModel,
       messages: withSdkImageFileParts(messages),
       onStepStart: ({ stepNumber }): void => {
+        this.failoversAtStepStart = nanoGptRouteFailoversStarted(
+          this.failoverBillingModel,
+        );
         this.p.timing?.startStep(stepNumber);
       },
       onLanguageModelCallEnd: ({

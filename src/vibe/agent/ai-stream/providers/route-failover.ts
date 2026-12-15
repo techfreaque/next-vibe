@@ -81,6 +81,58 @@ interface FailoverAttempt {
   completionTokens: number | null;
   cachedTokens: number | null;
   reasoningTokens: number | null;
+  /**
+   * Receipts of earlier upstream attempts inside this failover request (a
+   * mid-stream retry on the next route announces a new receipt): each was
+   * charged, so they are summed, never replaced.
+   */
+  earlier: {
+    costUsd: number | null;
+    promptTokens: number | null;
+    completionTokens: number | null;
+    cachedTokens: number | null;
+    reasoningTokens: number | null;
+  };
+}
+
+function addCount(a: number | null, b: number | null): number | null {
+  return a === null ? b : b === null ? a : a + b;
+}
+
+/** Fold the current attempt's receipt into `earlier` (a new receipt starts). */
+function closeReceipt(attempt: FailoverAttempt): void {
+  const { earlier } = attempt;
+  earlier.costUsd = addCount(earlier.costUsd, attempt.costUsd);
+  earlier.promptTokens = addCount(earlier.promptTokens, attempt.promptTokens);
+  earlier.completionTokens = addCount(
+    earlier.completionTokens,
+    attempt.completionTokens,
+  );
+  earlier.cachedTokens = addCount(earlier.cachedTokens, attempt.cachedTokens);
+  earlier.reasoningTokens = addCount(
+    earlier.reasoningTokens,
+    attempt.reasoningTokens,
+  );
+  attempt.costUsd = null;
+  attempt.promptTokens = null;
+  attempt.completionTokens = null;
+  attempt.cachedTokens = null;
+  attempt.reasoningTokens = null;
+}
+
+/** The request's receipts summed: earlier attempts plus the current one. */
+function receiptTotals(attempt: FailoverAttempt): FailoverAttempt["earlier"] {
+  const { earlier } = attempt;
+  return {
+    costUsd: addCount(earlier.costUsd, attempt.costUsd),
+    promptTokens: addCount(earlier.promptTokens, attempt.promptTokens),
+    completionTokens: addCount(
+      earlier.completionTokens,
+      attempt.completionTokens,
+    ),
+    cachedTokens: addCount(earlier.cachedTokens, attempt.cachedTokens),
+    reasoningTokens: addCount(earlier.reasoningTokens, attempt.reasoningTokens),
+  };
 }
 
 /** OpenUncensored-only request fields the next route does not take. */
@@ -131,8 +183,10 @@ function observeChunk(
 ): void {
   const receiptId = readNanoGptStreamReceiptId(chunk);
   if (receiptId !== undefined) {
+    if (attempt.requestId !== null && receiptId !== attempt.requestId) {
+      closeReceipt(attempt);
+    }
     attempt.requestId = receiptId;
-    attempt.costUsd = null;
   }
   attempt.outputChars += deltaChars(chunk);
   attempt.costUsd =
@@ -271,6 +325,13 @@ export class RouteFailoverAttempts {
       completionTokens: null,
       cachedTokens: null,
       reasoningTokens: null,
+      earlier: {
+        costUsd: null,
+        promptTokens: null,
+        completionTokens: null,
+        cachedTokens: null,
+        reasoningTokens: null,
+      },
     };
     this.attempts.push(attempt);
     this.startedCount += 1;
@@ -320,8 +381,9 @@ export class RouteFailoverAttempts {
     operation: UsageRequestType,
   ): RouteFailoverCharge | null {
     const { route } = this;
+    const totals = receiptTotals(attempt);
     const usageReported =
-      attempt.promptTokens !== null || attempt.completionTokens !== null;
+      totals.promptTokens !== null || totals.completionTokens !== null;
     const evidence = {
       operation,
       apiProvider: route.apiProvider,
@@ -331,12 +393,12 @@ export class RouteFailoverAttempts {
       endedBy: attempt.endedBy ?? "settlement",
       wireBytes: attempt.wireBytes,
       outputChars: attempt.outputChars,
-      reportedCostUsd: attempt.costUsd,
-      reportedInputTokens: attempt.promptTokens,
-      reportedOutputTokens: attempt.completionTokens,
+      reportedCostUsd: totals.costUsd,
+      reportedInputTokens: totals.promptTokens,
+      reportedOutputTokens: totals.completionTokens,
     };
     if (
-      attempt.costUsd === null &&
+      totals.costUsd === null &&
       !usageReported &&
       attempt.outputChars === 0
     ) {
@@ -347,13 +409,13 @@ export class RouteFailoverAttempts {
       );
       return null;
     }
-    const estimatedInput = attempt.promptTokens === null;
-    const estimatedOutput = attempt.completionTokens === null;
-    const inputTokens = attempt.promptTokens ?? attempt.estimatedInputTokens;
+    const estimatedInput = totals.promptTokens === null;
+    const estimatedOutput = totals.completionTokens === null;
+    const inputTokens = totals.promptTokens ?? attempt.estimatedInputTokens;
     const outputTokens =
-      attempt.completionTokens ?? Math.ceil(attempt.outputChars / 3.5);
-    const cachedInputTokens = Math.min(inputTokens, attempt.cachedTokens ?? 0);
-    const reported = attempt.costUsd;
+      totals.completionTokens ?? Math.ceil(attempt.outputChars / 3.5);
+    const cachedInputTokens = Math.min(inputTokens, totals.cachedTokens ?? 0);
+    const reported = totals.costUsd;
     const listedUsd =
       reported === null
         ? calculateTokenCostUsd(
@@ -387,10 +449,10 @@ export class RouteFailoverAttempts {
       tokens: {
         input: inputTokens,
         output: outputTokens,
-        reportedInput: attempt.promptTokens,
-        reportedOutput: attempt.completionTokens,
+        reportedInput: totals.promptTokens,
+        reportedOutput: totals.completionTokens,
         reportedTotal: null,
-        reasoning: attempt.reasoningTokens,
+        reasoning: totals.reasoningTokens,
         cacheRead: cachedInputTokens,
         cacheWrite: 0,
         estimatedInput,

@@ -146,6 +146,11 @@ export interface StreamLoopState {
    * theirs in `takeWireCharge().failoverCharges`.
    */
   takeRouteFailoverCharges?(): Promise<RouteFailoverCharge[]>;
+  /**
+   * The step in flight was failed over to the model's next route: its
+   * output is that route's own charge row, never a cut-off estimate here.
+   */
+  cutOffStepFailedOver?(): boolean;
 
   advanceTip(
     messageId: string | null,

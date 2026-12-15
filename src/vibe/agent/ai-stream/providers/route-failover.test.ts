@@ -18,13 +18,18 @@ import { z } from "zod";
 import { OPENUNCENSORED_BASE_URL } from "../../models/model-prices/providers/openuncensored";
 import { ApiProvider, upstreamCostToCredits } from "../../models/models";
 import { ChatModelId, chatModelOptionsPool } from "../models";
-import { createNanoGPT, takeNanoGptRouteFailoverCharges } from "./nano-gpt";
+import {
+  createNanoGPT,
+  nanoGptRouteFailoversStarted,
+  takeNanoGptRouteFailoverCharges,
+} from "./nano-gpt";
 import {
   GARBLED_REPLACE_HEADER,
   garbledRetryMarkerSchema,
   ROUTE_FAILOVER_RULE,
 } from "./openrouter/garbled-guard";
 import { createOpenUncensored, takeOpenUncensoredCharge } from "./openuncensored";
+import { RouteFailoverAttempts } from "./route-failover";
 import { clearRouteStalls, isRouteStalled } from "./route-stall-breaker";
 
 const OU_ROUTE = chatModelOptionsPool.find(
@@ -597,8 +602,9 @@ describe("NanoGPT mid-stream route failover (malformed tool call on both attempt
         upstreamProvider: ApiProvider.OPENUNCENSORED,
       },
     });
-    // Settled once.
+    // Settled once; the started count (cut-off billing) is never reset.
     expect(takeNanoGptRouteFailoverCharges(harness.model, "chat-turn")).toEqual([]);
+    expect(nanoGptRouteFailoversStarted(harness.model)).toBe(1);
   });
 
   it("never fails over after answer text when the consumer cannot replace it", async () => {
@@ -633,5 +639,46 @@ describe("NanoGPT mid-stream route failover (malformed tool call on both attempt
     expect(result.text).toBe("Full answer");
     expect(harness.ouBodies()).toHaveLength(1);
     expect(takeNanoGptRouteFailoverCharges(harness.model, "chat-turn")).toHaveLength(1);
+  });
+});
+
+describe("RouteFailoverAttempts receipts", () => {
+  it("sums every upstream receipt of one failover request", async () => {
+    if (!NANO_ROUTE) {
+      expect.unreachable("GLM 5.3 Uncensored needs a NanoGPT route");
+    }
+    const logger = createEndpointLogger(false, defaultLocale);
+    spyOn(logger, "info").mockImplementation(() => undefined);
+    // A mid-stream retry on the next route: two receipts, both charged.
+    const body = `${sse(
+      { choices: [], nano_gpt_receipt_id: "nano_first" },
+      {
+        choices: [],
+        usage: { prompt_tokens: 40, completion_tokens: 5, cost: 0.001 },
+      },
+      { choices: [], nano_gpt_receipt_id: "nano_second" },
+      { choices: [{ index: 0, delta: { content: "Done" } }] },
+      {
+        choices: [],
+        usage: { prompt_tokens: 40, completion_tokens: 12, cost: 0.002 },
+      },
+    )}data: [DONE]\n\n`;
+    const attempts = new RouteFailoverAttempts(
+      NANO_ROUTE,
+      () =>
+        Promise.resolve(
+          new Response(body, {
+            headers: { "content-type": "text/event-stream", "x-request-id": "nano_first" },
+          }),
+        ),
+      logger,
+    );
+    const response = await attempts.start(JSON.stringify({ model: "x", stream: true }), undefined);
+    await response.text();
+
+    const [charge] = attempts.take("chat-turn");
+    expect(charge?.upstreamCost.upstreamCostUsd).toBeCloseTo(0.003, 10);
+    expect(charge?.tokens).toEqual({ inputTokens: 80, outputTokens: 17 });
+    expect(charge?.credits).toBe(upstreamCostToCredits(0.003, NANO_ROUTE));
   });
 });
