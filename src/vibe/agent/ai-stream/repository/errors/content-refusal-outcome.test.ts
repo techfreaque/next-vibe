@@ -101,11 +101,14 @@ it("counts an unbilled provider content refusal and keeps a billed one an error"
       expect(emitted?.errorType).toBe(StreamErrorType.CONTENT_FILTERED);
       // Prod 12-08: OpenRouter refuses every Anthropic/Google/OpenAI request
       // of the account, so the next turn must take the model's next route.
-      expect(isRouteStalled(route)).toBe(true);
+      // One thread's refusal holds the route for that thread only; others
+      // keep it until a second thread is refused (598971cab3).
+      expect(isRouteStalled(route, Date.now(), THREAD_ID)).toBe(true);
+      expect(isRouteStalled(route)).toBe(false);
     } else {
       expect(error).toHaveBeenCalled();
       expect(emitted?.errorType).toBe(StreamErrorType.STREAM_ERROR);
-      expect(isRouteStalled(route)).toBe(false);
+      expect(isRouteStalled(route, Date.now(), THREAD_ID)).toBe(false);
     }
   }
   clearRouteStalls();
@@ -115,9 +118,7 @@ it("preserves the provider failure when the SDK result has no completed step", a
   const logger = createEndpointLogger(false, defaultLocale);
   const logError = spyOn(logger, "error").mockImplementation(() => undefined);
   const dbWriter = makeWriter();
-  const emit = spyOn(dbWriter, "emitErrorMessage").mockResolvedValue(
-    undefined,
-  );
+  const emit = spyOn(dbWriter, "emitErrorMessage").mockResolvedValue(undefined);
   await StreamErrorHandler.handleStreamError({
     error: new NoOutputGeneratedError({
       message: "No output generated. Check the stream for errors.",
@@ -175,9 +176,7 @@ it("presents an unbilled turn on a held provider account as temporarily unavaila
   const info = spyOn(logger, "info").mockImplementation(() => undefined);
   const error = spyOn(logger, "error").mockImplementation(() => undefined);
   const dbWriter = makeWriter();
-  const emit = spyOn(dbWriter, "emitErrorMessage").mockResolvedValue(
-    undefined,
-  );
+  const emit = spyOn(dbWriter, "emitErrorMessage").mockResolvedValue(undefined);
   await StreamErrorHandler.handleStreamError({
     error: new Error("No output generated. Check the stream for errors."),
     model: ChatModelId.CLAUDE_OPUS_5_5,
