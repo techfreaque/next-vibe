@@ -1583,6 +1583,32 @@ export function isForeignCrossOriginScriptResource(details: {
   );
 }
 
+/**
+ * A same-origin application asset answered 502/503/504 without our edge
+ * request id. Every response from our edges carries one (prod 503s do), so
+ * this gateway answer came from something between the visitor and us (prod
+ * X3Ngqu5X_Q80Uibb: en-IN, http/1.1, 504 after 14.8 s while neither Caddy
+ * node logged a 504). Stays an error; only the message names the origin so
+ * it is not read as ours.
+ */
+export function isGatewayOutsideOurEdges(details: {
+  applicationBundle: boolean;
+  resourceOrigin: string | null;
+  responseStatus: number | null;
+  edgeRequestId: string | null;
+  responseSource: string | null;
+}): boolean {
+  return (
+    details.applicationBundle &&
+    details.resourceOrigin === "same-origin" &&
+    (details.responseStatus === 502 ||
+      details.responseStatus === 503 ||
+      details.responseStatus === 504) &&
+    details.edgeRequestId === null &&
+    details.responseSource === null
+  );
+}
+
 /** HTMLMediaElement MEDIA_ERR_SRC_NOT_SUPPORTED. */
 const MEDIA_SRC_NOT_SUPPORTED = 4;
 
@@ -2539,74 +2565,85 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         })
           ? logger.info.bind(logger)
           : logger.warn.bind(logger);
-        log(`Resource failed to load: <${tag}>`, {
-          ...details,
-          ...scriptEvidence,
-          ...(failedAttachmentTag
-            ? { attachmentTargetTag: failedAttachmentTag }
-            : {}),
-          ...(image && completed
-            ? {
-                imageStaysConnected: image.isConnected,
-                imageHasLayoutBoxAtRecheck: image.getClientRects().length > 0,
-                imageSourceChanged: (image.currentSrc || image.src) !== src,
-                imageCompleteAtRecheck: image.complete,
-                imageDecodedAtRecheck: image.complete && image.naturalWidth > 0,
-                ...(resource !== null && !resource.startsWith("/")
-                  ? {
-                      externalImageFallback: describeExternalImageFallback(
-                        event,
-                        src,
-                      ),
-                    }
-                  : {}),
-              }
-            : {}),
-          resourceLoadContext: {
-            ...resourceContext,
-            ...(scriptOrLink
-              ? { assetStaysConnected: target.isConnected }
+        const outsideGateway = isGatewayOutsideOurEdges(details);
+        log(
+          outsideGateway
+            ? `Resource failed to load: <${tag}> gateway outside our edges (no edge request id)`
+            : `Resource failed to load: <${tag}>`,
+          {
+            ...details,
+            ...(outsideGateway ? { gatewayOutsideOurEdges: true } : {}),
+            ...scriptEvidence,
+            ...(failedAttachmentTag
+              ? { attachmentTargetTag: failedAttachmentTag }
               : {}),
-            ...(script ? { scriptSourceChanged: script.src !== src } : {}),
-            documentReadyStateAtRecheck: getReadyState(),
-            visibilityAtRecheck: getVisibilityState(),
-            failedTransferAtRecheck: failedTransferAtRecheck
-              ? { ...failedTransferAtRecheck }
-              : null,
-            nearbyHttpFailure:
-              nearbyBrowserTransportFailure("http", resourceFailedAt) ?? null,
-            nearbyWebSocketFailure:
-              nearbyBrowserTransportFailure("websocket", resourceFailedAt) ??
-              null,
+            ...(image && completed
+              ? {
+                  imageStaysConnected: image.isConnected,
+                  imageHasLayoutBoxAtRecheck: image.getClientRects().length > 0,
+                  imageSourceChanged: (image.currentSrc || image.src) !== src,
+                  imageCompleteAtRecheck: image.complete,
+                  imageDecodedAtRecheck:
+                    image.complete && image.naturalWidth > 0,
+                  ...(resource !== null && !resource.startsWith("/")
+                    ? {
+                        externalImageFallback: describeExternalImageFallback(
+                          event,
+                          src,
+                        ),
+                      }
+                    : {}),
+                }
+              : {}),
+            resourceLoadContext: {
+              ...resourceContext,
+              ...(scriptOrLink
+                ? { assetStaysConnected: target.isConnected }
+                : {}),
+              ...(script ? { scriptSourceChanged: script.src !== src } : {}),
+              documentReadyStateAtRecheck: getReadyState(),
+              visibilityAtRecheck: getVisibilityState(),
+              failedTransferAtRecheck: failedTransferAtRecheck
+                ? { ...failedTransferAtRecheck }
+                : null,
+              nearbyHttpFailure:
+                nearbyBrowserTransportFailure("http", resourceFailedAt) ?? null,
+              nearbyWebSocketFailure:
+                nearbyBrowserTransportFailure("websocket", resourceFailedAt) ??
+                null,
+            },
+            ...(hiddenUnansweredImage || hiddenAbortedEdgeImage
+              ? {
+                  retriedWhenVisible: visibleRetryStartedAt !== null,
+                  ...(visibleRetryStartedAt !== null && {
+                    visibleRetryElapsedMs: Math.round(
+                      performance.now() - visibleRetryStartedAt,
+                    ),
+                  }),
+                }
+              : {}),
+            ...(retryAfterFailure !== null ? { retryAfterFailure } : {}),
+            ...(completed
+              ? {
+                  recoveredLater,
+                  recheckAfterMs: RESOURCE_RECHECK_MS,
+                }
+              : { recheckInterruptedBy: "pagehide", pagehidePersisted }),
+            ...(webpackPagehide && {
+              pagehideAfterFailureMs: Math.max(
+                0,
+                Date.now() - resourceFailedAt,
+              ),
+              webpackRetryAtPagehide:
+                webpackRetryAtPagehide === null
+                  ? "unobserved"
+                  : webpackRetryAtPagehide.retryStartedAt === null
+                    ? "waiting-for-readiness"
+                    : "started",
+            }),
+            ...(chunkRetrySettledAt !== null ? { chunkRetry: "failed" } : {}),
           },
-          ...(hiddenUnansweredImage || hiddenAbortedEdgeImage
-            ? {
-                retriedWhenVisible: visibleRetryStartedAt !== null,
-                ...(visibleRetryStartedAt !== null && {
-                  visibleRetryElapsedMs: Math.round(
-                    performance.now() - visibleRetryStartedAt,
-                  ),
-                }),
-              }
-            : {}),
-          ...(retryAfterFailure !== null ? { retryAfterFailure } : {}),
-          ...(completed
-            ? {
-                recoveredLater,
-                recheckAfterMs: RESOURCE_RECHECK_MS,
-              }
-            : { recheckInterruptedBy: "pagehide", pagehidePersisted }),
-          ...(webpackPagehide && {
-            pagehideAfterFailureMs: Math.max(0, Date.now() - resourceFailedAt),
-            webpackRetryAtPagehide:
-              webpackRetryAtPagehide === null
-                ? "unobserved"
-                : webpackRetryAtPagehide.retryStartedAt === null
-                  ? "waiting-for-readiness"
-                  : "started",
-          }),
-          ...(chunkRetrySettledAt !== null ? { chunkRetry: "failed" } : {}),
-        });
+        );
       };
       // chunk-load-retry downloads a chunk that got no answer once more. If
       // that load succeeds, every importer received the module and the page

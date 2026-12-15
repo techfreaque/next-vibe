@@ -24,6 +24,7 @@ import {
   recordChromeIosTranslatorFailure,
   isCrawlerSkippedImageResource,
   isForeignCrossOriginScriptResource,
+  isGatewayOutsideOurEdges,
   isForeignProxyRateLimitedResource,
   isForeignSourcelessImage,
   isGoogleTranslateOpaqueScriptError,
@@ -1778,5 +1779,26 @@ describe("isMaskedExtensionApiRejection", () => {
     expect(
       isMaskedExtensionApiRejection("Invalid call to menus.update().", null),
     ).toBe(false);
+  });
+});
+
+describe("isGatewayOutsideOurEdges", () => {
+  const base = {
+    applicationBundle: true,
+    resourceOrigin: "same-origin",
+    responseStatus: 504,
+    edgeRequestId: null,
+    responseSource: null,
+  };
+  it("names a gateway answer our edges never signed", () => {
+    expect(isGatewayOutsideOurEdges(base)).toBe(true);
+    expect(isGatewayOutsideOurEdges({ ...base, responseStatus: 502 })).toBe(true);
+  });
+  it("keeps answers our edge signed, other statuses and foreign assets apart", () => {
+    expect(isGatewayOutsideOurEdges({ ...base, edgeRequestId: "e1" })).toBe(false);
+    expect(isGatewayOutsideOurEdges({ ...base, responseSource: "edge" })).toBe(false);
+    expect(isGatewayOutsideOurEdges({ ...base, responseStatus: 404 })).toBe(false);
+    expect(isGatewayOutsideOurEdges({ ...base, applicationBundle: false })).toBe(false);
+    expect(isGatewayOutsideOurEdges({ ...base, resourceOrigin: "cross-origin" })).toBe(false);
   });
 });
