@@ -681,10 +681,16 @@ export class SignupRepository {
             {
               resend: Boolean(data.resend),
               changeEmail: Boolean(data.newEmail),
+              statusCheck: Boolean(data.includeConfirmedStatus),
+              callerPlatform: platform,
+              signupForm,
               lastPendingEvent,
               lastPendingEventAgeMs,
               pendingEventLookupFailed,
               pendingLookup,
+              refusalDetail: {
+                request: request ? describeRequestForLog(request) : null,
+              },
             },
           );
         }

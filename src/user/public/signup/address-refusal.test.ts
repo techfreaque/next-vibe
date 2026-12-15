@@ -579,6 +579,9 @@ it("counts same-origin status polls for unavailable pending signups while keepin
       "Signup confirmation has no pending signup for this lead",
       expect.objectContaining({
         resend: true,
+        statusCheck: false,
+        callerPlatform: Platform.NEXT_API,
+        signupForm: true,
         pendingLookup: "different-lead",
       }),
     );
@@ -614,6 +617,10 @@ it("counts same-origin status polls for unavailable pending signups while keepin
       "Signup confirmation has no pending signup for this lead",
       expect.objectContaining({
         resend: false,
+        statusCheck: true,
+        callerPlatform: Platform.NEXT_API,
+        signupForm: false,
+        refusalDetail: { request: expect.objectContaining({ fetchSite: "cross-site" }) },
         pendingLookup: "different-lead",
       }),
     );
