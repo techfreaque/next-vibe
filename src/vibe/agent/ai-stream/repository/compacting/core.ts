@@ -68,6 +68,7 @@ import {
   compactedAttachmentsOf,
   compactedSummaryWithMedia,
 } from "./media-recovery";
+import { describeSummaryShape, type SummaryShape } from "./summary-shape";
 
 /**
  * Hard cap for the compacting LLM call. Summarization of a large thread
@@ -229,6 +230,7 @@ export type CompactingLLMOutcome =
           reasoningDeltaCount: number;
           reasoningChars: number;
           summaryChars: number;
+          summaryShape: SummaryShape;
         };
       };
     }
@@ -646,6 +648,7 @@ export async function runCompactingLLM(params: {
           reasoningDeltaCount,
           reasoningChars,
           summaryChars: compactedSummary.length,
+          summaryShape: describeSummaryShape(compactedSummary),
         },
       },
     };
