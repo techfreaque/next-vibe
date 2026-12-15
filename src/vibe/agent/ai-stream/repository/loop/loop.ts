@@ -207,6 +207,26 @@ import {
   TruncatedToolCalls,
 } from "./truncated-tool-calls";
 
+/** A finished model call whose step the SDK has not reported yet. */
+export interface FinishedModelCall {
+  usage: {
+    inputTokens?: number;
+    outputTokens?: number;
+    totalTokens?: number;
+    inputTokenDetails: {
+      cacheReadTokens?: number;
+      cacheWriteTokens?: number;
+    };
+    raw?: JSONValue;
+  };
+  finishReason: string;
+  providerMetadata: ProviderMetadata | undefined;
+  responseId: string;
+  text: string;
+  toolCallCount: number;
+  files: Array<{ mediaType: string }>;
+}
+
 interface PreparedStep {
   messages?: ModelMessage[];
   toolChoice?: "none";
@@ -277,6 +297,56 @@ export class StreamLoop implements StreamLoopState {
       nanoGptRouteFailoversStarted(this.failoverBillingModel) >
       this.failoversAtStepStart
     );
+  }
+
+  /**
+   * The model call of the step in flight finished (usage known) and its
+   * tools were running: the SDK reports the step only after the tools, so a
+   * stop in between left a fully generated request off the debit.
+   */
+  private finishedModelCall: FinishedModelCall | null = null;
+
+  /** The step in flight's model call finished; its tools run next. */
+  noteFinishedModelCall(call: FinishedModelCall): void {
+    this.finishedModelCall = call;
+  }
+
+  settleFinishedModelCall(): boolean {
+    const call = this.finishedModelCall;
+    if (call === null || this.p.nativeMeter) {
+      return false;
+    }
+    this.finishedModelCall = null;
+    // Its output is billed from the real usage below, not as a cut-off step.
+    this.p.ctx.stepStreamedOutputChars = 0;
+    const requestId = this.p.ctx.activeProviderRequestId;
+    this.p.logger.info(
+      "[AI Stream] Turn ended while the step's tools ran - step billed from its finished model call",
+      {
+        model: this.p.modelConfig.id,
+        apiProvider: this.p.modelConfig.apiProvider,
+        finishReason: call.finishReason,
+        inputTokens: call.usage.inputTokens ?? null,
+        outputTokens: call.usage.outputTokens ?? null,
+        toolCallCount: call.toolCallCount,
+      },
+    );
+    this.onStepFinish({
+      usage: call.usage,
+      finishReason: call.finishReason,
+      providerMetadata: call.providerMetadata,
+      response: {
+        id: call.responseId,
+        ...(requestId ? { headers: { "x-generation-id": requestId } } : {}),
+      },
+      files: call.files,
+      text: call.text,
+      toolCallCount: call.toolCallCount,
+      requestedEndLoop: false,
+      endLoopOnlyRename: false,
+      onlyRenameCalls: false,
+    });
+    return true;
   }
 
   private turnRequestType(): "cron-turn" | "headless-turn" | "chat-turn" {
@@ -1312,6 +1382,7 @@ export class StreamLoop implements StreamLoopState {
       model: languageModel,
       messages: withSdkImageFileParts(messages),
       onStepStart: ({ stepNumber }): void => {
+        this.finishedModelCall = null;
         this.failoversAtStepStart = nanoGptRouteFailoversStarted(
           this.failoverBillingModel,
         );
@@ -1321,7 +1392,33 @@ export class StreamLoop implements StreamLoopState {
         content,
         finishReason,
         usage,
+        responseId,
+        providerMetadata,
       }): Promise<void> | undefined => {
+        // Explicit fields: the SDK's usage is read now, before tools run.
+        this.noteFinishedModelCall({
+          usage: {
+            inputTokens: usage.inputTokens,
+            outputTokens: usage.outputTokens,
+            totalTokens: usage.totalTokens,
+            inputTokenDetails: {
+              cacheReadTokens: usage.inputTokenDetails.cacheReadTokens,
+              cacheWriteTokens: usage.inputTokenDetails.cacheWriteTokens,
+            },
+            raw: usage.raw,
+          },
+          finishReason,
+          providerMetadata,
+          responseId,
+          text: content
+            .map((part) => (part.type === "text" ? part.text : ""))
+            .join(""),
+          toolCallCount: content.filter((part) => part.type === "tool-call")
+            .length,
+          files: content.flatMap((part) =>
+            part.type === "file" ? [{ mediaType: part.file.mediaType }] : [],
+          ),
+        });
         if (
           !tools ||
           (finishReason !== "stop" && finishReason !== "tool-calls") ||
@@ -1749,12 +1846,14 @@ export class StreamLoop implements StreamLoopState {
     // Output of the request in flight sizes its hold once tools start
     // running (a nested sub-agent must not find the whole pool held).
     if (part.type === "text-delta" || part.type === "reasoning-delta") {
+      ctx.stepStreamedOutputChars += part.text.length;
       this.creditHolds.noteOutput(part.text.length);
       this.p.timing?.recordOutputChars(
         part.type === "text-delta" ? "text" : "reasoning",
         part.text.length,
       );
     } else if (part.type === "tool-input-delta") {
+      ctx.stepStreamedOutputChars += part.delta.length;
       this.creditHolds.noteOutput(part.delta.length);
       this.p.timing?.recordOutputChars("toolInput", part.delta.length);
     } else if (
@@ -1804,6 +1903,7 @@ export class StreamLoop implements StreamLoopState {
       this.stepSawText = false;
       this.stepAnswerLoopCut = false;
       ctx.stepLoopCutText = "";
+      ctx.stepStreamedOutputChars = 0;
     } else if (part.type === "text-start" || part.type === "text-delta") {
       this.stepSawText = true;
     }
@@ -1823,6 +1923,8 @@ export class StreamLoop implements StreamLoopState {
     }
 
     if (part.type === "finish-step") {
+      // In stream order with the step's deltas: the step is reported now.
+      ctx.stepStreamedOutputChars = 0;
       setPhase("step-finalization");
       const { shouldAbort } = await this.onFinishStep();
 
@@ -2473,6 +2575,8 @@ export class StreamLoop implements StreamLoopState {
     ctx.activeProviderRequestId = null;
     // Discard a half-parsed inline <think> of the dropped attempt.
     ctx.inlineThink.flush();
+    // The dropped attempt is absorbed provider cost, not the cut-off step.
+    ctx.stepStreamedOutputChars = 0;
     ctx.dbWriter.stepAttempt++;
     const messageId = ctx.currentAssistantMessageId;
     if (!messageId) {
@@ -2922,6 +3026,8 @@ export class StreamLoop implements StreamLoopState {
     endLoopOnlyRename: boolean;
     onlyRenameCalls: boolean;
   }): void {
+    // The step is reported (billed or counted empty): no finished call waits.
+    this.finishedModelCall = null;
     this.p.onModelStepUsage?.(stepResult, this.p.ctx.stepPricingStartedAt);
     return onStepFinish(this, stepResult);
   }

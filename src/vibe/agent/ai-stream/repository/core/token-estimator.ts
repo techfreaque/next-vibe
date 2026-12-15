@@ -499,6 +499,11 @@ function flattenTools(tools: Record<string, CoreTool>): string {
  *           full message history (all content parts) + partial AI response so far.
  * Rough approximation: ~3.5 skills per token for English text.
  */
+/** Output tokens of `chars` streamed characters (same ratio as the context estimate). */
+export function estimateCompletionTokens(chars: number): number {
+  return chars > 0 ? Math.ceil(chars / 3.5) : 0;
+}
+
 export function estimateTokensFromContext(params: {
   systemPrompt?: string;
   messages?: ModelMessage[];
@@ -523,7 +528,7 @@ export function estimateTokensFromContext(params: {
     ? Math.ceil(messagesText.length / 3.5)
     : 0;
 
-  const completionTokens = aiResponse ? Math.ceil(aiResponse.length / 3.5) : 0;
+  const completionTokens = estimateCompletionTokens(aiResponse.length);
 
   const promptTokens = systemPromptTokens + toolsTokens + messagesTokens;
   const totalTokens = promptTokens + completionTokens;

@@ -63,7 +63,10 @@ import {
 } from "../core/route-refusal-failover";
 import type { ToolExecutionContextImpl } from "../core/stream";
 import { clearStreamingState } from "../core/stream";
-import { estimateTokensFromContext } from "../core/token-estimator";
+import {
+  estimateCompletionTokens,
+  estimateTokensFromContext,
+} from "../core/token-estimator";
 import {
   billsUpstreamCost,
   type CutOffStepEstimate,
@@ -582,6 +585,11 @@ export class AbortErrorHandler {
      * request as its own charge row, so no cut-off estimate is billed here.
      */
     cutOffStepFailedOver?: boolean;
+    /**
+     * The step in flight had finished its model call and was running tools:
+     * it was billed from its real usage with the completed steps.
+     */
+    cutOffStepSettled?: boolean;
     settledNativeUsage?: NativeMeteredTokens | undefined;
     logger: EndpointLogger;
     threadId: string;
@@ -681,8 +689,13 @@ export class AbortErrorHandler {
         const partialMessageId = ctx.currentAssistantContent
           ? ctx.currentAssistantMessageId
           : null;
+        // Output the cut attempt streamed: visible content is cleared once a
+        // tool result lands, and tool input never shows as content.
+        const cutOffOutputChars = params.cutOffStepSettled
+          ? 0
+          : ctx.stepStreamedOutputChars;
 
-        if (partialMessageId || cutOffImageCount > 0) {
+        if (partialMessageId || cutOffImageCount > 0 || cutOffOutputChars > 0) {
           // The in-flight step was cut off mid-generation: the provider still
           // charged its prompt and every token streamed so far. Estimate and
           // bill it for EVERY payer (incognito and guests included; those
@@ -706,13 +719,21 @@ export class AbortErrorHandler {
                 tools,
                 aiResponse: ctx.currentAssistantContent + ctx.stepLoopCutText,
               });
+          // Reasoning and tool input the attempt streamed count even where
+          // the visible content no longer holds them.
+          const estimatedCompletionTokens = settledNativeUsage
+            ? usage.completionTokens
+            : Math.max(
+                usage.completionTokens,
+                estimateCompletionTokens(cutOffOutputChars),
+              );
 
           // Delivered images are priced at the image token rate: the text
           // estimate above never sees them.
           const stepEstimate = estimateCutOffStepCost(
             modelConfig,
             usage.promptTokens,
-            usage.completionTokens,
+            estimatedCompletionTokens,
             cutOffImageCount,
             ctx.stepPricingStartedAt,
           );
@@ -723,6 +744,7 @@ export class AbortErrorHandler {
           const providerTimedOut =
             streamAbort !== null && isProviderTimeoutAbort(streamAbort);
           const billsCutOffStep =
+            !params.cutOffStepSettled &&
             !params.openUncensoredSettled &&
             !params.cutOffStepFailedOver &&
             (!providerTimedOut ||
@@ -738,7 +760,11 @@ export class AbortErrorHandler {
                 estimatedCredits: stepEstimate.credits,
               },
             );
-          } else if (!billsCutOffStep && !params.openUncensoredSettled) {
+          } else if (
+            !billsCutOffStep &&
+            !params.openUncensoredSettled &&
+            !params.cutOffStepSettled
+          ) {
             logger.info(
               "[AI Stream] Provider timed out before any answer text - cut-off step not billed",
               {

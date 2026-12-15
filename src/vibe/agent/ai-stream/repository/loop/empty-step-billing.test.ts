@@ -1228,4 +1228,122 @@ describe("cut-off step on abort", () => {
     const { charges } = await abortWith(AbortReason.USER_CANCELLED, "", false);
     expect(charges()).toBe(0);
   });
+
+  // Prod 2026-12-15: a stop while a step's tools ran (describe_image) left
+  // that fully generated request off the debit; OpenRouter billed it.
+  it("a stop while the step's tools ran bills its finished model call at real usage", async () => {
+    const { loop, ctx, charges } = setup(
+      ChatModelId.GROK_4_7,
+      chunkStream({}),
+    );
+    const deduct = spyOn(
+      ctx.dbWriter,
+      "deductAndEmitCredits",
+    ).mockResolvedValue(undefined);
+    ctx.lastAssistantMessageId = crypto.randomUUID();
+    ctx.activeProviderRequestId = "gen-tool-phase";
+    // The tool result already cleared the visible content.
+    ctx.currentAssistantContent = "";
+    ctx.stepStreamedOutputChars = 120;
+    loop.noteFinishedModelCall({
+      usage: {
+        inputTokens: 1000,
+        outputTokens: 200,
+        totalTokens: 1200,
+        inputTokenDetails: {},
+      },
+      finishReason: "tool-calls",
+      providerMetadata: undefined,
+      responseId: "fixture-response",
+      text: "",
+      toolCallCount: 1,
+      files: [],
+    });
+    const error = new StreamAbortError(AbortReason.USER_CANCELLED);
+    loop.p.streamAbortController.abort(error);
+    await runAbortHandler(loop, error);
+
+    expect(ctx.tokenStepCount).toBe(1);
+    expect(ctx.providerJobIds).toEqual(["gen-tool-phase"]);
+    expect(charges()).toBe(1);
+    expect(deduct.mock.calls[0]?.[0]).toMatchObject({
+      turnBudget: { totalInputTokens: 1000, totalOutputTokens: 200 },
+    });
+    expect(deduct.mock.calls[0]?.[0].amount).toBeGreaterThan(0);
+    // Settled once: a second abort pass bills nothing more.
+    expect(loop.settleFinishedModelCall()).toBe(false);
+  });
+
+  it("a user stop after a tool result cleared the content bills the streamed output", async () => {
+    const { loop, ctx, billed } = setup(ChatModelId.GROK_4_7, chunkStream({}));
+    ctx.lastAssistantMessageId = crypto.randomUUID();
+    ctx.currentAssistantContent = "";
+    ctx.stepStreamedOutputChars = 350;
+    await AbortErrorHandler.handleAbortError({
+      error: new StreamAbortError(AbortReason.USER_CANCELLED),
+      ctx,
+      completedCharge: null,
+      logger: loop.p.logger,
+      threadId: loop.p.threadId,
+      isIncognito: true,
+      userId: undefined,
+      model: loop.p.model,
+      modelConfig: loop.p.modelConfig,
+      messages: [],
+      user: loop.p.user,
+      t: loop.p.t,
+    });
+    expect(billed()).toBeGreaterThan(0);
+  });
+
+  it("a settled tool-phase step is not billed again as a cut-off step", async () => {
+    const { loop, ctx, charges } = setup(
+      ChatModelId.GROK_4_7,
+      chunkStream({}),
+    );
+    ctx.currentAssistantMessageId = crypto.randomUUID();
+    ctx.currentAssistantContent = "Answer before the tool call";
+    ctx.stepHasAnswerText = true;
+    ctx.stepStreamedOutputChars = 350;
+    await AbortErrorHandler.handleAbortError({
+      error: new StreamAbortError(AbortReason.USER_CANCELLED),
+      ctx,
+      completedCharge: null,
+      cutOffStepSettled: true,
+      logger: loop.p.logger,
+      threadId: loop.p.threadId,
+      isIncognito: true,
+      userId: undefined,
+      model: loop.p.model,
+      modelConfig: loop.p.modelConfig,
+      messages: [],
+      user: loop.p.user,
+      t: loop.p.t,
+    });
+    expect(charges()).toBe(0);
+  });
+
+  it("a provider stall while only tool input streamed bills nothing", async () => {
+    const { loop, ctx, charges } = setup(
+      ChatModelId.GROK_4_7,
+      chunkStream({}),
+    );
+    ctx.lastAssistantMessageId = crypto.randomUUID();
+    ctx.stepStreamedOutputChars = 350;
+    await AbortErrorHandler.handleAbortError({
+      error: new StreamAbortError(AbortReason.PROVIDER_STALL_TIMEOUT),
+      ctx,
+      completedCharge: null,
+      logger: loop.p.logger,
+      threadId: loop.p.threadId,
+      isIncognito: true,
+      userId: undefined,
+      model: loop.p.model,
+      modelConfig: loop.p.modelConfig,
+      messages: [],
+      user: loop.p.user,
+      t: loop.p.t,
+    });
+    expect(charges()).toBe(0);
+  });
 });

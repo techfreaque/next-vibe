@@ -435,6 +435,14 @@ export async function runAbortHandler(
     state.p.ctx.stepPricingStartedAt,
     state.p.ctx.activeProviderRequestId,
   );
+  if (!state.p.nativeMeter) {
+    // The SDK reports a step it finished before the abort first (as in
+    // billCompletedSteps); only a step still in its tool phase is left.
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 0);
+    });
+  }
+  const cutOffStepSettled = state.settleFinishedModelCall?.() ?? false;
   const completedCharge = await billCompletedSteps(state, error);
   if (state.p.nativeSession && state.p.streamAbortController.signal.aborted) {
     await state.p.ctx.dbWriter.flushAll();
@@ -455,6 +463,7 @@ export async function runAbortHandler(
     completedCharge,
     openUncensoredSettled: Boolean(await state.takeWireCharge?.()),
     cutOffStepFailedOver: state.cutOffStepFailedOver?.() ?? false,
+    cutOffStepSettled,
     settledNativeUsage: state.p.nativeMeter?.reading(),
     logger: state.p.logger,
     threadId: state.p.threadId,

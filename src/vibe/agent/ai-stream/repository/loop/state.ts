@@ -166,6 +166,12 @@ export interface StreamLoopState {
    * output is that route's own charge row, never a cut-off estimate here.
    */
   cutOffStepFailedOver?(): boolean;
+  /**
+   * Report the step whose model call finished while its tools ran (the turn
+   * ended before the SDK reported it), so its real usage is billed. True
+   * when such a step was settled: it is no cut-off step.
+   */
+  settleFinishedModelCall?(): boolean;
 
   advanceTip(
     messageId: string | null,

@@ -315,6 +315,12 @@ export class ToolExecutionContextImpl {
    *  from the answer: the provider still produced (and charges) it, so the
    *  cut-off estimate counts it. Reset when a step starts. */
   stepLoopCutText = "";
+  /** Output characters (text, reasoning, tool input) the in-flight provider
+   *  attempt streamed. Visible content is reset once a tool result lands, so
+   *  a step cut off while its tools ran (or while it streamed only tool
+   *  input) is still known to have produced billed output. Reset when a step
+   *  starts, finishes or its attempt is replaced. */
+  stepStreamedOutputChars = 0;
   /** Full prompt size on the last step — for display/threshold purposes. */
   tokenLastInput = 0;
   /** True once this turn's tokens were billed (complete() or the abort path),
