@@ -101,6 +101,13 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     height: 28,
   },
   {
+    kind: "text",
+    slug: "pickopensource",
+    name: "PickOpenSource",
+    href: "https://pickopensource.com",
+    rel: "noopener",
+  },
+  {
     kind: "image",
     slug: "dang",
     name: "DANG!",
