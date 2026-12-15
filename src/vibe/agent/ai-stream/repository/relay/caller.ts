@@ -16,6 +16,7 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { runEndpointRemote } from "next-vibe/execute-tool/repository/run-endpoint-remote";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -506,7 +507,13 @@ export async function runRelayBranch(
             isNull(chatThreads.loopInstanceId),
           ),
         )
-        .catch(() => undefined);
+        .catch((error: Error) => {
+          logger.error("[Relay] Loop owner not recorded on the thread", {
+            threadId: localThreadId,
+            remoteInstanceId: remoteTarget.instanceId,
+            message: parseError(error).message,
+          });
+        });
     }
     // STT turns (audioInput.file): the EXECUTOR transcribes and its user
     // message carries the transcription as content — the caller cannot know
@@ -555,7 +562,14 @@ export async function runRelayBranch(
       user.id,
       remoteTarget.instanceId,
       logger,
-    ).catch(() => undefined);
+    ).catch((error: Error) => {
+      logger.error("[Relay] Folder chain push to peer failed", {
+        subFolderId: data.subFolderId,
+        remoteInstanceId: remoteTarget.instanceId,
+        message: parseError(error).message,
+      });
+      return undefined;
+    });
   }
   // Identity is NEVER on the wire: the receiver resolves the caller from the
   // connection the request rode in on (token auth / bridge remoteUserId).

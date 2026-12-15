@@ -3046,13 +3046,24 @@ export class AiStreamRepository {
                 eq(remoteConnections.isReverseEntry, false),
               ),
             )
-            .catch(() => []);
+            .catch((error: Error) => {
+              logger.error("[AI Stream] Revival sync peer lookup failed", {
+                threadId: threadResultThreadId,
+                message: parseError(error).message,
+              });
+              return [];
+            });
           if (peers.length > 0) {
             const { syncConnectionNow } =
               await import("next-vibe/realtime/server/connector");
             for (const peer of peers) {
-              await syncConnectionNow(peer.instanceId).catch(() => {
+              await syncConnectionNow(peer.instanceId).catch((error: Error) => {
                 // Best-effort: the next connect-time exchange converges.
+                logger.warn("[AI Stream] Revival sync with peer failed", {
+                  threadId: threadResultThreadId,
+                  remoteInstanceId: peer.instanceId,
+                  message: parseError(error).message,
+                });
               });
             }
           }

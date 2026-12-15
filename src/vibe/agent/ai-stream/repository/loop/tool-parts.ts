@@ -377,7 +377,13 @@ async function logValidationFailure(
           .then(({ modelTargetFieldEvidence }) =>
             modelTargetFieldEvidence(schemaTarget, schemaInput, state.p.user),
           )
-          .catch(() => undefined)
+          .catch((error: Error) => {
+            state.p.logger.warn("[AI Stream] Target field evidence failed", {
+              toolName: call.toolName,
+              message: parseError(error).message,
+            });
+            return undefined;
+          })
       : undefined;
   const arrayInput =
     isPlainRecord(input) && typeof input["toolName"] === "string"

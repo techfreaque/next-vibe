@@ -1834,7 +1834,12 @@ async function prepareAiStream(
         await db
           .delete(chatMessages)
           .where(eq(chatMessages.id, userMessageResult.data.userMessageId))
-          .catch(() => undefined);
+          .catch((error: Error) => {
+            logger.error("[AI Stream] Refused turn's user message not removed", {
+              messageId: userMessageResult.data.userMessageId,
+              message: parseError(error).message,
+            });
+          });
       }
     }
     return fail({

@@ -542,7 +542,12 @@ export async function runWsProviderStream(params: {
               eq(chatThreads.userId, loopUser.id),
             ),
           )
-          .catch(() => undefined);
+          .catch((error: Error) => {
+            logger.error("[Relay] Thread update before the run failed", {
+              threadId: data.threadId,
+              message: parseError(error).message,
+            });
+          });
       }
     }
 
