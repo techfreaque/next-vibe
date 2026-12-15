@@ -3,6 +3,12 @@
  * Handles file conversion to base64 for storage in message metadata
  */
 
+import { isBrowserNetworkLossMessage } from "next-vibe/core/utils/parse-error";
+import {
+  readEdgeRequestTimingHeader,
+  readEdgeTimingHeader,
+} from "next-vibe/realtime/core/proxy-timing";
+
 import { downscaleIncognitoImage } from "./downscale-image";
 
 export interface IncognitoAttachment {
@@ -161,9 +167,8 @@ export function base64ToFile(
 }
 
 /**
- * Download file from URL and convert to File object
- * Used for branching/editing messages in private mode where attachments are stored as S3 URLs
- * Returns null if download fails
+ * Download a stored attachment for editing or branching a message.
+ * Returns null if the download fails and passes a bounded receipt to the caller.
  */
 export async function urlToFile(
   url: string,
@@ -172,15 +177,43 @@ export async function urlToFile(
   /** Fixture-aware fetch when called inside a stream; defaults to live fetch. */
   // oxlint-disable-next-line restricted/restricted-syntax -- live-fetch default for callers without a fixture chain
   fetchImpl: typeof globalThis.fetch = fetch,
+  onFailure?: (receipt: {
+    phase: "fetch" | "response" | "body";
+    status: number | null;
+    redirected: boolean | null;
+    durationMs: number;
+    edgeRequestId: string | null;
+    edgeTimingNode: string | null;
+    browserNetworkLoss: boolean;
+    aborted: boolean;
+  }) => void,
 ): Promise<File | null> {
+  const startedAt = performance.now();
+  let response: Response | null = null;
+  const reportFailure = (error?: Error): void => {
+    const timing = response?.headers.get("server-timing") ?? null;
+    onFailure?.({
+      phase: response === null ? "fetch" : response.ok ? "body" : "response",
+      status: response?.status ?? null,
+      redirected: response?.redirected ?? null,
+      durationMs: Math.round(performance.now() - startedAt),
+      edgeRequestId: readEdgeRequestTimingHeader(timing),
+      edgeTimingNode: readEdgeTimingHeader(timing),
+      browserNetworkLoss:
+        error !== undefined && isBrowserNetworkLossMessage(error.message),
+      aborted: error?.name === "AbortError",
+    });
+  };
   try {
-    const response = await fetchImpl(url);
-    if (!response.ok) {
-      return null;
+    response = await fetchImpl(url);
+    if (response.ok) {
+      const blob = await response.blob();
+      return new File([blob], filename, { type: mimeType });
     }
-    const blob = await response.blob();
-    return new File([blob], filename, { type: mimeType });
-  } catch {
+  } catch (error) {
+    reportFailure(error instanceof Error ? error : undefined);
     return null;
   }
+  reportFailure();
+  return null;
 }
