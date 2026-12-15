@@ -12,6 +12,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { pgliteReady } from "next-vibe/database/client";
+import { success } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import {
   createTestUser,
@@ -20,6 +21,7 @@ import {
 import { afterEach, expect, it, vi } from "vitest";
 
 import { creditPacks } from "../../../credits/db";
+import { EmailSendingRepository } from "../../../messenger/providers/email/smtp-client/email-sending/repository";
 import { subscriptions } from "../../../subscription/db";
 import {
   BillingInterval,
@@ -39,7 +41,9 @@ import { PaymentRepository } from "../../repository";
 import { cardholderTokenKeys } from "../../risk/card-identity/name-tokens";
 import { whopCardFingerprint } from "../../risk/card-identity/whop";
 import { cardholderComparisonKey } from "./attempt-evidence";
+import { switchDelayedWhopCheckout } from "./card-switch";
 import { getWhopCredentials } from "./config";
+import { WhopProvider } from "./repository";
 import { encodeWhopSignatureHeaders, signWhopPayload } from "./signature";
 
 const logger = createEndpointLogger(false, "en-US");
@@ -685,3 +689,319 @@ it.skipIf(!secret)(
     }
   },
 );
+
+it
+  .skipIf(!secret)
+  .each([
+    "settles",
+    "fails",
+    "cancels",
+    "cancels before pending",
+    "card first",
+    "debit first",
+  ])("handles a delayed SEPA debit that %s", async (outcome) => {
+  await pgliteReady;
+  const created = await createTestUser(
+    `whop-delayed-${crypto.randomUUID()}@example.test`,
+  );
+  expect(created.success).toBe(true);
+  if (!created.success) {
+    return;
+  }
+  const userId = created.data.user.id;
+  const nonce = crypto.randomUUID();
+  const checkoutId = `ch_debit_${nonce}`;
+  const cardCheckoutId = `ch_card_${nonce}`;
+  const debitId = `pay_debit_${nonce}`;
+  const cardId = `pay_card_${nonce}`;
+  const debitMembership = `mem_debit_${nonce}`;
+  const cardMembership = `mem_card_${nonce}`;
+  const openedAt = new Date(Date.now() - 3 * 86_400_000);
+  const start = new Date(Math.floor(Date.now() / 1000) * 1000);
+  const end = new Date(start.getTime() + 30 * 86_400_000);
+  const metadata = {
+    userId,
+    type: "subscription",
+    planId: SubscriptionPlan.SUBSCRIPTION,
+    billingInterval: BillingInterval.MONTHLY,
+    productId: "subscription",
+    interval: "month",
+    provider: PaymentProvider.WHOP,
+  };
+  const mail = vi.spyOn(EmailSendingRepository, "sendEmail").mockResolvedValue(
+    success({
+      result: {
+        messageId: "fixture",
+        accountId: "fixture",
+        accountName: "fixture",
+        accepted: [],
+        rejected: [],
+        response: "fixture",
+      },
+    }),
+  );
+  const providerPaths: string[] = [];
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (request) => {
+    const path = new URL(String(request)).pathname;
+    providerPaths.push(path);
+    if (path.endsWith("/void")) {
+      return Response.json({ error: "Debit submitted" }, { status: 422 });
+    }
+    if (path.includes("/memberships/")) {
+      return Response.json({
+        id: path.includes(cardMembership) ? cardMembership : debitMembership,
+        status: path.endsWith("/cancel") ? "canceled" : "active",
+        current_period_start: start.toISOString(),
+        current_period_end: end.toISOString(),
+        metadata,
+      });
+    }
+    if (path.endsWith("/refund")) {
+      return Response.json({
+        id: path.includes(cardId) ? cardId : debitId,
+        status: "paid",
+        substatus: "refunded",
+      });
+    }
+    if (path.includes("/payments/")) {
+      return Response.json({
+        id: path.includes(cardId) ? cardId : debitId,
+        status: "paid",
+        substatus: "succeeded",
+        total: 8,
+        refunded_amount: 8,
+        voidable: outcome === "card first",
+      });
+    }
+    return Response.json({ id: checkoutId, deleted: true });
+  });
+  try {
+    await db.insert(paymentTransactions).values({
+      userId,
+      providerSessionId: checkoutId,
+      amount: "8.00",
+      currency: "EUR",
+      provider: PaymentProvider.WHOP,
+      mode: CheckoutMode.SUBSCRIPTION,
+      metadata,
+      createdAt: openedAt,
+    });
+    const debit = {
+      id: debitId,
+      status: "pending",
+      substatus: "pending",
+      payment_method_type: "sepa_debit",
+      paid_at: null,
+      billing_reason: "subscription_create",
+      currency: "eur",
+      total: 8,
+      checkout_configuration_id: checkoutId,
+      membership_id: debitMembership,
+      metadata,
+    };
+    expect(await findUnpaidCheckout(userId)).toBeNull();
+    if (outcome === "cancels before pending") {
+      expect(
+        (
+          await deliver("payment.canceled", {
+            ...debit,
+            status: "void",
+            substatus: "canceled",
+          })
+        ).success,
+      ).toBe(true);
+    }
+    expect((await deliver("payment.pending", debit)).success).toBe(true);
+    expect(
+      (
+        await deliver("membership.activated", {
+          id: debitMembership,
+          status: "active",
+          metadata,
+        })
+      ).success,
+    ).toBe(true);
+    expect(await findUnpaidCheckout(userId)).toMatchObject({
+      status: outcome === "cancels before pending" ? "failed" : "processing",
+      kind: "subscription",
+      bankDebit: true,
+      paymentId: debitId,
+    });
+    expect(
+      await db
+        .select()
+        .from(subscriptions)
+        .where(eq(subscriptions.userId, userId)),
+    ).toHaveLength(0);
+    expect(
+      await packsFor(
+        subscriptionRenewalSessionKey(debitMembership, end.getTime()),
+      ),
+    ).toEqual([]);
+
+    if (
+      outcome === "fails" ||
+      outcome === "cancels" ||
+      outcome === "cancels before pending"
+    ) {
+      const terminal =
+        outcome === "fails"
+          ? {
+              status: "open",
+              substatus: "failed",
+              decline_code: "insufficient_funds",
+            }
+          : { status: "void", substatus: "canceled", decline_code: null };
+      const eventType =
+        outcome === "fails" ? "payment.failed" : "payment.canceled";
+      expect(
+        (await deliver(eventType, { ...debit, ...terminal })).success,
+      ).toBe(true);
+      expect(
+        (await deliver(eventType, { ...debit, ...terminal })).success,
+      ).toBe(true);
+      expect(await findUnpaidCheckout(userId)).toMatchObject({
+        status: "failed",
+        paymentId: debitId,
+      });
+      const [attempt] = await db
+        .select()
+        .from(paymentTransactions)
+        .where(eq(paymentTransactions.providerPaymentIntentId, debitId));
+      expect(attempt?.status).toBe(PaymentStatus.FAILED);
+      expect(
+        mail.mock.calls.filter(([params]) =>
+          params.subject.endsWith("payment did not go through"),
+        ),
+      ).toHaveLength(1);
+      expect(
+        await db
+          .select()
+          .from(subscriptions)
+          .where(eq(subscriptions.userId, userId)),
+      ).toHaveLength(0);
+      return;
+    }
+
+    const paid = {
+      ...debit,
+      status: "paid",
+      substatus: "succeeded",
+      paid_at: start.toISOString(),
+      created_at: openedAt.toISOString(),
+    };
+    if (outcome === "settles") {
+      const settled = await deliver("payment.succeeded", paid);
+      expect(settled.success, JSON.stringify(settled)).toBe(true);
+      expect((await deliver("payment.succeeded", paid)).success).toBe(true);
+      expect(await findUnpaidCheckout(userId)).toBeNull();
+      expect(
+        await packsFor(
+          subscriptionRenewalSessionKey(debitMembership, end.getTime()),
+        ),
+      ).toHaveLength(1);
+      const [plan] = await db
+        .select()
+        .from(subscriptions)
+        .where(eq(subscriptions.userId, userId));
+      expect(plan).toMatchObject({
+        status: SubscriptionStatus.ACTIVE,
+        providerSubscriptionId: debitMembership,
+      });
+      return;
+    }
+
+    const createCheckout = vi
+      .spyOn(WhopProvider.prototype, "createCheckoutSession")
+      .mockImplementation(async (params) => {
+        await db.insert(paymentTransactions).values({
+          userId,
+          providerSessionId: cardCheckoutId,
+          amount: "8.00",
+          currency: "EUR",
+          provider: PaymentProvider.WHOP,
+          mode: CheckoutMode.SUBSCRIPTION,
+          metadata: params.metadata,
+        });
+        return success({
+          sessionId: cardCheckoutId,
+          checkoutUrl: "https://whop.com/checkout/fixture",
+        });
+      });
+    const switched = await switchDelayedWhopCheckout(
+      userId,
+      debitId,
+      "en-US",
+      logger,
+    );
+    expect(switched.success, JSON.stringify(switched)).toBe(true);
+    expect(createCheckout.mock.calls[0]?.[0].cardOnlyPrice).toEqual({
+      amountMinor: 800,
+      currency: "EUR",
+    });
+    expect(
+      providerPaths.some((path) => path.endsWith(`/${debitId}/void`)),
+    ).toBe(outcome === "card first");
+    const card = {
+      ...paid,
+      id: cardId,
+      payment_method_type: "card",
+      membership_id: cardMembership,
+      checkout_configuration_id: cardCheckoutId,
+      metadata: {
+        ...createCheckout.mock.calls[0]?.[0].metadata,
+        provider: PaymentProvider.WHOP,
+      },
+    };
+    const [winner, loser] =
+      outcome === "card first" ? [card, paid] : [paid, card];
+    for (const payment of [winner, loser, loser]) {
+      const result = await deliver("payment.succeeded", payment);
+      expect(result.success, JSON.stringify(result)).toBe(true);
+    }
+    expect(await findUnpaidCheckout(userId)).toBeNull();
+    const [plan] = await db
+      .select()
+      .from(subscriptions)
+      .where(eq(subscriptions.userId, userId));
+    expect(plan).toMatchObject({
+      status: SubscriptionStatus.ACTIVE,
+      providerSubscriptionId: winner.membership_id,
+    });
+    const refund = await deliver("refund.created", {
+      id: `rf_${nonce}`,
+      status: "succeeded",
+      payment_id: loser.id,
+      amount: 8,
+      currency: "eur",
+    });
+    expect(refund.success, JSON.stringify(refund)).toBe(true);
+    expect(
+      await remainingFor(
+        subscriptionRenewalSessionKey(winner.membership_id, end.getTime()),
+      ),
+    ).toEqual([800]);
+    expect(
+      await packsFor(
+        subscriptionRenewalSessionKey(loser.membership_id, end.getTime()),
+      ),
+    ).toEqual([]);
+    expect(
+      providerPaths.filter((path) => path.endsWith(`/${loser.id}/refund`)),
+    ).toHaveLength(1);
+    expect(
+      providerPaths.filter((path) =>
+        path.endsWith(`/${loser.membership_id}/cancel`),
+      ),
+    ).toHaveLength(1);
+  } finally {
+    await db
+      .delete(paymentWebhooks)
+      .where(sql`${paymentWebhooks.data}::text LIKE ${`%${nonce}%`}`);
+    await db
+      .delete(paymentTransactions)
+      .where(eq(paymentTransactions.userId, userId));
+    await db.delete(subscriptions).where(eq(subscriptions.userId, userId));
+    await deleteTestUser(userId);
+  }
+});

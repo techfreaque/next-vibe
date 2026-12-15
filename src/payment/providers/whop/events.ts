@@ -51,6 +51,8 @@ import { whopAttemptEvidence } from "./attempt-evidence";
  */
 export const WHOP_PAYMENT_HELD_EVENT = "whop.payment.held";
 export const WHOP_HELD_EVENT_PREFIX = "whop_hold_";
+export const WHOP_PAYMENT_CANCELED_EVENT = "whop.payment.canceled";
+export const WHOP_PAYMENT_PENDING_EVENT = "whop.payment.pending";
 
 /** Internal event for a provider-side subscription state change. */
 export const PROVIDER_SUBSCRIPTION_STATE_EVENT = "provider.subscription.state";
@@ -277,17 +279,28 @@ function mapPayment(
   const payment = parsed.data;
   const metadata = stringMetadata(payment.metadata);
   const membershipId = payment.membership_id ?? undefined;
+  const accountId = envelope.account_id ?? envelope.company_id;
+  if (accountId && payment.account_id && accountId !== payment.account_id) {
+    return {
+      kind: "ignored",
+      reason: "payment account differs from webhook account",
+    };
+  }
+
+  if (envelope.type === "payment.pending" && payment.status === "pending") {
+    return {
+      kind: "event",
+      event: {
+        id: `whop_${envelope.id}`,
+        type: WHOP_PAYMENT_PENDING_EVENT,
+        data: { id: payment.id },
+      },
+    };
+  }
 
   if (envelope.type === "payment.authorized") {
     if (!isWhopPaymentHeld(payment)) {
       return { kind: "ignored", reason: "authorized payment is not held" };
-    }
-    const accountId = envelope.account_id ?? envelope.company_id;
-    if (accountId && payment.account_id && accountId !== payment.account_id) {
-      return {
-        kind: "ignored",
-        reason: "payment account differs from webhook account",
-      };
     }
     return {
       kind: "event",
@@ -315,14 +328,26 @@ function mapPayment(
           type: envelope.type,
           occurredAt: envelope.timestamp,
         });
-  if (failure) {
-    const accountId = envelope.account_id ?? envelope.company_id;
-    if (accountId && payment.account_id && accountId !== payment.account_id) {
+  const canceled =
+    envelope.type === "payment.canceled" &&
+    (payment.status === "void" || payment.substatus === "canceled");
+  if (!failure && canceled) {
+    const data = whopFailureData(payment, {
+      type: "payment.failed",
+      occurredAt: envelope.timestamp,
+    });
+    if (data) {
       return {
-        kind: "ignored",
-        reason: "payment account differs from webhook account",
+        kind: "event",
+        event: {
+          id: `whop_${envelope.id}`,
+          type: WHOP_PAYMENT_CANCELED_EVENT,
+          data,
+        },
       };
     }
+  }
+  if (failure) {
     return {
       kind: "event",
       event: {

@@ -12,6 +12,7 @@ export const translations: typeof enTranslations = {
         description: "ईमेल किस भुगतान घटना के बारे में है",
         receipt: "रसीद",
         refund: "रिफ़ंड",
+        delayedPaymentFailed: "लंबित भुगतान पूरा नहीं हुआ",
         paymentFailed: "रिन्यूअल भुगतान फ़ेल",
         cancelScheduled: "प्लान कैंसल, अवधि के अंत तक चालू",
         planEnded: "प्लान ख़त्म",
@@ -59,6 +60,14 @@ export const translations: typeof enTranslations = {
       next: "पैसा उसी कार्ड पर वापस जाता है जिससे भुगतान हुआ था। आपके बैंक में दिखने में 5 से 10 कामकाजी दिन लग सकते हैं।",
       documentCta: "क्रेडिट नोट देखें",
       cta: "अपना अकाउंट खोलें",
+    },
+    delayedPaymentFailed: {
+      subject: "{{appName}} के लिए आपका भुगतान पूरा नहीं हुआ",
+      previewText: "आप किसी दूसरे तरीके से भुगतान कर सकते हैं।",
+      headline: "आपका भुगतान पूरा नहीं हुआ",
+      body: "जिस भुगतान की पुष्टि बाकी थी, वह पूरा नहीं हो सका।",
+      next: "अपना प्लान या क्रेडिट देखने और भुगतान का दूसरा तरीका चुनने के लिए अपना खाता खोलें।",
+      cta: "अपना खाता देखें",
     },
     paymentFailed: {
       subject: "आपके {{appName}} रिन्यूअल का भुगतान नहीं हो पाया",

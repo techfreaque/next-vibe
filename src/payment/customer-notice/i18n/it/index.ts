@@ -12,6 +12,7 @@ export const translations: typeof enTranslations = {
         description: "L'evento di pagamento di cui parla l'email",
         receipt: "Ricevuta",
         refund: "Rimborso",
+        delayedPaymentFailed: "Pagamento in attesa non riuscito",
         paymentFailed: "Pagamento del rinnovo non riuscito",
         cancelScheduled: "Piano disdetto, attivo fino a fine periodo",
         planEnded: "Piano terminato",
@@ -60,6 +61,14 @@ export const translations: typeof enTranslations = {
       next: "I soldi tornano sulla carta con cui hai pagato. La tua banca può impiegare da 5 a 10 giorni lavorativi per mostrarli.",
       documentCta: "Vedi la nota di credito",
       cta: "Apri il tuo account",
+    },
+    delayedPaymentFailed: {
+      subject: "Il tuo pagamento per {{appName}} non è andato a buon fine",
+      previewText: "Il pagamento non è riuscito. Puoi provare un altro metodo.",
+      headline: "Il pagamento non è riuscito",
+      body: "Il pagamento in elaborazione non è andato a buon fine.",
+      next: "Vai al tuo account per controllare l’abbonamento o i crediti e scegliere un altro metodo di pagamento.",
+      cta: "Vai al tuo account",
     },
     paymentFailed: {
       subject: "Il rinnovo di {{appName}} non è andato a buon fine",

@@ -182,7 +182,10 @@ export class WhopProvider implements PaymentProvider {
         params.interval === "one_time"
           ? Math.max(1, Number.parseInt(params.metadata.quantity || "1", 10))
           : 1;
-      const totalMinor = (decimalToMinor(product.price) ?? 0) * quantity;
+      const totalMinor =
+        params.cardOnlyPrice?.amountMinor ??
+        (decimalToMinor(product.price) ?? 0) * quantity;
+      const currency = params.cardOnlyPrice?.currency ?? product.currency;
       if (!Number.isSafeInteger(totalMinor) || totalMinor <= 0) {
         return fail({
           message: t("errors.productNotFound"),
@@ -194,7 +197,7 @@ export class WhopProvider implements PaymentProvider {
           productId: params.productId,
           interval: params.interval,
           amountMinor: totalMinor,
-          currency: product.currency,
+          currency,
         }),
         logger,
       );
@@ -229,11 +232,14 @@ export class WhopProvider implements PaymentProvider {
           logger,
         });
       } catch (mappingError) {
-        logger.warn("Whop accounting offer mapping sync failed during checkout", {
-          offerId: variant.data.variantId,
-          productSku,
-          error: parseError(mappingError).message,
-        });
+        logger.warn(
+          "Whop accounting offer mapping sync failed during checkout",
+          {
+            offerId: variant.data.variantId,
+            productSku,
+            error: parseError(mappingError).message,
+          },
+        );
       }
       const metadata: Record<string, string> = {
         ...params.metadata,
@@ -248,6 +254,13 @@ export class WhopProvider implements PaymentProvider {
         body: {
           account_id: accountId.data,
           variant_id: variant.data.variantId,
+          ...(params.cardOnlyPrice && {
+            payment_method_configuration: {
+              enabled: ["card"],
+              disabled: [],
+              include_platform_defaults: false,
+            },
+          }),
           // Whop only accepts https return URLs; a plain-http dev server
           // keeps Whop's own confirmation page.
           ...(params.successUrl.startsWith("https://")
@@ -272,7 +285,7 @@ export class WhopProvider implements PaymentProvider {
         userId: params.userId,
         providerSessionId: checkout.data.id,
         amount: minorToDecimal(totalMinor),
-        currency: product.currency,
+        currency,
         provider: PaymentProviderEnum.WHOP,
         mode:
           params.interval === "one_time"

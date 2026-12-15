@@ -41,17 +41,20 @@ function PaymentResultBanner({
   const searchParams = useSearchParams();
   const { t } = scopedTranslation.scopedT(locale);
 
-  // Whop appends its own `payment` (pay_ id) and `status` to the return
-  // URL; a failed or canceled Whop checkout must not show "success".
-  // Our success URL already carries `payment=success`, so Whop's pay_ id
-  // can be a second `payment` value.
+  // Whop returns a payment reference and checkout status. The checkout can
+  // complete while the payment itself still needs to clear.
   const whopStatus = searchParams.get("status");
   const paymentParam = searchParams.get("payment");
   const providerPaymentId =
+    searchParams.get("payment_id") ??
     searchParams.getAll("payment").find((value) => value.startsWith("pay_")) ??
     null;
   const providerReturnStatus =
-    whopStatus === "failed" || whopStatus === "canceled" ? whopStatus : null;
+    whopStatus === "error"
+      ? "failed"
+      : whopStatus === "failed" || whopStatus === "canceled"
+        ? whopStatus
+        : null;
   const hasProviderPaymentReference = providerPaymentId !== null;
   const checkoutProvider =
     providerReturnStatus || hasProviderPaymentReference ? "whop" : null;
@@ -119,6 +122,10 @@ function PaymentResultBanner({
       user={user}
       logger={logger}
       paymentId={providerPaymentId}
+      whopSubscription={
+        paymentType === "subscription" &&
+        (checkoutProvider === "whop" || searchParams.get("provider") === "whop")
+      }
       success={
         <Alert variant="success" icon={CheckCircle} className="mx-4 mb-2">
           <AlertTitle>{t("subscription.payment.success.title")}</AlertTitle>

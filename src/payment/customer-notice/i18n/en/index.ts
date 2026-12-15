@@ -10,6 +10,7 @@ export const translations = {
         description: "Which billing event the mail is about",
         receipt: "Receipt",
         refund: "Refund",
+        delayedPaymentFailed: "Delayed payment failed",
         paymentFailed: "Renewal payment failed",
         cancelScheduled: "Plan canceled, active until period end",
         planEnded: "Plan ended",
@@ -57,6 +58,15 @@ export const translations = {
       next: "The money goes back to the card you paid with. Your bank can take 5 to 10 business days to show it.",
       documentCta: "View credit note",
       cta: "Open your account",
+    },
+    delayedPaymentFailed: {
+      subject: "Your {{appName}} payment did not go through",
+      previewText:
+        "Your payment did not clear. You can try another payment method.",
+      headline: "Your payment did not clear",
+      body: "The payment that was processing did not go through.",
+      next: "Open your account to check your plan or credits and choose another payment method.",
+      cta: "Check your account",
     },
     paymentFailed: {
       subject: "Your {{appName}} renewal payment failed",

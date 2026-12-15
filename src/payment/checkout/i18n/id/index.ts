@@ -219,6 +219,20 @@ export const translations: typeof enTranslations = {
     providerFailedError:
       "Pembayaran dengan kartu sedang tidak merespons. Coba lagi dalam satu menit atau bayar dengan kripto.",
   },
+  processing: {
+    failed: "Pembayaran tidak berhasil. Anda bisa mencoba metode lain.",
+    title: "Pembayaran sedang diproses",
+    bank: "Debit bank biasanya memakan waktu 2 hingga 5 hari kerja. Beberapa bank memerlukan waktu lebih lama.",
+    delayed:
+      "Penyedia pembayaran masih memproses pembayaran Anda. Proses ini bisa memakan waktu beberapa hari kerja.",
+    plan: "Paket Anda otomatis aktif setelah pembayaran dikonfirmasi.",
+    credits: "Kredit otomatis masuk setelah pembayaran dikonfirmasi.",
+    switchCard: "Bayar dengan kartu sekarang",
+    switchHelp:
+      "Jika kedua pembayaran berhasil, kami akan mengembalikan salah satunya.",
+    switchError:
+      "Halaman pembayaran kartu tidak bisa dibuka. Coba lagi atau tunggu konfirmasi pembayaran.",
+  },
   retry: {
     failedTitle: "Pembayaran gagal",
     pendingTitle: "Pembayaran belum selesai",

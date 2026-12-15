@@ -12,6 +12,7 @@ export const translations: typeof enTranslations = {
         description: "Którego zdarzenia płatniczego dotyczy mail",
         receipt: "Potwierdzenie płatności",
         refund: "Zwrot",
+        delayedPaymentFailed: "Płatność oczekująca nie powiodła się",
         paymentFailed: "Nieudana płatność za odnowienie",
         cancelScheduled: "Plan anulowany, aktywny do końca okresu",
         planEnded: "Plan wygasł",
@@ -59,6 +60,14 @@ export const translations: typeof enTranslations = {
       body: "{{date}} zwróciliśmy {{amount}} za {{itemName}}.",
       next: "Pieniądze wracają na kartę użytą do płatności. Bank może potrzebować od 5 do 10 dni roboczych, żeby je pokazać.",
       documentCta: "Zobacz fakturę korygującą",
+      cta: "Przejdź do konta",
+    },
+    delayedPaymentFailed: {
+      subject: "Nie udało się zapłacić za {{appName}}",
+      previewText: "Płatność nie przeszła. Możesz wybrać inną metodę.",
+      headline: "Płatność nie przeszła",
+      body: "Operator nie zrealizował oczekującej płatności.",
+      next: "Zajrzyj na swoje konto, aby sprawdzić plan lub środki i wybrać inną metodę płatności.",
       cta: "Przejdź do konta",
     },
     paymentFailed: {

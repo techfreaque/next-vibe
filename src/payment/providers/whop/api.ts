@@ -70,6 +70,7 @@ export const whopPaymentSchema = z.object({
     .object({ presentment_total: whopMoneySchema.nullish() })
     .nullish(),
   refundable: z.boolean().nullish(),
+  voidable: z.boolean().nullish(),
   paid_at: z.string().nullable().optional(),
   created_at: z.string().nullable().optional(),
   updated_at: z.string().nullish(),

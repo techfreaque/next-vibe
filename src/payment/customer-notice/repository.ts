@@ -45,8 +45,16 @@ import {
   accountingDocumentId,
   ProviderDocumentIssuer,
 } from "../accounting/sale-document";
-import { paymentInvoiceLines, paymentInvoices } from "../db";
-import { PaymentProvider, type PaymentProviderValue } from "../enum";
+import {
+  paymentInvoiceLines,
+  paymentInvoices,
+  paymentTransactions,
+} from "../db";
+import {
+  PaymentProvider,
+  type PaymentProviderValue,
+  PaymentStatus,
+} from "../enum";
 import { buildInvoiceViewUrl } from "../invoice/token";
 import {
   canClaimProviderDocumentNotice,
@@ -69,6 +77,7 @@ const NOTICE_PROVIDERS: Partial<Record<typeof PaymentProviderValue, string>> = {
 export const NOTICE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 const SENT_KEY = "customerNoticeSentAt";
+const DELAYED_NOTICE_CLAIM_KEY = "delayedPaymentNoticeClaim";
 
 const issuedLive = z.object({
   issuedBy: z.literal(ProviderDocumentIssuer.LIVE),
@@ -256,6 +265,72 @@ export class CustomerNoticeRepository {
       }),
       logger,
     );
+  }
+
+  /** One notice per delayed checkout payment, even on duplicate deliveries. */
+  static async sendDelayedPaymentFailed(
+    paymentId: string,
+    userId: string,
+    logger: EndpointLogger,
+  ): Promise<boolean> {
+    const claimId = crypto.randomUUID();
+    const noticeTarget = and(
+      eq(paymentTransactions.provider, PaymentProvider.WHOP),
+      eq(paymentTransactions.providerPaymentIntentId, paymentId),
+      eq(paymentTransactions.userId, userId),
+      eq(paymentTransactions.status, PaymentStatus.FAILED),
+      sql`${paymentTransactions.metadata}->>${SENT_KEY} IS NULL`,
+    );
+    const [claimed] = await db
+      .update(paymentTransactions)
+      .set({
+        metadata: sql`COALESCE(${paymentTransactions.metadata}, '{}'::jsonb) ||
+          jsonb_build_object(${DELAYED_NOTICE_CLAIM_KEY}::text,
+            jsonb_build_object('id', ${claimId}::text, 'at', now()))`,
+      })
+      .where(
+        and(
+          noticeTarget,
+          sql`coalesce((${paymentTransactions.metadata}->${DELAYED_NOTICE_CLAIM_KEY}->>'at')::timestamptz < now() - interval '5 minutes', true)`,
+        ),
+      )
+      .returning({ id: paymentTransactions.id });
+    if (!claimed) {
+      const [inProgress] = await db
+        .select({ id: paymentTransactions.id })
+        .from(paymentTransactions)
+        .where(noticeTarget)
+        .limit(1);
+      return !inProgress;
+    }
+
+    const sent = await CustomerNoticeRepository.send(
+      userId,
+      "",
+      () => ({
+        kind: CustomerNoticeKind.DELAYED_PAYMENT_FAILED,
+        itemName: "",
+        amount: "",
+        date: "",
+        documentUrl: "",
+      }),
+      logger,
+    );
+    const released = sql`${paymentTransactions.metadata} - ${DELAYED_NOTICE_CLAIM_KEY}::text`;
+    await db
+      .update(paymentTransactions)
+      .set({
+        metadata: sent
+          ? sql`(${released}) || jsonb_build_object(${SENT_KEY}::text, now())`
+          : released,
+      })
+      .where(
+        and(
+          eq(paymentTransactions.id, claimed.id),
+          sql`${paymentTransactions.metadata}->${DELAYED_NOTICE_CLAIM_KEY}->>'id' = ${claimId}`,
+        ),
+      );
+    return sent;
   }
 
   /**

@@ -171,7 +171,7 @@ const { GET } = createEndpoint({
         label: "response.unpaidCheckout",
         schema: z
           .object({
-            status: z.enum(["pending", "failed", "confirming"]),
+            status: z.enum(["pending", "failed", "confirming", "processing"]),
             kind: z.enum(["subscription", "credits"]),
             provider: z.enum(PaymentProviderDB),
             planId: z.enum(SubscriptionPlanDB).optional(),
@@ -179,6 +179,7 @@ const { GET } = createEndpoint({
             quantity: z.number().optional(),
             failureCode: z.string().optional(),
             paymentId: z.string().optional(),
+            bankDebit: z.boolean().optional(),
             createdAt: z.string(),
           })
           .optional(),

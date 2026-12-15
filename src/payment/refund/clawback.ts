@@ -536,6 +536,21 @@ export class PaymentClawbackRepository {
         quarantined: true,
       };
     }
+    if (
+      transaction?.metadata &&
+      typeof transaction.metadata === "object" &&
+      "cardSwitchDuplicate" in transaction.metadata &&
+      transaction.metadata.cardSwitchDuplicate === true
+    ) {
+      return {
+        userId,
+        walletId: null,
+        key: transaction.id,
+        transactionId: transaction.id,
+        packIds: [],
+        grantedCredits: 0,
+      };
+    }
 
     const [wallet] = await db
       .select({ id: creditWallets.id })

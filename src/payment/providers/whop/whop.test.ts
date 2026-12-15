@@ -335,7 +335,7 @@ describe("Whop webhook mapping", () => {
     });
   });
 
-  it("ignores an ordinary cancel and records a blocked cancel under its pay id", () => {
+  it("maps a void for pending-checkout lookup and records a blocked cancel under its pay id", () => {
     expect(
       mapWhopWebhook(
         envelope("payment.canceled", {
@@ -344,8 +344,11 @@ describe("Whop webhook mapping", () => {
           substatus: "canceled",
         }),
         noRelated,
-      ).kind,
-    ).toBe("ignored");
+      ),
+    ).toMatchObject({
+      kind: "event",
+      event: { type: "whop.payment.canceled", data: { id: "pay_canceled" } },
+    });
     const result = mapWhopWebhook(
       envelope("payment.canceled", {
         id: "pay_blocked",

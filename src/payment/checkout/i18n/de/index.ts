@@ -219,6 +219,22 @@ export const translations: typeof enTranslations = {
     providerFailedError:
       "Die Kartenzahlung antwortet gerade nicht. Versuch es in einer Minute erneut oder zahl mit Krypto.",
   },
+  processing: {
+    failed:
+      "Die Zahlung ist nicht durchgegangen. Du kannst eine andere Zahlungsart wählen.",
+    title: "Zahlung wird verarbeitet",
+    bank: "Eine Lastschrift dauert meist 2 bis 5 Werktage. Bei manchen Banken dauert es länger.",
+    delayed:
+      "Dein Zahlungsanbieter verarbeitet die Zahlung noch. Das kann mehrere Werktage dauern.",
+    plan: "Dein Abo startet automatisch, sobald die Zahlung bestätigt ist.",
+    credits:
+      "Sobald die Zahlung bestätigt ist, schreiben wir dir die Credits automatisch gut.",
+    switchCard: "Jetzt mit Karte zahlen",
+    switchHelp:
+      "Falls beide Zahlungen durchgehen, erstatten wir dir eine davon.",
+    switchError:
+      "Die Kartenzahlung ließ sich nicht öffnen. Versuch es erneut oder warte auf die Bestätigung deiner Zahlung.",
+  },
   retry: {
     failedTitle: "Deine Zahlung ist nicht durchgegangen",
     pendingTitle: "Dein Checkout ist nicht abgeschlossen",

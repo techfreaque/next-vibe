@@ -124,6 +124,7 @@ export async function claimWhopCheckoutPayment(params: {
             COALESCE(${paymentTransactions.metadata}, '{}'::jsonb) ||
             ${JSON.stringify({
               ...params.metadata,
+              ...whopCardSwitchAnchor(checkout.metadata),
               ...(secondPayment && {
                 checkoutSessionId: checkoutId,
                 secondPaymentOfTransactionId: checkout.id,
@@ -177,6 +178,7 @@ export async function claimWhopCheckoutPayment(params: {
         status: PaymentStatus.PENDING,
         metadata: {
           ...params.metadata,
+          ...whopCardSwitchAnchor(checkout.metadata),
           checkoutSessionId: checkoutId,
           secondPaymentOfTransactionId: checkout.id,
           ...(firstPaymentId && { firstPaymentId }),
@@ -190,6 +192,17 @@ export async function claimWhopCheckoutPayment(params: {
       firstPaymentId,
     };
   });
+}
+
+function whopCardSwitchAnchor(metadata: PaymentRow["metadata"]): {
+  cardSwitchAnchor?: string;
+} {
+  return metadata &&
+    typeof metadata === "object" &&
+    "cardSwitchAnchor" in metadata &&
+    typeof metadata.cardSwitchAnchor === "string"
+    ? { cardSwitchAnchor: metadata.cardSwitchAnchor }
+    : {};
 }
 
 /**

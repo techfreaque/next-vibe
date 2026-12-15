@@ -97,6 +97,17 @@ const { POST } = createEndpoint({
         hidden: true,
         schema: z.string().uuid().optional(),
       }),
+      pendingPaymentId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "response.unpaidCheckout",
+        description: "response.unpaidCheckout",
+        hidden: true,
+        schema: z
+          .string()
+          .regex(/^pay_[A-Za-z0-9_-]+$/)
+          .optional(),
+      }),
 
       // RESPONSE FIELDS
       checkoutUrl: responseField(scopedTranslation, {

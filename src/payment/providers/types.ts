@@ -6,6 +6,7 @@
 import type {
   Countries,
   CountryLanguage,
+  Currencies,
 } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -26,6 +27,7 @@ export interface CheckoutSessionParams {
   successUrl: string;
   cancelUrl: string;
   metadata: Record<string, string>;
+  cardOnlyPrice?: { amountMinor: number; currency: Currencies };
 }
 
 export interface CheckoutSessionResult {

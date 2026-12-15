@@ -218,6 +218,19 @@ export const translations: typeof enTranslations = {
     providerFailedError:
       "Platba kartou teraz neodpovedá. Skús to o minútu znova alebo zaplať kryptom.",
   },
+  processing: {
+    failed: "Platba neprešla. Môžete zvoliť iný spôsob platby.",
+    title: "Platba sa spracúva",
+    bank: "Inkaso zvyčajne trvá 2 až 5 pracovných dní. Niektorým bankám to trvá dlhšie.",
+    delayed:
+      "Poskytovateľ ešte spracúva platbu. Môže to trvať niekoľko pracovných dní.",
+    plan: "Predplatné sa aktivuje automaticky po potvrdení platby.",
+    credits: "Kredity sa pripíšu automaticky po potvrdení platby.",
+    switchCard: "Zaplatiť kartou teraz",
+    switchHelp: "Ak prejdú obe platby, jednu vám vrátime.",
+    switchError:
+      "Platbu kartou sa nepodarilo otvoriť. Skúste to znova alebo počkajte na potvrdenie platby.",
+  },
   retry: {
     failedTitle: "Platba neprešla",
     pendingTitle: "Checkout nie je dokončený",

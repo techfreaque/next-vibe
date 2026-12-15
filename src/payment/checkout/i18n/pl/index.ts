@@ -219,6 +219,21 @@ export const translations: typeof enTranslations = {
     providerFailedError:
       "Płatność kartą chwilowo nie odpowiada. Spróbuj za minutę albo zapłać krypto.",
   },
+  processing: {
+    failed: "Płatność nie przeszła. Możesz wybrać inną metodę.",
+    title: "Przetwarzamy płatność",
+    bank: "Polecenie zapłaty trwa zwykle od 2 do 5 dni roboczych. Niektóre banki potrzebują więcej czasu.",
+    delayed:
+      "Operator nadal przetwarza płatność. Może to potrwać kilka dni roboczych.",
+    plan: "Twój plan włączy się automatycznie po zaksięgowaniu wpłaty.",
+    credits:
+      "Po zaksięgowaniu wpłaty automatycznie dodamy środki do Twojego konta.",
+    switchCard: "Zapłać teraz kartą",
+    switchHelp:
+      "Jeśli obie płatności dojdą do skutku, zwrócimy Ci jedną z nich.",
+    switchError:
+      "Nie udało się otworzyć płatności kartą. Spróbuj ponownie lub poczekaj na zaksięgowanie wpłaty.",
+  },
   retry: {
     failedTitle: "Płatność nie przeszła",
     pendingTitle: "Checkout nie został dokończony",

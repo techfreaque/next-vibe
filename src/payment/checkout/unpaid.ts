@@ -4,7 +4,8 @@
  * followed by any paid checkout. Drives the "payment didn't go through"
  * retry screen on the subscription pages. A Whop payment held in our risk
  * review ("confirming") is reported too, so the return page shows a calm
- * waiting state until it is captured or voided. Server-only.
+ * waiting state until it is captured or voided. A Whop delayed payment
+ * remains visible across the whole settlement window. Server-only.
  */
 
 import "server-only";
@@ -37,6 +38,7 @@ import {
   type PaymentProviderValue,
   PaymentStatus,
 } from "../enum";
+import { findDelayedWhopCheckout } from "../providers/whop/delayed-checkout";
 import {
   RISK_HOLD_METADATA_KEY,
   RISK_HOLD_PAYMENT_ID_KEY,
@@ -50,15 +52,16 @@ export const UNPAID_CHECKOUT_GRACE_MS = 60 * 1000;
 
 export interface UnpaidCheckout {
   /** confirming = card authorized, held in our risk review (seconds). */
-  status: "pending" | "failed" | "confirming";
+  status: "pending" | "failed" | "confirming" | "processing";
   kind: "subscription" | "credits";
   provider: typeof PaymentProviderValue;
   planId?: typeof SubscriptionPlanValue;
   billingInterval?: typeof BillingIntervalValue;
   quantity?: number;
   failureCode?: string;
-  /** Provider payment id of a risk-held payment (Whop `pay_...`). */
+  /** Provider payment id of a risk-held or delayed payment (Whop `pay_...`). */
   paymentId?: string;
+  bankDebit?: boolean;
   createdAt: string;
 }
 
@@ -105,6 +108,20 @@ export function toUnpaidCheckout(
   if (!confirming && !failed && !pending) {
     return null;
   }
+  return checkoutNotice(
+    row,
+    metadata,
+    confirming ? "confirming" : failed ? "failed" : "pending",
+    metadata[RISK_HOLD_PAYMENT_ID_KEY],
+  );
+}
+
+function checkoutNotice(
+  row: CheckoutRow,
+  metadata: z.infer<typeof checkoutMetadataSchema>,
+  status: UnpaidCheckout["status"],
+  paymentId: string | undefined,
+): UnpaidCheckout | null {
   const type = metadata.type;
   if (type !== "subscription" && type !== "credit_pack") {
     return null;
@@ -115,14 +132,14 @@ export function toUnpaidCheckout(
   );
   const quantity = Number.parseInt(metadata.quantity ?? "", 10);
   return {
-    status: confirming ? "confirming" : failed ? "failed" : "pending",
+    status,
     kind: type === "credit_pack" ? "credits" : "subscription",
     provider: row.provider,
     planId,
     billingInterval,
     quantity: Number.isFinite(quantity) && quantity > 0 ? quantity : undefined,
     failureCode: row.failureCode ?? undefined,
-    paymentId: metadata[RISK_HOLD_PAYMENT_ID_KEY],
+    paymentId,
     createdAt: row.createdAt.toISOString(),
   };
 }
@@ -132,6 +149,29 @@ export async function findUnpaidCheckout(
   now: Date = new Date(),
 ): Promise<UnpaidCheckout | null> {
   const since = new Date(now.getTime() - UNPAID_CHECKOUT_WINDOW_MS);
+  const delayed = await findDelayedWhopCheckout({ userId, failedSince: since });
+  if (delayed) {
+    const parsed = checkoutMetadataSchema.safeParse(delayed.checkout.metadata);
+    const checkout = checkoutNotice(
+      {
+        ...delayed.checkout,
+        failureCode: delayed.failureCode,
+        createdAt: delayed.failedAt ?? delayed.pendingSince,
+      },
+      parsed.success ? parsed.data : {},
+      delayed.failedAt ? "failed" : "processing",
+      delayed.paymentId,
+    );
+    if (checkout) {
+      return {
+        ...checkout,
+        bankDebit:
+          delayed.paymentMethod === "us_bank_account" ||
+          delayed.paymentMethod === "nz_bank_account" ||
+          delayed.paymentMethod?.endsWith("_debit") === true,
+      };
+    }
+  }
   const settled = alias(paymentTransactions, "settled_checkout");
   // Whop attempts keep their own ledger rows. Once their checkout succeeds,
   // the retained failed attempts no longer offer a retry for the same link.

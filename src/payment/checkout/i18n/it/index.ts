@@ -219,6 +219,22 @@ export const translations: typeof enTranslations = {
     providerFailedError:
       "Il pagamento con carta non risponde in questo momento. Riprova tra un minuto o paga in cripto.",
   },
+  processing: {
+    failed:
+      "Il pagamento non è andato a buon fine. Puoi provare un altro metodo.",
+    title: "Pagamento in elaborazione",
+    bank: "Un addebito diretto richiede in genere da 2 a 5 giorni lavorativi. Alcune banche impiegano più tempo.",
+    delayed:
+      "Il gestore sta ancora elaborando il pagamento. Potrebbero volerci alcuni giorni lavorativi.",
+    plan: "L’abbonamento si attiva automaticamente appena il pagamento viene confermato.",
+    credits:
+      "I crediti vengono aggiunti automaticamente appena il pagamento viene confermato.",
+    switchCard: "Paga subito con carta",
+    switchHelp:
+      "Se entrambi i pagamenti vanno a buon fine, te ne rimborseremo uno.",
+    switchError:
+      "Impossibile aprire il pagamento con carta. Riprova o attendi la conferma del pagamento.",
+  },
   retry: {
     failedTitle: "Il pagamento non è andato a buon fine",
     pendingTitle: "Il checkout non è completato",

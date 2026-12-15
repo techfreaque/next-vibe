@@ -107,7 +107,9 @@ import type {
 } from "./providers/types";
 import {
   PROVIDER_SUBSCRIPTION_STATE_EVENT,
+  WHOP_PAYMENT_CANCELED_EVENT,
   WHOP_PAYMENT_HELD_EVENT,
+  WHOP_PAYMENT_PENDING_EVENT,
 } from "./providers/whop/events";
 import type {
   PaymentRefundRequestOutput,
@@ -564,7 +566,8 @@ export class PaymentRepository {
       const whopAttempt =
         provider === PaymentProvider.WHOP &&
         (event.type === "payment_intent.payment_failed" ||
-          event.type === "invoice.payment_failed")
+          event.type === "invoice.payment_failed" ||
+          event.type === WHOP_PAYMENT_CANCELED_EVENT)
           ? event.data.whopAttempt
           : undefined;
       // The signed Whop failure body contains card and billing details.
@@ -643,20 +646,59 @@ export class PaymentRepository {
       ) {
         case "whop.attempt_failed": {
           if (whopAttempt) {
+            const { findDelayedWhopCheckout, finishDelayedWhopFailure } =
+              await import("./providers/whop/delayed-checkout");
+            const lookup = {
+              paymentId: eventData.id,
+              failedSince: new Date(0),
+            };
+            const canceled = event.type === WHOP_PAYMENT_CANCELED_EVENT;
+            const delayed =
+              canceled || !eventData.checkoutSessionId
+                ? await findDelayedWhopCheckout(lookup)
+                : null;
+            if (canceled && !delayed) {
+              break;
+            }
             if (event.type === "invoice.payment_failed") {
               await this.handleInvoicePaymentFailed(eventData, logger, locale);
             }
             const { recordWhopFailure } =
               await import("./providers/whop/attempt-repository");
             const outcome = await recordWhopFailure(
-              { ...eventData, whopAttempt },
+              {
+                ...eventData,
+                checkoutSessionId:
+                  eventData.checkoutSessionId ??
+                  delayed?.checkout.providerSessionId ??
+                  undefined,
+                whopAttempt,
+              },
               { signed: true },
             );
             logger.info("Whop payment attempt recorded", {
               paymentId: eventData.id,
               outcome,
             });
-            if (outcome === "inserted" || outcome === "updated") {
+            const terminalCheckout =
+              outcome === "settled"
+                ? null
+                : (delayed ?? (await findDelayedWhopCheckout(lookup)));
+            if (terminalCheckout) {
+              const sent = await finishDelayedWhopFailure(
+                terminalCheckout,
+                canceled,
+                logger,
+              );
+              if (!sent) {
+                return fail({
+                  message: t("errors.server.detail", {
+                    error: "Could not send delayed payment notice",
+                  }),
+                  errorType: ErrorResponseTypes.INTERNAL_ERROR,
+                });
+              }
+            } else if (outcome === "inserted" || outcome === "updated") {
               try {
                 const { blockCardTestingAfterFailure } =
                   await import("./risk/card-block/card-testing");
@@ -667,6 +709,34 @@ export class PaymentRepository {
                   error: parseError(error),
                 });
               }
+            }
+          }
+          break;
+        }
+        case WHOP_PAYMENT_PENDING_EVENT: {
+          // A provider can deliver the terminal event before payment.pending.
+          const {
+            findDelayedWhopCheckout,
+            finishDelayedWhopFailure,
+            recordEarlyWhopCancellation,
+          } = await import("./providers/whop/delayed-checkout");
+          const delayed = await findDelayedWhopCheckout({
+            paymentId: eventData.id,
+            failedSince: new Date(0),
+          });
+          if (delayed) {
+            const canceled =
+              !delayed.failedAt && (await recordEarlyWhopCancellation(delayed));
+            if (
+              (delayed.failedAt || canceled) &&
+              !(await finishDelayedWhopFailure(delayed, canceled, logger))
+            ) {
+              return fail({
+                message: t("errors.server.detail", {
+                  error: "Could not send delayed payment notice",
+                }),
+                errorType: ErrorResponseTypes.INTERNAL_ERROR,
+              });
             }
           }
           break;
@@ -1874,6 +1944,30 @@ export class PaymentRepository {
         }
       }
 
+      if (
+        transaction.provider === PaymentProvider.WHOP &&
+        data.payment_intent
+      ) {
+        const { claimWhopCardSwitch, refundWhopCardSwitchPayment } =
+          await import("./providers/whop/card-switch");
+        const switchClaim = await claimWhopCardSwitch(
+          transaction,
+          data.payment_intent,
+          data.subscription,
+        );
+        if (switchClaim && !switchClaim.winner) {
+          return refundWhopCardSwitchPayment({
+            transaction,
+            paymentId: data.payment_intent,
+            settlement,
+            losingMembershipId: data.subscription,
+            winningMembershipId: switchClaim.membershipId,
+            locale: userLocale,
+            logger,
+          });
+        }
+      }
+
       let creditGrantPeriod: { startMs: number; endMs: number } | undefined;
       let duplicateMembership = false;
       // Route to appropriate module based on purchase type
@@ -1905,6 +1999,14 @@ export class PaymentRepository {
           userLocale,
           { sameCheckoutDuplicate: secondCheckoutPayment !== null },
         );
+        if (!granted && transaction.provider === PaymentProvider.WHOP) {
+          return fail({
+            message: t("errors.server.detail", {
+              error: `Could not fulfill Whop subscription for checkout ${sessionId}`,
+            }),
+            errorType: ErrorResponseTypes.INTERNAL_ERROR,
+          });
+        }
         duplicateMembership = granted?.duplicate === true;
         if (
           granted &&

@@ -10,17 +10,21 @@
 import type { ReactNode } from "react";
 
 import { RISK_HOLD_VOID_FAILURE_CODE } from "@/payment/checkout/risk-hold";
+import { PaymentProvider } from "@/payment/enum";
 
 import {
   CheckoutConfirming,
   type CheckoutConfirmingProps,
 } from "./checkout-confirming";
+import { CheckoutProcessing } from "./checkout-processing";
 import { CheckoutRetry } from "./checkout-retry";
+import { SubscriptionStatus } from "./enum";
 import { useSubscription } from "./hooks";
 
 interface CheckoutReturnSuccessProps extends CheckoutConfirmingProps {
   /** Whop `payment` URL param (pay_ id), when the provider sent one. */
   paymentId: string | null;
+  whopSubscription?: boolean;
   /** The normal success banner, shown once nothing is held. */
   success: ReactNode;
 }
@@ -34,6 +38,7 @@ export function CheckoutReturnSuccess({
   user,
   logger,
   paymentId,
+  whopSubscription,
   success,
 }: CheckoutReturnSuccessProps): ReactNode {
   const subscription = useSubscription(logger, user);
@@ -53,15 +58,36 @@ export function CheckoutReturnSuccess({
   const unpaid = data.unpaidCheckout;
   const samePayment =
     !unpaid?.paymentId || !paymentId || unpaid.paymentId === paymentId;
+  if (unpaid?.status === "processing" && samePayment) {
+    return (
+      <CheckoutProcessing
+        checkout={unpaid}
+        cardAvailable={
+          data.checkoutProviders?.includes(PaymentProvider.WHOP) === true
+        }
+        locale={locale}
+        user={user}
+        logger={logger}
+      />
+    );
+  }
   if (unpaid?.status === "confirming" && samePayment) {
     return <CheckoutConfirming locale={locale} user={user} logger={logger} />;
   }
   if (
     unpaid?.status === "failed" &&
-    unpaid.failureCode === RISK_HOLD_VOID_FAILURE_CODE &&
+    (unpaid.failureCode === RISK_HOLD_VOID_FAILURE_CODE ||
+      unpaid.bankDebit !== undefined) &&
     samePayment
   ) {
     return <CheckoutRetry locale={locale} user={user} logger={logger} />;
+  }
+  if (
+    whopSubscription &&
+    data.status !== SubscriptionStatus.ACTIVE &&
+    data.status !== SubscriptionStatus.TRIALING
+  ) {
+    return <CheckoutConfirming locale={locale} user={user} logger={logger} />;
   }
   return success;
 }

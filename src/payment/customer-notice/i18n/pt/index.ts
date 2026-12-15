@@ -12,6 +12,7 @@ export const translations: typeof enTranslations = {
         description: "De qual evento de pagamento o e-mail trata",
         receipt: "Recibo",
         refund: "Reembolso",
+        delayedPaymentFailed: "Pagamento pendente não concluído",
         paymentFailed: "Pagamento da renovação recusado",
         cancelScheduled: "Plano cancelado, ativo até o fim do período",
         planEnded: "Plano encerrado",
@@ -60,6 +61,15 @@ export const translations: typeof enTranslations = {
       next: "O dinheiro volta para o cartão usado no pagamento. Seu banco pode levar de 5 a 10 dias úteis para mostrar.",
       documentCta: "Ver nota de crédito",
       cta: "Abrir minha conta",
+    },
+    delayedPaymentFailed: {
+      subject: "Seu pagamento do {{appName}} não foi concluído",
+      previewText:
+        "O pagamento não foi concluído. Você pode tentar outra forma de pagar.",
+      headline: "Seu pagamento não foi concluído",
+      body: "O pagamento que estava em processamento não foi concluído.",
+      next: "Acesse sua conta para conferir o plano ou os créditos e escolher outra forma de pagamento.",
+      cta: "Acessar minha conta",
     },
     paymentFailed: {
       subject: "A renovação da {{appName}} não foi paga",

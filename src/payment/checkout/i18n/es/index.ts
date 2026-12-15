@@ -218,6 +218,20 @@ export const translations: typeof enTranslations = {
     providerFailedError:
       "El pago con tarjeta no responde ahora mismo. Inténtalo en un minuto o paga con cripto.",
   },
+  processing: {
+    failed: "El pago no se completó. Puedes probar con otro método.",
+    title: "Pago en proceso",
+    bank: "El débito bancario suele tardar de 2 a 5 días hábiles. Algunos bancos tardan más.",
+    delayed:
+      "Tu proveedor aún está procesando el pago. Puede tardar varios días hábiles.",
+    plan: "Tu plan se activa automáticamente cuando se confirma el pago.",
+    credits:
+      "Los créditos se suman automáticamente cuando se confirma el pago.",
+    switchCard: "Pagar ahora con tarjeta",
+    switchHelp: "Si se completan los dos pagos, te devolveremos uno de ellos.",
+    switchError:
+      "No se pudo abrir el pago con tarjeta. Inténtalo de nuevo o espera a que se confirme tu pago.",
+  },
   retry: {
     failedTitle: "Tu pago no se completó",
     pendingTitle: "Tu checkout no está terminado",

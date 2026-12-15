@@ -12,6 +12,7 @@ export const translations: typeof enTranslations = {
         description: "L'événement de paiement dont parle l'e-mail",
         receipt: "Reçu",
         refund: "Remboursement",
+        delayedPaymentFailed: "Échec d’un paiement en attente",
         paymentFailed: "Échec du paiement de renouvellement",
         cancelScheduled:
           "Abonnement résilié, actif jusqu'à la fin de la période",
@@ -61,6 +62,15 @@ export const translations: typeof enTranslations = {
       next: "L'argent revient sur la carte utilisée pour le paiement. Votre banque peut mettre 5 à 10 jours ouvrés à l'afficher.",
       documentCta: "Voir l'avoir",
       cta: "Ouvrir mon compte",
+    },
+    delayedPaymentFailed: {
+      subject: "Votre paiement {{appName}} a échoué",
+      previewText:
+        "Votre paiement a échoué. Vous pouvez choisir un autre moyen de paiement.",
+      headline: "Votre paiement a échoué",
+      body: "Le paiement en cours n’a pas abouti.",
+      next: "Retrouvez votre abonnement et vos crédits dans votre compte, où vous pouvez choisir un autre moyen de paiement.",
+      cta: "Voir mon compte",
     },
     paymentFailed: {
       subject: "Le renouvellement de votre abonnement {{appName}} a échoué",

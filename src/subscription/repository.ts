@@ -813,6 +813,22 @@ export class SubscriptionRepository {
     logger: EndpointLogger,
     request?: NextRequest,
   ): Promise<ResponseType<SubscriptionCreatePostResponseOutput>> {
+    if (data.pendingPaymentId) {
+      const { switchDelayedWhopCheckout } =
+        await import("../payment/providers/whop/card-switch");
+      const result = await switchDelayedWhopCheckout(
+        user.id,
+        data.pendingPaymentId,
+        locale,
+        logger,
+      );
+      return result.success
+        ? success({
+            checkoutUrl: result.data.checkoutUrl,
+            sessionId: result.data.sessionId,
+          })
+        : result;
+    }
     logger.debug("Proxying subscription creation to checkout flow", {
       userId: user.id,
       plan: data.plan,
@@ -2401,7 +2417,10 @@ export class SubscriptionRepository {
       logger.error(
         "Failed to grant paid subscription period",
         parseError(error),
-        { invoiceId: invoice.id, subscriptionId },
+        {
+          invoiceId: invoice.id,
+          subscriptionId,
+        },
       );
       return fail({
         message: t("errors.database_error", {

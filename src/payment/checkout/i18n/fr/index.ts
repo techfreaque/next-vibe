@@ -219,6 +219,22 @@ export const translations: typeof enTranslations = {
     providerFailedError:
       "Le paiement par carte ne répond pas pour le moment. Réessayez dans une minute ou payez en crypto.",
   },
+  processing: {
+    failed:
+      "Le paiement n’a pas abouti. Vous pouvez choisir un autre moyen de paiement.",
+    title: "Paiement en cours",
+    bank: "Un prélèvement prend généralement 2 à 5 jours ouvrés. Certaines banques prennent plus de temps.",
+    delayed:
+      "Votre prestataire traite encore le paiement. Cela peut prendre plusieurs jours ouvrés.",
+    plan: "Votre abonnement s’active automatiquement dès que le paiement est confirmé.",
+    credits:
+      "Vos crédits sont ajoutés automatiquement dès que le paiement est confirmé.",
+    switchCard: "Payer par carte maintenant",
+    switchHelp:
+      "Si les deux paiements aboutissent, nous vous rembourserons l’un des deux.",
+    switchError:
+      "Impossible d’ouvrir le paiement par carte. Réessayez ou attendez la confirmation de votre paiement.",
+  },
   retry: {
     failedTitle: "Votre paiement n'est pas passé",
     pendingTitle: "Votre paiement n'est pas terminé",

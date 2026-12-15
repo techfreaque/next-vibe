@@ -46,6 +46,7 @@ import { ProductIds } from "@/products/platform-products";
 import { getTierProductForPlan } from "@/products/repository-client";
 
 import { CheckoutConfirming } from "./checkout-confirming";
+import { CheckoutProcessing } from "./checkout-processing";
 import subscriptionCreateDefinitions from "./create/definition";
 import { BillingInterval } from "./enum";
 import { useSubscription } from "./hooks";
@@ -107,6 +108,20 @@ export function CheckoutRetry({
       assignUrl(checkoutUrl);
     }
   }, [checkoutUrl]);
+
+  if (!user.isPublic && unpaid?.status === "processing") {
+    return (
+      <CheckoutProcessing
+        checkout={unpaid}
+        cardAvailable={
+          data?.checkoutProviders?.includes(PaymentProvider.WHOP) === true
+        }
+        locale={locale}
+        user={user}
+        logger={logger}
+      />
+    );
+  }
 
   if (
     user.isPublic ||
@@ -187,7 +202,9 @@ export function CheckoutRetry({
           </Span>
           <Span className="text-sm">
             {failed
-              ? `${t(`retry.reason.${reason}`)} ${t("retry.nothingCharged")}`
+              ? unpaid?.bankDebit !== undefined
+                ? t("processing.failed")
+                : `${t(`retry.reason.${reason}`)} ${t("retry.nothingCharged")}`
               : `${t("retry.nothingCharged")} ${t("retry.pendingBody")}`}
           </Span>
           {failed && reason === "reviewVoided" && !cardPaymentsBlocked && (

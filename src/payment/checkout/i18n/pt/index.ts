@@ -219,6 +219,22 @@ export const translations: typeof enTranslations = {
     providerFailedError:
       "O pagamento com cartão está indisponível agora. Tente de novo em um minuto ou pague com criptomoedas.",
   },
+  processing: {
+    failed:
+      "O pagamento não foi concluído. Você pode tentar outra forma de pagar.",
+    title: "Pagamento em processamento",
+    bank: "O débito bancário costuma levar de 2 a 5 dias úteis. Alguns bancos levam mais tempo.",
+    delayed:
+      "A operadora ainda está processando o pagamento. Isso pode levar alguns dias úteis.",
+    plan: "Seu plano é ativado automaticamente assim que o pagamento é confirmado.",
+    credits:
+      "Os créditos entram na sua conta automaticamente assim que o pagamento é confirmado.",
+    switchCard: "Pagar com cartão agora",
+    switchHelp:
+      "Se os dois pagamentos forem concluídos, vamos devolver um deles.",
+    switchError:
+      "Não foi possível abrir o pagamento com cartão. Tente novamente ou aguarde a confirmação do seu pagamento.",
+  },
   retry: {
     failedTitle: "Seu pagamento não foi aprovado",
     pendingTitle: "Falta concluir o pagamento",

@@ -35,6 +35,7 @@ export const CustomerNoticeKind = {
   RECEIPT: "receipt",
   REFUND: "refund",
   PAYMENT_FAILED: "paymentFailed",
+  DELAYED_PAYMENT_FAILED: "delayedPaymentFailed",
   CANCEL_SCHEDULED: "cancelScheduled",
   PLAN_ENDED: "planEnded",
 } as const;
@@ -44,6 +45,7 @@ const customerNoticePropsSchema = z.object({
     CustomerNoticeKind.RECEIPT,
     CustomerNoticeKind.REFUND,
     CustomerNoticeKind.PAYMENT_FAILED,
+    CustomerNoticeKind.DELAYED_PAYMENT_FAILED,
     CustomerNoticeKind.CANCEL_SCHEDULED,
     CustomerNoticeKind.PLAN_ENDED,
   ]),
@@ -199,6 +201,10 @@ export const customerNoticeEmailTemplate: EmailTemplateDefinition<
           {
             value: CustomerNoticeKind.PAYMENT_FAILED,
             label: "emailTemplate.preview.kind.paymentFailed",
+          },
+          {
+            value: CustomerNoticeKind.DELAYED_PAYMENT_FAILED,
+            label: "emailTemplate.preview.kind.delayedPaymentFailed",
           },
           {
             value: CustomerNoticeKind.CANCEL_SCHEDULED,

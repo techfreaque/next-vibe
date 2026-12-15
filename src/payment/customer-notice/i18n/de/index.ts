@@ -12,6 +12,7 @@ export const translations: typeof enTranslations = {
         description: "Um welches Zahlungsereignis es in der Mail geht",
         receipt: "Zahlungsbeleg",
         refund: "Erstattung",
+        delayedPaymentFailed: "Ausstehende Zahlung fehlgeschlagen",
         paymentFailed: "Verlängerung fehlgeschlagen",
         cancelScheduled: "Abo gekündigt, aktiv bis Periodenende",
         planEnded: "Abo beendet",
@@ -59,6 +60,15 @@ export const translations: typeof enTranslations = {
       body: "Am {{date}} haben wir dir {{amount}} für {{itemName}} erstattet.",
       next: "Das Geld geht zurück auf die Karte, mit der du bezahlt hast. Bis deine Bank es anzeigt, können 5 bis 10 Werktage vergehen.",
       documentCta: "Gutschrift ansehen",
+      cta: "Zum Konto",
+    },
+    delayedPaymentFailed: {
+      subject: "Deine Zahlung für {{appName}} ist fehlgeschlagen",
+      previewText:
+        "Deine Zahlung ist nicht durchgegangen. Du kannst eine andere Zahlungsart wählen.",
+      headline: "Deine Zahlung ist fehlgeschlagen",
+      body: "Der Zahlungsanbieter konnte deine ausstehende Zahlung nicht abschließen.",
+      next: "In deinem Konto siehst du dein Abo und deine Credits. Dort kannst du auch eine andere Zahlungsart wählen.",
       cta: "Zum Konto",
     },
     paymentFailed: {

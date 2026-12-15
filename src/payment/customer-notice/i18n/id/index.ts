@@ -12,6 +12,7 @@ export const translations: typeof enTranslations = {
         description: "Peristiwa pembayaran yang dibahas email ini",
         receipt: "Bukti pembayaran",
         refund: "Pengembalian dana",
+        delayedPaymentFailed: "Pembayaran tertunda tidak berhasil",
         paymentFailed: "Pembayaran perpanjangan gagal",
         cancelScheduled: "Paket dibatalkan, aktif sampai akhir periode",
         planEnded: "Paket berakhir",
@@ -60,6 +61,14 @@ export const translations: typeof enTranslations = {
       next: "Uangnya kembali ke kartu yang kamu pakai untuk membayar. Bank bisa butuh 5 sampai 10 hari kerja untuk menampilkannya.",
       documentCta: "Lihat nota kredit",
       cta: "Buka akunmu",
+    },
+    delayedPaymentFailed: {
+      subject: "Pembayaran {{appName}} Anda tidak berhasil",
+      previewText: "Pembayaran tidak berhasil. Anda bisa mencoba metode lain.",
+      headline: "Pembayaran Anda tidak berhasil",
+      body: "Pembayaran yang sedang diproses tidak berhasil diselesaikan.",
+      next: "Buka akun untuk memeriksa paket atau kredit Anda dan memilih metode pembayaran lain.",
+      cta: "Periksa akun",
     },
     paymentFailed: {
       subject: "Pembayaran perpanjangan {{appName}} gagal",

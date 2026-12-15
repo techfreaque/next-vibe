@@ -12,6 +12,7 @@ export const translations: typeof enTranslations = {
         description: "De qué evento de pago trata el correo",
         receipt: "Recibo",
         refund: "Reembolso",
+        delayedPaymentFailed: "El pago pendiente no se completó",
         paymentFailed: "Pago de renovación fallido",
         cancelScheduled: "Plan cancelado, activo hasta fin de periodo",
         planEnded: "Plan terminado",
@@ -60,6 +61,14 @@ export const translations: typeof enTranslations = {
       next: "El dinero vuelve a la tarjeta con la que pagaste. Tu banco puede tardar de 5 a 10 días hábiles en mostrarlo.",
       documentCta: "Ver factura rectificativa",
       cta: "Ir a mi cuenta",
+    },
+    delayedPaymentFailed: {
+      subject: "Tu pago de {{appName}} no se completó",
+      previewText: "El pago no se completó. Puedes probar con otro método.",
+      headline: "Tu pago no se completó",
+      body: "El proveedor no pudo completar el pago que estaba en proceso.",
+      next: "Entra en tu cuenta para revisar tu plan o tus créditos y elegir otro método de pago.",
+      cta: "Consultar mi cuenta",
     },
     paymentFailed: {
       subject: "No pudimos cobrar la renovación de {{appName}}",

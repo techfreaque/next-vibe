@@ -45,6 +45,7 @@ import {
 } from "@/products/repository-client";
 
 import { WhopSubscriptionCancel } from "./cancel/widget";
+import { CheckoutProcessing } from "./checkout-processing";
 import type definition from "./definition";
 import { SubscriptionStatus } from "./enum";
 import { SubscriptionPastDueNotice } from "./past-due-notice";
@@ -95,6 +96,17 @@ export function SubscriptionOverviewContainer(_props: {
   if (!subscription) {
     return <Div />;
   }
+  const processing = subscription.unpaidCheckout?.status === "processing" && (
+    <CheckoutProcessing
+      checkout={subscription.unpaidCheckout}
+      cardAvailable={
+        subscription.checkoutProviders?.includes(PaymentProvider.WHOP) === true
+      }
+      locale={locale}
+      user={user}
+      logger={logger}
+    />
+  );
 
   const { status, billingInterval, currentPeriodStart } = subscription;
   const checkoutVisibility = resolveCheckoutMethodVisibility({
@@ -104,6 +116,9 @@ export function SubscriptionOverviewContainer(_props: {
   });
 
   if (!subscription.hasSubscription || !status || !billingInterval) {
+    if (processing) {
+      return processing;
+    }
     return (
       <MotionDiv
         initial={{ opacity: 0, y: 20 }}
@@ -209,6 +224,7 @@ export function SubscriptionOverviewContainer(_props: {
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.2 }}
     >
+      {processing}
       {canMoveProvider && (
         <EndpointsPage
           logger={logger}

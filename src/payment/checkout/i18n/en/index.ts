@@ -215,6 +215,19 @@ export const translations = {
     providerFailedError:
       "Card checkout is not responding right now. Try again in a minute or pay with crypto.",
   },
+  processing: {
+    failed: "The payment did not clear. You can try another payment method.",
+    title: "Payment processing",
+    bank: "Bank debits usually take 2 to 5 business days. Some banks take longer.",
+    delayed:
+      "Your payment provider is still processing the payment. This can take several business days.",
+    plan: "Your plan activates automatically when the payment clears.",
+    credits: "Your credits are added automatically when the payment clears.",
+    switchCard: "Pay by card now",
+    switchHelp: "If both payments go through, we’ll refund one of them.",
+    switchError:
+      "We couldn’t open card checkout. Try again or wait for your payment to clear.",
+  },
   retry: {
     failedTitle: "Your payment didn't go through",
     pendingTitle: "Your checkout isn't finished",

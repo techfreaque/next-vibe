@@ -7,6 +7,7 @@
  * Requires a server: `vibe dev`.
  */
 
+import { eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { E2E_HYDRATION_TIMEOUT_MS } from "next-vibe/tooling/testing/e2e/config";
@@ -18,7 +19,7 @@ import {
 import { describe, expect } from "vitest";
 
 import { scopedTranslation as checkoutScopedTranslation } from "@/payment/checkout/i18n";
-import { paymentTransactions } from "@/payment/db";
+import { paymentTransactions, paymentWebhooks } from "@/payment/db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "@/payment/enum";
 
 import subscriptionCreateEndpoints from "./create/definition";
@@ -30,6 +31,92 @@ const { t } = checkoutScopedTranslation.scopedT(defaultLocale);
 
 describe("E2E: checkout retry screen", () => {
   const e2e = useE2E("subscription/checkout-retry");
+
+  e2e.it(
+    "shows a pending bank debit on the overview and checkout return",
+    async (fixtures) => {
+      const account = await createTestUser(
+        fixtures.uniqueEmail("sepa-processing"),
+      );
+      expect(account.success).toBe(true);
+      if (!account.success) {
+        return;
+      }
+      const user = account.data.user;
+      const checkoutId = `ch_sepa_${crypto.randomUUID()}`;
+      const paymentId = `pay_sepa_${crypto.randomUUID()}`;
+      const deliveryId = `whop_msg_${crypto.randomUUID()}`;
+      const submittedAt = Date.now() - 3 * 86_400_000;
+      fixtures.cleanup(async () => {
+        await db
+          .delete(paymentWebhooks)
+          .where(eq(paymentWebhooks.providerEventId, deliveryId));
+        await db
+          .delete(paymentTransactions)
+          .where(eq(paymentTransactions.userId, user.id));
+        await deleteTestUser(user.id);
+      });
+      await db.insert(paymentTransactions).values({
+        userId: user.id,
+        providerSessionId: checkoutId,
+        amount: "8.00",
+        currency: "EUR",
+        provider: PaymentProvider.WHOP,
+        mode: CheckoutMode.SUBSCRIPTION,
+        metadata: {
+          type: "subscription",
+          planId: SubscriptionPlan.SUBSCRIPTION,
+          billingInterval: BillingInterval.MONTHLY,
+        },
+        createdAt: new Date(submittedAt - 60_000),
+      });
+      // The legacy archived delivery for customers already waiting at deploy.
+      await db.insert(paymentWebhooks).values({
+        providerEventId: deliveryId,
+        eventType: "whop.ignored",
+        processed: true,
+        createdAt: new Date(submittedAt),
+        data: JSON.stringify({
+          type: "payment.pending",
+          data: {
+            id: paymentId,
+            status: "pending",
+            payment_method_type: "sepa_debit",
+            checkout_configuration_id: checkoutId,
+          },
+        }),
+      });
+      await fixtures.loginAs(user);
+      const banner = fixtures.page.getByText(t("processing.bank"));
+      const ready = (): Promise<void> =>
+        banner.waitFor({ timeout: E2E_HYDRATION_TIMEOUT_MS });
+      await fixtures.gotoReady(OVERVIEW_PAGE, ready);
+      expect(await banner.textContent()).toContain(t("processing.bank"));
+      expect(await banner.textContent()).toContain(t("processing.plan"));
+      expect(await fixtures.page.getByTestId("checkout-retry").count()).toBe(0);
+      await fixtures.gotoReady(
+        `${OVERVIEW_PAGE}?payment=success&status=success&type=subscription&payment_id=${paymentId}`,
+        ready,
+      );
+      const action = fixtures.page.getByRole("button", {
+        name: t("processing.switchCard"),
+      });
+      await action.waitFor({ timeout: E2E_HYDRATION_TIMEOUT_MS });
+      await fixtures.page.route("**/api/**/subscription/create", (route) =>
+        route.fulfill({ json: { success: false, message: "fixture" } }),
+      );
+      const [request] = await Promise.all([
+        fixtures.page.waitForRequest(
+          (entry) =>
+            entry.method() === "POST" &&
+            entry.url().endsWith("/subscription/create"),
+        ),
+        action.click(),
+      ]);
+      expect(request.postData()).toContain(paymentId);
+      expect(request.postData()).toContain(PaymentProvider.WHOP);
+    },
+  );
 
   e2e.it(
     "explains a declined card and retries the same plan with crypto",

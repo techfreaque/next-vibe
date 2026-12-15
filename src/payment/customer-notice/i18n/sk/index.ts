@@ -12,6 +12,7 @@ export const translations: typeof enTranslations = {
         description: "O akej platobnej udalosti e-mail je",
         receipt: "Potvrdenie platby",
         refund: "Vrátenie peňazí",
+        delayedPaymentFailed: "Čakajúca platba neprešla",
         paymentFailed: "Neúspešná platba za obnovenie",
         cancelScheduled: "Plán zrušený, aktívny do konca obdobia",
         planEnded: "Plán skončil",
@@ -59,6 +60,14 @@ export const translations: typeof enTranslations = {
       body: "Dňa {{date}} sme ti vrátili {{amount}} za {{itemName}}.",
       next: "Peniaze idú späť na kartu použitú pri platbe. Banke môže trvať 5 až 10 pracovných dní, kým ich zobrazí.",
       documentCta: "Zobraziť dobropis",
+      cta: "Otvoriť účet",
+    },
+    delayedPaymentFailed: {
+      subject: "Vaša platba za {{appName}} neprešla",
+      previewText: "Platba neprešla. Môžete zvoliť iný spôsob platby.",
+      headline: "Vaša platba neprešla",
+      body: "Poskytovateľ nedokončil spracovanie vašej platby.",
+      next: "V účte si skontrolujte predplatné alebo kredity a zvoľte iný spôsob platby.",
       cta: "Otvoriť účet",
     },
     paymentFailed: {
