@@ -237,6 +237,11 @@ export const OperationalOutcome = {
   // call, no charge.
   REFERENCE_LINK_NOT_MEDIA:
     "[AI Media] Reference link is not a downloadable media file, refused before dispatch",
+  // A reference image outside a route's documented limits (shape, side,
+  // pixel count): served by the model's next route that accepts it, or
+  // refused before the provider call with no charge (servedBy null).
+  REFERENCE_IMAGE_OUT_OF_LIMITS:
+    "[AI Media] Reference image outside the route's documented limits, checked before dispatch",
   REDIRECTED_IMAGE_MISSING:
     "[AI Media] App page image link redirected to a 404",
   VENICE_IMAGE_PROMPT_REFUSED:

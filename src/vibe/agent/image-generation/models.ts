@@ -32,6 +32,7 @@ import {
   ModelSelectionType,
 } from "../skills/enum";
 import { ImageSize } from "./enum";
+import { SEEDREAM_REFERENCE_LIMITS } from "./reference-limits";
 
 export enum ImageGenModelId {
   FLUX_PRO = "flux-pro",
@@ -582,6 +583,7 @@ export const imageGenModelDefinitions: Record<
         id: ImageGenModelId.SEEDREAM_4_5,
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "bytedance-seed/seedream-4.5",
+        referenceImageLimits: SEEDREAM_REFERENCE_LIMITS,
         creditCostPerImage: 4, // updated: 2026-03-31 from openrouter-api
         supportedSizes: [],
         supportedQualities: [],
@@ -590,6 +592,7 @@ export const imageGenModelDefinitions: Record<
         id: ImageGenModelId.SEEDREAM_4_5,
         apiProvider: ApiProvider.MODELSLAB,
         providerModel: "seedream-4.5",
+        referenceImageLimits: SEEDREAM_REFERENCE_LIMITS,
         creditCostPerImage: 6, // updated: 2026-04-04 from modelslab.com
         supportedAspectRatios: [
           "1:1",
@@ -1276,6 +1279,7 @@ export const imageGenModelDefinitions: Record<
         id: ImageGenModelId.SEEDREAM_5_5,
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "bytedance-seed/seedream-5-5",
+        referenceImageLimits: SEEDREAM_REFERENCE_LIMITS,
         creditCostPerImage: 2, // updated: 2026-11-13 from openrouter-api ($0.02/image, $0.035 high-res)
         supportedSizes: [],
         supportedQualities: [],
@@ -1849,6 +1853,7 @@ export const imageGenModelDefinitions: Record<
         id: ImageGenModelId.SEEDREAM_5_5_UNCENSORED,
         apiProvider: ApiProvider.AIMLAPI,
         providerModel: "aimlapi/seedream-5.5-uncensored",
+        referenceImageLimits: SEEDREAM_REFERENCE_LIMITS,
         // Hand-kept: AI/ML API's /v1/models lists no price. Source: real
         // meta.usage.usd_spent of 8 paid trial images, equal to the balance
         // delta, 2026-12-06 (scratchpad/providers/trials-1206): $0.024 per
@@ -2123,6 +2128,7 @@ function buildImageGenOption(
       pricingByQuality: p.pricingByQuality,
       supportedAspectRatios: p.supportedAspectRatios,
       editKeepsReferenceAspectRatio: p.editKeepsReferenceAspectRatio,
+      referenceImageLimits: p.referenceImageLimits,
     } satisfies ModelOptionImageBased & { id: ImageGenModelId };
   }
   const p = provider satisfies ModelProviderConfigTokenBased;

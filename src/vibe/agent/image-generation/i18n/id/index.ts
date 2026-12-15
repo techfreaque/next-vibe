@@ -90,6 +90,14 @@ export const translations: typeof enTranslations = {
         "{{model}} menerima prompt hingga {{limit}} karakter. Prompt kamu berisi {{length}} karakter. Persingkat atau pilih model dengan batas lebih tinggi.",
       venicePromptTooLong:
         "Pangkas prompt gambar Venice hingga maksimal {{limit}} karakter. Saat ini ada {{length}} karakter.",
+      referenceAspectRatio:
+        "Gambar referensi berbentuk strip {{shape}} ({{width}}×{{height}} px). {{model}} hanya menerima rasio antara {{min}} dan {{max}}. Potong gambarnya atau pilih gambar yang tidak terlalu ekstrem.",
+      referenceTooSmall:
+        "Gambar referensi hanya {{width}}×{{height}} px. {{model}} butuh minimal {{minSide}} px per sisi. Gunakan gambar yang lebih besar.",
+      referenceTooLarge:
+        "Gambar referensi berukuran {{width}}×{{height}} px, melebihi batas {{maxMegapixels}} megapiksel dari {{model}}. Perkecil gambarnya atau gunakan gambar yang lebih kecil.",
+      providerRejectedInput:
+        "Penyedia gambar menolak salah satu input permintaan ini karena tidak valid (HTTP {{status}}). Tidak ada biaya yang ditagih. Coba gambar referensi lain atau pilih model lain.",
       referenceNotImage:
         "Tautan di {{host}} membuka halaman web. Gunakan tautan langsung ke berkas gambar (klik kanan gambar dan salin alamatnya) atau unggah gambar.",
       referenceUnreachable:

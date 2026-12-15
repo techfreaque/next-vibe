@@ -7,6 +7,7 @@ import {
   spyOn,
   test,
 } from "bun:test";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -164,6 +165,43 @@ describe("generateWithAimlapi", () => {
     expect(!result.success && result.message).toContain(
       "Content policy violation (HTTP 400)",
     );
+  });
+
+  test("an invalid-parameter 400 answers in our words and keeps the provider's in the error log", async () => {
+    // prod 2026-12-15 kXlyMITM7Bu-mUcf: a 33:1 reference on Seedream.
+    const providerText =
+      "The parameter `image` specified in the request are not valid: expected the aspect ratio to be between 0.06 and 16.00, but received image with aspect ratio: 33.03 instead. Request id: test-request";
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    try {
+    const { fetchImpl } = scriptedFetch([
+      json({ error: { name: "ProviderError", message: providerText } }, 400),
+    ]);
+    const result = await generateWithAimlapi({
+      providerModel: "aimlapi/seedream-5.5-uncensored",
+      prompt: "x",
+      logger,
+      locale: "en-GLOBAL",
+      safetyIdentifier,
+      fetchImpl,
+    });
+    expect(result.success).toBe(false);
+    const message = result.success ? "" : result.message;
+    expect(message).not.toContain("specified in the request");
+    expect(message).toContain("HTTP 400");
+    expect(result.success ? null : result.errorType?.errorKey).toBe(
+      ErrorResponseTypes.VALIDATION_ERROR.errorKey,
+    );
+    expect(error).toHaveBeenCalledWith(
+      "[AIMLAPI Images] API error",
+      expect.objectContaining({
+        status: 400,
+        failureClass: "invalid-parameter",
+        error: expect.stringContaining("aspect ratio: 33.03"),
+      }),
+    );
+    } finally {
+      error.mockRestore();
+    }
   });
 
   test("returns the typed refusal and counts AI/ML API's confirmed policy rejection", async () => {

@@ -348,6 +348,22 @@ export interface ModelProviderConfigCreditBased {
   creditCostPerCharacter?: never;
   defaultDurationSeconds?: never;
 }
+/**
+ * What a route accepts as a reference image, from the provider's docs.
+ * Aspect ratio is width / height; omitted bounds are not checked.
+ */
+export interface ReferenceImageLimits {
+  minAspectRatio: number;
+  maxAspectRatio: number;
+  /** Each side must be at least this many pixels. */
+  minSidePx?: number;
+  /** width × height bounds. */
+  minPixels?: number;
+  maxPixels?: number;
+  /** Where the numbers come from (docs page + date). */
+  source: string;
+}
+
 export interface ModelProviderConfigImageBased {
   id: ImageGenModelId;
   apiProvider: ApiProvider;
@@ -375,6 +391,11 @@ export interface ModelProviderConfigImageBased {
    * sent (Venice Qwen Edit answered one with a solid black square).
    */
   editKeepsReferenceAspectRatio?: true;
+  /**
+   * Documented limits for a reference image on this route (shape, side,
+   * pixel count), checked on the reference bytes before the paid call.
+   */
+  referenceImageLimits?: ReferenceImageLimits;
   creditCost?: never;
   inputTokenCost?: never;
   outputTokenCost?: never;
@@ -702,6 +723,8 @@ export interface ModelOptionImageBased extends ModelOptionBase {
   supportedAspectRatios?: readonly string[];
   /** Edits keep the reference image's shape; a requested ratio is not sent */
   editKeepsReferenceAspectRatio?: true;
+  /** Documented reference image limits of this route (see the provider config) */
+  referenceImageLimits?: ReferenceImageLimits;
   creditCost?: never;
   inputTokenCost?: never;
   outputTokenCost?: never;

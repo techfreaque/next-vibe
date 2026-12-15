@@ -89,6 +89,14 @@ export const translations: typeof enTranslations = {
         "{{model}} przyjmuje prompty do {{limit}} znaków. Twój ma {{length}}. Skróć go albo wybierz model z wyższym limitem.",
       venicePromptTooLong:
         "Skróć opis obrazu dla Venice do {{limit}} znaków. Obecnie ma {{length}}.",
+      referenceAspectRatio:
+        "Obraz referencyjny to pasek {{shape}} ({{width}}×{{height}} px). {{model}} przyjmuje tylko proporcje od {{min}} do {{max}}. Przytnij go albo wybierz mniej skrajny obraz.",
+      referenceTooSmall:
+        "Obraz referencyjny ma tylko {{width}}×{{height}} px. {{model}} potrzebuje co najmniej {{minSide}} px na bok. Użyj większego obrazu.",
+      referenceTooLarge:
+        "Obraz referencyjny ma {{width}}×{{height}} px, czyli więcej niż {{maxMegapixels}} megapikseli, które przyjmuje {{model}}. Zmniejsz go albo użyj mniejszego obrazu.",
+      providerRejectedInput:
+        "Dostawca obrazów odrzucił jedno z danych wejściowych tego żądania jako nieprawidłowe (HTTP {{status}}). Nic nie zostało pobrane. Użyj innego obrazu referencyjnego albo innego modelu.",
       referenceNotImage:
         "Link z {{host}} otwiera stronę, a nie plik obrazu. Użyj bezpośredniego linku do obrazu (prawy klik na obraz, kopiuj adres obrazu) albo wgraj plik.",
       referenceUnreachable:

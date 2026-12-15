@@ -300,7 +300,28 @@ export function aimlapiImageFailureClass(
   if (/rate limit|too many requests/i.test(errorMessage) || status === 429) {
     return "rate-limited";
   }
+  if (isAimlapiInvalidParameter(status, errorMessage)) {
+    return "invalid-parameter";
+  }
   return `http-${String(status)}`;
+}
+
+/**
+ * AI/ML API's own request validation: "The parameter `image` specified in
+ * the request are not valid: ..." (prod 2026-12-15, a 33:1 reference on
+ * Seedream). The words are the provider's, so the user gets our message and
+ * the log keeps theirs.
+ */
+export function isAimlapiInvalidParameter(
+  status: number,
+  errorMessage: string,
+): boolean {
+  return (
+    (status === 400 || status === 422) &&
+    /\bparameter\b.*\bspecified in the request (?:are|is) not valid\b/i.test(
+      errorMessage,
+    )
+  );
 }
 
 /** Why our own read of a reference link failed (logged, never sent). */
@@ -858,6 +879,17 @@ export async function generateWithAimlapi(params: {
           hasReference: Boolean(inputMediaUrl),
           promptLength: prompt.length,
         });
+        if (isAimlapiInvalidParameter(response.status, errorMessage)) {
+          // An input the provider rejects as invalid: our localized words
+          // for the user (the raw text stays in the error above), returned
+          // as a validation result so no wrapper repeats the provider text.
+          return fail({
+            message: t("post.errors.providerRejectedInput", {
+              status: String(response.status),
+            }),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
         return fail({
           message: t("post.errors.externalServiceError", { message: detail }),
           errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,

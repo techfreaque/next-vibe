@@ -90,6 +90,14 @@ export const translations: typeof enTranslations = {
         "{{model}} prijme prompt s najviac {{limit}} znakmi. Tvoj má {{length}}. Skráť ho alebo vyber model s vyšším limitom.",
       venicePromptTooLong:
         "Skráť opis obrázka pre Venice na najviac {{limit}} znakov. Teraz má {{length}}.",
+      referenceAspectRatio:
+        "Referenčný obrázok je pás v pomere {{shape}} ({{width}}×{{height}} px). {{model}} berie len pomery od {{min}} do {{max}}. Orež ho alebo vyber menej extrémny obrázok.",
+      referenceTooSmall:
+        "Referenčný obrázok má len {{width}}×{{height}} px. {{model}} potrebuje aspoň {{minSide}} px na stranu. Použi väčší obrázok.",
+      referenceTooLarge:
+        "Referenčný obrázok má {{width}}×{{height}} px, viac ako {{maxMegapixels}} megapixelov, ktoré {{model}} prijme. Zmenši ho alebo použi menší obrázok.",
+      providerRejectedInput:
+        "Poskytovateľ obrázkov odmietol jeden zo vstupov tejto požiadavky ako neplatný (HTTP {{status}}). Nič sa nestrhlo. Skús iný referenčný obrázok alebo vyber iný model.",
       referenceNotImage:
         "Odkaz z {{host}} otvára webovú stránku, nie súbor obrázka. Použi priamy odkaz na obrázok (pravý klik, kopírovať adresu obrázka) alebo obrázok nahraj.",
       referenceUnreachable:

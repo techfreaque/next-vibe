@@ -201,7 +201,7 @@ describe("image generation reference links", () => {
 
   it("sends a fetchable third-party image to the provider as bytes", async () => {
     const pngBytes = await sharp({
-      create: { width: 4, height: 4, channels: 3, background: "#fff" },
+      create: { width: 32, height: 32, channels: 3, background: "#fff" },
     })
       .png()
       .toBuffer();
@@ -262,7 +262,8 @@ describe("image generation reference links", () => {
     const { calls, provider } = await setup(() => {
       throw new Error("own files are never fetched over HTTP");
     });
-    const ownFile = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB";
+    // PNG header of a 32×32 image (inside Seedream's reference limits).
+    const ownFile = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAg";
     spyOn(media, "resolveMediaReference").mockResolvedValue(ownFile);
     const result = await run(
       "/api/en-GLOBAL/vibe/agent/chat/threads/files/11111111-1111-4111-8111-111111111111/ref.png",

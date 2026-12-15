@@ -89,6 +89,14 @@ export const translations = {
         "{{model}} takes prompts up to {{limit}} characters. Yours has {{length}}. Shorten it or pick a model with a higher limit.",
       venicePromptTooLong:
         "Shorten the Venice image prompt to {{limit}} characters or fewer. It currently has {{length}}.",
+      referenceAspectRatio:
+        "The reference image is a {{shape}} strip ({{width}}×{{height}} px). {{model}} only takes images between {{min}} and {{max}}. Crop it or pick a less extreme image.",
+      referenceTooSmall:
+        "The reference image is only {{width}}×{{height}} px. {{model}} needs at least {{minSide}} px per side. Use a larger image.",
+      referenceTooLarge:
+        "The reference image has {{width}}×{{height}} px, more than the {{maxMegapixels}} megapixels {{model}} accepts. Scale it down or use a smaller image.",
+      providerRejectedInput:
+        "The image provider rejected one of this request's inputs as invalid (HTTP {{status}}). Nothing was charged. Try another reference image or pick another model.",
       referenceNotImage:
         "The link on {{host}} opens a web page, not an image file. Use a direct image link (right-click the picture, copy image address) or upload the image.",
       referenceUnreachable:

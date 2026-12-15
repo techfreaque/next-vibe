@@ -143,6 +143,11 @@ import {
   type VeniceImageResponseEvidence,
 } from "./providers/venice";
 import {
+  checkReferenceLimits,
+  formatAspectRatio,
+  referenceDimensions,
+} from "./reference-limits";
+import {
   findUnusableReference,
   prepareExternalReference,
 } from "./reference-probe";
@@ -650,6 +655,90 @@ export class ImageGenerationRepository {
         }
       }
 
+      // Reference limits: a route whose documented reference limits the
+      // image breaks never gets the paid call (prod 2026-12-15: a 33:1 strip
+      // answered by AI/ML API Seedream with HTTP 400). The model's next route
+      // that accepts the image serves it; with none, the user hears what is
+      // wrong before anything is charged. The image is never altered.
+      let startRoute = imageModel;
+      let startAspectRatio = aspectRatio;
+      const referenceSize = inputMediaUrl
+        ? referenceDimensions(inputMediaUrl)
+        : null;
+      if (referenceSize) {
+        const violation = checkReferenceLimits(
+          referenceSize,
+          imageModel.referenceImageLimits,
+        );
+        for (let index = failoverRoutes.length - 1; index >= 0; index--) {
+          const alternate = failoverRoutes[index];
+          if (
+            alternate &&
+            checkReferenceLimits(referenceSize, alternate.referenceImageLimits)
+          ) {
+            failoverRoutes.splice(index, 1);
+          }
+        }
+        if (violation) {
+          const accepting = failoverRoutes.shift();
+          logger.info(OperationalOutcome.REFERENCE_IMAGE_OUT_OF_LIMITS, {
+            tool: "generate-image",
+            model: imageModel.id,
+            provider: imageModel.apiProvider,
+            providerModel: imageModel.providerModel,
+            violation: violation.kind,
+            width: referenceSize.width,
+            height: referenceSize.height,
+            aspectRatio:
+              Math.round((referenceSize.width / referenceSize.height) * 100) /
+              100,
+            limitsSource: violation.limits.source,
+            servedBy: accepting
+              ? `${accepting.apiProvider}:${accepting.providerModel}`
+              : null,
+          });
+          if (!accepting) {
+            const { limits, dimensions } = violation;
+            const shared = {
+              model: imageModel.name,
+              width: String(dimensions.width),
+              height: String(dimensions.height),
+            };
+            return fail({
+              message:
+                violation.kind === "aspectRatio"
+                  ? t("post.errors.referenceAspectRatio", {
+                      ...shared,
+                      shape: formatAspectRatio(violation.aspectRatio),
+                      min: formatAspectRatio(limits.minAspectRatio),
+                      max: formatAspectRatio(limits.maxAspectRatio),
+                    })
+                  : violation.kind === "tooSmall"
+                    ? t("post.errors.referenceTooSmall", {
+                        ...shared,
+                        minSide: String(limits.minSidePx ?? 1),
+                      })
+                    : t("post.errors.referenceTooLarge", {
+                        ...shared,
+                        maxMegapixels: String(
+                          Math.floor((limits.maxPixels ?? 0) / 1_000_000),
+                        ),
+                      }),
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
+              expected: true,
+            });
+          }
+          startRoute = accepting;
+          startAspectRatio =
+            data.aspectRatio && accepting.editKeepsReferenceAspectRatio !== true
+              ? snapAspectRatio(
+                  data.aspectRatio,
+                  accepting.supportedAspectRatios,
+                )
+              : undefined;
+        }
+      }
+
       // The user sees which vendor is slow while the tool keeps waiting
       // (chat tool card; the job is never given up on a clock).
       const onSlowJob = (job: SlowProviderJob): void => {
@@ -816,17 +905,17 @@ export class ImageGenerationRepository {
       // refusal (a success with refusal), a user/input error or a caller
       // abort. The user pays the price quoted for the model; the ledger
       // records the route that served it.
-      let imageRoute = imageModel;
-      let routeAspectRatio = aspectRatio;
+      let imageRoute = startRoute;
+      let routeAspectRatio = startAspectRatio;
       let generationResult = await dispatchRoute(
-        imageModel,
-        aspectRatio,
+        startRoute,
+        startAspectRatio,
         failoverRoutes.length > 0,
       );
       if (
         isImageRouteOutage(
           generationResult,
-          imageModel,
+          startRoute,
           toolExecutionContext.abortSignal,
         )
       ) {

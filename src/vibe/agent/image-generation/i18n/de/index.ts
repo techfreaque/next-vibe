@@ -89,6 +89,14 @@ export const translations: typeof enTranslations = {
         "{{model}} nimmt Prompts mit höchstens {{limit}} Zeichen. Deiner hat {{length}}. Kürze ihn oder wähl ein Modell mit höherem Limit.",
       venicePromptTooLong:
         "Kürze die Bildbeschreibung für Venice von {{length}} auf höchstens {{limit}} Zeichen.",
+      referenceAspectRatio:
+        "Das Referenzbild ist ein {{shape}}-Streifen ({{width}}×{{height}} px). {{model}} nimmt nur Bilder zwischen {{min}} und {{max}}. Schneide es zu oder nimm ein weniger extremes Bild.",
+      referenceTooSmall:
+        "Das Referenzbild hat nur {{width}}×{{height}} px. {{model}} braucht mindestens {{minSide}} px pro Seite. Nimm ein größeres Bild.",
+      referenceTooLarge:
+        "Das Referenzbild hat {{width}}×{{height}} px, mehr als die {{maxMegapixels}} Megapixel, die {{model}} annimmt. Verkleinere es oder nimm ein kleineres Bild.",
+      providerRejectedInput:
+        "Der Bildanbieter hat eine Eingabe dieser Anfrage als ungültig abgelehnt (HTTP {{status}}). Es wurde nichts berechnet. Nimm ein anderes Referenzbild oder ein anderes Modell.",
       referenceNotImage:
         "Der Link auf {{host}} führt zu einer Webseite, nicht zu einer Bilddatei. Nimm einen direkten Bildlink (Rechtsklick aufs Bild, Bildadresse kopieren) oder lade das Bild hoch.",
       referenceUnreachable:
