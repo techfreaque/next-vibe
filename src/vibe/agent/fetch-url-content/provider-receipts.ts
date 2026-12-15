@@ -85,7 +85,7 @@ export function withFetchProviderReceipts(
       : { ownerType: "user", ownerId: user.id };
   return Object.assign(
     async (
-      input: Parameters<typeof globalThis.fetch>[0],
+      input: string | URL | Request,
       init?: RequestInit,
     ): Promise<Response> => {
       const address =

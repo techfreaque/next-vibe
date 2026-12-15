@@ -118,7 +118,7 @@ it("records a secondary provider error against the incognito lead", async () => 
     { preconnect: globalThis.fetch.preconnect },
   );
   const fetchWithReceipts = withFetchProviderReceipts(fetchImpl, user, logger, true);
-  await fetchWithReceipts(SCRAPINGBEE_API_URL, {
+  await fetchWithReceipts(new URL(SCRAPINGBEE_API_URL), {
     headers: { Authorization: "Bearer fixture-key" },
   });
   expect(await findFetchProviderReceipt("scrapingbee", "secondary-fixture-id")).toEqual({
