@@ -8,8 +8,10 @@
 import "server-only";
 
 import {
+  APICallError,
   type FinishReason,
   type ModelMessage,
+  RetryError,
   streamText,
   type TextStreamPart,
   type ToolSet,
@@ -63,6 +65,11 @@ import {
   estimateModelMessageTokens,
 } from "../core/token-estimator";
 import type { CompactionProviderTiming } from "../core/turn-timing";
+import {
+  upstreamConnectionCodes,
+  upstreamDisconnectCode,
+  upstreamHttpAttempt,
+} from "../errors/error-utils";
 import { readCacheUsage, TokenAccumulator } from "../loop/token-accumulator";
 import { compactedFileActions } from "./file-actions";
 import {
@@ -198,6 +205,16 @@ function ceilTenth(credits: number): number {
 }
 const COMPACTING_MIN_REASONING_SUMMARY_TOKENS = 8192;
 
+type CompactingFailureEvidence = {
+  model: ChatModelId;
+  apiProvider: ApiProvider;
+  providerModel: string;
+  upstreamStatus: number | null;
+  providerRequestId: string | null;
+  upstreamConnectionCodes: string[];
+  upstreamDisconnectCode: string | null;
+};
+
 /**
  * Outcome of the shared summarization stream. The caller decides the failure
  * policy per status:
@@ -243,8 +260,12 @@ export type CompactingLLMOutcome =
       reasoningChars: number;
       finishReason: FinishReason;
     }
-  | { status: "stream-error"; error: Error }
-  | { status: "exception"; error: Error }
+  | {
+      status: "stream-error";
+      error: Error;
+      evidence: CompactingFailureEvidence;
+    }
+  | { status: "exception"; error: Error; evidence?: CompactingFailureEvidence }
   /**
    * The provider paused the model's family for our account and no other
    * route took the summary (route-refusal failover logged it); nothing ran.
@@ -730,6 +751,23 @@ export async function runCompactingLLM(params: {
       compactedSummary === "" ? activeFamilyHoldForModel(model) : undefined;
     return hold ? { status: "route-paused", hold, error } : null;
   };
+  const failureEvidence = (error: Error): CompactingFailureEvidence => {
+    const lastAttempt = RetryError.isInstance(error) ? error.lastError : error;
+    const upstream = APICallError.isInstance(lastAttempt) ? lastAttempt : null;
+    return {
+      model,
+      apiProvider: servingConfig.apiProvider,
+      providerModel: servingConfig.providerModel,
+      upstreamStatus: upstream?.statusCode ?? null,
+      providerRequestId: upstream
+        ? upstreamHttpAttempt(upstream).providerRequestId
+        : null,
+      upstreamConnectionCodes: upstreamConnectionCodes(upstream),
+      upstreamDisconnectCode: upstream
+        ? upstreamDisconnectCode(upstream)
+        : null,
+    };
+  };
 
   try {
     const streamResult = streamText({
@@ -895,7 +933,11 @@ export async function runCompactingLLM(params: {
         const errorObj =
           part.error instanceof Error ? part.error : parseError(part.error);
         return (
-          routePaused(errorObj) ?? { status: "stream-error", error: errorObj }
+          routePaused(errorObj) ?? {
+            status: "stream-error",
+            error: errorObj,
+            evidence: failureEvidence(errorObj),
+          }
         );
       }
     }
@@ -904,7 +946,13 @@ export async function runCompactingLLM(params: {
       return withoutFinish();
     }
     const errorObj = error instanceof Error ? error : new Error(String(error));
-    return routePaused(errorObj) ?? { status: "exception", error: errorObj };
+    return (
+      routePaused(errorObj) ?? {
+        status: "exception",
+        error: errorObj,
+        evidence: failureEvidence(errorObj),
+      }
+    );
   } finally {
     providerTiming.elapsedMs = elapsedMs();
     // A summary that never finished (deadline, abort, stream error) gets no

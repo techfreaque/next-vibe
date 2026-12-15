@@ -2,7 +2,7 @@ import type {
   LanguageModelV4StreamPart,
   LanguageModelV4StreamResult,
 } from "@ai-sdk/provider";
-import type { ModelMessage } from "ai";
+import { APICallError, type ModelMessage } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { afterAll, beforeEach, expect, it, spyOn } from "bun:test";
 import {
@@ -82,6 +82,7 @@ it.each([
   { outcome: "input-unaffordable" },
   { outcome: "input-context-exceeded" },
   { outcome: "near-parasail-window" },
+  { outcome: "response-reset" },
 ])(
   "attributes an empty compaction stream with $outcome",
   async ({ outcome }) => {
@@ -125,6 +126,23 @@ it.each([
         stream: new ReadableStream<LanguageModelV4StreamPart>({
           start(controller): void {
             controller.enqueue({ type: "stream-start", warnings: [] });
+            if (outcome === "response-reset") {
+              controller.enqueue({
+                type: "error",
+                error: new APICallError({
+                  message: "Failed to process successful response",
+                  url: "https://example.test/completions",
+                  requestBodyValues: {},
+                  statusCode: 200,
+                  responseHeaders: { "x-request-id": "summary-fixture" },
+                  cause: Object.assign(new Error("Socket connection closed"), {
+                    code: "ECONNRESET",
+                  }),
+                }),
+              });
+              controller.close();
+              return;
+            }
             if (
               outcome !== "length-finish" &&
               outcome !== "flagship-summary" &&
@@ -307,6 +325,23 @@ it.each([
         const requestedOutput = providerModel.doStreamCalls[0]?.maxOutputTokens;
         expect(requestedOutput).toBeGreaterThan(1024);
         expect(requestedOutput).toBeLessThan(4096);
+        return;
+      }
+
+      if (outcome === "response-reset") {
+        expect(result).toMatchObject({
+          status: "stream-error",
+          evidence: {
+            apiProvider,
+            providerModel: modelConfig.providerModel,
+            upstreamStatus: 200,
+            providerRequestId: "summary-fixture",
+            upstreamConnectionCodes: ["ECONNRESET"],
+            upstreamDisconnectCode: "ECONNRESET",
+          },
+        });
+        expect(providerModel.doStreamCalls).toHaveLength(1);
+        expect(emitDone).not.toHaveBeenCalled();
         return;
       }
 

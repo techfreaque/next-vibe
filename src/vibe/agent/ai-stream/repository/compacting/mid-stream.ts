@@ -32,7 +32,6 @@ import {
 import { modelFamilyPausedMessage } from "../core/route-refusal-failover";
 import type { ToolExecutionContextImpl } from "../core/stream";
 import { estimateModelMessageTokens } from "../core/token-estimator";
-import { upstreamConnectionCodes } from "../errors/error-utils";
 import { providerErrorTranslationKey } from "../errors/provider-error-key";
 import { buildCompactingInstructions, runCompactingLLM } from "./core";
 import {
@@ -397,9 +396,7 @@ export class MidStreamCompactingHandler {
           ? abortSignal.reason
           : null;
       logger.error("[MidStreamCompacting] Stream error part", errorObj, {
-        model,
-        apiProvider: modelConfig.apiProvider,
-        providerModel: modelConfig.providerModel,
+        ...outcome.evidence,
         streamFailureEvidence: {
           threadId,
           compactingMessageId,
@@ -414,7 +411,7 @@ export class MidStreamCompactingHandler {
           upstreamStatus: upstreamError?.statusCode ?? null,
           upstreamRetryable: upstreamError?.isRetryable ?? null,
           upstreamReason,
-          upstreamConnectionCodes: upstreamConnectionCodes(upstreamError),
+          upstreamConnectionCodes: outcome.evidence.upstreamConnectionCodes,
           requestAttempts: retryError?.errors.length ?? null,
           retryTermination: retryError?.reason ?? null,
         },
@@ -466,6 +463,7 @@ export class MidStreamCompactingHandler {
         model,
         apiProvider: modelConfig.apiProvider,
         providerModel: modelConfig.providerModel,
+        ...outcome.evidence,
         streamFailureEvidence: {
           threadId,
           compactingMessageId,

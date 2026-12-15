@@ -1488,7 +1488,8 @@ export function startWebSocketServer(
               const signInRequiredReplay =
                 access.reason === "sign-in-required" && renderedBrowserListener;
               const shouldRefreshGuestIdentity =
-                ws.data.socketAuthSource === "guest" &&
+                (ws.data.socketAuthSource === "guest" ||
+                  ws.data.socketAuthSource === "rejected-cookie") &&
                 ((identity.identityMismatch === "socket-guest-other-uid" &&
                   (staleRenderedGuestLead || renderedBrowserListener)) ||
                   signInRequiredReplay);

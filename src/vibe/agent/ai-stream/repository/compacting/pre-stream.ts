@@ -330,7 +330,7 @@ export class CompactingHandler {
       }
       case "stream-error": {
         const errorObj = outcome.error;
-        logger.error("[Compacting] Stream error", errorObj);
+        logger.error("[Compacting] Stream error", errorObj, outcome.evidence);
 
         await ctx.dbWriter.emitCompactingFailed({
           messageId: compactingMessageId,
@@ -375,7 +375,11 @@ export class CompactingHandler {
       }
       case "exception": {
         const errorObj = outcome.error;
-        logger.error("[Compacting] Failed to compact history", errorObj);
+        logger.error(
+          "[Compacting] Failed to compact history",
+          errorObj,
+          outcome.evidence,
+        );
 
         await ctx.dbWriter.emitCompactingFailed({
           messageId: compactingMessageId,

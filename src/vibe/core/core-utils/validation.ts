@@ -14,7 +14,7 @@ import type { CreateApiEndpointAny } from "../definition/endpoint-base";
 import { type CountryLanguage, Languages } from "../i18n/core/config";
 import { getLanguageFromLocale } from "../i18n/core/language-utils";
 import { scopedTranslation as sharedScopedTranslation } from "../i18n/shared";
-import type { ResponseType } from "../route/response.schema";
+import type { ErrorResponseType, ResponseType } from "../route/response.schema";
 import { ErrorResponseTypes, fail } from "../route/response.schema";
 import { type WidgetData, WidgetDataSchema } from "../utils/json";
 import { parseError } from "../utils/parse-error";
@@ -35,6 +35,29 @@ const zodLocaleErrors: Partial<Record<Languages, typeof slovakZodError>> = {
   [Languages.PT]: portugueseZodError,
   [Languages.ID]: indonesianZodError,
 };
+
+type ValidationEvidence = {
+  endpoint: string;
+  issues: { field: string | null; depth: number; code: string }[];
+};
+
+const validationEvidence = new WeakMap<ErrorResponseType, ValidationEvidence>();
+
+export function getValidationEvidence(
+  error: ErrorResponseType,
+): ValidationEvidence | undefined {
+  return validationEvidence.get(error);
+}
+
+export function copyValidationEvidence(
+  source: ErrorResponseType,
+  target: ErrorResponseType,
+): void {
+  const evidence = validationEvidence.get(source);
+  if (evidence) {
+    validationEvidence.set(target, evidence);
+  }
+}
 
 /**
  * Validate data against a schema
@@ -171,10 +194,28 @@ export function validateData<TSchema extends z.ZodType>(
         ...logEvidence?.("rejected"),
       });
 
-      return fail({
+      const refusal = fail({
         message,
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
+      if (!endpoint || !isAgentPlatform(platform)) {
+        return refusal;
+      }
+      const shape = schema instanceof z.ZodObject ? schema.shape : undefined;
+      validationEvidence.set(refusal, {
+        endpoint: endpointPath,
+        issues: loggedIssues.map(({ path, code }) => ({
+          field:
+            shape &&
+            typeof path[0] === "string" &&
+            Object.hasOwn(shape, path[0])
+              ? path[0]
+              : null,
+          depth: path.length,
+          code,
+        })),
+      });
+      return refusal;
     }
 
     // For API responses, don't wrap the response in a success object, return the data directly

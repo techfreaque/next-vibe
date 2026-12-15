@@ -12,7 +12,7 @@ import { createServer } from "node:net";
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { LEAD_ID_COOKIE_NAME } from "@/env/constants";
+import { AUTH_TOKEN_COOKIE_NAME, LEAD_ID_COOKIE_NAME } from "@/env/constants";
 
 import { coreEnv } from "../../core/env";
 import { defaultLocale } from "../../core/i18n/core/config";
@@ -33,10 +33,16 @@ vi.mock("next-vibe/ui/lib/location", () => ({
 const LEAD_ID = "6c4d6f2e-1b7a-4c1e-9a55-2d1f6f0b9a11";
 const STREAM_CHANNEL = `user/${LEAD_ID}/ws-replay-test-stream`;
 
-function socketWithLead(url: string | URL, origin?: string): WebSocket {
+function socketWithLead(
+  url: string | URL,
+  origin?: string,
+  sessionCookie?: string,
+): WebSocket {
   const options: Bun.WebSocketOptions = {
     headers: {
-      Cookie: `${LEAD_ID_COOKIE_NAME}=${LEAD_ID}`,
+      Cookie: sessionCookie
+        ? `${LEAD_ID_COOKIE_NAME}=${LEAD_ID}; ${AUTH_TOKEN_COOKIE_NAME}=${sessionCookie}`
+        : `${LEAD_ID_COOKIE_NAME}=${LEAD_ID}`,
       ...(origin === undefined ? {} : { Origin: origin }),
     },
   };
@@ -338,13 +344,24 @@ describe("WS reconnect catch-up (real client + real server)", () => {
     selfHub.ws.close();
   });
 
-  it("refreshes a same-origin signed-in document after its socket becomes a guest", async () => {
+  it.each([
+    ["without a session cookie", undefined],
+    ["with a rejected session cookie", "invalid-test-session"],
+  ])("refreshes a stale same-origin signed-in document %s", async (_label, sessionCookie) => {
     const accountChannel =
       "user/7fb79c07-413d-4c0c-9f4b-15dbbc4cd795/ws-replay-test-account";
     const guestChannel = `user/${LEAD_ID}/ws-replay-test-guest`;
     const query = `?${WS_DOCUMENT_BUILD_PARAM}=signed-document`;
-    const caller = await openRawSocket(query, new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin);
-    const foreign = await openRawSocket(query, "https://different.example.test");
+    const caller = await openRawSocket(
+      query,
+      new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin,
+      sessionCookie,
+    );
+    const foreign = await openRawSocket(
+      query,
+      "https://different.example.test",
+      sessionCookie,
+    );
     const notice = JSON.stringify({ type: "guest-identity-changed" });
     const subscribeAsListener = JSON.stringify({
       type: "subscribe",
@@ -448,13 +465,13 @@ function subscribeFrame(
   });
 }
 
-async function openRawSocket(query = "", origin?: string): Promise<{
+async function openRawSocket(query = "", origin?: string, sessionCookie?: string): Promise<{
   ws: WebSocket;
   frames: string[];
   send: (frame: string) => void;
   nextAck: (channel: string) => Promise<SubscribedAck>;
 }> {
-  const ws = socketWithLead(`ws://${location.host}/ws${query}`, origin);
+  const ws = socketWithLead(`ws://${location.host}/ws${query}`, origin, sessionCookie);
   const frames: string[] = [];
   ws.addEventListener("message", (event) => {
     if (typeof event.data === "string") {

@@ -9,10 +9,14 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { markHttpRefusalReported } from "next-vibe/logger/security-event";
+import { z } from "zod";
 
 import type { ChatMessage } from "../../agent/chat/db";
 import { ChatMessageRole } from "../../agent/chat/enum";
+import videoEndpoints from "../../agent/video-generation/definition";
 import { scopedTranslation } from "../../agent/video-generation/i18n";
+import { validateData } from "../../core/core-utils/validation";
+import { Platform } from "../../platforms/platforms";
 
 const { t } = scopedTranslation.scopedT(defaultLocale);
 
@@ -107,5 +111,36 @@ describe("ConfirmedExecution failure logging", () => {
       "[ConfirmedExecution] Tool execution failed",
       expect.objectContaining({ targetToolName: "generate_video" }),
     );
+  });
+
+  test("a confirmed validation refusal records the rejected field without its value", async () => {
+    const privateValue = "fixture private reference";
+    const validation = validateData(
+      { frameReferences: privateValue },
+      z.object({ frameReferences: z.array(z.string()) }),
+      createEndpointLogger(false, defaultLocale),
+      Platform.AI,
+      "generate_video",
+      defaultLocale,
+      videoEndpoints.POST,
+    );
+    if (validation.success) {
+      expect.unreachable("The fixture must fail request validation");
+    }
+    nextResult = validation;
+
+    const { error } = await confirm();
+    expect(error).toHaveBeenCalledWith(
+      "[ConfirmedExecution] Tool execution failed",
+      expect.objectContaining({
+        refusalDetail: expect.objectContaining({
+          validationIssues: {
+            endpoint: "generate_video",
+            issues: [{ field: "frameReferences", depth: 1, code: "invalid_type" }],
+          },
+        }),
+      }),
+    );
+    expect(JSON.stringify(error.mock.calls)).not.toContain(privateValue);
   });
 });

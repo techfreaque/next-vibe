@@ -22,6 +22,7 @@ import "server-only";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 
 import type { ChatMessage, ToolCall } from "../../agent/chat/db";
+import { getValidationEvidence } from "../../core/core-utils/validation";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import {
   type ErrorResponseType,
@@ -208,6 +209,7 @@ export class ConfirmedExecution {
         argsUpdated: updatedArgs !== undefined,
         refusalDetail: {
           inputValidation,
+          validationIssues: getValidationEvidence(execResult),
           denialCode: failureSource?.denialCode ?? null,
           failureStage: failureSource?.stage ?? null,
           toolMessageId,

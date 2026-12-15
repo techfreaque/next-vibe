@@ -39,6 +39,7 @@ import {
   generateRoleFilteredRequestSchema,
 } from "../../unified-ui/_shared/utils";
 import { getPreferredToolName } from "../core-utils/path";
+import { copyValidationEvidence } from "../core-utils/validation";
 import { DEFAULT_ENDPOINT_TIMEOUT_MS } from "../definition/create";
 import type { CreateApiEndpointAny } from "../definition/endpoint-base";
 import type { CountryLanguage } from "../i18n/core/config";
@@ -543,7 +544,7 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
           import("../../platforms/ai/tools-loader"),
         ]);
         const modelSchema = generateInputSchema(endpoint, permissionRoles);
-        return fail({
+        const refusal = fail({
           message: sharedScopedTranslation
             .scopedT(locale)
             .t("errors.invalidRequestDataDetail", {
@@ -551,6 +552,8 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
             }),
           errorType: validationResult.errorType,
         });
+        copyValidationEvidence(validationResult, refusal);
+        return refusal;
       }
       return validationResult;
     }
