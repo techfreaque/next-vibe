@@ -73,6 +73,65 @@ export function stepProducedOutput(step: {
   );
 }
 
+/** The latest step answered tool results with nothing (see emptyStepAfterTools). */
+export interface EmptyStepAfterTools {
+  stepIndex: number;
+  finishReason: string | null;
+  outputTokens: number;
+  apiProvider: string;
+  providerModel: string;
+}
+
+/**
+ * After a finished step: the empty step after tool results it leaves, or
+ * null. The step after a tool call owes the answer; one without text, tool
+ * call or file leaves it unanswered. A step with output clears it.
+ */
+export function emptyStepAfterTools(step: {
+  stepIndex: number;
+  answeredToolResults: boolean;
+  text: string;
+  toolCallCount: number;
+  fileCount: number;
+  finishReason: string | null;
+  outputTokens: number;
+  apiProvider: string;
+  providerModel: string;
+}): EmptyStepAfterTools | null {
+  if (!step.answeredToolResults || stepProducedOutput(step)) {
+    return null;
+  }
+  return {
+    stepIndex: step.stepIndex,
+    finishReason: step.finishReason,
+    outputTokens: step.outputTokens,
+    apiProvider: step.apiProvider,
+    providerModel: step.providerModel,
+  };
+}
+
+/**
+ * The turn showed text from an earlier step but its last step, the one
+ * answering tool results, came back empty: it never gave its final answer.
+ * An output limit pauses the turn and a content filter shows its own
+ * message; media output and background tasks count as answered.
+ */
+export function missingFinalAnswer(turn: {
+  emptyStep: EmptyStepAfterTools | null;
+  turnHasAnswerText: boolean;
+  producedMedia: boolean;
+  needsAnswer: boolean;
+}): boolean {
+  return (
+    turn.emptyStep !== null &&
+    turn.turnHasAnswerText &&
+    !turn.producedMedia &&
+    turn.needsAnswer &&
+    turn.emptyStep.finishReason !== "length" &&
+    turn.emptyStep.finishReason !== "content-filter"
+  );
+}
+
 /**
  * The silent per-turn rename (direct, via execute-tool, or relayed as
  * `<caller>__rename-thread`). It is housekeeping that rides the answer with

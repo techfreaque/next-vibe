@@ -71,6 +71,7 @@ import { logProviderRequest } from "./shared/debug-file-logger";
 import { fileToolRepetitionPrompt } from "./shared/file-tool-repetition";
 import type { ClientPromptCache } from "./shared/prompt-cache";
 import {
+  requestAnswersToolResults,
   UPSTREAM_COMPLETION_MISSING,
   withBufferedToolCalls,
 } from "./shared/tool-call-delta-buffer";
@@ -1957,6 +1958,8 @@ export function createOpenUncensored(
                 route: failover.label,
                 start: () => failover.start(init?.body, init?.signal),
               },
+              // An empty step after tool results goes to that route too.
+              answersToolResults: requestAnswersToolResults(init?.body),
             }
           : {}),
         // New turns on this model fail over to its next route (NanoGPT for

@@ -35,7 +35,7 @@ import {
   explicitUpstreamHttpStatus,
   providerErrorTranslationKey,
 } from "../errors/provider-error-key";
-import { endLoopNeedsAnswerStep } from "./helpers";
+import { endLoopNeedsAnswerStep, missingFinalAnswer } from "./helpers";
 import { summarizePromptImages } from "./prompt-size";
 import {
   inFlightGenerationId,
@@ -625,10 +625,24 @@ export async function complete(
   // (the empty last request is free); the platform waives its markup.
   // Background task turns may legitimately end without prose and keep the
   // normal charge.
+  // The step that answered the last tool results came back empty: the turn
+  // never gave its final answer, even when an earlier step wrote text (prod
+  // 2026-12-15: GPT-6.1 Terra on AI/ML API, finish stop with 4 output tokens
+  // after two tool calls; the user saw only the step-1 text and the turn
+  // counted as complete). Same handling as an empty answer. An output limit
+  // pauses the turn and a content filter shows its own message instead.
+  const emptyStepAfterTools = state.p.ctx.emptyStepAfterTools;
+  const finalAnswerMissing = missingFinalAnswer({
+    emptyStep: emptyStepAfterTools,
+    turnHasAnswerText: state.p.ctx.turnHasAnswerText,
+    producedMedia,
+    needsAnswer: endLoopNeedsAnswerStep(state.p.toolExecutionContext),
+  });
   const isEmptyAnswer =
-    !state.p.ctx.turnHasAnswerText &&
-    !producedMedia &&
-    endLoopNeedsAnswerStep(state.p.toolExecutionContext);
+    (!state.p.ctx.turnHasAnswerText &&
+      !producedMedia &&
+      endLoopNeedsAnswerStep(state.p.toolExecutionContext)) ||
+    finalAnswerMissing;
   const modelCreditCost =
     isEmptyAnswer && !wireCharge
       ? creditsWithoutPlatformMarkup(fullCreditCost)
@@ -1136,39 +1150,59 @@ export async function complete(
         // provider, model and failure (prod 12-11: grok-4.7 "Stream ended
         // before a terminal response event" logged both). One event, one
         // row: the turn-level detail stays as info next to it.
+        // A missing final answer after tool results is an error of the
+        // serving route: the turn looked complete from the earlier text.
         const logEmptyAnswer =
-          providerErrorText === null
-            ? logger.warn.bind(logger)
-            : logger.info.bind(logger);
-        logEmptyAnswer("[AI Stream] Turn ended without answer text", {
-          threadId,
-          model,
-          apiProvider: modelConfig.apiProvider,
-          providerModel: modelConfig.providerModel,
-          finishReason: finishReason ?? null,
-          rawFinishReason: rawFinishReason ?? null,
-          offeredToolCount: Object.keys(state.p.tools ?? {}).length,
-          finalStepToolCallCount: toolCalls.length,
-          steps: ctx.tokenStepCount,
-          outputTokens: usage.outputTokens,
-          reasoningTokens,
-          creditCost: actualCreditCost,
-          creditCostBeforeMarkupWaiver: fullCreditCost,
-          providerStepEvidence,
-          // Prompt-engineered routes: where the final step's output went
-          // (reasoning field, whitespace, unclosed <think>, tool markup).
-          responseShape:
-            finalProviderMetadata?.[RESPONSE_SHAPE_METADATA_KEY] ?? null,
-          streamFailureEvidence: {
-            errorMessageId,
-            presentedErrorKey: errorKey,
-            providerFailureKey: providerKey,
-            sawProviderErrorPart: providerErrorText !== null,
-            assistantContentChars: ctx.currentAssistantContent.length,
+          providerErrorText !== null
+            ? logger.info.bind(logger)
+            : finalAnswerMissing
+              ? logger.error.bind(logger)
+              : logger.warn.bind(logger);
+        logEmptyAnswer(
+          finalAnswerMissing
+            ? "[AI Stream] Final step after tool results returned no answer"
+            : "[AI Stream] Turn ended without answer text",
+          {
+            ...(emptyStepAfterTools !== null && finalAnswerMissing
+              ? {
+                  emptyFinalStep: {
+                    route: `${emptyStepAfterTools.apiProvider}:${emptyStepAfterTools.providerModel}`,
+                    stepIndex: emptyStepAfterTools.stepIndex,
+                    finishReason: emptyStepAfterTools.finishReason,
+                    outputTokens: emptyStepAfterTools.outputTokens,
+                    earlierStepText: true,
+                  },
+                }
+              : {}),
+            threadId,
+            model,
+            apiProvider: modelConfig.apiProvider,
+            providerModel: modelConfig.providerModel,
+            finishReason: finishReason ?? null,
+            rawFinishReason: rawFinishReason ?? null,
+            offeredToolCount: Object.keys(state.p.tools ?? {}).length,
+            finalStepToolCallCount: toolCalls.length,
+            steps: ctx.tokenStepCount,
+            outputTokens: usage.outputTokens,
+            reasoningTokens,
+            creditCost: actualCreditCost,
+            creditCostBeforeMarkupWaiver: fullCreditCost,
+            providerStepEvidence,
+            // Prompt-engineered routes: where the final step's output went
+            // (reasoning field, whitespace, unclosed <think>, tool markup).
+            responseShape:
+              finalProviderMetadata?.[RESPONSE_SHAPE_METADATA_KEY] ?? null,
+            streamFailureEvidence: {
+              errorMessageId,
+              presentedErrorKey: errorKey,
+              providerFailureKey: providerKey,
+              sawProviderErrorPart: providerErrorText !== null,
+              assistantContentChars: ctx.currentAssistantContent.length,
+            },
+            stepLimitReached: ctx.reachedTurnStepLimit,
+            forcedAnswerStep: ctx.forcedAnswerStepUsed,
           },
-          stepLimitReached: ctx.reachedTurnStepLimit,
-          forcedAnswerStep: ctx.forcedAnswerStepUsed,
-        });
+        );
       }
       await ctx.dbWriter.emitErrorMessage({
         threadId,

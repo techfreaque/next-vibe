@@ -549,6 +549,36 @@ export interface ToolCallBufferOptions {
     readonly route: string;
     readonly start: () => Promise<Response>;
   };
+  /**
+   * The request's last message is a tool result: this response is the step
+   * that answers it. A clean `stop` with no answer text and no tool call is
+   * then an empty answer, failed over like an empty response (prod
+   * 2026-12-15: GPT-6.1 Terra and Gemini 4 Argon ended turns on an empty
+   * final step after tool calls; the user saw only the earlier step's text).
+   */
+  readonly answersToolResults?: boolean;
+}
+
+const lastMessageRoleSchema = z.object({
+  messages: z.array(z.looseObject({ role: z.string() })),
+});
+
+/**
+ * The chat-completions body's last message is a tool result, so the response
+ * is the step that answers it ({@link ToolCallBufferOptions.answersToolResults}).
+ */
+export function requestAnswersToolResults(
+  body: BodyInit | null | undefined,
+): boolean {
+  if (typeof body !== "string") {
+    return false;
+  }
+  try {
+    const parsed = lastMessageRoleSchema.safeParse(JSON.parse(body));
+    return parsed.data?.messages.at(-1)?.role === "tool";
+  } catch {
+    return false;
+  }
 }
 
 function nonEmpty(text: string | null | undefined): boolean {
@@ -800,7 +830,8 @@ async function* transformEvents(
       | "eof-before-finish"
       | "malformed-tool-call"
       | "busy-on-retry"
-      | "empty-after-retries",
+      | "empty-after-retries"
+      | "empty-final-step",
     failedAt: number,
     /** The failed attempt's billing receipt (usage / pricing), if it sent one. */
     receipt?: Chunk,
@@ -818,9 +849,11 @@ async function* transformEvents(
         ? `[${opts.provider}] Upstream reported a malformed tool call on both attempts: failing over to the next route`
         : kind === "empty-after-retries"
           ? `[${opts.provider}] Upstream returned an empty response after its retries: failing over to the next route`
-          : kind === "busy-on-retry"
-            ? `[${opts.provider}] Upstream reported busy on both attempts: failing over to the next route`
-            : `[${opts.provider}] Stream dropped before any answer: failing over to the next route`,
+          : kind === "empty-final-step"
+            ? `[${opts.provider}] Final step after tool results returned no answer: failing over to the next route`
+            : kind === "busy-on-retry"
+              ? `[${opts.provider}] Upstream reported busy on both attempts: failing over to the next route`
+              : `[${opts.provider}] Stream dropped before any answer: failing over to the next route`,
       {
         model,
         stallKind: kind,
@@ -1837,6 +1870,58 @@ async function* transformEvents(
         reasoningDetailsText !== ""
           ? reasoningDetailsText
           : choice?.delta?.reasoning || choice?.delta?.reasoning_content || "";
+      if (
+        opts.answersToolResults === true &&
+        choice?.finish_reason === "stop" &&
+        (choice.delta?.tool_calls ?? []).length === 0 &&
+        (choice.delta?.content ?? "").trim() === "" &&
+        readProgress.answerChars === 0 &&
+        readProgress.toolInputEvents === 0 &&
+        pending.size === 0 &&
+        failoverBlockedBy() === null
+      ) {
+        // The step that answers tool results ended cleanly with nothing to
+        // show. The finish has not gone out: the next route answers instead.
+        const failedAt = performance.now();
+        reportFailure(
+          `[${opts.provider}] Upstream returned no answer to tool results`,
+          {
+            model,
+            host,
+            visibleForwarded,
+            alreadyRetried: retried,
+            failingOver: true,
+            failoverBlockedBy: null,
+            providerRequestId,
+            upstreamFailureKind: "empty-final-step",
+            finishReason: choice.finish_reason,
+            receiptOnFinishChunk: hasReceipt,
+            attemptElapsedMs: Math.round(failedAt - openedAt),
+            responseHost,
+            firstFailure,
+            streamFailureEvidence: {
+              providerEdgeId,
+              parsedEvents: readProgress.parsedEvents,
+              usageEvents: readProgress.usageEvents,
+              answerChars: readProgress.answerChars,
+              reasoningChars:
+                readProgress.reasoningChars + reasoningText.length,
+              toolInputEvents: readProgress.toolInputEvents,
+            },
+          },
+          true,
+        );
+        const outcome = yield* failOver("empty-final-step", failedAt);
+        if (outcome === "aborted") {
+          return;
+        }
+        if (outcome === "started") {
+          continue;
+        }
+        // The next route could not start (logged by failOver): the empty
+        // finish reaches the turn, which shows and logs the missing answer.
+        replacementOutcomes.pop();
+      }
       readProgress.answerChars += choice?.delta?.content?.length ?? 0;
       readProgress.reasoningChars += reasoningText.length;
       if (nonEmpty(choice?.finish_reason)) {

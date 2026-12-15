@@ -70,7 +70,10 @@ import {
 import { logProviderRequest } from "./shared/debug-file-logger";
 import { fileToolRepetitionPrompt } from "./shared/file-tool-repetition";
 import type { ClientPromptCache } from "./shared/prompt-cache";
-import { withBufferedToolCalls } from "./shared/tool-call-delta-buffer";
+import {
+  requestAnswersToolResults,
+  withBufferedToolCalls,
+} from "./shared/tool-call-delta-buffer";
 import { nanoGptCostExtractor } from "./shared/upstream-cost";
 import {
   summarizeUpstreamError,
@@ -1426,6 +1429,8 @@ export function createNanoGPT(
                 route: failover.label,
                 start: () => failover.start(init?.body, init?.signal),
               },
+              // An empty step after tool results goes to that route too.
+              answersToolResults: requestAnswersToolResults(init?.body),
             }
           : {}),
         // A stalled NanoGPT route passes new turns to the model's next route.

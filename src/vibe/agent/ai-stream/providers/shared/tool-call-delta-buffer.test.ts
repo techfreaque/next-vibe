@@ -27,6 +27,7 @@ import { TOOL_ARGUMENT_REPETITION } from "./file-tool-repetition";
 import {
   preserveMalformedOpenRouterToolInput,
   repairToolArguments,
+  requestAnswersToolResults,
   takeToolCallWireEvidence,
   withBufferedToolCalls,
 } from "./tool-call-delta-buffer";
@@ -1212,6 +1213,105 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
       "[NanoGPT] Route failover could not start",
       expect.objectContaining({ stallKind: "empty-after-retries", recovered: false }),
     );
+  });
+
+  it("fails an empty final step after tool results over to the next route", async () => {
+    // Prod 2026-12-15: Gemini 4 Argon ended a turn on a 1-token empty finish
+    // after its tool calls; the user saw only the earlier step's text.
+    const error = mock<typeof logger.error>(() => undefined);
+    const info = mock<typeof logger.info>(() => undefined);
+    const start = mock(async () => sse([text("Final answer."), finish("stop")]));
+
+    const body = await withBufferedToolCalls(sse([finish("stop")]), {
+      provider: "NanoGPT",
+      providerModel: "google/gemini-4-argon",
+      logger: { ...logger, error, info },
+      answersToolResults: true,
+      failover: { route: "aimlapi:google/gemini-4-argon", start },
+    }).text();
+
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(body).toContain("Final answer.");
+    // The empty attempt's finish never reaches the SDK.
+    expect(body.split('"finish_reason":"stop"').length - 1).toBe(1);
+    expect(info).toHaveBeenCalledWith(
+      "[NanoGPT] Final step after tool results returned no answer: failing over to the next route",
+      expect.objectContaining({ stallKind: "empty-final-step" }),
+    );
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenLastCalledWith(
+      "[NanoGPT] Upstream returned no answer to tool results",
+      expect.objectContaining({
+        recovered: true,
+        failingOver: true,
+        upstreamFailureKind: "empty-final-step",
+        finishReason: "stop",
+      }),
+    );
+  });
+
+  it("leaves an empty finish alone when the request does not answer tool results", async () => {
+    const error = mock<typeof logger.error>(() => undefined);
+    const start = mock(async () => sse([text("Final answer."), finish("stop")]));
+
+    const body = await withBufferedToolCalls(sse([finish("stop")]), {
+      provider: "NanoGPT",
+      providerModel: "google/gemini-4-argon",
+      logger: { ...logger, error },
+      failover: { route: "aimlapi:google/gemini-4-argon", start },
+    }).text();
+
+    expect(start).not.toHaveBeenCalled();
+    expect(body).toContain('"finish_reason":"stop"');
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it("never fails over a final step that answered or called a tool", async () => {
+    const start = mock(async () => sse([text("Other route."), finish("stop")]));
+    const answered = await withBufferedToolCalls(
+      sse([text("Here it is."), finish("stop")]),
+      {
+        provider: "NanoGPT",
+        providerModel: "google/gemini-4-argon",
+        logger,
+        answersToolResults: true,
+        failover: { route: "aimlapi:google/gemini-4-argon", start },
+      },
+    ).text();
+    expect(answered).toContain("Here it is.");
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it("passes the empty finish through when the next route cannot start", async () => {
+    const error = mock<typeof logger.error>(() => undefined);
+    const start = mock(async () => new Response("down", { status: 500 }));
+
+    const body = await withBufferedToolCalls(sse([finish("stop")]), {
+      provider: "NanoGPT",
+      providerModel: "google/gemini-4-argon",
+      logger: { ...logger, error },
+      answersToolResults: true,
+      failover: { route: "aimlapi:google/gemini-4-argon", start },
+    }).text();
+
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(body).toContain('"finish_reason":"stop"');
+    // The turn shows and logs the missing answer; here only the failed start.
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenLastCalledWith(
+      "[NanoGPT] Route failover could not start",
+      expect.objectContaining({ stallKind: "empty-final-step", recovered: false }),
+    );
+  });
+
+  it("reads whether a request answers tool results", () => {
+    const body = (roles: string[]): string =>
+      JSON.stringify({ model: "m", messages: roles.map((role) => ({ role, content: "x" })) });
+    expect(requestAnswersToolResults(body(["user", "assistant", "tool"]))).toBe(true);
+    expect(requestAnswersToolResults(body(["user", "assistant", "tool", "user"]))).toBe(false);
+    expect(requestAnswersToolResults(body(["user"]))).toBe(false);
+    expect(requestAnswersToolResults("not json")).toBe(false);
+    expect(requestAnswersToolResults(undefined)).toBe(false);
   });
 
   it("keeps the malformed error when answer text went out and cannot be replaced", async () => {

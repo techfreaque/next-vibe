@@ -317,6 +317,30 @@ it("groups upstream stream failures by provider, model, host and cause", () => {
   ).not.toBe(fingerprint);
 });
 
+it("groups an empty answer to tool results by model and route, not request", () => {
+  const message = "[NanoGPT] Upstream returned no answer to tool results";
+  const sample = {
+    model: "google/gemini-4-argon",
+    host: null,
+    upstreamFailureKind: "empty-final-step",
+    providerRequestId: "req-a",
+    attemptElapsedMs: 55_000,
+    recovered: true,
+  };
+  const fingerprint = fingerprintFromEvidence("error", null, message, [sample]);
+  expect(fingerprint).toBeDefined();
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...sample, providerRequestId: "req-b", attemptElapsedMs: 900, recovered: false },
+    ]),
+  ).toBe(fingerprint);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...sample, model: "openai/gpt-6.1-terra" },
+    ]),
+  ).not.toBe(fingerprint);
+});
+
 it("keeps historical OpenUncensored read stalls with the interrupted stream group", () => {
   const busy = "[OpenUncensored] Upstream reported busy mid-stream";
   const interrupted = "[OpenUncensored] Upstream reported an interrupted stream";

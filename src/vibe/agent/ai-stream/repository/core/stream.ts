@@ -29,6 +29,7 @@ import {
 } from "../../../chat/db";
 import { ThreadStreamingState } from "../../../chat/enum";
 import type { MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/emitter";
+import type { EmptyStepAfterTools } from "../loop/helpers";
 import { SearchProgressTracker } from "../loop/search-progress";
 import type { WakeUpPayload } from "../revival/revival";
 import { InlineThinkSplitter } from "./inline-think-splitter";
@@ -143,6 +144,17 @@ export class ToolExecutionContextImpl {
   sdkEndLoopOnlyRename = false;
   /** SDK callbacks run independently of the stream consumer. */
   sdkTurnHasAnswerText = false;
+  /** SDK side: model steps finished this stream (onStepFinish). */
+  sdkStepCount = 0;
+  /** SDK side: the latest finished step called a tool. */
+  sdkLastStepCalledTools = false;
+  /**
+   * SDK side: the latest step answered tool results with nothing (no text,
+   * no tool call, no file); a later step with output clears it. A turn that
+   * ends on it never gave its final answer, even when an earlier step wrote
+   * text (prod 2026-12-15: GPT-6.1 Terra on AI/ML API, Gemini 4 Argon).
+   */
+  emptyStepAfterTools: EmptyStepAfterTools | null = null;
   /** SDK side: the next step is a forced text-only answer step (endLoop came
    *  before any answer). Consumed by prepareStep. */
   forceAnswerNextStep = false;

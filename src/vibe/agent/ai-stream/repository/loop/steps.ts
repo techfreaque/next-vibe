@@ -33,6 +33,7 @@ import { estimateInputTokens } from "../core/token-estimator";
 import { injectPendingWakeUpResults } from "../revival/revival";
 import {
   ANSWER_STEP_INSTRUCTIONS,
+  emptyStepAfterTools,
   endLoopNeedsAnswerStep,
   FINAL_STEP_INSTRUCTIONS,
   stepProducedOutput,
@@ -410,6 +411,8 @@ export async function prepareStep(
     state.p.ctx.sdkTurnHasAnswerText = false;
     state.p.ctx.turnHasAnswerText = false;
     state.p.ctx.forcedAnswerStepUsed = false;
+    // This step answers the user's message, not the tool results before it.
+    state.p.ctx.sdkLastStepCalledTools = false;
     return {
       ...injected,
       ...(injected.messages
@@ -824,6 +827,34 @@ async function refreshCortexContext(
 
 // ─── step accounting ────────────────────────────────────────────────────────
 
+/** SDK side: remember whether this step answered tool results with nothing. */
+function trackEmptyStepAfterTools(
+  state: StreamLoopState,
+  stepResult: {
+    usage: { outputTokens?: number };
+    finishReason?: string;
+    text: string;
+    toolCallCount: number;
+    files?: ReadonlyArray<{ mediaType: string }>;
+  },
+): void {
+  const { ctx, modelConfig } = state.p;
+  const stepIndex = ctx.sdkStepCount;
+  ctx.sdkStepCount += 1;
+  ctx.emptyStepAfterTools = emptyStepAfterTools({
+    stepIndex,
+    answeredToolResults: ctx.sdkLastStepCalledTools,
+    text: stepResult.text,
+    toolCallCount: stepResult.toolCallCount,
+    fileCount: stepResult.files?.length ?? 0,
+    finishReason: stepResult.finishReason ?? null,
+    outputTokens: stepResult.usage.outputTokens ?? 0,
+    apiProvider: modelConfig.apiProvider,
+    providerModel: modelConfig.providerModel,
+  });
+  ctx.sdkLastStepCalledTools = stepResult.toolCallCount > 0;
+}
+
 export function onStepFinish(
   state: StreamLoopState,
   stepResult: {
@@ -860,6 +891,7 @@ export function onStepFinish(
   // SDK-ordered endLoop decision (onStepFinish -> stopWhen -> prepareStep).
   ctx.sdkTurnHasAnswerText ||=
     splitInlineThink(stepResult.text).text.trim().length > 0;
+  trackEmptyStepAfterTools(state, stepResult);
   ctx.sdkEndLoopOnlyRename = stepResult.endLoopOnlyRename;
   if (stepResult.requestedEndLoop) {
     if (

@@ -7,7 +7,12 @@
 import { describe, expect, it } from "bun:test";
 
 import { creditsWithoutPlatformMarkup } from "../../../models/models";
-import { endLoopNeedsAnswerStep, isThreadRenameCall } from "./helpers";
+import {
+  emptyStepAfterTools,
+  endLoopNeedsAnswerStep,
+  isThreadRenameCall,
+  missingFinalAnswer,
+} from "./helpers";
 
 describe("isThreadRenameCall", () => {
   it("matches the rename direct, via execute-tool and relayed", () => {
@@ -38,5 +43,78 @@ describe("creditsWithoutPlatformMarkup", () => {
     expect(creditsWithoutPlatformMarkup(8.01)).toBe(5);
     expect(creditsWithoutPlatformMarkup(0.01)).toBe(0.01);
     expect(creditsWithoutPlatformMarkup(0)).toBe(0);
+  });
+});
+
+// Prod 2026-12-15 (GPT-6.1 Terra on AI/ML API): step 1 wrote text and called
+// two tools; the step answering their results ended `stop` with 4 output
+// tokens and no text. The user saw only the step-1 text; the turn counted as
+// complete.
+describe("missing final answer after tool results", () => {
+  const step = {
+    stepIndex: 2,
+    answeredToolResults: true,
+    text: "",
+    toolCallCount: 0,
+    fileCount: 0,
+    finishReason: "stop",
+    outputTokens: 4,
+    apiProvider: "aimlapi",
+    providerModel: "openai/gpt-6.1-terra",
+  };
+
+  it("records an empty step that answered tool results", () => {
+    expect(emptyStepAfterTools(step)).toEqual({
+      stepIndex: 2,
+      finishReason: "stop",
+      outputTokens: 4,
+      apiProvider: "aimlapi",
+      providerModel: "openai/gpt-6.1-terra",
+    });
+    // Whitespace and a bare <think> block are no answer either.
+    expect(emptyStepAfterTools({ ...step, text: "  \n" })).not.toBeNull();
+    expect(
+      emptyStepAfterTools({ ...step, text: "<think>done</think>" }),
+    ).not.toBeNull();
+  });
+
+  it("ignores steps with output and steps that did not follow a tool call", () => {
+    expect(emptyStepAfterTools({ ...step, text: "Here it is." })).toBeNull();
+    expect(emptyStepAfterTools({ ...step, toolCallCount: 1 })).toBeNull();
+    expect(emptyStepAfterTools({ ...step, fileCount: 1 })).toBeNull();
+    expect(
+      emptyStepAfterTools({ ...step, answeredToolResults: false }),
+    ).toBeNull();
+  });
+
+  const turn = {
+    emptyStep: emptyStepAfterTools(step),
+    turnHasAnswerText: true,
+    producedMedia: false,
+    needsAnswer: true,
+  };
+
+  it("flags a turn whose earlier text hid the empty final step", () => {
+    expect(missingFinalAnswer(turn)).toBe(true);
+  });
+
+  it("leaves other endings to their own handling", () => {
+    // Answered by the last step, or no text at all (plain empty answer).
+    expect(missingFinalAnswer({ ...turn, emptyStep: null })).toBe(false);
+    expect(missingFinalAnswer({ ...turn, turnHasAnswerText: false })).toBe(
+      false,
+    );
+    // Media is the answer; background tasks may end without prose.
+    expect(missingFinalAnswer({ ...turn, producedMedia: true })).toBe(false);
+    expect(missingFinalAnswer({ ...turn, needsAnswer: false })).toBe(false);
+    // Output limit pauses the turn; a content filter shows its own notice.
+    for (const finishReason of ["length", "content-filter"]) {
+      expect(
+        missingFinalAnswer({
+          ...turn,
+          emptyStep: emptyStepAfterTools({ ...step, finishReason }),
+        }),
+      ).toBe(false);
+    }
   });
 });
