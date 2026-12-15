@@ -591,6 +591,50 @@ it("names the largest buffered request body in the recent-request summary", asyn
   );
 });
 
+it("counts a request body still uploading until it completes or the client leaves", async () => {
+  const { bodyUploadCount } = await import("../../platforms/web/body-uploads");
+  const before = bodyUploadCount();
+  const upload = (
+    signal?: AbortSignal,
+  ): { controller: ReadableStreamDefaultController<Uint8Array>; done: Promise<Response> } => {
+    let controller!: ReadableStreamDefaultController<Uint8Array>;
+    const body = new ReadableStream<Uint8Array>({
+      start(c): void {
+        controller = c;
+      },
+    });
+    const done = handleHttpProxy(
+      new Request("http://127.0.0.1:3000/api/en-US/upload", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body,
+        signal,
+      }),
+      { nextPort, logger, isShuttingDown: () => false },
+    );
+    return { controller, done };
+  };
+  const finishing = upload();
+  finishing.controller.enqueue(new TextEncoder().encode('{"a":'));
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(bodyUploadCount()).toBe(before + 1);
+  finishing.controller.enqueue(new TextEncoder().encode("1}"));
+  finishing.controller.close();
+  await finishing.done;
+  expect(bodyUploadCount()).toBe(before);
+
+  const abort = new AbortController();
+  const leaving = upload(abort.signal);
+  leaving.controller.enqueue(new TextEncoder().encode('{"a":'));
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(bodyUploadCount()).toBe(before + 1);
+  // Bun errors the request body stream when the client goes away.
+  abort.abort();
+  leaving.controller.error(new Error("client left"));
+  await leaving.done.catch(() => undefined);
+  expect(bodyUploadCount()).toBe(before);
+});
+
 it("suspends the listener idle timer only while a request body is read", async () => {
   const events: string[] = [];
   const suspendIdleTimeout = (): (() => void) => {
