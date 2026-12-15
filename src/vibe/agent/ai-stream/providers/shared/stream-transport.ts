@@ -2,11 +2,51 @@ import "server-only";
 
 import { z } from "zod";
 
+import { ApiProvider } from "../../../models/models";
 import { extractHeaderRequestId } from "../../../shared/provider-job-id";
 import { wireToolValidationReceipts } from "../../repository/core/tool-validation-delivery";
 import type { TurnTiming } from "../../repository/core/turn-timing";
 
-const streamingRequest = z.looseObject({ stream: z.literal(true) });
+const streamingRequest = z.looseObject({
+  stream: z.literal(true),
+  model: z.string().optional().catch(undefined),
+});
+
+/**
+ * API host -> route provider. A turn's provider wraps other routes' clients
+ * for failover (NanoGPT <-> OpenUncensored, content-refusal failover), all
+ * through one timed fetch, so the request URL says which route served an
+ * attempt; the factory's own provider is the fallback for any other host.
+ */
+const providerHosts: ReadonlyArray<readonly [string, ApiProvider]> = [
+  ["openrouter.ai", ApiProvider.OPENROUTER],
+  ["nano-gpt.com", ApiProvider.NANO_GPT],
+  ["openuncensored.com", ApiProvider.OPENUNCENSORED],
+  ["venice.ai", ApiProvider.VENICE_AI],
+  ["gab.ai", ApiProvider.GAB_AI],
+  ["freedomgpt.com", ApiProvider.FREEDOMGPT],
+  ["aimlapi.com", ApiProvider.AIMLAPI],
+];
+
+function requestApiProvider(
+  input: RequestInfo | URL,
+  fallback: ApiProvider | undefined,
+): ApiProvider | undefined {
+  const raw =
+    typeof input === "string"
+      ? input
+      : input instanceof URL
+        ? input.href
+        : input.url;
+  const host = URL.parse(raw)?.hostname.toLowerCase();
+  if (!host) {
+    return fallback;
+  }
+  const match = providerHosts.find(
+    ([domain]) => host === domain || host.endsWith(`.${domain}`),
+  );
+  return match?.[1] ?? fallback;
+}
 export type WireOutputKind = "text" | "reasoning" | "tool-input";
 export type WirePreludeKind = "comment" | "control";
 export type ProviderResponseTiming = {
@@ -157,6 +197,8 @@ export function waitForProviderResponse(
 export function waitForProviderStream(
   fetchImpl: typeof globalThis.fetch,
   timing?: TurnTiming,
+  /** The factory's route: names attempts sent to a host not listed above. */
+  apiProvider?: ApiProvider,
 ): typeof globalThis.fetch {
   return Object.assign(
     (
@@ -170,16 +212,21 @@ export function waitForProviderStream(
         return fetchImpl(input, init);
       }
       let receipts: string[];
+      let providerModel: string | undefined;
       try {
         const request = streamingRequest.safeParse(JSON.parse(init.body));
         if (!request.success) {
           return fetchImpl(input, init);
         }
         receipts = timing ? wireToolValidationReceipts(request.data) : [];
+        providerModel = request.data.model;
       } catch {
         return fetchImpl(input, init);
       }
-      const attempt = timing?.startAttempt(receipts);
+      const attempt = timing?.startAttempt(receipts, {
+        apiProvider: requestApiProvider(input, apiProvider),
+        providerModel,
+      });
       const response = fetchImpl(input, { ...init, timeout: false });
       if (!attempt) {
         return response;

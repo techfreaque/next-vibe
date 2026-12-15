@@ -35,7 +35,10 @@ import type {
 } from "../../providers/shared/stream-transport";
 import { AI_RUN_ALIAS } from "../../run/constants";
 import { modelDispatchControls } from "../loop/execute-tool-args";
-import type { TurnTimingMetadata } from "./turn-timing-schema";
+import type {
+  LedgerTurnTiming,
+  TurnTimingMetadata,
+} from "./turn-timing-schema";
 
 type Phase = keyof TurnTimingMetadata["phases"];
 type Step = TurnTimingMetadata["steps"][number];
@@ -402,6 +405,10 @@ export class TurnTiming {
   private readonly phases: TurnTimingMetadata["phases"] = {};
   private readonly activePhases = new Map<Phase, number>();
   private readonly steps: Step[] = [];
+  /**
+   * Kept off the message snapshot (users read message metadata): only the
+   * slow-turn evidence and the ledger row carry the provider's request id.
+   */
   private readonly providerRequestIds = new WeakMap<Attempt, string>();
   private readonly providerResponseTiming = new WeakMap<
     Attempt,
@@ -517,7 +524,10 @@ export class TurnTiming {
     this.producerStep = step;
   }
 
-  startAttempt(validationReceipts: readonly string[] = []):
+  startAttempt(
+    validationReceipts: readonly string[] = [],
+    route?: { apiProvider?: string; providerModel?: string },
+  ):
     | {
         headers: (
           status: number,
@@ -539,7 +549,13 @@ export class TurnTiming {
     if (!step || step.attempts.length >= MAX_TIMED_ATTEMPTS) {
       return undefined;
     }
-    const attempt: Attempt = { sentAtMs: this.offset() };
+    const attempt: Attempt = {
+      ...(route?.apiProvider && { apiProvider: route.apiProvider }),
+      ...(route?.providerModel && {
+        providerModel: route.providerModel.slice(0, 160),
+      }),
+      sentAtMs: this.offset(),
+    };
     let readWaitMs = 0;
     let longestReadWaitMs = -1;
     let readsAtOutput = 0;
@@ -567,6 +583,7 @@ export class TurnTiming {
         const bytes = attempt.bodyBytes ?? 0;
         const observed = this.providerWireOutput.get(attempt);
         if (!observed) {
+          attempt.firstOutputAtMs = receivedAtMs;
           this.providerWireOutput.set(attempt, {
             first: { receivedAtMs, kind },
             lastOutputAtMs: receivedAtMs,
@@ -1033,6 +1050,36 @@ export class TurnTiming {
           : undefined,
       phases,
       steps: structuredClone(this.steps),
+    };
+  }
+
+  /**
+   * The turn's request timing for its credit ledger row: per attempt the
+   * route that served it and when headers, first byte and first answer
+   * output arrived. Incognito turns store no message, so this is their only
+   * latency record. Numbers, ids and provider names only.
+   */
+  ledgerSummary(): LedgerTurnTiming {
+    return {
+      version: 1,
+      totalMs: this.offset(),
+      firstTextEmittedAtMs: this.firstTextEmittedAtMs,
+      firstMeaningfulPartAtMs: this.firstMeaningfulPartAtMs,
+      attempts: this.steps.flatMap((step) =>
+        step.attempts.map((attempt) => ({
+          step: step.index,
+          apiProvider: attempt.apiProvider,
+          providerModel: attempt.providerModel,
+          providerRequestId: this.providerRequestIds.get(attempt),
+          sentAtMs: attempt.sentAtMs,
+          headersAtMs: attempt.headersAtMs,
+          httpStatus: attempt.httpStatus,
+          firstByteAtMs: attempt.firstByteAtMs,
+          firstOutputAtMs: attempt.firstOutputAtMs,
+          endedAtMs: attempt.endedAtMs,
+          endReason: attempt.endReason,
+        })),
+      ),
     };
   }
 

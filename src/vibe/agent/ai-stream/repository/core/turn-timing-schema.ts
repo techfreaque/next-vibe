@@ -2,6 +2,12 @@ import { z } from "zod";
 
 const ms = z.number().nonnegative();
 const optionalMs = ms.optional();
+/**
+ * Fields added after rows were stored: a bad value drops only that field, not
+ * the whole timing (message-schema reads turnTiming tolerantly as one field).
+ */
+const tolerantMs = optionalMs.catch(undefined);
+const tolerantId = z.string().min(1).max(160).optional().catch(undefined);
 const preparationBreakdown = z
   .object({
     compaction: optionalMs,
@@ -159,10 +165,19 @@ export const turnTimingSchema = z.object({
       preparationBreakdown,
       attempts: z.array(
         z.object({
+          /**
+           * Route that served this request: the API (ApiProvider value) and
+           * the model id sent on the wire. A failover turn holds attempts of
+           * several routes, so the turn's model alone does not name it.
+           */
+          apiProvider: tolerantId,
+          providerModel: tolerantId,
           sentAtMs: ms,
           headersAtMs: optionalMs,
           httpStatus: z.number().int().optional(),
           firstByteAtMs: optionalMs,
+          /** First answer event (text, reasoning or tool input) on the wire. */
+          firstOutputAtMs: tolerantMs,
           lastByteAtMs: optionalMs,
           bodyBytes: z.number().int().nonnegative().optional(),
           bodyReadCount: z.number().int().nonnegative().optional(),
@@ -187,3 +202,34 @@ export const turnTimingSchema = z.object({
 });
 
 export type TurnTimingMetadata = z.infer<typeof turnTimingSchema>;
+
+/**
+ * Per-turn request timing stored on the turn's credit ledger row
+ * (credit_transactions.metadata.turnTiming). Incognito turns persist no
+ * message, so this is their only latency record. Numbers, ids and provider
+ * names only: never prompts, output, tool targets or other user content.
+ */
+export const ledgerTurnTimingSchema = z.object({
+  version: z.literal(1),
+  totalMs: ms,
+  firstTextEmittedAtMs: optionalMs,
+  firstMeaningfulPartAtMs: optionalMs,
+  attempts: z.array(
+    z.object({
+      step: z.number().int().nonnegative(),
+      apiProvider: z.string().optional(),
+      providerModel: z.string().optional(),
+      /** The provider's id for this request (response header), if sent. */
+      providerRequestId: z.string().optional(),
+      sentAtMs: ms,
+      headersAtMs: optionalMs,
+      httpStatus: z.number().int().optional(),
+      firstByteAtMs: optionalMs,
+      firstOutputAtMs: optionalMs,
+      endedAtMs: optionalMs,
+      endReason: z.string().optional(),
+    }),
+  ),
+});
+
+export type LedgerTurnTiming = z.infer<typeof ledgerTurnTimingSchema>;

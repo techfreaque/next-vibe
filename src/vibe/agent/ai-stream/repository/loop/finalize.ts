@@ -253,6 +253,21 @@ function splitServedRoutes(state: StreamLoopState): ServedRouteSplit | null {
   };
 }
 
+/**
+ * The turn's model debit carries its request timing (route per attempt,
+ * first output) on the ledger row: the only latency record an incognito
+ * turn keeps.
+ */
+function withTurnTiming(
+  upstreamCost: UsageUpstreamCost | undefined,
+  state: StreamLoopState,
+): UsageUpstreamCost | undefined {
+  const timing = state.p.timing;
+  return upstreamCost && timing
+    ? { ...upstreamCost, turnTiming: timing.ledgerSummary() }
+    : upstreamCost;
+}
+
 /** Credits of the turn's current route: 0 when it finished no step. */
 function remainderCharge(
   state: StreamLoopState,
@@ -346,7 +361,7 @@ export async function billCompletedSteps(
         (servedSplit && !metered
           ? TokenAccumulator.billableTokens(servedSplit.remainder)
           : tokens),
-      upstreamCost,
+      upstreamCost: withTurnTiming(upstreamCost, state),
       apiProvider: modelConfig.apiProvider,
       turnBudget: {
         startingCredits: state.p.creditBalance,
@@ -1366,7 +1381,7 @@ export async function complete(
       cacheWriteTokens:
         servedSplit?.remainder.tokenCacheWrite ?? finalCacheWriteTokens,
     },
-    upstreamCost,
+    upstreamCost: withTurnTiming(upstreamCost, state),
     apiProvider: modelConfig.apiProvider,
     turnBudget: {
       startingCredits: state.p.creditBalance,

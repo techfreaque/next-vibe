@@ -26,6 +26,7 @@ import { leads } from "next-vibe/identity/lead/db";
 import { users } from "next-vibe/identity/user/db";
 import type { z } from "zod";
 
+import type { LedgerTurnTiming } from "../vibe/agent/ai-stream/repository/core/turn-timing-schema";
 import type { ImageUpscaleModelId } from "../vibe/agent/image-upscale/models";
 import type {
   AnyModelId,
@@ -206,6 +207,11 @@ export interface UsageUpstreamCost {
   billingBasis: UsageBillingBasis;
   requestType?: UsageRequestType;
   providerRequests?: UsageProviderRequest[];
+  /**
+   * Chat turn debit: per-attempt route and first-output timing of the turn.
+   * Incognito turns store no message, so this is their only latency record.
+   */
+  turnTiming?: LedgerTurnTiming;
 }
 
 export interface UsageAttribution {

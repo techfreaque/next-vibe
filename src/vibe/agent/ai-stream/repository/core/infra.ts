@@ -115,7 +115,7 @@ export class ProviderFactory {
     const rawFetchImpl = createFixtureFetch(toolExecutionContext, logger);
     const fetchImpl =
       mode === "chat-stream"
-        ? waitForProviderStream(rawFetchImpl, timing)
+        ? waitForProviderStream(rawFetchImpl, timing, modelOption.apiProvider)
         : mode === "api"
           ? waitForProviderResponse(rawFetchImpl)
           : rawFetchImpl;
@@ -206,7 +206,11 @@ export class ProviderFactory {
           const scopedFetch = generationAttempts.scope(rawFetchImpl);
           const requestFetch =
             mode === "chat-stream"
-              ? waitForProviderStream(scopedFetch, timing)
+              ? waitForProviderStream(
+                  scopedFetch,
+                  timing,
+                  modelOption.apiProvider,
+                )
               : mode === "api"
                 ? waitForProviderResponse(scopedFetch)
                 : scopedFetch;
