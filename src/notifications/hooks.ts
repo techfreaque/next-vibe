@@ -13,9 +13,11 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { permissionsRegistry } from "next-vibe/core/permissions/registry";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { Platform } from "next-vibe/platforms/platforms";
 import {
   addDocumentListener,
   addWindowListener,
@@ -30,6 +32,13 @@ import unreadCountDefinitions from "./unread-count/definition";
 
 const POLL_INTERVAL_MS = 60_000;
 const BELL_LIST_LIMIT = 8;
+
+function needsNewSession(errorKey: string): boolean {
+  return (
+    errorKey === ErrorResponseTypes.AUTH_ERROR.errorKey ||
+    errorKey === ErrorResponseTypes.FORBIDDEN.errorKey
+  );
+}
 
 export interface UseNotificationBellReturn {
   unreadCount: number;
@@ -52,7 +61,12 @@ export function useNotificationBell(
   const [isLoading, setIsLoading] = useState(false);
   const [refusedUserId, setRefusedUserId] = useState<string | null>(null);
   const userId = user.isPublic ? null : user.id;
-  const needsSignIn = userId !== null && refusedUserId === userId;
+  const canRead = permissionsRegistry.validateEndpointAccess(
+    unreadCountDefinitions.GET,
+    user,
+    Platform.NEXT_API,
+  ).allowed;
+  const needsSignIn = userId !== null && (!canRead || refusedUserId === userId);
   const enabled = userId !== null && !needsSignIn;
   const countInFlight = useRef(false);
 
@@ -81,9 +95,7 @@ export function useNotificationBell(
       );
       if (response.success) {
         setUnreadCount(response.data.unreadCount);
-      } else if (
-        response.errorType.errorKey === ErrorResponseTypes.AUTH_ERROR.errorKey
-      ) {
+      } else if (needsNewSession(response.errorType.errorKey)) {
         requireSignIn();
       }
     } finally {
@@ -107,9 +119,7 @@ export function useNotificationBell(
     if (response.success) {
       setItems(response.data.notifications);
       setUnreadCount(response.data.unreadCount);
-    } else if (
-      response.errorType.errorKey === ErrorResponseTypes.AUTH_ERROR.errorKey
-    ) {
+    } else if (needsNewSession(response.errorType.errorKey)) {
       requireSignIn();
     }
     setIsLoading(false);

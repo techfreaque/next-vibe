@@ -26,7 +26,7 @@ export function useSubscription(
     {
       read: {
         queryOptions: {
-          enabled,
+          enabled: enabled && (!user.isPublic || Boolean(user.leadId)),
           refetchOnWindowFocus: true,
           staleTime: 60 * 1000, // 60 seconds
         },
