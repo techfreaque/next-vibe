@@ -1146,6 +1146,74 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     );
   });
 
+  it("fails an empty response after NanoGPT's own retries over to the next route", async () => {
+    const error = mock<typeof logger.error>(() => undefined);
+    const info = mock<typeof logger.info>(() => undefined);
+    const onUpstreamStall = mock(() => undefined);
+    const emptyEvent = data({
+      error: {
+        message:
+          "The model returned an empty response despite retries across available sources. This is usually a temporary upstream issue.",
+      },
+    });
+    const start = mock(async () => sse([text("Replacement."), finish("stop")]));
+
+    const body = await withBufferedToolCalls(sse([emptyEvent]), {
+      provider: "NanoGPT",
+      providerModel: "openai/gpt-6.1-terra",
+      logger: { ...logger, error, info },
+      onUpstreamStall,
+      failover: { route: "gab-ai:gpt-6-1-terra", start },
+    }).text();
+
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(body).toContain("Replacement.");
+    expect(body).not.toContain("empty response despite retries");
+    expect(onUpstreamStall).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "upstream-empty-after-retries" }),
+    );
+    expect(info).toHaveBeenCalledWith(
+      "[NanoGPT] Upstream returned an empty response after its retries: failing over to the next route",
+      expect.objectContaining({ stallKind: "empty-after-retries" }),
+    );
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenLastCalledWith(
+      "[NanoGPT] Upstream reported an empty response after its retries",
+      expect.objectContaining({
+        recovered: true,
+        failingOver: true,
+        upstreamFailureKind: "empty-after-retries",
+      }),
+    );
+  });
+
+  it("keeps the empty-response error part when no next route starts", async () => {
+    const error = mock<typeof logger.error>(() => undefined);
+    const emptyEvent = data({
+      error: {
+        message:
+          "The model returned an empty response despite retries across available sources.",
+      },
+    });
+    const start = mock(async () => new Response("down", { status: 500 }));
+
+    const body = await withBufferedToolCalls(sse([emptyEvent]), {
+      provider: "NanoGPT",
+      providerModel: "openai/gpt-6.1-terra",
+      logger: { ...logger, error },
+      failover: { route: "gab-ai:gpt-6-1-terra", start },
+    }).text();
+
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(body).toContain("empty response despite retries");
+    // Only the failed start is logged here; the turn records the error part.
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenLastCalledWith(
+      "[NanoGPT] Route failover could not start",
+      expect.objectContaining({ stallKind: "empty-after-retries", recovered: false }),
+    );
+  });
+
   it("keeps the malformed error when answer text went out and cannot be replaced", async () => {
     const error = mock<typeof logger.error>(() => undefined);
     const malformedEvent = data({

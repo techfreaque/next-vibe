@@ -796,7 +796,8 @@ async function* transformEvents(
       | "interrupted"
       | "body-terminated"
       | "eof-before-finish"
-      | "malformed-tool-call",
+      | "malformed-tool-call"
+      | "empty-after-retries",
     failedAt: number,
     /** The failed attempt's billing receipt (usage / pricing), if it sent one. */
     receipt?: Chunk,
@@ -812,7 +813,9 @@ async function* transformEvents(
     opts.logger.info(
       kind === "malformed-tool-call"
         ? `[${opts.provider}] Upstream reported a malformed tool call on both attempts: failing over to the next route`
-        : `[${opts.provider}] Stream dropped before any answer: failing over to the next route`,
+        : kind === "empty-after-retries"
+          ? `[${opts.provider}] Upstream returned an empty response after its retries: failing over to the next route`
+          : `[${opts.provider}] Stream dropped before any answer: failing over to the next route`,
       {
         model,
         stallKind: kind,
@@ -1433,13 +1436,68 @@ async function* transformEvents(
             "The model returned an empty response despite retries across available sources.",
           )
         ) {
-          // The supplier already exhausted its routes. Let the next turn
-          // choose another configured route without replaying this request.
-          opts.onUpstreamStall?.({
-            kind: "upstream-empty-after-retries",
-            providerRequestId: providerRequestId ?? null,
-            attemptElapsedMs: Math.round(performance.now() - openedAt),
-          });
+          const failedAt = performance.now();
+          // The supplier already exhausted its sources: new turns take the
+          // model's next route (hold) ...
+          if (!failedOver) {
+            opts.onUpstreamStall?.({
+              kind: "upstream-empty-after-retries",
+              providerRequestId: providerRequestId ?? null,
+              attemptElapsedMs: Math.round(failedAt - openedAt),
+            });
+          }
+          // ... and so does this request, before any output, exactly like
+          // a repeated HTTP 502 empty_response (route refusal failover).
+          // Prod 2026-12-15 04:16 (AhlhmdWJJ-r3cgVn + kSQ2OBn3-16twMf9,
+          // GPT-6.1 Terra, 1 image + 1 tool): the SDK retry after a 502
+          // empty_response opened a stream that only carried this error, and
+          // the turn ended in an error bubble while the model had other
+          // routes; the 502-only variant failed over (Fkut8MvzpsmBTnBy).
+          const emptyFailoverBlocked = failoverBlockedBy();
+          if (emptyFailoverBlocked === null) {
+            reportFailure(
+              `[${opts.provider}] Upstream reported an empty response after its retries`,
+              {
+                model,
+                host,
+                visibleForwarded,
+                alreadyRetried: retried,
+                failingOver: true,
+                failoverBlockedBy: null,
+                providerRequestId,
+                upstreamReason: errorKey,
+                upstreamFailureKind: "empty-after-retries",
+                attemptElapsedMs: Math.round(failedAt - openedAt),
+                responseHost,
+                firstFailure,
+                streamFailureEvidence: {
+                  providerEdgeId,
+                  parsedEvents: readProgress.parsedEvents,
+                  usageEvents: readProgress.usageEvents,
+                  receiptOnErrorFrame: hasReceipt,
+                  finishBoundary: readProgress.finishBoundary,
+                  answerChars: readProgress.answerChars,
+                  reasoningChars: readProgress.reasoningChars,
+                  toolInputEvents: readProgress.toolInputEvents,
+                },
+              },
+              true,
+            );
+            const outcome = yield* failOver(
+              "empty-after-retries",
+              failedAt,
+              hasReceipt ? chunk : undefined,
+            );
+            if (outcome === "aborted") {
+              return;
+            }
+            if (outcome === "started") {
+              continue;
+            }
+            // The next route could not start (logged by failOver): this
+            // error part reaches the turn as before, which records it.
+            replacementOutcomes.pop();
+          }
         }
         // Gab AI reports plan-credit exhaustion ("This request can use up to N
         // credits based on its maximum output setting, but only M credits are

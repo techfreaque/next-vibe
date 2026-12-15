@@ -138,7 +138,7 @@ const UPSTREAM_BODY_READ_FAILURE =
 const UPSTREAM_INTERRUPTED =
   /^\[(OpenUncensored|OpenRouter|NanoGPT|Uncensored AI)\] Upstream reported an interrupted stream$/;
 const UPSTREAM_STREAM_ATTEMPT_FAILURE =
-  /^\[[\w. -]+\] Upstream (?:response body read failed|reported an interrupted stream|reported busy mid-stream|reported a malformed tool call|rejected the route's context window|stream ended before the completion event)$/;
+  /^\[[\w. -]+\] Upstream (?:response body read failed|reported an interrupted stream|reported busy mid-stream|reported a malformed tool call|reported an empty response after its retries|rejected the route's context window|stream ended before the completion event)$/;
 const OPENUNCENSORED_BUSY =
   "[OpenUncensored] Upstream reported busy mid-stream";
 const OPENUNCENSORED_INTERRUPTED =
