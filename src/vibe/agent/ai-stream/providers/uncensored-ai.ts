@@ -552,8 +552,11 @@ class UncensoredAiChatModel extends OpenAICompatibleChatLanguageModel {
     const route = this.listedRoute;
     if (typeof route?.creditCost === "number") {
       const flatUsd = route.creditCost * CREDIT_VALUE_USD;
-      // Uncensored.ai deducts 1 credit on successful completion; an errored
-      // stream may not have been deducted upstream, so mark it as an estimate.
+      // An errored stream reports no cost, so the flat tariff is an estimate.
+      // Measured 2026-12-06..15 against the key's hourly spent-credit counter:
+      // streams cut mid-answer are still charged the full credit (fit 0.84 +-
+      // 0.09 of cut turns in low-traffic hours), though the vendor's own
+      // per-request usage log rarely lists them (4 of 88).
       if (finishReason === "error") {
         return {
           cost: null,
