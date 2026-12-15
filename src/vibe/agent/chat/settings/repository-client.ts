@@ -13,24 +13,19 @@ import { storage } from "next-vibe/ui/lib/storage";
 import { z } from "zod";
 
 import { DEFAULT_CHAT_MODEL_SELECTION } from "../../ai-stream/constants";
+import type { ChatModelId } from "../../ai-stream/models";
 import {
-  ChatModelId,
-  type ChatModelSelection,
   getBestChatModel,
-  getChatModelById,
   resolveChatModelForUser,
 } from "../../ai-stream/models";
 import type { AgentEnvAvailability } from "../../env-availability";
 import { getClientAvailability } from "../../env-availability-store";
-import { isUncensoredContent } from "../../models/uncensored-consent/constants";
-import { getCachedUnderageStatus } from "../../models/uncensored-consent/hooks";
 import {
   sttLanguageSchema,
   ttsLanguageSchema,
 } from "../../shared/speech-language";
 import { DEFAULT_SKILLS } from "../../skills/config";
 import { normalizeSelectedSkill } from "../../skills/constants";
-import { ContentLevel, ModelSelectionType } from "../../skills/enum";
 import { pickSkillVariant } from "../../skills/pick-variant";
 import { ViewMode } from "../enum";
 import { isSkillVariantId, parseSkillId } from "../slugify";
@@ -110,15 +105,11 @@ export class ChatSettingsRepositoryClient {
   static getDefaults(
     user: JwtPayloadType,
     availability: AgentEnvAvailability,
-    underage = false,
   ): ChatSettingsGetResponseOutput {
     return {
-      selectedModel: this.resolveSelectedModel(
-        null,
-        user,
-        availability,
-        underage,
-      ),
+      selectedModel:
+        getBestChatModel(DEFAULT_CHAT_MODEL_SELECTION, user, availability)
+          ?.id ?? null,
       selectedSkill: "thea",
       activeFavoriteId: null,
       ttsAutoplay: false,
@@ -147,50 +138,6 @@ export class ChatSettingsRepositoryClient {
       dreamerTaskId: null,
       autopilotTaskId: null,
     };
-  }
-
-  static resolveSelectedModel(
-    modelId: ChatModelId | null | undefined,
-    user: JwtPayloadType,
-    availability: AgentEnvAvailability,
-    underage: boolean,
-  ): ChatModelId | null {
-    const selected = modelId
-      ? resolveChatModelForUser(modelId, user, availability)
-      : null;
-    if (
-      selected &&
-      !(underage && isUncensoredContent(getChatModelById(selected).content))
-    ) {
-      return selected;
-    }
-
-    if (!underage && availability.uncensoredChatDefault) {
-      const preferred = getBestChatModel(
-        {
-          ...DEFAULT_CHAT_MODEL_SELECTION,
-          selectionType: ModelSelectionType.MANUAL,
-          manualModelId: ChatModelId.GLM_5_3_UNCENSORED,
-        },
-        user,
-        availability,
-      );
-      if (preferred?.id === ChatModelId.GLM_5_3_UNCENSORED) {
-        return preferred.id;
-      }
-    }
-
-    const safeDefault: ChatModelSelection =
-      underage || availability.uncensoredChatDefault
-        ? {
-            ...DEFAULT_CHAT_MODEL_SELECTION,
-            contentRange: {
-              min: ContentLevel.MAINSTREAM,
-              max: ContentLevel.OPEN,
-            },
-          }
-        : DEFAULT_CHAT_MODEL_SELECTION;
-    return getBestChatModel(safeDefault, user, availability)?.id ?? null;
   }
 
   /**
@@ -556,7 +503,6 @@ export class ChatSettingsRepositoryClient {
     logger: EndpointLogger;
     locale: CountryLanguage;
     user: JwtPayloadType;
-    keepSelectedModel?: boolean;
   }): Promise<void> {
     const { favoriteId, skillId, logger, locale, user } = params;
     // No model from the caller: take the skill variant's own pick instead of
@@ -564,22 +510,15 @@ export class ChatSettingsRepositoryClient {
     // (the favorite is only context), so a kept model made the active mode and
     // the model that answers diverge. Prod 2026-11-14: "Uncensored" was the
     // active mode, Gemini 4 Argon (the earlier "All-Seeing" pick) answered.
-    const modelId = params.keepSelectedModel
-      ? null
-      : (params.modelId ??
-        ChatSettingsRepositoryClient.resolveVariantModelId({
-          favoriteId,
-          skillId,
-          user,
-          availability: getClientAvailability(),
-        }));
-    if (
-      isUncensoredContent(getChatModelById(modelId)?.content) &&
-      getCachedUnderageStatus(logger)
-    ) {
-      return;
-    }
-    if (!params.keepSelectedModel && !params.modelId) {
+    const modelId =
+      params.modelId ??
+      ChatSettingsRepositoryClient.resolveVariantModelId({
+        favoriteId,
+        skillId,
+        user,
+        availability: getClientAvailability(),
+      });
+    if (!params.modelId) {
       logger.debug("selectFavorite: model resolved from the skill variant", {
         favoriteId,
         skillId,

@@ -9,7 +9,7 @@
 
 import "server-only";
 
-import { and, eq, isNull } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -39,7 +39,6 @@ import { scopedTranslation, type UncensoredConsentT } from "./i18n";
 interface StoredConsent {
   uncensoredConsentAt: Date | null;
   uncensoredConsentVersion: number | null;
-  uncensoredUnderageAt: Date | null;
 }
 
 /** Where this caller's consent lives: the account, else the guest's lead. */
@@ -61,10 +60,8 @@ function ownerOf(user: JwtPayloadType): ConsentOwner {
 function toStatus(row: StoredConsent | undefined): UncensoredConsentStatus {
   const consentedAt = row?.uncensoredConsentAt ?? null;
   const version = row?.uncensoredConsentVersion ?? null;
-  const underage = Boolean(row?.uncensoredUnderageAt);
   return {
-    underage,
-    consented: !underage && isConsentCurrent(consentedAt, version),
+    consented: isConsentCurrent(consentedAt, version),
     consentedAt,
     version,
   };
@@ -79,7 +76,6 @@ export class UncensoredConsentRepository {
         .select({
           uncensoredConsentAt: users.uncensoredConsentAt,
           uncensoredConsentVersion: users.uncensoredConsentVersion,
-          uncensoredUnderageAt: users.uncensoredUnderageAt,
         })
         .from(users)
         .where(eq(users.id, owner.id))
@@ -91,7 +87,6 @@ export class UncensoredConsentRepository {
         .select({
           uncensoredConsentAt: leads.uncensoredConsentAt,
           uncensoredConsentVersion: leads.uncensoredConsentVersion,
-          uncensoredUnderageAt: leads.uncensoredUnderageAt,
         })
         .from(leads)
         .where(eq(leads.id, owner.id))
@@ -109,14 +104,7 @@ export class UncensoredConsentRepository {
       const updated = await db
         .update(users)
         .set({ ...value, updatedAt: new Date() })
-        .where(
-          and(
-            eq(users.id, owner.id),
-            value.uncensoredUnderageAt
-              ? undefined
-              : isNull(users.uncensoredUnderageAt),
-          ),
-        )
+        .where(eq(users.id, owner.id))
         .returning({ id: users.id });
       return updated.length > 0;
     }
@@ -124,23 +112,11 @@ export class UncensoredConsentRepository {
       const updated = await db
         .update(leads)
         .set({ ...value, updatedAt: new Date() })
-        .where(
-          and(
-            eq(leads.id, owner.id),
-            value.uncensoredUnderageAt
-              ? undefined
-              : isNull(leads.uncensoredUnderageAt),
-          ),
-        )
+        .where(eq(leads.id, owner.id))
         .returning({ id: leads.id });
       return updated.length > 0;
     }
     return false;
-  }
-
-  static async isUnderage(user: JwtPayloadType): Promise<boolean> {
-    const stored = await UncensoredConsentRepository.readStored(ownerOf(user));
-    return Boolean(stored?.uncensoredUnderageAt);
   }
 
   /**
@@ -148,7 +124,7 @@ export class UncensoredConsentRepository {
    * reads per lead: blocked -> shown -> accepted / declined. No lead = no row.
    */
   private static async recordFunnelEvent(
-    kind: "accepted" | "underage" | "blocked",
+    kind: "accepted" | "blocked",
     user: JwtPayloadType,
     model: string | null,
     logger: EndpointLogger,
@@ -181,9 +157,8 @@ export class UncensoredConsentRepository {
     }
   }
 
-  /** POST: save the age choice, with the current consent text for adults. */
-  static async recordDecision(
-    confirm: boolean,
+  /** POST: save the adult confirmation with the current consent version. */
+  static async agree(
     user: JwtPayloadType,
     logger: EndpointLogger,
     t: UncensoredConsentT,
@@ -196,36 +171,23 @@ export class UncensoredConsentRepository {
       });
     }
     try {
-      const now = new Date();
       const value: StoredConsent = {
-        uncensoredConsentAt: confirm ? now : null,
-        uncensoredConsentVersion: confirm ? UNCENSORED_CONSENT_VERSION : null,
-        uncensoredUnderageAt: confirm ? null : now,
+        uncensoredConsentAt: new Date(),
+        uncensoredConsentVersion: UNCENSORED_CONSENT_VERSION,
       };
       const saved = await UncensoredConsentRepository.writeStored(owner, value);
       if (!saved) {
-        const status = toStatus(
-          await UncensoredConsentRepository.readStored(owner),
-        );
-        if (status.underage) {
-          return fail({
-            message: t("widget.underageBody"),
-            errorType: ErrorResponseTypes.FORBIDDEN,
-            expected: true,
-          });
-        }
         return fail({
           message: t("errors.noIdentity"),
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
-      logger.info("Uncensored consent decision recorded", {
+      logger.info("Uncensored consent confirmed", {
         owner: owner.kind,
         id: owner.id,
-        underage: !confirm,
       });
       await UncensoredConsentRepository.recordFunnelEvent(
-        confirm ? "accepted" : "underage",
+        "accepted",
         user,
         null,
         logger,
@@ -238,19 +200,6 @@ export class UncensoredConsentRepository {
         errorType: ErrorResponseTypes.DATABASE_ERROR,
       });
     }
-  }
-
-  static async agree(
-    user: JwtPayloadType,
-    logger: EndpointLogger,
-    t: UncensoredConsentT,
-  ): Promise<ResponseType<UncensoredConsentStatus>> {
-    return await UncensoredConsentRepository.recordDecision(
-      true,
-      user,
-      logger,
-      t,
-    );
   }
 
   /** DELETE: withdraw the confirmation. */
@@ -270,7 +219,6 @@ export class UncensoredConsentRepository {
       const value: StoredConsent = {
         uncensoredConsentAt: null,
         uncensoredConsentVersion: null,
-        uncensoredUnderageAt: null,
       };
       if (!(await UncensoredConsentRepository.writeStored(owner, value))) {
         return success(
@@ -325,13 +273,6 @@ export class UncensoredConsentRepository {
       });
     }
     const status = toStatus(stored);
-    if (status.underage) {
-      return fail({
-        message: t("widget.underageBody"),
-        errorType: ErrorResponseTypes.FORBIDDEN,
-        expected: true,
-      });
-    }
     if (status.consented) {
       return success();
     }
@@ -358,10 +299,7 @@ export class UncensoredConsentRepository {
     });
   }
 
-  /**
-   * Signup/login carries the guest's choice to the account.
-   * An under-18 decision takes precedence over adult consent.
-   */
+  /** Signup/login carries the guest's current confirmation to the account. */
   static async carryLeadConsentToUser(
     leadId: string,
     userId: string,
@@ -372,19 +310,14 @@ export class UncensoredConsentRepository {
         kind: "lead",
         id: leadId,
       });
-      const leadStatus = toStatus(lead);
-      if (!lead || (!leadStatus.consented && !leadStatus.underage)) {
+      if (!lead || !toStatus(lead).consented) {
         return;
       }
       const account = await UncensoredConsentRepository.readStored({
         kind: "user",
         id: userId,
       });
-      const accountStatus = toStatus(account);
-      if (
-        accountStatus.underage ||
-        (!leadStatus.underage && accountStatus.consented)
-      ) {
+      if (toStatus(account).consented) {
         return;
       }
       await UncensoredConsentRepository.writeStored(

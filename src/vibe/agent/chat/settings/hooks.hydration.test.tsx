@@ -61,15 +61,11 @@ const serverSettings = {
   selectedModel: serverModel.id,
 };
 let cachedSettings: ChatSettingsGetResponseOutput = serverSettings;
-let underage = false;
 
 void mock.module("next-vibe/unified-ui/hooks/use-endpoint", () => ({
   useEndpoint: (): {
     read: { data: ChatSettingsGetResponseOutput; isLoading: boolean };
   } => ({ read: { data: cachedSettings, isLoading: false } }),
-}));
-void mock.module("../../models/uncensored-consent/hooks", () => ({
-  useUncensoredConsent: (): { underage: boolean } => ({ underage }),
 }));
 
 function ProviderLabel(): JSX.Element {
@@ -153,7 +149,7 @@ it("hydrates the SSR model label before displaying a linked model from the live 
   }
 });
 
-it("filters the boot snapshot and live cache through the same underage policy", async () => {
+it("keeps an explicitly selected uncensored model in boot settings and the live cache", async () => {
   const { useChatSettings } = await import("./hooks");
   const uncensoredSettings = {
     ...serverSettings,
@@ -172,7 +168,6 @@ it("filters the boot snapshot and live cache through the same underage policy", 
     );
   }
 
-  underage = true;
   cachedSettings = uncensoredSettings;
   try {
     const markup = renderToString(
@@ -180,11 +175,11 @@ it("filters the boot snapshot and live cache through the same underage policy", 
         <ModelLabels />
       </AgentAvailabilityProvider>,
     );
+    const modelName = getChatModelById(uncensoredSettings.selectedModel).name;
     expect(markup).toBe(
-      `<span>${serverModel.name}</span><span>${serverModel.name}</span>`,
+      `<span>${modelName}</span><span>${modelName}</span>`,
     );
   } finally {
-    underage = false;
     cachedSettings = serverSettings;
   }
 });

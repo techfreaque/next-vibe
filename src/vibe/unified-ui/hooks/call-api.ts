@@ -2358,9 +2358,8 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       credentials: "include",
       // Endpoint answers are per user and per moment. Never let the browser
       // answer a read from its HTTP cache: prod 3bc1c76a/77310e5b got a 200
-      // whose x-request-id was not the one sent (the server echoes it) and
-      // whose body had the shape from before 12-07 (no `underage`). Browser
-      // only: React Native's fetch polyfill turns no-store into a `_` query.
+      // with a stale response shape and a mismatched x-request-id. Browser only:
+      // React Native's fetch polyfill turns no-store into a `_` query.
       ...(platform.isBrowser ? { cache: "no-store" } : {}),
     };
     if (reportTrackingCookieRead) {

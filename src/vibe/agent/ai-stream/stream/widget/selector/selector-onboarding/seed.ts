@@ -348,12 +348,10 @@ export async function activateFavorite(
   favorite: SeededFavorite,
   deps: SeedDeps,
   modelId: ChatModelId | null = null,
-  keepSelectedModel = false,
 ): Promise<void> {
   await ChatSettingsRepositoryClient.selectFavorite({
     favoriteId: favorite.id,
     modelId,
-    keepSelectedModel,
     skillId: favorite.skillId,
     logger: deps.logger,
     locale: deps.locale,

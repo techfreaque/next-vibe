@@ -20,8 +20,8 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { cronTasks } from "next-vibe/tasks/cron/db";
 
+import { resolveChatModelForUser } from "../../ai-stream/models";
 import { getEnvAvailability } from "../../env-availability";
-import { UncensoredConsentRepository } from "../../models/uncensored-consent/repository";
 import { normalizeSelectedSkill } from "../../skills/constants";
 import { getDefaultWebPinnedIdsForUser } from "../constants";
 import { chatFolders, chatThreads } from "../db";
@@ -64,10 +64,9 @@ export class ChatSettingsRepository {
     try {
       logger.debug("Fetching settings", { userId });
 
-      const [settings, availability, underage] = await Promise.all([
+      const [settings, availability] = await Promise.all([
         db.select().from(chatSettings).where(eq(chatSettings.userId, userId)),
         getEnvAvailability(),
-        UncensoredConsentRepository.isUnderage(user),
       ]);
 
       // Query pulse subfolders, thread counts, and task IDs in parallel
@@ -161,7 +160,6 @@ export class ChatSettingsRepository {
         const defaults = ChatSettingsRepositoryClient.getDefaults(
           user,
           availability,
-          underage,
         );
         return success({
           ...defaults,
@@ -183,7 +181,6 @@ export class ChatSettingsRepository {
       const defaults = ChatSettingsRepositoryClient.getDefaults(
         user,
         availability,
-        underage,
       );
       const toolPreferences = setting.toolPreferences
         ? normalizeToolPreferences(setting.toolPreferences)
@@ -196,12 +193,9 @@ export class ChatSettingsRepository {
         : (setting.webPinnedTools ?? null);
       const result: ChatSettingsGetResponseOutput = {
         // Stored legacy model ids resolve to their successor at read time.
-        selectedModel: ChatSettingsRepositoryClient.resolveSelectedModel(
-          setting.selectedModel,
-          user,
-          availability,
-          underage,
-        ),
+        selectedModel: setting.selectedModel
+          ? resolveChatModelForUser(setting.selectedModel, user, availability)
+          : defaults.selectedModel,
         selectedSkill: normalizeSelectedSkill(
           setting.selectedSkill ?? defaults.selectedSkill,
         ),

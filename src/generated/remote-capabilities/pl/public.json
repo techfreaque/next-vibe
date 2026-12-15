@@ -45235,20 +45235,6 @@
         "response": true
       },
       "children": {
-        "underage": {
-          "type": "text",
-          "label": "Osoba poniżej 18 lat",
-          "schema": {
-            "def": {
-              "type": "boolean"
-            },
-            "type": "boolean"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
         "consented": {
           "type": "text",
           "label": "Potwierdzone",

@@ -1,23 +1,9 @@
 import "server-only";
 
-import { coreEnv } from "../core/env";
-import { Environment } from "../env/env-util";
 import { isDegradedPublicDocument } from "../platforms/web/middleware/public-document.server";
-import {
-  agentEnv,
-  agentPublicFlags,
-  getUncensoredAiApiKeyEnvName,
-} from "./env";
-
-export function isUncensoredChatDefaultEnabled(): boolean {
-  const flag = agentEnv.UNCENSORED_CHAT_DEFAULT;
-  return flag === undefined
-    ? coreEnv.NODE_ENV === Environment.DEVELOPMENT
-    : flag === "true";
-}
+import { agentPublicFlags, getUncensoredAiApiKeyEnvName } from "./env";
 
 export interface AgentEnvAvailability {
-  uncensoredChatDefault?: boolean;
   openRouter: boolean;
   claudeCode: boolean;
   voice: boolean;
@@ -75,7 +61,6 @@ const envAvailability: AgentEnvAvailability = (() => {
   const kagiSearch = agentPublicFlags.NEXT_PUBLIC_AGENT_KAGI_SEARCH;
 
   return {
-    uncensoredChatDefault: isUncensoredChatDefaultEnabled(),
     openRouter: agentPublicFlags.NEXT_PUBLIC_AGENT_OPEN_ROUTER,
     claudeCode: agentPublicFlags.NEXT_PUBLIC_AGENT_CLAUDE_CODE,
     voice: agentPublicFlags.NEXT_PUBLIC_AGENT_VOICE,

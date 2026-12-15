@@ -160,13 +160,12 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
     : null;
 
   // Settings - pass SSR initialData so no client fetch on hydration
-  const { settings, underage, setTTSAutoplay, updateSettings } =
-    useChatSettings(user, logger, initialSettingsData);
-  const defaults = ChatSettingsRepositoryClient.getDefaults(
+  const { settings, setTTSAutoplay, updateSettings } = useChatSettings(
     user,
-    availability,
-    underage,
+    logger,
+    initialSettingsData,
   );
+  const defaults = ChatSettingsRepositoryClient.getDefaults(user, availability);
   const effectiveSettings = settings ?? defaults;
   const ttsAutoplay = effectiveSettings.ttsAutoplay;
   const selectedSkill = effectiveSettings.selectedSkill;

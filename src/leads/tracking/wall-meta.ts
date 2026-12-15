@@ -11,6 +11,6 @@ export const WALL_META = {
   via: "custom_via",
   /** consent only: "select" (model picked) | "send" (a send was held) */
   prompt: "custom_prompt",
-  /** consent decisions recorded by the server: "adult" | "underage" */
+  /** "adult" for confirmations, "underage" in historical preview events */
   decision: "custom_decision",
 } as const;

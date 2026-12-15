@@ -3,7 +3,6 @@
  * - a refused run of an uncensored model records CONSENT_SEND_BLOCKED
  *   (chat surfaces only, never /v1 key callers)
  * - saving the consent records CONSENT_ACCEPTED, later runs record nothing
- * - an under-18 decision is a CONSENT_DECLINED step with decision=underage
  * - the browser's "shown" step is a valid tracking payload
  * Requires the dev DB.
  */
@@ -20,7 +19,6 @@ import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-te
 import { afterAll, describe, expect, it } from "vitest";
 
 import trackingEndpoints from "@/leads/tracking/definition";
-import { recordServerConsentEvent } from "@/leads/tracking/wall-events";
 import { WALL_META } from "@/leads/tracking/wall-meta";
 
 import { ChatModelId, getChatModelById } from "../../ai-stream/models";
@@ -142,25 +140,6 @@ describe("consent funnel steps", () => {
       expect(
         await stepsOf(guest.leadId, EngagementTypes.CONSENT_SEND_BLOCKED),
       ).toHaveLength(1);
-    },
-    TIMEOUT_MS,
-  );
-
-  it(
-    "an under-18 decision counts as declined, marked underage",
-    async () => {
-      const guest = await newGuest("underage");
-      await recordServerConsentEvent(
-        { kind: "underage", leadId: guest.leadId, isPublic: true, model: null },
-        logger,
-      );
-      const declined = await stepsOf(
-        guest.leadId,
-        EngagementTypes.CONSENT_DECLINED,
-      );
-      expect(declined).toHaveLength(1);
-      expect(declined[0]?.metadata[WALL_META.decision]).toBe("underage");
-      expect(declined[0]?.metadata[WALL_META.model]).toBeUndefined();
     },
     TIMEOUT_MS,
   );

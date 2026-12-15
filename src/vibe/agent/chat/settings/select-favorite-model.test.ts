@@ -106,48 +106,17 @@ describe("ChatSettingsRepositoryClient.resolveVariantModelId", () => {
 });
 
 describe("chat model defaults", () => {
-  it("uses GLM when enabled and Kimi for an under-18 account", () => {
-    const availability = { ...allProviders, uncensoredChatDefault: true };
-    expect(
-      ChatSettingsRepositoryClient.getDefaults(user, availability)
-        .selectedModel,
-    ).toBe(ChatModelId.GLM_5_3_UNCENSORED);
-    expect(
-      ChatSettingsRepositoryClient.getDefaults(user, allProviders)
-        .selectedModel,
-    ).toBe(ChatModelId.KIMI_K3);
-    expect(
-      ChatSettingsRepositoryClient.getDefaults(user, availability, true)
-        .selectedModel,
-    ).toBe(ChatModelId.KIMI_K3);
-    expect(
-      ChatSettingsRepositoryClient.resolveSelectedModel(
-        ChatModelId.GLM_5_3_UNCENSORED,
-        user,
-        availability,
-        true,
-      ),
-    ).toBe(ChatModelId.KIMI_K3);
-  });
-
-  it("uses the same default for guests and preserves a model they chose", () => {
+  it("uses the standard free-tier default for guests and signed-in users", () => {
     const guest = {
       isPublic: true,
       leadId: user.leadId,
       roles: [UserPermissionRole.PUBLIC],
     } satisfies JWTPublicPayloadType;
-    const availability = { ...allProviders, uncensoredChatDefault: true };
-    expect(
-      ChatSettingsRepositoryClient.getDefaults(guest, availability)
-        .selectedModel,
-    ).toBe(ChatModelId.GLM_5_3_UNCENSORED);
-    expect(
-      ChatSettingsRepositoryClient.resolveSelectedModel(
-        ChatModelId.KIMI_K3,
-        guest,
-        availability,
-        false,
-      ),
-    ).toBe(ChatModelId.KIMI_K3);
+    for (const identity of [guest, user]) {
+      expect(
+        ChatSettingsRepositoryClient.getDefaults(identity, allProviders)
+          .selectedModel,
+      ).toBe(ChatModelId.KIMI_K3);
+    }
   });
 });

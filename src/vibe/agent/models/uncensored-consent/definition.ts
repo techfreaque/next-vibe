@@ -91,11 +91,6 @@ const ERROR_TYPES = {
 
 /** The status every method answers with: the same shape keeps the cache simple. */
 const STATUS_FIELDS = {
-  underage: responseField(scopedTranslation, {
-    type: WidgetType.TEXT,
-    label: "get.response.underage",
-    schema: z.boolean(),
-  }),
   consented: responseField(scopedTranslation, {
     type: WidgetType.TEXT,
     label: "get.response.consented",
@@ -114,13 +109,11 @@ const STATUS_FIELDS = {
 };
 
 const EXAMPLE_GRANTED = {
-  underage: false,
   consented: true,
   consentedAt: "2026-11-13T12:00:00.000Z",
   version: UNCENSORED_CONSENT_VERSION,
 };
 const EXAMPLE_MISSING = {
-  underage: false,
   consented: false,
   consentedAt: null,
   version: null,
@@ -194,7 +187,7 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.BOOLEAN,
         label: "post.fields.confirm.label",
         description: "post.fields.confirm.description",
-        schema: z.boolean(),
+        schema: z.literal(true),
       }),
       ...STATUS_FIELDS,
     },
@@ -205,11 +198,8 @@ const { POST } = createEndpoint({
     description: "post.success.description",
   },
   examples: {
-    requests: { default: { confirm: true }, underage: { confirm: false } },
-    responses: {
-      default: EXAMPLE_GRANTED,
-      underage: { ...EXAMPLE_MISSING, underage: true },
-    },
+    requests: { default: { confirm: true } },
+    responses: { default: EXAMPLE_GRANTED },
   },
 });
 

@@ -380369,20 +380369,6 @@
         "response": true
       },
       "children": {
-        "underage": {
-          "type": "text",
-          "label": "Di bawah 18 tahun",
-          "schema": {
-            "def": {
-              "type": "boolean"
-            },
-            "type": "boolean"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
         "consented": {
           "type": "text",
           "label": "Terkonfirmasi",

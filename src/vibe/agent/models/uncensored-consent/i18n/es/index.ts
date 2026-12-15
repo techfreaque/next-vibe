@@ -11,7 +11,6 @@ export const translations: typeof enTranslations = {
     description:
       "Muestra si la persona titular de la cuenta o invitada confirmó que tiene al menos 18 años y acepta respuestas sin censura. Los modelos sin censura permanecen bloqueados hasta que se confirme.",
     response: {
-      underage: "Menor de 18 años",
       consented: "Confirmado",
       consentedAt: "Fecha de confirmación",
       version: "Versión del consentimiento",
@@ -32,7 +31,7 @@ export const translations: typeof enTranslations = {
       confirm: {
         label: "Tengo al menos 18 años y acepto",
         description:
-          "Elige «true» si tienes 18 años o más y aceptas las condiciones. Si tienes menos de 18, elige «false».",
+          "Establece el valor en true para confirmar que tienes al menos 18 años, aceptas respuestas sin censura y te haces responsable de cómo las usas.",
       },
     },
     success: {
@@ -116,9 +115,7 @@ export const translations: typeof enTranslations = {
     pointResponsible: "Me hago responsable de cómo uso las respuestas.",
     agree: "Tengo al menos 18 años y acepto",
     agreeing: "Guardando…",
-    underage: "Tengo menos de 18 años",
     pickAnother: "Elegir otro modelo",
-    close: "Cerrar",
     footnote:
       "Solo te pedimos confirmación una vez. Puedes retirarla cuando quieras en la configuración.",
     saveFailed: "No se pudo guardar. Inténtalo de nuevo.",
@@ -133,8 +130,6 @@ export const translations: typeof enTranslations = {
       "Confirmaste que tienes al menos 18 años y aceptas respuestas sin censura. Los modelos sin censura responden sin rechazos.",
     offBody:
       "Para desbloquear los modelos sin censura, confirma que tienes al menos 18 años y aceptas las respuestas sin censura.",
-    underageBody:
-      "Los modelos sin censura están bloqueados porque indicaste que eres menor de 18 años.",
     outdatedBody:
       "El texto del consentimiento cambió. Vuelve a confirmar para seguir usando los modelos sin censura.",
     withdraw: "Retirar el consentimiento",

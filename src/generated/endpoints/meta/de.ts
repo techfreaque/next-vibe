@@ -53724,17 +53724,11 @@ const chunk5: EndpointMeta[] = [
     examples: {
       responses: {
         default: {
-          underage: false,
           consented: true,
           consentedAt: "2026-11-13T12:00:00.000Z",
           version: 1,
         },
-        missing: {
-          underage: false,
-          consented: false,
-          consentedAt: null,
-          version: null,
-        },
+        missing: { consented: false, consentedAt: null, version: null },
       },
     },
   },
@@ -53759,19 +53753,12 @@ const chunk5: EndpointMeta[] = [
     subCategory: "chatSettings",
     tags: ["Einwilligung"],
     examples: {
-      inputs: { default: { confirm: true }, underage: { confirm: false } },
+      inputs: { default: { confirm: true } },
       responses: {
         default: {
-          underage: false,
           consented: true,
           consentedAt: "2026-11-13T12:00:00.000Z",
           version: 1,
-        },
-        underage: {
-          underage: true,
-          consented: false,
-          consentedAt: null,
-          version: null,
         },
       },
     },
@@ -53797,12 +53784,7 @@ const chunk5: EndpointMeta[] = [
     tags: ["Einwilligung"],
     examples: {
       responses: {
-        default: {
-          underage: false,
-          consented: false,
-          consentedAt: null,
-          version: null,
-        },
+        default: { consented: false, consentedAt: null, version: null },
       },
     },
   },

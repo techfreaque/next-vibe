@@ -11,7 +11,6 @@ export const translations: typeof enTranslations = {
     description:
       "Mostra se esta conta ou visitante confirmou ter 18 anos ou mais e aceitou receber respostas de modelos sem censura. Sem essa confirmação, os modelos ficam bloqueados.",
     response: {
-      underage: "Menor de 18 anos",
       consented: "Confirmado",
       consentedAt: "Confirmação em",
       version: "Versão do consentimento",
@@ -31,7 +30,7 @@ export const translations: typeof enTranslations = {
       confirm: {
         label: "Tenho 18 anos ou mais e concordo",
         description:
-          "Escolha “true” se você tem 18 anos ou mais e aceita os termos. Se tem menos de 18 anos, escolha “false”.",
+          "Defina como true para confirmar que você tem 18 anos ou mais, aceita respostas sem censura e se responsabiliza pelo uso delas.",
       },
     },
     success: {
@@ -114,9 +113,7 @@ export const translations: typeof enTranslations = {
     pointResponsible: "Eu me responsabilizo pelo que faço com as respostas.",
     agree: "Tenho 18 anos ou mais e concordo",
     agreeing: "Salvando…",
-    underage: "Tenho menos de 18 anos",
     pickAnother: "Escolher outro modelo",
-    close: "Fechar",
     footnote:
       "Você só precisa confirmar uma vez. Pode retirar o consentimento quando quiser nas configurações.",
     saveFailed: "Não foi possível salvar. Tente de novo.",
@@ -131,8 +128,6 @@ export const translations: typeof enTranslations = {
       "Você confirmou que tem 18 anos ou mais e aceita respostas sem censura. Esses modelos respondem sem recusar pedidos.",
     offBody:
       "Os modelos sem censura ficam bloqueados até você confirmar que tem 18 anos ou mais e aceita receber respostas sem censura.",
-    underageBody:
-      "Os modelos sem censura ficam bloqueados porque você informou que tem menos de 18 anos.",
     outdatedBody:
       "O texto de consentimento mudou desde sua confirmação. Confirme de novo para continuar usando modelos sem censura.",
     withdraw: "Retirar consentimento",

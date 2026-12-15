@@ -49,21 +49,10 @@ export function getCachedUncensoredConsent(
   return cached?.success ? cached.data.consented : null;
 }
 
-export function getCachedUnderageStatus(logger: EndpointLogger): boolean {
-  const cached = apiClient.getEndpointData(
-    uncensoredConsentEndpoints.GET,
-    logger,
-  );
-  return cached?.success === true && cached.data.underage;
-}
-
 /** The server refused a run for missing consent: remember that locally. */
 export function markUncensoredConsentMissing(logger: EndpointLogger): void {
-  if (getCachedUnderageStatus(logger)) {
-    return;
-  }
   writeStatusCache(
-    { consented: false, consentedAt: null, version: null, underage: false },
+    { consented: false, consentedAt: null, version: null },
     logger,
   );
 }
@@ -72,17 +61,14 @@ export interface UseUncensoredConsentReturn {
   /** null while the status is still loading */
   consented: boolean | null;
   consentedAt: Date | null;
-  underage: boolean;
   /** Consent stored for an older consent text: ask again */
   isOutdated: boolean;
   isSaving: boolean;
   agree: () => Promise<ResponseType<UncensoredConsentStatus>>;
-  declareUnderage: () => Promise<ResponseType<UncensoredConsentStatus>>;
   withdraw: () => Promise<ResponseType<UncensoredConsentStatus>>;
 }
 
-export async function recordUncensoredConsentDecision(
-  confirm: boolean,
+export async function submitUncensoredConsent(
   user: JwtPayloadType,
   logger: EndpointLogger,
   locale: CountryLanguage,
@@ -91,7 +77,7 @@ export async function recordUncensoredConsentDecision(
     uncensoredConsentEndpoints.POST,
     logger,
     user,
-    { confirm },
+    { confirm: true },
     undefined,
     locale,
   );
@@ -109,12 +95,7 @@ export async function recordUncensoredConsentDecision(
     undefined,
     locale,
   );
-  if (
-    status.success &&
-    (confirm
-      ? status.data.consented && !status.data.underage
-      : status.data.underage && !status.data.consented)
-  ) {
+  if (status.success && status.data.consented) {
     logger.info("Consent status confirmed after the submit response was lost");
     return status;
   }
@@ -140,34 +121,20 @@ export function useUncensoredConsent(
   const [isSaving, setIsSaving] = useState(false);
   const status = hasLead ? query.data : undefined;
 
-  const recordDecision = useCallback(
-    async (
-      confirm: boolean,
-    ): Promise<ResponseType<UncensoredConsentStatus>> => {
-      setIsSaving(true);
-      try {
-        const result = await recordUncensoredConsentDecision(
-          confirm,
-          user,
-          logger,
-          locale,
-        );
-        if (result.success) {
-          writeStatusCache(result.data, logger);
-        }
-        return result;
-      } finally {
-        setIsSaving(false);
+  const agree = useCallback(async (): Promise<
+    ResponseType<UncensoredConsentStatus>
+  > => {
+    setIsSaving(true);
+    try {
+      const result = await submitUncensoredConsent(user, logger, locale);
+      if (result.success) {
+        writeStatusCache(result.data, logger);
       }
-    },
-    [logger, user, locale],
-  );
-
-  const agree = useCallback(() => recordDecision(true), [recordDecision]);
-  const declareUnderage = useCallback(
-    () => recordDecision(false),
-    [recordDecision],
-  );
+      return result;
+    } finally {
+      setIsSaving(false);
+    }
+  }, [logger, user, locale]);
 
   const withdraw = useCallback(async (): Promise<
     ResponseType<UncensoredConsentStatus>
@@ -192,14 +159,12 @@ export function useUncensoredConsent(
     () => ({
       consented: status ? status.consented : null,
       consentedAt: status?.consentedAt ? new Date(status.consentedAt) : null,
-      underage: status?.underage ?? false,
       isOutdated: Boolean(status && !status.consented && status.consentedAt),
       isSaving,
       agree,
-      declareUnderage,
       withdraw,
     }),
-    [status, isSaving, agree, declareUnderage, withdraw],
+    [status, isSaving, agree, withdraw],
   );
 }
 
@@ -258,11 +223,10 @@ export function canSendWithModel(
   ) {
     return true;
   }
-  const underage = getCachedUnderageStatus(logger);
   useUncensoredConsentGate.getState().request({
     prompt: "send",
     modelName: model.name,
-    resendOnAgree: underage ? false : resendOnAgree,
+    resendOnAgree,
   });
   return false;
 }

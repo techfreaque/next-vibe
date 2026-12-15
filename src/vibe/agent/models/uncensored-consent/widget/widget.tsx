@@ -67,13 +67,11 @@ function ConsentStatusText({
           : ""}
       </Span>
       <Span>
-        {status.underage
-          ? t("widget.underageBody")
-          : status.consented
-            ? t("widget.onBody")
-            : status.consentedAt
-              ? t("widget.outdatedBody")
-              : t("widget.offBody")}
+        {status.consented
+          ? t("widget.onBody")
+          : status.consentedAt
+            ? t("widget.outdatedBody")
+            : t("widget.offBody")}
       </Span>
     </Div>
   );
@@ -152,20 +150,16 @@ export function UncensoredConsentCard({
             </Span>
           ) : null}
           <P className="m-0 text-sm leading-relaxed text-muted-foreground">
-            {consent.underage
-              ? t("widget.underageBody")
-              : on
-                ? t("widget.onBody")
-                : consent.isOutdated
-                  ? t("widget.outdatedBody")
-                  : t("widget.offBody")}
+            {on
+              ? t("widget.onBody")
+              : consent.isOutdated
+                ? t("widget.outdatedBody")
+                : t("widget.offBody")}
           </P>
         </Div>
       </Div>
 
-      {on || consent.underage ? null : (
-        <UncensoredConsentTerms locale={locale} />
-      )}
+      {on ? null : <UncensoredConsentTerms locale={locale} />}
 
       {error ? (
         <P className="m-0 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -173,7 +167,7 @@ export function UncensoredConsentCard({
         </P>
       ) : null}
 
-      {consent.underage ? null : on ? (
+      {on ? (
         <Button
           type="button"
           variant="outline"

@@ -237,12 +237,7 @@ export function SetupStep({ locale, onDone }: SetupStepProps): JSX.Element {
         deps,
       );
       if (!arrivalFavorite) {
-        await activateFavorite(
-          companion,
-          deps,
-          null,
-          availability.uncensoredChatDefault,
-        );
+        await activateFavorite(companion, deps);
       }
 
       setLocalItem(STORAGE_KEYS.SELECTOR_ONBOARDING_SHOWN, "true", logger);

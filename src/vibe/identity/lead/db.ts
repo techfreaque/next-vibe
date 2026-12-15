@@ -109,6 +109,7 @@ export const leads = pgTable(
     // null = never agreed (or withdrawn). Version = consent text version agreed to.
     uncensoredConsentAt: timestamp("uncensored_consent_at"),
     uncensoredConsentVersion: integer("uncensored_consent_version"),
+    // Legacy column retained for rolling upgrades from the guest preview.
     uncensoredUnderageAt: timestamp("uncensored_underage_at"),
 
     convertedUserId: uuid("converted_user_id").references(() => users.id),
