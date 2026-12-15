@@ -138,12 +138,20 @@ export const translations: typeof enTranslations = {
       messageId: "ID da mensagem",
       unread: "Não lida",
       bodyText: "Corpo da mensagem",
+      attachments: {
+        title: "Anexos",
+        partId: "ID da parte",
+        filename: "Nome do arquivo",
+        mimeType: "Tipo MIME",
+        size: "Tamanho",
+      },
     },
     widget: {
       submit: "Ler mensagem",
       submitting: "Carregando...",
       unread: "Não lida",
       noSubject: "(sem assunto)",
+      unnamedAttachment: "(anexo sem nome)",
     },
     success: {
       title: "Mensagem carregada",
@@ -260,6 +268,87 @@ export const translations: typeof enTranslations = {
         "Envie uma mensagem da caixa de e-mail da Thea para um destinatário. Coloque um número de ticket como [#T-42] no assunto e o e-mail também fica salvo nesse ticket como resposta do suporte.",
       recipient: "Informe o endereço de e-mail do destinatário.",
     },
+    fileInvoice: {
+      title: "Registrar anexo como fatura de fornecedor",
+      titleShort: "Registrar fatura anexa",
+      description:
+        "Busca um anexo PDF de uma mensagem da caixa de entrada e processa pelo fluxo de envio de fatura de fornecedor (leitura, deduplicação por SHA-256, conciliação bancária e rascunho).",
+      fields: {
+        partId: {
+          label: "ID da parte do anexo",
+          description: "ID da parte do anexo PDF obtido no mail-read.",
+          placeholder: "2",
+        },
+        companyId: {
+          label: "Empresa",
+          description: "A empresa que recebeu a fatura.",
+        },
+        vendorId: {
+          label: "Fornecedor",
+          description: "O fornecedor que enviou a fatura.",
+        },
+        filename: {
+          label: "Nome do arquivo",
+          description:
+            "Nome opcional para arquivamento. Por padrão usa o nome do anexo.",
+        },
+        debitAccountId: {
+          label: "Conta de lançamento",
+          description:
+            "Conta de despesa para esta fatura ou conta de saldo pré-pago para recargas.",
+        },
+        reference: {
+          label: "Número da fatura",
+          description: "Corrija se a leitura estiver incorreta.",
+        },
+        date: {
+          label: "Data da fatura",
+          description: "Data impressa na fatura.",
+        },
+        currency: {
+          label: "Moeda",
+          description: "Moeda da fatura.",
+        },
+        grossAmount: {
+          label: "Total com impostos",
+          description:
+            "Valor total cobrado pelo fornecedor com ponto decimal, ex.: 119.00.",
+        },
+        taxAmount: {
+          label: "Imposto",
+          description: "Imposto indicado na fatura. Informe 0 se não houver.",
+        },
+        bankDraftBillId: {
+          label: "Pagamento já lançado",
+          description:
+            "Rascunho criado a partir do pagamento bancário que aguarda esta fatura.",
+        },
+        dryRun: {
+          label: "Somente ler, não salvar",
+          description:
+            "Mostra os dados lidos e os pagamentos correspondentes sem salvar uma fatura.",
+        },
+      },
+      response: {
+        documentSha256: "SHA-256 do documento",
+        outcome: "Resultado",
+        extracted: "Lido do PDF",
+        issue: "Problema de leitura",
+        missing: "Campos pendentes",
+        billId: "Fatura",
+        archivedOriginalId: "Original arquivado",
+        bankMatches: "Pagamentos bancários correspondentes",
+      },
+      widget: {
+        actionButton: "Registrar como fatura de fornecedor",
+        attachmentSummary: "Anexo",
+      },
+      success: {
+        title: "Anexo de fatura processado",
+        description:
+          "O anexo PDF foi processado pelo fluxo de envio de faturas de fornecedor.",
+      },
+    },
   },
 
   errors: {
@@ -303,6 +392,10 @@ export const translations: typeof enTranslations = {
     smtpFailed: "O servidor de e-mail recusou a mensagem ({{error}})",
     imapFailed: "Não foi possível acessar a caixa de e-mail ({{error}})",
     messageNotFound: "Nenhuma mensagem com esse UID na caixa de entrada",
+    attachmentNotFound:
+      "Nenhum anexo com esse ID de parte foi encontrado nesta mensagem",
+    attachmentNotPdf: "O anexo selecionado não é um arquivo PDF válido.",
+    attachmentTooLarge: "O anexo selecionado é maior que 2 MB.",
     reportFailed: "Não foi possível preparar o relatório ({{error}})",
   },
 };

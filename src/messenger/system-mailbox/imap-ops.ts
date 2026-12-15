@@ -9,6 +9,7 @@ import "server-only";
 import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 
 import type Imap from "imap";
+import type { Attachment } from "mailparser";
 
 import { createImap } from "@/messenger/providers/email/imap-client/safe-imap";
 
@@ -46,6 +47,23 @@ export interface InboxMessageSummary {
   unread: boolean;
 }
 
+export interface InboxMessageAttachment {
+  partId: string;
+  filename: string;
+  mimeType: string;
+  size: number;
+}
+
+export interface InboxMessageAttachmentContent extends InboxMessageAttachment {
+  content: Buffer;
+}
+
+export interface InboxMessageAttachmentsResult {
+  uid: number;
+  uidValidity: number;
+  attachments: InboxMessageAttachmentContent[];
+}
+
 export interface InboxMessageFull extends InboxMessageSummary {
   uidValidity: number;
   to: string;
@@ -53,6 +71,7 @@ export interface InboxMessageFull extends InboxMessageSummary {
   bodyText: string;
   replyAddress: string | null;
   references: string[];
+  attachments: InboxMessageAttachment[];
 }
 
 export interface InboxListing {
@@ -434,6 +453,27 @@ function fetchRaw(
   });
 }
 
+export function extractParsedAttachments(
+  attachments: readonly Attachment[],
+): InboxMessageAttachmentContent[] {
+  const used = new Map<string, number>();
+  return attachments.map((attachment, index) => {
+    const base = attachment.partId?.trim() || String(index + 1);
+    const seen = used.get(base) ?? 0;
+    used.set(base, seen + 1);
+    const partId = seen === 0 ? base : `${base}-${seen + 1}`;
+    return {
+      partId,
+      filename: attachment.filename?.trim() ?? "",
+      mimeType:
+        attachment.contentType?.trim().toLowerCase() ||
+        "application/octet-stream",
+      size: attachment.content.length,
+      content: attachment.content,
+    };
+  });
+}
+
 async function parseFull(
   item: FetchedRaw,
   uidValidity: number,
@@ -451,6 +491,14 @@ async function parseFull(
   });
   const text = mailBodyText(parsed);
   const replyTo = (parsed.replyTo ?? parsed.from)?.value;
+  const attachments: InboxMessageAttachment[] = extractParsedAttachments(
+    parsed.attachments,
+  ).map(({ partId, filename, mimeType, size }) => ({
+    partId,
+    filename,
+    mimeType,
+    size,
+  }));
   return {
     uid: item.uid,
     uidValidity,
@@ -466,6 +514,7 @@ async function parseFull(
     bodyText: text,
     replyAddress: replyTo?.length === 1 ? (replyTo[0]?.address ?? null) : null,
     references: [parsed.references ?? parsed.inReplyTo ?? []].flat(),
+    attachments,
   };
 }
 
@@ -547,6 +596,43 @@ export function readInboxMessage(
       const message = fetched.find((item) => item.uid === uid);
       phase = "parse";
       return message ? await parseFull(message, box.uidvalidity) : null;
+    },
+    true,
+  ).catch((error: Error) =>
+    Promise.reject(new InboxOperationError(phase, error)),
+  );
+}
+
+/** Attachments with decoded bytes of one INBOX message by UID, or null when missing. */
+export function readInboxMessageAttachments(
+  config: SystemMailboxConfig["imap"],
+  uid: number,
+): Promise<InboxMessageAttachmentsResult | null> {
+  let phase: InboxPhase = "connect";
+  return withImap(
+    config,
+    async (imap) => {
+      phase = "open";
+      const box = await openUidInbox(imap);
+      phase = "fetch";
+      const fetched = await fetchRaw(imap, [uid]);
+      const message = fetched.find((item) => item.uid === uid);
+      if (!message) {
+        return null;
+      }
+      phase = "parse";
+      const { simpleParser } = await import("mailparser");
+      const parsed = await simpleParser(message.raw, {
+        skipTextToHtml: true,
+        skipHtmlToText: true,
+        keepCidLinks: true,
+        skipImageLinks: true,
+      });
+      return {
+        uid: message.uid,
+        uidValidity: box.uidvalidity,
+        attachments: extractParsedAttachments(parsed.attachments),
+      };
     },
     true,
   ).catch((error: Error) =>

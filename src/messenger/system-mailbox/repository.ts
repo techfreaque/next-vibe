@@ -62,7 +62,11 @@ import {
 } from "./config";
 import { systemMailboxEnv } from "./env";
 import type { SystemMailboxT } from "./i18n";
-import type { InboxListing, InboxMessageFull } from "./imap-ops";
+import type {
+  InboxListing,
+  InboxMessageAttachmentsResult,
+  InboxMessageFull,
+} from "./imap-ops";
 import {
   appendToSent,
   describeInboxFailure,
@@ -70,6 +74,7 @@ import {
   listInbox,
   markInboxSeen,
   readInboxMessage,
+  readInboxMessageAttachments,
 } from "./imap-ops";
 import type { MailContentInput } from "./mail-content";
 import { buildReplyHeaders, renderMailContent } from "./mail-content";
@@ -114,6 +119,10 @@ export interface SystemMailboxDeps {
     config: SystemMailboxConfig,
     uid: number,
   ) => Promise<InboxMessageFull | null>;
+  readMessageAttachments: (
+    config: SystemMailboxConfig,
+    uid: number,
+  ) => Promise<InboxMessageAttachmentsResult | null>;
   markSeen: (
     config: SystemMailboxConfig,
     uidValidity: number,
@@ -253,6 +262,8 @@ export const defaultSystemMailboxDeps: SystemMailboxDeps = {
   },
   listInbox: (config, options) => listInbox(config.imap, options),
   readMessage: (config, uid) => readInboxMessage(config.imap, uid),
+  readMessageAttachments: (config, uid) =>
+    readInboxMessageAttachments(config.imap, uid),
   markSeen: (config, uidValidity, uids) =>
     markInboxSeen(config.imap, uidValidity, uids),
   isSharedSuppressed: lookupSystemMailboxSuppression,
@@ -834,6 +845,7 @@ export class SystemMailboxRepository {
       to,
       messageId,
       bodyText,
+      attachments,
     } = result.data;
     return success({
       uid,
@@ -846,7 +858,47 @@ export class SystemMailboxRepository {
       to,
       messageId,
       bodyText,
+      attachments,
     });
+  }
+
+  static async readMessageAttachments(
+    input: { messageUid: number; uidValidity: number },
+    logger: EndpointLogger,
+    t: SystemMailboxT,
+  ): Promise<ResponseType<InboxMessageAttachmentsResult>> {
+    const configResult = await SystemMailboxRepository.getConfig(logger, t);
+    if (!configResult.success) {
+      return configResult;
+    }
+    try {
+      const message = await SystemMailboxRepository.deps.readMessageAttachments(
+        configResult.data,
+        input.messageUid,
+      );
+      if (!message) {
+        return fail({
+          message: t("errors.messageNotFound"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        });
+      }
+      if (message.uidValidity !== input.uidValidity) {
+        return fail({
+          message: t("errors.staleInbox"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
+      return success(message);
+    } catch (error) {
+      const inboxError = error instanceof Error ? error : parseError(error);
+      logger.error("System mailbox attachment read failed", {
+        ...describeInboxFailure(configResult.data.imap, inboxError),
+      });
+      return fail({
+        message: t("errors.mailConnectionFailed"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
   }
 
   private static async readFromInbox(

@@ -32,6 +32,7 @@ const parent: InboxMessageFull = {
   snippet: "Original text",
   unread: true,
   bodyText: "Original text",
+  attachments: [],
 };
 
 function useLocalTestMailbox(): void {
@@ -303,6 +304,46 @@ describe("Thea mail operations", () => {
     expect(optedOutReply.success ? "" : optedOutReply.message).toBe(
       t("errors.suppressedRecipient"),
     );
+  });
+
+  it("returns attachment metadata from mail-read without exposing raw bytes", async () => {
+    useLocalTestMailbox();
+    const withAttachments: InboxMessageFull = {
+      ...parent,
+      attachments: [
+        {
+          partId: "2",
+          filename: "invoice.pdf",
+          mimeType: "application/pdf",
+          size: 12345,
+        },
+        {
+          partId: "3",
+          filename: "receipt.png",
+          mimeType: "image/png",
+          size: 456,
+        },
+      ],
+    };
+    SystemMailboxRepository.deps = {
+      ...SystemMailboxRepository.deps,
+      readMessage: (config, uid): Promise<InboxMessageFull | null> =>
+        Promise.resolve(
+          config.address === address && uid === parent.uid
+            ? withAttachments
+            : null,
+        ),
+    };
+    const result = await SystemMailboxRepository.readMessage(
+      { messageUid: parent.uid, uidValidity: parent.uidValidity },
+      logger,
+      t,
+    );
+    expect(result.success).toBe(true);
+    if (!result.success) {
+      return;
+    }
+    expect(result.data.attachments).toEqual(withAttachments.attachments);
   });
 
   it("deduplicates exact message UIDs and reports those missing from the inbox", async () => {

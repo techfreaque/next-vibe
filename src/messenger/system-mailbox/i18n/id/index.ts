@@ -138,12 +138,20 @@ export const translations: typeof enTranslations = {
       messageId: "ID pesan",
       unread: "Belum dibaca",
       bodyText: "Isi pesan",
+      attachments: {
+        title: "Lampiran",
+        partId: "ID bagian",
+        filename: "Nama file",
+        mimeType: "Tipe MIME",
+        size: "Ukuran",
+      },
     },
     widget: {
       submit: "Baca pesan",
       submitting: "Memuat...",
       unread: "Belum dibaca",
       noSubject: "(tanpa subjek)",
+      unnamedAttachment: "(lampiran tanpa nama)",
     },
     success: {
       title: "Pesan dimuat",
@@ -259,6 +267,87 @@ export const translations: typeof enTranslations = {
         "Kirim pesan dari kotak surat Thea kepada satu penerima. Cantumkan nomor tiket seperti [#T-42] di subjek, maka email juga tersimpan di tiket itu sebagai jawaban tim dukungan.",
       recipient: "Masukkan alamat email penerima.",
     },
+    fileInvoice: {
+      title: "Catat lampiran email sebagai faktur pemasok",
+      titleShort: "Catat faktur lampiran",
+      description:
+        "Ambil lampiran PDF dari pesan kotak masuk lalu proses lewat alur unggah faktur pemasok (pembacaan, deduplikasi SHA-256, pencocokan bank, draf tagihan).",
+      fields: {
+        partId: {
+          label: "ID bagian lampiran",
+          description: "ID bagian lampiran PDF dari mail-read.",
+          placeholder: "2",
+        },
+        companyId: {
+          label: "Perusahaan",
+          description: "Perusahaan yang menerima faktur ini.",
+        },
+        vendorId: {
+          label: "Pemasok",
+          description: "Pemasok yang mengirim faktur ini.",
+        },
+        filename: {
+          label: "Nama file",
+          description:
+            "Nama file opsional untuk arsip. Secara bawaan memakai nama lampiran.",
+        },
+        debitAccountId: {
+          label: "Catat ke akun",
+          description:
+            "Akun beban untuk tagihan ini, atau akun saldo prabayar untuk isi ulang.",
+        },
+        reference: {
+          label: "Nomor faktur",
+          description: "Perbaiki jika hasil pembacaan kurang tepat.",
+        },
+        date: {
+          label: "Tanggal faktur",
+          description: "Tanggal yang tertera pada faktur.",
+        },
+        currency: {
+          label: "Mata uang",
+          description: "Mata uang faktur.",
+        },
+        grossAmount: {
+          label: "Total termasuk pajak",
+          description:
+            "Total yang ditagih pemasok termasuk pajak dengan titik desimal, mis. 119.00.",
+        },
+        taxAmount: {
+          label: "Pajak",
+          description: "Pajak yang tertera di faktur. Isi 0 jika tidak ada.",
+        },
+        bankDraftBillId: {
+          label: "Pembayaran sudah dicatat",
+          description:
+            "Draf tagihan dari mutasi bank yang masih menunggu faktur ini.",
+        },
+        dryRun: {
+          label: "Baca saja, jangan simpan",
+          description:
+            "Menampilkan hasil pembacaan dan pembayaran yang cocok tanpa menyimpan tagihan.",
+        },
+      },
+      response: {
+        documentSha256: "SHA-256 dokumen",
+        outcome: "Hasil",
+        extracted: "Dibaca dari PDF",
+        issue: "Masalah pembacaan",
+        missing: "Masih kurang",
+        billId: "Tagihan",
+        archivedOriginalId: "Dokumen asli tersimpan",
+        bankMatches: "Pembayaran bank yang cocok",
+      },
+      widget: {
+        actionButton: "Catat sebagai faktur pemasok",
+        attachmentSummary: "Lampiran",
+      },
+      success: {
+        title: "Lampiran faktur diproses",
+        description:
+          "Lampiran PDF telah diproses melalui alur unggah faktur pemasok.",
+      },
+    },
   },
 
   errors: {
@@ -300,6 +389,10 @@ export const translations: typeof enTranslations = {
     smtpFailed: "Server email menolak pesan: {{error}}",
     imapFailed: "Gagal menjangkau kotak surat: {{error}}",
     messageNotFound: "Tidak ada pesan dengan UID tersebut di kotak masuk.",
+    attachmentNotFound:
+      "Tidak ada lampiran dengan ID bagian tersebut pada pesan ini.",
+    attachmentNotPdf: "Lampiran yang dipilih bukan file PDF yang valid.",
+    attachmentTooLarge: "Lampiran yang dipilih lebih besar dari 2 MB.",
     reportFailed: "Gagal menyusun laporan: {{error}}",
   },
 };

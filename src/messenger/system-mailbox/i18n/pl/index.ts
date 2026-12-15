@@ -137,12 +137,20 @@ export const translations: typeof enTranslations = {
       messageId: "ID wiadomości",
       unread: "Nieprzeczytana",
       bodyText: "Treść",
+      attachments: {
+        title: "Załączniki",
+        partId: "ID części",
+        filename: "Nazwa pliku",
+        mimeType: "Typ MIME",
+        size: "Rozmiar",
+      },
     },
     widget: {
       submit: "Czytaj wiadomość",
       submitting: "Ładowanie...",
       unread: "Nieprzeczytana",
       noSubject: "(bez tematu)",
+      unnamedAttachment: "(załącznik bez nazwy)",
     },
     success: {
       title: "Wiadomość wczytana",
@@ -255,6 +263,87 @@ export const translations: typeof enTranslations = {
         "Wyślij wiadomość ze skrzynki Thea do jednego odbiorcy. Dodaj do tematu numer zgłoszenia, np. [#T-42], a mail zapisze się też w tym zgłoszeniu jako odpowiedź supportu.",
       recipient: "Podaj adres e-mail odbiorcy.",
     },
+    fileInvoice: {
+      title: "Zaksięguj załącznik jako fakturę zakupową",
+      titleShort: "Zaksięguj fakturę z załącznika",
+      description:
+        "Pobiera załącznik PDF z wiadomości w skrzynce i przetwarza go przez ścieżkę wgrywania faktur dostawcy (odczyt, deduplikacja SHA-256, dopasowanie bankowe, szkic faktury).",
+      fields: {
+        partId: {
+          label: "ID części załącznika",
+          description: "ID części załącznika PDF z mail-read.",
+          placeholder: "2",
+        },
+        companyId: {
+          label: "Firma",
+          description: "Firma, która otrzymała fakturę.",
+        },
+        vendorId: {
+          label: "Dostawca",
+          description: "Dostawca, który wystawił fakturę.",
+        },
+        filename: {
+          label: "Nazwa pliku",
+          description:
+            "Opcjonalna nazwa pliku w archiwum. Domyślnie używana jest nazwa załącznika.",
+        },
+        debitAccountId: {
+          label: "Konto księgowe",
+          description:
+            "Konto kosztowe dla tej faktury lub konto przedpłat dla doładowań.",
+        },
+        reference: {
+          label: "Numer faktury",
+          description: "Popraw, jeśli odczyt był błędny.",
+        },
+        date: {
+          label: "Data faktury",
+          description: "Data widniejąca na fakturze.",
+        },
+        currency: {
+          label: "Waluta",
+          description: "Waluta faktury.",
+        },
+        grossAmount: {
+          label: "Kwota brutto",
+          description:
+            "Łączna kwota z podatkiem z kropką dziesiętną, np. 119.00.",
+        },
+        taxAmount: {
+          label: "Podatek",
+          description: "Podatek wykazany na fakturze. 0, jeśli brak.",
+        },
+        bankDraftBillId: {
+          label: "Zaksięgowana płatność",
+          description:
+            "Szkic utworzony z płatności bankowej, który czeka na tę fakturę.",
+        },
+        dryRun: {
+          label: "Tylko odczytaj, nie zapisuj",
+          description:
+            "Pokazuje odczytane pola i pasujące płatności bez zapisywania faktury.",
+        },
+      },
+      response: {
+        documentSha256: "SHA-256 dokumentu",
+        outcome: "Wynik",
+        extracted: "Odczytano z PDF",
+        issue: "Problem z odczytem",
+        missing: "Brakujące pola",
+        billId: "Faktura",
+        archivedOriginalId: "Zarchiwizowany oryginał",
+        bankMatches: "Pasujące płatności bankowe",
+      },
+      widget: {
+        actionButton: "Zaksięguj jako fakturę dostawcy",
+        attachmentSummary: "Załącznik",
+      },
+      success: {
+        title: "Załącznik faktury przetworzony",
+        description:
+          "Załącznik PDF został przetworzony przez ścieżkę wgrywania faktur dostawcy.",
+      },
+    },
   },
 
   errors: {
@@ -295,6 +384,9 @@ export const translations: typeof enTranslations = {
     smtpFailed: "Serwer pocztowy odrzucił wiadomość: {{error}}",
     imapFailed: "Nie można połączyć się ze skrzynką: {{error}}",
     messageNotFound: "Brak wiadomości o tym UID w skrzynce odbiorczej",
+    attachmentNotFound: "Brak załącznika o tym ID części w tej wiadomości",
+    attachmentNotPdf: "Wybrany załącznik nie jest prawidłowym plikiem PDF.",
+    attachmentTooLarge: "Wybrany załącznik jest większy niż 2 MB.",
     reportFailed: "Nie udało się przygotować raportu: {{error}}",
   },
 };

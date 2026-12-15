@@ -6,6 +6,7 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   FieldDataType,
+  LayoutType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
@@ -14,7 +15,9 @@ import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
   backButton,
+  objectField,
   requestField,
+  responseArrayField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
@@ -110,6 +113,38 @@ const { GET } = createEndpoint({
         label: "message.response.bodyText",
         schema: z.string(),
       }),
+      attachments: responseArrayField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        child: objectField(scopedTranslation, {
+          type: WidgetType.CONTAINER,
+          title: "message.response.attachments.title",
+          layoutType: LayoutType.GRID,
+          columns: 12,
+          usage: { response: true },
+          children: {
+            partId: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "message.response.attachments.partId",
+              schema: z.string(),
+            }),
+            filename: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "message.response.attachments.filename",
+              schema: z.string(),
+            }),
+            mimeType: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "message.response.attachments.mimeType",
+              schema: z.string(),
+            }),
+            size: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "message.response.attachments.size",
+              schema: z.number(),
+            }),
+          },
+        }),
+      }),
     },
   }),
 
@@ -133,6 +168,14 @@ const { GET } = createEndpoint({
         messageId: "<abc@example.com>",
         unread: true,
         bodyText: "Thanks, looks good.\n",
+        attachments: [
+          {
+            partId: "2",
+            filename: "invoice.pdf",
+            mimeType: "application/pdf",
+            size: 24576,
+          },
+        ],
       },
     },
   },

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, gte, isNull, lt, lte, or } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNull, lt, lte, ne, or } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -19,6 +19,7 @@ import { contactPartners } from "@/contacts/db";
 import { bankStatementLines } from "@/finance/bank/db";
 import { readBankBillOrigin } from "@/finance/bank/followup/bill-provenance";
 import { readOriginal } from "@/finance/document-archive/bytes";
+import { accountingOriginals } from "@/finance/document-archive/db";
 import { ArchiveRepository } from "@/finance/document-archive/repository";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { scopedTranslation as financeTranslation } from "@/finance/i18n";
@@ -26,6 +27,7 @@ import { readPdfText } from "@/messenger/system-mailbox/bills/attachments";
 import { extractSupplierDocument } from "@/messenger/system-mailbox/bills/parser";
 import { supplierChargesNoTax } from "@/messenger/system-mailbox/bills/zero-tax";
 import { paymentBills } from "@/payment/db";
+import { BillStatus } from "@/payment/enum";
 import { purchasingVendorMailBindings } from "@/purchasing/db";
 
 import { SupplierEvidenceRepository } from "../repository";
@@ -176,6 +178,19 @@ export class SupplierInvoiceUploadRepository {
         archivedOriginalId: null,
         bankMatches,
       };
+      const existingOriginal =
+        await SupplierInvoiceUploadRepository.findArchivedBySha256(
+          data.companyId,
+          original.sha256,
+        );
+      if (existingOriginal) {
+        return success({
+          ...base,
+          outcome: UploadOutcome.EXISTING,
+          billId: existingOriginal.billId,
+          archivedOriginalId: existingOriginal.id,
+        });
+      }
       if (missing.length > 0) {
         return success({ ...base, outcome: UploadOutcome.NEEDS_FIELDS });
       }
@@ -195,6 +210,36 @@ export class SupplierInvoiceUploadRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+  }
+
+  /** Dedupe by archived PDF SHA-256 on any non-voided bill in this company. */
+  private static async findArchivedBySha256(
+    companyId: string,
+    digest: string,
+  ): Promise<{ id: string; billId: string } | null> {
+    const [row] = await db
+      .select({
+        id: accountingOriginals.id,
+        billId: accountingOriginals.billId,
+      })
+      .from(accountingOriginals)
+      .innerJoin(
+        paymentBills,
+        and(
+          eq(paymentBills.id, accountingOriginals.billId),
+          eq(paymentBills.companyId, accountingOriginals.companyId),
+        ),
+      )
+      .where(
+        and(
+          eq(accountingOriginals.companyId, companyId),
+          eq(accountingOriginals.sha256, digest),
+          ne(paymentBills.status, BillStatus.VOIDED),
+        ),
+      )
+      .orderBy(desc(accountingOriginals.sequence))
+      .limit(1);
+    return row ?? null;
   }
 
   /** The account of the vendor's first active mail sender, if any. */

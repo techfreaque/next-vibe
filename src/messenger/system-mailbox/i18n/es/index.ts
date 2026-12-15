@@ -136,12 +136,20 @@ export const translations: typeof enTranslations = {
       messageId: "Mensaje ID",
       unread: "No.",
       bodyText: "Cuerpo",
+      attachments: {
+        title: "Archivos adjuntos",
+        partId: "ID de parte",
+        filename: "Nombre del archivo",
+        mimeType: "Tipo MIME",
+        size: "Tamaño",
+      },
     },
     widget: {
       submit: "Texto",
       submitting: "Cargando...",
       unread: "No.",
       noSubject: "(sin tema)",
+      unnamedAttachment: "(adjunto sin nombre)",
     },
     success: {
       title: "Mensaje cargado",
@@ -256,6 +264,88 @@ export const translations: typeof enTranslations = {
         "Envía un mensaje desde el buzón de Thea a un destinatario. Pon un número de ticket como [#T-42] en el asunto y el correo también se guarda en ese ticket como respuesta del soporte.",
       recipient: "Indica el correo electrónico de la persona destinataria.",
     },
+    fileInvoice: {
+      title: "Registrar adjunto como factura de proveedor",
+      titleShort: "Registrar factura adjunta",
+      description:
+        "Obtiene un PDF adjunto de un correo y lo procesa mediante la carga de facturas de proveedor (lectura, deduplicación por SHA-256, conciliación bancaria y borrador).",
+      fields: {
+        partId: {
+          label: "ID de parte del adjunto",
+          description: "ID de parte del PDF obtenido con mail-read.",
+          placeholder: "2",
+        },
+        companyId: {
+          label: "Empresa",
+          description: "La empresa que recibió la factura.",
+        },
+        vendorId: {
+          label: "Proveedor",
+          description: "El proveedor que emitió la factura.",
+        },
+        filename: {
+          label: "Nombre del archivo",
+          description:
+            "Nombre opcional para el archivo archivado. Por defecto se usa el nombre del adjunto.",
+        },
+        debitAccountId: {
+          label: "Cuenta de cargo",
+          description:
+            "Cuenta de gastos para esta factura o cuenta de saldo prepago para recargas.",
+        },
+        reference: {
+          label: "Número de factura",
+          description: "Corrígelo si la lectura no fue correcta.",
+        },
+        date: {
+          label: "Fecha de factura",
+          description: "Fecha impresa en la factura.",
+        },
+        currency: {
+          label: "Moneda",
+          description: "Moneda de la factura.",
+        },
+        grossAmount: {
+          label: "Total con impuestos",
+          description:
+            "Importe total facturado con punto decimal, p. ej. 119.00.",
+        },
+        taxAmount: {
+          label: "Impuesto",
+          description:
+            "Impuesto indicado en la factura. 0 si no muestra ninguno.",
+        },
+        bankDraftBillId: {
+          label: "Pago ya registrado",
+          description:
+            "Borrador creado desde el pago bancario que espera esta factura.",
+        },
+        dryRun: {
+          label: "Solo leer, no guardar",
+          description:
+            "Muestra los datos leídos y los pagos coincidentes sin guardar ninguna factura.",
+        },
+      },
+      response: {
+        documentSha256: "SHA-256 del documento",
+        outcome: "Resultado",
+        extracted: "Leído del PDF",
+        issue: "Problema de lectura",
+        missing: "Aún falta",
+        billId: "Factura",
+        archivedOriginalId: "Original archivado",
+        bankMatches: "Pagos bancarios coincidentes",
+      },
+      widget: {
+        actionButton: "Registrar como factura de proveedor",
+        attachmentSummary: "Adjunto",
+      },
+      success: {
+        title: "Factura adjunta procesada",
+        description:
+          "El archivo PDF adjunto se procesó mediante la carga de facturas de proveedor.",
+      },
+    },
   },
 
   errors: {
@@ -299,6 +389,10 @@ export const translations: typeof enTranslations = {
     smtpFailed: "El servidor de correo rechazó el mensaje: {{error}}",
     imapFailed: "No podía llegar al buzón de correo: {{error}}",
     messageNotFound: "No hay mensaje con ese UID en la bandeja de entrada",
+    attachmentNotFound:
+      "No hay ningún adjunto con ese ID de parte en este mensaje",
+    attachmentNotPdf: "El adjunto seleccionado no es un archivo PDF válido.",
+    attachmentTooLarge: "El adjunto seleccionado supera los 2 MB.",
     reportFailed: "No pudo componer el informe: {{error}}",
   },
 };

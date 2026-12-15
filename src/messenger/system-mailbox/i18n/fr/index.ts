@@ -138,12 +138,20 @@ export const translations: typeof enTranslations = {
       messageId: "ID du message",
       unread: "Non lu",
       bodyText: "Corps",
+      attachments: {
+        title: "Pièces jointes",
+        partId: "ID de partie",
+        filename: "Nom du fichier",
+        mimeType: "Type MIME",
+        size: "Taille",
+      },
     },
     widget: {
       submit: "Lire le message",
       submitting: "Chargement...",
       unread: "Non lu",
       noSubject: "(sans objet)",
+      unnamedAttachment: "(pièce jointe sans nom)",
     },
     success: {
       title: "Message chargé",
@@ -259,6 +267,87 @@ export const translations: typeof enTranslations = {
         "Envoyez un message depuis la boîte Thea à une seule adresse. Ajoutez un numéro de ticket comme [#T-42] dans l’objet et le courriel est aussi enregistré dans ce ticket comme réponse du support.",
       recipient: "Saisissez l’adresse e-mail du destinataire.",
     },
+    fileInvoice: {
+      title: "Classer une pièce jointe comme facture fournisseur",
+      titleShort: "Classer la facture jointe",
+      description:
+        "Récupère un PDF joint à un message et le traite via le flux d’import de facture fournisseur (lecture, déduplication SHA-256, rapprochement bancaire, brouillon).",
+      fields: {
+        partId: {
+          label: "ID de partie de la pièce jointe",
+          description: "ID de partie du PDF renvoyé par mail-read.",
+          placeholder: "2",
+        },
+        companyId: {
+          label: "Société",
+          description: "La société destinataire de la facture.",
+        },
+        vendorId: {
+          label: "Fournisseur",
+          description: "Le fournisseur qui a émis la facture.",
+        },
+        filename: {
+          label: "Nom du fichier",
+          description:
+            "Nom facultatif pour l’archive. Par défaut, le nom de la pièce jointe.",
+        },
+        debitAccountId: {
+          label: "Compte d’imputation",
+          description:
+            "Compte de charges pour cette facture ou compte de solde prépayé pour les recharges.",
+        },
+        reference: {
+          label: "Numéro de facture",
+          description: "Corrigez-le si la lecture est inexacte.",
+        },
+        date: {
+          label: "Date de facture",
+          description: "Date figurant sur la facture.",
+        },
+        currency: {
+          label: "Devise",
+          description: "Devise de la facture.",
+        },
+        grossAmount: {
+          label: "Total TTC",
+          description:
+            "Montant total facturé taxes comprises avec un point décimal, ex. 119.00.",
+        },
+        taxAmount: {
+          label: "Taxe",
+          description: "Taxe indiquée sur la facture. 0 si aucune.",
+        },
+        bankDraftBillId: {
+          label: "Paiement déjà comptabilisé",
+          description:
+            "Brouillon créé depuis le paiement bancaire en attente de cette facture.",
+        },
+        dryRun: {
+          label: "Lire uniquement, sans enregistrer",
+          description:
+            "Affiche les champs lus et les paiements correspondants sans enregistrer de facture.",
+        },
+      },
+      response: {
+        documentSha256: "SHA-256 du document",
+        outcome: "Résultat",
+        extracted: "Lu depuis le PDF",
+        issue: "Problème de lecture",
+        missing: "Champs manquants",
+        billId: "Facture",
+        archivedOriginalId: "Original archivé",
+        bankMatches: "Paiements bancaires correspondants",
+      },
+      widget: {
+        actionButton: "Classer comme facture fournisseur",
+        attachmentSummary: "Pièce jointe",
+      },
+      success: {
+        title: "Pièce jointe traitée",
+        description:
+          "Le PDF joint a été traité via le flux de facture fournisseur.",
+      },
+    },
   },
 
   errors: {
@@ -302,6 +391,11 @@ export const translations: typeof enTranslations = {
     smtpFailed: "Le serveur de messagerie a rejeté le message : {{error}}",
     imapFailed: "Impossible de joindre la boîte mail : {{error}}",
     messageNotFound: "Aucun message avec cet UID dans la boîte de réception",
+    attachmentNotFound:
+      "Aucune pièce jointe avec cet ID de partie dans ce message",
+    attachmentNotPdf:
+      "La pièce jointe sélectionnée n’est pas un fichier PDF valide.",
+    attachmentTooLarge: "La pièce jointe sélectionnée dépasse 2 Mo.",
     reportFailed: "Impossible de rédiger le rapport : {{error}}",
   },
 };

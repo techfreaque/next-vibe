@@ -140,12 +140,20 @@ export const translations: typeof enTranslations = {
       messageId: "ID správy",
       unread: "Neprečítané",
       bodyText: "Obsah správy",
+      attachments: {
+        title: "Prílohy",
+        partId: "ID časti",
+        filename: "Názov súboru",
+        mimeType: "Typ MIME",
+        size: "Veľkosť",
+      },
     },
     widget: {
       submit: "Prečítať správu",
       submitting: "Načítava sa...",
       unread: "Neprečítané",
       noSubject: "(bez predmetu)",
+      unnamedAttachment: "(príloha bez názvu)",
     },
     success: {
       title: "Načítaná správa",
@@ -260,6 +268,87 @@ export const translations: typeof enTranslations = {
         "Odošlite správu zo schránky Thea jednému príjemcovi. Pridajte do predmetu číslo tiketu ako [#T-42] a správa sa uloží aj do tohto tiketu ako odpoveď podpory.",
       recipient: "Zadajte e-mailovú adresu príjemcu.",
     },
+    fileInvoice: {
+      title: "Zaevidovať prílohu e-mailu ako dodávateľskú faktúru",
+      titleShort: "Zaevidovať priloženú faktúru",
+      description:
+        "Načíta PDF prílohu zo správy v doručenej pošte a spracuje ju cez postup nahrania dodávateľskej faktúry (čítanie, deduplikácia podľa SHA-256, párovanie platieb, koncept faktúry).",
+      fields: {
+        partId: {
+          label: "ID časti prílohy",
+          description: "ID časti PDF prílohy z nástroja mail-read.",
+          placeholder: "2",
+        },
+        companyId: {
+          label: "Spoločnosť",
+          description: "Spoločnosť, ktorá faktúru prijala.",
+        },
+        vendorId: {
+          label: "Dodávateľ",
+          description: "Dodávateľ, ktorý faktúru vystavil.",
+        },
+        filename: {
+          label: "Názov súboru",
+          description:
+            "Voliteľný názov pre archivovaný súbor. Predvolene sa použije názov prílohy.",
+        },
+        debitAccountId: {
+          label: "Účet zaúčtovania",
+          description:
+            "Nákladový účet pre túto faktúru alebo účet predplateného zostatku pre dobitia.",
+        },
+        reference: {
+          label: "Číslo faktúry",
+          description: "Opravte ho, ak sa údaj načítal nesprávne.",
+        },
+        date: {
+          label: "Dátum faktúry",
+          description: "Dátum uvedený na faktúre.",
+        },
+        currency: {
+          label: "Mena",
+          description: "Mena faktúry.",
+        },
+        grossAmount: {
+          label: "Suma spolu s daňou",
+          description:
+            "Celková suma vrátane dane s bodkou pre desatinné miesta, napr. 119.00.",
+        },
+        taxAmount: {
+          label: "Daň",
+          description: "Daň uvedená na faktúre. 0, ak žiadna nie je uvedená.",
+        },
+        bankDraftBillId: {
+          label: "Už zaúčtovaná platba",
+          description:
+            "Koncept vytvorený z bankovej platby, ktorý čaká na túto faktúru.",
+        },
+        dryRun: {
+          label: "Iba načítať, neukladať",
+          description:
+            "Zobrazí načítané údaje a zodpovedajúcu platbu bez uloženia faktúry.",
+        },
+      },
+      response: {
+        documentSha256: "SHA-256 dokumentu",
+        outcome: "Výsledok",
+        extracted: "Načítané z PDF",
+        issue: "Problém s čítaním",
+        missing: "Stále chýba",
+        billId: "Faktúra",
+        archivedOriginalId: "Archivovaný originál",
+        bankMatches: "Zodpovedajúce bankové platby",
+      },
+      widget: {
+        actionButton: "Zaevidovať ako dodávateľskú faktúru",
+        attachmentSummary: "Príloha",
+      },
+      success: {
+        title: "Príloha faktúry bola spracovaná",
+        description:
+          "PDF príloha bola spracovaná cez postup nahrania dodávateľskej faktúry.",
+      },
+    },
   },
 
   errors: {
@@ -301,6 +390,9 @@ export const translations: typeof enTranslations = {
     smtpFailed: "Poštový server odmietol správu: {{error}}",
     imapFailed: "Nepodarilo sa pripojiť k schránke: {{error}}",
     messageNotFound: "V doručenej pošte sa nenašla správa s týmto UID",
+    attachmentNotFound: "V tejto správe sa nenašla príloha s týmto ID časti",
+    attachmentNotPdf: "Vybraná príloha nie je platný súbor PDF.",
+    attachmentTooLarge: "Vybraná príloha je väčšia ako 2 MB.",
     reportFailed: "Prehľad sa nepodarilo zostaviť: {{error}}",
   },
 };

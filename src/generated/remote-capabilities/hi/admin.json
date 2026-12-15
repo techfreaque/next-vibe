@@ -432131,6 +432131,986 @@
     "credits": 0
   },
   {
+    "toolName": "mail-file-invoice",
+    "title": "मेल अटैचमेंट को सप्लायर इनवॉइस के रूप में दर्ज करें",
+    "titleShort": "इनवॉइस अटैचमेंट दर्ज करें",
+    "description": "इनबॉक्स संदेश से PDF अटैचमेंट लेकर सप्लायर इनवॉइस अपलोड फ़्लो (पार्सिंग, SHA-256 डुप्लीकेट जांच, बैंक मिलान, ड्राफ़्ट बिल) से दर्ज करें।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data",
+            "response": true
+          },
+          "type": "navigate_button",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "messageUid": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "UID",
+          "description": "इनबॉक्स लिस्ट से मैसेज UID",
+          "schema": {
+            "def": {
+              "type": "number",
+              "coerce": true,
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {},
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "uidValidity": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "इनबॉक्स की UID वैधता",
+          "description": "संदेश सूची से यह मान कॉपी करें।",
+          "schema": {
+            "def": {
+              "type": "number",
+              "coerce": true,
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {},
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "partId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "अटैचमेंट पार्ट ID",
+          "description": "mail-read से मिला PDF अटैचमेंट का पार्ट ID।",
+          "placeholder": "2",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "कंपनी",
+          "description": "वह कंपनी जिसे यह इनवॉइस मिला।",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "vendorId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "सप्लायर",
+          "description": "वह सप्लायर जिसने यह इनवॉइस भेजा।",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "filename": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "फ़ाइल नाम",
+          "description": "आर्काइव फ़ाइल नाम के लिए वैकल्पिक नाम। खाली रहने पर अटैचमेंट का नाम इस्तेमाल होगा।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "debitAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "खाते में बुक करें",
+          "description": "इस बिल के लिए खर्च खाता, या टॉप-अप के लिए प्रीपेड बैलेंस खाता।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reference": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "इनवॉइस नंबर",
+          "description": "यदि पढ़ने में गलती हो तो इसे सुधारें।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "date": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "इनवॉइस तारीख",
+          "description": "इनवॉइस पर छपी तारीख।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "currency": {
+          "type": "form_field",
+          "fieldType": "currency_select",
+          "label": "मुद्रा",
+          "description": "इनवॉइस की मुद्रा।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "grossAmount": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "टैक्स सहित कुल राशि",
+          "description": "सप्लायर द्वारा बिल की गई कुल राशि, दशमलव के लिए बिंदु के साथ, जैसे 119.00।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "taxAmount": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "टैक्स",
+          "description": "इनवॉइस पर दिखाया गया टैक्स। न होने पर 0 लिखें।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "bankDraftBillId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "पहले से बुक भुगतान",
+          "description": "बैंक भुगतान से बना ड्राफ़्ट बिल जो इस इनवॉइस की प्रतीक्षा में है।",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "dryRun": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "सिर्फ़ पढ़ें, सेव न करें",
+          "description": "बिल सेव किए बिना पढ़े गए फ़ील्ड और मिलते बैंक भुगतान दिखाता है।",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "attachmentPartId": {
+          "type": "text",
+          "label": "पार्ट ID",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "storedFilename": {
+          "type": "text",
+          "label": "फ़ाइल नाम",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "mimeType": {
+          "type": "text",
+          "label": "MIME प्रकार",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "size": {
+          "type": "text",
+          "label": "आकार",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "documentSha256": {
+          "type": "text",
+          "label": "दस्तावेज़ SHA-256",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "outcome": {
+          "type": "text",
+          "label": "परिणाम",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "enums.outcome.preview": "enums.outcome.preview",
+                "enums.outcome.created": "enums.outcome.created",
+                "enums.outcome.linked": "enums.outcome.linked",
+                "enums.outcome.existing": "enums.outcome.existing",
+                "enums.outcome.needsFields": "enums.outcome.needsFields"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "enums.outcome.preview": "enums.outcome.preview",
+              "enums.outcome.created": "enums.outcome.created",
+              "enums.outcome.linked": "enums.outcome.linked",
+              "enums.outcome.existing": "enums.outcome.existing",
+              "enums.outcome.needsFields": "enums.outcome.needsFields"
+            },
+            "options": [
+              "enums.outcome.preview",
+              "enums.outcome.created",
+              "enums.outcome.linked",
+              "enums.outcome.existing",
+              "enums.outcome.needsFields"
+            ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "extracted": {
+          "type": "text",
+          "label": "PDF से पढ़ा गया",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "reference": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "date": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "currency": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "grossAmount": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "taxAmount": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "debitAccountId": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "issue": {
+          "type": "text",
+          "label": "पढ़ने की समस्या",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.issue.missingFields": "enums.issue.missingFields",
+                    "enums.issue.conflictingDocuments": "enums.issue.conflictingDocuments",
+                    "enums.issue.unreadable": "enums.issue.unreadable",
+                    "enums.issue.incomplete": "enums.issue.incomplete"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.issue.missingFields": "enums.issue.missingFields",
+                  "enums.issue.conflictingDocuments": "enums.issue.conflictingDocuments",
+                  "enums.issue.unreadable": "enums.issue.unreadable",
+                  "enums.issue.incomplete": "enums.issue.incomplete"
+                },
+                "options": [
+                  "enums.issue.missingFields",
+                  "enums.issue.conflictingDocuments",
+                  "enums.issue.unreadable",
+                  "enums.issue.incomplete"
+                ]
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "missing": {
+          "type": "text",
+          "label": "अभी अधूरा",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.missing.reference": "enums.missing.reference",
+                    "enums.missing.date": "enums.missing.date",
+                    "enums.missing.currency": "enums.missing.currency",
+                    "enums.missing.grossAmount": "enums.missing.grossAmount",
+                    "enums.missing.taxAmount": "enums.missing.taxAmount",
+                    "enums.missing.debitAccountId": "enums.missing.debitAccountId"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.missing.reference": "enums.missing.reference",
+                  "enums.missing.date": "enums.missing.date",
+                  "enums.missing.currency": "enums.missing.currency",
+                  "enums.missing.grossAmount": "enums.missing.grossAmount",
+                  "enums.missing.taxAmount": "enums.missing.taxAmount",
+                  "enums.missing.debitAccountId": "enums.missing.debitAccountId"
+                },
+                "options": [
+                  "enums.missing.reference",
+                  "enums.missing.date",
+                  "enums.missing.currency",
+                  "enums.missing.grossAmount",
+                  "enums.missing.taxAmount",
+                  "enums.missing.debitAccountId"
+                ]
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "enum",
+                "entries": {
+                  "enums.missing.reference": "enums.missing.reference",
+                  "enums.missing.date": "enums.missing.date",
+                  "enums.missing.currency": "enums.missing.currency",
+                  "enums.missing.grossAmount": "enums.missing.grossAmount",
+                  "enums.missing.taxAmount": "enums.missing.taxAmount",
+                  "enums.missing.debitAccountId": "enums.missing.debitAccountId"
+                }
+              },
+              "type": "enum",
+              "enum": {
+                "enums.missing.reference": "enums.missing.reference",
+                "enums.missing.date": "enums.missing.date",
+                "enums.missing.currency": "enums.missing.currency",
+                "enums.missing.grossAmount": "enums.missing.grossAmount",
+                "enums.missing.taxAmount": "enums.missing.taxAmount",
+                "enums.missing.debitAccountId": "enums.missing.debitAccountId"
+              },
+              "options": [
+                "enums.missing.reference",
+                "enums.missing.date",
+                "enums.missing.currency",
+                "enums.missing.grossAmount",
+                "enums.missing.taxAmount",
+                "enums.missing.debitAccountId"
+              ]
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "billId": {
+          "type": "text",
+          "label": "बिल",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "archivedOriginalId": {
+          "type": "text",
+          "label": "संग्रहित मूल फ़ाइल",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "bankMatches": {
+          "type": "text",
+          "label": "मिलते बैंक भुगतान",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "lineId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "billId": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "kind": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.matchKind.exact": "enums.matchKind.exact",
+                          "enums.matchKind.fx": "enums.matchKind.fx",
+                          "enums.matchKind.bankDraft": "enums.matchKind.bankDraft"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.matchKind.exact": "enums.matchKind.exact",
+                        "enums.matchKind.fx": "enums.matchKind.fx",
+                        "enums.matchKind.bankDraft": "enums.matchKind.bankDraft"
+                      },
+                      "options": [
+                        "enums.matchKind.exact",
+                        "enums.matchKind.fx",
+                        "enums.matchKind.bankDraft"
+                      ]
+                    },
+                    "bookedDate": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "amount": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "currency": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "counterparty": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "description": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "dayDistance": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "lineId": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "billId": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string",
+                          "format": "uuid",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "kind": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "enums.matchKind.exact": "enums.matchKind.exact",
+                        "enums.matchKind.fx": "enums.matchKind.fx",
+                        "enums.matchKind.bankDraft": "enums.matchKind.bankDraft"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "enums.matchKind.exact": "enums.matchKind.exact",
+                      "enums.matchKind.fx": "enums.matchKind.fx",
+                      "enums.matchKind.bankDraft": "enums.matchKind.bankDraft"
+                    },
+                    "options": [
+                      "enums.matchKind.exact",
+                      "enums.matchKind.fx",
+                      "enums.matchKind.bankDraft"
+                    ]
+                  },
+                  "bookedDate": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "amount": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "currency": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "counterparty": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "description": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "dayDistance": {
+                    "def": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "messenger",
+    "tags": ["प्लेटफ़ॉर्म मेलबॉक्स"],
+    "aliases": ["mail-file-invoice", "system-mail-file-invoice"],
+    "credits": 0
+  },
+  {
     "toolName": "system-mail-inbox",
     "title": "प्लेटफ़ॉर्म इनबॉक्स",
     "titleShort": "प्लेटफ़ॉर्म इनबॉक्स",
@@ -432797,6 +433777,83 @@
             "response": true
           },
           "schemaType": "primitive"
+        },
+        "attachments": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "title": "अटैचमेंट",
+            "layoutType": "grid",
+            "columns": 12,
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "partId": {
+                "type": "text",
+                "label": "पार्ट ID",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "filename": {
+                "type": "text",
+                "label": "फ़ाइल नाम",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "mimeType": {
+                "type": "text",
+                "label": "MIME प्रकार",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "size": {
+                "type": "text",
+                "label": "आकार",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
         }
       },
       "type": "custom-widget",

@@ -249,6 +249,7 @@ function makeDeps(
         messages: [],
       }),
     readMessage: () => Promise.resolve(null),
+    readMessageAttachments: () => Promise.resolve(null),
     markSeen: () => Promise.resolve([]),
     isSharedSuppressed: () => Promise.resolve(false),
     hasOutreachOptOut: () => Promise.resolve(false),

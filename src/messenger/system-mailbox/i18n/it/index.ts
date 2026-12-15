@@ -139,12 +139,20 @@ export const translations: typeof enTranslations = {
       messageId: "Messaggio ID",
       unread: "Non c'è",
       bodyText: "Corpo",
+      attachments: {
+        title: "Allegati",
+        partId: "ID parte",
+        filename: "Nome file",
+        mimeType: "Tipo MIME",
+        size: "Dimensione",
+      },
     },
     widget: {
       submit: "Leggi il messaggio",
       submitting: "Caricamento...",
       unread: "Non c'è",
       noSubject: "(non soggetto)",
+      unnamedAttachment: "(allegato senza nome)",
     },
     success: {
       title: "Messaggio caricato",
@@ -261,6 +269,87 @@ export const translations: typeof enTranslations = {
         "Invia un messaggio dalla casella Thea a un solo destinatario. Inserisci nell’oggetto un numero di ticket come [#T-42] e l’email viene salvata anche in quel ticket come risposta del supporto.",
       recipient: "Inserisci l’indirizzo email del destinatario.",
     },
+    fileInvoice: {
+      title: "Registra allegato come fattura fornitore",
+      titleShort: "Registra fattura allegata",
+      description:
+        "Recupera un PDF allegato a un messaggio in arrivo e lo elabora tramite il flusso di caricamento fatture fornitore (lettura, deduplicazione SHA-256, abbinamento bancario, bozza).",
+      fields: {
+        partId: {
+          label: "ID parte dell’allegato",
+          description: "ID parte dell’allegato PDF restituito da mail-read.",
+          placeholder: "2",
+        },
+        companyId: {
+          label: "Azienda",
+          description: "L’azienda che ha ricevuto la fattura.",
+        },
+        vendorId: {
+          label: "Fornitore",
+          description: "Il fornitore che ha inviato la fattura.",
+        },
+        filename: {
+          label: "Nome file",
+          description:
+            "Nome facoltativo per l’archivio. Se vuoto usa il nome dell’allegato.",
+        },
+        debitAccountId: {
+          label: "Conto di imputazione",
+          description:
+            "Conto di costo per questa fattura o conto prepagato per le ricariche.",
+        },
+        reference: {
+          label: "Numero fattura",
+          description: "Correggilo se la lettura non è corretta.",
+        },
+        date: {
+          label: "Data fattura",
+          description: "Data indicata sulla fattura.",
+        },
+        currency: {
+          label: "Valuta",
+          description: "Valuta della fattura.",
+        },
+        grossAmount: {
+          label: "Totale imposte incluse",
+          description:
+            "Importo totale fatturato con il punto per i decimali, es. 119.00.",
+        },
+        taxAmount: {
+          label: "Imposta",
+          description: "Imposta indicata sulla fattura. 0 se assente.",
+        },
+        bankDraftBillId: {
+          label: "Pagamento già registrato",
+          description:
+            "Bozza creata dal pagamento bancario in attesa di questa fattura.",
+        },
+        dryRun: {
+          label: "Solo lettura, senza salvare",
+          description:
+            "Mostra i dati letti e i pagamenti corrispondenti senza salvare una fattura.",
+        },
+      },
+      response: {
+        documentSha256: "SHA-256 del documento",
+        outcome: "Esito",
+        extracted: "Letto dal PDF",
+        issue: "Problema di lettura",
+        missing: "Campi mancanti",
+        billId: "Fattura",
+        archivedOriginalId: "Originale archiviato",
+        bankMatches: "Pagamenti bancari corrispondenti",
+      },
+      widget: {
+        actionButton: "Registra come fattura fornitore",
+        attachmentSummary: "Allegato",
+      },
+      success: {
+        title: "Allegato fattura elaborato",
+        description:
+          "Il PDF allegato è stato elaborato tramite il caricamento fatture fornitore.",
+      },
+    },
   },
 
   errors: {
@@ -305,6 +394,10 @@ export const translations: typeof enTranslations = {
     smtpFailed: "Il server di posta ha respinto il messaggio: {{error}}",
     imapFailed: "Non è possibile raggiungere la casella di posta: {{error}}",
     messageNotFound: "Nessun messaggio con quello UID nella casella di posta",
+    attachmentNotFound:
+      "Nessun allegato con questo ID parte in questo messaggio",
+    attachmentNotPdf: "L’allegato selezionato non è un file PDF valido.",
+    attachmentTooLarge: "L’allegato selezionato supera i 2 MB.",
     reportFailed: "Non poteva comporre il rapporto: {{error}}",
   },
 };

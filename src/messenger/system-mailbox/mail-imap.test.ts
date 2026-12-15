@@ -24,6 +24,7 @@ let uidValidity = 7;
 let openError: Error | null = null;
 let appendError: Error | null = null;
 let folders: Record<string, Folder> = {};
+let fetchedRaw: Map<number, Buffer> = new Map();
 
 class FixtureImap extends EventEmitter {
   connect(): void {
@@ -43,8 +44,33 @@ class FixtureImap extends EventEmitter {
     ) => void,
   ): void {
     expect(name).toBe("INBOX");
-    expect(readOnly).toBe(openError !== null);
+    expect(readOnly).toBe(openError !== null || fetchedRaw.size > 0);
     done(openError, { uidvalidity: uidValidity, persistentUIDs: true });
+  }
+
+  fetch(uids: number[]): EventEmitter {
+    const emitter = new EventEmitter();
+    queueMicrotask(() => {
+      for (const uid of uids) {
+        const raw = fetchedRaw.get(uid);
+        if (!raw) {
+          continue;
+        }
+        const msg = new EventEmitter();
+        emitter.emit("message", msg);
+        const body = new EventEmitter();
+        msg.emit("body", body);
+        body.emit("data", raw);
+        msg.emit("attributes", {
+          uid,
+          flags: [],
+          date: new Date("2026-12-14T10:29:00.000Z"),
+        });
+        msg.emit("end");
+      }
+      emitter.emit("end");
+    });
+    return emitter;
   }
 
   search(
@@ -93,6 +119,7 @@ afterEach(() => {
   openError = null;
   appendError = null;
   folders = {};
+  fetchedRaw = new Map();
 });
 
 it("appends the original message with Seen to the selectable special-use Sent path", async () => {
@@ -171,4 +198,77 @@ it("reports where a single-message read failed without exposing server text", as
     responseCode: "UNAVAILABLE",
     socketCodes: [],
   });
+});
+
+it("extracts consistent attachment metadata and decoded bytes across mail-read and attachment fetch", async () => {
+  const { readInboxMessage, readInboxMessageAttachments } = await import(
+    "./imap-ops"
+  );
+  const pdfBytes = Buffer.from("%PDF-1.4\n%fixture-invoice\n%%EOF\n", "latin1");
+  const pngBytes = Buffer.from("89504e470d0a1a0a0000000d", "hex");
+  const boundary = "----=_Part_Test_12345";
+  const raw = Buffer.from(
+    [
+      'From: "Vendor Billing" <billing@vendor.test>',
+      "To: ops@example.test",
+      "Subject: Invoice INV-2026-99",
+      "Message-ID: <inv-99@vendor.test>",
+      "Date: Mon, 14 Dec 2026 10:29:00 +0000",
+      "MIME-Version: 1.0",
+      `Content-Type: multipart/mixed; boundary="${boundary}"`,
+      "",
+      `--${boundary}`,
+      'Content-Type: text/plain; charset="utf-8"',
+      "",
+      "Please find attached your invoice.",
+      `--${boundary}`,
+      'Content-Type: application/pdf; name="invoice-99.pdf"',
+      'Content-Disposition: attachment; filename="invoice-99.pdf"',
+      "Content-Transfer-Encoding: base64",
+      "",
+      pdfBytes.toString("base64"),
+      `--${boundary}`,
+      'Content-Type: image/png; name="receipt.png"',
+      'Content-Disposition: inline; filename="receipt.png"',
+      "Content-Transfer-Encoding: base64",
+      "",
+      pngBytes.toString("base64"),
+      `--${boundary}--`,
+      "",
+    ].join("\r\n"),
+    "utf8",
+  );
+  uidValidity = 1794085779;
+  fetchedRaw = new Map([[5420, raw]]);
+
+  const full = await readInboxMessage(connection, 5420);
+  expect(full).not.toBeNull();
+  expect(full?.uidValidity).toBe(1794085779);
+  expect(full?.attachments).toEqual([
+    {
+      partId: "2",
+      filename: "invoice-99.pdf",
+      mimeType: "application/pdf",
+      size: pdfBytes.length,
+    },
+    {
+      partId: "3",
+      filename: "receipt.png",
+      mimeType: "image/png",
+      size: pngBytes.length,
+    },
+  ]);
+
+  const withBytes = await readInboxMessageAttachments(connection, 5420);
+  expect(withBytes?.uidValidity).toBe(1794085779);
+  expect(
+    withBytes?.attachments.map(({ partId, filename, mimeType, size }) => ({
+      partId,
+      filename,
+      mimeType,
+      size,
+    })),
+  ).toEqual(full?.attachments);
+  expect(withBytes?.attachments[0]?.content.equals(pdfBytes)).toBe(true);
+  expect(withBytes?.attachments[1]?.content.equals(pngBytes)).toBe(true);
 });

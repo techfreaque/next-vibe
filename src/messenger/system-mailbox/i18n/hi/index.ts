@@ -133,12 +133,20 @@ export const translations: typeof enTranslations = {
       messageId: "मैसेज ID",
       unread: "बिना पढ़ा",
       bodyText: "बॉडी",
+      attachments: {
+        title: "अटैचमेंट",
+        partId: "पार्ट ID",
+        filename: "फ़ाइल नाम",
+        mimeType: "MIME प्रकार",
+        size: "आकार",
+      },
     },
     widget: {
       submit: "मैसेज पढ़ें",
       submitting: "लोड हो रहा है...",
       unread: "बिना पढ़ा",
       noSubject: "(कोई विषय नहीं)",
+      unnamedAttachment: "(बिना नाम का अटैचमेंट)",
     },
     success: {
       title: "मैसेज लोड हो गया",
@@ -248,6 +256,83 @@ export const translations: typeof enTranslations = {
         "Thea के मेलबॉक्स से एक पते पर संदेश भेजें। विषय में [#T-42] जैसा टिकट नंबर लिखें, तो मेल उस टिकट में सपोर्ट के जवाब के रूप में भी सेव होगा।",
       recipient: "जिसे मेल भेजना है, उसका ईमेल पता दर्ज करें।",
     },
+    fileInvoice: {
+      title: "मेल अटैचमेंट को सप्लायर इनवॉइस के रूप में दर्ज करें",
+      titleShort: "इनवॉइस अटैचमेंट दर्ज करें",
+      description:
+        "इनबॉक्स संदेश से PDF अटैचमेंट लेकर सप्लायर इनवॉइस अपलोड फ़्लो (पार्सिंग, SHA-256 डुप्लीकेट जांच, बैंक मिलान, ड्राफ़्ट बिल) से दर्ज करें।",
+      fields: {
+        partId: {
+          label: "अटैचमेंट पार्ट ID",
+          description: "mail-read से मिला PDF अटैचमेंट का पार्ट ID।",
+          placeholder: "2",
+        },
+        companyId: {
+          label: "कंपनी",
+          description: "वह कंपनी जिसे यह इनवॉइस मिला।",
+        },
+        vendorId: {
+          label: "सप्लायर",
+          description: "वह सप्लायर जिसने यह इनवॉइस भेजा।",
+        },
+        filename: {
+          label: "फ़ाइल नाम",
+          description:
+            "आर्काइव फ़ाइल नाम के लिए वैकल्पिक नाम। खाली रहने पर अटैचमेंट का नाम इस्तेमाल होगा।",
+        },
+        debitAccountId: {
+          label: "खाते में बुक करें",
+          description: "इस बिल के लिए खर्च खाता, या टॉप-अप के लिए प्रीपेड बैलेंस खाता।",
+        },
+        reference: {
+          label: "इनवॉइस नंबर",
+          description: "यदि पढ़ने में गलती हो तो इसे सुधारें।",
+        },
+        date: {
+          label: "इनवॉइस तारीख",
+          description: "इनवॉइस पर छपी तारीख।",
+        },
+        currency: {
+          label: "मुद्रा",
+          description: "इनवॉइस की मुद्रा।",
+        },
+        grossAmount: {
+          label: "टैक्स सहित कुल राशि",
+          description:
+            "सप्लायर द्वारा बिल की गई कुल राशि, दशमलव के लिए बिंदु के साथ, जैसे 119.00।",
+        },
+        taxAmount: {
+          label: "टैक्स",
+          description: "इनवॉइस पर दिखाया गया टैक्स। न होने पर 0 लिखें।",
+        },
+        bankDraftBillId: {
+          label: "पहले से बुक भुगतान",
+          description: "बैंक भुगतान से बना ड्राफ़्ट बिल जो इस इनवॉइस की प्रतीक्षा में है।",
+        },
+        dryRun: {
+          label: "सिर्फ़ पढ़ें, सेव न करें",
+          description: "बिल सेव किए बिना पढ़े गए फ़ील्ड और मिलते बैंक भुगतान दिखाता है।",
+        },
+      },
+      response: {
+        documentSha256: "दस्तावेज़ SHA-256",
+        outcome: "परिणाम",
+        extracted: "PDF से पढ़ा गया",
+        issue: "पढ़ने की समस्या",
+        missing: "अभी अधूरा",
+        billId: "बिल",
+        archivedOriginalId: "संग्रहित मूल फ़ाइल",
+        bankMatches: "मिलते बैंक भुगतान",
+      },
+      widget: {
+        actionButton: "सप्लायर इनवॉइस के रूप में दर्ज करें",
+        attachmentSummary: "अटैचमेंट",
+      },
+      success: {
+        title: "इनवॉइस अटैचमेंट प्रोसेस हो गया",
+        description: "PDF अटैचमेंट सप्लायर इनवॉइस अपलोड फ़्लो के ज़रिए प्रोसेस किया गया।",
+      },
+    },
   },
 
   errors: {
@@ -286,6 +371,9 @@ export const translations: typeof enTranslations = {
     smtpFailed: "मेल सर्वर ने मैसेज रिजेक्ट किया: {{error}}",
     imapFailed: "मेलबॉक्स तक नहीं पहुँच सके: {{error}}",
     messageNotFound: "इनबॉक्स में उस UID का कोई मैसेज नहीं",
+    attachmentNotFound: "इस संदेश में उस पार्ट ID का कोई अटैचमेंट नहीं मिला",
+    attachmentNotPdf: "चुना गया अटैचमेंट एक मान्य PDF फ़ाइल नहीं है।",
+    attachmentTooLarge: "चुना गया अटैचमेंट 2 MB से बड़ा है।",
     reportFailed: "रिपोर्ट नहीं बन सकी: {{error}}",
   },
 };

@@ -133,12 +133,20 @@ export const translations = {
       messageId: "Message ID",
       unread: "Unread",
       bodyText: "Body",
+      attachments: {
+        title: "Attachments",
+        partId: "Part ID",
+        filename: "Filename",
+        mimeType: "MIME type",
+        size: "Size",
+      },
     },
     widget: {
       submit: "Read message",
       submitting: "Loading...",
       unread: "Unread",
       noSubject: "(no subject)",
+      unnamedAttachment: "(unnamed attachment)",
     },
     success: {
       title: "Message loaded",
@@ -252,6 +260,87 @@ export const translations = {
         "Send a message from the Thea mailbox to one recipient. Put a ticket number like [#T-42] in the subject to also save the mail on that ticket as support's answer.",
       recipient: "Enter the recipient’s email address.",
     },
+    fileInvoice: {
+      title: "File Mail Attachment as Supplier Invoice",
+      titleShort: "File Invoice Attachment",
+      description:
+        "Fetch a PDF attachment from an inbox message and file it through the supplier invoice upload flow (parsing, SHA-256 deduplication, bank matching, draft bill).",
+      fields: {
+        partId: {
+          label: "Attachment part ID",
+          description: "Part ID of the PDF attachment from mail-read.",
+          placeholder: "2",
+        },
+        companyId: {
+          label: "Company",
+          description: "The company that received the invoice.",
+        },
+        vendorId: {
+          label: "Supplier",
+          description: "The supplier who sent the invoice.",
+        },
+        filename: {
+          label: "File name",
+          description:
+            "Optional override for the archived filename. Defaults to the attachment name.",
+        },
+        debitAccountId: {
+          label: "Book to account",
+          description:
+            "Expense account for this bill, or the prepaid balance account for top-ups.",
+        },
+        reference: {
+          label: "Invoice number",
+          description: "Correct it if the reading was wrong.",
+        },
+        date: {
+          label: "Invoice date",
+          description: "Date printed on the invoice.",
+        },
+        currency: {
+          label: "Currency",
+          description: "Currency of the invoice.",
+        },
+        grossAmount: {
+          label: "Total incl. tax",
+          description:
+            "What the supplier billed, tax included, with a dot for decimals, e.g. 119.00.",
+        },
+        taxAmount: {
+          label: "Tax",
+          description: "Tax shown on the invoice. 0 if it shows none.",
+        },
+        bankDraftBillId: {
+          label: "Payment already booked",
+          description:
+            "A bill created from the bank payment that still waits for this invoice.",
+        },
+        dryRun: {
+          label: "Only read, do not save",
+          description:
+            "Shows what was read and the matching payment without saving a bill.",
+        },
+      },
+      response: {
+        documentSha256: "Document SHA-256",
+        outcome: "Result",
+        extracted: "Read from the PDF",
+        issue: "Reading problem",
+        missing: "Still missing",
+        billId: "Bill",
+        archivedOriginalId: "Stored original",
+        bankMatches: "Matching bank payments",
+      },
+      widget: {
+        actionButton: "File as supplier invoice",
+        attachmentSummary: "Attachment",
+      },
+      success: {
+        title: "Invoice attachment processed",
+        description:
+          "The PDF attachment was processed through supplier invoice upload.",
+      },
+    },
   },
 
   errors: {
@@ -291,6 +380,9 @@ export const translations = {
     smtpFailed: "The mail server rejected the message: {{error}}",
     imapFailed: "Could not reach the mailbox: {{error}}",
     messageNotFound: "No message with that UID in the inbox",
+    attachmentNotFound: "No attachment with that part ID in this message",
+    attachmentNotPdf: "The selected attachment is not a valid PDF file.",
+    attachmentTooLarge: "The selected attachment is larger than 2 MB.",
     reportFailed: "Could not compose the report: {{error}}",
   },
 };

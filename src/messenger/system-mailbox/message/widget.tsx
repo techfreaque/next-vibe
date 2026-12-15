@@ -8,6 +8,7 @@ import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
+import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
@@ -28,6 +29,25 @@ import type definition from "./definition";
 
 interface CustomWidgetProps {
   field: (typeof definition.GET)["fields"];
+}
+
+function formatAttachmentSize(size: number): string {
+  if (size >= 1024 * 1024) {
+    return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+  }
+  if (size >= 1024) {
+    return `${(size / 1024).toFixed(1)} KB`;
+  }
+  return `${size} B`;
+}
+
+function isPdfAttachmentMeta(mimeType: string, filename: string): boolean {
+  const mime = mimeType.toLowerCase();
+  return (
+    mime === "application/pdf" ||
+    mime === "application/x-pdf" ||
+    (mime === "application/octet-stream" && /\.pdf$/i.test(filename))
+  );
 }
 
 export function SystemMailMessageContainer({
@@ -103,6 +123,57 @@ export function SystemMailMessageContainer({
             />
           </DetailGrid>
           <P className="mt-4 whitespace-pre-wrap text-sm">{data.bodyText}</P>
+          {data.attachments.length > 0 && (
+            <Div className="mt-4 flex flex-col gap-2">
+              <Span className="text-sm font-medium">
+                {t("message.response.attachments.title")} (
+                {data.attachments.length})
+              </Span>
+              <Div className="divide-y rounded-sm border">
+                {data.attachments.map((attachment) => (
+                  <Div
+                    key={attachment.partId}
+                    className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm"
+                  >
+                    <Div className="flex min-w-0 flex-col gap-0.5">
+                      <Span className="font-medium [overflow-wrap:anywhere]">
+                        {attachment.filename ||
+                          t("message.widget.unnamedAttachment")}
+                      </Span>
+                      <Span className="text-xs text-muted-foreground">
+                        {`${t("message.response.attachments.partId")} ${attachment.partId} · ${attachment.mimeType} · ${formatAttachmentSize(attachment.size)}`}
+                      </Span>
+                    </Div>
+                    {!responseOnly &&
+                      isPdfAttachmentMeta(
+                        attachment.mimeType,
+                        attachment.filename,
+                      ) && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={(): void => {
+                            void import("../file-invoice/definition").then(
+                              ({ default: fileInvoice }) =>
+                                navigation.push(fileInvoice.POST, {
+                                  data: {
+                                    messageUid: data.uid,
+                                    uidValidity: data.inboxUidValidity,
+                                    partId: attachment.partId,
+                                  },
+                                }),
+                            );
+                          }}
+                        >
+                          {t("ops.fileInvoice.widget.actionButton")}
+                        </Button>
+                      )}
+                  </Div>
+                ))}
+              </Div>
+            </Div>
+          )}
           {!responseOnly && (
             <Div className="mt-4 flex flex-wrap gap-2">
               <Button
