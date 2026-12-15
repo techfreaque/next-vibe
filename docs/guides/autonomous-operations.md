@@ -39,7 +39,7 @@ Launch every sub-agent through the vibe coding-agent tools so they are tracked, 
 
 ```bash
 # Codex / Antigravity: named, resumable turns
-vibe coding-agent --name=<name> --provider=codex --promptFile=<brief> --model=<id> --effort=high --sandbox=workspace-write --taskTitle='<title>'
+vibe coding-agent --name=<name> --provider=codex --promptFile=<brief> --model=<id> --effort=medium --sandbox=workspace-write --taskTitle='<title>'
 vibe coding-agent --name=<name> --provider=antigravity --promptFile=<brief> --taskTitle='<title>'
 
 # Claude Code: one-shot
