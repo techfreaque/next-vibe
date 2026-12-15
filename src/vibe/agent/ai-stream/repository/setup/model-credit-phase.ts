@@ -18,6 +18,7 @@ import { db } from "next-vibe/database";
 import { Environment } from "next-vibe/env/env-util";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatMessages } from "../../../chat/db";
@@ -27,7 +28,11 @@ import {
   buildMissingKeyMessage,
 } from "../../../env-availability";
 import { ApiProvider } from "../../../models/models";
-import { type ChatModelOption, getChatModelForUser } from "../../models";
+import {
+  type ChatModelOption,
+  getChatModelForUser,
+  isChatModelServable,
+} from "../../models";
 import {
   estimateQuotaTurn,
   isProviderQuotaOpen,
@@ -347,6 +352,25 @@ export async function runModelCreditPhase(params: {
     return fail({
       message: aiStreamT("route.errors.invalidRequestData", {
         issue: providerKeyMissing,
+      }),
+      errorType: ErrorResponseTypes.BAD_REQUEST,
+    });
+  }
+
+  // Guard: no route of this model can serve here (e.g. an UNBOTTLED-only
+  // model on an instance without an unbottled inference connection). Without
+  // it getChatModelForUser hands back the static primary route and the turn
+  // goes to a provider that cannot run that model. Successors were already
+  // applied upstream (resolveChatModelForUser), so this names the model the
+  // user picked and never swaps in another one.
+  if (!fixtureReplay && !isChatModelServable(data.model, user, availability)) {
+    logger.info(OperationalOutcome.CHAT_MODEL_UNSERVABLE_REFUSED, {
+      model: data.model,
+      apiProvider: modelConfig.apiProvider,
+    });
+    return fail({
+      message: aiStreamT("route.errors.modelUnavailableHere", {
+        model: modelConfig.name,
       }),
       errorType: ErrorResponseTypes.BAD_REQUEST,
     });

@@ -375,6 +375,11 @@ export const OperationalOutcome = {
     "Missing skill landing page requested by a script posing as a browser",
   MODEL_SKILL_LOOKUP_REFUSED:
     "[AiStreamRun] Model tool call named a skill that does not exist",
+  // A stored pick (chat settings, favorite, API caller) of a model none of
+  // whose routes serve on this instance (e.g. an UNBOTTLED-only model without
+  // an unbottled inference connection): refused with the model's name.
+  CHAT_MODEL_UNSERVABLE_REFUSED:
+    "[Setup] Picked model has no servable route here, refused with its name",
   TTS_VOICE_LANGUAGE_UNSUPPORTED:
     "[Streaming TTS] Selected voice does not speak the requested language",
   COMPACTING_INPUT_UNAFFORDABLE:

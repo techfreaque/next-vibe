@@ -245,6 +245,8 @@ export const translations: typeof enTranslations = {
         "O limite da sua assinatura para {{model}} acabou até {{resetsAt}}. Escolha outro modelo ou espere a renovação.",
       modelAdminOnly:
         "{{model}} não está disponível na sua conta. Escolha outro modelo.",
+      modelUnavailableHere:
+        "{{model}} não está disponível no momento. Escolha outro modelo para continuar.",
       threadPostForbidden:
         "Você não pode enviar mensagens nesta conversa. Abra um novo chat para continuar.",
       fileTypeNotAllowed: "Tipo de arquivo não permitido: {{fileType}}",

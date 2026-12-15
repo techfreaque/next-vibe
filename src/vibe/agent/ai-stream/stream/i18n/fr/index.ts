@@ -245,6 +245,8 @@ export const translations: typeof enTranslations = {
         "Le quota de votre abonnement pour {{model}} est épuisé jusqu'à {{resetsAt}}. Choisissez un autre modèle ou attendez sa remise à zéro.",
       modelAdminOnly:
         "{{model}} n'est pas disponible sur votre compte. Choisissez un autre modèle.",
+      modelUnavailableHere:
+        "{{model}} n'est pas disponible pour le moment. Choisissez un autre modèle pour continuer.",
       threadPostForbidden:
         "Vous ne pouvez pas écrire dans ce fil. Lancez une nouvelle discussion pour continuer.",
       fileTypeNotAllowed: "Type de fichier non autorisé : {{fileType}}",

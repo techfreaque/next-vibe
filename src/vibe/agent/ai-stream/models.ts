@@ -482,6 +482,29 @@ export function getChatModelForUser(
   );
 }
 
+/**
+ * True when at least one route of `modelId` can serve this user on this
+ * instance (provider configured or connected, admin-only routes only for
+ * admins). False for a model whose only route is UNBOTTLED on an instance
+ * without an unbottled inference connection (e.g. the image-output chat
+ * models since their OpenRouter routes were removed): such a pick is refused
+ * with the model's name instead of being sent to a provider that cannot run it.
+ */
+export function isChatModelServable(
+  modelId: ChatModelId,
+  user: JwtPayloadType,
+  availability: AgentEnvAvailability,
+): boolean {
+  const isAdmin =
+    !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
+  return chatModelOptionsPool.some(
+    (option) =>
+      option.id === modelId &&
+      (option.adminOnly !== true || isAdmin) &&
+      isModelProviderAvailable(option, availability),
+  );
+}
+
 // ============================================================
 // CHAT MODEL SELECTION SCHEMA
 // ============================================================

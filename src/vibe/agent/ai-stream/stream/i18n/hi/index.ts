@@ -238,6 +238,8 @@ export const translations: typeof enTranslations = {
       nativeAgentQuotaExhausted:
         "{{model}} की सब्सक्रिप्शन लिमिट {{resetsAt}} तक खत्म हो चुकी है। कोई दूसरा मॉडल चुनें या रीसेट होने तक रुकें।",
       modelAdminOnly: "{{model}} आपके अकाउंट पर उपलब्ध नहीं है। कोई दूसरा मॉडल चुनें।",
+      modelUnavailableHere:
+        "{{model}} अभी उपलब्ध नहीं है। आगे बढ़ने के लिए कोई दूसरा मॉडल चुनें।",
       threadPostForbidden:
         "इस थ्रेड में पोस्ट करने का अधिकार नहीं है। जारी रखने के लिए नई चैट शुरू करें।",
       fileTypeNotAllowed: "फ़ाइल का प्रकार अनुमत नहीं: {{fileType}}",

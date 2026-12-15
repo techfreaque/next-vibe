@@ -529,6 +529,8 @@ export const translations: typeof enTranslations = {
         "Limit subskrypcji dla {{model}} wyczerpał się do {{resetsAt}}. Wybierz inny model albo poczekaj na odnowienie.",
       modelAdminOnly:
         "{{model}} nie jest dostępny na Twoim koncie. Wybierz inny model.",
+      modelUnavailableHere:
+        "{{model}} jest teraz niedostępny. Wybierz inny model i pisz dalej.",
       threadPostForbidden:
         "Nie masz uprawnień do pisania w tym czacie. Zacznij nowy czat, żeby kontynuować.",
       fileTypeNotAllowed: "Niedozwolony typ pliku: {{fileType}}",

@@ -240,6 +240,8 @@ export const translations = {
         "{{model}} runs on your own subscription, and its limit is used up until {{resetsAt}}. Pick another model or wait for the reset.",
       modelAdminOnly:
         "{{model}} is not available on your account. Pick another model.",
+      modelUnavailableHere:
+        "{{model}} is currently unavailable. Pick another model to continue.",
       threadPostForbidden:
         "No posting rights in this thread. Start a new chat to keep going.",
       fileTypeNotAllowed: "File type not allowed: {{fileType}}",

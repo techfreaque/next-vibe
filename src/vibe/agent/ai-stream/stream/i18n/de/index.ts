@@ -536,6 +536,8 @@ export const translations: typeof enTranslations = {
         "Das Abo-Kontingent für {{model}} ist bis {{resetsAt}} aufgebraucht. Wählen Sie ein anderes Modell oder warten Sie, bis es zurückgesetzt wird.",
       modelAdminOnly:
         "{{model}} ist für dein Konto nicht freigeschaltet. Wähle ein anderes Modell.",
+      modelUnavailableHere:
+        "{{model}} ist gerade nicht verfügbar. Wähle ein anderes Modell, um weiterzuschreiben.",
       threadPostForbidden:
         "In diesem Chat hast du keine Schreibrechte. Starte einen neuen Chat, um weiterzumachen.",
       fileTypeNotAllowed: "Dateityp nicht zulässig: {{fileType}}",

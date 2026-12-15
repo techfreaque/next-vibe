@@ -245,6 +245,8 @@ export const translations: typeof enTranslations = {
         "Limit tvojho predplatného pre {{model}} je vyčerpaný do {{resetsAt}}. Vyber iný model alebo počkaj na obnovenie.",
       modelAdminOnly:
         "Model {{model}} nie je dostupný pre tvoj účet. Vyber iný model.",
+      modelUnavailableHere:
+        "Model {{model}} teraz nie je dostupný. Vyber iný model a pokračuj.",
       threadPostForbidden:
         "V tomto vlákne nemáš oprávnenie prispievať. Ak chceš pokračovať, začni nový čet.",
       fileTypeNotAllowed: "Typ súboru nie je povolený: {{fileType}}",

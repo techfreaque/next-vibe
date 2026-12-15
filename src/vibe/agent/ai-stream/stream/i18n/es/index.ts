@@ -244,6 +244,8 @@ export const translations: typeof enTranslations = {
         "Tu suscripción para {{model}} agotó su límite hasta {{resetsAt}}. Elige otro modelo o espera a que se renueve.",
       modelAdminOnly:
         "{{model}} no está disponible en su cuenta. Escoge otro modelo.",
+      modelUnavailableHere:
+        "{{model}} no está disponible ahora mismo. Elige otro modelo para seguir.",
       threadPostForbidden:
         "No hay derechos de publicación en este hilo. Empieza una nueva charla para seguir adelante.",
       fileTypeNotAllowed: "Tipo de archivo no se admite: {{fileType}}",
