@@ -24,6 +24,8 @@ const schema = z.object({
   sandbox: sandboxSchema.optional(),
   cwd: z.string().optional(),
   startedAt: z.string().optional(),
+  nativeName: z.string().optional(),
+  nativeHistory: z.array(z.string()).optional(),
   last: z
     .object({
       status: finishedStatusSchema,

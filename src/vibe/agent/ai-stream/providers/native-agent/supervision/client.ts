@@ -60,6 +60,7 @@ function workerEnv(): NodeJS.ProcessEnv {
     TERM: env.TERM,
     NODE_ENV: process.env.NODE_ENV,
     PCV_CODEX_BIN: env.PCV_CODEX_BIN,
+    PCV_AGY_BIN: env.PCV_AGY_BIN,
   };
 }
 
@@ -79,6 +80,7 @@ function settleLost(journal: NativeRunJournal, error: string): void {
 export async function startNativeWorker(
   target: NativeWorkerTarget,
   launch: NativeLaunch,
+  metering?: { seedChars: number; priorCostUsd?: number },
 ): Promise<"ready" | "existing" | "unavailable"> {
   const { workspaceRoot, key } = target;
   const paths = nativeSupervisionPaths(workspaceRoot, key);
@@ -105,14 +107,16 @@ export async function startNativeWorker(
     gateway: launch.gateway,
     walletReceipts: target.chat?.ownerMetered === false,
     seedChars:
+      metering?.seedChars ??
       launch.prompt.length +
-      (launch.cli === "claude"
-        ? 0
-        : launch.system.length +
-          launch.history.reduce(
-            (total, turn) => total + turn.content.length,
-            0,
-          )),
+        (launch.cli === "claude"
+          ? 0
+          : launch.system.length +
+            launch.history.reduce(
+              (total, turn) => total + turn.content.length,
+              0,
+            )),
+    priorCostUsd: metering?.priorCostUsd,
     createdAt: Date.now(),
     chat: target.chat,
   });

@@ -1,7 +1,8 @@
 import { PGlite } from "@electric-sql/pglite";
-import { expect, it, mock } from "bun:test";
+import { expect, it, mock, spyOn } from "bun:test";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import {
+  appendFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -14,19 +15,37 @@ import { and, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { z } from "zod";
 
-import { DefaultFolderId } from "next-vibe/core/execution-context";
+import {
+  DefaultFolderId,
+  makeHeadlessContext,
+} from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { CallbackMode } from "next-vibe/execute-tool/constants";
+import { generateTaskId } from "next-vibe/execute-tool/repository/task-id";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { userRoles } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { cronTaskExecutions, cronTasks } from "next-vibe/tasks/cron/db";
+import {
+  CronTaskPriority,
+  CronTaskStatus,
+  TaskCategory,
+} from "next-vibe/tasks/enum";
+import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
+
+import { creditTransactions, creditWallets } from "@/credits/db";
+import { CreditTransactionType } from "@/credits/enum";
 
 import type { AiStreamPostRequestOutput } from "../../../stream/definition";
 import { chatMessages, chatThreads } from "../../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../../chat/enum";
+import { calculateTokenCostUsd } from "../../../../models/models";
 import { agentUsageLedger } from "../../../../usage-meter/db";
+import { agentPacingReservations } from "../../../../usage-policy/db";
 import { ChatModelId, getChatModelById } from "../../../models";
 import {
   followNativeWorker,
+  openNativeWorkerJournal,
   startNativeWorker,
 } from "../../../providers/native-agent/supervision/client";
 import { NativeRunJournal } from "../../../providers/native-agent/supervision/journal";
@@ -34,7 +53,10 @@ import {
   createPrivateDirectory,
   nativeSupervisionPaths,
 } from "../../../providers/native-agent/supervision/paths";
-import { processIdentity } from "../../../providers/native-agent/supervision/process-identity";
+import {
+  isProcessLive,
+  processIdentity,
+} from "../../../providers/native-agent/supervision/process-identity";
 import {
   nativeChatRunSchema,
   nativeRunKeySchema,
@@ -46,6 +68,9 @@ const fixtureSchema = z.object({
   leadId: z.uuid(),
   steerId: z.uuid(),
   approvalId: z.uuid(),
+  task: z.object({ id: z.string(), toolMessageId: z.uuid() }).optional(),
+  gatewayAssistantId: z.uuid().optional(),
+  pendingToolMessageId: z.uuid().optional(),
   holds: z.object({ ownHold: z.uuid(), otherHold: z.uuid() }).optional(),
 });
 const logger: EndpointLogger = {
@@ -83,7 +108,9 @@ async function child(
   phase: string,
   method: string,
 ): Promise<void> {
-  const pg = new PGlite(join(root, "db"));
+  const pg = new PGlite(
+    join(root, phase.startsWith("peer-") ? "peer-db" : "db"),
+  );
   const db = drizzle(pg);
   const database = { ...(await import("next-vibe/database/index")) };
   const client = { ...(await import("next-vibe/database/client")) };
@@ -104,6 +131,34 @@ async function child(
       },
     },
   }));
+  const { registerLocalBroadcast } =
+    await import("next-vibe/realtime/core/local-broadcast");
+  const pubsub = await import("next-vibe/realtime/server/pubsub");
+  const { LocalPubSubAdapter } =
+    await import("next-vibe/realtime/server/pubsub/local-adapter");
+  const broadcast = new LocalPubSubAdapter();
+  spyOn(pubsub, "getPubSubAdapter").mockReturnValue(broadcast);
+  registerLocalBroadcast({
+    broadcastToAll: (channel, event, data) =>
+      broadcast.publish(channel, event, data),
+    broadcastBatch: (events) => {
+      for (const { channel, event, data } of events) {
+        broadcast.publish(channel, event, data);
+      }
+    },
+    isChannelLive: () => true,
+    closeConnectorSocket: () => undefined,
+  });
+  if (method === "remote-receipt") {
+    const { remoteReceiptFixture } = await import("./remote-receipt.fixture");
+    await remoteReceiptFixture(root, phase, logger);
+    await pg.close();
+    if (phase === "launch") {
+      writeFileSync(join(root, phase), "ready");
+      await Bun.sleep(30_000);
+    }
+    return;
+  }
   const workspace = join(root, "workspace");
   const marker = join(root, phase);
   const stateFile = join(root, "fixture.json");
@@ -113,6 +168,30 @@ async function child(
     ? await import("./wallet.fixture")
     : null;
   const syntheticWallet = wallet && method !== "wallet-live";
+  const pendingGateway = method === "gateway-pending";
+  const gatewayTurn = method === "route-gateway";
+  const pendingGatewayTurn = method === "route-pending-gateway";
+  const routeTurn = method === "route" || gatewayTurn || pendingGatewayTurn;
+  const gatewayToolPath = "/documents/native-restart-fixture";
+  if (pendingGatewayTurn) {
+    const { CortexMkdirRepository } =
+      await import("../../../../cortex/mkdir/repository");
+    const create = CortexMkdirRepository.createDirectory;
+    spyOn(CortexMkdirRepository, "createDirectory").mockImplementation(
+      async (args) => {
+        if (args.path === gatewayToolPath) {
+          appendFileSync(join(root, "gateway-invocations"), "called\n");
+        }
+        const created = await create(args);
+        if (args.path === gatewayToolPath && phase === "launch") {
+          expect(created.success).toBe(true);
+          writeFileSync(join(root, "gateway-side-effect"), "committed");
+          await new Promise<void>(() => undefined);
+        }
+        return created;
+      },
+    );
+  }
   if (phase === "launch") {
     const { DatabaseMigrationRepository } =
       await import("next-vibe/database/migrate/repository");
@@ -125,7 +204,11 @@ async function child(
     expect(migrated.success).toBe(true);
     await wallet?.installNativeWalletFixtureSchema(pg);
     const { createE2EUser } = await import("../../../../chat/testing/e2e-seed");
-    const { user } = await createE2EUser("native-recovery@example.invalid");
+    const account = await createE2EUser("native-recovery@example.invalid");
+    const user = {
+      ...account.user,
+      roles: [...account.user.roles, UserPermissionRole.ADMIN],
+    };
     await db
       .insert(userRoles)
       .values({ userId: user.id, role: UserPermissionRole.ADMIN });
@@ -135,6 +218,227 @@ async function child(
       runId: crypto.randomUUID(),
       attempt: 0,
     };
+    if (routeTurn) {
+      const { isolateNativeIndexing } =
+        await import("../../../providers/native-agent/tests/replay-user");
+      isolateNativeIndexing();
+      const { scopedTranslation: creditsT } = await import("@/credits/i18n");
+      const { CreditRepository } = await import("@/credits/repository");
+      expect(
+        (
+          await CreditRepository.addUserCredits(
+            user.id,
+            30,
+            "permanent",
+            logger,
+            creditsT.scopedT(defaultLocale).t,
+          )
+        ).success,
+      ).toBe(true);
+      const { seedThread } = await import("../../../../chat/testing/e2e-seed");
+      const threadId = await seedThread(account, {
+        rootFolderId: DefaultFolderId.PRIVATE,
+        title: "Synthetic restart through ai-stream",
+      });
+      const { default: stream } = await import("../../../stream/definition");
+      const { NO_SKILL_ID } = await import("../../../../skills/constants");
+      const { buildFavoriteConfig } =
+        await import("../../../../skills/favorites/repository");
+      const parentId = crypto.randomUUID();
+      const started = await sendTestRequest({
+        endpoint: stream.POST,
+        data: stream.POST.requestSchema.parse({
+          ...stream.POST.examples.requests.default,
+          operation: "send",
+          threadId,
+          rootFolderId: DefaultFolderId.PRIVATE,
+          model: model.id,
+          skill: NO_SKILL_ID,
+          content: pendingGatewayTurn
+            ? "Hold the synthetic gateway fixture."
+            : gatewayTurn
+              ? "Run the synthetic gateway fixture."
+              : initial,
+          favoriteConfig:
+            gatewayTurn || pendingGatewayTurn
+              ? buildFavoriteConfig({
+                  id: crypto.randomUUID(),
+                  skillId: NO_SKILL_ID,
+                  availableTools: [
+                    { toolId: "cortex-mkdir", requiresConfirmation: false },
+                  ],
+                })
+              : null,
+          userMessageId: parentId,
+          parentMessageId: null,
+          executionContext: { mode: "local" },
+        }),
+        user,
+        toolExecutionContext: makeHeadlessContext(undefined, threadId, "UTC"),
+      });
+      expect(started.success).toBe(true);
+      if (!started.success) {
+        return;
+      }
+      const [thread] = await db
+        .select()
+        .from(chatThreads)
+        .where(eq(chatThreads.id, threadId));
+      const scopedKey = nativeRunKeySchema.parse({
+        ...key,
+        threadId,
+        runId: thread?.streamingRunId,
+      });
+      const target = { key: scopedKey, workspaceRoot: workspace };
+      await until(() => {
+        const journal = openNativeWorkerJournal(target);
+        try {
+          return !!journal
+            ?.read(0)
+            .some(
+              ({ entry }) =>
+                entry.type === "text-delta" && entry.text === "READY",
+            );
+        } finally {
+          journal?.close();
+        }
+      });
+      const journal = openNativeWorkerJournal(target);
+      const app = journal?.appRun();
+      const gateway = journal?.gatewayState();
+      try {
+        const worker = journal?.workerProcess();
+        expect(app?.ownerProcess).toBe(processIdentity(process.pid));
+        expect(worker && isProcessLive(worker)).toBe(true);
+        expect(journal?.terminal()).toBeUndefined();
+        expect(app?.chat).toMatchObject({
+          assistantId: started.data.messageId,
+          parentId,
+          ownerMetered: true,
+        });
+        writeFileSync(join(root, "worker-identity"), worker ?? "");
+      } finally {
+        journal?.close();
+      }
+      let gatewayAssistantId: string | undefined;
+      let task: z.infer<typeof fixtureSchema>["task"];
+      let pendingToolMessageId: string | undefined;
+      if (pendingGatewayTurn) {
+        await until(() => existsSync(join(root, "gateway-side-effect")));
+        const [tool] = await db
+          .select()
+          .from(chatMessages)
+          .where(
+            and(
+              eq(chatMessages.threadId, threadId),
+              eq(chatMessages.role, ChatMessageRole.TOOL),
+            ),
+          );
+        expect(tool?.metadata?.toolCall).toMatchObject({
+          toolCallId: `${app?.chat?.sequenceId}:1`,
+          callbackMode: CallbackMode.WAIT,
+        });
+        expect(tool?.metadata?.toolCall?.result).toBeUndefined();
+        pendingToolMessageId = z.uuid().parse(tool?.id);
+        const currentJournal = openNativeWorkerJournal(target);
+        try {
+          expect(currentJournal?.gatewayState()).toEqual({
+            pending: true,
+            lastReply: null,
+          });
+          expect(currentJournal?.terminal()).toBeUndefined();
+        } finally {
+          currentJournal?.close();
+        }
+      }
+      if (gatewayTurn) {
+        const cliWorkspace = join(workspace, "threads", threadId);
+        const taskId = readFileSync(
+          join(cliWorkspace, "gateway-task-id"),
+          "utf8",
+        );
+        expect(gateway).toMatchObject({
+          pending: false,
+          lastReply: { callId: `${app?.chat?.sequenceId}:1` },
+        });
+        const [tool] = await db
+          .select()
+          .from(chatMessages)
+          .where(
+            and(
+              eq(chatMessages.threadId, threadId),
+              eq(chatMessages.role, ChatMessageRole.TOOL),
+            ),
+          );
+        expect(tool?.metadata?.toolCall).toMatchObject({
+          toolCallId: gateway?.lastReply?.callId,
+          callbackMode: CallbackMode.DETACH,
+          result: { taskId },
+        });
+        const toolMessageId = z.uuid().parse(tool?.id);
+        task = { id: taskId, toolMessageId };
+        await until(async () => {
+          const [receipt] = await db
+            .select()
+            .from(cronTaskExecutions)
+            .where(
+              and(
+                eq(cronTaskExecutions.taskId, taskId),
+                eq(cronTaskExecutions.status, CronTaskStatus.COMPLETED),
+              ),
+            );
+          if (!receipt) {
+            return false;
+          }
+          writeFileSync(
+            join(root, "gateway-task-receipt"),
+            JSON.stringify(receipt),
+          );
+          return true;
+        });
+        await until(async () => {
+          const [row] = await db
+            .select()
+            .from(chatMessages)
+            .where(
+              and(
+                eq(chatMessages.threadId, threadId),
+                eq(chatMessages.role, ChatMessageRole.ASSISTANT),
+                eq(chatMessages.parentId, toolMessageId),
+              ),
+            );
+          gatewayAssistantId = row?.id;
+          return row?.content === "READY";
+        });
+      }
+      await until(async () => {
+        const [answer] = await db
+          .select()
+          .from(chatMessages)
+          .where(
+            eq(chatMessages.id, gatewayAssistantId ?? started.data.messageId),
+          );
+        return answer?.content === "READY";
+      });
+      writeFileSync(
+        stateFile,
+        JSON.stringify(
+          fixtureSchema.parse({
+            key: scopedKey,
+            chat: app?.chat,
+            leadId: user.leadId,
+            steerId: crypto.randomUUID(),
+            approvalId: crypto.randomUUID(),
+            task,
+            gatewayAssistantId,
+            pendingToolMessageId,
+          }),
+        ),
+      );
+      writeFileSync(marker, "ready");
+      await Bun.sleep(30_000);
+      return;
+    }
     const chat = {
       assistantId: crypto.randomUUID(),
       parentId: crypto.randomUUID(),
@@ -149,12 +453,27 @@ async function child(
       { runId: key.runId, threadId: key.threadId },
       model.id,
     );
+    const task =
+      method === "cursor"
+        ? {
+            id: generateTaskId("local-bg", {
+              toolCallId: `${chat.sequenceId}:2`,
+              toolExecutionContext: makeHeadlessContext(
+                undefined,
+                key.threadId,
+                "UTC",
+              ),
+            }),
+            toolMessageId: crypto.randomUUID(),
+          }
+        : undefined;
     const setup = fixtureSchema.parse({
       key,
       chat,
       leadId: user.leadId,
       steerId: crypto.randomUUID(),
       approvalId: crypto.randomUUID(),
+      task,
       holds,
     });
     const target = { key: setup.key, workspaceRoot: workspace, chat };
@@ -177,6 +496,15 @@ async function child(
       content: initial,
       authorId: user.id,
     });
+    if (!wallet) {
+      await db.insert(agentPacingReservations).values({
+        runId: key.runId,
+        threadId: key.threadId,
+        actorId: key.ownerKey,
+        source: "claude-code",
+        reservedValueUsd: 1,
+      });
+    }
     mkdirSync(workspace);
     writeFileSync(join(workspace, "system.md"), "Synthetic fixture only.");
     writeFileSync(stateFile, JSON.stringify(setup));
@@ -191,7 +519,12 @@ async function child(
         metadata: { isQueued: true },
       });
     }
-    if (method === "terminal" || method === "cursor" || syntheticWallet) {
+    if (
+      method === "terminal" ||
+      method === "cursor" ||
+      pendingGateway ||
+      syntheticWallet
+    ) {
       const paths = nativeSupervisionPaths(workspace, setup.key);
       expect(paths).not.toBeNull();
       if (!paths) {
@@ -204,6 +537,7 @@ async function child(
         cli: "claude",
         model: cliModel,
         seedChars: initial.length,
+        priorCostUsd: 1.25,
         gateway: !wallet,
         walletReceipts: !!wallet,
         createdAt: Date.now(),
@@ -214,7 +548,10 @@ async function child(
         blockId: "test",
         text: syntheticWallet ? "READY" : partialText,
       });
-      if (method === "terminal") {
+      if (pendingGateway) {
+        journal.recordGatewayCall(`${chat.sequenceId}:1`, false);
+      }
+      if (method === "terminal" || pendingGateway) {
         settleFixture(journal);
       }
       if (syntheticWallet) {
@@ -234,7 +571,7 @@ async function child(
         );
       }
       journal.close();
-      if (!wallet) {
+      if (!wallet && !pendingGateway) {
         await db.insert(chatMessages).values({
           id: setup.approvalId,
           threadId: key.threadId,
@@ -243,10 +580,43 @@ async function child(
           parentId: chat.parentId,
           metadata: {
             toolCall: {
-              toolCallId: `${key.runId}:1`,
+              toolCallId: `${chat.sequenceId}:1`,
               toolName: "synthetic-approval",
               args: {},
               requiresConfirmation: true,
+              waitingForConfirmation: true,
+            },
+          },
+        });
+      }
+      if (task) {
+        await db.insert(cronTasks).values({
+          id: task.id,
+          shortId: task.toolMessageId.slice(0, 8),
+          userId: user.id,
+          routeId: "synthetic-detached-task",
+          displayName: "Synthetic detached task",
+          schedule: "* * * * *",
+          enabled: false,
+          runOnce: true,
+          tags: ["local", "detach"],
+          category: TaskCategory.TEST,
+          priority: CronTaskPriority.LOW,
+          lastExecutionStatus: CronTaskStatus.RUNNING,
+        });
+        await db.insert(chatMessages).values({
+          id: task.toolMessageId,
+          threadId: key.threadId,
+          role: ChatMessageRole.TOOL,
+          sequenceId: chat.sequenceId,
+          parentId: chat.parentId,
+          metadata: {
+            toolCall: {
+              toolCallId: `${chat.sequenceId}:2`,
+              toolName: "execute-tool",
+              args: {},
+              callbackMode: CallbackMode.DETACH,
+              result: { taskId: task.id },
             },
           },
         });
@@ -289,9 +659,17 @@ async function child(
     await Bun.sleep(30_000);
     return;
   }
-  const { key, chat, leadId, steerId, approvalId, holds } = fixtureSchema.parse(
-    JSON.parse(readFileSync(stateFile, "utf8")),
-  );
+  const {
+    key,
+    chat,
+    leadId,
+    steerId,
+    approvalId,
+    holds,
+    task,
+    gatewayAssistantId,
+    pendingToolMessageId,
+  } = fixtureSchema.parse(JSON.parse(readFileSync(stateFile, "utf8")));
   const { recoverNativeChatsAtBoot } = await import("./recovery");
   const { scopedTranslation } = await import("../../../stream/i18n");
   const user = {
@@ -350,6 +728,19 @@ async function child(
     return;
   }
   const before = await threadState();
+  if (routeTurn && phase === "attach") {
+    const journal = openNativeWorkerJournal({ key, workspaceRoot: workspace });
+    try {
+      const owner = journal?.appRun()?.ownerProcess;
+      const worker = readFileSync(join(root, "worker-identity"), "utf8");
+      expect(owner && isProcessLive(owner)).toBe(false);
+      expect(journal?.workerProcess()).toBe(worker);
+      expect(isProcessLive(worker)).toBe(true);
+      expect(journal?.terminal()).toBeUndefined();
+    } finally {
+      journal?.close();
+    }
+  }
   expect(await recoverNativeChatsAtBoot(defaultLocale, logger)).toBe(
     before === ThreadStreamingState.IDLE ? 0 : 1,
   );
@@ -361,17 +752,34 @@ async function child(
           cursor: sql<number>`(${chatMessages.metadata}->'nativeRecovery'->>'sequence')::int`,
         })
         .from(chatMessages)
-        .where(eq(chatMessages.id, chat.assistantId));
+        .where(eq(chatMessages.id, gatewayAssistantId ?? chat.assistantId));
       return (
         row?.content === (method === "cursor" ? partialText : "READY") &&
         row.cursor > 0
       );
     });
+    if (method === "cursor") {
+      const [reservation] = await db
+        .select()
+        .from(agentPacingReservations)
+        .where(eq(agentPacingReservations.runId, key.runId));
+      expect(reservation).toMatchObject({
+        settledAt: null,
+        releasedAt: null,
+      });
+    }
     writeFileSync(marker, "attached");
     await Bun.sleep(30_000);
     return;
   }
-  if (before !== ThreadStreamingState.IDLE && method === "steer") {
+  if (gatewayTurn && phase === "finish") {
+    writeFileSync(
+      join(workspace, "threads", key.threadId, "release-gateway-turn"),
+      "ready",
+    );
+  }
+  const steering = method === "steer" || method === "route";
+  if (before !== ThreadStreamingState.IDLE && steering) {
     const { runAutoQueueBranch } = await import("../../intake/queue");
     const data: AiStreamPostRequestOutput = {
       operation: "send",
@@ -425,13 +833,17 @@ async function child(
   const [answer] = await db
     .select()
     .from(chatMessages)
-    .where(eq(chatMessages.id, chat.assistantId));
+    .where(eq(chatMessages.id, gatewayAssistantId ?? chat.assistantId));
   expect(answer?.content).toBe(
-    method === "terminal" || method === "cursor"
+    method === "terminal" || method === "cursor" || pendingGateway
       ? terminalText
-      : method === "steer"
+      : steering
         ? "STEER_OK"
-        : "READY",
+        : pendingGatewayTurn
+          ? "GATEWAY_DISCONNECTED"
+          : gatewayTurn
+            ? "GATEWAY_OK"
+            : "READY",
   );
   expect(answer?.metadata?.isStreaming).toBe(false);
   const ledger = await db
@@ -468,9 +880,76 @@ async function child(
     }
   } else {
     expect(ledger).toHaveLength(1);
-    expect(ledger[0]?.messageId).toBe(chat.assistantId);
+    const receipt = ledger[0];
+    expect(receipt).toMatchObject({
+      actorId: key.ownerKey,
+      threadId: key.threadId,
+      messageId: gatewayAssistantId ?? chat.assistantId,
+      modelId: model.id,
+      source: "subscription:claude-code",
+      reportedCostUsd: 0,
+      remoteCredits: null,
+      entry: {
+        cashCost: { basis: "subscription", usd: 0 },
+        listValue: { basis: "listed-tariff" },
+        evidence: { requestCount: 1 },
+      },
+    });
+    expect(receipt?.listValueUsd).toBeCloseTo(
+      calculateTokenCostUsd(model, 17, 3, 0, 0),
+      10,
+    );
+    if (method === "terminal" || method === "cursor" || pendingGateway) {
+      expect(receipt?.entry.evidence.nativeReportedUsd).toBe(0.25);
+    }
+    expect(answer?.metadata?.usageMeter).toEqual(
+      receipt ? { [receipt.id]: receipt.entry } : {},
+    );
+    expect(
+      await db
+        .select({ id: creditTransactions.id })
+        .from(creditTransactions)
+        .innerJoin(
+          creditWallets,
+          eq(creditTransactions.walletId, creditWallets.id),
+        )
+        .where(
+          and(
+            eq(creditWallets.userId, user.id),
+            eq(creditTransactions.type, CreditTransactionType.USAGE),
+          ),
+        ),
+    ).toHaveLength(0);
+    const receiptFile = join(root, "owner-ledger-receipt");
+    const [reservation] = await db
+      .select()
+      .from(agentPacingReservations)
+      .where(eq(agentPacingReservations.runId, key.runId));
+    if (!routeTurn) {
+      expect(reservation).toMatchObject({
+        actorId: key.ownerKey,
+        threadId: key.threadId,
+        source: "claude-code",
+        settledValueUsd: receipt?.listValueUsd,
+        settledAt: expect.any(Date),
+        releasedAt: null,
+      });
+    }
+    const identity = JSON.stringify({
+      id: receipt?.id,
+      createdAt: receipt?.createdAt,
+      pacingSettledAt: reservation?.settledAt,
+    });
+    if (phase === "verify") {
+      expect(identity).toBe(readFileSync(receiptFile, "utf8"));
+    } else {
+      writeFileSync(receiptFile, identity);
+    }
   }
-  if (method === "steer") {
+  const cliWorkspace = routeTurn
+    ? join(workspace, "threads", key.threadId)
+    : workspace;
+  if (steering) {
     const rows = await db
       .select()
       .from(chatMessages)
@@ -479,7 +958,7 @@ async function child(
     expect(rows[0]?.content).toBe(steer);
     expect(rows[0]?.metadata?.isQueued).toBeUndefined();
     expect(answer?.parentId).toBe(steerId);
-    expect(readFileSync(join(workspace, "controls.log"), "utf8")).toBe(
+    expect(readFileSync(join(cliWorkspace, "controls.log"), "utf8")).toBe(
       `${steer}\n`,
     );
   }
@@ -493,11 +972,94 @@ async function child(
       .select()
       .from(chatMessages)
       .where(eq(chatMessages.id, approvalId));
-    expect(approval?.metadata?.toolCall?.toolCallId).toBe(`${key.runId}:1`);
+    expect(approval?.metadata?.toolCall?.toolCallId).toBe(
+      `${chat.sequenceId}:1`,
+    );
     expect(approval?.metadata?.toolCall?.requiresConfirmation).toBe(true);
     expect(approval?.metadata?.toolCall?.isConfirmed).toBeUndefined();
-  } else if (!syntheticWallet) {
-    expect(readFileSync(join(workspace, "starts.log"), "utf8")).toBe("start\n");
+  } else if (!syntheticWallet && !pendingGateway) {
+    expect(readFileSync(join(cliWorkspace, "starts.log"), "utf8")).toBe(
+      "start\n",
+    );
+  }
+  if (pendingGateway || pendingGatewayTurn) {
+    const errors = await db
+      .select()
+      .from(chatMessages)
+      .where(
+        and(
+          eq(chatMessages.threadId, key.threadId),
+          eq(chatMessages.role, ChatMessageRole.ERROR),
+        ),
+      );
+    expect(errors).toHaveLength(1);
+    expect(errors[0]?.parentId).toBe(chat.assistantId);
+    expect(ledger[0]?.entry.settlement).toBe("ended-early");
+  }
+  if (pendingGatewayTurn && pendingToolMessageId) {
+    const [tool] = await db
+      .select()
+      .from(chatMessages)
+      .where(eq(chatMessages.id, pendingToolMessageId));
+    expect(tool?.metadata?.toolCall).toMatchObject({
+      toolCallId: `${chat.sequenceId}:1`,
+      callbackMode: CallbackMode.WAIT,
+    });
+    expect(tool?.metadata?.toolCall?.result).toBeUndefined();
+    const { cortexNodes } = await import("../../../../cortex/db");
+    expect(
+      await db
+        .select({ id: cortexNodes.id })
+        .from(cortexNodes)
+        .where(
+          and(
+            eq(cortexNodes.userId, user.id),
+            eq(cortexNodes.path, gatewayToolPath),
+          ),
+        ),
+    ).toHaveLength(1);
+    expect(existsSync(join(cliWorkspace, "unexpected-gateway-reply"))).toBe(
+      false,
+    );
+    expect(readFileSync(join(root, "gateway-invocations"), "utf8")).toBe(
+      "called\n",
+    );
+  }
+  if (routeTurn) {
+    const assistantRows = await db
+      .select({ id: chatMessages.id })
+      .from(chatMessages)
+      .where(
+        and(
+          eq(chatMessages.threadId, key.threadId),
+          eq(chatMessages.role, ChatMessageRole.ASSISTANT),
+        ),
+      );
+    expect(assistantRows).toHaveLength(gatewayAssistantId ? 2 : 1);
+    expect(assistantRows.map(({ id }) => id)).toContain(chat.assistantId);
+    if (gatewayAssistantId) {
+      expect(task?.toolMessageId).toBeDefined();
+      expect(answer?.parentId).toBe(task?.toolMessageId ?? null);
+      expect(assistantRows.map(({ id }) => id)).toContain(gatewayAssistantId);
+    }
+    const { nativeChatTargets } = await import("./claim");
+    const targets = nativeChatTargets({
+      threadId: key.threadId,
+      runId: key.runId,
+      ownerKey: key.ownerKey,
+    });
+    expect(targets.map(({ key: target }) => target.attempt)).toEqual([0]);
+    const journal = openNativeWorkerJournal({ key, workspaceRoot: workspace });
+    try {
+      expect(
+        journal?.read(0).filter(({ entry }) => entry.type === "settled"),
+      ).toHaveLength(1);
+      expect(journal?.workerProcess()).toBe(
+        readFileSync(join(root, "worker-identity"), "utf8"),
+      );
+    } finally {
+      journal?.close();
+    }
   }
   if (method === "cursor") {
     const { savedNativeSteer } = await import("./steer");
@@ -512,6 +1074,108 @@ async function child(
       await savedNativeSteer({ ...receipt, text: "Synthetic different text." }),
     ).toBe("conflict");
     expect(answer?.parentId).toBe(steerId);
+  }
+  if (task && gatewayTurn) {
+    const receipts = await db
+      .select()
+      .from(cronTaskExecutions)
+      .where(eq(cronTaskExecutions.taskId, task.id));
+    expect(receipts).toHaveLength(1);
+    expect(JSON.stringify(receipts[0])).toBe(
+      readFileSync(join(root, "gateway-task-receipt"), "utf8"),
+    );
+    const [tool] = await db
+      .select()
+      .from(chatMessages)
+      .where(eq(chatMessages.id, task.toolMessageId));
+    expect(tool?.metadata?.toolCall?.result).toMatchObject({ taskId: task.id });
+  } else if (task) {
+    const { TaskReportRepository } =
+      await import("next-vibe/execute-tool/complete/repository");
+    const { default: complete } =
+      await import("next-vibe/execute-tool/complete/definition");
+    const report = complete.POST.requestSchema.parse({
+      taskId: task.id,
+      status: CronTaskStatus.COMPLETED,
+      output: { value: "synthetic detached result" },
+      executionId: `${task.id}-receipt`,
+    });
+    for (const data of [
+      report,
+      { ...report, executionId: `${task.id}-duplicate` },
+    ]) {
+      expect(
+        (
+          await TaskReportRepository.processReport(
+            data,
+            user,
+            logger,
+            defaultLocale,
+            new AbortController().signal,
+          )
+        ).success,
+      ).toBe(true);
+    }
+    const [savedTask] = await db
+      .select()
+      .from(cronTasks)
+      .where(eq(cronTasks.id, task.id));
+    expect(savedTask).toMatchObject({
+      id: task.id,
+      userId: key.ownerKey,
+      enabled: false,
+      lastExecutionStatus: CronTaskStatus.COMPLETED,
+      executionCount: 1,
+    });
+    const executions = await db
+      .select()
+      .from(cronTaskExecutions)
+      .where(eq(cronTaskExecutions.taskId, task.id));
+    expect(executions).toHaveLength(1);
+    expect(executions[0]).toMatchObject({
+      executionId: report.executionId,
+      result: report.output,
+    });
+    const [dispatch] = await db
+      .select()
+      .from(chatMessages)
+      .where(eq(chatMessages.id, task.toolMessageId));
+    expect(dispatch?.metadata?.toolCall).toMatchObject({
+      toolCallId: `${chat.sequenceId}:2`,
+      result: { taskId: task.id },
+    });
+    const file = join(root, "task-completion-receipt");
+    const identity = JSON.stringify({
+      id: executions[0]?.id,
+      completedAt: executions[0]?.completedAt,
+    });
+    if (phase === "verify") {
+      expect(identity).toBe(readFileSync(file, "utf8"));
+    } else {
+      writeFileSync(file, identity);
+    }
+  }
+  if (task && phase === "verify") {
+    const [receipt] = await db
+      .select({ result: cronTaskExecutions.result })
+      .from(cronTaskExecutions)
+      .where(eq(cronTaskExecutions.taskId, task.id));
+    const { default: awaitTask } =
+      await import("next-vibe/execute-tool/await-task/definition");
+    const resumed = await sendTestRequest({
+      endpoint: awaitTask.POST,
+      data: { taskId: task.id },
+      user,
+      toolExecutionContext: makeHeadlessContext(undefined, key.threadId, "UTC"),
+    });
+    expect(resumed).toMatchObject({
+      success: true,
+      data: {
+        status: CronTaskStatus.COMPLETED,
+        waiting: false,
+        result: receipt?.result,
+      },
+    });
   }
   await pg.close();
 }
@@ -535,7 +1199,7 @@ function settleFixture(journal: NativeRunJournal): void {
   });
   journal.settle(
     { type: "settled", status: "completed", sessionId: "synthetic" },
-    { type: "turn-end", status: "completed", finalText: "" },
+    { type: "turn-end", status: "completed", finalText: "", costUsd: 1.5 },
   );
 }
 
@@ -549,6 +1213,7 @@ async function runPhase(
     PATH: `${join(root, "bin")}:${process.env.PATH ?? ""}`,
     HOME: root,
     NODE_ENV: "test",
+    NEXT_PUBLIC_VIBE_MODE: "dev",
     DATABASE_URL: `file:${join(root, "never-shared")}`,
     NATIVE_AGENT_WORKSPACE_ROOT: join(root, "workspace"),
     NATIVE_CHAT_RECOVERY_PHASE: phase,
@@ -574,13 +1239,18 @@ async function runPhase(
     result.resolve(code);
   });
   if (stop) {
-    await until(() => exited || existsSync(join(root, phase)));
-    if (exited) {
-      expect(diagnostics).toBe("");
-      return;
+    try {
+      await until(() => exited || existsSync(join(root, phase)));
+      if (exited) {
+        process.stderr.write(diagnostics);
+        expect(existsSync(join(root, phase))).toBe(true);
+      }
+    } finally {
+      if (!exited) {
+        expect(proc.kill("SIGKILL")).toBe(true);
+        expect(await result.promise).toBeNull();
+      }
     }
-    proc.kill("SIGKILL");
-    await result.promise;
     return;
   }
   const code = await result.promise;
@@ -596,6 +1266,10 @@ async function restartCase(
     | "cursor"
     | "steer"
     | "cancel"
+    | "route"
+    | "route-gateway"
+    | "route-pending-gateway"
+    | "gateway-pending"
     | "wallet-recorded"
     | "wallet-recover"
     | "wallet-live",
@@ -618,6 +1292,8 @@ async function restartCase(
     } else if (
       method === "cursor" ||
       method === "steer" ||
+      method === "route" ||
+      method === "route-gateway" ||
       method === "cancel"
     ) {
       await runPhase(root, "attach", method, true);
@@ -689,6 +1365,22 @@ if (childPhase) {
     await restartCase("cursor");
   }, 110_000);
 
+  it("reports an interrupted gateway call without replaying it or duplicating the owner charge", async () => {
+    await restartCase("gateway-pending");
+  }, 110_000);
+
+  it("replays a peer billing receipt after app replacement without charging either wallet again", async () => {
+    const root = mkdtempSync(join(tmpdir(), "vibe-native-chat-restart-"));
+    try {
+      await runPhase(root, "peer-charge", "remote-receipt", false);
+      await runPhase(root, "launch", "remote-receipt", true);
+      await runPhase(root, "verify", "remote-receipt", false);
+      await runPhase(root, "peer-audit", "remote-receipt", false);
+    } finally {
+      await Bun.spawn(["find", root, "-depth", "-delete"]).exited;
+    }
+  }, 110_000);
+
   it("settles zero, partial and full native wallet receipts and replays a cancelled debit once", async () => {
     await restartCase("wallet-recorded");
     await restartCase("wallet-recover");
@@ -697,6 +1389,30 @@ if (childPhase) {
   const socketAvailable = socketCanBind();
   const requiresSocket =
     process.env["NATIVE_CHAT_RECOVERY_REQUIRE_SOCKET"] === "1";
+  it.skipIf(!socketAvailable && !requiresSocket)(
+    "does not replay a WAIT tool with a committed effect and no gateway reply after SIGKILL",
+    async () => {
+      expect(socketAvailable).toBe(true);
+      await restartCase("route-pending-gateway");
+    },
+    110_000,
+  );
+  it.skipIf(!socketAvailable && !requiresSocket)(
+    "keeps the gateway task, completion receipt and post-tool assistant across SIGKILL",
+    async () => {
+      expect(socketAvailable).toBe(true);
+      await restartCase("route-gateway");
+    },
+    110_000,
+  );
+  it.skipIf(!socketAvailable && !requiresSocket)(
+    "starts ai-stream through its endpoint and settles the same assistant, worker and owner receipt after SIGKILL",
+    async () => {
+      expect(socketAvailable).toBe(true);
+      await restartCase("route");
+    },
+    110_000,
+  );
   it.skipIf(!socketAvailable && !requiresSocket)(
     "reattaches a running local CLI twice, steers once and settles once",
     async () => {

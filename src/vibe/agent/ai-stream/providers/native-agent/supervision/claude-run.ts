@@ -58,13 +58,14 @@ export class SupervisedClaudeRun implements SupervisedNativeRunner {
     const child = spawn(
       "claude",
       [
-        ...claudeNativeArgs({
-          ...launch,
-          systemPromptFile: join(launch.runDir, "system.md"),
-          ...(launch.gateway
-            ? { mcpConfigFile: join(launch.runDir, "mcp.json") }
-            : {}),
-        }),
+        ...(launch.args ??
+          claudeNativeArgs({
+            ...launch,
+            systemPromptFile: join(launch.runDir, "system.md"),
+            ...(launch.gateway
+              ? { mcpConfigFile: join(launch.runDir, "mcp.json") }
+              : {}),
+          })),
         "--input-format",
         "stream-json",
       ],

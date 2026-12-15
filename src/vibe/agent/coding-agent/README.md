@@ -18,6 +18,16 @@ With a name, `coding-agent-list` returns the agent’s status, most recent store
 
 Reusing a name carries over its provider, working directory, model, effort and sandbox. Pass `--fresh` to start another conversation or switch providers. New named conversations receive the [shared preamble](preamble.md).
 
+## Native ai-stream sessions
+
+A local administrator starting a headless session with `--provider=codex`, `--provider=antigravity` or `--provider=claude-code` uses ai-stream when the model is in its native catalog and the working directory is in the installation's Git repository. Omit the provider to use Codex for a name or Claude Code for a one-shot prompt. Codex and Antigravity generate a visible agent name for an unnamed request. An unnamed Claude Code request returns the reply and duration. Omit the model to use Codex Sol, Gemini Neon or Claude Sonnet. `CODEX_MODEL` and `ANTHROPIC_MODEL` select a supported configured model. Codex uses `CODEX_EFFORT` when set and otherwise starts at high effort.
+
+Each native name belongs to the local account. Rerunning the name keeps the thread and saved options. `--fresh` opens a new thread and keeps the previous conversation accessible by UUID. Named native responses return a chat thread UUID. `coding-agent-list --lines=0` returns the last saved reply and skips the transcript. A positive `--lines` reads saved prompts, replies, tool names and errors from the named chat's history. Streaming deltas also appear in the chat thread.
+
+Native launches validate `--cwd`, `--effort` and `--sandbox` against the provider and model. Antigravity supports `workspace-write`. Codex and Claude Code also accept `read-only` and explicit `danger-full-access`, which permits network access. Claude Code requires an available OS sandbox for `workspace-write` in a repository. Native sessions use the run-scoped MCP gateway and are subject to subscription admission and pacing.
+
+The provider terminal and its task callback continue to handle `--interactiveMode`. Terminal sessions and saved legacy provider sessions retain their own conversation IDs. Existing legacy names, OpenCode, remote and scheduled callers, models outside the native catalog, and working directories outside the eligible repository use the legacy path. Native CLI session controls are available to their local owner. `coding-agent-follow` continues to read the legacy journal.
+
 ## Steering
 
 ```bash
@@ -39,7 +49,7 @@ A live local CLI follow prints JSON lines. The first is a checkpoint such as `{"
 
 Web, MCP, AI tools and CLI `--poll` return up to 100 events per call with `nextCursor` and `hasMore`. Omit `since` to start from 0. Call again with `since=nextCursor`, even when `events` is empty. If `hasMore` is true, fetch another page immediately. Keep a separate cursor per filter, or restart at 0 when expanding a filter.
 
-The journal is shared by processes on the same host and writes each event durably before returning. A reader records a failed turn if its owner died before it could record an outcome. Headless runs of all four providers write to the journal. Native terminal windows opened with `--interactiveMode=true` use the provider’s own UI and task callbacks.
+The journal is shared by processes on the same host and writes each event durably before returning. A reader records a failed turn if its owner died before it could record an outcome. Legacy headless runs of all four providers write to the journal. Terminal windows opened with `--interactiveMode=true` use the provider’s own UI and task callbacks.
 
 ## Quotas and routing
 

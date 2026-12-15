@@ -62,10 +62,11 @@ import type {
 import { STALE_RUN_LOCAL_THRESHOLD_MINUTES } from "../../../stale-runs/constants";
 import { scopedTranslation as streamTranslation } from "../../../stream/i18n";
 import { releaseQueuedRows } from "../../intake/queue-release";
+import { finishNativePacingRun } from "../../loop/native-admission";
 import { StreamErrorType } from "../constants";
 import { buildSseMessageRow } from "../db-writer/sse-row";
 import { LocalStreamRuns } from "../local-stream-runs";
-import { createNativeRunMeter } from "../native-run-meter";
+import { createNativeRunMeter, nativeTurnCostEvent } from "../native-run-meter";
 import { emitStreamingState } from "../streaming-state";
 import {
   nativeChatFence,
@@ -158,6 +159,60 @@ function nativeModel(app: NativeAppRun): ChatModelOption | undefined {
   );
 }
 
+/** A gateway reply closes the preceding assistant bubble in the live writer. */
+async function findPostGatewayProjection(params: {
+  projection: NativeProjection;
+  threadId: string;
+  runId: string;
+  reply: { callId: string; sequence: number } | null | undefined;
+}): Promise<{ projection: NativeProjection; after: number }> {
+  const { projection, threadId, runId, reply } = params;
+  if (!reply) {
+    return { projection, after: 0 };
+  }
+  const [tool] = await db
+    .select({ id: chatMessages.id })
+    .from(chatMessages)
+    .where(
+      and(
+        eq(chatMessages.threadId, threadId),
+        eq(chatMessages.sequenceId, projection.sequenceId),
+        eq(chatMessages.role, ChatMessageRole.TOOL),
+        sql`${chatMessages.metadata}->'toolCall'->>'toolCallId' = ${reply.callId}`,
+      ),
+    )
+    .limit(1);
+  if (!tool) {
+    return { projection, after: 0 };
+  }
+  const [existing] = await db
+    .select({ id: chatMessages.id })
+    .from(chatMessages)
+    .where(
+      and(
+        eq(chatMessages.threadId, threadId),
+        eq(chatMessages.sequenceId, projection.sequenceId),
+        eq(chatMessages.role, ChatMessageRole.ASSISTANT),
+        eq(chatMessages.parentId, tool.id),
+      ),
+    )
+    .orderBy(asc(chatMessages.createdAt))
+    .limit(1);
+  return {
+    projection: {
+      ...projection,
+      assistantId:
+        existing?.id ??
+        v5(
+          `vibe/native-chat/assistant/${threadId}/${runId}/${tool.id}`,
+          v5.URL,
+        ),
+      parentId: tool.id,
+    },
+    after: reply.sequence,
+  };
+}
+
 async function finishNativeChat(params: {
   target: NativeWorkerTarget;
   app: NativeAppRun;
@@ -165,11 +220,21 @@ async function finishNativeChat(params: {
   projection: NativeProjection;
   model: ChatModelOption;
   terminal: NativeTerminal;
+  gatewayPending: boolean;
   identity: NonNullable<Awaited<ReturnType<typeof resolveTaskOwnerUser>>>;
   logger: EndpointLogger;
 }): Promise<void> {
-  const { target, app, projection, thread, model, terminal, identity, logger } =
-    params;
+  const {
+    target,
+    app,
+    projection,
+    thread,
+    model,
+    terminal,
+    gatewayPending,
+    identity,
+    logger,
+  } = params;
   const fence = target.key;
   const { user, locale } = identity;
   const [active] = await db
@@ -185,7 +250,9 @@ async function finishNativeChat(params: {
   if (!meter || !journal) {
     return;
   }
+  let workerClaimed: boolean;
   try {
+    workerClaimed = journal.workerPid() !== null;
     meter.noteSeedChars(app.seedChars);
     let cursor = 0;
     let evidence = false;
@@ -205,7 +272,7 @@ async function finishNativeChat(params: {
           entry.costUsd !== undefined ||
           entry.finalText
         ) {
-          meter.observe(entry);
+          meter.observe(nativeTurnCostEvent(entry, app.priorCostUsd));
           evidence = true;
         }
       }
@@ -277,7 +344,9 @@ async function finishNativeChat(params: {
       mainTurn: true,
       listedCredits: reading.credits,
       settlement:
-        terminal.status === "completed" ? "completed-turn" : "ended-early",
+        terminal.status === "completed" && !gatewayPending
+          ? "completed-turn"
+          : "ended-early",
     });
     await AgentUsageMeterRepository.record({
       runId: fence.runId,
@@ -289,6 +358,18 @@ async function finishNativeChat(params: {
       modelId: model.id,
       measurement,
     });
+  }
+  const pacingFinished = await finishNativePacingRun({
+    providerModel: model.providerModel,
+    runId: fence.runId,
+    threadId: fence.threadId,
+    actorId: fence.ownerKey,
+    reading: reading.requestCount > 0 || !workerClaimed ? reading : null,
+    locale,
+    logger,
+  });
+  if (!pacingFinished) {
+    return;
   }
   const updatedAt = new Date();
   const { PendingCalls } =
@@ -326,8 +407,9 @@ async function finishNativeChat(params: {
         and(
           eq(chatMessages.threadId, thread.id),
           eq(chatMessages.role, ChatMessageRole.TOOL),
-          sql`left(${chatMessages.metadata}->'toolCall'->>'toolCallId', ${fence.runId.length + 1}) = ${`${fence.runId}:`}`,
+          eq(chatMessages.sequenceId, projection.sequenceId),
           sql`${chatMessages.metadata}->'toolCall'->>'requiresConfirmation' = 'true'`,
+          sql`${chatMessages.metadata}->'toolCall'->>'waitingForConfirmation' IS DISTINCT FROM 'false'`,
           sql`${chatMessages.metadata}->'toolCall'->>'isConfirmed' IS DISTINCT FROM 'true'`,
         ),
       )
@@ -362,6 +444,7 @@ async function finishNativeChat(params: {
       )
       .returning();
     const incomplete =
+      gatewayPending ||
       terminal.status === "failed" ||
       terminal.status === "lost" ||
       terminal.status === "resume-mismatch";
@@ -460,6 +543,7 @@ async function finishNativeChat(params: {
 
   if (
     !result.cancelled &&
+    !gatewayPending &&
     terminal.status === "completed" &&
     result.state === ThreadStreamingState.IDLE &&
     !result.approval &&
@@ -499,11 +583,13 @@ export function attachNativeChat(
   }
   const journal = openNativeWorkerJournal(target);
   const savedApp = journal?.appRun();
+  const ownerAlive =
+    savedApp !== null &&
+    savedApp !== undefined &&
+    isProcessLive(savedApp.ownerProcess);
+  const gateway = ownerAlive ? undefined : journal?.gatewayState();
   journal?.close();
-  if (
-    (!savedApp && !stale) ||
-    (savedApp && isProcessLive(savedApp.ownerProcess))
-  ) {
+  if ((!savedApp && !stale) || ownerAlive) {
     return true;
   }
   followers.add(fence.runId);
@@ -540,7 +626,10 @@ export function attachNativeChat(
     if (!app) {
       logger.error(
         "[NativeChat] Detached run has no application journal or session lease",
-        { threadId: thread.id, runId: fence.runId },
+        {
+          threadId: thread.id,
+          runId: fence.runId,
+        },
       );
       return;
     }
@@ -553,15 +642,23 @@ export function attachNativeChat(
     if (!identity || !model) {
       logger.error(
         "[NativeChat] Could not restore native run identity or model",
-        { threadId: thread.id, runId: fence.runId },
+        {
+          threadId: thread.id,
+          runId: fence.runId,
+        },
       );
       return;
     }
-    const projection = await findProjection(thread.id, fence.runId, app, model);
-    const after = await readNativeCursor(
-      projection.assistantId,
-      fence,
-      target.key.attempt,
+    const { projection, after: gatewayCursor } =
+      await findPostGatewayProjection({
+        projection: await findProjection(thread.id, fence.runId, app, model),
+        threadId: thread.id,
+        runId: fence.runId,
+        reply: gateway?.lastReply,
+      });
+    const after = Math.max(
+      gatewayCursor,
+      await readNativeCursor(projection.assistantId, fence, target.key.attempt),
     );
     let terminal: NativeTerminal | undefined;
     const detach = new AbortController();
@@ -650,6 +747,7 @@ export function attachNativeChat(
         projection,
         model,
         terminal,
+        gatewayPending: gateway?.pending ?? false,
         identity,
         logger,
       });

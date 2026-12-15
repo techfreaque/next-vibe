@@ -1,18 +1,26 @@
 import "server-only";
 
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   type ErrorResponseType,
   ErrorResponseTypes,
   fail,
 } from "next-vibe/core/route/response.schema";
+import type { EndpointLogger } from "next-vibe/logger/types";
 
+import {
+  finishPacingReservation,
+  type PacingRunKey,
+} from "../../../usage-policy/reservations";
 import { hasActiveFixtureReplay } from "../../testing/fetch-cache";
 import { StreamErrorType } from "../core/constants";
 import {
   checkNativeAdmissionDecision,
   formatNativeQuotaBlockMessage,
   isNativePermissionDenial,
+  nativeQuotaProvider,
 } from "../core/native-quota";
+import type { NativeMeterReading } from "../core/native-run-meter";
 import type { StreamLoopParams } from "./state";
 
 /** Check admission before the CLI starts or the wallet takes a hold. */
@@ -30,6 +38,10 @@ export async function checkNativeTurnAdmission(
     locale,
     rootFolderId: params.toolExecutionContext.rootFolderId,
     toolExecutionContext: params.toolExecutionContext,
+    run: {
+      runId: ctx.streamRunId ?? ctx.preGeneratedAssistantMessageId,
+      threadId,
+    },
   });
   if (!result.success) {
     await ctx.dbWriter.emitErrorMessage({
@@ -45,6 +57,9 @@ export async function checkNativeTurnAdmission(
   }
   const decision = result.data;
   if (!decision.block) {
+    if (decision.reservation) {
+      params.nativePacingReservation = decision.reservation;
+    }
     if (decision.maxValueUsd !== null) {
       params.toolExecutionContext.nativeMaxValueUsd = decision.maxValueUsd;
     }
@@ -85,4 +100,49 @@ export async function checkNativeTurnAdmission(
     sequenceId: ctx.lastSequenceId,
   });
   return error;
+}
+
+/** Use the same terminal write from the live meter and the recovered journal. */
+export async function finishNativePacingRun(
+  params: Omit<PacingRunKey, "source"> & {
+    providerModel: string;
+    reading: Pick<NativeMeterReading, "requestCount" | "usd"> | null;
+    locale: CountryLanguage;
+    logger: EndpointLogger;
+  },
+): Promise<boolean> {
+  const { providerModel, reading, locale, logger, ...key } = params;
+  const source = nativeQuotaProvider(providerModel);
+  if (!source) {
+    return true;
+  }
+  return finishNativePacingReservation(
+    { ...key, source },
+    reading,
+    locale,
+    logger,
+  );
+}
+
+export async function finishNativePacingReservation(
+  key: PacingRunKey,
+  reading: Pick<NativeMeterReading, "requestCount" | "usd"> | null,
+  locale: CountryLanguage,
+  logger: EndpointLogger,
+): Promise<boolean> {
+  const finished = await finishPacingReservation(
+    key,
+    reading?.requestCount === 0
+      ? { kind: "released" }
+      : { kind: "settled", valueUsd: reading?.usd ?? null },
+    locale,
+  );
+  if (!finished.success) {
+    logger.error("[AI Stream] Could not settle native pacing reservation", {
+      runId: key.runId,
+      source: key.source,
+      error: finished.message,
+    });
+  }
+  return finished.success;
 }

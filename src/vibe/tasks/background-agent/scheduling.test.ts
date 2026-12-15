@@ -1171,3 +1171,141 @@ test("a stale scheduler attempt leaves its event pending and preserves a replace
       .where(eq(chatMessages.id, occurrenceId)),
   ).toEqual([{ id: occurrenceId }]);
 });
+
+test("two schedules and two independently completing jobs preserve a pending main-thread approval", async () => {
+  const { BackgroundAgentSetupRepository } =
+    await import("next-vibe/agent/ai-stream/run/scheduling/repository");
+  const { enqueueBackgroundSchedule } = await import("./schedules");
+  const { runNextBackgroundJob } = await import("./jobs");
+  const { runNextBackgroundDelivery } = await import("./deliveries");
+  const rehearsal = "synthetic-main-rehearsal";
+  setupInstanceId = rehearsal;
+  try {
+    const main = await configureMain(first);
+    expect(main.success).toBe(true);
+    if (!main.success) return;
+    const { threadId } = main.data;
+    const approvalId = crypto.randomUUID();
+    const toolCall = {
+      toolCallId: "review-pending",
+      toolName: "execute-tool",
+      args: {},
+      requiresConfirmation: true,
+      waitingForConfirmation: true,
+      isConfirmed: false,
+    };
+    await db.insert(chatMessages).values({
+      id: approvalId,
+      threadId,
+      role: ChatMessageRole.TOOL,
+      metadata: { toolCall },
+    });
+
+    const tick = new Date(Date.now() + 120_000);
+    const scheduleIds: string[] = [];
+    for (const title of ["Maintenance rehearsal", "Usage rehearsal"]) {
+      const bound = await configureSchedule(first, threadId, title);
+      const scheduleId = bound.success && bound.data.scheduleId;
+      expect(scheduleId).toBeTruthy();
+      if (!scheduleId) return;
+      scheduleIds.push(scheduleId);
+      expect(
+        await enqueueBackgroundSchedule(scheduleId, rehearsal, tick, logger),
+      ).toBe("enqueued");
+      expect(
+        await enqueueBackgroundSchedule(scheduleId, rehearsal, tick, logger),
+      ).toBe("skipped");
+    }
+
+    const jobIds = [crypto.randomUUID(), crypto.randomUUID()];
+    for (const executionId of jobIds) {
+      const job = await BackgroundAgentSetupRepository.configure(
+        { action: "job", threadId, executionId, job: BACKGROUND_AGENT_JOB },
+        first,
+        defaultLocale,
+        logger,
+      );
+      expect(job.success).toBe(true);
+    }
+    const started = Promise.withResolvers<void>();
+    const finish = Promise.withResolvers<void>();
+    const firstJob = runNextBackgroundJob(rehearsal, logger, async () => {
+      started.resolve();
+      await finish.promise;
+      return CronTaskStatus.COMPLETED;
+    });
+    try {
+      await started.promise;
+      expect(
+        await runNextBackgroundJob(
+          rehearsal,
+          logger,
+          async () => CronTaskStatus.FAILED,
+        ),
+      ).toBe(true);
+    } finally {
+      finish.resolve();
+      expect(await firstJob).toBe(true);
+    }
+
+    for (let occurrence = 0; occurrence < 4; occurrence++) {
+      expect(
+        await runNextBackgroundDelivery(
+          rehearsal,
+          defaultLocale,
+          logger,
+          finishTurn,
+        ),
+      ).toBe(true);
+    }
+    expect(
+      await runNextBackgroundDelivery(
+        rehearsal,
+        defaultLocale,
+        logger,
+        finishTurn,
+      ),
+    ).toBe(false);
+    const receipts = await db
+      .select()
+      .from(backgroundAgentDeliveries)
+      .where(eq(backgroundAgentDeliveries.threadId, threadId));
+    expect(receipts).toHaveLength(4);
+    expect(receipts.every((row) => row.consumedAt !== null)).toBe(true);
+    expect(receipts.flatMap((row) => row.jobId ?? []).sort()).toEqual(
+      jobIds.toSorted(),
+    );
+    const executions = await db
+      .select()
+      .from(cronTaskExecutions)
+      .where(eq(cronTaskExecutions.executedByInstance, rehearsal));
+    expect(executions.map((row) => row.taskId).sort()).toEqual(
+      scheduleIds.toSorted(),
+    );
+    for (const row of executions) {
+      const delivery = receipts.find((item) => item.scheduleId === row.taskId);
+      expect(row).toMatchObject({
+        executionId: delivery?.id,
+        result: { deliveryId: delivery?.id },
+        config: { threadId },
+        status: CronTaskStatus.COMPLETED,
+        triggeredBy: "pulse",
+      });
+    }
+    const messages = await db
+      .select()
+      .from(chatMessages)
+      .where(eq(chatMessages.threadId, threadId));
+    expect(
+      messages.find((row) => row.id === approvalId)?.metadata?.toolCall,
+    ).toEqual(toolCall);
+    expect(
+      messages
+        .filter((row) => row.role === ChatMessageRole.USER)
+        .map((row) => row.id)
+        .sort(),
+    ).toEqual(receipts.map((row) => row.id).sort());
+  } finally {
+    setupInstanceId = instanceId;
+  }
+});

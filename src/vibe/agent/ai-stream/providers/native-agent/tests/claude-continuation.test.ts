@@ -1,5 +1,5 @@
 import { afterAll, expect, it } from "bun:test";
-import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { and, eq, isNull } from "drizzle-orm";
@@ -49,7 +49,13 @@ async function createThread(prefix?: NativeReplayName) {
     await db.delete(chatThreads).where(eq(chatThreads.id, threadId));
   });
   if (prefix) {
-    await seedFixtureThread(threadId, process.env["VIBE_FIXTURE_REPLAY_ONLY"] === "1" ? await nativeReplayPrefix(prefix, cleanups) : prefix, false);
+    await seedFixtureThread(
+      threadId,
+      process.env["VIBE_FIXTURE_REPLAY_ONLY"] === "1"
+        ? await nativeReplayPrefix(prefix, cleanups)
+        : prefix,
+      false,
+    );
   }
   return {
     threadId,
@@ -95,9 +101,16 @@ async function createThread(prefix?: NativeReplayName) {
         return null;
       }
       expect(result.data.lastAiMessageContent).toBeTruthy();
-      const [errorRow] = await db.select({ id: chatMessages.id }).from(chatMessages).where(
-        and(eq(chatMessages.threadId, threadId), eq(chatMessages.role, ChatMessageRole.ERROR)),
-      ).limit(1);
+      const [errorRow] = await db
+        .select({ id: chatMessages.id })
+        .from(chatMessages)
+        .where(
+          and(
+            eq(chatMessages.threadId, threadId),
+            eq(chatMessages.role, ChatMessageRole.ERROR),
+          ),
+        )
+        .limit(1);
       expect(errorRow).toBeUndefined();
       return result.data.lastAiMessageId ?? null;
     },
@@ -411,7 +424,7 @@ it.skipIf(
   300_000,
 );
 
-it.skipIf(!existsSync(join(process.cwd(), "src/generated/ai-fixtures/http-cache/native-model-switch/input-capture.json")))("recorded native wire inputs preserve role history and send only the new prompt", () => {
+it("recorded native wire inputs preserve role history and send only the new prompt", () => {
   const directory = join(process.cwd(), "src/generated/ai-fixtures/http-cache");
   const capture = z.array(
     z.object({

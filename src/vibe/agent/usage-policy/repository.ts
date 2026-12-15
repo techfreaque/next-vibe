@@ -99,9 +99,10 @@ export async function readSourcePolicy(
   source: string,
   nowMs: number = Date.now(),
   locale: CountryLanguage = defaultLocale,
+  query: Pick<typeof db, "select"> = db,
 ): Promise<ResponseType<StoredSourcePolicy>> {
   try {
-    const [row] = await db
+    const [row] = await query
       .select()
       .from(agentSourcePolicies)
       .where(eq(agentSourcePolicies.source, source))
@@ -155,6 +156,27 @@ export interface SaveSourcePolicyInput {
 
 type SourcePolicyUpdate = Pick<StoredSourcePolicy, "pacing" | "override">;
 
+export type SourcePolicyTransaction = Parameters<
+  Parameters<typeof db.transaction>[0]
+>[0];
+
+/** Policy, grants, admissions and settlement share this source lock. */
+export async function withSourcePolicyLock<T>(
+  source: string,
+  action: (tx: SourcePolicyTransaction) => Promise<T>,
+  database: typeof db = db,
+): Promise<T> {
+  return database.transaction(
+    async (tx) => {
+      await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtextextended(${`usage-policy:${source}`}, 0))`,
+      );
+      return action(tx);
+    },
+    { isolationLevel: "read committed" },
+  );
+}
+
 /** Serialize read/modify/write even when two admins create the first policy row together. */
 async function updateSourcePolicy(
   source: string,
@@ -163,18 +185,8 @@ async function updateSourcePolicy(
   update: (existing: StoredSourcePolicy) => ResponseType<SourcePolicyUpdate>,
 ): Promise<ResponseType<StoredSourcePolicy>> {
   try {
-    return await db.transaction(async (tx) => {
-      await tx.execute(
-        sql`SELECT pg_advisory_xact_lock(hashtextextended(${`usage-policy:${source}`}, 0))`,
-      );
-      const [row] = await tx
-        .select()
-        .from(agentSourcePolicies)
-        .where(eq(agentSourcePolicies.source, source))
-        .limit(1);
-      const current = row
-        ? decodePolicy(row, nowMs, locale)
-        : success(defaultPolicy(source));
+    return await withSourcePolicyLock(source, async (tx) => {
+      const current = await readSourcePolicy(source, nowMs, locale, tx);
       if (!current.success) {
         return current;
       }
@@ -256,14 +268,16 @@ export async function readUserSourceGrant(
   userId: string,
   source: string,
   locale: CountryLanguage = defaultLocale,
+  query: Pick<typeof db, "select"> = db,
 ): Promise<ResponseType<UserSourceGrantOutput | null>> {
-  const result = await listUserSourceGrants({ userId, source }, locale);
+  const result = await listUserSourceGrants({ userId, source }, locale, query);
   return result.success ? success(result.data[0] ?? null) : result;
 }
 
 export async function listUserSourceGrants(
   filters: { userId?: string; source?: string } = {},
   locale: CountryLanguage = defaultLocale,
+  query: Pick<typeof db, "select"> = db,
 ): Promise<ResponseType<UserSourceGrantOutput[]>> {
   try {
     const conditions = [];
@@ -273,7 +287,7 @@ export async function listUserSourceGrants(
     if (filters.source) {
       conditions.push(eq(agentUserSourceGrants.source, filters.source));
     }
-    const baseQuery = db
+    const baseQuery = query
       .select({
         userId: agentUserSourceGrants.userId,
         source: agentUserSourceGrants.source,
@@ -320,56 +334,58 @@ export async function upsertUserSourceGrant(
 ): Promise<ResponseType<UserSourceGrantOutput>> {
   const { t } = scopedTranslation.scopedT(locale);
   try {
-    const [existingUser] = await db
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(users.id, input.userId))
-      .limit(1);
-    if (!existingUser) {
-      return fail({
-        message: t("grants.put.errors.userNotFound", {
+    return await withSourcePolicyLock(input.source, async (tx) => {
+      const [existingUser] = await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.id, input.userId))
+        .limit(1);
+      if (!existingUser) {
+        return fail({
+          message: t("grants.put.errors.userNotFound", {
+            userId: input.userId,
+          }),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        });
+      }
+      const updatedAt = new Date(nowMs);
+      const [saved] = await tx
+        .insert(agentUserSourceGrants)
+        .values({
           userId: input.userId,
-        }),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
-    }
-    const updatedAt = new Date(nowMs);
-    const [saved] = await db
-      .insert(agentUserSourceGrants)
-      .values({
-        userId: input.userId,
-        source: input.source,
-        allowed: input.allowed,
-        weeklyValueBudgetUsd: input.weeklyValueBudgetUsd,
-        updatedAt,
-      })
-      .onConflictDoUpdate({
-        target: [agentUserSourceGrants.userId, agentUserSourceGrants.source],
-        set: {
+          source: input.source,
           allowed: input.allowed,
           weeklyValueBudgetUsd: input.weeklyValueBudgetUsd,
           updatedAt,
-        },
-      })
-      .returning({
-        userId: agentUserSourceGrants.userId,
-        source: agentUserSourceGrants.source,
-        allowed: agentUserSourceGrants.allowed,
-        weeklyValueBudgetUsd: agentUserSourceGrants.weeklyValueBudgetUsd,
-        updatedAt: agentUserSourceGrants.updatedAt,
+        })
+        .onConflictDoUpdate({
+          target: [agentUserSourceGrants.userId, agentUserSourceGrants.source],
+          set: {
+            allowed: input.allowed,
+            weeklyValueBudgetUsd: input.weeklyValueBudgetUsd,
+            updatedAt,
+          },
+        })
+        .returning({
+          userId: agentUserSourceGrants.userId,
+          source: agentUserSourceGrants.source,
+          allowed: agentUserSourceGrants.allowed,
+          weeklyValueBudgetUsd: agentUserSourceGrants.weeklyValueBudgetUsd,
+          updatedAt: agentUserSourceGrants.updatedAt,
+        });
+      if (!saved) {
+        return fail({
+          message: t("errors.internal.description"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+      }
+      return success({
+        userId: saved.userId,
+        source: saved.source,
+        allowed: saved.allowed,
+        weeklyValueBudgetUsd: saved.weeklyValueBudgetUsd ?? null,
+        updatedAt: toIsoString(saved.updatedAt) ?? updatedAt.toISOString(),
       });
-    if (!saved) {
-      return fail({
-        message: t("errors.internal.description"),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
-      });
-    }
-    return success({
-      userId: saved.userId,
-      source: saved.source,
-      allowed: saved.allowed,
-      weeklyValueBudgetUsd: saved.weeklyValueBudgetUsd ?? null,
-      updatedAt: toIsoString(saved.updatedAt) ?? updatedAt.toISOString(),
     });
   } catch {
     return fail({
@@ -385,16 +401,18 @@ export async function deleteUserSourceGrant(
 ): Promise<ResponseType<{ deleted: boolean }>> {
   const { t } = scopedTranslation.scopedT(locale);
   try {
-    const deleted = await db
-      .delete(agentUserSourceGrants)
-      .where(
-        and(
-          eq(agentUserSourceGrants.userId, input.userId),
-          eq(agentUserSourceGrants.source, input.source),
-        ),
-      )
-      .returning({ userId: agentUserSourceGrants.userId });
-    return success({ deleted: deleted.length > 0 });
+    return await withSourcePolicyLock(input.source, async (tx) => {
+      const deleted = await tx
+        .delete(agentUserSourceGrants)
+        .where(
+          and(
+            eq(agentUserSourceGrants.userId, input.userId),
+            eq(agentUserSourceGrants.source, input.source),
+          ),
+        )
+        .returning({ userId: agentUserSourceGrants.userId });
+      return success({ deleted: deleted.length > 0 });
+    });
   } catch {
     return fail({
       message: t("errors.internal.description"),

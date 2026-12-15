@@ -25,6 +25,7 @@ import { createAimlApi } from "../../providers/aiml-api";
 import { createFreedomGPT } from "../../providers/freedomgpt";
 import { createGabAI } from "../../providers/gab-ai";
 import { createNanoGPT } from "../../providers/nano-gpt";
+import type { ResolvedNativeRunPolicy } from "../../providers/native-agent/options/policy";
 import { createNativeAgent } from "../../providers/native-agent/provider";
 import type { NativeTurnSession } from "../../providers/native-agent/session";
 import { nativeWorkspaceRoot } from "../../providers/native-agent/workspace";
@@ -100,6 +101,7 @@ export class ProviderFactory {
     nativeMeter: NativeRunMeterPort | null = null,
     nativeSession?: NativeTurnSession,
     nativeRepository?: string,
+    nativePolicy?: ResolvedNativeRunPolicy,
   ):
     | ReturnType<
         | typeof createUncensoredAI
@@ -158,6 +160,7 @@ export class ProviderFactory {
           meter: nativeMeter,
           session: nativeSession,
           repository: nativeRepository,
+          policy: nativePolicy,
           workspaceRoot: nativeWorkspaceRoot(
             agentEnv.NATIVE_AGENT_WORKSPACE_ROOT,
           ),

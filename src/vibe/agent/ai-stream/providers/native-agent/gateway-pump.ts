@@ -59,6 +59,7 @@ export class NativeGatewayPump {
     request: RunToolCall;
     emit: (part: LanguageModelV4StreamPart) => void;
     endTurn: () => void;
+    recordCall?: (toolCallId: string, replied: boolean) => void;
   }): Promise<MCPToolCallResult> {
     const { request, emit, endTurn } = params;
     const { name, tool, arguments: args, signal } = request;
@@ -66,6 +67,7 @@ export class NativeGatewayPump {
       return result(this.t("errors.userDeclinedTool"), true);
     }
     const toolCallId = `${this.streamRunId}:${++this.sequence}`;
+    params.recordCall?.(toolCallId, false);
     const callAck = this.awaitAck(this.callAcks, toolCallId, signal);
     emit({
       type: "tool-call",
@@ -123,6 +125,9 @@ export class NativeGatewayPump {
       toolCallId,
     });
     const wrote = await resultAck;
+    if (wrote) {
+      params.recordCall?.(toolCallId, true);
+    }
     if (wrote?.stop) {
       endTurn();
     }

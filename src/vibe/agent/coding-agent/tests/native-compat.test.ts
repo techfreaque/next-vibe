@@ -1,0 +1,562 @@
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { afterEach, beforeEach, expect, it, spyOn } from "bun:test";
+import { makeHeadlessContext } from "next-vibe/core/execution-context";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { success } from "next-vibe/core/route/response.schema";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import { Platform } from "next-vibe/platforms/platforms";
+
+import { ChatModelId } from "../../ai-stream/models";
+import { AiStreamRepository } from "../../ai-stream/repository";
+import * as names from "../../ai-stream/run/names/repository";
+import codingEndpoints from "../definition";
+import { CodingAgentProvider } from "../enum";
+import { scopedTranslation } from "../i18n";
+import * as nativeCompat from "../native-compat";
+import {
+  CodingAgentRepository,
+  CodingAgentRouteRepository,
+} from "../repository";
+import * as control from "../runtime/control";
+import { writeMeta } from "../runtime/meta";
+import { AgentError, type RunningInfo } from "../types";
+
+const { t } = scopedTranslation.scopedT(defaultLocale);
+const logger = createEndpointLogger(false, defaultLocale);
+const user = {
+  isPublic: false,
+  id: crypto.randomUUID(),
+  leadId: crypto.randomUUID(),
+  roles: [UserPermissionRole.ADMIN],
+} satisfies Parameters<typeof nativeCompat.nativeCodingContext>[0]["user"];
+const savedEnv = {
+  PCV_SUBAGENTS_HOME: process.env.PCV_SUBAGENTS_HOME,
+  CODEX_MODEL: process.env.CODEX_MODEL,
+  CODEX_EFFORT: process.env.CODEX_EFFORT,
+  ANTHROPIC_MODEL: process.env.ANTHROPIC_MODEL,
+};
+
+function actor() {
+  const toolExecutionContext = makeHeadlessContext(undefined, undefined, "UTC");
+  return {
+    user,
+    locale: defaultLocale,
+    logger,
+    platform: Platform.CLI,
+    toolExecutionContext,
+  };
+}
+
+type Live = { info: RunningInfo; handlers: control.ControlHandlers };
+const live = new Map<string, Live>();
+const named = new Map<string, string>();
+let dir = "";
+
+const runAi = spyOn(AiStreamRepository, "runAndWait");
+const readNamed = spyOn(names, "readNamedThread");
+const findRunning = spyOn(control, "findRunning");
+const listRunning = spyOn(control, "listRunning");
+const serveControl = spyOn(control, "serveControl");
+const callAgent = spyOn(control, "callAgent");
+const readTail = spyOn(nativeCompat, "nativeCodingTail");
+const usesVibeCoder = spyOn(nativeCompat, "usesVibeCoder");
+
+const reply = (threadId: string, text: string) =>
+  success({
+    text,
+    threadId,
+    lastAiMessageId: null,
+    threadTitle: null,
+    threadCreatedAt: null,
+    promptTokens: 10,
+    completionTokens: 2,
+    creditCost: 0,
+    preCallResults: [],
+  });
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "coding-native-compat-"));
+  process.env.PCV_SUBAGENTS_HOME = dir;
+  delete process.env.CODEX_MODEL;
+  delete process.env.CODEX_EFFORT;
+  delete process.env.ANTHROPIC_MODEL;
+  readNamed.mockResolvedValue(undefined);
+  readTail.mockResolvedValue(undefined);
+  usesVibeCoder.mockResolvedValue(false);
+  findRunning.mockImplementation(async (_root, name) => live.get(name)?.info);
+  listRunning.mockImplementation(async () =>
+    [...live.values()].map(({ info }) => info),
+  );
+  serveControl.mockImplementation(async (_root, info, handlers) => {
+    const running: RunningInfo = {
+      ...info,
+      token: "0".repeat(48),
+      pid: process.pid,
+      port: 1,
+      startedAt: new Date().toISOString(),
+    };
+    live.set(info.name, { info: running, handlers });
+    return {
+      update: (threadId, cwd, provider) => {
+        Object.assign(running, { threadId, cwd, provider });
+      },
+      close: () => {
+        live.delete(info.name);
+      },
+    };
+  });
+  callAgent.mockImplementation(
+    async (_root, name, op, args, schema, ownerId) => {
+      const running = live.get(name);
+      if (
+        !running ||
+        (running.info.nativeOwnerId && running.info.nativeOwnerId !== ownerId)
+      ) {
+        return Promise.reject(new AgentError("not_found", "Not running"));
+      }
+      const value =
+        op === "interrupt"
+          ? { interrupted: await running.handlers.interrupt() }
+          : ((await running.handlers.say(
+              typeof args.message === "string" ? args.message : "",
+            )) ?? {});
+      return schema.parse(value);
+    },
+  );
+  runAi.mockImplementation(async ({ data, toolExecutionContext }) => {
+    const id =
+      (data.name ? named.get(data.name) : undefined) ?? crypto.randomUUID();
+    if (data.name) {
+      named.set(data.name, id);
+    }
+    await toolExecutionContext.emitPartialToolResult?.({ threadId: id });
+    return reply(id, `reply: ${data.prompt}`);
+  });
+});
+
+afterEach(async () => {
+  live.clear();
+  named.clear();
+  runAi.mockClear();
+  readTail.mockClear();
+  for (const [key, value] of Object.entries(savedEnv)) {
+    if (value === undefined) {
+      delete process.env[key];
+    } else {
+      process.env[key] = value;
+    }
+  }
+  await Bun.spawn(["find", dir, "-depth", "-delete"]).exited;
+});
+
+const submit = (data: typeof codingEndpoints.POST.types.RequestInput) =>
+  CodingAgentRouteRepository.run({
+    ...actor(),
+    data: codingEndpoints.POST.requestSchema.parse(data),
+    t,
+  });
+
+for (const [provider, model] of [
+  [CodingAgentProvider.CODEX, ChatModelId.NATIVE_CODEX_SOL],
+  [CodingAgentProvider.ANTIGRAVITY, ChatModelId.NATIVE_AGY_NEON],
+  [CodingAgentProvider.CLAUDE_CODE, ChatModelId.NATIVE_CLAUDE_SONNET],
+] as const) {
+  it(`sends ordinary ${provider} requests to ai-stream and preserves name, reply, tail and fresh`, async () => {
+    const name = "work";
+    const promptFile = join(dir, "brief.md");
+    writeFileSync(promptFile, "Read this brief\nAssess the change");
+
+    const original = await submit({
+      provider,
+      name,
+      promptFile,
+      taskTitle: "A named review",
+    });
+    expect(original).toMatchObject({
+      success: true,
+      data: {
+        nameOut: name,
+        status: "completed",
+        output: "reply: Read this brief\nAssess the change",
+      },
+    });
+    if (!original.success) {
+      return;
+    }
+    expect(runAi.mock.calls[0]?.[0]).toMatchObject({
+      data: {
+        model,
+        taskTitle: "A named review",
+        prompt: "Read this brief\nAssess the change",
+      },
+      nativePolicy: { repository: process.cwd(), sandbox: "workspace-write" },
+    });
+
+    const resumed = await submit({ name, prompt: "Continue the review" });
+    expect(resumed).toMatchObject({
+      success: true,
+      data: {
+        threadId: original.data.threadId,
+        output: "reply: Continue the review",
+      },
+    });
+    expect(runAi.mock.calls[1]?.[0].data.name).toBe(
+      runAi.mock.calls[0]?.[0].data.name,
+    );
+    const fresh = await submit({ name, fresh: true, prompt: "Start again" });
+    expect(fresh).toMatchObject({
+      success: true,
+      data: { output: "reply: Start again" },
+    });
+    expect(fresh.success && fresh.data.threadId).not.toBe(
+      original.data.threadId,
+    );
+    expect(runAi.mock.calls[2]?.[0].data.name).not.toBe(
+      runAi.mock.calls[0]?.[0].data.name,
+    );
+
+    const context = nativeCompat.nativeCodingContext(actor());
+    const listed = await CodingAgentRepository.list(
+      { name, lines: 0 },
+      t,
+      context,
+    );
+    expect(listed).toMatchObject({
+      success: true,
+      data: {
+        lastMessage: "reply: Start again",
+        tail: "",
+        agents: [{ name, provider, status: "completed" }],
+      },
+    });
+    expect(
+      await CodingAgentRepository.list({ name, lines: 1 }, t, context),
+    ).toMatchObject({
+      success: true,
+      data: { tail: "reply: Start again" },
+    });
+    expect(await CodingAgentRepository.list({ name }, t)).toMatchObject({
+      success: false,
+    });
+    expect(
+      await CodingAgentRepository.interrupt({ name }, t, context),
+    ).toMatchObject({
+      success: true,
+      data: { interrupted: false },
+    });
+  });
+}
+
+it("keeps running legacy sessions addressable through list, say and interrupt", async () => {
+  const name = "old-agent";
+  const provider = CodingAgentProvider.CODEX;
+  writeMeta(dir, name, {
+    threadId: "provider-session",
+    provider,
+    last: {
+      status: "completed",
+      finishedAt: new Date().toISOString(),
+      message: "Earlier reply",
+    },
+  });
+  const messages: string[] = [];
+  let stopped = false;
+  await control.serveControl(
+    dir,
+    { name, threadId: "provider-session", cwd: dir, provider },
+    {
+      say: async (message) => {
+        messages.push(message);
+      },
+      interrupt: async () => {
+        stopped = true;
+        return true;
+      },
+      tail: () => "",
+    },
+  );
+
+  expect(
+    await submit({ name, provider, prompt: "Do another job" }),
+  ).toMatchObject({
+    success: false,
+  });
+  expect(runAi).not.toHaveBeenCalled();
+  const context = nativeCompat.nativeCodingContext(actor());
+  expect(
+    await CodingAgentRepository.list({ name, lines: 0 }, t, context),
+  ).toMatchObject({
+    success: true,
+    data: {
+      agents: [
+        { name, provider, threadId: "provider-session", status: "running" },
+      ],
+      lastMessage: "Earlier reply",
+    },
+  });
+  const file = join(dir, "message.md");
+  writeFileSync(file, "Keep the old provider session");
+  expect(
+    await CodingAgentRepository.say(
+      { name, messageFile: file },
+      t,
+      undefined,
+      context,
+    ),
+  ).toMatchObject({
+    success: true,
+    data: { delivered: true },
+  });
+  expect(
+    await CodingAgentRepository.interrupt({ name }, t, context),
+  ).toMatchObject({
+    success: true,
+    data: { interrupted: true },
+  });
+  expect(messages).toEqual(["Keep the old provider session"]);
+  expect(stopped).toBe(true);
+});
+
+it("keeps a legacy launch in control of its name before it writes metadata", async () => {
+  const name = "starting-legacy";
+  const provider = CodingAgentProvider.ANTIGRAVITY;
+  await control.serveControl(
+    dir,
+    { name, threadId: "", cwd: dir, provider },
+    {
+      say: async () => undefined,
+      interrupt: async () => true,
+      tail: () => "",
+    },
+  );
+  expect(
+    await submit({ name, provider, fresh: true, prompt: "Another job" }),
+  ).toMatchObject({ success: false });
+  expect(runAi).not.toHaveBeenCalled();
+  const context = nativeCompat.nativeCodingContext(actor());
+  expect(
+    await CodingAgentRepository.interrupt({ name }, t, context),
+  ).toMatchObject({
+    success: true,
+    data: { interrupted: true },
+  });
+});
+
+it("resumes idle Codex and queues idle Claude for the next turn", async () => {
+  const context = nativeCompat.nativeCodingContext(actor());
+  const codex = { name: "codex-work", provider: CodingAgentProvider.CODEX };
+  const claude = {
+    name: "claude-work",
+    provider: CodingAgentProvider.CLAUDE_CODE,
+  };
+  const first = await submit({ ...codex, prompt: "First Codex turn" });
+  expect(first.success).toBe(true);
+  expect(
+    await CodingAgentRepository.say(
+      { name: codex.name, message: "Second Codex turn" },
+      t,
+      undefined,
+      context,
+    ),
+  ).toMatchObject({
+    success: true,
+    data: { delivered: true },
+  });
+  expect(runAi.mock.calls[1]?.[0].data.name).toBe(
+    runAi.mock.calls[0]?.[0].data.name,
+  );
+
+  await submit({ ...claude, prompt: "First Claude turn" });
+  expect(
+    await CodingAgentRepository.say(
+      { name: claude.name, message: "Queued instruction" },
+      t,
+      undefined,
+      context,
+    ),
+  ).toMatchObject({
+    success: true,
+    data: { delivered: false, queued: true },
+  });
+  expect(runAi.mock.calls).toHaveLength(3);
+  await submit({ name: claude.name, prompt: "Second Claude turn" });
+  expect(runAi.mock.calls[3]?.[0].data.prompt).toContain("Queued instruction");
+  await submit({ name: claude.name, prompt: "Third Claude turn" });
+  expect(runAi.mock.calls[4]?.[0].data.prompt).toBe("Third Claude turn");
+});
+
+it("propagates native interrupt to the ai-stream abort signal", async () => {
+  const context = nativeCompat.nativeCodingContext(actor());
+  let entered = (): void => undefined;
+  const started = new Promise<void>((resolve) => {
+    entered = resolve;
+  });
+  runAi.mockImplementation(async ({ toolExecutionContext }) => {
+    const id = crypto.randomUUID();
+    await toolExecutionContext.emitPartialToolResult?.({ threadId: id });
+    entered();
+    await new Promise<void>((resolve) => {
+      if (toolExecutionContext.abortSignal.aborted) {
+        resolve();
+      } else {
+        toolExecutionContext.abortSignal.addEventListener(
+          "abort",
+          () => resolve(),
+          { once: true },
+        );
+      }
+    });
+    return reply(id, "Partial reply");
+  });
+  const pending = submit({
+    provider: CodingAgentProvider.CODEX,
+    name: "interrupt-me",
+    prompt: "Wait",
+  });
+  await started;
+  expect(
+    await CodingAgentRepository.interrupt({ name: "interrupt-me" }, t, context),
+  ).toMatchObject({
+    success: true,
+    data: { interrupted: true },
+  });
+  expect(await pending).toMatchObject({
+    success: true,
+    data: { status: "interrupted", output: "Partial reply" },
+  });
+});
+
+it("keeps configured Codex effort on the native path and persists supported overrides", async () => {
+  const name = "codex-options";
+  process.env.CODEX_EFFORT = "high";
+  await submit({
+    provider: CodingAgentProvider.CODEX,
+    name,
+    prompt: "Start work",
+  });
+  expect(runAi.mock.calls[0]?.[0].nativePolicy).toMatchObject({
+    effort: "high",
+    sandbox: "workspace-write",
+  });
+  expect(
+    (
+      await submit({
+        name,
+        prompt: "Review this",
+        effort: "medium",
+        sandbox: "read-only",
+      })
+    ).success,
+  ).toBe(true);
+  expect(runAi.mock.calls[1]?.[0].nativePolicy).toMatchObject({
+    effort: "medium",
+    sandbox: "read-only",
+    network: "off",
+  });
+  await submit({ name, prompt: "Continue with the same policy" });
+  expect(runAi.mock.calls[2]?.[0].nativePolicy).toMatchObject({
+    effort: "medium",
+    sandbox: "read-only",
+    network: "off",
+  });
+});
+
+it("rejects unsupported native provider modes before launching a turn", async () => {
+  const rejected = await submit({
+    provider: CodingAgentProvider.ANTIGRAVITY,
+    name: "agy-readonly",
+    prompt: "Review",
+    sandbox: "read-only",
+  });
+  expect(rejected.success).toBe(false);
+  expect(rejected.success ? "" : rejected.message).toContain(
+    'does not support sandbox "read-only"',
+  );
+  expect(runAi).not.toHaveBeenCalled();
+});
+
+it("uses native Codex for a new name with no provider", async () => {
+  const result = await submit({ name: "default-named", prompt: "Review this" });
+  expect(result).toMatchObject({
+    success: true,
+    data: { nameOut: "default-named", output: "reply: Review this" },
+  });
+  expect(runAi.mock.calls[0]?.[0].data.model).toBe(
+    ChatModelId.NATIVE_CODEX_SOL,
+  );
+});
+
+it("preserves unnamed response and list visibility for all three providers", async () => {
+  for (const [provider, model] of [
+    [CodingAgentProvider.CODEX, ChatModelId.NATIVE_CODEX_SOL],
+    [CodingAgentProvider.ANTIGRAVITY, ChatModelId.NATIVE_AGY_NEON],
+  ] as const) {
+    const result = await submit({ provider, prompt: "Review the example" });
+    expect(result).toMatchObject({
+      success: true,
+      data: { output: "reply: Review the example", status: "completed" },
+    });
+    if (result.success) {
+      expect(result.data.nameOut).toStartWith(`${provider}-`);
+    }
+    expect(runAi.mock.lastCall?.[0].data.model).toBe(model);
+  }
+
+  const claude = await submit({ name: "Review the example" });
+  expect(claude).toMatchObject({
+    success: true,
+    data: { output: "reply: Review the example" },
+  });
+  if (claude.success) {
+    expect(Object.keys(claude.data).toSorted()).toEqual([
+      "durationMs",
+      "output",
+    ]);
+  }
+  expect(runAi.mock.lastCall?.[0].data).toMatchObject({
+    model: ChatModelId.NATIVE_CLAUDE_SONNET,
+    name: undefined,
+  });
+  const result = await CodingAgentRouteRepository.list({
+    ...actor(),
+    data: {},
+    t,
+  });
+  expect(
+    result.success &&
+      result.data.agents.map((entry) => entry.provider).toSorted(),
+  ).toEqual([CodingAgentProvider.ANTIGRAVITY, CodingAgentProvider.CODEX]);
+});
+
+it("uses saved chat events for a named native tail and skips them at lines=0", async () => {
+  const name = "saved-events";
+  await submit({ name, prompt: "Review the example" });
+  readTail.mockResolvedValue("- native:codex:command");
+  const result = await CodingAgentRouteRepository.list({
+    ...actor(),
+    data: { name, lines: 1 },
+    t,
+  });
+  expect(result).toMatchObject({
+    success: true,
+    data: {
+      tail: "- native:codex:command",
+      lastMessage: "reply: Review the example",
+    },
+  });
+  expect(readTail.mock.calls[0]?.[2]).toBe(1);
+  const last = await CodingAgentRouteRepository.list({
+    ...actor(),
+    data: { name, lines: 0 },
+    t,
+  });
+  expect(last).toMatchObject({
+    success: true,
+    data: { tail: "", lastMessage: "reply: Review the example" },
+  });
+  expect(readTail).toHaveBeenCalledTimes(1);
+});

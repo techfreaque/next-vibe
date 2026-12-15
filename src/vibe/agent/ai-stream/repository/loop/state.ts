@@ -18,6 +18,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
+import type { PacingRunKey } from "../../../usage-policy/reservations";
 import type { ChatModelId, ChatModelOption } from "../../models";
 import type { NativeTurnSession } from "../../providers/native-agent/session";
 import type { OpenUncensoredCharge } from "../../providers/openuncensored";
@@ -85,6 +86,8 @@ export interface StreamLoopParams {
    * charge and sizes the turn-wide credit grant. Absent for other models.
    */
   nativeMeter?: NativeRunMeter | null;
+  /** Present only after this loop owns a durable native source reservation. */
+  nativePacingReservation?: PacingRunKey;
   /** Receives the SDK's final step usage, including steps with no visible output. */
   onModelStepUsage?:
     | ((step: ModelStepUsage, requestStartedAt: number | undefined) => void)

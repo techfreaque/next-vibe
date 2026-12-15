@@ -2,10 +2,8 @@
  * One real native Claude turn through the whole loop, recorded once as a parts
  * fixture (`http-cache/native-claude-turn/`) and replayed from then on: no CLI
  * process, no network, no quota. Asserts the turn's answer, the native
- * built-in tool row (`native:claude:Write`) and a metered charge.
+ * built-in tool row (`native:claude:Write`) and a zero-cash owner subscription receipt.
  *
- * Re-record (paid, needs `claude` logged in as the instance owner): delete
- * ONLY the ordinal's `-res.json` pair and run without VIBE_FIXTURE_REPLAY_ONLY.
  */
 
 import { afterEach, expect, it } from "bun:test";
@@ -18,6 +16,7 @@ import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/re
 import { DefaultFolderId } from "../../../../../core/execution-context";
 import { chatMessages, chatThreads } from "../../../../chat/db";
 import { ChatMessageRole } from "../../../../chat/enum";
+import { agentUsageLedger } from "../../../../usage-meter/db";
 import { sumGroupCreditCost } from "../../../../chat/threads/[threadId]/messages/widget/message-grouping";
 import { NO_SKILL_ID } from "../../../../skills/constants";
 import { ChatModelId } from "../../../models";
@@ -44,17 +43,26 @@ it("runs one native Claude turn with a built-in tool and replays it", async () =
   const logger = createEndpointLogger(false, defaultLocale);
   const { t } = scopedTranslation.scopedT(defaultLocale);
   const keepThread = process.env["NATIVE_TURN_KEEP_THREAD"] === "1";
-  const admin = keepThread ? await resolveTestAdminUser() : await createNativeTestAdmin(cleanups);
+  const admin = keepThread
+    ? await resolveTestAdminUser()
+    : await createNativeTestAdmin(cleanups);
 
   const threadId = crypto.randomUUID();
   cleanups.push(async () => {
     await db.delete(fixtures).where(eq(fixtures.threadId, threadId));
     // Keep the thread to look at it in the browser (local dev DB only).
     if (!keepThread) {
+      await db
+        .delete(agentUsageLedger)
+        .where(eq(agentUsageLedger.threadId, threadId));
       await db.delete(chatThreads).where(eq(chatThreads.id, threadId));
     }
   });
-  await seedFixtureThread(threadId, await nativeReplayPrefix(PREFIX, cleanups), false);
+  const prefix =
+    process.env["NATIVE_TURN_RECORD"] === "1"
+      ? PREFIX
+      : await nativeReplayPrefix(PREFIX, cleanups);
+  await seedFixtureThread(threadId, prefix, false);
 
   const result = await AiStreamRepository.createAiStream({
     awaitResult: true,
@@ -110,7 +118,16 @@ it("runs one native Claude turn with a built-in tool and replays it", async () =
     (message) => message.role === ChatMessageRole.ASSISTANT,
   );
   expect(assistant.length).toBeGreaterThan(0);
-  // Billed by the native meter at the token price list (replay: the step's
-  // finish usage; live: every hidden request), never from the CLI's cost.
-  expect(sumGroupCreditCost(messages) ?? 0).toBeGreaterThan(0);
+  expect(sumGroupCreditCost(messages) ?? 0).toBe(0);
+  const receipts = await db
+    .select()
+    .from(agentUsageLedger)
+    .where(eq(agentUsageLedger.threadId, threadId));
+  expect(receipts).toHaveLength(1);
+  expect(receipts[0]?.entry).toMatchObject({
+    source: { kind: "subscription" },
+    cashCost: { basis: "subscription", usd: 0 },
+    settlement: "completed-turn",
+  });
+  expect(receipts[0]?.listValueUsd ?? 0).toBeGreaterThan(0);
 }, 300_000);

@@ -63,6 +63,10 @@ const payloadSchema = z.object({ payload: z.string() });
 const controlIntentRowSchema = payloadSchema.extend({
   status: nativeControlStatusSchema.nullable(),
 });
+const gatewayReplySchema = z.object({
+  call_id: z.string(),
+  reply_sequence: z.number(),
+});
 const PAGE_SIZE = 128;
 
 export class NativeRunJournal {
@@ -90,6 +94,10 @@ export class NativeRunJournal {
         status TEXT
       );
       CREATE TABLE app_run (payload TEXT NOT NULL);
+      CREATE TABLE gateway_calls (
+        call_id TEXT PRIMARY KEY,
+        reply_sequence INTEGER
+      );
       CREATE TABLE steer_intents (request_id TEXT PRIMARY KEY, payload TEXT NOT NULL);
       CREATE TRIGGER record_steer AFTER UPDATE OF status ON controls
         WHEN NEW.kind = 'steer' AND NEW.status = 'accepted' AND OLD.status IS NULL
@@ -157,6 +165,53 @@ export class NativeRunJournal {
     return !!this.db
       .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?")
       .get(name);
+  }
+
+  /** The writer records admission before dispatch and a reply after DB acknowledgement. */
+  recordGatewayCall(callId: string, replied: boolean): void {
+    if (!this.hasTable("gateway_calls")) {
+      return;
+    }
+    if (replied) {
+      this.db
+        .prepare(`
+        UPDATE gateway_calls SET reply_sequence = (SELECT coalesce(max(sequence), 0) FROM records)
+        WHERE call_id = ? AND reply_sequence IS NULL
+      `)
+        .run(callId);
+      return;
+    }
+    this.db
+      .prepare("INSERT OR IGNORE INTO gateway_calls (call_id) VALUES (?)")
+      .run(callId);
+  }
+
+  gatewayState(): {
+    pending: boolean;
+    lastReply: { callId: string; sequence: number } | null;
+  } {
+    if (!this.hasTable("gateway_calls")) {
+      return { pending: false, lastReply: null };
+    }
+    const pending = !!this.db
+      .prepare(
+        "SELECT 1 FROM gateway_calls WHERE reply_sequence IS NULL LIMIT 1",
+      )
+      .get();
+    const saved = gatewayReplySchema.safeParse(
+      this.db
+        .prepare(`
+      SELECT call_id, (SELECT max(reply_sequence) FROM gateway_calls) AS reply_sequence
+      FROM gateway_calls WHERE reply_sequence IS NOT NULL ORDER BY rowid DESC LIMIT 1
+    `)
+        .get(),
+    ).data;
+    return {
+      pending,
+      lastReply: saved
+        ? { callId: saved.call_id, sequence: saved.reply_sequence }
+        : null,
+    };
   }
 
   appRun(): NativeAppRun | null {

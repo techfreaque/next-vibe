@@ -54,6 +54,7 @@ import {
   worstCaseOutputTokenCost,
 } from "../core/output-cost-cap";
 import { stepOutputTokenLimit } from "../core/output-token-limit";
+import { finishNativePacingReservation } from "./native-admission";
 import type { StreamLoopState } from "./state";
 import { TokenAccumulator } from "./token-accumulator";
 
@@ -484,6 +485,7 @@ export class TurnCreditHolds {
         | "locale"
         | "logger"
         | "nativeMeter"
+        | "nativePacingReservation"
         | "streamAbortController"
         | "t"
         | "threadId"
@@ -773,6 +775,7 @@ export class TurnCreditHolds {
 
   async settleNativeRun(): Promise<number | undefined> {
     const reserved = await this.native?.settle();
+    await this.finishNativePacing();
     const measured = this.state.p.nativeMeter?.liveCredits() ?? 0;
     if (reserved !== undefined && reserved + 1e-9 < measured) {
       const { logger, model, threadId } = this.state.p;
@@ -788,6 +791,25 @@ export class TurnCreditHolds {
       );
     }
     return reserved;
+  }
+
+  private async finishNativePacing(): Promise<void> {
+    const { nativeMeter, nativePacingReservation, logger, locale } =
+      this.state.p;
+    if (!nativeMeter || !nativePacingReservation) {
+      return;
+    }
+    await nativeMeter.waitForLiveTurn();
+    const reading = nativeMeter.reading();
+    const persisted = await finishNativePacingReservation(
+      nativePacingReservation,
+      nativeMeter.hasLiveTurn && reading.requestCount === 0 ? null : reading,
+      locale,
+      logger,
+    );
+    if (persisted) {
+      delete this.state.p.nativePacingReservation;
+    }
   }
 
   /** Only decreases the parent's own holds, atomically across all chunks. */
@@ -936,6 +958,7 @@ export class TurnCreditHolds {
       ctx.dbWriter.creditHoldIds.splice(0),
       logger,
     );
+    await this.finishNativePacing();
   }
 
   /**

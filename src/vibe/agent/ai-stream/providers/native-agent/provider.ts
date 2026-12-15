@@ -19,12 +19,17 @@ import type { NativeEvent } from "../../../coding-agent/runtime/native-events";
 import { StructuredRun } from "../../../coding-agent/runtime/structured-run";
 import type { RunResult } from "../../../coding-agent/types";
 import { LocalStreamRuns } from "../../repository/core/local-stream-runs";
-import type { NativeRunMeterPort } from "../../repository/core/native-run-meter";
+import {
+  type NativeRunMeterPort,
+  nativeTurnCostEvent,
+} from "../../repository/core/native-run-meter";
 import { withPartsFixture } from "../../testing/claude-code-fixture-store";
 import { logProviderRequest } from "../shared/debug-file-logger";
 import { appendClaudeHistory, claudeTranscriptMatches } from "./claude-session";
 import { createNativeCliRunner } from "./cli-runners";
 import { isAvailableOpenCodeRoute } from "./open-code/catalog";
+import { prepareClaudeNativeLaunch } from "./options/claude";
+import type { ResolvedNativeRunPolicy } from "./options/policy";
 import { NativePartsMapper } from "./parts-mapper";
 import { nativePromptTurns, type SeedAttachment } from "./seed-transcript";
 import type { NativeTurnSession } from "./session";
@@ -38,6 +43,7 @@ import {
   controlNativeWorker,
   followNativeWorker,
   type NativeWorkerTarget,
+  openNativeWorkerJournal,
   startNativeWorker,
 } from "./supervision/client";
 import type { NativeLaunch } from "./supervision/protocol";
@@ -55,6 +61,7 @@ export interface NativeRunContext {
   meter?: NativeRunMeterPort | null | undefined;
   session?: NativeTurnSession | undefined;
   repository?: string | undefined;
+  policy?: ResolvedNativeRunPolicy | undefined;
   /** Root of thread workspaces and run folders. */
   workspaceRoot: string;
 }
@@ -200,6 +207,20 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
           controller.close();
           return;
         }
+        const policy = nativeRun.policy;
+        if (
+          policy &&
+          (policy.cli !== parsed.cli || policy.model !== parsed.model)
+        ) {
+          controller.enqueue({
+            type: "error",
+            error: new Error(
+              "The native launch policy does not match the provider model.",
+            ),
+          });
+          controller.close();
+          return;
+        }
         const inferenceOnly = parsed.cli === "open-code";
         const runId = crypto.randomUUID();
         const dirs = createRunDirs(
@@ -213,6 +234,7 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
         nativeRun.meter?.liveTurnStarted?.();
         let attachmentIndex = 0;
         let gateway: RunToolGateway | undefined;
+        let workerTarget: NativeWorkerTarget | undefined;
         let gatewayEnded = false;
         let interrupt: (() => Promise<boolean>) | undefined;
         try {
@@ -266,14 +288,16 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                 };
               })();
           const system = nativeSystemPrompt(options.prompt);
-          nativeRun.meter?.noteSeedChars(
+          const seedChars = (input: {
+            prompt: string;
+            history: NativeHistoryTurn[];
+          }): number =>
             system.length +
-              seed.prompt.length +
-              seed.history.reduce(
-                (total, turn) => total + turn.content.length,
-                0,
-              ),
-          );
+            input.prompt.length +
+            input.history.reduce(
+              (total, turn) => total + turn.content.length,
+              0,
+            );
           if (!inferenceOnly) {
             logProviderRequest(
               "native-agent",
@@ -292,18 +316,15 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
               ),
             );
           }
-          const onEvent = (event: NativeEvent, observeSession = true): void => {
+          const onEvent = (
+            event: NativeEvent,
+            priorCostUsd: number | undefined,
+            observeSession = true,
+          ): void => {
             if (observeSession && !inferenceOnly) {
               nativeRun.session?.observe(event);
             }
-            const priorCost = resumed?.cumulativeCostUsd;
-            const currentEvent =
-              event.type === "turn-end" &&
-              event.costUsd !== undefined &&
-              priorCost !== null &&
-              priorCost !== undefined
-                ? { ...event, costUsd: Math.max(0, event.costUsd - priorCost) }
-                : event;
+            const currentEvent = nativeTurnCostEvent(event, priorCostUsd);
             nativeRun.meter?.observe(currentEvent);
             if (
               gatewayEnded &&
@@ -329,6 +350,15 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
               call: (request) =>
                 pump.dispatch({
                   request,
+                  recordCall: (toolCallId, replied) => {
+                    const journal =
+                      workerTarget && openNativeWorkerJournal(workerTarget);
+                    try {
+                      journal?.recordGatewayCall(toolCallId, replied);
+                    } finally {
+                      journal?.close();
+                    }
+                  },
                   emit: (part) => {
                     if (!consumerCancelled) {
                       controller.enqueue(part);
@@ -386,10 +416,22 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
           const execute = async (
             launch: NativeLaunch,
             attempt: 0 | 1,
+            chars: number,
           ): Promise<Pick<RunResult, "status" | "threadId">> => {
+            const priorCostUsd =
+              attempt === 0
+                ? (resumed?.cumulativeCostUsd ?? undefined)
+                : undefined;
+            nativeRun.meter?.noteSeedChars(chars);
+            const observe = (event: NativeEvent): void =>
+              onEvent(event, priorCostUsd);
             const target = supervisedTarget(attempt);
             if (target) {
-              const started = startNativeWorker(target, launch);
+              workerTarget = target;
+              const started = startNativeWorker(target, launch, {
+                seedChars: chars,
+                priorCostUsd,
+              });
               const requestId = crypto.randomUUID();
               interrupt = async (): Promise<boolean> => {
                 await started;
@@ -438,7 +480,7 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                     } else if (entry.type === "turn-end") {
                       ended = entry;
                     } else {
-                      onEvent(entry);
+                      observe(entry);
                     }
                   },
                 });
@@ -460,7 +502,7 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                 // A steer can change the CLI's history without changing the branch.
                 // Keep its checkpoint dirty so the next run seeds from the chat.
                 if (ended) {
-                  onEvent(ended, !steered);
+                  onEvent(ended, priorCostUsd, !steered);
                 }
                 return result;
               } finally {
@@ -475,17 +517,19 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                     {
                       bin: claudeBin,
                       provider: CodingAgentProvider.CLAUDE_CODE,
-                      args: claudeNativeArgs({
-                        ...launch,
-                        systemPromptFile: writeRunFile(
-                          runDir,
-                          "system.md",
-                          system,
-                        ),
-                        ...(runGateway
-                          ? { mcpConfigFile: claudeMcpConfig(runGateway) }
-                          : {}),
-                      }),
+                      args:
+                        launch.args ??
+                        claudeNativeArgs({
+                          ...launch,
+                          systemPromptFile: writeRunFile(
+                            runDir,
+                            "system.md",
+                            system,
+                          ),
+                          ...(runGateway
+                            ? { mcpConfigFile: claudeMcpConfig(runGateway) }
+                            : {}),
+                        }),
                       env: {
                         NODE_ENV: process.env.NODE_ENV,
                         HOME: process.env.HOME,
@@ -502,7 +546,7 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                           process.env.FAKE_CLAUDE_RECORD_SESSION,
                       },
                       progress: (): void => undefined,
-                      onEvent,
+                      onEvent: observe,
                       stdin: launch.prompt,
                     },
                     { cwd: workspace, name: "native", prompt: launch.prompt },
@@ -510,7 +554,7 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                 : createNativeCliRunner({
                     ...launch,
                     mcpServers: runGateway ? [runGateway.mcpServer] : [],
-                    onEvent,
+                    onEvent: observe,
                   });
             interrupt = (): Promise<boolean> => currentRun.interrupt();
             const onAbort = (): void => {
@@ -552,18 +596,35 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
               model: parsed.model,
               history: seed.history,
             });
-            writeRunFile(runDir, "system.md", system);
-            if (runGateway) {
-              claudeMcpConfig(runGateway);
+            const systemPromptFile = writeRunFile(runDir, "system.md", system);
+            const mcpConfigFile = runGateway && claudeMcpConfig(runGateway);
+            const resume = !!resumed || seed.history.length > 0;
+            const budgetUsd = nativeRun.meter?.budgetUsd() ?? null;
+            const prepared =
+              policy &&
+              prepareClaudeNativeLaunch({
+                policy,
+                runDir,
+                workspace,
+                sessionId,
+                resume,
+                systemPromptFile,
+                mcpConfigFile,
+                budgetUsd,
+              });
+            if (prepared && !prepared.success) {
+              await Promise.reject(new Error(prepared.message));
+              return;
             }
             launch = {
               ...baseLaunch,
               cli: "claude",
               prompt: seed.prompt,
               sessionId,
-              resume: !!resumed || seed.history.length > 0,
-              budgetUsd: nativeRun.meter?.budgetUsd() ?? null,
+              resume,
+              budgetUsd,
               scratch: nativeRun.repository === undefined,
+              args: prepared ? [...prepared.data.args] : undefined,
             };
           } else if (parsed.cli === "open-code") {
             launch = {
@@ -581,15 +642,23 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
               system,
               resumeSessionId: resumed?.sessionId ?? undefined,
               resumeCursor: resumed?.cursor,
+              policy: policy && {
+                cli: parsed.cli,
+                model: policy.model,
+                sandbox: policy.sandbox,
+                network: policy.network,
+                effort: policy.effort,
+              },
             };
           }
-          const result = await execute(launch, 0).catch(
+          const result = await execute(launch, 0, seedChars(seed)).catch(
             async (error: Error) => {
               if (
                 !(
                   error instanceof CodexResumeMismatchError ||
                   error instanceof AntigravityResumeMismatchError
                 ) ||
+                (launch.cli !== "codex" && launch.cli !== "agy") ||
                 !nativeRun.session ||
                 abortSignal.aborted
               ) {
@@ -600,25 +669,15 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                 nativeRun.session.fullHistory,
                 storeAttachment,
               );
-              nativeRun.meter?.noteSeedChars(
-                system.length +
-                  fresh.prompt.length +
-                  fresh.history.reduce(
-                    (total, turn) => total + turn.content.length,
-                    0,
-                  ),
-              );
               return execute(
                 {
-                  ...baseLaunch,
-                  cli:
-                    error instanceof AntigravityResumeMismatchError
-                      ? "agy"
-                      : "codex",
+                  ...launch,
                   ...fresh,
-                  system,
+                  resumeSessionId: undefined,
+                  resumeCursor: undefined,
                 },
                 1,
+                seedChars(fresh),
               );
             },
           );

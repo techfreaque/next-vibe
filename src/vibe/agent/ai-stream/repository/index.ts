@@ -85,6 +85,7 @@ import { SkillsRepository } from "../../skills/repository";
 import { isDirectOwnerInteractive } from "../../usage-policy/classification";
 import type { VideoGenModelSelection } from "../../video-generation/models";
 import { getChatModelById } from "../models";
+import type { ResolvedNativeRunPolicy } from "../providers/native-agent/options/policy";
 import { NativeTurnSession } from "../providers/native-agent/session";
 import { resolveNativeRepository } from "../providers/native-agent/workspace";
 import { headlessPlacement } from "../run/child-placement";
@@ -256,6 +257,8 @@ export interface CreateAiStreamParams {
   toolsContext?: ToolExecutionContext;
   /** Parent stream's abort signal - sub-stream aborts when parent does. */
   parentAbortSignal?: AbortSignal;
+  /** Validated policy selected by an authenticated local native caller. */
+  nativePolicy?: ResolvedNativeRunPolicy;
   /**
    * Set when a scheduled task runs this stream. Rides the stream's
    * toolExecutionContext so every billed step lands in the task spend ledger
@@ -451,6 +454,7 @@ export class AiStreamRepository {
     user,
     t: aiStreamT,
     toolExecutionContext,
+    nativePolicy,
   }: {
     data: AiStreamRunPostRequestOutput;
     locale: CountryLanguage;
@@ -458,6 +462,7 @@ export class AiStreamRepository {
     user: JwtPayloadType;
     t: AiStreamT;
     toolExecutionContext: ToolExecutionContext;
+    nativePolicy?: ResolvedNativeRunPolicy;
   }): Promise<ResponseType<AiStreamRunPostResponseOutput>> {
     // Generic dispatch regenerates a role-filtered schema. Validate its output
     // before any pre-call can execute, including on direct repository calls.
@@ -933,6 +938,7 @@ export class AiStreamRepository {
         subAgentDepth: subAgentDepth + 1,
         onThreadCreated,
         parentAbortSignal,
+        nativePolicy,
         maxToolCalls,
         availableToolsOverride: requestAvailableTools,
         pinnedToolsOverride: requestPinnedTools,
@@ -1123,6 +1129,7 @@ export class AiStreamRepository {
       turnCreditLimitOverride,
       headlessIntake,
       onThreadCreated,
+      nativePolicy,
       deferredWakeUpPayload,
       explicitParentMessageId,
       parentThreadId,
@@ -2700,11 +2707,14 @@ export class AiStreamRepository {
               undefined,
               nativeMeter,
               nativeSession,
-              resolveNativeRepository({
-                scopes: agentEnv.NATIVE_AGENT_REPO_SCOPES,
-                threadId: threadResultThreadId,
-                skillId: data.skill,
-              }),
+              nativePolicy
+                ? nativePolicy.repository
+                : resolveNativeRepository({
+                    scopes: agentEnv.NATIVE_AGENT_REPO_SCOPES,
+                    threadId: threadResultThreadId,
+                    skillId: data.skill,
+                  }),
+              nativePolicy,
             );
           }
 

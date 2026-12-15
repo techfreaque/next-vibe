@@ -1,0 +1,88 @@
+{
+  "type": "parts",
+  "modelId": "codex:gpt-6.2-sol",
+  "parts": [
+    {
+      "type": "stream-start",
+      "warnings": []
+    },
+    {
+      "type": "tool-call",
+      "toolName": "execute-tool",
+      "toolCallId": "call-1",
+      "input": "{\"toolName\":\"tool-help\",\"input\":{\"toolName\":\"rename-thread\"}}",
+      "providerExecuted": true
+    },
+    {
+      "type": "tool-result",
+      "result": null,
+      "toolName": "execute-tool",
+      "toolCallId": "call-1"
+    },
+    {
+      "type": "tool-call",
+      "toolName": "execute-tool",
+      "toolCallId": "call-2",
+      "input": "{\"toolName\":\"rename-thread\",\"input\":{\"title\":\"Codeword Recall\",\"description\":\"The user supplied a codeword and asked for it to be repeated exactly.\"}}",
+      "providerExecuted": true
+    },
+    {
+      "type": "tool-result",
+      "result": null,
+      "toolName": "execute-tool",
+      "toolCallId": "call-2"
+    },
+    {
+      "type": "text-start",
+      "id": "text-1"
+    },
+    {
+      "type": "text-delta",
+      "id": "text-1",
+      "delta": "S"
+    },
+    {
+      "type": "text-delta",
+      "id": "text-1",
+      "delta": "OLUM"
+    },
+    {
+      "type": "text-delta",
+      "id": "text-1",
+      "delta": "BER"
+    },
+    {
+      "type": "text-end",
+      "id": "text-1"
+    },
+    {
+      "type": "finish",
+      "finishReason": {
+        "unified": "stop",
+        "raw": "completed"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 93157,
+          "noCache": 741,
+          "cacheRead": 92416,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 174
+        },
+        "raw": {
+          "input_tokens": 741,
+          "output_tokens": 174,
+          "cache_read_input_tokens": 92416,
+          "cache_creation_input_tokens": 0
+        }
+      },
+      "providerMetadata": {
+        "native-agent": {
+          "cli": "codex"
+        }
+      }
+    }
+  ]
+}

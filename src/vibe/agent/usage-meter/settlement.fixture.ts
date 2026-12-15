@@ -1,52 +1,50 @@
-import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import {
-  type ResponseType,
-  success,
-} from "next-vibe/core/route/response.schema";
+import { makeHeadlessContext } from "next-vibe/core/execution-context";
+import type { ResponseType } from "next-vibe/core/route/response.schema";
+import type { WidgetData } from "next-vibe/core/utils/json";
+import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
-import type { EndpointLogger } from "next-vibe/logger/types";
+import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 
-import { scopedTranslation } from "@/credits/i18n";
-import { CreditRepository } from "@/credits/repository";
+import stream, {
+  type AiStreamPostResponseOutput,
+} from "../ai-stream/stream/definition";
+import { chatMessages } from "../chat/db";
+import { ChatMessageRole } from "../chat/enum";
 
-import type { ChatModelId } from "../ai-stream/models";
-
-/** A synthetic peer receipt. Only the transport is substituted; the peer bills a real disposable ledger. */
+/** Run the receiving stream in-process and project its recorded reply across the test transport. */
 export function meteredPeerReply(params: {
   peer: JwtPrivatePayloadType;
-  model: ChatModelId;
-  logger: EndpointLogger;
+  owner: JwtPrivatePayloadType;
   threadId: string;
-  messageId: string;
-}): () => Promise<
-  ResponseType<{
-    success: true;
-    messageId: string;
-    responseThreadId: string;
-    lastAiMessageContent: string;
-    totalCreditsDeducted: number;
-    finishReason: string;
-  }>
-> {
-  return async () => {
-    const paid = await CreditRepository.deductCreditsForModelUsage(
-      params.peer,
-      3,
-      params.model,
-      params.logger,
-      scopedTranslation.scopedT(defaultLocale).t,
-      defaultLocale,
-    );
-    if (!paid.success) {
-      return paid;
-    }
-    return success({
-      success: true,
-      messageId: params.messageId,
-      responseThreadId: params.threadId,
-      lastAiMessageContent: "Synthetic remote result",
-      totalCreditsDeducted: paid.data.deducted ?? 3,
-      finishReason: "stop",
+}): (request: {
+  input?: WidgetData;
+}) => Promise<ResponseType<AiStreamPostResponseOutput>> {
+  return async ({ input }) => {
+    const data = stream.POST.requestSchema.parse(input);
+    const result = await sendTestRequest({
+      endpoint: stream.POST,
+      data,
+      user: params.peer,
+      toolExecutionContext: makeHeadlessContext(
+        undefined,
+        params.threadId,
+        "UTC",
+      ),
     });
+    if (
+      result.success &&
+      result.data.messageId &&
+      result.data.lastAiMessageContent
+    ) {
+      await db.insert(chatMessages).values({
+        id: result.data.messageId,
+        threadId: params.threadId,
+        role: ChatMessageRole.ASSISTANT,
+        authorId: params.owner.id,
+        content: result.data.lastAiMessageContent,
+        model: data.model,
+      });
+    }
+    return result;
   };
 }

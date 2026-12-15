@@ -369,13 +369,25 @@ export class DevRepository {
       data.profile,
       tanstack,
       shutdownController,
-      () =>
-        DevRepository.startTaskRunnerIfEnabled(
+      async () => {
+        if (!data.skipDbSetup) {
+          try {
+            const { recoverNativeChatsAtBoot } =
+              await import("../../../agent/ai-stream/repository/core/native-chat-lifecycle/recovery");
+            await recoverNativeChatsAtBoot(locale, logger);
+          } catch (error) {
+            logger.error("[NativeChat] Development boot scan failed", {
+              error: parseError(error),
+            });
+          }
+        }
+        return DevRepository.startTaskRunnerIfEnabled(
           data,
           locale,
           logger,
           shutdownController.signal,
-        ),
+        );
+      },
     );
   }
 

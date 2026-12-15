@@ -18,6 +18,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 
 import {
@@ -25,7 +26,6 @@ import {
   readSavedQuota,
 } from "../../../coding-agent/usage/repository";
 import { QuotaProvider } from "../../../coding-agent/usage/schema";
-import { AgentUsageMeterRepository } from "../../../usage-meter/repository";
 import {
   classifyRequestActor,
   type PolicyExecutionContextSlice,
@@ -45,7 +45,13 @@ import {
   policyReadFailure,
   readSourcePolicy,
   readUserSourceGrant,
+  withSourcePolicyLock,
 } from "../../../usage-policy/repository";
+import {
+  type PacingRunKey,
+  readWeeklySubscriptionValue,
+  recordPacingReservation,
+} from "../../../usage-policy/reservations";
 
 type QuotaProviderValue = (typeof QuotaProvider)[keyof typeof QuotaProvider];
 
@@ -217,6 +223,8 @@ export interface CheckNativeAdmissionParams {
   budget?: SourceBudgetObservation | null;
   nowMs?: number;
   locale?: CountryLanguage;
+  /** Omit for a preview. Starting a turn requires the owning stream's identity. */
+  run?: Pick<PacingRunKey, "runId" | "threadId">;
 }
 
 export interface NativeAdmissionDecision {
@@ -226,36 +234,7 @@ export interface NativeAdmissionDecision {
    * before `reserveNativeRun`. Null when uncapped.
    */
   maxValueUsd: number | null;
-}
-
-const WEEKLY_WINDOW_MS = 168 * 3_600_000;
-
-async function readWindowListValueSpendUsd(
-  provider: QuotaProviderValue,
-  resetsAt: string | null,
-  nowMs: number,
-  locale: CountryLanguage,
-  actorId?: string,
-): Promise<ResponseType<number>> {
-  const resetMs = resetsAt ? Date.parse(resetsAt) : NaN;
-  const from = new Date(
-    Number.isFinite(resetMs) && resetMs > nowMs
-      ? resetMs - WEEKLY_WINDOW_MS
-      : nowMs - WEEKLY_WINDOW_MS,
-  );
-  try {
-    const stats = await AgentUsageMeterRepository.spendInWindow({
-      source: `subscription:${provider}`,
-      from,
-      to: new Date(nowMs),
-      ...(actorId ? { actorId } : {}),
-    });
-    return stats.measurementsWithoutValue
-      ? policyReadFailure(locale)
-      : success(stats.listValueUsd);
-  } catch (error) {
-    return policyReadFailure(locale, parseError(error));
-  }
+  reservation: PacingRunKey | null;
 }
 
 function minPositiveCap(
@@ -277,12 +256,12 @@ function minPositiveCap(
  */
 export async function checkNativeAdmissionDecision(
   params: CheckNativeAdmissionParams,
+  database: typeof db = db,
 ): Promise<ResponseType<NativeAdmissionDecision>> {
   const provider = nativeQuotaProvider(params.providerModel);
   if (!provider) {
-    return success({ block: null, maxValueUsd: null });
+    return success({ block: null, maxValueUsd: null, reservation: null });
   }
-  const nowMs = params.nowMs ?? Date.now();
   const locale = params.locale ?? defaultLocale;
   const actor = classifyRequestActor({
     user: params.user,
@@ -293,101 +272,147 @@ export async function checkNativeAdmissionDecision(
   const ownerInteractive =
     isAdmin && (params.ownerInteractive ?? actor.ownerInteractive);
 
-  const [policyResult, quota, grantResult] = await Promise.all([
-    readSourcePolicy(provider, nowMs, locale),
-    readSavedQuota(provider),
-    !isAdmin && actor.userId
-      ? readUserSourceGrant(actor.userId, provider, locale)
-      : success(null),
-  ]);
-  if (!policyResult.success) {
-    return policyResult;
-  }
-  if (!grantResult.success) {
-    return grantResult;
-  }
-  const storedPolicy = policyResult.data;
-  const grant = grantResult.data;
-  const windows = currentQuotaWindows(quota);
+  try {
+    const windows = currentQuotaWindows(await readSavedQuota(provider));
+    return await withSourcePolicyLock(
+      provider,
+      async (tx) => {
+        const nowMs = params.nowMs ?? Date.now();
+        const policyResult = await readSourcePolicy(
+          provider,
+          nowMs,
+          locale,
+          tx,
+        );
+        if (!policyResult.success) {
+          return policyResult;
+        }
+        const grantResult =
+          !isAdmin && actor.userId
+            ? await readUserSourceGrant(actor.userId, provider, locale, tx)
+            : success(null);
+        if (!grantResult.success) {
+          return grantResult;
+        }
+        const storedPolicy = policyResult.data;
+        const grant = grantResult.data;
 
-  const admission = {
-    provider,
-    windows,
-    policy: storedPolicy.pacing,
-    override: storedPolicy.override,
-    isAdmin,
-    ownerInteractive,
-    requestsRawHostTools: params.requestsRawHostTools,
-    grant,
-    nowMs,
-  };
-  let budget = params.budget;
-  const initialBlock = evaluateNativeQuotaAdmission({ ...admission, budget });
-  if (initialBlock) {
-    return success({ block: initialBlock, maxValueUsd: null });
-  }
-  if (
-    !budget &&
-    (storedPolicy.pacing.weeklyBudgetUsd !== null ||
-      (grant?.weeklyValueBudgetUsd ?? null) !== null)
-  ) {
-    const resetsAt = windows.weekly?.resetsAt ?? null;
-    const [sourceSpend, userSpend] = await Promise.all([
-      storedPolicy.pacing.weeklyBudgetUsd !== null
-        ? readWindowListValueSpendUsd(provider, resetsAt, nowMs, locale)
-        : success(null),
-      (grant?.weeklyValueBudgetUsd ?? null) !== null && actor.userId
-        ? readWindowListValueSpendUsd(
-            provider,
-            resetsAt,
+        const admission = {
+          provider,
+          windows,
+          policy: storedPolicy.pacing,
+          override: storedPolicy.override,
+          isAdmin,
+          ownerInteractive,
+          requestsRawHostTools: params.requestsRawHostTools,
+          grant,
+          nowMs,
+        };
+        let budget = params.run ? null : params.budget;
+        const initialBlock = evaluateNativeQuotaAdmission({
+          ...admission,
+          budget,
+        });
+        if (initialBlock) {
+          return success({
+            block: initialBlock,
+            maxValueUsd: null,
+            reservation: null,
+          });
+        }
+        if (
+          !budget &&
+          (storedPolicy.pacing.weeklyBudgetUsd !== null ||
+            (grant?.weeklyValueBudgetUsd ?? null) !== null)
+        ) {
+          const resetsAt = windows.weekly?.resetsAt ?? null;
+          const sourceSpend =
+            storedPolicy.pacing.weeklyBudgetUsd !== null
+              ? await readWeeklySubscriptionValue(
+                  { source: provider, resetsAt, nowMs },
+                  tx,
+                  locale,
+                )
+              : success(null);
+          if (!sourceSpend.success) {
+            return sourceSpend;
+          }
+          const userSpend =
+            (grant?.weeklyValueBudgetUsd ?? null) !== null && actor.userId
+              ? await readWeeklySubscriptionValue(
+                  { source: provider, resetsAt, nowMs, actorId: actor.userId },
+                  tx,
+                  locale,
+                )
+              : success(null);
+          if (!userSpend.success) {
+            return userSpend;
+          }
+          budget = {
+            sourceWeeklyUsedUsd: sourceSpend.data,
+            userWeeklyValueUsd: userSpend.data,
+          };
+          const block = evaluateNativeQuotaAdmission({ ...admission, budget });
+          if (block) {
+            return success({ block, maxValueUsd: null, reservation: null });
+          }
+        }
+
+        const remainingSourceBudget =
+          storedPolicy.pacing.weeklyBudgetUsd !== null &&
+          budget?.sourceWeeklyUsedUsd !== null &&
+          budget?.sourceWeeklyUsedUsd !== undefined
+            ? Math.max(
+                0,
+                storedPolicy.pacing.weeklyBudgetUsd -
+                  budget.sourceWeeklyUsedUsd,
+              )
+            : storedPolicy.pacing.weeklyBudgetUsd;
+        const remainingGrantBudget =
+          !isAdmin &&
+          grant?.weeklyValueBudgetUsd !== null &&
+          grant?.weeklyValueBudgetUsd !== undefined
+            ? budget?.userWeeklyValueUsd !== null &&
+              budget?.userWeeklyValueUsd !== undefined
+              ? Math.max(
+                  0,
+                  grant.weeklyValueBudgetUsd - budget.userWeeklyValueUsd,
+                )
+              : grant.weeklyValueBudgetUsd
+            : null;
+
+        const maxValueUsd = minPositiveCap([
+          storedPolicy.pacing.maxValuePerRunUsd,
+          remainingSourceBudget,
+          remainingGrantBudget,
+        ]);
+
+        const reservation =
+          params.run && actor.userId
+            ? { ...params.run, actorId: actor.userId, source: provider }
+            : null;
+        if (params.run && !reservation) {
+          return policyReadFailure(locale);
+        }
+        if (reservation) {
+          const recorded = await recordPacingReservation(
+            tx,
+            reservation,
+            maxValueUsd,
             nowMs,
             locale,
-            actor.userId,
-          )
-        : success(null),
-    ]);
-    if (!sourceSpend.success) {
-      return sourceSpend;
-    }
-    if (!userSpend.success) {
-      return userSpend;
-    }
-    budget = {
-      sourceWeeklyUsedUsd: sourceSpend.data,
-      userWeeklyValueUsd: userSpend.data,
-    };
-    const block = evaluateNativeQuotaAdmission({ ...admission, budget });
-    if (block) {
-      return success({ block, maxValueUsd: null });
-    }
+          );
+          if (!recorded.success) {
+            return recorded;
+          }
+        }
+        return success({ block: null, maxValueUsd, reservation });
+      },
+      database,
+    );
+  } catch (error) {
+    return policyReadFailure(locale, parseError(error));
   }
-
-  const remainingSourceBudget =
-    storedPolicy.pacing.weeklyBudgetUsd !== null &&
-    budget?.sourceWeeklyUsedUsd !== null &&
-    budget?.sourceWeeklyUsedUsd !== undefined
-      ? Math.max(
-          0,
-          storedPolicy.pacing.weeklyBudgetUsd - budget.sourceWeeklyUsedUsd,
-        )
-      : storedPolicy.pacing.weeklyBudgetUsd;
-  const remainingGrantBudget =
-    !isAdmin &&
-    grant?.weeklyValueBudgetUsd !== null &&
-    grant?.weeklyValueBudgetUsd !== undefined
-      ? budget?.userWeeklyValueUsd !== null &&
-        budget?.userWeeklyValueUsd !== undefined
-        ? Math.max(0, grant.weeklyValueBudgetUsd - budget.userWeeklyValueUsd)
-        : grant.weeklyValueBudgetUsd
-      : null;
-
-  const maxValueUsd = minPositiveCap([
-    storedPolicy.pacing.maxValuePerRunUsd,
-    remainingSourceBudget,
-    remainingGrantBudget,
-  ]);
-
-  return success({ block: null, maxValueUsd });
 }
 
 /** Format a localized error message showing used %, target %, override/expiry, and reserve. */

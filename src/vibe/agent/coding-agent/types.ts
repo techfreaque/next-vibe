@@ -54,6 +54,7 @@ export const runningInfoSchema = z.object({
   threadId: z.string(),
   startedAt: z.string(),
   provider: codingAgentProviderSchema.optional(),
+  nativeOwnerId: z.string().uuid().optional(),
 });
 export type RunningInfo = z.infer<typeof runningInfoSchema>;
 

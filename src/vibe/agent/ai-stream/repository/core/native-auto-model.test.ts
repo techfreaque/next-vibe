@@ -113,6 +113,35 @@ describe("ai-run native subscription selection", () => {
     }
   });
 
+  it("excludes a capped source with spent or unknown value from both routing modes", () => {
+    const codex = usage(QuotaProvider.CODEX, 1);
+    const claude = usage(QuotaProvider.CLAUDE_CODE, 5);
+    const policies = new Map([
+      [
+        QuotaProvider.CODEX,
+        {
+          pacing: { ...defaultSourcePacing, weeklyBudgetUsd: 4 },
+          override: null,
+        },
+      ],
+    ]);
+    for (const ownerInteractive of [false, true]) {
+      const select = (spend?: number): ReturnType<typeof evaluateAutoNativeSelection> =>
+        evaluateAutoNativeSelection([codex, claude], installed, now, {
+          ownerInteractive,
+          policies,
+          weeklySpendBySource: { codex: spend },
+        });
+      const spent = select(4);
+      expect(spent.selectedProvider).toBe(QuotaProvider.CLAUDE_CODE);
+      expect(spent.candidates[0]?.reason).toBe("source_weekly_budget");
+      const unmeasured = select();
+      expect(unmeasured.selectedProvider).toBe(QuotaProvider.CLAUDE_CODE);
+      expect(unmeasured.candidates[0]?.reason).toBe("unknown");
+      expect(select(3).selectedProvider).toBe(QuotaProvider.CODEX);
+    }
+  });
+
   it("respects shared pacing, pause, reserve, overrides, and owner-interactive reserve access", () => {
     const gemini = usage(QuotaProvider.ANTIGRAVITY_GOOGLE, 55, midWeek); // over 50% target
     const codex = usage(QuotaProvider.CODEX, 92, midWeek); // inside 10% reserve

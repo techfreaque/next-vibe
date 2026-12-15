@@ -1,5 +1,13 @@
 import { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, mock } from "bun:test";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  mock,
+} from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -8,13 +16,16 @@ import * as databaseModule from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole, UserRole } from "next-vibe/identity/roles/enum";
 
-const pg = new PGlite();
+let pg = new PGlite();
 const database = { ...databaseModule };
-mock.module("next-vibe/database", () => ({
-  ...database,
-  db: drizzle(pg),
-  isPglite: true,
-}));
+function bindDatabase(): void {
+  mock.module("next-vibe/database", () => ({
+    ...database,
+    db: drizzle(pg),
+    isPglite: true,
+  }));
+}
+bindDatabase();
 afterAll(() => pg.close());
 
 const OWNER_ID = "21000000-0000-4000-8000-000000000001";
@@ -35,6 +46,25 @@ const customerUser: JwtPayloadType = {
 };
 
 beforeAll(async () => {
+  const quotaRepository = await import("../coding-agent/usage/repository");
+  mock.module("../coding-agent/usage/repository", () => ({
+    ...quotaRepository,
+    readSavedQuota: (): Promise<
+      Awaited<ReturnType<typeof quotaRepository.readSavedQuota>>
+    > =>
+      Promise.resolve({
+        provider: "codex",
+        capturedAt: null,
+        snapshotAgeHours: 0,
+        stale: false,
+        weekly: {
+          usedPercent: 1,
+          targetPercent: null,
+          resetsAt: new Date(Date.now() + 86_400_000).toISOString(),
+        },
+        fiveHour: null,
+      }),
+  }));
   await pg.exec(`
     CREATE TABLE users (
       id uuid PRIMARY KEY
@@ -53,6 +83,27 @@ beforeAll(async () => {
       updated_at timestamptz NOT NULL DEFAULT now(),
       PRIMARY KEY (user_id, source)
     );
+    CREATE TABLE agent_pacing_reservations (
+      run_id uuid PRIMARY KEY,
+      thread_id uuid NOT NULL,
+      actor_id uuid NOT NULL,
+      source text NOT NULL,
+      reserved_value_usd double precision,
+      settled_value_usd double precision,
+      settled_at timestamptz,
+      released_at timestamptz,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      updated_at timestamptz NOT NULL DEFAULT now()
+    );
+    CREATE TABLE agent_usage_ledger (
+      run_id uuid NOT NULL,
+      actor_id uuid NOT NULL,
+      charge_key text NOT NULL,
+      source text NOT NULL,
+      list_value_usd double precision,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      PRIMARY KEY (run_id, charge_key)
+    );
     INSERT INTO users (id) VALUES ('${OWNER_ID}'), ('${CUSTOMER_ID}');
   `);
 });
@@ -61,6 +112,8 @@ beforeEach(async () => {
   await pg.exec(`
     DELETE FROM agent_user_source_grants;
     DELETE FROM agent_source_policies;
+    DELETE FROM agent_pacing_reservations;
+    DELETE FROM agent_usage_ledger;
   `);
 });
 
@@ -119,7 +172,9 @@ describe("usage-policy disposable DB persistence, permissions, and concurrency",
 
     // Readable before expiry, automatically expired at/after expiry
     const beforeExpiry = await readSourcePolicy("codex", nowMs + 60_000);
-    expect(beforeExpiry.success && beforeExpiry.data.override?.mode).toBe("free-today");
+    expect(beforeExpiry.success && beforeExpiry.data.override?.mode).toBe(
+      "free-today",
+    );
     const atExpiry = await readSourcePolicy(
       "codex",
       Date.parse("2026-03-29T22:00:00.000Z"),
@@ -149,10 +204,18 @@ describe("usage-policy disposable DB persistence, permissions, and concurrency",
 
     // readAllSourcePolicies merges persisted rows with defaults for all 4 built-in subscriptions
     const all = await readAllSourcePolicies(nowMs);
-    expect(all.success && all.data.get("codex")?.pacing.reservePercent).toBe(12);
-    expect(all.success && all.data.get("claude-code")?.pacing.reservePercent).toBe(1);
-    expect(all.success && all.data.get("antigravity-google")?.pacing.reservePercent).toBe(1);
-    expect(all.success && all.data.get("antigravity-claude")?.pacing.reservePercent).toBe(1);
+    expect(all.success && all.data.get("codex")?.pacing.reservePercent).toBe(
+      12,
+    );
+    expect(
+      all.success && all.data.get("claude-code")?.pacing.reservePercent,
+    ).toBe(1);
+    expect(
+      all.success && all.data.get("antigravity-google")?.pacing.reservePercent,
+    ).toBe(1);
+    expect(
+      all.success && all.data.get("antigravity-claude")?.pacing.reservePercent,
+    ).toBe(1);
   });
 
   it("persists per-user grants, rejects unknown users cleanly, and enforces non-owner admission", async () => {
@@ -164,9 +227,8 @@ describe("usage-policy disposable DB persistence, permissions, and concurrency",
       saveSourcePolicy,
       upsertUserSourceGrant,
     } = await import("./repository");
-    const { evaluateNativeQuotaAdmission } = await import(
-      "../ai-stream/repository/core/native-quota"
-    );
+    const { evaluateNativeQuotaAdmission } =
+      await import("../ai-stream/repository/core/native-quota");
     const { QuotaProvider } = await import("../coding-agent/usage/schema");
 
     const nowMs = Date.parse("2026-12-13T10:00:00Z");
@@ -199,7 +261,9 @@ describe("usage-policy disposable DB persistence, permissions, and concurrency",
     const noGrant = await readUserSourceGrant(CUSTOMER_ID, "codex");
     expect(noGrant.success && noGrant.data).toBeNull();
     expect(policyRow.success).toBe(true);
-    if (!policyRow.success || !noGrant.success) { return; }
+    if (!policyRow.success || !noGrant.success) {
+      return;
+    }
     expect(
       evaluateNativeQuotaAdmission({
         provider: QuotaProvider.CODEX,
@@ -233,7 +297,9 @@ describe("usage-policy disposable DB persistence, permissions, and concurrency",
       weeklyValueBudgetUsd: 20,
     });
 
-    if (!storedGrant.success) { return; }
+    if (!storedGrant.success) {
+      return;
+    }
 
     // Granted customer within budget is admitted for inference-only (requestsRawHostTools=false)
     expect(
@@ -267,7 +333,10 @@ describe("usage-policy disposable DB persistence, permissions, and concurrency",
     ).toBe("raw_host_tools_forbidden");
 
     // List and delete grant
-    const listed = await listUserSourceGrants({ userId: CUSTOMER_ID }, defaultLocale);
+    const listed = await listUserSourceGrants(
+      { userId: CUSTOMER_ID },
+      defaultLocale,
+    );
     expect(listed.success && listed.data).toHaveLength(1);
     const deleted = await deleteUserSourceGrant(
       { userId: CUSTOMER_ID, source: "codex" },
@@ -278,30 +347,50 @@ describe("usage-policy disposable DB persistence, permissions, and concurrency",
     expect(removed.success && removed.data).toBeNull();
   });
 
-  it("handles concurrent policy/grant upserts and concurrent budget admission safely", async () => {
+  it("handles concurrent policy and grant upserts safely", async () => {
     const {
       applySourceOverride,
       readSourcePolicy,
       saveSourcePolicy,
       upsertUserSourceGrant,
     } = await import("./repository");
-    const { InFlightValueBudgetTracker } = await import("./concurrency");
-    const { classifyRequestActor } = await import("./classification");
 
     const nowMs = Date.parse("2026-12-13T10:00:00Z");
 
     // Concurrent DB upserts on the same PKs must all succeed cleanly
     const writes = await Promise.all([
-      saveSourcePolicy({ source: "codex", reservePercent: 10 }, defaultLocale, nowMs),
-      saveSourcePolicy({ source: "codex", reservePercent: 15, weeklyBudgetUsd: 10 }, defaultLocale, nowMs + 1),
-      applySourceOverride({ source: "codex", mode: "free-today", resetsAt: null }, defaultLocale, nowMs + 2),
+      saveSourcePolicy(
+        { source: "codex", reservePercent: 10 },
+        defaultLocale,
+        nowMs,
+      ),
+      saveSourcePolicy(
+        { source: "codex", reservePercent: 15, weeklyBudgetUsd: 10 },
+        defaultLocale,
+        nowMs + 1,
+      ),
+      applySourceOverride(
+        { source: "codex", mode: "free-today", resetsAt: null },
+        defaultLocale,
+        nowMs + 2,
+      ),
       upsertUserSourceGrant(
-        { userId: CUSTOMER_ID, source: "codex", allowed: true, weeklyValueBudgetUsd: 10 },
+        {
+          userId: CUSTOMER_ID,
+          source: "codex",
+          allowed: true,
+          weeklyValueBudgetUsd: 10,
+        },
         defaultLocale,
         nowMs,
       ),
       upsertUserSourceGrant(
-        { userId: CUSTOMER_ID, source: "codex", allowed: true, weeklyValueBudgetUsd: 8 },
+        {
+          userId: CUSTOMER_ID,
+          source: "codex",
+          allowed: true,
+          weeklyValueBudgetUsd: 8,
+        },
         defaultLocale,
         nowMs + 1,
       ),
@@ -311,74 +400,274 @@ describe("usage-policy disposable DB persistence, permissions, and concurrency",
     }
 
     const finalPolicy = await readSourcePolicy("codex", nowMs + 5);
-    expect(finalPolicy.success && finalPolicy.data.pacing.weeklyBudgetUsd).toBe(10);
-    if (!finalPolicy.success) { return; }
-
-    // Concurrent admission against shared $10 budget with $4 per request: exactly 2 admitted, 3 blocked
-    const tracker = new InFlightValueBudgetTracker();
-    const autonomousActor = classifyRequestActor({
-      user: ownerUser,
-      rootFolderId: DefaultFolderId.BACKGROUND,
-      toolExecutionContext: { subAgentDepth: 0, cronTaskId: "pacer-1" },
-    });
-    expect(autonomousActor.ownerInteractive).toBe(false);
-
-    const outcomes = await Promise.all(
-      Array.from({ length: 5 }, async () => {
-
-        return tracker.tryReserve({
-          source: "codex",
-          estimatedValueUsd: 4,
-          sourceWeeklyUsedUsd: 0,
-          sourceWeeklyBudgetUsd: finalPolicy.data.pacing.weeklyBudgetUsd,
-          ownerInteractive: autonomousActor.ownerInteractive,
-        });
-      }),
+    expect(finalPolicy.success && finalPolicy.data.pacing.weeklyBudgetUsd).toBe(
+      10,
     );
-    const admitted = outcomes.filter((o) => o.ok);
-    const denied = outcomes.filter((o) => !o.ok);
-    expect(admitted).toHaveLength(2);
-    expect(denied).toHaveLength(3);
-    for (const item of admitted) {
-      if (item.ok) {
-        item.release();
-      }
+  });
+
+  it("keeps concurrent reservations across database reopen and settles each run once", async () => {
+    const { checkNativeAdmissionDecision } =
+      await import("../ai-stream/repository/core/native-quota");
+    const { saveSourcePolicy, withSourcePolicyLock } =
+      await import("./repository");
+    const { finishPacingReservation, readWeeklySubscriptionValue } =
+      await import("./reservations");
+    const source = "codex";
+    expect(
+      await saveSourcePolicy({
+        source,
+        maxValuePerRunUsd: 3,
+        weeklyBudgetUsd: 5,
+      }),
+    ).toMatchObject({ success: true });
+    const threadId = crypto.randomUUID();
+    const admit = (
+      runId: string = crypto.randomUUID(),
+    ): ReturnType<typeof checkNativeAdmissionDecision> =>
+      checkNativeAdmissionDecision({
+        providerModel: "codex:fixture",
+        user: ownerUser,
+        ownerInteractive: true,
+        run: { runId, threadId },
+      });
+    const outcomes = await Promise.all(
+      Array.from({ length: 5 }, () => admit()),
+    );
+    const admitted = outcomes.flatMap((outcome) =>
+      outcome.success && outcome.data.reservation ? [outcome.data] : [],
+    );
+    expect(admitted.map((outcome) => outcome.maxValueUsd).toSorted()).toEqual([
+      2, 3,
+    ]);
+    expect(
+      outcomes.filter(
+        (outcome) =>
+          outcome.success &&
+          outcome.data.block?.reason === "source_weekly_budget",
+      ),
+    ).toHaveLength(3);
+    const settled = admitted[0]?.reservation;
+    const released = admitted[1]?.reservation;
+    if (!settled || !released) {
+      return;
     }
-    expect(tracker.pendingForSource("codex")).toBe(0);
+
+    const stored = await pg.dumpDataDir();
+    await pg.close();
+    pg = new PGlite({ loadDataDir: stored });
+    bindDatabase();
+    expect(await admit()).toMatchObject({
+      success: true,
+      data: { block: { reason: "source_weekly_budget" } },
+    });
+    expect(
+      await finishPacingReservation(
+        { ...settled, threadId: crypto.randomUUID() },
+        { kind: "released" },
+        defaultLocale,
+      ),
+    ).toMatchObject({ success: true, data: false });
+    expect(
+      await finishPacingReservation(
+        settled,
+        { kind: "settled", valueUsd: 1 },
+        defaultLocale,
+      ),
+    ).toMatchObject({ success: true, data: true });
+    expect(
+      await finishPacingReservation(
+        settled,
+        { kind: "settled", valueUsd: 2 },
+        defaultLocale,
+      ),
+    ).toMatchObject({ success: true, data: false });
+    expect(
+      await finishPacingReservation(
+        settled,
+        { kind: "released" },
+        defaultLocale,
+      ),
+    ).toMatchObject({ success: true, data: false });
+    expect(
+      await finishPacingReservation(
+        released,
+        { kind: "released" },
+        defaultLocale,
+      ),
+    ).toMatchObject({ success: true, data: true });
+    expect(
+      await finishPacingReservation(
+        released,
+        { kind: "released" },
+        defaultLocale,
+      ),
+    ).toMatchObject({ success: true, data: false });
+    expect(
+      await finishPacingReservation(
+        released,
+        { kind: "settled", valueUsd: 2 },
+        defaultLocale,
+      ),
+    ).toMatchObject({ success: true, data: false });
+
+    // The usual owner ledger write must not count the same settled turn twice.
+    await pg.query(
+      `INSERT INTO agent_usage_ledger (run_id, actor_id, charge_key, source, list_value_usd)
+       VALUES ($1, $2, 'turn', 'subscription:codex', 1), ($3, $2, 'turn', 'subscription:codex', 0.5)`,
+      [settled.runId, settled.actorId, crypto.randomUUID()],
+    );
+    const observed = await withSourcePolicyLock(source, (tx) =>
+      readWeeklySubscriptionValue(
+        { source, resetsAt: null, nowMs: Date.now() },
+        tx,
+        defaultLocale,
+      ),
+    );
+    expect(observed).toMatchObject({ success: true, data: 1.5 });
+    expect(await admit(settled.runId)).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.CONFLICT,
+    });
+    expect(await admit()).toMatchObject({
+      success: true,
+      data: { maxValueUsd: 3 },
+    });
+  });
+
+  it("keeps customer grants separate from owner spend and fails closed on unknown value", async () => {
+    const { checkNativeAdmissionDecision } =
+      await import("../ai-stream/repository/core/native-quota");
+    const { finishPacingReservation } = await import("./reservations");
+    const { saveSourcePolicy, upsertUserSourceGrant } =
+      await import("./repository");
+    const source = "codex";
+    const threadId = crypto.randomUUID();
+    const admit = (
+      user: JwtPayloadType,
+    ): ReturnType<typeof checkNativeAdmissionDecision> =>
+      checkNativeAdmissionDecision({
+        providerModel: "codex:fixture",
+        user,
+        ownerInteractive: user.id === OWNER_ID,
+        run: { runId: crypto.randomUUID(), threadId },
+      });
+    expect(
+      await saveSourcePolicy({
+        source,
+        weeklyBudgetUsd: 8,
+        maxValuePerRunUsd: 4,
+      }),
+    ).toMatchObject({ success: true });
+    expect(
+      await upsertUserSourceGrant({
+        userId: CUSTOMER_ID,
+        source,
+        allowed: true,
+        weeklyValueBudgetUsd: 2,
+      }),
+    ).toMatchObject({ success: true });
+    const results = await Promise.all([
+      admit(customerUser),
+      admit(customerUser),
+      admit(ownerUser),
+    ]);
+    expect(
+      results.filter(
+        (result) =>
+          result.success && result.data.block?.reason === "grant_weekly_budget",
+      ),
+    ).toHaveLength(1);
+    const customer = results.find(
+      (result) =>
+        result.success && result.data.reservation?.actorId === CUSTOMER_ID,
+    );
+    const owner = results.find(
+      (result) =>
+        result.success && result.data.reservation?.actorId === OWNER_ID,
+    );
+    expect(customer).toMatchObject({ success: true, data: { maxValueUsd: 2 } });
+    expect(owner).toMatchObject({ success: true, data: { maxValueUsd: 4 } });
+
+    if (customer?.success && customer.data.reservation) {
+      expect(
+        await finishPacingReservation(
+          customer.data.reservation,
+          { kind: "settled", valueUsd: 1.25 },
+          defaultLocale,
+        ),
+      ).toMatchObject({ success: true, data: true });
+    }
+    expect(await admit(customerUser)).toMatchObject({
+      success: true,
+      data: { maxValueUsd: 0.75 },
+    });
+    if (owner?.success && owner.data.reservation) {
+      expect(
+        await finishPacingReservation(
+          owner.data.reservation,
+          { kind: "settled", valueUsd: null },
+          defaultLocale,
+        ),
+      ).toMatchObject({ success: true, data: true });
+    }
+    expect(await admit(ownerUser)).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.INTERNAL_ERROR,
+    });
+    expect(await admit(customerUser)).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.INTERNAL_ERROR,
+    });
   });
 
   it("refuses direct runs and recommendation when the source policy cannot be read", async () => {
-    const { readAllSourcePolicies, readSourcePolicy, saveSourcePolicy } = await import("./repository");
-    const { checkNativeAdmissionDecision } = await import("../ai-stream/repository/core/native-quota");
-    const params = { providerModel: "codex:example", user: ownerUser, rootFolderId: DefaultFolderId.PRIVATE };
+    const { readAllSourcePolicies, readSourcePolicy, saveSourcePolicy } =
+      await import("./repository");
+    const { checkNativeAdmissionDecision } =
+      await import("../ai-stream/repository/core/native-quota");
+    const params = {
+      providerModel: "codex:example",
+      user: ownerUser,
+      rootFolderId: DefaultFolderId.PRIVATE,
+    };
     const empty = await readSourcePolicy("codex");
     expect(empty.success && empty.data.updatedAt).toBeNull();
 
-    await pg.exec("ALTER TABLE agent_source_policies RENAME TO unavailable_source_policies");
+    await pg.exec(
+      "ALTER TABLE agent_source_policies RENAME TO unavailable_source_policies",
+    );
     try {
       expect((await readSourcePolicy("codex")).success).toBe(false);
       expect((await readAllSourcePolicies()).success).toBe(false);
       expect((await checkNativeAdmissionDecision(params)).success).toBe(false);
     } finally {
-      await pg.exec("ALTER TABLE unavailable_source_policies RENAME TO agent_source_policies");
+      await pg.exec(
+        "ALTER TABLE unavailable_source_policies RENAME TO agent_source_policies",
+      );
     }
-    await pg.exec(`INSERT INTO agent_source_policies (source,pacing) VALUES ('codex', '{"weeklyBudgetUsd":"corrupt"}')`);
+    await pg.exec(
+      `INSERT INTO agent_source_policies (source,pacing) VALUES ('codex', '{"weeklyBudgetUsd":"corrupt"}')`,
+    );
     expect((await readAllSourcePolicies()).success).toBe(false);
     expect((await checkNativeAdmissionDecision(params)).success).toBe(false);
-    expect((await saveSourcePolicy({source:"codex", burnHours:4})).success).toBe(false);
+    expect(
+      (await saveSourcePolicy({ source: "codex", burnHours: 4 })).success,
+    ).toBe(false);
   });
 
   it("keeps disjoint partial updates and the active override when a source is created concurrently", async () => {
-    const { readSourcePolicy, applySourceOverride, saveSourcePolicy } = await import("./repository");
+    const { readSourcePolicy, applySourceOverride, saveSourcePolicy } =
+      await import("./repository");
     const changes = await Promise.all([
-      saveSourcePolicy({source:"codex", weeklyBudgetUsd:12}),
-      saveSourcePolicy({source:"codex", reservePercent:22}),
-      applySourceOverride({source:"codex", mode:"pause", resetsAt:null}),
+      saveSourcePolicy({ source: "codex", weeklyBudgetUsd: 12 }),
+      saveSourcePolicy({ source: "codex", reservePercent: 22 }),
+      applySourceOverride({ source: "codex", mode: "pause", resetsAt: null }),
     ]);
     expect(changes.every((change) => change.success)).toBe(true);
     const saved = await readSourcePolicy("codex");
     expect(saved.success && saved.data).toMatchObject({
-      pacing:{weeklyBudgetUsd:12, reservePercent:22}, override:{mode:"pause"},
+      pacing: { weeklyBudgetUsd: 12, reservePercent: 22 },
+      override: { mode: "pause" },
     });
   });
 
@@ -407,9 +696,8 @@ describe("usage-policy disposable DB persistence, permissions, and concurrency",
     const { updateUsagePolicySettings } = await import("./settings/repository");
     const { setUsagePolicyOverride } = await import("./override/repository");
     const { readSourcePolicy } = await import("./repository");
-    const { checkNativeAdmissionDecision } = await import(
-      "../ai-stream/repository/core/native-quota"
-    );
+    const { checkNativeAdmissionDecision } =
+      await import("../ai-stream/repository/core/native-quota");
 
     const nowMs = Date.parse("2026-12-13T12:00:00Z");
 
@@ -445,7 +733,9 @@ describe("usage-policy disposable DB persistence, permissions, and concurrency",
       toolExecutionContext: { subAgentDepth: 0 },
       nowMs: nowMs + 1_000,
     });
-    expect(blockedOwner.success && blockedOwner.data.block?.reason).toBe("paused");
+    expect(blockedOwner.success && blockedOwner.data.block?.reason).toBe(
+      "paused",
+    );
 
     // Non-admin customer without grant is blocked with grant_required even before quota check
     const blockedCustomer = await checkNativeAdmissionDecision({
@@ -455,7 +745,9 @@ describe("usage-policy disposable DB persistence, permissions, and concurrency",
       toolExecutionContext: { subAgentDepth: 0 },
       nowMs: nowMs + 1_000,
     });
-    expect(blockedCustomer.success && blockedCustomer.data.block?.reason).toBe("grant_required");
+    expect(blockedCustomer.success && blockedCustomer.data.block?.reason).toBe(
+      "grant_required",
+    );
 
     // Clear override via override repository
     const cleared = await setUsagePolicyOverride(
@@ -466,6 +758,8 @@ describe("usage-policy disposable DB persistence, permissions, and concurrency",
     expect(cleared.success && cleared.data.override).toBeNull();
     const afterClear = await readSourcePolicy("codex", nowMs + 2_000);
     expect(afterClear.success && afterClear.data.override).toBeNull();
-    expect(afterClear.success && afterClear.data.pacing.reservePercent).toBe(15);
+    expect(afterClear.success && afterClear.data.pacing.reservePercent).toBe(
+      15,
+    );
   });
 });

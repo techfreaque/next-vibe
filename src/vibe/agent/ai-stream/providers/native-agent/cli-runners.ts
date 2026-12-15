@@ -51,8 +51,11 @@ export interface NativeCliRunOptions {
   resumeSessionId?: string | undefined;
   resumeCursor?: string | null | undefined;
   mcpServers?: readonly StdioMcpServer[] | undefined;
-  /** Validated per-run policy produced by `resolveNativeRunPolicy`. */
-  policy?: ResolvedNativeRunPolicy | undefined;
+  /** Launch fields projected from an already validated native policy. */
+  policy?:
+    | (Pick<ResolvedNativeRunPolicy, "cli" | "model" | "sandbox" | "network"> &
+        Partial<Pick<ResolvedNativeRunPolicy, "effort">>)
+    | undefined;
   onEvent: NativeEventSink;
 }
 

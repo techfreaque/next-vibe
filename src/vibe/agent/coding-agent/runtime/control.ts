@@ -445,9 +445,10 @@ export async function callAgent<T>(
   op: string,
   args: JsonObject,
   schema: z.ZodType<T>,
+  nativeOwnerId?: string,
 ): Promise<T> {
   const info = await findRunning(dir, name);
-  if (!info) {
+  if (!info || (info.nativeOwnerId && info.nativeOwnerId !== nativeOwnerId)) {
     return Promise.reject(
       new AgentError(
         "not_found",

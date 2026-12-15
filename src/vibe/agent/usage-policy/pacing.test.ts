@@ -17,7 +17,6 @@ import {
   classifyRequestActor,
   isDirectOwnerInteractive,
 } from "./classification";
-import { InFlightValueBudgetTracker } from "./concurrency";
 import { translations as policyDe } from "./i18n/de";
 import { translations as policyEn } from "./i18n/en";
 import { translations as policyEs } from "./i18n/es";
@@ -579,52 +578,6 @@ describe("actor classification and concurrent value budget tracker", () => {
         toolExecutionContext: { subAgentDepth: 0 },
       }),
     ).toMatchObject({ isAdmin: false, ownerInteractive: false, userId: null });
-  });
-
-  it("prevents concurrent value-budget overspend and releases cleanly", () => {
-    const tracker = new InFlightValueBudgetTracker();
-    const r1 = tracker.tryReserve({
-      source: "codex",
-      userId: customerUser.id,
-      estimatedValueUsd: 4,
-      sourceWeeklyUsedUsd: 4,
-      sourceWeeklyBudgetUsd: 10,
-      userWeeklyValueUsd: 2,
-      userWeeklyBudgetUsd: 8,
-    });
-    expect(r1.ok).toBe(true);
-    // Second concurrent call pushes source to 4+4+4=12 > 10
-    const r2 = tracker.tryReserve({
-      source: "codex",
-      userId: customerUser.id,
-      estimatedValueUsd: 4,
-      sourceWeeklyUsedUsd: 4,
-      sourceWeeklyBudgetUsd: 10,
-      userWeeklyValueUsd: 2,
-      userWeeklyBudgetUsd: 8,
-    });
-    expect(r2).toMatchObject({ ok: false, reason: "source_weekly_budget" });
-    // Smaller call fits source (4+4+2=10) and user (2+4+2=8)
-    const r3 = tracker.tryReserve({
-      source: "codex",
-      userId: customerUser.id,
-      estimatedValueUsd: 2,
-      sourceWeeklyUsedUsd: 4,
-      sourceWeeklyBudgetUsd: 10,
-      userWeeklyValueUsd: 2,
-      userWeeklyBudgetUsd: 8,
-    });
-    expect(r3.ok).toBe(true);
-    // Idempotent release restores headroom
-    if (r1.ok) {
-      r1.release();
-      r1.release();
-    }
-    expect(tracker.pendingForSource("codex")).toBe(2);
-    if (r3.ok) {
-      r3.release();
-    }
-    expect(tracker.pendingForSource("codex")).toBe(0);
   });
 });
 

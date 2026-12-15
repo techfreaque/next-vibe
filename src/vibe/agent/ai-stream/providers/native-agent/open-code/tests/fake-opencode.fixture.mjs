@@ -8,7 +8,7 @@ let promptId;
 let requests = 0;
 
 const send = (payload) => {
-  writeSync(1, JSON.stringify({ jsonrpc: "2.0", ...payload }) + "\n");
+  writeSync(1, `${JSON.stringify({ jsonrpc: "2.0", ...payload })}\n`);
 };
 const reply = (id, result) => send({ id, result });
 const update = (kind, text, session = sessionId) =>
@@ -30,8 +30,9 @@ createInterface({ input: createReadStream("", { fd: 0 }) }).on(
         if (
           params.clientCapabilities.terminal ||
           params.clientCapabilities.fs.readTextFile
-        )
+        ) {
           fail();
+        }
         reply(id, {
           protocolVersion: 1,
           _meta: {
@@ -46,8 +47,9 @@ createInterface({ input: createReadStream("", { fd: 0 }) }).on(
           scenario === "wrong-version" ||
           params.cwd !== "/workspace" ||
           params.mcpServers.length
-        )
+        ) {
           fail();
+        }
         reply(id, {
           sessionId,
           models: {
@@ -63,8 +65,9 @@ createInterface({ input: createReadStream("", { fd: 0 }) }).on(
           params.sessionId !== sessionId ||
           params.prompt[0].text.trim().startsWith("/") ||
           !params.prompt[0].text.includes("Current user message:\n/compact")
-        )
+        ) {
           fail();
+        }
         promptId = id;
         if (scenario === "interrupt") {
           update("agent_message_chunk", "partial");
@@ -109,14 +112,18 @@ createInterface({ input: createReadStream("", { fd: 0 }) }).on(
         return;
       case undefined:
         if (id === "host-permission") {
-          if (result?.outcome?.outcome !== "cancelled") fail();
+          if (result?.outcome?.outcome !== "cancelled") {
+            fail();
+          }
           send({
             id: "host-terminal",
             method: "terminal/create",
             params: { sessionId, command: "true" },
           });
         } else if (id === "host-terminal") {
-          if (error?.code !== -32601) fail();
+          if (error?.code !== -32601) {
+            fail();
+          }
           update("agent_message_chunk", "Host access denied");
           reply(promptId, {
             stopReason: "end_turn",

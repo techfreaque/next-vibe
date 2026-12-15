@@ -24,7 +24,6 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { eq } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -33,7 +32,6 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
-import { db } from "next-vibe/database";
 import { externalProcessEnv } from "next-vibe/env/derived-env";
 import { CallbackMode } from "next-vibe/execute-tool/constants";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -41,7 +39,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { CODING_AGENT_CHILD_ENV } from "next-vibe/tooling/check/repository/agent-guard";
 import { z } from "zod";
 
-import { chatSettings } from "../chat/settings/db";
+import { ThreadStreamingState } from "../chat/enum";
 import type { RunRequestOutput, RunResponseOutput } from "./definition";
 import { AgentStatus, CodingAgentProvider, Sandbox } from "./enum";
 import type { CodingAgentT } from "./i18n";
@@ -50,6 +48,19 @@ import type {
   CodingAgentListRequest,
   CodingAgentListResponse,
 } from "./list/definition";
+import {
+  interruptNativeCodingAgent,
+  type NativeCodingContext,
+  nativeCodingContext,
+  nativeCodingModel,
+  nativeCodingState,
+  nativeCodingTail,
+  nativeCodingThread,
+  nativeCodingWorkspace,
+  runNativeCodingAgent,
+  steerNativeCodingAgent,
+  usesVibeCoder,
+} from "./native-compat";
 import { antigravityConfig } from "./providers/antigravity/repository";
 import {
   AntigravityRun,
@@ -92,6 +103,56 @@ import {
   type CodingAgentResponse,
   type RunResult,
 } from "./types";
+
+type CodingAgentRouteContext = Parameters<typeof nativeCodingContext>[0] & {
+  t: CodingAgentT;
+};
+
+export const CodingAgentRouteRepository = {
+  run: (
+    params: CodingAgentRouteContext & {
+      data: RunRequestOutput;
+      cronTaskId?: string;
+    },
+  ): Promise<ResponseType<RunResponseOutput>> =>
+    dispatchCodingAgent(
+      params.data,
+      params.user,
+      params.logger,
+      params.t,
+      params.cronTaskId,
+      params.toolExecutionContext,
+      nativeCodingContext(params),
+    ),
+
+  list: (
+    params: CodingAgentRouteContext & { data: CodingAgentListRequest },
+  ): ReturnType<typeof CodingAgentRepository.list> =>
+    CodingAgentRepository.list(
+      params.data,
+      params.t,
+      nativeCodingContext(params),
+    ),
+
+  say: (
+    params: CodingAgentRouteContext & { data: CodingAgentSayRequest },
+  ): ReturnType<typeof CodingAgentRepository.say> =>
+    CodingAgentRepository.say(
+      params.data,
+      params.t,
+      params.toolExecutionContext.abortSignal,
+      nativeCodingContext(params),
+    ),
+
+  interrupt: (
+    params: CodingAgentRouteContext & { data: CodingAgentInterruptRequest },
+  ): ReturnType<typeof CodingAgentRepository.interrupt> =>
+    CodingAgentRepository.interrupt(
+      params.data,
+      params.t,
+      nativeCodingContext(params),
+    ),
+};
 
 // ── Provider config ────────────────────────────────────────────────────────────
 
@@ -497,7 +558,9 @@ export async function runCodingAgent(
   if (provider.injectTaskContext) {
     logger.info(
       "Interactive mode: no escalateToTask or cronTaskId - falling back to batch",
-      { bin: provider.bin },
+      {
+        bin: provider.bin,
+      },
     );
     return runBatch(
       provider,
@@ -922,6 +985,7 @@ function savedNames(dir: string): string[] {
 async function listAgents(
   dir: string,
   data: CodingAgentListRequest,
+  nativeContext?: NativeCodingContext,
 ): Promise<CodingAgentListResponse | AgentError> {
   const { name } = data;
   if (name !== undefined && !isValidName(name)) {
@@ -931,15 +995,36 @@ async function listAgents(
     name === undefined ? undefined : await findRunning(dir, name);
   const running =
     name === undefined ? await listRunning(dir) : matching ? [matching] : [];
-  const active = new Map(running.map((info) => [info.name, info]));
+  const nativeDir = nativeContext && nativeCodingState(dir, nativeContext);
+  const active = new Map(
+    running
+      .filter(
+        (info) =>
+          !info.nativeOwnerId || info.nativeOwnerId === nativeContext?.user.id,
+      )
+      .map((info) => [info.name, info]),
+  );
   const names =
     name === undefined
-      ? new Set([...savedNames(dir), ...active.keys()])
+      ? new Set([
+          ...savedNames(dir),
+          ...(nativeDir ? savedNames(nativeDir) : []),
+          ...active.keys(),
+        ])
       : [name];
   const agents: AgentSummary[] = [];
+  let detailDir = dir;
+  let detail: AgentMeta | undefined;
   for (const agentName of [...names].toSorted()) {
     const live = active.get(agentName);
-    const saved = readMeta(dir, agentName);
+    const legacy = readMeta(dir, agentName);
+    const native =
+      !legacy && nativeDir ? readMeta(nativeDir, agentName) : undefined;
+    const saved = legacy ?? native;
+    if (name === agentName) {
+      detail = saved;
+      detailDir = native && nativeDir ? nativeDir : dir;
+    }
     if (live) {
       agents.push({
         name: agentName,
@@ -950,14 +1035,22 @@ async function listAgents(
         startedAt: live.startedAt,
       });
     } else if (saved) {
+      const session =
+        native && nativeContext
+          ? await nativeCodingThread(nativeContext, native)
+          : undefined;
+      const activeNative =
+        session && session.claim.streamingState !== ThreadStreamingState.IDLE;
       agents.push({
         name: agentName,
-        threadId: saved.threadId,
+        threadId: session?.thread.id ?? saved.threadId,
         provider: saved.provider ?? CodingAgentProvider.CODEX,
-        status: saved.last?.status ?? AgentStatus.IDLE,
+        status: activeNative
+          ? AgentStatus.RUNNING
+          : (saved.last?.status ?? AgentStatus.IDLE),
         cwd: saved.cwd,
         startedAt: saved.startedAt,
-        finishedAt: saved.last?.finishedAt,
+        finishedAt: activeNative ? undefined : saved.last?.finishedAt,
       });
     }
   }
@@ -967,12 +1060,16 @@ async function listAgents(
   if (!agents.length) {
     return missingAgent(name);
   }
-  const saved = readMeta(dir, name);
+  const lines = data.lines ?? 20;
+  const nativeTail =
+    lines > 0 && detail?.nativeName && nativeContext
+      ? await nativeCodingTail(nativeContext, detail, lines)
+      : undefined;
   return {
     agents,
-    tail: transcriptTail(dir, name, data.lines ?? 20),
-    ...(saved?.last?.message ? { lastMessage: saved.last.message } : {}),
-    ...(saved?.last?.error ? { lastError: saved.last.error } : {}),
+    tail: nativeTail ?? transcriptTail(detailDir, name, lines),
+    ...(detail?.last?.message ? { lastMessage: detail.last.message } : {}),
+    ...(detail?.last?.error ? { lastError: detail.last.error } : {}),
   };
 }
 
@@ -998,6 +1095,7 @@ export const CodingAgentRepository = {
     data: CodingAgentSayRequest,
     t: CodingAgentT,
     signal: AbortSignal = new AbortController().signal,
+    nativeContext?: NativeCodingContext,
   ): Promise<ResponseType<{ delivered: boolean; queued?: boolean }>> =>
     guard(t, async () => {
       const message = textOf(data.message, data.messageFile, "message");
@@ -1012,6 +1110,7 @@ export const CodingAgentRepository = {
           "say",
           { message },
           sayReplySchema,
+          nativeContext?.user.id,
         );
         return queued
           ? { delivered: false, queued: true }
@@ -1022,7 +1121,42 @@ export const CodingAgentRepository = {
         }
         const saved = readMeta(dir, data.name);
         if (!saved) {
-          return error;
+          if (!nativeContext) {
+            return error;
+          }
+          const nativeDir = nativeCodingState(dir, nativeContext);
+          const native = readMeta(nativeDir, data.name);
+          const model = nativeCodingModel(native?.provider, native?.model);
+          if (!native?.provider || !model) {
+            return error;
+          }
+          if (native.provider === CodingAgentProvider.CLAUDE_CODE) {
+            queueClaudeMessage(nativeDir, data.name, message);
+            return { delivered: false, queued: true };
+          }
+          const session = await nativeCodingThread(nativeContext, native);
+          if (
+            session &&
+            session.claim.streamingState !== ThreadStreamingState.IDLE
+          ) {
+            const refused = await steerNativeCodingAgent({
+              context: nativeContext,
+              claim: session.claim,
+              message,
+              dir: nativeDir,
+              name: data.name,
+            });
+            return refused ?? { delivered: true };
+          }
+          const result = await runNativeCodingAgent({
+            context: nativeContext,
+            data: { interactiveMode: false },
+            name: data.name,
+            prompt: message,
+            provider: native.provider,
+            model,
+          });
+          return result instanceof AgentError ? result : { delivered: true };
         }
         if (saved.provider === CodingAgentProvider.CLAUDE_CODE) {
           queueClaudeMessage(dir, data.name, message);
@@ -1041,6 +1175,7 @@ export const CodingAgentRepository = {
   interrupt: (
     data: CodingAgentInterruptRequest,
     t: CodingAgentT,
+    nativeContext?: NativeCodingContext,
   ): Promise<ResponseType<{ interrupted: boolean }>> =>
     guard(t, async () => {
       const dir = stateDir();
@@ -1051,14 +1186,19 @@ export const CodingAgentRepository = {
           "interrupt",
           {},
           interruptedSchema,
+          nativeContext?.user.id,
         );
       } catch (error) {
-        if (
-          error instanceof AgentError &&
-          error.code === "not_found" &&
-          readMeta(dir, data.name)
-        ) {
-          return { interrupted: false };
+        if (error instanceof AgentError && error.code === "not_found") {
+          if (readMeta(dir, data.name)) {
+            return { interrupted: false };
+          }
+          const saved =
+            nativeContext &&
+            readMeta(nativeCodingState(dir, nativeContext), data.name);
+          if (nativeContext && saved) {
+            return interruptNativeCodingAgent(nativeContext, saved);
+          }
         }
         return Promise.reject(error);
       }
@@ -1067,8 +1207,9 @@ export const CodingAgentRepository = {
   list: (
     data: CodingAgentListRequest,
     t: CodingAgentT,
+    nativeContext?: NativeCodingContext,
   ): Promise<ResponseType<CodingAgentListResponse>> =>
-    guard(t, () => listAgents(stateDir(), data)),
+    guard(t, () => listAgents(stateDir(), data, nativeContext)),
 };
 
 // ── Main Dispatcher ────────────────────────────────────────────────────────────
@@ -1100,6 +1241,7 @@ export async function dispatchCodingAgent(
   t: CodingAgentT,
   cronTaskId: string | undefined,
   toolExecutionContext: ToolExecutionContext,
+  nativeContext?: NativeCodingContext,
 ): Promise<ResponseType<RunResponseOutput>> {
   if (user.isPublic || !user.id) {
     return fail({
@@ -1120,11 +1262,69 @@ export async function dispatchCodingAgent(
   }
 
   const saved = data.name ? readMeta(stateDir(), data.name) : undefined;
+  const nativeSaved =
+    data.name && nativeContext && !saved
+      ? readMeta(nativeCodingState(stateDir(), nativeContext), data.name)
+      : undefined;
   const savedProvider = saved && (saved.provider ?? CodingAgentProvider.CODEX);
   const provider =
     data.provider ??
     savedProvider ??
+    nativeSaved?.provider ??
     (data.name ? CodingAgentProvider.CODEX : CodingAgentProvider.CLAUDE_CODE);
+
+  if (
+    (provider === CodingAgentProvider.OPEN_CODE ||
+      (provider === CodingAgentProvider.CLAUDE_CODE &&
+        (!data.name || data.interactiveMode))) &&
+    (await usesVibeCoder(user.id))
+  ) {
+    return fail({
+      message: t("codingAgent.run.post.errors.vibeCoderRedirect.title"),
+      errorType: ErrorResponseTypes.INTERNAL_ERROR,
+    });
+  }
+
+  if (nativeContext && !saved && !data.interactiveMode) {
+    const model = nativeCodingModel(
+      provider,
+      data.model ||
+        (data.fresh || nativeSaved?.provider !== provider
+          ? undefined
+          : nativeSaved?.model),
+    );
+    if (nativeSaved && !model) {
+      return agentFailure(
+        t,
+        new AgentError(
+          "invalid",
+          "This native conversation requires a supported headless model.",
+        ),
+      );
+    }
+    if (
+      model &&
+      (nativeSaved ||
+        nativeCodingWorkspace(nativeContext, resolve(data.cwd ?? process.cwd()))
+          .ok)
+    ) {
+      const name =
+        data.name ??
+        (provider === CodingAgentProvider.CLAUDE_CODE
+          ? undefined
+          : automaticName(provider));
+      return guard(t, () =>
+        runNativeCodingAgent({
+          context: nativeContext,
+          data,
+          name,
+          prompt,
+          provider,
+          model,
+        }),
+      );
+    }
+  }
 
   if (
     provider === CodingAgentProvider.CLAUDE_CODE &&
@@ -1143,19 +1343,6 @@ export async function dispatchCodingAgent(
     provider === CodingAgentProvider.CLAUDE_CODE ||
     provider === CodingAgentProvider.OPEN_CODE
   ) {
-    const rows = await db
-      .select({ codingAgent: chatSettings.codingAgent })
-      .from(chatSettings)
-      .where(eq(chatSettings.userId, user.id))
-      .limit(1);
-
-    if (rows[0]?.codingAgent === "next-vibe-coder") {
-      return fail({
-        message: t("codingAgent.run.post.errors.vibeCoderRedirect.title"),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
-      });
-    }
-
     return runCodingAgent(
       provider === CodingAgentProvider.OPEN_CODE
         ? openCodeConfig

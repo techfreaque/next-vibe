@@ -19,9 +19,12 @@ import {
   type SourcePacing,
 } from "../../usage-policy/pacing";
 import {
+  policyReadFailure,
   readAllSourcePolicies,
   type StoredSourcePolicy,
+  withSourcePolicyLock,
 } from "../../usage-policy/repository";
+import { readWeeklySubscriptionValue } from "../../usage-policy/reservations";
 import { readQuotaSnapshot, saveQuotaSnapshot } from "../runtime/journal";
 import { stateDir } from "../runtime/paths";
 import type { UsageRequest, UsageResponse } from "./definition";
@@ -298,13 +301,15 @@ export function evaluateProviderPolicySummary(
     false,
   );
   const owner = evaluateSubscription(windows, pacing, override, nowMs, true);
-  const budgetExceeded =
-    pacing.weeklyBudgetUsd !== null &&
-    weeklyUsedUsd !== null &&
-    weeklyUsedUsd !== undefined &&
-    weeklyUsedUsd >= pacing.weeklyBudgetUsd;
-  const reason =
-    autonomous.reason ?? (budgetExceeded ? "source_weekly_budget" : null);
+  const budgetReason =
+    pacing.weeklyBudgetUsd === null
+      ? null
+      : weeklyUsedUsd === null || weeklyUsedUsd === undefined
+        ? "unknown"
+        : weeklyUsedUsd >= pacing.weeklyBudgetUsd
+          ? "source_weekly_budget"
+          : null;
+  const reason = autonomous.reason ?? budgetReason;
   return {
     enabled: pacing.enabled,
     reservePercent: pacing.reservePercent,
@@ -317,7 +322,8 @@ export function evaluateProviderPolicySummary(
     override: autonomous.override,
     reason,
     eligibleAutonomous: reason === null,
-    eligibleOwnerInteractive: !entry.stale && owner.reason === null,
+    eligibleOwnerInteractive:
+      !entry.stale && owner.reason === null && budgetReason === null,
     weeklyCeilingPercent: autonomous.weekly?.autonomousCeilingPercent ?? null,
     fiveHourCeilingPercent:
       autonomous.fiveHour?.autonomousCeilingPercent ?? null,
@@ -402,6 +408,20 @@ export async function getCodingAgentUsage(
   data: UsageRequest,
   signal: AbortSignal,
 ): Promise<ResponseType<UsageResponse>> {
+  const result = await getCodingAgentUsageWithPacing(data, signal);
+  return result.success ? success(result.data.usage) : result;
+}
+
+/** Use one spend observation for the CLI recommendation and native auto-model routing. */
+export async function getCodingAgentUsageWithPacing(
+  data: UsageRequest,
+  signal: AbortSignal,
+): Promise<
+  ResponseType<{
+    usage: UsageResponse;
+    weeklySpendBySource: Partial<Record<UsageEntry["provider"], number>>;
+  }>
+> {
   const refreshSignal = data.refresh ? signal : undefined;
   const [claude, codex, agy, policies] = await Promise.all([
     claudeUsage(refreshSignal),
@@ -420,17 +440,47 @@ export async function getCodingAgentUsage(
     providerEntry(QuotaProvider.ANTIGRAVITY_GOOGLE, agy, now),
     providerEntry(QuotaProvider.ANTIGRAVITY_CLAUDE, agy, now),
   ].map((entry) => ({ ...entry, ...currentQuotaWindows(entry) }));
+  const weeklySpendBySource: Partial<Record<UsageEntry["provider"], number>> =
+    {};
+  for (const entry of rawProviders) {
+    const policy = policies.data.get(entry.provider);
+    if (!policy || policy.pacing.weeklyBudgetUsd === null) {
+      continue;
+    }
+    try {
+      const spend = await withSourcePolicyLock(entry.provider, (tx) =>
+        readWeeklySubscriptionValue(
+          {
+            source: entry.provider,
+            resetsAt: entry.weekly?.resetsAt ?? null,
+            nowMs: Date.now(),
+          },
+          tx,
+          defaultLocale,
+        ),
+      );
+      if (spend.success) {
+        weeklySpendBySource[entry.provider] = spend.data;
+      }
+    } catch (error) {
+      return policyReadFailure(defaultLocale, parseError(error));
+    }
+  }
   const providers = attachPoliciesToUsageEntries(
     rawProviders,
     policies.data,
     nowMs,
+    weeklySpendBySource,
   );
   return success({
-    providers,
-    recommend: recommendProvider(providers, now, { ownerInteractive: false }),
-    recommendOwnerInteractive: recommendProvider(providers, now, {
-      ownerInteractive: true,
-    }),
-    evaluatedAt: new Date(nowMs).toISOString(),
+    usage: {
+      providers,
+      recommend: recommendProvider(providers, now, { ownerInteractive: false }),
+      recommendOwnerInteractive: recommendProvider(providers, now, {
+        ownerInteractive: true,
+      }),
+      evaluatedAt: new Date(nowMs).toISOString(),
+    },
+    weeklySpendBySource,
   });
 }

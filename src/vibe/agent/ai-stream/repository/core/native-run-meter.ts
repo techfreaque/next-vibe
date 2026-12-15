@@ -197,6 +197,10 @@ export class NativeRunMeter implements NativeRunMeterPort {
 
   private liveTurn?: PromiseWithResolvers<void>;
 
+  get hasLiveTurn(): boolean {
+    return this.liveTurn !== undefined;
+  }
+
   liveTurnStarted(): void {
     this.liveTurn ??= Promise.withResolvers<void>();
   }
@@ -457,6 +461,18 @@ export function createNativeRunMeter(
     model.apiProvider === ApiProvider.CLAUDE_CODE
     ? new NativeRunMeter(model)
     : null;
+}
+
+/** CLI totals may include earlier turns in a resumed session. */
+export function nativeTurnCostEvent(
+  event: NativeEvent,
+  priorCostUsd?: number,
+): NativeEvent {
+  return event.type === "turn-end" &&
+    event.costUsd !== undefined &&
+    priorCostUsd !== undefined
+    ? { ...event, costUsd: Math.max(0, event.costUsd - priorCostUsd) }
+    : event;
 }
 
 /**

@@ -1,0 +1,62 @@
+{
+  "type": "parts",
+  "modelId": "codex:gpt-6.2-sol",
+  "parts": [
+    {
+      "type": "stream-start",
+      "warnings": []
+    },
+    {
+      "type": "text-start",
+      "id": "text-1"
+    },
+    {
+      "type": "text-delta",
+      "id": "text-1",
+      "delta": "CODE"
+    },
+    {
+      "type": "text-delta",
+      "id": "text-1",
+      "delta": "X"
+    },
+    {
+      "type": "text-delta",
+      "id": "text-1",
+      "delta": "_READY"
+    },
+    {
+      "type": "text-end",
+      "id": "text-1"
+    },
+    {
+      "type": "finish",
+      "finishReason": {
+        "unified": "stop",
+        "raw": "completed"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 22951,
+          "noCache": 9511,
+          "cacheRead": 13440,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 7
+        },
+        "raw": {
+          "input_tokens": 9511,
+          "output_tokens": 7,
+          "cache_read_input_tokens": 13440,
+          "cache_creation_input_tokens": 0
+        }
+      },
+      "providerMetadata": {
+        "native-agent": {
+          "cli": "codex"
+        }
+      }
+    }
+  ]
+}

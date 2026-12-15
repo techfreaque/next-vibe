@@ -16,7 +16,7 @@ import type { UsageResponse } from "../../../coding-agent/usage/definition";
 import {
   currentQuotaWindows,
   evaluateProviderPolicySummary,
-  getCodingAgentUsage,
+  getCodingAgentUsageWithPacing,
   recommendProvider,
 } from "../../../coding-agent/usage/repository";
 import { QuotaProvider } from "../../../coding-agent/usage/schema";
@@ -158,7 +158,12 @@ export function evaluateAutoNativeSelection(
         : entry.stale
           ? "unknown"
           : !summary.eligibleOwnerInteractive
-            ? "exhausted"
+            ? (pace.reason ??
+              (pacing.weeklyBudgetUsd !== null &&
+              weeklyUsedUsd !== null &&
+              weeklyUsedUsd >= pacing.weeklyBudgetUsd
+                ? "source_weekly_budget"
+                : "unknown"))
             : !hasFreshWeekly
               ? "unknown"
               : null;
@@ -270,16 +275,19 @@ export async function resolveAutoNativeModelDetailed(
   signal: AbortSignal,
   options?: ResolveAutoNativeModelOptions,
 ): Promise<ResponseType<AutoNativeSelectionResult>> {
-  const usage = await getCodingAgentUsage({ refresh: true }, signal);
+  const usage = await getCodingAgentUsageWithPacing({ refresh: true }, signal);
   if (!usage.success) {
     return usage;
   }
   const installed = detectInstalledSubscriptions();
   const nowMs = options?.nowMs ?? Date.now();
   return success(
-    evaluateAutoNativeSelection(usage.data.providers, installed, nowMs, {
+    evaluateAutoNativeSelection(usage.data.usage.providers, installed, nowMs, {
       ownerInteractive: options?.ownerInteractive ?? false,
-      weeklySpendBySource: options?.weeklySpendBySource,
+      weeklySpendBySource: {
+        ...usage.data.weeklySpendBySource,
+        ...options?.weeklySpendBySource,
+      },
     }),
   );
 }

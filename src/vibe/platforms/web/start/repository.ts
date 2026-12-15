@@ -1514,6 +1514,15 @@ export class ServerStartRepository {
       }
 
       logger.info(formatDatabase("Database ready", "🗄️ "));
+      void trackStartupPhase("native-chat-recovery", async () => {
+        const { recoverNativeChatsAtBoot } =
+          await import("../../../agent/ai-stream/repository/core/native-chat-lifecycle/recovery");
+        await recoverNativeChatsAtBoot(locale, logger);
+      }).catch((error: Error) => {
+        logger.error("[NativeChat] Boot scan failed", {
+          error: parseError(error),
+        });
+      });
 
       // Auto-open all active reverse-ws connectors so cross-instance sync works
       // after server restart without requiring the user to reconnect manually.

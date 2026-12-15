@@ -1,0 +1,15 @@
+{
+  "type": "sse",
+  "url": "https://example.com/chat/completions",
+  "status": 200,
+  "headers": {
+    "content-type": "text/event-stream"
+  },
+  "events": [
+    "data: {\"id\":\"fixture-response\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"z-ai/glm-5.3-flash\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"GL\",\"role\":\"assistant\"},\"finish_reason\":null}]}",
+    "data: {\"id\":\"fixture-response\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"z-ai/glm-5.3-flash\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"M_MIDDLE\",\"role\":\"assistant\"},\"finish_reason\":null}]}",
+    "data: {\"id\":\"fixture-response\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"z-ai/glm-5.3-flash\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\"},\"finish_reason\":\"stop\"}]}",
+    "data: {\"id\":\"fixture-response\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"z-ai/glm-5.3-flash\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":8697,\"completion_tokens\":5,\"total_tokens\":8702,\"cost\":0.0003100207}}",
+    "data: [DONE]"
+  ]
+}

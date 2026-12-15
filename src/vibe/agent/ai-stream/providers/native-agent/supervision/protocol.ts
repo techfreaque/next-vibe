@@ -2,6 +2,10 @@ import { z } from "zod";
 
 import { jsonObjectSchema } from "../../../../coding-agent/providers/codex/protocol";
 import type { NativeEvent } from "../../../../coding-agent/runtime/native-events";
+import {
+  nativeReasoningEffortSchema,
+  nativeSandboxModeSchema,
+} from "../options/schema";
 import { NATIVE_CLIS } from "../tool-name";
 
 const scopeId = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
@@ -33,6 +37,7 @@ export const nativeAppRunSchema = z.object({
   cli: z.enum(NATIVE_CLIS),
   model: z.string(),
   seedChars: z.number().int().nonnegative(),
+  priorCostUsd: z.number().nonnegative().optional(),
   gateway: z.boolean(),
   walletReceipts: z.boolean().default(false),
   createdAt: z.number().int(),
@@ -180,6 +185,7 @@ export const nativeLaunchSchema = z.discriminatedUnion("cli", [
     resume: z.boolean(),
     budgetUsd: z.number().nullable(),
     scratch: z.boolean(),
+    args: z.array(z.string()).optional(),
   }),
   launchBase.extend({
     cli: z.enum(["codex", "agy"]),
@@ -187,6 +193,15 @@ export const nativeLaunchSchema = z.discriminatedUnion("cli", [
     history: historySchema,
     resumeSessionId: z.string().optional(),
     resumeCursor: z.string().nullish(),
+    policy: z
+      .object({
+        cli: z.enum(["codex", "agy"]),
+        model: z.string().min(1),
+        sandbox: nativeSandboxModeSchema,
+        network: z.enum(["off", "on", "provider-default"]),
+        effort: nativeReasoningEffortSchema.optional(),
+      })
+      .optional(),
   }),
   launchBase
     .extend({
