@@ -8,6 +8,9 @@
  * - shadow_signup_cluster: SIGNUP_CLUSTER_MIN_SIGNUPS+ accounts with the same
  *   private name (case-insensitive) and the same user agent within
  *   SIGNUP_CLUSTER_WINDOW_HOURS, from 2+ different subnets.
+ * - duplicate_email (always on): the address is an alias of another account's
+ *   inbox (gmail dots, +tags). The signup is allowed; both accounts share one
+ *   free-credit pool (related-pool.ts). The row is the evidence.
  */
 
 import "server-only";
@@ -19,6 +22,8 @@ import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
 import { ipSubnetKey } from "next-vibe/identity/lead/ip-key";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { findAliasAccounts } from "@/user/public/signup/email-guard";
 
 import {
   RANDOM_ALIAS_MIN_LENGTH,
@@ -121,8 +126,35 @@ async function nameUaCluster(
   return { accounts: accounts.size, subnets: subnets.size };
 }
 
+/** The account's signup lead: name, IP and user agent */
+async function signupIdentity(userId: string): Promise<
+  | {
+      privateName: string | null;
+      ip: string | null;
+      userAgent: string | null;
+    }
+  | undefined
+> {
+  const [signup] = await db
+    .select({
+      privateName: users.privateName,
+      ip: leadIp,
+      userAgent: leads.userAgent,
+    })
+    .from(users)
+    .innerJoin(userLeadLinks, eq(userLeadLinks.userId, users.id))
+    .innerJoin(leads, eq(leads.id, userLeadLinks.leadId))
+    .where(eq(users.id, userId))
+    .orderBy(
+      sql`CASE WHEN ${userLeadLinks.linkReason} = 'signup' THEN 0 ELSE 1 END`,
+      userLeadLinks.createdAt,
+    )
+    .limit(1);
+  return signup;
+}
+
 /**
- * Record the log-only signals for a just-created account. Never fails the
+ * Record the signup signals for a just-created account. Never fails the
  * signup: errors are logged and swallowed.
  */
 export async function recordSignupSignals(
@@ -130,27 +162,34 @@ export async function recordSignupSignals(
   logger: EndpointLogger,
   now: Date = new Date(),
 ): Promise<void> {
+  const emailDomain = email.split("@")[1]?.toLowerCase() ?? null;
+  let signup: Awaited<ReturnType<typeof signupIdentity>>;
+  try {
+    signup = await signupIdentity(userId);
+    const aliases = await findAliasAccounts(email, userId);
+    if (aliases.length > 0) {
+      await recordAntiFarmingEvent(
+        {
+          kind: "duplicate_email",
+          subnet: ipSubnetKey(signup?.ip ?? null),
+          emailDomain,
+        },
+        logger,
+      );
+      logger.info("Signup signal: alias of an existing account's inbox", {
+        userId,
+        relatedAccounts: aliases.length,
+      });
+    }
+  } catch (error) {
+    logger.error("Signup alias signal failed", parseError(error), { userId });
+    return;
+  }
   if (protectionEnv.FREE_SIGNUP_SIGNALS_MODE === "off") {
     return;
   }
   try {
-    const [signup] = await db
-      .select({
-        privateName: users.privateName,
-        ip: leadIp,
-        userAgent: leads.userAgent,
-      })
-      .from(users)
-      .innerJoin(userLeadLinks, eq(userLeadLinks.userId, users.id))
-      .innerJoin(leads, eq(leads.id, userLeadLinks.leadId))
-      .where(eq(users.id, userId))
-      .orderBy(
-        sql`CASE WHEN ${userLeadLinks.linkReason} = 'signup' THEN 0 ELSE 1 END`,
-        userLeadLinks.createdAt,
-      )
-      .limit(1);
     const subnet = ipSubnetKey(signup?.ip ?? null);
-    const emailDomain = email.split("@")[1]?.toLowerCase() ?? null;
 
     if (hasRandomPlusTag(email)) {
       await recordAntiFarmingEvent(

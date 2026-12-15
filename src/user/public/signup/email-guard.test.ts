@@ -1,19 +1,22 @@
 /**
  * Signup anti-farming email guard (requires the dev DB; mails go to .invalid):
- * - an alias of an existing email (gmail dots, +tags) is rejected like a duplicate
+ * - the exact address of an existing account (case-folded) is rejected
+ * - an alias of an existing inbox (gmail dots, +tags) may sign up; the
+ *   accounts then share one free pool (credits/anti-farming/guards.test.ts)
  * - disposable domains (and their subdomains) are rejected
  * - rotating temp-mail domains are rejected by their MX host (fake resolver,
  *   no real DNS); DNS errors and timeouts fail open
  * - a normal distinct email still signs up
  */
 
-import { and, gte, inArray } from "drizzle-orm";
+import { and, eq, gte, inArray } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { getLanguageAndCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import { db } from "next-vibe/database";
 import { leads } from "next-vibe/identity/lead/db";
 import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { users } from "next-vibe/identity/user/db";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import {
   createTestUser,
@@ -30,7 +33,7 @@ import {
   type MxResolver,
   setMxResolverForTests,
 } from "./disposable-mx";
-import { findUserByNormalizedEmail } from "./email-guard";
+import { findUserByEmail } from "./email-guard";
 import { scopedTranslation } from "./i18n";
 
 const { t } = scopedTranslation.scopedT(defaultLocale);
@@ -124,7 +127,7 @@ async function signup(
     user: { isPublic: true, leadId, roles: [UserPermissionRole.PUBLIC] },
   });
   if (res.success) {
-    const created = await findUserByNormalizedEmail(email, null);
+    const created = await findUserByEmail(email, null);
     if (created) {
       createdUserIds.push(created.id);
     }
@@ -133,11 +136,17 @@ async function signup(
   return { success: false, message: res.message };
 }
 
+/** An account on `email`. Created on a throwaway address first: the
+ * one-minute code cooldown per inbox would otherwise hold back the alias. */
 async function seedUser(email: string): Promise<void> {
-  const res = await createTestUser(email, "EmailGuardSeed");
+  const res = await createTestUser(
+    `seed${tag()}@example-test.invalid`,
+    "EmailGuardSeed",
+  );
   expect(res.success, JSON.stringify(res)).toBe(true);
   if (res.success) {
     createdUserIds.push(res.data.user.id);
+    await db.update(users).set({ email }).where(eq(users.id, res.data.user.id));
   }
 }
 
@@ -160,21 +169,29 @@ afterAll(async () => {
 });
 
 describe("signup email guard", () => {
-  it("rejects a gmail dot/+tag alias of an existing account", async () => {
+  it("accepts a gmail dot/+tag alias of an existing account", async () => {
     const id = tag();
     await seedUser(`abc${id}@gmail.com`);
     const res = await signup(`a.b.c${id}+x@gmail.com`);
-    expect(res.success).toBe(false);
-    expect(res.message).toBe(t("errors.conflict.detail"));
-    // googlemail.com is the same inbox
-    const res2 = await signup(`abc${id}@googlemail.com`);
-    expect(res2.success).toBe(false);
+    expect(res.success, res.message).toBe(true);
+    // googlemail.com is the same inbox (own seed: one code per inbox a minute)
+    const id2 = tag();
+    await seedUser(`abc${id2}@gmail.com`);
+    const res2 = await signup(`abc${id2}@googlemail.com`);
+    expect(res2.success, res2.message).toBe(true);
   }, 60_000);
 
-  it("rejects a +tag alias on any provider", async () => {
+  it("accepts a +tag alias on any provider", async () => {
     const id = tag();
     await seedUser(`user${id}@example-test.invalid`);
     const res = await signup(`User${id}+promo@example-test.invalid`);
+    expect(res.success, res.message).toBe(true);
+  }, 60_000);
+
+  it("rejects the exact address of an existing account, case-folded", async () => {
+    const id = tag();
+    await seedUser(`same${id}@example-test.invalid`);
+    const res = await signup(`Same${id}@Example-Test.invalid`);
     expect(res.success).toBe(false);
     expect(res.message).toBe(t("errors.conflict.detail"));
   }, 60_000);
@@ -201,13 +218,13 @@ describe("signup email guard", () => {
     expect(res.success, res.message).toBe(true);
   }, 60_000);
 
-  it("records an anti-farming event per alias / disposable rejection", async () => {
+  it("records an anti-farming event per disposable rejection, none for aliases", async () => {
     const events = await recordedEvents();
     const count = (kind: string, domain: string): number =>
       events.filter((e) => e.kind === kind && e.domain === domain).length;
-    expect(count("duplicate_email", "gmail.com")).toBe(1);
-    expect(count("duplicate_email", "googlemail.com")).toBe(1);
-    expect(count("duplicate_email", "example-test.invalid")).toBe(1);
+    // The alias signal is recorded when the account is created, not on submit.
+    expect(count("duplicate_email", "gmail.com")).toBe(0);
+    expect(count("duplicate_email", "example-test.invalid")).toBe(0);
     expect(count("disposable_email", "mailinator.com")).toBe(1);
     expect(count("disposable_email", "inbox.yopmail.com")).toBe(1);
     expect(count("disposable_email", "rotating-temp.invalid")).toBe(1);

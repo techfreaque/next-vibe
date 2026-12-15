@@ -48,7 +48,7 @@ import {
   signupMailAttempts,
 } from "./db";
 import type { SignupPatchResponseOutput } from "./definition";
-import { normalizedEmailSql } from "./email-guard";
+import { caseFoldedEmailSql } from "./email-guard";
 import { normalizeEmailForUniqueness } from "./email-identity";
 import { SignupEventType } from "./event-type";
 import { recordExpiredSignups, recordSignupEvents } from "./events";
@@ -283,7 +283,11 @@ export async function issueSignupChallenge(
         previous.messageId !== null &&
         !previous.bounced &&
         !previous.deliveryFailed;
-      if (isSameOriginEmailCooldown && !hasAcceptedRecentChallenge && previous === null) {
+      if (
+        isSameOriginEmailCooldown &&
+        !hasAcceptedRecentChallenge &&
+        previous === null
+      ) {
         const normalizedTarget = normalizeEmailForUniqueness(input.email);
         const recentAccepted = await tx
           .select({ email: pendingSignups.email })
@@ -887,14 +891,16 @@ export async function consumeSignupChallenge(
         );
       }
     }
-    const normalized = normalizeEmailForUniqueness(row.email);
+    // One address (case-folded), one account. Aliases of the same inbox may
+    // each confirm; they share one free-credit pool (related-pool.ts).
+    const address = row.email.trim().toLowerCase();
     await tx.execute(
-      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`signup:account:${normalized}`}, 0))`,
+      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`signup:account:${address}`}, 0))`,
     );
     const [taken] = await tx
       .select({ id: users.id })
       .from(users)
-      .where(eq(normalizedEmailSql(), normalized))
+      .where(eq(caseFoldedEmailSql(), address))
       .limit(1);
     if (taken) {
       return fail({
@@ -913,7 +919,7 @@ export async function consumeSignupChallenge(
         DELETE FROM ${pendingSignups} WHERE id = ${row.id}
           AND token_hash = ${row.tokenHash} AND expires_at > ${new Date().toISOString()}::timestamp
           AND (${Boolean(proof.token)} OR attempts < ${MAX_GUESSES})
-          AND NOT EXISTS (SELECT 1 FROM ${users} WHERE ${normalizedEmailSql()} = ${normalized})
+          AND NOT EXISTS (SELECT 1 FROM ${users} WHERE ${caseFoldedEmailSql()} = ${address})
         RETURNING *
       ), account AS (
         INSERT INTO ${users} (id,email,password,private_name,public_name,locale,email_verified,email_verification_deferred_for,marketing_consent)

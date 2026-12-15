@@ -51,7 +51,7 @@ import { SubscriptionRepository } from "../../../subscription/repository";
 import { withTransaction } from "../../../vibe/database/utils/repository-helpers";
 import { passwordResets } from "../../public/reset-password/db";
 import { isDisposableEmailByMx } from "../../public/signup/disposable-mx";
-import { findUserByNormalizedEmail } from "../../public/signup/email-guard";
+import { findUserByEmail } from "../../public/signup/email-guard";
 import {
   emailDomain,
   isDisposableEmail,
@@ -371,11 +371,9 @@ export class UserProfileRepository {
           logger,
           locale,
         );
-        // Alias-aware too (gmail dots, +tags): one inbox, one account
-        const aliasOwner = await findUserByNormalizedEmail(
-          data.basicInfo.email,
-          userId,
-        );
+        // Case-folded too. An alias of another account's inbox is allowed:
+        // the two accounts then share one free-credit pool (related-pool.ts).
+        const aliasOwner = await findUserByEmail(data.basicInfo.email, userId);
 
         if (
           (emailExistsResponse.success && emailExistsResponse.data) ||

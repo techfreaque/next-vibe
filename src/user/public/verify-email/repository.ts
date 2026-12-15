@@ -26,7 +26,7 @@ import {
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { findUserByNormalizedEmail } from "../signup/email-guard";
+import { findUserByEmail } from "../signup/email-guard";
 import { isSignupVerificationDeferred } from "../signup/verification-deferred";
 import { requestAccountChallenge } from "./account-challenge";
 import { accountEmailChallenges } from "./db";
@@ -251,7 +251,7 @@ export class VerifyEmailRepository {
     t: VerifyEmailT,
   ): Promise<ResponseType<VerifyEmailPostResponseOutput>> {
     const { id, oldEmail, newEmail } = change;
-    if (await findUserByNormalizedEmail(newEmail, id)) {
+    if (await findUserByEmail(newEmail, id)) {
       await db
         .update(users)
         .set({ pendingEmail: null, updatedAt: new Date() })

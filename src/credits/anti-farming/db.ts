@@ -8,9 +8,9 @@
  *   - newsletter: newsletter bonus per network (subnet, or "asn:<n>") per month
  *   - account_revoked: admin revoked the account's free pool (farm cleanup);
  *     the account gets no free tiers until it buys credits
- * - anti_farming_events: blocked attempts (subnet budget hit, duplicate or
- *   disposable email, per-subnet signup rate limit) for the admin report and
- *   alerts.
+ * - anti_farming_events: blocked attempts (subnet budget hit, disposable
+ *   email, per-subnet signup rate limit) and signals (an alias of another
+ *   account's inbox, linked pools) for the admin report and alerts.
  */
 
 import {
@@ -42,6 +42,9 @@ export const shadowEventKinds = [
   /** same name + UA, 3+ signups in 24 h across 2+ subnets (signup-signals.ts) */
   "shadow_signup_cluster",
   "related_pool_link",
+  /** an account signed up on an alias of another account's inbox (gmail dots,
+   * +tags): allowed, both share one free pool (related-pool.ts) */
+  "duplicate_email",
   /** a crawler user agent (crawler.ts) joined a hosting pool; never alerts */
   "crawler_pool_link",
 ] as const;
@@ -50,7 +53,6 @@ export const shadowEventKinds = [
 export const limitEventKinds = [
   "subnet_account_limit",
   "subnet_guest_limit",
-  "duplicate_email",
   "disposable_email",
   "subnet_signup_limit",
   /** hosting/VPN ASN used up its daily account pools */

@@ -63,7 +63,7 @@ import {
   resolveNewsletterBonus,
 } from "./quota";
 import { resolveRelatedFreePool } from "./related-pool";
-import { hasRandomPlusTag } from "./signup-signals";
+import { hasRandomPlusTag, recordSignupSignals } from "./signup-signals";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
@@ -122,8 +122,11 @@ async function account(
   ip: string,
   userAgent: string,
   domain = "example-test.invalid",
+  address?: string,
 ): Promise<JwtPrivatePayloadType> {
-  const email = `guards-${tag}-${String(Date.now())}-${String(rand(1e6))}@${domain}`;
+  const email =
+    address ??
+    `guards-${tag}-${String(Date.now())}-${String(rand(1e6))}@${domain}`;
   createdEmails.push(email);
   const created = await createTestUser(email);
   expect(created.success, JSON.stringify(created)).toBe(true);
@@ -212,7 +215,7 @@ async function confirmNewsletter(
 }
 
 async function eventCount(
-  kind: "related_pool_link" | "newsletter_network_limit",
+  kind: "related_pool_link" | "newsletter_network_limit" | "duplicate_email",
   subnet: string,
 ): Promise<number> {
   const rows = await db
@@ -513,7 +516,12 @@ describe("related accounts", () => {
       );
       try {
         const firstNet = homeNet();
-        const first = await account("mx-first", `${firstNet}.11`, "ua-1", farmA);
+        const first = await account(
+          "mx-first",
+          `${firstNet}.11`,
+          "ua-1",
+          farmA,
+        );
         const second = await account(
           "mx-second",
           `${homeNet()}.12`,
@@ -684,6 +692,93 @@ describe("related accounts", () => {
           new Date(now.getFullYear(), now.getMonth() + 1, 15),
         ),
       ).toBeNull();
+    },
+    TIMEOUT_MS,
+  );
+  it(
+    "shares one free pool across aliases of one inbox, keeps paid credits private",
+    async () => {
+      const local = `guardsalias${String(Date.now())}${String(rand(1e6))}`;
+      const firstNet = homeNet();
+      const first = await account(
+        "alias-first",
+        `${firstNet}.21`,
+        "alias-ua-1",
+        undefined,
+        `${local}@example-test.invalid`,
+      );
+      const aliasEmail = `${local}+promo@example-test.invalid`;
+      const secondNet = homeNet();
+      // Created on its own address, then moved to the alias: the signup
+      // challenge cooldown per inbox would otherwise delay the test.
+      const second = await account(
+        "alias-second",
+        `${secondNet}.22`,
+        "alias-ua-2",
+      );
+      await db
+        .update(users)
+        .set({ email: aliasEmail })
+        .where(eq(users.id, second.id));
+      const other = await account(
+        "alias-other",
+        `${homeNet()}.23`,
+        "alias-ua-3",
+      );
+      const a = await resolveRelatedFreePool(`user:${first.id}`, logger);
+      const b = await resolveRelatedFreePool(`user:${second.id}`, logger);
+      const c = await resolveRelatedFreePool(`user:${other.id}`, logger);
+      expect(a?.anchor).toBe(`user:${first.id}`);
+      expect(b?.anchor).toBe(`user:${first.id}`);
+      expect(c?.anchor ?? null).not.toBe(`user:${first.id}`);
+
+      expect(await freeBalance(first)).toBe(accountBase);
+      expect(await freeBalance(second)).toBe(accountBase);
+      expect(await debit(first, 5)).toBe(true);
+      expect(await freeBalance(second)).toBe(accountBase - 5);
+      expect(await debit(second, 3)).toBe(true);
+      expect(await freeBalance(first)).toBe(accountBase - 8);
+      expect(await freeBalance(other)).toBe(accountBase);
+
+      await buyPack(second);
+      const buyer = await CreditRepository.getBalance(
+        second,
+        logger,
+        t,
+        defaultLocale,
+      );
+      const peer = await CreditRepository.getBalance(
+        first,
+        logger,
+        t,
+        defaultLocale,
+      );
+      expect(buyer.success && buyer.data.permanent).toBe(100);
+      expect(peer.success && peer.data.permanent).toBe(0);
+      expect(peer.success && peer.data.free).toBe(accountBase - 8);
+
+      // The evidence row is written at account creation, not a block.
+      await recordSignupSignals(
+        { userId: second.id, email: aliasEmail },
+        logger,
+      );
+      expect(await eventCount("duplicate_email", `${secondNet}.0/24`)).toBe(1);
+
+      // Re-linked every period, whoever reads first.
+      const now = new Date();
+      const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 15);
+      const nextB = await resolveRelatedFreePool(
+        `user:${second.id}`,
+        logger,
+        nextMonth,
+      );
+      const nextA = await resolveRelatedFreePool(
+        `user:${first.id}`,
+        logger,
+        nextMonth,
+      );
+      expect(nextB?.anchor).toBe(`user:${first.id}`);
+      expect(nextA?.anchor).toBe(`user:${first.id}`);
     },
     TIMEOUT_MS,
   );

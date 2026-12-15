@@ -29,7 +29,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { sendSignupReminder } from "../public/signup/confirmation-mail";
 import { pendingSignups, signupEvents } from "../public/signup/db";
-import { normalizedEmailSql } from "../public/signup/email-guard";
+import { caseFoldedEmailSql } from "../public/signup/email-guard";
 import { SignupEventType } from "../public/signup/event-type";
 import { scopedTranslation as signupScopedTranslation } from "../public/signup/i18n";
 import {
@@ -82,7 +82,7 @@ export class SignupReminderRepository {
                 .select({ id: users.id })
                 .from(users)
                 .where(
-                  sql`${normalizedEmailSql()} = ${normalizedEmailSql(pendingSignups.email)}`,
+                  sql`${caseFoldedEmailSql()} = ${caseFoldedEmailSql(pendingSignups.email)}`,
                 ),
             ),
           ),

@@ -29,6 +29,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { uaFingerprintSql } from "@/leads/analytics/bot-sql";
 import { hostingIdentityLookup } from "@/leads/geo/asn/lookup";
 import { mailNetworkKey } from "@/user/public/signup/disposable-mx";
+import { findAliasAccounts } from "@/user/public/signup/email-guard";
 import { emailDomain } from "@/user/public/signup/email-identity";
 
 import { creditHolds, creditTransactions, creditWallets } from "../db";
@@ -379,6 +380,70 @@ async function joinMailNetworkPool(
   return { ...pool, anchor: result.anchor };
 }
 
+/**
+ * Accounts on one inbox (gmail dots, +tags: normalizeEmailForUniqueness) are
+ * one person and share one free pool. Not time-windowed and not tied to a
+ * network: the link is re-made every period on the first read of any of them.
+ * The whole group joins at once, so every member sees the same pool no matter
+ * who reads first. The pool is the one a member already belongs to this
+ * period (oldest first), else the oldest account's. A member already linked
+ * elsewhere this period keeps its pool (onConflictDoNothing).
+ */
+async function joinEmailAliasPool(
+  user: { id: string; createdAt: Date; email: string },
+  period: string,
+  logger: EndpointLogger,
+): Promise<RelatedFreePool | null> {
+  const member = `user:${user.id}`;
+  const peers = await findAliasAccounts(user.email, user.id);
+  if (peers.length === 0) {
+    return null;
+  }
+  const group = [{ id: user.id, createdAt: user.createdAt }, ...peers]
+    .toSorted(
+      (a, b) =>
+        a.createdAt.getTime() - b.createdAt.getTime() ||
+        a.id.localeCompare(b.id),
+    )
+    .map(({ id }) => `user:${id}`);
+  const anchor = await db.transaction(async (tx) => {
+    await tx.execute(
+      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`related-free-membership:${period}`}, 0))`,
+    );
+    const assigned = await findLink(tx, period, member);
+    if (assigned) {
+      return assigned;
+    }
+    let shared: string | undefined;
+    for (const key of group) {
+      shared = await findLink(tx, period, key);
+      if (shared) {
+        break;
+      }
+    }
+    const poolAnchor = shared ?? group[0] ?? member;
+    await lockRelatedFreePool(tx, poolAnchor, period);
+    await tx
+      .insert(freePoolClaims)
+      .values(
+        group.map<typeof freePoolClaims.$inferInsert>((poolKey) => ({
+          kind: "related",
+          subnet: poolAnchor,
+          period,
+          poolKey,
+          granted: true,
+        })),
+      )
+      .onConflictDoNothing();
+    return (await findLink(tx, period, member)) ?? poolAnchor;
+  });
+  logger.debug("Free pool shared with accounts on the same inbox", {
+    member,
+    relatedAccounts: peers.length,
+  });
+  return { anchor, member, period };
+}
+
 /** Record hosting visitors even when they only load a document. Credit reads
  * independently resolve the same membership before using the free allowance. */
 export async function linkHostingGuestPool(
@@ -429,7 +494,8 @@ export async function resolveRelatedFreePool(
       : "off";
   const short = protectionEnv.FREE_RELATED_POOL_MODE === "enforce";
   const asnEnabled = protectionEnv.FREE_ASN_BUDGET_MODE === "enforce";
-  if (exact === "off" && !short && !asnEnabled) {
+  // Accounts always resolve: the inbox-alias link has no env switch.
+  if (!account && exact === "off" && !short && !asnEnabled) {
     return null;
   }
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -477,8 +543,23 @@ export async function resolveRelatedFreePool(
         .from(leads)
         .where(and(eq(leads.id, id), eq(leads.isBot, false)))
         .limit(1);
-  if (!identity || !publicIp(identity.ip)) {
+  if (!identity) {
     return null;
+  }
+  const aliasPool = async (): Promise<RelatedFreePool | null> =>
+    identity.email
+      ? await joinEmailAliasPool(
+          {
+            id: identity.id,
+            createdAt: identity.createdAt,
+            email: identity.email,
+          },
+          period,
+          logger,
+        )
+      : null;
+  if (!publicIp(identity.ip)) {
+    return known ? { anchor: known, member, period } : await aliasPool();
   }
   const lookup = asnEnabled
     ? await hostingIdentityLookup(logger, false)
@@ -494,6 +575,10 @@ export async function resolveRelatedFreePool(
   }
   if (known) {
     return { anchor: known, member, period };
+  }
+  const inbox = await aliasPool();
+  if (inbox) {
+    return inbox;
   }
   const domain = identity.email ? emailDomain(identity.email) : null;
   const network = short && domain ? await mailNetworkKey(domain) : null;

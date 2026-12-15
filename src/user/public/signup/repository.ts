@@ -63,12 +63,8 @@ import {
   signupDomainStatus,
   type UndeliverableDomainReason,
 } from "./disposable-mx";
-import { findUserByNormalizedEmail } from "./email-guard";
-import {
-  emailDomain,
-  isDisposableEmail,
-  normalizeEmailForUniqueness,
-} from "./email-identity";
+import { findUserByEmail } from "./email-guard";
+import { emailDomain, isDisposableEmail } from "./email-identity";
 import { SignupEventType } from "./event-type";
 import type { SignupT } from "./i18n";
 import { scopedTranslation as signupScopedTranslation } from "./i18n";
@@ -427,7 +423,9 @@ export class SignupRepository {
       );
     }
 
-    // Check if email already exists (alias-aware: gmail dots, +tags)
+    // One address, one account. An alias of an existing inbox (gmail dots,
+    // +tags) may sign up: it shares that account's free-credit pool
+    // (credits/anti-farming/related-pool.ts) instead of being refused.
     const emailCheckResponse =
       await SignupRepository.checkEmailAvailabilityInternal(
         email,
@@ -438,23 +436,6 @@ export class SignupRepository {
       return emailCheckResponse;
     }
     if (emailCheckResponse.data) {
-      // Same message as a plain duplicate: no account enumeration difference.
-      // Only alias variants are farming signals; a re-typed email is not.
-      const aliasMatch =
-        emailCheckResponse.data.toLowerCase() !== email.trim().toLowerCase();
-      if (aliasMatch) {
-        logger.info("Signup blocked: alias of an existing account email", {
-          emailDomain: emailDomain(email),
-        });
-        await recordAntiFarmingEvent(
-          {
-            kind: "duplicate_email",
-            emailDomain: emailDomain(email),
-            subnet: SignupRepository.requestSubnet(request),
-          },
-          logger,
-        );
-      }
       return withHttpFailureSource(
         logger,
         fail({
@@ -463,7 +444,6 @@ export class SignupRepository {
         }),
         "handler-result",
         "signup-address-taken",
-        { addressMatch: aliasMatch ? "normalized-alias" : "exact" },
       );
     }
 
@@ -1280,10 +1260,10 @@ export class SignupRepository {
   }
 
   /**
-   * Internal helper: Check if email (or an alias of it) is already registered
+   * Internal helper: Check if this exact address (case-folded) is registered
    * @param email - Email to check
    * @param logger - Logger instance
-   * @returns The existing account's email when taken (exact or alias), else null
+   * @returns The existing account's email when taken, else null
    */
   private static async checkEmailAvailabilityInternal(
     email: string,
@@ -1291,11 +1271,9 @@ export class SignupRepository {
     logger: EndpointLogger,
   ): Promise<ResponseType<string | null>> {
     try {
-      const existing = await findUserByNormalizedEmail(email, null);
+      const existing = await findUserByEmail(email, null);
       if (existing) {
-        logger.debug("Email taken (normalized match)", {
-          normalized: normalizeEmailForUniqueness(email),
-        });
+        logger.debug("Email taken", { emailDomain: emailDomain(email) });
       }
       return success(existing ? existing.email : null);
     } catch (error) {
