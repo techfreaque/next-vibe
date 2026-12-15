@@ -28,6 +28,7 @@ import {
 } from "next-vibe/agent/ai-stream/repository/core/constants";
 import { computeOutputCap } from "next-vibe/agent/ai-stream/repository/core/output-cost-cap";
 import { stepOutputTokenLimit } from "next-vibe/agent/ai-stream/repository/core/output-token-limit";
+import { nextRouteAfter } from "next-vibe/agent/ai-stream/repository/core/route-refusal-failover";
 import { resolveCutOffUpstreamCost } from "next-vibe/agent/ai-stream/repository/errors/errors";
 import { providerErrorTranslationKey } from "next-vibe/agent/ai-stream/repository/errors/provider-error-key";
 import { summarizePromptToolHistory } from "next-vibe/agent/ai-stream/repository/loop/prompt-size";
@@ -239,6 +240,13 @@ export interface V1Call {
    * stops (an account ban); only this one means the caller hung up.
    */
   requestSignal?: AbortSignal | undefined;
+  /**
+   * The same call prepared on the model's next route (same selection as chat
+   * turns: another provider, not held), for an upstream availability failure
+   * before any output. Absent on a call that already is that failover, so a
+   * request moves at most once. Undefined when no route can take it.
+   */
+  nextRoute?: (() => Promise<V1Call | undefined>) | undefined;
 }
 
 /**
@@ -247,6 +255,8 @@ export interface V1Call {
  */
 export async function prepareV1Call(
   input: V1CallInput,
+  /** false for the failover call itself: a request fails over once */
+  allowFailover = true,
 ): Promise<{ ok: true; call: V1Call } | { ok: false; error: V1Error }> {
   const { payer, model, tools, toolChoice, t, logger, locale } = input;
   const outcome = v1OutcomeFor(input.request);
@@ -478,6 +488,34 @@ export async function prepareV1Call(
       logTag: input.logTag,
       outcome,
       requestSignal: input.request?.signal,
+      nextRoute: allowFailover
+        ? async (): Promise<V1Call | undefined> => {
+            const next = await nextRouteAfter(model, payer, null);
+            if (!next) {
+              return undefined;
+            }
+            const prepared = await prepareV1Call(
+              { ...input, model: next },
+              false,
+            );
+            if (!prepared.ok) {
+              // The next route's own gate refused the call (capability,
+              // balance at its price): the first route's failure stands.
+              logger.info(
+                `[${input.logTag}] Route failover: next route refused the call`,
+                {
+                  model: model.id,
+                  servingProvider: next.apiProvider,
+                  servingProviderModel: next.providerModel,
+                  refusalStatus: prepared.error.status,
+                  refusalCode: prepared.error.code,
+                },
+              );
+              return undefined;
+            }
+            return prepared.call;
+          }
+        : undefined,
       billCutOff: async () => {
         const take = takeOpenUncensoredUsage;
         takeOpenUncensoredUsage = undefined;
@@ -959,6 +997,59 @@ function logUpstreamRateLimit(
   return providerAccountHeld;
 }
 
+/**
+ * Upstream availability failures (HTTP 5xx, busy) a call fails over on when
+ * nothing was forwarded yet. Rate limits, provider account holds, content
+ * filters and client aborts keep their own handling.
+ */
+function isUpstreamAvailabilityFailure(
+  failureClass: string | undefined,
+  message: string,
+): boolean {
+  return (
+    failureClass !== undefined &&
+    (/^upstream_(?:stream_)?http_5\d\d$/.test(failureClass) ||
+      failureClass === "upstream_stream_busy") &&
+    providerErrorTranslationKey(message) !== "errors.contentFiltered"
+  );
+}
+
+/**
+ * The call moved to the model's next route after `call`'s route failed with
+ * an availability failure before any output (prod 2026-12-15: OpenUncensored
+ * answered 503 upstream_unavailable on three attempts and the API caller got
+ * "Stream failed" while the model had five other routes). Keeps the caller's
+ * signals (account revocation watch included). The failed provider's own
+ * error row stays; this request's move is info with its evidence.
+ */
+async function failoverCall(
+  call: V1Call,
+  failureClass: string,
+  phase: "completion" | "opening-stream",
+): Promise<V1Call | undefined> {
+  const next = await call.nextRoute?.();
+  if (!next) {
+    return undefined;
+  }
+  call.logger.info(
+    `[${call.logTag}] Route failover after an upstream failure`,
+    {
+      model: call.model.id,
+      failedProvider: call.inference.model.apiProvider,
+      failedProviderModel: call.inference.model.providerModel,
+      failureClass,
+      phase,
+      servingProvider: next.model.apiProvider,
+      servingProviderModel: next.model.providerModel,
+    },
+  );
+  return {
+    ...next,
+    inference: { ...next.inference, abortSignal: call.inference.abortSignal },
+    requestSignal: call.requestSignal,
+  };
+}
+
 export async function runV1Generate(
   call: V1Call,
   runner: InferenceRunner,
@@ -1078,6 +1169,13 @@ export async function runV1Generate(
       : undefined;
     if (openingHeldRefusal) {
       return { ok: false, error: openingHeldRefusal };
+    }
+    if (!aborted && isUpstreamAvailabilityFailure(failureClass, message)) {
+      // What the failed route charged is billed above (OpenUncensored).
+      const next = await failoverCall(call, failureClass, "completion");
+      if (next) {
+        return await runV1Generate(next, runner, t);
+      }
     }
     if (aborted) {
       call.outcome?.settle({
@@ -1295,6 +1393,37 @@ export async function runV1Stream(
       error instanceof Error ? error : undefined,
     );
     firstDone = true;
+  }
+
+  // Nothing reached the caller yet: an availability failure of this route
+  // moves the request to the model's next route once.
+  const openingFailure =
+    firstEvent?.type === "error"
+      ? { message: firstEvent.message, errorClass: firstEvent.errorClass }
+      : initialFailure === undefined
+        ? undefined
+        : { message: initialFailure, errorClass: initialFailureClass };
+  if (
+    openingFailure?.errorClass !== undefined &&
+    !abort.signal.aborted &&
+    isUpstreamAvailabilityFailure(
+      openingFailure.errorClass,
+      openingFailure.message,
+    )
+  ) {
+    const next = await failoverCall(
+      call,
+      openingFailure.errorClass,
+      "opening-stream",
+    );
+    if (next) {
+      void iterator.return?.().catch(() => undefined);
+      if (call.model.apiProvider === ApiProvider.OPENUNCENSORED) {
+        await call.bill(undefined, 0, undefined);
+      }
+      requestSignal?.removeEventListener("abort", onRequestAbort);
+      return await runV1Stream(next, runner, encoder, options);
+    }
   }
 
   const body = new ReadableStream<Uint8Array>({

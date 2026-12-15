@@ -1,0 +1,367 @@
+/**
+ * /v1 calls move to the model's next route once when their route fails with
+ * an upstream availability failure before any output. Prod 2026-12-15 07:46:
+ * OpenUncensored answered 503 upstream_unavailable ("The router is briefly
+ * unavailable") on all three attempts of a venice-deepseek-v4.1-flash-
+ * uncensored stream and the API caller got "Stream failed", while the model
+ * had five other routes.
+ */
+
+import { afterEach, expect, it, mock } from "bun:test";
+import { APICallError } from "ai";
+import {
+  type ChatModelOption,
+  chatModelOptionsPool,
+} from "next-vibe/agent/ai-stream/models";
+import { clearRouteStalls } from "next-vibe/agent/ai-stream/providers/route-stall-breaker";
+import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
+import { ApiProvider } from "next-vibe/agent/models/models";
+import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { scopedTranslation } from "../i18n";
+import type { V1Call, V1StreamEncoder } from "./execution";
+import type {
+  InferenceResult,
+  InferenceRunner,
+  InferenceStreamEvent,
+} from "./inference";
+import { openAiErrorResponse } from "./openai";
+
+const availability: AgentEnvAvailability = {
+  openRouter: true,
+  claudeCode: false,
+  voice: false,
+  braveSearch: false,
+  mojeekSearch: false,
+  yepSearch: false,
+  kagiSearch: false,
+  anySearch: false,
+  uncensoredAI: false,
+  freedomGPT: false,
+  gabAI: false,
+  veniceAI: true,
+  nanoGPT: true,
+  openUncensored: true,
+  scrappey: false,
+  openAiImages: false,
+  openAiStt: false,
+  replicate: false,
+  falAi: false,
+  modelsLab: false,
+  edenAiStt: false,
+  deepgram: false,
+  openAiTts: false,
+  edenAiTts: false,
+  elevenlabs: false,
+  unbottledSystem: false,
+  unbottledForce: false,
+};
+void mock.module("next-vibe/agent/env-availability", () => ({
+  getEnvAvailability: (): Promise<AgentEnvAvailability> =>
+    Promise.resolve(availability),
+}));
+
+const payer: JwtPrivatePayloadType = {
+  isPublic: false,
+  id: "00000000-0000-4000-8000-0000000000a1",
+  leadId: "00000000-0000-4000-8000-0000000000b1",
+  roles: [UserPermissionRole.CUSTOMER],
+};
+
+const MODEL_ID = "venice-deepseek-v4.1-flash-uncensored";
+const UNAVAILABLE = "The router is briefly unavailable. Retry shortly.";
+
+afterEach(() => {
+  clearRouteStalls();
+});
+
+function route(apiProvider: ApiProvider): ChatModelOption {
+  const option = chatModelOptionsPool.find(
+    (candidate) =>
+      candidate.id === MODEL_ID && candidate.apiProvider === apiProvider,
+  );
+  if (!option) {
+    return expect.unreachable(`missing ${apiProvider} route of ${MODEL_ID}`);
+  }
+  return option;
+}
+
+function fixtureLogger(): {
+  logger: EndpointLogger;
+  info: ReturnType<typeof mock<EndpointLogger["info"]>>;
+  error: ReturnType<typeof mock<EndpointLogger["error"]>>;
+} {
+  const info = mock<EndpointLogger["info"]>();
+  const error = mock<EndpointLogger["error"]>();
+  return {
+    logger: { ...createEndpointLogger(false, defaultLocale), info, error },
+    info,
+    error,
+  };
+}
+
+function fixtureCall(
+  model: ChatModelOption,
+  logger: EndpointLogger,
+  nextRoute: V1Call["nextRoute"],
+): V1Call & { bill: ReturnType<typeof mock<V1Call["bill"]>> } {
+  return {
+    model,
+    inference: {
+      model,
+      messages: [{ role: "user", content: "fixture" }],
+      logger,
+      toolExecutionContext: rootlessToolExecutionContext(),
+      temperature: undefined,
+      topP: undefined,
+      maxOutputTokens: 128,
+      stopSequences: undefined,
+      abortSignal: undefined,
+      tools: undefined,
+      toolChoice: undefined,
+    },
+    estimatedInputTokens: 10,
+    logger,
+    logTag: "v1/chat/completions",
+    bill: mock<V1Call["bill"]>().mockResolvedValue({
+      inputTokens: 10,
+      outputTokens: 2,
+      cachedInputTokens: 0,
+      reasoningTokens: 0,
+      credits: 0,
+    }),
+    billCutOff: mock<V1Call["billCutOff"]>(),
+    nextRoute,
+  };
+}
+
+const encoder: V1StreamEncoder = {
+  start: () => "",
+  heartbeat: () => "",
+  event: (event) => (event.type === "text" ? event.text : ""),
+  finish: () => "|done",
+  fail: (message) => `|error:${message}`,
+};
+
+/** Each route streams what `script` gives for its provider. */
+function streamRunner(
+  script: (apiProvider: ApiProvider) => InferenceStreamEvent[],
+): InferenceRunner & { routes: ApiProvider[] } {
+  const routes: ApiProvider[] = [];
+  return {
+    routes,
+    generate: () => Promise.reject(new Error("unused")),
+    stream: async function* (request): AsyncGenerator<InferenceStreamEvent> {
+      routes.push(request.model.apiProvider);
+      for (const event of script(request.model.apiProvider)) {
+        yield event;
+      }
+    },
+  };
+}
+
+const unavailableEvent: InferenceStreamEvent = {
+  type: "error",
+  message: `Failed after 3 attempts. Last error: AI_APICallError: ${UNAVAILABLE}`,
+  errorClass: "upstream_http_503",
+};
+
+const answer: InferenceStreamEvent[] = [
+  { type: "text", text: "Served" },
+  {
+    type: "finish",
+    finishReason: "stop",
+    usage: {
+      inputTokens: 10,
+      outputTokens: 2,
+      cachedInputTokens: 0,
+      reasoningTokens: 0,
+    },
+  },
+];
+
+it("picks the model's next route on another provider after its OpenUncensored route failed", async () => {
+  const { nextRouteAfter } =
+    await import("next-vibe/agent/ai-stream/repository/core/route-refusal-failover");
+  const failed = route(ApiProvider.OPENUNCENSORED);
+  const next = await nextRouteAfter(failed, payer, null);
+  expect(next?.id).toBe(failed.id);
+  expect(next?.apiProvider).not.toBe(ApiProvider.OPENUNCENSORED);
+});
+
+it("serves a stream on the next route when the first route answers 503 before any output", async () => {
+  const { runV1Stream } = await import("./execution");
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const { logger, info, error } = fixtureLogger();
+  const serving = fixtureCall(route(ApiProvider.NANO_GPT), logger, undefined);
+  const nextRoute = mock(() => Promise.resolve<V1Call | undefined>(serving));
+  const failing = fixtureCall(
+    route(ApiProvider.OPENUNCENSORED),
+    logger,
+    nextRoute,
+  );
+  const runner = streamRunner((apiProvider) =>
+    apiProvider === ApiProvider.OPENUNCENSORED ? [unavailableEvent] : answer,
+  );
+  const onDone = mock(() => undefined);
+
+  const output = await runV1Stream(failing, runner, encoder, {
+    renderError: openAiErrorResponse,
+    t,
+    onDone,
+  });
+
+  expect(await output.response.text()).toBe("Served|done");
+  expect(runner.routes).toEqual([
+    ApiProvider.OPENUNCENSORED,
+    ApiProvider.NANO_GPT,
+  ]);
+  expect(nextRoute).toHaveBeenCalledTimes(1);
+  // The failed OpenUncensored attempt settles what it charged (zero here).
+  expect(failing.bill).toHaveBeenCalledWith(undefined, 0, undefined);
+  expect(serving.bill).toHaveBeenCalledWith(
+    expect.objectContaining({ inputTokens: 10, outputTokens: 2 }),
+    "Served".length,
+    undefined,
+    undefined,
+  );
+  expect(onDone).toHaveBeenCalledTimes(1);
+  expect(error).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith(
+    "[v1/chat/completions] Route failover after an upstream failure",
+    {
+      model: MODEL_ID,
+      failedProvider: ApiProvider.OPENUNCENSORED,
+      failedProviderModel: route(ApiProvider.OPENUNCENSORED).providerModel,
+      failureClass: "upstream_http_503",
+      phase: "opening-stream",
+      servingProvider: ApiProvider.NANO_GPT,
+      servingProviderModel: route(ApiProvider.NANO_GPT).providerModel,
+    },
+  );
+});
+
+it("never fails over once output reached the caller", async () => {
+  const { runV1Stream } = await import("./execution");
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const { logger, error } = fixtureLogger();
+  const nextRoute = mock(() => Promise.resolve<V1Call | undefined>(undefined));
+  const failing = fixtureCall(
+    route(ApiProvider.OPENUNCENSORED),
+    logger,
+    nextRoute,
+  );
+  const runner = streamRunner(() => [
+    { type: "text", text: "Partial" },
+    unavailableEvent,
+  ]);
+
+  const output = await runV1Stream(failing, runner, encoder, {
+    renderError: openAiErrorResponse,
+    t,
+  });
+
+  expect(await output.response.text()).toBe(
+    `Partial|error:${unavailableEvent.type === "error" ? unavailableEvent.message : ""}`,
+  );
+  expect(nextRoute).not.toHaveBeenCalled();
+  expect(runner.routes).toEqual([ApiProvider.OPENUNCENSORED]);
+  expect(error).toHaveBeenCalledWith(
+    "[v1/chat/completions] Stream failed",
+    expect.objectContaining({ model: MODEL_ID }),
+  );
+});
+
+it("keeps the Stream failed error when the next route fails as well", async () => {
+  const { runV1Stream } = await import("./execution");
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const { logger, error } = fixtureLogger();
+  const serving = fixtureCall(route(ApiProvider.NANO_GPT), logger, undefined);
+  const nextRoute = mock(() => Promise.resolve<V1Call | undefined>(serving));
+  const failing = fixtureCall(
+    route(ApiProvider.OPENUNCENSORED),
+    logger,
+    nextRoute,
+  );
+  const runner = streamRunner(() => [unavailableEvent]);
+
+  const output = await runV1Stream(failing, runner, encoder, {
+    renderError: openAiErrorResponse,
+    t,
+  });
+
+  expect(await output.response.text()).toStartWith("|error:");
+  expect(nextRoute).toHaveBeenCalledTimes(1);
+  expect(runner.routes).toEqual([
+    ApiProvider.OPENUNCENSORED,
+    ApiProvider.NANO_GPT,
+  ]);
+  expect(error).toHaveBeenCalledTimes(1);
+  expect(error).toHaveBeenCalledWith(
+    "[v1/chat/completions] Stream failed",
+    expect.objectContaining({
+      model: MODEL_ID,
+      streamFailureEvidence: expect.objectContaining({
+        apiProvider: ApiProvider.NANO_GPT,
+        upstreamFailureClass: "upstream_http_503",
+      }),
+    }),
+  );
+});
+
+it("serves a non-streaming call on the next route after a 503", async () => {
+  const { runV1Generate } = await import("./execution");
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const { logger, info, error } = fixtureLogger();
+  const serving = fixtureCall(route(ApiProvider.NANO_GPT), logger, undefined);
+  const failing = fixtureCall(route(ApiProvider.OPENUNCENSORED), logger, () =>
+    Promise.resolve(serving),
+  );
+  const served: InferenceResult = {
+    text: "Served",
+    parts: [{ type: "text", text: "Served" }],
+    toolCalls: [],
+    finishReason: "stop",
+    usage: {
+      inputTokens: 10,
+      outputTokens: 2,
+      cachedInputTokens: 0,
+      reasoningTokens: 0,
+    },
+  };
+  const runner: InferenceRunner = {
+    stream: () => expect.unreachable("unused"),
+    generate: (request) =>
+      request.model.apiProvider === ApiProvider.OPENUNCENSORED
+        ? Promise.reject(
+            new APICallError({
+              message: UNAVAILABLE,
+              url: "https://upstream.example.com/v1/chat/completions",
+              requestBodyValues: {},
+              statusCode: 503,
+            }),
+          )
+        : Promise.resolve(served),
+  };
+
+  const run = await runV1Generate(failing, runner, t);
+
+  expect(run.ok && run.result.text).toBe("Served");
+  expect(failing.bill).toHaveBeenCalledWith(undefined, 0, undefined);
+  expect(serving.bill).toHaveBeenCalledTimes(1);
+  expect(error).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith(
+    "[v1/chat/completions] Route failover after an upstream failure",
+    expect.objectContaining({
+      failedProvider: ApiProvider.OPENUNCENSORED,
+      failureClass: "upstream_http_503",
+      phase: "completion",
+      servingProvider: ApiProvider.NANO_GPT,
+    }),
+  );
+});

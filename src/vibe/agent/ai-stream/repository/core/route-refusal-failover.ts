@@ -62,6 +62,35 @@ interface RouteRefusalContext {
 }
 
 /**
+ * The model's next configured route after `failed` refused or failed, for this
+ * user: another provider whose route is not held (stall breaker, quota). Shared
+ * by chat turns, compaction and /v1 calls (src/v1/shared/execution.ts), so all
+ * pick the same route. Undefined when no other route can serve.
+ */
+export async function nextRouteAfter(
+  failed: ChatModelOption,
+  user: JwtPayloadType,
+  threadId: string | null,
+): Promise<ChatModelOption | undefined> {
+  const next = getChatModelForUser(
+    failed.id,
+    user,
+    await getEnvAvailability(),
+    (option) =>
+      (option.apiProvider === failed.apiProvider &&
+        option.providerModel === failed.providerModel) ||
+      isRouteStalled(option, undefined, threadId ?? undefined) ||
+      isQuotaRouteShort(option, null),
+  );
+  // The availability filter already left out routes without a key here.
+  return next.apiProvider === failed.apiProvider ||
+    isRouteStalled(next, undefined, threadId ?? undefined) ||
+    isQuotaRouteShort(next, null)
+    ? undefined
+    : next;
+}
+
+/**
  * The route a refusal of `refused` continues on: the model's next configured
  * route that is not held, for this user. `onServing` runs before the next
  * route's first request so the caller bills and records that route.
@@ -73,22 +102,8 @@ export async function resolveRouteRefusalFailover(
   onServing: (next: ChatModelOption, provider: RouteProvider) => void,
 ): Promise<ContentRefusalFailoverTarget | undefined> {
   const { user, logger, threadId, source } = context;
-  const next = getChatModelForUser(
-    refused.id,
-    user,
-    await getEnvAvailability(),
-    (option) =>
-      (option.apiProvider === refused.apiProvider &&
-        option.providerModel === refused.providerModel) ||
-      isRouteStalled(option, undefined, threadId ?? undefined) ||
-      isQuotaRouteShort(option, null),
-  );
-  // The availability filter already left out routes without a key here.
-  if (
-    next.apiProvider === refused.apiProvider ||
-    isRouteStalled(next, undefined, threadId ?? undefined) ||
-    isQuotaRouteShort(next, null)
-  ) {
+  const next = await nextRouteAfter(refused, user, threadId);
+  if (!next) {
     logger.info("[AI Stream] Route refusal: no other route", {
       kind,
       source,
