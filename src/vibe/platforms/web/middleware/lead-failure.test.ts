@@ -1494,6 +1494,48 @@ it("recovers a guest lead for the first web vitals POST from a degraded public d
   expect(create).toHaveBeenCalledTimes(1);
 });
 
+it("recovers a missing guest lead when same-origin vitals retain the CSRF token", async () => {
+  const leadId = crypto.randomUUID();
+  const csrf = crypto.randomUUID().replaceAll("-", "");
+  spyOn(geo, "geoCountryForIp").mockResolvedValue(null);
+  const create = spyOn(leadOps, "createAnonymousLead").mockResolvedValue(leadId);
+  const origin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;
+  const beacon = (token: string): NextRequest => {
+    const incoming = request(
+      `/api/${defaultLocale}/analytics/web-vitals`,
+      "POST",
+      `${CSRF_TOKEN_COOKIE_NAME}=${csrf}`,
+    );
+    incoming.headers.set("origin", origin);
+    incoming.headers.set("referer", `${origin}/${defaultLocale}/threads/incognito/new`);
+    incoming.headers.set("sec-fetch-site", "same-origin");
+    incoming.headers.set("sec-fetch-mode", "cors");
+    incoming.headers.set("sec-fetch-dest", "empty");
+    incoming.headers.set(DOCUMENT_LEAD_HEADER, "cookie-set");
+    incoming.headers.set(PAGE_BUILD_HEADER_NAME, "fixture-build");
+    incoming.headers.set(CSRF_TOKEN_HEADER_NAME, token);
+    return incoming;
+  };
+
+  expect((await middleware(beacon("wrong-token"), options)).status).toBe(401);
+  const foreign = beacon(csrf);
+  foreign.headers.set("origin", "https://example.net");
+  expect((await middleware(foreign, options)).status).toBe(401);
+  const crawler = beacon(csrf);
+  crawler.headers.set("user-agent", "Googlebot");
+  expect((await middleware(crawler, options)).status).toBe(401);
+  expect(create).not.toHaveBeenCalled();
+
+  const recovered = await proxy(beacon(csrf));
+  expect(recovered.headers.get("x-middleware-next")).toBe("1");
+  expect(recovered.cookies.get(LEAD_ID_COOKIE_NAME)?.value).toBe(leadId);
+  expect(recovered.cookies.get(CSRF_TOKEN_COOKIE_NAME)?.value).toBe(csrf);
+  expect(recovered.headers.get("x-middleware-request-cookie")).toContain(
+    `${LEAD_ID_COOKIE_NAME}=${leadId}`,
+  );
+  expect(create).toHaveBeenCalledTimes(1);
+});
+
 it("shares an ongoing lead lookup only with the same visitor", async () => {
   const guest = crypto.randomUUID();
   const anotherGuest = crypto.randomUUID();

@@ -649,14 +649,16 @@ export async function middleware(
 
       const vitalsReferer = request.headers.get("referer");
       const vitalsFetchMode = request.headers.get("sec-fetch-mode");
+      const vitalsDocumentLead = readDocumentLeadState(
+        request.headers.get(DOCUMENT_LEAD_HEADER),
+      );
+      const vitalsCsrf = request.cookies.get(CSRF_TOKEN_COOKIE_NAME)?.value;
       if (
         request.method === "POST" &&
         path === `/api/${locale}/analytics/web-vitals` &&
         leadIdCheck === LeadIdCheckResult.MISSING &&
         authHeader === null &&
         !request.cookies.has(AUTH_TOKEN_COOKIE_NAME) &&
-        readDocumentLeadState(request.headers.get(DOCUMENT_LEAD_HEADER)) ===
-          "degraded" &&
         request.headers.get("sec-fetch-site") === "same-origin" &&
         (vitalsFetchMode === "cors" || vitalsFetchMode === "same-origin") &&
         request.headers.get("sec-fetch-dest") === "empty" &&
@@ -666,10 +668,18 @@ export async function middleware(
         ) === true &&
         vitalsReferer !== null &&
         matchesAppOrigin(vitalsReferer, coreEnv.NEXT_PUBLIC_APP_URL) === true &&
-        isPublicDocumentPath(URL.parse(vitalsReferer)?.pathname ?? "")
+        ((vitalsDocumentLead === "degraded" &&
+          isPublicDocumentPath(URL.parse(vitalsReferer)?.pathname ?? "")) ||
+          (vitalsDocumentLead === "cookie-set" &&
+            request.headers.has(PAGE_BUILD_HEADER_NAME) &&
+            matchDeclaredCrawler(request.headers.get("user-agent")) === null &&
+            vitalsCsrf !== undefined &&
+            vitalsCsrf.length >= 32 &&
+            request.headers.get(CSRF_TOKEN_HEADER_NAME) === vitalsCsrf))
       ) {
-        // The degraded public document served HTML before it could provision
-        // a lead. Its own first vitals POST can recover that guest identity.
+        // The public document may render before provisioning its lead, or the
+        // browser may keep the CSRF cookie but lose the newly issued lead cookie.
+        // In both cases this beacon can recover a guest identity.
         const vitalsResponse = await createLeadId(request, locale, deadlineMs);
         if (vitalsResponse.cookies.has(LEAD_ID_COOKIE_NAME)) {
           stampCsrfCookie(request, vitalsResponse);
