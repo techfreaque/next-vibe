@@ -13,6 +13,7 @@ import { create, type StoreApi, type UseBoundStore } from "zustand";
 import { isAllowedFileType } from "../../../chat/incognito/file-utils";
 import { ImageQuality, ImageSize } from "../../../image-generation/enum";
 import { MusicDuration } from "../../../music-generation/enum";
+import { downscaleLargeAttachment } from "./attachment-downscale";
 import {
   loadDraft,
   loadDraftAttachments,
@@ -252,6 +253,25 @@ export function createChatInputStore(
           active.attachments = { value };
           persistAttachments(active.key, value);
           show(active);
+          // Large photos are swapped for a 2048 px copy so the send upload is
+          // small enough to survive a weak uplink (attachment-downscale.ts).
+          const draft = active;
+          const shrink = async (file: File): Promise<void> => {
+            const smaller = await downscaleLargeAttachment(file);
+            const current = draft.attachments?.value;
+            if (!smaller || !current?.includes(file)) {
+              return;
+            }
+            const next = current.map((item) =>
+              item === file ? smaller : item,
+            );
+            draft.attachments = { value: next };
+            persistAttachments(draft.key, next);
+            show(draft);
+          };
+          for (const file of value) {
+            void shrink(file);
+          }
         }
       },
       setImageSize: (imageSize) => set({ imageSize }),
