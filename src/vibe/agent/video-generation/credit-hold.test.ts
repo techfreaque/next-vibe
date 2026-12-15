@@ -223,23 +223,28 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
         rootlessToolExecutionContext(),
         Platform.NEXT_API,
       );
-    expect(await generate(575.6)).toMatchObject({
+    // The quote is the live catalog price (markup ramps weekly), never a literal.
+    const quote = models.resolveVideoRequest(
+      models.getVideoGenModelById(model),
+      { duration: 15, saveToStudio: true },
+    ).creditCost;
+    expect(await generate(quote + 100)).toMatchObject({
       success: false,
       errorType: ErrorResponseTypes.CONFLICT,
     });
     expect(balance).not.toHaveBeenCalled();
     expect(provider).not.toHaveBeenCalled();
 
-    expect(await generate(81.9)).toMatchObject({
+    expect(await generate(quote)).toMatchObject({
       success: true,
-      data: { creditCost: 81.9, outputResolution: "480p", durationSeconds: 15 },
+      data: { creditCost: quote, outputResolution: "480p", durationSeconds: 15 },
     });
     expect(provider.mock.calls[0]?.[0]).toMatchObject({ resolution: "480p" });
-    expect(deduct.mock.calls[0]?.[1]).toBe(81.9);
+    expect(deduct.mock.calls[0]?.[1]).toBe(quote);
     expect(deduct.mock.calls[0]?.[7]).toBe(2.11);
 
     seconds = 4;
-    expect(await generate(81.9)).toMatchObject({
+    expect(await generate(quote)).toMatchObject({
       success: false,
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
     });
