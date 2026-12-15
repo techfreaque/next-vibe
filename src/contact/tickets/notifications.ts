@@ -29,6 +29,7 @@ import {
   ticketReplyEmailTemplate,
   ticketUserMessageEmailTemplate,
 } from "./email";
+import { bodyOpensWithGreeting } from "./greeting";
 import { scopedTranslation, type SupportTicketsT } from "./i18n";
 
 /** Markdown of a support reply sent from the mailbox, in the ticket's locale. */
@@ -37,7 +38,9 @@ export function ticketReplyMailboxMarkdown(
   t: SupportTicketsT,
 ): string {
   return [
-    t("email.reply.greeting", { name: input.name }),
+    ...(bodyOpensWithGreeting(input.body)
+      ? []
+      : [t("email.reply.greeting", { name: input.name })]),
     input.body,
     "---",
     `[${t("email.reply.cta")}](${ticketPageUrl(input.ticketNumber, input.linkLocale, input.accessToken)})`,

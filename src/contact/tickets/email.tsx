@@ -27,6 +27,7 @@ import {
   ticketPagePath,
 } from "./constants";
 import type { ticketAdminRoles, ticketOwnerRoles } from "./fields";
+import { bodyOpensWithGreeting } from "./greeting";
 import { scopedTranslation, type SupportTicketsT } from "./i18n";
 
 /** What both ticket mails need about the ticket and the new message. */
@@ -150,7 +151,9 @@ function TicketReplyEmail({
       tracking={tracking}
       showFeedback={false}
     >
-      <Text>{t("email.reply.greeting", { name: props.name })}</Text>
+      {bodyOpensWithGreeting(props.body) ? null : (
+        <Text>{t("email.reply.greeting", { name: props.name })}</Text>
+      )}
       <Text>
         {t("email.reply.intro", {
           ticketRef: props.ticketRef,
