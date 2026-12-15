@@ -336,7 +336,26 @@ describe("AI/ML API catalog routes", () => {
       "google/gemini-3.1-flash-lite-preview",
     ],
     [ChatModelId.GEMINI_3_5_FLASH_LITE, "google/gemini-3.5-flash-lite"],
+    // Terra's NanoGPT route answered empty and Gab was down (12-15): AI/ML
+    // API is its working failover.
+    [ChatModelId.GPT_6_1_TERRA, "openai/gpt-6.1-terra"],
   ];
+
+  it("GPT-6.1 Terra fails over from NanoGPT to AI/ML API", () => {
+    const both: AgentEnvAvailability = { ...aimlApiOnly, nanoGPT: true };
+    expect(
+      getChatModelForUser(ChatModelId.GPT_6_1_TERRA, publicUser, both)
+        .apiProvider,
+    ).toBe(ApiProvider.NANO_GPT);
+    expect(
+      getChatModelForUser(
+        ChatModelId.GPT_6_1_TERRA,
+        publicUser,
+        both,
+        (option) => option.apiProvider === ApiProvider.NANO_GPT,
+      ).apiProvider,
+    ).toBe(ApiProvider.AIMLAPI);
+  });
 
   it.each(served)("%s has a priced AI/ML API route", (id, providerModel) => {
     const routes = chatModelDefinitions[id].providers.filter(

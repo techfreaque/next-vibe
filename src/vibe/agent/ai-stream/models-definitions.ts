@@ -6183,6 +6183,30 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
       {
         id: ChatModelId.GPT_6_1_TERRA,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "openai/gpt-6.1-terra",
+        creditCost: calculateCreditCost,
+        // Hand-kept: AI/ML API's /v1/models lists no price. aimlapi.com
+        // pricing page 2026-12-15: $1 in / $5 out, cache $0.05 per 1M tokens.
+        // Billing uses the reported meta.usage.usd_spent; this price only
+        // when a step reports none.
+        inputTokenCost: 1,
+        outputTokenCost: 5,
+        cacheReadTokenCost: 0.05,
+        // Long-context tier source: OpenAI's list prices (2x input, 1.5x
+        // output above 272K prompt tokens) applied to this rate; AI/ML API
+        // publishes no tier.
+        pricingTiers: [
+          {
+            minPromptTokens: 272000,
+            inputTokenCost: 2,
+            outputTokenCost: 7.5,
+            cacheReadTokenCost: 0.1,
+          },
+        ],
+      },
+      {
+        id: ChatModelId.GPT_6_1_TERRA,
         apiProvider: ApiProvider.GAB_AI,
         providerModel: "gpt-6-1-terra",
         creditCost: calculateCreditCost,
