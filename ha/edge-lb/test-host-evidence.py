@@ -1074,6 +1074,14 @@ class Evidence(unittest.TestCase):
         )
         # PowerDNS & WG forwarder
         self.assertEqual(
+            host.runtime_diagnostic_receipt("redis", "1:M 15 Dec 2026 02:34:18.385 # Possible SECURITY ATTACK detected. It looks like somebody is sending POST or Host: commands to Redis. This is likely due to an attacker attempting to use Cross Protocol Scripting to compromise your Redis instance. Connection from 172.20.0.7:52632 aborted.", domain),
+            ("warn", "Redis refused an HTTP request on its port", {"redisCause": "cross-protocol-connection", "peerAddress": "172.20.0.7"}, None),
+        )
+        self.assertEqual(
+            host.runtime_diagnostic_receipt("pdns", "Dec 15 02:41:12 AXFR-out zone 'unbottled.ai', client '203.0.113.9:59554', failed: client may not request AXFR", domain),
+            ("warn", "PowerDNS refused a zone transfer request", {"pdnsCause": "axfr-refused"}, None),
+        )
+        self.assertEqual(
             host.runtime_diagnostic_receipt("pdns", "Dec 14 05:30:20 Received question from socket which had no remote address, dropping (Transport endpoint is not connected)", domain),
             ("warn", "PowerDNS dropped malformed UDP packet", {"pdnsCause": "no-remote-address"}, None),
         )

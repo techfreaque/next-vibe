@@ -581,10 +581,21 @@ def runtime_diagnostic_receipt(role, line, domain):
                 "misconf",
                 "background saving error",
                 "background aof rewrite error",
+                "possible security attack",
                 "fatal",
             )
         ):
             return None
+        if "possible security attack" in lower and "cross protocol" in lower:
+            # An HTTP client reached the Redis port (prod 2026-12-15 02:34,
+            # a container on the app network). Redis aborts the connection;
+            # the peer address is a private container address, kept as the
+            # evidence for finding the sender.
+            peer = re.search(r"connection from (\d{1,3}(?:\.\d{1,3}){3}):\d+", lower)
+            details = {"redisCause": "cross-protocol-connection"}
+            if peer and re.match(r"(?:10|127|172\.(?:1[6-9]|2\d|3[01])|192\.168)\.", peer.group(1)):
+                details["peerAddress"] = peer.group(1)
+            return "warn", "Redis refused an HTTP request on its port", details, None
         if "background saving error" in lower or "can't save in background" in lower:
             return "error", "Redis runtime error", {"redisCause": "background-save-failed"}, None
         if "aof" in lower and ("error" in lower or "failed" in lower):
@@ -682,6 +693,10 @@ def runtime_diagnostic_receipt(role, line, domain):
                 {"pdnsCause": "no-remote-address"},
                 None,
             )
+        if "axfr-out" in lower and "may not request axfr" in lower:
+            # A scanner asking for a zone transfer; PowerDNS refuses it (prod
+            # 2026-12-15 02:41). The refusal is the designed answer.
+            return "warn", "PowerDNS refused a zone transfer request", {"pdnsCause": "axfr-refused"}, None
         if re.search(r"\b(?:error|fatal|unable to|failed|cannot)\b", lower):
             return "error", "PowerDNS runtime error", {"pdnsCause": "other"}, None
         return None
