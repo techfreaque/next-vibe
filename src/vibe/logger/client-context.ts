@@ -163,7 +163,12 @@ export function hasVisibleExternalImageFallback(
   failure: Event,
   failedUrl: string | null = null,
 ): boolean {
-  if (isVisibleFallbackElement(externalImageFallbacks.get(failure))) {
+  if (
+    isVisibleFallbackElement(externalImageFallbacks.get(failure)) ||
+    // The copy was on screen when it was recorded; the section unmounting
+    // before the recheck (a navigation, a re-render) does not undo that.
+    externalImageFallbacksSeenVisible.has(failure)
+  ) {
     return true;
   }
   const target = failure.target;
@@ -172,7 +177,8 @@ export function hasVisibleExternalImageFallback(
     entry &&
     failedUrl !== null &&
     entry.failedUrls.has(failedUrl) &&
-    isVisibleFallbackElement(entry.fallback),
+    (isVisibleFallbackElement(entry.fallback) ||
+      entry.visibleFallbackUrls.has(failedUrl)),
   );
 }
 

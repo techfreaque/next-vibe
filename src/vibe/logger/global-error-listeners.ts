@@ -1473,6 +1473,18 @@ export function isPagehideCancelledResource(details: {
   );
 }
 
+/** Host of an absolute http(s) URL, null for a relative or malformed one. */
+function externalHostOf(url: string | null): string | null {
+  if (url === null || !/^https?:\/\//i.test(url)) {
+    return null;
+  }
+  try {
+    return new URL(url).host;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * True when a user-entered Studio preview `<img>` failed and rendered its
  * visible `role="alert"` fallback: cross-origin broken links, or same-origin
@@ -2487,7 +2499,14 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
               hiddenDecodedExternalFallback,
           })
         ) {
-          logger.info(OperationalOutcome.EXTERNAL_IMAGE_PREVIEW_FALLBACK);
+          logger.info(OperationalOutcome.EXTERNAL_IMAGE_PREVIEW_FALLBACK, {
+            // Which third-party host failed and how: a slow badge host shows
+            // here instead of as a broken-image warning.
+            failedHost: externalHostOf(src),
+            responseStatus: details.responseStatus,
+            durationMs: details.durationMs,
+            resourceFailureKind: details.resourceFailureKind,
+          });
           return;
         }
         if (

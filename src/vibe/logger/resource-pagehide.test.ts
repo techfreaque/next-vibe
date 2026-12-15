@@ -878,7 +878,9 @@ describe("external image preview fallback attribution", () => {
         "visible",
       );
       visibleFallback.remove();
-      expect(hasVisibleExternalImageFallback(visibleFailure)).toBe(false);
+      // It was on screen when recorded: leaving the DOM before the recheck
+      // (navigation, re-render) does not make the badge a failure.
+      expect(hasVisibleExternalImageFallback(visibleFailure)).toBe(true);
       expect(describeExternalImageFallback(visibleFailure, null)).toBe(
         "fallback-detached-after-visible",
       );
