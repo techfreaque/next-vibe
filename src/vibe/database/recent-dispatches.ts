@@ -6,100 +6,57 @@ import {
 } from "./pg-result-diagnostics";
 
 /**
- * Recent statements handed to the driver, kept so an event-loop stall row can
- * name the query whose SQL the loop was compiling.
+ * Drizzle query logger: the diagnostic logger plus mid-size dispatches.
  *
- * Why: Drizzle's builders are thenables, so `await query` runs the SQL
- * compilation from a microtask and the app function that built the query is
- * not on the sampled stack (prod 2026-12-15 10:01, 147 ms stall, every sampled
- * frame inside drizzle-orm `escapeParam` / `buildQueryFromSourceParams`, no
- * app frame). The dispatch hook runs right after compilation, so a dispatch
- * stamped just after a stall's end is the statement that stall compiled.
+ * The event-loop lag row reports `largePgDispatches` from the diagnostics
+ * state, but only for 128+ parameters or 16 KB of SQL. A 150 ms stall
+ * compiling a 16-127 parameter statement never reached it (prod 2026-12-15
+ * 10:01, every sampled frame inside drizzle-orm `escapeParam`, no app frame,
+ * because Drizzle builders are thenables and `await query` compiles the SQL
+ * from a microtask). The dispatch hook runs right after compilation, so a
+ * mid-size dispatch stamped inside the stall names the statement it compiled.
+ * Mirror those into the same array so the existing row carries them.
  *
  * Only sizes and the statement label (operation and known relations) are
  * stored: never SQL text, bind values or identifiers outside the allow list.
  */
 
-const RING_SIZE = 32;
-/** A dispatch follows its compilation: look this long past the stall end. */
-const AFTER_STALL_MS = 300;
-/** Statement labels are computed only for statements big enough to matter. */
-const LABEL_MIN_PARAMS = 16;
-const LABEL_MIN_SQL_CHARS = 2048;
+const MIN_PARAMS = 16;
+const MIN_SQL_CHARS = 2048;
+const DIAGNOSTIC_LARGE_PARAMS = 128;
+const DIAGNOSTIC_LARGE_SQL_CHARS = 16_384;
+const DIAGNOSTIC_LIMIT = 48;
 
-interface Dispatch {
-  at: number;
-  sqlChars: number;
-  parameterCount: number;
-  queryName: string | null;
-}
-
-declare global {
-  var __vibeRecentPgDispatches: Dispatch[] | undefined;
-}
-
-function ring(): Dispatch[] {
-  globalThis.__vibeRecentPgDispatches ??= [];
-  return globalThis.__vibeRecentPgDispatches;
-}
-
-export function recordPgDispatch(
+function mirrorMidSizeDispatch(
   sql: string,
   parameters?: { readonly length: number },
-  now: number = Date.now(),
 ): void {
+  const state = globalThis.__vibePgDecodeDiagnostics;
   const parameterCount = parameters?.length ?? 0;
-  const entries = ring();
-  entries.push({
-    at: now,
+  if (
+    !state ||
+    (parameterCount < MIN_PARAMS && sql.length < MIN_SQL_CHARS) ||
+    parameterCount >= DIAGNOSTIC_LARGE_PARAMS ||
+    sql.length >= DIAGNOSTIC_LARGE_SQL_CHARS
+  ) {
+    return;
+  }
+  const dispatches = (state.largeDispatches ??= []);
+  dispatches.push({
+    at: Date.now(),
+    queryName: describePgStatement(sql),
+    caller: null,
     sqlChars: sql.length,
     parameterCount,
-    queryName:
-      parameterCount >= LABEL_MIN_PARAMS || sql.length >= LABEL_MIN_SQL_CHARS
-        ? describePgStatement(sql)
-        : null,
   });
-  if (entries.length > RING_SIZE) {
-    entries.shift();
+  if (dispatches.length > DIAGNOSTIC_LIMIT) {
+    dispatches.shift();
   }
 }
 
-/** Drizzle query logger: the diagnostic logger plus the dispatch ring. */
 export const pgDispatchLogger = {
   logQuery(sql: string, parameters?: { readonly length: number }): void {
     pgDiagnosticQueryLogger.logQuery(sql, parameters);
-    recordPgDispatch(sql, parameters);
+    mirrorMidSizeDispatch(sql, parameters);
   },
 };
-
-/**
- * The statements dispatched from the stall's start to shortly after its end,
- * largest first (most parameters, then most SQL characters), at most four.
- */
-export function pgDispatchesAroundStall(
-  startedAt: number,
-  endedAt: number,
-): {
-  atMsAfterStall: number;
-  sqlChars: number;
-  parameterCount: number;
-  queryName: string | null;
-}[] {
-  return ring()
-    .filter(({ at }) => at >= startedAt && at <= endedAt + AFTER_STALL_MS)
-    .toSorted(
-      (a, b) => b.parameterCount - a.parameterCount || b.sqlChars - a.sqlChars,
-    )
-    .slice(0, 4)
-    .map(({ at, sqlChars, parameterCount, queryName }) => ({
-      atMsAfterStall: at - endedAt,
-      sqlChars,
-      parameterCount,
-      queryName,
-    }));
-}
-
-/** Test hook. */
-export function resetPgDispatchesForTests(): void {
-  ring().length = 0;
-}

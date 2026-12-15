@@ -1,38 +1,33 @@
 import { afterEach, describe, expect, it } from "bun:test";
 
-import {
-  pgDispatchesAroundStall,
-  recordPgDispatch,
-  resetPgDispatchesForTests,
-} from "./recent-dispatches";
+import { pgDispatchLogger } from "./recent-dispatches";
 
-describe("recent pg dispatches", () => {
+describe("mid-size dispatches reach the existing lag-row array", () => {
   afterEach(() => {
-    resetPgDispatchesForTests();
+    globalThis.__vibePgDecodeDiagnostics = undefined;
   });
 
-  it("returns the dispatches in and just after a stall, largest first", () => {
-    recordPgDispatch("select 1", { length: 0 }, 900);
-    recordPgDispatch("select 2", { length: 3 }, 1_050);
-    recordPgDispatch(
-      `insert into "chat_messages" (id) values ${"($1),".repeat(40)}`,
-      { length: 400 },
-      1_210,
+  it("mirrors 16-127 parameter statements into largeDispatches only", () => {
+    globalThis.__vibePgDecodeDiagnostics = { queries: new Map(), batches: [] };
+    pgDispatchLogger.logQuery("select 1", { length: 3 });
+    pgDispatchLogger.logQuery(
+      `insert into "chat_messages" (id) values ${"($1),".repeat(30)}`,
+      { length: 30 },
     );
-    recordPgDispatch("select 3", { length: 1 }, 2_000);
-    const found = pgDispatchesAroundStall(1_000, 1_200);
-    expect(found.map((entry) => entry.parameterCount)).toEqual([400, 3]);
-    expect(found[0]?.atMsAfterStall).toBe(10);
-    expect(found[0]?.queryName).toContain("chat_messages");
-    expect(found[1]?.queryName).toBeNull();
+    const mirrored = globalThis.__vibePgDecodeDiagnostics.largeDispatches;
+    expect(mirrored).toHaveLength(1);
+    expect(mirrored?.[0]?.parameterCount).toBe(30);
+    expect(mirrored?.[0]?.queryName).toContain("chat_messages");
   });
 
-  it("keeps only the newest 32 dispatches", () => {
-    for (let i = 0; i < 40; i++) {
-      recordPgDispatch("select 1", { length: i }, 100 + i);
-    }
-    expect(pgDispatchesAroundStall(0, 1_000)[0]?.parameterCount).toBe(39);
-    expect(globalThis.__vibeRecentPgDispatches).toHaveLength(32);
-    expect(globalThis.__vibeRecentPgDispatches?.[0]?.parameterCount).toBe(8);
+  it("leaves statements the diagnostics logger already keeps, and does nothing when diagnostics are off", () => {
+    pgDispatchLogger.logQuery("select 1", { length: 40 });
+    globalThis.__vibePgDecodeDiagnostics = { queries: new Map(), batches: [] };
+    pgDispatchLogger.logQuery(
+      `insert into "chat_messages" (id) values ${"($1),".repeat(200)}`,
+      { length: 200 },
+    );
+    const entries = globalThis.__vibePgDecodeDiagnostics.largeDispatches ?? [];
+    expect(entries.filter((entry) => entry.parameterCount === 200)).toHaveLength(1);
   });
 });
