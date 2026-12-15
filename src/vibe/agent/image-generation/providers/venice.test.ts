@@ -564,9 +564,10 @@ it.each([
         }),
       });
       expect(errors).not.toHaveBeenCalled();
+      // Refused by the repository's reference pre-fetch, before Venice.
       expect(log).toHaveBeenCalledWith(
-        OperationalOutcome.VENICE_EDIT_WEB_PAGE_REFERENCE,
-        expect.objectContaining({ status: 200 }),
+        OperationalOutcome.REFERENCE_LINK_NOT_AN_IMAGE,
+        expect.objectContaining({ status: 200, contentType: "text/html" }),
       );
     } else if (edit || policyFrame) {
       expect(response).toMatchObject({

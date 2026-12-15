@@ -37,7 +37,11 @@ import {
   classifyImageProviderError,
   ImageProviderFailureKind,
 } from "../image-generation/provider-error";
-import { findUnusableReference } from "../image-generation/reference-probe";
+import {
+  findUnusableReference,
+  prepareExternalImageReference,
+  type ReferenceProbeResult,
+} from "../image-generation/reference-probe";
 import {
   fitVideoDefaults,
   type StudioVideoDefaults,
@@ -263,6 +267,27 @@ function snapVideoAspectRatio(
 }
 
 export class VideoGenerationRepository {
+  /**
+   * A third-party reference link without an image behind it, refused before
+   * the provider call (counted by prepareExternalImageReference, no charge).
+   */
+  private static unusableReferenceLink(
+    failure: Extract<ReferenceProbeResult, { usable: false }>,
+    t: VideoGenerationT,
+  ): ResponseType<never> {
+    return fail({
+      message:
+        failure.reason === "notMedia"
+          ? t("post.errors.referenceNotImage", { host: failure.host })
+          : t("post.errors.referenceUnreachable", {
+              host: failure.host,
+              status: String(failure.status ?? "-"),
+            }),
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      expected: true,
+    });
+  }
+
   private static unsupportedReference(
     url: string,
     model: VideoGenModelOption,
@@ -599,16 +624,48 @@ export class VideoGenerationRepository {
       // no session, so a private-thread URL 404s for them). See
       // resolveMediaReference.
       const referenceStartedAt = performance.now();
+      // A third-party image link is loaded once (the seed image is usually
+      // also a frame reference) and reaches the provider as bytes.
+      const preparedLinks = new Map<
+        string,
+        ReturnType<typeof prepareExternalImageReference>
+      >();
+      const prepareLink = (
+        url: string,
+      ): ReturnType<typeof prepareExternalImageReference> => {
+        const cached = preparedLinks.get(url);
+        if (cached) {
+          return cached;
+        }
+        const prepared = prepareExternalImageReference({
+          url,
+          fetchImpl,
+          logger,
+          logTag: "VideoGen",
+          model: videoModel.id,
+          provider: videoModel.apiProvider,
+        });
+        preparedLinks.set(url, prepared);
+        return prepared;
+      };
       let resolvedFrameReferences: typeof data.frameReferences;
       if (data.frameReferences) {
         resolvedFrameReferences = [];
         for (const frame of data.frameReferences) {
-          const url = await resolveMediaReference(
+          const resolvedUrl = await resolveMediaReference(
             frame.url,
             user,
             logger,
             locale,
           );
+          const prepared =
+            resolvedUrl && detectMediaKind(resolvedUrl) === "image_url"
+              ? await prepareLink(resolvedUrl)
+              : null;
+          if (prepared && !prepared.usable) {
+            return this.unusableReferenceLink(prepared.failure, t);
+          }
+          const url = prepared ? prepared.url : resolvedUrl;
           if (!url) {
             return withHttpFailureSource(
               logger,
@@ -643,12 +700,17 @@ export class VideoGenerationRepository {
       }
       let resolvedSeedImageUrl: string | undefined;
       if (seedImageUrl) {
-        const url = await resolveMediaReference(
+        const resolvedUrl = await resolveMediaReference(
           seedImageUrl,
           user,
           logger,
           locale,
         );
+        const prepared = resolvedUrl ? await prepareLink(resolvedUrl) : null;
+        if (prepared && !prepared.usable) {
+          return this.unusableReferenceLink(prepared.failure, t);
+        }
+        const url = prepared?.url;
         if (!url) {
           return withHttpFailureSource(
             logger,

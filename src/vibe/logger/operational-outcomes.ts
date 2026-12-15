@@ -230,6 +230,10 @@ export const OperationalOutcome = {
   UNPLAYABLE_VIDEO_REJECTED: "[AI Media] Video without a playable picture",
   REMOTE_IMAGE_MISSING: "[AI Media] Direct image link returned 404",
   REMOTE_IMAGE_HOST_UNKNOWN: "[AI Media] Direct image link host does not exist",
+  // A generation reference link that delivered no image (web page, 403/404,
+  // timeout, refused address): refused before the provider call, no charge.
+  REFERENCE_LINK_NOT_AN_IMAGE:
+    "[AI Media] Reference link is not a downloadable image, refused before dispatch",
   REDIRECTED_IMAGE_MISSING:
     "[AI Media] App page image link redirected to a 404",
   VENICE_IMAGE_PROMPT_REFUSED:

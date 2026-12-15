@@ -142,7 +142,10 @@ import {
   generateWithVenice,
   type VeniceImageResponseEvidence,
 } from "./providers/venice";
-import { findUnusableReference } from "./reference-probe";
+import {
+  findUnusableReference,
+  prepareExternalImageReference,
+} from "./reference-probe";
 
 /** Plain-language size hint for token-based (headless) image models. */
 const HEADLESS_SIZE_HINT: Record<typeof ImageSizeValue, string> = {
@@ -608,6 +611,8 @@ export class ImageGenerationRepository {
           logger,
           locale,
           t,
+          fetchImpl,
+          imageModel.apiProvider,
         );
         referenceMs = Math.round(performance.now() - referenceStartedAt);
         if (!reference.success) {
@@ -1367,6 +1372,8 @@ export class ImageGenerationRepository {
     logger: EndpointLogger,
     locale: CountryLanguage,
     t: ImageGenerationT,
+    fetchImpl: typeof globalThis.fetch,
+    provider: string,
   ): Promise<ResponseType<string>> {
     let referenceFailure = "unclassified";
     const resolved = await resolveMediaReference(
@@ -1379,7 +1386,32 @@ export class ImageGenerationRepository {
       },
     );
     if (resolved) {
-      return success(resolved);
+      // Own files are bytes already; a third-party link becomes bytes here
+      // (CDNs that block the provider's fetch, prod 2026-12-15 fbcdn) or is
+      // refused before dispatch when it holds no image.
+      const prepared = await prepareExternalImageReference({
+        url: resolved,
+        fetchImpl,
+        logger,
+        logTag: "ImageGen",
+        model: data.model ?? "unresolved",
+        provider,
+      });
+      if (prepared.usable) {
+        return success(prepared.url);
+      }
+      const { failure } = prepared;
+      return fail({
+        message:
+          failure.reason === "notMedia"
+            ? t("post.errors.referenceNotImage", { host: failure.host })
+            : t("post.errors.referenceUnreachable", {
+                host: failure.host,
+                status: String(failure.status ?? "-"),
+              }),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        expected: true,
+      });
     }
     return withHttpFailureSource(
       logger,
@@ -1441,6 +1473,8 @@ export class ImageGenerationRepository {
         logger,
         locale,
         t,
+        createFixtureFetch(toolExecutionContext, logger),
+        modelConfig.apiProvider,
       );
       if (!reference.success) {
         return reference;

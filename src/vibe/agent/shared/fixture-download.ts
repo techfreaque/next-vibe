@@ -83,7 +83,7 @@ function mediaContainer(
   return "unrecognized";
 }
 
-async function readBoundedBody(
+export async function readBoundedBody(
   response: Response,
   maxBytes: number,
 ): Promise<

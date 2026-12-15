@@ -275,8 +275,15 @@ it.each([Platform.AI, Platform.NEXT_API])(
       success({ tCredits: creditsTranslation.scopedT("en-US").t }),
     );
     const debit = spyOn(media, "deductMediaCredits");
+    // The frame link is loaded by the repository before dispatch (a real
+    // PNG signature) and reaches Veo as bytes.
+    const frameBytes = Uint8Array.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0,
+    ]);
     const fetchFixture = mock(async (input: RequestInfo | URL) =>
-      String(input).endsWith("/videos")
+      String(input) === "https://images.example.test/frame.png"
+        ? new Response(frameBytes, { headers: { "content-type": "image/png" } })
+        : String(input).endsWith("/videos")
         ? Response.json(
             { id: "fixture-job", status: "pending" },
             { status: 202, headers: { "x-vibe-fixture-replay": "true" } },
@@ -331,7 +338,7 @@ it.each([Platform.AI, Platform.NEXT_API])(
       ),
     });
     expect(!result.success && hasReportedHttpRefusal(result)).toBe(true);
-    expect(fetchFixture).toHaveBeenCalledTimes(2);
+    expect(fetchFixture).toHaveBeenCalledTimes(3);
     expect(debit).not.toHaveBeenCalled();
     expect(error).not.toHaveBeenCalled();
     expect(info).toHaveBeenCalledTimes(1);
