@@ -89,6 +89,9 @@ describe("useErrorHandler", () => {
     );
     chunkError.name = "ChunkLoadError";
     const appError = new Error("Unexpected render failure");
+    const flightError = new Error(
+      "Minified React error #412; visit https://react.dev/errors/412 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.",
+    );
     const observed: Error[] = [];
 
     function Harness({
@@ -145,6 +148,18 @@ describe("useErrorHandler", () => {
       });
       expect(errorLogs).toEqual(["Application error: Unexpected render failure"]);
       expect(observed).toHaveLength(2);
+
+      await act(async () => {
+        root.render(
+          <Harness error={flightError} onError={(err) => observed.push(err)} />,
+        );
+      });
+      expect(chunkCalls).toHaveLength(2);
+      expect(chunkCalls[1]).toEqual({
+        source: "route-error:flight-connection-closed",
+        error: flightError,
+      });
+      expect(errorLogs[1]).toBe(`Application error: ${flightError.message}`);
     } finally {
       await act(async () => {
         root.unmount();

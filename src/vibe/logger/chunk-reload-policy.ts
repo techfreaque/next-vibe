@@ -18,6 +18,21 @@ export const CHUNK_LOAD_ERROR_MESSAGE =
 const FETCH_NO_RESPONSE_MESSAGE =
   /^(Load failed|Failed to fetch|Error in input stream|NetworkError when attempting to fetch resource\.?|network error)$/;
 
+/** React Flight closed with pending data. Match React's code at the route boundary. */
+export function isRouteFlightConnectionClosed(error: {
+  name?: string;
+  message?: string;
+  digest?: string;
+}): boolean {
+  return (
+    error.name === "Error" &&
+    !error.digest &&
+    /^Minified React error #412; visit https:\/\/react\.dev\/errors\/412 for the full message\b/.test(
+      error.message ?? "",
+    )
+  );
+}
+
 /**
  * A route boundary got the browser's bare fetch failure with no server digest:
  * the navigation's data fetch never got a response (prod _2NFMTj0FPWRG9QZ:

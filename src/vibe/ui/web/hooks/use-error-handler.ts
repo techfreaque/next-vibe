@@ -10,7 +10,10 @@ import {
   handleChunkLoadFailure,
   isChunkLoadError,
 } from "../../../logger/chunk-reload";
-import { isRouteFetchFailure } from "../../../logger/chunk-reload-policy";
+import {
+  isRouteFetchFailure,
+  isRouteFlightConnectionClosed,
+} from "../../../logger/chunk-reload-policy";
 import { claimErrorReport } from "../../../logger/client-context";
 import { navigationTimingEvidence } from "../../../logger/resource-diagnostics";
 import { useLogger } from "./use-logger";
@@ -85,6 +88,14 @@ export default function useErrorHandler(
       return;
     }
     logger.error(`Application error: ${error.message || "unknown"}`, context);
+    if (isRouteFlightConnectionClosed(error)) {
+      // Retain the interrupted Flight receipt even if the document reload succeeds.
+      handleChunkLoadFailure(logger, {
+        source: "route-error:flight-connection-closed",
+        error,
+        context,
+      });
+    }
   }, [error, onError, locale, logger]);
 
   return error.digest;
