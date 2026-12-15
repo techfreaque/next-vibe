@@ -88,6 +88,7 @@ import { isThreadRenameCall } from "../../repository/loop/helpers";
 import {
   createE2ECreditUser,
   drainCredits,
+  removeStaleE2ECreditUsers,
 } from "../../testing/e2e-credit-user";
 import { seedFixtureThread } from "../../testing/fixture-seed";
 import {
@@ -371,6 +372,8 @@ export function describeStreamSuite(cfg: ModeConfig): void {
       await assertDeducted(user, before, after, min, max);
     }
     let testUser: JwtPrivatePayloadType;
+    /** Same-instance modes: removes the run's disposable billed customer. */
+    let removeCustomer: (() => Promise<void>) | undefined;
     // The user's IANA timezone the whole suite simulates — a real non-UTC zone
     // so date-dependent behaviour (system-prompt "Posted:" lines, cortex recency
     // boosts, media timestamps) is exercised the way a real user experiences it.
@@ -443,18 +446,35 @@ export function describeStreamSuite(cfg: ModeConfig): void {
     }
 
     beforeAll(async () => {
-      const resolved = await resolveUser(identityEnv.VIBE_ADMIN_USER_EMAIL);
-      expect(
-        resolved,
-        `${identityEnv.VIBE_ADMIN_USER_EMAIL} not found - run: vibe dev`,
-      ).toBeTruthy();
-      if (!resolved) {
-        // oxlint-disable-next-line restricted-syntax
-        throw new Error(
+      if (usesRemote) {
+        // Cross-instance modes: connecting this instance to a peer is the
+        // instance owner's act (remote-connect is admin-only on a self-hosted
+        // instance) and every remote tool routes through that owner's own
+        // connection, so the owner runs these turns.
+        const resolved = await resolveUser(identityEnv.VIBE_ADMIN_USER_EMAIL);
+        expect(
+          resolved,
           `${identityEnv.VIBE_ADMIN_USER_EMAIL} not found - run: vibe dev`,
-        );
+        ).toBeTruthy();
+        if (!resolved) {
+          // oxlint-disable-next-line restricted-syntax
+          throw new Error(
+            `${identityEnv.VIBE_ADMIN_USER_EMAIL} not found - run: vibe dev`,
+          );
+        }
+        testUser = resolved;
+      } else {
+        // Same-instance modes run as a BILLED customer: the credit path is
+        // what the hosted product sells, and the owner/admin is metered (not
+        // deducted) on dev/agent instances. A disposable account per run;
+        // removal (cascading its threads, wallet and ledger) is registered
+        // before the suite makes any call as that customer.
+        const customerTag = `stream-${cfg.cachePrefix}`;
+        await removeStaleE2ECreditUsers(customerTag);
+        const customer = await createE2ECreditUser(customerTag, 0);
+        removeCustomer = customer.remove;
+        testUser = customer.user;
       }
-      testUser = resolved;
 
       // Map the run's ONE threadId to this file's fixture folder (counter → 0)
       // on every instance the mode reaches, so the whole run records/replays
@@ -611,12 +631,16 @@ export function describeStreamSuite(cfg: ModeConfig): void {
     }, effectiveTestTimeout);
 
     afterAll(async () => {
-      // No thread/folder/cortex cleanup: prior runs are KEPT. Fixtures replay
-      // deterministically regardless of accumulated state, and cortex is synced
-      // (never touch it with raw SQL). Only the per-mode teardown hook runs
-      // (remote-connection disconnect etc.).
+      // No thread/folder/cortex cleanup for the owner: prior remote-mode runs
+      // are KEPT. Fixtures replay deterministically regardless of accumulated
+      // state, and cortex is synced (never touch it with raw SQL). The per-mode
+      // teardown hook runs (remote-connection disconnect etc.); a same-instance
+      // run removes its disposable customer.
       if (cfg.teardown && testUser) {
         await cfg.teardown(testUser);
+      }
+      if (removeCustomer) {
+        await removeCustomer();
       }
     });
 

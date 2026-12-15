@@ -9,6 +9,7 @@ import "server-only";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import { expect } from "vitest";
 
@@ -76,6 +77,8 @@ export async function getBalance(user: JwtPrivatePayloadType): Promise<number> {
  * Ensure the test user has at least `credits` credits.
  * Checks balance first via endpoint; tops up only the deficit.
  * Never zeroes wallets — avoids destructive side-effects on other tests.
+ * The grant comes from the instance admin (admin-add is admin-only), so the
+ * billed test customer is funded the way support funds a real customer.
  */
 export async function pinBalance(
   user: JwtPrivatePayloadType,
@@ -95,7 +98,7 @@ export async function pinBalance(
       amount: Math.ceil(deficit),
       reason: CreditGrantReason.TESTER,
     },
-    user,
+    user: await resolveTestAdminUser(),
   });
   expect(
     result.success,

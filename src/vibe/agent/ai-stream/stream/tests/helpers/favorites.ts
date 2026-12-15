@@ -17,10 +17,18 @@ import { rootlessToolExecutionContext } from "../../../../../core/execution-cont
 import { getEnvAvailability } from "../../../../env-availability";
 import type { ImageGenModelId } from "../../../../image-generation/models";
 import { getBestImageGenModel } from "../../../../image-generation/models";
+import { StudioDefaultsRepository } from "../../../../media-studio/defaults/repository";
 import type { MusicGenModelId } from "../../../../music-generation/models";
 import { getBestMusicGenModel } from "../../../../music-generation/models";
-import { resolveFavorite } from "../../../../skills/resolver";
+import {
+  resolveFavorite,
+  resolveSkillFavoriteContext,
+} from "../../../../skills/resolver";
 import type { ChatModelId } from "../../../models";
+import {
+  type BridgeContext,
+  ModalityResolver,
+} from "../../../repository/core/modality-resolver";
 
 /**
  * A resolved test favorite: its DB id plus the CONCRETE models the stream would
@@ -122,16 +130,36 @@ export async function resolveVariantFavoriteModels(
       `resolveVariantFavoriteModels: favorite ${favoriteId} did not resolve to a model`,
     );
   }
-  // Media gen models: resolved through the same filters the stream uses.
+  // Media gen models: the stream's own cascade (favorite → saved Studio
+  // default → skill variant → system default), then the same filters. A
+  // favorite that leaves a modality open (null selection) inherits the
+  // variant's pick in the stream, so it must here too.
   const availability = await getEnvAvailability();
-  const imageGenSelection = resolved.favoriteConfig.imageGenModelSelection;
-  const imageGenModelId = imageGenSelection
-    ? (getBestImageGenModel(imageGenSelection, user, availability)?.id ?? null)
-    : null;
-  const musicGenSelection = resolved.favoriteConfig.musicGenModelSelection;
-  const musicGenModelId = musicGenSelection
-    ? (getBestMusicGenModel(musicGenSelection, user, availability)?.id ?? null)
-    : null;
+  const { skill } = await resolveSkillFavoriteContext({
+    favoriteId,
+    skillId: resolved.skill,
+    userId: user.id,
+    favorite: resolved.favoriteConfig,
+  });
+  const studioModels = await StudioDefaultsRepository.load(user.id, logger);
+  const bridgeContext: BridgeContext = {
+    skill,
+    favorite: resolved.favoriteConfig,
+    studioImageModel: studioModels.image.model,
+    studioVideoModel: studioModels.video.model,
+  };
+  const imageGenModelId =
+    getBestImageGenModel(
+      ModalityResolver.resolveImageGenSelection(bridgeContext),
+      user,
+      availability,
+    )?.id ?? null;
+  const musicGenModelId =
+    getBestMusicGenModel(
+      ModalityResolver.resolveMusicGenSelection(bridgeContext),
+      user,
+      availability,
+    )?.id ?? null;
   return {
     id: favoriteId,
     chatModelId: resolved.model,

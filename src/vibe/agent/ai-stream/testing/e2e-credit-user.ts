@@ -14,7 +14,7 @@
  * Never use the admin account for spend-bearing tests — its balance and
  * history are shared by every other agent/suite on the instance.
  */
-import { eq, or } from "drizzle-orm";
+import { eq, like, or } from "drizzle-orm";
 import { confirmedTestSignup } from "next-vibe/tooling/testing/testing-suite/confirmed-signup";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
@@ -27,7 +27,7 @@ import type { JwtPrivatePayloadType } from "../../../identity/auth/types";
 import { leads } from "../../../identity/lead/db";
 import { createAnonymousLead } from "../../../identity/lead/middleware-ops";
 import { UserPermissionRole, UserRoleDB } from "../../../identity/roles/enum";
-import { userRoles } from "../../../identity/user/db";
+import { userRoles, users } from "../../../identity/user/db";
 import { UserDetailLevel } from "../../../identity/user/enum";
 import { UserRepository } from "../../../identity/user/repository";
 import { createEndpointLogger } from "../../../logger/server";
@@ -101,7 +101,7 @@ export async function createE2ECreditUser(
 ): Promise<E2ECreditUser> {
   const logger = createEndpointLogger(false, defaultLocale);
   const nonce = `${Date.now()}${Math.random().toString(36).slice(2, 6)}`;
-  const email = `e2e-${tag.replaceAll(/[^a-z0-9]+/gi, "-")}-${nonce}@example.com`;
+  const email = `e2e-${e2eEmailTag(tag)}-${nonce}@example.com`;
   const leadId = await createAnonymousLead(
     { userAgent: `e2e-credit-user-${nonce}` },
     defaultLocale,
@@ -183,6 +183,33 @@ export async function createE2ECreditUser(
         .where(or(eq(leads.id, leadId), eq(leads.email, email)));
     },
   };
+}
+
+function e2eEmailTag(tag: string): string {
+  return tag.replaceAll(/[^a-z0-9]+/gi, "-");
+}
+
+/**
+ * Remove accounts an earlier run of the same suite left behind. `bun test
+ * --bail` stops without running afterAll, so a bailed run never reaches its
+ * `remove`; the next run of that suite clears them before creating its own.
+ * Only accounts minted by createE2ECreditUser with this exact `tag` match.
+ */
+export async function removeStaleE2ECreditUsers(tag: string): Promise<void> {
+  const stale = await db
+    .select({ id: users.id, email: users.email })
+    .from(users)
+    .where(like(users.email, `e2e-${e2eEmailTag(tag)}-%@example.com`));
+  const admin = await resolveTestAdminUser();
+  for (const row of stale) {
+    await sendTestRequest({
+      endpoint: userDeleteDefinitions.DELETE,
+      urlPathParams: { id: row.id },
+      user: admin,
+      toolExecutionContext: undefined,
+    });
+    await db.delete(leads).where(eq(leads.email, row.email));
+  }
 }
 
 export interface E2EFundedGuest {
