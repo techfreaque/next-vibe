@@ -63,6 +63,13 @@ const AIMLAPI_IMAGE_FAILURES = new Set([
  */
 const QUOTA_ROUTE_STATE_CHANGED =
   "[Quota routes] Plan quota route state changed";
+/**
+ * run_code stopped by a limit or the caller: one group per stop kind. Peak
+ * memory (3-digit MB), CPU seconds and wall time vary per run; they split one
+ * wall-limit class into a group per run (prod 2026-12-15: five rows within
+ * 25 min, peakMemoryMb 205-231). The stored sample keeps the measurements.
+ */
+const RUN_CODE_STOPPED = "[RunCode] Run stopped";
 const IMAGE_ALL_BLACK =
   "[ImageGen] Provider returned an all-black image - not billed";
 /**
@@ -281,6 +288,11 @@ function getEvidence(
           field("failureKind"),
         ]
       : undefined;
+  }
+
+  if (message === RUN_CODE_STOPPED) {
+    const kind = field("kind");
+    return typeof kind === "string" ? [kind] : undefined;
   }
 
   if (message === QUOTA_ROUTE_STATE_CHANGED) {
@@ -1624,6 +1636,7 @@ export function fingerprintFromEvidence(
     !AIMLAPI_IMAGE_FAILURES.has(message) &&
     message !== IMAGE_ALL_BLACK &&
     message !== QUOTA_ROUTE_STATE_CHANGED &&
+    message !== RUN_CODE_STOPPED &&
     message !== IMAGE_ROUTE_FAILOVER &&
     message !== INVALID_MODEL_TOOL_ARGS &&
     message !== TOOL_CALLS_JSON_FAILURE &&

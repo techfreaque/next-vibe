@@ -1748,3 +1748,32 @@ it("groups a plan quota route state by provider and state, not by its credit num
     fingerprintFromEvidence("warn", null, message, [{ ...sample, state: "stale" }]),
   ).not.toBe(key);
 });
+
+it("groups run_code stops by stop kind, not by per-run measurements", () => {
+  const message = "[RunCode] Run stopped";
+  const sample = {
+    kind: "wall-limit",
+    cpuSeconds: 0.2400000000000002,
+    peakMemoryMb: 212,
+    wallMs: 300001,
+    inputFiles: 0,
+    inputBytes: 0,
+  };
+  const key = fingerprintFromEvidence("warn", null, message, [
+    { locale: "en-GLOBAL" },
+    sample,
+    { node: "node-a", requestId: "request-a" },
+  ]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { locale: "de-DE" },
+      { ...sample, cpuSeconds: 0.11, peakMemoryMb: 231, wallMs: 300052, inputFiles: 2, inputBytes: 4096 },
+      { node: "node-b", requestId: "request-b" },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [{ ...sample, kind: "memory-limit" }]),
+  ).not.toBe(key);
+  expect(fingerprintFromEvidence("error", null, message, [sample])).not.toBe(key);
+});
