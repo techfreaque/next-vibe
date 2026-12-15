@@ -5,13 +5,30 @@ import type { ChatMessage } from "../db";
 import { ChatMessageRole } from "../enum";
 
 const stored = new Map<string, string>();
+/** Keys whose writes are silently lost (a failed IndexedDB write). */
+const failWrites = new Set<string>();
+mock.module("next-vibe/ui/lib/dom", () => ({
+  getVisibilityState(): string {
+    const doc = Reflect.get(globalThis, "document");
+    if (!doc) {
+      throw new Error("no document");
+    }
+    return Reflect.get(doc, "visibilityState");
+  },
+}));
 mock.module("next-vibe/ui/lib/storage", () => ({
   largeStorage: {
     async getItem(key: string): Promise<string | null> {
       return stored.get(key) ?? null;
     },
     async setItem(key: string, value: string): Promise<void> {
+      if (failWrites.has(key)) {
+        return;
+      }
       stored.set(key, value);
+    },
+    async removeItem(key: string): Promise<void> {
+      stored.delete(key);
     },
   },
 }));
@@ -33,6 +50,7 @@ const windowDescriptor = Object.getOwnPropertyDescriptor(globalThis, "window");
 
 beforeEach(() => {
   stored.clear();
+  failWrites.clear();
   Object.defineProperty(globalThis, "window", {
     value: {},
     configurable: true,
@@ -185,7 +203,74 @@ it("trims on write so the stored blob stays under the budget", async () => {
   };
   await storage.saveMessage(big, logger);
   await storage.saveMessage({ ...message("next"), createdAt: new Date(2_000) }, logger);
-  const raw = stored.get("incognito_messages") ?? "";
+  const raw = stored.get("incognito_messages:thread") ?? "";
   expect(raw.length).toBeLessThan(storage.INCOGNITO_MESSAGES_BUDGET_CHARS);
   expect(raw).toContain("a.png");
+});
+
+function inThread(id: string, threadId: string): ChatMessage {
+  return { ...message(id), threadId };
+}
+
+const legacyBlob = (messages: ChatMessage[]): string =>
+  JSON.stringify(Object.fromEntries(messages.map((row) => [row.id, row])));
+
+it("moves the old single blob to one key per thread without losing a message", async () => {
+  stored.set(
+    "incognito_messages",
+    legacyBlob([inThread("a1", "t1"), inThread("a2", "t1"), inThread("b1", "t2")]),
+  );
+  expect((await storage.getMessagesForThread("t1", logger)).map((row) => row.id)).toEqual(["a1", "a2"]);
+  expect((await storage.getMessagesForThread("t2", logger)).map((row) => row.id)).toEqual(["b1"]);
+  expect(stored.has("incognito_messages")).toBe(false);
+  expect(Object.keys(JSON.parse(stored.get("incognito_messages:t1") ?? "{}"))).toEqual(["a1", "a2"]);
+  expect(JSON.parse(stored.get("incognito_message_threads") ?? "{}")).toHaveProperty("t2");
+});
+
+it("keeps the old blob when a per-thread write is lost, then migrates on the next load", async () => {
+  const blob = legacyBlob([inThread("a1", "t1"), inThread("b1", "t2")]);
+  stored.set("incognito_messages", blob);
+  failWrites.add("incognito_messages:t2");
+  expect((await storage.getMessagesForThread("t2", logger)).map((row) => row.id)).toEqual(["b1"]);
+  expect(stored.get("incognito_messages")).toBe(blob);
+  // A write while the blob is still the source of truth lands in the blob.
+  await storage.saveMessage(inThread("b2", "t2"), logger);
+  expect(JSON.parse(stored.get("incognito_messages") ?? "{}")).toHaveProperty("b2");
+  failWrites.clear();
+  expect((await storage.getMessagesForThread("t2", logger)).map((row) => row.id)).toEqual(["b1", "b2"]);
+  expect(stored.has("incognito_messages")).toBe(false);
+  expect(JSON.parse(stored.get("incognito_messages:t2") ?? "{}")).toHaveProperty("b2");
+});
+
+it("does not touch the old blob while the page is hidden", async () => {
+  const blob = legacyBlob([inThread("a1", "t1")]);
+  stored.set("incognito_messages", blob);
+  Object.defineProperty(globalThis, "document", {
+    value: { visibilityState: "hidden" },
+    configurable: true,
+  });
+  try {
+    expect((await storage.getMessagesForThread("t1", logger)).map((row) => row.id)).toEqual(["a1"]);
+    expect(stored.get("incognito_messages")).toBe(blob);
+    expect(stored.has("incognito_messages:t1")).toBe(false);
+  } finally {
+    Reflect.deleteProperty(globalThis, "document");
+  }
+});
+
+it("writes only the touched thread and deletes a thread's key with it", async () => {
+  await storage.saveMessage(inThread("a1", "t1"), logger);
+  await storage.saveMessage(inThread("b1", "t2"), logger);
+  const t1Before = stored.get("incognito_messages:t1");
+  await storage.saveMessage(inThread("b2", "t2"), logger);
+  expect(stored.get("incognito_messages:t1")).toBe(t1Before);
+  expect((await storage.loadIncognitoState(logger)).messages).toHaveProperty("b2");
+  await storage.updateIncognitoMessage("b2", { content: "edited" }, logger);
+  expect((await storage.getMessagesForThread("t2", logger)).at(-1)?.content).toBe("edited");
+  await storage.deleteMessage("b1", logger);
+  expect((await storage.getMessagesForThread("t2", logger)).map((row) => row.id)).toEqual(["b2"]);
+  await storage.deleteThread("t2", logger);
+  expect(stored.has("incognito_messages:t2")).toBe(false);
+  expect(JSON.parse(stored.get("incognito_message_threads") ?? "{}")).not.toHaveProperty("t2");
+  expect((await storage.getMessagesForThread("t1", logger)).map((row) => row.id)).toEqual(["a1"]);
 });

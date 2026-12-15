@@ -7,6 +7,7 @@
 "use client";
 
 import type { DefaultFolderId } from "next-vibe/core/execution-context";
+import { getVisibilityState } from "next-vibe/ui/lib/dom";
 import { largeStorage } from "next-vibe/ui/lib/storage";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 import { z } from "zod";
@@ -33,6 +34,7 @@ const foldersMapSchema = z.record(
   z.string(),
   z.custom<ChatFolder>((v) => typeof v === "object" && v !== null),
 );
+const messageThreadSizesSchema = z.record(z.string(), z.number());
 const nullableStringSchema = z.string().nullable();
 const stringSchema = z.string();
 
@@ -41,7 +43,10 @@ const stringSchema = z.string();
  */
 const STORAGE_KEYS = {
   THREADS: "incognito_threads",
+  /** Legacy single blob of every thread's messages; migrated to per-thread keys. */
   MESSAGES: "incognito_messages",
+  /** Per-thread message maps live at `incognito_messages:<threadId>`. */
+  MESSAGE_THREADS: "incognito_message_threads",
   FOLDERS: "incognito_folders",
   ACTIVE_THREAD: "incognito_active_thread",
   CURRENT_ROOT_FOLDER: "incognito_current_root_folder",
@@ -182,12 +187,7 @@ export async function loadIncognitoState(
 ): Promise<IncognitoState> {
   return {
     threads: await getItem(STORAGE_KEYS.THREADS, threadsMapSchema, {}, logger),
-    messages: await getItem(
-      STORAGE_KEYS.MESSAGES,
-      messagesMapSchema,
-      {},
-      logger,
-    ),
+    messages: await inMessageQueue(logger, () => readAllMessages(logger)),
     folders: await getItem(STORAGE_KEYS.FOLDERS, foldersMapSchema, {}, logger),
     activeThreadId: await getItem(
       STORAGE_KEYS.ACTIVE_THREAD,
@@ -228,40 +228,236 @@ export async function saveThread(
 }
 
 /**
- * Serialize writes to the shared message blob inside this tab.
+ * Messages live in one key per thread (`incognito_messages:<threadId>`), so a
+ * write while the page is hidden is one thread's messages, not every thread's
+ * attachments (prod `M0R6EE2tiQE0zur0`: WebKit aborted a 2.9 MB write of the
+ * old single blob when the page went hidden). `incognito_message_threads`
+ * maps each thread id to its stored size.
+ *
+ * The old single blob is moved once, while the page is visible: every
+ * per-thread key is written and read back, and only then is the old key
+ * removed. While the old key exists it stays the only source of truth, so a
+ * write that cannot migrate yet (hidden page, failed write) loses nothing.
  */
-let messageWriteQueue: Promise<void> = Promise.resolve();
+const messageThreadKey = (threadId: string): string =>
+  `${STORAGE_KEYS.MESSAGES}:${threadId}`;
 
-function writeMessages<T>(
+function pageIsHidden(): boolean {
+  try {
+    return getVisibilityState() === "hidden";
+  } catch {
+    // No document (tests, server): nothing hides.
+    return false;
+  }
+}
+
+type MessageMap = Record<string, ChatMessage>;
+type MessageStore =
+  | { mode: "legacy"; messages: MessageMap }
+  | { mode: "threads" };
+
+async function readThreadSizes(
   logger: EndpointLogger,
-  update: (messages: Record<string, ChatMessage>) => {
-    result: T;
-    changed: boolean;
-  },
-): Promise<T> {
-  const write = messageWriteQueue.then(async () => {
+): Promise<Record<string, number>> {
+  return getItem(
+    STORAGE_KEYS.MESSAGE_THREADS,
+    messageThreadSizesSchema,
+    {},
+    logger,
+  );
+}
+
+async function writeThreadMessages(
+  threadId: string,
+  messages: MessageMap,
+  logger: EndpointLogger,
+): Promise<number> {
+  const serialized = JSON.stringify(messages);
+  await largeStorage.setItem(messageThreadKey(threadId), serialized, logger);
+  return serialized.length;
+}
+
+/**
+ * Move the old single blob to per-thread keys. The per-thread keys become
+ * exactly the old blob's threads (the blob is authoritative while it exists),
+ * then they are read back; only a verified copy lets the old key go.
+ */
+async function migrateLegacyMessages(
+  legacy: MessageMap,
+  logger: EndpointLogger,
+): Promise<boolean> {
+  const byThread: Record<string, MessageMap> = {};
+  for (const message of Object.values(legacy)) {
+    (byThread[message.threadId] ??= {})[message.id] = message;
+  }
+  const staleSizes = await readThreadSizes(logger);
+  const sizes: Record<string, number> = {};
+  const written = new Map<string, string>();
+  for (const [threadId, messages] of Object.entries(byThread)) {
+    const serialized = JSON.stringify(messages);
+    await largeStorage.setItem(messageThreadKey(threadId), serialized, logger);
+    written.set(threadId, serialized);
+    sizes[threadId] = serialized.length;
+  }
+  await largeStorage.setItem(
+    STORAGE_KEYS.MESSAGE_THREADS,
+    JSON.stringify(sizes),
+    logger,
+  );
+  for (const [threadId, serialized] of written) {
+    if (
+      pageIsHidden() ||
+      (await largeStorage.getItem(messageThreadKey(threadId), logger)) !==
+        serialized
+    ) {
+      return false;
+    }
+  }
+  if (
+    (await largeStorage.getItem(STORAGE_KEYS.MESSAGE_THREADS, logger)) !==
+    JSON.stringify(sizes)
+  ) {
+    return false;
+  }
+  await largeStorage.removeItem(STORAGE_KEYS.MESSAGES, logger);
+  // Keys of threads a failed earlier attempt left behind: not in the blob.
+  for (const threadId of Object.keys(staleSizes)) {
+    if (!(threadId in sizes)) {
+      await largeStorage.removeItem(messageThreadKey(threadId), logger);
+    }
+  }
+  logger.info("[incognito] moved messages to per-thread storage", {
+    threads: written.size,
+  });
+  return true;
+}
+
+async function prepareMessageStore(
+  logger: EndpointLogger,
+): Promise<MessageStore> {
+  if (typeof window === "undefined") {
+    return { mode: "threads" };
+  }
+  const rawLegacy = await largeStorage.getItem(STORAGE_KEYS.MESSAGES, logger);
+  if (rawLegacy === null) {
+    return { mode: "threads" };
+  }
+  const legacy = await getItem(
+    STORAGE_KEYS.MESSAGES,
+    messagesMapSchema,
+    {},
+    logger,
+  );
+  if (pageIsHidden()) {
+    return { mode: "legacy", messages: legacy };
+  }
+  // A blob that does not parse stays in place untouched, as before.
+  let parses = true;
+  try {
+    parses = messagesMapSchema.safeParse(JSON.parse(rawLegacy)).success;
+  } catch {
+    parses = false;
+  }
+  if (!parses) {
+    return { mode: "legacy", messages: legacy };
+  }
+  return (await migrateLegacyMessages(legacy, logger))
+    ? { mode: "threads" }
+    : { mode: "legacy", messages: legacy };
+}
+
+/** Every stored message, from whichever store is the source of truth. */
+async function readAllMessages(logger: EndpointLogger): Promise<MessageMap> {
+  const store = await prepareMessageStore(logger);
+  if (store.mode === "legacy") {
+    return store.messages;
+  }
+  const all: MessageMap = {};
+  for (const threadId of Object.keys(await readThreadSizes(logger))) {
+    Object.assign(
+      all,
+      await getItem(messageThreadKey(threadId), messagesMapSchema, {}, logger),
+    );
+  }
+  return all;
+}
+
+async function findThreadOfMessage(
+  messageId: string,
+  logger: EndpointLogger,
+): Promise<string | undefined> {
+  for (const threadId of Object.keys(await readThreadSizes(logger))) {
     const messages = await getItem(
-      STORAGE_KEYS.MESSAGES,
+      messageThreadKey(threadId),
       messagesMapSchema,
       {},
       logger,
     );
-    const { result, changed } = update(messages);
-    if (changed) {
-      const trimmed = trimOldestAttachmentData(
-        messages,
-        INCOGNITO_MESSAGES_BUDGET_CHARS,
-      );
-      if (trimmed.trimmedAttachments > 0) {
-        logger.info("[incognito] dropped inline bytes of oldest attachments", {
-          ...trimmed,
-          budgetChars: INCOGNITO_MESSAGES_BUDGET_CHARS,
-        });
-      }
-      await setItem(STORAGE_KEYS.MESSAGES, messages, logger);
+    if (messages[messageId]) {
+      return threadId;
     }
-    return result;
-  });
+  }
+  return undefined;
+}
+
+/**
+ * Keep the stored messages under the shared budget (browsers without a usable
+ * IndexedDB keep them in localStorage): this thread first, then the largest
+ * others, dropping the inline bytes of the oldest attachments.
+ */
+async function trimThreadsToBudget(
+  threadId: string,
+  messages: MessageMap,
+  sizes: Record<string, number>,
+  logger: EndpointLogger,
+): Promise<void> {
+  const others = Object.entries(sizes).filter(([id]) => id !== threadId);
+  const othersTotal = others.reduce((sum, [, size]) => sum + size, 0);
+  const trimmed = trimOldestAttachmentData(
+    messages,
+    Math.max(0, INCOGNITO_MESSAGES_BUDGET_CHARS - othersTotal),
+  );
+  if (trimmed.trimmedAttachments > 0) {
+    logger.info("[incognito] dropped inline bytes of oldest attachments", {
+      ...trimmed,
+      budgetChars: INCOGNITO_MESSAGES_BUDGET_CHARS,
+    });
+  }
+  let total = JSON.stringify(messages).length + othersTotal;
+  for (const [otherId] of others.toSorted((a, b) => b[1] - a[1])) {
+    if (total <= INCOGNITO_MESSAGES_BUDGET_CHARS) {
+      break;
+    }
+    const otherMessages = await getItem(
+      messageThreadKey(otherId),
+      messagesMapSchema,
+      {},
+      logger,
+    );
+    const before = JSON.stringify(otherMessages).length;
+    const result = trimOldestAttachmentData(
+      otherMessages,
+      Math.max(0, before - (total - INCOGNITO_MESSAGES_BUDGET_CHARS)),
+    );
+    if (result.trimmedAttachments > 0) {
+      const after = await writeThreadMessages(otherId, otherMessages, logger);
+      sizes[otherId] = after;
+      total -= before - after;
+    }
+  }
+}
+
+/**
+ * Serialize message writes inside this tab (the stores are read, changed and
+ * written back).
+ */
+let messageWriteQueue: Promise<void> = Promise.resolve();
+
+function inMessageQueue<T>(
+  logger: EndpointLogger,
+  run: () => Promise<T>,
+): Promise<T> {
+  const write = messageWriteQueue.then(run);
   messageWriteQueue = write.then(
     () => undefined,
     (error: Error) => {
@@ -272,6 +468,121 @@ function writeMessages<T>(
     },
   );
   return write;
+}
+
+/**
+ * Change one thread's messages (found through `messageId` when the caller
+ * does not know the thread). `update` gets that thread's message map; while
+ * the old single blob is still the source of truth it gets the whole blob.
+ */
+function writeMessages<T>(
+  logger: EndpointLogger,
+  target: { threadId?: string; messageId?: string },
+  update: (messages: MessageMap) => {
+    result: T;
+    changed: boolean;
+  },
+): Promise<T> {
+  return inMessageQueue(logger, async () => {
+    const store = await prepareMessageStore(logger);
+    if (store.mode === "legacy") {
+      const { result, changed } = update(store.messages);
+      if (changed) {
+        const trimmed = trimOldestAttachmentData(
+          store.messages,
+          INCOGNITO_MESSAGES_BUDGET_CHARS,
+        );
+        if (trimmed.trimmedAttachments > 0) {
+          logger.info(
+            "[incognito] dropped inline bytes of oldest attachments",
+            { ...trimmed, budgetChars: INCOGNITO_MESSAGES_BUDGET_CHARS },
+          );
+        }
+        await setItem(STORAGE_KEYS.MESSAGES, store.messages, logger);
+      }
+      return result;
+    }
+    const threadId =
+      target.threadId ??
+      (target.messageId
+        ? await findThreadOfMessage(target.messageId, logger)
+        : undefined);
+    if (threadId === undefined) {
+      return update({}).result;
+    }
+    const messages = await getItem(
+      messageThreadKey(threadId),
+      messagesMapSchema,
+      {},
+      logger,
+    );
+    // A message asked for under the wrong thread stays visible to `update`
+    // (it reports "different-thread"); only the named thread is ever written.
+    const strayThreadId =
+      target.threadId && target.messageId && !(target.messageId in messages)
+        ? await findThreadOfMessage(target.messageId, logger)
+        : undefined;
+    const stray = strayThreadId
+      ? (
+          await getItem(
+            messageThreadKey(strayThreadId),
+            messagesMapSchema,
+            {},
+            logger,
+          )
+        )[target.messageId ?? ""]
+      : undefined;
+    const { result, changed } = update(
+      stray && target.messageId
+        ? { ...messages, [target.messageId]: stray }
+        : messages,
+    );
+    if (changed && !stray) {
+      const sizes = await readThreadSizes(logger);
+      sizes[threadId] = JSON.stringify(messages).length;
+      await trimThreadsToBudget(threadId, messages, sizes, logger);
+      sizes[threadId] = await writeThreadMessages(threadId, messages, logger);
+      await largeStorage.setItem(
+        STORAGE_KEYS.MESSAGE_THREADS,
+        JSON.stringify(sizes),
+        logger,
+      );
+    }
+    return result;
+  });
+}
+
+/** Remove every stored message of one thread. */
+function removeThreadMessages(
+  threadId: string,
+  logger: EndpointLogger,
+): Promise<void> {
+  return inMessageQueue(logger, async () => {
+    const store = await prepareMessageStore(logger);
+    if (store.mode === "legacy") {
+      const removed = Object.entries(store.messages).filter(
+        ([, msg]) => msg.threadId === threadId,
+      );
+      for (const [messageId] of removed) {
+        delete store.messages[messageId];
+      }
+      if (removed.length > 0) {
+        await setItem(STORAGE_KEYS.MESSAGES, store.messages, logger);
+      }
+      return;
+    }
+    const sizes = await readThreadSizes(logger);
+    if (!(threadId in sizes)) {
+      return;
+    }
+    delete sizes[threadId];
+    await largeStorage.setItem(
+      STORAGE_KEYS.MESSAGE_THREADS,
+      JSON.stringify(sizes),
+      logger,
+    );
+    await largeStorage.removeItem(messageThreadKey(threadId), logger);
+  });
 }
 
 /**
@@ -288,7 +599,7 @@ export async function saveMessage(
     return;
   }
 
-  await writeMessages(logger, (messages) => {
+  await writeMessages(logger, { threadId: message.threadId }, (messages) => {
     messages[message.id] = message;
     return { changed: true, result: undefined };
   });
@@ -406,15 +717,7 @@ export async function deleteThread(
   await setItem(STORAGE_KEYS.THREADS, threads, logger);
 
   // Also delete all messages in this thread
-  await writeMessages(logger, (messages) => {
-    const removed = Object.entries(messages).filter(
-      ([, msg]) => msg.threadId === threadId,
-    );
-    for (const [messageId] of removed) {
-      delete messages[messageId];
-    }
-    return { changed: removed.length > 0, result: undefined };
-  });
+  await removeThreadMessages(threadId, logger);
 }
 
 /**
@@ -448,33 +751,40 @@ export async function deleteMessageWithLookupEvidence(
   logger: EndpointLogger,
   threadId?: string,
 ): Promise<IncognitoMessageDeletion> {
-  return await writeMessages<IncognitoMessageDeletion>(logger, (messages) => {
-    const message = messages[messageId];
-    if (!message || (threadId && message.threadId !== threadId)) {
-      const threadMessages = Object.values(messages).filter(
-        (row) => row.threadId === threadId,
-      );
-      return {
-        changed: false,
-        result: {
-          message: null,
-          lookup: message ? "different-thread" : "not-in-snapshot",
-          storedMessageCount: threadMessages.length,
-          hasStoredChildren: threadMessages.some(
-            (row) => row.parentId === messageId,
-          ),
-        },
-      };
-    }
-    delete messages[messageId];
-    // Match removeMessage in the UI cache so reload preserves the branch.
-    for (const child of Object.values(messages)) {
-      if (child.threadId === message.threadId && child.parentId === messageId) {
-        child.parentId = message.parentId;
+  return await writeMessages<IncognitoMessageDeletion>(
+    logger,
+    { threadId, messageId },
+    (messages) => {
+      const message = messages[messageId];
+      if (!message || (threadId && message.threadId !== threadId)) {
+        const threadMessages = Object.values(messages).filter(
+          (row) => row.threadId === threadId,
+        );
+        return {
+          changed: false,
+          result: {
+            message: null,
+            lookup: message ? "different-thread" : "not-in-snapshot",
+            storedMessageCount: threadMessages.length,
+            hasStoredChildren: threadMessages.some(
+              (row) => row.parentId === messageId,
+            ),
+          },
+        };
       }
-    }
-    return { changed: true, result: { message: parseMessage(message) } };
-  });
+      delete messages[messageId];
+      // Match removeMessage in the UI cache so reload preserves the branch.
+      for (const child of Object.values(messages)) {
+        if (
+          child.threadId === message.threadId &&
+          child.parentId === messageId
+        ) {
+          child.parentId = message.parentId;
+        }
+      }
+      return { changed: true, result: { message: parseMessage(message) } };
+    },
+  );
 }
 
 /**
@@ -655,12 +965,12 @@ export async function getMessagesForThread(
   threadId: string,
   logger: EndpointLogger,
 ): Promise<ChatMessage[]> {
-  const messages = await getItem(
-    STORAGE_KEYS.MESSAGES,
-    messagesMapSchema,
-    {},
-    logger,
-  );
+  const messages = await inMessageQueue(logger, async () => {
+    const store = await prepareMessageStore(logger);
+    return store.mode === "legacy"
+      ? store.messages
+      : getItem(messageThreadKey(threadId), messagesMapSchema, {}, logger);
+  });
 
   return Object.values(messages)
     .filter((msg) => msg.threadId === threadId)
@@ -800,7 +1110,7 @@ export async function updateIncognitoMessage(
   updates: Partial<ChatMessage>,
   logger: EndpointLogger,
 ): Promise<void> {
-  await writeMessages(logger, (messages) => {
+  await writeMessages(logger, { messageId }, (messages) => {
     const message = messages[messageId];
     if (!message) {
       return { changed: false, result: undefined };
