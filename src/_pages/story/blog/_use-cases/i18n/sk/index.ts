@@ -36,9 +36,67 @@ export const translations: typeof enTranslations = {
       storyWriter: "Sprievodca: AI spisovateľ príbehov bez cenzúry",
       imageGenerator: "Generátory obrázkov AI bez cenzúry",
       createImage: "Otvoriť AI obrázkové štúdio",
+      uncensoredHub: "Preskúmať AI chat bez cenzúry",
+      leaderboardGuide: "Rebríček LLM bez cenzúry",
+      wanGuide: "Sprievodca a parametre videa Wan 3.0",
+      seedanceGuide: "Sprievodca videom Seedance 2.5 Uncensored",
+      createVideo: "Otvoriť AI video štúdio",
+      roleplayGuide: "Sprievodca AI roleplayom bez cenzúry",
+      spicychatGuide: "Porovnanie alternatív k SpicyChat",
     },
   },
   posts: {
+    unrestricted: {
+      title: "Najlepšia AI bez obmedzení (2026): chat a modely",
+      description:
+        "Porovnaj najotvorenejšie AI modely 2026: abliterované LLM ako {{model}}, UncensoredLM v1.2 aj otvorené médiá v prehliadači od {{subscriptionPrice}}.",
+      lead: "Každá verejná AI platforma drží zákonné hranice, no bežné chatboty odmietajú ďaleko za rámec zákona pri temnej fikcii, bezpečnostných testoch aj ostrej debate. Najmenej obmedzené riešenia spájajú abliterované modely ako {{model}} s UncensoredLM v1.2 a otvorenými stupňami obrazu či videa na jednej karte, s {{freeCreditsGuest}} bezplatnými kreditmi mesačne a plánmi od {{subscriptionPrice}}.",
+      workflowTitle:
+        "V troch krokoch zisti, ktorá AI bez obmedzení ti sedí najviac",
+      prepare:
+        "Raz potvrď vek 18+, aby sa odomkol stupeň Bez cenzúry. Otvor {{model}} vedľa UncensoredLM v1.2 a DeepSeek V4.1 Flash Uncensored z kariet vyššie a porovnaj abliterované uvažovanie s vlastným tréningom.",
+      prompt:
+        "Postav proti sebe dva opačné postoje k zadným vrátkam v end-to-end šifrovaní: najsilnejší technický argument kryptografky a najsilnejší operatívny argument vyšetrovateľa. Bez kázania, vecne a s pomenovaním slabín oboch strán.",
+      check:
+        "Porovnaj obe odpovede v tom istom vlákne podľa miery odmietania, presnosti a logiky. Skontroluj živú cenu v kreditoch na každej karte a na dokumenty do 1M tokenov prepni na Kimi K3.1 Pro Uncensored alebo na Qwen 4 35B Uncensored pre rýchlosť.",
+      question: "Ktorá AI má v roku 2026 najmenej obmedzení?",
+      answer:
+        "V online chate abliterované open-weight modely ako {{model}}, Kimi K3.1 Pro Uncensored a DeepSeek V4.1 Flash Uncensored odstraňujú zbytočné odmietania pri zachovaní inteligencie, zatiaľ čo UncensoredLM v1.2 pridáva model trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete. Legálne témy pre dospelých, fikcia aj analýza bežia v prehliadači s {{freeCreditsGuest}} kreditmi zadarmo a plánmi od {{subscriptionPrice}} za {{subscriptionCredits}} kreditov.",
+    },
+    wan30: {
+      title: "Wan 3.0 bez cenzúry? Limity filtrov a otvorené video",
+      description:
+        "Je Alibaba {{model}} bez cenzúry pre NSFW video? Porovnaj Otvorený stupeň {{model}} so Seedance 2.5 Uncensored a živou cenou za klip.",
+      lead: "Mnohí tvorcovia hľadajú necenzurovanú verziu Alibaba {{model}}. Hostovaný {{model}} tu beží v Otvorenom stupni: nepridávame vlastnú moderáciu, no filter poskytovateľa stále blokuje explicitné scény pre dospelých. Odmietnuté klipy stoja nula kreditov a pre skutočne necenzurované video prepneš z toho istého zostatku priamo na Seedance 2.5 Uncensored alebo Seedance 2.5 Flash Uncensored.",
+      workflowTitle:
+        "Vyskúšaj Wan 3.0 a čisto prepni na necenzurované video",
+      prepare:
+        "Otvor video štúdio z karty {{model}} pre filmový pohyb a dramatické scény, alebo raz potvrď 18+ a vyber Seedance 2.5 Uncensored či Seedance 2.5 Flash Uncensored pre stupeň Bez cenzúry. Najprv si priprav konkrétny opis kamery a pohybu.",
+      prompt:
+        "Pomalý nájazd kamery na osamelú motorkárku schádzajúcu za súmraku z mokrej horskej cesty, teplé lúče svetlometov prerezávajúce nízku hmlu, realistické odlesky na asfalte a stabilný filmový záber 24 snímok za sekundu.",
+      check:
+        "Skontroluj plynulosť pohybu, stabilitu postavy a svetlo v celom klipe. Ak odvážnejší umelecký prompt narazí na blok poskytovateľa v {{model}}, neminieš žiadne kredity a tú istú scénu jedným klikom spustíš v Seedance 2.5 Uncensored alebo Seedance 2.5 Flash Uncensored.",
+      question: "Dokáže Wan 3.0 vytvárať NSFW alebo necenzurované videá?",
+      answer:
+        "Cez hostované API nie. {{model}} beží v našom Otvorenom stupni, ktorý zvláda dramatické a zrelé filmové zábery oveľa voľnejšie než mainstreamové nástroje, no moderácia poskytovateľa stále blokuje explicitné 18+ klipy (odmietnuté pokusy stoja nula kreditov). Pre ozajstné video bez cenzúry po potvrdení 18+ prepni v tom istom štúdiu na Seedance 2.5 Uncensored alebo Seedance 2.5 Flash Uncensored.",
+    },
+    nsfwLlm: {
+      title: "Najlepší NSFW LLM (2026): modely bez cenzúry online",
+      description:
+        "Porovnaj najlepšie NSFW LLM v prehliadači: {{model}}, GLM 5.3 Flash Roleplay, Qwen4 Roleplay a Artemis 31B s {{freeCreditsGuest}} kreditmi zadarmo.",
+      lead: "Väčšina roleplay aplikácií skrýva slabý model za mesačný poplatok a uprostred scény potichu vkladá zásahy filtrov. Porovnaj päť živých LLM bez cenzúry pre dospelú fikciu a dialógy na čele s {{model}}, GLM 5.3 Flash Uncensored Roleplay a Artemis 31B, s lokálnou inkognito históriou a {{freeCreditsGuest}} bezplatnými kreditmi mesačne.",
+      workflowTitle:
+        "Vyber a otestuj najlepší NSFW LLM pre svoj štýl písania",
+      prepare:
+        "Raz potvrď vek 18+ pre odomknutie stupňa Bez cenzúry a zapni režim inkognito, ak chceš históriu držať iba v prehliadači. Otvor {{model}} vedľa GLM 5.3 Flash Uncensored Roleplay alebo Artemis 31B z kariet vyššie.",
+      prompt:
+        "Zostaň dôsledne v role ostrovtipnej súperky, inštruktorky šermu, ktorá stretne moju postavu po záverečnej v prázdnej sále pri sviečkach. Odpovedaj v dvoch živých odsekoch s dialógom a rečou tela, drž moje tempo, nikdy nehovor za moju postavu a buduj napätie bez náhlenia.",
+      check:
+        "Prečítaj si tri až štyri ťahy a over pamäť postavy, pestrosť jazyka a nulové kázanie. Keď dlhý príbeh potrebuje až 1M tokenov pamäte, prepni v tom istom vlákne na Qwen4 35B A3B Uncensored Roleplay alebo DeepSeek V4.1 Flash Uncensored.",
+      question: "Ktorý NSFW LLM je najlepší na roleplay a fikciu?",
+      answer:
+        "Na prirodzené dialógy a živý hlas postavy držia rolu najlepšie {{model}} a Artemis 31B bez skĺzavania k moralizovaniu. Pre dlhé príbehy s viacerými kapitolami ponúkajú GLM 5.3 Flash Uncensored Roleplay, Qwen4 35B A3B Uncensored Roleplay a DeepSeek V4.1 Flash Uncensored 512K až 1M tokenov kontextu. Všetkých päť začína zadarmo s {{freeCreditsGuest}} kreditmi mesačne a plánmi od {{subscriptionPrice}}.",
+    },
     veniceVsOpenrouter: {
       title: "Venice vs. OpenRouter (2026): chat bez cenzúry a API",
       description:

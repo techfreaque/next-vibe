@@ -23,6 +23,9 @@ export type BlogTopic = (typeof BLOG_TOPICS)[number];
 
 /** Section of each post on the blog index. Exhaustive: a new post needs one. */
 export const POST_TOPICS: Record<BlogPostSlug, BlogTopic> = {
+  "best-unrestricted-ai": "uncensored",
+  "wan-3-0-uncensored": "media",
+  "best-nsfw-llm": "uncensored",
   "venice-vs-openrouter": "developers",
   "kindroid-alternatives": "uncensored",
   "novelai-alternatives": "uncensored",
@@ -136,7 +139,9 @@ export const UNCENSORED_AI_FAQ_PATH = "/story/uncensored-ai-faq";
 export const HUB_GUIDES: Record<TopicHub, readonly BlogPostSlug[]> = {
   uncensored: [
     "best-uncensored-ai",
+    "best-unrestricted-ai",
     "best-uncensored-llm",
+    "best-nsfw-llm",
     "best-abliterated-models",
     "uncensored-ai-assistant",
     "uncensored-llm-leaderboard",
@@ -152,6 +157,7 @@ export const HUB_GUIDES: Record<TopicHub, readonly BlogPostSlug[]> = {
     "venice-uncensored-roleplay",
     "uncensored-ai-text-generator",
     "uncensored-ai-video-generator",
+    "wan-3-0-uncensored",
     "seedance-2-5-uncensored",
     "seedream-5-5-uncensored",
     "z-image-turbo-uncensored",
@@ -202,6 +208,7 @@ export const HUB_GUIDES: Record<TopicHub, readonly BlogPostSlug[]> = {
   ],
   abliterated: [
     "best-abliterated-models",
+    "best-unrestricted-ai",
     "abliterated-vs-uncensored-models",
     "best-uncensored-llm",
     "uncensored-llm-leaderboard",
@@ -234,6 +241,33 @@ interface RelatedGuideSet {
 
 /** Curated hub + siblings. Posts not listed fall back to their topic. */
 const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
+  "best-unrestricted-ai": {
+    hub: "uncensored",
+    related: [
+      "best-uncensored-ai",
+      "best-uncensored-llm",
+      "unblocked-ai-chat",
+      "uncensored-llm-leaderboard",
+    ],
+  },
+  "wan-3-0-uncensored": {
+    hub: "uncensored",
+    related: [
+      "wan-video-model-guide",
+      "seedance-2-5-uncensored",
+      "uncensored-ai-video-generator",
+      "seedance-vs-wan",
+    ],
+  },
+  "best-nsfw-llm": {
+    hub: "uncensored",
+    related: [
+      "ai-roleplay-without-filter",
+      "spicychat-alternatives",
+      "chub-ai-alternatives",
+      "venice-uncensored-roleplay",
+    ],
+  },
   "venice-vs-openrouter": {
     hub: "uncensored",
     related: [
@@ -280,6 +314,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "uncensored-llm-leaderboard": {
     hub: "abliterated",
     related: [
+      "best-unrestricted-ai",
       "best-uncensored-llm",
       "qwen-uncensored-model-guide",
       "kimi-k3-uncensored-guide",
@@ -304,6 +339,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "unblocked-ai-chat": {
     hub: "uncensored",
     related: [
+      "best-unrestricted-ai",
       "ai-with-no-restrictions",
       "ai-chat-no-sign-up",
       "free-uncensored-ai",
@@ -328,6 +364,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "uncensored-ai-video-generator": {
     hub: "uncensored",
     related: [
+      "wan-3-0-uncensored",
       "seedance-2-5-uncensored",
       "ai-video-generators-compared",
       "wan-video-model-guide",
@@ -336,10 +373,10 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "spicychat-alternatives": {
     hub: "uncensored",
     related: [
+      "best-nsfw-llm",
       "kindroid-alternatives",
       "ai-roleplay-without-filter",
       "janitor-ai-alternatives",
-      "chub-ai-alternatives",
     ],
   },
   "uncensored-models-for-claude-code": {
@@ -357,7 +394,11 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   },
   "venice-uncensored-roleplay": {
     hub: "uncensored",
-    related: ["ai-roleplay-without-filter", "venice-uncensored-1-2-guide"],
+    related: [
+      "best-nsfw-llm",
+      "ai-roleplay-without-filter",
+      "venice-uncensored-1-2-guide",
+    ],
   },
   "z-image-turbo-uncensored": {
     hub: "uncensored",
@@ -370,6 +411,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "seedance-2-5-uncensored": {
     hub: "uncensored",
     related: [
+      "wan-3-0-uncensored",
       "uncensored-ai-video-generator",
       "ai-video-generators-compared",
       "seedance-vs-wan",
@@ -386,6 +428,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "best-uncensored-ai": {
     hub: "uncensored",
     related: [
+      "best-unrestricted-ai",
       "uncensored-llm-leaderboard",
       "best-uncensored-llm",
       "ai-with-no-restrictions",
@@ -466,6 +509,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "wan-video-model-guide": {
     hub: "uncensored",
     related: [
+      "wan-3-0-uncensored",
       "uncensored-ai-video-generator",
       "seedance-vs-wan",
       "ai-video-generators-compared",
@@ -474,6 +518,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "seedance-vs-wan": {
     hub: "uncensored",
     related: [
+      "wan-3-0-uncensored",
       "wan-video-model-guide",
       "grok-video-alternatives",
       "ai-video-generators-compared",
@@ -604,6 +649,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "chub-ai-alternatives": {
     hub: "uncensored",
     related: [
+      "best-nsfw-llm",
       "spicychat-alternatives",
       "janitor-ai-alternatives",
       "ai-roleplay-without-filter",
@@ -726,6 +772,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "best-uncensored-llm": {
     hub: "uncensored",
     related: [
+      "best-unrestricted-ai",
       "best-abliterated-models",
       "uncensored-ai-assistant",
       "uncensored-llm-leaderboard",
@@ -835,6 +882,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "ai-roleplay-without-filter": {
     hub: "uncensored",
     related: [
+      "best-nsfw-llm",
       "spicychat-alternatives",
       "character-ai-alternatives",
       "uncensored-ai-writer",
@@ -928,6 +976,13 @@ export const BUSINESS_HUB_SKILLS: readonly SeoTitleSkillId[] = [
 export const CURATED_SKILLS: Partial<
   Record<BlogPostSlug, readonly SeoTitleSkillId[]>
 > = {
+  "best-unrestricted-ai": [
+    "uncensored-agent",
+    "devils-advocate",
+    "uncensored-coder",
+  ],
+  "wan-3-0-uncensored": ["uncensored-agent", "uncensored-writer"],
+  "best-nsfw-llm": ["roleplay-skill", "game-master", "fanfic-writer"],
   "uncensored-ai-assistant": [
     "uncensored-agent",
     "contract-reviewer",

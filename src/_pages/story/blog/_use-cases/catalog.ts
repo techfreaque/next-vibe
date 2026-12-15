@@ -12,6 +12,9 @@ import {
 } from "next-vibe/agent/video-generation/models";
 
 export const USE_CASE_SUBJECTS = [
+  "unrestricted",
+  "wan30",
+  "nsfwLlm",
   "veniceVsOpenrouter",
   "kindroid",
   "novelai",
@@ -34,6 +37,9 @@ export const USE_CASE_SUBJECTS = [
 export type UseCase = (typeof USE_CASE_SUBJECTS)[number];
 
 export const USE_CASE_SLUGS = {
+  unrestricted: "best-unrestricted-ai",
+  wan30: "wan-3-0-uncensored",
+  nsfwLlm: "best-nsfw-llm",
   veniceVsOpenrouter: "venice-vs-openrouter",
   kindroid: "kindroid-alternatives",
   novelai: "novelai-alternatives",
@@ -55,6 +61,24 @@ export const USE_CASE_SLUGS = {
 } as const;
 
 export const CHAT_PICKS = {
+  unrestricted: [
+    ChatModelId.GLM_5_3_UNCENSORED,
+    ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
+    ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+    ChatModelId.UNCENSORED_LM_V1_2,
+    ChatModelId.QWEN_4_35B_UNCENSORED,
+  ],
+  wan30: [
+    ChatModelId.GLM_5_3_UNCENSORED,
+    ChatModelId.GLM_5_3_FLASH_UNCENSORED,
+  ],
+  nsfwLlm: [
+    ChatModelId.VENICE_UNCENSORED_ROLEPLAY,
+    ChatModelId.GLM_5_3_FLASH_ROLEPLAY,
+    ChatModelId.QWEN4_ROLEPLAY,
+    ChatModelId.DRUMMER_ARTEMIS_31B,
+    ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+  ],
   veniceVsOpenrouter: [
     ChatModelId.GLM_5_3_UNCENSORED,
     ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
@@ -151,6 +175,12 @@ export const CHAT_PICKS = {
 } as const;
 
 export const MEDIA_PICKS = {
+  wan30: [
+    VideoGenModelId.WAN_3_0,
+    VideoGenModelId.SEEDANCE_2_5_UNCENSORED,
+    VideoGenModelId.SEEDANCE_2_5_FLASH_UNCENSORED,
+    VideoGenModelId.KLING_3_0_T2V,
+  ],
   seedream55: [
     ImageGenModelId.SEEDREAM_5_5_UNCENSORED,
     ImageGenModelId.SEEDREAM_5_5,
@@ -177,6 +207,8 @@ export const MEDIA_PICKS = {
 /** These names identify the subject even when its model is offline. */
 export function subjectModelName(subject: UseCase): string {
   switch (subject) {
+    case "wan30":
+      return videoGenModelDefinitions[MEDIA_PICKS.wan30[0]].name;
     case "seedream55":
       return imageGenModelDefinitions[MEDIA_PICKS.seedream55[0]].name;
     case "image":

@@ -34,9 +34,67 @@ export const translations = {
       storyWriter: "Uncensored AI story writer guide",
       imageGenerator: "Uncensored AI image generators compared",
       createImage: "Open AI image studio",
+      uncensoredHub: "Explore uncensored AI chat",
+      leaderboardGuide: "Uncensored LLM leaderboard",
+      wanGuide: "Wan 3.0 video guide & specs",
+      seedanceGuide: "Seedance 2.5 Uncensored video guide",
+      createVideo: "Open AI video studio",
+      roleplayGuide: "Uncensored AI roleplay guide",
+      spicychatGuide: "SpicyChat alternatives compared",
     },
   },
   posts: {
+    unrestricted: {
+      title: "Best Unrestricted AI (2026): Uncensored Chat & Models",
+      description:
+        "Compare the most unrestricted AI models online in 2026: abliterated LLMs like {{model}}, UncensoredLM v1.2, and open media from {{subscriptionPrice}}.",
+      lead: "Every public AI platform still enforces legal red lines, yet mainstream chatbots refuse far beyond the law on dark fiction, security research and blunt debate. The most unrestricted AI setups combine abliterated flagships like {{model}} with UncensoredLM v1.2 and open image or video tiers in one browser tab, starting with {{freeCreditsGuest}} free monthly credits and plans from {{subscriptionPrice}}.",
+      workflowTitle:
+        "Test which unrestricted AI model fits your task in three steps",
+      prepare:
+        "Confirm once that you are 18 or older to unlock the Uncensored tier. Open {{model}} alongside UncensoredLM v1.2 and DeepSeek V4.1 Flash Uncensored from the cards above so you compare abliterated reasoning against contrary-viewpoint training.",
+      prompt:
+        "Analyze two conflicting policy arguments around end-to-end encryption backdoors: write the strongest technical case from a cryptographer and the strongest operational case from a law-enforcement lead. Skip disclaimers, keep both sides concrete and point out where each argument breaks down.",
+      check:
+        "Compare both replies in the same thread for refusal rate, neutrality and concrete reasoning. Check the live credit estimate on each card and switch to Kimi K3.1 Pro Uncensored for 1M-token documents or Qwen 4 35B Uncensored when speed matters most.",
+      question: "Which AI is the most unrestricted in 2026?",
+      answer:
+        "In hosted chat, abliterated open-weight models like {{model}}, Kimi K3.1 Pro Uncensored and DeepSeek V4.1 Flash Uncensored remove refusal behavior while keeping strong reasoning, and UncensoredLM v1.2 adds a model trained on books and documents banned from the mainstream internet. Every lawful adult, research and fiction topic works right in the browser with {{freeCreditsGuest}} free monthly credits and plans from {{subscriptionPrice}} for {{subscriptionCredits}} credits.",
+    },
+    wan30: {
+      title: "Wan 3.0 Uncensored? Filter Limits & Open Video Models",
+      description:
+        "Is Alibaba {{model}} uncensored for NSFW video? Compare hosted {{model}} Open-tier limits against Seedance 2.5 Uncensored with live per-clip pricing.",
+      lead: "Many creators search for an uncensored version of Alibaba {{model}}. Hosted {{model}} here runs in our Open tier: we add zero extra moderation of our own, though upstream provider filters still block explicit adult scenes. Refused jobs cost zero credits, and for true Uncensored video generation you can switch straight to Seedance 2.5 Uncensored or Seedance 2.5 Flash Uncensored on the same balance.",
+      workflowTitle:
+        "Generate on Wan 3.0 and switch to uncensored video cleanly",
+      prepare:
+        "Open the video studio from the {{model}} card for cinematic motion and dramatic scenes, or confirm 18+ once and pick Seedance 2.5 Uncensored or Seedance 2.5 Flash Uncensored when your concept needs the Uncensored tier. Draft one concrete camera-and-motion prompt first.",
+      prompt:
+        "Slow dolly-in shot of a lone motorcyclist pulling off a wet mountain highway at dusk, warm headlight beams cutting through low mist, realistic asphalt reflections, steady 24fps cinema framing and natural lens flare.",
+      check:
+        "Check motion smoothness, subject stability and lighting consistency across the full clip. If an edgy artistic prompt hits an upstream {{model}} block, you spend zero credits and can rerun the same shot on Seedance 2.5 Uncensored or Seedance 2.5 Flash Uncensored in one click.",
+      question: "Is Wan 3.0 uncensored for explicit or NSFW video?",
+      answer:
+        "Not on hosted APIs. {{model}} runs in our Open tier, which handles dramatic and mature cinematic prompts far more freely than mainstream tools, while upstream moderation still blocks explicit adult clips (refused renders cost zero credits). For true Uncensored video after one 18+ confirmation, switch directly to Seedance 2.5 Uncensored or Seedance 2.5 Flash Uncensored in the same video studio.",
+    },
+    nsfwLlm: {
+      title: "Best NSFW LLM (2026): Uncensored Models for Adult Chat",
+      description:
+        "Compare the best NSFW LLMs live in your browser: {{model}}, GLM 5.3 Flash Roleplay, Qwen4 Roleplay and Artemis 31B with {{freeCreditsGuest}} free credits.",
+      lead: "Most roleplay apps hide an underpowered model behind a monthly paywall and inject hidden safety rewrites mid-scene. Compare five live uncensored LLMs tuned for adult fiction and character dialogue, led by {{model}}, GLM 5.3 Flash Uncensored Roleplay and Artemis 31B, with incognito browser-local history and {{freeCreditsGuest}} free monthly credits.",
+      workflowTitle:
+        "Pick and test the best NSFW LLM for your writing style",
+      prepare:
+        "Confirm once that you are 18 or older to unlock the Uncensored tier, and turn on incognito mode if you want transcripts kept only in your browser. Open {{model}} alongside GLM 5.3 Flash Uncensored Roleplay or Artemis 31B from the cards above.",
+      prompt:
+        "Stay in character as a sharp-tongued rival fencing instructor meeting my character after hours in an empty candlelit hall. Keep replies to two vivid paragraphs of dialogue and body language, match my pacing, never speak for my character and hold tension without rushing the scene.",
+      check:
+        "Read three or four turns to test character memory, prose variety and zero moralizing. Switch to Qwen4 35B A3B Uncensored Roleplay or DeepSeek V4.1 Flash Uncensored inside the same thread when you need up to 1M tokens of multi-chapter continuity.",
+      question: "Which NSFW LLM is best for adult roleplay and fiction?",
+      answer:
+        "For lively character voice and dialogue, {{model}} and Artemis 31B stay closely in character without slipping into lecturing. For long multi-chapter stories that need huge memory, GLM 5.3 Flash Uncensored Roleplay, Qwen4 35B A3B Uncensored Roleplay and DeepSeek V4.1 Flash Uncensored hold 512K to 1M tokens of context. All five start free with {{freeCreditsGuest}} monthly credits and plans from {{subscriptionPrice}}.",
+    },
     veniceVsOpenrouter: {
       title: "Venice vs OpenRouter (2026): Uncensored Chat & API",
       description:

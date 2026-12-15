@@ -42,11 +42,33 @@ type InArticleLinkKey =
   | "skillsDirectory"
   | "storyWriter"
   | "imageGenerator"
-  | "createImage";
+  | "createImage"
+  | "uncensoredHub"
+  | "leaderboardGuide"
+  | "wanGuide"
+  | "seedanceGuide"
+  | "createVideo"
+  | "roleplayGuide"
+  | "spicychatGuide";
 
 const IN_ARTICLE_LINKS: Partial<
   Record<UseCase, readonly { path: string; key: InArticleLinkKey }[]>
 > = {
+  unrestricted: [
+    { path: "/story/uncensored-ai", key: "uncensoredHub" },
+    { path: "/story/compare/uncensored-ai-platforms", key: "comparePlatforms" },
+    { path: "/story/blog/uncensored-llm-leaderboard", key: "leaderboardGuide" },
+  ],
+  wan30: [
+    { path: "/story/blog/wan-video-model-guide", key: "wanGuide" },
+    { path: "/story/blog/seedance-2-5-uncensored", key: "seedanceGuide" },
+    { path: "/create/video", key: "createVideo" },
+  ],
+  nsfwLlm: [
+    { path: "/story/blog/ai-roleplay-without-filter", key: "roleplayGuide" },
+    { path: "/story/blog/spicychat-alternatives", key: "spicychatGuide" },
+    { path: "/skills", key: "skillsDirectory" },
+  ],
   veniceVsOpenrouter: [
     { path: "/story/compare/unbottled-vs-venice", key: "vsVenice" },
     { path: "/story/compare/uncensored-ai-platforms", key: "comparePlatforms" },

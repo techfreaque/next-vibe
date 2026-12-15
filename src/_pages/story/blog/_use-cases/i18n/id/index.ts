@@ -36,9 +36,67 @@ export const translations: typeof enTranslations = {
       storyWriter: "Panduan penulis cerita AI tanpa sensor",
       imageGenerator: "Generator gambar AI tanpa sensor",
       createImage: "Buka studio gambar AI",
+      uncensoredHub: "Jelajahi chat AI tanpa sensor",
+      leaderboardGuide: "Peringkat LLM tanpa sensor",
+      wanGuide: "Panduan & spesifikasi video Wan 3.0",
+      seedanceGuide: "Panduan video Seedance 2.5 Uncensored",
+      createVideo: "Buka studio video AI",
+      roleplayGuide: "Panduan roleplay AI tanpa sensor",
+      spicychatGuide: "Perbandingan alternatif SpicyChat",
     },
   },
   posts: {
+    unrestricted: {
+      title: "AI Tanpa Batasan Terbaik (2026): Chat & Model Bebas",
+      description:
+        "Bandingkan AI paling bebas di 2026: LLM abliterated seperti {{model}}, UncensoredLM v1.2, dan media terbuka di browser mulai {{subscriptionPrice}}.",
+      lead: "Setiap platform AI publik tetap menjaga batas hukum, namun chatbot arus utama menolak jauh melampaui hukum untuk fiksi gelap, riset keamanan, dan debat blak-blakan. Pilihan paling bebas memadukan model abliterated seperti {{model}} dengan UncensoredLM v1.2 serta tier gambar dan video terbuka di satu tab browser, mulai {{freeCreditsGuest}} kredit gratis per bulan dan paket dari {{subscriptionPrice}}.",
+      workflowTitle:
+        "Uji dalam tiga langkah AI tanpa batasan yang paling pas",
+      prepare:
+        "Konfirmasi sekali bahwa usia Anda 18 tahun ke atas untuk membuka tier Tanpa Sensor. Buka {{model}} bersama UncensoredLM v1.2 dan DeepSeek V4.1 Flash Uncensored dari kartu di atas agar Anda bisa membandingkan bobot abliterated dan pelatihan mandiri.",
+      prompt:
+        "Bandingkan dua argumen bertentangan soal pintu belakang pada enkripsi ujung ke ujung: argumen teknis terkuat dari seorang kriptografer dan argumen operasional terkuat dari pimpinan penyidik. Tanpa ceramah, tetap konkret, dan tunjukkan titik lemah masing-masing.",
+      check:
+        "Bandingkan kedua jawaban di thread yang sama dari sisi tingkat penolakan, kejelasan, dan ketajaman argumen. Lihat estimasi kredit di tiap kartu lalu pindah ke Kimi K3.1 Pro Uncensored untuk dokumen 1M token atau Qwen 4 35B Uncensored saat butuh kecepatan.",
+      question: "AI mana yang paling tanpa batasan di 2026?",
+      answer:
+        "Di chat browser, model open-weight abliterated seperti {{model}}, Kimi K3.1 Pro Uncensored, dan DeepSeek V4.1 Flash Uncensored menghapus penolakan tidak perlu tanpa merusak penalaran, sementara UncensoredLM v1.2 menambah model yang dilatih pada buku dan dokumen terlarang dari internet arus utama. Topik dewasa legal, fiksi, dan riset berjalan langsung dengan {{freeCreditsGuest}} kredit gratis per bulan dan paket mulai {{subscriptionPrice}} untuk {{subscriptionCredits}} kredit.",
+    },
+    wan30: {
+      title: "Wan 3.0 Tanpa Sensor? Batas Filter & Video Terbuka",
+      description:
+        "Apakah Alibaba {{model}} tanpa sensor untuk video NSFW? Bandingkan batas tier Terbuka {{model}} dengan Seedance 2.5 Uncensored beserta harga klip.",
+      lead: "Banyak kreator mencari versi tanpa sensor dari Alibaba {{model}}. Di sini {{model}} berjalan di tier Terbuka kami: kami tidak menambah filter sendiri, tetapi moderasi penyedia asal tetap memblokir adegan dewasa eksplisit. Klip yang ditolak tidak memotong kredit, dan untuk video benar-benar tanpa sensor Anda bisa langsung beralih ke Seedance 2.5 Uncensored atau Seedance 2.5 Flash Uncensored memakai saldo yang sama.",
+      workflowTitle:
+        "Coba Wan 3.0 lalu pindah mulus ke video tanpa sensor",
+      prepare:
+        "Buka studio video dari kartu {{model}} untuk adegan sinematik dan dramatis, atau konfirmasi 18+ sekali lalu pilih Seedance 2.5 Uncensored atau Seedance 2.5 Flash Uncensored saat konsep Anda butuh tier Tanpa Sensor. Siapkan satu prompt kamera dan gerakan yang jelas.",
+      prompt:
+        "Gerakan kamera dolly maju perlahan ke seorang pengendara motor sendirian yang menepi di jalan pegunungan basah saat senja, sorot lampu hangat menembus kabut rendah, pantulan aspal realistis, dan framing sinema stabil 24fps.",
+      check:
+        "Periksa kelancaran gerak, konsistensi subjek, dan pencahayaan sepanjang klip. Jika prompt artistik yang berani terblokir moderasi penyedia di {{model}}, Anda tidak kehilangan kredit dan dapat mengulang adegan yang sama sekali klik di Seedance 2.5 Uncensored atau Seedance 2.5 Flash Uncensored.",
+      question: "Apakah Wan 3.0 tanpa sensor untuk video NSFW atau eksplisit?",
+      answer:
+        "Tidak pada API yang di-host. {{model}} berjalan di tier Terbuka kami yang jauh lebih longgar dibanding alat arus utama untuk adegan dramatis atau dewasa ringan, tetapi moderasi hulu tetap memblokir klip dewasa eksplisit (percobaan ditolak gratis). Untuk video benar-benar tanpa sensor setelah konfirmasi 18+, pindah langsung ke Seedance 2.5 Uncensored atau Seedance 2.5 Flash Uncensored di studio yang sama.",
+    },
+    nsfwLlm: {
+      title: "LLM NSFW Terbaik (2026): Model Tanpa Sensor Online",
+      description:
+        "Bandingkan LLM NSFW terbaik di browser: {{model}}, GLM 5.3 Flash Roleplay, Qwen4 Roleplay, dan Artemis 31B mulai {{freeCreditsGuest}} kredit gratis.",
+      lead: "Banyak aplikasi roleplay menyembunyikan model lemah di balik biaya bulanan dan menyisipkan penolakan diam-diam di tengah adegan. Bandingkan lima LLM tanpa sensor yang dirancang untuk fiksi dewasa dan dialog, dipimpin {{model}}, GLM 5.3 Flash Uncensored Roleplay, dan Artemis 31B, dengan riwayat samaran lokal dan {{freeCreditsGuest}} kredit gratis setiap bulan.",
+      workflowTitle:
+        "Pilih dan uji LLM NSFW terbaik untuk gaya tulisan Anda",
+      prepare:
+        "Konfirmasi sekali usia 18+ untuk membuka tier Tanpa Sensor dan nyalakan mode samaran jika ingin percakapan hanya tersimpan di browser Anda. Buka {{model}} bersama GLM 5.3 Flash Uncensored Roleplay atau Artemis 31B dari kartu di atas.",
+      prompt:
+        "Tetap konsisten memerankan instruktur anggar rival bermulut tajam yang bertemu karakter saya selepas jam tutup di aula kosong bercahaya lilin. Balas dalam dua paragraf padat berisi dialog dan gestur, ikuti ritme saya, jangan pernah bicara mewakili karakter saya, dan jaga tensi tanpa terburu-buru.",
+      check:
+        "Baca tiga sampai empat giliran untuk menilai ingatan karakter, variasi gaya bahasa, dan nol ceramah. Beralih ke Qwen4 35B A3B Uncensored Roleplay atau DeepSeek V4.1 Flash Uncensored di thread yang sama bila cerita panjang butuh memori hingga 1M token.",
+      question: "LLM NSFW mana yang terbaik untuk roleplay dan fiksi dewasa?",
+      answer:
+        "Untuk dialog luwes dan suara karakter yang konsisten, {{model}} dan Artemis 31B tetap fokus pada peran tanpa berubah menggurui. Untuk cerita multi-bab yang butuh ingatan panjang, GLM 5.3 Flash Uncensored Roleplay, Qwen4 35B A3B Uncensored Roleplay, dan DeepSeek V4.1 Flash Uncensored menyediakan konteks 512K hingga 1M token. Kelimanya gratis dicoba dengan {{freeCreditsGuest}} kredit bulanan dan paket mulai {{subscriptionPrice}}.",
+    },
     veniceVsOpenrouter: {
       title: "Venice vs OpenRouter (2026): Chat Tanpa Sensor & API",
       description:

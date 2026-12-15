@@ -52,7 +52,8 @@ export async function loadUseCasePage(
     subject !== "image" &&
     subject !== "seedream55" &&
     subject !== "video" &&
-    subject !== "videoGen"
+    subject !== "videoGen" &&
+    subject !== "wan30"
   ) {
     return { locale, models: chatModels, promptModel: undefined };
   }

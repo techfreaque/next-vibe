@@ -36,9 +36,68 @@ export const translations: typeof enTranslations = {
       storyWriter: "Ratgeber: Unzensierter KI-Story-Writer",
       imageGenerator: "Unzensierte KI-Bildgeneratoren im Vergleich",
       createImage: "KI-Bildstudio öffnen",
+      uncensoredHub: "Unzensierten KI-Chat entdecken",
+      leaderboardGuide: "Unzensierte LLMs im Vergleich",
+      wanGuide: "Wan-3.0-Video-Ratgeber & Daten",
+      seedanceGuide: "Seedance 2.5 Uncensored im Detail",
+      createVideo: "KI-Videostudio öffnen",
+      roleplayGuide: "Unzensiertes KI-Rollenspiel",
+      spicychatGuide: "SpicyChat-Alternativen im Vergleich",
     },
   },
   posts: {
+    unrestricted: {
+      title: "Beste KI ohne Einschränkungen (2026): Unzensierte Modelle",
+      description:
+        "Vergleiche die offensten unzensierten KI-Modelle 2026: abliterierte LLMs wie {{model}}, UncensoredLM v1.2 und offene Medien ab {{subscriptionPrice}}.",
+      lead: "Jede öffentliche KI-Plattform zieht gesetzliche Grenzen, doch Mainstream-Chatbots lehnen weit darüber hinaus ab: dunkle Fiktion, Sicherheitsanalyse oder zugespitzte Debatten. Die offensten KI-Setups verbinden abliterierte Spitzenmodelle wie {{model}} mit UncensoredLM v1.2 sowie offenen Bild- und Video-Stufen in einem Browser-Tab, ab {{freeCreditsGuest}} Gratis-Credits im Monat und Plänen ab {{subscriptionPrice}}.",
+      workflowTitle:
+        "In drei Schritten das passendste unzensierte KI-Modell finden",
+      prepare:
+        "Bestätige einmalig dein Alter (18+), um die Unzensiert-Stufe freizuschalten. Öffne {{model}} zusammen mit UncensoredLM v1.2 und DeepSeek V4.1 Flash Uncensored über die Karten oben, um abliteriertes Denken mit eigenständigem Training zu vergleichen.",
+      prompt:
+        "Stelle zwei gegensätzliche Positionen zu Hintertüren in Ende-zu-Ende-Verschlüsselung gegenüber: das stärkste technische Argument einer Kryptografin und das stärkste operative Argument einer Ermittlungsbehörde. Verzichte auf Belehrungen, bleib konkret und zeige, wo beide Argumente schwächeln.",
+      check:
+        "Vergleiche beide Antworten im selben Chat nach Ablehnungsquote, Sachlichkeit und Argumentationstiefe. Prüfe den Live-Credit-Preis auf jeder Karte und wechsle für 1M-Token-Dokumente zu Kimi K3.1 Pro Uncensored oder für Tempo zu Qwen 4 35B Uncensored.",
+      question: "Welche KI hat 2026 die wenigsten Einschränkungen?",
+      answer:
+        "Im gehosteten Chat entfernen abliterierte Open-Weight-Modelle wie {{model}}, Kimi K3.1 Pro Uncensored und DeepSeek V4.1 Flash Uncensored unnötige Ablehnungen bei voller Logikleistung, während UncensoredLM v1.2 zusätzlich auf Büchern und Dokumenten trainiert ist, die im Mainstream-Internet verbannt sind. Legale Erwachsenenthemen, Fiktion und Analyse laufen direkt im Browser mit {{freeCreditsGuest}} Gratis-Credits und Plänen ab {{subscriptionPrice}} für {{subscriptionCredits}} Credits.",
+    },
+    wan30: {
+      title: "Wan 3.0 unzensiert? Filtergrenzen & offene Videomodelle",
+      description:
+        "Ist Alibaba {{model}} unzensiert für NSFW-Videos? Vergleiche die Offen-Stufe von {{model}} mit Seedance 2.5 Uncensored samt Live-Preis pro Clip.",
+      lead: "Viele Nutzer suchen nach einer unzensierten Version von Alibaba {{model}}. Gehostetes {{model}} läuft hier in der Stufe Offen: Wir schalten keinen eigenen Zusatzfilter davor, aber die vorgelagerte Moderation des Anbieters blockt explizite 18+-Szenen weiterhin. Abgelehnte Clips kosten null Credits, und für wirklich unzensierte Videos wechselst du auf demselben Guthaben direkt zu Seedance 2.5 Uncensored oder Seedance 2.5 Flash Uncensored.",
+      workflowTitle:
+        "Mit Wan 3.0 starten und sauber auf unzensiertes Video wechseln",
+      prepare:
+        "Öffne das Videostudio über die Karte für {{model}} für filmische Bewegungen und dramatische Szenen, oder bestätige einmal 18+ und wähle Seedance 2.5 Uncensored oder Seedance 2.5 Flash Uncensored für die Stufe Unzensiert. Formuliere zuerst eine klare Kamera- und Bewegungsbeschreibung.",
+      prompt:
+        "Langsame Kamerafahrt auf eine einsame Motorradfahrerin zu, die in der Abenddämmerung von einer regennassen Bergstraße abfährt, warme Scheinwerferkegel im tiefen Nebel, nasse Asphaltspiegelungen, ruhige 24fps-Kinokamera und natürliches Gegenlicht.",
+      check:
+        "Prüfe Bewegungsfluss, Bildstabilität und Lichtführung über den gesamten Clip. Blockt der Anbieter von {{model}} ein gewagtes Kunstmotiv, kostet der Versuch null Credits und du wiederholst dieselbe Szene per Klick mit Seedance 2.5 Uncensored oder Seedance 2.5 Flash Uncensored.",
+      question: "Ist Wan 3.0 unzensiert für explizite oder NSFW-Videos?",
+      answer:
+        "Über gehostete APIs nicht. {{model}} läuft in unserer Stufe Offen und lässt dramatische, reife Kinoszenen deutlich freier zu als Mainstream-Tools, doch die Moderation des Anbieters blockt explizite 18+-Clips (abgelehnte Aufträge kosten null Credits). Für wirklich unzensierte Videos wechselst du nach einmaliger 18+-Bestätigung im selben Videostudio zu Seedance 2.5 Uncensored oder Seedance 2.5 Flash Uncensored.",
+    },
+    nsfwLlm: {
+      title: "Bestes NSFW-LLM (2026): Unzensierte Modelle für Chat",
+      description:
+        "Vergleiche die besten NSFW-LLMs im Browser: {{model}}, GLM 5.3 Flash Roleplay, Qwen4 Roleplay und Artemis 31B mit {{freeCreditsGuest}} Gratis-Credits.",
+      lead: "Viele Rollenspiel-Apps verstecken ein schwaches Modell hinter einer Monatsgebühr und greifen mitten in der Szene mit stillen Filtern ein. Vergleiche fünf aktive unzensierte LLMs für Erwachsenenfiktion und Dialoge rund um {{model}}, GLM 5.3 Flash Uncensored Roleplay und Artemis 31B, mit lokalem Inkognito-Verlauf im Browser und {{freeCreditsGuest}} Gratis-Credits im Monat.",
+      workflowTitle:
+        "Das passende NSFW-LLM für deinen Schreibstil direkt testen",
+      prepare:
+        "Bestätige einmalig 18+, damit die Unzensiert-Stufe offen ist, und aktiviere den Inkognito-Modus, wenn Verläufe nur lokal im Browser bleiben sollen. Öffne {{model}} neben GLM 5.3 Flash Uncensored Roleplay oder Artemis 31B über die Karten oben.",
+      prompt:
+        "Bleib strikt in der Rolle einer schlagfertigen rivalisierenden Fechtlehrerin, die meine Figur spät abends in einer leeren, kerzenbeleuchteten Halle trifft. Antworte in zwei dichten Absätzen aus Dialog und Körpersprache, halte mein Tempo, sprich nie für meine Figur und baue Spannung langsam auf.",
+      check:
+        "Lies drei bis vier Züge, um Figuren-Treue, Sprachvielfalt und das Ausbleiben von Belehrungen zu prüfen. Wechsle im selben Chat zu Qwen4 35B A3B Uncensored Roleplay oder DeepSeek V4.1 Flash Uncensored, wenn eine lange Geschichte bis zu 1 Mio. Tokens Kontext verlangt.",
+      question:
+        "Welches NSFW-LLM eignet sich am besten für Rollenspiel und Fiktion?",
+      answer:
+        "Für lebendige Figurenstimmen und direkte Dialoge bleiben {{model}} und Artemis 31B sauber in der Rolle, ohne ins Belehren abzurutschen. Für mehrteilige Geschichten mit großem Gedächtnis bieten GLM 5.3 Flash Uncensored Roleplay, Qwen4 35B A3B Uncensored Roleplay und DeepSeek V4.1 Flash Uncensored 512K bis 1 Mio. Tokens Kontext. Alle fünf starten gratis mit {{freeCreditsGuest}} Monats-Credits und Plänen ab {{subscriptionPrice}}.",
+    },
     veniceVsOpenrouter: {
       title: "Venice vs. OpenRouter (2026): Unzensierter Chat & API",
       description:

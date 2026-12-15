@@ -36,9 +36,68 @@ export const translations: typeof enTranslations = {
       storyWriter: "Guide d'écriture de fiction IA sans censure",
       imageGenerator: "Générateurs d'images IA sans censure",
       createImage: "Ouvrir le studio d'images IA",
+      uncensoredHub: "Découvrir le chat IA sans censure",
+      leaderboardGuide: "Classement des LLM sans censure",
+      wanGuide: "Guide vidéo Wan 3.0 et fiches",
+      seedanceGuide: "Guide vidéo Seedance 2.5 Uncensored",
+      createVideo: "Ouvrir le studio vidéo IA",
+      roleplayGuide: "Guide de roleplay IA sans censure",
+      spicychatGuide: "Alternatives à SpicyChat comparées",
     },
   },
   posts: {
+    unrestricted: {
+      title: "Meilleure IA sans restriction (2026) : modèles ouverts",
+      description:
+        "Comparez les IA sans restriction en 2026 : LLM ablitérés comme {{model}}, UncensoredLM v1.2 et médias ouverts dès {{subscriptionPrice}} par mois.",
+      lead: "Toute plateforme publique respecte les limites légales, mais les chatbots grand public bloquent bien au-delà de la loi sur la fiction sombre, l'audit sécurité ou le débat franc. Les options les moins restreintes réunissent des LLM ablitérés comme {{model}}, UncensoredLM v1.2 et des niveaux image ou vidéo ouverts dans un seul onglet, avec {{freeCreditsGuest}} crédits gratuits par mois et des offres dès {{subscriptionPrice}}.",
+      workflowTitle:
+        "Trouvez en trois étapes l'IA sans restriction adaptée à votre usage",
+      prepare:
+        "Confirmez une fois votre majorité (18+) pour débloquer le niveau Sans censure. Ouvrez {{model}} face à UncensoredLM v1.2 et DeepSeek V4.1 Flash Uncensored depuis les cartes ci-dessus afin de comparer poids ablitérés et entraînement distinct.",
+      prompt:
+        "Comparez deux thèses opposées sur les portes dérobées dans le chiffrement de bout en bout : l'argument technique le plus solide d'une cryptographe et l'argument opérationnel le plus solide d'un enquêteur. Zéro morale, des faits précis et les failles de chaque camp.",
+      check:
+        "Comparez les deux réponses dans le même fil sur le taux de refus, la tenue logique et la précision. Vérifiez le coût affiché par échange et basculez vers Kimi K3.1 Pro Uncensored pour 1M de tokens ou Qwen 4 35B Uncensored pour la vitesse.",
+      question: "Quelle est l'IA la moins restreinte en 2026 ?",
+      answer:
+        "En chat hébergé, les modèles ablitérés open-weight comme {{model}}, Kimi K3.1 Pro Uncensored et DeepSeek V4.1 Flash Uncensored retirent les refus abusifs sans affaiblir le raisonnement, tandis qu'UncensoredLM v1.2 est entraîné sur des livres et des documents bannis de l'internet grand public. Tout sujet légal adulte, créatif ou technique tourne dans le navigateur avec {{freeCreditsGuest}} crédits gratuits par mois dès {{subscriptionPrice}} pour {{subscriptionCredits}} crédits.",
+    },
+    wan30: {
+      title: "Wan 3.0 sans censure ? Limites et alternatives vidéo",
+      description:
+        "Alibaba {{model}} est-il sans censure pour la vidéo NSFW ? Comparez {{model}} en niveau Ouvert face à Seedance 2.5 Uncensored avec prix par clip.",
+      lead: "Beaucoup cherchent une version sans censure d'Alibaba {{model}}. Ici, {{model}} tourne en niveau Ouvert : nous n'ajoutons aucun filtre maison, mais la modération du fournisseur bloque encore les scènes adultes explicites. Un rendu refusé coûte zéro crédit, et pour la vraie vidéo sans censure vous passez aussitôt sur Seedance 2.5 Uncensored ou Seedance 2.5 Flash Uncensored avec le même solde.",
+      workflowTitle:
+        "Tester Wan 3.0 puis basculer proprement vers la vidéo sans censure",
+      prepare:
+        "Ouvrez le studio vidéo depuis la carte {{model}} pour des plans cinématographiques et dramatiques, ou confirmez 18+ une fois pour choisir Seedance 2.5 Uncensored ou Seedance 2.5 Flash Uncensored en niveau Sans censure. Préparez un prompt précis de caméra et de mouvement.",
+      prompt:
+        "Travelling avant lent vers une motarde solitaire qui quitte une route de montagne mouillée au crépuscule, phares chauds perçant la brume basse, reflets réalistes sur l'asphalte et cadre cinéma stable à 24 i/s.",
+      check:
+        "Inspectez la fluidité du mouvement, la tenue du sujet et la lumière sur tout le clip. Si un prompt artistique audacieux heurte un blocage fournisseur sur {{model}}, vous ne payez rien et relancez la scène en un clic sur Seedance 2.5 Uncensored ou Seedance 2.5 Flash Uncensored.",
+      question: "Wan 3.0 génère-t-il des vidéos NSFW ou sans censure ?",
+      answer:
+        "Pas via les API hébergées. {{model}} fonctionne en niveau Ouvert, plus souple que les outils grand public sur les scènes matures ou dramatiques, mais la modération amont bloque les clips adultes explicites (un refus coûte zéro crédit). Pour la vidéo vraiment sans censure après confirmation 18+, passez à Seedance 2.5 Uncensored ou Seedance 2.5 Flash Uncensored dans le même studio.",
+    },
+    nsfwLlm: {
+      title: "Meilleur LLM NSFW (2026) : modèles sans censure en ligne",
+      description:
+        "Comparez les meilleurs LLM NSFW dans le navigateur : {{model}}, GLM 5.3 Flash Roleplay, Qwen4 Roleplay et Artemis 31B avec {{freeCreditsGuest}} crédits.",
+      lead: "Bien des applis de roleplay cachent un petit modèle derrière un abonnement et injectent des refus en pleine scène. Comparez cinq LLM sans censure pensés pour la fiction adulte et le dialogue, menés par {{model}}, GLM 5.3 Flash Uncensored Roleplay et Artemis 31B, avec historique incognito local et {{freeCreditsGuest}} crédits gratuits par mois.",
+      workflowTitle:
+        "Tester le meilleur LLM NSFW selon votre rythme d'écriture",
+      prepare:
+        "Confirmez une fois vos 18 ans pour ouvrir le niveau Sans censure et activez le mode incognito si vous voulez garder vos échanges uniquement dans votre navigateur. Ouvrez {{model}} face à GLM 5.3 Flash Uncensored Roleplay ou Artemis 31B ci-dessus.",
+      prompt:
+        "Reste strictement dans le rôle d'une maîtresse d'armes rivale à l'esprit vif qui retrouve mon personnage après la fermeture dans une salle éclairée à la bougie. Réponds en deux paragraphes denses mêlant dialogue et gestuelle, suis mon tempo, ne parle jamais pour moi et tiens la tension sans brusquer la scène.",
+      check:
+        "Relisez trois ou quatre tours pour vérifier la mémoire du personnage, la richesse du style et l'absence de morale. Basculez sur Qwen4 35B A3B Uncensored Roleplay ou DeepSeek V4.1 Flash Uncensored dans le même fil dès qu'un récit exige jusqu'à 1M de tokens.",
+      question:
+        "Quel LLM NSFW choisir pour le roleplay et la fiction adulte ?",
+      answer:
+        "Pour une voix vivante et des répliques naturelles, {{model}} et Artemis 31B restent fidèles au personnage sans jamais faire la morale. Pour les récits longs à plusieurs chapitres, GLM 5.3 Flash Uncensored Roleplay, Qwen4 35B A3B Uncensored Roleplay et DeepSeek V4.1 Flash Uncensored tiennent 512K à 1M de tokens. Les cinq démarrent gratuitement avec {{freeCreditsGuest}} crédits mensuels et des offres dès {{subscriptionPrice}}.",
+    },
     veniceVsOpenrouter: {
       title: "Venice vs OpenRouter (2026) : chat sans censure et API",
       description:
