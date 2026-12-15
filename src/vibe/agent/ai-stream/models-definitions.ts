@@ -309,6 +309,12 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.GAB_AI,
         providerModel: "arya",
         creditCost: 5, // raw API cost; standard markup applied by calculateCreditCost
+        // Arya is a thinking model. Without max_tokens Gab applies its own
+        // smaller default and ends the stream with response_budget_exhausted
+        // after the reasoning (prod 2026-12-15 zIM__17LiJMzA03n: maxOutputTokens
+        // null, reasoning only, no answer). Value from gab.ai /v1/models
+        // max_output_tokens on 2026-12-15.
+        maxOutputTokens: 65536,
       },
       {
         id: ChatModelId.GAB_AI_ARYA,

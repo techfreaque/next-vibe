@@ -1,5 +1,11 @@
 import { describe, expect, it } from "bun:test";
 
+import { ApiProvider } from "../../../models/models";
+import {
+  chatModelDefinitions,
+  ChatModelId,
+  routeMaxOutputTokens,
+} from "../../models";
 import { RESERVED_OUTPUT_TOKENS } from "../context/token-budget";
 import { stepOutputTokenLimit } from "./output-token-limit";
 
@@ -43,5 +49,26 @@ describe("stepOutputTokenLimit", () => {
         1000,
       ),
     ).toBeUndefined();
+  });
+
+  it("sends Gab Arya an explicit budget instead of Gab's default", () => {
+    // Prod 2026-12-15: Arya requests without max_tokens ended with
+    // response_budget_exhausted after the reasoning, before any answer.
+    const def = chatModelDefinitions[ChatModelId.GAB_AI_ARYA];
+    const gabRoute = def.providers.find(
+      (provider) => provider.apiProvider === ApiProvider.GAB_AI,
+    );
+    expect(gabRoute).toBeDefined();
+    if (!gabRoute) {
+      return;
+    }
+    const maxOutputTokens = routeMaxOutputTokens(def, gabRoute);
+    expect(maxOutputTokens).toBe(65_536);
+    expect(
+      stepOutputTokenLimit(
+        { maxOutputTokens, contextWindow: def.contextWindow },
+        18_236,
+      ),
+    ).toBe(65_536);
   });
 });
