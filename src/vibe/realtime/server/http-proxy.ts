@@ -80,6 +80,7 @@ import {
 import { databaseAdmission, databaseUnavailable } from "./database-admission";
 import { describeLoopbackCallers } from "./loopback-caller";
 import { PROXY_LOADING_HTML } from "./proxy-loading-page";
+import { recordRequestReceipt } from "./request-receipts";
 
 // ─── Recent-request tracker (diagnoses Next.js crashes) ─────────────────────────
 
@@ -1335,6 +1336,15 @@ async function forwardHttpRequest(
     });
   };
   const clientClosed = (): Response => {
+    void recordRequestReceipt(requestId, {
+      outcome: "client-left-before-response",
+      receivedBytes: recentEntry.requestBodyBytes ?? null,
+      contentLength: Number.isFinite(Number(req.headers.get("content-length")))
+        ? Number(req.headers.get("content-length"))
+        : null,
+      elapsedMs: Date.now() - proxyStartMs,
+      at: Date.now(),
+    });
     logger.info("[Proxy] Client closed before response headers", {
       requestId,
       path: sanitizeRoutePath(url.pathname),
@@ -1418,6 +1428,13 @@ async function forwardHttpRequest(
         },
       };
       if (clientDisconnected) {
+        void recordRequestReceipt(requestId, {
+          outcome: "client-left-during-upload",
+          receivedBytes,
+          contentLength: Number(req.headers.get("content-length")) || null,
+          elapsedMs: failedAt - proxyStartMs,
+          at: failedAt,
+        });
         logger.info(
           OperationalOutcome.PROXY_CLIENT_DISCONNECTED_BODY,
           bodyMetadata,
@@ -1448,6 +1465,13 @@ async function forwardHttpRequest(
         elapsedMs: Date.now() - proxyStartMs,
       };
       if (clientDisconnected) {
+        void recordRequestReceipt(requestId, {
+          outcome: "client-left-during-upload",
+          receivedBytes: bufferedBody.length,
+          contentLength: Number(advertisedLength) || null,
+          elapsedMs: Date.now() - proxyStartMs,
+          at: Date.now(),
+        });
         logger.info(
           OperationalOutcome.PROXY_CLIENT_DISCONNECTED_BODY,
           mismatchMetadata,

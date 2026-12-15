@@ -1,0 +1,185 @@
+/**
+ * Where did a browser request die? The edge access log and the proxy log know
+ * (a body read cut at 98%, a client that left before the response headers),
+ * but the browser's failure report arrives later, on another request and
+ * possibly on the other HA node. The proxy therefore leaves a short receipt
+ * under the request id; the client-log intake reads it and stamps it onto the
+ * report, so every transport row says whether the request reached this node
+ * and how far it got.
+ *
+ * Receipts are written only for abnormal ends (client left mid-upload, client
+ * left before headers). A report without a receipt means "no abort was seen
+ * by any app node": the request either completed here or never arrived.
+ *
+ * Shared across HA nodes through Redis when the realtime layer runs on it,
+ * with a bounded process-local copy as the fallback. Never throws.
+ */
+
+import type { Redis } from "ioredis";
+import { z } from "zod";
+
+import { realtimeEnv } from "./env";
+
+export type RequestReceiptOutcome =
+  /** The browser closed the connection while the body was still arriving. */
+  | "client-left-during-upload"
+  /** The body arrived in full, the browser left before response headers. */
+  | "client-left-before-response";
+
+export interface RequestReceipt {
+  outcome: RequestReceiptOutcome;
+  /** Bytes of the request body this node received. */
+  receivedBytes: number | null;
+  /** Content-Length the browser announced. */
+  contentLength: number | null;
+  /** Time from the proxy accepting the request to the outcome. */
+  elapsedMs: number;
+  /** Wall clock of the outcome (ms since epoch). */
+  at: number;
+}
+
+const RECEIPT_TTL_MS = 30 * 60 * 1000;
+const MAX_LOCAL_RECEIPTS = 2000;
+const REDIS_TIMEOUT_MS = 1000;
+const KEY_PREFIX = "request-receipt:";
+const REQUEST_ID_PATTERN = /^[0-9a-f-]{36}$/i;
+const receiptSchema = z.object({
+  outcome: z.enum(["client-left-during-upload", "client-left-before-response"]),
+  receivedBytes: z.number().nullish(),
+  contentLength: z.number().nullish(),
+  elapsedMs: z.number(),
+  at: z.number(),
+});
+
+/** Where receipts live; swapped in tests. */
+export interface RequestReceiptStore {
+  put(key: string, value: string, ttlMs: number): Promise<void>;
+  get(key: string): Promise<string | null>;
+}
+
+const localReceipts = new Map<string, { value: string; expiresAt: number }>();
+
+function putLocal(key: string, value: string, ttlMs: number): void {
+  const now = Date.now();
+  for (const [stored, entry] of localReceipts) {
+    if (entry.expiresAt > now && localReceipts.size < MAX_LOCAL_RECEIPTS) {
+      break;
+    }
+    localReceipts.delete(stored);
+  }
+  localReceipts.set(key, { value, expiresAt: now + ttlMs });
+}
+
+function getLocal(key: string): string | null {
+  const entry = localReceipts.get(key);
+  return entry && entry.expiresAt > Date.now() ? entry.value : null;
+}
+
+declare global {
+  var __vibeRequestReceiptRedis: Promise<Redis> | undefined;
+}
+
+function redisConnection(): Promise<Redis> | undefined {
+  const url = realtimeEnv.REDIS_URL;
+  if (realtimeEnv.WS_PUBSUB_TYPE !== "redis" || !url) {
+    return undefined;
+  }
+  globalThis.__vibeRequestReceiptRedis ??= import("ioredis").then(
+    ({ default: RedisClient }) => {
+      const client = new RedisClient(url, {
+        commandTimeout: REDIS_TIMEOUT_MS,
+        connectTimeout: REDIS_TIMEOUT_MS,
+        enableOfflineQueue: false,
+        maxRetriesPerRequest: 0,
+      });
+      client.on("error", () => {
+        // The process-local copy stays active while Redis is down.
+      });
+      return client;
+    },
+  );
+  return globalThis.__vibeRequestReceiptRedis;
+}
+
+const defaultStore: RequestReceiptStore = {
+  async put(key, value, ttlMs) {
+    putLocal(key, value, ttlMs);
+    const connection = redisConnection();
+    if (connection) {
+      try {
+        await (await connection).set(KEY_PREFIX + key, value, "PX", ttlMs);
+      } catch {
+        // Local copy only.
+      }
+    }
+  },
+  async get(key) {
+    const local = getLocal(key);
+    if (local !== null) {
+      return local;
+    }
+    const connection = redisConnection();
+    if (connection) {
+      try {
+        return await (await connection).get(KEY_PREFIX + key);
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  },
+};
+
+/** Remembers how a request ended. Safe to call without awaiting. */
+export async function recordRequestReceipt(
+  requestId: string,
+  receipt: RequestReceipt,
+  store: RequestReceiptStore = defaultStore,
+): Promise<void> {
+  if (!REQUEST_ID_PATTERN.test(requestId)) {
+    return;
+  }
+  try {
+    await store.put(requestId, JSON.stringify(receipt), RECEIPT_TTL_MS);
+  } catch {
+    // Evidence only; never fails a request.
+  }
+}
+
+function numberOrNull(value: number | null | undefined): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+/** The receipt for a browser request id, or null when none was recorded. */
+export async function readRequestReceipt(
+  requestId: string,
+  store: RequestReceiptStore = defaultStore,
+): Promise<RequestReceipt | null> {
+  if (!REQUEST_ID_PATTERN.test(requestId)) {
+    return null;
+  }
+  try {
+    const raw = await store.get(requestId);
+    if (raw === null) {
+      return null;
+    }
+    const result = receiptSchema.safeParse(JSON.parse(raw));
+    if (!result.success) {
+      return null;
+    }
+    const parsed = result.data;
+    return {
+      outcome: parsed.outcome,
+      receivedBytes: numberOrNull(parsed.receivedBytes),
+      contentLength: numberOrNull(parsed.contentLength),
+      elapsedMs: parsed.elapsedMs,
+      at: parsed.at,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function resetRequestReceiptsForTest(): void {
+  localReceipts.clear();
+}

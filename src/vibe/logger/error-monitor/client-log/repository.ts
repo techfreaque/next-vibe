@@ -32,6 +32,7 @@ import {
   FOREIGN_SOURCE_FINGERPRINT_IGNORE_KEYS,
 } from "./fingerprint-keys";
 import { isNetworkFailureReport, leadNetworkEvidence } from "./lead-network";
+import { requestReceiptEvidence } from "./request-receipt-evidence";
 
 function extractTabId(
   metadata: ClientLogRequestOutput["metadata"],
@@ -130,6 +131,11 @@ export class ClientLogRepository {
             securityClientIp(request.headers),
           )
         : null;
+    // What the app nodes saw of the failed request (upload cut at byte N,
+    // browser left before the response, or no abort seen at all).
+    const requestReceipt = isNetworkFailureReport(data.message)
+      ? await requestReceiptEvidence(data.metadata)
+      : null;
     // Who hit it, from the verified JWT - ids and roles only, never PII.
     const metadata = [
       ...(data.metadata ?? []),
@@ -140,6 +146,7 @@ export class ClientLogRepository {
         userRoles: (user.roles ?? []).join(","),
       },
       ...(leadNetwork ? [leadNetwork] : []),
+      ...(requestReceipt ? [requestReceipt] : []),
     ];
 
     // DB gets locale in metadata, file does not
