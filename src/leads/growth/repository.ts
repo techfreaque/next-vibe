@@ -15,6 +15,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { leads } from "next-vibe/identity/lead/db";
 import type { DeviceType } from "next-vibe/identity/lead/enum";
+import { parseLeadUserAgent } from "next-vibe/identity/lead/user-agent";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
@@ -112,17 +113,36 @@ export class GrowthJourneyRepository {
       return null;
     }
     try {
+      const forwardedHost =
+        request.headers
+          .get("x-forwarded-host")
+          ?.split(",")[0]
+          ?.trim()
+          .split(":")[0] ?? "";
       return internalPagePath(
         request.headers.get("referer"),
         new URL(request.url),
-        [
-          new URL(coreEnv.NEXT_PUBLIC_APP_URL).hostname,
-          request.headers.get("x-forwarded-host")?.split(":")[0] ?? "",
-        ].filter((host) => host.length > 0),
+        [new URL(coreEnv.NEXT_PUBLIC_APP_URL).hostname, forwardedHost].filter(
+          (host) => host.length > 0,
+        ),
       );
     } catch {
       return null;
     }
+  }
+
+  /**
+   * Coarse device class parsed server-side from the request User-Agent
+   * (desktop / mobile / tablet / bot). Null when the header is missing.
+   */
+  static deviceTypeOfRequest(
+    request: NextRequest | undefined,
+  ): (typeof DeviceType)[keyof typeof DeviceType] | null {
+    const userAgent = request?.headers.get("user-agent")?.trim();
+    if (!userAgent) {
+      return null;
+    }
+    return parseLeadUserAgent(userAgent).deviceType;
   }
 
   /**
@@ -161,7 +181,11 @@ export class GrowthJourneyRepository {
       await db.transaction(async (tx) => {
         // Serialize visit writes with an objection on the same visitor record.
         const [lead] = await tx
-          .select({ metadata: leads.metadata, isBot: leads.isBot })
+          .select({
+            metadata: leads.metadata,
+            isBot: leads.isBot,
+            deviceType: leads.deviceType,
+          })
           .from(leads)
           .where(eq(leads.id, leadId))
           .for("no key update");
@@ -172,6 +196,8 @@ export class GrowthJourneyRepository {
         ) {
           return;
         }
+        const resolvedDeviceType =
+          client?.deviceType ?? lead.deviceType ?? null;
         await tx.insert(growthVisits).values({
           leadId,
           visitedAt: now,
@@ -236,7 +262,7 @@ export class GrowthJourneyRepository {
           firstTouchAt: now,
           firstLocale: localeFromPath(t.landingPath),
           firstGeoCountry: geoCountry,
-          firstDeviceType: client?.deviceType ?? null,
+          firstDeviceType: resolvedDeviceType,
           firstBrowser: client?.browser ?? null,
           ...last,
         });
@@ -273,8 +299,8 @@ export class GrowthJourneyRepository {
               firstTouchAt: now,
               firstLocale: localeFromPath(t.landingPath),
               ...(geoCountry ? { firstGeoCountry: geoCountry } : {}),
-              ...(client?.deviceType
-                ? { firstDeviceType: client.deviceType }
+              ...(resolvedDeviceType
+                ? { firstDeviceType: resolvedDeviceType }
                 : {}),
               ...(client?.browser ? { firstBrowser: client.browser } : {}),
               ...last,
@@ -371,6 +397,7 @@ export class GrowthJourneyRepository {
     options: {
       inheritFromLeadId?: string | null;
       geoCountry?: string | null;
+      deviceType?: (typeof DeviceType)[keyof typeof DeviceType] | null;
     } = {},
   ): Promise<void> {
     try {
@@ -384,6 +411,16 @@ export class GrowthJourneyRepository {
               .limit(1)
           : [];
       const attribution = source ? inheritedAttribution(source) : null;
+      let resolvedDeviceType =
+        attribution?.firstDeviceType ?? options.deviceType ?? null;
+      if (!resolvedDeviceType) {
+        const [leadRow] = await db
+          .select({ deviceType: leads.deviceType })
+          .from(leads)
+          .where(eq(leads.id, leadId))
+          .limit(1);
+        resolvedDeviceType = leadRow?.deviceType ?? null;
+      }
       // Visit never recorded (bot filter, API-first client) → direct journey
       await db
         .insert(growthJourneys)
@@ -398,6 +435,7 @@ export class GrowthJourneyRepository {
           ...attribution,
           firstGeoCountry:
             attribution?.firstGeoCountry ?? options.geoCountry ?? null,
+          firstDeviceType: resolvedDeviceType,
         })
         .onConflictDoNothing({ target: growthJourneys.leadId });
 
@@ -413,6 +451,19 @@ export class GrowthJourneyRepository {
             and(
               eq(growthJourneys.leadId, leadId),
               isNull(growthJourneys.firstGeoCountry),
+              isNull(growthJourneys.userId),
+            ),
+          );
+      }
+
+      if (resolvedDeviceType) {
+        await db
+          .update(growthJourneys)
+          .set({ firstDeviceType: resolvedDeviceType })
+          .where(
+            and(
+              eq(growthJourneys.leadId, leadId),
+              isNull(growthJourneys.firstDeviceType),
               isNull(growthJourneys.userId),
             ),
           );
@@ -492,6 +543,7 @@ export class GrowthJourneyRepository {
     leadId: string,
     pages: { formPath: string | null; callbackPath: string | null },
     logger: EndpointLogger,
+    deviceType: (typeof DeviceType)[keyof typeof DeviceType] | null = null,
   ): Promise<void> {
     try {
       const [journey] = await db
@@ -499,6 +551,15 @@ export class GrowthJourneyRepository {
         .from(growthJourneys)
         .where(eq(growthJourneys.leadId, leadId))
         .limit(1);
+      let resolvedDeviceType = deviceType;
+      if (!resolvedDeviceType) {
+        const [leadRow] = await db
+          .select({ deviceType: leads.deviceType })
+          .from(leads)
+          .where(eq(leads.id, leadId))
+          .limit(1);
+        resolvedDeviceType = leadRow?.deviceType ?? null;
+      }
       const { path, flow } = resolveSignupPath({
         ...pages,
         entryPath: journey?.signupPath ?? null,
@@ -515,12 +576,22 @@ export class GrowthJourneyRepository {
           lastChannelType: ChannelType.DIRECT,
           firstTouchAt: now,
           lastTouchAt: now,
+          firstDeviceType: resolvedDeviceType,
           signupPath: path,
           signupFlow: flow,
         })
         .onConflictDoUpdate({
           target: growthJourneys.leadId,
-          set: { signupPath: path, signupFlow: flow, updatedAt: now },
+          set: {
+            signupPath: path,
+            signupFlow: flow,
+            ...(resolvedDeviceType
+              ? {
+                  firstDeviceType: sql`coalesce(${growthJourneys.firstDeviceType}, ${resolvedDeviceType})`,
+                }
+              : {}),
+            updatedAt: now,
+          },
           setWhere: isNull(growthJourneys.signedUpAt),
         });
     } catch (error) {
@@ -531,22 +602,22 @@ export class GrowthJourneyRepository {
   }
 
   /**
-   * A checkout was opened: the page it started from is the last touch
-   * before the purchase. Matches the user's journey first, then the lead's.
+   * A checkout was opened: always stamp `lastCheckoutAt` so the checkout
+   * funnel step is measurable even when the browser omits Referer, and update
+   * `lastCheckoutPath` whenever a same-site page path is known. Matches the
+   * user's journey first, then the lead's.
    */
   static async recordCheckoutPage(
     ids: { userId: string; leadId: string | null },
     path: string | null,
     logger: EndpointLogger,
   ): Promise<void> {
-    if (!path) {
-      return;
-    }
     try {
+      const now = new Date();
       const set = {
-        lastCheckoutPath: path,
-        lastCheckoutAt: new Date(),
-        updatedAt: new Date(),
+        ...(path ? { lastCheckoutPath: path } : {}),
+        lastCheckoutAt: now,
+        updatedAt: now,
       };
       const updated = await db
         .update(growthJourneys)

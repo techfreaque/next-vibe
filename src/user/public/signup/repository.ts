@@ -288,6 +288,7 @@ export class SignupRepository {
           callbackPath: safeCallbackPath(data.callbackUrl),
         },
         logger,
+        GrowthJourneyRepository.deviceTypeOfRequest(request),
       );
 
       stage = "hashPassword";

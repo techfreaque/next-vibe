@@ -21,6 +21,7 @@ import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { NextRequest } from "next-vibe/ui/lib/request";
 import type Stripe from "stripe";
 
 import { creditGrantPayment } from "@/credits/grant-payment";
@@ -810,6 +811,7 @@ export class SubscriptionRepository {
     user: JwtPrivatePayloadType,
     locale: CountryLanguage,
     logger: EndpointLogger,
+    request?: NextRequest,
   ): Promise<ResponseType<SubscriptionCreatePostResponseOutput>> {
     logger.debug("Proxying subscription creation to checkout flow", {
       userId: user.id,
@@ -867,6 +869,7 @@ export class SubscriptionRepository {
         locale,
         logger,
         checkoutT,
+        request,
       );
 
     // If catalogProductId was provided and checkout succeeded, link the catalog product
@@ -912,6 +915,7 @@ export class SubscriptionRepository {
     userId: string,
     locale: CountryLanguage,
     logger: EndpointLogger,
+    context?: { leadId?: string | null; request?: NextRequest },
   ): Promise<ResponseType<SubscriptionUpdatePutResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     try {
@@ -1019,6 +1023,7 @@ export class SubscriptionRepository {
           await import("./provider-switch/repository");
         const checkout = await ProviderSwitchRepository.startPlanChange({
           userId,
+          leadId: context?.leadId ?? null,
           subscription: {
             ...current,
             providerSubscriptionId: current.providerSubscriptionId,
@@ -1028,6 +1033,7 @@ export class SubscriptionRepository {
           startsNow: planChangeStartsNow(currentTier, targetTier),
           locale,
           logger,
+          request: context?.request,
           serverErrorMessage: t("errors.tierChange.failed", {
             error: "checkout",
           }),

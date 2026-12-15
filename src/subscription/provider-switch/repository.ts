@@ -34,6 +34,9 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserDetailLevel } from "next-vibe/identity/user/enum";
 import { UserRepository } from "next-vibe/identity/user/repository";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { NextRequest } from "next-vibe/ui/lib/request";
+
+import { GrowthJourneyRepository } from "@/leads/growth/repository";
 
 import type { CreditsT } from "../../credits/i18n";
 import { CreditRepository } from "../../credits/repository";
@@ -41,6 +44,7 @@ import {
   filterProvidersForCardBlock,
   isCardPaymentsBlockedError,
 } from "../../payment/checkout/card-access";
+import { recordCheckoutOpened } from "../../payment/checkout/opened-event";
 import { PaymentProvider, type PaymentProviderValue } from "../../payment/enum";
 import { getPaymentProvider } from "../../payment/providers";
 import {
@@ -264,6 +268,7 @@ export class ProviderSwitchRepository {
     logger: EndpointLogger,
     t: SubscriptionProviderSwitchT,
     provider?: typeof PaymentProviderValue,
+    request?: NextRequest,
   ): Promise<ResponseType<ProviderSwitchPostResponseOutput>> {
     try {
       const candidate = await ProviderSwitchRepository.findCandidate(
@@ -292,6 +297,7 @@ export class ProviderSwitchRepository {
 
       return await ProviderSwitchRepository.openSwitchCheckout({
         userId: user.id,
+        leadId: user.leadId,
         subscription,
         toProvider: target.provider,
         carryOver: target.carryOver,
@@ -300,6 +306,7 @@ export class ProviderSwitchRepository {
         interval,
         locale,
         logger,
+        request,
         serverErrorMessage: t("errors.server.description"),
         notFoundMessage: t("errors.notFound.description"),
       });
@@ -323,26 +330,31 @@ export class ProviderSwitchRepository {
    */
   static async startPlanChange(params: {
     userId: string;
+    leadId?: string | null;
     subscription: Subscription & { providerSubscriptionId: string };
     targetTier: SubscriptionTierProductId;
     targetInterval: SwitchInterval;
     startsNow: boolean;
     locale: CountryLanguage;
     logger: EndpointLogger;
+    request?: NextRequest;
     serverErrorMessage: TranslatedKeyType;
   }): Promise<ResponseType<ProviderSwitchPostResponseOutput>> {
     const {
       userId,
+      leadId,
       subscription,
       targetTier,
       targetInterval,
       startsNow,
       locale,
       logger,
+      request,
     } = params;
     const now = new Date();
     return ProviderSwitchRepository.openSwitchCheckout({
       userId,
+      leadId,
       subscription,
       toProvider: PaymentProvider.WHOP,
       carryOver: SwitchCarryOver.EXTEND_FIRST_PERIOD,
@@ -353,6 +365,7 @@ export class ProviderSwitchRepository {
       interval: targetInterval,
       locale,
       logger,
+      request,
       serverErrorMessage: params.serverErrorMessage,
       notFoundMessage: params.serverErrorMessage,
     });
@@ -361,6 +374,7 @@ export class ProviderSwitchRepository {
   /** Switch row + the target provider's checkout for one plan / interval. */
   private static async openSwitchCheckout(params: {
     userId: string;
+    leadId?: string | null;
     subscription: Subscription & { providerSubscriptionId: string };
     toProvider: typeof PaymentProviderValue;
     carryOver: SubscriptionSwitchTarget["carryOver"];
@@ -369,11 +383,13 @@ export class ProviderSwitchRepository {
     interval: SwitchInterval;
     locale: CountryLanguage;
     logger: EndpointLogger;
+    request?: NextRequest;
     serverErrorMessage: TranslatedKeyType;
     notFoundMessage: TranslatedKeyType;
   }): Promise<ResponseType<ProviderSwitchPostResponseOutput>> {
     const {
       userId,
+      leadId,
       subscription,
       toProvider,
       carryOver,
@@ -382,6 +398,7 @@ export class ProviderSwitchRepository {
       interval,
       locale,
       logger,
+      request,
     } = params;
     const denied = await checkCardCheckout(userId, toProvider, locale, logger);
     if (denied) {
@@ -466,6 +483,28 @@ export class ProviderSwitchRepository {
     if (!session.success) {
       return session;
     }
+
+    if (leadId) {
+      await recordCheckoutOpened(
+        {
+          leadId,
+          userId,
+          kind: "subscription",
+          provider: toProvider,
+          requestedProvider: toProvider,
+          productId: tierProductId,
+          planId,
+          interval,
+          sessionId: session.data.sessionId,
+        },
+        logger,
+      );
+    }
+    await GrowthJourneyRepository.recordCheckoutPage(
+      { userId, leadId: leadId ?? null },
+      GrowthJourneyRepository.pageOfRequest(request),
+      logger,
+    );
 
     logger.info("Provider switch checkout opened", {
       userId: userId,

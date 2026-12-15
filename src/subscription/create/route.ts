@@ -14,7 +14,13 @@ export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
     email: undefined,
-    handler: async ({ data, user, locale, logger }) =>
-      SubscriptionRepository.createSubscription(data, user, locale, logger),
+    handler: async ({ data, user, locale, logger, request }) =>
+      SubscriptionRepository.createSubscription(
+        data,
+        user,
+        locale,
+        logger,
+        request,
+      ),
   },
 });

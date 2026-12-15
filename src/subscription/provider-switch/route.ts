@@ -18,13 +18,14 @@ export const { GET, POST, tools } = endpointsHandler({
       ProviderSwitchRepository.getOffer(user, locale, logger, t),
   },
   [Methods.POST]: {
-    handler: ({ data, user, locale, logger, t }) =>
+    handler: ({ data, user, locale, logger, t, request }) =>
       ProviderSwitchRepository.startSwitch(
         user,
         locale,
         logger,
         t,
         data.provider,
+        request,
       ),
   },
 });

@@ -14,7 +14,10 @@ export const { PUT, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.PUT]: {
     email: undefined,
-    handler: async ({ data, user, locale, logger }) =>
-      SubscriptionRepository.updateSubscription(data, user.id, locale, logger),
+    handler: async ({ data, user, locale, logger, request }) =>
+      SubscriptionRepository.updateSubscription(data, user.id, locale, logger, {
+        leadId: user.leadId,
+        request,
+      }),
   },
 });

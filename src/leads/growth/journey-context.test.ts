@@ -15,6 +15,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { DeviceType } from "next-vibe/identity/lead/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { NextRequest } from "next-vibe/ui/lib/request";
 
 import { extractTouch } from "./attribution";
 import { growthJourneys } from "./db";
@@ -55,7 +56,7 @@ beforeAll(async () => {
   await pg.exec(`
     CREATE TABLE leads (
       id uuid PRIMARY KEY, geo_country text, accept_language text, accept_languages text,
-      metadata jsonb NOT NULL DEFAULT '{}'::jsonb, is_bot boolean NOT NULL DEFAULT false
+      device_type text, metadata jsonb NOT NULL DEFAULT '{}'::jsonb, is_bot boolean NOT NULL DEFAULT false
     );
     CREATE TABLE growth_campaign_links (id uuid PRIMARY KEY, visits integer NOT NULL DEFAULT 0);
     CREATE TABLE growth_visits (
@@ -267,7 +268,7 @@ describe("signup page", () => {
 });
 
 describe("checkout page", () => {
-  test("moves with every checkout, matched by user", async () => {
+  test("moves with every checkout, matched by user, and stamps lastCheckoutAt even without Referer", async () => {
     await GrowthJourneyRepository.recordCheckoutPage(
       { userId: user, leadId: lead },
       "/de-DE/pricing",
@@ -281,6 +282,119 @@ describe("checkout page", () => {
     const journey = await journeyOf(lead);
     expect(journey.lastCheckoutPath).toBe("/de-DE/subscription");
     expect(journey.lastCheckoutAt).not.toBe(null);
+
+    // A later checkout without a Referer header must still update lastCheckoutAt
+    // without wiping the previously captured lastCheckoutPath.
+    const previousAt = journey.lastCheckoutAt;
+    await new Promise((resolve) => {
+      setTimeout(resolve, 15);
+    });
+    await GrowthJourneyRepository.recordCheckoutPage(
+      { userId: user, leadId: lead },
+      null,
+      logger,
+    );
+    const afterNullPath = await journeyOf(lead);
+    expect(afterNullPath.lastCheckoutPath).toBe("/de-DE/subscription");
+    expect(afterNullPath.lastCheckoutAt).not.toBe(null);
+    if (previousAt && afterNullPath.lastCheckoutAt) {
+      expect(afterNullPath.lastCheckoutAt.getTime()).toBeGreaterThanOrEqual(
+        previousAt.getTime(),
+      );
+    }
+  });
+
+  test("stamps lastCheckoutAt even when no prior checkout path was ever recorded", async () => {
+    const noRefLead = randomUUID();
+    const noRefUser = randomUUID();
+    await pg.query("INSERT INTO leads (id, device_type) VALUES ($1, $2)", [
+      noRefLead,
+      DeviceType.DESKTOP,
+    ]);
+    await GrowthJourneyRepository.attachUser(noRefLead, noRefUser, logger);
+    await GrowthJourneyRepository.recordCheckoutPage(
+      { userId: noRefUser, leadId: noRefLead },
+      null,
+      logger,
+    );
+    const journey = await journeyOf(noRefLead);
+    expect(journey.lastCheckoutAt).not.toBe(null);
+    expect(journey.lastCheckoutPath).toBe(null);
+    expect(journey.firstDeviceType).toBe(DeviceType.DESKTOP);
+  });
+});
+
+describe("server-side device type derivation", () => {
+  test("derives desktop, mobile, tablet, bot, and null from request User-Agent", () => {
+    const req = (ua?: string): NextRequest =>
+      new NextRequest(new URL("/en-US/story", APP), {
+        headers: ua ? { "user-agent": ua } : {},
+      });
+    expect(
+      GrowthJourneyRepository.deviceTypeOfRequest(
+        req(
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/133.0.0.0",
+        ),
+      ),
+    ).toBe(DeviceType.DESKTOP);
+    expect(
+      GrowthJourneyRepository.deviceTypeOfRequest(
+        req(
+          "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148 Safari/604.1",
+        ),
+      ),
+    ).toBe(DeviceType.MOBILE);
+    expect(
+      GrowthJourneyRepository.deviceTypeOfRequest(
+        req("Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) Safari/604.1"),
+      ),
+    ).toBe(DeviceType.TABLET);
+    expect(
+      GrowthJourneyRepository.deviceTypeOfRequest(
+        req("Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"),
+      ),
+    ).toBe(DeviceType.BOT);
+    expect(GrowthJourneyRepository.deviceTypeOfRequest(req("curl/8.5.0"))).toBe(
+      DeviceType.BOT,
+    );
+    expect(GrowthJourneyRepository.deviceTypeOfRequest(req())).toBe(null);
+  });
+
+  test("falls back to leads.device_type on recordTouch, recordSignupAttempt, and attachUser", async () => {
+    const touchLead = randomUUID();
+    const signupLead = randomUUID();
+    const botLead = randomUUID();
+    await pg.query(
+      "INSERT INTO leads (id, device_type) VALUES ($1, $2), ($3, $4), ($5, $6)",
+      [
+        touchLead,
+        DeviceType.MOBILE,
+        signupLead,
+        DeviceType.TABLET,
+        botLead,
+        DeviceType.BOT,
+      ],
+    );
+    await GrowthJourneyRepository.recordTouch(
+      touchLead,
+      extractTouch(new URL("/en-US/story", APP), null, OWN),
+      logger,
+    );
+    expect((await journeyOf(touchLead)).firstDeviceType).toBe(
+      DeviceType.MOBILE,
+    );
+
+    await GrowthJourneyRepository.recordSignupAttempt(
+      signupLead,
+      { formPath: "/en-US/user/signup", callbackPath: null },
+      logger,
+    );
+    expect((await journeyOf(signupLead)).firstDeviceType).toBe(
+      DeviceType.TABLET,
+    );
+
+    await GrowthJourneyRepository.attachUser(botLead, randomUUID(), logger);
+    expect((await journeyOf(botLead)).firstDeviceType).toBe(DeviceType.BOT);
   });
 });
 

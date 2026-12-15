@@ -53,6 +53,7 @@ import { ErrorResponseTypes, fail } from "../../../core/route/response.schema";
 import { parseError } from "../../../core/utils/parse-error";
 import { Environment, VibeMode } from "../../../env/env-util";
 import { SetupStatusRepository } from "../../../env/settings/setup-status";
+import { parseLeadUserAgent } from "../../../identity/lead/user-agent";
 import { isGoogleUserTriggeredFetcher } from "../../../identity/middleware/lead-id/crawler-ranges";
 import {
   checkLeadId,
@@ -545,6 +546,10 @@ export async function middleware(
     if (!leadId || (!touch && !firstPage)) {
       return;
     }
+    const userAgent = request.headers.get("user-agent")?.trim();
+    const client = userAgent
+      ? { deviceType: parseLeadUserAgent(userAgent).deviceType, browser: null }
+      : null;
     // The write always starts, also when provisioning the lead used the
     // whole guest budget: skipping it lost the referrer and campaign of
     // exactly the first request that carried them. The ordinary document
@@ -557,6 +562,8 @@ export async function middleware(
               leadId,
               touch,
               createEndpointLogger(false, locale),
+              null,
+              client,
             )
           : firstPage
             ? GrowthJourneyRepository.recordFirstTouchIfMissing(
@@ -564,6 +571,7 @@ export async function middleware(
                 firstPage,
                 createEndpointLogger(false, locale),
                 () => Promise.resolve(null),
+                client,
               )
             : undefined,
       )

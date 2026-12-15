@@ -5,6 +5,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { db } from "next-vibe/database";
 import { leads } from "next-vibe/identity/lead/db";
+import { DeviceType } from "next-vibe/identity/lead/enum";
 import { NextRequest } from "next-vibe/ui/lib/request";
 import { expect, it } from "vitest";
 
@@ -97,7 +98,7 @@ it("keeps outreach campaign data, rejects a cross-site objection, and stops on a
       firstSource: "outreach",
       firstReferrerUrl: null,
       firstBrowser: null,
-      firstDeviceType: null,
+      firstDeviceType: DeviceType.DESKTOP,
       lastSource: "chatgpt",
       lastReferrerUrl: null,
     });
@@ -409,6 +410,71 @@ it("records the first page of a lead whose arrival was never measured, once, and
     );
     if (apiLead) {
       expect(await journeyOf(apiLead)).toBeUndefined();
+    }
+  } finally {
+    if (leadIds.length > 0) {
+      await db
+        .delete(growthVisits)
+        .where(inArray(growthVisits.leadId, leadIds));
+      await db
+        .delete(growthJourneys)
+        .where(inArray(growthJourneys.leadId, leadIds));
+      await db.delete(leads).where(inArray(leads.id, leadIds));
+    }
+  }
+});
+
+it("derives first_device_type server-side from User-Agent at journey creation (mobile, tablet, desktop)", async () => {
+  const origin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;
+  const options = {
+    defaultLocale,
+    allowMixedLocales: true,
+    supportedLocales: [defaultLocale],
+  };
+  const landingPath = `/${defaultLocale}/story`;
+  const cases = [
+    {
+      ua: `Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1 ${randomUUID()}`,
+      expected: DeviceType.MOBILE,
+    },
+    {
+      ua: `Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1 ${randomUUID()}`,
+      expected: DeviceType.TABLET,
+    },
+    {
+      ua: `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/133.0.0.0 Safari/537.36 ${randomUUID()}`,
+      expected: DeviceType.DESKTOP,
+    },
+  ];
+  const leadIds: string[] = [];
+  try {
+    for (const { ua, expected } of cases) {
+      const response = await middleware(
+        new NextRequest(new URL(landingPath, origin), {
+          headers: {
+            accept: "text/html",
+            "sec-fetch-dest": "document",
+            "user-agent": ua,
+          },
+        }),
+        options,
+      );
+      const id = response.cookies.get(LEAD_ID_COOKIE_NAME)?.value;
+      if (!id) {
+        return expect.fail("Expected a visitor identity");
+      }
+      leadIds.push(id);
+      const [journey] = await db
+        .select({
+          firstDeviceType: growthJourneys.firstDeviceType,
+          firstBrowser: growthJourneys.firstBrowser,
+        })
+        .from(growthJourneys)
+        .where(eq(growthJourneys.leadId, id));
+      expect(journey).toEqual({
+        firstDeviceType: expected,
+        firstBrowser: null,
+      });
     }
   } finally {
     if (leadIds.length > 0) {
