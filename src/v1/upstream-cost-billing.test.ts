@@ -8,6 +8,7 @@
  */
 
 import type { ProviderMetadata } from "ai";
+import type { OpenUncensoredCharge } from "next-vibe/agent/ai-stream/providers/openuncensored";
 import { and, eq, inArray } from "drizzle-orm";
 import {
   type ChatModelOption,
@@ -30,6 +31,8 @@ import {
   upstreamCostToCredits,
 } from "next-vibe/agent/models/models";
 import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
+import { UncensoredConsentRepository } from "next-vibe/agent/models/uncensored-consent/repository";
+import { success } from "next-vibe/core/route/response.schema";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
@@ -57,6 +60,7 @@ import { V1MessagesRepository } from "./messages/repository";
 import { V1ModelsRepository } from "./models/repository";
 import { V1ResponsesRepository } from "./responses/repository";
 import { chatTokenPricing } from "./shared/chat-pricing";
+import { prepareV1Call, runV1Generate } from "./shared/execution";
 import type { InferenceRunner, InferenceUsage } from "./shared/inference";
 import { listUserCallableModels } from "./shared/models";
 import { mockV1Providers } from "./test-providers";
@@ -563,5 +567,119 @@ describe("/v1 bills OpenRouter models at real upstream cost", () => {
     expect(sent[0]).toBe(60_000);
     expect(sent[1]).toBeGreaterThan(60_000);
     expect(sent[1]).toBeLessThanOrEqual(long.maxOutputTokens);
+  });
+
+  it("a caller hang-up on a non-streaming call bills the cut-off estimate, exactly once", async () => {
+    if (!model) {
+      return;
+    }
+    const caller = new AbortController();
+    const runner: InferenceRunner = {
+      ...runnerWith(undefined),
+      generate: () => {
+        caller.abort();
+        return Promise.reject(new Error("ResponseAborted"));
+      },
+    };
+    const data = {
+      model: model.id,
+      stream: false,
+      messages: [{ role: "user" as const, content: "hi" }],
+    };
+    const base = v1Request("/chat/completions", key, JSON.stringify(data));
+    const request = new Request(base, { signal: caller.signal });
+    const snapshot = await usageRows(payer.user);
+    const before = await balanceOf(payer.user);
+    const out = await V1ChatCompletionsRepository.complete({
+      locale: defaultLocale,
+      logger,
+      t,
+      toolExecutionContext: rootlessToolExecutionContext(),
+      runner,
+      data,
+      user: await authed(request),
+      request,
+    });
+    expect(out.response.status).toBe(502);
+    const rows = await newUsageRows(payer.user, snapshot);
+    expect(rows).toHaveLength(1);
+    const [row] = rows;
+    expect(row?.apiProvider).toBe(model.apiProvider);
+    expect(row?.billingBasis).toBe("token_price");
+    expect(row?.upstreamCostUsd).toBe(0);
+    expect(row?.fallbackCostUsd).toBeGreaterThan(0);
+    expect(row?.usageAttribution).toEqual({ channel: CreditUsageChannel.API, apiKeyId });
+    expect(charged(rows)).toBeGreaterThan(0);
+    expect(Math.round((before - (await balanceOf(payer.user))) * 100) / 100).toBe(charged(rows));
+  });
+
+  it("a caller hang-up on a non-streaming OpenUncensored call bills the reported partial cost, exactly once", async () => {
+    const ou = chatModelOptionsPool.find(
+      (route) => route.apiProvider === ApiProvider.OPENUNCENSORED,
+    );
+    if (!ou) {
+      expect.unreachable("missing OpenUncensored chat route");
+    }
+    const gate = vi
+      .spyOn(UncensoredConsentRepository, "gate")
+      .mockResolvedValue(success(undefined));
+    const caller = new AbortController();
+    const reported: OpenUncensoredCharge = {
+      credits: 0.37,
+      upstreamCost: {
+        upstreamCostUsd: 0.0123,
+        fallbackCostUsd: 0,
+        upstreamProvider: "fixture-host",
+        billingBasis: "upstream_cost",
+      },
+      tokenUsage: { cachedInputTokens: 0, cacheWriteTokens: 0 },
+      providerJob: {},
+      requestCount: 1,
+    };
+    const runner: InferenceRunner = {
+      ...runnerWith(undefined),
+      generate: (request) => {
+        request.registerOpenUncensoredUsage?.(() => Promise.resolve(reported));
+        caller.abort();
+        return Promise.reject(new Error("ResponseAborted"));
+      },
+    };
+    const snapshot = await usageRows(payer.user);
+    try {
+      const prepared = await prepareV1Call({
+        payer: payer.user,
+        model: ou,
+        messages: [{ role: "user", content: "hi" }],
+        estimatedInputTokens: 10,
+        tools: [],
+        toolChoice: undefined,
+        temperature: undefined,
+        topP: undefined,
+        maxOutputTokens: 64,
+        stopSequences: undefined,
+        request: new Request("http://localhost/api/en-US/v1/chat/completions", {
+          method: "POST",
+          signal: caller.signal,
+        }),
+        locale: defaultLocale,
+        logger,
+        t,
+        toolExecutionContext: rootlessToolExecutionContext(),
+        logTag: "v1/fixture",
+      });
+      expect(prepared.ok).toBe(true);
+      if (!prepared.ok) {
+        return;
+      }
+      const generated = await runV1Generate(prepared.call, runner, t);
+      expect(generated.ok).toBe(false);
+    } finally {
+      gate.mockRestore();
+    }
+    const rows = await newUsageRows(payer.user, snapshot);
+    expect(rows).toHaveLength(1);
+    expect(charged(rows)).toBe(0.37);
+    expect(rows[0]?.billingBasis).toBe("upstream_cost");
+    expect(rows[0]?.upstreamCostUsd).toBeCloseTo(0.0123, 12);
   });
 });

@@ -28,9 +28,13 @@ import {
 } from "next-vibe/agent/ai-stream/repository/core/constants";
 import { computeOutputCap } from "next-vibe/agent/ai-stream/repository/core/output-cost-cap";
 import { stepOutputTokenLimit } from "next-vibe/agent/ai-stream/repository/core/output-token-limit";
+import { resolveCutOffUpstreamCost } from "next-vibe/agent/ai-stream/repository/errors/errors";
 import { providerErrorTranslationKey } from "next-vibe/agent/ai-stream/repository/errors/provider-error-key";
 import { summarizePromptToolHistory } from "next-vibe/agent/ai-stream/repository/loop/prompt-size";
-import { TokenAccumulator } from "next-vibe/agent/ai-stream/repository/loop/token-accumulator";
+import {
+  estimateCutOffStepCost,
+  TokenAccumulator,
+} from "next-vibe/agent/ai-stream/repository/loop/token-accumulator";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import {
   ApiProvider,
@@ -223,6 +227,18 @@ export interface V1Call {
     providerJobId?: string,
     noCharge?: boolean,
   ) => Promise<V1Totals>;
+  /**
+   * Charges a non-streaming call the HTTP caller hung up on, exactly like a
+   * cut-off AI stream step: the provider's reported partial cost where it has
+   * one (OpenUncensored), else the cut-off estimate (prompt + output so far,
+   * which a non-streaming call never sees: 0) at the route's price.
+   */
+  billCutOff: () => Promise<V1Totals>;
+  /**
+   * The HTTP caller's own signal. `inference.abortSignal` may also carry other
+   * stops (an account ban); only this one means the caller hung up.
+   */
+  requestSignal?: AbortSignal | undefined;
 }
 
 /**
@@ -461,6 +477,45 @@ export async function prepareV1Call(
       logger,
       logTag: input.logTag,
       outcome,
+      requestSignal: input.request?.signal,
+      billCutOff: async () => {
+        const take = takeOpenUncensoredUsage;
+        takeOpenUncensoredUsage = undefined;
+        const wireCharge = await take?.();
+        const totals = await runWithApiKeyUsageChannel(apiKeyId, () =>
+          wireCharge || model.apiProvider === ApiProvider.OPENUNCENSORED
+            ? bill({
+                request: input.request,
+                user: payer,
+                model,
+                usage: undefined,
+                providerMetadata: undefined,
+                estimatedInputTokens,
+                requestStartedAt,
+                outputChars: 0,
+                locale,
+                logger,
+                logTag: input.logTag,
+                wireCharge,
+                noCharge: undefined,
+              })
+            : billCutOffEstimate({
+                request: input.request,
+                user: payer,
+                model,
+                estimatedInputTokens,
+                requestStartedAt,
+                locale,
+                logger,
+                logTag: input.logTag,
+              }),
+        );
+        outcome?.addBilling(
+          totals.credits,
+          wireCharge ? wireCharge.requestCount - 1 : 0,
+        );
+        return totals;
+      },
       bill: async (
         usage,
         outputChars,
@@ -710,6 +765,85 @@ async function bill(params: {
   };
 }
 
+/**
+ * The cut-off estimate of the AI stream (errors.ts) for a non-streaming call
+ * the caller hung up on: the provider already charged the prompt and whatever
+ * it generated before the stop. No generation id reached us, so there is no
+ * provider cost lookup; the ledger row says "token_price" estimate.
+ */
+async function billCutOffEstimate(params: {
+  request: Request | undefined;
+  requestStartedAt: number;
+  user: JwtPrivatePayloadType;
+  model: ChatModelOption;
+  estimatedInputTokens: number;
+  locale: CountryLanguage;
+  logger: EndpointLogger;
+  logTag: string;
+}): Promise<V1Totals> {
+  const { user, model, locale, logger } = params;
+  const inputTokens = params.estimatedInputTokens;
+  const stepEstimate = estimateCutOffStepCost(
+    model,
+    inputTokens,
+    0,
+    0,
+    params.requestStartedAt,
+  );
+  const totals: V1Totals = {
+    inputTokens,
+    outputTokens: stepEstimate.completionTokens,
+    cachedInputTokens: 0,
+    cacheWriteTokens: 0,
+    reasoningTokens: 0,
+    credits: stepEstimate.credits,
+  };
+  logger.info(
+    `[${params.logTag}] Caller hung up - cut-off call billed by estimate`,
+    {
+      model: model.id,
+      apiProvider: model.apiProvider,
+      promptTokens: inputTokens,
+      completionTokens: stepEstimate.completionTokens,
+      creditCost: stepEstimate.credits,
+      estimatedUsd: stepEstimate.estimatedUsd,
+      elapsedMs: Date.now() - params.requestStartedAt,
+      ...stepEstimate.fallbackPricing,
+    },
+  );
+  if (stepEstimate.credits <= 0) {
+    return totals;
+  }
+  const { t: creditsT } = creditsScopedTranslation.scopedT(locale);
+  const deducted = await CreditRepository.deductCreditsForModelUsage(
+    user,
+    stepEstimate.credits,
+    model.id,
+    logger,
+    creditsT,
+    locale,
+    resolveCutOffUpstreamCost({
+      modelConfig: model,
+      costResult: null,
+      stepEstimate,
+      billsCutOffStep: true,
+    }),
+    model.apiProvider,
+    { cachedInputTokens: 0, cacheWriteTokens: 0 },
+    undefined,
+  );
+  if (!deducted.success) {
+    logger.error(`[${params.logTag}] Credit deduction failed after cut-off`, {
+      userId: user.id,
+      model: model.id,
+      cost: stepEstimate.credits,
+    });
+  } else {
+    await recordRequestKeySpend(params.request, stepEstimate.credits, logger);
+  }
+  return totals;
+}
+
 function resultChars(result: InferenceResult): number {
   let chars = 0;
   for (const part of result.parts) {
@@ -901,6 +1035,9 @@ export async function runV1Generate(
       error instanceof Error ? error : undefined,
     );
     const aborted = call.inference.abortSignal?.aborted === true;
+    // The caller hung up (not an account-ban stop): bill like a cut-off step.
+    const callerHungUp =
+      (call.requestSignal ?? call.inference.abortSignal)?.aborted === true;
     if (
       !aborted &&
       !rateLimit &&
@@ -911,7 +1048,9 @@ export async function runV1Generate(
       call.outcome?.settle(contentFilterVerdict(filterError.status));
       return { ok: false, error: filterError };
     }
-    if (call.model.apiProvider === ApiProvider.OPENUNCENSORED) {
+    if (callerHungUp) {
+      await call.billCutOff();
+    } else if (call.model.apiProvider === ApiProvider.OPENUNCENSORED) {
       await call.bill(undefined, 0, undefined);
     }
     if (rateLimit) {

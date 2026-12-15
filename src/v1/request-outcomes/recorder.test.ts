@@ -245,6 +245,7 @@ function streamCall(request: Request, events: InferenceStreamEvent[]) {
       logTag: "v1/fixture",
       outcome,
       bill,
+      billCutOff: bill,
     },
   };
 }

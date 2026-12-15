@@ -151,6 +151,7 @@ it.each([false, true])(
           logger,
           logTag: "v1/fixture",
           bill,
+          billCutOff: mock<V1Call["billCutOff"]>(),
         },
         aiSdkRunner,
         {
@@ -366,6 +367,7 @@ it.each(["already-aborted", "request-signal", "response-body"])(
         logger,
         logTag: "v1/fixture",
         bill,
+        billCutOff: mock<V1Call["billCutOff"]>(),
       },
       { ...aiSdkRunner, stream },
       {
@@ -496,6 +498,7 @@ it("counts pre-output upstream content-filter refusals on /v1 streams without lo
       logger,
       logTag: "v1/chat/completions",
       bill,
+      billCutOff: mock<V1Call["billCutOff"]>(),
     },
     runner,
     encoder,
@@ -580,6 +583,7 @@ it("answers a /v1 call on a held provider account with 503 and never calls upstr
     logger,
     logTag: "v1/fixture",
     bill,
+    billCutOff: mock<V1Call["billCutOff"]>(),
   };
   const { t } = scopedTranslation.scopedT(defaultLocale);
   try {
@@ -673,6 +677,7 @@ it("hands the provider a client-disconnect reason when a /v1 caller hangs up and
     logger,
     logTag: "v1/fixture",
     bill,
+    billCutOff: mock<V1Call["billCutOff"]>(),
   };
   const { t } = scopedTranslation.scopedT(defaultLocale);
   const generated = await runV1Generate(call, { generate, stream }, t);
@@ -689,3 +694,86 @@ it("hands the provider a client-disconnect reason when a /v1 caller hangs up and
   expect(error).not.toHaveBeenCalled();
   expect(warn).not.toHaveBeenCalled();
 });
+
+it.each([
+  { provider: ApiProvider.OPENUNCENSORED, stop: "hang-up" },
+  { provider: ApiProvider.NANO_GPT, stop: "hang-up" },
+  { provider: ApiProvider.OPENUNCENSORED, stop: "ban" },
+  { provider: ApiProvider.NANO_GPT, stop: "ban" },
+] as const)(
+  "bills a non-streaming /v1 $stop on $provider exactly once, like a cut-off step",
+  async ({ provider, stop }) => {
+    const model = chatModelOptionsPool.find(
+      (route) => route.apiProvider === provider,
+    );
+    if (!model) {
+      expect.unreachable(`missing ${provider} chat model route`);
+    }
+    clearRouteStalls();
+    const logger = {
+      ...createEndpointLogger(false, defaultLocale),
+      error: mock<EndpointLogger["error"]>(),
+      info: mock<EndpointLogger["info"]>(),
+    };
+    const caller = new AbortController();
+    const ban = new AbortController();
+    const generate = mock<InferenceRunner["generate"]>(async () => {
+      if (stop === "hang-up") {
+        caller.abort();
+      } else {
+        ban.abort();
+      }
+      throw new Error("ResponseAborted");
+    });
+    const totals = {
+      inputTokens: 3,
+      outputTokens: 0,
+      cachedInputTokens: 0,
+      reasoningTokens: 0,
+      credits: 0.2,
+    };
+    const bill = mock<V1Call["bill"]>().mockResolvedValue(totals);
+    const billCutOff = mock<V1Call["billCutOff"]>().mockResolvedValue(totals);
+    const call: V1Call = {
+      model,
+      inference: {
+        model,
+        messages: [{ role: "user", content: "fixture" }],
+        logger,
+        toolExecutionContext: rootlessToolExecutionContext(),
+        temperature: undefined,
+        topP: undefined,
+        maxOutputTokens: 128,
+        stopSequences: undefined,
+        // As runV1GenerateForAccount wires it: caller signal + ban watch.
+        abortSignal: AbortSignal.any([caller.signal, ban.signal]),
+        tools: undefined,
+        toolChoice: undefined,
+      },
+      requestSignal: caller.signal,
+      estimatedInputTokens: 3,
+      logger,
+      logTag: "v1/fixture",
+      bill,
+      billCutOff,
+    };
+    const { t } = scopedTranslation.scopedT(defaultLocale);
+    const generated = await runV1Generate(
+      call,
+      { generate, stream: mock<InferenceRunner["stream"]>() },
+      t,
+    );
+    expect(generated.ok).toBe(false);
+    if (stop === "hang-up") {
+      // Reported partial cost (OU) or the cut-off estimate: one charge.
+      expect(billCutOff).toHaveBeenCalledTimes(1);
+      expect(bill).not.toHaveBeenCalled();
+    } else {
+      // Ban abort keeps its billing: OU settles what ran, others nothing.
+      expect(billCutOff).not.toHaveBeenCalled();
+      expect(bill).toHaveBeenCalledTimes(
+        provider === ApiProvider.OPENUNCENSORED ? 1 : 0,
+      );
+    }
+  },
+);
