@@ -275,7 +275,23 @@ sweep(){ # one probe round over all nodes + render
       rm -f "$STATE_DIR/$n.drained"
       setc "$n" "$(( $(getc "$n" fail) + 1 ))" fail; setc "$n" 0 pass
       if member "$n" && [ "$(getc "$n" fail)" -ge "$FAIL_THRESHOLD" ]; then
-        leave "$n"; log "node $n ($ip) REMOVED from rotation (failed $(getc "$n" fail) probes)"
+        # The last origin that is not manually drained leaves the passing set
+        # but render() keeps its address (administratively eligible), so the
+        # zone does not change and "removed" would be false. Prod 2026-12-15
+        # 12:00: S2 drained for a deploy, S1 under 58-87% CPU steal failed
+        # probes, and 12 "removed from rotation" error rows described a zone
+        # that never changed. The "no passing origin" line from render() still
+        # records that nothing passed.
+        leave "$n"
+        others_open=0
+        for o in $(node_names); do
+          [ "$o" = "$n" ] || [ -f "$(dirname "$ZONE_FILE")/drain.$o" ] || others_open=1
+        done
+        if [ "$others_open" = 1 ]; then
+          log "node $n ($ip) REMOVED from rotation (failed $(getc "$n" fail) probes)"
+        elif [ "$(getc "$n" fail)" -eq "$FAIL_THRESHOLD" ]; then
+          log "node $n ($ip) failed $(getc "$n" fail) probes; every other node is drained, so the zone keeps its address"
+        fi
       fi
     fi
     member "$n" && healthy="$healthy $ip"

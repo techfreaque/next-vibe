@@ -197,4 +197,20 @@ sweeps 1
 grep -q 'keeping administratively eligible addresses; origins: s1=awaiting-rise(1/2) s2=drained' "$W/run/log" &&
   ok "failed swap still requires rise=2 after probe failure" || bad "failed swap bypassed rise=2"
 
+echo "== O: the last open origin failing during a drain is not logged as removed"
+setup "$S1" DIRECT_SCOPE=off; sweeps 1
+touch "$W/run/zones/drain.s2"; sweeps 1
+resp "$S1" 503 next-vibe-app:3000 "unavailable"
+sweeps 3; expect "failing s1 keeps its administratively eligible address" "$S1 "
+grep -q "node s1 ($S1) REMOVED from rotation" "$W/run/log" &&
+  bad "last open origin logged as removed" || ok "last open origin not logged as removed"
+grep -q "every other node is drained, so the zone keeps its address" "$W/run/log" &&
+  ok "last open origin failure logged once as zone-kept" || bad "zone-kept line missing"
+[ "$(grep -c 'every other node is drained' "$W/run/log")" = 1 ] && ok "logged once" || bad "logged more than once"
+grep -q "no passing origin" "$W/run/log" && ok "no-passing-origin evidence kept" || bad "no-passing-origin evidence lost"
+echo "   with the peer open, removal is still logged:"
+setup "$S1" DIRECT_SCOPE=off; sweeps 1
+resp "$S1" 503 next-vibe-app:3000 "unavailable"; sweeps 2
+grep -q "node s1 ($S1) REMOVED from rotation" "$W/run/log" && ok "removal logged with open peer" || bad "removal not logged with open peer"
+
 echo; [ $fails = 0 ] && echo "ALL PASSED" || { echo "$fails FAILED"; exit 1; }
