@@ -8,6 +8,8 @@ export const translations = {
   selector: {
     bestForFilter: "Best for this filter",
     setupRequired: "Setup required",
+    pickUnavailable:
+      "{{model}} is not available right now. Using {{fallback}}.",
     providerSwitcher: "Provider",
     providerUnconfigured: "Provider API key not configured",
     addEnvKey: "Add to .env",

@@ -2369,6 +2369,36 @@ export function ModelSelector({
   );
 }
 
+/**
+ * The name of a saved MANUAL pick whose model has no route right now, when
+ * the selection resolved to another model instead (null otherwise). The
+ * trigger card says which model runs instead of switching silently. Retired
+ * models move to their successor on purpose and get no note.
+ */
+export function unavailableManualPickName(
+  selection: AnyRoleSelection | null,
+  resolvedModel: AnyModelOptionWithVision | null,
+  user: JwtPayloadType,
+  availability: AgentEnvAvailability,
+): string | null {
+  if (
+    !resolvedModel ||
+    !selection ||
+    selection.selectionType !== ModelSelectionType.MANUAL ||
+    !("manualModelId" in selection) ||
+    !selection.manualModelId ||
+    selection.manualModelId === resolvedModel.id
+  ) {
+    return null;
+  }
+  const pickedId = selection.manualModelId;
+  const chat = chatModelOptionsIndex[pickedId];
+  if (chat && isRetiredChatModel(chat.id)) {
+    return null;
+  }
+  return (lookupModelById(pickedId, user, availability) ?? chat)?.name ?? null;
+}
+
 export interface ModelSelectorTriggerProps {
   /** Current model selection (the chosen value) */
   modelSelection: AnyRoleSelection | null | undefined;
@@ -2442,6 +2472,27 @@ export function ModelSelectorTrigger({
     user,
     availability,
   ]);
+
+  const unavailablePickName = useMemo(
+    (): string | null =>
+      unavailableManualPickName(
+        modelSelection ??
+          characterModelSelection ??
+          defaultModelSelection ??
+          null,
+        resolvedModel,
+        user,
+        availability,
+      ),
+    [
+      modelSelection,
+      characterModelSelection,
+      defaultModelSelection,
+      resolvedModel,
+      user,
+      availability,
+    ],
+  );
 
   const isClickable = !!onClick;
   const isUnavailable =
@@ -2522,6 +2573,15 @@ export function ModelSelectorTrigger({
                 </>
               )}
             </Div>
+            {unavailablePickName !== null && (
+              <Span className="flex items-center gap-1 text-xs text-warning">
+                <AlertTriangle className="h-3 w-3 shrink-0" />
+                {t("selector.pickUnavailable", {
+                  model: unavailablePickName,
+                  fallback: resolvedModel.name,
+                })}
+              </Span>
+            )}
           </Div>
           <Div className="flex items-center gap-1.5 shrink-0">
             {isClickable && (

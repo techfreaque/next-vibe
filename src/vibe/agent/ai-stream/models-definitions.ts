@@ -2965,6 +2965,25 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     providers: [
       {
         id: ChatModelId.GEMINI_3_1_PRO_PREVIEW_CUSTOM_TOOLS,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "google/gemini-3.1-pro-preview-customtools",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 2, // updated: 2026-12-15 from nano-gpt-api
+        outputTokenCost: 12, // updated: 2026-12-15 from nano-gpt-api
+        pricingTiers: [
+          {
+            minPromptTokens: 200000,
+            inputTokenCost: 4,
+            outputTokenCost: 18,
+            cacheReadTokenCost: 0.4,
+          },
+        ], // updated: 2026-12-15 from nano-gpt-api
+        cacheReadTokenCost: 0.2, // updated: 2026-12-15 from nano-gpt-api
+        cacheWriteTokenCost: 0.375, // updated: 2026-12-15 from nano-gpt-api
+        maxOutputTokens: 65536, // updated: 2026-12-15 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.GEMINI_3_1_PRO_PREVIEW_CUSTOM_TOOLS,
         apiProvider: ApiProvider.UNBOTTLED,
         providerModel: "gemini-3.1-pro-preview-customtools",
         creditCost: calculateCreditCost,

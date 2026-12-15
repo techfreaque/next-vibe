@@ -10,6 +10,8 @@ export const translations: typeof enTranslations = {
   selector: {
     bestForFilter: "Le meilleur pour ce filtre",
     setupRequired: "Configuration requise",
+    pickUnavailable:
+      "{{model}} n'est pas disponible pour le moment. {{fallback}} prend le relais.",
     providerSwitcher: "Fournisseur",
     providerUnconfigured: "Clé API du fournisseur non configurée",
     addEnvKey: "Ajouter au .env",

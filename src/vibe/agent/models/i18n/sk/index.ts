@@ -10,6 +10,8 @@ export const translations: typeof enTranslations = {
   selector: {
     bestForFilter: "Najlepšie zodpovedá filtru",
     setupRequired: "Vyžaduje nastavenie",
+    pickUnavailable:
+      "{{model}} momentálne nie je dostupný. Používame {{fallback}}.",
     providerSwitcher: "Poskytovateľ",
     providerUnconfigured: "Chýba kľúč API poskytovateľa",
     addEnvKey: "Pridať do súboru .env",

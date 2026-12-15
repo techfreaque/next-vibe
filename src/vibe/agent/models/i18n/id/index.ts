@@ -10,6 +10,8 @@ export const translations: typeof enTranslations = {
   selector: {
     bestForFilter: "Terbaik untuk filter ini",
     setupRequired: "Perlu konfigurasi",
+    pickUnavailable:
+      "{{model}} sedang tidak tersedia. Kami pakai {{fallback}}.",
     providerSwitcher: "Penyedia",
     providerUnconfigured: "Kunci API penyedia belum dikonfigurasi",
     addEnvKey: "Tambahkan ke .env",
