@@ -26,6 +26,7 @@ import {
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { ChatMessage } from "../../../chat/db";
+import { THREAD_MEDIA_LIST_ALIAS } from "../../../chat/threads/media/constants";
 import { ModelUtility } from "../../../models/enum";
 import { ApiProvider } from "../../../models/models";
 import {
@@ -258,6 +259,41 @@ export type CompactingLLMOutcome =
  * All error/empty handling (emitCompactingFailed, emitError, aborts) stays
  * with the caller - policies differ between the two handlers.
  */
+/**
+ * Whether the summary may point the model at thread-media-list: the same
+ * cascade execute-tool's preflight resolves (guards.ts), so the summary never
+ * names a tool the next turn's call would be refused.
+ */
+export async function threadMediaListCallable(params: {
+  isIncognito: boolean;
+  toolExecutionContext: ToolExecutionContext;
+  user: JwtPayloadType;
+  logger: EndpointLogger;
+}): Promise<boolean> {
+  if (params.isIncognito) {
+    return false;
+  }
+  const tec = params.toolExecutionContext;
+  const { ExecuteToolGuards } =
+    await import("next-vibe/execute-tool/repository/guards");
+  const permissions = await ExecuteToolGuards.resolveToolPermissions({
+    favoriteId: tec.favoriteId,
+    skillId: tec.skillId,
+    availableToolsOverride: tec.availableToolsOverride,
+    pinnedToolsOverride: tec.pinnedToolsOverride,
+    user: params.user,
+    rootFolderId: tec.rootFolderId,
+    logger: params.logger,
+    applyAiPreferences: true,
+  });
+  return (
+    ExecuteToolGuards.checkToolPermission(
+      THREAD_MEDIA_LIST_ALIAS,
+      permissions,
+    ) === null
+  );
+}
+
 export async function runCompactingLLM(params: {
   compactingMessages: ModelMessage[];
   providerModel: Parameters<typeof streamText>[0]["model"];
@@ -541,11 +577,18 @@ export async function runCompactingLLM(params: {
       ? { temperature: 0.3 }
       : {};
 
+  const mediaListCallable = await threadMediaListCallable({
+    isIncognito: params.isIncognito,
+    toolExecutionContext:
+      params.toolExecutionContext ?? ctx.dbWriter.toolExecutionContext,
+    user,
+    logger,
+  });
   let compactedSummary = "";
   const completedSummary = (): string => {
     const summary = compactedSummaryWithMedia({
       summary: compactedSummary,
-      isIncognito: params.isIncognito,
+      mediaListCallable,
       storedMessages: messagesToCompact,
       modelMessages: sourceMessages,
     });

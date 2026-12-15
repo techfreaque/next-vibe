@@ -11,20 +11,27 @@ const MAX_LOCAL_MEDIA_URL_LENGTH = 512;
 
 export function compactedSummaryWithMedia(params: {
   summary: string;
-  isIncognito: boolean;
+  /**
+   * The model may call thread-media-list in this context: not incognito (no
+   * server transcript to look up) and allowed by the tool cascade (favorite
+   * -> skill -> folder). A summary that names the tool where the cascade
+   * refuses it sends the model into a denial (prod 2026-12-15: a skill with a
+   * 6-tool whitelist called it right after a compaction). Without it the
+   * summary carries the recent media links themselves.
+   */
+  mediaListCallable: boolean;
   storedMessages: ChatMessage[];
   modelMessages: ModelMessage[];
 }): string {
-  const { summary, isIncognito, storedMessages, modelMessages } = params;
+  const { summary, mediaListCallable, storedMessages, modelMessages } = params;
   if (!summary.trim()) {
     return summary;
   }
 
-  if (!isIncognito) {
+  if (mediaListCallable) {
     return `${summary.trimEnd()}\n\n${THREAD_MEDIA_LIST_ALIAS} → items[].url`;
   }
 
-  // Incognito has no server transcript for the tool to look up.
   const links = new Map<string, string>();
   const add = (url: string, label: string): void => {
     if (

@@ -5,8 +5,13 @@ import type {
 import type { ModelMessage } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { afterAll, beforeEach, expect, it, spyOn } from "bun:test";
-import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
+import {
+  DefaultFolderId,
+  rootlessToolExecutionContext,
+  type ToolExecutionContext,
+} from "next-vibe/core/execution-context";
 import { success } from "next-vibe/core/route/response.schema";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -22,7 +27,7 @@ import { worstCaseInputCredits } from "../core/input-cost-gate";
 import { ToolExecutionContextImpl } from "../core/stream";
 import { estimateInputTokens } from "../core/token-estimator";
 import { TurnTiming } from "../core/turn-timing";
-import { runCompactingLLM } from "./core";
+import { runCompactingLLM, threadMediaListCallable } from "./core";
 import { compactedSummaryWithMedia } from "./media-recovery";
 
 const successfulWrite: ModelMessage[] = [
@@ -637,11 +642,86 @@ it("summarizes a thread whose single attachment text is larger than the summariz
   }
 });
 
+it("names thread-media-list only where the tool cascade lets the model call it", async () => {
+  const logger = createEndpointLogger(false, "en-US");
+  const user: JwtPayloadType = {
+    isPublic: false,
+    id: crypto.randomUUID(),
+    leadId: crypto.randomUUID(),
+    roles: [UserPermissionRole.CUSTOMER],
+  };
+  const withTools = (toolIds: string[] | null): ToolExecutionContext => ({
+    ...rootlessToolExecutionContext(),
+    rootFolderId: DefaultFolderId.PRIVATE,
+    availableToolsOverride:
+      toolIds?.map((toolId) => ({ toolId, requiresConfirmation: false })) ??
+      null,
+  });
+
+  // A skill whitelist without the tool: the summary must not point there
+  // (prod 2026-12-15, "execute-tool denied by permission cascade").
+  expect(
+    await threadMediaListCallable({
+      isIncognito: false,
+      toolExecutionContext: withTools(["generate_image", "tool-help"]),
+      user,
+      logger,
+    }),
+  ).toBe(false);
+  expect(
+    await threadMediaListCallable({
+      isIncognito: false,
+      toolExecutionContext: withTools(["generate_image", "thread-media-list"]),
+      user,
+      logger,
+    }),
+  ).toBe(true);
+  expect(
+    await threadMediaListCallable({
+      isIncognito: true,
+      toolExecutionContext: withTools(["thread-media-list"]),
+      user,
+      logger,
+    }),
+  ).toBe(false);
+
+  const url = "https://example.com/media/amber-lighthouse.png";
+  const modelMessages: ModelMessage[] = [
+    {
+      role: "tool",
+      content: [
+        {
+          type: "tool-result",
+          toolCallId: "image",
+          toolName: "generate_image",
+          output: { type: "json", value: { imageUrl: url } },
+        },
+      ],
+    },
+  ];
+  const denied = compactedSummaryWithMedia({
+    summary: "The image was generated.",
+    mediaListCallable: false,
+    storedMessages: [],
+    modelMessages,
+  });
+  expect(denied).not.toContain("thread-media-list");
+  expect(denied).toContain(`generate_image: ${url}`);
+  expect(
+    compactedSummaryWithMedia({
+      summary: "The image was generated.",
+      mediaListCallable: true,
+      storedMessages: [],
+      modelMessages,
+    }),
+  ).toContain("thread-media-list → items[].url");
+});
+
 it("keeps a short exact media link in an incognito summary", () => {
   const url = "https://example.com/media/amber-lighthouse.png";
   const result = compactedSummaryWithMedia({
     summary: "The image was generated.",
-    isIncognito: true,
+    mediaListCallable: false,
     storedMessages: [],
     modelMessages: [
       {
