@@ -19,6 +19,7 @@ import {
   it,
   mock,
   setDefaultTimeout,
+  spyOn,
 } from "bun:test";
 import { and, eq, gte, inArray, like, sql } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -2785,6 +2786,52 @@ describe("finance ingest (mocked externals)", () => {
         delivery: "sent",
       }),
     ]);
+  });
+
+  it("identifies which provider read timed out and leaves its snapshot untouched", async () => {
+    FinanceRepository.deps = {
+      ...testDeps,
+      apiKey: (source): string | undefined =>
+        source === FinanceSource.GAB ? "test-key" : testDeps.apiKey(source),
+      async http(request): Promise<HttpResult> {
+        if (request.url === "https://gab.ai/v1/credits") {
+          return await Promise.reject(
+            new DOMException("The operation timed out.", "TimeoutError"),
+          );
+        }
+        return await mockHttp(request);
+      },
+    };
+    const warn = spyOn(logger, "warn").mockImplementation(() => {});
+    try {
+      const result = await ingest(IngestScope.BALANCES);
+      expect(result.sources.find((source) => source.source === FinanceSource.GAB))
+        .toMatchObject({
+          status: SourceRunStatus.FAILED,
+          reason: "The operation timed out.",
+        });
+      expect(warn).toHaveBeenCalledWith(
+        "[Finance] Provider balance failed",
+        expect.objectContaining({
+          provider: FinanceSource.GAB,
+          providerStage: "balance",
+          elapsedMs: expect.any(Number),
+          errorName: "TimeoutError",
+        }),
+      );
+      expect(
+        await db.select({ id: financeProviderSnapshots.id })
+          .from(financeProviderSnapshots)
+          .where(
+            and(
+              eq(financeProviderSnapshots.provider, FinanceSource.GAB),
+              gte(financeProviderSnapshots.bucketAt, FUTURE),
+            ),
+          ),
+      ).toHaveLength(0);
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it("tracks Gab credit charges over closed hours and alerts on its native balance", async () => {

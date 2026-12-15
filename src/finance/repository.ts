@@ -789,6 +789,12 @@ export class FinanceRepository {
     if (!apiKey && !credentials) {
       return { ...base, reason: "no API key configured" };
     }
+    let stage = adapter.dashboard && credentials ? "dashboard" : "balance";
+    let stageStartedAt = performance.now();
+    const beginStage = (nextStage: string): void => {
+      stage = nextStage;
+      stageStartedAt = performance.now();
+    };
     try {
       const dashboard =
         adapter.dashboard && credentials
@@ -797,6 +803,9 @@ export class FinanceRepository {
       const account = dashboard?.status === "ok" ? dashboard : null;
       const measuredUsd =
         account !== null && account.cumulativeUsageUsd !== null;
+      if (!measuredUsd) {
+        beginStage("balance");
+      }
       const result = measuredUsd
         ? account
         : await adapter.fetchBalance(deps.http, apiKey ?? "", deps.usageLedger);
@@ -811,6 +820,7 @@ export class FinanceRepository {
         };
       }
 
+      beginStage("reconciliation");
       const bucketAt = startOfUtcHour(now);
       const [previous] = await db
         .select()
@@ -954,12 +964,14 @@ export class FinanceRepository {
           lastUsage?.bucketAt ??
           previous?.bucketAt ??
           new Date(bucketAt.getTime() - FINANCE_CONFIG.hourMs);
+        beginStage("native-usage");
         const usage = await adapter.fetchSpendNative(
           deps.http,
           apiKey,
           from,
           bucketAt,
         );
+        beginStage("reconciliation");
         spendNative = usage.spend;
         const usageNote =
           usage.spend === null
@@ -1015,6 +1027,7 @@ export class FinanceRepository {
       }
 
       if (!dryRun) {
+        beginStage("snapshot");
         const spendEvidence: FinanceProviderSnapshotRow["spendEvidence"] =
           !delta
             ? null
@@ -1077,14 +1090,18 @@ export class FinanceRepository {
         spendUsd: delta?.spendUsd ?? null,
       };
     } catch (error) {
+      const parsed = parseError(error);
       logger.warn("[Finance] Provider balance failed", {
         provider,
-        error: parseError(error).message,
+        providerStage: stage,
+        elapsedMs: Math.round(performance.now() - stageStartedAt),
+        errorName: parsed.name,
+        error: parsed.message,
       });
       return {
         ...base,
         status: SourceRunStatus.FAILED,
-        reason: parseError(error).message,
+        reason: parsed.message,
       };
     }
   }
