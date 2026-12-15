@@ -1285,7 +1285,8 @@ export class MessagesRepository {
           userAgentFamily: userAgentFamily(
             caller?.request?.headers.get("user-agent") ?? null,
           ),
-          fetchSite: httpCallerForLogger(logger)?.requestContext?.fetchSite ?? null,
+          fetchSite:
+            httpCallerForLogger(logger)?.requestContext?.fetchSite ?? null,
           ...deletionEvidence,
         };
         if (ownDeleted) {
@@ -1946,6 +1947,7 @@ async function upsertRemoteToolCallMetadata(
   messageId: string,
   threadId: WidgetData,
   toolCall: ToolCall,
+  logger: EndpointLogger,
 ): Promise<void> {
   const toolCallMetadata = JSON.stringify({ toolCall });
   const mergedMetadata = sql`COALESCE(${chatMessages.metadata}, '{}'::jsonb) || jsonb_strip_nulls(${toolCallMetadata}::jsonb)`;
@@ -1954,7 +1956,13 @@ async function upsertRemoteToolCallMetadata(
       .update(chatMessages)
       .set({ metadata: mergedMetadata })
       .where(eq(chatMessages.id, messageId))
-      .catch(() => undefined);
+      .catch((error: Error) => {
+        logger.error("[MessagesRemote] Mirror database write failed", {
+          operation: "tool-call-metadata-update",
+          errorCode:
+            databaseFailureDiagnostics(error).databaseCode ?? "UNKNOWN",
+        });
+      });
     return;
   }
   await db
@@ -1989,7 +1997,12 @@ async function upsertRemoteToolCallMetadata(
       },
       setWhere: eq(chatMessages.threadId, threadId),
     })
-    .catch(() => undefined);
+    .catch((error: Error) => {
+      logger.error("[MessagesRemote] Mirror database write failed", {
+        operation: "tool-call-metadata-upsert",
+        errorCode: databaseFailureDiagnostics(error).databaseCode ?? "UNKNOWN",
+      });
+    });
 }
 
 export class MessagesRemoteRepository {
@@ -2351,7 +2364,13 @@ export class MessagesRemoteRepository {
             )
           : eq(chatMessages.id, msg.id),
       )
-      .catch(() => undefined);
+      .catch((error: Error) => {
+        MessagesRemoteRepository.logWriteFailure(
+          logger,
+          "error-message-update",
+          error,
+        );
+      });
     (
       await MessagesRemoteRepository.mirrorEmitter(
         urlPathParams.threadId,
@@ -2423,7 +2442,13 @@ export class MessagesRemoteRepository {
         },
         setWhere: eq(chatMessages.threadId, threadId),
       })
-      .catch(() => undefined);
+      .catch((error: Error) => {
+        MessagesRemoteRepository.logWriteFailure(
+          logger,
+          "content-done-upsert",
+          error,
+        );
+      });
     (
       await MessagesRemoteRepository.mirrorEmitter(
         urlPathParams.threadId,
@@ -2481,7 +2506,13 @@ export class MessagesRemoteRepository {
         set: { content: sql`${chatMessages.content} || excluded.content` },
         setWhere: eq(chatMessages.threadId, threadId),
       })
-      .catch(() => undefined);
+      .catch((error: Error) => {
+        MessagesRemoteRepository.logWriteFailure(
+          logger,
+          "content-delta-upsert",
+          error,
+        );
+      });
     (await MessagesRemoteRepository.mirrorEmitter(threadId, logger, user))(
       "content-delta",
       { responseData },
@@ -2534,7 +2565,13 @@ export class MessagesRemoteRepository {
         set: { content: sql`${chatMessages.content} || excluded.content` },
         setWhere: eq(chatMessages.threadId, threadId),
       })
-      .catch(() => undefined);
+      .catch((error: Error) => {
+        MessagesRemoteRepository.logWriteFailure(
+          logger,
+          "reasoning-delta-upsert",
+          error,
+        );
+      });
     (await MessagesRemoteRepository.mirrorEmitter(threadId, logger, user))(
       "reasoning-delta",
       { responseData },
@@ -2586,7 +2623,13 @@ export class MessagesRemoteRepository {
           set: { content: msg.content },
           setWhere: eq(chatMessages.threadId, threadId),
         })
-        .catch(() => undefined);
+        .catch((error: Error) => {
+          MessagesRemoteRepository.logWriteFailure(
+            logger,
+            "reasoning-done-upsert",
+            error,
+          );
+        });
     }
     (await MessagesRemoteRepository.mirrorEmitter(threadId, logger, user))(
       "reasoning-done",
@@ -2649,6 +2692,7 @@ export class MessagesRemoteRepository {
       msg.id,
       urlPathParams.threadId,
       taggedToolCall,
+      logger,
     );
     (
       await MessagesRemoteRepository.mirrorEmitter(
@@ -2692,6 +2736,7 @@ export class MessagesRemoteRepository {
       msg.id,
       urlPathParams.threadId,
       taggedToolCall,
+      logger,
     );
     (
       await MessagesRemoteRepository.mirrorEmitter(

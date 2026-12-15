@@ -107,7 +107,12 @@ export class ApiKeyAuth {
       resolutions.set(request, { status: "unavailable" });
       return anonymous;
     }
-    void touchKey(key.id).catch(() => undefined);
+    void touchKey(key.id).catch((error: Error) => {
+      logger.warn("API key last-used update failed", {
+        keyId: key.id,
+        message: parseError(error).message,
+      });
+    });
     return success(payload.data);
   }
 

@@ -78,7 +78,12 @@ export function startMediaJob(
       .update(v1MediaJobs)
       .set({ providerJobId: trimmed })
       .where(eq(v1MediaJobs.id, job.id))
-      .catch(() => undefined);
+      .catch((error: Error) => {
+        logger.warn("[v1/media-jobs] Provider job id not recorded", {
+          jobId: job.id,
+          message: parseError(error).message,
+        });
+      });
   };
   const markFailed = async (code: string, message: string): Promise<void> => {
     await db
@@ -163,7 +168,13 @@ export function startMediaJob(
         model: job.model,
         error: message,
       });
-      await markFailed("server_error", message).catch(() => undefined);
+      await markFailed("server_error", message).catch((markError: Error) => {
+        logger.error("[v1/media-jobs] Job could not be marked failed", {
+          jobId: job.id,
+          model: job.model,
+          message: parseError(markError).message,
+        });
+      });
     }
   };
   void trackActiveRun({ id: job.id, kind: "media" }, run).catch(

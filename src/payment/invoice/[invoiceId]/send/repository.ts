@@ -415,7 +415,12 @@ export class InvoiceSendRepository {
               urlPathParams.invoiceId,
               logger,
               locale,
-            ).catch(() => undefined);
+            ).catch((error: Error) => {
+              logger.warn("Invoice Stripe checkout link not prepared", {
+                invoiceId: urlPathParams.invoiceId,
+                message: parseError(error).message,
+              });
+            });
           }
           return result;
         });
