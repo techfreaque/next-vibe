@@ -97,6 +97,8 @@ export const translations: typeof enTranslations = {
         "Nie da się otworzyć klipu {{position}}. Użyj dokładnego videoUrl klipu, który tutaj utworzono lub wgrano.",
       notVideo:
         "Klip {{position}} to nie jest plik wideo, który to narzędzie potrafi odczytać. Użyj klipów MP4.",
+      stillImage:
+        "Klip {{position}} to nieruchomy obraz, nie wideo. Najpierw zrób z każdego obrazu klip przez image_audio_to_video, potem połącz klipy.",
       tooLong:
         "Połączone wideo miałoby {{minutes}} minut. Limit to {{limit}} minut.",
       tooLarge:

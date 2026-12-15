@@ -73,6 +73,10 @@ export const translations: typeof enTranslations = {
       insufficientCredits:
         "Créditos insuficientes. Saldo: {{balance}}. Mínimo necessário: {{minimum}}.",
       balanceCheckFailed: "Não foi possível consultar seu saldo de créditos",
+      unplayableVideo:
+        "Este arquivo não tem imagem de vídeo reproduzível (só áudio ou um vídeo sem quadros), então não dá para descrevê-lo. Envie um MP4 ou WebM com imagens reais.",
+      stillImageNotVideo:
+        "Este arquivo é uma imagem parada, não um vídeo. Para imagens, use describe_image.",
       creditsFailed: "Não foi possível debitar os créditos",
     },
     success: {

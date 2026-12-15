@@ -97,6 +97,8 @@ export const translations: typeof enTranslations = {
         "Clip {{position}} ließ sich nicht öffnen. Nutze die exakte videoUrl eines Clips, den du hier erstellt oder hochgeladen hast.",
       notVideo:
         "Clip {{position}} ist keine Videodatei, die dieses Tool lesen kann. Nutze MP4-Clips.",
+      stillImage:
+        "Clip {{position}} ist ein Standbild, kein Video. Mach aus jedem Bild zuerst mit image_audio_to_video einen Clip und füge dann die Clips zusammen.",
       tooLong:
         "Das fertige Video wäre {{minutes}} Minuten lang. Erlaubt sind {{limit}} Minuten.",
       tooLarge:

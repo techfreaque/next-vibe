@@ -72,6 +72,10 @@ export const translations: typeof enTranslations = {
       insufficientCredits:
         "Nedostatok kreditov. Zostatok: {{balance}}. Potrebné množstvo: {{minimum}}.",
       balanceCheckFailed: "Zostatok kreditov sa nepodarilo overiť.",
+      unplayableVideo:
+        "Tento súbor nemá prehrateľný obraz videa (iba zvuk alebo video bez snímok), takže sa nedá opísať. Pošli MP4 alebo WebM so skutočným záznamom.",
+      stillImageNotVideo:
+        "Tento súbor je statický obrázok, nie video. Na obrázky použi describe_image.",
       creditsFailed: "Kredity sa nepodarilo odpočítať.",
     },
     success: {

@@ -18,7 +18,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { fetchStorageFileAsBase64 } from "../../../chat/storage/url-utils";
-import { compactVideoForVision } from "../../../describe-video/compact-video";
+import {
+  compactVideoForVision,
+  type UnplayableVideoReason,
+} from "../../../describe-video/compact-video";
 import type { AgentEnvAvailability } from "../../../env-availability";
 import type { Modality } from "../../../models/enum";
 import type { ModelOptionTokenBased } from "../../../models/models";
@@ -222,6 +225,13 @@ const BRIDGE_FAIL_PREFIX = "\0BRIDGE_FAIL:";
 /** Pack a failure reason into a BridgeCallResult sentinel. */
 function bridgeFail(reason: string): BridgeCallResult {
   return `${BRIDGE_FAIL_PREFIX}${reason}`;
+}
+
+/** Model-facing reason for a video no vision model can watch (no paid call). */
+function unplayableVideoBridgeReason(reason: UnplayableVideoReason): string {
+  return reason === "still-image"
+    ? "the file is a still image, not a video"
+    : "the video has no playable picture (audio only or zero frames)";
 }
 
 /** True if the result is a packed failure (not real description text). */
@@ -1484,6 +1494,9 @@ export class BridgeCall {
         fileData.mediaType,
         logger,
       );
+      if (compacted.unplayable) {
+        return bridgeFail(unplayableVideoBridgeReason(compacted.unplayable));
+      }
       if (compacted.compacted) {
         fileData = {
           type: "file",
@@ -1611,6 +1624,9 @@ export class BridgeCall {
         mediaType,
         logger,
       );
+      if (compacted.unplayable) {
+        return bridgeFail(unplayableVideoBridgeReason(compacted.unplayable));
+      }
       if (compacted.compacted) {
         mediaData = compacted.bytes;
         mediaType = compacted.mimeType;

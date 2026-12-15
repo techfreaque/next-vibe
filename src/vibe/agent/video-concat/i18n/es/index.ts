@@ -97,6 +97,8 @@ export const translations: typeof enTranslations = {
         "No se pudo abrir el clip {{position}}. Usa la videoUrl exacta de un clip que hayas creado o subido aquí.",
       notVideo:
         "El clip {{position}} no es un archivo de vídeo que esta herramienta pueda leer. Usa clips MP4.",
+      stillImage:
+        "El clip {{position}} es una imagen fija, no un vídeo. Convierte primero cada imagen en un clip con image_audio_to_video y luego une los clips.",
       tooLong:
         "El vídeo final duraría {{minutes}} minutos. El límite es de {{limit}} minutos.",
       tooLarge:

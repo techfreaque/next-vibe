@@ -69,11 +69,15 @@ export const translations: typeof enTranslations = {
         description: "Se produjo un conflicto",
       },
       noVisionModel: "No se configura ningún modelo de visión de vídeo",
-      descriptionFailed: "Failed to describe the video: {{error}}",
+      descriptionFailed: "No se pudo describir el vídeo: {{error}}",
       insufficientCredits:
         "Créditos insuficientes. Saldo: {{balance}}, mínimo requerido: {{minimum}}.",
-      balanceCheckFailed: "Fallado para comprobar su saldo de crédito",
-      creditsFailed: "Fallado para deducir créditos",
+      balanceCheckFailed: "No se pudo comprobar tu saldo de créditos",
+      unplayableVideo:
+        "Este archivo no tiene imagen de vídeo reproducible (solo audio o un vídeo sin fotogramas), así que no se puede describir. Envía un MP4 o WebM con imágenes reales.",
+      stillImageNotVideo:
+        "Este archivo es una imagen fija, no un vídeo. Para imágenes usa describe_image.",
+      creditsFailed: "No se pudieron descontar los créditos",
     },
     success: {
       title: "Video Descrito",

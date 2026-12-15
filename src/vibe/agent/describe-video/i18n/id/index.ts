@@ -71,6 +71,10 @@ export const translations: typeof enTranslations = {
       insufficientCredits:
         "Kredit tidak cukup. Saldo: {{balance}}, diperlukan: {{minimum}}",
       balanceCheckFailed: "Gagal memeriksa saldo kredit",
+      unplayableVideo:
+        "File ini tidak punya gambar video yang bisa diputar (hanya audio, atau video tanpa frame), jadi tidak bisa dijelaskan. Kirim MP4 atau WebM berisi rekaman asli.",
+      stillImageNotVideo:
+        "File ini gambar diam, bukan video. Untuk gambar, pakai describe_image.",
       creditsFailed: "Gagal memotong kredit",
     },
     success: {

@@ -74,6 +74,10 @@ export const translations: typeof enTranslations = {
       insufficientCredits:
         "Crédits insuffisants. Solde : {{balance}}, requis : {{minimum}}",
       balanceCheckFailed: "Impossible de vérifier votre solde de crédits",
+      unplayableVideo:
+        "Ce fichier ne contient aucune image vidéo lisible (audio seul ou vidéo sans images), il ne peut donc pas être décrit. Envoie un MP4 ou un WebM avec de vraies images.",
+      stillImageNotVideo:
+        "Ce fichier est une image fixe, pas une vidéo. Pour les images, utilise describe_image.",
       creditsFailed: "Impossible de déduire les crédits",
     },
     success: {

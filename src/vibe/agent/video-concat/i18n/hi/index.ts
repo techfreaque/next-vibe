@@ -97,6 +97,8 @@ export const translations: typeof enTranslations = {
         "क्लिप {{position}} नहीं खुली। यहाँ बनाई या अपलोड की गई क्लिप का सटीक videoUrl इस्तेमाल करें।",
       notVideo:
         "क्लिप {{position}} ऐसी वीडियो फ़ाइल नहीं है जिसे यह टूल पढ़ सके। MP4 क्लिप इस्तेमाल करें।",
+      stillImage:
+        "क्लिप {{position}} एक स्थिर तस्वीर है, वीडियो नहीं। पहले हर तस्वीर को image_audio_to_video से क्लिप बनाएं, फिर क्लिप जोड़ें।",
       tooLong: "जुड़ा हुआ वीडियो {{minutes}} मिनट का होगा। सीमा {{limit}} मिनट है।",
       tooLarge: "क्लिप मिलाकर {{limit}} MB से बड़ी हैं। एक बार में कम क्लिप जोड़ें।",
       ffmpegMissing: "इस सर्वर पर वीडियो जोड़ना अभी सेट नहीं है (ffmpeg नहीं है)।",

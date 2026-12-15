@@ -8,9 +8,16 @@
  * fallback `qwen-3.8-flash` (Featherless) to reject with HTTP 413 Request
  * body is too large after 106 s.
  *
- * Small clips skip ffprobe entirely. Oversized clips are re-encoded to a
- * compact 480p low-fps H.264 MP4 whose decoded RGB footprint and HTTP payload
- * fit comfortably inside provider limits.
+ * Small clips are only probed (no encode slot). Oversized clips are re-encoded
+ * to a compact 480p low-fps H.264 MP4 whose decoded RGB footprint and HTTP
+ * payload fit comfortably inside provider limits.
+ *
+ * Prod 2026-12-15 (nE5_CQsC27avd2qp, 3hRj_ViwgRmScioG, ycZsspulj256f12b): an
+ * MP4 with no picture stream (ten WebP stills joined into zero frames) went to
+ * both vision models; `glm-5.3-flash` answered "Output file does not contain
+ * any stream", `qwen-3.8-flash` "Invalid video file". A file without a
+ * decodable picture is reported as `unplayable`, so the caller refuses it
+ * before any paid call.
  */
 
 import "server-only";
@@ -18,12 +25,14 @@ import "server-only";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
+  isStillImageProbe,
   type MediaProbe,
   probeMedia,
+  probeMediaBytes,
   withFfmpegWorkspace,
 } from "../shared/ffmpeg";
 
-/** Clips below 1 MiB skip probing altogether (fast path for short clips). */
+/** Clips below 1 MiB are probed but never re-encoded (fast path). */
 export const DESCRIBE_VIDEO_PROBE_THRESHOLD_BYTES = 1 * 1024 * 1024;
 
 /** Raw byte ceiling (~10.7 MiB base64) to stay under upstream 413 limits. */
@@ -67,9 +76,7 @@ export type VideoCompactionPlan =
       readonly estimatedDecodedRgbBytes: number;
     };
 
-export function estimateDecodedVideoRgbBytes(
-  probe: MediaProbe | null,
-): number {
+export function estimateDecodedVideoRgbBytes(probe: MediaProbe | null): number {
   const video = probe?.video;
   if (!probe || !video) {
     return 0;
@@ -136,6 +143,34 @@ export interface CompactVideoResult {
   readonly mimeType: string;
   readonly compacted: boolean;
   readonly transcodeMs: number;
+  /**
+   * Set when ffprobe proves the file holds no playable picture: no vision
+   * model can describe it, so callers refuse it instead of paying for a call.
+   */
+  readonly unplayable?: UnplayableVideoReason;
+}
+
+export type UnplayableVideoReason =
+  | "undecodable"
+  | "no-video-stream"
+  | "still-image";
+
+/**
+ * Why a probed file cannot be watched, or null when it can (or when this
+ * server cannot tell: no ffprobe, probe timed out).
+ */
+export function unplayableVideoReason(
+  probed: Awaited<ReturnType<typeof probeMedia>>,
+): UnplayableVideoReason | null {
+  if (!probed.probe) {
+    return !probed.failure.ok && probed.failure.reason === "failed"
+      ? "undecodable"
+      : null;
+  }
+  if (!probed.probe.video) {
+    return "no-video-stream";
+  }
+  return isStillImageProbe(probed.probe) ? "still-image" : null;
 }
 
 export async function compactVideoForVision(
@@ -147,17 +182,31 @@ export async function compactVideoForVision(
     isNativeWebVideoMime(mimeType) &&
     rawBytes.byteLength <= DESCRIBE_VIDEO_PROBE_THRESHOLD_BYTES
   ) {
+    const unplayable = unplayableVideoReason(
+      await probeMediaBytes(rawBytes, logger),
+    );
     return {
       bytes: rawBytes,
       mimeType,
       compacted: false,
       transcodeMs: 0,
+      ...(unplayable ? { unplayable } : {}),
     };
   }
   const startedAt = performance.now();
   return withFfmpegWorkspace(logger, async (workspace) => {
     const inputPath = await workspace.writeInput("input.media", rawBytes);
     const probed = await probeMedia(inputPath, logger);
+    const unplayable = unplayableVideoReason(probed);
+    if (unplayable) {
+      return {
+        bytes: rawBytes,
+        mimeType,
+        compacted: false,
+        transcodeMs: 0,
+        unplayable,
+      };
+    }
     const probe = probed.probe;
     const plan = planVideoCompaction(rawBytes.byteLength, probe, mimeType);
     if (!plan.shouldCompact) {

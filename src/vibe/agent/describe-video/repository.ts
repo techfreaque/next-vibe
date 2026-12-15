@@ -16,6 +16,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { creditPolicyReason } from "@/credits/anti-farming/reason";
@@ -185,6 +186,25 @@ export class DescribeVideoRepository {
         logger,
       );
       transcodeMs = compacted.transcodeMs;
+      // No picture to watch (audio only, a still image, a zero-frame MP4):
+      // every vision model refuses it, so say why before any paid call.
+      if (compacted.unplayable) {
+        logger.info(OperationalOutcome.UNPLAYABLE_VIDEO_REJECTED, {
+          tool: "describe-video",
+          reason: compacted.unplayable,
+          mimeType: receivedMimeType ?? null,
+          bytes: rawBytes.byteLength,
+        });
+        return fail({
+          message: t(
+            compacted.unplayable === "still-image"
+              ? "post.errors.stillImageNotVideo"
+              : "post.errors.unplayableVideo",
+          ),
+          errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
+          expected: true,
+        });
+      }
       const mediaData = compacted.compacted ? compacted.bytes : rawMediaData;
       const declaredMimeType = compacted.mimeType;
       const wireBilling: {

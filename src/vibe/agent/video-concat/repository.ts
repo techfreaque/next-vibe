@@ -22,6 +22,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
   type FfmpegRunResult,
+  isStillImageProbe,
   probeMedia,
   withFfmpegWorkspace,
 } from "../shared/ffmpeg";
@@ -159,6 +160,16 @@ export class VideoConcatRepository {
               errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
             });
           }
+          // A picture has no length: ffmpeg encodes it to an MP4 with zero
+          // frames and still exits 0 (prod 12-15: ten WebP stills became an
+          // empty "video" both vision models then refused).
+          if (isStillImageProbe(probed.probe)) {
+            return fail({
+              message: t("post.errors.stillImage", { position }),
+              errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
+              expected: true,
+            });
+          }
           totalSeconds += probed.probe.durationSeconds;
           if (totalSeconds > VIDEO_CONCAT_MAX_SECONDS) {
             return fail({
@@ -213,6 +224,22 @@ export class VideoConcatRepository {
         const outputProbe = await probeMedia(output, logger);
         const bytes = await workspace.readOutput("joined.mp4");
         outputMs = Math.round(performance.now() - outputStartedAt);
+        // ffmpeg exits 0 on "Output file is empty, nothing was encoded": an
+        // MP4 without a picture is no join, never hand it out as one.
+        if (!outputProbe.probe?.video || bytes.byteLength === 0) {
+          logger.error(`${LOG_TAG} ffmpeg wrote no video frames`, {
+            step: plan.mode,
+            clipCount: clips.length,
+            inputFormats: clips.map((clip) => clip.probe.formatName),
+            inputSeconds: totalSeconds,
+            outputBytes: bytes.byteLength,
+            outputFormat: outputProbe.probe?.formatName ?? null,
+          });
+          return fail({
+            message: t("post.errors.joinFailed"),
+            errorType: ErrorResponseTypes.INTERNAL_ERROR,
+          });
+        }
         return success({
           bytes,
           durationSeconds: outputProbe.probe?.durationSeconds ?? totalSeconds,

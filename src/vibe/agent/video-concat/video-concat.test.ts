@@ -287,6 +287,30 @@ function makeBloatedStillClip(name: string): Buffer {
   return readFileSync(file);
 }
 
+/** A single WebP picture: ffprobe lists it as a zero-length video stream. */
+function makeWebpStill(name: string): Buffer {
+  const file = path.join(work, name);
+  const run = spawnSync(
+    "ffmpeg",
+    [
+      "-hide_banner",
+      "-y",
+      "-f",
+      "lavfi",
+      "-i",
+      "testsrc=size=320x240:rate=1",
+      "-frames:v",
+      "1",
+      file,
+    ],
+    { stdio: "ignore" },
+  );
+  if (run.status !== 0) {
+    throw new Error(`ffmpeg could not make ${name}`);
+  }
+  return readFileSync(file);
+}
+
 describe("video concat (repository + storage + ffmpeg)", () => {
   let owner: E2ECreditUser | undefined;
   let stranger: E2ECreditUser | undefined;
@@ -299,6 +323,7 @@ describe("video concat (repository + storage + ffmpeg)", () => {
     legacy1fps: "",
     vfr: "",
     bloatedStill: "",
+    webpStill: "",
   };
   let bloatedStillBytes = 0;
   const stored: Array<{ fileId: string; threadId: string }> = [];
@@ -326,6 +351,7 @@ describe("video concat (repository + storage + ffmpeg)", () => {
     const bloated = makeBloatedStillClip("bloated-still.mp4");
     bloatedStillBytes = bloated.byteLength;
     urls.bloatedStill = await upload(bloated, owner.user.id);
+    urls.webpStill = await upload(makeWebpStill("still.webp"), owner.user.id);
   }, 60_000);
 
   afterAll(async () => {
@@ -335,7 +361,8 @@ describe("video concat (repository + storage + ffmpeg)", () => {
     await owner?.remove();
     await stranger?.remove();
     rmSync(work, { recursive: true, force: true });
-  });
+    // Two account deletions take ~3.5 s each, past bun's 5 s hook default.
+  }, 60_000);
 
   function run(
     videoUrls: string[],
@@ -437,6 +464,27 @@ describe("video concat (repository + storage + ffmpeg)", () => {
     expect(outside).toMatchObject({ success: false, errorType: ErrorResponseTypes.NOT_FOUND });
     if (!outside.success) {
       expect(outside.message).toBe(t("post.errors.clipUnavailable", { position: 2 }));
+    }
+  }, 60_000);
+
+  it("refuses still images instead of storing a zero-frame MP4", async () => {
+    // Prod 2026-12-15: ten WebP stills joined "successfully" into an MP4
+    // with no picture (durationSeconds 0); both vision models then refused it.
+    if (!owner) {
+      expect.unreachable("owner not created");
+    }
+    const result = await run([urls.a, urls.webpStill], owner.user, {
+      quality: "compact",
+      fps: 5,
+    });
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
+      expected: true,
+    });
+    if (!result.success) {
+      expect(result.message).toBe(t("post.errors.stillImage", { position: 2 }));
+      expect(result.message).toContain("image_audio_to_video");
     }
   }, 60_000);
 

@@ -218,6 +218,7 @@ export const OperationalOutcome = {
   PDF_IMAGE_TOOL_REJECTED: "[AI Media] PDF sent to an image tool",
   UNSUPPORTED_IMAGE_FORMAT_REJECTED:
     "[AI Media] Image format no vision model can decode",
+  UNPLAYABLE_VIDEO_REJECTED: "[AI Media] Video without a playable picture",
   REMOTE_IMAGE_MISSING: "[AI Media] Direct image link returned 404",
   REMOTE_IMAGE_HOST_UNKNOWN: "[AI Media] Direct image link host does not exist",
   REDIRECTED_IMAGE_MISSING:

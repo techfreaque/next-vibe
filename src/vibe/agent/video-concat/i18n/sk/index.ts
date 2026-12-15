@@ -97,6 +97,8 @@ export const translations: typeof enTranslations = {
         "Klip {{position}} sa nepodarilo otvoriť. Použi presnú videoUrl klipu, ktorý si tu vytvoril alebo nahral.",
       notVideo:
         "Klip {{position}} nie je video, ktoré tento nástroj vie prečítať. Použi klipy MP4.",
+      stillImage:
+        "Klip {{position}} je statický obrázok, nie video. Najprv z každého obrázka sprav klip cez image_audio_to_video a potom klipy spoj.",
       tooLong:
         "Spojené video by malo {{minutes}} minút. Limit je {{limit}} minút.",
       tooLarge:

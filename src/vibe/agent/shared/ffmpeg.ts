@@ -246,6 +246,40 @@ export async function probeMedia(
   };
 }
 
+/**
+ * Probe bytes that are not on disk yet, without taking an encode slot: a
+ * probe is cheap and must never queue behind two long encodes.
+ */
+export async function probeMediaBytes(
+  bytes: Buffer,
+  logger: EndpointLogger,
+): Promise<Awaited<ReturnType<typeof probeMedia>>> {
+  const dir = await mkdtemp(path.join(tmpdir(), "vibe-ffprobe-"));
+  try {
+    const file = path.join(dir, "input.media");
+    await writeFile(file, bytes);
+    return await probeMedia(file, logger);
+  } finally {
+    await rm(dir, { recursive: true, force: true }).catch((error: Error) => {
+      logger.warn("[ffmpeg] Temp folder not removed", {
+        error: parseError(error).message,
+      });
+    });
+  }
+}
+
+/** Single-image containers ffprobe reports as a one-frame "video" stream. */
+const STILL_IMAGE_FORMAT = /(?:^|,)(?:image2|[a-z0-9]+_pipe)(?:,|$)/;
+
+/**
+ * True when the probed file is a still picture (PNG, JPEG, WebP, ...), not a
+ * clip: ffprobe lists it with a video stream of zero length, and ffmpeg
+ * turns it into an MP4 with no frames at all.
+ */
+export function isStillImageProbe(probe: MediaProbe): boolean {
+  return STILL_IMAGE_FORMAT.test(probe.formatName);
+}
+
 // ─── Job workspace ───────────────────────────────────────────────────────────
 
 export interface FfmpegWorkspace {

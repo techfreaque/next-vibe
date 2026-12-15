@@ -70,6 +70,10 @@ export const translations: typeof enTranslations = {
       descriptionFailed: "वीडियो का वर्णन नहीं हो पाया: {{error}}",
       insufficientCredits: "क्रेडिट कम हैं। बैलेंस: {{balance}}, ज़रूरी: {{minimum}}",
       balanceCheckFailed: "आपका क्रेडिट बैलेंस जाँचा नहीं जा सका",
+      unplayableVideo:
+        "इस फ़ाइल में चलने लायक वीडियो तस्वीर नहीं है (सिर्फ़ ऑडियो, या बिना फ़्रेम वाला वीडियो), इसलिए इसका वर्णन नहीं हो सकता। असली फ़ुटेज वाला MP4 या WebM भेजें।",
+      stillImageNotVideo:
+        "यह फ़ाइल एक स्थिर तस्वीर है, वीडियो नहीं। तस्वीरों के लिए describe_image इस्तेमाल करें।",
       creditsFailed: "क्रेडिट नहीं कट पाए",
     },
     success: {

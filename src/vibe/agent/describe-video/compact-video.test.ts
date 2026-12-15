@@ -1,4 +1,9 @@
 import { describe, expect, it } from "bun:test";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
@@ -121,13 +126,55 @@ describe("planVideoCompaction", () => {
   });
 });
 
+function ffmpegBytes(args: string[], name: string): Buffer {
+  const dir = mkdtempSync(path.join(tmpdir(), "compact-video-test-"));
+  try {
+    const output = path.join(dir, name);
+    const run = spawnSync("ffmpeg", ["-v", "error", "-y", ...args, output]);
+    expect(run.status).toBe(0);
+    return readFileSync(output);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 describe("compactVideoForVision", () => {
-  it("returns small buffers untouched without running ffmpeg", async () => {
+  it("returns a small playable clip untouched without re-encoding", async () => {
+    const clip = ffmpegBytes(
+      ["-f", "lavfi", "-i", "testsrc=size=64x64:rate=5", "-t", "1"],
+      "clip.mp4",
+    );
+    const result = await compactVideoForVision(clip, "video/mp4", logger);
+    expect(result.compacted).toBe(false);
+    expect(result.bytes).toBe(clip);
+    expect(result.mimeType).toBe("video/mp4");
+    expect(result.transcodeMs).toBe(0);
+    expect(result.unplayable).toBeUndefined();
+  });
+
+  it("flags bytes ffprobe cannot read as undecodable", async () => {
     const tiny = Buffer.from("not-even-a-real-mp4");
     const result = await compactVideoForVision(tiny, "video/mp4", logger);
     expect(result.compacted).toBe(false);
     expect(result.bytes).toBe(tiny);
-    expect(result.mimeType).toBe("video/mp4");
-    expect(result.transcodeMs).toBe(0);
+    expect(result.unplayable).toBe("undecodable");
+  });
+
+  it("flags a still image sent as a video", async () => {
+    const still = ffmpegBytes(
+      ["-f", "lavfi", "-i", "testsrc=size=64x64:rate=1", "-frames:v", "1"],
+      "still.webp",
+    );
+    const result = await compactVideoForVision(still, "video/mp4", logger);
+    expect(result.unplayable).toBe("still-image");
+  });
+
+  it("flags an audio-only file as having no video stream", async () => {
+    const audio = ffmpegBytes(
+      ["-f", "lavfi", "-i", "sine=frequency=440:duration=1"],
+      "tone.m4a",
+    );
+    const result = await compactVideoForVision(audio, "video/mp4", logger);
+    expect(result.unplayable).toBe("no-video-stream");
   });
 });

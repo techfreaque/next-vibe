@@ -70,6 +70,10 @@ export const translations: typeof enTranslations = {
       insufficientCredits:
         "Nicht genug Credits. Guthaben: {{balance}}, erforderlich: {{minimum}}",
       balanceCheckFailed: "Kontostand konnte nicht geprüft werden",
+      unplayableVideo:
+        "Diese Datei enthält kein abspielbares Videobild (nur Ton oder ein Video ohne Frames) und lässt sich deshalb nicht beschreiben. Schick ein MP4 oder WebM mit echten Aufnahmen.",
+      stillImageNotVideo:
+        "Diese Datei ist ein Standbild, kein Video. Für Bilder nimm describe_image.",
       creditsFailed: "Credits konnten nicht abgezogen werden",
     },
     success: {

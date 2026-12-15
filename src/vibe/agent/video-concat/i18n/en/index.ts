@@ -95,6 +95,8 @@ export const translations = {
         "Clip {{position}} could not be opened. Use the exact videoUrl of a clip you made or uploaded here.",
       notVideo:
         "Clip {{position}} is not a video file this tool can read. Use MP4 clips.",
+      stillImage:
+        "Clip {{position}} is a still image, not a video. Turn each image into a clip with image_audio_to_video first, then join the clips.",
       tooLong:
         "The joined video would be {{minutes}} minutes long. The limit is {{limit}} minutes.",
       tooLarge:

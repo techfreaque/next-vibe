@@ -97,6 +97,8 @@ export const translations: typeof enTranslations = {
         "Klip {{position}} tidak bisa dibuka. Pakai videoUrl persis dari klip yang kamu buat atau unggah di sini.",
       notVideo:
         "Klip {{position}} bukan file video yang bisa dibaca alat ini. Pakai klip MP4.",
+      stillImage:
+        "Klip {{position}} adalah gambar diam, bukan video. Ubah dulu setiap gambar menjadi klip dengan image_audio_to_video, lalu gabungkan klipnya.",
       tooLong:
         "Video gabungan akan berdurasi {{minutes}} menit. Batasnya {{limit}} menit.",
       tooLarge:
