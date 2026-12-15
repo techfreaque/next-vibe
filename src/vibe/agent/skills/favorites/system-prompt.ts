@@ -1,11 +1,9 @@
 /* eslint-disable i18next/no-literal-string */
 import "server-only";
 
+import { promptToolFilter } from "../../ai-stream/system-prompt/tool-availability";
 import type { SystemPromptFragment } from "../../ai-stream/system-prompt/types";
-import {
-  formatEmptyFavoritesGuidance,
-  formatFavoritesSummary,
-} from "./favorites-formatter";
+import { formatFavoritesSummary } from "./favorites-formatter";
 
 // ─── Fragment ──────────────────────────────────────────────────────────────────
 
@@ -29,10 +27,10 @@ export const favoritesFragment: SystemPromptFragment = {
         logger,
       });
 
-      if (favorites.length === 0) {
-        return formatEmptyFavoritesGuidance();
-      }
-      return formatFavoritesSummary(favorites);
+      const mayCall = params.toolsDisabled
+        ? (): boolean => false
+        : await promptToolFilter(params);
+      return formatFavoritesSummary(favorites, mayCall);
     } catch (error) {
       logger.error("Failed to load favorites for system prompt", {
         userId,

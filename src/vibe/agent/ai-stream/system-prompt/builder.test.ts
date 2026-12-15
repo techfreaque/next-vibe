@@ -1,4 +1,4 @@
-import { describe, expect, it, mock } from "bun:test";
+import { describe, expect, it, mock, spyOn } from "bun:test";
 import {
   DefaultFolderId,
   rootlessToolExecutionContext,
@@ -6,11 +6,14 @@ import {
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { ChatFavoritesRepository } from "../../skills/favorites/repository";
+import { favoritesFragment } from "../../skills/favorites/system-prompt";
 import {
   buildSystemPrompt,
   formatAbsoluteTimestamp,
   type SystemPromptParams,
 } from "./builder";
+import type { SystemPromptServerParams } from "./types";
 
 // Prompt rendering uses the model catalog without any remote inference connections.
 mock.module("next-vibe/remote-connection/inference-state", () => ({
@@ -155,5 +158,63 @@ describe("system prompt tool availability", () => {
     expect(systemPrompt).not.toContain("callbackMode");
     expect(trailingSystemMessage).toContain("include only toolName and input");
     expect(trailingSystemMessage).not.toContain("endLoop");
+  });
+
+  it("only advertises favorite and skill actions the current turn can call", async () => {
+    const toolExecutionContext = rootlessToolExecutionContext();
+    toolExecutionContext.availableToolsOverride = [
+      { toolId: "favorite-create", requiresConfirmation: false },
+    ];
+    const privateParams: SystemPromptServerParams = {
+      ...params,
+      user: {
+        isPublic: false,
+        id: crypto.randomUUID(),
+        leadId: params.user.leadId,
+        roles: [],
+      },
+      rootFolderId: DefaultFolderId.PRIVATE,
+      callMode: false,
+      isIncognito: false,
+      isExposedFolder: false,
+      toolExecutionContext,
+    };
+    const loadFavorites = spyOn(ChatFavoritesRepository, "loadFavoritesItems");
+    try {
+      loadFavorites.mockResolvedValue([
+        {
+          id: "writing",
+          name: "Writing",
+          skillId: "writer",
+          characterName: "Writer",
+          modelId: null,
+          modelInfo: "Fast models",
+          isActive: true,
+          position: 0,
+          useCount: 0,
+          lastUsedAt: null,
+        },
+      ]);
+      const summary = await favoritesFragment.build(privateParams);
+      expect(summary).toContain("[writing] Writing");
+      expect(summary).toContain("`favorite-create`");
+      expect(summary).not.toContain("`favorites`");
+      expect(summary).not.toContain("`skill-create`");
+
+      loadFavorites.mockResolvedValue([]);
+      const setup = await favoritesFragment.build(privateParams);
+      expect(setup).toContain("`favorite-create`");
+      expect(setup).not.toContain("`skills`");
+      expect(setup).not.toContain("`skill-create`");
+
+      const toolFree = await favoritesFragment.build({
+        ...privateParams,
+        toolsDisabled: true,
+      });
+      expect(toolFree).not.toContain("Quick setup");
+      expect(toolFree).not.toContain("`favorite-create`");
+    } finally {
+      loadFavorites.mockRestore();
+    }
   });
 });
