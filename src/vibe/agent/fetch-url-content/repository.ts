@@ -159,6 +159,7 @@ interface ScrapeResponseEvidence {
     | "other";
   transportSyscall?: "getaddrinfo" | "connect" | "read" | "write";
   failureStage?:
+    | "direct-fetch"
     | "proxy-headers"
     | "proxy-body"
     | "proxy-status"
@@ -388,6 +389,7 @@ type RequestModePreferenceEvidence = {
 };
 
 type FetchUrlOutcome = FetchResult<FetchUrlResult> & {
+  directOnlyReason?: "instance-mode" | "no-render-provider";
   /** The direct lane, run only after both scraper lanes failed. */
   directLane?: DirectLaneEvidence;
   cacheLookup?: CacheLookupEvidence;
@@ -1186,7 +1188,7 @@ class FetchUrlService {
             ? "proxy-status"
             : direct.evidence.outcome === "http-status"
               ? "target-status"
-              : "target-no-content",
+              : "direct-fetch",
           upstreamStatus: holdEvidence?.status,
           targetStatusCode: direct.evidence.status,
           solutionVerified: holdEvidence
@@ -1196,6 +1198,11 @@ class FetchUrlService {
           cacheLookup,
           requestModePreference,
           directLane: direct.evidence,
+          directOnlyReason: directOnly
+            ? hosted
+              ? "no-render-provider"
+              : "instance-mode"
+            : undefined,
           scrappeyAccountHold: holdEvidence,
         };
       }
@@ -2653,9 +2660,12 @@ export class FetchUrlContentRepository {
         ? "html-conversion"
         : result.failureStage;
       const requestEvidence = {
-        provider: "scrappey",
+        provider: result.directOnlyReason ? "direct" : "scrappey",
         attemptCount: phases.length,
         phases,
+        ...(result.directOnlyReason && {
+          directOnlyReason: result.directOnlyReason,
+        }),
         cacheLookup: result.cacheLookup && { ...result.cacheLookup },
         requestModePreference: result.requestModePreference,
         ...(result.directLane && { directLane: { ...result.directLane } }),
@@ -2702,6 +2712,9 @@ export class FetchUrlContentRepository {
         failureStage,
         failureKind:
           result.htmlConversionDetail?.status ??
+          (failureStage === "direct-fetch"
+            ? result.directLane?.outcome
+            : undefined) ??
           scraperFailureKind(result, result.isTimeout === true),
       };
 

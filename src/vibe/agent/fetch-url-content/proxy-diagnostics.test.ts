@@ -46,6 +46,57 @@ function proxyResponse(makeResponse: () => Response): typeof fetch {
   });
 }
 
+it.each([
+  { mode: VibeMode.AGENT, reason: "instance-mode" },
+  { mode: VibeMode.CLOUD, reason: "no-render-provider" },
+])("attributes a direct browser challenge in $mode mode", async ({ mode, reason }) => {
+  coreEnv.NEXT_PUBLIC_VIBE_MODE = mode;
+  if (mode === VibeMode.CLOUD) {
+    agentEnv.SCRAPPEY_API_KEY = undefined;
+  }
+  const service = FetchUrlContentRepository.getFetchUrlService();
+  const fetchUrl = service.fetchUrl.bind(service);
+  const fixture = Object.assign(
+    async (input: Parameters<typeof fetch>[0]) =>
+      String(input).endsWith("/robots.txt")
+        ? new Response(null, { status: 404 })
+        : new Response("<html><title>Just a moment...</title></html>", {
+            headers: { "content-type": "text/html" },
+          }),
+    { preconnect: fetch.preconnect },
+  );
+  const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+  const scrape = spyOn(service, "fetchUrl").mockImplementation((url) =>
+    fetchUrl(url, fixture),
+  );
+  const logger = createEndpointLogger(false, "en-US");
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const { t } = scopedTranslation.scopedT("en-US");
+  try {
+    await FetchUrlContentRepository.fetchUrl(
+      `https://example.test/${crypto.randomUUID()}`,
+      undefined,
+      logger,
+      t,
+      rootlessToolExecutionContext(),
+    );
+    expect(error).toHaveBeenCalledWith(
+      "Fetch URL error",
+      expect.objectContaining({
+        provider: "direct",
+        directOnlyReason: reason,
+        attemptCount: 0,
+        failureStage: "direct-fetch",
+        failureKind: "bot-challenge",
+        targetStatusCode: 200,
+      }),
+    );
+  } finally {
+    scrape.mockRestore();
+    list.mockRestore();
+  }
+});
+
 const rawDownloadCases: {
   primaryStatus: number;
   modes: ScrapeAttempt["mode"][];
