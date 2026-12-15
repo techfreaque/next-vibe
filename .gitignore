@@ -10,6 +10,8 @@
 
 # system temporary files
 /.tmp
+/srv.pid
+__pycache__/
 # run_code Python wheels (baked into the prod image, fetched once in dev)
 /.pyodide-packages
 
