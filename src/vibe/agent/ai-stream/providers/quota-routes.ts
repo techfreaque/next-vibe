@@ -74,8 +74,64 @@ export const QUOTA_ROUTE_RESERVE_CREDITS: Readonly<
 /** In the last hours of the month the pace limit lifts down to the reserve. */
 export const QUOTA_BURN_HOURS = 36;
 
-/** Gab bills 1 credit per US cent of provider cost. */
-const CREDITS_PER_USD = 100;
+/**
+ * What one plan credit buys on a provider, and how it sizes the hold it
+ * places before a request.
+ */
+interface QuotaPlanPricing {
+  /** Plan credits per USD of the provider's own (landed) model cost. */
+  readonly creditsPerUsd: number;
+  /**
+   * Landed cost of a provider model relative to the route's catalog token
+   * prices (1 when they match).
+   */
+  readonly landedPriceFactors: Readonly<Record<string, number>>;
+  /** Share of the maximum output the provider prices into its hold. */
+  readonly holdOutputShare: number;
+}
+
+/**
+ * Gab Plus pricing, calibrated 2026-12-15 from Gab's own usage records
+ * (GET /v1/usage, 742 chat requests 2026-12-01..15, 404 settled with a
+ * billing breakdown) and its balance refusals in prod error_logs (12 groups
+ * 2026-12-14/15):
+ *
+ * - Every settled record bills credits_used = landed_model_cost_usd /
+ *   (usd_per_credit 0.0034965 * (1 - target_gross_margin 0.15)), i.e.
+ *   336.47 credits per landed USD, exact on all 404. (Before: 100 per USD,
+ *   a 3.4x underestimate of spend.)
+ * - Landed token rates (least squares on uncached / cache-read /
+ *   cache-write / output tokens, exact fit): GPT-6.1 Terra (199 records),
+ *   GPT-6.2 Sol (3), GPT-6.2 Astra (6) and Gemini 4 Carbon (1) cost the
+ *   catalog prices; Claude Sonnet 5.5 (100) and Opus 5.5 (2) cost 1.055x
+ *   them; Gemini 4 Argon (39) costs $2 / $10, half the catalog's $4 / $20.
+ * - The hold is not the full maximum output: at max_tokens 128,000 Gab held
+ *   126-131 credits for Terra (5 refusals; 129 on a step after an 8,463
+ *   token prompt) and 265-268 for Sonnet 5.5 (7), where the full output
+ *   would cost 216 and 455. Terra's 126 at the smallest context and
+ *   Sonnet's 265 bound the share at or below 0.5832, Terra's 129 after
+ *   8,463 prompt tokens at or above 0.5812: hold = ceil(credits per USD *
+ *   landed cost of (prompt, 0.583 * max output)).
+ *
+ * Gab's docs publish neither rates nor the hold formula (/v1/models
+ * credit_cost is a "pricing setting, not a fixed price").
+ */
+const GAB_USD_PER_CREDIT = 0.0034965;
+const GAB_TARGET_GROSS_MARGIN = 0.15;
+
+const QUOTA_PLAN_PRICING: Readonly<
+  Partial<Record<ApiProvider, QuotaPlanPricing>>
+> = {
+  [ApiProvider.GAB_AI]: {
+    creditsPerUsd: 1 / (GAB_USD_PER_CREDIT * (1 - GAB_TARGET_GROSS_MARGIN)),
+    landedPriceFactors: {
+      "claude-sonnet-5-5": 1.055,
+      "claude-opus-5-5": 1.055,
+      "gemini-4-argon": 0.5,
+    },
+    holdOutputShare: 0.583,
+  },
+};
 /** A turn runs several steps (tool loop) that each resend the context. */
 const ESTIMATED_TURN_STEPS = 3;
 /** Output of one step, typical chat answer. */
@@ -139,8 +195,8 @@ declare global {
 /**
  * Authorization each plan route asked for in its last balance refusal (Gab
  * states it: "can use up to 126 credits based on its maximum output
- * setting"). It is above the price-based hold estimate: Gab holds GPT-6.1
- * Terra's 128k output at 126 credits, the listed price gives ~67.
+ * setting"). It covers what the calibrated estimate (QUOTA_PLAN_PRICING)
+ * does not see, e.g. Gab changing a model's price.
  */
 const refusedHolds: Map<string, number> = (globalThis.__vibeQuotaRouteHolds ??=
   new Map<string, number>());
@@ -160,9 +216,10 @@ export function recordQuotaHoldRefusal(
 
 /**
  * True when the provider's fresh balance cannot cover the authorization a
- * plan route needs: the larger of the price-based hold for this context and
- * the hold the provider last refused for the route. Such a request is a
- * certain refusal, so turn setup and failover pass the route over (prod
+ * plan route needs: the larger of the calibrated hold (estimateQuotaTurn)
+ * for this context and the hold the provider last refused for the route.
+ * Such a request is a certain refusal, so turn setup and failover pass the
+ * route over (prod
  * 2026-12-14/15: GPT-6.1 Terra failovers onto Gab at 118-124 available,
  * each refused for a 126-credit hold). Without a fresh reading this month
  * nothing is known: the route is not skipped.
@@ -303,22 +360,29 @@ export interface QuotaTurnEstimate {
 }
 
 /**
- * Cost of a quota-first turn before it runs, from the context size (the last
- * answer's prompt tokens of the thread, QUOTA_UNKNOWN_PROMPT_TOKENS when
- * unknown): the expected spend over a few steps with a margin, and the
- * authorization Gab holds on the maximum output of one request.
+ * Cost of a quota-first turn before it runs, in the provider's plan credits
+ * (QUOTA_PLAN_PRICING), from the context size (the last answer's prompt
+ * tokens of the thread, QUOTA_UNKNOWN_PROMPT_TOKENS when unknown): the
+ * expected spend over a few steps with a margin, and the authorization the
+ * provider holds for one request at the route's maximum output.
  */
 export function estimateQuotaTurn(
   route: ChatModelOption,
   promptTokens: number | null,
 ): QuotaTurnEstimate {
-  // A route without token prices cannot be estimated: it never leads.
+  const pricing = QUOTA_PLAN_PRICING[route.apiProvider];
+  // A route without token prices or plan pricing cannot be estimated: it
+  // never leads.
   if (
+    pricing === undefined ||
     !("inputTokenCost" in route) ||
     typeof route.inputTokenCost !== "number"
   ) {
     return { spendCredits: Infinity, holdCredits: Infinity };
   }
+  const creditsPerCatalogUsd =
+    pricing.creditsPerUsd *
+    (pricing.landedPriceFactors[route.providerModel] ?? 1);
   const prompt = promptTokens ?? QUOTA_UNKNOWN_PROMPT_TOKENS;
   const spendUsd = calculateTokenCostUsd(
     route,
@@ -328,11 +392,12 @@ export function estimateQuotaTurn(
   const holdUsd = calculateTokenCostUsd(
     route,
     prompt,
-    route.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
+    (route.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS) *
+      pricing.holdOutputShare,
   );
   return {
-    spendCredits: spendUsd * CREDITS_PER_USD * ESTIMATE_MARGIN,
-    holdCredits: holdUsd * CREDITS_PER_USD,
+    spendCredits: spendUsd * creditsPerCatalogUsd * ESTIMATE_MARGIN,
+    holdCredits: Math.ceil(holdUsd * creditsPerCatalogUsd),
   };
 }
 

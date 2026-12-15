@@ -6,10 +6,10 @@
  *   GET https://gab.ai/v1/models   (Authorization: Bearer <GAB_AI_API_KEY>)
  *
  * The listing exposes `capabilities` (input/output modalities) and a
- * `context_window`, but `credit_cost` is null for chat models because billing
- * is subscription-based, not per-call. There is therefore no per-call price to
- * fetch - Gab AI chat models carry a manually-maintained `creditCost` and opt
- * in via `enabledWithoutPrice: true`.
+ * `context_window`. Its `credit_cost` ({ base_cost, context_threshold } since
+ * 2026-12, null for Arya) is a "pricing setting, not a fixed price" (Gab
+ * docs) and is not read: Gab bills plan credits per landed token cost, which
+ * quota-routes.ts calibrates from Gab's usage records.
  *
  * This fetcher's job is to VERIFY that each Gab model we list still exists
  * upstream and to keep its modality in sync from `capabilities`. On a transient
@@ -61,8 +61,6 @@ interface GabApiModel {
   id: string;
   capabilities?: GabCapabilities;
   context_window?: number | null;
-  /** null for flat-rate chat models; never a usable per-call price today */
-  credit_cost?: number | null;
 }
 
 interface GabModelsResponse {
@@ -85,7 +83,6 @@ const gabModelsResponseSchema: z.ZodType<GabModelsResponse> = z.object({
         })
         .optional(),
       context_window: z.number().nullable().optional(),
-      credit_cost: z.number().nullable().optional(),
     }),
   ),
 });

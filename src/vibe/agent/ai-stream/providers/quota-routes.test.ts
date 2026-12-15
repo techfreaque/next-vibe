@@ -10,7 +10,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { ApiProvider } from "../../models/models";
-import { chatModelOptionsPool } from "../models";
+import { type ChatModelOption, chatModelOptionsPool } from "../models";
 import {
   clearQuotaReadings,
   estimateQuotaTurn,
@@ -281,7 +281,8 @@ describe("quota-first plan routes: reserve guard per request", () => {
       throw new Error("no Gab plan route");
     }
     const now = dec(31);
-    readingAt(now, 1_300);
+    // 1,000 left: a short Opus turn (~220 credits) stays above the reserve.
+    readingAt(now, 1_000);
     expect(
       isQuotaRouteOpen(route, logger, now, (option) =>
         estimateQuotaTurn(option, 500_000),
@@ -312,19 +313,20 @@ describe("quota-first plan routes: balance below the authorization", () => {
       throw new Error("no GPT-6.1 Terra routes");
     }
     const now = dec(15);
-    // Prod 2026-12-15 00:00: 123 available, Gab asked for 126.
-    recordQuotaReading(ApiProvider.GAB_AI, 123, now);
-    expect(isQuotaRouteShort(terra, null, now)).toBe(false);
-    recordQuotaHoldRefusal(ApiProvider.GAB_AI, "gpt-6-1-terra", 126);
-    expect(isQuotaRouteShort(terra, null, now)).toBe(true);
+    // The estimate covers a small context; a refusal above it (Gab raised a
+    // price) still keeps the route off until the balance covers it.
+    recordQuotaReading(ApiProvider.GAB_AI, 140, now);
+    expect(isQuotaRouteShort(terra, 1_000, now)).toBe(false);
+    recordQuotaHoldRefusal(ApiProvider.GAB_AI, "gpt-6-1-terra", 150);
+    expect(isQuotaRouteShort(terra, 1_000, now)).toBe(true);
     // Never a priced route.
-    expect(isQuotaRouteShort(nanoTerra, null, now)).toBe(false);
+    expect(isQuotaRouteShort(nanoTerra, 1_000, now)).toBe(false);
     // Purchased credits on top of the plan cover the hold again.
-    recordQuotaReading(ApiProvider.GAB_AI, 116, now, 141);
-    expect(isQuotaRouteShort(terra, null, now)).toBe(false);
+    recordQuotaReading(ApiProvider.GAB_AI, 116, now, 160);
+    expect(isQuotaRouteShort(terra, 1_000, now)).toBe(false);
   });
 
-  it("skips a plan route whose price-based hold exceeds the balance", () => {
+  it("skips a plan route whose calibrated hold exceeds the balance", () => {
     if (!terra) {
       throw new Error("no GPT-6.1 Terra route");
     }
@@ -334,6 +336,19 @@ describe("quota-first plan routes: balance below the authorization", () => {
     expect(isQuotaRouteShort(terra, null, now)).toBe(true);
     recordQuotaReading(ApiProvider.GAB_AI, hold + 1, now);
     expect(isQuotaRouteShort(terra, null, now)).toBe(false);
+  });
+
+  it("skips Terra at the prod refusal balance before Gab ever refuses it", () => {
+    if (!terra) {
+      throw new Error("no GPT-6.1 Terra route");
+    }
+    const now = dec(15);
+    // Prod 2026-12-15 00:00: 123 available, Gab asked for 126. No refusal
+    // recorded in this process: the estimate alone predicts it.
+    recordQuotaReading(ApiProvider.GAB_AI, 123, now);
+    expect(isQuotaRouteShort(terra, 0, now)).toBe(true);
+    recordQuotaReading(ApiProvider.GAB_AI, 126, now);
+    expect(isQuotaRouteShort(terra, 0, now)).toBe(false);
   });
 
   it("decides nothing without a fresh reading of this month", () => {
@@ -347,6 +362,49 @@ describe("quota-first plan routes: balance below the authorization", () => {
       isQuotaRouteShort(terra, null, dec(15) + QUOTA_READING_MAX_AGE_MS),
     ).toBe(false);
     expect(isQuotaRouteShort(terra, null, startOfJan + HOUR)).toBe(false);
+  });
+});
+
+describe("quota-first plan routes: Gab hold calibration", () => {
+  const gabRoute = (providerModel: string): ChatModelOption => {
+    const found = chatModelOptionsPool.find(
+      (option) =>
+        option.apiProvider === ApiProvider.GAB_AI &&
+        option.providerModel === providerModel,
+    );
+    if (!found) {
+      throw new Error(`no Gab route ${providerModel}`);
+    }
+    return found;
+  };
+
+  it("matches the holds Gab stated in prod refusals (max_tokens 128,000)", () => {
+    const terra = gabRoute("gpt-6-1-terra");
+    // Smallest context: "can use up to 126 credits" (2026-12-14/15).
+    expect(estimateQuotaTurn(terra, 0).holdCredits).toBe(126);
+    // The step after an 8,463-token prompt was held at 129.
+    expect(estimateQuotaTurn(terra, 8_463).holdCredits).toBe(129);
+    // Claude Sonnet 5.5: 265-268 credits.
+    expect(
+      estimateQuotaTurn(gabRoute("claude-sonnet-5-5"), 0).holdCredits,
+    ).toBe(265);
+  });
+
+  it("prices Gemini 4 Argon at Gab's landed half of the catalog price", () => {
+    // 32,768 max output * 0.583 * $10/M * 336.47 credits per USD.
+    expect(estimateQuotaTurn(gabRoute("gemini-4-argon"), 0).holdCredits).toBe(
+      65,
+    );
+  });
+
+  it("estimates spend at 336.47 Gab credits per landed USD", () => {
+    const terra = gabRoute("gpt-6-1-terra");
+    // 3 steps of 10,000 prompt + 8,000 output tokens at $1 / $5, x1.25.
+    const usd = (30_000 * 1 + 24_000 * 5) / 1_000_000;
+    expect(estimateQuotaTurn(terra, 10_000).spendCredits).toBeCloseTo(
+      (usd / (0.0034965 * 0.85)) * 1.25,
+      6,
+    );
   });
 });
 
