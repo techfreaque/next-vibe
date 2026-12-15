@@ -46,6 +46,7 @@ import {
   claimQuotaRouteState,
   type QuotaRouteStateClaim,
 } from "./quota-route-state";
+import { summarizeUpstreamError } from "./shared/upstream-error";
 
 /** Monthly plan credits of each flat-rate provider plan. */
 export const QUOTA_PLAN_CREDITS: Readonly<
@@ -170,7 +171,12 @@ interface QuotaReading {
 
 interface QuotaState {
   readonly readings: Map<string, QuotaReading>;
-  readonly refreshing: Map<string, number>;
+  refreshes?: Map<ApiProvider, QuotaRefresh>;
+}
+
+interface QuotaRefresh {
+  nextAt: number;
+  pending?: Promise<void>;
 }
 
 declare global {
@@ -180,8 +186,8 @@ declare global {
 
 const state: QuotaState = (globalThis.__vibeQuotaRoutes ??= {
   readings: new Map<string, QuotaReading>(),
-  refreshing: new Map<string, number>(),
 });
+const refreshes = (state.refreshes ??= new Map<ApiProvider, QuotaRefresh>());
 
 /**
  * Store a plan reading (refresh result, tests). `available` defaults to the
@@ -457,21 +463,7 @@ export function isQuotaRouteOpen<
   if (QUOTA_ROUTE_RESERVE_CREDITS[apiProvider] === undefined) {
     return false;
   }
-  const reading = state.readings.get(apiProvider);
-  const refreshStartedAt = state.refreshing.get(apiProvider);
-  if (
-    (reading === undefined || now - reading.readAt >= QUOTA_REFRESH_MS) &&
-    // A refresh that never answered does not block the next one forever.
-    (refreshStartedAt === undefined ||
-      now - refreshStartedAt >= QUOTA_REFRESH_MS)
-  ) {
-    state.refreshing.set(apiProvider, now);
-    void refreshQuota(apiProvider, logger).finally(() => {
-      if (state.refreshing.get(apiProvider) === now) {
-        state.refreshing.delete(apiProvider);
-      }
-    });
-  }
+  void refreshStaleQuota(apiProvider, logger, now);
   logQuotaStateChange(apiProvider, now, logger);
   return isProviderQuotaOpen(apiProvider, now, estimateFor?.(option));
 }
@@ -489,10 +481,7 @@ export async function loadQuotaRouteStatuses(
     if (QUOTA_PLAN_CREDITS[provider] === undefined) {
       continue;
     }
-    const reading = state.readings.get(provider);
-    if (reading === undefined || now - reading.readAt >= QUOTA_REFRESH_MS) {
-      await refreshQuota(provider, logger);
-    }
+    await refreshStaleQuota(provider, logger, now);
     const status = quotaRouteStatus(provider, now);
     if (status) {
       statuses.push(status);
@@ -609,26 +598,68 @@ const gabCreditsSchema = z.object({
   total_available: z.number().optional(),
 });
 
-async function refreshQuota(
+function refreshStaleQuota(
   apiProvider: ApiProvider,
   logger: EndpointLogger,
-): Promise<void> {
-  if (apiProvider !== ApiProvider.GAB_AI || !agentEnv.GAB_AI_API_KEY) {
-    return;
+  now: number,
+): Promise<void> | undefined {
+  const apiKey = agentEnv.GAB_AI_API_KEY;
+  if (apiProvider !== ApiProvider.GAB_AI || !apiKey) {
+    return undefined;
   }
+  const reading = state.readings.get(apiProvider);
+  if (reading !== undefined && now - reading.readAt < QUOTA_REFRESH_MS) {
+    return undefined;
+  }
+  const previous = refreshes.get(apiProvider);
+  if (previous?.pending !== undefined || (previous && now < previous.nextAt)) {
+    return previous.pending;
+  }
+  const refresh: QuotaRefresh = { nextAt: now + QUOTA_REFRESH_MS };
+  refreshes.set(apiProvider, refresh);
+  refresh.pending = refreshGabQuota(apiKey, logger, refresh).finally(() => {
+    delete refresh.pending;
+  });
+  return refresh.pending;
+}
+
+async function refreshGabQuota(
+  apiKey: string,
+  logger: EndpointLogger,
+  refresh: QuotaRefresh,
+): Promise<void> {
   try {
     // oxlint-disable-next-line restricted/no-raw-fetch -- external API
     const response = await fetch("https://gab.ai/v1/credits", {
       headers: {
         // eslint-disable-next-line i18next/no-literal-string
-        Authorization: `Bearer ${agentEnv.GAB_AI_API_KEY}`,
+        Authorization: `Bearer ${apiKey}`,
       },
     });
     const body = await response.text();
     if (!response.ok) {
+      const retryAfter = response.headers.get("retry-after");
+      if (retryAfter !== null) {
+        const retryAt = /^\d+$/.test(retryAfter)
+          ? Date.now() + Number(retryAfter) * 1000
+          : Date.parse(retryAfter);
+        if (Number.isFinite(retryAt)) {
+          refresh.nextAt = Math.max(refresh.nextAt, retryAt);
+        }
+      }
+      const upstream = summarizeUpstreamError(
+        "GabAI",
+        response.status,
+        response.headers,
+        body,
+      );
       logger.warn("[Quota routes] Gab credits request failed", {
         status: response.status,
-        body: body.slice(0, 300),
+        body: upstream.summary.slice(0, 300),
+        upstreamResponseKind: upstream.isHtmlPage ? "edge-html" : "api",
+        cfRay: upstream.cfRay,
+        providerRequestId: response.headers.get("x-request-id"),
+        retryAfter,
       });
       return;
     }
@@ -642,7 +673,7 @@ async function refreshQuota(
     const { total, used, remaining } = parsed.data.monthly_allotment;
     const planRemaining = remaining ?? Math.max(0, total - used);
     recordQuotaReading(
-      apiProvider,
+      ApiProvider.GAB_AI,
       planRemaining,
       Date.now(),
       parsed.data.total_available ?? planRemaining,
@@ -659,5 +690,5 @@ export function clearQuotaReadings(): void {
   loggedStates.clear();
   refusedHolds.clear();
   state.readings.clear();
-  state.refreshing.clear();
+  refreshes.clear();
 }
