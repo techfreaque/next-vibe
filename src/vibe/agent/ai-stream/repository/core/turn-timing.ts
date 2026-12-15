@@ -6,6 +6,7 @@ import type { StepResult, ToolSet } from "ai";
 import { errorResponseSchema } from "next-vibe/core/route/error-response.schema";
 import { WidgetDataSchema } from "next-vibe/core/utils/json";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
+import { takeRemoteDispatchReceipt } from "next-vibe/execute-tool/repository/remote-dispatch-timing";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { loggedToolName } from "next-vibe/platforms/ai/tool-arguments";
@@ -147,6 +148,60 @@ type SteadyGeneration = {
 };
 
 /**
+ * A bridge model call (attachment description) is not streamed, so its only
+ * timing is the whole request. When every measured request to the vendor
+ * wrote at a normal model rate over that WHOLE time, first-token wait
+ * included, the duration is the description's length, not a stall. Prod
+ * 12-15 (qEpnwMyT, u03libfe): glm-5.3-flash described a video in 2,140 and
+ * 1,769 output tokens over 40 and 38 s (53 and 46 tok/s), logged as a slow
+ * OpenRouter wait.
+ */
+type SteadyBridgeGeneration = {
+  phase: "attachmentBridge";
+  modality: string;
+  vendor: string;
+  providerMs: number;
+  outputTokens: number;
+  outputTokensPerSecond: number;
+};
+
+function steadyBridgeVendor(
+  call: AttachmentBridgeCall,
+  vendor: string,
+  providerMs: number,
+): SteadyBridgeGeneration | undefined {
+  const receipts = (call.providerReceipts ?? []).filter(
+    (receipt) => receipt.provider === vendor,
+  );
+  let receiptMs = 0;
+  let outputTokens = 0;
+  for (const receipt of receipts) {
+    if (receipt.outputTokens === undefined) {
+      return undefined;
+    }
+    receiptMs += receipt.elapsedMs;
+    outputTokens += receipt.outputTokens;
+  }
+  // Every request to the vendor must carry its usage: an unreceipted retry
+  // or failed attempt is waiting time no output explains.
+  if (receipts.length === 0 || receiptMs !== providerMs || providerMs <= 0) {
+    return undefined;
+  }
+  const outputTokensPerSecond =
+    Math.round((outputTokens / providerMs) * 10_000) / 10;
+  return outputTokensPerSecond >= STEADY_OUTPUT_TOKENS_PER_SECOND
+    ? {
+        phase: "attachmentBridge",
+        modality: call.modality,
+        vendor,
+        providerMs,
+        outputTokens,
+        outputTokensPerSecond,
+      }
+    : undefined;
+}
+
+/**
  * The provider answered fast, never paused for a slow-phase interval and kept
  * writing at a normal model rate: the duration is the answer's length.
  */
@@ -262,6 +317,11 @@ const MEDIA_TIMING_P99 = new Map<string, number>([
   ["aimlapi:aimlapi/seedream-5.5-uncensored", 70_000],
   // AI/ML API n=9, max 22.6 s; OpenRouter's route of the model takes 28.7 s.
   ["aimlapi:openai/gpt-image-2.6-sunburst", 30_000],
+  // Seedance 2.5 Flash renders a clip in ~62 s every time: prod 2026-12-15
+  // 00:41 job 62.0 s (6 polls, no failed poll), chat tool call 64.3 s, v1 API
+  // job (seedance-2-5-flash) 61.9 s. Every completed video model on prod
+  // needs ~60 s or more (veo-3-1-fast p50 66 s, grok-imagine-video p50 59 s).
+  ["aimlapi:aimlapi/seedance-2.5-flash-uncensored", 70_000],
   // P99 of OpenRouter body time (provider_generation_attempts, 14 days to
   // 2026-12-14, models with at least 10 delivered generations).
   ["openrouter:black-forest-labs/flux.2-pro", 22_900],
@@ -672,8 +732,15 @@ export class TurnTiming {
                 )
               : undefined;
           const wrappedTarget = dispatchControls?.wrappedToolName;
-          if (dispatchControls?.remoteInstance) {
+          // The dispatch's own receipt also covers a peer chosen without an
+          // instanceId in the model's arguments (prod 12-15: 90 s cortex-tree
+          // and ssh-connections-list steps were peer waits with no remote flag).
+          const remoteDispatch = takeRemoteDispatchReceipt(slowest.toolCallId);
+          if (dispatchControls?.remoteInstance || remoteDispatch) {
             step.longestToolRemote = true;
+          }
+          if (remoteDispatch) {
+            step.longestToolRemoteDispatch = remoteDispatch;
           }
           step.longestToolName = loggedToolName(slowest.toolName);
           step.longestToolTarget = wrappedTarget
@@ -992,6 +1059,15 @@ export class TurnTiming {
         : undefined;
     }
     if (slowPhase === "tool-execution") {
+      // A peer that never answered inside the inline wait is one cause
+      // whatever tool it was asked to run: group it apart from slow tools.
+      const remoteOutcome = slowStep?.longestToolRemoteDispatch?.outcome;
+      if (
+        remoteOutcome === "wait-upgraded" ||
+        remoteOutcome === "result-channel-lost"
+      ) {
+        return `remote-${remoteOutcome}`;
+      }
       return slowStep?.longestToolTarget ?? slowStep?.longestToolName;
     }
     if (slowPhase === "attachmentBridge") {
@@ -1172,7 +1248,8 @@ export class TurnTiming {
     const bridgeCalls = this.attachmentBridgeCalls.toSorted(
       (a, b) => b.elapsedMs - a.elapsedMs,
     );
-    const steadyGenerations: SteadyGeneration[] = [];
+    const steadyGenerations: Array<SteadyGeneration | SteadyBridgeGeneration> =
+      [];
     for (const [phase, ms] of Object.entries(timing.phases)) {
       const steady =
         phase === "compaction" && ms !== undefined && ms >= SLOW_PHASE_MS
@@ -1194,6 +1271,14 @@ export class TurnTiming {
             Object.entries(call.providerMsByVendor ?? {}),
             SLOW_PHASE_MS,
           )) {
+            const steadyBridge =
+              providerMs >= SLOW_PHASE_MS
+                ? steadyBridgeVendor(call, vendor, providerMs)
+                : undefined;
+            if (steadyBridge) {
+              steadyGenerations.push(steadyBridge);
+              continue;
+            }
             consider(
               phase,
               call.elapsedMs,

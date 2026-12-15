@@ -382,6 +382,12 @@ describe("generateVideoWithModelsLab staging and submit failures", () => {
         videoUrl: VIDEO,
         videoBuffer: Buffer.from(bytes),
         providerJobId: "195387777",
+        // The vendor's ETA and every poll stay on the result as evidence.
+        jobTiming: expect.objectContaining({
+          initialEtaSeconds: 3,
+          pollCount: expect.any(Number),
+          failedPollCount: 0,
+        }),
       });
       expect(downloads).toBe(2);
       expect(

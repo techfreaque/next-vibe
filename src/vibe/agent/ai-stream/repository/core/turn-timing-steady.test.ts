@@ -2,6 +2,7 @@ import { expect, it, mock, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { recordRemoteDispatchReceipt } from "next-vibe/execute-tool/repository/remote-dispatch-timing";
 
 import { recordFetchUrlTurnTiming } from "../../../fetch-url-content/turn-timing-evidence";
 import { recordMediaToolTiming } from "../../../shared/media-tool-timing";
@@ -1280,4 +1281,121 @@ it("rates a dropped stream by its streamed chars when usage covers only the retr
     },
   });
   expect(warn).not.toHaveBeenCalled();
+});
+
+it("counts a bridge description written at a model rate as writing, not a vendor wait", () => {
+  // Prod 2026-12-15 (qEpnwMyT): GLM 5.3 Flash described a video in 2,140
+  // output tokens over 40.2 s. A call without usage, or one that wrote far
+  // too little for its time, stays the vendor's slow wait.
+  const run = (outputTokens: number | undefined): {
+    warn: ReturnType<typeof mock>;
+    info: ReturnType<typeof mock>;
+  } => {
+    let now = 0;
+    const clock = spyOn(performance, "now").mockImplementation(() => now);
+    try {
+      const timing = new TurnTiming(now);
+      const end = timing.phase("attachmentBridge");
+      timing.recordAttachmentBridgeCall({
+        source: "attachment",
+        modality: "video",
+        bridgeModel: "glm-5.3-flash",
+        elapsedMs: 40_258,
+        providerMs: 40_171,
+        providerMsByVendor: { openrouter: 40_171 },
+        providerReceipts: [{
+          provider: "openrouter",
+          model: "glm-5.3-flash",
+          elapsedMs: 40_171,
+          requestId: "fixture-bridge-receipt",
+          ...(outputTokens !== undefined && { outputTokens }),
+        }],
+        outcome: "described",
+      });
+      now = 40_260;
+      end();
+      const warn = mock<typeof logger.warn>(() => undefined);
+      const info = mock<typeof logger.info>(() => undefined);
+      timing.log(
+        { ...logger, warn, info },
+        ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
+        "openuncensored",
+        "run-fixture",
+      );
+      return { warn, info };
+    } finally {
+      clock.mockRestore();
+    }
+  };
+  const steady = run(2_140);
+  expect(steady.warn).not.toHaveBeenCalled();
+  expect(steady.info).toHaveBeenCalledWith(
+    OperationalOutcome.AI_STEADY_LONG_GENERATION,
+    expect.objectContaining({
+      steadyGenerations: [expect.objectContaining({
+        phase: "attachmentBridge",
+        vendor: "openrouter",
+        outputTokens: 2_140,
+      })],
+    }),
+  );
+  expect(run(undefined).warn).toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: openrouter",
+    expect.objectContaining({ slowPhase: "attachmentBridge" }),
+  );
+  expect(run(200).warn).toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: openrouter",
+    expect.objectContaining({ slowPhase: "attachmentBridge" }),
+  );
+});
+
+it("names a peer that never answered inside the inline wait as the slow tool's cause", () => {
+  // Prod 2026-12-15 (cGBthecg): a 90.2 s cortex-tree step was a connected
+  // peer that never answered; the model passed no instanceId.
+  const timing = new TurnTiming(0);
+  timing.startStep(0);
+  recordRemoteDispatchReceipt("peer-call", {
+    instanceId: "peer-fixture",
+    outcome: "wait-upgraded",
+    requestTransport: "reverse-ws",
+    resultTransport: "direct-http",
+    inlineTimeoutMs: 90_000,
+    waitMs: 90_005,
+  });
+  timing.sdkStepEnded(0, 97_041, 6_824, { "peer-call": 90_209 }, {
+    toolCalls: [
+      {
+        toolCallId: "peer-call",
+        toolName: "execute-tool",
+        input: { toolName: "cortex-tree", input: {} },
+      },
+    ],
+    content: [],
+  });
+  const warn = mock<typeof logger.warn>(() => undefined);
+  timing.log(
+    { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+    ChatModelId.GLM_5_3_UNCENSORED,
+    "nano-gpt",
+    undefined,
+  );
+  expect(warn).toHaveBeenCalledWith(
+    "[AI Stream] Slow turn phase",
+    expect.objectContaining({
+      slowPhase: "tool-execution",
+      slowCause: "remote-wait-upgraded",
+      slowTurnTiming: expect.objectContaining({
+        timing: expect.objectContaining({
+          steps: [expect.objectContaining({
+            longestToolRemote: true,
+            longestToolRemoteDispatch: expect.objectContaining({
+              instanceId: "peer-fixture",
+              outcome: "wait-upgraded",
+              requestTransport: "reverse-ws",
+            }),
+          })],
+        }),
+      }),
+    }),
+  );
 });

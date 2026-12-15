@@ -46,6 +46,7 @@ import { ControlSignals } from "./control-signals";
 import { ExecuteToolGuards } from "./guards";
 import { PendingCalls } from "./pending-calls";
 import { validateRemoteCliInput } from "./remote-cli-validate";
+import { recordRemoteDispatchReceipt } from "./remote-dispatch-timing";
 import { ResultSignals } from "./result-signals";
 import { generateTaskId } from "./task-id";
 import { callToolDirect } from "./transport/direct";
@@ -879,6 +880,7 @@ export class RemoteDispatch {
       | null
       | { loss: KeyedSignalLoss }
       | "caller-aborted";
+    let waitStartedAt: number | undefined;
     try {
       // Do not dispatch a job if its result cannot reach this process.
       const preflightLoss = await Promise.race([
@@ -935,6 +937,7 @@ export class RemoteDispatch {
         return stopCancelledWait("awaiting-result");
       }
 
+      waitStartedAt = performance.now();
       const timeoutSignal = new Promise<null>((resolve) => {
         inlineTimer = setTimeout(() => resolve(null), inlineTimeoutMs);
       });
@@ -956,6 +959,27 @@ export class RemoteDispatch {
       clearTimeout(inlineTimer);
       callerSignal.removeEventListener("abort", onCallerAbort);
       resultSub.cancel();
+    }
+    if (waitStartedAt !== undefined) {
+      // Whose time a long tool step was: the peer's answer, its silence past
+      // the inline wait, or a lost result channel (turn-timing.ts).
+      recordRemoteDispatchReceipt(toolExecutionContext.callerToolCallId, {
+        instanceId,
+        outcome:
+          raced === "caller-aborted"
+            ? "cancelled"
+            : raced === null
+              ? "wait-upgraded"
+              : "loss" in raced
+                ? "result-channel-lost"
+                : raced.status === "failed"
+                  ? "failed"
+                  : "result",
+        requestTransport: connInfo.transportMode,
+        resultTransport: connInfo.remoteTransportMode,
+        inlineTimeoutMs,
+        waitMs: Math.round(performance.now() - waitStartedAt),
+      });
     }
     if (raced === "caller-aborted") {
       return stopCancelledWait("awaiting-result");

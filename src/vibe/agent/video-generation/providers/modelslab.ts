@@ -18,6 +18,7 @@ import {
   ImageProviderFailureKind,
 } from "../../image-generation/provider-error";
 import { readDeliveredMedia } from "../../shared/delivered-media";
+import type { MediaProviderAttempt } from "../../shared/media-tool-timing";
 import { pollDelay } from "../../shared/poll-delay";
 import {
   extractHeaderRequestId,
@@ -422,6 +423,11 @@ export async function generateVideoWithModelsLab(params: {
         videoUrl: string;
         videoBuffer: Buffer;
         providerJobId?: string;
+        /**
+         * Where the job's time went (submit, ETA, polls), so a slow-turn
+         * warning can tell the vendor's queue from our polling.
+         */
+        jobTiming: NonNullable<MediaProviderAttempt["jobTiming"]>;
       }
     | ModelsLabVideoPolicyRefusal
   >
@@ -542,6 +548,16 @@ export async function generateVideoWithModelsLab(params: {
         errorType: ErrorResponseTypes.BAD_REQUEST,
       });
     }
+    const jobTiming: NonNullable<MediaProviderAttempt["jobTiming"]> = {
+      submitMs: 0,
+      pollDelayMs: 0,
+      pollRequestMs: 0,
+      pollCount: 0,
+      failedPollCount: 0,
+      initialEtaSeconds: null,
+      providerGenerationTime: null,
+    };
+    const submitStartedAt = performance.now();
     const submitResponse = await fetchImpl(request.endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -598,6 +614,8 @@ export async function generateVideoWithModelsLab(params: {
     const result = modelsLabVideoResponseSchema.parse(
       await submitResponse.json(),
     );
+    jobTiming.submitMs = Math.round(performance.now() - submitStartedAt);
+    jobTiming.initialEtaSeconds = result.eta ?? null;
     const providerJobId = extractModelsLabJobId(
       result.id,
       result.fetch_result,
@@ -641,6 +659,7 @@ export async function generateVideoWithModelsLab(params: {
           videoUrl: submittedVideoUrl,
           videoBuffer,
           providerJobId,
+          jobTiming,
         });
       }
     }
@@ -676,7 +695,9 @@ export async function generateVideoWithModelsLab(params: {
             errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
           });
         }
+        const delayStartedAt = performance.now();
         await pollDelay(POLL_INTERVAL_MS, lastResponse, signal);
+        jobTiming.pollDelayMs += Math.round(performance.now() - delayStartedAt);
         if (signal?.aborted) {
           return fail({
             message: t("post.errors.requestAborted"),
@@ -684,16 +705,22 @@ export async function generateVideoWithModelsLab(params: {
           });
         }
 
+        const pollRequestStartedAt = performance.now();
         const pollResponse = await fetchImpl(fetchUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ key: agentEnv.MODELSLAB_API_KEY }),
           signal,
         });
+        jobTiming.pollRequestMs += Math.round(
+          performance.now() - pollRequestStartedAt,
+        );
+        jobTiming.pollCount++;
         lastResponse = pollResponse;
 
         if (!pollResponse.ok) {
           pollHttpFailures++;
+          jobTiming.failedPollCount++;
           logger.debug("[ModelsLab Video] Poll request failed, retrying", {
             status: pollResponse.status,
             attempt: attempt + 1,
@@ -768,6 +795,7 @@ export async function generateVideoWithModelsLab(params: {
               videoUrl,
               videoBuffer,
               providerJobId: finalJobId,
+              jobTiming,
             });
           }
         }
@@ -784,6 +812,7 @@ export async function generateVideoWithModelsLab(params: {
                 videoUrl: futureUrl,
                 videoBuffer,
                 providerJobId: finalJobId,
+                jobTiming,
               });
             }
           }
@@ -803,6 +832,7 @@ export async function generateVideoWithModelsLab(params: {
             videoUrl: futureUrl,
             videoBuffer,
             providerJobId: finalJobId,
+            jobTiming,
           });
         }
       }

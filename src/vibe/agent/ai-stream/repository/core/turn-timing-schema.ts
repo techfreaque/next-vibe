@@ -78,6 +78,26 @@ export const turnTimingSchema = z.object({
       // The slowest tool was dispatched to a connected peer instance, so its
       // time is the peer's (a 90 s inline wait that ran out), not ours.
       longestToolRemote: z.boolean().optional(),
+      /**
+       * How the peer dispatch ended: its answer, no answer inside the inline
+       * wait (parked for a late result), a lost result channel or a stop.
+       */
+      longestToolRemoteDispatch: z
+        .object({
+          instanceId: z.string(),
+          outcome: z.enum([
+            "result",
+            "failed",
+            "wait-upgraded",
+            "result-channel-lost",
+            "cancelled",
+          ]),
+          requestTransport: z.string(),
+          resultTransport: z.string().nullable(),
+          inlineTimeoutMs: ms,
+          waitMs: ms,
+        })
+        .optional(),
       longestToolOutcome: z
         .enum(["sdk-error", "endpoint-error", "result"])
         .optional(),
