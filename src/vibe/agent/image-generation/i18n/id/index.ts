@@ -54,6 +54,8 @@ export const translations: typeof enTranslations = {
       placeholder: "https://example.com/image.jpg",
     },
     download: "Unduh",
+    slowProvider:
+      "{{vendor}} sedang lebih lambat dari biasanya. Gambarmu masih dalam antrean dan akan muncul di sini begitu selesai.",
     dimensionSeparator: "×",
     backButton: {
       label: "Kembali",
@@ -81,6 +83,7 @@ export const translations: typeof enTranslations = {
       width: "Lebar (px)",
       height: "Tinggi (px)",
       outputAspectRatio: "Rasio aspek",
+      slowProvider: "Penyedia lambat",
     },
     errors: {
       promptTooLong:

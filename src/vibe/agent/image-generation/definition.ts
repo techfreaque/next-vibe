@@ -209,6 +209,17 @@ const { POST } = createEndpoint({
         label: "post.response.jobId",
         schema: z.string().optional(),
       }),
+      /**
+       * Only in the partial result while a provider job runs past its slow
+       * point: which vendor is slow and how long the job has waited so far.
+       */
+      slowProvider: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.response.slowProvider",
+        schema: z
+          .object({ vendor: z.string(), waitedSeconds: z.number() })
+          .optional(),
+      }),
     },
   }),
 

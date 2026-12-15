@@ -16,6 +16,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../env";
+import {
+  markRetryableElsewhere,
+  type SlowProviderJob,
+} from "../../shared/media-route-failover";
 import type { MediaProviderAttempt } from "../../shared/media-tool-timing";
 import { pollDelay } from "../../shared/poll-delay";
 import { extractModelsLabJobId } from "../../shared/provider-job-id";
@@ -199,7 +203,7 @@ type AttemptOutcome =
     }
   | {
       kind: "retryable";
-      result: ResponseType<ModelsLabImageResult>;
+      result: ErrorResponseType;
       evidence: ModelsLabAttemptEvidence;
     };
 
@@ -212,6 +216,14 @@ export async function generateImageWithModelsLab(params: {
   aspectRatio?: string;
   inputMediaUrl?: string;
   onProviderJobId?: (providerJobId: string) => void;
+  /**
+   * Another usable route serves this model on this instance: a provider-side
+   * job failure goes back to the repository (marked retryable elsewhere)
+   * instead of a resubmit to the same ModelsLab queue.
+   */
+  nextRouteAvailable?: boolean;
+  /** Called once when a job passes the slow point while polling continues. */
+  onSlowJob?: (job: SlowProviderJob) => void;
   /** Fixture-aware fetch bound once per generation (see createFixtureFetch). */
   fetchImpl: typeof globalThis.fetch;
 }): Promise<ResponseType<ModelsLabImageResult>> {
@@ -224,6 +236,8 @@ export async function generateImageWithModelsLab(params: {
     aspectRatio,
     inputMediaUrl,
     onProviderJobId,
+    nextRouteAvailable,
+    onSlowJob,
     fetchImpl,
   } = params;
   const { t } = scopedTranslation.scopedT(locale);
@@ -651,6 +665,11 @@ export async function generateImageWithModelsLab(params: {
         // The former cap only marks when to report slowness.
         if (attempt >= SLOW_JOB_POLL && !reportedSlowJob) {
           reportedSlowJob = true;
+          onSlowJob?.({
+            vendor: "ModelsLab",
+            elapsedMs: Math.round(performance.now() - startedAt),
+            jobId: submittedJobId ?? null,
+          });
           logger.warn(
             "[ModelsLab Image] Job still processing after the poll window",
             {
@@ -772,6 +791,23 @@ export async function generateImageWithModelsLab(params: {
     if (signal?.aborted) {
       return aborted();
     }
+    if (nextRouteAvailable) {
+      // Another vendor serves this model here: a fresh ModelsLab job can hang
+      // in the same queue for another ~20 min (prod 2026-12-15 z-image-base),
+      // so the repository moves on to the next route instead.
+      logger.info(
+        "[ModelsLab Image] Provider-side job failure, next route takes over",
+        {
+          providerModel,
+          outcome: "failover-to-next-route",
+          attempts: [first.evidence],
+          elapsedMs: Math.round(performance.now() - startedAt),
+        },
+      );
+      return markRetryableElsewhere(first.result, [
+        { provider: "ModelsLab", ...first.evidence },
+      ]);
+    }
     // "provider_error" / "Request failed, try new API call" is ModelsLab's
     // upstream (e.g. BlackForestLabs) failing this one job, not our request:
     // a fresh submit usually works (prod 2026-11-29, flux-pro-1.1). Nothing
@@ -800,8 +836,8 @@ export async function generateImageWithModelsLab(params: {
     logger.error("[ModelsLab Image] Generation failed after retry", {
       providerModel,
       outcome: "exhausted",
-      // No other provider serves this model on this instance: the model
-      // definition's alternative routes are picked by the repository.
+      // No other usable route serves this model on this instance (else the
+      // first failure went back to the repository for its next route).
       attempts,
       elapsedMs: Math.round(performance.now() - startedAt),
     });

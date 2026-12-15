@@ -7,6 +7,10 @@ import { NextRequest } from "next-vibe/ui/lib/request";
 import { z } from "zod";
 
 import { agentEnv } from "../../env";
+import {
+  providerJobFailures,
+  type SlowProviderJob,
+} from "../../shared/media-route-failover";
 import { ApiProvider } from "../../models/models";
 import { imageGenModelDefinitions } from "../models";
 import {
@@ -39,6 +43,8 @@ function run(
     aspectRatio?: string;
     inputMediaUrl?: string;
     signal?: AbortSignal;
+    nextRouteAvailable?: boolean;
+    onSlowJob?: (job: SlowProviderJob) => void;
   } = {},
 ): {
   result: ReturnType<typeof generateImageWithModelsLab>;
@@ -385,15 +391,16 @@ test("reports a rejected poll request without polling again or resubmitting", as
   );
 });
 
-test("warns about a slow job and delivers it when ModelsLab finishes", async () => {
+test("warns about a slow job, tells the user once and delivers it when ModelsLab finishes", async () => {
   using warning = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const slowJobs: SlowProviderJob[] = [];
   const { result, calls } = run("z-image-base", [
     mockResponse({ status: "processing", id: 123, eta: 30 }),
     ...Array.from({ length: 40 }, () =>
       mockResponse({ status: "processing", id: 123, eta: "80" }),
     ),
     mockResponse({ status: "success", id: 123, output: [IMAGE] }),
-  ]);
+  ], { onSlowJob: (job) => slowJobs.push(job) });
   expect(await result).toMatchObject({
     success: true,
     data: { imageUrl: IMAGE, providerJobId: "123" },
@@ -401,6 +408,10 @@ test("warns about a slow job and delivers it when ModelsLab finishes", async () 
   expect(calls.map(({ url }) => url)).toEqual([
     `${API}/v6/images/text2img`,
     ...Array.from({ length: 41 }, () => `${API}/v6/images/fetch/123`),
+  ]);
+  // The user-facing notice fires once, at the slow point, naming the vendor.
+  expect(slowJobs).toEqual([
+    expect.objectContaining({ vendor: "ModelsLab", jobId: "123" }),
   ]);
   expect(warning).toHaveBeenCalledTimes(1);
   expect(warning).toHaveBeenCalledWith(
@@ -534,6 +545,67 @@ test("resubmits once after a provider-side poll failure and logs the recovery", 
         }),
       ],
     }),
+  );
+});
+
+test("hands a provider-side poll failure back when another route serves the model", async () => {
+  using info = spyOn(logger, "info").mockImplementation(() => undefined);
+  using error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const { result, calls } = run(
+    "z-image-base",
+    [
+      mockResponse({ status: "processing", id: 123, eta: 80 }),
+      mockResponse({
+        status: "failed",
+        message: "Request failed, try new API call",
+      }),
+    ],
+    { nextRouteAvailable: true },
+  );
+  const response = await result;
+  expect(response.success).toBe(false);
+  // No second ModelsLab job: the repository runs the next route.
+  expect(calls.map(({ url }) => url)).toEqual([
+    `${API}/v6/images/text2img`,
+    `${API}/v6/images/fetch/123`,
+  ]);
+  expect(response.success ? undefined : providerJobFailures(response)).toEqual([
+    expect.objectContaining({
+      provider: "ModelsLab",
+      stage: "poll",
+      status: "failed",
+      jobId: "123",
+      pollAttempt: 1,
+    }),
+  ]);
+  expect(error).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith(
+    "[ModelsLab Image] Provider-side job failure, next route takes over",
+    expect.objectContaining({ outcome: "failover-to-next-route" }),
+  );
+});
+
+test("keeps a content refusal final even when another route exists", async () => {
+  const { result, calls } = run(
+    "flux-pro-1.1",
+    [
+      Response.json(
+        {
+          status: "error",
+          code: "provider_error",
+          message:
+            "For image generation, please try using models that support broader content capabilities, such as Qwen Image Edit or SDXL Facegen.",
+        },
+        { status: 400 },
+      ),
+    ],
+    { nextRouteAvailable: true },
+  );
+  const response = await result;
+  expect(response.success).toBe(false);
+  expect(calls).toHaveLength(1);
+  expect(response.success ? undefined : providerJobFailures(response)).toBe(
+    undefined,
   );
 });
 

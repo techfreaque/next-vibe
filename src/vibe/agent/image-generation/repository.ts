@@ -84,6 +84,10 @@ import {
   resolveMediaReference,
 } from "../shared/media-generation";
 import {
+  providerJobFailures,
+  type SlowProviderJob,
+} from "../shared/media-route-failover";
+import {
   type MediaProviderAttempt,
   recordMediaToolTiming,
 } from "../shared/media-tool-timing";
@@ -330,8 +334,11 @@ function isImageRouteOutage(
     httpFailureSource(result)?.denialCode !== "modelslab-request-aborted" &&
     result.errorType?.errorKey ===
       ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey &&
-    classifyImageProviderError(result.message) ===
-      ImageProviderFailureKind.OUTAGE
+    // A polled job the provider failed on its side (handed back by the
+    // adapter instead of a resubmit), or an outage in the provider's words.
+    (providerJobFailures(result) !== undefined ||
+      classifyImageProviderError(result.message) ===
+        ImageProviderFailureKind.OUTAGE)
   );
 }
 
@@ -609,11 +616,60 @@ export class ImageGenerationRepository {
         inputMediaUrl = reference.data;
       }
 
+      // Same-model routes that can take over when the provider of this
+      // route is DOWN or fails a polled job on its side. A remote unbottled
+      // instance is another wallet and another price, never an in-flight
+      // failover target (on a hosting instance without an inference
+      // connection it is not available either).
+      const failoverRoutes: Array<
+        ModelOptionImageBased & { id: ImageGenModelId }
+      > = [];
+      const catalogRoutes = getImageGenRoutes(imageModel.id);
+      if (catalogRoutes.length > 1) {
+        const environment = await getEnvAvailability();
+        for (const alternate of catalogRoutes) {
+          if (
+            isModelOptionImageBased(alternate) &&
+            alternate.apiProvider !== ApiProvider.UNBOTTLED &&
+            alternate.apiProvider !== imageModel.apiProvider &&
+            !failoverRoutes.some(
+              (route) => route.apiProvider === alternate.apiProvider,
+            ) &&
+            isModelProviderAvailable(alternate, environment) &&
+            (alternate.supportedSizes === undefined ||
+              alternate.supportedSizes.length === 0 ||
+              alternate.supportedSizes.includes(size))
+          ) {
+            failoverRoutes.push(alternate);
+          }
+        }
+      }
+
+      // The user sees which vendor is slow while the tool keeps waiting
+      // (chat tool card; the job is never given up on a clock).
+      const onSlowJob = (job: SlowProviderJob): void => {
+        void toolExecutionContext
+          .emitPartialToolResult?.({
+            slowProvider: {
+              vendor: job.vendor,
+              waitedSeconds: Math.round(job.elapsedMs / 1000),
+            },
+          })
+          .catch((error: Error) => {
+            logger.warn("[ImageGen] Could not show the slow-provider notice", {
+              vendor: job.vendor,
+              providerJobId: job.jobId,
+              error: error.message,
+            });
+          });
+      };
+
       const dispatchedAt = new Date();
       const providerStartedAt = performance.now();
       const dispatchRoute = async (
         target: ModelOptionImageBased & { id: ImageGenModelId },
         targetAspectRatio: string | undefined,
+        nextRouteAvailable: boolean,
       ): Promise<ImageRouteResult> => {
         switch (target.apiProvider) {
           case ApiProvider.MODELSLAB:
@@ -623,6 +679,8 @@ export class ImageGenerationRepository {
               aspectRatio: targetAspectRatio,
               inputMediaUrl,
               onProviderJobId,
+              nextRouteAvailable,
+              onSlowJob,
               logger,
               locale,
               signal: toolExecutionContext.abortSignal,
@@ -748,13 +806,18 @@ export class ImageGenerationRepository {
       };
 
       // Same-model route failover: when the provider of this route is DOWN
-      // (5xx, timeout, model unavailable, overload), the same model runs on
-      // its next catalog route. Never on a refusal (a success with refusal),
-      // a user/input error or a caller abort. The user pays the price quoted
-      // for the model; the ledger records the route that served it.
+      // (5xx, timeout, model unavailable, overload) or failed a polled job on
+      // its side, the same model runs on its next catalog route. Never on a
+      // refusal (a success with refusal), a user/input error or a caller
+      // abort. The user pays the price quoted for the model; the ledger
+      // records the route that served it.
       let imageRoute = imageModel;
       let routeAspectRatio = aspectRatio;
-      let generationResult = await dispatchRoute(imageModel, aspectRatio);
+      let generationResult = await dispatchRoute(
+        imageModel,
+        aspectRatio,
+        failoverRoutes.length > 0,
+      );
       if (
         isImageRouteOutage(
           generationResult,
@@ -762,22 +825,7 @@ export class ImageGenerationRepository {
           toolExecutionContext.abortSignal,
         )
       ) {
-        const environment = await getEnvAvailability();
-        for (const alternate of getImageGenRoutes(imageModel.id)) {
-          // A remote unbottled instance is another wallet and another
-          // price, never an in-flight failover target.
-          if (
-            !isModelOptionImageBased(alternate) ||
-            alternate.apiProvider === ApiProvider.UNBOTTLED ||
-            alternate.apiProvider === imageRoute.apiProvider ||
-            alternate.apiProvider === imageModel.apiProvider ||
-            !isModelProviderAvailable(alternate, environment) ||
-            (alternate.supportedSizes !== undefined &&
-              alternate.supportedSizes.length > 0 &&
-              !alternate.supportedSizes.includes(size))
-          ) {
-            continue;
-          }
+        for (const [routeIndex, alternate] of failoverRoutes.entries()) {
           const failed = generationResult;
           const alternateAspectRatio =
             data.aspectRatio &&
@@ -791,19 +839,35 @@ export class ImageGenerationRepository {
                 )
               : undefined;
           const failedRoute = imageRoute;
+          const failoverStartedAt = performance.now();
           generationResult = await dispatchRoute(
             alternate,
             alternateAspectRatio,
+            routeIndex + 1 < failoverRoutes.length,
           );
           imageRoute = alternate;
           routeAspectRatio = alternateAspectRatio;
-          // The failed route stays an error naming its vendor, recovered or not.
+          // The failed route stays an error naming its vendor, recovered or
+          // not (provider failures stay errors after a recovery, 2026-12-11).
           logger.error(
             "[ImageGen] Provider route failed - same model retried on the next route",
             {
               model: imageModel.id,
               failedProvider: failedRoute.apiProvider,
               failedProviderModel: failedRoute.providerModel,
+              // Job id, stage, status and elapsed time of the failed job(s).
+              failedJobs: failed.success
+                ? null
+                : (providerJobFailures(failed) ?? null),
+              failedRouteElapsedMs: Math.round(
+                failoverStartedAt - providerStartedAt,
+              ),
+              failoverElapsedMs: Math.round(
+                performance.now() - failoverStartedAt,
+              ),
+              servingRoute: generationResult.success
+                ? `${alternate.apiProvider}:${alternate.providerModel}`
+                : null,
               failoverProvider: alternate.apiProvider,
               failoverProviderModel: alternate.providerModel,
               recovered: generationResult.success,

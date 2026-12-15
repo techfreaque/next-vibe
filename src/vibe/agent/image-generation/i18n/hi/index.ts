@@ -54,6 +54,8 @@ export const translations: typeof enTranslations = {
       placeholder: "https://example.com/image.jpg",
     },
     download: "डाउनलोड करें",
+    slowProvider:
+      "{{vendor}} अभी सामान्य से धीमा चल रहा है। आपकी इमेज अभी उसकी कतार में है और तैयार होते ही यहाँ दिख जाएगी।",
     dimensionSeparator: "×",
     backButton: {
       label: "वापस",
@@ -81,6 +83,7 @@ export const translations: typeof enTranslations = {
       width: "चौड़ाई (px)",
       height: "ऊँचाई (px)",
       outputAspectRatio: "एस्पेक्ट रेशियो",
+      slowProvider: "धीमा प्रदाता",
     },
     errors: {
       promptTooLong:

@@ -54,6 +54,8 @@ export const translations: typeof enTranslations = {
       placeholder: "https://example.com/image.jpg",
     },
     download: "Stiahnuť",
+    slowProvider:
+      "{{vendor}} je teraz pomalší ako zvyčajne. Tvoj obrázok ešte čaká v rade a zobrazí sa tu hneď, ako bude hotový.",
     dimensionSeparator: "×",
     backButton: {
       label: "Späť",
@@ -81,6 +83,7 @@ export const translations: typeof enTranslations = {
       width: "Šírka (px)",
       height: "Výška (px)",
       outputAspectRatio: "Pomer strán",
+      slowProvider: "Pomalý poskytovateľ",
     },
     errors: {
       promptTooLong:

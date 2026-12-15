@@ -18,6 +18,7 @@ import {
   ImageProviderFailureKind,
 } from "../../image-generation/provider-error";
 import { readDeliveredMedia } from "../../shared/delivered-media";
+import { markRetryableElsewhere } from "../../shared/media-route-failover";
 import type { MediaProviderAttempt } from "../../shared/media-tool-timing";
 import { pollDelay } from "../../shared/poll-delay";
 import {
@@ -415,6 +416,12 @@ export async function generateVideoWithModelsLab(params: {
   resolution?: string;
   inputImageUrl?: string;
   onProviderJobId?: (providerJobId: string) => void;
+  /**
+   * Another usable route serves this model on this instance: a job ModelsLab
+   * failed on its side is handed back (marked retryable elsewhere) and logged
+   * as a handoff; the repository logs the failed route as the error.
+   */
+  nextRouteAvailable?: boolean;
   /** Fixture-aware fetch bound once per generation (see createFixtureFetch). */
   fetchImpl: typeof globalThis.fetch;
 }): Promise<
@@ -444,6 +451,7 @@ export async function generateVideoWithModelsLab(params: {
     resolution,
     inputImageUrl,
     onProviderJobId,
+    nextRouteAvailable,
     fetchImpl,
   } = params;
   const { t } = scopedTranslation.scopedT(locale);
@@ -757,7 +765,7 @@ export async function generateVideoWithModelsLab(params: {
               httpStatus: pollResponse.status,
             });
           }
-          logger.error("[ModelsLab Video] Job terminal failure", {
+          const terminalEvidence = {
             providerJobId: finalJobId ?? null,
             providerModel,
             providerStatus: pollResult.status,
@@ -772,13 +780,41 @@ export async function generateVideoWithModelsLab(params: {
             proxyUrlCount,
             futureUrlCount: pollResult.future_links?.length ?? 0,
             downloadEvidence,
-          });
-          return fail({
-            message: pollResult.message
-              ? t("post.errors.generationFailed", { error: pollResult.message })
-              : t("post.errors.generationFailedUnknown"),
-            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-          });
+          };
+          if (nextRouteAvailable) {
+            logger.info(
+              "[ModelsLab Video] Provider-side job failure, next route takes over",
+              { ...terminalEvidence, outcome: "failover-to-next-route" },
+            );
+          } else {
+            logger.error(
+              "[ModelsLab Video] Job terminal failure",
+              terminalEvidence,
+            );
+          }
+          return markRetryableElsewhere(
+            fail({
+              message: pollResult.message
+                ? t("post.errors.generationFailed", {
+                    error: pollResult.message,
+                  })
+                : t("post.errors.generationFailedUnknown"),
+              errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+            }),
+            [
+              {
+                provider: "ModelsLab",
+                stage: "poll",
+                httpStatus: pollResponse.status,
+                status: pollResult.status,
+                code: null,
+                message: pollResult.message ?? null,
+                jobId: finalJobId ?? null,
+                pollAttempt: attempt + 1,
+                elapsedMs: Date.now() - pollStartedAt,
+              },
+            ],
+          );
         }
         lastJobStatus =
           pollResult.status === "success" || pollResult.status === "processing"

@@ -31,6 +31,7 @@ import {
 } from "../ai-stream/provider-costs/recorder";
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import { getStorageAdapter } from "../chat/storage/index";
+import { getEnvAvailability } from "../env-availability";
 import { ASPECT_RATIO_AUTO } from "../image-generation/aspect-ratio";
 import {
   classifyImageProviderError,
@@ -55,7 +56,7 @@ import {
   mediaRefusalCredits,
   mediaRefusalProvider,
 } from "../models/media-refusal";
-import { ApiProvider } from "../models/models";
+import { ApiProvider, isModelProviderAvailable } from "../models/models";
 import { formatPromptChars } from "../models/prompt-limits";
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
 import { aimlapiSafetyIdentifier } from "../shared/aimlapi-safety-identifier";
@@ -70,6 +71,7 @@ import {
   keepsExplicitMediaModel,
   resolveMediaReference,
 } from "../shared/media-generation";
+import { providerJobFailures } from "../shared/media-route-failover";
 import {
   type MediaProviderAttempt,
   recordMediaToolTiming,
@@ -85,6 +87,7 @@ import type { VideoGenerationT } from "./i18n";
 import {
   filterVideoGenModels,
   getVideoGenModelById,
+  getVideoGenRoutes,
   isRetiredVideoModel,
   resolveVideoGenRouteForImageInput,
   resolveVideoRequest,
@@ -216,6 +219,49 @@ function resolveSeedImageUrl(
   )?.url;
 }
 
+/**
+ * A provider-side failure that another route of the same model can serve:
+ * a polled job the provider failed on its side (handed back by the adapter)
+ * or an outage in the provider's words. Never a refusal, an input error, a
+ * caller abort or a remote instance's own verdict (same rule as images).
+ */
+function isVideoRouteOutage(
+  result: ResponseType<GeneratedVideo>,
+  route: VideoGenModelOption,
+  signal: AbortSignal | undefined,
+): boolean {
+  return (
+    !result.success &&
+    !signal?.aborted &&
+    route.apiProvider !== ApiProvider.UNBOTTLED &&
+    result.errorType?.errorKey ===
+      ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey &&
+    (providerJobFailures(result) !== undefined ||
+      classifyImageProviderError(result.message) ===
+        ImageProviderFailureKind.OUTAGE)
+  );
+}
+
+/** Nearest ratio a route supports (unchanged when it lists none). */
+function snapVideoAspectRatio(
+  ratio: string | undefined,
+  supported: readonly string[] | undefined,
+): string | undefined {
+  if (!ratio || !supported || supported.length === 0) {
+    return ratio;
+  }
+  if (supported.includes(ratio)) {
+    return ratio;
+  }
+  const target = parseAspectRatio(ratio);
+  return supported.reduce((prev, curr) =>
+    Math.abs(parseAspectRatio(curr) - target) <
+    Math.abs(parseAspectRatio(prev) - target)
+      ? curr
+      : prev,
+  );
+}
+
 export class VideoGenerationRepository {
   private static unsupportedReference(
     url: string,
@@ -302,9 +348,9 @@ export class VideoGenerationRepository {
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     }
-    let videoModel = getVideoGenModelById(data.model);
+    const catalogModel = getVideoGenModelById(data.model);
 
-    if (!videoModel) {
+    if (!catalogModel) {
       return fail({
         message: isRetiredVideoModel(data.model)
           ? t("post.errors.modelDiscontinued", {
@@ -314,6 +360,9 @@ export class VideoGenerationRepository {
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     }
+    // Typed without undefined: closures below read the serving route after
+    // a same-model failover reassigns it.
+    let videoModel: VideoGenModelOption = catalogModel;
 
     // Modality-aware resolution: image-to-video needs an image-capable route.
     // The model usually comes from the favorite's videoGenModelSelection —
@@ -617,9 +666,74 @@ export class VideoGenerationRepository {
         referenceMs = Math.round(performance.now() - referenceStartedAt);
       }
 
+      // Same-model routes that can take over when this route's provider is
+      // down or fails a polled job on its side: same clip length, the
+      // requested resolution and every reference kind. A remote unbottled
+      // instance is another wallet and price, never an in-flight target.
+      const failoverRoutes: Array<{
+        route: VideoGenModelOption;
+        aspectRatio: string | undefined;
+        resolution: string | undefined;
+        catalogProviderCredits: number;
+      }> = [];
+      const catalogRoutes = getVideoGenRoutes(videoModel.id);
+      if (catalogRoutes.length > 1) {
+        const environment = await getEnvAvailability();
+        const referenceInputs = (resolvedFrameReferences ?? []).map((frame) => {
+          const kind = detectMediaKind(frame.url);
+          return kind === "image_url"
+            ? "image"
+            : kind === "video_url"
+              ? "video"
+              : "audio";
+        });
+        for (const alternate of catalogRoutes) {
+          if (
+            alternate.apiProvider === ApiProvider.UNBOTTLED ||
+            alternate.apiProvider === videoModel.apiProvider ||
+            failoverRoutes.some(
+              (entry) => entry.route.apiProvider === alternate.apiProvider,
+            ) ||
+            (alternate.adminOnly === true && videoModel.adminOnly !== true) ||
+            !isModelProviderAvailable(alternate, environment) ||
+            (!resolvedSeedImageUrl && !alternate.inputs.includes("text")) ||
+            (resolvedSeedImageUrl !== undefined &&
+              !alternate.inputs.includes("image")) ||
+            referenceInputs.some((input) => !alternate.inputs.includes(input))
+          ) {
+            continue;
+          }
+          const alternateRequest = resolveVideoRequest(alternate, data);
+          if (
+            alternateRequest.durationSeconds !== durationSeconds ||
+            alternateRequest.requiresEightSeconds !== requiresEightSeconds ||
+            (data.resolution !== undefined &&
+              alternate.supportedResolutions !== undefined &&
+              alternate.supportedResolutions.length > 0 &&
+              !alternate.supportedResolutions.includes(data.resolution))
+          ) {
+            continue;
+          }
+          failoverRoutes.push({
+            route: alternate,
+            aspectRatio: snapVideoAspectRatio(
+              requestedRatio,
+              alternate.supportedAspectRatios,
+            ),
+            resolution: alternateRequest.resolution,
+            catalogProviderCredits: alternateRequest.catalogProviderCredits,
+          });
+        }
+      }
+      const quotedVideoModel = videoModel;
+      let routeResolution = resolution;
+      let routeCatalogProviderCredits = catalogProviderCredits;
+      let failoverIndex = 0;
+
       let generationResult: ResponseType<GeneratedVideo>;
       await onProgress?.("running");
       const providerStartedAt = performance.now();
+      let routeStartedAt = providerStartedAt;
       const buildAttempt = (
         requestId: string | null | undefined,
         extra?: Partial<MediaProviderAttempt>,
@@ -632,241 +746,301 @@ export class VideoGenerationRepository {
         )?.[0],
         ...extra,
       });
-      switch (videoModel.apiProvider) {
-        case ApiProvider.MODELSLAB: {
-          const result = await generateVideoWithModelsLab({
-            providerModel: videoModel.providerModel,
-            prompt: data.prompt,
-            durationSeconds,
-            aspectRatio: aspectRatio,
-            resolution,
-            inputImageUrl: resolvedSeedImageUrl,
-            signal: toolExecutionContext.abortSignal,
-            onProviderJobId,
-            logger,
-            locale,
-            fetchImpl,
-          });
-          if (!result.success) {
-            generationResult = result;
-            break;
-          }
-          const { data: providerResult } = result;
-          if (!("policyRefused" in providerResult)) {
-            generationResult = success(providerResult);
-            break;
-          }
-          providerAttempt = buildAttempt(providerResult.providerJobId, {
-            outcome: "content-refusal",
-          });
-          const evidence = {
-            model: videoModel.id,
-            providerModel: videoModel.providerModel,
-            stage: providerResult.stage,
-            providerJobId: providerResult.providerJobId,
-            httpStatus: providerResult.httpStatus,
-          };
-          const refusal = withHttpFailureSource(
-            logger,
-            fail({
-              message: t(
-                platform === Platform.AI ||
-                  toolExecutionContext.currentToolMessageId
-                  ? "post.errors.providerPolicyRefusedTool"
-                  : "post.errors.providerPolicyRefused",
-              ),
-              errorType: ErrorResponseTypes.BAD_REQUEST,
-            }),
-            "handler-result",
-            "video-provider-content-rejected",
-            evidence,
-          );
-          logger.info(
-            OperationalOutcome.MODELSLAB_VIDEO_POLICY_REFUSED,
-            evidence,
-          );
-          markHttpRefusalReported(refusal);
-          return refusal;
-        }
-
-        case ApiProvider.UNBOTTLED:
-          generationResult = await generateVideoWithUnbottled({
-            // The remote instance cannot read our storage: send the resolved
-            // references (data URIs for own files), never our portable paths.
-            input: {
-              ...data,
-              aspectRatio: requestedRatio,
-              resolution,
-              saveToStudio: undefined,
-              quotedCredits: undefined,
-              frameReferences: resolvedFrameReferences ?? data.frameReferences,
-            },
-            user,
-            locale,
-            logger,
-            toolExecutionContext,
-            platform,
-          });
-          break;
-
-        case ApiProvider.OPENROUTER: {
-          const result = await generateVideoWithOpenRouter({
-            providerModel: videoModel.providerModel,
-            prompt: data.prompt,
-            durationSeconds: durationSeconds,
-            aspectRatio: aspectRatio,
-            resolution,
-            frameReferences: resolvedFrameReferences,
-            negativePrompt: data.negativePrompt,
-
-            generateAudio: videoModel.generateAudio ?? false,
-            supportedFrameImages: videoModel.supportedFrameImages,
-            allowedPassthroughParameters:
-              videoModel.allowedPassthroughParameters,
-            onProviderJobId,
-            logger,
-            locale,
-            // Records the job from submit to its terminal poll (id + cost).
-            fetchImpl: trackOpenRouterFetch(fetchImpl, {
+      // Same-model route failover: a route whose provider is down or failed
+      // the polled job on its side hands the request to the next usable
+      // route (see failoverRoutes). The user pays the quoted price; the
+      // ledger records the route that served the clip.
+      for (;;) {
+        switch (videoModel.apiProvider) {
+          case ApiProvider.MODELSLAB: {
+            const result = await generateVideoWithModelsLab({
+              providerModel: videoModel.providerModel,
+              prompt: data.prompt,
+              durationSeconds,
+              aspectRatio: aspectRatio,
+              resolution: routeResolution,
+              inputImageUrl: resolvedSeedImageUrl,
+              signal: toolExecutionContext.abortSignal,
+              onProviderJobId,
+              nextRouteAvailable: failoverIndex < failoverRoutes.length,
               logger,
-              modelId: videoModel.id,
-              threadId: toolExecutionContext.threadId,
-              messageId: toolExecutionContext.aiMessageId,
-            }),
-          });
-          if (!result.success) {
-            generationResult = result;
-            break;
-          }
-          const { data: providerResult } = result;
-          if (!("policyRefused" in providerResult)) {
-            generationResult = success(providerResult);
-            break;
-          }
-          providerAttempt = buildAttempt(
-            providerResult.providerJobId ?? providerResult.providerRequestId,
-            { outcome: "content-refusal" },
-          );
-          const evidence = {
-            model: videoModel.id,
-            providerModel: videoModel.providerModel,
-            stage: providerResult.stage,
-            providerJobId: providerResult.providerJobId,
-            providerRequestId: providerResult.providerRequestId,
-            httpStatus: providerResult.httpStatus,
-            policySubject: providerResult.policySubject ?? null,
-          };
-          const upstreamCostUsd = providerResult.upstreamCostUsd ?? 0;
-          const refusalCredits = mediaRefusalCredits(
-            upstreamCostUsd,
-            videoModel.apiProvider,
-          );
-          let chargedMessage;
-          if (refusalCredits > 0) {
-            const deduction = await deductMediaCredits(
-              user,
-              refusalCredits,
-              VIDEO_GEN_ALIAS,
               locale,
-              logger,
-              tCredits,
-              {
-                modelId: videoModel.id,
-                apiProvider: videoModel.apiProvider,
-                providerJobId: providerResult.providerJobId ?? undefined,
-              },
-              upstreamCostUsd,
-              holdId ? [holdId] : undefined,
-              undefined,
-              true,
-            );
-            if (!deduction.success) {
-              if (providerResult.providerJobId) {
-                await settleRefusedJobSoon(
-                  providerResult.providerJobId,
-                  logger,
-                );
-              }
-              return deduction;
+              fetchImpl,
+            });
+            if (!result.success) {
+              generationResult = result;
+              break;
             }
-            holdSettled = true;
-            chargedMessage = modelsScopedTranslation
-              .scopedT(locale)
-              .t("mediaRefusal.charged", {
-                provider: mediaRefusalProvider(videoModel) ?? "OpenRouter",
-                credits: formatMediaRefusalCredits(refusalCredits, locale),
-              });
-          }
-          const refusal = withHttpFailureSource(
-            logger,
-            fail({
-              message:
-                chargedMessage ??
-                t(
+            const { data: providerResult } = result;
+            if (!("policyRefused" in providerResult)) {
+              generationResult = success(providerResult);
+              break;
+            }
+            providerAttempt = buildAttempt(providerResult.providerJobId, {
+              outcome: "content-refusal",
+            });
+            const evidence = {
+              model: videoModel.id,
+              providerModel: videoModel.providerModel,
+              stage: providerResult.stage,
+              providerJobId: providerResult.providerJobId,
+              httpStatus: providerResult.httpStatus,
+            };
+            const refusal = withHttpFailureSource(
+              logger,
+              fail({
+                message: t(
                   platform === Platform.AI ||
                     toolExecutionContext.currentToolMessageId
                     ? "post.errors.providerPolicyRefusedTool"
                     : "post.errors.providerPolicyRefused",
                 ),
-              errorType: ErrorResponseTypes.BAD_REQUEST,
-            }),
-            "handler-result",
-            "video-provider-content-rejected",
-            evidence,
-          );
-          // One provider decision, one count. The caller still receives the refusal.
-          logger.info(
-            OperationalOutcome.OPENROUTER_VIDEO_POLICY_REFUSED,
-            evidence,
-          );
-          if (!holdSettled && providerResult.providerJobId) {
-            await settleRefusedJobSoon(providerResult.providerJobId, logger);
+                errorType: ErrorResponseTypes.BAD_REQUEST,
+              }),
+              "handler-result",
+              "video-provider-content-rejected",
+              evidence,
+            );
+            logger.info(
+              OperationalOutcome.MODELSLAB_VIDEO_POLICY_REFUSED,
+              evidence,
+            );
+            markHttpRefusalReported(refusal);
+            return refusal;
           }
-          markHttpRefusalReported(refusal);
-          return refusal;
+
+          case ApiProvider.UNBOTTLED:
+            generationResult = await generateVideoWithUnbottled({
+              // The remote instance cannot read our storage: send the resolved
+              // references (data URIs for own files), never our portable paths.
+              input: {
+                ...data,
+                aspectRatio: requestedRatio,
+                resolution: routeResolution,
+                saveToStudio: undefined,
+                quotedCredits: undefined,
+                frameReferences:
+                  resolvedFrameReferences ?? data.frameReferences,
+              },
+              user,
+              locale,
+              logger,
+              toolExecutionContext,
+              platform,
+            });
+            break;
+
+          case ApiProvider.OPENROUTER: {
+            const result = await generateVideoWithOpenRouter({
+              providerModel: videoModel.providerModel,
+              prompt: data.prompt,
+              durationSeconds: durationSeconds,
+              aspectRatio: aspectRatio,
+              resolution: routeResolution,
+              frameReferences: resolvedFrameReferences,
+              negativePrompt: data.negativePrompt,
+
+              generateAudio: videoModel.generateAudio ?? false,
+              supportedFrameImages: videoModel.supportedFrameImages,
+              allowedPassthroughParameters:
+                videoModel.allowedPassthroughParameters,
+              onProviderJobId,
+              logger,
+              locale,
+              // Records the job from submit to its terminal poll (id + cost).
+              fetchImpl: trackOpenRouterFetch(fetchImpl, {
+                logger,
+                modelId: videoModel.id,
+                threadId: toolExecutionContext.threadId,
+                messageId: toolExecutionContext.aiMessageId,
+              }),
+            });
+            if (!result.success) {
+              generationResult = result;
+              break;
+            }
+            const { data: providerResult } = result;
+            if (!("policyRefused" in providerResult)) {
+              generationResult = success(providerResult);
+              break;
+            }
+            providerAttempt = buildAttempt(
+              providerResult.providerJobId ?? providerResult.providerRequestId,
+              { outcome: "content-refusal" },
+            );
+            const evidence = {
+              model: videoModel.id,
+              providerModel: videoModel.providerModel,
+              stage: providerResult.stage,
+              providerJobId: providerResult.providerJobId,
+              providerRequestId: providerResult.providerRequestId,
+              httpStatus: providerResult.httpStatus,
+              policySubject: providerResult.policySubject ?? null,
+            };
+            const upstreamCostUsd = providerResult.upstreamCostUsd ?? 0;
+            const refusalCredits = mediaRefusalCredits(
+              upstreamCostUsd,
+              videoModel.apiProvider,
+            );
+            let chargedMessage;
+            if (refusalCredits > 0) {
+              const deduction = await deductMediaCredits(
+                user,
+                refusalCredits,
+                VIDEO_GEN_ALIAS,
+                locale,
+                logger,
+                tCredits,
+                {
+                  modelId: videoModel.id,
+                  apiProvider: videoModel.apiProvider,
+                  providerJobId: providerResult.providerJobId ?? undefined,
+                },
+                upstreamCostUsd,
+                holdId ? [holdId] : undefined,
+                undefined,
+                true,
+              );
+              if (!deduction.success) {
+                if (providerResult.providerJobId) {
+                  await settleRefusedJobSoon(
+                    providerResult.providerJobId,
+                    logger,
+                  );
+                }
+                return deduction;
+              }
+              holdSettled = true;
+              chargedMessage = modelsScopedTranslation
+                .scopedT(locale)
+                .t("mediaRefusal.charged", {
+                  provider: mediaRefusalProvider(videoModel) ?? "OpenRouter",
+                  credits: formatMediaRefusalCredits(refusalCredits, locale),
+                });
+            }
+            const refusal = withHttpFailureSource(
+              logger,
+              fail({
+                message:
+                  chargedMessage ??
+                  t(
+                    platform === Platform.AI ||
+                      toolExecutionContext.currentToolMessageId
+                      ? "post.errors.providerPolicyRefusedTool"
+                      : "post.errors.providerPolicyRefused",
+                  ),
+                errorType: ErrorResponseTypes.BAD_REQUEST,
+              }),
+              "handler-result",
+              "video-provider-content-rejected",
+              evidence,
+            );
+            // One provider decision, one count. The caller still receives the refusal.
+            logger.info(
+              OperationalOutcome.OPENROUTER_VIDEO_POLICY_REFUSED,
+              evidence,
+            );
+            if (!holdSettled && providerResult.providerJobId) {
+              await settleRefusedJobSoon(providerResult.providerJobId, logger);
+            }
+            markHttpRefusalReported(refusal);
+            return refusal;
+          }
+
+          case ApiProvider.AIMLAPI:
+            generationResult = await generateVideoWithAimlapi({
+              providerModel: videoModel.providerModel,
+              prompt: data.prompt,
+              safetyIdentifier: aimlapiSafetyIdentifier(user),
+              durationSeconds,
+              resolution: routeResolution,
+              generateAudio: videoModel.generateAudio ?? false,
+              aspectRatio,
+              frameReferences: resolvedFrameReferences,
+              onProviderJobId,
+              logger,
+              locale,
+              fetchImpl,
+            });
+            break;
+
+          case ApiProvider.VENICE_AI:
+            generationResult = await generateVideoWithVenice({
+              providerModel: videoModel.providerModel,
+              prompt: data.prompt,
+              durationSeconds,
+              aspectRatio,
+              resolution: routeResolution,
+              negativePrompt: data.negativePrompt,
+              generateAudio: videoModel.generateAudio ?? true,
+              inputImageUrl: resolvedSeedImageUrl,
+              onProviderJobId,
+              logger,
+              locale,
+              fetchImpl,
+            });
+            break;
+
+          default:
+            return fail({
+              message: t("post.errors.providerUnsupported", {
+                label: videoModel.apiProvider,
+              }),
+              errorType: ErrorResponseTypes.BAD_REQUEST,
+            });
         }
-
-        case ApiProvider.AIMLAPI:
-          generationResult = await generateVideoWithAimlapi({
-            providerModel: videoModel.providerModel,
-            prompt: data.prompt,
-            safetyIdentifier: aimlapiSafetyIdentifier(user),
-            durationSeconds,
-            resolution,
-            generateAudio: videoModel.generateAudio ?? false,
-            aspectRatio,
-            frameReferences: resolvedFrameReferences,
-            onProviderJobId,
-            logger,
-            locale,
-            fetchImpl,
-          });
+        const next = failoverRoutes[failoverIndex];
+        if (
+          !next ||
+          !isVideoRouteOutage(
+            generationResult,
+            videoModel,
+            toolExecutionContext.abortSignal,
+          )
+        ) {
           break;
-
-        case ApiProvider.VENICE_AI:
-          generationResult = await generateVideoWithVenice({
-            providerModel: videoModel.providerModel,
-            prompt: data.prompt,
-            durationSeconds,
-            aspectRatio,
-            resolution,
-            negativePrompt: data.negativePrompt,
-            generateAudio: videoModel.generateAudio ?? true,
-            inputImageUrl: resolvedSeedImageUrl,
-            onProviderJobId,
-            logger,
-            locale,
-            fetchImpl,
-          });
-          break;
-
-        default:
-          return fail({
-            message: t("post.errors.providerUnsupported", {
-              label: videoModel.apiProvider,
-            }),
-            errorType: ErrorResponseTypes.BAD_REQUEST,
-          });
+        }
+        failoverIndex++;
+        const failedRoute = videoModel;
+        const failoverStartedAt = performance.now();
+        // The failed route stays an error naming its vendor, recovered or not
+        // (provider failures stay errors after a recovery, 2026-12-11).
+        logger.error(
+          "[VideoGen] Provider route failed - same model retried on the next route",
+          {
+            model: quotedVideoModel.id,
+            failedProvider: failedRoute.apiProvider,
+            failedProviderModel: failedRoute.providerModel,
+            // Job id, stage, status and elapsed time of the failed job(s).
+            failedJobs: generationResult.success
+              ? null
+              : (providerJobFailures(generationResult) ?? null),
+            failedRouteElapsedMs: Math.round(
+              failoverStartedAt - routeStartedAt,
+            ),
+            failureKind: generationResult.success
+              ? null
+              : classifyImageProviderError(generationResult.message),
+            providerError: generationResult.success
+              ? null
+              : generationResult.message.slice(0, 300),
+            failoverProvider: next.route.apiProvider,
+            failoverProviderModel: next.route.providerModel,
+          },
+        );
+        routeStartedAt = failoverStartedAt;
+        videoModel = next.route;
+        aspectRatio = next.aspectRatio;
+        routeResolution = next.resolution;
+        routeCatalogProviderCredits = next.catalogProviderCredits;
+      }
+      if (videoModel !== quotedVideoModel) {
+        logger.info("[VideoGen] Same-model failover route answered", {
+          model: quotedVideoModel.id,
+          servingRoute: `${videoModel.apiProvider}:${videoModel.providerModel}`,
+          recovered: generationResult.success,
+          failoverElapsedMs: Math.round(performance.now() - routeStartedAt),
+        });
       }
 
       providerAttempt = buildAttempt(
@@ -945,6 +1119,9 @@ export class VideoGenerationRepository {
       let finalCreditCost =
         verifiedStudioQuote ??
         generated.creditCost ??
+        // A failover route bills the price quoted for the model (we absorb
+        // any difference); the ledger row records the serving route.
+        (videoModel !== quotedVideoModel ? creditCost : undefined) ??
         chargeMediaGeneration({
           apiProvider: videoModel.apiProvider,
           upstreamCostUsd: generated.upstreamCostUsd,
@@ -1120,7 +1297,7 @@ export class VideoGenerationRepository {
             videoClipCredits(
               videoModel,
               billableSeconds,
-              resolution,
+              routeResolution,
               referenceImageCount,
             ),
           );
@@ -1145,7 +1322,7 @@ export class VideoGenerationRepository {
         generated.upstreamCostUsd,
         holdId ? [holdId] : undefined,
         videoModel.apiProvider === ApiProvider.VENICE_AI
-          ? catalogProviderCredits
+          ? routeCatalogProviderCredits
           : undefined,
       );
       if (!deductResult.success) {
@@ -1194,7 +1371,7 @@ export class VideoGenerationRepository {
         videoUrl,
         creditCost: finalCreditCost,
         durationSeconds: finalDurationSeconds,
-        outputResolution: generated.outputResolution ?? resolution,
+        outputResolution: generated.outputResolution ?? routeResolution,
       });
     } finally {
       if (providerAttempt) {
@@ -1272,7 +1449,6 @@ export class VideoGenerationRepository {
     ) {
       return undefined;
     }
-    const { getEnvAvailability } = await import("../env-availability");
     const availability = await getEnvAvailability();
     const userId =
       ctx.user && !ctx.user.isPublic && "id" in ctx.user

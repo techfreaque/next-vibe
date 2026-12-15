@@ -15,14 +15,17 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import type { WidgetData } from "next-vibe/core/utils/json";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import sharp from "sharp";
+import type { z } from "zod";
 
 import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
 
 import * as fixtureFetch from "../ai-stream/testing/fetch-cache";
 import * as storageIndex from "../chat/storage/index";
+import { agentEnv } from "../env";
 import * as envAvailability from "../env-availability";
 import { ApiProvider, isModelOptionImageBased } from "../models/models";
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
@@ -298,4 +301,191 @@ describe("same-model image route failover", () => {
     expect((await generate(fluxPro, logger)).success).toBe(false);
     expect(remote).not.toHaveBeenCalled();
   });
+});
+
+/**
+ * Polled ModelsLab jobs that fail on the provider's side (prod 2026-12-15:
+ * z-image-base jobs hung ~20 min as "processing", then "Request failed, try
+ * new API call"; the resubmit hung another ~20 min). With another usable
+ * route the next vendor serves at once; only without one does ModelsLab get
+ * the single resubmit. Runs the real ModelsLab adapter on fixture responses.
+ */
+describe("polled provider job failures", () => {
+  const nanoBananaPro = models.ImageGenModelId.GEMINI_3_PRO_IMAGE_PREVIEW;
+  const originalKey = agentEnv.MODELSLAB_API_KEY;
+  afterEach(() => {
+    agentEnv.MODELSLAB_API_KEY = originalKey;
+  });
+
+  /** Fixture fetch: ModelsLab submits and polls from queues, else image bytes. */
+  async function modelsLabFixture(
+    submits: Array<Record<string, z.core.util.JSONType>>,
+    polls: Array<Record<string, z.core.util.JSONType>>,
+  ): Promise<{ urls: string[] }> {
+    agentEnv.MODELSLAB_API_KEY = "fixture-only";
+    const png = await sharp({
+      create: { width: 8, height: 8, channels: 3, background: "#2878c8" },
+    })
+      .png()
+      .toBuffer();
+    const urls: string[] = [];
+    spyOn(fixtureFetch, "createFixtureFetch").mockReturnValue(
+      Object.assign(
+        mock(async (input: RequestInfo | URL) => {
+          const url = String(input);
+          urls.push(url);
+          const replay = { headers: { "x-vibe-fixture-replay": "true" } };
+          if (/\/images\/(text2img|text-to-image)$/.test(url)) {
+            return Response.json(submits.shift() ?? {}, replay);
+          }
+          if (url.includes("/images/fetch/")) {
+            return Response.json(polls.shift() ?? {}, replay);
+          }
+          return new Response(new Uint8Array(png), { status: 200 });
+        }),
+        { preconnect: fetch.preconnect },
+      ),
+    );
+    return { urls };
+  }
+
+  const submitCount = (urls: string[]): number =>
+    urls.filter((url) => /\/images\/(text2img|text-to-image)$/.test(url))
+      .length;
+
+  it("serves the model on the next route when a polled ModelsLab job fails, without a ModelsLab resubmit", async () => {
+    const { logger } = await harness();
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const { urls } = await modelsLabFixture(
+      [{ status: "processing", id: 9001, eta: 80 }],
+      [{ status: "failed", message: "Request failed, try new API call" }],
+    );
+    const aimlapi = spyOn(
+      aimlapiProvider,
+      "generateWithAimlapi",
+    ).mockResolvedValue(
+      success({
+        imageUrl: "https://cdn.example.test/pro.png",
+        providerJobId: "aiml-job-2",
+      }),
+    );
+
+    const result = await generate(nanoBananaPro, logger);
+    expect(result.success, JSON.stringify(result)).toBe(true);
+    expect(submitCount(urls)).toBe(1);
+    expect(aimlapi).toHaveBeenCalledTimes(1);
+    expect(info).toHaveBeenCalledWith(
+      "[ModelsLab Image] Provider-side job failure, next route takes over",
+      expect.objectContaining({ outcome: "failover-to-next-route" }),
+    );
+    expect(error).toHaveBeenCalledWith(
+      "[ImageGen] Provider route failed - same model retried on the next route",
+      expect.objectContaining({
+        failedProvider: ApiProvider.MODELSLAB,
+        failoverProvider: ApiProvider.AIMLAPI,
+        recovered: true,
+        servingRoute: `${ApiProvider.AIMLAPI}:google/gemini-3-pro-image-preview`,
+        failedJobs: [
+          expect.objectContaining({
+            provider: "ModelsLab",
+            stage: "poll",
+            status: "failed",
+            jobId: "9001",
+          }),
+        ],
+      }),
+    );
+    expect(
+      error.mock.calls.some(
+        ([message]) =>
+          message === "[ModelsLab Image] Generation failed after retry",
+      ),
+    ).toBe(false);
+  });
+
+  it("resubmits once to ModelsLab when no other route is usable", async () => {
+    const { logger } = await harness();
+    spyOn(envAvailability, "getEnvAvailability").mockResolvedValue({
+      ...(await envAvailability.getEnvAvailability()),
+      modelsLab: true,
+      unbottledSystem: false,
+    });
+    const { urls } = await modelsLabFixture(
+      [
+        { status: "processing", id: 9101, eta: 80 },
+        { status: "processing", id: 9102, eta: 80 },
+      ],
+      [
+        { status: "failed", message: "Request failed, try new API call" },
+        { status: "success", id: 9102, output: ["https://cdn.example.test/z.png"] },
+      ],
+    );
+    const remote = spyOn(unbottledProvider, "generateImageWithUnbottled");
+    const result = await generate(models.ImageGenModelId.Z_IMAGE_BASE, logger);
+    expect(result.success, JSON.stringify(result)).toBe(true);
+    expect(submitCount(urls)).toBe(2);
+    expect(remote).not.toHaveBeenCalled();
+  });
+
+  it("keeps a content refusal from a polled job final (no failover, no resubmit)", async () => {
+    const { logger } = await harness();
+    const { urls } = await modelsLabFixture(
+      [{ status: "processing", id: 9201, eta: 80 }],
+      [
+        {
+          status: "failed",
+          message: "Request blocked: NSFW content detected",
+        },
+      ],
+    );
+    const aimlapi = spyOn(aimlapiProvider, "generateWithAimlapi");
+    expect((await generate(nanoBananaPro, logger)).success).toBe(false);
+    expect(submitCount(urls)).toBe(1);
+    expect(aimlapi).not.toHaveBeenCalled();
+  });
+
+  it("shows the slow-provider notice once when the job passes the slow point", async () => {
+    const { logger } = await harness();
+    spyOn(logger, "warn").mockImplementation(() => undefined);
+    spyOn(envAvailability, "getEnvAvailability").mockResolvedValue({
+      ...(await envAvailability.getEnvAvailability()),
+      modelsLab: true,
+      unbottledSystem: false,
+    });
+    await modelsLabFixture(
+      [{ status: "processing", id: 9301, eta: 80 }],
+      [
+        ...Array.from({ length: 45 }, () => ({
+          status: "processing",
+          id: 9301,
+          eta: 80,
+        })),
+        { status: "success", id: 9301, output: ["https://cdn.example.test/s.png"] },
+      ],
+    );
+    const partials: WidgetData[] = [];
+    const context = rootlessToolExecutionContext();
+    context.emitPartialToolResult = async (partial): Promise<void> => {
+      partials.push(partial);
+    };
+    const { t } = scopedTranslation.scopedT("en-US");
+    const result = await ImageGenerationRepository.generateImage(
+      definition.POST.requestSchema.parse({
+        model: models.ImageGenModelId.Z_IMAGE_BASE,
+        prompt: "A lighthouse at dusk",
+      }),
+      user,
+      "en-US",
+      logger,
+      t,
+      context,
+      Platform.NEXT_API,
+    );
+    expect(result.success, JSON.stringify(result)).toBe(true);
+    expect(partials).toHaveLength(1);
+    expect(partials[0]).toMatchObject({
+      slowProvider: { vendor: "ModelsLab" },
+    });
+  }, 30_000);
 });

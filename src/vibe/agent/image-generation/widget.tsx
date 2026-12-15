@@ -340,6 +340,10 @@ export function ImageGenerationContainer({
     ? `${latest?.outputAspectRatio ?? describeAspectRatio(realSize.w, realSize.h)} · ${String(realSize.w)}×${String(realSize.h)}`
     : latest?.outputAspectRatio;
 
+  // Partial result of a running chat tool call: the provider's job passed
+  // its slow point and the tool keeps waiting for it.
+  const slowProvider = result?.imageUrl ? undefined : result?.slowProvider;
+
   if (showModelSelector) {
     return (
       <Div className="flex flex-col gap-4 p-4 pb-24 @lg:pb-4">
@@ -390,7 +394,11 @@ export function ImageGenerationContainer({
           !isSubmitting && result?.imageUrl ? actionT("resultReady") : undefined
         }
         pendingLabel={
-          isSubmitting ? t("post.submitButton.loadingText") : undefined
+          isSubmitting
+            ? t("post.submitButton.loadingText")
+            : slowProvider
+              ? t("post.slowProvider", { vendor: slowProvider.vendor })
+              : undefined
         }
         editor={
           <Div className="flex min-w-0 flex-col gap-3 @lg:gap-4">

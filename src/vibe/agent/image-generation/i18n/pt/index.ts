@@ -55,6 +55,8 @@ export const translations: typeof enTranslations = {
       placeholder: "https://example.com/image.jpg",
     },
     download: "Baixar",
+    slowProvider:
+      "{{vendor}} está mais lento que o normal agora. Sua imagem ainda está na fila e aparece aqui assim que ficar pronta.",
     dimensionSeparator: "×",
     backButton: {
       label: "Voltar",
@@ -82,6 +84,7 @@ export const translations: typeof enTranslations = {
       width: "Largura (px)",
       height: "Altura (px)",
       outputAspectRatio: "Proporção",
+      slowProvider: "Provedor lento",
     },
     errors: {
       promptTooLong:

@@ -53,6 +53,8 @@ export const translations = {
       placeholder: "https://example.com/image.jpg",
     },
     download: "Download",
+    slowProvider:
+      "{{vendor}} is slower than usual right now. Your image is still in their queue and shows up here as soon as it is done.",
     dimensionSeparator: "×",
     backButton: {
       label: "Back",
@@ -80,6 +82,7 @@ export const translations = {
       width: "Width (px)",
       height: "Height (px)",
       outputAspectRatio: "Aspect ratio",
+      slowProvider: "Slow provider",
     },
     errors: {
       promptTooLong:
