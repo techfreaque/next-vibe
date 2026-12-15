@@ -459,6 +459,12 @@ export const remotePeerSockets = pgTable(
     connectedAt: timestamp("connected_at").notNull(),
     /** Last inbound frame (message, ping or pong) on the socket. */
     lastSeenAt: timestamp("last_seen_at").notNull(),
+    /**
+     * When the hub saw the socket close. The row is kept as positive evidence
+     * that this peer is offline until it reconnects (a missing row only means
+     * "unknown": the peer may sit on a node that records no presence).
+     */
+    closedAt: timestamp("closed_at"),
   },
   (t) => [index("remote_peer_sockets_user_idx").on(t.userId)],
 );

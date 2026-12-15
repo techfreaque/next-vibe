@@ -17,10 +17,7 @@ import { db } from "../../database";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import { createEndpointLogger } from "../../logger/server";
 import { scopedTranslation } from "../../platforms/ai/i18n";
-import {
-  remoteConnections,
-  SyncScopeSchema,
-} from "../../remote-connection/db";
+import { remoteConnections, SyncScopeSchema } from "../../remote-connection/db";
 import {
   type PeerPresence,
   PeerPresenceRepository,
@@ -64,7 +61,7 @@ const live: PeerPresence = {
 };
 const offline: PeerPresence = {
   state: "offline",
-  reason: "no-socket",
+  reason: "peer-socket-closed",
   liveSockets: 0,
   lastSeenAgeMs: null,
 };
@@ -171,9 +168,11 @@ describe("parked remote-call reaper", () => {
   });
 
   it("fails lost and expired parked calls, revives only timely ones, never fires twice", async () => {
-    const presence = spyOn(PeerPresenceRepository, "resolve").mockImplementation(
-      async ({ remoteUserId }) =>
-        remoteUserId === offlinePeerUserId ? offline : live,
+    const presence = spyOn(
+      PeerPresenceRepository,
+      "resolve",
+    ).mockImplementation(async ({ remoteUserId }) =>
+      remoteUserId === offlinePeerUserId ? offline : live,
     );
     // The settle itself (revival of a real thread) is covered by the result
     // handler's own tests; here it must be reached with the right failure.
@@ -238,9 +237,9 @@ describe("parked remote-call reaper", () => {
       expect(backlog?.enabled).toBe(false);
       expect(backlog?.lastExecutionStatus).toBe(CronTaskStatus.FAILED);
       expect(backlog?.wakeUpStatus).toMatchObject({ wakeUpStatus: "failed" });
-      expect(byId.get(parkedId(calls.liveFresh))?.wakeUpStatus).not.toHaveProperty(
-        "wakeUpStatus",
-      );
+      expect(
+        byId.get(parkedId(calls.liveFresh))?.wakeUpStatus,
+      ).not.toHaveProperty("wakeUpStatus");
       // A settled anchor past every dispatch deadline is gone.
       expect(byId.has(parkedId(calls.settledOld))).toBe(false);
 

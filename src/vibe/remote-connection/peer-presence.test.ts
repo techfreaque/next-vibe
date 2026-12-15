@@ -14,7 +14,7 @@ describe("classifyPeerPresence", () => {
   it("is live while this peer's socket was heard from inside the window", () => {
     expect(
       classifyPeerPresence(
-        [{ peerUserId: PEER, lastSeenAt: seen(5_000) }],
+        [{ peerUserId: PEER, lastSeenAt: seen(5_000), closedAt: null }],
         PEER,
         NOW,
       ),
@@ -26,40 +26,66 @@ describe("classifyPeerPresence", () => {
     });
   });
 
-  it("is offline when the account has no live connector socket", () => {
-    // A row a dead node left behind ages out like a silent socket.
+  it("is unknown, never offline, without a presence record for this peer", () => {
+    // Rolling deploy: the peer may be connected to a node that records no
+    // presence yet; refusing it there would refuse a working peer.
+    expect(classifyPeerPresence([], PEER, NOW)).toMatchObject({
+      state: "unknown",
+      reason: "no-presence-record",
+    });
     expect(
       classifyPeerPresence(
-        [{ peerUserId: PEER, lastSeenAt: seen(PEER_SOCKET_LIVE_WINDOW_MS) }],
+        [{ peerUserId: OTHER_PEER, lastSeenAt: seen(1_000), closedAt: null }],
         PEER,
         NOW,
       ),
-    ).toMatchObject({ state: "offline", reason: "no-socket", liveSockets: 0 });
-    expect(classifyPeerPresence([], PEER, NOW)).toMatchObject({
-      state: "offline",
-      reason: "no-socket",
-    });
+    ).toMatchObject({ state: "unknown", reason: "no-presence-record" });
   });
 
-  it("is offline when only the account's other peers are connected", () => {
+  it("is offline only on positive evidence: this peer's socket closed or went silent", () => {
     expect(
       classifyPeerPresence(
-        [{ peerUserId: OTHER_PEER, lastSeenAt: seen(1_000) }],
+        [{ peerUserId: PEER, lastSeenAt: seen(5_000), closedAt: seen(4_000) }],
         PEER,
         NOW,
       ),
-    ).toMatchObject({
-      state: "offline",
-      reason: "other-peers-only",
-      liveSockets: 1,
-    });
+    ).toMatchObject({ state: "offline", reason: "peer-socket-closed" });
+    // A row a dead node left behind goes stale past the keepalive window.
+    expect(
+      classifyPeerPresence(
+        [
+          {
+            peerUserId: PEER,
+            lastSeenAt: seen(PEER_SOCKET_LIVE_WINDOW_MS),
+            closedAt: null,
+          },
+        ],
+        PEER,
+        NOW,
+      ),
+    ).toMatchObject({ state: "offline", reason: "peer-socket-stale" });
+    // A reconnect supersedes the closed row.
+    expect(
+      classifyPeerPresence(
+        [
+          {
+            peerUserId: PEER,
+            lastSeenAt: seen(60_000),
+            closedAt: seen(59_000),
+          },
+          { peerUserId: PEER, lastSeenAt: seen(1_000), closedAt: null },
+        ],
+        PEER,
+        NOW,
+      ),
+    ).toMatchObject({ state: "live", reason: "peer-socket-live" });
   });
 
   it("never claims offline while an unidentified connector is connected", () => {
     // Connectors from before the handshake parameter cannot be told apart.
     expect(
       classifyPeerPresence(
-        [{ peerUserId: null, lastSeenAt: seen(1_000) }],
+        [{ peerUserId: null, lastSeenAt: seen(1_000), closedAt: null }],
         PEER,
         NOW,
       ),
@@ -67,7 +93,7 @@ describe("classifyPeerPresence", () => {
     // A connection row that never learned the peer's user id likewise.
     expect(
       classifyPeerPresence(
-        [{ peerUserId: OTHER_PEER, lastSeenAt: seen(1_000) }],
+        [{ peerUserId: OTHER_PEER, lastSeenAt: seen(1_000), closedAt: null }],
         null,
         NOW,
       ),

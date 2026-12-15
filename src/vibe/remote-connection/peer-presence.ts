@@ -8,10 +8,17 @@
  * for a result that can never come (prod 2026-12-04..15: 46 parked AI runs).
  *
  * The WS server records each connector socket in remote_peer_sockets (any HA
- * node: the DB is shared), refreshes it on every heartbeat tick and deletes it
- * on close. A row is live while its last inbound frame is inside the window
- * after which the server itself closes a silent socket (ws-keepalive), plus one
- * tick of write lag; a row a crashed node left behind ages out the same way.
+ * node: the DB is shared), refreshes it on every heartbeat tick and marks it
+ * closed on close. A row is live while it is open and its last inbound frame
+ * is inside the window after which the server itself closes a silent socket
+ * (ws-keepalive), plus one tick of write lag; a row a crashed node left behind
+ * goes stale the same way.
+ *
+ * Only POSITIVE evidence makes a peer "offline": a row for this peer that was
+ * closed or went stale, with no live row for it. No row at all is "unknown"
+ * and the dispatch goes out as before: during a rolling deploy the peer may be
+ * connected to a node that does not record presence yet, and refusing it there
+ * would refuse a working peer on every deploy.
  *
  * Which peer a socket serves: the connector sends its own user id on its
  * instance (= remote_user_id of our row for it). Connectors that predate that
@@ -22,7 +29,7 @@
 
 import "server-only";
 
-import { and, eq, lt } from "drizzle-orm";
+import { and, eq, isNotNull, lt } from "drizzle-orm";
 
 import { db } from "../database";
 import type { EndpointLogger } from "../logger/types";
@@ -49,8 +56,9 @@ export type PeerPresence = {
    */
   reason:
     | "peer-socket-live"
-    | "no-socket"
-    | "other-peers-only"
+    | "peer-socket-closed"
+    | "peer-socket-stale"
+    | "no-presence-record"
     | "unidentified-connector"
     | "not-reverse-ws"
     | "connection-inactive"
@@ -64,7 +72,11 @@ export type PeerPresence = {
 export interface PeerSocketRow {
   peerUserId: string | null;
   lastSeenAt: Date;
+  closedAt: Date | null;
 }
+
+/** Closed or stale rows older than this are deleted (bounded table). */
+export const PEER_SOCKET_EVIDENCE_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
 /**
  * Pure classification of the account's connector sockets for one peer.
@@ -76,52 +88,56 @@ export function classifyPeerPresence(
   remoteUserId: string | null,
   now: number,
 ): PeerPresence {
-  const live = sockets.filter(
-    (socket) => now - socket.lastSeenAt.getTime() < PEER_SOCKET_LIVE_WINDOW_MS,
-  );
-  const matching = live.filter(
+  const isLive = (socket: PeerSocketRow): boolean =>
+    socket.closedAt === null &&
+    now - socket.lastSeenAt.getTime() < PEER_SOCKET_LIVE_WINDOW_MS;
+  const live = sockets.filter(isLive);
+  const matching = sockets.filter(
     (socket) => remoteUserId !== null && socket.peerUserId === remoteUserId,
   );
-  const newestMatchMs = matching.reduce<number | null>(
-    (newest, socket) =>
-      newest === null || socket.lastSeenAt.getTime() > newest
-        ? socket.lastSeenAt.getTime()
-        : newest,
-    null,
-  );
-  const lastSeenAgeMs = newestMatchMs === null ? null : now - newestMatchMs;
-  if (matching.length > 0) {
+  const matchingLive = matching.filter(isLive);
+  if (matchingLive.length > 0) {
+    const newestMatchMs = Math.max(
+      ...matchingLive.map((socket) => socket.lastSeenAt.getTime()),
+    );
     return {
       state: "live",
       reason: "peer-socket-live",
       liveSockets: live.length,
-      lastSeenAgeMs,
+      lastSeenAgeMs: now - newestMatchMs,
     };
   }
-  if (live.length === 0) {
+  // An unidentified (older) connector may be this peer: never offline then.
+  const unidentified =
+    remoteUserId === null || live.some((socket) => socket.peerUserId === null);
+  if (unidentified && (live.length > 0 || matching.length === 0)) {
     return {
-      state: "offline",
-      reason: "no-socket",
-      liveSockets: 0,
+      state: "unknown",
+      reason: live.length > 0 ? "unidentified-connector" : "no-presence-record",
+      liveSockets: live.length,
       lastSeenAgeMs: null,
     };
   }
-  const unidentified = live.some(
-    (socket) => socket.peerUserId === null || remoteUserId === null,
+  if (matching.length === 0) {
+    return {
+      state: "unknown",
+      reason: "no-presence-record",
+      liveSockets: live.length,
+      lastSeenAgeMs: null,
+    };
+  }
+  // Positive evidence: this peer's socket(s) closed or went silent.
+  const newestEvidenceMs = Math.max(
+    ...matching.map((socket) => socket.lastSeenAt.getTime()),
   );
-  return unidentified
-    ? {
-        state: "unknown",
-        reason: "unidentified-connector",
-        liveSockets: live.length,
-        lastSeenAgeMs: null,
-      }
-    : {
-        state: "offline",
-        reason: "other-peers-only",
-        liveSockets: live.length,
-        lastSeenAgeMs: null,
-      };
+  return {
+    state: "offline",
+    reason: matching.some((socket) => socket.closedAt === null)
+      ? "peer-socket-stale"
+      : "peer-socket-closed",
+    liveSockets: live.length,
+    lastSeenAgeMs: now - newestEvidenceMs,
+  };
 }
 
 export class PeerPresenceRepository {
@@ -150,6 +166,7 @@ export class PeerPresenceRepository {
         .select({
           peerUserId: remotePeerSockets.peerUserId,
           lastSeenAt: remotePeerSockets.lastSeenAt,
+          closedAt: remotePeerSockets.closedAt,
         })
         .from(remotePeerSockets)
         .where(eq(remotePeerSockets.userId, userId));
@@ -191,17 +208,32 @@ export function recordPeerSocketOpen(
   }
   const id = crypto.randomUUID();
   data.connectorPresenceId = id;
+  const peerUserId = data.connectorPeerUserId ?? null;
   const inserted = db
     .insert(remotePeerSockets)
     .values({
       id,
       userId,
-      peerUserId: data.connectorPeerUserId ?? null,
+      peerUserId,
       connectorInstanceId: data.connectorInstanceId ?? null,
       connectedAt: new Date(data.connectedAt),
       lastSeenAt: new Date(data.lastInboundAt),
     })
-    .then((): undefined => undefined)
+    .then(async (): Promise<undefined> => {
+      // The new live row supersedes this peer's closed rows.
+      if (peerUserId !== null) {
+        await db
+          .delete(remotePeerSockets)
+          .where(
+            and(
+              eq(remotePeerSockets.userId, userId),
+              eq(remotePeerSockets.peerUserId, peerUserId),
+              isNotNull(remotePeerSockets.closedAt),
+            ),
+          );
+      }
+      return undefined;
+    })
     .catch((error: Error): void => {
       logger.warn("[PeerPresence] Failed to record connector socket", {
         connectorInstanceId: data.connectorInstanceId,
@@ -213,8 +245,8 @@ export function recordPeerSocketOpen(
 
 /**
  * Heartbeat tick: refresh every open connector socket's last inbound frame
- * and drop rows past the live window (sockets of a node that died without
- * closing them). Fire-and-forget.
+ * and drop evidence rows past the retention (a row a dead node left behind
+ * stays as "stale" evidence until then). Fire-and-forget.
  */
 export function touchPeerSockets(
   sockets: Iterable<WsConnectionData>,
@@ -244,7 +276,7 @@ export function touchPeerSockets(
         })
         .onConflictDoUpdate({
           target: remotePeerSockets.id,
-          set: { lastSeenAt },
+          set: { lastSeenAt, closedAt: null },
         })
         .then((): undefined => undefined),
     );
@@ -259,7 +291,7 @@ export function touchPeerSockets(
         .where(
           lt(
             remotePeerSockets.lastSeenAt,
-            new Date(Date.now() - PEER_SOCKET_LIVE_WINDOW_MS),
+            new Date(Date.now() - PEER_SOCKET_EVIDENCE_RETENTION_MS),
           ),
         ),
     )
@@ -272,7 +304,7 @@ export function touchPeerSockets(
     });
 }
 
-/** A connector socket closed: forget it. Fire-and-forget. */
+/** A connector socket closed: keep its row as offline evidence. Fire-and-forget. */
 export function recordPeerSocketClose(
   data: WsConnectionData,
   logger: EndpointLogger,
@@ -288,7 +320,8 @@ export function recordPeerSocketClose(
   void inserted
     .then(() =>
       db
-        .delete(remotePeerSockets)
+        .update(remotePeerSockets)
+        .set({ closedAt: new Date() })
         .where(
           and(
             eq(remotePeerSockets.id, id),

@@ -1,0 +1,1 @@
+ALTER TABLE "remote_peer_sockets" ADD COLUMN "closed_at" timestamp;

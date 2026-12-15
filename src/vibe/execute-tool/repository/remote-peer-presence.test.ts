@@ -52,7 +52,7 @@ const live: PeerPresence = {
 };
 const offline: PeerPresence = {
   state: "offline",
-  reason: "no-socket",
+  reason: "peer-socket-closed",
   liveSockets: 0,
   lastSeenAgeMs: null,
 };
@@ -187,6 +187,43 @@ describe("dispatch to an offline reverse-ws peer", () => {
     // The check runs when the approved call is actually dispatched.
     expect(presence).not.toHaveBeenCalled();
     controller.abort();
+  });
+});
+
+describe("dispatch to a peer with no presence record", () => {
+  it("sends the call: a peer on a node that records no presence (rolling deploy) is never refused", async () => {
+    reverseWsPeer();
+    // The real lookup (spied, not mocked) finds no row for this account:
+    // "unknown", never "offline".
+    const presence = spyOn(PeerPresenceRepository, "resolve");
+    const controller = new AbortController();
+    const emit = spyOn(remoteEvents, "emitToolRequest").mockImplementation(
+      (): Promise<void> => {
+        controller.abort();
+        return Promise.resolve();
+      },
+    );
+    const subscribe = spyOn(ResultSignals, "subscribe").mockReturnValue({
+      ready: Promise.resolve(),
+      signal: Promise.withResolvers<PendingCallResult>().promise,
+      lost: Promise.withResolvers<never>().promise,
+      cancel: () => undefined,
+    });
+    restorers.push(
+      () => presence.mockRestore(),
+      () => emit.mockRestore(),
+      () => subscribe.mockRestore(),
+    );
+    await dispatch(
+      CallbackMode.WAIT,
+      controller,
+      createEndpointLogger(false, defaultLocale),
+    );
+    expect(await presence.mock.results[0]?.value).toMatchObject({
+      state: "unknown",
+      reason: "no-presence-record",
+    });
+    expect(emit).toHaveBeenCalledTimes(1);
   });
 });
 
