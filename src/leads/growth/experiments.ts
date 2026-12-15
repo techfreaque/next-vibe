@@ -23,9 +23,15 @@ import { and, eq, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { leadEngagements, leads } from "next-vibe/identity/lead/db";
-import { EngagementTypes } from "next-vibe/identity/lead/enum";
+import { DeviceType, EngagementTypes } from "next-vibe/identity/lead/enum";
+import { parseLeadUserAgent } from "next-vibe/identity/lead/user-agent";
+import { UserRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { NextRequest } from "next-vibe/ui/lib/request";
+
+import { LEAD_ID_COOKIE_NAME } from "@/env/constants";
 
 import {
   GROWTH_EXPERIMENTS,
@@ -70,6 +76,23 @@ export interface ServerExperimentAssignment {
   enrolled: boolean;
   exposureRecorded: boolean;
   reason: ExperimentResolutionReason;
+}
+
+export interface ResolveExperimentForContextInput {
+  experiment: GrowthExperimentId;
+  /** Route handler or server component auth payload (carries leadId + roles). */
+  user?: JwtPayloadType | null;
+  /** Route handler request (fallback for leadId cookie + bot UA check). */
+  request?: NextRequest;
+  /** Explicit leadId override when caller already extracted it. */
+  leadId?: string | null;
+  /** Explicit admin override; otherwise derived from `user.roles`. */
+  isAdmin?: boolean;
+  locale?: CountryLanguage;
+  /** Short surface identifier (e.g. "billing_overview", "billing_buy", "chat_wall"). */
+  surface: string;
+  /** Non-PII scalar context attached as `custom_<key>` on first exposure. */
+  context?: Record<string, string | number | boolean | undefined>;
 }
 
 /**
@@ -325,4 +348,79 @@ export async function resolveServerExperiment(
       reason: "error",
     };
   }
+}
+
+/**
+ * Unified cookieless server-side experiment helper for BOTH server components
+ * (pages / loaders) and API route handlers.
+ *
+ * Reads only the existing visitor lead ID (from `leadId`, `user.leadId`,
+ * `request` cookie, or `next-vibe/ui/lib/headers` `cookies()` in server
+ * components). Never sets a cookie, never touches client storage, filters bot
+ * User-Agents and admins, and delegates to `resolveServerExperiment` for
+ * deterministic SHA-256 bucketing and deduplicated exposure logging.
+ */
+export async function resolveExperimentForContext(
+  input: ResolveExperimentForContextInput,
+  logger: EndpointLogger,
+): Promise<ServerExperimentAssignment> {
+  const isAdmin =
+    input.isAdmin ??
+    (input.user !== undefined &&
+      input.user !== null &&
+      !input.user.isPublic &&
+      input.user.roles.includes(UserRole.ADMIN));
+
+  if (isAdmin) {
+    return {
+      variant: "control",
+      enrolled: false,
+      exposureRecorded: false,
+      reason: "internal",
+    };
+  }
+
+  let userAgent = input.request?.headers.get("user-agent") ?? null;
+  let leadId =
+    input.leadId ??
+    input.user?.leadId ??
+    input.request?.cookies.get(LEAD_ID_COOKIE_NAME)?.value ??
+    null;
+
+  if (!leadId && !input.request) {
+    try {
+      const { cookies, headers } = await import("next-vibe/ui/lib/headers");
+      leadId = (await cookies()).get(LEAD_ID_COOKIE_NAME)?.value ?? null;
+      if (!userAgent) {
+        userAgent = (await headers()).get("user-agent");
+      }
+    } catch {
+      // Outside a request scope (tests, CLI, background jobs): treat as no_lead.
+    }
+  }
+
+  if (
+    userAgent &&
+    userAgent.trim().length > 0 &&
+    parseLeadUserAgent(userAgent).deviceType === DeviceType.BOT
+  ) {
+    return {
+      variant: "control",
+      enrolled: false,
+      exposureRecorded: false,
+      reason: "bot",
+    };
+  }
+
+  return resolveServerExperiment(
+    {
+      experiment: input.experiment,
+      leadId,
+      isAdmin,
+      locale: input.locale,
+      surface: input.surface,
+      context: input.context,
+    },
+    logger,
+  );
 }

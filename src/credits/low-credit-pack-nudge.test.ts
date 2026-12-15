@@ -138,6 +138,7 @@ describe("resolveBillingLowCreditPackNudge", () => {
         ip_address text,
         user_agent text,
         metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
+        client_request_id text,
         timestamp timestamp NOT NULL DEFAULT now(),
         created_at timestamp NOT NULL DEFAULT now()
       );

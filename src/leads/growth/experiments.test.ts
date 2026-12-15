@@ -2,9 +2,13 @@ import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { EngagementTypes } from "next-vibe/identity/lead/enum";
+import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { NextRequest } from "next-vibe/ui/lib/request";
 
+import { LEAD_ID_COOKIE_NAME } from "@/env/constants";
 import { chiSquareSrmPValue } from "@/leads/analytics/experiments/stats";
 
 import {
@@ -14,6 +18,7 @@ import {
 import {
   assignExperimentVariant,
   experimentHashBucket,
+  resolveExperimentForContext,
   resolveServerExperiment,
   SERVER_EXPERIMENT_ASSIGNMENT_SOURCE,
 } from "./experiments";
@@ -130,6 +135,7 @@ describe("resolveServerExperiment", () => {
         ip_address text,
         user_agent text,
         metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
+        client_request_id text,
         timestamp timestamp NOT NULL DEFAULT now(),
         created_at timestamp NOT NULL DEFAULT now()
       );
@@ -320,5 +326,139 @@ describe("resolveServerExperiment", () => {
       `SELECT count(*)::text AS count FROM lead_engagements WHERE lead_id IN ('${optedOutLeadId}', '${botLeadId}', '${missingLeadId}')`,
     );
     expect(Number(blockedRows.rows[0]?.count)).toBe(0);
+  });
+
+  it("resolveExperimentForContext works from route handlers (request cookie) and server components (user payload)", async () => {
+    // Pick a fresh lead that hashes to treatment so we can assert a fresh exposure row
+    let routeLeadId = "";
+    let rscLeadId = "";
+    for (let i = 201; i <= 400; i++) {
+      const candidate = makeUuid(i);
+      const arm = assignExperimentVariant(
+        LOW_CREDIT_PACK_NUDGE_EXPERIMENT,
+        candidate,
+      );
+      if (arm === "treatment" && !routeLeadId) {
+        routeLeadId = candidate;
+      } else if (arm === "control" && !rscLeadId) {
+        rscLeadId = candidate;
+      }
+      if (routeLeadId && rscLeadId) {
+        break;
+      }
+    }
+    await pg.exec(`
+      INSERT INTO leads (id, is_bot, metadata) VALUES
+        ('${routeLeadId}', false, '{}'::jsonb),
+        ('${rscLeadId}', false, '{}'::jsonb);
+    `);
+
+    // 1. Route handler path: extracts leadId from existing LEAD_ID_COOKIE_NAME on NextRequest
+    const request = new NextRequest("https://unbottled.ai/api/en-US/credits", {
+      headers: {
+        cookie: `${LEAD_ID_COOKIE_NAME}=${routeLeadId}`,
+        "user-agent":
+          "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/133.0.0.0",
+      },
+    });
+    const fromRoute = await resolveExperimentForContext(
+      {
+        experiment: LOW_CREDIT_PACK_NUDGE_EXPERIMENT,
+        request,
+        locale: "en-US",
+        surface: "api_credits",
+      },
+      logger,
+    );
+    expect(fromRoute).toEqual({
+      variant: "treatment",
+      enrolled: true,
+      exposureRecorded: true,
+      reason: "assigned",
+    });
+
+    // Bot UA on route request is rejected before hitting DB
+    const botRequest = new NextRequest(
+      "https://unbottled.ai/api/en-US/credits",
+      {
+        headers: {
+          cookie: `${LEAD_ID_COOKIE_NAME}=${rscLeadId}`,
+          "user-agent": "curl/8.5.0",
+        },
+      },
+    );
+    const fromBot = await resolveExperimentForContext(
+      {
+        experiment: LOW_CREDIT_PACK_NUDGE_EXPERIMENT,
+        request: botRequest,
+        surface: "api_credits",
+      },
+      logger,
+    );
+    expect(fromBot).toEqual({
+      variant: "control",
+      enrolled: false,
+      exposureRecorded: false,
+      reason: "bot",
+    });
+
+    // 2. Server component / loader path: reads leadId + admin role from JwtPayloadType
+    const viewer: JwtPayloadType = {
+      id: makeUuid(7001),
+      leadId: rscLeadId,
+      isPublic: false,
+      roles: [UserRole.CUSTOMER],
+    };
+    const fromRsc = await resolveExperimentForContext(
+      {
+        experiment: LOW_CREDIT_PACK_NUDGE_EXPERIMENT,
+        user: viewer,
+        locale: "en-US",
+        surface: "billing_overview",
+      },
+      logger,
+    );
+    expect(fromRsc).toEqual({
+      variant: "control",
+      enrolled: true,
+      exposureRecorded: true,
+      reason: "assigned",
+    });
+
+    const adminViewer: JwtPayloadType = {
+      id: makeUuid(7002),
+      leadId: routeLeadId,
+      isPublic: false,
+      roles: [UserRole.ADMIN],
+    };
+    const fromAdmin = await resolveExperimentForContext(
+      {
+        experiment: LOW_CREDIT_PACK_NUDGE_EXPERIMENT,
+        user: adminViewer,
+        surface: "billing_overview",
+      },
+      logger,
+    );
+    expect(fromAdmin).toEqual({
+      variant: "control",
+      enrolled: false,
+      exposureRecorded: false,
+      reason: "internal",
+    });
+
+    // No cookie / outside request scope -> safe fallback to control
+    const noContext = await resolveExperimentForContext(
+      {
+        experiment: LOW_CREDIT_PACK_NUDGE_EXPERIMENT,
+        surface: "billing_overview",
+      },
+      logger,
+    );
+    expect(noContext).toEqual({
+      variant: "control",
+      enrolled: false,
+      exposureRecorded: false,
+      reason: "no_lead",
+    });
   });
 });
