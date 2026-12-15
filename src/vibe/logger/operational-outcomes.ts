@@ -89,6 +89,8 @@ export const OperationalOutcome = {
     "[WS] Upgrade from a crawler page served without a guest lead refused",
   WS_STALE_GUEST_PAGE_REFRESHED:
     "[WS] Stale guest page denied its old lead channel and told to reload identity",
+  MALFORMED_SERVER_ACTION_REFUSED:
+    "[Proxy] Request with a malformed Next-Action id refused before the renderer",
   ATTACHMENT_LOGIN_REDIRECT: "Attachment document redirected to sign in",
   DELETED_THREAD_ATTACHMENT_NAVIGATED:
     "Deleted thread attachment navigation returned not found",

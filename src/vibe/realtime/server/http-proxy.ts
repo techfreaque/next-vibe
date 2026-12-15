@@ -32,11 +32,15 @@ import {
 } from "../../logger/document-lead-timing";
 import {
   HTTP_CALLER_ADDRESS_HEADER,
+  HTTP_LOOPBACK_CALLER_HEADER,
   normalizeClientIp,
   proxyCallerAddress,
 } from "../../logger/http-client-address";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
-import { sanitizeRoutePath } from "../../logger/request-diagnostics";
+import {
+  sanitizeRoutePath,
+  userAgentFamily,
+} from "../../logger/request-diagnostics";
 import type { EndpointLogger } from "../../logger/types";
 import { mintRequestId } from "../../logger/with-log-context";
 import {
@@ -73,6 +77,7 @@ import {
   waitForAnonymousRender,
 } from "./anonymous-render-admission";
 import { databaseAdmission, databaseUnavailable } from "./database-admission";
+import { describeLoopbackCallers } from "./loopback-caller";
 import { PROXY_LOADING_HTML } from "./proxy-loading-page";
 
 // ─── Recent-request tracker (diagnoses Next.js crashes) ─────────────────────────
@@ -449,11 +454,29 @@ function haEdgePeers(): ReadonlySet<string> {
  * never buffered across a retry. Returns the (streamed) upstream response, or a
  * loading page once retries are exhausted.
  */
+/** Next.js server action ids are lowercase hex of 40 or more characters. */
+const SERVER_ACTION_ID = /^[0-9a-f]{40,}$/;
+
 export async function handleHttpProxy(
   req: Request,
   ctx: HttpProxyContext,
 ): Promise<Response> {
   const url = new URL(req.url);
+  const serverAction = req.headers.get("next-action");
+  if (serverAction !== null && !SERVER_ACTION_ID.test(serverAction)) {
+    // This app declares no server actions, so no page of ours sends the
+    // header. A scanner sends `Next-Action: x` and the renderer logs a stack
+    // error for it ("The Server Reference ID did not match the expected
+    // format. Received \"x\"", prod 2026-12-15 04:30 S1 and 05:11 S2). Answer
+    // it here, counted, without waking the renderer.
+    ctx.logger.info(OperationalOutcome.MALFORMED_SERVER_ACTION_REFUSED, {
+      method: req.method,
+      path: sanitizeRoutePath(url.pathname),
+      actionIdLength: serverAction.length,
+      userAgentFamily: userAgentFamily(req.headers.get("user-agent")),
+    });
+    return new Response(null, { status: 404 });
+  }
   if (
     (req.method === "GET" || req.method === "HEAD") &&
     UNKNOWN_API_SPEC_PATH.test(url.pathname)
@@ -1222,6 +1245,23 @@ async function forwardHttpRequest(
       normalizeClientIp(ctx.peerAddress),
       trustedPeers,
     );
+  }
+  delete outHeaders[HTTP_LOOPBACK_CALLER_HEADER];
+  const peerIp = normalizeClientIp(ctx.peerAddress);
+  if (
+    isApi &&
+    peerIp !== null &&
+    (peerIp.startsWith("127.") || peerIp === "::1") &&
+    !req.headers.has("cookie") &&
+    !req.headers.has("authorization") &&
+    !req.headers.has("x-api-key") &&
+    Number(url.port) > 0
+  ) {
+    // An identity-less API call from a process on this host: the middleware
+    // refusal row cannot say which one (prod _tYrq77lkma1gUnS), the kernel can.
+    outHeaders[HTTP_LOOPBACK_CALLER_HEADER] = await describeLoopbackCallers(
+      Number(url.port),
+    ).catch((error: Error) => `lookup-failed:${parseError(error).name}`);
   }
   outHeaders["host"] = `127.0.0.1:${String(nextPort)}`;
   outHeaders["x-forwarded-for"] = clientIp;

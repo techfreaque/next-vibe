@@ -1,6 +1,13 @@
 import { isIP } from "node:net";
 
 export const HTTP_CALLER_ADDRESS_HEADER = "x-vibe-internal-caller-address";
+/**
+ * Set by the proxy for an identity-less API request from this host's own
+ * loopback address: the local processes holding loopback connections to the
+ * proxy (realtime/server/loopback-caller.ts). Never trusted input: the proxy
+ * replaces it on every request.
+ */
+export const HTTP_LOOPBACK_CALLER_HEADER = "x-vibe-internal-loopback-caller";
 
 export function normalizeClientIp(
   candidate: string | null | undefined,

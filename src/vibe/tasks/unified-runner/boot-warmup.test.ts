@@ -33,6 +33,7 @@ describe("warmCronTasks", () => {
         return () => undefined;
       },
       async () => tasks,
+      [],
     );
     expect(ran).toEqual(["indexnow-submit"]);
     expect(result).toEqual({ warmed: ["indexnow-submit"], failed: ["broken"] });
@@ -40,6 +41,39 @@ describe("warmCronTasks", () => {
       "cron-warmup:task-index",
       "cron-warmup:indexnow-submit",
       "cron-warmup:broken",
+    ]);
+  });
+
+  it("runs extra boot warm-ups after the cron tasks in their own phases", async () => {
+    const phases: string[] = [];
+    const ran: string[] = [];
+    const result = await warmCronTasks(
+      (label) => {
+        phases.push(label);
+        return () => undefined;
+      },
+      async () => [],
+      [
+        {
+          label: "meta",
+          run: async () => {
+            ran.push("meta");
+          },
+        },
+        {
+          label: "broken",
+          run: async () => {
+            throw new Error("boom");
+          },
+        },
+      ],
+    );
+    expect(ran).toEqual(["meta"]);
+    expect(result).toEqual({ warmed: ["meta"], failed: ["broken"] });
+    expect(phases).toEqual([
+      "cron-warmup:task-index",
+      "boot-warmup:meta",
+      "boot-warmup:broken",
     ]);
   });
 });

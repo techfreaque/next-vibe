@@ -1324,3 +1324,40 @@ it("provides the same admin recovery page when proxy admission fails before reac
   expect(response.headers.get("content-type")).toContain("text/html");
   expect(await response.text()).toContain('lang="de"');
 });
+
+describe("malformed Next-Action ids", () => {
+  const proxyContext = { nextPort, logger, isShuttingDown: () => false };
+
+  it("answers a scanner's `Next-Action: x` with a counted 404 before the renderer", async () => {
+    const info = spyOn(logger, "info");
+    const response = await handleHttpProxy(
+      new Request("http://localhost/en-GLOBAL/threads", {
+        method: "POST",
+        headers: { "next-action": "x", "user-agent": "curl/8.0" },
+        body: "[]",
+      }),
+      { ...proxyContext, nextPort },
+    );
+    expect(response.status).toBe(404);
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.MALFORMED_SERVER_ACTION_REFUSED,
+      expect.objectContaining({ actionIdLength: 1, method: "POST" }),
+    );
+    info.mockRestore();
+  });
+
+  it("lets a well-formed action id through to the renderer", async () => {
+    const response = await handleHttpProxy(
+      new Request("http://localhost/api/en-US/upload", {
+        method: "POST",
+        headers: {
+          "next-action": "a".repeat(42),
+          "content-type": "application/json",
+        },
+        body: "{}",
+      }),
+      { ...proxyContext, nextPort },
+    );
+    expect(response.status).toBe(200);
+  });
+});

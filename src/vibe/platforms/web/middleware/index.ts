@@ -76,6 +76,7 @@ import {
   readTelemetryProxyCookieState,
   TELEMETRY_PROXY_COOKIE_HEADER,
 } from "../../../logger/document-lead-timing";
+import { HTTP_LOOPBACK_CALLER_HEADER } from "../../../logger/http-client-address";
 import {
   describeHttpCaller,
   httpRefusalMetadata,
@@ -1556,6 +1557,9 @@ export async function middleware(
           : safePath,
         method: request.method,
         reason,
+        // Set by the proxy for a request from this host's own loopback
+        // address: the local process behind it (prod _tYrq77lkma1gUnS).
+        loopbackCaller: request.headers.get(HTTP_LOOPBACK_CALLER_HEADER),
         cookieHeaderPresent: request.headers.has("cookie"),
         sessionCookiePresent: request.cookies.has(AUTH_TOKEN_COOKIE_NAME),
         sessionTokenState,
