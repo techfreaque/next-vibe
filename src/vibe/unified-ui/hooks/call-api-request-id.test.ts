@@ -563,6 +563,81 @@ describe("request id propagation", () => {
     }
   });
 
+  it.each([true, false])(
+    "retries an unconfirmed idempotent onboarding write once (confirmed: %s)",
+    async (confirmed) => {
+      const { callApi } = await import("./call-api");
+      const dom = await import("next-vibe/ui/lib/dom");
+      const visibility = spyOn(dom, "getVisibilityState").mockReturnValue(
+        "visible",
+      );
+      const online = spyOn(media, "isOnline").mockReturnValue(true);
+      const rows: LogRow[] = [];
+      const before = sentHeaders.length;
+      const emptyReply = (): Response =>
+        Response.json({}, { headers: { "content-length": "2" } });
+      queuedResponses.push(
+        emptyReply(),
+        confirmed
+          ? Response.json({
+              success: true,
+              data: trackingDefinition.POST.examples.responses?.default,
+            })
+          : emptyReply(),
+      );
+
+      try {
+        const result = await callApi<CreateApiEndpointAny>(
+          trackingDefinition.POST,
+          recordingLogger(rows),
+          {
+            isPublic: true,
+            leadId: "00000000-0000-4000-8000-000000000002",
+            roles: [],
+          },
+          "en-GLOBAL",
+          {
+            engagementType: EngagementTypes.FORM_SUBMIT,
+            metadata: {
+              formType: "onboarding",
+              customData: {
+                clientRequestId: "00000000-0000-4000-8000-000000000003",
+              },
+            },
+          },
+          undefined,
+          undefined,
+          { retryIdempotentTransport: true },
+        );
+
+        expect(result.success).toBe(confirmed);
+        expect(sentHeaders.length - before).toBe(2);
+        expect(sentBodies[before]).toBe(sentBodies[before + 1]);
+        const firstRequestId = sentHeaders[before]?.[REQUEST_ID_HEADER_NAME];
+        const retryRequestId = sentHeaders[before + 1]?.[REQUEST_ID_HEADER_NAME];
+        expect(firstRequestId).not.toBe(retryRequestId);
+        expect(rows).toContainEqual(
+          expect.objectContaining({
+            level: "error",
+            message: "Endpoint call failed: leads/tracking/POST",
+            metadata: expect.arrayContaining([
+              expect.objectContaining({
+                trackingReceipt: "unattributed-empty-json",
+                requestId: firstRequestId,
+                retryRequestId,
+                retryOutcome: confirmed ? "succeeded" : "failed",
+              }),
+            ]),
+          }),
+        );
+      } finally {
+        visibility.mockRestore();
+        online.mockRestore();
+        queuedResponses.length = 0;
+      }
+    },
+  );
+
   it("reports an edge upload rejection with the request body size", async () => {
     const { callApi } = await import("./call-api");
     const rows: LogRow[] = [];

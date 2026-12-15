@@ -661,16 +661,35 @@ function browserCanRetryRead(): boolean {
   return currentVisibility() === "visible" && browserOnline();
 }
 
-interface ReadRetryWaitResult {
+function getResponseReceipt(
+  endpointPath: string,
+  method: string,
+  diag: CallDiagnostics,
+): Parameters<typeof isContentBlockedWebVitalsResponse>[0] {
+  const serverTiming = diag.responseServerTiming ?? null;
+  return {
+    endpointPath,
+    method,
+    status: diag.status ?? null,
+    phase: diag.phase ?? null,
+    hasThrown: diag.thrown !== undefined,
+    responseRequestId: diag.responseRequestId ?? null,
+    edgeRequestId: readEdgeRequestTimingHeader(serverTiming),
+    edgeTimingNode: readEdgeTimingHeader(serverTiming),
+    malformedResponseShape: diag.malformedResponseShape,
+  };
+}
+
+interface RequestRetryWaitResult {
   outcome: "retry" | "page-unloaded" | "aborted" | "unavailable";
   sawVisibleBeforeUnload: boolean;
 }
 
-/** A suspended document can be hidden for hours before the next useful read. */
-function waitForReadRetry(
+/** A suspended document can be hidden for hours before the next useful request. */
+export function waitForRequestRetry(
   startedAt: number,
   signal?: AbortSignal,
-): Promise<ReadRetryWaitResult> {
+): Promise<RequestRetryWaitResult> {
   if (signal?.aborted) {
     return Promise.resolve({
       outcome: "aborted",
@@ -699,12 +718,12 @@ function waitForReadRetry(
       sawVisibleBeforeUnload: false,
     });
   }
-  return new Promise<ReadRetryWaitResult>((resolve) => {
+  return new Promise<RequestRetryWaitResult>((resolve) => {
     let sawVisibleBeforeUnload = currentVisibility() === "visible";
     const onAbort = (): void => {
       finish("aborted");
     };
-    const finish = (outcome: ReadRetryWaitResult["outcome"]): void => {
+    const finish = (outcome: RequestRetryWaitResult["outcome"]): void => {
       removeVisibility();
       removeOnline?.();
       removePageShow?.();
@@ -1236,17 +1255,11 @@ function reportApiFailure(
       ...(reportNetworkFailure ? networkFailureContext(diag, durationMs) : {}),
     };
   const responseServerTiming = diag.responseServerTiming ?? null;
-  const receiptEvidence = {
+  const receiptEvidence = getResponseReceipt(
     endpointPath,
-    method: endpoint.method,
-    status,
-    phase: diag.phase ?? null,
-    hasThrown: diag.thrown !== undefined,
-    responseRequestId: diag.responseRequestId ?? null,
-    edgeRequestId: readEdgeRequestTimingHeader(responseServerTiming),
-    edgeTimingNode: readEdgeTimingHeader(responseServerTiming),
-    malformedResponseShape: diag.malformedResponseShape,
-  };
+    endpoint.method,
+    diag,
+  );
   const unconfirmedTracking =
     endpointPath === "leads/tracking" &&
     endpoint.method === Methods.POST &&
@@ -1371,7 +1384,9 @@ function reportApiFailure(
       : {}),
     ...failureEvidence,
   };
-  if (diag.retryOutcome?.outcome === "succeeded") {
+  // A confirmed retry can recover the event, but the original empty tracking
+  // response still has an unidentified source and keeps its error receipt.
+  if (diag.retryOutcome?.outcome === "succeeded" && !unconfirmedTracking) {
     logger.info(OperationalOutcome.HTTP_RETRY, context);
     return;
   }
@@ -1832,7 +1847,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       // non-persisted pagehide) without an arbitrary 10-minute timer: background
       // tabs regularly stay hidden longer before the user returns (prod
       // eXKyDMbZgcowkIs_: waitedForVisibleMs 600,791 while still hidden).
-      const waitResult = await waitForReadRetry(diag.startedAt, signal);
+      const waitResult = await waitForRequestRetry(diag.startedAt, signal);
       const waitedForVisibleMs = Date.now() - failedAt;
       if (waitResult.outcome === "aborted") {
         removePageHide?.();
@@ -1970,9 +1985,21 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       diag.phase === "fetch" &&
       interruptedResponse &&
       (isWebVitalsPost || (isTrackingPost && isNoRequestStartTiming(diag)));
+    // An unattributed empty reply leaves an onboarding write unconfirmed.
+    // Its caller opts in because the payload has a stable engagement id.
+    // Resend the same payload once and keep the original failure receipt.
+    const retryableTrackingReceipt =
+      isTrackingPost &&
+      retryIdempotentTransport &&
+      retryOf === undefined &&
+      !signal?.aborted &&
+      isUnattributedEmptyJsonResponse(
+        getResponseReceipt(endpointPath, endpoint.method, diag),
+      );
     const canRetryTransport =
       retryableReadFailure ||
       retryableTelemetryFailure ||
+      retryableTrackingReceipt ||
       retryablePreRequestLoss;
     if (interruptedResponse && typeof document !== "undefined") {
       recordBrowserTransportFailure("http", requestId, failedAt);

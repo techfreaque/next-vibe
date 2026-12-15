@@ -1,10 +1,11 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import * as dom from "next-vibe/ui/lib/dom";
+import * as media from "next-vibe/ui/lib/media";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import definitions from "../definition";
-import { createEndpointLogger } from "next-vibe/logger/server";
-import { defaultLocale } from "next-vibe/core/i18n/core/config";
-
 import {
   canProveSendAdmission,
   canResendUnadmittedSend,
@@ -132,6 +133,74 @@ describe("sendWithOneResend", () => {
     const { calls } = await run(send, false, lost);
     expect(calls).toBe(2);
   });
+
+  it.each(["online", "cancel", "pagehide"])(
+    "holds an interrupted multipart send in a hidden page until %s",
+    async (finish) => {
+      const documentEvents = new EventTarget();
+      const windowEvents = new EventTarget();
+      const originalDocument = Object.getOwnPropertyDescriptor(
+        globalThis,
+        "document",
+      );
+      const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+      Object.defineProperties(globalThis, {
+        document: { configurable: true, value: documentEvents },
+        window: { configurable: true, value: windowEvents },
+      });
+      const visibility = spyOn(dom, "getVisibilityState").mockReturnValue(
+        "hidden",
+      );
+      const online = spyOn(media, "isOnline").mockReturnValue(false);
+      const controller = new AbortController();
+      let calls = 0;
+      try {
+        const result = sendWithOneResend({
+          data: { ...send, attachments: [new File(["attachment"], "draft.txt")] },
+          attempt: { lostResponseAdmitted: false },
+          signal: controller.signal,
+          logger,
+          isThreadPendingCreate: notPending,
+          sendPost: async () => {
+            calls += 1;
+            return calls === 1 ? lost : ok;
+          },
+        });
+        await Promise.resolve();
+        expect(calls).toBe(1);
+        visibility.mockReturnValue("visible");
+        documentEvents.dispatchEvent(new Event("visibilitychange"));
+        expect(calls).toBe(1);
+
+        if (finish === "online") {
+          online.mockReturnValue(true);
+          windowEvents.dispatchEvent(new Event("online"));
+        } else if (finish === "cancel") {
+          controller.abort();
+        } else {
+          windowEvents.dispatchEvent(
+            Object.assign(new Event("pagehide"), { persisted: false }),
+          );
+        }
+        expect(await result).toEqual(finish === "online" ? ok : lost);
+        expect(calls).toBe(finish === "online" ? 2 : 1);
+      } finally {
+        controller.abort();
+        visibility.mockRestore();
+        online.mockRestore();
+        if (originalDocument) {
+          Object.defineProperty(globalThis, "document", originalDocument);
+        } else {
+          Reflect.deleteProperty(globalThis, "document");
+        }
+        if (originalWindow) {
+          Object.defineProperty(globalThis, "window", originalWindow);
+        } else {
+          Reflect.deleteProperty(globalThis, "window");
+        }
+      }
+    },
+  );
 
   it("does not resend when the server holds the message or proof was impossible", async () => {
     expect((await run(send, true)).calls).toBe(1);

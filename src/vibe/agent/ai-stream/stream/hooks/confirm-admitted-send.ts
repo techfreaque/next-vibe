@@ -12,6 +12,7 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { waitForRequestRetry } from "next-vibe/unified-ui/hooks/call-api";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
@@ -95,9 +96,9 @@ export function isResendableIncognitoSend(
  * message the server does NOT hold (admission proof answered "not stored")
  * never started a run. Send it once more with the same userMessageId; the
  * server answers a copy of an already stored id as accepted without a second
- * run (prod a_YdKZQAtIFQSIjI / p8jkhGbpP2IoS0Ok: 4 MB form-data POSTs,
- * "Load failed", no receipt). Incognito sends are never stored, so they can
- * not be proven and are never sent twice.
+ * run. Incognito claims the same id at admission. Wait for the page to be
+ * visible and online before resending an upload: Android cut one 5.6 MB POST
+ * after the tab went hidden and cut its hidden retry again.
  */
 export async function sendWithOneResend<
   R extends { success: boolean; noHttpResponse?: boolean },
@@ -116,6 +117,7 @@ export async function sendWithOneResend<
   logger: EndpointLogger;
   isThreadPendingCreate?: (threadId: string) => boolean;
 }): Promise<R> {
+  const startedAt = Date.now();
   const first = await sendPost();
   if (
     first.success ||
@@ -125,6 +127,15 @@ export async function sendWithOneResend<
     !canResendUnadmittedSend(data, isThreadPendingCreate)
   ) {
     return first;
+  }
+  if (
+    typeof document !== "undefined" &&
+    (data.attachments?.length || data.audioInput?.file)
+  ) {
+    const retry = await waitForRequestRetry(startedAt, signal);
+    if (retry.outcome !== "retry" || signal.aborted) {
+      return first;
+    }
   }
   logger.info("Stream send lost on the wire, sending again once", {
     threadId: data.threadId,
