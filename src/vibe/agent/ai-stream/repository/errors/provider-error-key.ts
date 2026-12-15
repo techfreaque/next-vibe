@@ -98,6 +98,17 @@ const IMAGE_DECODE_PATTERN =
 const MALFORMED_TOOL_CALL_PATTERN =
   /\bmalformed_tool_call\b|tool.?call.{0,40}(malformed|invalid|could not be parsed|failed to parse|mismatched arguments?|missing argument (?:opening|closing) tag)|(malformed|invalid) tool.?call|\bincomplete\b.{0,40}\btools? frame\b/i;
 
+/**
+ * The model spent its whole output budget on reasoning and wrote no answer
+ * (Gab AI error code response_budget_exhausted, "The model used its output
+ * budget for reasoning without producing an answer. Increase max_tokens for
+ * a new request.", prod 2026-12-15, Arya after a tool step). Used to read
+ * "The AI response failed to complete", which hid that a retry, a shorter
+ * request or a model with a larger output budget is the way out.
+ */
+const REASONING_BUDGET_EXHAUSTED_PATTERN =
+  /\bresponse_budget_exhausted\b|\bused (?:its|the) (?:whole |entire )?output budget (?:for|on) reasoning\b/i;
+
 export function providerErrorTranslationKey(
   providerErrorText: string | null,
   upstreamStatus?: number,
@@ -112,6 +123,9 @@ export function providerErrorTranslationKey(
     )
   ) {
     return "errors.imageTooLarge";
+  }
+  if (REASONING_BUDGET_EXHAUSTED_PATTERN.test(providerErrorText)) {
+    return "errors.reasoningBudgetExhausted";
   }
   // "maximum context length is 65536 tokens ... your prompt contains at least
   // 64537 input tokens" (prod 2026-11-25, a 248k-char pasted message on

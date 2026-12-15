@@ -635,6 +635,8 @@ export const translations: typeof enTranslations = {
       "Das Modell hat ohne Antwort beendet. Ihnen wurde nichts berechnet. Versuchen Sie es erneut oder wählen Sie ein anderes Modell.",
     outputLimitBeforeAnswerFree:
       "Das Modell hat sein Ausgabelimit erreicht, ohne eine Antwort zu schreiben. Ihnen wurde nichts berechnet. Kürzen Sie Ihre Anfrage oder wählen Sie ein anderes Modell.",
+    reasoningBudgetExhausted:
+      "Das Modell hat sein komplettes Ausgabelimit fürs Nachdenken aufgebraucht und keine Antwort mehr geschrieben. Versuchen Sie es noch einmal, fordern Sie eine kürzere Antwort an oder wählen Sie ein Modell mit höherem Ausgabelimit.",
     invalidRequest:
       "Ungültige Anfrage. Bitte überprüfen Sie Ihre Eingabe und versuchen Sie es erneut.",
     compactingStreamError:

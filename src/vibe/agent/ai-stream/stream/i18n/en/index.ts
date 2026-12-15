@@ -626,6 +626,8 @@ export const translations = {
       "The model ended without writing an answer. You were not charged. Try again or pick another model.",
     outputLimitBeforeAnswerFree:
       "The model hit its output limit before writing an answer. You were not charged. Try a shorter prompt or pick another model.",
+    reasoningBudgetExhausted:
+      "The model spent its whole output budget thinking and wrote no answer. Try again, ask for a shorter answer, or pick a model with a larger output budget.",
     contentFiltered:
       "This response was blocked by the provider's content filter. Try a different model.",
     contextTooLong:

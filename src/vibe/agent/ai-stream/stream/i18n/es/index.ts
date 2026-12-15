@@ -672,6 +672,8 @@ export const translations: typeof enTranslations = {
       "El modelo terminó sin escribir una respuesta. No se te cobró nada. Prueba de nuevo o elige otro modelo.",
     outputLimitBeforeAnswerFree:
       "El modelo alcanzó su límite de generación antes de responder. No se te cobró nada. Acorta tu solicitud o elige otro modelo.",
+    reasoningBudgetExhausted:
+      "El modelo se gastó todo su límite de salida pensando y no llegó a responder. Vuelve a intentarlo, pide una respuesta más corta o elige un modelo con más margen de salida.",
     invalidRequest:
       "Solicitud inválida. Por favor, compruebe su entrada e inténtelo de nuevo.",
     compactingStreamError:

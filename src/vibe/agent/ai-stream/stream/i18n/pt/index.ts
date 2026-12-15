@@ -636,6 +636,8 @@ export const translations: typeof enTranslations = {
       "O modelo encerrou a execução sem escrever uma resposta. Você não recebeu nenhuma cobrança. Tente de novo ou escolha outro modelo.",
     outputLimitBeforeAnswerFree:
       "O modelo atingiu o limite de saída antes de escrever uma resposta. Você não recebeu nenhuma cobrança. Tente um prompt mais curto ou escolha outro modelo.",
+    reasoningBudgetExhausted:
+      "O modelo gastou todo o limite de saída pensando e não chegou a responder. Tente de novo, peça uma resposta mais curta ou escolha um modelo com limite de saída maior.",
     contentFiltered:
       "O filtro de conteúdo do provedor bloqueou a resposta. Tente outro modelo.",
     contextTooLong:

@@ -661,6 +661,8 @@ export const translations: typeof enTranslations = {
       "Model nevytvoril odpoveď. Nič sa ti neúčtovalo. Skús znova alebo vyber iný model.",
     outputLimitBeforeAnswerFree:
       "Model dosiahol limit generovania skôr, než napísal odpoveď. Nič sa ti neúčtovalo. Skráť zadanie alebo vyber iný model.",
+    reasoningBudgetExhausted:
+      "Model minul celý limit výstupu na premýšľanie a k odpovedi sa už nedostal. Skús to znova, požiadaj o kratšiu odpoveď alebo vyber model s vyšším limitom výstupu.",
     invalidRequest:
       "Neplatná požiadavka. Skontroluj zadané údaje a skús znova.",
     compactingStreamError:

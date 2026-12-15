@@ -47,6 +47,23 @@ describe("providerErrorTranslationKey", () => {
     ).toBe("errors.providerInvalidImage");
   });
 
+  it("names a reasoning-only output budget instead of a generic stream failure", () => {
+    // Gab AI, prod 2026-12-15 (Arya after a tool step).
+    expect(
+      providerErrorTranslationKey(
+        "The model used its output budget for reasoning without producing an answer. Increase max_tokens for a new request.",
+      ),
+    ).toBe("errors.reasoningBudgetExhausted");
+    expect(
+      providerErrorTranslationKey(
+        '{"error":{"code":"response_budget_exhausted","message":"Output budget exhausted"}}',
+      ),
+    ).toBe("errors.reasoningBudgetExhausted");
+    expect(
+      providerErrorTranslationKey("max_tokens must be at least 1"),
+    ).not.toBe("errors.reasoningBudgetExhausted");
+  });
+
   it("overloads and outages say retry or switch", () => {
     expect(
       providerErrorTranslationKey(

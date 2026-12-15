@@ -627,6 +627,8 @@ export const translations: typeof enTranslations = {
       "Model zakończył bez odpowiedzi. Nic nie zapłaciłeś. Spróbuj ponownie albo wybierz inny model.",
     outputLimitBeforeAnswerFree:
       "Model osiągnął limit generowania, zanim napisał odpowiedź. Nic nie zapłaciłeś. Skróć wiadomość lub wybierz inny model.",
+    reasoningBudgetExhausted:
+      "Model zużył cały limit odpowiedzi na myślenie i nie zdążył nic napisać. Spróbuj jeszcze raz, poproś o krótszą odpowiedź albo wybierz model z większym limitem.",
     invalidRequest:
       "Nieprawidłowe żądanie. Sprawdź swoje dane i spróbuj ponownie.",
     compactingStreamError:

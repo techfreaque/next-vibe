@@ -632,6 +632,8 @@ export const translations: typeof enTranslations = {
       "Model selesai tanpa menulis jawaban. Anda tidak dikenai biaya. Coba lagi atau pilih model lain.",
     outputLimitBeforeAnswerFree:
       "Model mencapai batas output sebelum menulis jawaban. Anda tidak dikenai biaya. Persingkat prompt atau pilih model lain.",
+    reasoningBudgetExhausted:
+      "Model menghabiskan seluruh batas output untuk berpikir dan tidak sempat menulis jawaban. Coba lagi, minta jawaban yang lebih singkat, atau pilih model dengan batas output lebih besar.",
     contentFiltered:
       "Filter konten penyedia memblokir respons ini. Coba model lain.",
     contextTooLong:

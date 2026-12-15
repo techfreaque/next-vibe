@@ -668,6 +668,8 @@ export const translations: typeof enTranslations = {
       "Le modèle s'est arrêté sans écrire de réponse. Rien ne vous a été facturé. Réessayez ou choisissez un autre modèle.",
     outputLimitBeforeAnswerFree:
       "Le modèle a atteint sa limite de génération avant de répondre. Rien ne vous a été facturé. Raccourcissez votre demande ou choisissez un autre modèle.",
+    reasoningBudgetExhausted:
+      "Le modèle a épuisé toute sa limite de génération à réfléchir, sans écrire de réponse. Réessayez, demandez une réponse plus courte ou choisissez un modèle avec une limite de génération plus élevée.",
     invalidRequest: "Requête invalide. Vérifiez votre saisie et réessayez.",
     compactingStreamError:
       "Limite de contexte atteinte : votre conversation est trop longue pour la compaction automatique. Créez une branche depuis un message plus ancien, passez à un modèle avec une fenêtre de contexte plus large ou ajustez la fenêtre de contexte dans les réglages de votre favori.",
