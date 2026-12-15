@@ -385,6 +385,33 @@ function parseContextOutputRoom(body: string): number | null {
   return remaining >= 1 && remaining < requestedOutput ? remaining : null;
 }
 
+/**
+ * uncensored.ai charges its flat credit for a request Parasail rejects with
+ * the context-window 400. Prod 2026-12-09 22:31..2026-12-10 06:30 UTC: every
+ * UncensoredLM request was rejected that way (max_tokens = the whole window)
+ * and the key's hourly spent-credit counter rose by exactly the logged
+ * overflow count per hour (18, 4, 9, 4, 17), 82 credits with no wallet charge.
+ */
+function isContextWindowRejection(body: string): boolean {
+  return /maximum context length is \d+ tokens/i.test(body);
+}
+
+/** A request uncensored.ai billed that charges no wallet: a context-window
+ * rejection, or an attempt superseded by our own retry. */
+export interface UncensoredAiAbsorbedCharge {
+  apiProvider: ApiProvider;
+  modelId: string;
+  providerModel: string;
+  providerJobId: string | null;
+  httpStatus: number;
+  costUsd: number;
+  startedAt: Date;
+}
+
+export type UncensoredAiAbsorbedChargeRecorder = (
+  charge: UncensoredAiAbsorbedCharge,
+) => Promise<void>;
+
 const uncensoredAiCalls = new AsyncLocalStorage<UncensoredAiCallCapture>();
 
 const uncensoredAiCostExtractor: MetadataExtractor = {
@@ -786,6 +813,9 @@ export function createUncensoredAI(
   // chain (createFixtureFetch); plain live fetch otherwise. Never global.
   fetchImpl: typeof globalThis.fetch,
   listedRoute?: ModelOptionBase,
+  /** Stores billed requests that never reach the wallet ledger, so the
+   * provider drain check reconciles the key's spent-credit counter. */
+  recordAbsorbedCharge?: UncensoredAiAbsorbedChargeRecorder,
 ): {
   chat: (modelId: string) => OpenAICompatibleChatLanguageModel;
 } {
@@ -916,6 +946,27 @@ export function createUncensoredAI(
       });
     }
 
+    // Every request reaching uncensored.ai costs its flat credit. One that
+    // ends without a wallet charge is stored as absorbed provider cost.
+    let attemptStartedAt = new Date();
+    const recordBilledWithoutCharge = (billed: Response): void => {
+      const flatCredits = listedRoute?.creditCost;
+      if (!recordAbsorbedCharge || typeof flatCredits !== "number") {
+        return;
+      }
+      void recordAbsorbedCharge({
+        apiProvider: ApiProvider.UNCENSORED_AI,
+        modelId: listedRoute?.id ?? parsedBody.model,
+        providerModel: parsedBody.model,
+        providerJobId:
+          readUncensoredTraceHeader(billed.headers.get("sb-request-id")) ??
+          readUncensoredTraceHeader(billed.headers.get("x-request-id")),
+        httpStatus: billed.status,
+        costUsd: flatCredits * CREDIT_VALUE_USD,
+        startedAt: attemptStartedAt,
+      });
+    };
+
     // Make the actual request to uncensored AI API
     let activeInit: RequestInit = modifiedInit;
     let response = await fetchImpl(input, activeInit);
@@ -979,6 +1030,9 @@ export function createUncensoredAI(
           headers: response.headers,
         });
       }
+      if (response.status === 400 && isContextWindowRejection(errorText)) {
+        recordBilledWithoutCharge(response);
+      }
       const fittedMaxTokens =
         response.status === 400 ? parseContextOutputRoom(errorText) : null;
       const currentMaxTokens = parsedBody.max_tokens;
@@ -1003,8 +1057,15 @@ export function createUncensoredAI(
           2,
         );
         activeInit = { ...init, body: fittedBody };
+        attemptStartedAt = new Date();
         response = await fetchImpl(input, activeInit);
         recordTraceHeaders(response);
+        if (
+          response.status === 400 &&
+          isContextWindowRejection(await response.clone().text())
+        ) {
+          recordBilledWithoutCharge(response);
+        }
       } else {
         response = new Response(errorText, {
           status: response.status,
@@ -1068,6 +1129,9 @@ export function createUncensoredAI(
         {
           signal: activeInit.signal,
           resend: async () => {
+            // The emptied attempt was billed; only the resend can be charged.
+            recordBilledWithoutCharge(response);
+            attemptStartedAt = new Date();
             const retried = await fetchImpl(input, activeInit);
             recordTraceHeaders(retried);
             return retried;

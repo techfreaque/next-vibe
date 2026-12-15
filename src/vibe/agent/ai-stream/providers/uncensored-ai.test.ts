@@ -1071,10 +1071,12 @@ describe("Uncensored.ai billing and usage accounting", () => {
         usage: { prompt_tokens: 49153, completion_tokens: 12, cost: 0.05 },
       });
     });
+    const absorbed = mock(() => Promise.resolve());
     const provider = createUncensoredAI(
       logger,
       Object.assign(fetchMock, { preconnect: fetch.preconnect }),
       flatModel,
+      absorbed,
     );
     const result = await generateText({
       model: provider.chat("uncensored-lm"),
@@ -1083,6 +1085,16 @@ describe("Uncensored.ai billing and usage accounting", () => {
     });
     expect(result.text).toBe("Fitted reply");
     expect(seenMaxTokens).toEqual([16384, 16383]);
+    // The rejected first request was billed; the fitted one is wallet-charged.
+    expect(absorbed).toHaveBeenCalledTimes(1);
+    expect(absorbed).toHaveBeenCalledWith(
+      expect.objectContaining({
+        apiProvider: ApiProvider.UNCENSORED_AI,
+        modelId: ChatModelId.UNCENSORED_LM_V1_2,
+        httpStatus: 400,
+        costUsd: 0.05,
+      }),
+    );
   });
 
   it("does not retry when the prompt alone exceeds the model context window", async () => {
@@ -1098,10 +1110,12 @@ describe("Uncensored.ai billing and usage accounting", () => {
         { status: 400 },
       ),
     );
+    const absorbed = mock(() => Promise.resolve());
     const provider = createUncensoredAI(
       logger,
       Object.assign(fetchMock, { preconnect: fetch.preconnect }),
       flatModel,
+      absorbed,
     );
     await expect(
       generateText({
@@ -1110,6 +1124,11 @@ describe("Uncensored.ai billing and usage accounting", () => {
       }),
     ).rejects.toMatchObject({ statusCode: 400 });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    // Billed upstream, no wallet charge (prod 2026-12-09/10: 82 such credits).
+    expect(absorbed).toHaveBeenCalledTimes(1);
+    expect(absorbed).toHaveBeenCalledWith(
+      expect.objectContaining({ httpStatus: 400, costUsd: 0.05 }),
+    );
   });
 
   it("opens a provider account hold on Insufficient API credits and replays held refusals without calling upstream", async () => {
@@ -1211,11 +1230,13 @@ describe("Uncensored.ai billing and usage accounting", () => {
         ),
       );
     });
+    const absorbed = mock(() => Promise.resolve());
     try {
       const provider = createUncensoredAI(
         logger,
         Object.assign(fetchMock, { preconnect: fetch.preconnect }),
         flatModel,
+        absorbed,
       );
       const result = streamText({
         model: provider.chat("uncensored-lm"),
@@ -1224,6 +1245,15 @@ describe("Uncensored.ai billing and usage accounting", () => {
       expect(await result.text).toBe("Recovered reply");
       expect(await result.finishReason).toBe("stop");
       expect(fetchMock).toHaveBeenCalledTimes(2);
+      // Only the emptied first attempt is absorbed; the resend is charged.
+      expect(absorbed).toHaveBeenCalledTimes(1);
+      expect(absorbed).toHaveBeenCalledWith(
+        expect.objectContaining({
+          providerJobId: "fixture-empty-1",
+          httpStatus: 200,
+          costUsd: 0.05,
+        }),
+      );
       expect(error).toHaveBeenCalledWith(
         "[UncensoredAI] Upstream stream ended before the completion event",
         expect.objectContaining({

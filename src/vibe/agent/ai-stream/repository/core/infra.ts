@@ -15,7 +15,10 @@ import { z } from "zod";
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { agentEnv } from "../../../env";
 import { ApiProvider, type ModelOptionBase } from "../../../models/models";
-import { createDbGenerationAttemptRecorder } from "../../provider-costs/recorder";
+import {
+  createDbGenerationAttemptRecorder,
+  recordAbsorbedProviderCharge,
+} from "../../provider-costs/recorder";
 import { createAimlApi } from "../../providers/aiml-api";
 import { createFreedomGPT } from "../../providers/freedomgpt";
 import { createGabAI } from "../../providers/gab-ai";
@@ -129,7 +132,9 @@ export class ProviderFactory {
         });
 
       case ApiProvider.UNCENSORED_AI:
-        return createUncensoredAI(logger, fetchImpl, modelOption);
+        return createUncensoredAI(logger, fetchImpl, modelOption, (charge) =>
+          recordAbsorbedProviderCharge(charge, logger),
+        );
 
       case ApiProvider.FREEDOMGPT:
         return createFreedomGPT(logger, fetchImpl);
