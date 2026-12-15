@@ -135,6 +135,48 @@ export function toolFieldEvidence(
 }
 
 /** Discriminated unions accept only fields from the selected variant. */
+/** Common video/image heights a tool's `resolution` field names as "<n>p". */
+const RESOLUTION_HEIGHTS = new Set([480, 540, 720, 1080, 1440, 2160]);
+
+/**
+ * A model that sends pixel sizes (targetWidth/targetHeight, width/height) to
+ * a tool that sets its frame shape by aspectRatio: name the exact ratio (and
+ * resolution) those sizes mean, so the retry can use them as is.
+ */
+function pixelSizeHint(
+  properties: NonNullable<JSONSchema7["properties"]>,
+  value: Record<string, WidgetData>,
+): string {
+  const width = value["targetWidth"] ?? value["width"];
+  const height = value["targetHeight"] ?? value["height"];
+  const fallback =
+    "Set the frame shape with aspectRatio instead of pixel sizes";
+  if (
+    typeof width !== "number" ||
+    typeof height !== "number" ||
+    !Number.isInteger(width) ||
+    !Number.isInteger(height) ||
+    width <= 0 ||
+    height <= 0
+  ) {
+    return fallback;
+  }
+  const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+  const divisor = gcd(width, height);
+  const ratio = `${width / divisor}:${height / divisor}`;
+  const ratioField = properties["aspectRatio"];
+  const allowed =
+    typeof ratioField === "boolean" ? undefined : ratioField?.enum;
+  if (allowed && !allowed.includes(ratio)) {
+    return fallback;
+  }
+  const shortSide = Math.min(width, height);
+  return Object.hasOwn(properties, "resolution") &&
+    RESOLUTION_HEIGHTS.has(shortSide)
+    ? `For ${width}x${height} use aspectRatio: "${ratio}" and resolution: "${shortSide}p" instead of pixel sizes`
+    : `For ${width}x${height} use aspectRatio: "${ratio}" instead of pixel sizes`;
+}
+
 function matchesVariant(schema: FieldSchema, value: WidgetData): boolean {
   if (typeof schema === "boolean") {
     return schema;
@@ -301,6 +343,11 @@ export function unknownToolFields(
           Object.hasOwn(properties, "duration")
         ) {
           hints.push("Use duration in seconds");
+        } else if (/^(target)?(width|height)$/i.test(key)) {
+          const hint = pixelSizeHint(properties, value);
+          if (!hints.includes(hint)) {
+            hints.push(hint);
+          }
         } else if (
           Object.hasOwn(properties, "frameReferences") &&
           (key === "firstFrame" ||

@@ -596,6 +596,31 @@ describe("model tool arguments", () => {
     ).toBe(true);
   });
 
+  it("turns pixel sizes into the aspectRatio and resolution the tool takes", () => {
+    const schema = z.object({
+      prompt: z.string(),
+      duration: z.number().optional(),
+      aspectRatio: z.enum(["1:1", "16:9", "9:16"]).optional(),
+      resolution: z.string().optional(),
+    });
+    const validator = rawToolArgumentSchema(toolInputToJsonSchema(schema), schema);
+    const message = validator.safeParse({
+      prompt: "Offline video fixture",
+      targetWidth: 1920,
+      targetHeight: 1080,
+      durationSeconds: 60,
+    }).error?.issues[0]?.message;
+    expect(message).toContain(
+      'For 1920x1080 use aspectRatio: "16:9" and resolution: "1080p" instead of pixel sizes',
+    );
+    expect(message?.match(/instead of pixel sizes/g)).toHaveLength(1);
+    expect(message).toContain("Use duration in seconds");
+    expect(
+      validator.safeParse({ prompt: "x", width: 1000, height: 333 }).error
+        ?.message,
+    ).toContain("Set the frame shape with aspectRatio instead of pixel sizes");
+  });
+
   it("points malformed video reference fields to the supported duration and frame roles", () => {
     const schema = z.object({
       prompt: z.string(),
