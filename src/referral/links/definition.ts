@@ -23,6 +23,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { normalizeDestinationPath } from "@/leads/growth/attribution";
+
 import { REFERRAL_LINK_CREATE_ALIAS, REFERRAL_LINKS_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
 
@@ -157,7 +159,7 @@ const { GET } = createEndpoint({
   },
 });
 
-const { POST } = createEndpoint({
+const { POST: createLink } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
   path: ["referral", "links"],
@@ -290,6 +292,17 @@ const { POST } = createEndpoint({
     },
   },
 });
+
+const POST: typeof createLink = {
+  ...createLink,
+  formSchema: createLink.formSchema.refine(
+    ({ destinationPath }) => normalizeDestinationPath(destinationPath) !== null,
+    {
+      path: ["destinationPath"],
+      message: "errors.invalidDestination",
+    },
+  ),
+};
 
 export type ReferralLinksGetResponseOutput = typeof GET.types.ResponseOutput;
 export type ReferralLinkCreateRequestOutput = typeof POST.types.RequestOutput;

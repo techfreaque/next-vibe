@@ -185,14 +185,14 @@ export function getCanonicalMethodRouteHint(toolName: string): string | null {
   return hint && Object.hasOwn(aliases, hint) ? hint : null;
 }
 
-/** Diagnostic for an invented status suffix on a registered read alias. */
+/** Diagnostic for an invented read suffix on a registered read alias. */
 export function getReadAliasHint(toolName: string): string | null {
-  const suffix = "-status";
-  if (!toolName.endsWith(suffix)) {
+  const suffix = /-(?:get|status)$/u.exec(toolName);
+  if (!suffix) {
     return null;
   }
   const aliases = getAliasMap();
-  const base = toolName.slice(0, -suffix.length);
+  const base = toolName.slice(0, suffix.index);
   if (Object.hasOwn(aliases, toolName) || aliases[base] !== base) {
     return null;
   }

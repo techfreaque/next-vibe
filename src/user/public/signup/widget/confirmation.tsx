@@ -33,7 +33,13 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { executeMutation } from "next-vibe/unified-ui/hooks/mutation-executor";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import definition, {
   type SignupPatchRequestOutput,
@@ -42,6 +48,14 @@ import definition, {
 import { suggestSignupEmail } from "../email-suggestion";
 import { scopedTranslation } from "../i18n";
 import { isMicrosoftConsumerMail } from "../microsoft-mail";
+
+function subscribeToConfirmationHash(notify: () => void): () => void {
+  return addWindowListener("hashchange", notify);
+}
+
+function readConfirmationHash(): string {
+  return new URL(getCurrentUrl()).hash.slice(1);
+}
 
 /** Resolves true once the page is visible, false if it is left first. */
 function untilVisible(): Promise<boolean> {
@@ -101,6 +115,17 @@ export function SignupConfirmationStep({
   const logger = useWidgetLogger();
   const platform = useWidgetPlatform();
   const { t } = scopedTranslation.scopedT(locale);
+  const fragment = useSyncExternalStore(
+    subscribeToConfirmationHash,
+    readConfirmationHash,
+    () => null,
+  );
+  const linkProof =
+    magicLink && fragment !== null
+      ? definition.PATCH.requestSchema.safeParse({ token: fragment })
+      : null;
+  const linkToken = linkProof?.success ? linkProof.data.token : undefined;
+  const invalidLink = linkProof !== null && !linkToken;
   const [status, setStatus] = useState<SignupPatchResponseOutput>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -279,10 +304,9 @@ export function SignupConfirmationStep({
     [user, locale, logger, platform, signupConfirmedOnServer],
   );
   useEffect(() => {
-    if (magicLink && !fired.current) {
+    if (linkToken && !fired.current) {
       fired.current = true;
-      const token = new URL(getCurrentUrl()).hash.slice(1);
-      void run({ token }, true);
+      void run({ token: linkToken }, true);
     } else if (pendingId && !magicLink) {
       const readStatus = (): void => {
         if (!unavailableRef.current) {
@@ -318,7 +342,7 @@ export function SignupConfirmationStep({
       };
     }
     return undefined;
-  }, [magicLink, pendingId, run]);
+  }, [linkToken, magicLink, pendingId, run]);
   const bounced = status?.bounced;
   useEffect(() => {
     if (!bounced) {
@@ -347,6 +371,7 @@ export function SignupConfirmationStep({
   }, [deadline]);
   const seconds = Math.max(0, Math.ceil((deadline - now) / 1000));
   const suggestion = suggestSignupEmail(address);
+  const visibleError = invalidLink ? t("confirmation.expired") : error;
   const slowMail =
     !bounced &&
     !unavailable &&
@@ -392,10 +417,10 @@ export function SignupConfirmationStep({
           ))}
       </CardHeader>
       <CardContent className="flex flex-col gap-4 p-6 pt-4 sm:p-8 sm:pt-4">
-        {error && (
+        {visibleError && (
           <Div className="flex flex-col gap-1.5">
             <Div role="alert" className="text-sm text-destructive">
-              {error}
+              {visibleError}
             </Div>
             {editing && (
               <Link
@@ -412,7 +437,7 @@ export function SignupConfirmationStep({
             {t("confirmation.microsoftDelay")}
           </Div>
         )}
-        {unavailable ? (
+        {unavailable || invalidLink ? (
           confirmedElsewhere ? (
             <Link href={`/${locale}/user/login`}>
               {t("confirmation.login")}

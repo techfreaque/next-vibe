@@ -89,6 +89,16 @@ describe("E2E: referral operator actions", () => {
         await page
           .getByLabel(linkT("post.fields.code.label"), { exact: true })
           .fill(code);
+        const destination = page.getByLabel(
+          linkT("post.fields.destinationPath.label"),
+          { exact: true },
+        );
+        await destination.fill("story");
+        await submit.click();
+        await page
+          .getByText(linkT("errors.invalidDestination"), { exact: true })
+          .waitFor();
+        await destination.fill("/story");
         await saveAdminReviewScreenshots(page, "referral-link-create", locale);
         const link = await fixture.capture(links.POST, () => submit.click());
         expect(link.response).toMatchObject({
@@ -106,6 +116,7 @@ describe("E2E: referral operator actions", () => {
           );
         expect(savedLink?.campaign).toBe("winter-release");
         expect(savedLink?.refCode).toBe(code);
+        expect(savedLink?.destinationPath).toBe("/story");
 
         const [wallet] = await db
           .insert(creditWallets)

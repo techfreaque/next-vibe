@@ -25,7 +25,10 @@ import {
 import type { AgentEnvAvailability } from "../../../env-availability";
 import type { Modality } from "../../../models/enum";
 import type { ModelOptionTokenBased } from "../../../models/models";
-import { compactImageForVision } from "../../../shared/compact-vision-image";
+import {
+  compactImageForVision,
+  toVisionImageFormat,
+} from "../../../shared/compact-vision-image";
 import {
   extractHeaderRequestId,
   extractLanguageModelRequestId,
@@ -63,6 +66,7 @@ import {
   type VideoVisionModelId,
 } from "../../vision-models";
 import { attachmentIdOfPart } from "../context/bridged-attachment";
+import { sniffImageMediaType } from "../context/image-media-type";
 import { AbortReason } from "../core/constants";
 import { ProviderFactory } from "../core/infra";
 import type { MessageDbWriter } from "../core/message-db-writer";
@@ -185,6 +189,33 @@ function inlineDataToBuffer(
     return Buffer.from(data);
   }
   return null;
+}
+
+const UNREADABLE_BRIDGE_IMAGE =
+  "the attachment could not be decoded as an image. Ask for a PNG or JPEG copy.";
+
+async function prepareBridgeImage(
+  bytes: Buffer,
+  declaredMimeType: string,
+  logger: EndpointLogger,
+): Promise<Awaited<ReturnType<typeof compactImageForVision>> | null> {
+  const sniffedMimeType = sniffImageMediaType(
+    bytes.subarray(0, 12).toString("base64"),
+  );
+  const image = await toVisionImageFormat(
+    bytes,
+    sniffedMimeType,
+    declaredMimeType,
+    logger,
+  );
+  if (!image.ok) {
+    logger.info(OperationalOutcome.UNSUPPORTED_IMAGE_FORMAT_REJECTED, {
+      tool: "vision-bridge",
+      byteLength: bytes.byteLength,
+    });
+    return null;
+  }
+  return compactImageForVision(image.bytes, image.mimeType, logger);
 }
 
 /**
@@ -1523,15 +1554,16 @@ export class BridgeCall {
     let imageMediaType = part.mediaType ?? "image";
     const inlineImageBytes = inlineDataToBuffer(part.image);
     if (inlineImageBytes) {
-      const compacted = await compactImageForVision(
+      const prepared = await prepareBridgeImage(
         inlineImageBytes,
         imageMediaType,
         logger,
       );
-      if (compacted.compacted) {
-        imageData = compacted.bytes;
-        imageMediaType = compacted.mimeType;
+      if (!prepared) {
+        return bridgeFail(UNREADABLE_BRIDGE_IMAGE);
       }
+      imageData = prepared.bytes;
+      imageMediaType = prepared.mimeType;
     }
 
     return runBridgeCall({
@@ -1871,15 +1903,16 @@ export class BridgeCall {
           ? "video/mp4"
           : "audio/mpeg";
     if (modality === "image") {
-      const compacted = await compactImageForVision(
+      const prepared = await prepareBridgeImage(
         Buffer.from(base64Data, "base64"),
         mediaType,
         logger,
       );
-      if (compacted.compacted) {
-        mediaData = compacted.bytes;
-        mediaType = compacted.mimeType;
+      if (!prepared) {
+        return bridgeFail(UNREADABLE_BRIDGE_IMAGE);
       }
+      mediaData = prepared.bytes;
+      mediaType = prepared.mimeType;
     } else if (modality === "video") {
       const compacted = await compactVideoForVision(
         Buffer.from(base64Data, "base64"),

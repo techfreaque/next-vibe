@@ -304,8 +304,10 @@ function spawnSandbox(
       }
     };
     child.stdout?.on("data", onData);
-    child.on("exit", (code, signal) => {
+    child.once("exit", () => {
       sandbox.exited = true;
+    });
+    child.once("close", (code, signal) => {
       if (!settled) {
         logger.error("[RunCode] Sandbox exited while booting", {
           code,
@@ -616,8 +618,9 @@ function executeOnce(
     child.stdout?.on("data", () => {
       tryParse();
     });
-    child.on("exit", (code, exitSignal) => {
-      sandbox.exited = true;
+    // The child can exit before the final stdout and stderr chunks arrive.
+    // Read the complete result or crash receipt once both pipes are closed.
+    child.once("close", (code, exitSignal) => {
       if (!settled) {
         // A result line may still sit in the buffer.
         tryParse();

@@ -31,6 +31,7 @@ import {
 } from "../../providers/route-stall-breaker";
 import {
   audioVisionModelOptions,
+  imageVisionModelOptions,
   VideoVisionModelId,
   videoVisionModelOptions,
 } from "../../vision-models";
@@ -719,6 +720,81 @@ describe("attemptBridgeModel (prod uNAuFp 12-15)", () => {
     data: "SUQzBAAAAAAA",
     mediaType: "audio/mpeg",
   };
+
+  test("normalizes inline images before sending them to the image bridge", async () => {
+    const { default: sharp } = await import("sharp");
+    const avif = await sharp({
+      create: {
+        width: 4,
+        height: 4,
+        channels: 3,
+        background: "blue",
+      },
+    })
+      .avif()
+      .toBuffer();
+    const calls: LanguageModelV4CallOptions[] = [];
+    const provider = mockProvider("A blue square.", "", calls);
+    const resolveModel = spyOn(
+      ModalityResolver,
+      "resolveImageVisionModel",
+    ).mockReturnValue(imageVisionModelOptions[0] ?? null);
+    const { logger, info } = loggerSpies();
+    const user: JwtPayloadType = {
+      isPublic: true,
+      leadId: "00000000-0000-4000-8000-000000000001",
+      roles: [UserPermissionRole.PUBLIC],
+    };
+    const toolExecutionContext = rootlessToolExecutionContext();
+    const dbWriter = new MessageDbWriter(
+      true,
+      logger,
+      creditsScopedTranslation.scopedT(defaultLocale).t,
+      defaultLocale,
+      createMessagesEmitter(logger, user, {
+        threadId: "00000000-0000-4000-8000-000000000002",
+        rootFolderId: DefaultFolderId.PRIVATE,
+      }),
+      () => undefined,
+      toolExecutionContext,
+    );
+    try {
+      const inputs = {
+        chatMessageId: null,
+        bridgeContext: { skill: null, favorite: null },
+        dbWriter,
+        abortSignal: new AbortController().signal,
+        logger,
+        user,
+        toolExecutionContext,
+        locale: defaultLocale,
+        availability: await getEnvAvailability(),
+      };
+      const output = await BridgeCall.bridgeAttachment({
+        ...inputs,
+        part: { type: "image", image: avif },
+      });
+      expect(output).toBe("A blue square.");
+      const image = calls[0]?.prompt
+        .flatMap((message) => (message.role === "user" ? message.content : []))
+        .find((part) => part.type === "file");
+      expect(image?.mediaType).toBe("image/png");
+
+      const invalid = await BridgeCall.bridgeAttachment({
+        ...inputs,
+        part: { type: "image", image: Buffer.from("not an image") },
+      });
+      expect(invalid && getBridgeFailReason(invalid)).toContain("PNG or JPEG");
+      expect(calls).toHaveLength(1);
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.UNSUPPORTED_IMAGE_FORMAT_REJECTED,
+        expect.objectContaining({ tool: "vision-bridge" }),
+      );
+    } finally {
+      provider.restore();
+      resolveModel.mockRestore();
+    }
+  });
 
   test("sends the route's output budget, waits without an attempt deadline and records why an answer was empty", async () => {
     const calls: LanguageModelV4CallOptions[] = [];

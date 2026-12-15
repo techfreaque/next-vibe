@@ -7,6 +7,13 @@ describe("getReadAliasHint", () => {
     expect(getReadAliasHint("api-unlock-status")).toBe("api-unlock");
   });
 
+  it("suggests the published read alias when a caller appends -get", () => {
+    expect(getReadAliasHint("support-ticket-admin-get")).toBe(
+      "support-ticket-admin",
+    );
+    expect(getReadAliasHint("support-ticket-admin-update-get")).toBeNull();
+  });
+
   it("preserves the meaning of registered and write-only names", () => {
     expect(getReadAliasHint("api-unlock")).toBeNull();
     expect(getReadAliasHint("api-unlock-submit-status")).toBeNull();

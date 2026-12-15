@@ -49,6 +49,34 @@ describe("E2E: signup page", () => {
   const e2e = useE2E("user/public/signup");
   const { t } = scopedTranslation.scopedT(defaultLocale);
 
+  e2e.it(
+    "offers to restart when a confirmation link has no token",
+    async ({ goto, page }) => {
+      let confirmationRequests = 0;
+      await page.route(
+        (url) => url.pathname.endsWith("/user/public/signup"),
+        async (route) => {
+          if (route.request().method() !== "PATCH") {
+            return route.fallback();
+          }
+          confirmationRequests++;
+          await route.abort();
+        },
+      );
+      await goto(`${SIGNUP_PAGE}?confirm=1`);
+      await page
+        .getByRole("alert")
+        .filter({ hasText: t("confirmation.expired") })
+        .waitFor();
+      const restart = page.getByRole("link", { name: t("confirmation.retry") });
+      await restart.waitFor();
+      expect(await restart.getAttribute("href")).toBe(
+        `/${defaultLocale}${SIGNUP_PAGE}`,
+      );
+      expect(confirmationRequests).toBe(0);
+    },
+  );
+
   e2e.it("shows an Office 365 bounce after polling and focuses the address action", async ({ goto, page }) => {
     const report = await parseDeliveryReport(
       await readFile(new URL("./bounces/fixtures/office365-policy.eml", import.meta.url)),

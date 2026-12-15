@@ -50,6 +50,7 @@ import {
   extractLanguageModelRequestId,
   mergeProviderJobIds,
 } from "../shared/provider-job-id";
+import { describeOwnMediaPath } from "../shared/remote-media-reference";
 import {
   resolveActiveFavoriteConfig,
   resolveFavoriteConfig,
@@ -154,6 +155,7 @@ export class DescribeAudioRepository {
       if (downloaded && !downloaded.ok) {
         logger.warn("[DescribeAudio] Remote media could not be loaded", {
           mediaDownload: downloaded.evidence,
+          ...describeOwnMediaPath(remoteUrl),
         });
         return downloaded.evidence.disposition === "policy-refusal"
           ? fail({
