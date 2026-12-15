@@ -1,12 +1,15 @@
 import "server-only";
 
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import type Stripe from "stripe";
 import { z } from "zod";
 
 import { paymentWebhooks } from "../db";
-import { cardholderComparisonKey } from "../providers/whop/attempt-evidence";
+import {
+  cardholderComparisonKey,
+  decryptWhopAttemptMailEvidence,
+} from "../providers/whop/attempt-evidence";
 import { billingNameIssueSchema, classifyBillingName } from "./billing-name";
 import { cardholderTokenKeys } from "./card-identity/name-tokens";
 import {
@@ -37,6 +40,11 @@ const cardEvidenceSchema = z.object({
   threeDsVerified: z.boolean().nullish().catch(null),
   country: textField,
   cardCountry: textField,
+  last4: z
+    .string()
+    .regex(/^\d{4}$/u)
+    .nullish()
+    .catch(null),
   city: textField,
   state: textField,
   postal_code: textField,
@@ -68,6 +76,26 @@ export function whopAvsFailed(value: string | null | undefined): boolean {
   return value?.toLowerCase() === "fail";
 }
 
+const whopEvidenceFields = {
+  riskScore: sql`${whopPaymentData}->'risk_score'`,
+  threeDsVerified: sql`${whopPaymentData}->'three_ds_verified'`,
+  country: sql`${whopBillingAddress}->>'country'`,
+  cardCountry: sql`${whopCard}->>'issuing_country'`,
+  last4: whopLastFour,
+  city: sql`${whopBillingAddress}->'city'`,
+  state: sql`${whopBillingAddress}->>'state'`,
+  postal_code: sql`${whopBillingAddress}->>'postal_code'`,
+  paidAt: sql`${whopPaymentData}->>'paid_at'`,
+  method: sql`${whopPaymentData}->>'payment_method_type'`,
+  // Only used to count distinct instruments and profiles for this account.
+  whopCard: sql`${whopCard}`,
+  providerAccount: sql`${whopPaymentData}->'user'->>'id'`,
+  cardholderName: sql`${whopBillingAddress}->'name'`,
+  checkoutIp: sql`${whopPaymentData}->'ip_address'`,
+  avsAddressCheck: sql`${whopChecks}->'address_line1'`,
+  avsZipCheck: sql`${whopChecks}->'zip_code'`,
+};
+
 export async function loadWhopEvidence(
   paymentIds: readonly string[],
   options?: { includeAllEvents?: boolean },
@@ -77,25 +105,7 @@ export async function loadWhopEvidence(
     return evidence;
   }
   const rows = await db
-    .select({
-      id: paymentWebhooks.providerEventId,
-      riskScore: sql`${whopPaymentData}->'risk_score'`,
-      threeDsVerified: sql`${whopPaymentData}->'three_ds_verified'`,
-      country: sql`${whopBillingAddress}->>'country'`,
-      cardCountry: sql`${whopPaymentData}->'payment_instrument'->'card'->>'issuing_country'`,
-      city: sql`${whopBillingAddress}->'city'`,
-      state: sql`${whopBillingAddress}->>'state'`,
-      postal_code: sql`${whopBillingAddress}->>'postal_code'`,
-      paidAt: sql`${whopPaymentData}->>'paid_at'`,
-      method: sql`${whopPaymentData}->>'payment_method_type'`,
-      // Only used to count distinct instruments and profiles for this account.
-      whopCard: sql`${whopCard}`,
-      providerAccount: sql`${whopPaymentData}->'user'->>'id'`,
-      cardholderName: sql`${whopBillingAddress}->'name'`,
-      checkoutIp: sql`${whopPaymentData}->'ip_address'`,
-      avsAddressCheck: sql`${whopChecks}->'address_line1'`,
-      avsZipCheck: sql`${whopChecks}->'zip_code'`,
-    })
+    .select({ id: paymentWebhooks.providerEventId, ...whopEvidenceFields })
     .from(paymentWebhooks)
     .where(
       and(
@@ -116,6 +126,78 @@ export async function loadWhopEvidence(
     const parsed = whopEvidenceFromRow(row);
     if (parsed) {
       evidence.set(row.id.slice(WHOP_PAYMENT_PREFIX.length), parsed);
+    }
+  }
+  return evidence;
+}
+
+/** Match Whop failure snapshots by payment and attempt time; use creation only as a fallback. */
+export async function loadWhopDeclineEvidence(
+  attempts: ReadonlyMap<string, Date>,
+  includeCardholderAttempts?: boolean,
+): Promise<Map<string, CardPaymentEvidence>> {
+  const evidence = new Map<string, CardPaymentEvidence>();
+  if (attempts.size === 0) {
+    return evidence;
+  }
+  const id = sql<string>`${whopPaymentData}->>'id'`;
+  const envelope = webhookPayload(paymentWebhooks.data);
+  const event = sql<string>`${envelope}->>'type'`;
+  const cardholderMail = sql<
+    string | null
+  >`${whopPaymentData}->>'cardholderMail'`;
+  const rows = await db
+    .select({
+      id,
+      event,
+      mail: includeCardholderAttempts ? cardholderMail : sql<null>`null`,
+      attemptedAt: sql<
+        string | null
+      >`${whopPaymentData}->'whopAttempt'->>'attemptedAt'`,
+      ...whopEvidenceFields,
+    })
+    .from(paymentWebhooks)
+    .where(
+      and(
+        inArray(paymentWebhooks.eventType, [
+          "whop.ignored",
+          "payment_intent.payment_failed",
+          "invoice.payment_failed",
+        ]),
+        inArray(id, [...attempts.keys()]),
+        or(
+          isNotNull(sql`${whopBillingAddress}->>'name'`),
+          isNotNull(whopLastFour),
+          includeCardholderAttempts ? isNotNull(cardholderMail) : undefined,
+        ),
+      ),
+    )
+    .orderBy(desc(paymentWebhooks.createdAt));
+  for (const row of rows) {
+    if (row.event === "payment.created" && !evidence.has(row.id)) {
+      const parsed = whopEvidenceFromRow(row);
+      if (parsed) {
+        evidence.set(row.id, parsed);
+      }
+    }
+  }
+  for (const row of rows.toReversed()) {
+    if (
+      !row.mail ||
+      !row.attemptedAt ||
+      Date.parse(row.attemptedAt) !== attempts.get(row.id)?.getTime()
+    ) {
+      continue;
+    }
+    const display = decryptWhopAttemptMailEvidence(row.mail);
+    if (display) {
+      const earlier = evidence.get(row.id);
+      evidence.set(row.id, {
+        ...earlier,
+        cardholderName: display.name ?? earlier?.cardholderName,
+        last4: display.last4 ?? earlier?.last4,
+        cardCountry: display.country ?? earlier?.cardCountry,
+      });
     }
   }
   return evidence;
@@ -172,6 +254,7 @@ export function whopEvidenceFromPayment(
     paidAt: payment.paid_at,
     method: payment.payment_method_type,
     whopCard: card,
+    last4: card?.last4,
     providerAccount: child(payment, "user")?.id,
     cardholderName: billing?.name,
     checkoutIp: payment.ip_address,
@@ -210,6 +293,7 @@ const stripeChargeSchema = z.object({
       .object({
         country: textField,
         fingerprint: textField,
+        last4: textField,
         three_d_secure: z.object({ result: textField }).nullish(),
       })
       .nullish(),
@@ -251,6 +335,7 @@ export function stripeCardEvidence(
     riskLevel: outcome?.risk_level,
     threeDsVerified: card ? threeDs === "authenticated" : null,
     cardCountry: card?.country,
+    last4: card?.last4?.match(/^\d{4}$/u)?.[0],
     cardIdentity: card?.fingerprint,
     cardholderName: billing_details?.name,
     cardholderTokens: cardholderTokenKeys(billing_details?.name),

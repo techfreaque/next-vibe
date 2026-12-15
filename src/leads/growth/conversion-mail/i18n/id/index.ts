@@ -43,6 +43,13 @@ export const translations: typeof enTranslations = {
     pack: "Paket: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
   },
   preview: "{{source}} -> {{landing}}",
+  cardholderAttempts: {
+    heading: "Pemegang kartu per percobaan pembayaran",
+    failed: "Ditolak",
+    open: "Terbuka",
+    paid: "Dibayar",
+    refunded: "Dikembalikan",
+  },
   section: {
     who: "Siapa",
     source: "Dari mana asalnya",

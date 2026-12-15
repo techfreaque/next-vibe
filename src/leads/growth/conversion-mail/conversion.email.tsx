@@ -32,6 +32,7 @@ import { describePaymentAttemptActivity } from "@/payment/risk/signals";
 import { hostOf } from "../attribution";
 import { missingReferrerLabel } from "../referrer-label";
 import type { ConversionMailT, ConversionMailTranslationKey } from "./i18n";
+import { canReceiveCardholderAttempts } from "./recipients";
 
 export const ConversionKind = {
   SIGNUP: "signup",
@@ -101,6 +102,17 @@ export const conversionMailPropsSchema = z.object({
   abuse: z.string(),
   attemptActivity: paymentAttemptActivitySchema.optional(),
   highPaymentRisk: z.boolean().optional(),
+  cardholderAttempts: z
+    .array(
+      z.object({
+        time: z.string(),
+        name: z.string(),
+        last4: z.string(),
+        country: z.string(),
+        status: z.enum(["failed", "open", "paid", "refunded"]),
+      }),
+    )
+    .optional(),
   adminUserUrl: z.string(),
   adminBillingUrl: z.string(),
 });
@@ -337,6 +349,27 @@ export function ConversionAdminMail({
                 </Fragment>
               ),
             )}
+            {paid &&
+              canReceiveCardholderAttempts(recipientEmail) &&
+              Boolean(props.cardholderAttempts?.length) && (
+                <>
+                  <Heading label={t("cardholderAttempts.heading")} />
+                  {props.cardholderAttempts?.map(
+                    ({ time, name, last4, country, status }, index) => (
+                      <Row key={`${time}:${String(index)}`} label={time}>
+                        {[
+                          name || unknown,
+                          last4 ? `•••• ${last4}` : unknown,
+                          (country &&
+                            formatCountryDisplayName(country, locale)) ||
+                            unknown,
+                          t(`cardholderAttempts.${status}`),
+                        ].join(" · ")}
+                      </Row>
+                    ),
+                  )}
+                </>
+              )}
           </tbody>
         </table>
       </Section>

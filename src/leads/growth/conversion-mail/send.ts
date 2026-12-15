@@ -20,14 +20,23 @@ import {
   ConversionAdminMail,
 } from "./conversion.email";
 import { scopedTranslation } from "./i18n";
-import { conversionMailRecipients } from "./recipients";
+import {
+  canReceiveCardholderAttempts,
+  conversionMailRecipients,
+} from "./recipients";
 
 export async function sendConversionAdminMail(
   input: ConversionMailInput,
   logger: EndpointLogger,
 ): Promise<void> {
   try {
-    const props = await loadConversionContext(input, logger, defaultLocale);
+    const recipients = conversionMailRecipients();
+    const props = await loadConversionContext(
+      input,
+      logger,
+      defaultLocale,
+      recipients.some(canReceiveCardholderAttempts),
+    );
     if (!props) {
       logger.warn("Conversion mail skipped: user not found", {
         userId: input.userId,
@@ -39,7 +48,7 @@ export async function sendConversionAdminMail(
     const subject = composeConversionSubject(props, t, defaultLocale);
     const { EmailSendingRepository } =
       await import("@/messenger/providers/email/smtp-client/email-sending/repository");
-    for (const to of conversionMailRecipients()) {
+    for (const to of recipients) {
       const result = await EmailSendingRepository.sendEmail(
         {
           jsx: ConversionAdminMail({

@@ -49,6 +49,7 @@ export const {
   LOW_USAGE: "signal.lowUsage",
   FAST_PAYMENT: "signal.fastPayment",
   EARLY_UPSELL: "signal.earlyUpsell",
+  SAME_CARD_RECOVERED: "signal.sameCardRecovered",
   REPEATED_PAYMENTS: "signal.repeatedPayments",
   PAYMENT_IDENTITIES: "signal.paymentIdentities",
   CARD_NAME_CHURN: "signal.cardNameChurn",

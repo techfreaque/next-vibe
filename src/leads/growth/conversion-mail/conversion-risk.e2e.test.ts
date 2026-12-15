@@ -394,6 +394,7 @@ describe("Conversion and billing risk", () => {
         { ...input, whopPaymentId: plus.id },
         logger,
         de,
+        true,
       );
       expect(localized?.attemptActivity).toMatchObject({
         processorBlockedAttempts: 2,
@@ -433,6 +434,20 @@ describe("Conversion and billing risk", () => {
           );
         }
         expect(localizedBody).not.toContain(starter.cardholder);
+        const opsBody = await render(
+          ConversionAdminMail({
+            props: localized,
+            t: tMailDe,
+            locale: de,
+            recipientEmail: "thea@unbottled.ai",
+            tracking: createTrackingContext(de),
+          }),
+        );
+        expect(opsBody).toContain(tMailDe("cardholderAttempts.heading"));
+        expect(opsBody).toContain(starter.cardholder);
+        expect(opsBody).toContain(plus.cardholder);
+        expect(opsBody).toContain(plus.last4);
+        expect(opsBody).not.toContain(plus.profile);
         expect(localizedBody).not.toContain(plus.profile);
       }
       const noWhopEvidence = await loadConversionContext(

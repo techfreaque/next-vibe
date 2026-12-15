@@ -2,6 +2,7 @@ import { cardholderTokenKeys } from "./card-identity/name-tokens";
 import { describe, expect, it } from "bun:test";
 
 import {
+  findRecoveredCardDeclines,
   isCardTesting,
   type PaymentAttemptObservation,
   summarizePaymentAttempts,
@@ -266,5 +267,93 @@ describe("card testing window", () => {
     );
     expect(summary.cardholderNames24h).toBe(1);
     expect(isCardTesting(summary)).toBe(false);
+  });
+});
+
+describe("cross-script name evidence", () => {
+  it.each([
+    ["Kawin Silarom", "กวิน ศิลารมย์"],
+    ["Mira Tsvetkova", "Мира Цветкова"],
+    ["Ishani Devral", "ईशानी देवराल"],
+    ["Nikos Asteris", "Νίκος Αστέρης"],
+    ["Samir Nouri", "سمير نوري"],
+    ["Lin Ruoyu", "林若瑜"],
+  ])("keeps incomparable names out of identity churn for %s", (latin, alternate) => {
+    const identity = { cardIdentity: "card-a", providerAccount: "profile-a" };
+    const decline = attempt(3, "bank_declined", {
+      ...identity,
+      cardholderTokens: cardholderTokenKeys(latin),
+    });
+    const paid = attempt(0, null, { ...identity, cardholderName: alternate });
+    const recovered = findRecoveredCardDeclines([decline], paid);
+    expect(summarizePaymentAttempts([decline, paid], now, recovered)).toMatchObject({
+      differentCardholderNames: false,
+      cardholderNames24h: 1,
+      sameCardRecovered: 1,
+    });
+    expect(summarizePaymentAttempts([decline, paid], now).differentCardholderNames).toBe(false);
+  });
+
+  it("still counts unrelated names in the same script regardless of an incomparable name", () => {
+    const observations = [
+      attempt(3, null, { cardholderName: "กวิน ศิลารมย์" }),
+      attempt(2, "stolen_card", { cardholderName: "Kawin Silarom" }),
+      attempt(1, "bank_declined", { cardholderName: "Adrian Fairchild" }),
+    ];
+    expect(summarizePaymentAttempts(observations, now)).toMatchObject({
+      differentCardholderNames: true,
+      cardholderNames24h: 2,
+    });
+  });
+});
+
+describe("same-card decline recovery", () => {
+  const identity = { cardIdentity: "card-a", providerAccount: "profile-a" };
+  const paid = attempt(0, null, identity);
+  const retry = attempt(3, "insufficient_funds", identity);
+
+  it("credits only recent soft declines on the paid credential and provider account", () => {
+    const failures = [
+      retry,
+      attempt(2, "do_not_honor", identity),
+      attempt(1, "BANK_DECLINED", identity),
+      attempt(16, "bank_declined", identity),
+      attempt(-1, "bank_declined", identity),
+      attempt(4, "bank_declined", { ...identity, cardIdentity: "card-b" }),
+      attempt(5, "bank_declined", { ...identity, providerAccount: "profile-b" }),
+      attempt(6, "generic_decline", { ...identity, cardIdentity: null }),
+      attempt(7, "lost_card", { ...identity, cardIdentity: "card-c" }),
+    ];
+    const recovered = findRecoveredCardDeclines(failures, paid);
+    expect(recovered.size).toBe(3);
+    expect(summarizePaymentAttempts([...failures, paid], now, recovered)).toMatchObject({
+      sameCardRecovered: 3,
+      failedAttempts24h: 5,
+      hardFraudDeclines: 1,
+      softDeclines: 3,
+      cardProblemDeclines: 0,
+    });
+  });
+
+  it.each(["stolen_card", "lost", "fraudulent", "pickup_card"])(
+    "keeps %s and nearby soft declines in the risk counts",
+    (code) => {
+      const hard = attempt(2, code, identity);
+      const recovered = findRecoveredCardDeclines([retry, hard], paid);
+      expect(recovered.size).toBe(0);
+      expect(summarizePaymentAttempts([retry, hard, paid], now, recovered)).toMatchObject({
+        failedAttempts24h: 2,
+        hardFraudDeclines: 1,
+        cardProblemDeclines: 1,
+      });
+    },
+  );
+
+  it("requires a completed payment and rejects distinct comparable cardholder names", () => {
+    expect(findRecoveredCardDeclines([retry], { ...paid, open: true }).size).toBe(0);
+    expect(findRecoveredCardDeclines(
+      [{ ...retry, cardholderName: "Jonas Windham" }],
+      { ...paid, cardholderName: "Amara Castleton" },
+    ).size).toBe(0);
   });
 });

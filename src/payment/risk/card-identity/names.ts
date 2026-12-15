@@ -1,6 +1,8 @@
 import {
+  cardholderNameScripts,
   cardholderTokenKeys,
   normalizeCardholderNameTokens,
+  splitCardholderTokenKeys,
 } from "./name-tokens";
 
 function isSubset(left: readonly string[], right: readonly string[]): boolean {
@@ -11,31 +13,15 @@ export function areDifferentCardholderNames(
   left: readonly string[],
   right: readonly string[],
 ): boolean {
-  return (
-    left.length > 0 &&
-    right.length > 0 &&
-    !isSubset(left, right) &&
-    !isSubset(right, left)
-  );
+  return areSamePersonNames({ tokens: left }, { tokens: right }) === false;
 }
 
 /** Shortened names attach to fuller names and cannot merge two distinct people. */
 export function countCardholderNames(
   names: Iterable<readonly string[]>,
 ): number {
-  const unique = [
-    ...new Map(
-      [...names]
-        .filter((name) => name.length > 0)
-        .map((name) => [JSON.stringify(name), name]),
-    ).values(),
-  ];
-  return unique.filter(
-    (name) =>
-      !unique.some(
-        (other) => other.length > name.length && isSubset(name, other),
-      ),
-  ).length;
+  const normalized = [...names].map((tokens) => ({ tokens }));
+  return countDistinctCardholders(normalized);
 }
 
 /** In-memory cardholder name evidence from a payment attempt (rawName is never persisted). */
@@ -181,35 +167,57 @@ interface NormalizedEntry {
   rawTokens: string[];
   tokenKeys: readonly string[];
   key: string | null;
+  scripts: readonly string[];
 }
 
 function normalizeEntry(entry: CardholderNameEvidence): NormalizedEntry | null {
   const rawTokens = normalizeCardholderNameTokens(entry.rawName);
-  const tokenKeys =
+  const { tokenKeys, scripts } = splitCardholderTokenKeys(
     entry.tokens && entry.tokens.length > 0
       ? entry.tokens
       : rawTokens.length > 0
         ? cardholderTokenKeys(entry.rawName)
-        : [];
+        : [],
+  );
   const key = entry.key?.trim() ? entry.key : null;
   if (rawTokens.length === 0 && tokenKeys.length === 0 && key === null) {
     return null;
   }
-  return { rawTokens, tokenKeys, key };
+  return {
+    rawTokens,
+    tokenKeys,
+    key,
+    scripts: rawTokens.length ? cardholderNameScripts(rawTokens) : scripts,
+  };
 }
 
 function entriesMatch(
   left: NormalizedEntry,
   right: NormalizedEntry,
 ): boolean | null {
+  const exact =
+    left.tokenKeys.length > 0 &&
+    right.tokenKeys.length > 0 &&
+    (isSubset(left.tokenKeys, right.tokenKeys) ||
+      isSubset(right.tokenKeys, left.tokenKeys));
+  if (exact || (left.key !== null && left.key === right.key)) {
+    return true;
+  }
+  // Legacy hashes carry no script evidence. A failed hash match alone
+  // cannot distinguish another name from a spelling in a different script.
+  if (
+    !left.scripts.length ||
+    left.scripts.includes("other") ||
+    left.scripts.length !== right.scripts.length ||
+    !isSubset(left.scripts, right.scripts)
+  ) {
+    return null;
+  }
   if (left.rawTokens.length > 0 && right.rawTokens.length > 0) {
     return areSameRawTokenLists(left.rawTokens, right.rawTokens);
   }
   if (left.tokenKeys.length > 0 && right.tokenKeys.length > 0) {
-    return !areDifferentCardholderNames(left.tokenKeys, right.tokenKeys);
-  }
-  if (left.key !== null && right.key !== null) {
-    return left.key === right.key;
+    return false;
   }
   return null;
 }
@@ -268,14 +276,32 @@ export function hasMultipleUnrelatedCardholderNames(
 export function countDistinctCardholders(
   entries: Iterable<CardholderNameEvidence>,
 ): number {
-  const people: NormalizedEntry[] = [];
-  for (const entry of entries) {
-    const item = normalizeEntry(entry);
-    if (
-      item &&
-      !people.some((person) => entriesMatch(person, item) !== false)
-    ) {
-      people.push(item);
+  const normalized = [...entries]
+    .flatMap((entry) => {
+      const item = normalizeEntry(entry);
+      return item ? [item] : [];
+    })
+    .toSorted(
+      (left, right) =>
+        Math.max(right.rawTokens.length, right.tokenKeys.length) -
+        Math.max(left.rawTokens.length, left.tokenKeys.length),
+    );
+  const people: NormalizedEntry[][] = [];
+  for (const item of normalized) {
+    const comparable = people.find(
+      (person) =>
+        person.some((name) => entriesMatch(name, item) === true) &&
+        person.every((name) => entriesMatch(name, item) !== false),
+    );
+    const person =
+      comparable ??
+      people.find((variants) =>
+        variants.every((name) => entriesMatch(name, item) === null),
+      );
+    if (person) {
+      person.push(item);
+    } else {
+      people.push([item]);
     }
   }
   return people.length;

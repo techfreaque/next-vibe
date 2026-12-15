@@ -54,6 +54,7 @@ export const translations: typeof enTranslations = {
     fastPayment: "साइनअप के तुरंत बाद भुगतान",
     earlyUpsell: "साइनअप के पहले दिन अपग्रेड या पैक, कार्ड जांच विफल",
     repeatedPayments: "कम समय में कई भुगतान",
+    sameCardRecovered: "अस्थायी अस्वीकृति के बाद उसी कार्ड से भुगतान सफल",
     paymentIdentities: "एक से ज़्यादा कार्ड या भुगतान खाते",
     cardNameChurn: "एक ही कार्ड अलग-अलग नामों से इस्तेमाल हुआ",
     cardTesting: "कार्ड टेस्टिंग: कई नामों से असफल प्रयास",

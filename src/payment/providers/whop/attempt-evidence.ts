@@ -1,11 +1,16 @@
 import { createHmac } from "node:crypto";
 
+import {
+  decryptEnvValue,
+  encryptEnvValue,
+  isEncryptedValue,
+} from "next-vibe/env/env-crypto";
 import { identityEnv } from "next-vibe/identity/env";
 import { z } from "zod";
 
 import { cardholderTokenKeys } from "../../risk/card-identity/name-tokens";
 import { whopCardFingerprint } from "../../risk/card-identity/whop";
-import type { WhopPayment } from "./api";
+import { type WhopPayment, whopPaymentSchema } from "./api";
 
 export const whopAttemptEvidenceSchema = z.object({
   cardFingerprint: z.string().optional(),
@@ -55,4 +60,70 @@ export function whopAttemptEvidence(
       ? new Date(attemptDate).toISOString()
       : new Date(0).toISOString(),
   };
+}
+
+const attemptMailSchema = z.object({
+  name: z.string().nullish(),
+  last4: z
+    .string()
+    .regex(/^\d{4}$/u)
+    .nullish(),
+  country: z.string().nullish(),
+});
+const attemptMailEnvelopeSchema = z.object({
+  data: whopPaymentSchema.pick({
+    id: true,
+    billing_address: true,
+    payment_instrument: true,
+  }),
+});
+
+function attemptMailKey(): Buffer {
+  return createHmac("sha256", identityEnv.JWT_SECRET_KEY)
+    .update("whop-attempt-ops-mail:v1")
+    .digest();
+}
+
+/** Retain only the display fields needed by the internal mail from signed declines. */
+export function encryptWhopAttemptMailEvidence(
+  body: string,
+  paymentId: string,
+): string | undefined {
+  try {
+    const parsed = attemptMailEnvelopeSchema.safeParse(JSON.parse(body));
+    if (!parsed.success || parsed.data.data.id !== paymentId) {
+      return undefined;
+    }
+    const { billing_address, payment_instrument } = parsed.data.data;
+    const card = payment_instrument?.card;
+    const name = billing_address?.name?.trim();
+    const last4 = card?.last4?.match(/^\d{4}$/u)?.[0];
+    const country = card?.issuing_country ?? billing_address?.country;
+    return name || last4 || country
+      ? encryptEnvValue(
+          JSON.stringify({ name, last4, country }),
+          attemptMailKey(),
+        )
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function decryptWhopAttemptMailEvidence(
+  ciphertext: string,
+): z.infer<typeof attemptMailSchema> | undefined {
+  if (!isEncryptedValue(ciphertext)) {
+    return undefined;
+  }
+  const plaintext = decryptEnvValue(ciphertext, attemptMailKey());
+  if (!plaintext) {
+    return undefined;
+  }
+  try {
+    const parsed = attemptMailSchema.safeParse(JSON.parse(plaintext));
+    return parsed.success ? parsed.data : undefined;
+  } catch {
+    return undefined;
+  }
 }

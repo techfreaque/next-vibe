@@ -55,6 +55,8 @@ export const translations: typeof enTranslations = {
     fastPayment: "Pembayaran segera setelah mendaftar",
     earlyUpsell: "Upgrade atau paket di hari pertama, verifikasi kartu gagal",
     repeatedPayments: "Beberapa pembayaran dalam waktu singkat",
+    sameCardRecovered:
+      "Kartu yang sama berhasil membayar setelah penolakan sementara",
     paymentIdentities: "Beberapa kartu atau akun penyedia",
     cardNameChurn: "Satu kartu dipakai dengan nama berbeda",
     cardTesting: "Uji kartu: percobaan gagal dengan beberapa nama",

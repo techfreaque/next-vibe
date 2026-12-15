@@ -34,6 +34,9 @@ const hardFraudCodes = new Set([
   "lost_card",
   "stolen",
   "stolen_card",
+  "pickup_card",
+  "pickup",
+  "fraud",
 ]);
 const softDeclineCodes = new Set([
   "bank_declined",
@@ -69,7 +72,7 @@ export interface PaymentAttemptObservation {
   providerAccount: string | null | undefined;
   cardholderKey: string | null | undefined;
   cardholderTokens?: readonly string[];
-  /** In-memory only for spelling/prefix variant comparison; never persisted. */
+  /** In-memory name evidence for comparison and internal mail. */
   cardholderName?: string | null;
   failureCode: string | null;
   failed: boolean;
@@ -79,9 +82,65 @@ export interface PaymentAttemptObservation {
   relatedAccount?: boolean;
 }
 
+function attemptNameEvidence(
+  attempt: PaymentAttemptObservation,
+): CardholderNameEvidence {
+  return {
+    rawName: attempt.cardholderName,
+    tokens: attempt.cardholderTokens,
+    key: attempt.cardholderKey,
+  };
+}
+
+/** A paid card and its provider account must both be verified before crediting recovery. */
+export function findRecoveredCardDeclines(
+  failures: Iterable<PaymentAttemptObservation>,
+  paid: PaymentAttemptObservation | undefined,
+): Set<PaymentAttemptObservation> {
+  const recovered = new Set<PaymentAttemptObservation>();
+  if (
+    !paid?.cardIdentity ||
+    !paid.providerAccount ||
+    paid.failed ||
+    paid.open ||
+    paid.relatedAccount
+  ) {
+    return recovered;
+  }
+  const paidAt = paid.attemptedAt.getTime();
+  for (const attempt of failures) {
+    const elapsed = paidAt - attempt.attemptedAt.getTime();
+    if (
+      !attempt.failed ||
+      attempt.relatedAccount ||
+      elapsed <= 0 ||
+      elapsed > ATTEMPT_REVIEW_WINDOW_MINUTES * 60_000 ||
+      attempt.cardIdentity !== paid.cardIdentity ||
+      attempt.providerAccount !== paid.providerAccount
+    ) {
+      continue;
+    }
+    const code = attempt.failureCode?.toLowerCase() ?? "";
+    if (hardFraudCodes.has(code) || isProcessorBlock(code)) {
+      return new Set();
+    }
+    if (
+      (code === "insufficient_funds" || softDeclineCodes.has(code)) &&
+      areSamePersonNames(
+        attemptNameEvidence(attempt),
+        attemptNameEvidence(paid),
+      ) !== false
+    ) {
+      recovered.add(attempt);
+    }
+  }
+  return recovered;
+}
+
 export function summarizePaymentAttempts(
   attempts: Iterable<PaymentAttemptObservation>,
   observedAt: Date,
+  recovered?: ReadonlySet<PaymentAttemptObservation>,
 ): PaymentAttemptActivity {
   const end = observedAt.getTime();
   const recent = end - ATTEMPT_REVIEW_WINDOW_MINUTES * 60_000;
@@ -112,18 +171,14 @@ export function summarizePaymentAttempts(
     if (at < historical || at > end) {
       continue;
     }
-    const nameEvidence: CardholderNameEvidence = {
-      rawName: attempt.cardholderName,
-      tokens: attempt.cardholderTokens,
-      key: attempt.cardholderKey,
-    };
+    const nameEvidence = attemptNameEvidence(attempt);
     allNames.push(nameEvidence);
     if (attempt.relatedAccount) {
       continue;
     }
     if (at >= testing) {
       testingNames.push(nameEvidence);
-      if (attempt.failed) {
+      if (attempt.failed && !recovered?.has(attempt)) {
         failedAttempts24h++;
       }
     }
@@ -150,7 +205,7 @@ export function summarizePaymentAttempts(
         profilesWithNames.push({ providerAccount, name: nameEvidence });
       }
     }
-    if (at < recent || !attempt.failed) {
+    if (at < recent || !attempt.failed || recovered?.has(attempt)) {
       continue;
     }
     if (isProcessorBlock(attempt.failureCode)) {
@@ -168,6 +223,9 @@ export function summarizePaymentAttempts(
     }
   }
   counts.failedAttempts24h = failedAttempts24h;
+  if (recovered?.size) {
+    counts.sameCardRecovered = recovered.size;
+  }
   counts.cardholderNames24h = countDistinctCardholders(testingNames);
   counts.recentCardCount = cards.size;
   counts.recentWhopAccountCount = profiles.size;

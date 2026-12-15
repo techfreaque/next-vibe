@@ -87,10 +87,20 @@ export function describePaymentAttemptActivity(
       title: t("attemptActivity.attemptWindow", {
         minutes: number.format(ATTEMPT_REVIEW_WINDOW_MINUTES),
       }),
-      fields: counts.map((key) => ({
-        label: t(`attemptActivity.${key}`),
-        value: number.format(activity[key]),
-      })),
+      fields: [
+        ...counts.map((key) => ({
+          label: t(`attemptActivity.${key}`),
+          value: number.format(activity[key]),
+        })),
+        ...(activity.sameCardRecovered
+          ? [
+              {
+                label: t("signal.sameCardRecovered"),
+                value: number.format(activity.sameCardRecovered),
+              },
+            ]
+          : []),
+      ],
     },
     {
       title: t("attemptActivity.identityWindow", {

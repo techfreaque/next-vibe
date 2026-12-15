@@ -53,6 +53,7 @@ export const translations = {
     fastPayment: "Fast payment after signup",
     earlyUpsell: "Upgrade or pack within a day of signup, card check failed",
     repeatedPayments: "Several closely spaced payments",
+    sameCardRecovered: "Same card paid after a soft decline",
     paymentIdentities: "Multiple cards or provider accounts",
     cardNameChurn: "Same card used under different names",
     cardTesting: "Card testing: failed attempts under several names",

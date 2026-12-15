@@ -626,3 +626,15 @@ describe("Address check parts", () => {
     ).not.toContain(PaymentRiskSignalCode.EARLY_UPSELL);
   });
 });
+
+it("subtracts ten points once for a verified recovery and floors the score at zero", () => {
+  const facts = { ...missingEvidence, earlyRisingAttempts: 2, sameCardRecovered: 3 };
+  expect(scorePaymentRisk(facts)).toMatchObject({
+    score: 10,
+    signals: [
+      expect.objectContaining({ code: PaymentRiskSignalCode.LADDER, points: 20 }),
+      { code: PaymentRiskSignalCode.SAME_CARD_RECOVERED, points: -10, evidence: { count: 3, minutes: 15 } },
+    ],
+  });
+  expect(scorePaymentRisk({ ...facts, earlyRisingAttempts: 1 }).score).toBe(0);
+});

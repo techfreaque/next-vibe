@@ -57,6 +57,7 @@ export const translations: typeof enTranslations = {
     earlyUpsell:
       "Upgrade ou pack le premier jour, vérification de carte échouée",
     repeatedPayments: "Plusieurs paiements rapprochés",
+    sameCardRecovered: "Paiement avec la même carte après un refus temporaire",
     paymentIdentities: "Plusieurs cartes ou comptes prestataire",
     cardNameChurn: "Même carte utilisée sous des noms différents",
     cardTesting: "Test de cartes : tentatives échouées sous plusieurs noms",

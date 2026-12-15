@@ -41,6 +41,13 @@ export const translations = {
     pack: "Pack: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
   },
   preview: "{{source}} -> {{landing}}",
+  cardholderAttempts: {
+    heading: "Cardholder attempts",
+    failed: "Declined",
+    open: "Open",
+    paid: "Paid",
+    refunded: "Refunded",
+  },
   section: {
     who: "Who",
     source: "Where they came from",

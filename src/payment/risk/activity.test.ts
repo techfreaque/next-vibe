@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 
 import { PaymentProvider, PaymentStatus } from "../enum";
-import { cardholderComparisonKey } from "../providers/whop/attempt-evidence";
+import { cardholderComparisonKey, encryptWhopAttemptMailEvidence } from "../providers/whop/attempt-evidence";
 import { cardholderTokenKeys } from "./card-identity/name-tokens";
 import { whopCardFingerprint } from "./card-identity/whop";
 
@@ -215,5 +215,76 @@ describe("loadPaymentAttemptActivity multi-name detection", () => {
     });
     expect(differentPerson.differentCardholderNames).toBe(true);
     expect(differentPerson.recentCardCount).toBe(1);
+  });
+});
+
+it("loads signed decline details for ops and identifies the ledger row to exclude from velocity", async () => {
+  const { loadPaymentAttemptActivity } = await import("./activity");
+  const userId = crypto.randomUUID();
+  const paidId = crypto.randomUUID();
+  const failedId = crypto.randomUUID();
+  const otherId = crypto.randomUUID();
+  const paidAt = "2026-01-03T12:15:00.000Z";
+  const failedAt = "2026-01-03T12:13:00.000Z";
+  const same = { ...whopCard("6842"), issuing_country: "TH" };
+  const different = { ...same, last4: "6843" };
+  const account = "fixture_same_card";
+  for (const [id, intent, card, name, status, code] of [
+    [failedId, "pay_fixture_retry", same, "Kawin Silarom", PaymentStatus.FAILED, "insufficient_funds"],
+    [otherId, "pay_fixture_other_retry", different, "Kawin Silarom", PaymentStatus.FAILED, "bank_declined"],
+    [paidId, "pay_fixture_captured", same, "กวิน ศิลารมย์", PaymentStatus.SUCCEEDED, null],
+  ] as const) {
+    const time = code ? failedAt : paidAt;
+    const whopAttempt = {
+      attemptedAt: time,
+      providerAccount: account,
+      cardFingerprint: whopCardFingerprint(card),
+      cardholderTokens: cardholderTokenKeys(name),
+      cardholderKey: cardholderComparisonKey(name),
+    };
+    await pg.query(
+      `INSERT INTO payment_transactions
+        (id, user_id, provider, provider_payment_intent_id, status, created_at, updated_at, metadata, failure_code)
+        VALUES ($1,$2,$3,$4,$5,$6,$6,$7,$8)`,
+      [id, userId, PaymentProvider.WHOP, intent, status, time, code ? { whopAttempt } : {}, code],
+    );
+    const providerData = {
+      id: intent,
+      paid_at: code ? null : paidAt,
+      payment_instrument: { card },
+      user: { id: account },
+      billing_address: { name, country: "TH" },
+    };
+    const mail = code ? encryptWhopAttemptMailEvidence(JSON.stringify({ data: providerData }), intent) : undefined;
+    if (code) {
+      expect(mail).toBeDefined();
+      expect(mail).not.toContain(name);
+    }
+    await pg.query(
+      "INSERT INTO payment_webhooks (provider_event_id,event_type,data) VALUES ($1,$2,$3)",
+      [
+        code ? `whop_failure_${intent}` : `whop_payment_${intent}`,
+        code ? "payment_intent.payment_failed" : "checkout.session.completed",
+        { data: code ? { id: intent, whopAttempt, cardholderMail: mail } : providerData },
+      ],
+    );
+  }
+  const input = {
+    userId, provider: PaymentProvider.WHOP, observedAt: new Date(paidAt), currentPaymentId: paidId,
+  };
+  const scoring = await loadPaymentAttemptActivity(input);
+  const review = await loadPaymentAttemptActivity({ ...input, includeCardholderAttempts: true });
+  const { cardholderAttempts, ...metrics } = review;
+  expect(metrics).toEqual(scoring);
+  expect(metrics).toMatchObject({
+    recoveredAttemptIds: [failedId], sameCardRecovered: 1, softDeclines: 1,
+    failedAttempts24h: 1, cardholderNames24h: 1, differentCardholderNames: false,
+  });
+  expect(cardholderAttempts).toHaveLength(3);
+  expect(cardholderAttempts).toContainEqual({
+    attemptedAt: new Date(failedAt), name: "Kawin Silarom", last4: "6842", country: "TH", status: "failed",
+  });
+  expect(cardholderAttempts).toContainEqual({
+    attemptedAt: new Date(paidAt), name: "กวิน ศิลารมย์", last4: "6842", country: "TH", status: "paid",
   });
 });

@@ -44,6 +44,13 @@ export const translations: typeof enTranslations = {
     pack: "Paquete: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
   },
   preview: "{{source}} -> {{landing}}",
+  cardholderAttempts: {
+    heading: "Titulares por intento de pago",
+    failed: "Rechazado",
+    open: "Abierto",
+    paid: "Pagado",
+    refunded: "Reembolsado",
+  },
   section: {
     who: "Quién",
     source: "De dónde viene",

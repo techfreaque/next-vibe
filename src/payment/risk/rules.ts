@@ -1,7 +1,10 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { z } from "zod";
 
-import { isCardTesting } from "./attempt-activity";
+import {
+  ATTEMPT_REVIEW_WINDOW_MINUTES,
+  isCardTesting,
+} from "./attempt-activity";
 import {
   PaymentRiskAction,
   type PaymentRiskActionValue,
@@ -39,6 +42,7 @@ export const paymentRiskFactsSchema = z.object({
       cityState: z.string().nullable(),
     })
     .optional(),
+  sameCardRecovered: z.number().int().positive().optional(),
   earlyRisingAttempts: z.number(),
   earlyPaidPurchases: z.number().int().nonnegative().optional(),
   earlyAvsFailedPayments: z.number().int().nonnegative().optional(),
@@ -80,7 +84,7 @@ export interface PaymentRiskAssessment {
 
 export const LOW_USAGE_CREDITS = 25;
 export const EARLY_UPSELL_WINDOW_MINUTES = 24 * 60;
-export const PAYMENT_RISK_RULES_VERSION = 10;
+export const PAYMENT_RISK_RULES_VERSION = 11;
 
 /** Provider-agnostic scoring. Missing evidence cannot fire a signal. */
 export function scorePaymentRisk(
@@ -235,6 +239,16 @@ export function scorePaymentRisk(
       },
     });
   }
+  if (facts.sameCardRecovered) {
+    signals.push({
+      code: PaymentRiskSignalCode.SAME_CARD_RECOVERED,
+      points: -10,
+      evidence: {
+        count: facts.sameCardRecovered,
+        minutes: ATTEMPT_REVIEW_WINDOW_MINUTES,
+      },
+    });
+  }
   if (usageCredits !== null && usageCredits <= LOW_USAGE_CREDITS) {
     signals.push({
       code: PaymentRiskSignalCode.LOW_USAGE,
@@ -373,9 +387,12 @@ export function scorePaymentRisk(
       evidence: { count: priorLostFraudDisputes },
     });
   }
-  const score = Math.min(
-    100,
-    signals.reduce((total, signal) => total + signal.points, 0),
+  const score = Math.max(
+    0,
+    Math.min(
+      100,
+      signals.reduce((total, signal) => total + signal.points, 0),
+    ),
   );
   // Address evidence still contributes to review. It can contribute to CLEAR
   // only when the processor explicitly failed both checks on this payment.

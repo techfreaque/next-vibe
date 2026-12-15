@@ -40,6 +40,7 @@ import {
 import { decimalToMinor } from "../money";
 import type { WebhookEvent } from "../providers/types";
 import { attemptActivityDate, loadPaymentAttemptActivity } from "./activity";
+import { paymentAttemptActivitySchema } from "./attempt-activity";
 import { ATTEMPT_REVIEW_WINDOW_MINUTES } from "./attempt-rules";
 import { resolveRelatedCardPaymentAnchors } from "./card-identity/resolver";
 import { cardIdentityKey } from "./card-identity/whop";
@@ -299,7 +300,6 @@ async function assessPayment(
   const amountMinor = decimalToMinor(payment.amount);
   const [
     countries,
-    earlyPurchases,
     checkoutIpCountry,
     emailDomainFirstSeenDays,
     hadCredits,
@@ -308,19 +308,6 @@ async function assessPayment(
     history,
   ] = await Promise.all([
     loadBillingCountries(userId, logger),
-    loadEarlyPurchaseActivity(
-      userId,
-      user.createdAt,
-      observedAt,
-      payment.providerSessionId && amountMinor
-        ? {
-            sessionId: payment.providerSessionId,
-            amountMinor,
-            currency: payment.currency,
-            paidAt,
-          }
-        : undefined,
-    ),
     resolveCheckoutCountry(evidence, logger),
     firstSeenEmailDomainDays(domain, paidAt),
     hasExistingCreditsPurchase(payment, userId, paidAt),
@@ -347,8 +334,26 @@ async function assessPayment(
     currentPaymentId: payment.id,
     earlyWindow: { signedUpAt: user.createdAt, currentPaidAt: paidAt },
   });
-  const { recentPaidCount, earlyAvsFailedPayments, ...attemptActivity } =
+  const { recentPaidCount, earlyAvsFailedPayments, recoveredAttemptIds } =
     activity;
+  const parsedActivity = paymentAttemptActivitySchema.safeParse(activity);
+  const attemptActivity = parsedActivity.success
+    ? parsedActivity.data
+    : undefined;
+  const earlyPurchases = await loadEarlyPurchaseActivity(
+    userId,
+    user.createdAt,
+    observedAt,
+    payment.providerSessionId && amountMinor
+      ? {
+          sessionId: payment.providerSessionId,
+          amountMinor,
+          currency: payment.currency,
+          paidAt,
+        }
+      : undefined,
+    recoveredAttemptIds,
+  );
   const billingCountry = knownCountry(evidence.country);
   const addressStates =
     billingCountry === "US" ? usAddressStates(evidence) : undefined;

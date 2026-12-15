@@ -56,6 +56,8 @@ export const translations: typeof enTranslations = {
     fastPayment: "Pagamento subito dopo l’iscrizione",
     earlyUpsell: "Upgrade o pacchetto il primo giorno, verifica carta fallita",
     repeatedPayments: "Più pagamenti ravvicinati",
+    sameCardRecovered:
+      "Pagamento con la stessa carta dopo un rifiuto temporaneo",
     paymentIdentities: "Più carte o account del gestore",
     cardNameChurn: "Stessa carta usata con nomi diversi",
     cardTesting: "Test di carte: tentativi falliti con più nomi",

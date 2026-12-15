@@ -183,6 +183,7 @@ export async function loadEarlyPurchaseActivity(
   signedUpAt: Date,
   asOf: Date,
   conversion?: PaidConversion,
+  recoveredAttemptIds: readonly string[] = [],
 ): Promise<{ earlyRisingAttempts: number; earlyPaidPurchases: number }> {
   const end = new Date(
     Math.min(signedUpAt.getTime() + LADDER_WINDOW_MS, asOf.getTime()),
@@ -227,6 +228,12 @@ export async function loadEarlyPurchaseActivity(
         sql`${paymentTransactions.metadata}->>'type' is distinct from 'subscription_renewal'`,
       ),
     );
+  const recovered = new Set(recoveredAttemptIds);
+  const recoveredCheckouts = new Set(
+    rows
+      .filter((row) => row.checkoutId && recovered.has(row.id))
+      .map((row) => `${row.provider}:${row.checkoutId}`),
+  );
   const attempts = new Map<string, PurchaseAttempt>();
   const paid = new Set<string>();
   let conversionCounted = false;
@@ -240,6 +247,13 @@ export async function loadEarlyPurchaseActivity(
     const previous = attempts.get(checkout);
     if (
       row.createdAt >= signedUpAt &&
+      !recovered.has(row.id) &&
+      !(
+        recoveredCheckouts.has(checkout) &&
+        (row.status === PaymentStatus.PENDING ||
+          row.status === PaymentStatus.PROCESSING ||
+          row.status === PaymentStatus.EXPIRED)
+      ) &&
       (!previous || row.createdAt < previous.at)
     ) {
       attempts.set(checkout, {
@@ -366,6 +380,7 @@ export async function loadPurchaseRisk(params: {
   asOf: Date;
   upgradeAt: Date | null;
   conversion?: Omit<PaidConversion, "paidAt">;
+  recoveredAttemptIds?: readonly string[];
 }): Promise<PurchaseRisk> {
   const [activity, usage] = await Promise.all([
     loadEarlyPurchaseActivity(
@@ -375,6 +390,7 @@ export async function loadPurchaseRisk(params: {
       params.conversion
         ? { ...params.conversion, paidAt: params.asOf }
         : undefined,
+      params.recoveredAttemptIds,
     ),
     params.upgradeAt
       ? loadCreditUsageBefore(params.userId, params.upgradeAt)

@@ -42,6 +42,13 @@ export const translations: typeof enTranslations = {
     pack: "पैक: {{offer}} {{amount}} via {{provider}} | {{source}} -> {{landing}} | {{country}}",
   },
   preview: "{{source}} -> {{landing}}",
+  cardholderAttempts: {
+    heading: "भुगतान प्रयासों के कार्डधारक",
+    failed: "अस्वीकृत",
+    open: "खुला",
+    paid: "भुगतान हुआ",
+    refunded: "धनवापसी हुई",
+  },
   section: {
     who: "कौन",
     source: "कहां से आए",

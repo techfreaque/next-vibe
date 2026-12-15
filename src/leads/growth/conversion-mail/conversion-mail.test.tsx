@@ -80,6 +80,7 @@ const empty: ConversionMailProps = {
 async function html(
   props: ConversionMailProps,
   locale: CountryLanguage = defaultLocale,
+  recipientEmail = "hi@unbottled.ai",
 ): Promise<string> {
   const { t: mailT } = scopedTranslation.scopedT(locale);
   return render(
@@ -87,7 +88,7 @@ async function html(
       props,
       t: mailT,
       locale,
-      recipientEmail: "hi@unbottled.ai",
+      recipientEmail,
       tracking: createTrackingContext(locale),
     }),
   );
@@ -443,4 +444,26 @@ describe("shared referrer label", () => {
     expect(label).toContain(intro);
     expect(label).toContain("utm_source=chatgpt");
   });
+});
+
+it("renders attempt names, masked card details and status only for the two ops inboxes", async () => {
+  const riskMail: ConversionMailProps = {
+    ...conversionMailExample,
+    highPaymentRisk: true,
+    maskedEmail: "ka***@example.test",
+    cardholderAttempts: [
+      { time: "2026-01-03 12:12 UTC", name: "Kawin Silarom", last4: "6842", country: "TH", status: "failed" },
+      { time: "2026-01-03 12:15 UTC", name: "กวิน ศิลารมย์", last4: "6842", country: "TH", status: "paid" },
+    ],
+  };
+  expect(composeConversionSubject(riskMail, t)).toStartWith("[risk] New sub:");
+  for (const to of ["hi@unbottled.ai", "thea@unbottled.ai"]) {
+    const body = await html(riskMail, defaultLocale, to);
+    for (const content of ["Cardholder attempts", "12:12 UTC", "Kawin Silarom", "กวิน ศิลารมย์", "6842", "Thailand", "Declined", "Paid", "ka***@example.test"]) {
+      expect(body).toContain(content);
+    }
+    preview("subscription-cardholder-risk", body);
+  }
+  expect(await html(riskMail, defaultLocale, "support@example.test")).not.toContain("Kawin Silarom");
+  expect(await html({ ...riskMail, kind: ConversionKind.SIGNUP })).not.toContain("Kawin Silarom");
 });

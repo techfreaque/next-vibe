@@ -105,6 +105,7 @@ import type {
   WebhookData,
   WebhookEvent,
 } from "./providers/types";
+import { encryptWhopAttemptMailEvidence } from "./providers/whop/attempt-evidence";
 import {
   PROVIDER_SUBSCRIPTION_STATE_EVENT,
   WHOP_PAYMENT_CANCELED_EVENT,
@@ -571,7 +572,7 @@ export class PaymentRepository {
           ? event.data.whopAttempt
           : undefined;
       // The signed Whop failure body contains card and billing details.
-      // Keep just the normalized attempt evidence and provider references.
+      // Keep normalized evidence and encrypted display fields for the internal conversion mail.
       const storedBody = whopAttempt
         ? JSON.stringify({
             id: event.id,
@@ -583,6 +584,10 @@ export class PaymentRepository {
               billing_reason: event.data.billing_reason,
               decline_code: event.data.failureCode,
               whopAttempt,
+              cardholderMail: encryptWhopAttemptMailEvidence(
+                body,
+                event.data.id,
+              ),
             },
           })
         : body;

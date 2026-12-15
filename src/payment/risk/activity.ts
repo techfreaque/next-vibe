@@ -10,15 +10,18 @@ import { whopAttemptEvidenceSchema } from "../providers/whop/attempt-evidence";
 import {
   ATTEMPT_REVIEW_WINDOW_MINUTES,
   CARD_IDENTITY_WINDOW_DAYS,
+  findRecoveredCardDeclines,
   type PaymentAttemptActivity,
   type PaymentAttemptObservation,
   summarizePaymentAttempts,
 } from "./attempt-rules";
 import { loadWhopCardholderNameCount } from "./card-identity/global-names";
+import { splitCardholderTokenKeys } from "./card-identity/name-tokens";
 import {
   type CardPaymentEvidence,
   isCardPaymentMethod,
   loadStripeEvidence,
+  loadWhopDeclineEvidence,
   loadWhopEvidence,
   paymentEvidenceDate,
 } from "./provider-evidence";
@@ -48,6 +51,14 @@ export function attemptActivityDate(
     : null;
 }
 
+interface CardholderAttempt {
+  attemptedAt: Date;
+  name: string | null | undefined;
+  last4: string | null | undefined;
+  country: string | null | undefined;
+  status: "failed" | "open" | "paid" | "refunded";
+}
+
 /** Counts from the ledger and signed evidence, without returning card or profile identifiers. */
 export async function loadPaymentAttemptActivity({
   userId,
@@ -57,6 +68,7 @@ export async function loadPaymentAttemptActivity({
   currentEvidence,
   currentPaymentId,
   earlyWindow,
+  includeCardholderAttempts,
 }: {
   userId: string;
   relatedUserIds?: readonly string[];
@@ -65,10 +77,13 @@ export async function loadPaymentAttemptActivity({
   currentEvidence?: CardPaymentEvidence;
   currentPaymentId?: string;
   earlyWindow?: { signedUpAt: Date; currentPaidAt: Date };
+  includeCardholderAttempts?: boolean;
 }): Promise<
   PaymentAttemptActivity & {
     recentPaidCount: number;
     earlyAvsFailedPayments: number;
+    recoveredAttemptIds: string[];
+    cardholderAttempts?: CardholderAttempt[];
   }
 > {
   const since = new Date(
@@ -125,7 +140,29 @@ export async function loadPaymentAttemptActivity({
       ),
     ),
   ];
-  const [whopEvidence, stripeEvidence] = await Promise.all([
+  const attempts = rows.map((row) => {
+    const parsed = attemptMetadataSchema.safeParse(row.metadata);
+    return { row, metadata: parsed.success ? parsed.data : undefined };
+  });
+  const whopFailures = new Map(
+    attempts.flatMap(({ row, metadata }) =>
+      row.provider === PaymentProvider.WHOP &&
+      row.intent &&
+      (row.status === PaymentStatus.FAILED || row.failureCode) &&
+      (includeCardholderAttempts ||
+        !splitCardholderTokenKeys(metadata?.whopAttempt.cardholderTokens ?? [])
+          .scripts.length)
+        ? [
+            [
+              row.intent,
+              paymentEvidenceDate(metadata?.whopAttempt.attemptedAt) ??
+                row.updatedAt,
+            ] as const,
+          ]
+        : [],
+    ),
+  );
+  const [whopEvidence, stripeEvidence, declineEvidence] = await Promise.all([
     loadWhopEvidence(whopIntents, { includeAllEvents: true }),
     Promise.all(
       stripeIntents.map(
@@ -133,6 +170,7 @@ export async function loadPaymentAttemptActivity({
           [id, await loadStripeEvidence(id, { includeUnpaid: true })] as const,
       ),
     ).then((entries) => new Map(entries)),
+    loadWhopDeclineEvidence(whopFailures, includeCardholderAttempts),
   ]);
   const sameCardAvsFailures = new Set<string>();
   const earlyEnd = earlyWindow
@@ -146,10 +184,44 @@ export async function loadPaymentAttemptActivity({
   const openAttempts = new Map<string, PaymentAttemptObservation>();
   const paid = new Map<string, PaymentAttemptObservation>();
   const subjectPaid = new Map<string, PaymentAttemptObservation>();
-  const attempts = rows.map((row) => {
-    const parsed = attemptMetadataSchema.safeParse(row.metadata);
-    return { row, metadata: parsed.success ? parsed.data : undefined };
-  });
+  let currentPaid: PaymentAttemptObservation | undefined;
+  const failureIds = new Map<PaymentAttemptObservation, string>();
+  const cardholderAttempts = new Map<string, CardholderAttempt>();
+  const recordCardholderAttempt = (
+    key: string,
+    observation: PaymentAttemptObservation,
+    evidence: CardPaymentEvidence | undefined,
+    refunded = false,
+  ): void => {
+    if (
+      !includeCardholderAttempts ||
+      observation.attemptedAt < since ||
+      observation.attemptedAt > observedAt ||
+      !(
+        observation.cardholderName ||
+        evidence?.last4 ||
+        observation.cardholderTokens?.length ||
+        observation.cardIdentity ||
+        observation.providerAccount
+      )
+    ) {
+      return;
+    }
+    const status = observation.failed
+      ? "failed"
+      : observation.open
+        ? "open"
+        : refunded
+          ? "refunded"
+          : "paid";
+    cardholderAttempts.set(`${key}:${status}`, {
+      attemptedAt: observation.attemptedAt,
+      name: observation.cardholderName,
+      last4: evidence?.last4,
+      country: evidence?.cardCountry ?? evidence?.country,
+      status,
+    });
+  };
   const recordedFailureSessions = new Set(
     attempts.flatMap(({ row, metadata }) =>
       metadata?.checkoutSessionId
@@ -176,25 +248,50 @@ export async function loadPaymentAttemptActivity({
         : row.provider === PaymentProvider.WHOP
           ? whopEvidence.get(key)
           : stripeEvidence.get(key);
+    const failureSource =
+      row.provider === PaymentProvider.WHOP
+        ? (declineEvidence.get(key) ??
+          (row.status === PaymentStatus.FAILED && !source?.paidAt
+            ? source
+            : undefined))
+        : isPaidStatus
+          ? undefined
+          : source;
+    const whopSource =
+      isOpenStatus && !row.failureCode ? source : failureSource;
     if (whop) {
       const obs: PaymentAttemptObservation = {
-        cardIdentity: whop.cardFingerprint ?? source?.cardIdentity,
-        cardholderName: source?.cardholderName,
+        // Creation snapshots recover names, but do not prove which card was declined.
+        cardIdentity:
+          whop.cardFingerprint ??
+          (isOpenStatus && !row.failureCode
+            ? whopSource?.cardIdentity
+            : undefined),
+        cardholderName:
+          whop.cardholderKey &&
+          whopSource?.cardholderKey &&
+          whop.cardholderKey !== whopSource.cardholderKey
+            ? undefined
+            : whopSource?.cardholderName,
         cardholderTokens: whop.cardholderTokens?.length
           ? whop.cardholderTokens
-          : source?.cardholderTokens,
-        providerAccount: whop.providerAccount ?? source?.providerAccount,
-        cardholderKey: whop.cardholderKey ?? source?.cardholderKey,
+          : whopSource?.cardholderTokens,
+        providerAccount: whop.providerAccount ?? whopSource?.providerAccount,
+        cardholderKey: whop.cardholderKey ?? whopSource?.cardholderKey,
         attemptedAt: paymentEvidenceDate(whop.attemptedAt) ?? row.createdAt,
         failureCode: row.failureCode,
         failed: (!isOpenStatus && !isPaidStatus) || Boolean(row.failureCode),
         open: isOpenStatus && !row.failureCode,
         relatedAccount,
       };
+      if (obs.failed || obs.open) {
+        recordCardholderAttempt(dedupKey, obs, whopSource);
+      }
       if (obs.open) {
         openAttempts.set(dedupKey, obs);
-      } else {
+      } else if (obs.failed) {
         failures.set(dedupKey, obs);
+        failureIds.set(obs, row.id);
       }
     } else if (
       (row.status === PaymentStatus.FAILED || row.failureCode) &&
@@ -203,19 +300,25 @@ export async function loadPaymentAttemptActivity({
     ) {
       // Older checkout rows kept the latest decline on the same row as a
       // later paid retry. Count it only until the provider attempt is recorded.
-      failures.set(dedupKey, {
+      const obs: PaymentAttemptObservation = {
         attemptedAt: row.updatedAt,
-        cardIdentity: source?.cardIdentity ?? null,
-        providerAccount: source?.providerAccount ?? null,
-        cardholderName: source?.cardholderName,
-        cardholderTokens: source?.cardholderTokens,
-        cardholderKey: source?.cardholderKey ?? null,
+        cardIdentity:
+          row.provider === PaymentProvider.STRIPE
+            ? failureSource?.cardIdentity
+            : null,
+        providerAccount: failureSource?.providerAccount ?? null,
+        cardholderName: failureSource?.cardholderName,
+        cardholderTokens: failureSource?.cardholderTokens,
+        cardholderKey: failureSource?.cardholderKey ?? null,
         failureCode: row.failureCode,
         failed: true,
         relatedAccount,
-      });
+      };
+      failures.set(dedupKey, obs);
+      failureIds.set(obs, row.id);
+      recordCardholderAttempt(dedupKey, obs, failureSource);
     } else if (isOpenStatus && source) {
-      openAttempts.set(dedupKey, {
+      const obs: PaymentAttemptObservation = {
         attemptedAt: paymentEvidenceDate(source.paidAt) ?? row.updatedAt,
         cardIdentity: source.cardIdentity,
         providerAccount: source.providerAccount,
@@ -226,7 +329,9 @@ export async function loadPaymentAttemptActivity({
         failed: false,
         open: true,
         relatedAccount,
-      });
+      };
+      openAttempts.set(dedupKey, obs);
+      recordCardholderAttempt(dedupKey, obs, source);
     }
     if (isPaidStatus) {
       if (source && (!source.method || isCardPaymentMethod(source.method))) {
@@ -254,13 +359,27 @@ export async function loadPaymentAttemptActivity({
           relatedAccount,
         };
         paid.set(dedupKey, paidObs);
+        recordCardholderAttempt(
+          dedupKey,
+          paidObs,
+          source,
+          row.status === PaymentStatus.REFUNDED,
+        );
+        if (row.id === currentPaymentId) {
+          currentPaid = paidObs;
+        }
         if (isSubjectProvider) {
           subjectPaid.set(dedupKey, paidObs);
         }
       }
     }
   }
-  if (!currentPaymentId && currentEvidence) {
+  if (
+    !currentPaid &&
+    !currentPaymentId &&
+    currentEvidence &&
+    (!currentEvidence.method || isCardPaymentMethod(currentEvidence.method))
+  ) {
     const currentObs: PaymentAttemptObservation = {
       cardIdentity: currentEvidence.cardIdentity,
       providerAccount: currentEvidence.providerAccount,
@@ -271,10 +390,32 @@ export async function loadPaymentAttemptActivity({
       failureCode: null,
       failed: false,
     };
-    paid.set("current", currentObs);
-    subjectPaid.set("current", currentObs);
+    const duplicate = [...subjectPaid.entries()].find(
+      ([, obs]) =>
+        obs.attemptedAt.getTime() === currentObs.attemptedAt.getTime() &&
+        obs.cardIdentity === currentObs.cardIdentity &&
+        obs.providerAccount === currentObs.providerAccount &&
+        obs.cardholderKey === currentObs.cardholderKey,
+    );
+    if (!duplicate) {
+      paid.set("current", currentObs);
+      subjectPaid.set("current", currentObs);
+      recordCardholderAttempt("current", currentObs, currentEvidence);
+    }
+    currentPaid = duplicate?.[1] ?? currentObs;
   }
+  const recovered = findRecoveredCardDeclines(failures.values(), currentPaid);
   return {
+    recoveredAttemptIds: [...recovered].flatMap((attempt) => {
+      const id = failureIds.get(attempt);
+      return id ? [id] : [];
+    }),
+    ...(includeCardholderAttempts && {
+      cardholderAttempts: [...cardholderAttempts.values()].toSorted(
+        (left, right) =>
+          left.attemptedAt.getTime() - right.attemptedAt.getTime(),
+      ),
+    }),
     ...(provider === PaymentProvider.WHOP && {
       globalCardholderNames: await loadWhopCardholderNameCount(
         currentEvidence,
@@ -284,6 +425,7 @@ export async function loadPaymentAttemptActivity({
     ...summarizePaymentAttempts(
       [...failures.values(), ...openAttempts.values(), ...paid.values()],
       observedAt,
+      recovered,
     ),
     earlyAvsFailedPayments: sameCardAvsFailures.size,
     recentPaidCount: [...subjectPaid.values()].filter(

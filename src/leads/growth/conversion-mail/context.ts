@@ -30,6 +30,10 @@ import { paymentTransactions } from "@/payment/db";
 import { PaymentProvider, PaymentStatus } from "@/payment/enum";
 import { decimalToMinor } from "@/payment/money";
 import { loadPaymentAttemptActivity } from "@/payment/risk/activity";
+import {
+  isCardTesting,
+  paymentAttemptActivitySchema,
+} from "@/payment/risk/attempt-activity";
 import { loadRelatedAccountIds } from "@/payment/risk/facts";
 import { paymentEvidenceDate } from "@/payment/risk/provider-evidence";
 import {
@@ -473,6 +477,7 @@ export async function loadConversionContext(
   input: ConversionMailInput,
   logger: EndpointLogger,
   locale: CountryLanguage = defaultLocale,
+  includeCardholderAttempts = false,
 ): Promise<ConversionMailProps | null> {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: growthT } = growthScopedTranslation.scopedT(locale);
@@ -591,28 +596,8 @@ export async function loadConversionContext(
         )
       : undefined;
   const paidAt = paid ? (paymentEvidenceDate(evidence?.paidAt) ?? now) : null;
-  const [purchasesRisk, attemptActivity, checkoutCountry] = paidAt
+  const [activity, checkoutCountry] = paidAt
     ? await Promise.all([
-        safe(
-          "purchase risk",
-          () =>
-            loadPurchaseRisk({
-              userId: input.userId,
-              signedUpAt,
-              asOf: paidAt,
-              upgradeAt: input.isUpgrade ? paidAt : null,
-              conversion:
-                providerSessionId && input.amountMinor && input.currency
-                  ? {
-                      sessionId: providerSessionId,
-                      amountMinor: input.amountMinor,
-                      currency: input.currency.toUpperCase(),
-                    }
-                  : undefined,
-            }),
-          undefined,
-          logger,
-        ),
         evidence || input.whopPaymentId
           ? safe(
               "Whop attempt activity",
@@ -630,6 +615,7 @@ export async function loadConversionContext(
                   provider: PaymentProvider.WHOP,
                   observedAt: paidAt,
                   currentEvidence: evidence,
+                  includeCardholderAttempts,
                 });
               },
               undefined,
@@ -644,11 +630,51 @@ export async function loadConversionContext(
         ),
       ])
     : [];
+  const purchasesRisk = paidAt
+    ? await safe(
+        "purchase risk",
+        () =>
+          loadPurchaseRisk({
+            userId: input.userId,
+            signedUpAt,
+            asOf: paidAt,
+            recoveredAttemptIds: activity?.recoveredAttemptIds,
+            upgradeAt: input.isUpgrade ? paidAt : null,
+            conversion:
+              providerSessionId && input.amountMinor && input.currency
+                ? {
+                    sessionId: providerSessionId,
+                    amountMinor: input.amountMinor,
+                    currency: input.currency.toUpperCase(),
+                  }
+                : undefined,
+          }),
+        undefined,
+        logger,
+      )
+    : undefined;
+  const parsedActivity = paymentAttemptActivitySchema.safeParse(activity);
+  const attemptActivity = parsedActivity.success
+    ? parsedActivity.data
+    : undefined;
   const paymentRisk = cardRisk(
     evidence,
     [lead?.geoCountry ?? null, journey?.firstGeoCountry ?? null, ipCountry],
     checkoutCountry,
   );
+  const showCardholderAttempts =
+    paymentRisk?.billingNameAnomaly ||
+    paymentRisk?.countryMismatch ||
+    paymentRisk?.addressMismatch ||
+    paymentRisk?.avsFailed ||
+    paymentRisk?.avsStreetFailed ||
+    (attemptActivity &&
+      (attemptActivity.recentCardCount >= 2 ||
+        attemptActivity.recentWhopAccountCount >= 2 ||
+        attemptActivity.differentCardholderNames ||
+        attemptActivity.differentWhopAccountNames ||
+        (attemptActivity.globalCardholderNames ?? 0) >= 2 ||
+        isCardTesting(attemptActivity)));
   const source = describeSource(journey, t, user.referralCode);
   const abuse = [
     ...cardRiskLabels(paymentRisk, locale),
@@ -740,6 +766,17 @@ export async function loadConversionContext(
       : "",
     abuse: abuse.join("; "),
     attemptActivity,
+    cardholderAttempts: showCardholderAttempts
+      ? activity?.cardholderAttempts?.map(
+          ({ attemptedAt, name, last4, country, status }) => ({
+            time: formatUtc(attemptedAt),
+            name: name?.includes("@") ? maskEmail(name) : name?.trim() || "",
+            last4: last4 ?? "",
+            country: knownCountry(country) ?? "",
+            status,
+          }),
+        )
+      : undefined,
     highPaymentRisk:
       strongSignalCount(paymentRisk, purchasesRisk, attemptActivity) >= 2,
     adminUserUrl: adminUserUrl(input.userId, appUrl),

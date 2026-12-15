@@ -18,6 +18,7 @@ export const paymentAttemptActivitySchema = z.object({
   hardFraudDeclines: z.number().int().nonnegative(),
   softDeclines: z.number().int().nonnegative(),
   cardProblemDeclines: z.number().int().nonnegative(),
+  sameCardRecovered: z.number().int().positive().optional(),
   otherDeclines: z.number().int().nonnegative(),
   recentCardCount: z.number().int().nonnegative(),
   recentWhopAccountCount: z.number().int().nonnegative(),
