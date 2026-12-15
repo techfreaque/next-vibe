@@ -376248,18 +376248,6 @@
               "label": "models.names.GEMINI_3_PRO_IMAGE_PREVIEW"
             },
             {
-              "value": "gpt-5-image-mini",
-              "label": "models.names.GPT_5_IMAGE_MINI"
-            },
-            {
-              "value": "gpt-5-image",
-              "label": "models.names.GPT_5_IMAGE"
-            },
-            {
-              "value": "gpt-5.4-image-2",
-              "label": "models.names.GPT_5_4_IMAGE_2"
-            },
-            {
               "value": "gemini-nano-banana-2.1",
               "label": "models.names.GEMINI_NANO_BANANA_2_1"
             }
