@@ -190,7 +190,9 @@ export async function generateMusicWithModelsLab(params: {
 
         if (pollResult.status === "error") {
           return fail({
-            message: t("post.errors.generationFailed"),
+            message: t("post.errors.externalServiceError", {
+              message: pollResult.message ?? "job ended with status error",
+            }),
             errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
           });
         }

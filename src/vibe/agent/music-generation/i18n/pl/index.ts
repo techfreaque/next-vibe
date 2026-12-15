@@ -107,7 +107,12 @@ export const translations: typeof enTranslations = {
       unsupportedDuration:
         "Model {{model}} nie obsługuje czasu trwania {{duration}}. Obsługiwane czasy: {{supported}}",
       generationFailed: "Generowanie muzyki nie powiodło się",
-      providerError: "Błąd dostawcy: {{error}}",
+      providerError:
+        "Generowanie muzyki nie powiodło się: {{error}}. Nie pobrano kredytów.",
+      contentRejected:
+        "Filtr treści dostawcy muzyki odrzucił ten prompt: {{error}}. To odmowa, nie awaria. Przeredaguj prompt albo wybierz model z mniejszą cenzurą. Nie pobrano kredytów.",
+      providerOutage:
+        "Dostawca muzyki ma teraz awarię lub jest przeciążony: {{error}}. To awaria, nie odmowa. Spróbuj ponownie za minutę albo wybierz inny model. Nie pobrano kredytów.",
       noAudioUrl: "Dostawca nie zwrócił URL audio",
       creditsFailed: "Nie udało się odjąć kredytów za generowanie muzyki",
       apiKeyNotConfigured: "Klucz API nie jest skonfigurowany",

@@ -110,7 +110,12 @@ export const translations: typeof enTranslations = {
       unsupportedDuration:
         "El modelo {{model}} no soporta la duración {{duration}}. Duración soportada: {{supported}}",
       generationFailed: "La generación de música falló",
-      providerError: "Error del proveedor de música: {{error}}",
+      providerError:
+        "La generación de música falló: {{error}}. No se te cobró nada.",
+      contentRejected:
+        "El filtro de contenido del proveedor de música rechazó la petición: {{error}}. Es un rechazo, no una caída. Reformula el prompt o elige un modelo con menos filtros. No se te cobró nada.",
+      providerOutage:
+        "El proveedor de música está caído o saturado ahora mismo: {{error}}. Es una caída, no un rechazo. Vuelve a intentarlo en un minuto o elige otro modelo. No se te cobró nada.",
       noAudioUrl: "No se devolvió el URL de audio del proveedor",
       creditsFailed:
         "Fallado para deducir créditos para la generación de música",

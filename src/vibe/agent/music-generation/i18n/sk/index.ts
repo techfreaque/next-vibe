@@ -109,7 +109,12 @@ export const translations: typeof enTranslations = {
       unsupportedDuration:
         "Model {{model}} nepodporuje dĺžku {{duration}}. Dostupné dĺžky: {{supported}}",
       generationFailed: "Hudbu sa nepodarilo vytvoriť.",
-      providerError: "Chyba poskytovateľa hudby: {{error}}",
+      providerError:
+        "Hudbu sa nepodarilo vytvoriť: {{error}}. Kredity sa ti neodpočítali.",
+      contentRejected:
+        "Filter poskytovateľa hudby odmietol zadanie: {{error}}. Skús ho preformulovať alebo vyber model s miernejším filtrovaním. Kredity sa ti neodpočítali.",
+      providerOutage:
+        "Poskytovateľ hudby má výpadok alebo je preťažený: {{error}}. Skús to znova o minútu alebo vyber iný model. Kredity sa ti neodpočítali.",
       noAudioUrl: "Poskytovateľ nevrátil adresu zvukového súboru.",
       creditsFailed: "Kredity za vytvorenie hudby sa nepodarilo odpočítať.",
       apiKeyNotConfigured: "Nie je nastavený kľúč API.",

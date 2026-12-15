@@ -59,6 +59,7 @@ import {
   type MusicGenModelSelection,
 } from "./models";
 import { getMusicPromptLimit } from "./prompt-limits";
+import { musicProviderFailure } from "./provider-failure";
 import { generateMusicWithFalAi } from "./providers/fal-ai";
 import { generateMusicWithModelsLab } from "./providers/modelslab";
 import { generateMusicWithOpenRouter } from "./providers/openrouter";
@@ -334,12 +335,28 @@ export class MusicGenerationRepository {
       }
 
       if (!generationResult.success) {
-        return fail({
-          message: t("post.errors.generationFailed", {
-            error: generationResult.message,
-          }),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        });
+        // A connected instance already answered in the caller's locale.
+        if (audioModel.apiProvider === ApiProvider.UNBOTTLED) {
+          logger.error("[MusicGen] Remote instance failed - not billed", {
+            model: audioModel.id,
+            reason: generationResult.message,
+            errorKey: generationResult.errorType.errorKey,
+          });
+          return generationResult;
+        }
+        return musicProviderFailure(
+          {
+            message: generationResult.message,
+            errorKey: generationResult.errorType.errorKey,
+          },
+          t,
+          logger,
+          {
+            model: audioModel.id,
+            apiProvider: audioModel.apiProvider,
+            providerModel: audioModel.providerModel,
+          },
+        );
       }
 
       await onProgress?.("saving");

@@ -1,0 +1,80 @@
+import { describe, expect, it, spyOn } from "bun:test";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { createEndpointLogger } from "next-vibe/logger/server";
+
+import { ApiProvider } from "../models/models";
+import { scopedTranslation } from "./i18n";
+import { musicProviderFailure } from "./provider-failure";
+
+const evidence = {
+  model: "music-gen",
+  apiProvider: ApiProvider.MODELSLAB,
+  providerModel: "music_gen",
+};
+
+describe("musicProviderFailure", () => {
+  it("keeps the provider's reason and logs model + provider (prod 6gnQ3cxLXUafJDwk read only 'Music generation failed')", () => {
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT("en-US");
+    const result = musicProviderFailure(
+      {
+        message: "External service error: Invalid duration value.",
+        errorKey: "errorTypes.external_service_error",
+      },
+      t,
+      logger,
+      evidence,
+    );
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    });
+    if (!result.success) {
+      expect(result.message).toContain(
+        "Music generation failed: External service error: Invalid duration value.",
+      );
+      expect(result.message).toContain("You were not charged.");
+    }
+    expect(error).toHaveBeenCalledWith(
+      "[MusicGen] Provider failed - not billed",
+      expect.objectContaining({
+        model: "music-gen",
+        apiProvider: ApiProvider.MODELSLAB,
+        providerModel: "music_gen",
+        failureKind: "other",
+        reason: "External service error: Invalid duration value",
+      }),
+    );
+  });
+
+  it("tells a content-filter refusal apart from an outage", () => {
+    const logger = createEndpointLogger(false, "de-DE");
+    spyOn(logger, "warn").mockImplementation(() => undefined);
+    spyOn(logger, "error").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT("de-DE");
+    const refused = musicProviderFailure(
+      { message: "NSFW content detected", errorKey: "x" },
+      t,
+      logger,
+      evidence,
+    );
+    expect(refused).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.BAD_REQUEST,
+    });
+    if (!refused.success) {
+      expect(refused.message).toContain("Inhaltsfilter des Musikanbieters");
+    }
+    const down = musicProviderFailure(
+      { message: "Request failed: HTTP 503", errorKey: "x" },
+      t,
+      logger,
+      evidence,
+    );
+    if (!down.success) {
+      expect(down.message).toContain("gestört oder überlastet");
+      expect(down.message).toContain("HTTP 503");
+    }
+  });
+});

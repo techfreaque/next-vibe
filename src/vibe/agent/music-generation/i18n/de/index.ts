@@ -109,7 +109,12 @@ export const translations: typeof enTranslations = {
       unsupportedDuration:
         "Modell {{model}} unterstützt die Dauer {{duration}} nicht. Unterstützte Dauern: {{supported}}",
       generationFailed: "Musikgenerierung fehlgeschlagen",
-      providerError: "Anbieter-Fehler: {{error}}",
+      providerError:
+        "Musikgenerierung fehlgeschlagen: {{error}}. Es wurden keine Credits berechnet.",
+      contentRejected:
+        "Vom Inhaltsfilter des Musikanbieters abgelehnt: {{error}}. Das ist eine Ablehnung, keine Störung. Formuliere den Prompt um oder wähle ein weniger gefiltertes Modell. Es wurden keine Credits berechnet.",
+      providerOutage:
+        "Der Musikanbieter ist gerade gestört oder überlastet: {{error}}. Das ist eine Störung, keine Ablehnung. Versuch es in einer Minute erneut oder wähle ein anderes Modell. Es wurden keine Credits berechnet.",
       noAudioUrl: "Kein Audio-URL vom Anbieter zurückgegeben",
       creditsFailed:
         "Credits für Musikgenerierung konnten nicht abgezogen werden",

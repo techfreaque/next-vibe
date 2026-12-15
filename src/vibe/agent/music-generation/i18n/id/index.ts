@@ -109,7 +109,11 @@ export const translations: typeof enTranslations = {
       unsupportedDuration:
         "Model {{model}} tidak mendukung durasi {{duration}}. Durasi yang didukung: {{supported}}",
       generationFailed: "Musik gagal dibuat",
-      providerError: "Kesalahan dari penyedia musik: {{error}}",
+      providerError: "Musik gagal dibuat: {{error}}. Kredit tidak dipotong.",
+      contentRejected:
+        "Filter konten penyedia musik menolak permintaan: {{error}}. Ubah prompt atau pilih model dengan batasan konten yang lebih longgar. Kredit tidak dipotong.",
+      providerOutage:
+        "Penyedia musik sedang mengalami gangguan atau kelebihan beban: {{error}}. Coba lagi dalam satu menit atau pilih model lain. Kredit tidak dipotong.",
       noAudioUrl: "Penyedia tidak mengembalikan URL audio",
       creditsFailed: "Kredit untuk pembuatan musik gagal dipotong",
       apiKeyNotConfigured: "Kunci API belum diatur",
