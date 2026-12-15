@@ -2,11 +2,38 @@ import { describe, expect, test } from "bun:test";
 import { resolveResourceView } from "next-vibe/core/definition/resource-view-resolver";
 import { UserRole } from "next-vibe/identity/roles/enum";
 
-import leadList from "@/leads/list/definition";
 import leadDetail from "@/leads/[id]/definition";
+import leadList from "@/leads/list/definition";
 
-import { groupFilterValue, kanbanColumnRequest } from "./kanban-column";
+import { groupFilterValue, kanbanColumnRequest } from "./kanban-column-request";
 import { readResourceField } from "./projection";
+
+const leadFilterView = (filter: string): ReturnType<typeof resolveResourceView> =>
+  resolveResourceView(leadList.GET, {
+    rows: "response.leads",
+    identity: "id",
+    title: "email",
+    filters: [filter],
+    paging: {
+      kind: "page",
+      page: "paginationInfo.page",
+      pageSize: "paginationInfo.limit",
+      total: "paginationInfo.totalCount",
+    },
+  });
+const hasLeadGroupCounts = (path: string): boolean =>
+  resolveResourceView(leadList.GET, {
+    rows: "response.leads",
+    identity: "id",
+    title: "email",
+    group: { field: "status", counts: path },
+    paging: {
+      kind: "page",
+      page: "paginationInfo.page",
+      pageSize: "paginationInfo.limit",
+      total: "paginationInfo.totalCount",
+    },
+  }).ok;
 
 describe("resource views on nested request and response shapes", () => {
   test("leads list resolves rows, filters, paging and presets by dotted path", () => {
@@ -51,38 +78,12 @@ describe("resource views on nested request and response shapes", () => {
   });
 
   test("rejects prototype segments in dotted paths", () => {
-    const view = (filter: string): ReturnType<typeof resolveResourceView> =>
-      resolveResourceView(leadList.GET, {
-        rows: "response.leads",
-        identity: "id",
-        title: "email",
-        filters: [filter],
-        paging: {
-          kind: "page",
-          page: "paginationInfo.page",
-          pageSize: "paginationInfo.limit",
-          total: "paginationInfo.totalCount",
-        },
-      });
-    expect(view("statusFilters.status").ok).toBe(true);
-    expect(view("statusFilters.__proto__").ok).toBe(false);
-    expect(view("statusFilters.status.deeper").ok).toBe(false);
-    const counts = (path: string): boolean =>
-      resolveResourceView(leadList.GET, {
-        rows: "response.leads",
-        identity: "id",
-        title: "email",
-        group: { field: "status", counts: path },
-        paging: {
-          kind: "page",
-          page: "paginationInfo.page",
-          pageSize: "paginationInfo.limit",
-          total: "paginationInfo.totalCount",
-        },
-      }).ok;
-    expect(counts("countsByStatus")).toBe(true);
-    expect(counts("response.leads")).toBe(false);
-    expect(counts("response")).toBe(false);
+    expect(leadFilterView("statusFilters.status").ok).toBe(true);
+    expect(leadFilterView("statusFilters.__proto__").ok).toBe(false);
+    expect(leadFilterView("statusFilters.status.deeper").ok).toBe(false);
+    expect(hasLeadGroupCounts("countsByStatus")).toBe(true);
+    expect(hasLeadGroupCounts("response.leads")).toBe(false);
+    expect(hasLeadGroupCounts("response")).toBe(false);
   });
 
   test("reads one container deep and never walks inherited keys", () => {
@@ -121,7 +122,10 @@ describe("resource views on nested request and response shapes", () => {
           pageSize: "paginationInfo.limit",
           total: "paginationInfo.totalCount",
         },
-        { paginationInfo: { page: 4, limit: 50 }, statusFilters: { search: "x" } },
+        {
+          paginationInfo: { page: 4, limit: 50 },
+          statusFilters: { search: "x" },
+        },
         20,
       ),
     ).toEqual({

@@ -40,7 +40,7 @@ import { type JSX, type ReactNode, useState } from "react";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import { defaultLocale } from "../../core/i18n/core/config";
 import { scopedTranslation } from "../hooks/i18n";
-import { useDeclaredRecordStatusShown } from "../templates/record/declared-status";
+import { useDeclaredRecordStatusShown } from "../templates/record/declared-status-context";
 import { useRecordPage } from "../templates/record/page-context";
 import { cn } from "./cn";
 import { useOptionalWidgetLocale } from "./use-widget-context";

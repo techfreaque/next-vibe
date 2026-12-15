@@ -19,10 +19,8 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import {
-  RecordStageActions,
-  useDeclaredRecordStatusShown,
-} from "next-vibe/unified-ui/templates/record/declared-status";
+import { RecordStageActions } from "next-vibe/unified-ui/templates/record/declared-status";
+import { useDeclaredRecordStatusShown } from "next-vibe/unified-ui/templates/record/declared-status-context";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";

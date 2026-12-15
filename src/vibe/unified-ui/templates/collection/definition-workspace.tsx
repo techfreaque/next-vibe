@@ -68,7 +68,8 @@ import {
   toCustomFilterList,
 } from "./custom-columns";
 import { scopedTranslation } from "./i18n";
-import { groupFilterValue, KanbanColumnRows } from "./kanban-column";
+import { KanbanColumnRows } from "./kanban-column";
+import { groupFilterValue } from "./kanban-column-request";
 import { type ResourceSumValue, toResourceDecimal } from "./list-totals";
 import { collectionAmountSchema } from "./model";
 import {

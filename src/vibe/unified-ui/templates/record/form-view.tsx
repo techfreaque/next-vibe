@@ -16,7 +16,7 @@ import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { toIntlLocale } from "../../../core/i18n/core/language-utils";
 import { cn } from "../../_shared/cn";
 import { ControlPanel } from "../control-panel";
-import { useDeclaredRecordStatusbar } from "./declared-status";
+import { useDeclaredRecordStatusbar } from "./declared-status-context";
 
 /**
  * The Odoo form view: control panel (breadcrumbs, primary action, record
