@@ -313,14 +313,9 @@ export const musicGenModelDefinitions: Record<
     inputs: ["text"],
     outputs: ["audio"],
     providers: [
-      {
-        id: MusicGenModelId.LYRIA_3_PRO_PREVIEW,
-        apiProvider: ApiProvider.OPENROUTER,
-        providerModel: "google/lyria-3-pro-preview",
-        creditCostPerClip: 8, // updated: 2026-08-16 from openrouter-api ($0.08/song → 8 credits)
-        defaultDurationSeconds: 30,
-        supportedDurations: [MusicDuration.LONG],
-      },
+      // The OpenRouter route is removed (account-level 403 ToS for Google
+      // models since 2026-12-08): only an instance connected to the unbottled
+      // cloud can serve this model until OpenRouter serves it again.
       {
         id: MusicGenModelId.LYRIA_3_PRO_PREVIEW,
         apiProvider: ApiProvider.UNBOTTLED,

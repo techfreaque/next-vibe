@@ -15,11 +15,16 @@ import { VideoGenerationRepository } from "./repository";
 afterEach(() => mock.restore());
 
 it("quotes Grok Lite with the requested duration, resolution and first frame", () => {
-  const model = models.getVideoGenModelById(models.VideoGenModelId.GROK_IMAGINE_VIDEO_1_5_LITE);
+  const model = models.getVideoGenModelById(
+    models.VideoGenModelId.GROK_IMAGINE_VIDEO_1_5_LITE,
+  );
   if (!model) {
     return expect(model).toBeDefined();
   }
-  const firstFrame = { role: "first" as const, url: "https://example.test/frame.png" };
+  const firstFrame = {
+    role: "first" as const,
+    url: "https://example.test/frame.png",
+  };
   const request = {
     model: model.id,
     duration: 10,
@@ -27,13 +32,17 @@ it("quotes Grok Lite with the requested duration, resolution and first frame", (
   };
   expect(models.cheapestVideoResolution(model)).toBe("480p");
   expect(definition.POST.dynamicCredits?.({ request })).toBe(57.3);
-  expect(definition.POST.dynamicCredits?.({ request: { ...request, duration: 20 } })).toBe(84.6);
+  expect(
+    definition.POST.dynamicCredits?.({ request: { ...request, duration: 20 } }),
+  ).toBe(84.6);
   expect(
     definition.POST.dynamicCredits?.({
       request: { ...request, duration: 15, resolution: "1080p" },
     }),
   ).toBe(575.6);
-  expect(definition.POST.dynamicCredits?.({ request, response: { creditCost: 66 } })).toBe(66);
+  expect(
+    definition.POST.dynamicCredits?.({ request, response: { creditCost: 66 } }),
+  ).toBe(66);
 });
 
 it.each([models.VideoGenModelId.SORA_2, models.VideoGenModelId.SORA_2_PRO])(
@@ -54,9 +63,9 @@ it.each([models.VideoGenModelId.SORA_2, models.VideoGenModelId.SORA_2_PRO])(
       }),
     );
 
-    expect(models.videoGenModelOptions.some((option) => option.id === model)).toBe(
-      false,
-    );
+    expect(
+      models.videoGenModelOptions.some((option) => option.id === model),
+    ).toBe(false);
     expect(
       await VideoGenerationRepository.getRequestDefaults(
         { user, locale: "en-US", toolExecutionContext, platform },
@@ -88,11 +97,18 @@ it.each([models.VideoGenModelId.SORA_2, models.VideoGenModelId.SORA_2_PRO])(
 );
 
 it("prices omitted Veo guide durations at eight seconds, snaps an AI four and rejects a typed four before billing", async () => {
-  // OpenRouter's Veo route (served when AI/ML API is not set up).
-  const model = models
+  // OpenRouter's Veo route: the catalog drops it while OpenRouter refuses
+  // Google models for this account (403 ToS), so the guide rule is exercised
+  // on the same route shape the catalog re-adds.
+  const aimlapi = models
     .getVideoGenRoutes(models.VideoGenModelId.VEO_3_1_FAST)
-    .find((option) => option.apiProvider === ApiProvider.OPENROUTER);
-  if (!model) return expect(model).toBeDefined();
+    .find((option) => option.apiProvider === ApiProvider.AIMLAPI);
+  if (!aimlapi) return expect(aimlapi).toBeDefined();
+  const model: typeof aimlapi = {
+    ...aimlapi,
+    apiProvider: ApiProvider.OPENROUTER,
+    providerModel: "google/veo-3.1-fast",
+  };
   spyOn(models, "getVideoGenModelById").mockReturnValue(model);
   const { t } = scopedTranslation.scopedT("en-US");
   const balance = spyOn(media, "checkMediaBalance").mockResolvedValue(

@@ -94,9 +94,7 @@ const allUncensoredRoutes: AgentEnvAvailability = {
   openUncensored: true,
 };
 
-const TEXT_ONLY_ROUTES = new Set<ApiProvider>([
-  ApiProvider.OPENUNCENSORED,
-]);
+const TEXT_ONLY_ROUTES = new Set<ApiProvider>([ApiProvider.OPENUNCENSORED]);
 
 const png = { mimeType: "image/png" };
 
@@ -117,7 +115,11 @@ describe("route-level input modalities", () => {
   });
 
   it("a chat turn on a text-only route bridges images instead of sending them raw", () => {
-    const picked = getChatModelForUser(modelId, publicUser, allUncensoredRoutes);
+    const picked = getChatModelForUser(
+      modelId,
+      publicUser,
+      allUncensoredRoutes,
+    );
     expect(TEXT_ONLY_ROUTES.has(picked.apiProvider)).toBe(true);
     expect(supportsAttachmentNatively(png, picked)).toBe(false);
   });
@@ -139,9 +141,12 @@ describe("route-level input modalities", () => {
       allUncensoredRoutes,
     );
     expect(vision).not.toBeNull();
-    expect(vision?.id).toBe(ImageVisionModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED);
-    expect(TEXT_ONLY_ROUTES.has(vision?.apiProvider ?? ApiProvider.OPENROUTER))
-      .toBe(false);
+    expect(vision?.id).toBe(
+      ImageVisionModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+    );
+    expect(
+      TEXT_ONLY_ROUTES.has(vision?.apiProvider ?? ApiProvider.OPENROUTER),
+    ).toBe(false);
     expect(vision?.inputs).toContain("image");
   });
 });
@@ -178,7 +183,9 @@ describe("Gab Arya video attachments", () => {
     const modelId = ChatModelId.GAB_AI_ARYA;
     const activeModel = getChatModelForUser(modelId, publicUser, availability);
     expect(activeModel.apiProvider).toBe(ApiProvider.GAB_AI);
-    const routes = chatModelOptionsPool.filter((option) => option.id === modelId);
+    const routes = chatModelOptionsPool.filter(
+      (option) => option.id === modelId,
+    );
     expect(routes.map((option) => option.apiProvider)).toContain(
       ApiProvider.UNBOTTLED,
     );
@@ -243,7 +250,10 @@ describe("Gab Arya video attachments", () => {
       };
       const messages = await GapFillExecutor.runGapFill({
         messages: [
-          { role: "user", content: [{ type: "text", text: "Describe this." }, file] },
+          {
+            role: "user",
+            content: [{ type: "text", text: "Describe this." }, file],
+          },
         ],
         chatHistory: [olderMessage, attachedMessage],
         activeModel,
@@ -290,10 +300,11 @@ describe("Gab Arya video attachments", () => {
 describe("Gemini 3.5 Flash Lite video route", () => {
   // Prod 2026-12-10: describe_video on the NanoGPT route answered 400 "No
   // available route for this model supports video input." and only the
-  // fallback model produced the description. OpenRouter subsequently refused
-  // Gemini video requests with 403 provider ToS, so the default video bridge
-  // moved to GLM 5.3 Flash while explicit Gemini selections still skip NanoGPT.
-  it("the default video bridge starts on GLM 5.3 Flash and Gemini skips the NanoGPT route", () => {
+  // fallback model produced the description. OpenRouter refuses Google
+  // models for this account (403 provider ToS, account level), so the default
+  // video bridge is GLM 5.3 Flash and the OpenRouter route is gone: Gemini 3.5
+  // Flash Lite has no video route left and an explicit pick falls back.
+  it("the default video bridge starts on GLM 5.3 Flash and Gemini 3.5 Flash Lite has no video route", () => {
     const defaultVision = getBestVideoVisionModel(
       DEFAULT_VIDEO_VISION_MODEL_SELECTION,
       publicUser,
@@ -310,14 +321,17 @@ describe("Gemini 3.5 Flash Lite video route", () => {
       publicUser,
       directOnly,
     );
-    expect(String(geminiVision?.id)).toBe(ChatModelId.GEMINI_3_5_FLASH_LITE);
-    expect(geminiVision?.apiProvider).toBe(ApiProvider.OPENROUTER);
+    expect(geminiVision).toBeDefined();
+    expect(String(geminiVision?.id)).not.toBe(
+      ChatModelId.GEMINI_3_5_FLASH_LITE,
+    );
+    // Only the unbottled cloud mirror is left, which directOnly lacks.
     expect(
-      videoVisionModelOptions.some(
-        (option) =>
-          String(option.id) === ChatModelId.GEMINI_3_5_FLASH_LITE &&
-          option.apiProvider === ApiProvider.NANO_GPT,
-      ),
-    ).toBe(false);
+      videoVisionModelOptions
+        .filter(
+          (option) => String(option.id) === ChatModelId.GEMINI_3_5_FLASH_LITE,
+        )
+        .map((option) => option.apiProvider),
+    ).toEqual([ApiProvider.UNBOTTLED]);
   });
 });

@@ -21,7 +21,6 @@ const logger = createEndpointLogger(false, defaultLocale);
 const modelBody = z.object({ model: z.string() });
 
 const chatRoutes: readonly (readonly [ChatModelId, ApiProvider, string])[] = [
-  [ChatModelId.GPT_6_3_ASTRA, ApiProvider.OPENROUTER, "openai/gpt-6.3-astra"],
   [ChatModelId.GPT_6_3_ASTRA, ApiProvider.VENICE_AI, "openai-gpt-63-astra"],
   [
     ChatModelId.QWEN4_DEALIGNAI,
@@ -99,7 +98,9 @@ describe("December model catalog routes", () => {
     ChatModelId.DEEPSEEK_V4_1_FLASH_CORALBRICKS,
   ])("retains historical %s without offering the unpriced route", (modelId) => {
     expect(getChatModelById(modelId).id).toBe(modelId);
-    expect(chatModelOptionsPool.some((route) => route.id === modelId)).toBe(false);
+    expect(chatModelOptionsPool.some((route) => route.id === modelId)).toBe(
+      false,
+    );
   });
 
   it.each(chatRoutes)(

@@ -39,36 +39,23 @@ interface Floor {
 // https://openrouter.ai/api/v1/models and
 // https://api.openuncensored.com/v1/models/<id>, read 2026-12-03.
 const FLOORS: Floor[] = [
-  // Google's $2 / $10 introductory price ended 2026-11-30.
+  // Google's $2 / $10 introductory price ended 2026-11-30. OpenRouter carries
+  // no Google or OpenAI routes (account-level 403 ToS since 2026-12-08): the
+  // Gemini floors sit on NanoGPT, and the GPT-5.6 Sol OpenRouter floors left
+  // with their routes.
   {
     modelId: ChatModelId.GEMINI_4_CARBON,
-    apiProvider: ApiProvider.OPENROUTER,
+    apiProvider: ApiProvider.NANO_GPT,
     providerModel: "google/gemini-4-carbon",
     input: 4,
     output: 20,
   },
   {
     modelId: ChatModelId.GEMINI_4_ARGON,
-    apiProvider: ApiProvider.OPENROUTER,
+    apiProvider: ApiProvider.NANO_GPT,
     providerModel: "google/gemini-4-argon",
     input: 4,
     output: 20,
-  },
-  {
-    modelId: ChatModelId.GPT_5_6_SOL,
-    apiProvider: ApiProvider.OPENROUTER,
-    providerModel: "openai/gpt-5.6-sol",
-    input: 5,
-    output: 30,
-    tier: { minPromptTokens: 272000, input: 10, output: 45 },
-  },
-  {
-    modelId: ChatModelId.GPT_5_6_SOL_PRO,
-    apiProvider: ApiProvider.OPENROUTER,
-    providerModel: "openai/gpt-5.6-sol-pro",
-    input: 5,
-    output: 30,
-    tier: { minPromptTokens: 272000, input: 10, output: 45 },
   },
   {
     modelId: ChatModelId.KIMI_K3_1_PRO,

@@ -86,9 +86,12 @@ const noProviders: AgentEnvAvailability = {
   unbottledForce: false,
 };
 
-const openRouterOnly: AgentEnvAvailability = {
+// OpenRouter carries no first-party OpenAI/Anthropic/Google routes (account
+// level 403 ToS since 2026-12-08); NanoGPT serves those models.
+const openRouterAndNano: AgentEnvAvailability = {
   ...noProviders,
   openRouter: true,
+  nanoGPT: true,
 };
 
 const allChatIds = Object.values(ChatModelId);
@@ -113,12 +116,18 @@ describe("chat model successor map", () => {
     for (const [retired, successor] of retiredModels) {
       expect(isLegacyChatModel(retired)).toBe(true);
       expect(getChatModelById(retired).id).toBe(retired);
-      expect(chatModelOptions.some((option) => option.id === retired)).toBe(false);
-      expect(chatModelOptionsPool.some((option) => option.id === retired)).toBe(false);
-      expect(ChatModelIdOptions.some((option) => option.value === retired)).toBe(false);
+      expect(chatModelOptions.some((option) => option.id === retired)).toBe(
+        false,
+      );
+      expect(chatModelOptionsPool.some((option) => option.id === retired)).toBe(
+        false,
+      );
+      expect(
+        ChatModelIdOptions.some((option) => option.value === retired),
+      ).toBe(false);
       expect(
         resolveChatModelForUser(retired, publicUser, {
-          ...openRouterOnly,
+          ...openRouterAndNano,
           nanoGPT: true,
         }),
       ).toBe(successor);
@@ -147,7 +156,10 @@ describe("chat model successor map", () => {
   it("every legacy model has a successor", () => {
     for (const id of allChatIds) {
       if (isLegacyChatModel(id)) {
-        expect(chatModelSuccessors[id], `${id} is LEGACY without successor`).toBeDefined();
+        expect(
+          chatModelSuccessors[id],
+          `${id} is LEGACY without successor`,
+        ).toBeDefined();
       }
     }
   });
@@ -192,7 +204,7 @@ describe("MANUAL selections with a legacy model id", () => {
       },
       undefined,
       publicUser,
-      openRouterOnly,
+      openRouterAndNano,
     );
     expect(best?.id).toBe(ChatModelId.CLAUDE_SONNET_5_5);
   });
@@ -205,7 +217,7 @@ describe("MANUAL selections with a legacy model id", () => {
         manualModelId: ChatModelId.KIMI_K2_6,
       },
       publicUser,
-      openRouterOnly,
+      openRouterAndNano,
     );
     expect(best?.id).toBe(ChatModelId.KIMI_K3);
   });
@@ -250,7 +262,7 @@ describe("MANUAL selections with a legacy model id", () => {
         manualModelId: ChatModelId.CLAUDE_SONNET_4_6,
       },
       adminUser,
-      openRouterOnly,
+      openRouterAndNano,
     );
     expect(picked[0]?.id).toBe(ChatModelId.CLAUDE_SONNET_4_6);
   });
@@ -260,7 +272,7 @@ describe("MANUAL selections with a legacy model id", () => {
       resolveChatModelForUser(
         ChatModelId.GPT_5_6_SOL,
         publicUser,
-        openRouterOnly,
+        openRouterAndNano,
       ),
     ).toBe(ChatModelId.GPT_6_2_SOL);
     // Legacy Qwen 3.7 Flash now resolves to its successor 3.8 Flash.
@@ -268,7 +280,7 @@ describe("MANUAL selections with a legacy model id", () => {
       resolveChatModelForUser(
         ChatModelId.QWEN_3_7_FLASH,
         publicUser,
-        openRouterOnly,
+        openRouterAndNano,
       ),
     ).toBe(ChatModelId.QWEN_3_8_FLASH);
     // Current ids pass straight through.
@@ -276,7 +288,7 @@ describe("MANUAL selections with a legacy model id", () => {
       resolveChatModelForUser(
         ChatModelId.QWEN_3_8_FLASH,
         publicUser,
-        openRouterOnly,
+        openRouterAndNano,
       ),
     ).toBe(ChatModelId.QWEN_3_8_FLASH);
   });
@@ -288,9 +300,11 @@ describe("MANUAL selections with a legacy model id", () => {
         manualModelId: VideoVisionModelId.GEMINI_3_7_FLASH,
       },
       publicUser,
-      openRouterOnly,
+      openRouterAndNano,
     );
-    expect(best?.id).toBe(VideoVisionModelId.GEMINI_3_8_FLASH);
+    // Gemini 3.8 Flash took video only on OpenRouter, which no longer carries
+    // Google models, so the legacy pick that still has a video route stays.
+    expect(best?.id).toBe(VideoVisionModelId.GEMINI_3_7_FLASH);
   });
 });
 
@@ -305,7 +319,7 @@ describe("automatic picks never land on legacy models", () => {
         },
       },
       publicUser,
-      openRouterOnly,
+      openRouterAndNano,
     );
     expect(models.length).toBeGreaterThan(0);
     expect(
@@ -393,7 +407,7 @@ describe("per-user provider resolution", () => {
     roles: [UserPermissionRole.CUSTOMER],
   };
   const openRouterAndClaudeCode: AgentEnvAvailability = {
-    ...openRouterOnly,
+    ...openRouterAndNano,
     claudeCode: true,
   };
 
@@ -411,14 +425,14 @@ describe("per-user provider resolution", () => {
     }
   });
 
-  it("serves Sonnet 5.5 to non-admins through OpenRouter", () => {
+  it("serves Sonnet 5.5 to non-admins through NanoGPT", () => {
     for (const user of [customerUser, publicUser]) {
       const option = getChatModelForUser(
         ChatModelId.CLAUDE_SONNET_5_5,
         user,
         openRouterAndClaudeCode,
       );
-      expect(option.apiProvider).toBe(ApiProvider.OPENROUTER);
+      expect(option.apiProvider).toBe(ApiProvider.NANO_GPT);
       expect(option.adminOnly).not.toBe(true);
     }
   });
@@ -435,8 +449,8 @@ describe("per-user provider resolution", () => {
       getChatModelForUser(
         ChatModelId.CLAUDE_SONNET_5_5,
         adminUser,
-        openRouterOnly,
+        openRouterAndNano,
       ).apiProvider,
-    ).toBe(ApiProvider.OPENROUTER);
+    ).toBe(ApiProvider.NANO_GPT);
   });
 });

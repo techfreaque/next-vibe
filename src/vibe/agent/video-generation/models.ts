@@ -357,8 +357,8 @@ export const videoGenModelDefinitions: Record<
     inputs: ["text", "image"], // updated: 2026-11-13 from video-gen-provider-routes
     outputs: ["video"], // updated: 2026-04-03 from video-gen-deterministic
     providers: [
-      // OpenRouter refuses Google models for this account since 2026-12-08:
-      // AI/ML API lists the same or a lower price, so it sorts first.
+      // OpenRouter refuses Google models for this account since 2026-12-08
+      // (403 ToS, account level): its route is removed until it serves them.
       {
         id: VideoGenModelId.VEO_3_1,
         apiProvider: ApiProvider.AIMLAPI,
@@ -378,36 +378,6 @@ export const videoGenModelDefinitions: Record<
         minDurationSeconds: 4,
         maxDurationSeconds: 8,
         supportedDurations: ["4", "6", "8"],
-      },
-      {
-        id: VideoGenModelId.VEO_3_1,
-        apiProvider: ApiProvider.OPENROUTER,
-        providerModel: "google/veo-3.1",
-        creditCostPerSecond: 40, // updated: 2026-07-10 from openrouter.ai
-        allowedPassthroughParameters: [
-          "personGeneration",
-          "aspectRatio",
-          "negativePrompt",
-          "conditioningScale",
-          "enhancePrompt",
-        ], // updated: 2026-11-09 from openrouter.ai
-        supportedSizes: [
-          "1280x720",
-          "1080x1920",
-          "1920x1080",
-          "720x1280",
-          "3840x2160",
-          "2160x3840",
-        ], // updated: 2026-11-09 from openrouter.ai
-        generateAudio: true, // updated: 2026-07-10 from openrouter.ai
-        supportedFrameImages: ["first_frame", "last_frame"], // updated: 2026-11-09 from openrouter.ai
-        maxDurationSeconds: 8, // updated: 2026-07-10 from openrouter.ai
-        minDurationSeconds: 4, // updated: 2026-07-10 from openrouter.ai
-        supportedDurations: ["4", "6", "8"], // updated: 2026-11-09 from openrouter.ai
-        supportedResolutions: ["720p", "1080p", "4K"], // updated: 2026-11-09 from openrouter.ai
-        supportedAspectRatios: ["16:9", "9:16"], // updated: 2026-11-09 from openrouter.ai
-        pricingByResolution: { "720p": 40, "1080p": 40, "4K": 60 }, // updated: 2026-11-15 from openrouter.ai
-        defaultDurationSeconds: 5,
       },
       {
         id: VideoGenModelId.VEO_3_1,
@@ -456,8 +426,8 @@ export const videoGenModelDefinitions: Record<
     inputs: ["text", "image"], // updated: 2026-11-13 from video-gen-provider-routes
     outputs: ["video"], // updated: 2026-04-03 from video-gen-deterministic
     providers: [
-      // OpenRouter refuses Google models for this account since 2026-12-08:
-      // AI/ML API lists the same or a lower price, so it sorts first.
+      // OpenRouter refuses Google models for this account since 2026-12-08
+      // (403 ToS, account level): its route is removed until it serves them.
       {
         id: VideoGenModelId.VEO_3_1_FAST,
         apiProvider: ApiProvider.AIMLAPI,
@@ -475,36 +445,6 @@ export const videoGenModelDefinitions: Record<
         minDurationSeconds: 4,
         maxDurationSeconds: 8,
         supportedDurations: ["4", "6", "8"],
-      },
-      {
-        id: VideoGenModelId.VEO_3_1_FAST,
-        apiProvider: ApiProvider.OPENROUTER,
-        providerModel: "google/veo-3.1-fast",
-        creditCostPerSecond: 12, // updated: 2026-07-10 from openrouter.ai
-        allowedPassthroughParameters: [
-          "personGeneration",
-          "aspectRatio",
-          "negativePrompt",
-          "conditioningScale",
-          "enhancePrompt",
-        ], // updated: 2026-11-09 from openrouter.ai
-        supportedSizes: [
-          "1280x720",
-          "1080x1920",
-          "1920x1080",
-          "720x1280",
-          "3840x2160",
-          "2160x3840",
-        ], // updated: 2026-11-09 from openrouter.ai
-        generateAudio: true, // updated: 2026-07-10 from openrouter.ai
-        supportedFrameImages: ["first_frame", "last_frame"], // updated: 2026-11-09 from openrouter.ai
-        maxDurationSeconds: 8, // updated: 2026-07-10 from openrouter.ai
-        minDurationSeconds: 4, // updated: 2026-07-10 from openrouter.ai
-        supportedDurations: ["4", "6", "8"], // updated: 2026-11-09 from openrouter.ai
-        supportedResolutions: ["720p", "1080p", "4K"], // updated: 2026-11-09 from openrouter.ai
-        supportedAspectRatios: ["16:9", "9:16"], // updated: 2026-11-09 from openrouter.ai
-        pricingByResolution: { "720p": 10, "1080p": 12, "4K": 30 }, // updated: 2026-11-15 from openrouter.ai
-        defaultDurationSeconds: 5,
       },
       {
         id: VideoGenModelId.VEO_3_1_FAST,
@@ -1528,8 +1468,8 @@ export const videoGenModelDefinitions: Record<
     inputs: ["text", "image"], // updated: 2026-11-13 from video-gen-provider-routes
     outputs: ["video"], // updated: 2026-07-10 from video-gen-deterministic
     providers: [
-      // OpenRouter refuses Google models for this account since 2026-12-08:
-      // AI/ML API lists the same or a lower price, so it sorts first.
+      // OpenRouter refuses Google models for this account since 2026-12-08
+      // (403 ToS, account level): its route is removed until it serves them.
       {
         id: VideoGenModelId.VEO_3_1_LITE,
         apiProvider: ApiProvider.AIMLAPI,
@@ -1547,29 +1487,6 @@ export const videoGenModelDefinitions: Record<
         minDurationSeconds: 4,
         maxDurationSeconds: 8,
         supportedDurations: ["4", "6", "8"],
-      },
-      {
-        id: VideoGenModelId.VEO_3_1_LITE,
-        apiProvider: ApiProvider.OPENROUTER,
-        providerModel: "google/veo-3.1-lite",
-        creditCostPerSecond: 8, // updated: 2026-07-10 from openrouter.ai
-        allowedPassthroughParameters: [
-          "personGeneration",
-          "aspectRatio",
-          "negativePrompt",
-          "conditioningScale",
-          "enhancePrompt",
-        ], // updated: 2026-11-09 from openrouter.ai
-        supportedSizes: ["1280x720", "720x1280", "1920x1080", "1080x1920"], // updated: 2026-11-09 from openrouter.ai
-        generateAudio: true, // updated: 2026-07-10 from openrouter.ai
-        supportedFrameImages: ["first_frame", "last_frame"], // updated: 2026-11-09 from openrouter.ai
-        maxDurationSeconds: 8, // updated: 2026-07-10 from openrouter.ai
-        minDurationSeconds: 4, // updated: 2026-07-10 from openrouter.ai
-        supportedDurations: ["4", "6", "8"], // updated: 2026-11-09 from openrouter.ai
-        supportedResolutions: ["720p", "1080p"], // updated: 2026-11-09 from openrouter.ai
-        supportedAspectRatios: ["16:9", "9:16"], // updated: 2026-11-09 from openrouter.ai
-        pricingByResolution: { "720p": 5, "1080p": 8 }, // updated: 2026-11-15 from openrouter.ai
-        defaultDurationSeconds: 5,
       },
       {
         id: VideoGenModelId.VEO_3_1_LITE,
@@ -2619,8 +2536,8 @@ export const videoGenModelDefinitions: Record<
     inputs: ["text", "image"], // updated: 2026-11-13 from video-gen-provider-routes
     outputs: ["video"], // updated: 2026-11-13 from openrouter.ai
     providers: [
-      // OpenRouter refuses Google models for this account since 2026-12-08:
-      // AI/ML API lists the same or a lower price, so it sorts first.
+      // OpenRouter refuses Google models for this account since 2026-12-08
+      // (403 ToS, account level): its route is removed until it serves them.
       {
         id: VideoGenModelId.GEMINI_OMNI_1_2_FLASH,
         apiProvider: ApiProvider.AIMLAPI,
@@ -2658,51 +2575,6 @@ export const videoGenModelDefinitions: Record<
           "14",
           "15",
         ],
-      },
-      {
-        id: VideoGenModelId.GEMINI_OMNI_1_2_FLASH,
-        apiProvider: ApiProvider.OPENROUTER,
-        providerModel: "google/gemini-omni-1.2-flash",
-        creditCostPerSecond: 10.4256, // updated: 2026-11-13 from openrouter.ai ($0.104256/s 1080p with audio)
-        pricingByResolution: {
-          "360p": 2.3172,
-          "720p": 6.9504,
-          "1080p": 10.4256,
-          "4K": 20.8512,
-        }, // updated: 2026-11-15 from openrouter.ai
-        allowedPassthroughParameters: ["task"], // updated: 2026-11-13 from openrouter.ai
-        generateAudio: true, // updated: 2026-11-13 from openrouter.ai
-        supportedFrameImages: ["first_frame", "last_frame"], // updated: 2026-11-13 from openrouter.ai
-        supportedResolutions: ["720p", "1080p", "4K", "360p"], // updated: 2026-11-13 from openrouter.ai
-        supportedSizes: [
-          "1280x720",
-          "720x1280",
-          "1920x1080",
-          "1080x1920",
-          "3840x2160",
-          "2160x3840",
-          "640x360",
-          "360x640",
-        ], // updated: 2026-11-13 from openrouter.ai
-        supportedAspectRatios: ["16:9", "9:16"], // updated: 2026-11-13 from openrouter.ai
-        defaultDurationSeconds: 5,
-        minDurationSeconds: 3, // updated: 2026-11-13 from openrouter.ai
-        maxDurationSeconds: 15, // updated: 2026-11-13 from openrouter.ai
-        supportedDurations: [
-          "3",
-          "4",
-          "5",
-          "6",
-          "7",
-          "8",
-          "9",
-          "10",
-          "11",
-          "12",
-          "13",
-          "14",
-          "15",
-        ], // updated: 2026-11-13 from openrouter.ai
       },
     ],
     utilities: [

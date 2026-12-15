@@ -11,7 +11,6 @@ import { ModelUtility } from "../models/enum";
 import {
   ApiProvider,
   buildModelOptionsIndex,
-  calculateCreditCost,
   defaultFeatures,
   filterRoleModels,
   getProviderPrice,
@@ -1477,16 +1476,6 @@ export const imageGenModelDefinitions: Record<
         supportedSizes: [],
         supportedQualities: [],
       },
-      {
-        id: ImageGenModelId.GPT_IMAGE_2_6_FLARE,
-        apiProvider: ApiProvider.OPENROUTER,
-        providerModel: "openai/gpt-image-2.6-flare",
-        // Token-priced upstream ($30/M image tokens). Probe 2026-11-13, default
-        // quality 1K: 903 image tokens = $0.027. Flat price covers ~1.3k tokens.
-        creditCostPerImage: 4, // updated: 2026-11-13 from openrouter-api (probe $0.027/image)
-        supportedSizes: [],
-        supportedQualities: [],
-      },
     ],
     utilities: [
       ModelUtility.IMAGE_GEN,
@@ -1536,16 +1525,6 @@ export const imageGenModelDefinitions: Record<
           "3:4",
           "21:9",
         ],
-        supportedSizes: [],
-        supportedQualities: [],
-      },
-      {
-        id: ImageGenModelId.GPT_IMAGE_2_6_SUNBURST,
-        apiProvider: ApiProvider.OPENROUTER,
-        providerModel: "openai/gpt-image-2.6-sunburst",
-        // Token-priced upstream ($30/M image tokens). Probe 2026-11-13, default
-        // quality 1K text poster: 1558 image tokens = $0.047. Flat price covers ~2k tokens.
-        creditCostPerImage: 6, // updated: 2026-11-13 from openrouter-api (probe $0.047/image)
         supportedSizes: [],
         supportedQualities: [],
       },
@@ -2002,10 +1981,11 @@ function chatModelToImageGenOption(
 }
 
 // BEGIN:llm-image-defs - LLM multimodal models that output images; definitions derived from chat models
-// OpenRouter refuses Google models for this account since 2026-12-08 (403
-// "violation of provider Terms Of Service"): the Gemini image models run on
-// AI/ML API or ModelsLab. A token-priced route always sorts first here, so a
-// dead OpenRouter route must not stay next to a working per-image one.
+// OpenRouter refuses OpenAI, Anthropic and Google models for this account
+// since 2026-12-08 (403 "violation of provider Terms Of Service", account
+// level): the Gemini image models run on AI/ML API or ModelsLab. GPT-5 Image,
+// GPT-5 Image Mini and GPT-5.4 Image 2 had only the OpenRouter route, so they
+// resolve to GPT Image 2.6 via imageGenModelSuccessors until it serves them again.
 const llmImageGenModelOptions: ImageGenModelOption[] = (
   [
     chatModelToImageGenOption(
@@ -2078,53 +2058,6 @@ const llmImageGenModelOptions: ImageGenModelOption[] = (
           supportedSizes: [],
           supportedQualities: [],
         } satisfies ModelProviderConfigImageBased,
-      ],
-    ),
-    chatModelToImageGenOption(
-      ImageGenModelId.GPT_5_IMAGE_MINI,
-      ChatModelId.GPT_5_IMAGE_MINI,
-      [
-        {
-          id: ImageGenModelId.GPT_5_IMAGE_MINI,
-          apiProvider: ApiProvider.OPENROUTER,
-          providerModel: "openai/gpt-5-image-mini",
-          creditCost: calculateCreditCost,
-          inputTokenCost: 2.5, // updated: 2026-03-31 from openrouter-api
-          outputTokenCost: 2, // updated: 2026-03-31 from openrouter-api
-          imageOutputTokenCost: 8, // updated: 2026-11-15 from openrouter-api
-          cacheReadTokenCost: 0.25, // updated: 2026-03-31 from openrouter-api
-        } satisfies ModelProviderConfigTokenBased,
-      ],
-    ),
-    chatModelToImageGenOption(
-      ImageGenModelId.GPT_5_IMAGE,
-      ChatModelId.GPT_5_IMAGE,
-      [
-        {
-          id: ImageGenModelId.GPT_5_IMAGE,
-          apiProvider: ApiProvider.OPENROUTER,
-          providerModel: "openai/gpt-5-image",
-          creditCost: calculateCreditCost,
-          inputTokenCost: 10, // updated: 2026-03-31 from openrouter-api
-          outputTokenCost: 10, // updated: 2026-03-31 from openrouter-api
-          imageOutputTokenCost: 40, // updated: 2026-11-15 from openrouter-api
-          cacheReadTokenCost: 1.25, // updated: 2026-03-31 from openrouter-api
-        } satisfies ModelProviderConfigTokenBased,
-      ],
-    ),
-    chatModelToImageGenOption(
-      ImageGenModelId.GPT_5_4_IMAGE_2,
-      ChatModelId.GPT_5_4_IMAGE_2,
-      [
-        {
-          id: ImageGenModelId.GPT_5_4_IMAGE_2,
-          apiProvider: ApiProvider.OPENROUTER,
-          providerModel: "openai/gpt-5.4-image-2",
-          creditCost: calculateCreditCost,
-          inputTokenCost: 8, // released: 2026-04-21 from openrouter
-          outputTokenCost: 15, // released: 2026-04-21 from openrouter
-          imageOutputTokenCost: 30, // updated: 2026-11-15 from openrouter-api
-        } satisfies ModelProviderConfigTokenBased,
       ],
     ),
     chatModelToImageGenOption(
@@ -2309,6 +2242,11 @@ export const imageGenModelSuccessors: Partial<
   [ImageGenModelId.QWEN_T2I]: ImageGenModelId.QWEN_IMAGE_3,
   [ImageGenModelId.REALTIME_T2I]: ImageGenModelId.Z_IMAGE_TURBO,
   [ImageGenModelId.GEN4_T2I_TURBO]: ImageGenModelId.GEN4_IMAGE,
+  // 2026-12-15: OpenRouter (their only route) refuses OpenAI models for this
+  // account at account level (403 ToS), see llm-image-defs.
+  [ImageGenModelId.GPT_5_IMAGE_MINI]: ImageGenModelId.GPT_IMAGE_2_6_FLARE,
+  [ImageGenModelId.GPT_5_IMAGE]: ImageGenModelId.GPT_IMAGE_2_6_SUNBURST,
+  [ImageGenModelId.GPT_5_4_IMAGE_2]: ImageGenModelId.GPT_IMAGE_2_6_SUNBURST,
 };
 
 /** Follow the legacy → successor chain; current ids are returned unchanged. */

@@ -23,15 +23,21 @@ import { aiSdkRunner } from "./shared/inference";
 
 describe("public API prompt caching on the provider wire", () => {
   it("preserves explicit breakpoints and leaves an unmarked prompt eligible for automatic caching", async () => {
-    const model = chatModelOptionsPool.find(
-      (option) =>
-        option.id === ChatModelId.CLAUDE_SONNET_5_5 &&
-        option.apiProvider === ApiProvider.OPENROUTER,
+    // The OpenRouter wire for an Anthropic model. The catalog carries no such
+    // route while OpenRouter refuses Anthropic for this account (account-level
+    // 403 ToS), so the route is built from Sonnet 5.5's served option.
+    const served = chatModelOptionsPool.find(
+      (option) => option.id === ChatModelId.CLAUDE_SONNET_5_5,
     );
-    expect(model).toBeDefined();
-    if (!model) {
+    expect(served).toBeDefined();
+    if (!served) {
       return;
     }
+    const model = {
+      ...served,
+      apiProvider: ApiProvider.OPENROUTER,
+      providerModel: "anthropic/claude-sonnet-5.5",
+    };
     const bodies: string[] = [];
     const transport = spyOn(
       fixtureTransport,

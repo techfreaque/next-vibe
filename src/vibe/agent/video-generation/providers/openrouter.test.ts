@@ -256,13 +256,20 @@ it("keeps the generation and poll receipts when a terminal job has no reason", a
 it.each([Platform.AI, Platform.NEXT_API])(
   "returns a visible no-charge Veo refusal to %s before probing or billing",
   async (platform) => {
-    // OpenRouter's Veo route (served when AI/ML API is not set up).
-    const model = models
+    // OpenRouter's Veo route. The catalog carries none while OpenRouter
+    // refuses Google models for this account (account-level 403 ToS), so the
+    // route is built from the served Veo option.
+    const served = models
       .getVideoGenRoutes(models.VideoGenModelId.VEO_3_1_FAST)
-      .find(({ apiProvider }) => apiProvider === ApiProvider.OPENROUTER);
-    if (!model) {
-      expect.unreachable("missing Veo OpenRouter route");
+      .find(({ apiProvider }) => apiProvider === ApiProvider.AIMLAPI);
+    if (!served) {
+      expect.unreachable("missing Veo route");
     }
+    const model: typeof served = {
+      ...served,
+      apiProvider: ApiProvider.OPENROUTER,
+      providerModel: "google/veo-3.1-fast",
+    };
     spyOn(models, "getVideoGenModelById").mockReturnValue(model);
     spyOn(media, "checkMediaBalance").mockResolvedValue(
       success({ tCredits: creditsTranslation.scopedT("en-US").t }),

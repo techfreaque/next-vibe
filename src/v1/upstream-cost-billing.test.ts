@@ -15,9 +15,7 @@ import {
   chatModelOptionsPool,
 } from "next-vibe/agent/ai-stream/models";
 import { OPENROUTER_TOKEN_FALLBACK_MULTIPLIER } from "next-vibe/agent/ai-stream/providers/openrouter/pricing";
-import {
-  TokenAccumulator,
-} from "next-vibe/agent/ai-stream/repository/loop/token-accumulator";
+import { TokenAccumulator } from "next-vibe/agent/ai-stream/repository/loop/token-accumulator";
 import {
   createE2ECreditUser,
   type E2ECreditUser,
@@ -49,7 +47,10 @@ import { z } from "zod";
 import { ApiKeyAuth } from "@/api-keys/auth";
 import apiKeysEndpoints from "@/api-keys/definition";
 import { creditTransactions } from "@/credits/db";
-import { CreditUsageChannel, readCreditUsageAttribution } from "@/credits/usage-channel";
+import {
+  CreditUsageChannel,
+  readCreditUsageAttribution,
+} from "@/credits/usage-channel";
 import { CreditTransactionType } from "@/credits/enum";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
@@ -88,7 +89,10 @@ function expectedCreditsWithoutReceipt(
   if (model.apiProvider !== ApiProvider.OPENROUTER) {
     return Math.ceil(listedCredits * 100 - 1e-9) / 100;
   }
-  const maxInputRate = providerUsdToCredits(model.maxInputTokenCost ?? 0, model.apiProvider);
+  const maxInputRate = providerUsdToCredits(
+    model.maxInputTokenCost ?? 0,
+    model.apiProvider,
+  );
   const inputPremium = Math.max(0, maxInputRate - listedInputRate);
   const reservedCredits = Math.max(
     listedCredits * OPENROUTER_TOKEN_FALLBACK_MULTIPLIER,
@@ -102,7 +106,10 @@ function openRouterMeta(cost: number): ProviderMetadata {
 }
 
 /** A text runner whose calls report `meta` (undefined = no real cost). */
-function runnerWith(meta: ProviderMetadata | undefined, usage: InferenceUsage = USAGE): InferenceRunner {
+function runnerWith(
+  meta: ProviderMetadata | undefined,
+  usage: InferenceUsage = USAGE,
+): InferenceRunner {
   return {
     generate: () =>
       Promise.resolve({
@@ -145,7 +152,11 @@ function v1Request(path: string, key: string, body: string): Request {
 async function authed(
   request: Request,
 ): Promise<JwtPrivatePayloadType | JWTPublicPayloadType> {
-  const auth = await ApiKeyAuth.authenticateRequest(request, defaultLocale, logger);
+  const auth = await ApiKeyAuth.authenticateRequest(
+    request,
+    defaultLocale,
+    logger,
+  );
   return auth?.success ? auth.data : anonymous();
 }
 
@@ -225,9 +236,16 @@ interface UsageRow {
 
 /** The account's usage ledger rows, across every wallet of its credit pool. */
 async function usageRows(user: JwtPrivatePayloadType): Promise<UsageRow[]> {
-  const pool = await CreditRepository.getUserPool(user.id, logger, creditsT, defaultLocale);
+  const pool = await CreditRepository.getUserPool(
+    user.id,
+    logger,
+    creditsT,
+    defaultLocale,
+  );
   const walletIds = pool.success
-    ? [pool.data.userWallet, ...pool.data.leadWallets].flatMap((w) => (w ? [w.id] : []))
+    ? [pool.data.userWallet, ...pool.data.leadWallets].flatMap((w) =>
+        w ? [w.id] : [],
+      )
     : [];
   expect(walletIds.length).toBeGreaterThan(0);
   const rows = await db
@@ -247,18 +265,30 @@ async function usageRows(user: JwtPrivatePayloadType): Promise<UsageRow[]> {
     id: row.id,
     amount: row.amount,
     usageAttribution: readCreditUsageAttribution(row.metadata),
-    cachedInputTokens: ("cachedInputTokens" in row.metadata ? row.metadata.cachedInputTokens : 0) ?? 0,
-    cacheWriteTokens: ("cacheWriteTokens" in row.metadata ? row.metadata.cacheWriteTokens : 0) ?? 0,
+    cachedInputTokens:
+      ("cachedInputTokens" in row.metadata
+        ? row.metadata.cachedInputTokens
+        : 0) ?? 0,
+    cacheWriteTokens:
+      ("cacheWriteTokens" in row.metadata
+        ? row.metadata.cacheWriteTokens
+        : 0) ?? 0,
     apiProvider:
       "apiProvider" in row.metadata ? row.metadata.apiProvider : undefined,
     upstreamCostUsd:
-      "upstreamCostUsd" in row.metadata ? row.metadata.upstreamCostUsd : undefined,
+      "upstreamCostUsd" in row.metadata
+        ? row.metadata.upstreamCostUsd
+        : undefined,
     fallbackCostUsd:
-      "fallbackCostUsd" in row.metadata ? row.metadata.fallbackCostUsd : undefined,
+      "fallbackCostUsd" in row.metadata
+        ? row.metadata.fallbackCostUsd
+        : undefined,
     billingBasis:
       "billingBasis" in row.metadata ? row.metadata.billingBasis : undefined,
     upstreamProvider:
-      "upstreamProvider" in row.metadata ? row.metadata.upstreamProvider : undefined,
+      "upstreamProvider" in row.metadata
+        ? row.metadata.upstreamProvider
+        : undefined,
   }));
 }
 
@@ -274,7 +304,9 @@ async function balanceOf(user: JwtPrivatePayloadType): Promise<number> {
 
 /** Charged = sum of the usage rows, rounded off float noise. */
 function charged(rows: UsageRow[]): number {
-  return Math.round(-rows.reduce((sum, row) => sum + row.amount, 0) * 100) / 100;
+  return (
+    Math.round(-rows.reduce((sum, row) => sum + row.amount, 0) * 100) / 100
+  );
 }
 
 /** Usage rows a call wrote: everything not in the `before` snapshot. */
@@ -296,7 +328,10 @@ describe("/v1 bills OpenRouter models at real upstream cost", () => {
   beforeAll(async () => {
     restoreProviders = mockV1Providers();
     payer = await createE2ECreditUser("v1-upstream-cost", 500);
-    const models = listUserCallableModels(payer.user, await getEnvAvailability());
+    const models = listUserCallableModels(
+      payer.user,
+      await getEnvAvailability(),
+    );
     model = models.find(
       (m) =>
         m.apiProvider === ApiProvider.OPENROUTER &&
@@ -326,9 +361,18 @@ describe("/v1 bills OpenRouter models at real upstream cost", () => {
 
   it("GET /v1/models quotes the same customer credits as billing for each model family", async () => {
     const request = new Request("http://localhost/api/en-US/v1/models", {
-      headers: { Authorization: `Bearer ${key}`, "anthropic-version": "2023-06-01" },
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "anthropic-version": "2023-06-01",
+      },
     });
-    const { response } = await V1ModelsRepository.list(await authed(request), request, defaultLocale, t, logger);
+    const { response } = await V1ModelsRepository.list(
+      await authed(request),
+      request,
+      defaultLocale,
+      t,
+      logger,
+    );
     expect(response.status).toBe(200);
     const price = z.number().nullable();
     const baseRates = z.object({
@@ -339,7 +383,15 @@ describe("/v1 bills OpenRouter models at real upstream cost", () => {
       cache_write_1h_credits_per_million_tokens: price,
     });
     const pricing = baseRates.extend({
-      tiers: z.array(baseRates.extend({min_prompt_tokens: z.number().optional(), utc_start: z.number().optional(), utc_end: z.number().optional()})).optional(),
+      tiers: z
+        .array(
+          baseRates.extend({
+            min_prompt_tokens: z.number().optional(),
+            utc_start: z.number().optional(),
+            utc_end: z.number().optional(),
+          }),
+        )
+        .optional(),
     });
     const catalog = z
       .object({ data: z.array(z.object({ id: z.string(), pricing })) })
@@ -352,12 +404,20 @@ describe("/v1 bills OpenRouter models at real upstream cost", () => {
       served.map((row) => row.id).toSorted(),
     );
 
-    function verify(option: ChatModelOption, listing: z.infer<typeof pricing>): void {
+    function verify(
+      option: ChatModelOption,
+      listing: z.infer<typeof pricing>,
+    ): void {
       const requestStartedAt = Date.UTC(2026, 10, 24, 12);
-      const rates = listing.tiers?.find(tier =>
-        tier.utc_start !== undefined && tier.utc_end !== undefined &&
-        (tier.utc_start < tier.utc_end ? tier.utc_start <= 1200 && 1200 < tier.utc_end : 1200 >= tier.utc_start || 1200 < tier.utc_end)
-      ) ?? listing;
+      const rates =
+        listing.tiers?.find(
+          (tier) =>
+            tier.utc_start !== undefined &&
+            tier.utc_end !== undefined &&
+            (tier.utc_start < tier.utc_end
+              ? tier.utc_start <= 1200 && 1200 < tier.utc_end
+              : 1200 >= tier.utc_start || 1200 < tier.utc_end),
+        ) ?? listing;
       const input = rates.input_credits_per_million_tokens;
       const output = rates.output_credits_per_million_tokens;
       if (typeof option.creditCost === "number") {
@@ -373,21 +433,42 @@ describe("/v1 bills OpenRouter models at real upstream cost", () => {
       const write = rates.cache_write_credits_per_million_tokens ?? input;
       const hour = rates.cache_write_1h_credits_per_million_tokens;
       const hourTokens = hour === null ? 0 : 431;
-      const tokens = { requestStartedAt, inputTokens: 12345, outputTokens: 2345, cachedInputTokens: 3123, cacheWriteTokens: 1823, hourWriteTokens: hourTokens };
-      const unrounded = ((tokens.inputTokens - tokens.cachedInputTokens - tokens.cacheWriteTokens) * input +
-        tokens.cachedInputTokens * read + (tokens.cacheWriteTokens - hourTokens) * write +
-        hourTokens * (hour ?? write) + tokens.outputTokens * output) / 1_000_000;
+      const tokens = {
+        requestStartedAt,
+        inputTokens: 12345,
+        outputTokens: 2345,
+        cachedInputTokens: 3123,
+        cacheWriteTokens: 1823,
+        hourWriteTokens: hourTokens,
+      };
+      const unrounded =
+        ((tokens.inputTokens -
+          tokens.cachedInputTokens -
+          tokens.cacheWriteTokens) *
+          input +
+          tokens.cachedInputTokens * read +
+          (tokens.cacheWriteTokens - hourTokens) * write +
+          hourTokens * (hour ?? write) +
+          tokens.outputTokens * output) /
+        1_000_000;
       const expected = expectedCreditsWithoutReceipt(
         option,
         unrounded,
         tokens.inputTokens - tokens.cachedInputTokens - tokens.cacheWriteTokens,
         input,
       );
-      const bill = TokenAccumulator.chargeSingleCall(option, tokens, undefined, logger);
+      const bill = TokenAccumulator.chargeSingleCall(
+        option,
+        tokens,
+        undefined,
+        logger,
+      );
       expect(bill.credits, `${option.id}/${option.apiProvider}`).toBe(expected);
     }
 
-    const options = new Map(served.map(option => [String(option.id), option]));
+    const options = new Map(
+      served.map((option) => [String(option.id), option]),
+    );
     for (const row of catalog.data) {
       const option = options.get(row.id);
       expect(option).toBeDefined();
@@ -397,26 +478,66 @@ describe("/v1 bills OpenRouter models at real upstream cost", () => {
     }
     // Real key, synthetic completions, real ledger: exercise an inexpensive
     // representative from each callable author family with a mixed prompt.
-    for (const family of ["openAI", "anthropic", "deepSeek", "google"]) {
-      const option = served.filter(candidate => candidate.provider === family &&
-        !isUncensoredContent(candidate.content) && typeof candidate.inputTokenCost === "number")
-        .toSorted((a,b) => (a.inputTokenCost ?? 0) - (b.inputTokenCost ?? 0))[0];
+    // OpenRouter serves no first-party Anthropic or Google model for this
+    // account (account-level 403 ToS): the catalog carries none, so they are
+    // not families here (openAI stays through the open weight gpt-oss).
+    for (const family of ["openAI", "deepSeek"]) {
+      const option = served
+        .filter(
+          (candidate) =>
+            candidate.provider === family &&
+            !isUncensoredContent(candidate.content) &&
+            typeof candidate.inputTokenCost === "number",
+        )
+        .toSorted(
+          (a, b) => (a.inputTokenCost ?? 0) - (b.inputTokenCost ?? 0),
+        )[0];
       expect(option, family).toBeDefined();
-      const rates = catalog.data.find(row => row.id === option?.id)?.pricing;
-      if (!option || !rates || rates.input_credits_per_million_tokens === null || rates.output_credits_per_million_tokens === null) {
+      const rates = catalog.data.find((row) => row.id === option?.id)?.pricing;
+      if (
+        !option ||
+        !rates ||
+        rates.input_credits_per_million_tokens === null ||
+        rates.output_credits_per_million_tokens === null
+      ) {
         continue;
       }
-      const mixed = {inputTokens: 1200, outputTokens: 340, cachedInputTokens: 500, cacheWriteTokens: 300, reasoningTokens: 0};
+      const mixed = {
+        inputTokens: 1200,
+        outputTokens: 340,
+        cachedInputTokens: 500,
+        cacheWriteTokens: 300,
+        reasoningTokens: 0,
+      };
       const input = rates.input_credits_per_million_tokens;
-      const listedCredits = (400 * input + 500 * (rates.cache_read_credits_per_million_tokens ?? input) +
-        300 * (rates.cache_write_credits_per_million_tokens ?? input) + 340 * rates.output_credits_per_million_tokens) / 1e6;
-      const expected = expectedCreditsWithoutReceipt(option, listedCredits, 400, input);
+      const listedCredits =
+        (400 * input +
+          500 * (rates.cache_read_credits_per_million_tokens ?? input) +
+          300 * (rates.cache_write_credits_per_million_tokens ?? input) +
+          340 * rates.output_credits_per_million_tokens) /
+        1e6;
+      const expected = expectedCreditsWithoutReceipt(
+        option,
+        listedCredits,
+        400,
+        input,
+      );
       const before = await usageRows(payer.user);
-      const completion = await call("chat", key, option.id, false, runnerWith(undefined, mixed));
+      const completion = await call(
+        "chat",
+        key,
+        option.id,
+        false,
+        runnerWith(undefined, mixed),
+      );
       expect(completion.status, family).toBe(200);
-      const result = z.object({usage:z.object({credits_charged:z.number()})}).parse(await completion.json());
+      const result = z
+        .object({ usage: z.object({ credits_charged: z.number() }) })
+        .parse(await completion.json());
       expect(result.usage.credits_charged, family).toBe(expected);
-      expect(charged(await newUsageRows(payer.user,before)), family).toBe(expected);
+      expect(charged(await newUsageRows(payer.user, before)), family).toBe(
+        expected,
+      );
     }
     // Exercise provider variants even when Atlas has no key for their route.
     for (const option of chatModelOptionsPool) {
@@ -452,7 +573,13 @@ describe("/v1 bills OpenRouter models at real upstream cost", () => {
 
       const before = await balanceOf(payer.user);
       const snapshot = await usageRows(payer.user);
-      const res = await call(format, key, model.id, stream, runnerWith(openRouterMeta(UPSTREAM_USD)));
+      const res = await call(
+        format,
+        key,
+        model.id,
+        stream,
+        runnerWith(openRouterMeta(UPSTREAM_USD)),
+      );
       expect(res.status).toBe(200);
       const text = await res.text();
       expect(text).toContain(`${expected}`);
@@ -463,18 +590,29 @@ describe("/v1 bills OpenRouter models at real upstream cost", () => {
 
       const rows = await newUsageRows(payer.user, snapshot);
       expect(charged(rows)).toBe(expected);
-      expect(rows.reduce((total, row) => total + row.cachedInputTokens, 0)).toBe(5000);
-      expect(rows.reduce((total, row) => total + row.cacheWriteTokens, 0)).toBe(2000);
+      expect(
+        rows.reduce((total, row) => total + row.cachedInputTokens, 0),
+      ).toBe(5000);
+      expect(rows.reduce((total, row) => total + row.cacheWriteTokens, 0)).toBe(
+        2000,
+      );
       expect(rows.length).toBeGreaterThan(0);
-      expect(rows.reduce((sum, row) => sum + (row.upstreamCostUsd ?? 0), 0)).toBeCloseTo(UPSTREAM_USD, 12);
+      expect(
+        rows.reduce((sum, row) => sum + (row.upstreamCostUsd ?? 0), 0),
+      ).toBeCloseTo(UPSTREAM_USD, 12);
       for (const row of rows) {
-        expect(row.usageAttribution).toEqual({ channel: CreditUsageChannel.API, apiKeyId });
+        expect(row.usageAttribution).toEqual({
+          channel: CreditUsageChannel.API,
+          apiKeyId,
+        });
         expect(row.apiProvider).toBe(model.apiProvider);
         expect(row.billingBasis).toBe("upstream_cost");
         expect(row.upstreamProvider).toBe("Parasail");
       }
       // No second charge at the token price on top of the real cost.
-      expect(Math.round((before - (await balanceOf(payer.user))) * 100) / 100).toBe(expected);
+      expect(
+        Math.round((before - (await balanceOf(payer.user))) * 100) / 100,
+      ).toBe(expected);
     });
 
     it(`${label}: no reported cost uses the funded fallback with a warning`, async () => {
@@ -496,7 +634,13 @@ describe("/v1 bills OpenRouter models at real upstream cost", () => {
       );
       const warn = vi.spyOn(logger, "warn");
       const snapshot = await usageRows(payer.user);
-      const res = await call(format, key, model.id, stream, runnerWith(undefined));
+      const res = await call(
+        format,
+        key,
+        model.id,
+        stream,
+        runnerWith(undefined),
+      );
       expect(res.status).toBe(200);
       await res.text();
       const warnedMissingCost = warn.mock.calls.some(([message]) =>
@@ -517,7 +661,10 @@ describe("/v1 bills OpenRouter models at real upstream cost", () => {
   }
 
   it("passes a client max_tokens above 32,768 upstream, bounded only by the route's own limit", async () => {
-    const served = listUserCallableModels(payer.user, await getEnvAvailability());
+    const served = listUserCallableModels(
+      payer.user,
+      await getEnvAvailability(),
+    );
     const long = served
       .filter(
         (option) =>
@@ -526,7 +673,9 @@ describe("/v1 bills OpenRouter models at real upstream cost", () => {
           typeof option.outputTokenCost === "number" &&
           (option.maxOutputTokens ?? 0) > 65_536,
       )
-      .toSorted((a, b) => (a.outputTokenCost ?? 0) - (b.outputTokenCost ?? 0))[0];
+      .toSorted(
+        (a, b) => (a.outputTokenCost ?? 0) - (b.outputTokenCost ?? 0),
+      )[0];
     expect(long).toBeDefined();
     if (!long?.maxOutputTokens) {
       return;
@@ -608,9 +757,14 @@ describe("/v1 bills OpenRouter models at real upstream cost", () => {
     expect(row?.billingBasis).toBe("token_price");
     expect(row?.upstreamCostUsd).toBe(0);
     expect(row?.fallbackCostUsd).toBeGreaterThan(0);
-    expect(row?.usageAttribution).toEqual({ channel: CreditUsageChannel.API, apiKeyId });
+    expect(row?.usageAttribution).toEqual({
+      channel: CreditUsageChannel.API,
+      apiKeyId,
+    });
     expect(charged(rows)).toBeGreaterThan(0);
-    expect(Math.round((before - (await balanceOf(payer.user))) * 100) / 100).toBe(charged(rows));
+    expect(
+      Math.round((before - (await balanceOf(payer.user))) * 100) / 100,
+    ).toBe(charged(rows));
   });
 
   it("a caller hang-up on a non-streaming OpenUncensored call bills the reported partial cost, exactly once", async () => {
