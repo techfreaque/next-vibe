@@ -69,6 +69,7 @@ export function VideoFrameContainer({ field }: CustomWidgetProps): JSX.Element {
   });
   const sourceUrl = form?.watch("videoUrl");
   const sourceName = useVideoFrameSourceName();
+  const sourceFilename = sourceUrl ? videoDisplayName(sourceUrl) : "";
 
   const startNextClip = (imageUrl: string): void => {
     void (async (): Promise<void> => {
@@ -94,7 +95,9 @@ export function VideoFrameContainer({ field }: CustomWidgetProps): JSX.Element {
         <FormAlertWidget field={{}} />
         {form && (
           <>
-            {openedWithVideo && sourceUrl ? (
+            {openedWithVideo &&
+            sourceUrl &&
+            /\.(?:mp4|webm|mov|m4v|mkv|avi|ogv)$/i.test(sourceFilename) ? (
               <Div className="flex items-center gap-3 rounded-lg border bg-muted/30 p-2">
                 <Video
                   src={resolveMediaSrc(sourceUrl)}
@@ -109,7 +112,7 @@ export function VideoFrameContainer({ field }: CustomWidgetProps): JSX.Element {
                     {t("post.videoUrl.label")}
                   </Span>
                   <Span className="truncate text-sm font-medium">
-                    {sourceName ?? videoDisplayName(sourceUrl)}
+                    {sourceName ?? sourceFilename}
                   </Span>
                 </Div>
               </Div>
