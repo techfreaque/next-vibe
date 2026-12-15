@@ -315,12 +315,19 @@ export const leadEngagements = pgTable(
       .notNull()
       .default({}),
 
+    // Client-generated id of one tracked event. A write lost in transit is
+    // sent again with the same id and must leave one row (null = untracked).
+    clientRequestId: text("client_request_id"),
+
     // Timestamps
     timestamp: timestamp("timestamp").defaultNow().notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [
     index("idx_lead_engagements_lead").on(table.leadId),
+    uniqueIndex("uq_lead_engagements_client_request")
+      .on(table.leadId, table.clientRequestId)
+      .where(sql`${table.clientRequestId} is not null`),
     index("idx_lead_engagements_campaign").on(table.campaignId),
   ],
 );

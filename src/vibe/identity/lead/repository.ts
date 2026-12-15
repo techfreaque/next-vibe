@@ -96,6 +96,24 @@ import type {
 /**
  * Leads Repository - Static class pattern
  */
+type LeadEngagementRow = typeof leadEngagements.$inferSelect;
+
+function leadEngagementResponse(
+  engagement: LeadEngagementRow,
+): LeadEngagementResponseOutput {
+  return {
+    id: engagement.id,
+    responseEngagementType: engagement.engagementType,
+    responseCampaignId: engagement.campaignId || undefined,
+    responseMetadata: engagement.metadata || {},
+    timestamp: engagement.timestamp,
+    ipAddress: engagement.ipAddress || undefined,
+    userAgent: engagement.userAgent || undefined,
+    createdAt: engagement.timestamp,
+    responseLeadId: engagement.leadId,
+  };
+}
+
 export class LeadsRepository {
   /**
    * Type guard to check if a lead has an email
@@ -1407,6 +1425,8 @@ export class LeadsRepository {
       metadata?: Record<string, string | number | boolean>;
       ipAddress?: string;
       userAgent?: string;
+      /** Same id on every resend of one tracked event: one row, whatever the delivery count. */
+      clientRequestId?: string;
     },
     logger: EndpointLogger,
     t: LeadsT,
@@ -1446,7 +1466,7 @@ export class LeadsRepository {
           }
 
           // Create the engagement record
-          const [engagement] = await tx
+          const [inserted] = await tx
             .insert(leadEngagements)
             .values({
               leadId: data.leadId,
@@ -1455,8 +1475,34 @@ export class LeadsRepository {
               metadata: sanitizeLeadUrlMetadata(data.metadata ?? {}),
               ipAddress: data.ipAddress || null,
               userAgent: data.userAgent || null,
+              clientRequestId: data.clientRequestId ?? null,
+            })
+            .onConflictDoNothing({
+              target: [leadEngagements.leadId, leadEngagements.clientRequestId],
+              where: sql`${leadEngagements.clientRequestId} is not null`,
             })
             .returning();
+          // A resend of an event already stored: answer with that row and
+          // change nothing else (counters and campaign dates moved once).
+          if (!inserted && data.clientRequestId) {
+            const [existing] = await tx
+              .select()
+              .from(leadEngagements)
+              .where(
+                and(
+                  eq(leadEngagements.leadId, data.leadId),
+                  eq(leadEngagements.clientRequestId, data.clientRequestId),
+                ),
+              )
+              .limit(1);
+            if (existing) {
+              logger.info("[LeadEngagement] Duplicate delivery answered", {
+                engagementType: data.engagementType,
+              });
+              return success(leadEngagementResponse(existing));
+            }
+          }
+          const engagement = inserted;
 
           if (!engagement) {
             logger.error(
@@ -1526,17 +1572,7 @@ export class LeadsRepository {
             engagementType: data.engagementType,
           });
 
-          return success<LeadEngagementResponseOutput>({
-            id: engagement.id,
-            responseEngagementType: engagement.engagementType,
-            responseCampaignId: engagement.campaignId || undefined,
-            responseMetadata: engagement.metadata || {},
-            timestamp: engagement.timestamp,
-            ipAddress: engagement.ipAddress || undefined,
-            userAgent: engagement.userAgent || undefined,
-            createdAt: engagement.timestamp,
-            responseLeadId: engagement.leadId,
-          });
+          return success(leadEngagementResponse(engagement));
         },
       );
     } catch (error) {

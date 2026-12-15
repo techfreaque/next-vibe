@@ -61,8 +61,11 @@ export function trackOnboarding(
   let requestId: string | undefined;
   let reportedTransportRequestId: string | undefined;
   let attempts = 0;
+  // One id per step: the server keeps one row however often a lost write is
+  // sent again, so a lost response can be resent safely.
   const customData: Record<string, string> = {
     mode: data.mode,
+    clientRequestId: globalThis.crypto.randomUUID(),
   };
   if (data.companionId) {
     customData["companionId"] = data.companionId;
@@ -99,6 +102,7 @@ export function trackOnboarding(
       attempts++;
     },
     options: {
+      retryIdempotentTransport: true,
       onTransportFailureReported: (id) => {
         reportedTransportRequestId = id;
       },

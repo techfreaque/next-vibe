@@ -1,0 +1,2 @@
+ALTER TABLE "lead_engagements" ADD COLUMN "client_request_id" text;--> statement-breakpoint
+CREATE UNIQUE INDEX "uq_lead_engagements_client_request" ON "lead_engagements" USING btree ("lead_id","client_request_id") WHERE "lead_engagements"."client_request_id" is not null;

@@ -69,6 +69,17 @@ interface AnonymousLeadResult {
 /**
  * Handles all server-side tracking operations
  */
+/** The id a client sends with one tracked event so a resend stays one row. */
+const CLIENT_REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
+
+export function readClientRequestId(
+  value: string | number | boolean | undefined | null,
+): string | undefined {
+  return typeof value === "string" && CLIENT_REQUEST_ID.test(value)
+    ? value
+    : undefined;
+}
+
 export class LeadTrackingRepository {
   /**
    * Helper to safely extract number from metadata
@@ -121,8 +132,7 @@ export class LeadTrackingRepository {
     }
 
     const userAgent = request.headers.get("user-agent") || "";
-    const referer =
-      sanitizeTelemetryUrl(request.headers.get("referer")) ?? "";
+    const referer = sanitizeTelemetryUrl(request.headers.get("referer")) ?? "";
     const ip =
       request.headers.get("x-forwarded-for") ||
       request.headers.get("x-real-ip") ||
@@ -193,6 +203,7 @@ export class LeadTrackingRepository {
       engagementType: (typeof EngagementTypes)[keyof typeof EngagementTypes];
       campaignId?: string;
       metadata?: Record<string, string | number | boolean>;
+      clientRequestId?: string;
     },
     clientInfo:
       | {
@@ -218,6 +229,7 @@ export class LeadTrackingRepository {
           leadId: data.leadId,
           engagementType: data.engagementType,
           campaignId: data.campaignId,
+          clientRequestId: data.clientRequestId,
           metadata: {
             ...metadata,
             ...clientInfo,
@@ -990,6 +1002,9 @@ export class LeadTrackingRepository {
           engagementType: data.engagementType,
           campaignId: data.campaignId,
           metadata: flatMetadata,
+          clientRequestId: readClientRequestId(
+            data.metadata?.customData?.["clientRequestId"],
+          ),
         },
         engagementClientInfo,
         t,
@@ -1103,13 +1118,20 @@ export class LeadTrackingRepository {
       let redirectUrl = destination;
       const appOrigin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;
       const target = new URL(destination, appOrigin);
-      if (!isLoggedIn && ref && /^[\w-]{1,64}$/.test(ref) && target.origin === appOrigin) {
+      if (
+        !isLoggedIn &&
+        ref &&
+        /^[\w-]{1,64}$/.test(ref) &&
+        target.origin === appOrigin
+      ) {
         const path = target.pathname + target.search + target.hash;
         const signup = `/${locale}/user/signup`;
         const href = authPageHref(
           locale,
           "signup",
-          target.pathname === signup ? target.searchParams.get("callbackUrl") : path,
+          target.pathname === signup
+            ? target.searchParams.get("callbackUrl")
+            : path,
         );
         const query = href.includes("?") ? "&" : "?";
         redirectUrl = `${href}${query}ref=${encodeURIComponent(ref)}`;
@@ -1127,7 +1149,12 @@ export class LeadTrackingRepository {
               trackingMethod: "redirect",
             },
           },
-          { userAgent: "", referer: "", ipAddress: "", timestamp: new Date().toISOString() },
+          {
+            userAgent: "",
+            referer: "",
+            ipAddress: "",
+            timestamp: new Date().toISOString(),
+          },
           t,
           logger,
         );
