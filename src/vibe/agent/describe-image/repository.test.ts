@@ -13,19 +13,113 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { UNKNOWN_HOST_REFUSAL } from "next-vibe/core/utils/ssrf-guard";
 import * as inferenceState from "next-vibe/remote-connection/inference-state";
 
+import * as spending from "@/credits/anti-farming/spending";
 import { CreditRepository } from "@/credits/repository";
 
+import { createNanoGPT } from "../ai-stream/providers/nano-gpt";
 import { ProviderFactory } from "../ai-stream/repository/core/infra";
 import { ModalityResolver } from "../ai-stream/repository/core/modality-resolver";
 import { imageVisionModelOptions } from "../ai-stream/vision-models";
 import { buildStorageFilePath } from "../chat/storage/storage-url";
 import { ChatFileRepository } from "../chat/threads/files/[threadId]/[filename]/repository";
+import { ApiProvider } from "../models/models";
 import * as fixtureDownload from "../shared/fixture-download";
+import { takeMediaToolTiming } from "../shared/media-tool-timing";
 import endpoints from "./definition";
 import { scopedTranslation } from "./i18n";
 import { DescribeImageRepository } from "./repository";
 
 afterEach(() => mock.restore());
+
+it("records the vision provider wait and request ID on the calling tool", async () => {
+  const locale = "en-US";
+  const { t } = scopedTranslation.scopedT(locale);
+  const logger = createEndpointLogger(false, locale);
+  const model = imageVisionModelOptions.find(
+    (option) => option.apiProvider === ApiProvider.NANO_GPT,
+  );
+  if (!model) {
+    expect(model).toBeDefined();
+    return;
+  }
+  spyOn(inferenceState, "getInstanceInferenceState").mockResolvedValue({
+    hasSystem: false,
+    forceSystem: false,
+  });
+  spyOn(ModalityResolver, "resolveImageVisionModel").mockReturnValue(model);
+  spyOn(spending, "protectedBalance").mockResolvedValue(success(100));
+  spyOn(CreditRepository, "deductCreditsForModelUsage").mockResolvedValue(
+    success({}),
+  );
+  spyOn(CreditRepository, "getBalance").mockResolvedValue(
+    success({
+      total: 100,
+      free: 100,
+      permanent: 0,
+      expiring: 0,
+      earned: 0,
+      capacity: 100,
+      expiresAt: null,
+    }),
+  );
+  let now = 0;
+  spyOn(performance, "now").mockImplementation(() => now);
+  const send = mock(async () => {
+    now += 30_000;
+    return Response.json(
+      {
+        choices: [
+          { message: { content: "A red square." }, finish_reason: "stop" },
+        ],
+        usage: {
+          prompt_tokens: 10,
+          completion_tokens: 3,
+          total_tokens: 13,
+          cost: 0.0001,
+        },
+      },
+      { headers: { "x-request-id": "fixture-vision" } },
+    );
+  });
+  spyOn(ProviderFactory, "getProviderForModel").mockReturnValue(
+    createNanoGPT(logger, Object.assign(send, { preconnect: fetch.preconnect })),
+  );
+  const callerToolCallId = "describe-image-timing-fixture";
+  const png =
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR42mP4DwABAQEAG7buVgAAAABJRU5ErkJggg==";
+  const result = await DescribeImageRepository.describeImage(
+    { fileUrl: `data:image/png;base64,${png}` },
+    {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    locale,
+    logger,
+    t,
+    undefined,
+    { ...rootlessToolExecutionContext(), callerToolCallId },
+  );
+
+  expect(result).toMatchObject({
+    success: true,
+    data: { text: "A red square." },
+  });
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(takeMediaToolTiming(callerToolCallId)).toEqual({
+    tool: "describe_image",
+    resolveMs: 0,
+    downloadMs: 0,
+    attempts: [
+      {
+        provider: model.apiProvider,
+        model: model.providerModel,
+        elapsedMs: 30_000,
+        requestId: "fixture-vision",
+      },
+    ],
+  });
+});
 
 it("keeps an authorized PDF out of vision and returns localized guidance", async () => {
   const locale = "de-DE";
@@ -173,6 +267,20 @@ it.each([
       }),
     );
     const fileUrl = new URL(path, coreEnv.NEXT_PUBLIC_APP_URL).href;
+    const externalRedirect = location?.startsWith("https://");
+    if (externalRedirect) {
+      // Exercise classification of the terminal response without asking DNS
+      // to resolve the reserved fixture hostname.
+      spyOn(fixtureDownload, "downloadVisionMedia").mockResolvedValue({
+        ok: false,
+        evidence: {
+          disposition: "http-failure",
+          status,
+          redirectHops: 1,
+          terminalOwnPathKind: terminal,
+        },
+      });
+    }
     const download = spyOn(globalThis, "fetch").mockImplementation(
       Object.assign(
         async (input: RequestInfo | URL): Promise<Response> =>
@@ -197,8 +305,10 @@ it.each([
       rootlessToolExecutionContext(),
     );
 
-    expect(download).toHaveBeenCalledTimes(location ? 2 : 1);
-    if (location) {
+    expect(download).toHaveBeenCalledTimes(
+      externalRedirect ? 0 : location ? 2 : 1,
+    );
+    if (location && !externalRedirect) {
       expect(download.mock.calls[1]?.[0]).toBe(new URL(location, fileUrl).href);
     }
     expect(dispatch).not.toHaveBeenCalled();

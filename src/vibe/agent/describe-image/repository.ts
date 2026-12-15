@@ -55,6 +55,10 @@ import {
   resolveMediaReference,
 } from "../shared/media-generation";
 import {
+  type MediaProviderAttempt,
+  recordMediaToolTiming,
+} from "../shared/media-tool-timing";
+import {
   extractLanguageModelRequestId,
   mergeProviderJobIds,
 } from "../shared/provider-job-id";
@@ -94,12 +98,14 @@ export class DescribeImageRepository {
     // Own storage files sit behind the auth-gated files route: read them with
     // the caller's permissions and send the bytes. The provider fetching our
     // URL has no session, so a private-thread file 404s for it.
+    const resolveStartedAt = performance.now();
     const fileReference = await resolveMediaReference(
       data.fileUrl,
       user,
       logger,
       locale,
     );
+    const resolveMs = Math.round(performance.now() - resolveStartedAt);
     if (!fileReference) {
       return fail({
         message: t("post.errors.not_found.description"),
@@ -160,12 +166,16 @@ export class DescribeImageRepository {
       });
     }
 
+    let downloadMs = 0;
+    const attempts: MediaProviderAttempt[] = [];
     try {
+      const downloadStartedAt = performance.now();
       const downloaded = remoteUrl
         ? await downloadVisionMedia(remoteUrl, toolExecutionContext, logger, {
             deadlineMs: DescribeImageRepository.MEDIA_DOWNLOAD_TIMEOUT_MS,
           })
         : undefined;
+      downloadMs = Math.round(performance.now() - downloadStartedAt);
       if (downloaded && !downloaded.ok) {
         const { evidence } = downloaded;
         const ownPath = describeOwnMediaPath(remoteUrl);
@@ -354,6 +364,8 @@ export class DescribeImageRepository {
           ).chat(model.providerModel);
           wireBilling.charge = undefined;
           wireBilling.deduction = undefined;
+          const inferenceStartedAt = performance.now();
+          let requestId: string | undefined;
           try {
             // Prefer the validated public URL for large images on NanoGPT
             // (which supports remote image_url references) to avoid multi-MB
@@ -371,7 +383,7 @@ export class DescribeImageRepository {
                 : visionImage.converted
                   ? visionImage.bytes
                   : mediaData;
-            return await aiGenerateText({
+            const result = await aiGenerateText({
               model: languageModel,
               abortSignal,
               messages: [
@@ -395,7 +407,18 @@ export class DescribeImageRepository {
                 },
               ],
             });
+            requestId = extractLanguageModelRequestId(
+              result.response,
+              result.providerMetadata,
+            );
+            return result;
           } finally {
+            attempts.push({
+              provider: model.apiProvider,
+              model: model.providerModel,
+              elapsedMs: Math.round(performance.now() - inferenceStartedAt),
+              requestId,
+            });
             const charge = await takeOpenUncensoredCharge(
               languageModel,
               "describe-image",
@@ -509,6 +532,13 @@ export class DescribeImageRepository {
       return fail({
         message: t("post.errors.descriptionFailed", { error: msg }),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    } finally {
+      recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
+        tool: "describe_image",
+        resolveMs,
+        downloadMs,
+        attempts,
       });
     }
   }

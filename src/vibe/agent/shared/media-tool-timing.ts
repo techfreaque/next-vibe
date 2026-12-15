@@ -57,7 +57,7 @@ export type MediaToolTiming =
       durationSeconds: number;
     }
   | {
-      tool: "describe_audio";
+      tool: "describe_audio" | "describe_image";
       resolveMs: number;
       downloadMs: number;
       attempts: MediaProviderAttempt[];
