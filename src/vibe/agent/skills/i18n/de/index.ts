@@ -1153,9 +1153,10 @@ export const translations: typeof enTranslations = {
         },
         elonTusk: {
           description:
-            "Klartext bei Themen, denen Mainstream-Modelle ausweichen.",
-          strength: "Antwortet ohne Verweigerung. Spitzenklasse",
-          weakness: "Merkt sich halb so viel wie die anderen",
+            "Grok 4.7 schlägt einen lockereren Ton an als Claude oder ChatGPT.",
+          strength: "Redet Klartext und hat einen trockenen Humor",
+          weakness:
+            "Lehnt viele Anfragen weiterhin ab. Für Gespräche ohne Filter gibt es „Unzensiert“.",
         },
         vision: {
           description:
@@ -1165,9 +1166,10 @@ export const translations: typeof enTranslations = {
         },
         uncensored: {
           description:
-            "Trainiert auf Texten, die der Mainstream sperrt. Nimmt klare Positionen ein.",
-          strength: "Bezieht Position, statt alle Seiten aufzuzählen",
-          weakness: "Kürzeres Gedächtnis. Teurer pro Nachricht",
+            "Ein Textmodus für politische Debatten und steile Thesen.",
+          strength: "Politik und steile Thesen",
+          weakness:
+            "Bilder, Videos oder Audio erstellen, im Web suchen und Werkzeuge nutzen",
         },
       },
     },
@@ -1219,9 +1221,10 @@ export const translations: typeof enTranslations = {
         },
         elonTusk: {
           description:
-            "Hermes ohne Watte. Offene Inhaltsrichtlinie, sagt, was andere abschwächen.",
-          strength: "Direkte Antworten, starkes Denken",
-          weakness: "Teurer als der Standard. Kürzeres Gedächtnis",
+            "Grok 4.7 schlägt einen lockereren Ton an als Claude oder ChatGPT.",
+          strength: "Redet Klartext und hat einen trockenen Humor",
+          weakness:
+            "Lehnt viele Anfragen weiterhin ab. Für Gespräche ohne Filter gibt es „Unzensiert“.",
         },
         vision: {
           description:
@@ -1231,9 +1234,10 @@ export const translations: typeof enTranslations = {
         },
         uncensored: {
           description:
-            "Trainiert auf Texten, die der Mainstream sperrt. Nimmt klare Positionen ein.",
-          strength: "Bezieht Position, statt alle Seiten aufzuzählen",
-          weakness: "Kürzeres Gedächtnis. Teurer pro Nachricht",
+            "Ein Textmodus für politische Debatten und steile Thesen.",
+          strength: "Politik und steile Thesen",
+          weakness:
+            "Bilder, Videos oder Audio erstellen, im Web suchen und Werkzeuge nutzen",
         },
       },
     },

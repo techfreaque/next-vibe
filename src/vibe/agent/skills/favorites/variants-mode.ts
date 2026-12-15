@@ -15,8 +15,9 @@
 
 import "server-only";
 
-import { and, asc, eq, inArray, max, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, ne, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
+import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { ensureUniqueSlug, generateFavoriteSlug } from "../../chat/slugify";
@@ -87,40 +88,97 @@ export async function reconcileVariantsMode(params: {
   if (shouldBeAll && missingVariantIds.length > 0) {
     const skillSlug = FavoritesCreateRepository.resolveSkillSlug(skillId);
 
-    const existingSlugRows = await db
-      .select({ slug: chatFavorites.slug })
-      .from(chatFavorites)
-      .where(eq(chatFavorites.userId, userId));
-    const existingSlugs = existingSlugRows.map((r) => r.slug);
-
-    const [maxPositionResult] = await db
-      .select({ maxPosition: max(chatFavorites.position) })
-      .from(chatFavorites)
-      .where(eq(chatFavorites.userId, userId));
-    let nextPosition = (maxPositionResult?.maxPosition ?? -1) + 1;
-
-    const insertRows: (typeof chatFavorites.$inferInsert)[] = [];
-    for (const variantId of missingVariantIds) {
-      const baseSlug =
-        generateFavoriteSlug({ skillSlug, variantId }) || "favorite";
-      const slug = ensureUniqueSlug(baseSlug, existingSlugs);
-      // Track locally so sibling inserts in this batch don't collide.
-      existingSlugs.push(slug);
-      insertRows.push({
-        userId,
-        slug,
-        skillId,
-        variantId,
-        position: nextPosition,
-        variantsMode: VariantsMode.ALL,
-      });
-      nextPosition += 1;
-    }
-
     try {
-      // Thin-pointer rows: identity + slug + position only; model selections stay
-      // NULL so each resolves through the skill->variant cascade at read time.
-      await db.insert(chatFavorites).values(insertRows).onConflictDoNothing();
+      await db.transaction(async (tx) => {
+        // Lazy reconciliation can run concurrently in several readers.
+        await tx
+          .select({ id: users.id })
+          .from(users)
+          .where(eq(users.id, userId))
+          .for("no key update");
+
+        const favorites = await tx
+          .select({
+            slug: chatFavorites.slug,
+            skillId: chatFavorites.skillId,
+            variantId: chatFavorites.variantId,
+            customVariantName: chatFavorites.customVariantName,
+            position: chatFavorites.position,
+          })
+          .from(chatFavorites)
+          .where(eq(chatFavorites.userId, userId))
+          .orderBy(asc(chatFavorites.position), asc(chatFavorites.id));
+        const companionFavorites = favorites.filter(
+          (favorite) => favorite.skillId === skillId,
+        );
+        const existingSlugs = favorites.map((favorite) => favorite.slug);
+        let nextPosition = (favorites.at(-1)?.position ?? -1) + 1;
+
+        for (const [index, variantId] of variantIds.entries()) {
+          if (
+            companionFavorites.some(
+              (favorite) => favorite.variantId === variantId,
+            )
+          ) {
+            continue;
+          }
+
+          // Place a new mode before its next built-in peer, keeping all
+          // previously saved modes in their relative order.
+          const successor = variantIds
+            .slice(index + 1)
+            .map((id) =>
+              companionFavorites.find(
+                (favorite) =>
+                  favorite.variantId === id &&
+                  favorite.customVariantName === null,
+              ),
+            )
+            .find((favorite) => favorite !== undefined);
+          const position = successor?.position ?? nextPosition;
+          const baseSlug =
+            generateFavoriteSlug({ skillSlug, variantId }) || "favorite";
+          const slug = ensureUniqueSlug(baseSlug, existingSlugs);
+          const [inserted] = await tx
+            .insert(chatFavorites)
+            .values({
+              userId,
+              slug,
+              skillId,
+              variantId,
+              position,
+              variantsMode: VariantsMode.ALL,
+            })
+            .onConflictDoNothing()
+            .returning({ id: chatFavorites.id });
+          if (!inserted) {
+            continue;
+          }
+
+          existingSlugs.push(slug);
+          nextPosition += 1;
+          if (successor) {
+            await tx
+              .update(chatFavorites)
+              .set({
+                position: sql`${chatFavorites.position} + 1`,
+                updatedAt: new Date(),
+              })
+              .where(
+                and(
+                  eq(chatFavorites.userId, userId),
+                  gte(chatFavorites.position, position),
+                  ne(chatFavorites.id, inserted.id),
+                ),
+              );
+            for (const favorite of companionFavorites) {
+              if (favorite.position >= position) {
+                favorite.position += 1;
+              }
+            }
+          }
+        }
+      });
     } catch (error) {
       logger.error("Failed to auto-complete variants for favorite", {
         userId,

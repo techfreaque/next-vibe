@@ -1144,9 +1144,10 @@ export const translations: typeof enTranslations = {
           weakness: "Z filtrem. Łagodzi ostre tematy",
         },
         elonTusk: {
-          description: "Mówi wprost o tym, czego modele mainstreamowe unikają.",
-          strength: "Odpowiada bez odmawiania. Najwyższa klasa",
-          weakness: "Pamięta o połowę mniej niż inne",
+          description: "Grok 4.7 rozmawia swobodniej niż Claude i ChatGPT.",
+          strength: "Mówi prosto z mostu i ma cięty dowcip",
+          weakness:
+            "Wciąż często odmawia. Do rozmów bez filtrów wybierz „Bez cenzury”.",
         },
         vision: {
           description:
@@ -1156,9 +1157,10 @@ export const translations: typeof enTranslations = {
         },
         uncensored: {
           description:
-            "Trenowany na tekstach, które mainstream blokuje. Zajmuje jasne stanowiska.",
-          strength: "Zajmuje stanowisko zamiast wyliczać strony",
-          weakness: "Krótsza pamięć. Droższy za wiadomość",
+            "Tryb tekstowy do debat o polityce i stawiania odważnych tez.",
+          strength: "Polityka i odważne opinie",
+          weakness:
+            "Tworzenie obrazów, filmów i dźwięku, wyszukiwanie w sieci oraz korzystanie z narzędzi",
         },
       },
     },
@@ -1209,10 +1211,10 @@ export const translations: typeof enTranslations = {
           weakness: "Solidny, nie najlepszy. Filtruje drażliwe tematy",
         },
         elonTusk: {
-          description:
-            "Hermes bez owijania. Otwarta polityka treści, mówi to, co inni łagodzą.",
-          strength: "Bezpośrednie odpowiedzi, mocne rozumowanie",
-          weakness: "Droższy od domyślnego. Krótsza pamięć",
+          description: "Grok 4.7 rozmawia swobodniej niż Claude i ChatGPT.",
+          strength: "Mówi prosto z mostu i ma cięty dowcip",
+          weakness:
+            "Wciąż często odmawia. Do rozmów bez filtrów wybierz „Bez cenzury”.",
         },
         vision: {
           description:
@@ -1222,9 +1224,10 @@ export const translations: typeof enTranslations = {
         },
         uncensored: {
           description:
-            "Trenowany na tekstach, które mainstream blokuje. Zajmuje jasne stanowiska.",
-          strength: "Zajmuje stanowisko zamiast wyliczać strony",
-          weakness: "Krótsza pamięć. Droższy za wiadomość",
+            "Tryb tekstowy do debat o polityce i stawiania odważnych tez.",
+          strength: "Polityka i odważne opinie",
+          weakness:
+            "Tworzenie obrazów, filmów i dźwięku, wyszukiwanie w sieci oraz korzystanie z narzędzi",
         },
       },
     },

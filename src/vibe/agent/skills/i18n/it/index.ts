@@ -1167,9 +1167,11 @@ export const translations: typeof enTranslations = {
           weakness: "Filtrato. Siepi su argomenti di attualità",
         },
         elonTusk: {
-          description: "Parlare dritto su argomenti mainstream modelli dodge.",
-          strength: "Risposte senza rifiutare. Smarts di livello superiore",
-          weakness: "Ricorda meno degli altri qui",
+          description:
+            "Grok 4.7 usa un tono più sfrontato di Claude o ChatGPT.",
+          strength: "Parla senza giri di parole e ha un umorismo più pungente",
+          weakness:
+            "Rifiuta ancora molte richieste. Per parlare senza filtri, scegli «Senza censura».",
         },
         vision: {
           description:
@@ -1179,9 +1181,10 @@ export const translations: typeof enTranslations = {
         },
         uncensored: {
           description:
-            "Allenato su testi i divieti mainstream. Prende posizioni politiche che gli altri evitano.",
-          strength: "Prende un lato invece di elencare entrambi",
-          weakness: "Memoria più breve. Pricier per messaggio",
+            "Un modo testuale per discutere di politica e dire la propria.",
+          strength: "Politica e opinioni schiette",
+          weakness:
+            "Creare immagini, video o audio, cercare sul web e usare strumenti",
         },
       },
     },
@@ -1236,9 +1239,10 @@ export const translations: typeof enTranslations = {
         },
         elonTusk: {
           description:
-            "Blunt Hermes. Aprire la politica dei contenuti, dice ciò che gli altri ammorbidiscono.",
-          strength: "Risposta diretta, ragionamento brillante",
-          weakness: "Pricier del default. Memoria più breve",
+            "Grok 4.7 usa un tono più sfrontato di Claude o ChatGPT.",
+          strength: "Parla senza giri di parole e ha un umorismo più pungente",
+          weakness:
+            "Rifiuta ancora molte richieste. Per parlare senza filtri, scegli «Senza censura».",
         },
         vision: {
           description:
@@ -1248,9 +1252,10 @@ export const translations: typeof enTranslations = {
         },
         uncensored: {
           description:
-            "Allenato su testi i divieti mainstream. Prende posizioni politiche che gli altri evitano.",
-          strength: "Prende un lato invece di elencare entrambi",
-          weakness: "Memoria più breve. Pricier per messaggio",
+            "Un modo testuale per discutere di politica e dire la propria.",
+          strength: "Politica e opinioni schiette",
+          weakness:
+            "Creare immagini, video o audio, cercare sul web e usare strumenti",
         },
       },
     },

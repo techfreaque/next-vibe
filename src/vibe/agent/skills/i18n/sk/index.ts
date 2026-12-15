@@ -1171,10 +1171,10 @@ export const translations: typeof enTranslations = {
             "Filtruje obsah a pri kontroverzných témach sa vyjadruje opatrne.",
         },
         elonTusk: {
-          description:
-            "Priamo rozoberá témy, ktorým sa mainstreamové modely vyhýbajú.",
-          strength: "Odpovedá bez odmietania. Špičkové schopnosti.",
-          weakness: "Kratší kontext než ostatné varianty",
+          description: "Grok 4.7 má uvoľnenejší tón než Claude alebo ChatGPT.",
+          strength: "Hovorí viac na rovinu a má ostrejší humor",
+          weakness:
+            "Stále odmieta veľa požiadaviek. Na rozhovor bez filtrov si vyberte „Bez cenzúry“.",
         },
         vision: {
           description:
@@ -1183,10 +1183,10 @@ export const translations: typeof enTranslations = {
           weakness: "Filtruje obsah a stojí viac ako Otvorený a inteligentný.",
         },
         uncensored: {
-          description:
-            "Trénovaný aj na textoch vylúčených z mainstreamu. Zastáva aj politické postoje, ktorým sa iné modely vyhýbajú.",
-          strength: "Zaujíma jasné stanovisko.",
-          weakness: "Kratší kontext, vyššia cena za správu",
+          description: "Textový režim na debaty o politike a odvážne názory.",
+          strength: "Politika a odvážne názory",
+          weakness:
+            "Tvorba obrázkov, videí či zvuku, vyhľadávanie na webe a používanie nástrojov",
         },
       },
     },
@@ -1241,10 +1241,10 @@ export const translations: typeof enTranslations = {
           weakness: "Spoľahlivý pri bežných úlohách. Citlivé témy filtruje.",
         },
         elonTusk: {
-          description:
-            "Hermes bez okolkov. Má voľnejšie pravidlá obsahu a vyjadruje sa priamo aj tam, kde iní zmierňujú tón.",
-          strength: "Priame odpovede, brilantné uvažovanie",
-          weakness: "Drahší než predvolený variant. Kratší kontext.",
+          description: "Grok 4.7 má uvoľnenejší tón než Claude alebo ChatGPT.",
+          strength: "Hovorí viac na rovinu a má ostrejší humor",
+          weakness:
+            "Stále odmieta veľa požiadaviek. Na rozhovor bez filtrov si vyberte „Bez cenzúry“.",
         },
         vision: {
           description:
@@ -1253,10 +1253,10 @@ export const translations: typeof enTranslations = {
           weakness: "Filtruje obsah a stojí viac ako predvolený variant.",
         },
         uncensored: {
-          description:
-            "Trénovaný aj na textoch vylúčených z mainstreamu. Zastáva aj politické postoje, ktorým sa iné modely vyhýbajú.",
-          strength: "Zaujíma jasné stanovisko.",
-          weakness: "Kratší kontext, vyššia cena za správu",
+          description: "Textový režim na debaty o politike a odvážne názory.",
+          strength: "Politika a odvážne názory",
+          weakness:
+            "Tvorba obrázkov, videí či zvuku, vyhľadávanie na webe a používanie nástrojov",
         },
       },
     },

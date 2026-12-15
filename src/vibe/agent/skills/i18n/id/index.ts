@@ -1185,9 +1185,10 @@ export const translations: typeof enTranslations = {
         },
         elonTusk: {
           description:
-            "Blak-blakan soal topik yang kerap dihindari model arus utama.",
-          strength: "Menjawab tanpa menolak, dengan penalaran unggul.",
-          weakness: "Ingatan lebih pendek daripada varian lain di sini.",
+            "Gaya bicara Grok 4.7 lebih santai dibanding Claude atau ChatGPT.",
+          strength: "Lebih blak-blakan, dengan humor yang lebih nyelekit",
+          weakness:
+            "Masih sering menolak permintaan. Untuk ngobrol tanpa filter, pilih “Tanpa sensor”.",
         },
         vision: {
           description:
@@ -1197,10 +1198,10 @@ export const translations: typeof enTranslations = {
             "Memakai filter dan lebih mahal daripada Terbuka dan cerdas.",
         },
         uncensored: {
-          description:
-            "Belajar dari teks yang dilarang arus utama. Mengambil posisi politik yang dihindari model lain.",
-          strength: "Berani mengambil sikap saat membahas dua sisi.",
-          weakness: "Ingatan lebih pendek. Biaya per pesan lebih tinggi.",
+          description: "Mode teks untuk debat politik dan adu pendapat.",
+          strength: "Politik dan opini tajam",
+          weakness:
+            "Membuat gambar, video, atau audio, mencari di web, dan memakai alat bantu",
         },
       },
     },
@@ -1259,10 +1260,10 @@ export const translations: typeof enTranslations = {
         },
         elonTusk: {
           description:
-            "Hermes yang blak-blakan. Kebijakan kontennya lebih terbuka, jadi ia berani bicara terus terang.",
-          strength: "Jawaban lugas dan penalaran cemerlang.",
+            "Gaya bicara Grok 4.7 lebih santai dibanding Claude atau ChatGPT.",
+          strength: "Lebih blak-blakan, dengan humor yang lebih nyelekit",
           weakness:
-            "Lebih mahal dibanding varian bawaan dan ingatannya lebih pendek.",
+            "Masih sering menolak permintaan. Untuk ngobrol tanpa filter, pilih “Tanpa sensor”.",
         },
         vision: {
           description: "Hermes bisa menanggapi foto, video, dan pesan suara.",
@@ -1271,10 +1272,10 @@ export const translations: typeof enTranslations = {
           weakness: "Memakai filter dan lebih mahal daripada varian bawaan.",
         },
         uncensored: {
-          description:
-            "Belajar dari teks yang dilarang arus utama. Mengambil posisi politik yang dihindari model lain.",
-          strength: "Berani mengambil sikap saat membahas dua sisi.",
-          weakness: "Ingatan lebih pendek. Biaya per pesan lebih tinggi.",
+          description: "Mode teks untuk debat politik dan adu pendapat.",
+          strength: "Politik dan opini tajam",
+          weakness:
+            "Membuat gambar, video, atau audio, mencari di web, dan memakai alat bantu",
         },
       },
     },

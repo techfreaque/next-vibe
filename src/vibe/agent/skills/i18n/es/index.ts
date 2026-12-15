@@ -1161,9 +1161,11 @@ export const translations: typeof enTranslations = {
           weakness: "Filtrado. Señales sobre temas lÃdicos",
         },
         elonTusk: {
-          description: "Charla recta sobre temas principales maquetas dodge.",
-          strength: "Respuestas sin negarse. Top-tier inteligentes",
-          weakness: "Recuerda menos que los otros aquí",
+          description:
+            "Grok 4.7 tiene un tono más desenfadado que Claude o ChatGPT.",
+          strength: "Habla sin rodeos y tiene un humor más mordaz",
+          weakness:
+            "Sigue rechazando muchas peticiones. Para hablar sin filtros, elige «Sin censura».",
         },
         vision: {
           description:
@@ -1173,9 +1175,10 @@ export const translations: typeof enTranslations = {
         },
         uncensored: {
           description:
-            "Entrenado en textos las prohibiciones principales. Toma posiciones políticas que otros evitan.",
-          strength: "Toma un lado en lugar de enumerar ambos",
-          weakness: "Recuerdo más corto. Pricier por mensaje",
+            "Un modo de texto para debatir de política y lanzar opiniones atrevidas.",
+          strength: "Política y opiniones atrevidas",
+          weakness:
+            "Crear imágenes, videos o audio, buscar en internet y usar herramientas",
         },
       },
     },
@@ -1230,9 +1233,10 @@ export const translations: typeof enTranslations = {
         },
         elonTusk: {
           description:
-            "Blunt Hermes. Política de contenido abierto, dice lo que otros suavizan.",
-          strength: "Respuestas directas, brillante razonamiento",
-          weakness: "Pricier que el predeterminado. Memoria más corta",
+            "Grok 4.7 tiene un tono más desenfadado que Claude o ChatGPT.",
+          strength: "Habla sin rodeos y tiene un humor más mordaz",
+          weakness:
+            "Sigue rechazando muchas peticiones. Para hablar sin filtros, elige «Sin censura».",
         },
         vision: {
           description:
@@ -1242,9 +1246,10 @@ export const translations: typeof enTranslations = {
         },
         uncensored: {
           description:
-            "Entrenado en textos las prohibiciones principales. Toma posiciones políticas que otros evitan.",
-          strength: "Toma un lado en lugar de enumerar ambos",
-          weakness: "Recuerdo más corto. Pricier por mensaje",
+            "Un modo de texto para debatir de política y lanzar opiniones atrevidas.",
+          strength: "Política y opiniones atrevidas",
+          weakness:
+            "Crear imágenes, videos o audio, buscar en internet y usar herramientas",
         },
       },
     },

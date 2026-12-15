@@ -1183,9 +1183,10 @@ export const translations: typeof enTranslations = {
         },
         elonTusk: {
           description:
-            "Fala com franqueza sobre assuntos que modelos convencionais evitam.",
-          strength: "Responde sem recusar. Raciocínio de ponta.",
-          weakness: "Guarda menos contexto que as outras variantes.",
+            "Grok 4.7 tem um jeito mais descontraído de falar que Claude ou ChatGPT.",
+          strength: "Vai direto ao ponto e tem um humor mais ácido",
+          weakness:
+            "Ainda recusa muitos pedidos. Para conversar sem filtros, escolha “Sem censura”.",
         },
         vision: {
           description:
@@ -1196,9 +1197,10 @@ export const translations: typeof enTranslations = {
         },
         uncensored: {
           description:
-            "Aprendeu com textos que o meio convencional proíbe. Assume posições políticas que outros modelos evitam.",
-          strength: "Assume uma posição no debate.",
-          weakness: "Memória mais curta e custo maior por mensagem",
+            "Um modo de texto para debater política e dizer o que pensa.",
+          strength: "Política e opiniões sem papas na língua",
+          weakness:
+            "Criar imagens, vídeos ou áudio, pesquisar na internet e usar ferramentas",
         },
       },
     },
@@ -1255,10 +1257,10 @@ export const translations: typeof enTranslations = {
         },
         elonTusk: {
           description:
-            "O Hermes que fala na lata. Tem poucas restrições de conteúdo e diz o que outros amenizam.",
-          strength: "Respostas diretas e raciocínio de ponta",
+            "Grok 4.7 tem um jeito mais descontraído de falar que Claude ou ChatGPT.",
+          strength: "Vai direto ao ponto e tem um humor mais ácido",
           weakness:
-            "Custa mais que a variante padrão e tem memória mais curta.",
+            "Ainda recusa muitos pedidos. Para conversar sem filtros, escolha “Sem censura”.",
         },
         vision: {
           description:
@@ -1269,9 +1271,10 @@ export const translations: typeof enTranslations = {
         },
         uncensored: {
           description:
-            "Aprendeu com textos que o meio convencional proíbe. Assume posições políticas que outros modelos evitam.",
-          strength: "Assume uma posição no debate.",
-          weakness: "Memória mais curta e custo maior por mensagem",
+            "Um modo de texto para debater política e dizer o que pensa.",
+          strength: "Política e opiniões sem papas na língua",
+          weakness:
+            "Criar imagens, vídeos ou áudio, pesquisar na internet e usar ferramentas",
         },
       },
     },

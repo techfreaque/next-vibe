@@ -1170,9 +1170,10 @@ export const translations: typeof enTranslations = {
         },
         elonTusk: {
           description:
-            "Un discours franc sur les sujets que les modèles mainstream évitent.",
-          strength: "Répond sans refuser. Haut de gamme",
-          weakness: "Retient moitié moins que les autres",
+            "Grok 4.7 adopte un ton plus libre que Claude ou ChatGPT.",
+          strength: "Parle plus franchement, avec un humour plus mordant",
+          weakness:
+            "Refuse encore beaucoup de demandes. Pour discuter sans filtre, choisissez « Uncensored ».",
         },
         vision: {
           description:
@@ -1182,9 +1183,10 @@ export const translations: typeof enTranslations = {
         },
         uncensored: {
           description:
-            "Entraîné sur des textes bannis du web. Prend les positions que d'autres évitent.",
-          strength: "Prend position au lieu d'énumérer les camps",
-          weakness: "Mémoire plus courte. Plus cher par message",
+            "Un mode texte pour débattre de politique et défendre des avis tranchés.",
+          strength: "Politique et avis tranchés",
+          weakness:
+            "Créer des images, des vidéos ou de l’audio, chercher sur le Web et utiliser des outils",
         },
       },
     },
@@ -1237,9 +1239,10 @@ export const translations: typeof enTranslations = {
         },
         elonTusk: {
           description:
-            "Hermes sans détour. Contenu ouvert, dit ce que les autres adoucissent.",
-          strength: "Réponses directes, raisonnement brillant",
-          weakness: "Plus cher que la variante par défaut. Mémoire plus courte",
+            "Grok 4.7 adopte un ton plus libre que Claude ou ChatGPT.",
+          strength: "Parle plus franchement, avec un humour plus mordant",
+          weakness:
+            "Refuse encore beaucoup de demandes. Pour discuter sans filtre, choisissez « Uncensored ».",
         },
         vision: {
           description:
@@ -1249,9 +1252,10 @@ export const translations: typeof enTranslations = {
         },
         uncensored: {
           description:
-            "Entraîné sur des textes bannis du web. Prend les positions que d'autres évitent.",
-          strength: "Prend position au lieu d'énumérer les camps",
-          weakness: "Mémoire plus courte. Plus cher par message",
+            "Un mode texte pour débattre de politique et défendre des avis tranchés.",
+          strength: "Politique et avis tranchés",
+          weakness:
+            "Créer des images, des vidéos ou de l’audio, chercher sur le Web et utiliser des outils",
         },
       },
     },

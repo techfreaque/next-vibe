@@ -1145,9 +1145,10 @@ export const translations = {
           weakness: "Filtered. Hedges on edgy topics",
         },
         elonTusk: {
-          description: "Straight talk on topics mainstream models dodge.",
-          strength: "Answers without refusing. Top-tier smarts",
-          weakness: "Remembers less than the others here",
+          description: "Grok 4.7 has a looser tone than Claude or ChatGPT.",
+          strength: "Blunter answers and a sharper sense of humor",
+          weakness:
+            "Still refuses many requests. For uncensored conversation, choose Uncensored.",
         },
         vision: {
           description:
@@ -1156,10 +1157,10 @@ export const translations = {
           weakness: "Filtered, and pricier than Open & Smart",
         },
         uncensored: {
-          description:
-            "Trained on texts the mainstream bans. Takes political positions others avoid.",
-          strength: "Takes a side instead of listing both",
-          weakness: "Shorter memory. Pricier per message",
+          description: "A text mode for political debate and strong opinions.",
+          strength: "Politics and hot takes",
+          weakness:
+            "Creating images, video or audio, searching the web and using tools",
         },
       },
     },
@@ -1210,10 +1211,10 @@ export const translations = {
           weakness: "Solid, not top-tier. Filtered on edgy topics",
         },
         elonTusk: {
-          description:
-            "Blunt Hermes. Open content policy, says what others soften.",
-          strength: "Direct answers, brilliant reasoning",
-          weakness: "Pricier than the default. Shorter memory",
+          description: "Grok 4.7 has a looser tone than Claude or ChatGPT.",
+          strength: "Blunter answers and a sharper sense of humor",
+          weakness:
+            "Still refuses many requests. For uncensored conversation, choose Uncensored.",
         },
         vision: {
           description:
@@ -1222,10 +1223,10 @@ export const translations = {
           weakness: "Filtered, and pricier than the default",
         },
         uncensored: {
-          description:
-            "Trained on texts the mainstream bans. Takes political positions others avoid.",
-          strength: "Takes a side instead of listing both",
-          weakness: "Shorter memory. Pricier per message",
+          description: "A text mode for political debate and strong opinions.",
+          strength: "Politics and hot takes",
+          weakness:
+            "Creating images, video or audio, searching the web and using tools",
         },
       },
     },
