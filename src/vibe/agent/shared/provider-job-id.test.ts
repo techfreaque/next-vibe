@@ -63,9 +63,9 @@ describe("provider-job-id helpers", () => {
       "X-Generation-Id": "gen-primary",
     });
     expect(extractHeaderRequestId(headers)).toBe("gen-primary");
-    expect(
-      extractHeaderRequestId({ "X-Venice-Request-Id": "venice-1" }),
-    ).toBe("venice-1");
+    expect(extractHeaderRequestId({ "X-Venice-Request-Id": "venice-1" })).toBe(
+      "venice-1",
+    );
   });
 
   test("extracts ModelsLab job ID from body id, fetch_result URL, or headers", () => {
@@ -269,59 +269,81 @@ describe("media provider adapters capture providerJobId", () => {
 
   test.each([
     ["Request flagged for sexual content.", "sexual-content"],
-    ["Seedream blocked this request through content moderation.", "unclassified"],
-  ])("OpenRouter records %s independently of the prompt", async (reason, category) => {
-    const requestLogger = createEndpointLogger(false, locale);
-    const logged = spyOn(requestLogger, "info").mockImplementation(() => undefined);
-    const error = spyOn(requestLogger, "error").mockImplementation(() => undefined);
-    const result = await generateWithOpenRouter({
-      providerModel: "black-forest-labs/flux.2-pro",
-      prompt: "private fixture",
-      logger: requestLogger,
-      locale,
-      fetchImpl: makeFetch([
-        Response.json(
-          {
-            error: {
-              message: reason,
-              code: 400,
-              metadata: {
-                provider_name: "Black Forest Labs",
-                raw: "private provider fixture",
+    [
+      "Seedream blocked this request through content moderation.",
+      "unclassified",
+    ],
+  ])(
+    "OpenRouter records %s independently of the prompt",
+    async (reason, category) => {
+      const requestLogger = createEndpointLogger(false, locale);
+      const logged = spyOn(requestLogger, "info").mockImplementation(
+        () => undefined,
+      );
+      const error = spyOn(requestLogger, "error").mockImplementation(
+        () => undefined,
+      );
+      const result = await generateWithOpenRouter({
+        providerModel: "black-forest-labs/flux.2-pro",
+        prompt: "private fixture",
+        logger: requestLogger,
+        locale,
+        fetchImpl: makeFetch([
+          Response.json(
+            {
+              error: {
+                message: reason,
+                code: 400,
+                metadata: {
+                  provider_name: "Black Forest Labs",
+                  raw: "private provider fixture",
+                },
               },
             },
+            { status: 400 },
+          ),
+        ]),
+      });
+      expect(result).toMatchObject({
+        success: true,
+        data: {
+          imageUrl: "",
+          refusal: {
+            kind: "contentPolicy",
+            message: expect.stringContaining("You were not charged"),
           },
-          { status: 400 },
-        ),
-      ]),
-    });
-    expect(result).toMatchObject({
-      success: true,
-      data: {
-        imageUrl: "",
-        refusal: {
-          kind: "contentPolicy",
-          message: expect.stringContaining("You were not charged"),
         },
-      },
-    });
-    expect(error).not.toHaveBeenCalled();
-    expect(logged).toHaveBeenCalledWith(
-      "[OpenRouter Image] Request refused",
-      expect.objectContaining({
-        failureKind: "contentPolicy",
-        upstreamProvider: "Black Forest Labs",
-        streamFailureEvidence: expect.objectContaining({ reportedPolicyCategory: category }),
-      }),
-    );
-    expect(JSON.stringify(logged.mock.calls)).not.toContain("private fixture");
-    expect(JSON.stringify(logged.mock.calls)).not.toContain("private provider fixture");
-  });
+      });
+      expect(error).not.toHaveBeenCalled();
+      expect(logged).toHaveBeenCalledWith(
+        "[OpenRouter Image] Request refused",
+        expect.objectContaining({
+          failureKind: "contentPolicy",
+          upstreamProvider: "Black Forest Labs",
+          streamFailureEvidence: expect.objectContaining({
+            reportedPolicyCategory: category,
+          }),
+        }),
+      );
+      expect(JSON.stringify(logged.mock.calls)).not.toContain(
+        "private fixture",
+      );
+      // The provider's own stated reason (message + upstream raw answer) is
+      // evidence since 95cd844725; it is dropped only when it echoes the prompt.
+      expect(JSON.stringify(logged.mock.calls)).toContain(
+        `${reason} | private provider fixture`,
+      );
+    },
+  );
 
   test("OpenRouter returns the verified inaccessible reference as a refusal", async () => {
     const requestLogger = createEndpointLogger(false, locale);
-    const info = spyOn(requestLogger, "info").mockImplementation(() => undefined);
-    const error = spyOn(requestLogger, "error").mockImplementation(() => undefined);
+    const info = spyOn(requestLogger, "info").mockImplementation(
+      () => undefined,
+    );
+    const error = spyOn(requestLogger, "error").mockImplementation(
+      () => undefined,
+    );
     const result = await generateWithOpenRouter({
       providerModel: "bytedance-seed/seedream-4.5",
       prompt: "Reference fixture",
@@ -494,7 +516,9 @@ describe("media provider adapters capture providerJobId", () => {
           generation_id: "gen-vid-or-1",
           polling_url: "https://openrouter.ai/api/v1/videos/gen-vid-or-1",
           status: "completed",
-          unsigned_urls: ["https://openrouter.ai/api/v1/videos/gen-vid-or-1/content"],
+          unsigned_urls: [
+            "https://openrouter.ai/api/v1/videos/gen-vid-or-1/content",
+          ],
           usage: { cost: 0.03 },
         }),
       ]),
@@ -518,7 +542,8 @@ describe("media provider adapters capture providerJobId", () => {
       fetchImpl: makeFetch([
         replayJson({
           status: "processing",
-          fetch_result: "https://modelslab.com/api/v7/video-fusion/fetch/771234",
+          fetch_result:
+            "https://modelslab.com/api/v7/video-fusion/fetch/771234",
         }),
         replayJson({
           status: "success",
