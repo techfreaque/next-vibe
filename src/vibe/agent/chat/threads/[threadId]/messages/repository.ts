@@ -502,6 +502,12 @@ export class MessagesRepository {
   }): Promise<{
     resolvedParentId: string | null;
     /**
+     * true = the row exists after this call (inserted here, or already
+     * inserted by the queue processor); false = nothing was written
+     * (incognito, or the thread row was gone).
+     */
+    landed: boolean;
+    /**
      * In-flight embed of the just-written user message (fired, not awaited). The
      * caller awaits it only where the vector is needed (cortex search). Resolved
      * (no-op) for incognito / no-toolExecutionContext writes.
@@ -515,6 +521,7 @@ export class MessagesRepository {
       );
       return {
         resolvedParentId: params.parentId,
+        landed: false,
         embedPromise: Promise.resolve(),
       };
     }
@@ -557,6 +564,7 @@ export class MessagesRepository {
       );
       return {
         resolvedParentId: params.parentId,
+        landed: false,
         embedPromise: Promise.resolve(),
       };
     }
@@ -673,7 +681,7 @@ export class MessagesRepository {
     // The parent the row ACTUALLY got — callers must emit THIS, not the
     // requested one, or mirrors rebuild a different chain (and materialize a
     // phantom stub for a never-committed parent id).
-    return { resolvedParentId, embedPromise };
+    return { resolvedParentId, landed: true, embedPromise };
   }
 
   /**

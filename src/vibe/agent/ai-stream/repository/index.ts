@@ -110,8 +110,8 @@ import { rebuildWithCompactedHistory } from "./context/history";
 import {
   estimateLatestUserMessageTokens,
   estimatePromptOverheadTokens,
-  planContextTruncation,
   minimumOutputTokens,
+  planContextTruncation,
   promptFitsContextWindow,
   shouldTriggerCompacting,
   tokenCalibrationForModel,
@@ -1731,6 +1731,7 @@ export class AiStreamRepository {
       threadId: threadResultThreadId,
       isNewThread,
       userMessageId,
+      userMessageLanded,
       aiMessageId,
       userMessageCreatedAt,
       messages,
@@ -1916,6 +1917,7 @@ export class AiStreamRepository {
         const { ctx, ttsHandler, emittedToolResultIds } =
           StreamStartHandler.initializeStream({
             userMessageId,
+            userMessageLanded,
             aiMessageId,
             effectiveParentMessageId,
             toolConfirmationResults,

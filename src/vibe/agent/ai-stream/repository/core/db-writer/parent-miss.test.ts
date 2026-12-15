@@ -61,7 +61,7 @@ afterAll(async () => {
   await pg.close();
 });
 
-async function newRun(): Promise<{
+async function newRun(initialParentLanded?: true): Promise<{
   threadId: string;
   userMessageId: string;
   ctx: import("../stream").ToolExecutionContextImpl;
@@ -77,6 +77,7 @@ async function newRun(): Promise<{
   const ctx = new stream.ToolExecutionContextImpl({
     sequenceId: crypto.randomUUID(),
     initialParentId: userMessageId,
+    initialParentLanded,
     initialAssistantMessageId: crypto.randomUUID(),
     isIncognito: false,
     logger,
@@ -196,6 +197,74 @@ it("keeps the warning for a parent id the run never wrote", async () => {
       runAncestorIds: [],
       stepIndex: 0,
       providerAttempt: 1,
+    },
+  });
+});
+
+it("a turn parent deleted before the first answer write is a mid-run delete, not a missing write", async () => {
+  info.mockClear();
+  warn.mockClear();
+  // Setup awaited this request's user-message insert (landed), then the user
+  // deleted that message while the model was still thinking.
+  const { threadId, userMessageId, ctx } = await newRun(true);
+  await db.delete(chatMessages).where(eq(chatMessages.id, userMessageId));
+  const assistantId = crypto.randomUUID();
+
+  await ctx.dbWriter.emitMessageCreated({
+    threadId,
+    userId: undefined,
+    model,
+    skill: "default",
+    messageId: assistantId,
+    content: "answer",
+    parentId: userMessageId,
+    sequenceId: ctx.sequenceId,
+  });
+
+  const [row] = await db
+    .select({ parentId: chatMessages.parentId })
+    .from(chatMessages)
+    .where(eq(chatMessages.id, assistantId));
+  expect(row).toBeDefined();
+  expect(row?.parentId).toBeNull();
+  expect(warn).not.toHaveBeenCalled();
+  const outcome = info.mock.calls.find(
+    ([message]) => message === OperationalOutcome.CHAT_RUN_PARENT_DELETED,
+  );
+  expect(outcome?.[1]).toMatchObject({
+    requestedParentId: userMessageId,
+    parentLookup: "missing",
+    parentEvidence: {
+      parentWrittenThisRun: "turn-parent",
+      parentLandedThisRun: true,
+    },
+  });
+});
+
+it("keeps the warning for a missing turn parent the setup never saw land", async () => {
+  info.mockClear();
+  warn.mockClear();
+  const { threadId, userMessageId, ctx } = await newRun();
+  await db.delete(chatMessages).where(eq(chatMessages.id, userMessageId));
+
+  await ctx.dbWriter.emitMessageCreated({
+    threadId,
+    userId: undefined,
+    model,
+    skill: "default",
+    messageId: crypto.randomUUID(),
+    content: "answer",
+    parentId: userMessageId,
+    sequenceId: ctx.sequenceId,
+  });
+
+  expect(warn.mock.calls[0]?.[0]).toBe(
+    "createTextMessage: parent not found, using last committed message",
+  );
+  expect(warn.mock.calls[0]?.[1]).toMatchObject({
+    parentEvidence: {
+      parentWrittenThisRun: "turn-parent",
+      parentLandedThisRun: null,
     },
   });
 });

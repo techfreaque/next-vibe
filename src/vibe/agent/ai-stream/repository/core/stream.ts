@@ -370,6 +370,9 @@ export class ToolExecutionContextImpl {
   constructor(params: {
     sequenceId: string;
     initialParentId: string | null;
+    /** true = the turn parent's row is known to exist when the run starts
+     *  (this request inserted it); null = not verified here. */
+    initialParentLanded?: true | null;
     initialAssistantMessageId: string;
     isIncognito: boolean;
     logger: EndpointLogger;
@@ -406,7 +409,7 @@ export class ToolExecutionContextImpl {
       this.dbWriter.runMessages.set(params.initialParentId, {
         kind: "turn-parent",
         parentId: null,
-        landed: null,
+        landed: params.initialParentLanded ?? null,
       });
     }
   }

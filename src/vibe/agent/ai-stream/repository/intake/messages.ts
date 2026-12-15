@@ -317,6 +317,13 @@ export async function createUserMessageWithAttachments(params: {
      * never committed). Emits and downstream chain logic must use THIS.
      */
     resolvedParentMessageId?: string | null;
+    /**
+     * true = this request's user-message row exists in chat_messages (the
+     * awaited insert returned with it). The run's first write hangs off it,
+     * so a later miss on that id means it was deleted mid-run, not that it
+     * never landed.
+     */
+    userMessageLanded?: boolean;
     fileUploadPromise?: Promise<AttachmentUploadOutcome>;
     /** Fired user-message embed — awaited by the cortex search, not by callers. */
     userEmbedPromise?: Promise<void>;
@@ -464,6 +471,7 @@ export async function createUserMessageWithAttachments(params: {
   let resolvedParentMessageId: string | null = effectiveParentMessageId || null;
   // Fired user-message embed — awaited later by the cortex search, not here.
   let userEmbedPromise: Promise<void> = Promise.resolve();
+  let userMessageLanded = false;
   if (!isIncognito) {
     const insertPromise = MessagesRepository.createUserMessage({
       messageId: userMessageId,
@@ -515,14 +523,16 @@ export async function createUserMessageWithAttachments(params: {
         return result;
       });
     }
-    const { resolvedParentId, embedPromise } = await insertPromise;
+    const { resolvedParentId, landed, embedPromise } = await insertPromise;
     resolvedParentMessageId = resolvedParentId;
+    userMessageLanded = landed;
     userEmbedPromise = embedPromise;
   }
 
   return success({
     userMessageId,
     resolvedParentMessageId,
+    userMessageLanded,
     fileUploadPromise,
     userEmbedPromise,
     attachmentMetadata:

@@ -31,6 +31,8 @@ export class StreamStartHandler {
    */
   private static initializeContext(params: {
     userMessageId: string | null;
+    /** This request's user-message row landed before the run started. */
+    userMessageLanded: boolean;
     effectiveParentMessageId: string | null | undefined;
     toolConfirmationResults: Array<{
       messageId: string;
@@ -60,6 +62,7 @@ export class StreamStartHandler {
   }): ToolExecutionContextImpl {
     const {
       userMessageId,
+      userMessageLanded,
       effectiveParentMessageId,
       toolConfirmationResults,
       aiMessageId,
@@ -101,6 +104,15 @@ export class StreamStartHandler {
     const ctx = new ToolExecutionContextImpl({
       sequenceId,
       initialParentId: initialParentForContext,
+      // The turn parent is this request's own user message and its awaited
+      // insert landed: a later miss on it is a mid-run delete, never a write
+      // that has not landed yet.
+      initialParentLanded:
+        userMessageLanded &&
+        userMessageId !== null &&
+        initialParentForContext === userMessageId
+          ? true
+          : null,
       initialAssistantMessageId: aiMessageId,
       isIncognito,
       logger,
@@ -134,6 +146,8 @@ export class StreamStartHandler {
    */
   static initializeStream(params: {
     userMessageId: string | null;
+    /** This request's user-message row landed before the run started. */
+    userMessageLanded: boolean;
     aiMessageId: string;
     effectiveParentMessageId: string | null | undefined;
     toolConfirmationResults: Array<{
@@ -194,6 +208,7 @@ export class StreamStartHandler {
   } {
     const {
       userMessageId,
+      userMessageLanded,
       aiMessageId,
       effectiveParentMessageId,
       toolConfirmationResults,
@@ -218,6 +233,7 @@ export class StreamStartHandler {
     // Initialize stream context (creates MessageDbWriter with controller + encoder)
     const ctx = StreamStartHandler.initializeContext({
       userMessageId,
+      userMessageLanded,
       effectiveParentMessageId,
       toolConfirmationResults,
       aiMessageId,
