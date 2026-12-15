@@ -399,12 +399,46 @@ describe("quota-first plan routes: Gab hold calibration", () => {
 
   it("estimates spend at 336.47 Gab credits per landed USD", () => {
     const terra = gabRoute("gpt-6-1-terra");
-    // 3 steps of 10,000 prompt + 8,000 output tokens at $1 / $5, x1.25.
-    const usd = (30_000 * 1 + 24_000 * 5) / 1_000_000;
+    // Measured p95 turn: 4 requests of 10,000 prompt + 885 output tokens at
+    // $1 / $5 per million.
+    const usd = (4 * 10_000 * 1 + 4 * 885 * 5) / 1_000_000;
     expect(estimateQuotaTurn(terra, 10_000).spendCredits).toBeCloseTo(
-      (usd / (0.0034965 * 0.85)) * 1.25,
+      usd / (0.0034965 * 0.85),
       6,
     );
+  });
+
+  it("does not close a route the pace allows for a turn that fits above the reserve", () => {
+    const terra = gabRoute("gpt-6-1-terra");
+    const now = dec(31);
+    // 20 credits above the reserve: a measured Terra turn (p95 at the median
+    // 5,096-token context, ~12.5 credits) fits; the former 3 x 8,000 output
+    // x 1.25 shape (~57) closed it.
+    readingAt(now, plan - (reserve + 20));
+    const estimate = estimateQuotaTurn(terra, 5_096);
+    expect(estimate.spendCredits).toBeLessThan(20);
+    expect(isProviderQuotaOpen(ApiProvider.GAB_AI, now, estimate)).toBe(true);
+  });
+
+  it("never opens a route whose next request Gab cannot authorize", () => {
+    const astra = gabRoute("gpt-6-2-astra");
+    const now = dec(31);
+    const estimate = estimateQuotaTurn(astra, 5_000);
+    // The turn's spend fits above the reserve, the 128k-output hold does not.
+    expect(estimate.holdCredits).toBeGreaterThan(900);
+    expect(900 - estimate.spendCredits).toBeGreaterThanOrEqual(reserve);
+    recordQuotaReading(ApiProvider.GAB_AI, 900, now);
+    expect(isProviderQuotaOpen(ApiProvider.GAB_AI, now, estimate)).toBe(false);
+    expect(isQuotaRouteShort(astra, 5_000, now)).toBe(true);
+    // Purchased credits on top of the plan cover the hold.
+    recordQuotaReading(
+      ApiProvider.GAB_AI,
+      900,
+      now,
+      estimate.holdCredits + 1,
+    );
+    expect(isProviderQuotaOpen(ApiProvider.GAB_AI, now, estimate)).toBe(true);
+    expect(isQuotaRouteShort(astra, 5_000, now)).toBe(false);
   });
 });
 

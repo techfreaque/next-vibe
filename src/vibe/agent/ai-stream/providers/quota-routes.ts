@@ -132,14 +132,23 @@ const QUOTA_PLAN_PRICING: Readonly<
     holdOutputShare: 0.583,
   },
 };
-/** A turn runs several steps (tool loop) that each resend the context. */
-const ESTIMATED_TURN_STEPS = 3;
-/** Output of one step, typical chat answer. */
-const ESTIMATED_STEP_OUTPUT_TOKENS = 8_000;
+/**
+ * Spend shape of one plan turn for the reserve guard, a measured p95 (not
+ * the max-output worst case, which only the per-request hold uses). Gab
+ * /v1/usage records 2026-12-01..15 joined to our gab-ai credit transactions
+ * (each request to the turn of its model that settled next, within 15 min):
+ * 180 turns, 323 requests (Terra 86 turns, Sonnet 5.5 66, Argon 26, Opus
+ * 5.5 1, Sol 1). Requests per turn p50 1.5 / p95 4 / max 5; output tokens
+ * per request p50 84 / p95 885. Spend = steps * (context at the input rate
+ * + output) in plan credits covers 98% of Terra turns, 100% of Sonnet, 96%
+ * of Argon at the turn's first prompt size (median 2.4-5.8x the actual
+ * spend). The former 3 steps x 8,000 output x 1.25 was ~10x the actual.
+ */
+const ESTIMATED_TURN_STEPS = 4;
+/** Output of one step, p95 (see ESTIMATED_TURN_STEPS). */
+const ESTIMATED_STEP_OUTPUT_TOKENS = 885;
 /** Context size when the thread has no earlier answer to read it from. */
 export const QUOTA_UNKNOWN_PROMPT_TOKENS = 30_000;
-/** Safety margin on the estimated cost. */
-const ESTIMATE_MARGIN = 1.25;
 /** Output limit assumed for the hold when the route states none. */
 const DEFAULT_MAX_OUTPUT_TOKENS = 128_000;
 
@@ -362,9 +371,10 @@ export interface QuotaTurnEstimate {
 /**
  * Cost of a quota-first turn before it runs, in the provider's plan credits
  * (QUOTA_PLAN_PRICING), from the context size (the last answer's prompt
- * tokens of the thread, QUOTA_UNKNOWN_PROMPT_TOKENS when unknown): the
- * expected spend over a few steps with a margin, and the authorization the
- * provider holds for one request at the route's maximum output.
+ * tokens of the thread, QUOTA_UNKNOWN_PROMPT_TOKENS when unknown): the p95
+ * spend of a turn (pacing and reserve) and, separately, the authorization
+ * the provider holds for its next request at the route's maximum output
+ * (the refusal guard).
  */
 export function estimateQuotaTurn(
   route: ChatModelOption,
@@ -396,7 +406,7 @@ export function estimateQuotaTurn(
       pricing.holdOutputShare,
   );
   return {
-    spendCredits: spendUsd * creditsPerCatalogUsd * ESTIMATE_MARGIN,
+    spendCredits: spendUsd * creditsPerCatalogUsd,
     holdCredits: Math.ceil(holdUsd * creditsPerCatalogUsd),
   };
 }
@@ -420,9 +430,12 @@ export function isProviderQuotaOpen(
     return true;
   }
   const remaining = status.remainingCredits ?? 0;
+  // The turn's p95 spend comes out of the plan; Gab authorizes the next
+  // request's hold against plan + purchased credits.
+  const available = state.readings.get(apiProvider)?.available ?? remaining;
   return (
     remaining - estimate.spendCredits >= status.reserveCredits &&
-    remaining >= estimate.holdCredits
+    available >= estimate.holdCredits
   );
 }
 
