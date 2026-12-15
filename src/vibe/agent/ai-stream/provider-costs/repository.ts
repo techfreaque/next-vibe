@@ -35,6 +35,10 @@ import { CreditTransactionType } from "@/credits/enum";
 import { ApiProvider } from "../../models/models";
 import { agentUsageLedger } from "../../usage-meter/db";
 import {
+  type LedgerTurnTiming,
+  ledgerTurnTimingSchema,
+} from "../repository/core/turn-timing-schema";
+import {
   type CutOffCostResult,
   reconcileCutOffStepCost,
 } from "../repository/errors/cut-off-cost";
@@ -121,6 +125,71 @@ export function isUnbilledHttpRejection(
     row.httpStatus >= 400 &&
     row.httpStatus < 500
   );
+}
+
+/** The turn debit whose recorded timing names an unsettled attempt. */
+export interface TurnChargeEvidence {
+  messageId: string | null;
+  /** Credits the turn's debit charged (all its billed steps). */
+  credits: number;
+  /** The attempt's end as the turn saw it (eof, cancelled, ...). */
+  endReason: string | null;
+  /** Provider the same step was sent to next, if the turn re-sent it. */
+  resentTo: string | null;
+}
+
+/**
+ * Read a usage debit's turnTiming for `generationId`: which step it was, how
+ * the turn saw it end, and whether the step went out again (failover). Null
+ * when the timing does not name the id (pure, tested).
+ */
+export function turnChargeEvidence(
+  generationId: string,
+  debit: {
+    messageId: string | null;
+    amount: number;
+    turnTiming: LedgerTurnTiming | null;
+  },
+): TurnChargeEvidence | null {
+  const timing = ledgerTurnTimingSchema.safeParse(debit.turnTiming);
+  if (!timing.success) {
+    return null;
+  }
+  const attempts = timing.data.attempts;
+  const index = attempts.findIndex(
+    (attempt) => attempt.providerRequestId === generationId,
+  );
+  const attempt = attempts[index];
+  if (attempt === undefined) {
+    return null;
+  }
+  const resend = attempts
+    .slice(index + 1)
+    .find((next) => next.step === attempt.step);
+  return {
+    messageId: debit.messageId,
+    credits: Math.abs(debit.amount),
+    endReason: attempt.endReason ?? null,
+    resentTo: resend === undefined ? null : (resend.apiProvider ?? "unknown"),
+  };
+}
+
+/**
+ * One failed row's evidence for the give-up error: what we charged for it
+ * (its id is on no debit, else it settled as ledgered) next to what the
+ * provider shows (no receipt), plus the turn that sent it.
+ */
+export function describeUnsettledCharge(
+  evidence: TurnChargeEvidence | undefined,
+): string {
+  if (evidence === undefined) {
+    return "charged:none(no turn debit names it)";
+  }
+  return [
+    `charged:0(turn ${evidence.messageId ?? "-"} debited ${evidence.credits}cr for its other steps)`,
+    `turnEnd:${evidence.endReason ?? "-"}`,
+    `resentTo:${evidence.resentTo ?? "-"}`,
+  ].join(":");
 }
 
 /** What one lookup result does to a row (pure, tested). */
@@ -230,6 +299,7 @@ export class ProviderCostsRepository {
       let nextNanoGptCallAt = 0;
       const failures = new Set<string>();
       const failedRows: string[] = [];
+      const failedAttempts: ProviderGenerationAttemptRow[] = [];
 
       for (const row of rows) {
         const isNanoGpt = row.apiProvider === NANO_GPT_PROVIDER_ID;
@@ -311,9 +381,7 @@ export class ProviderCostsRepository {
         } else if (finalState === "failed") {
           failed += 1;
           failures.add(update.lastLookupFailure ?? "unknown");
-          failedRows.push(
-            `${row.generationId ?? row.id}:${row.endedBy ?? "open"}:${row.finishReason ?? "-"}:${row.httpStatus ?? "-"}:${row.modelId ?? "-"}`,
-          );
+          failedAttempts.push(row);
         } else if (finalState === "pending") {
           retrying += 1;
         }
@@ -342,11 +410,26 @@ export class ProviderCostsRepository {
           },
         );
       }
+      if (failedAttempts.length > 0) {
+        // The cost stays unknown: name what the turn charged next to the
+        // provider's missing receipt, so the row can be judged by hand.
+        const turnCharges =
+          await ProviderCostsRepository.findTurnCharges(failedAttempts);
+        for (const row of failedAttempts.slice(0, 10)) {
+          const evidence =
+            row.generationId === null
+              ? undefined
+              : turnCharges.get(row.generationId);
+          failedRows.push(
+            `${row.generationId ?? row.id}:${row.endedBy ?? "open"}:${row.finishReason ?? "-"}:${row.httpStatus ?? "-"}:${row.modelId ?? "-"}:${describeUnsettledCharge(evidence)}`,
+          );
+        }
+      }
       if (failed > 0) {
         logger.error("[ProviderCosts] Generation cost lookups gave up", {
           failed,
           failures: [...failures].join(","),
-          failedRows: failedRows.slice(0, 10).join(","),
+          failedRows: failedRows.join(","),
         });
       }
 
@@ -515,6 +598,68 @@ export class ProviderCostsRepository {
         const ids = found.get(match.apiProvider) ?? new Set<string>();
         ids.add(match.messageId);
         found.set(match.apiProvider, ids);
+      }
+    }
+    return found;
+  }
+
+  /**
+   * Usage debits whose turn timing names one of `rows`' generation ids (the
+   * step was sent by a billed turn but its id is not among the billed ones).
+   */
+  private static async findTurnCharges(
+    rows: readonly ProviderGenerationAttemptRow[],
+  ): Promise<Map<string, TurnChargeEvidence>> {
+    const found = new Map<string, TurnChargeEvidence>();
+    const ids = [
+      ...new Set(
+        rows
+          .map((row) => row.generationId)
+          .filter((id): id is string => id !== null),
+      ),
+    ];
+    if (ids.length === 0) {
+      return found;
+    }
+    const earliest = Math.min(...rows.map((row) => row.startedAt.getTime()));
+    const latest = Math.max(...rows.map((row) => row.startedAt.getTime()));
+    const named = sql.join(
+      ids.map(
+        (id) =>
+          sql`${creditTransactions.metadata}->'turnTiming'->'attempts' @> ${JSON.stringify([{ providerRequestId: id }])}::jsonb`,
+      ),
+      sql` or `,
+    );
+    const debits = await db
+      .select({
+        messageId: creditTransactions.messageId,
+        amount: creditTransactions.amount,
+        // jsonb from the ledger: parsed again before use.
+        turnTiming: sql<LedgerTurnTiming | null>`${creditTransactions.metadata}->'turnTiming'`,
+      })
+      .from(creditTransactions)
+      .where(
+        and(
+          eq(creditTransactions.type, CreditTransactionType.USAGE),
+          sql`${creditTransactions.amount} < 0`,
+          gte(creditTransactions.createdAt, new Date(earliest)),
+          lte(
+            creditTransactions.createdAt,
+            new Date(latest + LEDGER_LOOKBACK_MS),
+          ),
+          sql`(${named})`,
+        ),
+      );
+    for (const debit of debits) {
+      for (const id of ids) {
+        const evidence = turnChargeEvidence(id, {
+          messageId: debit.messageId,
+          amount: debit.amount,
+          turnTiming: debit.turnTiming,
+        });
+        if (evidence !== null && !found.has(id)) {
+          found.set(id, evidence);
+        }
       }
     }
     return found;

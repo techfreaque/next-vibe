@@ -12,7 +12,12 @@ import {
   PROVIDER_ATTEMPT_SETTLE_DELAY_MS,
 } from "./constants";
 import { attemptRow } from "./recorder";
-import { applyLookupResult, isUnbilledHttpRejection } from "./repository";
+import {
+  applyLookupResult,
+  describeUnsettledCharge,
+  isUnbilledHttpRejection,
+  turnChargeEvidence,
+} from "./repository";
 
 const GEN_ID = "gen-1796519575-HmtoLZFosD34OBe3XnXJ";
 const now = new Date("2026-12-06T12:00:00Z");
@@ -201,5 +206,52 @@ describe("isUnbilledHttpRejection", () => {
     expect(isUnbilledHttpRejection({ endedBy: "http-error", httpStatus: 502 })).toBe(false);
     expect(isUnbilledHttpRejection({ endedBy: "cancelled", httpStatus: 200 })).toBe(false);
     expect(isUnbilledHttpRejection({ endedBy: "http-error", httpStatus: null })).toBe(false);
+  });
+});
+
+describe("turnChargeEvidence", () => {
+  // Prod 12-15 shape: NanoGPT step 2 ended at eof without a finish_reason,
+  // the turn re-sent step 2 to AI/ML API and billed only steps 0 and 1.
+  const turnTiming = {
+    version: 1 as const,
+    totalMs: 24_003,
+    attempts: [
+      { step: 0, sentAtMs: 1799, endReason: "eof", apiProvider: "nano-gpt", providerRequestId: "req_a" },
+      { step: 1, sentAtMs: 7298, endReason: "eof", apiProvider: "nano-gpt", providerRequestId: "req_b" },
+      { step: 2, sentAtMs: 11_237, endReason: "eof", apiProvider: "nano-gpt", providerRequestId: "req_c" },
+      { step: 2, sentAtMs: 22_590, endReason: "eof", apiProvider: "aimlapi", providerRequestId: "P71" },
+    ],
+  };
+
+  it("names the turn, how the step ended and where it was re-sent", () => {
+    const evidence = turnChargeEvidence("req_c", {
+      messageId: "msg-1",
+      amount: -0.69,
+      turnTiming,
+    });
+    expect(evidence).toEqual({
+      messageId: "msg-1",
+      credits: 0.69,
+      endReason: "eof",
+      resentTo: "aimlapi",
+    });
+    expect(describeUnsettledCharge(evidence ?? undefined)).toBe(
+      "charged:0(turn msg-1 debited 0.69cr for its other steps):turnEnd:eof:resentTo:aimlapi",
+    );
+  });
+
+  it("reports no resend for the turn's last step and null for ids it does not name", () => {
+    expect(
+      turnChargeEvidence("req_b", { messageId: null, amount: -1, turnTiming })?.resentTo,
+    ).toBeNull();
+    expect(
+      turnChargeEvidence("req_x", { messageId: null, amount: -1, turnTiming }),
+    ).toBeNull();
+    expect(
+      turnChargeEvidence("req_a", { messageId: null, amount: -1, turnTiming: null }),
+    ).toBeNull();
+    expect(describeUnsettledCharge(undefined)).toBe(
+      "charged:none(no turn debit names it)",
+    );
   });
 });

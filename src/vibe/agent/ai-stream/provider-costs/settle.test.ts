@@ -37,6 +37,8 @@ const ids = {
   absorbedLookup: `gen-${stamp}-SettleAbsorbedLookup`,
   pending404: `gen-${stamp}-SettlePending404`,
   nanoLedgered: `nano-${stamp}-SettleLedger`,
+  nanoBilledStep: `req_${stamp}-SettleTurnStep`,
+  nanoUnbilled: `req_${stamp}-SettleTurnCut`,
 };
 const rowIds: string[] = [];
 const originalDeps = ProviderCostsRepository.deps;
@@ -272,4 +274,98 @@ describe("ProviderCostsRepository.settle", () => {
       await deleteTestUser(user.id);
     }
   });
+
+  it("keeps an unknown NanoGPT cost an error and names what the turn charged", async () => {
+    const created = await createTestUser(`provider-costs-turn-${stamp}@example.com`);
+    expect(created.success).toBe(true);
+    if (!created.success) {
+      return;
+    }
+    const { user } = created.data;
+    try {
+      await CreditRepository.addUserCredits(user.id, 10, "permanent", logger, creditsT);
+      // The turn billed step 0; step 1 ended without a receipt and was re-sent.
+      const charge = await CreditRepository.deductCreditsForModelUsage(
+        user,
+        0.69,
+        ChatModelId.CLAUDE_SONNET_5_5,
+        logger,
+        creditsT,
+        defaultLocale,
+        {
+          upstreamCostUsd: 0.0068,
+          fallbackCostUsd: 0,
+          upstreamProvider: null,
+          billingBasis: "upstream_cost",
+          turnTiming: {
+            version: 1,
+            totalMs: 24_003,
+            attempts: [
+              { step: 0, sentAtMs: 10, endReason: "eof", apiProvider: ApiProvider.NANO_GPT, providerRequestId: ids.nanoBilledStep },
+              { step: 1, sentAtMs: 7000, endReason: "eof", apiProvider: ApiProvider.NANO_GPT, providerRequestId: ids.nanoUnbilled },
+              { step: 1, sentAtMs: 22_000, endReason: "eof", apiProvider: ApiProvider.AIMLAPI, providerRequestId: `P-${stamp}` },
+            ],
+          },
+        },
+        ApiProvider.NANO_GPT,
+        undefined,
+        { providerJobId: ids.nanoBilledStep },
+      );
+      expect(charge.success).toBe(true);
+
+      const id = crypto.randomUUID();
+      rowIds.push(id);
+      const startedAt = new Date(Date.now() - 60_000);
+      await db.insert(providerGenerationAttempts).values({
+        ...attemptRow({
+          id,
+          generationId: ids.nanoUnbilled,
+          modelId: ChatModelId.CLAUDE_SONNET_5_5,
+          providerModel: "anthropic/claude-sonnet-5.5",
+          upstreamProvider: null,
+          threadId: null,
+          messageId: null,
+          attempt: 1,
+          httpStatus: 200,
+          endedBy: "body",
+          finishReason: null,
+          reportedCostUsd: null,
+          startedAt,
+          endedAt: startedAt,
+        }),
+        apiProvider: ApiProvider.NANO_GPT,
+        nextLookupAt: new Date(Date.UTC(2000, 0, 1)),
+      });
+
+      const errors: string[] = [];
+      ProviderCostsRepository.deps = {
+        ...originalDeps,
+        sleep: () => Promise.resolve(),
+        lookupNanoGpt: () => Promise.resolve({ kind: "failed", reason: "HTTP 404" }),
+      };
+      const result = await ProviderCostsRepository.settle(
+        { batchSize: 1, dryRun: false },
+        {
+          ...logger,
+          error: (message, ...rest): void => {
+            errors.push(`${message} ${JSON.stringify(rest)}`);
+          },
+        },
+        defaultLocale,
+      );
+      expect(result.success).toBe(true);
+      expect(result.success && result.data.failed).toBe(1);
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toContain("Generation cost lookups gave up");
+      expect(errors[0]).toContain(
+        `${ids.nanoUnbilled}:body:-:200:${ChatModelId.CLAUDE_SONNET_5_5}:charged:0(turn `,
+      );
+      expect(errors[0]).toContain(
+        ` debited 0.69cr for its other steps):turnEnd:eof:resentTo:${ApiProvider.AIMLAPI}`,
+      );
+    } finally {
+      await deleteTestUser(user.id);
+    }
+  });
 });
+
