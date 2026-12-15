@@ -43,6 +43,12 @@ export class ThreadRenameRepository {
     const { t } = scopedTranslation.scopedT(locale);
     try {
       const { title, description } = data;
+      if (title === undefined && description === undefined) {
+        return fail({
+          message: t("patch.errors.validation.description"),
+          errorType: ErrorResponseTypes.BAD_REQUEST,
+        });
+      }
 
       // The thread comes from the active conversation's stream context (AI
       // turns) or explicit caller input (CLI/MCP/web — the definition's
@@ -75,15 +81,29 @@ export class ThreadRenameRepository {
       // entirely and emit the same `thread-updated` event so the sidebar's
       // onEvent handler updates its localStorage-backed list optimistically.
       if (rootFolderId === DefaultFolderId.INCOGNITO) {
+        const updatedTitle =
+          title ??
+          (threadId === toolExecutionContext.threadId
+            ? toolExecutionContext.incognitoThreadTitle
+            : undefined);
+        if (updatedTitle === undefined) {
+          return fail({
+            message: t("patch.threadTitle.description"),
+            errorType: ErrorResponseTypes.BAD_REQUEST,
+          });
+        }
         const now = new Date();
         // Record in-process so the mid-loop system-prompt refresh sees the
         // new title (there is no DB row it could re-read).
-        recordIncognitoRename(threadId, title, description ?? null);
+        recordIncognitoRename(threadId, updatedTitle, description ?? null);
+        if (threadId === toolExecutionContext.threadId) {
+          toolExecutionContext.incognitoThreadTitle = updatedTitle;
+        }
         emitThreadRenamed({
           logger,
           user,
           threadId,
-          title,
+          title: updatedTitle,
           description: description ?? null,
           folderId: null,
           status: null,
@@ -92,7 +112,7 @@ export class ThreadRenameRepository {
         });
         return success({
           updatedThreadId: threadId,
-          updatedTitle: title,
+          updatedTitle,
           updatedPreview: description ?? null,
           updatedAt: now,
         });
@@ -125,13 +145,14 @@ export class ThreadRenameRepository {
       // A thread whose folder resolves to incognito must never have a DB row
       // (frontend-only) — if the context lied, honour the DB reality below.
       if (existingThread.rootFolderId === DefaultFolderId.INCOGNITO) {
+        const updatedTitle = title ?? existingThread.title;
         const now = new Date();
-        recordIncognitoRename(threadId, title, description ?? null);
+        recordIncognitoRename(threadId, updatedTitle, description ?? null);
         emitThreadRenamed({
           logger,
           user,
           threadId,
-          title,
+          title: updatedTitle,
           description: description ?? null,
           folderId: null,
           status: null,
@@ -140,7 +161,7 @@ export class ThreadRenameRepository {
         });
         return success({
           updatedThreadId: threadId,
-          updatedTitle: title,
+          updatedTitle,
           updatedPreview: description ?? null,
           updatedAt: now,
         });

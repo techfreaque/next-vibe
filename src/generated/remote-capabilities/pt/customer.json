@@ -368152,10 +368152,16 @@
           "columns": 12,
           "schema": {
             "def": {
-              "type": "string",
-              "checks": [{}, {}]
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "usage": {
             "request": "data"

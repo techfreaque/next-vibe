@@ -107,6 +107,8 @@ export interface ToolExecutionContext {
   rootFolderId: DefaultFolderId;
   /** Thread ID of the active conversation */
   threadId: string | undefined;
+  /** Current client-side title for preview-only updates to an incognito thread. */
+  incognitoThreadTitle?: string;
   /**
    * Spawning thread when this stream is a sub-stream/sub-agent child. Carried
    * IN CONTEXT (not just persisted) because an INCOGNITO sub-stream (image-gen

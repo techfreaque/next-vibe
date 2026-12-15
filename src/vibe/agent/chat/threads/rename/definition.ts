@@ -82,7 +82,7 @@ const { PATCH } = createEndpoint({
         label: "patch.threadTitle.label" as const,
         description: "patch.threadTitle.description" as const,
         columns: 12,
-        schema: z.string().min(1).max(255),
+        schema: z.string().min(1).max(255).optional(),
       }),
 
       description: requestField(scopedTranslation, {

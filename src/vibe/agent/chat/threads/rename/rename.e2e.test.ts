@@ -26,8 +26,10 @@ describe("E2E: rename thread", () => {
     await signInAs({ context, baseUrl, loginAs }, customer);
 
     const form = await open(endpoint);
+    await page.locator('button[name="threadId"]').click();
+    await page.getByRole("dialog").getByText(title, { exact: true }).click();
     const newTitle = `${title} renamed`;
-    await form.fill({ threadId, title: newTitle, description: "Picked from the list" });
+    await form.fill({ title: newTitle, description: "Picked from the list" });
 
     const result = await form.submit();
     expect(result.sent).toBe(true);
@@ -41,15 +43,23 @@ describe("E2E: rename thread", () => {
     await page.getByText(t("patch.success.description")).waitFor({ state: "visible" });
   });
 
-  e2e.it("blocks an empty title client-side", async ({ open, context, baseUrl, loginAs, uniqueEmail, cleanup }) => {
-    const customer = await createE2EUser(uniqueEmail("rename-empty"));
+  e2e.it("updates the preview without changing the existing title", async ({ open, context, baseUrl, loginAs, uniqueEmail, cleanup }) => {
+    const customer = await createE2EUser(uniqueEmail("rename-preview"));
     cleanup(() => deleteE2EUser(customer));
+    const title = "Existing title";
+    const threadId = await seedThread(customer, { rootFolderId: DefaultFolderId.PRIVATE, title });
     await signInAs({ context, baseUrl, loginAs }, customer);
 
-    const form = await open(endpoint);
+    const form = await open(endpoint, { query: { threadId } });
+    await form.fill({ description: "Updated preview" });
+
     const result = await form.submit();
-    expect(result.sent).toBe(false);
-    if (result.sent) return;
-    expect(Object.keys(result.fieldErrors)).toContain("title");
+    expect(result.sent).toBe(true);
+    if (!result.sent) return;
+    expect(result.response.success, JSON.stringify(result.response)).toBe(true);
+    if (!result.response.success) return;
+    expect(result.response.data.updatedThreadId).toBe(threadId);
+    expect(result.response.data.updatedTitle).toBe(title);
+    expect(result.response.data.updatedPreview).toBe("Updated preview");
   });
 });
