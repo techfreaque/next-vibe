@@ -12,7 +12,7 @@ import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "bun:test";
 import { z } from "zod";
 
-import { findProjectEnvironment } from "./environment";
+import { findProjectEnvironment } from "../../../env/project-environment";
 
 const envSubprocessResultSchema = z.object({
   envPath: z.string().nullable(),
@@ -120,6 +120,47 @@ describe("findProjectEnvironment", () => {
 });
 
 describe("loadEnvironment subprocess isolation", () => {
+  it("opens the default PGlite database at the project root from a nested cwd", async () => {
+    const root = makeTempDir("vibe-pglite-project-root-");
+    const nested = join(root, "src", "feature");
+    mkdirSync(nested, { recursive: true });
+    writeFileSync(join(root, "bun.lock"), "");
+    const clientPath = join(REPO_ROOT, "src/vibe/database/client.ts");
+
+    const proc = Bun.spawn(
+      [
+        process.execPath,
+        "-e",
+        `delete process.env.DATABASE_URL;
+         const { getLivePgliteClient, pgliteReady } = await import(${JSON.stringify(clientPath)});
+         const startupError = await pgliteReady;
+         const pgliteClient = getLivePgliteClient();
+         if (startupError || !pgliteClient) {
+           console.error(startupError ?? 'PGlite did not open');
+           process.exit(1);
+         }
+         await pgliteClient.close();
+         process.exit(0);`,
+      ],
+      {
+        cwd: nested,
+        env: { ...process.env, IS_PREVIEW_MODE: "false" },
+        stdin: "ignore",
+        stdout: "ignore",
+        stderr: "pipe",
+      },
+    );
+
+    const [exitCode, stderr] = await Promise.all([
+      proc.exited,
+      new Response(proc.stderr).text(),
+    ]);
+    expect(exitCode, stderr).toBe(0);
+    expect(existsSync(join(root, "data.db", "PG_VERSION"))).toBe(true);
+    expect(existsSync(join(nested, "data.db"))).toBe(false);
+    expect(existsSync(join(nested, "data.db.pg"))).toBe(false);
+  });
+
   it("never loads a parent .env sentinel across a standalone child boundary", async () => {
     const parent = makeTempDir("vibe-env-subproc-");
     writeFileSync(

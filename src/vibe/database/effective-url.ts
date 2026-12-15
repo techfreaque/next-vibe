@@ -1,18 +1,25 @@
 /**
  * Single source of truth for the DATABASE_URL a process actually connects to.
  *
- * Atlas (no flags) uses DATABASE_URL as-is (PGlite `file:` or Postgres).
+ * Atlas (no flags) uses DATABASE_URL, with relative PGlite paths anchored to
+ * the project root.
  * Hermes / preview (`--hermes`, `--preview`, build/start) must NEVER share
  * Atlas's database:
  *   - Postgres URL  -> port swapped to PREVIEW_DB_PORT (docker-compose.preview.yml)
  *   - `file:` URL   -> HERMES_DATABASE_URL if set (Postgres or its own `file:`),
  *                      otherwise the Hermes Docker Postgres on PREVIEW_DB_PORT.
  *
- * Pure (no `server-only`, no env module imports) so env.ts and client.ts can
+ * No env singleton imports, so env.ts and client.ts can
  * both import it without a cycle. Idempotent: resolving an already-resolved
  * URL returns the same value.
  */
+import { isAbsolute, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+import { z } from "zod";
+
 import { cliArgs, isPreviewMode } from "../env/detect";
+import { findProjectEnvironment } from "../env/project-environment";
 
 export const DEFAULT_PREVIEW_DB_PORT = "5433";
 const HERMES_DB_NAME = "hermes";
@@ -24,10 +31,24 @@ function defaultHermesPostgresUrl(): string {
 }
 
 export function resolveEffectiveDatabaseUrl(raw: string): string {
-  if (!isPreviewMode || cliArgs.includes("--skip-db-setup")) {
-    return raw;
+  const effective = isPreviewMode && !cliArgs.includes("--skip-db-setup")
+    ? resolveHermesDatabaseUrl(raw)
+    : raw;
+  if (
+    !effective.startsWith("file:") ||
+    effective.startsWith("file:///") ||
+    effective.startsWith("file://localhost/")
+  ) {
+    return effective;
   }
-  return resolveHermesDatabaseUrl(raw);
+  const path = effective.replace(/^file:(\/\/)?/, "");
+  if (isAbsolute(path)) {
+    return pathToFileURL(path).href;
+  }
+  const projectRoot = z.string({
+    error: "Cannot resolve a relative PGlite DATABASE_URL without a project root. Set an absolute file URL.",
+  }).parse(findProjectEnvironment(process.cwd()).projectRoot);
+  return pathToFileURL(resolve(projectRoot, path)).href;
 }
 
 /**
