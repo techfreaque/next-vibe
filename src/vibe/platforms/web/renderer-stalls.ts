@@ -21,6 +21,7 @@
  */
 
 import { readFileSync } from "node:fs";
+import { constants, PerformanceObserver } from "node:perf_hooks";
 
 import {
   hostCpuStealPercent,
@@ -59,6 +60,91 @@ interface RendererCpuSample {
   fsReads: number;
   rssMb: number;
   rssDeltaMb: number;
+  /**
+   * Garbage collection inside the stalled window: total pause, count and the
+   * longest kind. Tells a collector pause from synchronous module loading
+   * (prod 2026-12-15: two 2.1-2.6 s stalls 5 and 8 minutes after boot, RSS
+   * +350 MB, 110k minor faults, no GC evidence either way).
+   */
+  gcMs?: number;
+  gcCount?: number;
+  gcLongest?: string;
+}
+
+interface GcEvent {
+  endedAt: number;
+  durationMs: number;
+  kind: string;
+}
+
+const MAX_GC_EVENTS = 64;
+
+function gcKindName(kind: number | undefined): string {
+  switch (kind) {
+    case constants.NODE_PERFORMANCE_GC_MAJOR:
+      return "major";
+    case constants.NODE_PERFORMANCE_GC_MINOR:
+      return "minor";
+    case constants.NODE_PERFORMANCE_GC_INCREMENTAL:
+      return "incremental";
+    case constants.NODE_PERFORMANCE_GC_WEAKCB:
+      return "weak-callbacks";
+    default:
+      return "unknown";
+  }
+}
+
+/** Collector pauses overlapping [fromMs, toMs] (wall clock). */
+export function summarizeGcBetween(
+  events: GcEvent[],
+  fromMs: number,
+  toMs: number,
+): Pick<RendererCpuSample, "gcMs" | "gcCount" | "gcLongest"> {
+  const within = events.filter(
+    (event) =>
+      event.endedAt >= fromMs && event.endedAt - event.durationMs <= toMs,
+  );
+  if (within.length === 0) {
+    return { gcMs: 0, gcCount: 0 };
+  }
+  const longest = within.reduce((a, b) =>
+    b.durationMs > a.durationMs ? b : a,
+  );
+  return {
+    gcMs: Math.round(within.reduce((sum, e) => sum + e.durationMs, 0)),
+    gcCount: within.length,
+    gcLongest: `${longest.kind} ${String(Math.round(longest.durationMs))} ms`,
+  };
+}
+
+function observeGc(events: GcEvent[]): (() => void) | undefined {
+  try {
+    const timeOrigin = performance.timeOrigin;
+    const record = (list: { getEntries: () => PerformanceEntry[] }): void => {
+      for (const entry of list.getEntries()) {
+        const detail: { kind?: number } | undefined =
+          "detail" in entry && typeof entry.detail === "object"
+            ? (entry.detail ?? undefined)
+            : undefined;
+        events.push({
+          endedAt: Math.round(timeOrigin + entry.startTime + entry.duration),
+          durationMs: entry.duration,
+          kind: gcKindName(detail?.kind),
+        });
+        if (events.length > MAX_GC_EVENTS) {
+          events.shift();
+        }
+      }
+    };
+    const observer = new PerformanceObserver((list) => record(list));
+    observer.observe({ entryTypes: ["gc"] });
+    // The observer's callback is queued behind the stalled loop: take the
+    // records on each tick so the stall's own pauses are already in.
+    return () => record({ getEntries: () => observer.takeRecords() });
+  } catch {
+    // Runtimes without gc performance entries report no collector evidence.
+    return undefined;
+  }
 }
 
 function readRendererThread(): ReturnType<typeof parseThreadSchedstat> {
@@ -153,6 +239,8 @@ export function startRendererStallMonitor(
   let previousThread = readRendererThread();
   let previousThreadCpu = process.threadCpuUsage?.();
   let previousHost = readRendererHost();
+  const gcEvents: GcEvent[] = [];
+  const flushGc = observeGc(gcEvents);
   current.timer = setInterval(() => {
     const now = performance.now();
     const wallNow = Date.now();
@@ -175,6 +263,7 @@ export function startRendererStallMonitor(
     previousHost = host;
     const stall = recordRendererTick(wallNow, elapsedMs, inFlight);
     if (stall) {
+      flushGc?.();
       const threadDelta = threadSchedulerDelta(threadBefore, thread);
       // On kernels without paravirtual time accounting, schedstat can count
       // stolen time as thread CPU. Include the same window's host and thread
@@ -202,6 +291,9 @@ export function startRendererStallMonitor(
         fsReads: usage.fsRead - usageBefore.fsRead,
         rssMb: Math.round(rssBytes / 1_048_576),
         rssDeltaMb: Math.round((rssBytes - rssBefore) / 1_048_576),
+        ...(flushGc
+          ? summarizeGcBetween(gcEvents, stall.startedAt, stall.endedAt)
+          : {}),
       });
     }
   }, TICK_MS);

@@ -5,6 +5,7 @@ import {
   rendererStallsBetween,
   resetRendererStallsForTests,
   startRendererStallMonitor,
+  summarizeGcBetween,
 } from "./renderer-stalls";
 
 describe("renderer stalls", () => {
@@ -105,5 +106,22 @@ describe("renderer stalls", () => {
     const stalls = rendererStallsBetween(0, 1_000_000);
     expect(stalls).toHaveLength(8);
     expect(stalls[0]?.startedAt).toBe(20_100);
+  });
+
+  it("sums the collector pauses that overlap a stall and names the longest", () => {
+    const events = [
+      { endedAt: 500, durationMs: 40, kind: "minor" },
+      { endedAt: 5_000, durationMs: 300, kind: "major" },
+      { endedAt: 5_800, durationMs: 20, kind: "minor" },
+    ];
+    expect(summarizeGcBetween(events, 4_000, 6_000)).toEqual({
+      gcMs: 320,
+      gcCount: 2,
+      gcLongest: "major 300 ms",
+    });
+    expect(summarizeGcBetween(events, 1_000, 2_000)).toEqual({
+      gcMs: 0,
+      gcCount: 0,
+    });
   });
 });

@@ -82,9 +82,19 @@ describe("deleted thread attachment document navigation", () => {
     expect(
       isStaleDeletedAttachmentNavigation(
         "attachment-thread-deleted",
-        navRequest({ headers: { "sec-fetch-user": null } }),
+        navRequest({
+          headers: { "sec-fetch-user": null, "sec-fetch-site": "cross-site" },
+        }),
       ),
     ).toBe(false);
+    // A same-origin navigation a page script started (no user activation) is
+    // still a person following a link to a vanished file.
+    expect(
+      isStaleDeletedAttachmentNavigation(
+        "attachment-thread-deleted",
+        navRequest({ headers: { "sec-fetch-user": null } }),
+      ),
+    ).toBe(true);
     expect(
       isStaleDeletedAttachmentNavigation(
         "attachment-thread-deleted",

@@ -217,7 +217,12 @@ function isUserOpenedAttachmentDocument(request: Request): boolean {
   return (
     request.headers.get("sec-fetch-mode") === "navigate" &&
     request.headers.get("sec-fetch-dest") === "document" &&
-    request.headers.get("sec-fetch-user") === "?1" &&
+    // A tab the person opened (user activation) or a same-origin navigation a
+    // script of our own page started without activation (prod 2026-12-15: a
+    // .webp opened from a cookie-carrying session, no referrer, no stored
+    // record). Both are a person following a link to a vanished file.
+    (request.headers.get("sec-fetch-user") === "?1" ||
+      request.headers.get("sec-fetch-site") === "same-origin") &&
     request.headers.get("referer") === null &&
     !(requestUrl?.searchParams.has(DOWNLOAD_NAME_PARAM) ?? false) &&
     !request.headers.has("range")
