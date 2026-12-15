@@ -32,6 +32,11 @@ import { takeNewestUnseenMail } from "@/messenger/system-mailbox/imap-ops";
 
 import type { ProviderResult } from "./types";
 
+/** Bounded cause text for a failed provider read, so the status names why. */
+export function failureCause(error: Error): string {
+  return `${error.name}: ${error.message}`.slice(0, 200);
+}
+
 const BASE = "https://api-dashboard.search.brave.com";
 const CODE_WAIT_MS = 120_000;
 const CODE_POLL_MS = 4_000;
@@ -550,9 +555,9 @@ export async function readBraveDashboard(
   for (let attempt = 0; attempt < 2; attempt += 1) {
     if (!cache.session) {
       cache.pending ??= signIn(deps, credentials)
-        .catch((): LoginResult => ({
+        .catch((error: Error): LoginResult => ({
           session: null,
-          reason: "Brave sign-in request failed",
+          reason: `Brave sign-in request failed (${failureCause(error)})`,
         }))
         .finally(() => {
           cache.pending = null;
@@ -564,13 +569,23 @@ export async function readBraveDashboard(
       }
       cache.session = login.session;
     }
-    const reading = await readDashboard(deps, cache.session).catch(() => null);
+    let readFailure: Error | null = null;
+    const reading = await readDashboard(deps, cache.session).catch(
+      (error: Error) => {
+        readFailure = error;
+        return null;
+      },
+    );
     if (reading === "signed-out") {
       cache.session = null;
       continue;
     }
     if (reading === null) {
-      return { status: "failed", reason: "Brave dashboard request failed" };
+      const cause = readFailure ? ` (${failureCause(readFailure)})` : "";
+      return {
+        status: "failed",
+        reason: `Brave dashboard request failed${cause}`,
+      };
     }
     return { status: "ok", reading };
   }
@@ -608,7 +623,7 @@ export function liveBraveDeps(): BraveDeps | null {
       const mail = await takeNewestUnseenMail(mailbox.imap, {
         fromIncludes: "brave.com",
         notBefore,
-      }).catch(() => null);
+      });
       return mail ? mail.bodyText : null;
     },
     hasher: argon2Hasher,

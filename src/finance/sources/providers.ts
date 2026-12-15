@@ -39,6 +39,7 @@ import {
   type BraveCredentials,
   type BraveDeps,
   braveReadingToResult,
+  failureCause,
   liveBraveDeps,
   readBraveDashboard,
 } from "./brave-dashboard";
@@ -333,13 +334,14 @@ const gab: ProviderAdapter = {
         url: url.toString(),
         method: "GET",
         headers: bearer(apiKey),
-      }).catch(() => null);
-      if (result?.status !== 200) {
+      }).catch((error: Error) => failureCause(error));
+      if (typeof result === "string" || result.status !== 200) {
         return {
           spend: null,
-          reason: result
-            ? `Gab usage unavailable (HTTP ${result.status})`
-            : "Gab usage request failed",
+          reason:
+            typeof result === "string"
+              ? `Gab usage request failed (${result})`
+              : `Gab usage unavailable (HTTP ${result.status})`,
         };
       }
       const parsed = gabUsageSchema.safeParse(result.json);

@@ -231,6 +231,17 @@ describe("Brave sign-in flow", () => {
     expect(paused.status === "failed" ? paused.reason : "").toContain("paused");
   });
 
+  it("names the cause when reading the code mail fails", async () => {
+    const run = script({
+      fetchCodeMail: () => Promise.reject(new Error("IMAP connection refused")),
+    });
+    const failed = await readBraveDashboard(run.deps, credentials);
+    expect(failed.status).toBe("failed");
+    expect(failed.status === "failed" ? failed.reason : "").toContain(
+      "IMAP connection refused",
+    );
+  });
+
   it("reports rejected credentials without leaking them", async () => {
     const run = script({
       web: (request) =>
