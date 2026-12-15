@@ -115,6 +115,10 @@ export const translations: typeof enTranslations = {
           "Une erreur s'est produite lors de la récupération de l'URL",
         detail: "Erreur de récupération : {{message}}",
       },
+      hostedRestricted:
+        "La version hébergée se limite aux pages publiques. Si vous avez les droits nécessaires, ouvrez la page dans le navigateur de [votre propre instance]({{url}}).",
+      hostedBrowserHint:
+        "Essayez d’ouvrir la page dans le navigateur de [votre propre instance]({{url}}).",
       scraperUnavailable:
         "Le service n’a pas pu charger cette page. Réessayez plus tard ou utilisez une autre source.",
       target: {

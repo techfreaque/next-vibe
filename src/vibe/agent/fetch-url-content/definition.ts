@@ -105,7 +105,7 @@ const { GET } = createEndpoint({
 
       // === RESPONSE FIELDS ===
       message: responseField(scopedTranslation, {
-        type: WidgetType.TEXT,
+        type: WidgetType.MARKDOWN,
         label: "get.response.message.title" as const,
         columns: 12,
         schema: z.string(),

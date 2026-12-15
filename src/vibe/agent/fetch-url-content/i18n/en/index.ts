@@ -112,6 +112,10 @@ export const translations = {
         // detail placeholder lives here instead of leaking into those labels.
         detail: "Fetch Error: {{message}}",
       },
+      hostedRestricted:
+        "Hosted fetch is limited to public pages. For work you’re authorized to do, open the page in the browser on [your self-hosted instance]({{url}}).",
+      hostedBrowserHint:
+        "You can try opening the page in the browser on [your self-hosted instance]({{url}}).",
       scraperUnavailable:
         "The service could not fetch this page. Try again later or use another source.",
       target: {

@@ -114,6 +114,10 @@ export const translations: typeof enTranslations = {
         // detail placeholder lives here instead of leaking into those labels.
         detail: "Erro na consulta: {{message}}",
       },
+      hostedRestricted:
+        "O serviço hospedado só abre páginas públicas. Se você tiver autorização, abra a página pelo navegador da [sua própria instância]({{url}}).",
+      hostedBrowserHint:
+        "Tente abrir a página pelo navegador da [sua própria instância]({{url}}).",
       scraperUnavailable:
         "O serviço não conseguiu consultar esta página. Tente mais tarde ou use outra fonte.",
       target: {

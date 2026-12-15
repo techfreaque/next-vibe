@@ -117,6 +117,10 @@ export const translations: typeof enTranslations = {
         // detail placeholder lives here instead of leaking into those labels.
         detail: "Errore di arresto: {{message}}",
       },
+      hostedRestricted:
+        "Il servizio ospitato apre solo pagine pubbliche. Se hai l’autorizzazione, apri la pagina nel browser della [tua istanza]({{url}}).",
+      hostedBrowserHint:
+        "Prova ad aprire la pagina nel browser della [tua istanza]({{url}}).",
       scraperUnavailable:
         "Il servizio non è riuscito a caricare la pagina. Riprova più tardi o usa un’altra fonte.",
       target: {

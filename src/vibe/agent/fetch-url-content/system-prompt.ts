@@ -2,15 +2,13 @@
 import "server-only";
 
 import { coreEnv } from "next-vibe/core/env";
-import { canonicalPageUrl } from "next-vibe/core/i18n/core/metadata";
 import { VibeMode } from "next-vibe/env/env-util";
 
 import type {
   SystemPromptFragment,
   SystemPromptServerParams,
 } from "../ai-stream/system-prompt/types";
-
-const SELF_HOST_PAGE_PATH = "story/self-host";
+import { selfHostPageUrl } from "./self-host-guidance";
 
 /**
  * Returns true only when web tools execute on the hosted cloud servers:
@@ -42,8 +40,8 @@ export function buildHostedWebToolsHint(
   if (!isHostedWebToolExecution(params, vibeMode)) {
     return null;
   }
-  const selfHostUrl = canonicalPageUrl(params.locale, SELF_HOST_PAGE_PATH);
-  return `Hosted web tools (fetch, scrape, browser) run from our servers. Do not use them to access, test, scan or extract data from systems the user does not own or is not authorized to test. For security testing or work against third-party systems, tell the user to use the local version of unbottled (self-hosted, runs tools from their own machine) and link ${selfHostUrl}. When a task is blocked by a logged-in site or a download hosted web tools cannot do, you may suggest the local version (it has its own browser the user can sign into) and link ${selfHostUrl}.`;
+  const selfHostUrl = selfHostPageUrl(params.locale);
+  return `Hosted web tools (fetch, scrape, browser) run from our servers. Use hosted fetch for public pages. It filters third-party sign-in and admin pages, keyed database APIs, scheduled-job endpoints, recon probes, and people-search or profile aggregation. When fetch returns a self-hosting link, share it with the user for work they are authorized to do. Do not retry a filtered request through another hosted tool. The self-hosted browser runs on the user's own infrastructure. Link ${selfHostUrl}.`;
 }
 
 // ─── Fragment ──────────────────────────────────────────────────────────────────

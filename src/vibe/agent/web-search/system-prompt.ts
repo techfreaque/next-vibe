@@ -7,6 +7,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { promptToolFilter } from "../ai-stream/system-prompt/tool-availability";
 import type { SystemPromptFragment } from "../ai-stream/system-prompt/types";
+import { BROWSER_NEW_PAGE_ALIAS } from "../browser/new-page/constants";
 import { DESCRIBE_IMAGE_ALIAS } from "../describe-image/constants";
 import { FETCH_URL_SHORT_ALIAS } from "../fetch-url-content/constants";
 import { RUN_CODE_ALIAS } from "../run-code/constants";
@@ -68,10 +69,10 @@ export const webFragment: SystemPromptFragment = {
 Use these target arguments inside \`input\` when calling \`execute-tool\`:
 ${toolLines.join("\n")}`);
 
-    if (hasBrowser) {
+    if (hasBrowser && mayCall(BROWSER_NEW_PAGE_ALIAS)) {
       lines.push(`
 
-You have full browser automation. \`tool-help query=browser\` lists all tools; \`tool-help query=browser-<toolname>\` gives full schema.`);
+Use \`${BROWSER_NEW_PAGE_ALIAS}\` for JavaScript-heavy or interactive pages. \`tool-help query=browser\` lists the browser tools.`);
     } else if (vibeMode === VibeMode.CLOUD) {
       lines.push(`
 For JS-heavy sites or interactive pages, the local version of unbottled includes full browser automation.`);

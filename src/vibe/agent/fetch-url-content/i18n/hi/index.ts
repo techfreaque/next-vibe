@@ -111,6 +111,10 @@ export const translations: typeof enTranslations = {
         // detail placeholder lives here instead of leaking into those labels.
         detail: "फ़ेच एरर: {{message}}",
       },
+      hostedRestricted:
+        "होस्ट किए गए संस्करण से सिर्फ़ सार्वजनिक पेज खोले जा सकते हैं। अगर आपके पास अनुमति है, तो [अपने सर्वर पर चल रहे इंस्टेंस]({{url}}) के ब्राउज़र में पेज खोलें।",
+      hostedBrowserHint:
+        "[अपने सर्वर पर चल रहे इंस्टेंस]({{url}}) के ब्राउज़र में पेज खोलकर देखें।",
       scraperUnavailable:
         "यह पेज लोड नहीं हो सका। बाद में फिर कोशिश करें या किसी दूसरे स्रोत का इस्तेमाल करें।",
       target: {

@@ -730649,7 +730649,7 @@
           "schemaType": "primitive"
         },
         "message": {
-          "type": "text",
+          "type": "markdown",
           "label": "Message",
           "columns": 12,
           "schema": {
@@ -1044463,6 +1044463,30 @@
           "label": "Scrappey API key",
           "description": "Scrappey API key",
           "placeholder": "your-scrappey-key",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "SCRAPINGBEE_API_KEY": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Optional ScrapingBee key for public-page fetch failover",
+          "description": "Optional ScrapingBee key for public-page fetch failover",
+          "placeholder": "your-scrapingbee-key",
           "columns": 12,
           "schema": {
             "def": {

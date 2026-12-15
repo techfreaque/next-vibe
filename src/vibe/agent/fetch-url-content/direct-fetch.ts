@@ -19,10 +19,46 @@ import { isIP } from "node:net";
 
 import { fetchPublicUrl } from "next-vibe/core/utils/ssrf-guard";
 
+import { looksLikeBotChallenge } from "./direct-first";
+import { hostedFetchBlock } from "./hosted-policy";
+
 /** Product token sites can address in robots.txt. */
 export const DIRECT_FETCH_ROBOTS_TOKEN = "unbottled-fetch";
 
 export const DIRECT_FETCH_USER_AGENT = `Mozilla/5.0 (compatible; ${DIRECT_FETCH_ROBOTS_TOKEN}/1.0; +https://unbottled.ai)`;
+
+/** Refuse redirects we can see before handing the input to a remote renderer. */
+export async function hostedRenderRedirectBlocked(
+  url: string,
+  fetchImpl: typeof globalThis.fetch,
+): Promise<boolean> {
+  let blocked = false;
+  try {
+    const response = await fetchPublicUrl(
+      url,
+      fetchImpl,
+      {
+        method: "HEAD",
+        credentials: "omit",
+        headers: { "User-Agent": DIRECT_FETCH_USER_AGENT },
+        signal: AbortSignal.timeout(3_000),
+      },
+      ({ refusal }) => {
+        blocked ||=
+          refusal === "URL must not point to a private or loopback address";
+      },
+      (hop) => {
+        blocked ||= hostedFetchBlock(hop) !== null;
+        return !blocked;
+      },
+    );
+    void response?.body?.cancel().catch(() => undefined);
+  } catch {
+    // A site may require GET or answer only to the renderer. The original URL
+    // and the renderer's reported final URL are still checked separately.
+  }
+  return blocked;
+}
 
 /**
  * Page body cap. The HTML converter handles a 9 MB page within its budget
@@ -48,6 +84,7 @@ export type DirectLaneOutcome =
   | "robots-disallowed"
   | "robots-unavailable"
   | "ssrf-refused"
+  | "policy-blocked"
   | "http-status"
   | "unsupported-content-type"
   | "too-large"
@@ -196,7 +233,7 @@ export function robotsAllows(
   return best?.allow ?? true;
 }
 
-async function readBounded(
+export async function readBoundedResponse(
   response: Response,
   maxBytes: number,
 ): Promise<
@@ -298,13 +335,20 @@ export async function fetchDirect(
 
     let hops = 0;
     // oxlint-disable-next-line restricted/no-raw-fetch -- external API: the requested page, after both scraper lanes failed (SSRF-guarded)
-    const response = await fetchPublicUrl(url, fetchImpl, init, (outcome) => {
-      hops = outcome.redirectHops;
-      recordRefusal(outcome);
-    });
+    let restricted = false;
+    const response = await fetchPublicUrl(
+      url,
+      fetchImpl,
+      init,
+      (outcome) => {
+        hops = outcome.redirectHops;
+        recordRefusal(outcome);
+      },
+      (hop) => !(restricted = hostedFetchBlock(hop) !== null),
+    );
     evidence.redirectHops = hops;
     if (!response) {
-      return finish("ssrf-refused");
+      return finish(restricted ? "policy-blocked" : "ssrf-refused");
     }
     evidence.status = response.status;
     const contentType = response.headers.get("content-type");
@@ -318,7 +362,7 @@ export async function fetchDirect(
       await response.body?.cancel().catch(() => undefined);
       return finish("unsupported-content-type");
     }
-    const body = await readBounded(response, DIRECT_FETCH_MAX_BYTES);
+    const body = await readBoundedResponse(response, DIRECT_FETCH_MAX_BYTES);
     if (body.tooLarge) {
       evidence.bodyBytes = body.bytes;
       return finish("too-large");
@@ -327,6 +371,9 @@ export async function fetchDirect(
     const html = decodeBody(body.data, contentType);
     if (html.trim() === "") {
       return finish("empty");
+    }
+    if (looksLikeBotChallenge(html)) {
+      return finish("bot-challenge");
     }
     evidence.outcome = "recovered";
     evidence.elapsedMs = Math.round(performance.now() - startedAt);
@@ -376,6 +423,7 @@ async function checkRobots(
     ({ refusal }) => {
       evidence.refusal = refusal ?? undefined;
     },
+    (hop) => hostedFetchBlock(hop) === null,
   );
   if (!robots) {
     return "ssrf-refused";
@@ -387,7 +435,7 @@ async function checkRobots(
     return "robots-unavailable";
   }
   if (robots.status >= 200 && robots.status < 300) {
-    const body = await readBounded(robots, ROBOTS_MAX_BYTES);
+    const body = await readBoundedResponse(robots, ROBOTS_MAX_BYTES);
     // Past the parse limit RFC 9309 lets us use what was read; a bounded
     // reader drops it, so an oversized file counts as unavailable.
     if (body.tooLarge) {
@@ -489,13 +537,20 @@ export async function fetchDirectFile(
     }
     let hops = 0;
     // oxlint-disable-next-line restricted/no-raw-fetch -- external API: the requested file (SSRF-guarded)
-    const response = await fetchPublicUrl(url, fetchImpl, init, (outcome) => {
-      hops = outcome.redirectHops;
-      evidence.refusal = outcome.refusal ?? undefined;
-    });
+    let restricted = false;
+    const response = await fetchPublicUrl(
+      url,
+      fetchImpl,
+      init,
+      (outcome) => {
+        hops = outcome.redirectHops;
+        evidence.refusal = outcome.refusal ?? undefined;
+      },
+      (hop) => !(restricted = hostedFetchBlock(hop) !== null),
+    );
     evidence.redirectHops = hops;
     if (!response) {
-      return finish("ssrf-refused");
+      return finish(restricted ? "policy-blocked" : "ssrf-refused");
     }
     evidence.status = response.status;
     const contentType = response.headers.get("content-type");
@@ -504,7 +559,7 @@ export async function fetchDirectFile(
       await response.body?.cancel().catch(() => undefined);
       return finish("http-status");
     }
-    const body = await readBounded(response, maxBytes);
+    const body = await readBoundedResponse(response, maxBytes);
     if (body.tooLarge) {
       evidence.bodyBytes = body.bytes;
       return finish("too-large");

@@ -374706,7 +374706,7 @@
           "schemaType": "primitive"
         },
         "message": {
-          "type": "text",
+          "type": "markdown",
           "label": "Messaggio",
           "columns": 12,
           "schema": {

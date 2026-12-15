@@ -1,0 +1,157 @@
+import "server-only";
+
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import type { EndpointLogger } from "next-vibe/logger/types";
+import { requestReceiptRedisConnection } from "next-vibe/realtime/server/request-receipts";
+import { z } from "zod";
+
+import { isHostedFetch } from "./hosted-policy";
+
+export const SCRAPPEY_API_URL = "https://publisher.scrappey.com/api/v1";
+export const SCRAPINGBEE_API_URL = "https://app.scrapingbee.com/api/v1";
+// Redis expires these keys in its background expiry cycle, including idle keys.
+const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+const REQUEST_ID = /^[a-z\d._:-]{1,128}$/i;
+const storageSchema = z.object({
+  ownerType: z.enum(["user", "lead"]),
+  ownerId: z.uuid(),
+  requestedAt: z.number().int(),
+});
+type Receipt = z.infer<typeof storageSchema>;
+
+const PROVIDERS = [
+  {
+    name: "scrappey",
+    api: SCRAPPEY_API_URL,
+    requestIdHeader: "x-request-id",
+  },
+  {
+    name: "scrapingbee",
+    api: SCRAPINGBEE_API_URL,
+    requestIdHeader: "spb-request-id",
+  },
+] as const;
+type Provider = (typeof PROVIDERS)[number]["name"];
+const pendingScrappeyReceipts = new WeakMap<
+  Response,
+  (sessionId: string | undefined) => Promise<void>
+>();
+
+function receiptKey(provider: Provider, requestId: string): string {
+  return `fetch-provider-receipt:${provider}:${requestId}`;
+}
+
+/** Scrappey creates a temporary session per call and may omit tracing headers. */
+export async function recordScrappeySessionReceipt(
+  response: Response,
+  sessionId: string | undefined,
+): Promise<void> {
+  const recordSession = pendingScrappeyReceipts.get(response);
+  pendingScrappeyReceipts.delete(response);
+  await recordSession?.(sessionId);
+}
+
+/** Internal lookup when a provider supplies its request identifier. */
+export async function findFetchProviderReceipt(
+  provider: Provider,
+  requestId: string,
+): Promise<Receipt | null> {
+  const connection = requestReceiptRedisConnection();
+  if (!connection || !REQUEST_ID.test(requestId)) {
+    return null;
+  }
+  try {
+    const value = await (await connection).get(receiptKey(provider, requestId));
+    return value
+      ? (storageSchema.safeParse(JSON.parse(value)).data ?? null)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export function withFetchProviderReceipts(
+  fetchImpl: typeof globalThis.fetch,
+  user: JwtPayloadType | undefined,
+  logger: EndpointLogger,
+  incognito: boolean,
+): typeof globalThis.fetch {
+  if (!isHostedFetch() || !user) {
+    return fetchImpl;
+  }
+  const recordableOwner =
+    user.isPublic || incognito
+      ? { ownerType: "lead", ownerId: user.leadId }
+      : { ownerType: "user", ownerId: user.id };
+  return Object.assign(
+    async (
+      input: Parameters<typeof globalThis.fetch>[0],
+      init?: RequestInit,
+    ): Promise<Response> => {
+      const address =
+        typeof input === "string"
+          ? input
+          : input instanceof URL
+            ? input.href
+            : input.url;
+      const api = URL.parse(address);
+      const provider =
+        api &&
+        PROVIDERS.find(
+          ({ api: endpoint }) => api.origin + api.pathname === endpoint,
+        );
+      const supplierCall =
+        provider?.name === "scrappey"
+          ? init?.method === "POST"
+          : provider?.name === "scrapingbee" &&
+            new Headers(init?.headers).has("authorization");
+      if (!provider || !supplierCall) {
+        return fetchImpl(input, init);
+      }
+      const connection = requestReceiptRedisConnection();
+      if (!connection) {
+        return new Response(null, { status: 503 });
+      }
+      const requestedAt = Date.now();
+      const response = await fetchImpl(input, init);
+      const saveReceipt = async (
+        id: string | null | undefined,
+      ): Promise<void> => {
+        if (!id || !REQUEST_ID.test(id)) {
+          logger.warn("Fetch provider returned no request identifier", {
+            provider: provider.name,
+          });
+          return;
+        }
+        try {
+          const redis = await connection;
+          const value = JSON.stringify({ ...recordableOwner, requestedAt });
+          await redis.set(
+            receiptKey(provider.name, id),
+            value,
+            "PXAT",
+            requestedAt + RETENTION_MS,
+            "NX",
+          );
+        } catch {
+          logger.error("Fetch provider receipt could not be stored", {
+            provider: provider.name,
+          });
+        }
+      };
+      const requestId = response.headers.get(provider.requestIdHeader);
+      if (
+        (!requestId || !REQUEST_ID.test(requestId)) &&
+        provider.name === "scrappey"
+      ) {
+        pendingScrappeyReceipts.set(response, (sessionId) =>
+          saveReceipt(sessionId ?? response.headers.get("cf-ray")),
+        );
+      } else {
+        await saveReceipt(requestId);
+      }
+      return response;
+    },
+    { preconnect: fetchImpl.preconnect },
+  );
+}

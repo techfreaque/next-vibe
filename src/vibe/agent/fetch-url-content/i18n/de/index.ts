@@ -112,6 +112,10 @@ export const translations: typeof enTranslations = {
         description: "Beim Abrufen der URL ist ein Fehler aufgetreten",
         detail: "Abruffehler: {{message}}",
       },
+      hostedRestricted:
+        "Die gehostete Version ruft nur öffentliche Seiten ab. Wenn du dazu berechtigt bist, kannst du die Seite im Browser [deiner eigenen Instanz]({{url}}) öffnen.",
+      hostedBrowserHint:
+        "Versuch es mit dem Browser auf [deiner eigenen Instanz]({{url}}).",
       scraperUnavailable:
         "Der Dienst konnte die Seite nicht laden. Versuch es später erneut oder nutze eine andere Quelle.",
       target: {

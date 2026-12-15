@@ -41,6 +41,10 @@ describe("request receipts", () => {
       contentLength: 17_681_374,
       elapsedMs: 20_774,
       at: 1,
+      appCompleted: null,
+      responseStatus: null,
+      responseBytes: null,
+      ttfbMs: null,
     });
   });
 

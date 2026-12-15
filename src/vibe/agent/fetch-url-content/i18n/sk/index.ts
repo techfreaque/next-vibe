@@ -113,6 +113,10 @@ export const translations: typeof enTranslations = {
         // detail placeholder lives here instead of leaking into those labels.
         detail: "Chyba pri načítaní: {{message}}",
       },
+      hostedRestricted:
+        "Hostovaná služba otvára len verejné stránky. Ak na to máš povolenie, otvor stránku v prehliadači [vlastnej inštancie]({{url}}).",
+      hostedBrowserHint:
+        "Skús stránku otvoriť v prehliadači [vlastnej inštancie]({{url}}).",
       scraperUnavailable:
         "Službe sa nepodarilo načítať túto stránku. Skúste to neskôr alebo použite iný zdroj.",
       target: {

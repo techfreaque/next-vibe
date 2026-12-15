@@ -5,15 +5,8 @@
  */
 import type { FetchLaneMemory, ScrapeAttempt } from "./repository";
 
-export type FetchUrlSupplierReceipt = {
-  mode: "browser" | "request";
-  requestId?: string;
-  edgeId?: string;
-  sessionId?: string;
-};
-
 export interface FetchUrlTurnTiming {
-  winningLane?: "browser" | "request" | "direct";
+  winningLane?: "browser" | "request" | "direct" | "scrapingbee";
   /** Remembered lane decision that shaped the lane order of this fetch. */
   laneMemory: FetchLaneMemory;
   /** Whole fetch measured in our process. */
@@ -28,13 +21,12 @@ export interface FetchUrlTurnTiming {
   supplierTransitMs?: number;
   /** Anti-bot vendor the supplier detected in front of the target. */
   supplierAntibotProvider?: string;
-  /** Supplier identifiers for diagnostics only. */
-  supplierReceipt?: FetchUrlSupplierReceipt;
-  alternateSupplierReceipt?: FetchUrlSupplierReceipt;
   /** The site answered with this refusal status instead of the page. */
   siteRefusalStatus?: number;
   /** Our server's direct fetch of the site after both scraper lanes failed. */
   directLaneMs?: number;
+  /** Time spent in the optional render provider. */
+  scrapingBeeMs?: number;
   /** The lane that did not deliver the page, if one ran. */
   otherLane?: {
     mode: "browser" | "request";
@@ -70,22 +62,6 @@ export function takeFetchUrlTurnTiming(
   return timing;
 }
 
-function supplierReceipt(
-  attempt: ScrapeAttempt | undefined,
-): FetchUrlSupplierReceipt | undefined {
-  return attempt &&
-    (attempt.proxyRequestId ||
-      attempt.proxyEdgeRequestId ||
-      attempt.proxySessionId)
-    ? {
-        mode: attempt.mode,
-        requestId: attempt.proxyRequestId,
-        edgeId: attempt.proxyEdgeRequestId,
-        sessionId: attempt.proxySessionId,
-      }
-    : undefined;
-}
-
 /**
  * Record whose time one fetch-url call spent: scraper supplier, our direct
  * fetch of the site, or our own work. Every lane path of the tool (page
@@ -107,6 +83,7 @@ export function recordFetchLaneTiming(params: {
   laneMemory: FetchLaneMemory | undefined;
   cacheLookupMs: number;
   directLaneMs: number | undefined;
+  scrapingBeeMs?: number;
   siteRefusalStatus?: number;
 }): void {
   const {
@@ -118,6 +95,7 @@ export function recordFetchLaneTiming(params: {
     laneMemory,
     cacheLookupMs,
     directLaneMs,
+    scrapingBeeMs = 0,
     siteRefusalStatus,
   } = params;
   if (!toolCallId) {
@@ -133,10 +111,11 @@ export function recordFetchLaneTiming(params: {
       winningLane,
       laneMemory: laneMemory ?? "none",
       fetchMs,
-      ownMs: Math.max(0, fetchMs - (directLaneMs ?? 0)),
+      ownMs: Math.max(0, fetchMs - (directLaneMs ?? 0) - scrapingBeeMs),
       waitBeforeWinningLaneMs: 0,
       siteRefusalStatus,
       directLaneMs,
+      scrapingBeeMs,
     });
     return;
   }
@@ -164,7 +143,10 @@ export function recordFetchLaneTiming(params: {
     winningLane,
     laneMemory: laneMemory ?? "none",
     fetchMs,
-    ownMs: Math.max(0, fetchMs - scraperSpanMs - (directLaneMs ?? 0)),
+    ownMs: Math.max(
+      0,
+      fetchMs - scraperSpanMs - (directLaneMs ?? 0) - scrapingBeeMs,
+    ),
     waitBeforeWinningLaneMs: Math.max(0, laneStartMs - cacheLookupMs),
     supplierMs: lane.proxyReportedElapsedMs,
     supplierTransitMs:
@@ -172,10 +154,9 @@ export function recordFetchLaneTiming(params: {
         ? undefined
         : Math.max(0, lane.elapsedMs - lane.proxyReportedElapsedMs),
     supplierAntibotProvider: lane.supplierAntibotProvider,
-    supplierReceipt: supplierReceipt(lane),
-    alternateSupplierReceipt: supplierReceipt(loser),
     siteRefusalStatus,
     directLaneMs,
+    scrapingBeeMs,
     otherLane: loser && {
       mode: loser.mode,
       outcome: loser.cancelledByHedge ? "cancelled" : "failed",

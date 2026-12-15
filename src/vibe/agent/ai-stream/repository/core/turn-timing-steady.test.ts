@@ -637,8 +637,6 @@ it("counts a fetch-url call spent at the scraping supplier", () => {
       waitBeforeWinningLaneMs: 1,
       supplierMs: 17_094,
       supplierTransitMs: 2_642,
-      supplierReceipt: { mode: "browser", requestId: "fixture-scrappey-receipt" },
-      alternateSupplierReceipt: { mode: "request", sessionId: "fixture-alternate-session" },
       directLaneMs,
       otherLane: { mode: "request", outcome: "failed" },
     });
@@ -670,8 +668,6 @@ it("counts a fetch-url call spent at the scraping supplier", () => {
       "openuncensored",
       undefined,
     );
-    expect(JSON.stringify(timing.snapshot())).not.toContain("fixture-scrappey-receipt");
-    expect(JSON.stringify(timing.snapshot())).not.toContain("fixture-alternate-session");
     return { warn, info };
   };
   // 19.7 s at Scrappey is inside its normal time (prod p50 23.6 s, p99 49.9 s).
@@ -691,10 +687,6 @@ it("counts a fetch-url call spent at the scraping supplier", () => {
       slowPhase: "tool-execution",
       slowCause: "fetch-url",
       upstreamMs: 51_892,
-      slowTurnTiming: expect.objectContaining({
-        fetchSupplierReceipt: { mode: "browser", requestId: "fixture-scrappey-receipt" },
-        fetchAlternateSupplierReceipt: { mode: "request", sessionId: "fixture-alternate-session" },
-      }),
     }),
   );
   // Our own HTML conversion taking most of the fetch stays a warning.

@@ -131,7 +131,9 @@ export const turnTimingSchema = z.object({
           /** Where the fetch time went: supplier vs our own processing. */
           lanes: z
             .object({
-              winningLane: z.enum(["browser", "request", "direct"]).optional(),
+              winningLane: z
+                .enum(["browser", "request", "direct", "scrapingbee"])
+                .optional(),
               laneMemory: z.enum([
                 "none",
                 "request-url",
@@ -148,6 +150,7 @@ export const turnTimingSchema = z.object({
               supplierAntibotProvider: z.string().optional(),
               siteRefusalStatus: z.number().int().optional(),
               directLaneMs: optionalMs,
+              scrapingBeeMs: optionalMs,
               otherLane: z
                 .object({
                   mode: z.enum(["browser", "request"]),

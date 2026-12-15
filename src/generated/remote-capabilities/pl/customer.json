@@ -374691,7 +374691,7 @@
           "schemaType": "primitive"
         },
         "message": {
-          "type": "text",
+          "type": "markdown",
           "label": "Wiadomość",
           "columns": 12,
           "schema": {

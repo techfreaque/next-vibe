@@ -1,9 +1,10 @@
-import { describe, expect, it, spyOn } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
+import { coreEnv } from "next-vibe/core/env";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
+import { VibeMode } from "next-vibe/env/env-util";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
-  hasReportedHttpRefusal,
   setHttpSecurityContext,
 } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -19,6 +20,24 @@ import {
   shouldRetryScrapeMode,
 } from "./repository";
 import { takeFetchUrlTurnTiming } from "./turn-timing-evidence";
+
+
+const originalMode = coreEnv.NEXT_PUBLIC_VIBE_MODE;
+const originalPrimary = agentEnv.SCRAPPEY_API_KEY;
+const originalSecondary = agentEnv.SCRAPINGBEE_API_KEY;
+
+beforeEach(() => {
+  coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.CLOUD;
+  agentEnv.SCRAPPEY_API_KEY = "scraper-test-key";
+  agentEnv.SCRAPINGBEE_API_KEY = undefined;
+  FetchUrlContentRepository.getFetchUrlService().clearScrappeyAccountHold();
+});
+
+afterEach(() => {
+  coreEnv.NEXT_PUBLIC_VIBE_MODE = originalMode;
+  agentEnv.SCRAPPEY_API_KEY = originalPrimary;
+  agentEnv.SCRAPINGBEE_API_KEY = originalSecondary;
+});
 
 /** A fresh Response per call: the fallback mode reads the body again. */
 function proxyResponse(makeResponse: () => Response): typeof fetch {
@@ -87,7 +106,6 @@ it("records the phases of a successful AI scrape with no persisted tool message"
             mode: "browser",
             elapsedMs: expect.any(Number),
             supplierElapsedMs: 19_932,
-            supplierRequestId: "fixture-supplier-request",
           }),
         ],
         returnedContentChars: 12,
@@ -346,7 +364,7 @@ describe("Scrappey proxy failures", () => {
         t,
         context,
       );
-      expect(blocked).toMatchObject({ success: false });
+      expect(blocked).toMatchObject({ success: true, isErrorResponse: true, data: { message: expect.stringContaining("story/self-host") } });
       expect(takeFetchUrlTurnTiming("direct-hold-failure")).toMatchObject({
         winningLane: undefined,
         fetchMs: expect.any(Number),
@@ -1129,7 +1147,7 @@ describe("Scrappey proxy failures", () => {
     });
   });
 
-  it("keeps the separate scraper request IDs and envelope statuses after a proxy refusal", async () => {
+  it("keeps separate envelope statuses after a proxy refusal", async () => {
     let attempts = 0;
     const result =
       await FetchUrlContentRepository.getFetchUrlService().fetchRawHtml(
@@ -1151,20 +1169,18 @@ describe("Scrappey proxy failures", () => {
     expect(result.scraperAttempts).toMatchObject([
       {
         mode: "browser",
-        proxyRequestId: "scrape-1",
         proxyBodyStatus: "failed",
         targetStatusCode: 407,
       },
       {
         mode: "request",
-        proxyRequestId: "scrape-2",
         proxyBodyStatus: "failed",
         solutionVerified: false,
       },
     ]);
   });
 
-  it("retries an HTTP 200 Scrappey failure and correlates both provider sessions", async () => {
+  it("retries an HTTP 200 Scrappey failure and keeps the outcomes without provider session IDs", async () => {
     const failedSession = "a38acee2-c175-40ef-a2e8-26c886b1e1b2";
     const servedSession = "c31d8154-0d23-4f49-b5d7-99b1d109865b";
     let calls = 0;
@@ -1214,8 +1230,6 @@ describe("Scrappey proxy failures", () => {
         startedAt: expect.any(String),
         upstreamStatus: 200,
         failureStage: "proxy-result",
-        proxyEdgeRequestId: "947fb8313e8fd6db-IAD",
-        proxySessionId: failedSession,
         proxyBodyStatus: "error",
         proxyErrorCode: "CODE-0010",
         proxyReportedElapsedMs: 4100,
@@ -1226,7 +1240,6 @@ describe("Scrappey proxy failures", () => {
         ok: true,
         startedAt: expect.any(String),
         upstreamStatus: 200,
-        proxySessionId: servedSession,
         proxyBodyStatus: "success",
         proxyReportedElapsedMs: 800,
       },
@@ -1234,6 +1247,8 @@ describe("Scrappey proxy failures", () => {
     const phases = JSON.stringify(result.scraperAttempts);
     expect(phases).not.toContain("fixture provider details");
     expect(phases).not.toContain("fixture verification page");
+    expect(phases).not.toContain(failedSession);
+    expect(phases).not.toContain(servedSession);
   });
 
   it("keeps the submitted command and bounded supplier error clues when both lanes return 500", async () => {
@@ -1508,7 +1523,6 @@ describe("Scrappey proxy failures", () => {
         upstreamStatus: 200,
         targetStatusCode,
         failureStage: "target-status",
-        proxyRequestId: "request-mode-fixture",
       });
       expect(result.scraperAttempts).toMatchObject([
         { mode: "browser", ok: false, targetStatusCode: 407 },
@@ -1813,8 +1827,9 @@ describe("Scrappey proxy failures", () => {
         );
         if (expectedStatus === undefined) {
           expect(result).toMatchObject({
-            success: false,
-            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+            success: true,
+            isErrorResponse: true,
+            data: { message: expect.stringContaining("story/self-host") },
           });
         } else {
           expect(result).toMatchObject({
@@ -1825,12 +1840,8 @@ describe("Scrappey proxy failures", () => {
         }
         expect(attempts).toBe(2);
         const lanes = takeFetchUrlTurnTiming(toolCallId);
-        if (fallback === "proxy-outage") {
-          expect(lanes).toMatchObject({
-            supplierReceipt: { mode: "browser", requestId: "browser-status-receipt" },
-            alternateSupplierReceipt: { mode: "request", requestId: "request-failure-receipt" },
-          });
-        }
+        expect(lanes).toBeDefined();
+        expect(JSON.stringify(lanes)).not.toContain("request-failure-receipt");
         expect(report).toHaveBeenCalledWith(
           "Fetch URL error",
           expect.objectContaining({
@@ -1945,8 +1956,9 @@ describe("Scrappey proxy failures", () => {
       );
       // No scraper headers anywhere: that is a supplier outage, still an error.
       expect(await fetchPage("third-guess")).toMatchObject({
-        success: false,
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        success: true,
+        isErrorResponse: true,
+        data: { message: expect.stringContaining("story/self-host") },
       });
       expect(reportError).toHaveBeenCalledWith(
         "Fetch URL error",
@@ -1999,17 +2011,16 @@ describe("Scrappey proxy failures", () => {
         rootlessToolExecutionContext(),
       );
       expect(result).toMatchObject({
-        success: false,
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        message:
-          "The service could not fetch this page. Try again later or use another source.",
+        success: true,
+        isErrorResponse: true,
+        data: { message: expect.stringContaining("story/self-host") },
       });
       // Both scraper lanes, then the direct lane's robots.txt, which answered
       // 500 here: RFC 9309 complete disallow, the page is never requested.
       expect(attempts).toBe(3);
       // The "Fetch URL error" row is the record; the HTTP layer adds no
       // "API Error" companion for it (prod zJjeV3HL).
-      expect(!result.success && hasReportedHttpRefusal(result)).toBe(true);
+      expect(result.success && result.isErrorResponse).toBe(true);
       expect(reportError).toHaveBeenCalledWith(
         "Fetch URL error",
         expect.objectContaining({
@@ -2024,7 +2035,6 @@ describe("Scrappey proxy failures", () => {
             expect.objectContaining({
               mode: "browser",
               proxyErrorCode: "CODE-0059",
-              proxySessionId: browserSession,
               targetStatusCode: 407,
               solutionVerified: false,
               upstreamStatus: 500,
@@ -2032,7 +2042,6 @@ describe("Scrappey proxy failures", () => {
             expect.objectContaining({
               mode: "request",
               proxyErrorCode: "CODE-0031",
-              proxySessionId: requestSession,
               solutionVerified: false,
               upstreamStatus: 500,
             }),
@@ -2170,9 +2179,9 @@ describe("Scrappey proxy failures", () => {
         context,
       );
       expect(disallowed).toMatchObject({
-        success: false,
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        message: expect.stringContaining("use another source"),
+        success: true,
+        isErrorResponse: true,
+        data: { message: expect.stringContaining("story/self-host") },
       });
       expect(calls.map(({ lane }) => lane)).toEqual([
         "browser",
@@ -2302,7 +2311,7 @@ describe("Scrappey proxy failures", () => {
         success: true,
         data: {
           statusCode: 429,
-          message: t("get.errors.target.httpStatus", { status: "429" }),
+          message: expect.stringContaining(t("get.errors.target.httpStatus", { status: "429" })),
         },
       });
       expect(error).toHaveBeenCalledWith(
@@ -2410,8 +2419,9 @@ describe("Scrappey proxy failures", () => {
         );
         if (kind === "proxy") {
           expect(result).toMatchObject({
-            success: false,
-            message: expect.stringContaining(message),
+            success: true,
+            isErrorResponse: true,
+            data: { message: expect.stringContaining(message) },
           });
           expect(error).toHaveBeenCalledWith(
             "Fetch URL error",
@@ -2743,7 +2753,6 @@ describe("Scrappey proxy failures", () => {
     expect(result).toMatchObject({
       ok: false,
       upstreamStatus: 200,
-      proxyRequestId: "fixture-incomplete-json",
       proxyBodyRead: "invalid-json",
       failureStage: "proxy-body",
     });
@@ -3221,7 +3230,6 @@ describe("Quiet browser hedge", () => {
         laneMemory: "browser-host",
         supplierMs: 20,
         supplierAntibotProvider: "cloudflare",
-        supplierReceipt: { mode: "browser", requestId: "browser-solver-receipt" },
       });
       expect(lanes?.otherLane).toBeUndefined();
       expect(lanes?.supplierTransitMs).toBeGreaterThanOrEqual(0);
@@ -4054,7 +4062,6 @@ describe("Quiet browser hedge", () => {
           targetStatusCode: 407,
           solutionVerified: false,
           proxyErrorCode: "CODE-0048",
-          proxySessionId: sessionId,
           proxyBodyStatus: "error",
           proxyBodyRead: "complete",
           proxyReportedElapsedMs: 14,

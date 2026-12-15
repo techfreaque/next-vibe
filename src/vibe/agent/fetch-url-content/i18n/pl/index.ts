@@ -112,6 +112,10 @@ export const translations: typeof enTranslations = {
         description: "Wystąpił błąd podczas pobierania adresu URL",
         detail: "Błąd pobierania: {{message}}",
       },
+      hostedRestricted:
+        "W usłudze online można pobierać tylko publiczne strony. Jeśli masz uprawnienia, otwórz tę stronę w przeglądarce [własnej instancji]({{url}}).",
+      hostedBrowserHint:
+        "Spróbuj otworzyć tę stronę w przeglądarce [własnej instancji]({{url}}).",
       scraperUnavailable:
         "Nie udało się pobrać strony. Spróbuj później lub skorzystaj z innego źródła.",
       target: {

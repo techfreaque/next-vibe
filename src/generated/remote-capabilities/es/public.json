@@ -41060,7 +41060,7 @@
           "schemaType": "primitive"
         },
         "message": {
-          "type": "text",
+          "type": "markdown",
           "label": "Mensaje",
           "columns": 12,
           "schema": {

@@ -53,8 +53,11 @@ import {
   type DirectLaneOutcome,
   fetchDirectFile,
 } from "./direct-fetch";
+import { hostedFetchBlock, isHostedFetch } from "./hosted-policy";
 import type { FetchUrlContentT } from "./i18n";
+import { withFetchProviderReceipts } from "./provider-receipts";
 import type { FetchLaneMemory, ScrapeAttempt } from "./repository";
+import { fetchSelfHostGuidance } from "./self-host-guidance";
 import {
   type FetchUrlTurnTiming,
   recordFetchLaneTiming,
@@ -262,6 +265,18 @@ export class FetchUrlSaveRepository {
         errorType: ErrorResponseTypes.UNAUTHORIZED,
       });
     }
+    const policyRefusal = (): ResponseType<FetchUrlContentGetResponseOutput> =>
+      fetchSelfHostGuidance({
+        url,
+        startedAt,
+        blocked: true,
+        statusCode: 403,
+        locale,
+        t,
+      });
+    if (hostedFetchBlock(url)) {
+      return policyRefusal();
+    }
     // Files (like run_code) are for signed-in accounts: tell a guest why.
     if (user.isPublic) {
       return fail({
@@ -289,8 +304,12 @@ export class FetchUrlSaveRepository {
       }
     }
 
-    const fetcher =
-      fetchImpl ?? createFixtureFetch(toolExecutionContext, logger);
+    const fetcher = withFetchProviderReceipts(
+      fetchImpl ?? createFixtureFetch(toolExecutionContext, logger),
+      user,
+      logger,
+      incognito,
+    );
     let bytes: Uint8Array | null = null;
     let headerType: string | null = null;
     let dispositionName: string | null = null;
@@ -310,6 +329,7 @@ export class FetchUrlSaveRepository {
     let scraperPhases: ScrapeAttempt[] = [];
     let scraperLane: ScrapeAttempt | undefined;
     let laneMemory: FetchLaneMemory | undefined;
+    let scrapingBeeMs: number | undefined;
     let winningLane: FetchUrlTurnTiming["winningLane"] = direct.ok
       ? "direct"
       : undefined;
@@ -323,6 +343,7 @@ export class FetchUrlSaveRepository {
         laneMemory,
         cacheLookupMs: 0,
         directLaneMs: direct.evidence.elapsedMs,
+        scrapingBeeMs,
         siteRefusalStatus,
       });
     };
@@ -331,6 +352,8 @@ export class FetchUrlSaveRepository {
       headerType = direct.contentType;
       dispositionName = direct.dispositionName;
       statusCode = direct.statusCode;
+    } else if (direct.evidence.outcome === "policy-blocked") {
+      return policyRefusal();
     } else if (direct.evidence.outcome === "too-large") {
       recordLanes();
       return fail({
@@ -345,13 +368,20 @@ export class FetchUrlSaveRepository {
         message: t("get.errors.saveTo.notPublic"),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
-    } else if (SCRAPER_RETRY_OUTCOMES.has(direct.evidence.outcome)) {
+    } else if (
+      isHostedFetch() &&
+      SCRAPER_RETRY_OUTCOMES.has(direct.evidence.outcome)
+    ) {
       const { FetchUrlContentRepository } = await import("./repository");
       const scraped =
         await FetchUrlContentRepository.getFetchUrlService().fetchRawHtml(
           url,
           fetcher,
+          true,
         );
+      if (scraped.blockedByPolicy) {
+        return policyRefusal();
+      }
       scraperPhases = scraped.scraperAttempts ?? [];
       laneMemory = scraped.laneMemory;
       const delivered = scraperPhases.find(
@@ -379,7 +409,9 @@ export class FetchUrlSaveRepository {
         bytes = new TextEncoder().encode(text);
         statusCode = scraped.data.statusCode;
         lane = "scraper";
-        winningLane = delivered?.mode;
+        scrapingBeeMs = scraped.scrapingBeeMs;
+        winningLane =
+          scrapingBeeMs === undefined ? delivered?.mode : "scrapingbee";
       }
     }
 
@@ -394,6 +426,22 @@ export class FetchUrlSaveRepository {
           ? direct.evidence.status
           : undefined,
       );
+      if (
+        isHostedFetch() &&
+        SCRAPER_RETRY_OUTCOMES.has(direct.evidence.outcome)
+      ) {
+        return fetchSelfHostGuidance({
+          url,
+          startedAt,
+          statusCode:
+            direct.evidence.status && direct.evidence.status >= 400
+              ? direct.evidence.status
+              : 502,
+          locale,
+          t,
+          detail: t("get.errors.saveTo.failed"),
+        });
+      }
       return fail({
         message:
           direct.evidence.outcome === "robots-disallowed"

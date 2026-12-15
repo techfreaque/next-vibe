@@ -1,14 +1,34 @@
-import { expect, it, spyOn } from "bun:test";
+import { afterEach, beforeEach, expect, it, spyOn } from "bun:test";
 import { coreEnv } from "next-vibe/core/env";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { VibeMode } from "next-vibe/env/env-util";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { getStorageAdapter } from "../chat/storage";
+import { agentEnv } from "../env";
 import { selectFetchUrlContent } from "./content-preview";
 import { scopedTranslation } from "./i18n";
 import { FetchUrlContentRepository } from "./repository";
+
+
+const originalMode = coreEnv.NEXT_PUBLIC_VIBE_MODE;
+const originalPrimary = agentEnv.SCRAPPEY_API_KEY;
+const originalSecondary = agentEnv.SCRAPINGBEE_API_KEY;
+
+beforeEach(() => {
+  coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.CLOUD;
+  agentEnv.SCRAPPEY_API_KEY = "scraper-test-key";
+  agentEnv.SCRAPINGBEE_API_KEY = undefined;
+  FetchUrlContentRepository.getFetchUrlService().clearScrappeyAccountHold();
+});
+
+afterEach(() => {
+  coreEnv.NEXT_PUBLIC_VIBE_MODE = originalMode;
+  agentEnv.SCRAPPEY_API_KEY = originalPrimary;
+  agentEnv.SCRAPINGBEE_API_KEY = originalSecondary;
+});
 
 it("keeps private chat links off the scraper and points to the authenticated reader", async () => {
   const service = spyOn(FetchUrlContentRepository.getFetchUrlService(), "fetchUrl");

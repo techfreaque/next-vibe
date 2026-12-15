@@ -1,24 +1,63 @@
 /**
- * E2E: fetch URL content tool page (Scrappey → markdown).
- * The Scrappey call records on the first run and replays after
- * (src/generated/ai-fixtures/http-cache/e2e-vibe-agent-fetch-url-content--*).
+ * E2E: the local fetch tool reads a public page and renders Markdown.
  * Requires a server (Atlas dev by default): `vibe dev`.
  */
 
+import { coreEnv } from "next-vibe/core/env";
+import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
+import { VibeMode } from "next-vibe/env/env-util";
+import { createEndpointLogger } from "next-vibe/logger/server";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { describe, expect } from "vitest";
 
 import { createE2ECreditUser } from "../ai-stream/testing/e2e-credit-user";
 import fetchUrlEndpoints from "./definition";
+import { scopedTranslation } from "./i18n";
+import { FetchUrlContentRepository } from "./repository";
+import { selfHostPageUrl } from "./self-host-guidance";
 
 const endpoint = fetchUrlEndpoints.GET;
-/** Tiny, stable page — the cheapest possible scrape. */
+/** Tiny, stable public page. */
 const PAGE_URL = "https://example.com/";
 
 describe("E2E: fetch URL content", () => {
   // /tools shows signed-out visitors a sign-in hub, so every test signs in.
-  const e2e = useE2E("vibe/agent/fetch-url-content", { fixtures: true });
+  const e2e = useE2E("vibe/agent/fetch-url-content");
+
+  e2e.it(
+    "renders the hosted fetch refusal as a clickable self-hosting link",
+    async ({ loginAs, open, page }) => {
+      const locale = "en-US";
+      const { t } = scopedTranslation.scopedT(locale);
+      const url = "https://admin.example.test/";
+      const priorMode = coreEnv.NEXT_PUBLIC_VIBE_MODE;
+      coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.CLOUD;
+      const response = await FetchUrlContentRepository.fetchUrl(
+        url,
+        undefined,
+        createEndpointLogger(false, locale),
+        t,
+        rootlessToolExecutionContext(),
+        undefined,
+        locale,
+      ).finally(() => {
+        coreEnv.NEXT_PUBLIC_VIBE_MODE = priorMode;
+      });
+      expect(response).toMatchObject({ success: true, isErrorResponse: true });
+
+      await loginAs(await resolveTestAdminUser());
+      const form = await open(endpoint);
+      await page.route((address) => address.pathname.endsWith("/vibe/agent/fetch-url-content"), (route) =>
+        route.fulfill({ json: response }),
+      );
+      await form.fill({ url });
+      await form.submitButton.click();
+      const link = page.getByRole("link", { name: "your self-hosted instance" });
+      await link.waitFor({ timeout: 8000 });
+      expect(await link.getAttribute("href")).toBe(selfHostPageUrl(locale));
+    },
+  );
 
   e2e.it(
     "fetches a page and renders it as markdown",

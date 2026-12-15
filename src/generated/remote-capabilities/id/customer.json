@@ -374671,7 +374671,7 @@
           "schemaType": "primitive"
         },
         "message": {
-          "type": "text",
+          "type": "markdown",
           "label": "Pesan",
           "columns": 12,
           "schema": {

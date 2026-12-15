@@ -374683,7 +374683,7 @@
           "schemaType": "primitive"
         },
         "message": {
-          "type": "text",
+          "type": "markdown",
           "label": "Nachricht",
           "columns": 12,
           "schema": {

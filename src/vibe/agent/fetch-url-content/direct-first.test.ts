@@ -5,14 +5,14 @@
 
 import { describe, expect, it, mock, spyOn } from "bun:test";
 
-import { Environment } from "../../env/env-util";
+import { Environment, VibeMode } from "../../env/env-util";
 
 mock.module("node:dns/promises", () => ({
   lookup: (): Promise<{ address: string; family: number }[]> =>
     Promise.resolve([{ address: "93.184.216.34", family: 4 }]),
 }));
 mock.module("../../core/env", () => ({
-  coreEnv: { NODE_ENV: Environment.PRODUCTION, IS_PREVIEW_MODE: false },
+  coreEnv: { NODE_ENV: Environment.PRODUCTION, IS_PREVIEW_MODE: false, NEXT_PUBLIC_VIBE_MODE: VibeMode.CLOUD },
 }));
 
 const loadModules = async (): Promise<{
@@ -21,6 +21,9 @@ const loadModules = async (): Promise<{
   >;
   storage: typeof import("../chat/storage");
 }> => {
+  const { agentEnv } = await import("../env");
+  agentEnv.SCRAPPEY_API_KEY = "direct-first-fixture";
+  agentEnv.SCRAPINGBEE_API_KEY = undefined;
   const { FetchUrlContentRepository } = await import("./repository");
   return {
     service: FetchUrlContentRepository.getFetchUrlService(),

@@ -17,10 +17,7 @@ import {
   FETCH_URL_ALIAS,
   FETCH_URL_SHORT_ALIAS,
 } from "../../../fetch-url-content/constants";
-import {
-  type FetchUrlSupplierReceipt,
-  takeFetchUrlTurnTiming,
-} from "../../../fetch-url-content/turn-timing-evidence";
+import { takeFetchUrlTurnTiming } from "../../../fetch-url-content/turn-timing-evidence";
 import { ApiProvider } from "../../../models/models";
 import {
   type MediaProviderAttempt,
@@ -466,13 +463,6 @@ export class TurnTiming {
     number,
     readonly MediaProviderAttempt[]
   >();
-  private readonly fetchSupplierReceipts = new Map<
-    number,
-    {
-      fetchSupplierReceipt?: FetchUrlSupplierReceipt;
-      fetchAlternateSupplierReceipt?: FetchUrlSupplierReceipt;
-    }
-  >();
   private initialCompactionProvider?: CompactionProviderTiming;
   /** Longest time per stage inside the turn's system prompt build. */
   private readonly systemPromptStages = new Map<string, number>();
@@ -821,15 +811,7 @@ export class TurnTiming {
               // still say whose time it was (prod ppUNMVzo 12-11 16:41).
               const observed = takeFetchUrlTurnTiming(slowest.toolCallId);
               if (observed) {
-                const { supplierReceipt, alternateSupplierReceipt, ...lanes } =
-                  observed;
-                if (supplierReceipt || alternateSupplierReceipt) {
-                  this.fetchSupplierReceipts.set(index, {
-                    fetchSupplierReceipt: supplierReceipt,
-                    fetchAlternateSupplierReceipt: alternateSupplierReceipt,
-                  });
-                }
-                step.longestToolFetchUrl = { ...returned, lanes };
+                step.longestToolFetchUrl = { ...returned, lanes: observed };
               } else {
                 step.longestToolFetchUrl = returned;
               }
@@ -1460,10 +1442,15 @@ export class TurnTiming {
           0,
           fetchLanes.fetchMs -
             fetchLanes.ownMs -
-            (fetchLanes.directLaneMs ?? 0),
+            (fetchLanes.directLaneMs ?? 0) -
+            (fetchLanes.scrapingBeeMs ?? 0),
         );
         const directMs = Math.max(0, fetchLanes.directLaneMs ?? 0);
-        const externalMs = Math.min(step.longestToolMs, scrappeyMs + directMs);
+        const scrapingBeeMs = Math.max(0, fetchLanes.scrapingBeeMs ?? 0);
+        const externalMs = Math.min(
+          step.longestToolMs,
+          scrappeyMs + directMs + scrapingBeeMs,
+        );
         consider("tool-execution", step.longestToolMs - externalMs, step.index);
         const fetchWaits: Array<readonly [string, number]> = [];
         if (scrappeyMs > 0) {
@@ -1471,6 +1458,9 @@ export class TurnTiming {
         }
         if (directMs > 0) {
           fetchWaits.push(["direct-fetch", directMs]);
+        }
+        if (scrapingBeeMs > 0) {
+          fetchWaits.push(["scrapingbee", scrapingBeeMs]);
         }
         for (const [vendor, waitMs] of dominantSlowVendors(
           fetchWaits,
@@ -1844,9 +1834,6 @@ export class TurnTiming {
           slowPhase === "tool-execution" && slowStepIndex !== undefined
             ? this.mediaToolTimings.get(slowStepIndex)
             : undefined,
-        ...(slowPhase === "tool-execution" && slowStepIndex !== undefined
-          ? this.fetchSupplierReceipts.get(slowStepIndex)
-          : undefined),
         speechAttempts:
           slowPhase === "step-finalization-speech" &&
           slowStepIndex !== undefined

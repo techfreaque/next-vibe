@@ -12,7 +12,10 @@ import "server-only";
 import { createHash } from "node:crypto";
 
 import { coreEnv } from "next-vibe/core/env";
-import type { ToolExecutionContext } from "next-vibe/core/execution-context";
+import {
+  DefaultFolderId,
+  type ToolExecutionContext,
+} from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -36,13 +39,13 @@ import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import { getStorageAdapter } from "../chat/storage/index";
 import { THREAD_MESSAGES_ALIAS } from "../chat/threads/[threadId]/messages/constants";
 import { agentEnv } from "../env";
-import { PROVIDER_SETUP_INSTRUCTIONS } from "../env-availability";
 import { selectFetchUrlContent } from "./content-preview";
 import type { FetchUrlContentGetResponseOutput } from "./definition";
 import {
   type DirectLaneEvidence,
   type DirectLaneResult,
   fetchDirect,
+  hostedRenderRedirectBlocked,
   isTlsCertificateFailure,
 } from "./direct-fetch";
 import {
@@ -56,12 +59,19 @@ import {
   looksLikeBotChallenge,
 } from "./direct-first";
 import type { FetchWorkerEvidence } from "./fetch-worker";
+import { hostedFetchBlock, isHostedFetch } from "./hosted-policy";
 import { convertHtmlInWorker } from "./html-conversion";
 import type { FetchUrlContentT } from "./i18n";
 import { stripInlineImageData } from "./inline-image-data";
+import {
+  recordScrappeySessionReceipt,
+  SCRAPPEY_API_URL,
+  withFetchProviderReceipts,
+} from "./provider-receipts";
 import { proxyCountryForHost } from "./proxy-country";
 import { fetchUrlRejection, PUBLIC_FETCH_URL_HINT } from "./public-url";
 import type { FetchUrlSaveParams } from "./save-file";
+import { fetchFromScrapingBee } from "./scrapingbee";
 import {
   describeSupplierAccessRefusal,
   describeSupplierError,
@@ -69,6 +79,7 @@ import {
   targetNetworkFailure,
 } from "./scrappey-envelope";
 import { decodeScrappeyBody } from "./scrappey-response";
+import { fetchSelfHostGuidance } from "./self-host-guidance";
 import {
   type FetchUrlTurnTiming,
   recordFetchLaneTiming,
@@ -131,9 +142,6 @@ interface ScrapeResponseEvidence {
     | "number-outside-schema"
     | "other-type";
   solutionVerified?: boolean;
-  proxyRequestId?: string;
-  proxyEdgeRequestId?: string;
-  proxySessionId?: string;
   proxyErrorCode?: string;
   supplierError?: ReturnType<typeof describeSupplierError>;
   supplierAccessRefusal?: ReturnType<typeof describeSupplierAccessRefusal>;
@@ -287,8 +295,10 @@ type FetchResult<T> =
   | {
       ok: true;
       data: T;
+      blockedByPolicy?: never;
       scraperAttempts?: ScrapeAttempt[];
       laneMemory?: FetchLaneMemory;
+      scrapingBeeMs?: number;
       /**
        * No lane succeeded; the page is the verified statusless page this
        * lane sent (keepStatuslessPage). Not a recovery by the other lane.
@@ -307,6 +317,7 @@ type FetchResult<T> =
       /** The caller's input was unfetchable (bad URL, scraper answered 4xx). */
       isCallerError?: boolean;
       urlRejection?: NonNullable<ReturnType<typeof fetchUrlRejection>>;
+      blockedByPolicy?: true;
       htmlConversionDetail?: {
         status: "parser-failed" | "worker-failed" | "deadline";
         elapsedMs: number;
@@ -343,6 +354,7 @@ function keepStatuslessPage(
 ): FetchResult<ScrappeyResponse> {
   if (
     result.ok ||
+    result.blockedByPolicy ||
     !kept.page ||
     (result.solutionVerified === true && result.targetStatusCode !== undefined)
   ) {
@@ -495,13 +507,18 @@ async function writeToCache(url: string, content: string): Promise<void> {
 
 /** Whether trying the other Scrappey mode could recover this failure. */
 export function shouldRetryScrapeMode(failure: {
+  blockedByPolicy?: true;
   failureStage?: ScrapeResponseEvidence["failureStage"];
   isCallerError?: boolean;
   solutionVerified?: boolean;
   upstreamStatus?: number;
   targetStatusCode?: number;
 }): boolean {
-  if (failure.isCallerError || failure.failureStage === "target-no-content") {
+  if (
+    failure.blockedByPolicy ||
+    failure.isCallerError ||
+    failure.failureStage === "target-no-content"
+  ) {
     return false;
   }
   const target = failure.targetStatusCode;
@@ -691,7 +708,6 @@ class FetchUrlService {
     until: number;
     upstreamStatus: number;
   } | null = null;
-  private readonly SCRAPPEY_API_URL = "https://publisher.scrappey.com/api/v1";
   private readonly REQUEST_MODE_PREFERENCE_MS = 30 * 60 * 1000;
   private readonly MAX_REQUEST_MODE_PREFERENCES = 256;
   private requestModeEvictionCount = 0;
@@ -746,7 +762,9 @@ class FetchUrlService {
         (attempt.upstreamStatus === 401 ||
           attempt.upstreamStatus === 402 ||
           attempt.upstreamStatus === 403) &&
-        attempt.targetStatusCode === undefined,
+        attempt.targetStatusCode === undefined &&
+        attempt.providerStepEvidence?.supplierAccessRefusal?.reportedReason !==
+          "domain-blocked",
     );
     const status = attempts[0]?.upstreamStatus;
     return allAccountRefusal && status !== undefined
@@ -1044,10 +1062,14 @@ class FetchUrlService {
   async fetchUrl(
     url: string,
     fetchImpl: typeof globalThis.fetch,
+    checkHostedRedirects = false,
   ): Promise<FetchUrlOutcome> {
     const validateResult = this.validateUrl(url);
     if (!validateResult.ok) {
       return validateResult;
+    }
+    if (hostedFetchBlock(url)) {
+      return this.policyBlocked();
     }
 
     // Reuse a freshly scraped page while its shared storage write finishes,
@@ -1099,7 +1121,11 @@ class FetchUrlService {
       evictionCount: this.requestModeEvictionCount,
       directFirst: null,
     };
-    const activeHold = this.activeScrappeyAccountHold();
+    const hosted = isHostedFetch();
+    const useScrappey = hosted && Boolean(agentEnv.SCRAPPEY_API_KEY);
+    const useScrapingBee = hosted && Boolean(agentEnv.SCRAPINGBEE_API_KEY);
+    const directOnly = !useScrappey && !useScrapingBee;
+    const activeHold = useScrappey ? this.activeScrappeyAccountHold() : null;
     let scrappeyResponse: ScrappeyResponse;
     let directLane: DirectLaneEvidence | undefined;
     let holdEvidence: { status: number; remainingMs: number } | undefined;
@@ -1110,25 +1136,20 @@ class FetchUrlService {
     const accountHoldDirect =
       activeHold !== null && this.recentHostRefusal(url) === undefined;
     let directFirstResult: DirectLaneResult | undefined;
-    const directFirstSource = accountHoldDirect
-      ? undefined
-      : this.directFirstSource(url);
+    const directFirstSource =
+      accountHoldDirect || directOnly ? undefined : this.directFirstSource(url);
     if (directFirstSource !== undefined) {
-      const attempt = await fetchDirect(
+      directFirstResult = await fetchDirect(
         url,
         fetchImpl,
         DIRECT_FIRST_DEADLINE_MS,
       );
-      directFirstResult =
-        attempt.ok && looksLikeBotChallenge(attempt.html)
-          ? {
-              ok: false,
-              evidence: { ...attempt.evidence, outcome: "bot-challenge" },
-            }
-          : attempt;
       if (directFirstResult.ok) {
         this.learnDirectFirstHost(url);
       } else {
+        if (directFirstResult.evidence.outcome === "policy-blocked") {
+          return this.policyBlocked();
+        }
         const blocked = isDirectBlock(directFirstResult.evidence);
         if (isHostWideDirectBlock(directFirstResult.evidence)) {
           this.forgetDirectFirstHost(url);
@@ -1142,22 +1163,35 @@ class FetchUrlService {
       }
     }
 
-    if (accountHoldDirect && activeHold) {
+    if (activeHold && accountHoldDirect) {
       holdEvidence = {
         status: activeHold.upstreamStatus,
         remainingMs: Math.max(0, activeHold.until - Date.now()),
       };
+    }
+    if (directOnly || (holdEvidence && !useScrapingBee)) {
       const direct: DirectLaneResult = await fetchDirect(
         url,
         fetchImpl,
         this.REQUEST_MODE_DEADLINE_MS,
       );
       if (!direct.ok) {
+        if (direct.evidence.outcome === "policy-blocked") {
+          return this.policyBlocked();
+        }
         return {
           ok: false,
-          error: `Scrappey HTTP ${String(activeHold.upstreamStatus)}. Direct fetch did not recover during account hold.`,
-          failureStage: "proxy-status",
-          upstreamStatus: activeHold.upstreamStatus,
+          error: "Direct fetch could not read the page",
+          failureStage: holdEvidence
+            ? "proxy-status"
+            : direct.evidence.outcome === "http-status"
+              ? "target-status"
+              : "target-no-content",
+          upstreamStatus: holdEvidence?.status,
+          targetStatusCode: direct.evidence.status,
+          solutionVerified: holdEvidence
+            ? undefined
+            : direct.evidence.outcome === "http-status",
           isCallerError: false,
           cacheLookup,
           requestModePreference,
@@ -1202,12 +1236,21 @@ class FetchUrlService {
       scrappeyResponse = scrappeyResult.data;
     } else {
       const scraperStartedAt = performance.now();
-      scrappeyResult = await this.fetchFromScrappey(
-        url,
-        fetchImpl,
-        false,
-        preferRequest,
-      );
+      if (
+        checkHostedRedirects &&
+        (await hostedRenderRedirectBlocked(url, fetchImpl))
+      ) {
+        return this.policyBlocked();
+      }
+      const tryScrappey = useScrappey && !accountHoldDirect;
+      scrappeyResult = tryScrappey
+        ? await this.fetchFromScrappey(url, fetchImpl, false, preferRequest)
+        : {
+            ok: false,
+            error: "Primary render provider unavailable",
+            failureStage: "proxy-status",
+            upstreamStatus: holdEvidence?.status,
+          };
       [firstAttempt, secondAttempt] = scrappeyResult.scraperAttempts ?? [];
       if (
         preference !== undefined &&
@@ -1262,7 +1305,31 @@ class FetchUrlService {
           this.rememberRequestMode(urlKey);
           requestModePreference.saved = true;
         }
-        if (!this.directLaneEligible(url, scrappeyResult)) {
+        if (useScrapingBee && this.secondaryProviderEligible(scrappeyResult)) {
+          const alternate = await this.fetchAlternatePage(
+            url,
+            fetchImpl,
+            Math.round(this.TIMEOUT - (performance.now() - scraperStartedAt)),
+          );
+          if (alternate && !alternate.ok) {
+            return alternate;
+          }
+          if (alternate?.ok) {
+            const { scraperAttempts, laneMemory } = scrappeyResult;
+            scrappeyResult = { ...alternate, scraperAttempts, laneMemory };
+          }
+        }
+      } else {
+        this.scrappeyAccountHold = null;
+      }
+
+      if (scrappeyResult.ok) {
+        scrappeyResponse = scrappeyResult.data;
+      } else {
+        if (
+          scrappeyResult.blockedByPolicy ||
+          (tryScrappey && !this.directLaneEligible(url, scrappeyResult))
+        ) {
           return { ...scrappeyResult, cacheLookup, requestModePreference };
         }
         // The direct lane gets what is left of the scraper budget, capped
@@ -1283,6 +1350,9 @@ class FetchUrlService {
                 },
               };
         if (!direct.ok) {
+          if (direct.evidence.outcome === "policy-blocked") {
+            return this.policyBlocked();
+          }
           return {
             ...scrappeyResult,
             cacheLookup,
@@ -1301,9 +1371,6 @@ class FetchUrlService {
           timeElapsed: direct.evidence.elapsedMs,
           targetStatusReported: true,
         };
-      } else {
-        this.scrappeyAccountHold = null;
-        scrappeyResponse = scrappeyResult.data;
       }
     }
 
@@ -1394,6 +1461,9 @@ class FetchUrlService {
         : undefined,
       directLane,
       ...(holdEvidence && { scrappeyAccountHold: holdEvidence }),
+      scrapingBeeMs: scrappeyResult.ok
+        ? scrappeyResult.scrapingBeeMs
+        : undefined,
       data: {
         url: scrappeyResponse.solution.currentUrl,
         content,
@@ -1411,6 +1481,7 @@ class FetchUrlService {
   async fetchRawHtml(
     url: string,
     fetchImpl: typeof globalThis.fetch,
+    checkHostedRedirects = false,
   ): Promise<
     FetchResult<{ html: string; statusCode: number; currentUrl: string }>
   > {
@@ -1418,19 +1489,109 @@ class FetchUrlService {
     if (!validateResult.ok) {
       return validateResult;
     }
-    const result = await this.fetchFromScrappey(url, fetchImpl, true);
-    if (!result.ok) {
-      return result;
+    if (hostedFetchBlock(url)) {
+      return this.policyBlocked();
+    }
+    if (
+      checkHostedRedirects &&
+      isHostedFetch() &&
+      (await hostedRenderRedirectBlocked(url, fetchImpl))
+    ) {
+      return this.policyBlocked();
+    }
+    const result: FetchResult<ScrappeyResponse> =
+      isHostedFetch() &&
+      agentEnv.SCRAPPEY_API_KEY &&
+      !this.activeScrappeyAccountHold()
+        ? await this.fetchFromScrappey(url, fetchImpl, true)
+        : { ok: false, error: "Primary render provider unavailable" };
+    const accountRefusal = !result.ok && this.isSupplierAccountRefusal(result);
+    if (accountRefusal) {
+      this.scrappeyAccountHold = {
+        until: Date.now() + this.SCRAPPEY_ACCOUNT_HOLD_MS,
+        upstreamStatus: accountRefusal.upstreamStatus,
+      };
+    }
+    const alternate =
+      isHostedFetch() && !result.ok && this.secondaryProviderEligible(result)
+        ? await this.fetchAlternatePage(url, fetchImpl)
+        : undefined;
+    const selected = alternate
+      ? {
+          ...alternate,
+          scraperAttempts: result.scraperAttempts,
+          laneMemory: result.laneMemory,
+        }
+      : result;
+    if (!selected.ok) {
+      return selected;
     }
     return {
       ok: true,
-      scraperAttempts: result.scraperAttempts,
-      laneMemory: result.laneMemory,
-      statuslessPageMode: result.statuslessPageMode,
+      scraperAttempts: selected.scraperAttempts,
+      laneMemory: selected.laneMemory,
+      statuslessPageMode: selected.statuslessPageMode,
+      scrapingBeeMs: selected.scrapingBeeMs,
       data: {
-        html: result.data.solution.response,
-        statusCode: result.data.solution.statusCode,
-        currentUrl: result.data.solution.currentUrl,
+        html: selected.data.solution.response,
+        statusCode: selected.data.solution.statusCode,
+        currentUrl: selected.data.solution.currentUrl,
+      },
+    };
+  }
+
+  private policyBlocked(): Extract<FetchResult<never>, { ok: false }> {
+    return {
+      ok: false,
+      error: "Target refused by hosted fetch policy",
+      blockedByPolicy: true,
+    };
+  }
+
+  private secondaryProviderEligible(
+    result: Extract<FetchResult<ScrappeyResponse>, { ok: false }>,
+  ): boolean {
+    return (
+      !result.blockedByPolicy &&
+      !result.isCallerError &&
+      result.failureStage !== "target-no-content" &&
+      !result.scraperAttempts?.some(
+        (attempt) =>
+          attempt.providerStepEvidence?.supplierAccessRefusal
+            ?.reportedReason === "domain-blocked" ||
+          (attempt.solutionVerified === true &&
+            attempt.targetStatusCode !== undefined &&
+            (TERMINAL_VERIFIED_TARGET_STATUSES.has(attempt.targetStatusCode) ||
+              attempt.targetStatusCode === 401 ||
+              attempt.targetStatusCode === 403 ||
+              attempt.targetStatusCode === 429)),
+      )
+    );
+  }
+
+  private async fetchAlternatePage(
+    url: string,
+    fetchImpl: typeof globalThis.fetch,
+    budgetMs?: number,
+  ): Promise<FetchResult<ScrappeyResponse> | undefined> {
+    const alternate = await fetchFromScrapingBee(url, fetchImpl, budgetMs);
+    if (alternate.outcome === "blocked") {
+      return this.policyBlocked();
+    }
+    if (alternate.outcome !== "page") {
+      return undefined;
+    }
+    return {
+      ok: true,
+      scrapingBeeMs: alternate.elapsedMs,
+      data: {
+        solution: {
+          response: alternate.html,
+          currentUrl: alternate.currentUrl,
+          statusCode: alternate.statusCode,
+        },
+        timeElapsed: alternate.elapsedMs,
+        targetStatusReported: true,
       },
     };
   }
@@ -1656,6 +1817,7 @@ class FetchUrlService {
     ]);
     if (
       first.result.ok ||
+      first.result.blockedByPolicy ||
       (!first.result.ok &&
         first.result.solutionVerified === true &&
         first.result.failureStage === "target-status" &&
@@ -1669,6 +1831,9 @@ class FetchUrlService {
       first.lane === "browser"
         ? [first.result, await requestRun]
         : [await browserRun, first.result];
+    if (browser.blockedByPolicy || request.blockedByPolicy) {
+      return this.policyBlocked();
+    }
     if (browser.ok) {
       // Only a denial from this URL establishes a reason to prefer the
       // browser. A scraper-side error can recover on the next request.
@@ -1859,9 +2024,6 @@ class FetchUrlService {
       proxyPageIssues: result.proxyPageIssues,
       invalidTargetStatusShape: result.invalidTargetStatusShape,
       proxyBodyStatus: result.proxyBodyStatus,
-      proxyRequestId: result.proxyRequestId,
-      proxyEdgeRequestId: result.proxyEdgeRequestId,
-      proxySessionId: result.proxySessionId,
       proxyErrorCode: result.proxyErrorCode,
       proxyReportedElapsedMs: result.proxyReportedElapsedMs,
       supplierAntibotProvider: result.supplierAntibotProvider,
@@ -1909,13 +2071,14 @@ class FetchUrlService {
     allowTargetErrorHtml: boolean,
     onHeadersReceived?: () => void,
   ): Promise<ScrappeyAttemptResult> {
-    const apiUrl = `${this.SCRAPPEY_API_URL}?key=${agentEnv.SCRAPPEY_API_KEY}`;
+    const apiUrl = new URL(SCRAPPEY_API_URL);
+    apiUrl.searchParams.set("key", agentEnv.SCRAPPEY_API_KEY ?? "");
     const proxyCountry = this.requestLaneProxyCountry(url, mode);
     const proxyStartedAt = performance.now();
     const evidence: ScrapeResponseEvidence = {};
 
     try {
-      const response = await fetchImpl(apiUrl, {
+      const response = await fetchImpl(apiUrl.toString(), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -1928,6 +2091,7 @@ class FetchUrlService {
           ...(proxyCountry ? { proxyCountry } : {}),
         }),
         signal,
+        redirect: "error",
       });
       onHeadersReceived?.();
       this.scraperHeadersReceived[mode]++;
@@ -1935,12 +2099,6 @@ class FetchUrlService {
       evidence.headersMs = Math.round(headersAt - proxyStartedAt);
       evidence.upstreamStatus = response.status;
       evidence.supplierRedirected = response.redirected;
-      evidence.proxyRequestId = response.headers
-        .get("x-request-id")
-        ?.match(/^[a-zA-Z0-9._:-]{1,128}$/)?.[0];
-      evidence.proxyEdgeRequestId = response.headers
-        .get("cf-ray")
-        ?.match(/^[a-f0-9]{16}-[A-Z]{3}$/)?.[0];
 
       // Error bodies can contain target content, cookies and proxy details.
       // Keep only documented correlation and outcome fields.
@@ -1977,6 +2135,21 @@ class FetchUrlService {
           : await decodeScrappeyBody(raw, response.ok, signal);
       const envelope = decoded?.envelope;
       const page = envelope?.page;
+      await recordScrappeySessionReceipt(response, envelope?.status?.session);
+      const reportedUrl =
+        page?.solution.currentUrl ??
+        envelope?.statuslessPage?.solution.currentUrl ??
+        envelope?.status?.solution?.currentUrl;
+      if (
+        reportedUrl &&
+        (hostedFetchBlock(reportedUrl) || fetchUrlRejection(reportedUrl))
+      ) {
+        return {
+          ...this.policyBlocked(),
+          proxyElapsedMs: Math.round(performance.now() - proxyStartedAt),
+          deadlineFired: signal.aborted,
+        };
+      }
       if (decoded) {
         evidence.decodeMs = decoded.elapsedMs;
         evidence.decodeMode = decoded.mode;
@@ -1991,7 +2164,6 @@ class FetchUrlService {
                 : "decode-worker-failed";
         const status = envelope?.status;
         evidence.proxyBodyStatus = status?.data ?? status?.status;
-        evidence.proxySessionId = status?.session;
         evidence.proxyReportedElapsedMs = status?.timeElapsed;
         evidence.supplierAntibotProvider =
           status?.solution?.detectedAntibotProviders?.primaryProvider;
@@ -2163,6 +2335,15 @@ class FetchUrlService {
         };
       }
 
+      if (looksLikeBotChallenge(page.solution.response)) {
+        return {
+          ...failure,
+          ok: false,
+          error: "Render provider returned a browser challenge",
+          failureStage: "proxy-result",
+        };
+      }
+
       return {
         ...evidence,
         ok: true,
@@ -2270,22 +2451,6 @@ export class FetchUrlContentRepository {
       });
     }
 
-    if (!agentEnv.SCRAPPEY_API_KEY) {
-      const {
-        envKey,
-        url: setupUrl,
-        label,
-      } = PROVIDER_SETUP_INSTRUCTIONS.scrappey;
-      return fail({
-        message: t("get.errors.notConfigured.title", {
-          label,
-          envKey,
-          url: setupUrl,
-        }),
-        errorType: ErrorResponseTypes.BAD_REQUEST,
-      });
-    }
-
     if (!url || typeof url !== "string" || url.trim() === "") {
       return fail({
         message: t("get.errors.validation.title"),
@@ -2295,10 +2460,31 @@ export class FetchUrlContentRepository {
 
     const fetchService = FetchUrlContentRepository.getFetchUrlService();
     const startedAt = Date.now();
+    const blockedMessage = (): ResponseType<FetchUrlContentGetResponseOutput> =>
+      fetchSelfHostGuidance({
+        url,
+        startedAt,
+        blocked: true,
+        statusCode: 403,
+        locale,
+        t,
+      });
+    if (hostedFetchBlock(url)) {
+      return blockedMessage();
+    }
     const result = await fetchService.fetchUrl(
       url,
-      createFixtureFetch(toolExecutionContext, logger),
+      withFetchProviderReceipts(
+        createFixtureFetch(toolExecutionContext, logger),
+        user,
+        logger,
+        toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO,
+      ),
+      user !== undefined,
     );
+    if (result.blockedByPolicy) {
+      return blockedMessage();
+    }
     const targetHost = target?.hostname ?? null;
     // Available even when the scraper never sends response headers.
     const requestedPathTag =
@@ -2354,6 +2540,7 @@ export class FetchUrlContentRepository {
         laneMemory: result.laneMemory,
         cacheLookupMs: result.cacheLookup?.elapsedMs ?? 0,
         directLaneMs: result.directLane?.elapsedMs,
+        scrapingBeeMs: result.ok ? result.scrapingBeeMs : undefined,
         siteRefusalStatus,
       });
     };
@@ -2596,6 +2783,22 @@ export class FetchUrlContentRepository {
             presentedStatusCode,
           );
         }
+        if (
+          isHostedFetch() &&
+          (presentedStatusCode === 401 ||
+            presentedStatusCode === 403 ||
+            presentedStatusCode === 429 ||
+            presentedStatusCode === 503)
+        ) {
+          return fetchSelfHostGuidance({
+            url,
+            startedAt,
+            statusCode: presentedStatusCode,
+            locale,
+            t,
+            detail: targetMessage,
+          });
+        }
         return success(
           {
             message: targetMessage,
@@ -2644,6 +2847,16 @@ export class FetchUrlContentRepository {
       if (lastCompletedLane || result.directLane) {
         recordLaneTiming(lastCompletedLane, undefined);
       }
+      if (isHostedFetch() && supplierFailed) {
+        return fetchSelfHostGuidance({
+          url,
+          startedAt,
+          statusCode: 502,
+          locale,
+          t,
+          detail: t("get.errors.scraperUnavailable"),
+        });
+      }
       const failure = supplierFailed
         ? fail({
             message: t("get.errors.scraperUnavailable"),
@@ -2674,10 +2887,12 @@ export class FetchUrlContentRepository {
       recordLaneTiming(winner, winner.mode);
     } else if (result.directLane?.outcome === "recovered") {
       recordLaneTiming(lastCompletedLane, "direct");
+    } else if (result.scrapingBeeMs !== undefined) {
+      recordLaneTiming(lastCompletedLane, "scrapingbee");
     }
 
     const recoveredBy =
-      winner?.mode ??
+      (result.scrapingBeeMs !== undefined ? "scrapingbee" : winner?.mode) ??
       (result.directLane?.outcome === "recovered" ? "direct" : undefined);
     for (const attempt of phases) {
       if (
@@ -2707,12 +2922,9 @@ export class FetchUrlContentRepository {
         targetStatusCode: attempt.targetStatusCode,
         solutionVerified: attempt.solutionVerified,
         proxyErrorCode: attempt.proxyErrorCode,
-        proxySessionId: attempt.proxySessionId,
         proxyBodyStatus: attempt.proxyBodyStatus,
         proxyBodyRead: attempt.proxyBodyRead,
         proxyReportedElapsedMs: attempt.proxyReportedElapsedMs,
-        proxyRequestId: attempt.proxyRequestId,
-        proxyEdgeRequestId: attempt.proxyEdgeRequestId,
         transportCode: attempt.transportCode,
         transportErrorName: attempt.transportErrorName,
         transportSyscall: attempt.transportSyscall,
@@ -2820,8 +3032,6 @@ export class FetchUrlContentRepository {
           decodeMs: attempt.decodeMs,
           supplierElapsedMs: attempt.proxyReportedElapsedMs,
           supplierAntibotProvider: attempt.supplierAntibotProvider,
-          supplierRequestId: attempt.proxyRequestId,
-          supplierEdgeId: attempt.proxyEdgeRequestId,
         })),
         laneMemory: result.laneMemory,
         returnedContentChars: processed.content.length,

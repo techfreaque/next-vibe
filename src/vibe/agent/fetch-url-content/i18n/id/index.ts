@@ -114,6 +114,10 @@ export const translations: typeof enTranslations = {
         // detail placeholder lives here instead of leaking into those labels.
         detail: "Gagal mengambil konten: {{message}}",
       },
+      hostedRestricted:
+        "Layanan hos ini hanya membuka halaman publik. Jika Anda punya izin, buka halaman tersebut melalui browser di [instans yang Anda kelola sendiri]({{url}}).",
+      hostedBrowserHint:
+        "Coba buka halaman tersebut melalui browser di [instans yang Anda kelola sendiri]({{url}}).",
       scraperUnavailable:
         "Layanan gagal mengambil halaman ini. Coba lagi nanti atau gunakan sumber lain.",
       target: {

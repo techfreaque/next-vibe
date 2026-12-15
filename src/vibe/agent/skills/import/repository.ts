@@ -24,6 +24,8 @@ import { DEFAULT_CHAT_MODEL_SELECTION } from "../../ai-stream/constants";
 import { createFixtureFetch } from "../../ai-stream/testing/fetch-cache";
 import { getStorageAdapter } from "../../chat/storage/index";
 import { agentEnv } from "../../env";
+import { isHostedFetch } from "../../fetch-url-content/hosted-policy";
+import { withFetchProviderReceipts } from "../../fetch-url-content/provider-receipts";
 import { FetchUrlContentRepository } from "../../fetch-url-content/repository";
 import { SKILL_AVATAR_STORAGE_NAMESPACE } from "../constants";
 import type { SkillImportSource } from "../db";
@@ -148,7 +150,10 @@ function createAntiBotFetcher(
   fetchImpl: typeof globalThis.fetch,
   logger: EndpointLogger,
 ): PageFetcher | null {
-  if (!agentEnv.SCRAPPEY_API_KEY) {
+  if (
+    !isHostedFetch() ||
+    (!agentEnv.SCRAPPEY_API_KEY && !agentEnv.SCRAPINGBEE_API_KEY)
+  ) {
     return null;
   }
   return async (url: string): Promise<FetchedPage | null> => {
@@ -156,6 +161,7 @@ function createAntiBotFetcher(
       await FetchUrlContentRepository.getFetchUrlService().fetchRawHtml(
         url,
         fetchImpl,
+        true,
       );
     if (!result.ok) {
       logger.warn("Character import: anti-bot fetch failed", {
@@ -420,7 +426,10 @@ export class SkillImportRepository {
     const loaded = await loadCharacter(
       link,
       createDirectFetcher(fetchImpl, logger),
-      createAntiBotFetcher(fetchImpl, logger),
+      createAntiBotFetcher(
+        withFetchProviderReceipts(fetchImpl, user, logger, false),
+        logger,
+      ),
     );
 
     if (!loaded.ok) {

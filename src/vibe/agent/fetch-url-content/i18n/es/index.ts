@@ -115,6 +115,10 @@ export const translations: typeof enTranslations = {
         // detail placeholder lives here instead of leaking into those labels.
         detail: "Error de captura: {{message}}",
       },
+      hostedRestricted:
+        "La versión alojada solo abre páginas públicas. Si tienes permiso, abre la página con el navegador de [tu propia instancia]({{url}}).",
+      hostedBrowserHint:
+        "Prueba a abrir la página con el navegador de [tu propia instancia]({{url}}).",
       scraperUnavailable:
         "El servicio de consulta no pudo cargar esta página. Inténtalo más tarde o usa otra fuente.",
       target: {

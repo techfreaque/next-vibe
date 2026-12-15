@@ -178,6 +178,7 @@ export async function fetchPublicUrl(
     /** The URL that answered (after redirects); set when no hop was refused. */
     finalUrl?: string;
   }) => void,
+  authorizeUrl?: (url: string) => boolean,
 ): Promise<Response | null> {
   let current = url;
   // Next.js patches globalThis.fetch with createDedupeFetch, which tees every
@@ -188,6 +189,13 @@ export async function fetchPublicUrl(
   // Supplying a signal opts external SSRF-guarded fetches out of dedupeFetch.
   const signal = init.signal ?? new AbortController().signal;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    if (authorizeUrl && !authorizeUrl(current)) {
+      onOutcome?.({
+        redirectHops: hop,
+        refusal: "Target refused by fetch policy",
+      });
+      return null;
+    }
     const { refusal, pinnedAddress } = await inspectPublicHttpUrl(current);
     if (refusal !== null) {
       onOutcome?.({ redirectHops: hop, refusal });

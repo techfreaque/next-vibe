@@ -112,7 +112,7 @@ declare global {
   var __vibeRequestReceiptRedis: Promise<Redis> | undefined;
 }
 
-function redisConnection(): Promise<Redis> | undefined {
+export function requestReceiptRedisConnection(): Promise<Redis> | undefined {
   const url = realtimeEnv.REDIS_URL;
   if (realtimeEnv.WS_PUBSUB_TYPE !== "redis" || !url) {
     return undefined;
@@ -137,7 +137,7 @@ function redisConnection(): Promise<Redis> | undefined {
 const defaultStore: RequestReceiptStore = {
   async put(key, value, ttlMs) {
     putLocal(key, value, ttlMs);
-    const connection = redisConnection();
+    const connection = requestReceiptRedisConnection();
     if (connection) {
       try {
         await (await connection).set(KEY_PREFIX + key, value, "PX", ttlMs);
@@ -151,7 +151,7 @@ const defaultStore: RequestReceiptStore = {
     if (local !== null) {
       return local;
     }
-    const connection = redisConnection();
+    const connection = requestReceiptRedisConnection();
     if (connection) {
       try {
         return await (await connection).get(KEY_PREFIX + key);

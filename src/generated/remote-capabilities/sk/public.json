@@ -41052,7 +41052,7 @@
           "schemaType": "primitive"
         },
         "message": {
-          "type": "text",
+          "type": "markdown",
           "label": "Správa",
           "columns": 12,
           "schema": {

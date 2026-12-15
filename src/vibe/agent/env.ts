@@ -291,6 +291,13 @@ const baseFields = {
       keyUrl: "https://scrappey.com",
     },
   },
+  SCRAPINGBEE_API_KEY: {
+    schema: z.string().optional(),
+    example: "your-scrapingbee-key",
+    comment: "Optional ScrapingBee key for public-page fetch failover",
+    commented: true,
+    sensitive: true,
+  },
   OPENAI_API_KEY: {
     schema: z.string().optional(),
     example: "sk-...",

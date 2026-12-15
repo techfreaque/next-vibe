@@ -69,7 +69,7 @@ describe("hosted web tools system prompt hint", () => {
     );
 
     expect(rendered).toBe(
-      `Hosted web tools (fetch, scrape, browser) run from our servers. Do not use them to access, test, scan or extract data from systems the user does not own or is not authorized to test. For security testing or work against third-party systems, tell the user to use the local version of unbottled (self-hosted, runs tools from their own machine) and link ${expectedUrl}. When a task is blocked by a logged-in site or a download hosted web tools cannot do, you may suggest the local version (it has its own browser the user can sign into) and link ${expectedUrl}.`,
+      `Hosted web tools (fetch, scrape, browser) run from our servers. Use hosted fetch for public pages. It filters third-party sign-in and admin pages, keyed database APIs, scheduled-job endpoints, recon probes, and people-search or profile aggregation. When fetch returns a self-hosting link, share it with the user for work they are authorized to do. Do not retry a filtered request through another hosted tool. The self-hosted browser runs on the user's own infrastructure. Link ${expectedUrl}.`,
     );
   });
 
