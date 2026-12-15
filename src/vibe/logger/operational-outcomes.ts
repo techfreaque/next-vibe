@@ -212,6 +212,8 @@ export const OperationalOutcome = {
   REDIS_PUBLISHER_READY: "[PubSub] Redis publisher transport reconnected",
   REDIS_SUBSCRIBER_READY: "[PubSub] Redis subscriber transport reconnected",
   PDF_IMAGE_TOOL_REJECTED: "[AI Media] PDF sent to an image tool",
+  UNSUPPORTED_IMAGE_FORMAT_REJECTED:
+    "[AI Media] Image format no vision model can decode",
   REMOTE_IMAGE_MISSING: "[AI Media] Direct image link returned 404",
   REMOTE_IMAGE_HOST_UNKNOWN: "[AI Media] Direct image link host does not exist",
   REDIRECTED_IMAGE_MISSING:

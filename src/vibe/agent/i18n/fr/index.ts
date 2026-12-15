@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
       "Ce lien ne donne accès à aucune image. Importez l’image ou indiquez un lien direct vers le fichier.",
     pdfInImageTool:
       "Cet outil analyse des images. Joignez le PDF à la conversation pour en lire le texte, ou importez une page sous forme d’image pour l’examiner.",
+    unsupportedImageFormat:
+      "Cette image est au format {{format}}, que les modèles d’image ne savent pas lire. Envoyez-la en PNG, JPEG, GIF ou WebP.",
   },
   tags: {
     streaming: "Streaming",

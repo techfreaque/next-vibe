@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
       "Gambar tidak ditemukan di tautan itu. Unggah gambarnya atau berikan tautan langsung ke file gambar.",
     pdfInImageTool:
       "Alat ini memerlukan gambar. Lampirkan PDF ke chat untuk membaca teksnya, atau unggah halaman sebagai gambar untuk memeriksanya.",
+    unsupportedImageFormat:
+      "Gambar ini berformat {{format}} dan tidak bisa dibaca model gambar. Kirim dalam format PNG, JPEG, GIF, atau WebP.",
   },
   tags: {
     streaming: "Streaming",

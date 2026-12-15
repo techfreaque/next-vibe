@@ -55,15 +55,13 @@ export async function compactImageForVision(
     if ((metadata.pages ?? 1) > 1) {
       return { bytes: rawBytes, mimeType, compacted: false };
     }
-    const pipeline = sharp(rawBytes, { failOn: "none" })
-      .rotate()
-      .resize({
-        width: VISION_IMAGE_MAX_EDGE_PX,
-        height: VISION_IMAGE_MAX_EDGE_PX,
-        fit: "inside",
-        withoutEnlargement: true,
-      });
-    const useWebp = metadata.hasAlpha === true;
+    const pipeline = sharp(rawBytes, { failOn: "none" }).rotate().resize({
+      width: VISION_IMAGE_MAX_EDGE_PX,
+      height: VISION_IMAGE_MAX_EDGE_PX,
+      fit: "inside",
+      withoutEnlargement: true,
+    });
+    const useWebp = metadata.hasAlpha;
     const outputMime = useWebp ? "image/webp" : "image/jpeg";
     const compactBytes = useWebp
       ? await pipeline.webp({ quality: VISION_IMAGE_QUALITY }).toBuffer()
@@ -76,13 +74,16 @@ export async function compactImageForVision(
     ) {
       return { bytes: rawBytes, mimeType, compacted: false };
     }
-    logger.debug("[Vision] Downscaled oversized inline image for vision model", {
-      originalBytes: rawBytes.byteLength,
-      compactBytes: compactBytes.byteLength,
-      width: metadata.width ?? null,
-      height: metadata.height ?? null,
-      outputMime,
-    });
+    logger.debug(
+      "[Vision] Downscaled oversized inline image for vision model",
+      {
+        originalBytes: rawBytes.byteLength,
+        compactBytes: compactBytes.byteLength,
+        width: metadata.width ?? null,
+        height: metadata.height ?? null,
+        outputMime,
+      },
+    );
     return {
       bytes: compactBytes,
       mimeType: outputMime,
@@ -98,5 +99,72 @@ export async function compactImageForVision(
       },
     );
     return { bytes: rawBytes, mimeType, compacted: false };
+  }
+}
+
+/** Formats every vision provider we route to accepts (OpenAI-style image_url). */
+const VISION_NATIVE_MIME_TYPES: ReadonlySet<string> = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/gif",
+  "image/webp",
+]);
+
+export type VisionImageFormatResult =
+  | {
+      readonly ok: true;
+      readonly bytes: Buffer;
+      readonly mimeType: string;
+      readonly converted: boolean;
+    }
+  | { readonly ok: false; readonly declaredMimeType: string };
+
+/**
+ * Bring an image into a format vision providers decode. PNG/JPEG/GIF/WebP
+ * (by magic bytes) pass through; anything else (AVIF, TIFF, SVG, HEIF) is
+ * re-encoded to PNG with sharp. Formats sharp cannot decode either (ICO,
+ * BMP) are reported back so the caller can refuse honestly instead of
+ * spending a provider call that 400s (prod 2026-12-15 1JTd6PIgpVczBD83: a
+ * favicon.ico failed on NanoGPT and the Venice fallback).
+ */
+export async function toVisionImageFormat(
+  rawBytes: Buffer,
+  sniffedMimeType: string | null,
+  declaredMimeType: string,
+  logger: EndpointLogger,
+): Promise<VisionImageFormatResult> {
+  if (sniffedMimeType && VISION_NATIVE_MIME_TYPES.has(sniffedMimeType)) {
+    return {
+      ok: true,
+      bytes: rawBytes,
+      mimeType: sniffedMimeType,
+      converted: false,
+    };
+  }
+  try {
+    const { default: sharp } = await import("sharp");
+    const png = await sharp(rawBytes, { pages: 1 })
+      .rotate()
+      .resize({
+        width: VISION_IMAGE_MAX_EDGE_PX,
+        height: VISION_IMAGE_MAX_EDGE_PX,
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+      .png()
+      .toBuffer();
+    logger.debug("[Vision] Re-encoded image to PNG for the vision model", {
+      declaredMimeType,
+      originalBytes: rawBytes.byteLength,
+      pngBytes: png.byteLength,
+    });
+    return { ok: true, bytes: png, mimeType: "image/png", converted: true };
+  } catch (error) {
+    logger.debug("[Vision] Image format cannot be decoded for vision", {
+      declaredMimeType,
+      originalBytes: rawBytes.byteLength,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return { ok: false, declaredMimeType };
   }
 }

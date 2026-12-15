@@ -37,6 +37,9 @@ const CONTENT_POLICY_PATTERNS: readonly RegExp[] = [
   // "the output video may be related to copyright restrictions".
   /may be related to copyright restrictions?/i,
   /green net check rejected (?:text|image) \(input\)/i,
+  // ModelsLab Wan i2v (prod 12-15 IndNGDoXtAW_KujQ, code content_moderated):
+  // "Green net check failed for input image".
+  /green net check failed for input (?:text|image)/i,
   // ModelsLab Wan refusal (prod 12-10 gq_8dcvC): "please try using models
   // that support broader content capabilities, such as Qwen Image Edit".
   /models that support broader content/i,

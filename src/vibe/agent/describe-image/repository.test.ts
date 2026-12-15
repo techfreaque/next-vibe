@@ -442,3 +442,77 @@ it("rejects a downloaded HTML webpage before calling any vision model", async ()
     }),
   );
 });
+
+it("refuses an ICO favicon with format guidance before paying for any vision call", async () => {
+  // Prod 1JTd6PIgpVczBD83 2026-12-15: a favicon.ico (image/x-icon) went to
+  // NanoGPT and the Venice fallback; both 400'd and the user got a raw 500.
+  const logger = createEndpointLogger(false, "en-US");
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const { t } = scopedTranslation.scopedT("en-US");
+  const dispatch = spyOn(ProviderFactory, "getProviderForModel");
+  const deduct = spyOn(CreditRepository, "deductCreditsForModelUsage");
+  spyOn(inferenceState, "getInstanceInferenceState").mockResolvedValue({
+    hasSystem: false,
+    forceSystem: false,
+  });
+  spyOn(ModalityResolver, "resolveImageVisionModel").mockReturnValue(
+    imageVisionModelOptions[0] ?? null,
+  );
+  spyOn(CreditRepository, "getBalance").mockResolvedValue(
+    success({
+      total: 100,
+      free: 100,
+      expiring: 0,
+      permanent: 0,
+      earned: 0,
+      capacity: 100,
+      expiresAt: null,
+    }),
+  );
+  // ICO header (reserved 0, type 1, one image) + a BMP-style payload
+  const ico = new Uint8Array(64);
+  ico.set([0, 0, 1, 0, 1, 0, 16, 16, 0, 0, 1, 0, 32, 0]);
+  spyOn(fixtureDownload, "downloadVisionMedia").mockResolvedValue({
+    ok: true,
+    data: ico,
+    mediaType: "image/x-icon",
+    evidence: {
+      host: "icons.example.com",
+      status: 200,
+      mimeType: "other",
+      container: "unrecognized",
+      elapsedMs: 9,
+      byteLength: ico.byteLength,
+      disposition: "downloaded",
+      redirectHops: 0,
+    },
+  });
+  const result = await DescribeImageRepository.describeImage(
+    { fileUrl: "https://icons.example.com/favicon.ico" },
+    {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    "en-US",
+    logger,
+    t,
+    undefined,
+    rootlessToolExecutionContext(),
+  );
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
+    expected: true,
+  });
+  if (!result.success) {
+    expect(result.message).toContain("in ICO format");
+    expect(result.message).toContain("PNG, JPEG, GIF or WebP");
+  }
+  expect(dispatch).not.toHaveBeenCalled();
+  expect(deduct).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.UNSUPPORTED_IMAGE_FORMAT_REJECTED,
+    { tool: "describe-image", mimeType: "image/x-icon" },
+  );
+});

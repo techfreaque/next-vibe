@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
       "Não há nenhuma imagem nesse link. Envie a imagem ou informe um link direto para o arquivo.",
     pdfInImageTool:
       "Esta ferramenta precisa de uma imagem. Anexe o PDF à conversa para ler o texto ou envie uma página como imagem para analisá-la.",
+    unsupportedImageFormat:
+      "A imagem é um arquivo {{format}}, que os modelos de imagem não conseguem ler. Envie em PNG, JPEG, GIF ou WebP.",
   },
   tags: {
     streaming: "Streaming",

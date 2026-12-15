@@ -14,6 +14,7 @@ describe("classifyImageProviderError", () => {
       "NSFW content detected in the prompt",
       "Request flagged by moderation",
       "Green net check rejected text (input)",
+      "Green net check failed for input image",
       "Request failed because the input text 'content[0]' may contain sensitive information.",
       "The request failed because the input image 'content[1]' may contain sensitive information.",
       "The request failed because the input image 'content[1]' may contain real person.",

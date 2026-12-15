@@ -5,6 +5,8 @@ export const translations = {
       "There’s no image at that link. Upload the image or provide a direct link to the image file.",
     pdfInImageTool:
       "This tool needs an image. Attach the PDF to a chat to read its text, or upload a page as an image to inspect it.",
+    unsupportedImageFormat:
+      "This image is in {{format}} format, which image models can’t read. Send it as PNG, JPEG, GIF or WebP.",
   },
   tags: {
     streaming: "Streaming",

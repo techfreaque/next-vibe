@@ -44,12 +44,14 @@ import { mimeFromUrl } from "../chat/storage/url-utils";
 import { getEnvAvailability } from "../env-availability";
 import { scopedTranslation as agentScopedTranslation } from "../i18n";
 import { ApiProvider } from "../models/models";
+import { toVisionImageFormat } from "../shared/compact-vision-image";
 import { VISION_MINIMUM_BALANCE } from "../shared/constants";
 import { downloadVisionMedia } from "../shared/fixture-download";
 import {
   parseBase64DataUri,
   rejectMissingRemoteImage,
   rejectPdfInImageTool,
+  rejectUnsupportedImageFormat,
   resolveMediaReference,
 } from "../shared/media-generation";
 import {
@@ -275,6 +277,29 @@ export class DescribeImageRepository {
         (downloaded?.mediaType?.startsWith("image/")
           ? downloaded.mediaType
           : (sniffedImageType ?? mimeFromUrl(data.fileUrl)));
+      // Providers only decode PNG/JPEG/GIF/WebP. Re-encode other formats
+      // ourselves; refuse what we cannot decode (ICO, BMP) instead of paying
+      // two vision calls that both 400.
+      const visionImage = await toVisionImageFormat(
+        typeof mediaData === "string"
+          ? Buffer.from(mediaData, "base64")
+          : Buffer.from(
+              mediaData.buffer,
+              mediaData.byteOffset,
+              mediaData.byteLength,
+            ),
+        inlineFile ? sniffImageMediaType(inlineFile.base64) : sniffedImageType,
+        mimeType,
+        logger,
+      );
+      if (!visionImage.ok) {
+        return rejectUnsupportedImageFormat(
+          "describe-image",
+          visionImage.declaredMimeType,
+          locale,
+          logger,
+        );
+      }
       const wireBilling: {
         charge?: OpenUncensoredCharge;
         deduction?: Awaited<
@@ -334,6 +359,7 @@ export class DescribeImageRepository {
             // (which supports remote image_url references) to avoid multi-MB
             // inline base64 POST bodies that trigger edge keep-alive resets.
             const imagePartData =
+              !visionImage.converted &&
               model.apiProvider === ApiProvider.NANO_GPT &&
               remoteUrl &&
               downloaded?.ok &&
@@ -342,7 +368,9 @@ export class DescribeImageRepository {
               (remoteUrl.protocol === "https:" ||
                 remoteUrl.protocol === "http:")
                 ? remoteUrl
-                : mediaData;
+                : visionImage.converted
+                  ? visionImage.bytes
+                  : mediaData;
             return await aiGenerateText({
               model: languageModel,
               abortSignal,
@@ -355,7 +383,7 @@ export class DescribeImageRepository {
                     {
                       type: "file" as const,
                       data: imagePartData,
-                      mediaType: mimeType,
+                      mediaType: visionImage.mimeType,
                     },
                     {
                       type: "text" as const,

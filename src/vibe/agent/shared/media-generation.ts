@@ -185,6 +185,30 @@ export function rejectPdfInImageTool(
   });
 }
 
+export function rejectUnsupportedImageFormat(
+  tool: "describe-image",
+  mimeType: string,
+  locale: CountryLanguage,
+  logger: EndpointLogger,
+): ResponseType<never> {
+  logger.info(OperationalOutcome.UNSUPPORTED_IMAGE_FORMAT_REJECTED, {
+    tool,
+    mimeType,
+  });
+  const { t } = agentScopedTranslation.scopedT(locale);
+  const subtype = mimeType
+    .split(";", 1)[0]
+    ?.split("/")[1]
+    ?.trim()
+    .replace(/^(?:x-|vnd\.microsoft\.)/, "");
+  const format = subtype === "icon" ? "ICO" : subtype?.toUpperCase();
+  return fail({
+    message: t("media.unsupportedImageFormat", { format: format || "?" }),
+    errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
+    expected: true,
+  });
+}
+
 export function rejectMissingRemoteImage(
   tool: "describe-image" | "venice-edit",
   locale: CountryLanguage,

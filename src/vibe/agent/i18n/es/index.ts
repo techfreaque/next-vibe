@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
       "No hay ninguna imagen en ese enlace. Sube la imagen o comparte un enlace directo al archivo.",
     pdfInImageTool:
       "Esta herramienta necesita una imagen. Adjunta el PDF al chat para leer el texto o sube una página como imagen para examinarla.",
+    unsupportedImageFormat:
+      "La imagen es un archivo {{format}} y los modelos de imagen no pueden leerlo. Envíala en PNG, JPEG, GIF o WebP.",
   },
   tags: {
     streaming: "Streaming",

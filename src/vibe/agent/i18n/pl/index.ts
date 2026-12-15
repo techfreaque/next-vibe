@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
       "Pod tym adresem nie ma obrazu. Prześlij obraz lub podaj bezpośredni link do pliku.",
     pdfInImageTool:
       "To narzędzie analizuje obrazy. Dodaj PDF do rozmowy, żeby odczytać tekst, albo prześlij stronę jako obraz, żeby ją obejrzeć.",
+    unsupportedImageFormat:
+      "Ten obraz jest w formacie {{format}}, którego modele obrazów nie odczytają. Wyślij je jako PNG, JPEG, GIF lub WebP.",
   },
   tags: {
     streaming: "Strumieniowanie",

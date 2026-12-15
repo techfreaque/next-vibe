@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
       "इस लिंक पर कोई तस्वीर नहीं मिली। तस्वीर अपलोड करें या उसकी फ़ाइल का सीधा लिंक दें।",
     pdfInImageTool:
       "इस टूल को इमेज चाहिए। टेक्स्ट पढ़ने के लिए PDF चैट में जोड़ें। किसी पेज की जाँच के लिए उसे इमेज के रूप में अपलोड करें।",
+    unsupportedImageFormat:
+      "यह इमेज {{format}} फ़ाइल है, जिसे इमेज मॉडल नहीं पढ़ सकते। इसे PNG, JPEG, GIF या WebP में भेजें।",
   },
   tags: {
     streaming: "स्ट्रीमिंग",

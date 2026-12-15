@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
       "Der Link führt zu keinem Bild. Lade das Bild hoch oder gib einen Link direkt zur Bilddatei an.",
     pdfInImageTool:
       "Dieses Werkzeug braucht ein Bild. Hänge die PDF im Chat an, um den Text auszulesen. Für eine Bildanalyse lade die gewünschte Seite als Bild hoch.",
+    unsupportedImageFormat:
+      "Das Bild ist eine {{format}}-Datei, die Bildmodelle nicht lesen können. Schick es als PNG, JPEG, GIF oder WebP.",
   },
   tags: {
     streaming: "Streaming",

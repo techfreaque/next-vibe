@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
       "L’immagine non è disponibile a questo indirizzo. Caricala o inserisci un link diretto al file.",
     pdfInImageTool:
       "Questo strumento analizza immagini. Allega il PDF alla chat per leggerne il testo oppure carica una pagina come immagine per esaminarla.",
+    unsupportedImageFormat:
+      "L’immagine è un file {{format}}, che i modelli di immagini non sanno leggere. Inviala in PNG, JPEG, GIF o WebP.",
   },
   tags: {
     streaming: "Streaming",
