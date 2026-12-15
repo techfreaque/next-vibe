@@ -170,23 +170,11 @@ export const cortexFragment: SystemPromptFragment = {
     // tool set leaves out cortex-read cannot use any of it. Prod MwbIun
     // (2026-12-08 12:33): a skill with 8 tools followed this section, called
     // cortex-read through execute-tool and was denied by the same cascade.
-    const tec = params.toolExecutionContext;
-    const { ExecuteToolGuards } =
-      await import("next-vibe/execute-tool/repository/guards");
-    const permissions = await ExecuteToolGuards.resolveToolPermissions({
-      favoriteId: tec.favoriteId,
-      skillId: tec.skillId ?? params.skillId ?? undefined,
-      availableToolsOverride: tec.availableToolsOverride,
-      pinnedToolsOverride: tec.pinnedToolsOverride,
-      user,
-      rootFolderId,
-      logger,
-      applyAiPreferences: true,
-    });
-    if (
-      ExecuteToolGuards.checkToolPermission(CORTEX_READ_ALIAS, permissions) !==
-      null
-    ) {
+    // Same resolution the media and web sections share (one per prompt build).
+    const { promptToolFilter } =
+      await import("../ai-stream/system-prompt/tool-availability");
+    const mayCall = await promptToolFilter(params);
+    if (!mayCall(CORTEX_READ_ALIAS)) {
       return renderCortexFragment({
         unavailableNote:
           "Cortex tools are not enabled for this skill. Continue with the conversation. The user can switch to a skill with memory access to use memories and documents.",
