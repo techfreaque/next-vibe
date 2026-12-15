@@ -33,6 +33,7 @@ import { isContextOverflowText } from "../../repository/loop/prompt-size";
 export interface ProviderContextOverflow {
   /** Prompt tokens the provider counted (a lower bound for vLLM's "at least"). */
   promptTokens: number;
+  promptTokensAreLowerBound?: true;
   /** The window the provider enforces. */
   contextLimit: number;
   /** Output tokens the provider counted against the window, when stated. */
@@ -63,6 +64,7 @@ const OVERFLOW_PATTERNS: ReadonlyArray<{
       /maximum context length is ([\d,]+) tokens\. However, you requested ([\d,]+) output tokens and your prompt contains at least ([\d,]+) input tokens/i,
     read: (m) => ({
       promptTokens: toInt(m[3]),
+      promptTokensAreLowerBound: true,
       contextLimit: toInt(m[1]),
       outputTokens: toInt(m[2]),
     }),
@@ -175,7 +177,11 @@ export function fitOutputToProviderRoom(
   if (requestedOutput === undefined || requestedOutput <= 0) {
     return null;
   }
-  const room = overflow.contextLimit - overflow.promptTokens;
+  // vLLM reported one more prompt token on a re-send with identical messages.
+  // Reserve that token when the provider gives only a lower bound.
+  const promptTokens =
+    overflow.promptTokens + (overflow.promptTokensAreLowerBound ? 1 : 0);
+  const room = overflow.contextLimit - promptTokens;
   if (room >= requestedOutput || room < minimumOutputTokens(requestedOutput)) {
     return null;
   }
@@ -326,20 +332,32 @@ export function withContextOverflowRetry<
     }
     const fitted = fitOutputToProviderRoom(parsedBody, overflow);
     if (fitted) {
-      logger.warn(
-        `[${provider}] Context overflow: re-sent once with the output the window leaves`,
-        {
-          model:
-            typeof parsedBody["model"] === "string"
-              ? parsedBody["model"]
-              : null,
-          providerPromptTokens: overflow.promptTokens,
-          providerContextLimit: overflow.contextLimit,
-          requestedOutputTokens: fitted.requestedOutput,
-          fittedOutputTokens: fitted.fittedOutput,
-        },
-      );
-      return fetchImpl(input, { ...init, body: JSON.stringify(fitted.body) });
+      let resendStatus: number | null = null;
+      try {
+        const resend = await fetchImpl(input, {
+          ...init,
+          body: JSON.stringify(fitted.body),
+        });
+        resendStatus = resend.status;
+        return resend;
+      } finally {
+        logger.warn(
+          `[${provider}] Context overflow: re-sent once with the output the window leaves`,
+          {
+            model:
+              typeof parsedBody["model"] === "string"
+                ? parsedBody["model"]
+                : null,
+            providerPromptTokens: overflow.promptTokens,
+            providerPromptTokensAreLowerBound:
+              overflow.promptTokensAreLowerBound ?? false,
+            providerContextLimit: overflow.contextLimit,
+            requestedOutputTokens: fitted.requestedOutput,
+            fittedOutputTokens: fitted.fittedOutput,
+            resendStatus,
+          },
+        );
+      }
     }
     const fixedTokens = estimateTextTokens(
       JSON.stringify({ ...parsedBody, messages: [] }),

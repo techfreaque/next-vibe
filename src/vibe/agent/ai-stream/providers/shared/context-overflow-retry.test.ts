@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { z } from "zod";
 
 import {
   fitOutputToProviderRoom,
@@ -85,6 +86,7 @@ describe("parseProviderContextOverflow", () => {
       ),
     ).toEqual({
       promptTokens: 49_153,
+      promptTokensAreLowerBound: true,
       contextLimit: 65_536,
       outputTokens: 16_384,
     });
@@ -244,31 +246,43 @@ describe("withContextOverflowRetry", () => {
     expect(response.status).toBe(400);
   });
 
-  it("re-sends with the output the window leaves when the prompt itself fits", async () => {
-    // Parasail's vLLM wording (prod kvbl1vVsK55oi4Qf, 2026-12-14 01:22).
+  it("leaves room for a vLLM lower-bound count to rise on the re-send", async () => {
     const parasail = JSON.stringify({
       error: {
         message:
-          "This model's maximum context length is 65536 tokens. However, you requested 16384 output tokens and your prompt contains at least 49153 input tokens, for a total of at least 65537 tokens.",
+          "This model's maximum context length is 65536 tokens. However, you requested 16382 output tokens and your prompt contains at least 49155 input tokens, for a total of at least 65537 tokens.",
       },
     });
-    const { fetchImpl, sent } = fakeFetch((call) =>
-      call === 1
-        ? new Response(parasail, {
-            status: 400,
-            headers: { "content-type": "application/json" },
-          })
-        : okResponse(),
-    );
+    const sent: string[] = [];
+    const requestBody = z.object({
+      max_tokens: z.number(),
+      messages: z.array(z.object({ role: z.string(), content: z.string() })),
+    });
+    const fetchImpl = (
+      _input: RequestInfo | URL,
+      init?: RequestInit,
+    ): Promise<Response> => {
+      const body = typeof init?.body === "string" ? init.body : "{}";
+      sent.push(body);
+      const { max_tokens: outputTokens } = requestBody.parse(JSON.parse(body));
+      // The first refusal reports 49,155 as a lower bound. On the second
+      // request, counting the same messages uses 49,156 prompt tokens.
+      const promptTokens = sent.length === 1 ? 49_155 : 49_156;
+      return Promise.resolve(
+        promptTokens + outputTokens <= 65_536
+          ? okResponse()
+          : new Response(parasail, { status: 400 }),
+      );
+    };
     const wrapped = withContextOverflowRetry(fetchImpl, logger, "UncensoredAI");
     const response = await wrapped(
       "https://example.com/v1/chat/completions",
-      post({ ...chatBody(3, 900), max_tokens: 16_384 }),
+      post({ ...chatBody(3, 900), max_tokens: 16_382 }),
     );
     expect(response.status).toBe(200);
     expect(sent).toHaveLength(2);
-    const resent = JSON.parse((sent[1] ?? " {}").split(" ").slice(1).join(" "));
-    expect(resent.max_tokens).toBe(65_536 - 49_153);
+    const resent = requestBody.parse(JSON.parse(sent[1] ?? "{}"));
+    expect(resent.max_tokens).toBe(16_380);
     // Nothing of the history is dropped when lowering the output is enough.
     expect(resent.messages).toHaveLength(chatBody(3, 900).messages.length);
   });
