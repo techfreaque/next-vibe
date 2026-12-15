@@ -810,9 +810,13 @@ export const translations: typeof enTranslations = {
       whyPool:
         "Wszyscy odwiedzający dzielą jeden dzienny limit darmowych kredytów, a dzisiejszy już się skończył.",
       whyHighDemand:
-        "Z powodu dużego obciążenia darmowe korzystanie jest dziś ograniczone do {{limit}} kredytów. Limit resetuje się o 00:00 UTC.",
+        "Godzina szczytu: darmowe korzystanie jest teraz ograniczone do {{limit}} kredytów dziennie. Limit resetuje się o 00:00 UTC.",
       whyHighDemandRequest:
-        "Z powodu dużego obciążenia darmowe korzystanie jest dziś ograniczone do {{limit}} kredytów (reset o 00:00 UTC). Ta wiadomość wymaga około {{required}} kredytów, a na dziś zostało Ci jeszcze {{remaining}}.",
+        "Godzina szczytu: darmowe korzystanie jest teraz ograniczone do {{limit}} kredytów dziennie (reset o 00:00 UTC). Ta wiadomość wymaga około {{required}} kredytów, a na dziś zostało Ci jeszcze {{remaining}}.",
+      raiseGuest:
+        "Z darmowym kontem Twój dzienny limit rośnie do {{next}} kredytów.",
+      raiseAccount:
+        "Zapisz się do newslettera, a Twój dzienny limit wzrośnie do {{next}} kredytów.",
       poolExhaustedTitle: "Dzisiejsza darmowa pula się skończyła",
       whyPoolExhausted:
         "Z powodu dużego ruchu dzisiejsza darmowa pula całej platformy się skończyła. To nie dotyczy Twojego salda. Reset nastąpi o 00:00 UTC. Płatne plany działają bez zmian.",
@@ -823,6 +827,19 @@ export const translations: typeof enTranslations = {
       pickLighter: "Wybierz lżejszy model",
       guestPlan:
         "Nie chcesz czekać? Plan wymaga darmowego konta. Płatne kredyty działają od razu.",
+    },
+    slotFull: {
+      title: "Darmowe kredyty wracają o {{time}}",
+      description:
+        "Darmowe kredyty na tę godzinę skończyły się dla wszystkich. To nie Twoje saldo: kolejna godzina startuje {{relative}}.",
+      kept: "Twoje darmowe kredyty ({{balance}}) zostają na koncie.",
+      backTitle: "Darmowe kredyty wróciły",
+      backDescription:
+        "Nowa godzina właśnie ruszyła. Wyślij wiadomość jeszcze raz.",
+      notify: "Daj mi znać mailem",
+      notifyBooked: "Gotowe. Napiszemy do Ciebie o {{time}}.",
+      planLine:
+        "Nie chcesz czekać? Płatne kredyty nie czekają na darmowe limity.",
     },
     inFlight: {
       title: "Odpowiedź wciąż się generuje",

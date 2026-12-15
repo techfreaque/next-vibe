@@ -1,0 +1,99 @@
+import "server-only";
+
+import { Button } from "@react-email/button";
+import { Text } from "@react-email/text";
+import { coreEnv } from "next-vibe/core/env";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { configScopedTranslation } from "@/env/i18n";
+import { CampaignType } from "@/messenger/accounts/enum";
+import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
+import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
+import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
+import { getPricingParams } from "@/products/repository-client";
+
+import { scopedTranslation } from "./i18n";
+
+/** One "free capacity is back" mail in the account's own locale. */
+export async function sendCapacityBackMail(
+  recipient: {
+    leadId: string;
+    userId: string;
+    email: string;
+    privateName: string;
+    locale: CountryLanguage;
+  },
+  logger: EndpointLogger,
+): Promise<boolean> {
+  const { locale } = recipient;
+  const { t } = scopedTranslation.scopedT(locale);
+  const appName = configScopedTranslation.scopedT(locale).t("appName");
+  const pricing = getPricingParams(locale);
+  const url = `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/threads/private/new`;
+  const subject = t("mail.subject", { appName });
+  const greeting = t("mail.greeting", { name: recipient.privateName });
+  const body = t("mail.body", { appName });
+  const plan = t("mail.plan", {
+    planPrice: pricing.subscriptionPrice,
+    planCredits: pricing.subscriptionCredits,
+  });
+  const footer = t("mail.footer");
+  const text = [
+    greeting,
+    body,
+    `${t("mail.button")}\n${url}`,
+    plan,
+    footer,
+  ].join("\n\n");
+  const jsx = (
+    <EmailTemplate
+      locale={locale}
+      title={subject}
+      previewText={t("mail.preview")}
+      tracking={createTrackingContext(
+        locale,
+        recipient.leadId,
+        recipient.userId,
+      )}
+      recipientEmail={recipient.email}
+    >
+      <Text>{greeting}</Text>
+      <Text>{body}</Text>
+      <Button
+        href={url}
+        style={{
+          backgroundColor: "#2563eb",
+          color: "#ffffff",
+          borderRadius: "8px",
+          padding: "12px 20px",
+        }}
+      >
+        {t("mail.button")}
+      </Button>
+      <Text>{plan}</Text>
+      <Text style={{ color: "#6b7280" }}>{footer}</Text>
+    </EmailTemplate>
+  );
+  const sent = await EmailSendingRepository.sendEmail(
+    {
+      toEmail: recipient.email,
+      toName: recipient.privateName,
+      leadId: recipient.leadId,
+      locale,
+      subject,
+      text,
+      jsx,
+      campaignType: CampaignType.NOTIFICATION,
+    },
+    logger,
+    locale,
+  );
+  if (!sent.success) {
+    logger.warn("[FreeTierFunnel] capacity-back mail not delivered", {
+      userId: recipient.userId,
+      errorKey: sent.errorType.errorKey,
+    });
+  }
+  return sent.success;
+}

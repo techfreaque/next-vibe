@@ -275,13 +275,22 @@ it("triggers mail and keeps the info log on incrementSpend crossings across a mi
   await setCap(6000);
   await spend(4700, todayReset);
   const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  // Hourly stage entries log at info too: count only the pool thresholds.
+  const thresholdLogs = (): unknown[] =>
+    info.mock.calls
+      .map((call) => call[0])
+      .filter(
+        (message) =>
+          typeof message === "string" &&
+          message.startsWith("[PublicCap] threshold-"),
+      );
   try {
     // First 80% crossing at cap 6000.
     await PublicCapRepository.incrementSpend(100, logger, {
       leadId: "lead-cross-1",
     });
-    expect(info).toHaveBeenCalledTimes(1);
-    expect(info.mock.calls[0]?.[0]).toBe(
+    expect(thresholdLogs()).toHaveLength(1);
+    expect(thresholdLogs()[0]).toBe(
       "[PublicCap] threshold-80: shared free-tier pool spend crossed",
     );
     expect(send).toHaveBeenCalledTimes(1);
@@ -304,8 +313,8 @@ it("triggers mail and keeps the info log on incrementSpend crossings across a mi
     await PublicCapRepository.incrementSpend(2600, logger, {
       leadId: "lead-cross-2",
     });
-    expect(info).toHaveBeenCalledTimes(2);
-    expect(info.mock.calls[1]?.[0]).toBe(
+    expect(thresholdLogs()).toHaveLength(2);
+    expect(thresholdLogs()[1]).toBe(
       "[PublicCap] threshold-80: shared free-tier pool spend crossed",
     );
     expect(send).toHaveBeenCalledTimes(2);
@@ -320,7 +329,7 @@ it("triggers mail and keeps the info log on incrementSpend crossings across a mi
     expect(send).toHaveBeenCalledTimes(2);
 
     const events = await pg.query<{ kind: string; cap_amount: number }>(
-      "SELECT kind, cap_amount::float8 AS cap_amount FROM public_cap_events ORDER BY created_at, cap_amount",
+      "SELECT kind, cap_amount::float8 AS cap_amount FROM public_cap_events WHERE kind LIKE 'threshold-%' ORDER BY created_at, cap_amount",
     );
     expect(events.rows).toEqual([
       { kind: "threshold-80", cap_amount: 6000 },

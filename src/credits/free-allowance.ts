@@ -166,13 +166,17 @@ export function computeFreeTopUp({
  * (the earliest one), or null when it has none.
  * Matched by the claiming lead (any lead in the pool) or by the pool's user.
  */
-export async function poolNewsletterConfirmedAt({
-  userId,
-  leadIds,
-}: {
-  userId: string | null;
-  leadIds: string[];
-}): Promise<Date | null> {
+export async function poolNewsletterConfirmedAt(
+  {
+    userId,
+    leadIds,
+  }: {
+    userId: string | null;
+    leadIds: string[];
+  },
+  /** A transaction may pass itself to read on its own connection. */
+  executor: Pick<typeof db, "select"> = db,
+): Promise<Date | null> {
   const owners = [
     leadIds.length > 0
       ? inArray(newsletterSubscriptions.leadId, leadIds)
@@ -184,7 +188,7 @@ export async function poolNewsletterConfirmedAt({
     return null;
   }
 
-  const [row] = await db
+  const [row] = await executor
     .select({ confirmedAt: newsletterSubscriptions.confirmedAt })
     .from(newsletterSubscriptions)
     .where(
@@ -204,9 +208,12 @@ export async function poolNewsletterConfirmedAt({
 }
 
 /** Does the pool hold a confirmed, active newsletter subscription? */
-export async function poolHasConfirmedNewsletter(params: {
-  userId: string | null;
-  leadIds: string[];
-}): Promise<boolean> {
-  return (await poolNewsletterConfirmedAt(params)) !== null;
+export async function poolHasConfirmedNewsletter(
+  params: {
+    userId: string | null;
+    leadIds: string[];
+  },
+  executor: Pick<typeof db, "select"> = db,
+): Promise<boolean> {
+  return (await poolNewsletterConfirmedAt(params, executor)) !== null;
 }

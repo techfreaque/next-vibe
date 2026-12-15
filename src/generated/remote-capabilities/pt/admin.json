@@ -188410,34 +188410,67 @@
           },
           "schemaType": "primitive"
         },
-        "phase": {
+        "stage": {
           "type": "text",
-          "label": "Fase atual",
+          "label": "Etapa desta hora",
           "schema": {
             "def": {
               "type": "enum",
               "entries": {
                 "normal": "normal",
+                "prompt": "prompt",
                 "limited": "limited",
+                "slotFull": "slotFull",
                 "exhausted": "exhausted"
               }
             },
             "type": "enum",
             "enum": {
               "normal": "normal",
+              "prompt": "prompt",
               "limited": "limited",
+              "slotFull": "slotFull",
               "exhausted": "exhausted"
             },
-            "options": ["normal", "limited", "exhausted"]
+            "options": ["normal", "prompt", "limited", "slotFull", "exhausted"]
           },
           "usage": {
             "response": true
           },
           "schemaType": "primitive"
         },
-        "highDemandStartShare": {
+        "slotHourUtc": {
           "type": "text",
-          "label": "Gatilho de alta demanda",
+          "label": "Hora da faixa (UTC)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {},
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "slotBudget": {
+          "type": "text",
+          "label": "Orçamento por hora",
           "schema": {
             "def": {
               "type": "number",
@@ -188451,9 +188484,9 @@
           },
           "schemaType": "primitive"
         },
-        "highDemandDailyLimit": {
+        "slotCarryOver": {
           "type": "text",
-          "label": "Limite por alta demanda",
+          "label": "Saldo acumulado",
           "schema": {
             "def": {
               "type": "number",
@@ -188467,9 +188500,187 @@
           },
           "schemaType": "primitive"
         },
-        "highDemandSwitchedAt": {
+        "slotAvailable": {
           "type": "text",
-          "label": "Ativado em",
+          "label": "Disponível nesta hora",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "slotSpend": {
+          "type": "text",
+          "label": "Gasto nesta hora",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "slotPressurePercent": {
+          "type": "text",
+          "label": "Pressão na faixa",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "nextSlotAt": {
+          "type": "text",
+          "label": "Próxima faixa",
+          "schema": {
+            "def": {
+              "type": "pipe",
+              "in": {
+                "def": {
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    {
+                      "def": {
+                        "type": "date"
+                      },
+                      "type": "date"
+                    },
+                    {
+                      "def": {
+                        "type": "number",
+                        "coerce": true,
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "type": "union",
+                "options": [
+                  {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  {
+                    "def": {
+                      "type": "date"
+                    },
+                    "type": "date"
+                  },
+                  {
+                    "def": {
+                      "type": "number",
+                      "coerce": true,
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                ]
+              },
+              "out": {
+                "def": {
+                  "type": "transform"
+                },
+                "type": "transform"
+              }
+            },
+            "type": "pipe",
+            "in": {
+              "def": {
+                "type": "union",
+                "options": [
+                  {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  {
+                    "def": {
+                      "type": "date"
+                    },
+                    "type": "date"
+                  },
+                  {
+                    "def": {
+                      "type": "number",
+                      "coerce": true,
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                ]
+              },
+              "type": "union",
+              "options": [
+                {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                {
+                  "def": {
+                    "type": "date"
+                  },
+                  "type": "date"
+                },
+                {
+                  "def": {
+                    "type": "number",
+                    "coerce": true,
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "out": {
+              "def": {
+                "type": "transform"
+              },
+              "type": "transform"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "stageSwitchedAt": {
+          "type": "text",
+          "label": "Etapa desde",
           "schema": {
             "def": {
               "type": "nullable",
@@ -188597,6 +188808,314 @@
               }
             },
             "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "stageThresholds": {
+          "type": "text",
+          "label": "Limiares das etapas",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "prompt": {
+                  "def": {
+                    "type": "number",
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "limited": {
+                  "def": {
+                    "type": "number",
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "slotFull": {
+                  "def": {
+                    "type": "number",
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "tierDailyLimits": {
+          "type": "text",
+          "label": "Limites diários por nível",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "guest": {
+                  "def": {
+                    "type": "number",
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "account": {
+                  "def": {
+                    "type": "number",
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "accountNewsletter": {
+                  "def": {
+                    "type": "number",
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "funnel": {
+          "type": "text",
+          "label": "Conversão por etapa (últimos 7 dias)",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "stage": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "normal": "normal",
+                          "prompt": "prompt",
+                          "limited": "limited",
+                          "slotFull": "slotFull",
+                          "exhausted": "exhausted"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "normal": "normal",
+                        "prompt": "prompt",
+                        "limited": "limited",
+                        "slotFull": "slotFull",
+                        "exhausted": "exhausted"
+                      },
+                      "options": [
+                        "normal",
+                        "prompt",
+                        "limited",
+                        "slotFull",
+                        "exhausted"
+                      ]
+                    },
+                    "visitors": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "shown": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "clicked": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "dismissed": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "notifyRequests": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "notifySent": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "signups": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "newsletterConfirmations": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "checkouts": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "stage": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "normal": "normal",
+                        "prompt": "prompt",
+                        "limited": "limited",
+                        "slotFull": "slotFull",
+                        "exhausted": "exhausted"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "normal": "normal",
+                      "prompt": "prompt",
+                      "limited": "limited",
+                      "slotFull": "slotFull",
+                      "exhausted": "exhausted"
+                    },
+                    "options": [
+                      "normal",
+                      "prompt",
+                      "limited",
+                      "slotFull",
+                      "exhausted"
+                    ]
+                  },
+                  "visitors": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "shown": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "clicked": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "dismissed": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "notifyRequests": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "notifySent": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "signups": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "newsletterConfirmations": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "checkouts": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                }
+              },
+              "type": "object"
+            }
           },
           "usage": {
             "response": true

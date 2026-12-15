@@ -73,7 +73,7 @@ describe("E2E: update the free-tier cap", () => {
   }
 
   e2e.it(
-    "shows normal and high-demand limited phases with switch time on GET",
+    "shows the hourly slot stage, switch time, conversion table and event labels on GET",
     async (fixture) => {
       const { page } = fixture;
       const locale = "en-US" as const;
@@ -92,15 +92,13 @@ describe("E2E: update the free-tier cap", () => {
               data: limited
                 ? {
                     ...current,
-                    spendToday: 600,
-                    capAmount: 1000,
-                    remainingToday: 400,
-                    percentUsed: 60,
-                    phase: "limited",
-                    highDemandSwitchedAt: switchedAt,
+                    stage: "limited",
+                    slotSpend: 80,
+                    slotPressurePercent: 75.2,
+                    stageSwitchedAt: switchedAt,
                     recentEvents: [
                       {
-                        kind: "high-demand-cap",
+                        kind: "tier-limit",
                         leadId: "lead-1",
                         ipHash: "",
                         model: "gpt-5",
@@ -108,7 +106,7 @@ describe("E2E: update the free-tier cap", () => {
                         createdAt: "2026-12-14T09:30:00.000Z",
                       },
                       {
-                        kind: "threshold-50",
+                        kind: "stage-limited",
                         leadId: "lead-1",
                         ipHash: "",
                         model: "",
@@ -117,45 +115,30 @@ describe("E2E: update the free-tier cap", () => {
                       },
                     ],
                   }
-                : current,
+                : { ...current, stageSwitchedAt: null },
             },
           });
         },
       );
       await authAtlas(fixture, await resolveTestAdminUser());
 
-      // Normal phase below 50%.
+      // Prompt stage: thresholds hint, no switch time yet.
       await fixture.goto("/tools/credits/public-cap", locale);
-      const phaseRow = page.getByTestId("public-cap-phase");
-      await phaseRow.waitFor();
-      expect(await phaseRow.textContent()).toContain(t("get.phaseNormal"));
-      expect(await phaseRow.textContent()).toContain("50%");
+      const slotRow = page.getByTestId("public-cap-slot");
+      await slotRow.waitFor();
+      expect(await slotRow.textContent()).toContain(t("get.stages.prompt"));
+      expect(await slotRow.textContent()).toContain("50%");
+      await page.getByTestId("public-cap-funnel").waitFor();
 
-      // Limited phase at/above 50% with switch timestamp and event labels.
+      // Limit stage with switch timestamp and event labels.
       limited = true;
       await page.reload();
-      await phaseRow.waitFor();
-      const limitedText = await phaseRow.textContent();
-      expect(limitedText).toContain(
-        t("get.phaseLimited", { limit: String(current.highDemandDailyLimit) }),
-      );
-      expect(limitedText).toContain("Switched");
-      await page
-        .getByText(
-          t("get.highDemandCap", {
-            limit: String(current.highDemandDailyLimit),
-          }),
-          { exact: true },
-        )
-        .waitFor();
-      await page
-        .getByText(
-          t("get.threshold50", {
-            percent: String(Math.round(current.highDemandStartShare * 100)),
-          }),
-          { exact: true },
-        )
-        .waitFor();
+      await slotRow.waitFor();
+      const limitedText = await slotRow.textContent();
+      expect(limitedText).toContain(t("get.stages.limited"));
+      expect(limitedText).toContain("Stage since");
+      await page.getByText(t("get.tierLimit"), { exact: true }).waitFor();
+      await page.getByText(t("get.stageLimited"), { exact: true }).waitFor();
     },
   );
 });

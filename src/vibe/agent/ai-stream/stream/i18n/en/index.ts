@@ -817,9 +817,12 @@ export const translations = {
       whyPool:
         "Free credits share one daily limit across all visitors, and today's is used up.",
       whyHighDemand:
-        "Free usage is limited to {{limit}} credits today because demand is high. It resets at 00:00 UTC.",
+        "Busy hour: free use is capped at {{limit}} credits a day right now. It resets at 00:00 UTC.",
       whyHighDemandRequest:
-        "Free usage is limited to {{limit}} credits today because demand is high (resets at 00:00 UTC). This message needs about {{required}} credits, and you have {{remaining}} left today.",
+        "Busy hour: free use is capped at {{limit}} credits a day right now (resets at 00:00 UTC). This message needs about {{required}} credits, and you have {{remaining}} left today.",
+      raiseGuest: "A free account raises your daily limit to {{next}} credits.",
+      raiseAccount:
+        "The newsletter raises your daily limit to {{next}} credits.",
       poolExhaustedTitle: "Today's free quota is used up",
       whyPoolExhausted:
         "Because of high traffic, today's free quota for the whole platform is used up. This is not about your own balance. It resets at 00:00 UTC. Paid plans are not affected.",
@@ -830,6 +833,17 @@ export const translations = {
       pickLighter: "Pick a lighter model",
       guestPlan:
         "Can't wait? Plans need a free account. Paid credits work right away.",
+    },
+    slotFull: {
+      title: "Free capacity back at {{time}}",
+      description:
+        "This hour's free credits for everyone are used up. Not your balance: the next hour opens {{relative}}.",
+      kept: "Your {{balance}} free credits are kept.",
+      backTitle: "Free capacity is back",
+      backDescription: "The next hour just opened. Send your message again.",
+      notify: "Email me when it's back",
+      notifyBooked: "Done. We'll email you at {{time}}.",
+      planLine: "Can't wait? Paid credits never wait for free-tier limits.",
     },
     inFlight: {
       title: "A reply is still running",

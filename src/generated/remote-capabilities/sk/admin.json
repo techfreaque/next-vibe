@@ -188410,34 +188410,67 @@
           },
           "schemaType": "primitive"
         },
-        "phase": {
+        "stage": {
           "type": "text",
-          "label": "Aktuálna fáza",
+          "label": "Fáza v tejto hodine",
           "schema": {
             "def": {
               "type": "enum",
               "entries": {
                 "normal": "normal",
+                "prompt": "prompt",
                 "limited": "limited",
+                "slotFull": "slotFull",
                 "exhausted": "exhausted"
               }
             },
             "type": "enum",
             "enum": {
               "normal": "normal",
+              "prompt": "prompt",
               "limited": "limited",
+              "slotFull": "slotFull",
               "exhausted": "exhausted"
             },
-            "options": ["normal", "limited", "exhausted"]
+            "options": ["normal", "prompt", "limited", "slotFull", "exhausted"]
           },
           "usage": {
             "response": true
           },
           "schemaType": "primitive"
         },
-        "highDemandStartShare": {
+        "slotHourUtc": {
           "type": "text",
-          "label": "Prah vysokého dopytu",
+          "label": "Hodina slotu (UTC)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {},
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "slotBudget": {
+          "type": "text",
+          "label": "Hodinový rozpočet",
           "schema": {
             "def": {
               "type": "number",
@@ -188451,9 +188484,9 @@
           },
           "schemaType": "primitive"
         },
-        "highDemandDailyLimit": {
+        "slotCarryOver": {
           "type": "text",
-          "label": "Limit pri vysokom dopyte",
+          "label": "Prenos",
           "schema": {
             "def": {
               "type": "number",
@@ -188467,9 +188500,187 @@
           },
           "schemaType": "primitive"
         },
-        "highDemandSwitchedAt": {
+        "slotAvailable": {
           "type": "text",
-          "label": "Prepnuté o",
+          "label": "K dispozícii túto hodinu",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "slotSpend": {
+          "type": "text",
+          "label": "Minuté túto hodinu",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "slotPressurePercent": {
+          "type": "text",
+          "label": "Vyťaženie slotu",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "nextSlotAt": {
+          "type": "text",
+          "label": "Ďalší slot",
+          "schema": {
+            "def": {
+              "type": "pipe",
+              "in": {
+                "def": {
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    {
+                      "def": {
+                        "type": "date"
+                      },
+                      "type": "date"
+                    },
+                    {
+                      "def": {
+                        "type": "number",
+                        "coerce": true,
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "type": "union",
+                "options": [
+                  {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  {
+                    "def": {
+                      "type": "date"
+                    },
+                    "type": "date"
+                  },
+                  {
+                    "def": {
+                      "type": "number",
+                      "coerce": true,
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                ]
+              },
+              "out": {
+                "def": {
+                  "type": "transform"
+                },
+                "type": "transform"
+              }
+            },
+            "type": "pipe",
+            "in": {
+              "def": {
+                "type": "union",
+                "options": [
+                  {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  {
+                    "def": {
+                      "type": "date"
+                    },
+                    "type": "date"
+                  },
+                  {
+                    "def": {
+                      "type": "number",
+                      "coerce": true,
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                ]
+              },
+              "type": "union",
+              "options": [
+                {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                {
+                  "def": {
+                    "type": "date"
+                  },
+                  "type": "date"
+                },
+                {
+                  "def": {
+                    "type": "number",
+                    "coerce": true,
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "out": {
+              "def": {
+                "type": "transform"
+              },
+              "type": "transform"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "stageSwitchedAt": {
+          "type": "text",
+          "label": "Fáza od",
           "schema": {
             "def": {
               "type": "nullable",
@@ -188597,6 +188808,314 @@
               }
             },
             "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "stageThresholds": {
+          "type": "text",
+          "label": "Prahy fáz",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "prompt": {
+                  "def": {
+                    "type": "number",
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "limited": {
+                  "def": {
+                    "type": "number",
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "slotFull": {
+                  "def": {
+                    "type": "number",
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "tierDailyLimits": {
+          "type": "text",
+          "label": "Denné limity podľa úrovne",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "guest": {
+                  "def": {
+                    "type": "number",
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "account": {
+                  "def": {
+                    "type": "number",
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "accountNewsletter": {
+                  "def": {
+                    "type": "number",
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "funnel": {
+          "type": "text",
+          "label": "Konverzie podľa fázy (posledných 7 dní)",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "stage": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "normal": "normal",
+                          "prompt": "prompt",
+                          "limited": "limited",
+                          "slotFull": "slotFull",
+                          "exhausted": "exhausted"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "normal": "normal",
+                        "prompt": "prompt",
+                        "limited": "limited",
+                        "slotFull": "slotFull",
+                        "exhausted": "exhausted"
+                      },
+                      "options": [
+                        "normal",
+                        "prompt",
+                        "limited",
+                        "slotFull",
+                        "exhausted"
+                      ]
+                    },
+                    "visitors": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "shown": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "clicked": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "dismissed": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "notifyRequests": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "notifySent": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "signups": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "newsletterConfirmations": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "checkouts": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "stage": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "normal": "normal",
+                        "prompt": "prompt",
+                        "limited": "limited",
+                        "slotFull": "slotFull",
+                        "exhausted": "exhausted"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "normal": "normal",
+                      "prompt": "prompt",
+                      "limited": "limited",
+                      "slotFull": "slotFull",
+                      "exhausted": "exhausted"
+                    },
+                    "options": [
+                      "normal",
+                      "prompt",
+                      "limited",
+                      "slotFull",
+                      "exhausted"
+                    ]
+                  },
+                  "visitors": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "shown": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "clicked": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "dismissed": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "notifyRequests": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "notifySent": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "signups": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "newsletterConfirmations": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "checkouts": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                }
+              },
+              "type": "object"
+            }
           },
           "usage": {
             "response": true

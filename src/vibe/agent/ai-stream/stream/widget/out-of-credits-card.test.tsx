@@ -17,6 +17,7 @@ import type { JSX } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import * as creditHooksModule from "@/credits/hooks";
+import * as funnelHooksModule from "@/credits/public-cap/funnel/hooks";
 import * as newsletterHooksModule from "@/newsletter/credit-bonus/hooks";
 import * as creditOffersModule from "@/subscription/create/credit-offers";
 import * as subscriptionHooksModule from "@/subscription/hooks";
@@ -67,6 +68,9 @@ const creditOffers = { ...creditOffersModule };
 const creditHooks = { ...creditHooksModule };
 const subscriptionHooks = { ...subscriptionHooksModule };
 const newsletterHooks = { ...newsletterHooksModule };
+const funnelHooks = { ...funnelHooksModule };
+/** What the slot-full card's funnel read reports (email allowed or not). */
+let notifyAvailable = true;
 
 void mock.module("next-vibe/unified-ui/_shared/use-widget-context", () => ({
   ...widgetContext,
@@ -89,6 +93,27 @@ void mock.module("@/credits/hooks", () => ({
   ...creditHooks,
   useFreeCreditsStatus: (): undefined => undefined,
   useCreditsTotal: (): number => 37.02,
+}));
+void mock.module("@/credits/public-cap/funnel/hooks", () => ({
+  ...funnelHooks,
+  useFreeTierFunnel: (): ReturnType<
+    typeof funnelHooksModule.useFreeTierFunnel
+  > => ({
+    data: {
+      stage: "slotFull",
+      nextSlotAt: new Date(Date.now() + 20 * 60_000),
+      tier: "account",
+      prompt: null,
+      promptReason: null,
+      freeAllowance: 40,
+      freeLeft: 12,
+      dailyLimit: 20,
+      nextDailyLimit: 40,
+      notifyAvailable,
+    },
+    record: (): Promise<null> => Promise.resolve(null),
+    isRecording: false,
+  }),
 }));
 void mock.module("@/subscription/hooks", () => ({
   ...subscriptionHooks,
@@ -191,21 +216,36 @@ describe("OutOfCreditsCard per refusal reason", () => {
     expect(markup).toContain('data-testid="daily-limit-lighter"');
   });
 
-  it("high-demand limit: explains 20-credit cap, 00:00 UTC reset, and offers plans", async () => {
+  it("tier limit: names the tier's daily cap, the 00:00 UTC reset, what raises it, and offers plans", async () => {
     const t = await texts();
-    const member = await render({ scope: "highDemand", remaining: 0, resetsAt });
+    const member = await render({
+      scope: "highDemand",
+      remaining: 0,
+      dailyLimit: 20,
+      freeTier: "account",
+      resetsAt,
+    });
     expect(member).toContain(t("outOfCredits.dailyLimit.title"));
-    expect(member).toContain("demand is high");
+    expect(member).toContain("Busy hour");
     expect(member).toContain("20 credits");
+    expect(member).toContain('data-testid="daily-limit-raise"');
+    expect(member).toContain("newsletter raises your daily limit to 40");
     expect(member).toContain("00:00 UTC");
     expect(member).not.toContain(t("outOfCredits.dailyLimit.whyCaller"));
     expect(member).toContain('data-testid="credit-offers"');
 
     const guest = await render(
-      { scope: "highDemand", remaining: 0, resetsAt },
+      {
+        scope: "highDemand",
+        remaining: 0,
+        dailyLimit: 10,
+        freeTier: "guest",
+        resetsAt,
+      },
       true,
     );
-    expect(guest).toContain("demand is high");
+    expect(guest).toContain("10 credits");
+    expect(guest).toContain("free account raises your daily limit to 20");
     expect(guest).toContain("00:00 UTC");
     expect(guest).toContain("/user/signup?callbackUrl=");
 
@@ -216,16 +256,54 @@ describe("OutOfCreditsCard per refusal reason", () => {
       resetsAt,
     });
     expect(partial).toContain(t("outOfCredits.dailyLimit.requestTitle"));
-    expect(partial).toContain("demand is high");
+    expect(partial).toContain("Busy hour");
     expect(partial).toContain("00:00 UTC");
     expect(partial).toContain("8");
     expect(partial).toContain("5");
     expect(partial).toContain('data-testid="daily-limit-lighter"');
 
-    // Legacy stored newcomer scope renders the same high-demand explanation.
+    // Legacy stored scopes (no dailyLimit) render the old flat 20 credits.
     const legacy = await render({ scope: "newcomers", remaining: 0, resetsAt });
-    expect(legacy).toContain("demand is high");
+    expect(legacy).toContain("Busy hour");
+    expect(legacy).toContain("20 credits");
     expect(legacy).toContain("00:00 UTC");
+    expect(legacy).not.toContain('data-testid="daily-limit-raise"');
+  });
+
+  it("full hourly slot: countdown to the next slot, not the balance, email option and plans", async () => {
+    const nextSlot = new Date(Date.now() + 20 * 60_000).toISOString();
+    notifyAvailable = true;
+    const member = await render({ scope: "slot", remaining: 0, resetsAt: nextSlot });
+    expect(member).toContain('data-testid="slot-full-card"');
+    expect(member).toContain("Free capacity back at");
+    expect(member).toContain("in 20 minutes");
+    expect(member).toContain("Not your balance");
+    expect(member).toContain('data-testid="slot-full-notify"');
+    expect(member).toContain('data-testid="credit-offers"');
+    expect(member).not.toContain('data-testid="daily-limit-card"');
+
+    // Microsoft consumer mail while blocked: countdown only, no email button.
+    notifyAvailable = false;
+    const outlook = await render({ scope: "slot", remaining: 0, resetsAt: nextSlot });
+    expect(outlook).toContain("Free capacity back at");
+    expect(outlook).not.toContain('data-testid="slot-full-notify"');
+
+    // Guests never get an email offer: sign up instead.
+    notifyAvailable = true;
+    const guest = await render(
+      { scope: "slot", remaining: 0, resetsAt: nextSlot },
+      true,
+    );
+    expect(guest).not.toContain('data-testid="slot-full-notify"');
+    expect(guest).toContain("/user/signup?callbackUrl=");
+
+    // Once the slot opened the card says so.
+    const past = await render({
+      scope: "slot",
+      remaining: 0,
+      resetsAt: new Date(Date.now() - 1000).toISOString(),
+    });
+    expect(past).toContain("Free capacity is back");
   });
 
   it("daily limit for a guest points to an account, not plan tiles", async () => {

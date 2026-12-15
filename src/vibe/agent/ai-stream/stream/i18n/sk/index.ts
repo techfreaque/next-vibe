@@ -822,9 +822,13 @@ export const translations: typeof enTranslations = {
       whyPool:
         "Všetci návštevníci zdieľajú jeden denný limit bezplatných kreditov a ten dnešný sa minul.",
       whyHighDemand:
-        "Pre vysoký dopyt je bezplatné používanie dnes obmedzené na {{limit}} kreditov. Limit sa obnoví o 00:00 UTC.",
+        "Špička: bezplatné používanie je teraz obmedzené na {{limit}} kreditov denne. Limit sa obnoví o 00:00 UTC.",
       whyHighDemandRequest:
-        "Pre vysoký dopyt je bezplatné používanie dnes obmedzené na {{limit}} kreditov (obnoví sa o 00:00 UTC). Táto správa potrebuje približne {{required}} kreditov a na dnes ti zostáva {{remaining}}.",
+        "Špička: bezplatné používanie je teraz obmedzené na {{limit}} kreditov denne (obnoví sa o 00:00 UTC). Táto správa potrebuje približne {{required}} kreditov a na dnes ti zostáva {{remaining}}.",
+      raiseGuest:
+        "S bezplatným účtom ti denný limit stúpne na {{next}} kreditov.",
+      raiseAccount:
+        "S newsletterom ti denný limit stúpne na {{next}} kreditov.",
       poolExhaustedTitle: "Dnešný bezplatný limit je vyčerpaný",
       whyPoolExhausted:
         "Pre vysokú návštevnosť je dnešný bezplatný limit celej platformy vyčerpaný. S tvojím vlastným zostatkom to nesúvisí. Obnoví sa o 00:00 UTC. Platené plány to neovplyvní.",
@@ -835,6 +839,17 @@ export const translations: typeof enTranslations = {
       pickLighter: "Vybrať ľahší model",
       guestPlan:
         "Nechceš čakať? Na plán potrebuješ bezplatný účet. Platené kredity fungujú hneď.",
+    },
+    slotFull: {
+      title: "Bezplatné kredity opäť o {{time}}",
+      description:
+        "Bezplatné kredity na túto hodinu sa minuli všetkým. Tvoj zostatok to nie je: ďalšia hodina začne {{relative}}.",
+      kept: "Tvoje bezplatné kredity ({{balance}}) ti zostávajú.",
+      backTitle: "Bezplatné kredity sú späť",
+      backDescription: "Práve začala nová hodina. Pošli správu znova.",
+      notify: "Daj mi vedieť e-mailom",
+      notifyBooked: "Hotovo. Napíšeme ti o {{time}}.",
+      planLine: "Nechceš čakať? Platené kredity na bezplatné limity nečakajú.",
     },
     inFlight: {
       title: "Odpoveď ešte beží",

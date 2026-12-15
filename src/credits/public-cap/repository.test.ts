@@ -5,7 +5,7 @@
 
 import assert from "node:assert/strict";
 
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
@@ -20,9 +20,9 @@ import { freePoolClaims } from "../anti-farming/db";
 import { creditTransactions, creditWallets } from "../db";
 import { CreditTransactionType } from "../enum";
 import {
-  HIGH_DEMAND_DAILY_LIMIT,
-  HIGH_DEMAND_START_SHARE,
+  HOURLY_SLOTS,
   PUBLIC_CAP_CREDIT_UPPER_BOUND,
+  TIER_DAILY_LIMIT,
 } from "./constants";
 import {
   publicCapEvents,
@@ -38,6 +38,8 @@ const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
 
 let saved: typeof publicFreeTierDailyCap.$inferSelect | undefined;
+/** This hour's slot spend row before the tests (restored afterwards). */
+let savedSlotSpend: number | undefined;
 const testLeads: string[] = [];
 const testIpHashes: string[] = [];
 const testPools: string[] = [];
@@ -85,14 +87,83 @@ function lead(tag: string): string {
   return id;
 }
 
+/** The hourly slot row the repository reads and writes for `now`. */
+function slotRowKey(now: Date = new Date()): { day: string; key: string } {
+  return {
+    day: now.toISOString().slice(0, 10),
+    key: String(now.getUTCHours()).padStart(2, "0"),
+  };
+}
+
+async function readSlotSpend(): Promise<number | undefined> {
+  const { day, key } = slotRowKey();
+  const [row] = await db
+    .select({ spend: publicCapSpenders.spend })
+    .from(publicCapSpenders)
+    .where(
+      and(
+        eq(publicCapSpenders.day, day),
+        eq(publicCapSpenders.kind, "hour"),
+        eq(publicCapSpenders.key, key),
+      ),
+    );
+  return row?.spend;
+}
+
+/** Spend already booked in this hour's slot (drives the hourly stage). */
+async function setSlotSpend(spend: number): Promise<void> {
+  const { day, key } = slotRowKey();
+  await db
+    .insert(publicCapSpenders)
+    .values({ day, kind: "hour", key, spend })
+    .onConflictDoUpdate({
+      target: [publicCapSpenders.day, publicCapSpenders.kind, publicCapSpenders.key],
+      set: { spend },
+    });
+}
+
+/** Cap row patch; this hour's slot starts empty unless a test sets it. */
 async function setRow(
   patch: Partial<typeof publicFreeTierDailyCap.$inferInsert>,
+  slotSpend = 0,
 ): Promise<void> {
   assert(saved, "cap row missing");
   await db
     .update(publicFreeTierDailyCap)
     .set({ lastResetAt: new Date(), ...patch })
     .where(eq(publicFreeTierDailyCap.id, saved.id));
+  await setSlotSpend(slotSpend);
+}
+
+/**
+ * What this hour's slot may spend when nothing was spent before it: the
+ * budget of every slot so far (quiet hours carry over).
+ */
+function slotAvailable(capAmount: number): number {
+  return (capAmount * (new Date().getUTCHours() + 1)) / HOURLY_SLOTS;
+}
+
+/**
+ * Put this hour's slot at `pressure` with nothing spent before it, so the
+ * stage does not depend on the hour the test runs in. Daily spend stays at
+ * most 75% of the cap: the end-of-day taper never interferes.
+ */
+async function setSlotPressure(
+  capAmount: number,
+  pressure: number,
+  patch: Partial<typeof publicFreeTierDailyCap.$inferInsert> = {},
+): Promise<void> {
+  const slotSpend = slotAvailable(capAmount) * pressure;
+  await setRow(
+    {
+      capAmount,
+      spendToday: slotSpend,
+      perLeadCap: 70,
+      perIpCap: 130,
+      ...patch,
+    },
+    slotSpend,
+  );
 }
 
 async function spend(): Promise<number> {
@@ -109,9 +180,11 @@ beforeAll(async () => {
       .returning();
   }
   saved = row;
+  savedSlotSpend = await readSlotSpend();
 });
 
 afterAll(async () => {
+  await setSlotSpend(savedSlotSpend ?? 0);
   if (saved) {
     await db
       .update(publicFreeTierDailyCap)
@@ -211,7 +284,7 @@ describe("PublicCapRepository", () => {
     expect(events).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          kind: "threshold-50",
+          kind: "stage-slot-full",
           cost,
           spendToday: 20_000.25,
           capAmount: 25_000,
@@ -315,7 +388,7 @@ describe("PublicCapRepository", () => {
     expect(events.length).toBeGreaterThan(0);
     const got = await PublicCapRepository.getStatus(logger, t);
     assert(got.success);
-    expect(got.data.phase).toBe("exhausted");
+    expect(got.data.stage).toBe("exhausted");
   });
 
   it("logs planned pool refusals (global-cap, single-request) at info, never warn", async () => {
@@ -672,6 +745,10 @@ describe("PublicCapRepository", () => {
       perIpCap: 20,
     });
     const ipAddress = `198.51.100.${String(Math.floor(Math.random() * 200) + 10)}`;
+    testIpHashes.push(PublicCapRepository.hashIp(ipAddress));
+    await db
+      .delete(publicCapSpenders)
+      .where(eq(publicCapSpenders.key, PublicCapRepository.hashIp(ipAddress)));
     const id = lead("signed-in-ip");
     await PublicCapRepository.incrementSpend(19.5, logger, {
       leadId: lead("other-lead-on-ip"),
@@ -928,26 +1005,29 @@ describe("PublicCapRepository", () => {
     ).toBe(true);
   });
 
-  it("applies normal per-visitor/IP limits below 50%, then switches to 20/day and reports phase", async () => {
-    await setRow({
-      spendToday: 400,
-      capAmount: 1000,
-      perLeadCap: 70,
-      perIpCap: 130,
+  it("prompts first, then limits each tier per day on the hourly slot, and reports the stage", async () => {
+    const cap = 24_000;
+    // Settled spend of the earlier users before this slot's pressure is set.
+    const heavyUser = lead("heavy-before-limit");
+    await PublicCapRepository.incrementSpend(30, logger, { leadId: heavyUser });
+    const partialUser = lead("partial-before-limit");
+    await PublicCapRepository.incrementSpend(5, logger, {
+      leadId: partialUser,
     });
+    const account = lead("account-before-limit");
+    await PublicCapRepository.incrementSpend(15, logger, { leadId: account });
+
+    // Prompt stage (60% of the slot): no per-visitor tier limit yet.
+    await setSlotPressure(cap, 0.6);
     const statusBefore = await PublicCapRepository.getStatus(logger, t);
     assert(statusBefore.success);
     expect(statusBefore.data).toMatchObject({
-      phase: "normal",
-      highDemandStartShare: HIGH_DEMAND_START_SHARE,
-      highDemandDailyLimit: HIGH_DEMAND_DAILY_LIMIT,
-      highDemandSwitchedAt: null,
+      stage: "prompt",
+      slotHourUtc: new Date().getUTCHours(),
+      slotBudget: cap / HOURLY_SLOTS,
+      tierDailyLimits: TIER_DAILY_LIMIT,
     });
-
-    // Below 50% (400 / 1000): a user who already spent 30 today can still spend more.
-    const heavyUser = lead("heavy-before-50");
-    await PublicCapRepository.incrementSpend(30, logger, { leadId: heavyUser });
-    const stillNormal = await PublicCapRepository.gate(
+    const stillOpen = await PublicCapRepository.gate(
       {
         leadId: heavyUser,
         ipAddress: undefined,
@@ -957,27 +1037,31 @@ describe("PublicCapRepository", () => {
       logger,
       defaultLocale,
     );
-    expect(stillNormal.success).toBe(true);
+    expect(stillOpen.success).toBe(true);
 
-    // Another user spends 15 before the switch.
-    const partialUser = lead("partial-before-50");
-    await PublicCapRepository.incrementSpend(15, logger, {
-      leadId: partialUser,
-    });
-
-    // Pool crosses 50% (445 + 60 = 505 / 1000): threshold-50 event records the switch time.
-    const pusher = lead("pool-pusher");
-    await PublicCapRepository.incrementSpend(60, logger, { leadId: pusher });
+    // A charge pushes the slot past 70%: stage-limited records the switch.
+    const pusher = lead("slot-pusher");
+    await PublicCapRepository.incrementSpend(
+      slotAvailable(cap) * 0.15,
+      logger,
+      { leadId: pusher },
+    );
     const statusAfter = await PublicCapRepository.getStatus(logger, t);
     assert(statusAfter.success);
-    expect(statusAfter.data).toMatchObject({
-      phase: "limited",
-      highDemandStartShare: HIGH_DEMAND_START_SHARE,
-      highDemandDailyLimit: HIGH_DEMAND_DAILY_LIMIT,
-    });
-    expect(statusAfter.data.highDemandSwitchedAt).toBeInstanceOf(Date);
+    expect(statusAfter.data.stage).toBe("limited");
+    expect(statusAfter.data.stageSwitchedAt).toBeInstanceOf(Date);
+    const [switchEvent] = await db
+      .select()
+      .from(publicCapEvents)
+      .where(
+        and(
+          eq(publicCapEvents.leadId, pusher),
+          eq(publicCapEvents.kind, "stage-limited"),
+        ),
+      );
+    expect(switchEvent).toBeDefined();
 
-    // User who used 30 before the switch is now blocked for the rest of the UTC day.
+    // A guest who used 30 today is over the guest limit (10) until 00:00 UTC.
     const blockedHeavy = await PublicCapRepository.gate(
       {
         leadId: heavyUser,
@@ -990,15 +1074,17 @@ describe("PublicCapRepository", () => {
     );
     assert(!blockedHeavy.success);
     expect(blockedHeavy.message).toBe(
-      t("repository.highDemandLimit", { limit: HIGH_DEMAND_DAILY_LIMIT }),
+      t("repository.tierLimit", { limit: TIER_DAILY_LIMIT.guest }),
     );
     expect(blockedHeavy.allowance).toEqual({
       scope: "highDemand",
       remaining: 0,
+      dailyLimit: TIER_DAILY_LIMIT.guest,
+      freeTier: "guest",
       resetsAt: expect.any(String),
     });
 
-    // User who used 15 before the switch gets 5 more (6 refused, 5 allowed, then 0 left).
+    // A guest who used 5 gets 5 more (6 refused, 5 allowed, then 0 left).
     const tooBig = await PublicCapRepository.gate(
       {
         leadId: partialUser,
@@ -1014,9 +1100,10 @@ describe("PublicCapRepository", () => {
       scope: "highDemand",
       remaining: 5,
       requestedCredits: 6,
+      dailyLimit: TIER_DAILY_LIMIT.guest,
+      freeTier: "guest",
       resetsAt: expect.any(String),
     });
-
     const fits = await PublicCapRepository.gate(
       {
         leadId: partialUser,
@@ -1032,7 +1119,6 @@ describe("PublicCapRepository", () => {
     await PublicCapRepository.incrementSpend(5, logger, {
       leadId: partialUser,
     });
-
     const exhausted = await PublicCapRepository.gate(
       {
         leadId: partialUser,
@@ -1044,22 +1130,39 @@ describe("PublicCapRepository", () => {
       defaultLocale,
     );
     assert(!exhausted.success);
-    expect(exhausted.allowance).toEqual({
+    expect(exhausted.allowance?.remaining).toBe(0);
+
+    // A signed-in account (no newsletter) has the account limit (20): 15 used, 5 left.
+    const accountGate = await PublicCapRepository.gate(
+      {
+        leadId: account,
+        ipAddress: undefined,
+        expectedCost: 6,
+        model: "fixture",
+        actor: { userId: crypto.randomUUID(), isSignedIn: true },
+        freeHistory: { leadWalletIds: [], leadIds: [] },
+      },
+      logger,
+      defaultLocale,
+    );
+    assert(!accountGate.success);
+    expect(accountGate.allowance).toMatchObject({
       scope: "highDemand",
-      remaining: 0,
-      resetsAt: expect.any(String),
+      remaining: 5,
+      dailyLimit: TIER_DAILY_LIMIT.account,
+      freeTier: "account",
     });
 
-    // Returning user who spent 60 YESTERDAY (not today) still gets up to 20 credits today.
+    // Free use from YESTERDAY does not count: a returning guest gets 10 today.
     const yesterday = new Date(Date.now() - 36 * 60 * 60 * 1000);
     const veteranWallet = await walletWithFreeUse(60, { createdAt: yesterday });
     const veteranToday = await PublicCapRepository.gate(
       {
         leadId: lead("returning-user-today"),
         ipAddress: undefined,
-        expectedCost: 20,
+        expectedCost: TIER_DAILY_LIMIT.guest,
         model: "fixture",
-        freeHistory: { leadWalletIds: [veteranWallet] },
+        freeHistory: { leadWalletIds: [veteranWallet], leadIds: [] },
       },
       logger,
       defaultLocale,
@@ -1067,18 +1170,51 @@ describe("PublicCapRepository", () => {
     expect(veteranToday.success).toBe(true);
   });
 
-  it("enforces the 20-credit high-demand cap across linked IP pools and related accounts", async () => {
-    await setRow({
-      spendToday: 500,
-      capAmount: 1000,
-      perLeadCap: 70,
-      perIpCap: 130,
+  it("pauses free use when the hourly slot is used up and names the next slot", async () => {
+    // In the last hour (23 UTC) a full slot is the whole day: global-cap.
+    if (new Date().getUTCHours() === HOURLY_SLOTS - 1) {
+      return;
+    }
+    const cap = 24_000;
+    await setSlotPressure(cap, 1);
+    const id = lead("slot-full");
+    const refused = await PublicCapRepository.gate(
+      { leadId: id, ipAddress: undefined, expectedCost: 0.2, model: "fixture" },
+      logger,
+      defaultLocale,
+    );
+    assert(!refused.success);
+    expect(refused.message).toBe(t("repository.slotFull"));
+    const now = new Date();
+    const nextSlot = new Date(
+      Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth(),
+        now.getUTCDate(),
+        now.getUTCHours() + 1,
+      ),
+    );
+    expect(refused.allowance).toEqual({
+      scope: "slot",
+      remaining: 0,
+      resetsAt: nextSlot.toISOString(),
     });
+    const [event] = await db
+      .select()
+      .from(publicCapEvents)
+      .where(
+        and(eq(publicCapEvents.leadId, id), eq(publicCapEvents.kind, "slot-full")),
+      );
+    expect(event).toBeDefined();
+  });
 
-    // Linked IP pool: lead A spends 12 on one IP, lead B on the same IP gets only 8 more.
+  it("enforces the guest daily limit across linked IP pools and related accounts", async () => {
+    await setSlotPressure(24_000, 0.75);
+
+    // Linked IP pool: lead A spends 6 on one IP, lead B on the same IP gets only 4 more.
     const sharedIp = `198.51.100.${String(Math.floor(Math.random() * 200) + 10)}`;
     testIpHashes.push(PublicCapRepository.hashIp(sharedIp));
-    await PublicCapRepository.incrementSpend(12, logger, {
+    await PublicCapRepository.incrementSpend(6, logger, {
       leadId: lead("ip-pool-a"),
       ipAddress: sharedIp,
     });
@@ -1086,7 +1222,7 @@ describe("PublicCapRepository", () => {
       {
         leadId: lead("ip-pool-b"),
         ipAddress: sharedIp,
-        expectedCost: 9,
+        expectedCost: 5,
         model: "fixture",
       },
       logger,
@@ -1095,22 +1231,24 @@ describe("PublicCapRepository", () => {
     assert(!overIpLimit.success);
     expect(overIpLimit.allowance).toEqual({
       scope: "highDemand",
-      remaining: 8,
-      requestedCredits: 9,
+      remaining: 4,
+      requestedCredits: 5,
+      dailyLimit: TIER_DAILY_LIMIT.guest,
+      freeTier: "guest",
       resetsAt: expect.any(String),
     });
     const fitsIpLimit = await PublicCapRepository.gate(
       {
         leadId: lead("ip-pool-b-fits"),
         ipAddress: sharedIp,
-        expectedCost: 8,
+        expectedCost: 4,
         model: "fixture",
       },
       logger,
       defaultLocale,
     );
     expect(fitsIpLimit.success).toBe(true);
-    await PublicCapRepository.incrementSpend(8, logger, {
+    await PublicCapRepository.incrementSpend(4, logger, {
       leadId: lead("ip-pool-b-fits"),
       ipAddress: sharedIp,
     });
@@ -1128,7 +1266,7 @@ describe("PublicCapRepository", () => {
     expect(blockedIpPool.allowance?.scope).toBe("highDemand");
     expect(blockedIpPool.allowance?.remaining).toBe(0);
 
-    // Related accounts linked via anti-farming on different IPs share the 20-credit cap today.
+    // Related accounts linked via anti-farming on different IPs share the limit today.
     const [peerLead] = await db
       .insert(leads)
       .values({
@@ -1145,7 +1283,7 @@ describe("PublicCapRepository", () => {
     const anchor = `lead:${peerLeadId}`;
     const period = new Date().toISOString().slice(0, 7);
     testClaimAnchors.push(anchor);
-    await walletWithFreeUse(14, { leadId: peerLeadId });
+    await walletWithFreeUse(7, { leadId: peerLeadId });
     await db.insert(freePoolClaims).values([
       {
         kind: "related",
@@ -1171,9 +1309,9 @@ describe("PublicCapRepository", () => {
       {
         leadId: lead("related-caller"),
         ipAddress: undefined,
-        expectedCost: 7,
+        expectedCost: 4,
         model: "fixture",
-        freeHistory: { leadWalletIds: [], relatedFreePool },
+        freeHistory: { leadWalletIds: [], leadIds: [], relatedFreePool },
       },
       logger,
       defaultLocale,
@@ -1181,17 +1319,19 @@ describe("PublicCapRepository", () => {
     assert(!overRelated.success);
     expect(overRelated.allowance).toEqual({
       scope: "highDemand",
-      remaining: 6,
-      requestedCredits: 7,
+      remaining: 3,
+      requestedCredits: 4,
+      dailyLimit: TIER_DAILY_LIMIT.guest,
+      freeTier: "guest",
       resetsAt: expect.any(String),
     });
     const fitsRelated = await PublicCapRepository.gate(
       {
         leadId: lead("related-caller-fits"),
         ipAddress: undefined,
-        expectedCost: 6,
+        expectedCost: 3,
         model: "fixture",
-        freeHistory: { leadWalletIds: [], relatedFreePool },
+        freeHistory: { leadWalletIds: [], leadIds: [], relatedFreePool },
       },
       logger,
       defaultLocale,
@@ -1199,7 +1339,7 @@ describe("PublicCapRepository", () => {
     expect(fitsRelated.success).toBe(true);
   });
 
-  it("resets the 50% high-demand limit on the next UTC day", async () => {
+  it("starts the next UTC day in the normal stage", async () => {
     const yesterday = new Date(Date.now() - 36 * 60 * 60 * 1000);
     const yesterdayDay = yesterday.toISOString().slice(0, 10);
     const id = lead("next-day-reset");
@@ -1217,7 +1357,7 @@ describe("PublicCapRepository", () => {
       lastResetAt: yesterday,
     });
 
-    // First request on the new UTC day lazily resets the daily pool back to normal phase.
+    // First request on the new UTC day lazily resets the daily pool.
     const nextDayGate = await PublicCapRepository.gate(
       {
         leadId: id,
@@ -1234,30 +1374,30 @@ describe("PublicCapRepository", () => {
     assert(status.success);
     expect(status.data).toMatchObject({
       spendToday: 0,
-      phase: "normal",
-      highDemandSwitchedAt: null,
+      stage: "normal",
+      stageSwitchedAt: null,
     });
   });
 
-  it("counts a pool's live reservations against its 20-credit high-demand limit", async () => {
-    await setRow({ spendToday: 2500, capAmount: 5000, perLeadCap: 5000 });
-    const reservation = { poolKey: pool("high-demand-parallel"), spendable: 20 };
+  it("counts a pool's live reservations against its daily tier limit", async () => {
+    await setSlotPressure(24_000, 0.75, { perLeadCap: 5000 });
+    const reservation = { poolKey: pool("tier-limit-parallel"), spendable: 20 };
     const request = {
       ipAddress: undefined,
       model: "fixture",
-      expectedCost: 8,
+      expectedCost: 4,
       reservation,
     };
     const results = await Promise.all(
       [1, 2, 3].map((n) =>
         PublicCapRepository.gate(
-          { ...request, leadId: lead(`high-demand-parallel-${n}`) },
+          { ...request, leadId: lead(`tier-limit-parallel-${n}`) },
           logger,
           defaultLocale,
         ),
       ),
     );
-    // 8 + 8 fit into 20, a third 8 does not.
+    // 4 + 4 fit into the guest limit of 10, a third 4 does not.
     expect(results.filter((r) => r.success)).toHaveLength(2);
   });
 

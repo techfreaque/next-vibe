@@ -6,6 +6,8 @@ import type { AllowanceRefusal } from "next-vibe/core/route/response.schema";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { AlertCircle } from "next-vibe/ui/components/icons/AlertCircle";
+import { Bell } from "next-vibe/ui/components/icons/Bell";
+import { CheckCircle } from "next-vibe/ui/components/icons/CheckCircle";
 import { Clock } from "next-vibe/ui/components/icons/Clock";
 import { Coins } from "next-vibe/ui/components/icons/Coins";
 import { Gift } from "next-vibe/ui/components/icons/Gift";
@@ -25,13 +27,15 @@ import {
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { CreditPolicyReason } from "@/credits/anti-farming/reason";
 import { FreeCreditsStatus } from "@/credits/enum";
 import { useCreditsTotal, useFreeCreditsStatus } from "@/credits/hooks";
 import { scopedTranslation as creditMessages } from "@/credits/i18n";
-import { HIGH_DEMAND_DAILY_LIMIT } from "@/credits/public-cap/constants";
+import { TIER_DAILY_LIMIT } from "@/credits/public-cap/constants";
+import { useFreeTierFunnel } from "@/credits/public-cap/funnel/hooks";
+import { nextTierLimit } from "@/credits/public-cap/pacing";
 import { NewsletterCreditOffer } from "@/newsletter/credit-bonus/enum";
 import { useNewsletterCreditBonus } from "@/newsletter/credit-bonus/hooks";
 import { formatCreditAmount } from "@/products/credit-money";
@@ -144,6 +148,13 @@ export function OutOfCreditsCard({
               {creditMessages.scopedT(locale).t("purchase.post.title")}
             </Link>
           </Div>
+        ) : allowance?.scope === "slot" ? (
+          <SlotFullBody
+            locale={locale}
+            isGuest={isGuest}
+            allowance={allowance}
+            balance={balance}
+          />
         ) : allowance?.scope === "inFlight" ? (
           <CardHead
             icon={<Loader2 className="h-4 w-4 animate-spin" />}
@@ -249,7 +260,22 @@ function DailyLimitBody({
   const requestedCredits = allowance.requestedCredits;
   const isHighDemand =
     allowance.scope === "highDemand" || allowance.scope === "newcomers";
-  const highDemandLimit = formatCreditAmount(HIGH_DEMAND_DAILY_LIMIT, locale);
+  // Messages persisted before the tier limits carry no dailyLimit: they were
+  // refused at the flat 20 credits, the account tier's limit today.
+  const highDemandLimit = formatCreditAmount(
+    allowance.dailyLimit ?? TIER_DAILY_LIMIT.account,
+    locale,
+  );
+  const raise = allowance.freeTier ? nextTierLimit(allowance.freeTier) : null;
+  const raiseLine =
+    isHighDemand && raise && allowance.freeTier !== undefined
+      ? t(
+          allowance.freeTier === "guest"
+            ? "outOfCredits.dailyLimit.raiseGuest"
+            : "outOfCredits.dailyLimit.raiseAccount",
+          { next: formatCreditAmount(raise.limit, locale) },
+        )
+      : null;
   const poolExhausted = allowance.poolExhausted === true;
   const why = poolExhausted
     ? t("outOfCredits.dailyLimit.whyPoolExhausted")
@@ -297,6 +323,16 @@ function DailyLimitBody({
         )}
         description={`${why} ${kept}`}
       />
+      {raiseLine && (
+        <Div data-testid="daily-limit-raise" className="mt-2 @md/ooc:pl-11">
+          <P className="m-0 text-xs font-medium leading-snug text-foreground">
+            {raiseLine}
+          </P>
+        </Div>
+      )}
+      {raise && allowance.freeTier === "account" && (
+        <NewsletterBonus locale={locale} />
+      )}
       {lighterAction && (
         <Div
           data-testid="daily-limit-lighter"
@@ -352,6 +388,159 @@ function DailyLimitBody({
         <Div className="mt-3 flex flex-col gap-2 border-t border-dashed border-border/70 pt-3 @md/ooc:pl-11">
           <P className="m-0 text-xs font-medium text-muted-foreground">
             {t("outOfCredits.member.orTopUp")}
+          </P>
+          <CreditOffers locale={locale} />
+        </Div>
+      )}
+    </Div>
+  );
+}
+
+/** How often the slot countdown refreshes. */
+const SLOT_COUNTDOWN_TICK_MS = 30 * 1000;
+
+/**
+ * This hour's free slot for everyone is used up (hourly pacing). Says it is
+ * not the visitor's balance, counts down to the next slot in the viewer's
+ * clock, offers paid credits (members) or an account (guests), and lets a
+ * signed-in visitor book one email for when it opens. Microsoft consumer
+ * addresses get the countdown only while Microsoft blocks our mail.
+ */
+function SlotFullBody({
+  locale,
+  isGuest,
+  allowance,
+  balance,
+}: {
+  locale: CountryLanguage;
+  isGuest: boolean;
+  allowance: AllowanceRefusal;
+  balance: number | undefined;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  const user = useWidgetUser();
+  const logger = useWidgetLogger();
+  const pathname = usePathname();
+  const funnel = useFreeTierFunnel(user, logger, true);
+  const { record } = funnel;
+  const [now, setNow] = useState(() => new Date());
+  const [notifyAt, setNotifyAt] = useState<string | null>(null);
+  const [booking, setBooking] = useState(false);
+  const shownRef = useRef(false);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNow(new Date());
+    }, SLOT_COUNTDOWN_TICK_MS);
+    return (): void => {
+      clearInterval(timer);
+    };
+  }, []);
+  useEffect(() => {
+    if (shownRef.current) {
+      return;
+    }
+    shownRef.current = true;
+    void record("shown", "slotFull", "slotFull");
+  }, [record]);
+
+  const reset = describeReset(allowance.resetsAt, locale, now);
+  const isBack = now.getTime() >= new Date(allowance.resetsAt).getTime();
+  const kept =
+    balance !== undefined && balance >= MIN_SHORT_OF_CREDITS_BALANCE
+      ? ` ${t("outOfCredits.slotFull.kept", {
+          balance: formatCreditAmount(balance, locale),
+        })}`
+      : "";
+  const callback = `callbackUrl=${encodeURIComponent(pathname)}`;
+  const notifyAvailable = !isGuest && funnel.data?.notifyAvailable === true;
+  const bookedTime = notifyAt
+    ? describeReset(notifyAt, locale, now).time
+    : null;
+
+  return (
+    <Div data-testid="slot-full-card" className="flex flex-col">
+      <CardHead
+        icon={
+          isBack ? (
+            <CheckCircle className="h-4 w-4" />
+          ) : (
+            <Clock className="h-4 w-4" />
+          )
+        }
+        title={
+          isBack
+            ? t("outOfCredits.slotFull.backTitle")
+            : t("outOfCredits.slotFull.title", { time: reset.time })
+        }
+        description={
+          isBack
+            ? t("outOfCredits.slotFull.backDescription")
+            : `${t("outOfCredits.slotFull.description", {
+                relative: reset.relative,
+              })}${kept}`
+        }
+      />
+      {!isBack && notifyAvailable && (
+        <Div
+          data-testid="slot-full-notify"
+          className="mt-3 flex flex-col gap-2 @md/ooc:flex-row @md/ooc:items-center @md/ooc:justify-between @md/ooc:gap-4 @md/ooc:pl-11"
+        >
+          {bookedTime ? (
+            <P className="m-0 flex items-start gap-1.5 text-xs leading-snug text-muted-foreground">
+              <Mail className="mt-px h-3.5 w-3.5 flex-shrink-0 text-primary" />
+              <Span>
+                {t("outOfCredits.slotFull.notifyBooked", { time: bookedTime })}
+              </Span>
+            </P>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={booking}
+              className="w-full flex-shrink-0 @md/ooc:w-auto"
+              onClick={async (): Promise<void> => {
+                setBooking(true);
+                const result = await record("notify", "slotFull", "slotFull");
+                setBooking(false);
+                if (result?.notifyAt) {
+                  setNotifyAt(new Date(result.notifyAt).toISOString());
+                }
+              }}
+            >
+              {booking ? (
+                <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+              ) : (
+                <Bell className="mr-1.5 h-4 w-4" />
+              )}
+              {t("outOfCredits.slotFull.notify")}
+            </Button>
+          )}
+        </Div>
+      )}
+      {isGuest ? (
+        <Div className="mt-3 flex flex-col gap-2 border-t border-dashed border-border/70 pt-3 @md/ooc:flex-row @md/ooc:items-center @md/ooc:justify-between @md/ooc:gap-4 @md/ooc:pl-11">
+          <P className="m-0 text-xs leading-snug text-muted-foreground">
+            {t("outOfCredits.dailyLimit.guestPlan")}
+          </P>
+          <Button asChild size="sm" className="w-full @md/ooc:w-auto">
+            <Link
+              data-testid="slot-full-signup"
+              href={`/${locale}/user/signup?${callback}`}
+              onClick={(): void => {
+                void record("clicked", "slotFull", "slotFull");
+              }}
+            >
+              <Gift className="mr-1.5 h-4 w-4" />
+              {t("outOfCredits.guest.signUp")}
+            </Link>
+          </Button>
+        </Div>
+      ) : (
+        <Div className="mt-3 flex flex-col gap-2 border-t border-dashed border-border/70 pt-3 @md/ooc:pl-11">
+          <P className="m-0 text-xs font-medium text-muted-foreground">
+            {t("outOfCredits.slotFull.planLine")}
           </P>
           <CreditOffers locale={locale} />
         </Div>

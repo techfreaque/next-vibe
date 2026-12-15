@@ -2,7 +2,18 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
-import { and, desc, eq, gt, gte, inArray, lt, or, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  lt,
+  notLike,
+  or,
+  sql,
+} from "drizzle-orm";
 import {
   type CountryLanguage,
   defaultLocale,
@@ -28,10 +39,16 @@ import {
 } from "../anti-farming/related-pool";
 import { creditTransactions } from "../db";
 import { CreditTransactionType } from "../enum";
+import { poolHasConfirmedNewsletter } from "../free-allowance";
 import { notSignupCarryover } from "../usage-filter";
 import { scopedTranslation as alertScopedTranslation } from "./alert/i18n";
 import { PublicCapAlertRepository } from "./alert/repository";
-import { HIGH_DEMAND_DAILY_LIMIT, HIGH_DEMAND_START_SHARE } from "./constants";
+import {
+  STAGE_LIMIT_SHARE,
+  STAGE_PROMPT_SHARE,
+  STAGE_SLOT_FULL_SHARE,
+  TIER_DAILY_LIMIT,
+} from "./constants";
 import {
   publicCapEvents,
   publicCapReservations,
@@ -42,15 +59,28 @@ import type {
   PublicCapGetResponseOutput,
   PublicCapPostResponseOutput,
 } from "./definition";
-import {
-  highDemandActive,
-  highDemandCreditsLeft,
-  poolExhausted,
-  publicCapPhase,
-} from "./high-demand";
+import { FUNNEL_EVENT_PREFIX } from "./funnel/constants";
+import { FunnelStatsRepository } from "./funnel/stats";
 import type { PublicCapT } from "./i18n";
 import { scopedTranslation } from "./i18n";
+import {
+  type FreeTierLimitTier,
+  type FreeTierStage,
+  type HourlySlot,
+  hourlySlot,
+  poolExhausted,
+  stageRank,
+  tierCreditsLeft,
+} from "./pacing";
 import { taperRequestCeiling } from "./taper";
+
+/** Hourly slot entries: logged at info and counted once per slot. */
+const STAGE_EVENT_KINDS = [
+  ["prompt", "stage-prompt"],
+  ["limited", "stage-limited"],
+  ["slotFull", "stage-slot-full"],
+] as const satisfies ReadonlyArray<readonly [FreeTierStage, string]>;
+type StageEventKind = (typeof STAGE_EVENT_KINDS)[number][1];
 
 export type PublicCapEventKind =
   | "global-cap"
@@ -58,12 +88,41 @@ export type PublicCapEventKind =
   | "ip-cap"
   | "single-request"
   | "taper"
-  | "high-demand-cap"
+  | "tier-limit"
+  | "slot-full"
   | "fail-closed"
   | "pool-reserved"
-  | "threshold-50"
   | "threshold-80"
-  | "threshold-100";
+  | "threshold-100"
+  | StageEventKind;
+
+/** publicCapSpenders.kind of the per-hour slot spend rows (key = UTC hour "00"-"23"). */
+const HOUR_SPENDER_KIND = "hour";
+
+function hourKey(now: Date): string {
+  return String(now.getUTCHours()).padStart(2, "0");
+}
+
+/** Slot numbers in logs and admin: two decimals, pressure as a share. */
+function slotEvidence(slot: HourlySlot): {
+  slotHourUtc: number;
+  slotBudget: number;
+  slotCarryOver: number;
+  slotAvailable: number;
+  slotSpend: number;
+  slotPressure: number;
+  stage: FreeTierStage;
+} {
+  return {
+    slotHourUtc: slot.slotIndex,
+    slotBudget: roundCredits(slot.slotBudget),
+    slotCarryOver: roundCredits(slot.carryOver),
+    slotAvailable: roundCredits(slot.available),
+    slotSpend: roundCredits(slot.slotSpend),
+    slotPressure: Math.round(slot.pressure * 1000) / 1000,
+    stage: slot.stage,
+  };
+}
 
 /** One advisory lock serializes every reserving gate (short critical section). */
 const RESERVATION_LOCK_KEY = 7_311_026;
@@ -101,15 +160,18 @@ export interface PublicCapGateParams {
   actor?: PublicCapActor;
   /**
    * The asking pool's free-credit wallets and related-account links, read once
-   * the pool is in high-demand mode so linked accounts share today's 20-credit cap.
+   * the hourly slot is in the limit stage so linked accounts share one daily
+   * tier limit (TIER_DAILY_LIMIT).
    */
   freeHistory?: PublicCapFreeHistory;
 }
 
-/** Where a pool's daily free-credit usage lives (see high-demand.ts). */
+/** Where a pool's daily free-credit usage lives (see pacing.ts). */
 export interface PublicCapFreeHistory {
   /** The pool's lead wallets: free usage is booked on them. */
   leadWalletIds: string[];
+  /** The pool's leads: a confirmed newsletter on any of them sets the tier. */
+  leadIds: string[];
   /** Related accounts sharing one free allowance (anti-farming link). */
   relatedFreePool?: RelatedFreePool;
 }
@@ -191,6 +253,8 @@ interface PublicCapRefusalEvidence {
   walletReservedLive?: number;
   effectiveDailyRemaining?: number;
   settledOnlyDailyRemaining?: number;
+  /** Free tier whose daily limit applied (limit stage only). */
+  tier?: FreeTierLimitTier;
 }
 
 /** Credit amounts in logs: two decimals, no float noise (2627.1299999999997). */
@@ -247,6 +311,8 @@ export class PublicCapRepository {
       actor?: PublicCapActor;
       /** Pool math behind the decision (settled vs reserved credits). */
       evidence?: PublicCapRefusalEvidence;
+      /** Hourly slot at the decision (stage, budget, carry-over, pressure). */
+      slot?: HourlySlot;
     },
     logger: EndpointLogger,
   ): Promise<void> {
@@ -259,9 +325,10 @@ export class PublicCapRepository {
     // credits; "guest request refused" on a signed-in user's refusal sent
     // triage looking for a session bug (2026-11-27). The label names the actor.
     const isThreshold =
-      event.kind === "threshold-50" ||
-      event.kind === "threshold-80" ||
-      event.kind === "threshold-100";
+      event.kind === "threshold-80" || event.kind === "threshold-100";
+    const isStageEntry = STAGE_EVENT_KINDS.some(
+      ([, kind]) => kind === event.kind,
+    );
     const actorLabel =
       event.actor === undefined
         ? "free-tier"
@@ -274,9 +341,9 @@ export class PublicCapRepository {
     const used =
       event.subCap === undefined ? event.spendToday : event.subCapSpend;
     // Planned refusals are Max's deliberate free-tier policy, not faults:
-    // pool-reserved, taper, high-demand-cap, global-cap, single-request,
-    // lead-cap, ip-cap and the thresholds (the 100% alert mail is the
-    // signal). They log at info so the error log can reach zero; counts stay
+    // pool-reserved, taper, tier-limit, slot-full, global-cap,
+    // single-request, lead-cap, ip-cap, the hourly stage entries and the
+    // thresholds (the 100% alert mail is the signal). They log at info so the error log can reach zero; counts stay
     // in public_cap_events for the cap widget. Only fail-closed (the cap check
     // could not read the DB and refused) stays a warning.
     const isSignedInLeadCap =
@@ -290,7 +357,9 @@ export class PublicCapRepository {
         ? OperationalOutcome.PUBLIC_CAP_SIGNED_IN_IP_REFUSED
         : isThreshold
           ? `[PublicCap] ${event.kind}: shared free-tier pool spend crossed`
-          : `[PublicCap] ${event.kind}: ${actorLabel} request refused`;
+          : isStageEntry
+            ? `[PublicCap] ${event.kind}: hourly free-tier slot pressure crossed`
+            : `[PublicCap] ${event.kind}: ${actorLabel} request refused`;
     const logMeta = {
       kind: event.kind,
       actor:
@@ -313,12 +382,7 @@ export class PublicCapRepository {
           : null,
         measuredSpend: isThreshold ? "settled-charge" : null,
         poolThresholdCredits: isThreshold
-          ? event.capAmount *
-            (event.kind === "threshold-50"
-              ? HIGH_DEMAND_START_SHARE
-              : event.kind === "threshold-80"
-                ? 0.8
-                : 1)
+          ? event.capAmount * (event.kind === "threshold-80" ? 0.8 : 1)
           : null,
         capAmount: event.capAmount,
         subCap: event.subCap ?? null,
@@ -327,6 +391,7 @@ export class PublicCapRepository {
         overLimitBy:
           used === undefined ? null : roundCredits(used + event.cost - limit),
         resetAt: PublicCapRepository.nextReset().toISOString(),
+        ...(event.slot ? slotEvidence(event.slot) : {}),
         ...event.evidence,
       },
     };
@@ -480,41 +545,85 @@ export class PublicCapRepository {
 
     const now = new Date();
     const day = PublicCapRepository.todayString(now);
-    const startOfToday = PublicCapRepository.startOfToday(now);
-    const phase = publicCapPhase(row.capAmount, row.spendToday);
+    const startOfSlot = new Date(
+      Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth(),
+        now.getUTCDate(),
+        now.getUTCHours(),
+      ),
+    );
+    const [hourRow] = await db
+      .select({ spend: publicCapSpenders.spend })
+      .from(publicCapSpenders)
+      .where(
+        and(
+          eq(publicCapSpenders.day, day),
+          eq(publicCapSpenders.kind, HOUR_SPENDER_KIND),
+          eq(publicCapSpenders.key, hourKey(now)),
+        ),
+      )
+      .limit(1);
+    const slot = hourlySlot({
+      capAmount: row.capAmount,
+      spendToday: row.spendToday,
+      slotSpend: hourRow?.spend ?? 0,
+      now,
+    });
     const topRows = await db
       .select()
       .from(publicCapSpenders)
-      .where(eq(publicCapSpenders.day, day))
+      .where(
+        and(
+          eq(publicCapSpenders.day, day),
+          inArray(publicCapSpenders.kind, ["lead", "ip"]),
+        ),
+      )
       .orderBy(desc(publicCapSpenders.spend))
       .limit(10);
     const eventRows = await db
       .select()
       .from(publicCapEvents)
+      .where(notLike(publicCapEvents.kind, `${FUNNEL_EVENT_PREFIX}%`))
       .orderBy(desc(publicCapEvents.createdAt))
       .limit(15);
-    const [switchEvent] =
-      phase === "limited"
-        ? await db
-            .select({ createdAt: publicCapEvents.createdAt })
-            .from(publicCapEvents)
-            .where(
-              and(
-                eq(publicCapEvents.kind, "threshold-50"),
-                gte(publicCapEvents.createdAt, startOfToday),
-              ),
-            )
-            .orderBy(desc(publicCapEvents.createdAt))
-            .limit(1)
-        : [];
+    const stageEntry = STAGE_EVENT_KINDS.find(
+      ([stage]) => stage === slot.stage,
+    )?.[1];
+    const [switchEvent] = stageEntry
+      ? await db
+          .select({ createdAt: publicCapEvents.createdAt })
+          .from(publicCapEvents)
+          .where(
+            and(
+              eq(publicCapEvents.kind, stageEntry),
+              gte(publicCapEvents.createdAt, startOfSlot),
+            ),
+          )
+          .orderBy(desc(publicCapEvents.createdAt))
+          .limit(1)
+      : [];
+    const funnel = await FunnelStatsRepository.read(now, logger);
 
     return success({
       perLeadCap: row.perLeadCap,
       perIpCap: row.perIpCap,
-      phase,
-      highDemandStartShare: HIGH_DEMAND_START_SHARE,
-      highDemandDailyLimit: HIGH_DEMAND_DAILY_LIMIT,
-      highDemandSwitchedAt: switchEvent?.createdAt ?? null,
+      stage: slot.stage,
+      slotHourUtc: slot.slotIndex,
+      slotBudget: slot.slotBudget,
+      slotCarryOver: slot.carryOver,
+      slotAvailable: slot.available,
+      slotSpend: slot.slotSpend,
+      slotPressurePercent: Math.round(slot.pressure * 1000) / 10,
+      nextSlotAt: slot.nextSlotAt,
+      stageSwitchedAt: switchEvent?.createdAt ?? null,
+      stageThresholds: {
+        prompt: STAGE_PROMPT_SHARE,
+        limited: STAGE_LIMIT_SHARE,
+        slotFull: STAGE_SLOT_FULL_SHARE,
+      },
+      tierDailyLimits: { ...TIER_DAILY_LIMIT },
+      funnel,
       topSpenders: topRows.map((r) => ({
         kind: r.kind,
         key: r.key,
@@ -534,6 +643,44 @@ export class PublicCapRepository {
       percentUsed,
       lastResetAt: row.lastResetAt,
       capExceeded: row.spendToday >= row.capAmount,
+    });
+  }
+
+  /**
+   * The current hourly slot from settled spend (no reservations), for the
+   * visitor-facing funnel state. Read-only: a stale row from yesterday reads
+   * as zero spend today without resetting it here.
+   */
+  static async readSlot(now: Date = new Date()): Promise<HourlySlot> {
+    const [row] = await db
+      .select({
+        capAmount: publicFreeTierDailyCap.capAmount,
+        spendToday: publicFreeTierDailyCap.spendToday,
+        lastResetAt: publicFreeTierDailyCap.lastResetAt,
+      })
+      .from(publicFreeTierDailyCap)
+      .limit(1);
+    const capAmount = row?.capAmount ?? PublicCapRepository.DEFAULT_CAP;
+    const spendToday =
+      row && row.lastResetAt >= PublicCapRepository.startOfToday(now)
+        ? row.spendToday
+        : 0;
+    const [hourRow] = await db
+      .select({ spend: publicCapSpenders.spend })
+      .from(publicCapSpenders)
+      .where(
+        and(
+          eq(publicCapSpenders.day, PublicCapRepository.todayString(now)),
+          eq(publicCapSpenders.kind, HOUR_SPENDER_KIND),
+          eq(publicCapSpenders.key, hourKey(now)),
+        ),
+      )
+      .limit(1);
+    return hourlySlot({
+      capAmount,
+      spendToday,
+      slotSpend: hourRow?.spend ?? 0,
+      now,
     });
   }
 
@@ -579,24 +726,6 @@ export class PublicCapRepository {
           logger,
         );
       }
-      if (
-        !highDemandActive(
-          rowResult.data.capAmount,
-          rowResult.data.spendToday,
-        ) &&
-        highDemandActive(capAmount, rowResult.data.spendToday)
-      ) {
-        await PublicCapRepository.recordEvent(
-          {
-            kind: "threshold-50",
-            cost: 0,
-            spendToday: rowResult.data.spendToday,
-            capAmount,
-          },
-          logger,
-        );
-      }
-
       return success({
         message: t("repository.capUpdated", { capAmount }),
       });
@@ -661,8 +790,12 @@ export class PublicCapRepository {
           key: PublicCapRepository.hashIp(who.ipAddress),
         });
       }
+      // The hourly slot row is written like a spender: same day key, so
+      // the midnight reset needs no extra work.
+      keys.push({ kind: HOUR_SPENDER_KIND, key: hourKey(now) });
+      let slotSpendAfter = amount;
       for (const k of keys) {
-        await db
+        const [spender] = await db
           .insert(publicCapSpenders)
           .values({ day, kind: k.kind, key: k.key, spend: amount })
           .onConflictDoUpdate({
@@ -675,7 +808,11 @@ export class PublicCapRepository {
               spend: sql`${publicCapSpenders.spend} + ${amount}`,
               updatedAt: now,
             },
-          });
+          })
+          .returning({ spend: publicCapSpenders.spend });
+        if (k.kind === HOUR_SPENDER_KIND && spender) {
+          slotSpendAfter = spender.spend;
+        }
       }
 
       const beforeMicro = PublicCapRepository.toMicrocredits(
@@ -694,21 +831,51 @@ export class PublicCapRepository {
           logger,
         );
       }
-      const highDemandPct = BigInt(Math.round(HIGH_DEMAND_START_SHARE * 100));
+      // Hourly slot stage entries (once per slot: before < stage <= after).
+      const slotAfter = hourlySlot({
+        capAmount: row.capAmount,
+        spendToday: row.spendToday,
+        slotSpend: slotSpendAfter,
+        now,
+      });
+      const slotBefore = hourlySlot({
+        capAmount: row.capAmount,
+        spendToday: row.spendToday - amount,
+        slotSpend: slotSpendAfter - amount,
+        now,
+      });
+      if (slotAfter.stage !== "exhausted") {
+        for (const [stage, kind] of STAGE_EVENT_KINDS) {
+          if (
+            stageRank(slotBefore.stage) < stageRank(stage) &&
+            stageRank(slotAfter.stage) >= stageRank(stage)
+          ) {
+            await PublicCapRepository.recordEvent(
+              {
+                kind,
+                leadId: who?.leadId,
+                cost: amount,
+                spendToday: row.spendToday,
+                capAmount: row.capAmount,
+                slot: slotAfter,
+              },
+              logger,
+            );
+          }
+        }
+      }
+
       let crossedAlertThreshold = false;
       if (capMicro > zeroMicro) {
-        for (const [pct, kind, triggersAlert] of [
-          [highDemandPct, "threshold-50", false],
-          [BigInt(80), "threshold-80", true],
-          [BigInt(100), "threshold-100", true],
+        for (const [pct, kind] of [
+          [BigInt(80), "threshold-80"],
+          [BigInt(100), "threshold-100"],
         ] as const) {
           if (
             beforeMicro * hundred < capMicro * pct &&
             afterMicro * hundred >= capMicro * pct
           ) {
-            if (triggersAlert) {
-              crossedAlertThreshold = true;
-            }
+            crossedAlertThreshold = true;
             await PublicCapRepository.recordEvent(
               {
                 kind,
@@ -739,6 +906,28 @@ export class PublicCapRepository {
     } catch (error) {
       logger.error("Failed to increment public cap spend", parseError(error));
     }
+  }
+
+  /**
+   * Free tier of the asking pool for the limit stage: guests, accounts, and
+   * accounts whose pool holds a confirmed newsletter subscription.
+   */
+  private static async resolveTier(
+    tx: GateTx,
+    actor: PublicCapActor | undefined,
+    freeHistory: PublicCapFreeHistory | undefined,
+  ): Promise<FreeTierLimitTier> {
+    if (!actor?.isSignedIn) {
+      return "guest";
+    }
+    const confirmed = await poolHasConfirmedNewsletter(
+      {
+        userId: actor.userId ?? null,
+        leadIds: freeHistory?.leadIds ?? [],
+      },
+      tx,
+    );
+    return confirmed ? "accountNewsletter" : "account";
   }
 
   /**
@@ -801,6 +990,9 @@ export class PublicCapRepository {
       }
 
       const day = PublicCapRepository.todayString(now);
+      const slotKey = hourKey(now);
+      // Set inside the transaction once the limit stage needs it.
+      let tier: FreeTierLimitTier = actor?.isSignedIn ? "account" : "guest";
       // Events are written after the transaction: never a second connection
       // while the advisory lock is held.
       const outcome = await db.transaction(async (tx) => {
@@ -838,6 +1030,10 @@ export class PublicCapRepository {
                       eq(publicCapSpenders.key, ipHash),
                     )
                   : undefined,
+                and(
+                  eq(publicCapSpenders.kind, HOUR_SPENDER_KIND),
+                  eq(publicCapSpenders.key, slotKey),
+                ),
               ),
             ),
           );
@@ -846,6 +1042,10 @@ export class PublicCapRepository {
           0;
         const ipSpend =
           spenders.find((s) => s.kind === "ip" && s.key === ipHash)?.spend ?? 0;
+        const slotSettled =
+          spenders.find(
+            (s) => s.kind === HOUR_SPENDER_KIND && s.key === slotKey,
+          )?.spend ?? 0;
 
         // Live reservations of requests still in flight (zero without reservation).
         const [held] = reservation
@@ -888,29 +1088,43 @@ export class PublicCapRepository {
             ? undefined
             : reservation.spendable - reserved.pool;
         const taperCeiling = taperRequestCeiling(row.capAmount, spendToday);
-        // Past 50% of the shared daily pool, every free visitor (including
-        // linked IP and related-account pools) may use at most 20 credits in
-        // total that UTC day. Credits already used today and live reservations
-        // both count toward the limit.
-        const highDemandUsed = highDemandActive(row.capAmount, spendToday)
-          ? Math.max(
-              leadUsed,
-              ipUsed,
-              (freeHistory
-                ? await readFreeCreditsUsedToday(
-                    tx,
-                    freeHistory,
-                    startOfToday,
-                    now,
-                    Boolean(reservation),
-                  )
-                : 0) + reserved.pool,
-            )
-          : undefined;
+        // Live reservations belong to requests running now: they count in
+        // this slot as well as in today's pool.
+        const slot = hourlySlot({
+          capAmount: row.capAmount,
+          spendToday,
+          slotSpend: slotSettled + reserved.all,
+          now,
+        });
+        // Limit stage of the hourly slot: every free visitor (including
+        // linked IP and related-account pools) may use at most their tier's
+        // daily limit that UTC day. Credits already used today and live
+        // reservations both count toward it.
+        const highDemandUsed =
+          slot.stage === "limited"
+            ? Math.max(
+                leadUsed,
+                ipUsed,
+                (freeHistory
+                  ? await readFreeCreditsUsedToday(
+                      tx,
+                      freeHistory,
+                      startOfToday,
+                      now,
+                      Boolean(reservation),
+                    )
+                  : 0) + reserved.pool,
+              )
+            : undefined;
+        // The tier only matters in the limit stage (read on this transaction's
+        // own connection: never a second one while the lock is held).
+        if (highDemandUsed !== undefined) {
+          tier = await PublicCapRepository.resolveTier(tx, actor, freeHistory);
+        }
         const highDemandLeft =
           highDemandUsed === undefined
             ? undefined
-            : highDemandCreditsLeft(highDemandUsed);
+            : tierCreditsLeft(tier, highDemandUsed);
         // A suggested replacement must fit every limit checked here, even
         // when a different limit was the first to refuse the request.
         const retryBudget = Math.max(
@@ -930,6 +1144,7 @@ export class PublicCapRepository {
           spendToday,
           capAmount: row.capAmount,
           actor,
+          slot,
           evidence: {
             poolSettledToday: row.spendToday,
             poolReservedLive: reserved.all,
@@ -941,6 +1156,7 @@ export class PublicCapRepository {
             walletSpendable: reservation?.spendable,
             walletReservedLive: reservation ? reserved.pool : undefined,
             effectiveDailyRemaining: roundCredits(callerLeft),
+            tier: highDemandUsed === undefined ? undefined : tier,
             settledOnlyDailyRemaining: roundCredits(
               Math.max(
                 0,
@@ -976,20 +1192,31 @@ export class PublicCapRepository {
             event: { kind: "single-request" as const, ...base },
           };
         }
-        // High-demand limit: once 50% of the shared daily pool is spent, each
-        // free visitor (incl. linked IP/account pools) may use at most 20
-        // credits in total that UTC day.
+        // This hour's slot (budget + carry-over) is used up: free use pauses
+        // until the next slot opens at the top of the hour.
+        if (slot.stage === "slotFull") {
+          return {
+            ok: false as const,
+            refusal: "slotFull" as const,
+            scope: "slot" as const,
+            left: 0,
+            resetsAt: slot.nextSlotAt,
+            event: { kind: "slot-full" as const, ...base },
+          };
+        }
+        // Limit stage: each free visitor (incl. linked IP/account pools) may
+        // use at most their tier's daily limit in total that UTC day.
         if (highDemandLeft !== undefined && expectedCost > highDemandLeft) {
           return {
             ok: false as const,
-            refusal: "highDemandLimit" as const,
+            refusal: "tierLimit" as const,
             scope: "highDemand" as const,
             left: retryBudget,
             event: {
-              kind: "high-demand-cap" as const,
+              kind: "tier-limit" as const,
               ...base,
               subCapSpend: highDemandUsed,
-              subCap: HIGH_DEMAND_DAILY_LIMIT,
+              subCap: TIER_DAILY_LIMIT[tier],
             },
           };
         }
@@ -1108,10 +1335,8 @@ export class PublicCapRepository {
           });
         }
         const message =
-          outcome.refusal === "highDemandLimit"
-            ? t("repository.highDemandLimit", {
-                limit: HIGH_DEMAND_DAILY_LIMIT,
-              })
+          outcome.refusal === "tierLimit"
+            ? t("repository.tierLimit", { limit: TIER_DAILY_LIMIT[tier] })
             : t(`repository.${outcome.refusal}`);
         return fail({
           message,
@@ -1134,7 +1359,13 @@ export class PublicCapRepository {
                 outcome.event?.kind === "single-request"
                   ? { poolExhausted: true }
                   : {}),
-                resetsAt: PublicCapRepository.nextReset().toISOString(),
+                ...(outcome.event?.kind === "tier-limit"
+                  ? { dailyLimit: TIER_DAILY_LIMIT[tier], freeTier: tier }
+                  : {}),
+                resetsAt: (
+                  ("resetsAt" in outcome ? outcome.resetsAt : undefined) ??
+                  PublicCapRepository.nextReset()
+                ).toISOString(),
               }
             : undefined,
         });
@@ -1146,9 +1377,7 @@ export class PublicCapRepository {
           outcome.limitedBy === "pool"
             ? t("repository.capExceeded")
             : outcome.limitedBy === "highDemand"
-              ? t("repository.highDemandLimit", {
-                  limit: HIGH_DEMAND_DAILY_LIMIT,
-                })
+              ? t("repository.tierLimit", { limit: TIER_DAILY_LIMIT[tier] })
               : t("repository.leadCapExceeded"),
       });
     } catch (error) {

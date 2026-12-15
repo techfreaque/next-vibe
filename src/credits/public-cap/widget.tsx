@@ -1,6 +1,7 @@
 /**
  * Public Free-Tier Daily Cap Widget
- * GET: today's shared free pool, per-visitor/IP limits, top spenders and cap events.
+ * GET: today's shared free pool, this hour's slot (budget, carry-over, stage),
+ * conversion per stage, per-visitor/IP limits, top spenders and cap events.
  * POST: change the daily cap and the per-visitor/IP limits.
  */
 
@@ -43,8 +44,8 @@ import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/numb
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useRef } from "react";
 
-import { HIGH_DEMAND_DAILY_LIMIT, HIGH_DEMAND_START_SHARE } from "./constants";
 import definition from "./definition";
+import type { FreeTierStage } from "./pacing";
 
 type CapT = ReturnType<typeof useWidgetTranslation<typeof definition.GET>>;
 
@@ -59,19 +60,37 @@ const KIND_KEYS = {
   "newcomer-only": "get.newcomerOnly",
   "fail-closed": "get.failClosed",
   "pool-reserved": "get.poolReserved",
+  "threshold-50": "get.threshold50",
   "threshold-80": "get.threshold80",
   "threshold-100": "get.threshold100",
+  "high-demand-cap": "get.highDemandCap",
+  "tier-limit": "get.tierLimit",
+  "slot-full": "get.slotFull",
+  "stage-prompt": "get.stagePrompt",
+  "stage-limited": "get.stageLimited",
+  "stage-slot-full": "get.stageSlotFull",
 } as const;
 
+const STAGE_LABEL_KEYS = {
+  normal: "get.stages.normal",
+  prompt: "get.stages.prompt",
+  limited: "get.stages.limited",
+  slotFull: "get.stages.slotFull",
+  exhausted: "get.stages.exhausted",
+} as const satisfies Record<FreeTierStage, string>;
+
+const STAGE_VARIANT = {
+  normal: "success",
+  prompt: "info",
+  limited: "warning",
+  slotFull: "danger",
+  exhausted: "danger",
+} as const satisfies Record<
+  FreeTierStage,
+  "success" | "info" | "warning" | "danger"
+>;
+
 function kindLabel(t: CapT, kind: string): string {
-  if (kind === "threshold-50") {
-    return t("get.threshold50", {
-      percent: Math.round(HIGH_DEMAND_START_SHARE * 100),
-    });
-  }
-  if (kind === "high-demand-cap") {
-    return t("get.highDemandCap", { limit: HIGH_DEMAND_DAILY_LIMIT });
-  }
   const key = Object.entries(KIND_KEYS).find(([k]) => k === kind)?.[1];
   return key ? t(key) : t("get.other");
 }
@@ -79,6 +98,10 @@ function kindLabel(t: CapT, kind: string): string {
 /** Keys are lead ids or IP hashes: show a short, stable fragment, never the full id. */
 function shortKey(key: string): string {
   return key.length > 10 ? `${key.slice(0, 8)}…` : key;
+}
+
+function pct(share: number): number {
+  return Math.round(share * 100);
 }
 
 export function PublicCapContainer(): JSX.Element {
@@ -138,13 +161,10 @@ export function PublicCapContainer(): JSX.Element {
   }
 
   const percent = Math.min(100, Math.max(0, cap.percentUsed));
-  const isExhausted = cap.phase === "exhausted";
-  const isLimited = cap.phase === "limited";
-  const sharePercent = Math.round(cap.highDemandStartShare * 100);
-  const limitFormatted = credits.format(cap.highDemandDailyLimit);
-  const switchThreshold = credits.format(
-    cap.capAmount * cap.highDemandStartShare,
-  );
+  const isExhausted = cap.stage === "exhausted";
+  const isLimited = cap.stage === "limited" || cap.stage === "slotFull";
+  const slotPercent = Math.min(100, Math.max(0, cap.slotPressurePercent));
+  const hhmm = new Intl.DateTimeFormat(locale, { timeStyle: "short" });
   const tone =
     cap.capExceeded || isExhausted || percent >= 90
       ? "negative"
@@ -157,6 +177,15 @@ export function PublicCapContainer(): JSX.Element {
       : tone === "warning"
         ? "bg-warning"
         : "bg-success";
+  const slotBarColor =
+    slotPercent >= pct(cap.stageThresholds.slotFull)
+      ? "bg-destructive"
+      : slotPercent >= pct(cap.stageThresholds.limited)
+        ? "bg-warning"
+        : slotPercent >= pct(cap.stageThresholds.prompt)
+          ? "bg-info"
+          : "bg-success";
+  const limits = cap.tierDailyLimits;
 
   return (
     <WidgetShell layout="page">
@@ -183,44 +212,65 @@ export function PublicCapContainer(): JSX.Element {
         <Progress value={percent} className="bg-muted">
           <ProgressIndicator value={percent} className={barColor} />
         </Progress>
-        <Div
-          data-testid="public-cap-phase"
-          className="flex flex-wrap items-center justify-between gap-2 pt-1"
-        >
+      </Div>
+
+      <Div
+        data-testid="public-cap-slot"
+        className="flex flex-col gap-2 rounded-xl border bg-card p-4"
+      >
+        <Div className="flex flex-wrap items-center justify-between gap-2">
           <Div className="flex flex-wrap items-center gap-2">
-            <Span className="text-xs text-muted-foreground">
-              {t("get.phase.content")}
+            <Span className="text-sm font-medium">
+              {t("get.slotTitle", {
+                from: hhmm.format(
+                  new Date(new Date(cap.nextSlotAt).getTime() - 3_600_000),
+                ),
+                to: hhmm.format(new Date(cap.nextSlotAt)),
+              })}
             </Span>
             <StatusPill
-              status={cap.phase}
-              variant={
-                isExhausted ? "danger" : isLimited ? "warning" : "success"
-              }
-              label={
-                isExhausted
-                  ? t("get.phaseExhausted")
-                  : isLimited
-                    ? t("get.phaseLimited", { limit: limitFormatted })
-                    : t("get.phaseNormal")
-              }
+              status={cap.stage}
+              variant={STAGE_VARIANT[cap.stage]}
+              label={t(STAGE_LABEL_KEYS[cap.stage])}
             />
           </Div>
-          <Span className="text-xs text-muted-foreground">
-            {isExhausted
-              ? t("get.phaseExhaustedHint")
-              : isLimited
-                ? cap.highDemandSwitchedAt
-                  ? t("get.phaseSwitchedAt", {
-                      time: time.format(new Date(cap.highDemandSwitchedAt)),
-                    })
-                  : t("get.phaseLimitedActive", { percent: sharePercent })
-                : t("get.phaseNormalHint", {
-                    limit: limitFormatted,
-                    percent: sharePercent,
-                    threshold: switchThreshold,
-                  })}
+          <Span className="text-xs text-muted-foreground tabular-nums">
+            {t("get.slotUsed", {
+              spend: credits.format(cap.slotSpend),
+              available: credits.format(cap.slotAvailable),
+              percent: credits.format(cap.slotPressurePercent),
+            })}
           </Span>
         </Div>
+        <Progress value={slotPercent} className="bg-muted">
+          <ProgressIndicator value={slotPercent} className={slotBarColor} />
+        </Progress>
+        <Div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground tabular-nums">
+          <Span>
+            {t("get.slotSplit", {
+              budget: credits.format(cap.slotBudget),
+              carry: credits.format(cap.slotCarryOver),
+            })}
+          </Span>
+          <Span>
+            {cap.stageSwitchedAt
+              ? t("get.phaseSwitchedAt", {
+                  time: time.format(new Date(cap.stageSwitchedAt)),
+                })
+              : t("get.stageHint", {
+                  prompt: pct(cap.stageThresholds.prompt),
+                  limited: pct(cap.stageThresholds.limited),
+                  full: pct(cap.stageThresholds.slotFull),
+                })}
+          </Span>
+        </Div>
+        <Span className="text-xs text-muted-foreground">
+          {t("get.tierLimitsHint", {
+            guest: credits.format(limits.guest),
+            account: credits.format(limits.account),
+            newsletter: credits.format(limits.accountNewsletter),
+          })}
+        </Span>
       </Div>
 
       <KpiGrid columns={4}>
@@ -239,23 +289,61 @@ export function PublicCapContainer(): JSX.Element {
           label={t("get.perLeadCap.content")}
           value={cap.perLeadCap}
           locale={locale}
-          hint={
-            isLimited
-              ? t("get.limitedNowHint", { limit: limitFormatted })
-              : t("get.perDayUnit")
-          }
+          hint={t("get.perDayUnit")}
         />
         <KpiTile
           label={t("get.perIpCap.content")}
           value={cap.perIpCap}
           locale={locale}
-          hint={
-            isLimited
-              ? t("get.limitedNowHint", { limit: limitFormatted })
-              : t("get.perDayUnit")
-          }
+          hint={t("get.perDayUnit")}
         />
       </KpiGrid>
+
+      <SectionGroup title={t("get.funnel.content")}>
+        <Div
+          data-testid="public-cap-funnel"
+          className="overflow-x-auto rounded-xl border"
+        >
+          <Div className="grid min-w-[640px] grid-cols-8 gap-x-3 gap-y-1 p-3 text-xs tabular-nums">
+            {[
+              t("get.funnelCols.stage"),
+              t("get.funnelCols.visitors"),
+              t("get.funnelCols.clicked"),
+              t("get.funnelCols.dismissed"),
+              t("get.funnelCols.notify"),
+              t("get.funnelCols.signups"),
+              t("get.funnelCols.newsletter"),
+              t("get.funnelCols.checkouts"),
+            ].map((label) => (
+              <Span key={label} className="font-medium text-muted-foreground">
+                {label}
+              </Span>
+            ))}
+            {cap.funnel.map((row) => (
+              <Div key={row.stage} className="contents">
+                <Span className="font-medium">
+                  {t(STAGE_LABEL_KEYS[row.stage])}
+                </Span>
+                <Span>{credits.format(row.visitors)}</Span>
+                <Span>{credits.format(row.clicked)}</Span>
+                <Span>{credits.format(row.dismissed)}</Span>
+                <Span>
+                  {credits.format(row.notifyRequests)}
+                  {row.notifySent > 0
+                    ? ` (${credits.format(row.notifySent)})`
+                    : ""}
+                </Span>
+                <Span>{credits.format(row.signups)}</Span>
+                <Span>{credits.format(row.newsletterConfirmations)}</Span>
+                <Span>{credits.format(row.checkouts)}</Span>
+              </Div>
+            ))}
+          </Div>
+        </Div>
+        <Span className="text-xs text-muted-foreground">
+          {t("get.funnelHint")}
+        </Span>
+      </SectionGroup>
 
       <Div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2">
         <SectionGroup title={t("get.topSpenders.content")}>

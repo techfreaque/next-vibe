@@ -818,9 +818,13 @@ export const translations: typeof enTranslations = {
       whyPool:
         "Alle Besucher teilen sich ein Tageslimit für Gratis-Credits, und das ist für heute aufgebraucht.",
       whyHighDemand:
-        "Wegen hoher Nachfrage ist die kostenlose Nutzung heute auf {{limit}} Credits begrenzt. Um 00:00 UTC wird das Limit zurückgesetzt.",
+        "Stoßzeit: Die kostenlose Nutzung ist gerade auf {{limit}} Credits pro Tag begrenzt. Um 00:00 UTC wird das Limit zurückgesetzt.",
       whyHighDemandRequest:
-        "Wegen hoher Nachfrage ist die kostenlose Nutzung heute auf {{limit}} Credits begrenzt (Reset um 00:00 UTC). Diese Nachricht braucht etwa {{required}} Credits, du hast heute noch {{remaining}} übrig.",
+        "Stoßzeit: Die kostenlose Nutzung ist gerade auf {{limit}} Credits pro Tag begrenzt (Reset um 00:00 UTC). Diese Nachricht braucht etwa {{required}} Credits, du hast heute noch {{remaining}} übrig.",
+      raiseGuest:
+        "Mit einem kostenlosen Konto steigt dein Tageslimit auf {{next}} Credits.",
+      raiseAccount:
+        "Mit dem Newsletter steigt dein Tageslimit auf {{next}} Credits.",
       poolExhaustedTitle: "Das Gratiskontingent für heute ist aufgebraucht",
       whyPoolExhausted:
         "Wegen hohem Andrang ist das Gratiskontingent der gesamten Plattform für heute aufgebraucht. Mit deinem eigenen Guthaben hat das nichts zu tun. Um 00:00 UTC wird es zurückgesetzt. Bezahlte Tarife sind nicht betroffen.",
@@ -831,6 +835,19 @@ export const translations: typeof enTranslations = {
       pickLighter: "Leichteres Modell wählen",
       guestPlan:
         "Keine Lust zu warten? Für einen Plan brauchst du ein kostenloses Konto. Bezahlte Credits wirken sofort.",
+    },
+    slotFull: {
+      title: "Gratis-Kontingent wieder ab {{time}}",
+      description:
+        "Die Gratis-Credits dieser Stunde sind für alle aufgebraucht. An deinem Guthaben liegt das nicht: Die nächste Stunde startet {{relative}}.",
+      kept: "Deine {{balance}} Gratis-Credits bleiben dir erhalten.",
+      backTitle: "Das Gratis-Kontingent ist wieder da",
+      backDescription:
+        "Die neue Stunde hat begonnen. Sende deine Nachricht noch einmal.",
+      notify: "Per E-Mail Bescheid geben",
+      notifyBooked: "Erledigt. Wir schreiben dir um {{time}}.",
+      planLine:
+        "Keine Lust zu warten? Bezahlte Credits kennen keine Gratis-Limits.",
     },
     inFlight: {
       title: "Eine Antwort läuft noch",

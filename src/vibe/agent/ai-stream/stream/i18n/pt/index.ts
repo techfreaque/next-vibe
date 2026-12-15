@@ -833,9 +833,13 @@ export const translations: typeof enTranslations = {
       whyPool:
         "Todos os visitantes compartilham um único limite diário de créditos grátis. O de hoje já acabou.",
       whyHighDemand:
-        "Por causa da alta demanda, o uso gratuito hoje está limitado a {{limit}} créditos. O limite reinicia às 00:00 UTC.",
+        "Horário de pico: agora o uso gratuito está limitado a {{limit}} créditos por dia. O limite reinicia às 00:00 UTC.",
       whyHighDemandRequest:
-        "Por causa da alta demanda, o uso gratuito hoje está limitado a {{limit}} créditos (reinicia às 00:00 UTC). Esta mensagem precisa de cerca de {{required}} créditos e você ainda tem {{remaining}} hoje.",
+        "Horário de pico: agora o uso gratuito está limitado a {{limit}} créditos por dia (reinicia às 00:00 UTC). Esta mensagem precisa de cerca de {{required}} créditos e você ainda tem {{remaining}} hoje.",
+      raiseGuest:
+        "Com uma conta grátis, seu limite diário sobe para {{next}} créditos.",
+      raiseAccount:
+        "Assinando a newsletter, seu limite diário sobe para {{next}} créditos.",
       poolExhaustedTitle: "A cota gratuita de hoje acabou",
       whyPoolExhausted:
         "Por causa do alto tráfego, a cota gratuita de hoje de toda a plataforma acabou. Isso não tem a ver com o seu saldo. Ela reinicia às 00:00 UTC. Os planos pagos não são afetados.",
@@ -846,6 +850,19 @@ export const translations: typeof enTranslations = {
       pickLighter: "Escolher um modelo mais leve",
       guestPlan:
         "Quer continuar agora? Crie uma conta grátis para escolher um plano. Os créditos pagos já podem ser usados na hora.",
+    },
+    slotFull: {
+      title: "Créditos grátis de volta às {{time}}",
+      description:
+        "Os créditos grátis desta hora acabaram para todo mundo. Não é o seu saldo: a próxima hora começa {{relative}}.",
+      kept: "Seus {{balance}} créditos grátis continuam com você.",
+      backTitle: "Os créditos grátis voltaram",
+      backDescription:
+        "Uma nova hora acabou de começar. Envie sua mensagem de novo.",
+      notify: "Me avise por e-mail",
+      notifyBooked: "Pronto. Vamos te mandar um e-mail às {{time}}.",
+      planLine:
+        "Não quer esperar? Créditos pagos não dependem dos limites gratuitos.",
     },
     inFlight: {
       title: "Uma resposta ainda está sendo gerada",

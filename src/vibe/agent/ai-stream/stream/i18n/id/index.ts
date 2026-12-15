@@ -826,9 +826,13 @@ export const translations: typeof enTranslations = {
       whyPool:
         "Semua pengunjung berbagi satu batas kredit gratis harian. Jatah hari ini sudah habis.",
       whyHighDemand:
-        "Karena permintaan sedang tinggi, pemakaian gratis hari ini dibatasi hingga {{limit}} kredit. Batas diatur ulang pukul 00:00 UTC.",
+        "Jam ramai: pemakaian gratis saat ini dibatasi {{limit}} kredit per hari. Batas diatur ulang pukul 00:00 UTC.",
       whyHighDemandRequest:
-        "Karena permintaan sedang tinggi, pemakaian gratis hari ini dibatasi hingga {{limit}} kredit (diatur ulang pukul 00:00 UTC). Pesan ini memerlukan sekitar {{required}} kredit, sedangkan sisa jatah Anda hari ini {{remaining}}.",
+        "Jam ramai: pemakaian gratis saat ini dibatasi {{limit}} kredit per hari (diatur ulang pukul 00:00 UTC). Pesan ini memerlukan sekitar {{required}} kredit, sedangkan sisa jatah Anda hari ini {{remaining}}.",
+      raiseGuest:
+        "Dengan akun gratis, batas harian Anda naik menjadi {{next}} kredit.",
+      raiseAccount:
+        "Dengan berlangganan newsletter, batas harian Anda naik menjadi {{next}} kredit.",
       poolExhaustedTitle: "Jatah gratis hari ini sudah habis",
       whyPoolExhausted:
         "Karena lalu lintas tinggi, jatah gratis hari ini untuk seluruh platform sudah habis. Ini tidak terkait saldo kamu sendiri. Jatah diatur ulang pukul 00:00 UTC. Paket berbayar tidak terpengaruh.",
@@ -839,6 +843,18 @@ export const translations: typeof enTranslations = {
       pickLighter: "Pilih model yang lebih hemat",
       guestPlan:
         "Ingin lanjut sekarang? Buat akun gratis untuk memilih paket. Kredit berbayar langsung bisa dipakai.",
+    },
+    slotFull: {
+      title: "Kredit gratis kembali pukul {{time}}",
+      description:
+        "Kredit gratis jam ini sudah habis untuk semua pengguna. Ini bukan soal saldo Anda: jam berikutnya dibuka {{relative}}.",
+      kept: "{{balance}} kredit gratis Anda tetap aman.",
+      backTitle: "Kredit gratis sudah kembali",
+      backDescription: "Jam baru sudah dimulai. Kirim pesan Anda lagi.",
+      notify: "Kabari saya lewat email",
+      notifyBooked: "Beres. Kami akan mengirim email pukul {{time}}.",
+      planLine:
+        "Tidak mau menunggu? Kredit berbayar tidak terikat batas gratis.",
     },
     inFlight: {
       title: "Respons masih diproses",

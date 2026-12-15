@@ -98,7 +98,7 @@ export const publicCapEvents = pgTable(
   "public_cap_events",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    // "global-cap" | "lead-cap" | "ip-cap" | "single-request" | "taper" | "high-demand-cap" | "newcomer-only" | "fail-closed" | "threshold-50" | "threshold-80" | "threshold-100"
+    // PublicCapEventKind (repository.ts); funnel:<metric>:<stage>:<prompt> rows count the free-tier funnel (funnel/constants.ts). Older rows also hold "high-demand-cap", "newcomer-only" and "threshold-50".
     kind: text("kind").notNull(),
     leadId: text("lead_id"),
     ipHash: text("ip_hash"),

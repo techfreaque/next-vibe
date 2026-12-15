@@ -50,6 +50,7 @@ import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import type { JSX } from "react";
 import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 
+import { FreeTierPrompt } from "@/credits/public-cap/funnel/widget";
 import { formatCreditAmount } from "@/products/credit-money";
 
 import { isIncognitoFolder } from "../../../chat/config";
@@ -786,6 +787,16 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
         <InferenceAccessCard
           locale={locale}
           refusal={firstSendRefusal.refusal}
+        />
+      )}
+
+      {/* Next free tier (sign up, newsletter, plan): own progress or busy hour */}
+      {!creditRefusal && !outOfCredits && (
+        <FreeTierPrompt
+          locale={locale}
+          user={user}
+          logger={logger}
+          className="mb-2 @sm:mb-3"
         />
       )}
 

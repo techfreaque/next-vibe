@@ -26,7 +26,7 @@ import { creditTransactions } from "../../db";
 import { CreditTransactionType } from "../../enum";
 import { notSignupCarryover } from "../../usage-filter";
 import { publicCapSpenders, publicFreeTierDailyCap } from "../db";
-import { poolExhausted } from "../high-demand";
+import { poolExhausted } from "../pacing";
 import { publicCapAlertState } from "./db";
 import type { PublicCapAlertResponse } from "./definition";
 import { isTheaQuotaAlertEnabled } from "./environment";

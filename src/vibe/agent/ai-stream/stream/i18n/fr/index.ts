@@ -829,9 +829,13 @@ export const translations: typeof enTranslations = {
       whyPool:
         "Tous les visiteurs partagent une limite quotidienne de crédits gratuits, et celle d'aujourd'hui est épuisée.",
       whyHighDemand:
-        "En raison d'une forte demande, l'utilisation gratuite est limitée à {{limit}} crédits aujourd'hui. La limite est réinitialisée à 00:00 UTC.",
+        "Heure de pointe : l'utilisation gratuite est plafonnée à {{limit}} crédits par jour en ce moment. Réinitialisation à 00:00 UTC.",
       whyHighDemandRequest:
-        "En raison d'une forte demande, l'utilisation gratuite est limitée à {{limit}} crédits aujourd'hui (réinitialisation à 00:00 UTC). Ce message demande environ {{required}} crédits et il reste {{remaining}} pour aujourd'hui.",
+        "Heure de pointe : l'utilisation gratuite est plafonnée à {{limit}} crédits par jour en ce moment (réinitialisation à 00:00 UTC). Ce message demande environ {{required}} crédits et il reste {{remaining}} pour aujourd'hui.",
+      raiseGuest:
+        "Avec un compte gratuit, votre limite quotidienne passe à {{next}} crédits.",
+      raiseAccount:
+        "Avec la newsletter, votre limite quotidienne passe à {{next}} crédits.",
       poolExhaustedTitle: "Le quota gratuit du jour est épuisé",
       whyPoolExhausted:
         "Avec le trafic actuel, le quota gratuit du jour est épuisé pour toute la plateforme. Votre propre solde n'y est pour rien. Réinitialisation à 00:00 UTC. Les forfaits payants ne sont pas touchés.",
@@ -842,6 +846,19 @@ export const translations: typeof enTranslations = {
       pickLighter: "Choisir un modèle plus léger",
       guestPlan:
         "Pas envie d'attendre ? Un forfait demande un compte gratuit. Les crédits payants marchent tout de suite.",
+    },
+    slotFull: {
+      title: "Crédits gratuits de retour à {{time}}",
+      description:
+        "Les crédits gratuits de cette heure sont épuisés pour tout le monde. Votre solde n'y est pour rien : la prochaine heure commence {{relative}}.",
+      kept: "Vos {{balance}} crédits gratuits sont conservés.",
+      backTitle: "Les crédits gratuits sont de retour",
+      backDescription:
+        "Une nouvelle heure vient de commencer. Renvoyez votre message.",
+      notify: "Prévenez-moi par e-mail",
+      notifyBooked: "C'est noté. Nous vous écrirons à {{time}}.",
+      planLine:
+        "Pas envie d'attendre ? Les crédits payants ne dépendent pas des limites gratuites.",
     },
     inFlight: {
       title: "Une réponse est encore en cours",

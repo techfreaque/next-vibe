@@ -23,11 +23,14 @@ import { z } from "zod";
 
 import {
   CREDITS_PUBLIC_CAP_ALIAS,
-  HIGH_DEMAND_DAILY_LIMIT,
-  HIGH_DEMAND_START_SHARE,
   PUBLIC_CAP_CREDIT_UPPER_BOUND,
+  STAGE_LIMIT_SHARE,
+  STAGE_PROMPT_SHARE,
+  STAGE_SLOT_FULL_SHARE,
+  TIER_DAILY_LIMIT,
 } from "./constants";
 import { scopedTranslation } from "./i18n";
+import { FREE_TIER_STAGES } from "./pacing";
 
 const PublicCapContainer = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PublicCapContainer })),
@@ -97,25 +100,86 @@ const { GET } = createEndpoint({
         label: "get.perIpCap.content" as const,
         schema: z.number(),
       }),
-      phase: responseField(scopedTranslation, {
+      stage: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
-        label: "get.phase.content" as const,
-        schema: z.enum(["normal", "limited", "exhausted"]),
+        label: "get.stage.content" as const,
+        schema: z.enum(FREE_TIER_STAGES),
       }),
-      highDemandStartShare: responseField(scopedTranslation, {
+      slotHourUtc: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
-        label: "get.highDemandStartShare.content" as const,
+        label: "get.slotHourUtc.content" as const,
+        schema: z.number().int().min(0).max(23),
+      }),
+      slotBudget: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.slotBudget.content" as const,
         schema: z.number(),
       }),
-      highDemandDailyLimit: responseField(scopedTranslation, {
+      slotCarryOver: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
-        label: "get.highDemandDailyLimit.content" as const,
+        label: "get.slotCarryOver.content" as const,
         schema: z.number(),
       }),
-      highDemandSwitchedAt: responseField(scopedTranslation, {
+      slotAvailable: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
-        label: "get.highDemandSwitchedAt.content" as const,
+        label: "get.slotAvailable.content" as const,
+        schema: z.number(),
+      }),
+      slotSpend: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.slotSpend.content" as const,
+        schema: z.number(),
+      }),
+      slotPressurePercent: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.slotPressurePercent.content" as const,
+        schema: z.number(),
+      }),
+      nextSlotAt: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.nextSlotAt.content" as const,
+        schema: dateSchema,
+      }),
+      stageSwitchedAt: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.stageSwitchedAt.content" as const,
         schema: dateSchema.nullable(),
+      }),
+      stageThresholds: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.stageThresholds.content" as const,
+        schema: z.object({
+          prompt: z.number(),
+          limited: z.number(),
+          slotFull: z.number(),
+        }),
+      }),
+      tierDailyLimits: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.tierDailyLimits.content" as const,
+        schema: z.object({
+          guest: z.number(),
+          account: z.number(),
+          accountNewsletter: z.number(),
+        }),
+      }),
+      funnel: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.funnel.content" as const,
+        schema: z.array(
+          z.object({
+            stage: z.enum(FREE_TIER_STAGES),
+            visitors: z.number(),
+            shown: z.number(),
+            clicked: z.number(),
+            dismissed: z.number(),
+            notifyRequests: z.number(),
+            notifySent: z.number(),
+            signups: z.number(),
+            newsletterConfirmations: z.number(),
+            checkouts: z.number(),
+          }),
+        ),
       }),
       topSpenders: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -196,10 +260,35 @@ const { GET } = createEndpoint({
         capExceeded: false,
         perLeadCap: 70,
         perIpCap: 130,
-        phase: "normal",
-        highDemandStartShare: HIGH_DEMAND_START_SHARE,
-        highDemandDailyLimit: HIGH_DEMAND_DAILY_LIMIT,
-        highDemandSwitchedAt: null,
+        stage: "prompt",
+        slotHourUtc: 10,
+        slotBudget: 20.83,
+        slotCarryOver: 85.5,
+        slotAvailable: 106.33,
+        slotSpend: 60,
+        slotPressurePercent: 56.4,
+        nextSlotAt: "2026-03-07T11:00:00.000Z",
+        stageSwitchedAt: "2026-03-07T10:41:00.000Z",
+        stageThresholds: {
+          prompt: STAGE_PROMPT_SHARE,
+          limited: STAGE_LIMIT_SHARE,
+          slotFull: STAGE_SLOT_FULL_SHARE,
+        },
+        tierDailyLimits: { ...TIER_DAILY_LIMIT },
+        funnel: [
+          {
+            stage: "prompt",
+            visitors: 40,
+            shown: 44,
+            clicked: 9,
+            dismissed: 12,
+            notifyRequests: 0,
+            notifySent: 0,
+            signups: 5,
+            newsletterConfirmations: 2,
+            checkouts: 1,
+          },
+        ],
         topSpenders: [{ kind: "lead", key: "lead-123", spend: 12.5 }],
         recentEvents: [
           {

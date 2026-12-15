@@ -247,10 +247,13 @@ export function freeTierPoolKey(
   return `${pool.poolType}:${pool.relatedFreePool?.member.slice(5) ?? pool.poolId}`;
 }
 
-/** Where the high-demand daily cap reads a pool's free-credit usage. */
+/** Where the tier daily limit reads a pool's free-credit usage and newsletter state. */
 function freeHistoryOf(pool: CreditPool): PublicCapFreeHistory {
   return {
     leadWalletIds: pool.leadWallets.map((wallet) => wallet.id),
+    leadIds: pool.leadWallets
+      .map((wallet) => wallet.leadId)
+      .filter((leadId): leadId is string => leadId !== null),
     relatedFreePool: pool.relatedFreePool,
   };
 }

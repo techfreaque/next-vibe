@@ -839,9 +839,13 @@ export const translations: typeof enTranslations = {
       whyPool:
         "Tutti i visitatori condividono un limite giornaliero di crediti gratuiti, e quello di oggi è esaurito.",
       whyHighDemand:
-        "A causa dell'alta richiesta, l'uso gratuito oggi è limitato a {{limit}} crediti. Il limite si azzera alle 00:00 UTC.",
+        "Ora di punta: adesso l'uso gratuito è limitato a {{limit}} crediti al giorno. Il limite si azzera alle 00:00 UTC.",
       whyHighDemandRequest:
-        "A causa dell'alta richiesta, l'uso gratuito oggi è limitato a {{limit}} crediti (si azzera alle 00:00 UTC). Per questo messaggio servono circa {{required}} crediti e oggi te ne restano {{remaining}}.",
+        "Ora di punta: adesso l'uso gratuito è limitato a {{limit}} crediti al giorno (si azzera alle 00:00 UTC). Per questo messaggio servono circa {{required}} crediti e oggi te ne restano {{remaining}}.",
+      raiseGuest:
+        "Con un account gratuito il tuo limite giornaliero sale a {{next}} crediti.",
+      raiseAccount:
+        "Con la newsletter il tuo limite giornaliero sale a {{next}} crediti.",
       poolExhaustedTitle: "La quota gratuita di oggi è esaurita",
       whyPoolExhausted:
         "Per l'alto traffico, la quota gratuita di oggi per tutta la piattaforma è esaurita. Non dipende dal tuo saldo. Si azzera alle 00:00 UTC. I piani a pagamento non sono coinvolti.",
@@ -852,6 +856,19 @@ export const translations: typeof enTranslations = {
       pickLighter: "Scegli un modello più leggero",
       guestPlan:
         "Non vuoi aspettare? Per un piano serve un account gratuito. I crediti a pagamento funzionano subito.",
+    },
+    slotFull: {
+      title: "Crediti gratuiti di nuovo alle {{time}}",
+      description:
+        "I crediti gratuiti di quest'ora sono finiti per tutti. Non dipende dal tuo saldo: la prossima ora inizia {{relative}}.",
+      kept: "I tuoi {{balance}} crediti gratuiti restano tuoi.",
+      backTitle: "I crediti gratuiti sono tornati",
+      backDescription:
+        "È appena iniziata una nuova ora. Invia di nuovo il messaggio.",
+      notify: "Avvisami via email",
+      notifyBooked: "Fatto. Ti scriviamo alle {{time}}.",
+      planLine:
+        "Non vuoi aspettare? I crediti a pagamento non aspettano i limiti gratuiti.",
     },
     inFlight: {
       title: "Una risposta è ancora in corso",

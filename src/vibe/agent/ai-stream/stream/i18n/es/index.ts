@@ -834,9 +834,13 @@ export const translations: typeof enTranslations = {
       whyPool:
         "Todos los visitantes comparten un límite diario de créditos gratis, y el de hoy ya se agotó.",
       whyHighDemand:
-        "Debido a la alta demanda, el uso gratuito hoy está limitado a {{limit}} créditos. El límite se reinicia a las 00:00 UTC.",
+        "Hora punta: ahora mismo el uso gratuito está limitado a {{limit}} créditos al día. El límite se reinicia a las 00:00 UTC.",
       whyHighDemandRequest:
-        "Debido a la alta demanda, el uso gratuito hoy está limitado a {{limit}} créditos (se reinicia a las 00:00 UTC). Este mensaje necesita unos {{required}} créditos y hoy te quedan {{remaining}}.",
+        "Hora punta: ahora mismo el uso gratuito está limitado a {{limit}} créditos al día (se reinicia a las 00:00 UTC). Este mensaje necesita unos {{required}} créditos y hoy te quedan {{remaining}}.",
+      raiseGuest:
+        "Con una cuenta gratis, tu límite diario sube a {{next}} créditos.",
+      raiseAccount:
+        "Suscríbete al boletín y tu límite diario sube a {{next}} créditos.",
       poolExhaustedTitle: "La cuota gratuita de hoy se ha agotado",
       whyPoolExhausted:
         "Por el alto tráfico, la cuota gratuita de hoy de toda la plataforma se ha agotado. No tiene que ver con tu saldo. Se restablece a las 00:00 UTC. Los planes de pago no se ven afectados.",
@@ -847,6 +851,19 @@ export const translations: typeof enTranslations = {
       pickLighter: "Elegir un modelo más ligero",
       guestPlan:
         "¿No quieres esperar? Los planes requieren una cuenta gratis. Los créditos de pago funcionan al instante.",
+    },
+    slotFull: {
+      title: "Más créditos gratis a las {{time}}",
+      description:
+        "Los créditos gratis de esta hora se han agotado para todos. No es tu saldo: la siguiente hora empieza {{relative}}.",
+      kept: "Conservas tus {{balance}} créditos gratis.",
+      backTitle: "Ya hay créditos gratis otra vez",
+      backDescription:
+        "Acaba de empezar una nueva hora. Envía tu mensaje de nuevo.",
+      notify: "Avísame por email",
+      notifyBooked: "Listo. Te escribimos a las {{time}}.",
+      planLine:
+        "¿No quieres esperar? Los créditos de pago no dependen de los límites gratuitos.",
     },
     inFlight: {
       title: "Todavía hay una respuesta en curso",
