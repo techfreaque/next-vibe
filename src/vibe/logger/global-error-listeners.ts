@@ -2945,6 +2945,21 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       browserTransportDetail: {
         ...context.browserTransportDetail,
         exceptionStackShape: readExceptionStackShape(error.stack),
+        // A script can transfer successfully and fail during parsing, so it
+        // never fires the resource-error handler that records asset timing.
+        ...(event.isTrusted &&
+        error.name === "SyntaxError" &&
+        attributed.errorSource === "our-bundle" &&
+        scriptLocationEvidence(event.filename, getCurrentOrigin())?.kind ===
+          "application-bundle"
+          ? {
+              bundleSyntaxTiming: resourceTiming(
+                event.filename,
+                undefined,
+                event.timeStamp,
+              ),
+            }
+          : {}),
         ...(mismatchKind ? { hydrationMismatchKind: mismatchKind } : {}),
       },
       ...renderLoopMetadata(error.message),
