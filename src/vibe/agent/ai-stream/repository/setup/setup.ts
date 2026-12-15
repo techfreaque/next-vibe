@@ -18,8 +18,12 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { foreignScriptRejectionOutcome } from "next-vibe/logger/http-refusal";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import { withHttpFailureSource } from "next-vibe/logger/security-event";
+import {
+  httpCallerForLogger,
+  withHttpFailureSource,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -1279,9 +1283,9 @@ async function prepareAiStream(
     // A missing userMessageId here almost always means an internal caller
     // (revival / headless) failed to derive its operation — the intake phase
     // rewrites "send" → "wakeup-resume"/"answer-as-ai" and must run first.
-    // Log the full context so that regression is diagnosable at a glance
-    // instead of surfacing as an opaque "Invalid JSON in request body".
-    logger.error("User message ID must be provided by client", {
+    // A caller that is provably not our client (a script replaying the
+    // request without the field) is counted; our own clients keep the error.
+    const missingIdDetail = {
       userMessageId: data.userMessageId,
       operation: data.operation,
       isRevival: params.isRevival,
@@ -1295,9 +1299,24 @@ async function prepareAiStream(
         threadWasCreated: threadResult.data.isNew,
         confirmationCount: data.toolConfirmations?.length ?? 0,
       },
-    });
+    };
+    const scriptedMissingId = foreignScriptRejectionOutcome(
+      httpCallerForLogger(logger),
+    );
+    if (scriptedMissingId === null) {
+      logger.error(
+        "User message ID must be provided by client",
+        missingIdDetail,
+      );
+    } else {
+      logger.info(scriptedMissingId, missingIdDetail);
+    }
+    // Name the missing field: "Invalid JSON" sent callers hunting for a
+    // syntax error in a body that parsed fine.
     return fail({
-      message: aiStreamT("route.errors.invalidJson"),
+      message: aiStreamT("route.errors.invalidRequestData", {
+        issue: "userMessageId is required",
+      }),
       errorType: ErrorResponseTypes.BAD_REQUEST,
     });
   }
@@ -1835,10 +1854,13 @@ async function prepareAiStream(
           .delete(chatMessages)
           .where(eq(chatMessages.id, userMessageResult.data.userMessageId))
           .catch((error: Error) => {
-            logger.error("[AI Stream] Refused turn's user message not removed", {
-              messageId: userMessageResult.data.userMessageId,
-              message: parseError(error).message,
-            });
+            logger.error(
+              "[AI Stream] Refused turn's user message not removed",
+              {
+                messageId: userMessageResult.data.userMessageId,
+                message: parseError(error).message,
+              },
+            );
           });
       }
     }

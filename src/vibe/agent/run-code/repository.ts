@@ -133,6 +133,10 @@ export class RunCodeRepository {
         writableRoots: incognito
           ? [RUN_CODE_INCOGNITO_OUTPUT_DIR]
           : RUN_CODE_WRITABLE_ROOTS,
+        // Only a direct HTTP call carries detachFromClient.
+        ...(toolExecutionContext.detachFromClient && {
+          answerBy: Date.now() + RUN_CODE_LIMITS.httpAnswerSeconds * 1000,
+        }),
       },
       logger,
       (position) => {
@@ -174,7 +178,11 @@ export class RunCodeRepository {
       }
       // Like every failed tool call, a stopped run costs no base price.
       return fail({
-        message: RunCodeRepository.failureMessage(outcome.kind, t),
+        message: RunCodeRepository.failureMessage(
+          outcome.kind,
+          t,
+          Math.round(outcome.wallMs / 1000),
+        ),
         errorType:
           outcome.kind === "unavailable"
             ? ErrorResponseTypes.INTERNAL_ERROR
@@ -263,6 +271,7 @@ export class RunCodeRepository {
   private static failureMessage(
     kind: SandboxFailureKind,
     t: RunCodeT,
+    wallSeconds?: number,
   ): ReturnType<RunCodeT> {
     switch (kind) {
       case "cpu-limit":
@@ -275,7 +284,7 @@ export class RunCodeRepository {
         });
       case "wall-limit":
         return t("post.errors.wallLimit", {
-          seconds: RUN_CODE_LIMITS.wallSeconds,
+          seconds: wallSeconds ?? RUN_CODE_LIMITS.wallSeconds,
         });
       case "output-limit":
         return t("post.errors.outputLimit");

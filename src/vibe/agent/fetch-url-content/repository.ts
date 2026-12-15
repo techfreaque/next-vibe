@@ -51,6 +51,7 @@ import {
   DIRECT_FIRST_SEED_HOSTS,
   type DirectFirstEvidence,
   isDirectBlock,
+  isHostWideDirectBlock,
   looksLikeBotChallenge,
 } from "./direct-first";
 import type { FetchWorkerEvidence } from "./fetch-worker";
@@ -1128,7 +1129,7 @@ class FetchUrlService {
         this.learnDirectFirstHost(url);
       } else {
         const blocked = isDirectBlock(directFirstResult.evidence);
-        if (blocked) {
+        if (isHostWideDirectBlock(directFirstResult.evidence)) {
           this.forgetDirectFirstHost(url);
         }
         requestModePreference.directFirst = {

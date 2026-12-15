@@ -42,6 +42,11 @@ export const RUN_CODE_LIMITS = {
   memoryMb: RUN_CODE_CAPACITY.memoryMbPerRun,
   /** Wall clock for one run, seconds. */
   wallSeconds: 300,
+  /**
+   * Seconds a direct HTTP call may take from request to answer, queue wait
+   * included. Under the app server's 255 s header-wait limit.
+   */
+  httpAnswerSeconds: 240,
   /** Python source size, characters. */
   codeChars: 100_000,
   /** stdout and stderr each, characters (head and tail kept). */

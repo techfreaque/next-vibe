@@ -224,6 +224,22 @@ print(checks)
     expect(next.ok && next.result.stdout).toBe("next");
   }, 120_000);
 
+  it("ends a direct HTTP call at its answer deadline, before the server drops the connection", async () => {
+    const started = Date.now();
+    const outcome = await runInSandbox(
+      {
+        code: "import time\ntime.sleep(60)",
+        cwd: "/work",
+        files: [],
+        writableRoots: ["/documents"],
+        answerBy: Date.now() + 6_000,
+      },
+      logger,
+    );
+    expect(!outcome.ok && outcome.kind).toBe("wall-limit");
+    expect(Date.now() - started).toBeLessThan(20_000);
+  }, 60_000);
+
   it("drops a queued run whose caller leaves, without taking a slot", async () => {
     const busy = runInSandbox(
       {

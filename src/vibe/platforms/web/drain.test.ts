@@ -26,6 +26,7 @@ import {
   trackActiveLoop,
   trackActiveRun,
 } from "../../agent/ai-stream/repository/loop/active-loops";
+import { beginBodyUpload, endBodyUpload } from "./body-uploads";
 import { isWebSocketDrainActive, startDrainWatcher } from "./drain";
 
 const dirs: string[] = [];
@@ -53,6 +54,32 @@ afterEach(() => {
 });
 
 describe("drain watcher", () => {
+  it("counts request bodies the proxy still receives as server work", async () => {
+    const dir = tempDir();
+    writeFileSync(join(dir, "request"), "now");
+    stops.push(
+      startDrainWatcher({
+        role: "server",
+        counts: () => ({ loops: 0 }),
+        intervalMs: 20,
+        dir,
+      }),
+    );
+    beginBodyUpload();
+    await sleep(100);
+    const during = JSON.parse(
+      readFileSync(join(dir, "status-server.json"), "utf8"),
+    );
+    endBodyUpload();
+    await sleep(100);
+    const after = JSON.parse(
+      readFileSync(join(dir, "status-server.json"), "utf8"),
+    );
+    expect(during.counts.bodyUploads).toBe(1);
+    expect(after.counts.bodyUploads).toBe(0);
+  });
+
+
   it("stays silent until a drain is requested, then reports counts", async () => {
     const dir = tempDir();
     const pending = Promise.withResolvers<void>();

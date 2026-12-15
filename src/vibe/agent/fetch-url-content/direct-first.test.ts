@@ -183,4 +183,23 @@ describe("direct-first lane", () => {
       isDirectBlock({ outcome: "deadline", deadlineMs: 1, elapsedMs: 1 }),
     ).toBe(false);
   });
+
+  it("keeps a host learned when robots.txt disallows only one path", async () => {
+    const { isHostWideDirectBlock } = await import("./direct-first");
+    expect(
+      isHostWideDirectBlock({
+        outcome: "robots-disallowed",
+        deadlineMs: 1,
+        elapsedMs: 1,
+      }),
+    ).toBe(false);
+    expect(
+      isHostWideDirectBlock({
+        outcome: "http-status",
+        status: 403,
+        deadlineMs: 1,
+        elapsedMs: 1,
+      }),
+    ).toBe(true);
+  });
 });

@@ -90,6 +90,13 @@ export interface SandboxRunRequest {
   cwd: string;
   files: SandboxInputFile[];
   writableRoots: readonly string[];
+  /**
+   * Epoch ms by which the run must have answered (queue wait included). Set
+   * for a direct HTTP call: the app server closes a connection that waits
+   * 255 s for response headers, the edge then answers the user 503 (prod
+   * 2026-12-15: two run-code calls cut at 254 s). Absent: only the wall limit.
+   */
+  answerBy?: number;
 }
 
 /** Why a run ended without a result from the interpreter. */
@@ -548,9 +555,15 @@ function executeOnce(
         fail("memory-limit", `${String(RUN_CODE_LIMITS.memoryMb)} MB`);
       }
     }, SAMPLE_INTERVAL_MS);
+    const wallMs = Math.min(
+      RUN_CODE_LIMITS.wallSeconds * 1000,
+      request.answerBy === undefined
+        ? Number.POSITIVE_INFINITY
+        : Math.max(1000, request.answerBy - Date.now()),
+    );
     const wallTimer = setTimeout(() => {
-      fail("wall-limit", `${String(RUN_CODE_LIMITS.wallSeconds)} s`);
-    }, RUN_CODE_LIMITS.wallSeconds * 1000);
+      fail("wall-limit", `${String(Math.round(wallMs / 1000))} s`);
+    }, wallMs);
     // The caller left: stop now, with the CPU measured so far, and free the
     // slot for the next run instead of holding it until a limit.
     const onAbort = (): void => {

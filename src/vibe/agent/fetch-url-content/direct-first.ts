@@ -11,10 +11,7 @@
  * fallback lane) and forgotten as soon as it blocks us.
  */
 
-import type {
-  DirectLaneEvidence,
-  DirectLaneOutcome,
-} from "./direct-fetch";
+import type { DirectLaneEvidence, DirectLaneOutcome } from "./direct-fetch";
 
 /** Hosts known to serve static public files without bot protection. */
 export const DIRECT_FIRST_SEED_HOSTS: ReadonlySet<string> = new Set([
@@ -61,6 +58,17 @@ export function isDirectBlock(evidence: DirectLaneEvidence): boolean {
       evidence.status !== undefined &&
       BLOCKING_STATUSES.has(evidence.status))
   );
+}
+
+/**
+ * A block that says the whole host turns our fetches away. A robots.txt
+ * disallow names one path: the host's other pages still answer directly, so
+ * forgetting it made a host with a disallowed section flip between the
+ * direct lane and a 50 s scraper browser deadline (prod darkforums.ru
+ * 2026-12-15, 376 "Fetch URL error" rows).
+ */
+export function isHostWideDirectBlock(evidence: DirectLaneEvidence): boolean {
+  return evidence.outcome !== "robots-disallowed" && isDirectBlock(evidence);
 }
 
 export type DirectFirstEvidence = {

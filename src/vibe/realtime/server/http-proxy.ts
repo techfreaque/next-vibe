@@ -39,6 +39,10 @@ import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { sanitizeRoutePath } from "../../logger/request-diagnostics";
 import type { EndpointLogger } from "../../logger/types";
 import { mintRequestId } from "../../logger/with-log-context";
+import {
+  beginBodyUpload,
+  endBodyUpload,
+} from "../../platforms/web/body-uploads";
 import { serverSystemEnv } from "../../platforms/web/env";
 import {
   isToolsDocument,
@@ -1335,6 +1339,7 @@ async function forwardHttpRequest(
     const resumeIdleTimeout = isV1Inference
       ? undefined
       : ctx.suspendIdleTimeout?.();
+    beginBodyUpload();
     try {
       bufferedBody = await readBodyIntoBuffer(
         countedBody,
@@ -1369,6 +1374,7 @@ async function forwardHttpRequest(
       }
       return bodyReadFailed(clientDisconnected);
     } finally {
+      endBodyUpload();
       resumeIdleTimeout?.();
     }
     recentEntry.requestBodyBytes = bufferedBody.length;

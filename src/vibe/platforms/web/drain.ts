@@ -38,6 +38,7 @@ import { join } from "node:path";
 
 import { activeAiWork } from "../../agent/ai-stream/repository/loop/active-loops";
 import { RunningTaskRegistry } from "../../tasks/watchdog/registry";
+import { bodyUploadCount } from "./body-uploads";
 import {
   oldestInFlightRequest,
   stalestInFlightRequest,
@@ -161,7 +162,16 @@ export function startDrainWatcher(options: {
         onWsClose();
         wsClosed = true;
       }
-      writeStatus(dir, role, counts(), wsClosed);
+      // The proxy buffers uploads before the renderer sees them: the server
+      // process reports them or a recreate cuts a request mid-upload.
+      writeStatus(
+        dir,
+        role,
+        role === "server"
+          ? { ...counts(), bodyUploads: bodyUploadCount() }
+          : counts(),
+        wsClosed,
+      );
     } catch {
       // A failed tick (disk full, racing rm) must never hurt the app; the
       // deploy script treats a stale status as "unknown" and keeps waiting.
