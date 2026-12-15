@@ -25,3 +25,10 @@ export const DEFAULT_IMAGE_GEN_MODEL_SELECTION: ImageGenModelSelection = {
 
 /** Primary alias used to register the generate_image AI tool */
 export const IMAGE_GEN_ALIAS = "generate_image" as const;
+
+/**
+ * Milliseconds a direct HTTP image call may take from request to answer. The
+ * app server drops a request that sent no byte for 255 s, so providers give up
+ * and answer before that (prod 2026-12-15: a 254.7 s ModelsLab job).
+ */
+export const IMAGE_HTTP_ANSWER_MS = 240_000;
