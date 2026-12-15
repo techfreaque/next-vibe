@@ -1074,11 +1074,14 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
 
   const reader = upstream.body.getReader();
   let finished = false;
+  let pulling = false;
+  const ttfbMs = Date.now() - a.proxyStartMs;
   const stream = new ReadableStream<Uint8Array>(
     {
       // Pull-based with a zero high-water mark: the next upstream chunk is
       // only read when the client has drained the previous one.
       async pull(streamController): Promise<void> {
+        pulling = true;
         const startedAt = Date.now();
         if (tracked) {
           tracked.nativeReadStartedAt = startedAt;
@@ -1128,6 +1131,7 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
           });
           streamController.error(error);
         } finally {
+          pulling = false;
           if (tracked) {
             delete tracked.nativeReadStartedAt;
             const endedAt = Date.now();
@@ -1151,7 +1155,32 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
           return;
         }
         finished = true;
+        const bytesRead = tracked?.bytes ?? 0;
+        const appCompleted = await rendererFinishedBody({
+          reader,
+          pulling,
+          bytesRead,
+          declaredLength,
+        });
         endTracking(inFlight);
+        const edgeRequestId = readEdgeRequestId(
+          req.headers.get("x-vibe-edge-request-id") ?? undefined,
+        );
+        if (edgeRequestId) {
+          // The edge reports the aborted write later; this receipt says
+          // whether the app had finished by then (see client-log intake).
+          void recordRequestReceipt(edgeRequestId, {
+            outcome: "client-left-during-response",
+            receivedBytes: null,
+            contentLength: null,
+            elapsedMs: Date.now() - a.proxyStartMs,
+            at: Date.now(),
+            appCompleted,
+            responseStatus: status,
+            responseBytes: bytesRead,
+            ttfbMs,
+          });
+        }
         // The browser went away: stop reading from Next.js.
         logger.debug("[Proxy] Client closed response mid-body", {
           requestId,
@@ -1168,6 +1197,36 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
     { highWaterMark: 0 },
   );
   return new Response(stream, { status, headers: resHeaders });
+}
+
+/**
+ * Had the renderer finished producing the body when the browser left? True when
+ * the proxy already read every declared byte, or when the end of the body is
+ * already waiting (checked with one read raced against a single macrotask;
+ * data that is not there yet means the renderer was still writing). False
+ * while the proxy itself is waiting on the renderer for the next chunk.
+ */
+export async function rendererFinishedBody(options: {
+  reader: ReadableStreamDefaultReader<Uint8Array>;
+  pulling: boolean;
+  bytesRead: number;
+  declaredLength: number;
+}): Promise<boolean> {
+  const { reader, pulling, bytesRead, declaredLength } = options;
+  if (Number.isSafeInteger(declaredLength) && declaredLength > 0) {
+    return bytesRead >= declaredLength;
+  }
+  if (pulling) {
+    return false;
+  }
+  const end = reader
+    .read()
+    .then(({ done }) => done)
+    .catch(() => false);
+  const none = new Promise<false>((resolve) => {
+    setImmediate(() => resolve(false));
+  });
+  return Promise.race([end, none]);
 }
 
 async function forwardHttpRequest(

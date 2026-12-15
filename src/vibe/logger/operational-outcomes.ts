@@ -109,6 +109,8 @@ export const OperationalOutcome = {
     "Cortex write outside writable roots answered with writable prefixes",
   CORTEX_READ_DIRECTORY_REFUSED:
     "Cortex read of a folder answered with the tool that lists it",
+  EDGE_CLIENT_LEFT_AFTER_APP_COMPLETED:
+    "[Edge] Client left while the response was being written, after the app had finished producing it",
   MISSING_THREAD_ATTACHMENT_NAVIGATED:
     "Attachment its thread does not hold opened by hand, answered with the 404 page",
   DELETED_THREAD_IMAGE_LOAD_REFUSED:

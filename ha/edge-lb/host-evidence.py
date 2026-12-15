@@ -480,6 +480,18 @@ def incomplete_response_details(event, error_lower):
     else:
         req_class = "other"
     details["requestClass"] = req_class
+    agent = next(
+        (v.lower() for v in (hdrs.get("user-agent") or []) if isinstance(v, str)), ""
+    )
+    details["clientClass"] = (
+        "none"
+        if not agent
+        else "automated"
+        if re.search(r"bot|crawl|spider|slurp|curl|wget|python|go-http|java/|okhttp|headless|preview", agent)
+        else "browser"
+        if agent.startswith("mozilla/")
+        else "other"
+    )
     # Evidence for "old open tabs" vs current clients and for server-attributable
     # slowness: the client's build (Next deployment id, first 10 hex chars) and a
     # duration bucket. Bounded values only, so reports still group.
@@ -963,7 +975,13 @@ def runtime_diagnostic_receipt(role, line, domain):
             )
             cause = f"incomplete response ({detail})"
             details = incomplete_response_details(event, error)
-            return level, "Caddy " + cause, details, incomplete_response_request_id(event)
+            request_id = incomplete_response_request_id(event)
+            if request_id:
+                # One report per aborted request: the app joins its own receipt
+                # (did the renderer finish the response before the browser left)
+                # by this id, and a group of many cannot carry per-request facts.
+                details["edgeRequestId"] = request_id
+            return level, "Caddy " + cause, details, request_id
         return level, "Caddy " + (cause or "runtime diagnostic"), details, None
     return None
 

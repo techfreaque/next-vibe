@@ -690,6 +690,7 @@ class Evidence(unittest.TestCase):
                     "edgeHop": "public-edge",
                     "requestClass": "media-range",
                     "clientBuild": "none",
+                    "clientClass": "none",
                 },
                 None,
             ),
@@ -707,6 +708,7 @@ class Evidence(unittest.TestCase):
                     "edgeHop": "internal-loopback",
                     "requestClass": "media-range",
                     "clientBuild": "none",
+                    "clientClass": "none",
                 },
                 None,
             ),
@@ -724,6 +726,7 @@ class Evidence(unittest.TestCase):
                     "edgeHop": "internal-loopback",
                     "requestClass": "admission-probe",
                     "clientBuild": "none",
+                    "clientClass": "none",
                 },
                 None,
             ),
@@ -793,11 +796,39 @@ class Evidence(unittest.TestCase):
                     "edgeHop": "public-edge",
                     "requestClass": "page",
                     "clientBuild": "none",
+                    "clientClass": "none",
                     "pageSection": "story",
                 },
                 None,
             ),
         )
+        browser = {
+            **client_disconnected,
+            "request": {
+                **client_disconnected["request"],
+                "headers": {
+                    "User-Agent": ["Mozilla/5.0 (X11; Linux x86_64) Chrome/158.0"],
+                    "X-Vibe-Edge-Request-Id": ["66666666-6666-4666-8666-666666666666"],
+                },
+            },
+        }
+        bot = {
+            **client_disconnected,
+            "request": {
+                **client_disconnected["request"],
+                "headers": {"User-Agent": ["PeerPushBot/1.0 (+https://peerpush.com)"]},
+            },
+        }
+        browser_receipt = host.runtime_diagnostic_receipt("caddy", json.dumps(browser), domain)
+        self.assertEqual(browser_receipt[2]["clientClass"], "browser")
+        # One report per aborted request: the id joins the app's own receipt.
+        self.assertEqual(
+            browser_receipt[2]["edgeRequestId"], "66666666-6666-4666-8666-666666666666"
+        )
+        self.assertEqual(browser_receipt[3], "66666666-6666-4666-8666-666666666666")
+        bot_receipt = host.runtime_diagnostic_receipt("caddy", json.dumps(bot), domain)
+        self.assertEqual(bot_receipt[2]["clientClass"], "automated")
+        self.assertNotIn("peerpush", json.dumps(bot_receipt))
 
         timed_out = {
             **client_disconnected,

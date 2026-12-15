@@ -26,7 +26,9 @@ export type RequestReceiptOutcome =
   /** The body arrived in full, the browser left before response headers. */
   | "client-left-before-response"
   /** The edge saw the upload end early; it may never have reached an app node. */
-  | "edge-upload-cut";
+  | "edge-upload-cut"
+  /** The browser left while the response body was still being written. */
+  | "client-left-during-response";
 
 export interface RequestReceipt {
   outcome: RequestReceiptOutcome;
@@ -38,6 +40,18 @@ export interface RequestReceipt {
   elapsedMs: number;
   /** Wall clock of the outcome (ms since epoch). */
   at: number;
+  /**
+   * client-left-during-response only. The renderer had finished producing the
+   * body (the proxy read its end, or every declared byte) before the browser
+   * left, or it had not. Null on every other outcome.
+   */
+  appCompleted?: boolean | null;
+  /** HTTP status of the response the browser was receiving. */
+  responseStatus?: number | null;
+  /** Body bytes the proxy had read from the renderer when the browser left. */
+  responseBytes?: number | null;
+  /** Time from the proxy accepting the request to the renderer's headers. */
+  ttfbMs?: number | null;
 }
 
 /**
@@ -58,11 +72,16 @@ const receiptSchema = z.object({
     "client-left-during-upload",
     "client-left-before-response",
     "edge-upload-cut",
+    "client-left-during-response",
   ]),
   receivedBytes: z.number().nullish(),
   contentLength: z.number().nullish(),
   elapsedMs: z.number(),
   at: z.number(),
+  appCompleted: z.boolean().nullish(),
+  responseStatus: z.number().nullish(),
+  responseBytes: z.number().nullish(),
+  ttfbMs: z.number().nullish(),
 });
 
 /** Where receipts live; swapped in tests. */
@@ -188,6 +207,10 @@ export async function readRequestReceipt(
       contentLength: numberOrNull(parsed.contentLength),
       elapsedMs: parsed.elapsedMs,
       at: parsed.at,
+      appCompleted: parsed.appCompleted ?? null,
+      responseStatus: numberOrNull(parsed.responseStatus),
+      responseBytes: numberOrNull(parsed.responseBytes),
+      ttfbMs: numberOrNull(parsed.ttfbMs),
     };
   } catch {
     return null;
