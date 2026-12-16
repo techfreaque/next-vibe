@@ -11,6 +11,7 @@ import { z } from "zod";
 
 import { agentEnv } from "../../env";
 import { ApiProvider } from "../../models/models";
+import { mediaResponseReceipt } from "../../shared/media-tool-timing";
 import { forwardWireObserver } from "../providers/shared/stream-transport";
 import {
   PROVIDER_ATTEMPT_JITTER_MS,
@@ -307,10 +308,23 @@ export function recordNanoGptRequest(
   };
 }
 
+export type NanoGptLookupReceipt = {
+  elapsedMs: number;
+  status: number;
+  requestId?: string;
+  providerResponseDate?: string;
+  edgeRequestId?: string;
+};
+
 type NanoGptReceiptResult =
   | { kind: "receipt"; usd: number; accountedAt: Date }
-  | { kind: "retry"; reason: string; retryAt: number }
-  | { kind: "failed"; reason: string }
+  | {
+      kind: "retry";
+      reason: string;
+      retryAt: number;
+      lookupReceipt?: NanoGptLookupReceipt;
+    }
+  | { kind: "failed"; reason: string; lookupReceipt?: NanoGptLookupReceipt }
   | { kind: "disabled" };
 
 export async function lookupNanoGptReceipt(
@@ -329,6 +343,7 @@ export async function lookupNanoGptReceipt(
   }
   // oxlint-disable-next-line restricted/restricted-syntax -- external NanoGPT billing API
   const fetchImpl = options?.fetchImpl ?? fetch;
+  const startedAt = performance.now();
   try {
     // oxlint-disable-next-line restricted/no-raw-fetch -- external NanoGPT billing API
     const response = await fetchImpl(
@@ -345,6 +360,12 @@ export async function lookupNanoGptReceipt(
           }
         : { kind: "failed", reason: "invalid-or-non-USD-receipt" };
     }
+    const lookupReceipt = {
+      status: response.status,
+      elapsedMs: Math.round(performance.now() - startedAt),
+      requestId: readNanoGptRequestId(response.headers.get("x-request-id")),
+      ...mediaResponseReceipt(Object.fromEntries(response.headers)),
+    };
     await response.body?.cancel();
     const reason = `HTTP ${response.status}`;
     if ([404, 429, 503].includes(response.status)) {
@@ -353,9 +374,9 @@ export async function lookupNanoGptReceipt(
       const retryAt = /^\d+$/.test(retryAfter)
         ? Date.now() + seconds * 1000
         : Date.parse(retryAfter);
-      return { kind: "retry", reason, retryAt };
+      return { kind: "retry", reason, retryAt, lookupReceipt };
     }
-    return { kind: "failed", reason };
+    return { kind: "failed", reason, lookupReceipt };
   } catch {
     return { kind: "retry", reason: "receipt-transport-error", retryAt: NaN };
   }

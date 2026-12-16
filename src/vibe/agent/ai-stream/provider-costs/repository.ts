@@ -59,6 +59,7 @@ import type {
 import { scopedTranslation } from "./i18n";
 import {
   lookupNanoGptReceipt,
+  type NanoGptLookupReceipt,
   nanoGptReceiptExpired,
   nextNanoGptLookup,
 } from "./nano-gpt-receipts";
@@ -302,6 +303,7 @@ export class ProviderCostsRepository {
         failure: string;
         lookupAttempts: number;
         matchedLedger: boolean;
+        finalLookupReceipt?: NanoGptLookupReceipt;
       }[] = [];
 
       for (const row of rows) {
@@ -314,6 +316,7 @@ export class ProviderCostsRepository {
             row.generationId !== null &&
             ledgeredIds.get(row.apiProvider)?.has(row.generationId) === true;
         let update: RowUpdate;
+        let finalLookupReceipt: NanoGptLookupReceipt | undefined;
         if (isEstimate) {
           update = { lookupState: "settled", settledAt: new Date(deps.now()) };
         } else if (row.providerCostUsd !== null || row.generationId === null) {
@@ -346,11 +349,12 @@ export class ProviderCostsRepository {
             await deps.sleep(wait);
           }
           nextNanoGptCallAt = deps.now() + NANO_GPT_LOOKUP_GAP_MS;
-          update = await ProviderCostsRepository.settleNanoGpt(
-            row,
-            row.generationId,
-            deps,
-          );
+          ({ update, finalLookupReceipt } =
+            await ProviderCostsRepository.settleNanoGpt(
+              row,
+              row.generationId,
+              deps,
+            ));
           if (update.lookupAttempts !== undefined) {
             nanoLookups += 1;
             lookedUp += 1;
@@ -406,6 +410,7 @@ export class ProviderCostsRepository {
             failure: update.lastLookupFailure ?? "unknown",
             lookupAttempts: update.lookupAttempts ?? row.lookupAttempts,
             matchedLedger: isLedgered,
+            finalLookupReceipt,
           });
         } else if (finalState === "pending") {
           retrying += 1;
@@ -462,7 +467,7 @@ export class ProviderCostsRepository {
               failedRows: failedRows.join(","),
               receiptEvidence: attempts
                 .slice(0, 10)
-                .map(({ row, failure, matchedLedger }) => ({
+                .map(({ row, failure, matchedLedger, finalLookupReceipt }) => ({
                   generationId: row.generationId,
                   providerModel: row.providerModel,
                   requestStartedAt: row.startedAt.toISOString(),
@@ -470,6 +475,7 @@ export class ProviderCostsRepository {
                   previousLookupFailure: row.lastLookupFailure,
                   finalLookupFailure: failure,
                   ledgered: matchedLedger,
+                  finalLookupReceipt,
                 })),
             },
           );
@@ -503,29 +509,33 @@ export class ProviderCostsRepository {
     row: ProviderGenerationAttemptRow,
     generationId: string,
     deps: ProviderCostsDeps,
-  ): Promise<RowUpdate> {
+  ): Promise<{ update: RowUpdate; finalLookupReceipt?: NanoGptLookupReceipt }> {
     const now = new Date(deps.now());
     if (nanoGptReceiptExpired(row.startedAt, now)) {
       return {
-        lookupState: "failed",
-        lastLookupFailure: "NanoGPT receipt window expired",
-        settledAt: now,
+        update: {
+          lookupState: "failed",
+          lastLookupFailure: "NanoGPT receipt window expired",
+          settledAt: now,
+        },
       };
     }
     const result = await deps.lookupNanoGpt(generationId);
     const lookupAttempts = row.lookupAttempts + 1;
     if (result.kind === "disabled") {
-      return { lookupState: "lookup-disabled", settledAt: now };
+      return { update: { lookupState: "lookup-disabled", settledAt: now } };
     }
     if (result.kind === "receipt") {
       return {
-        lookupState: "settled",
-        providerCostUsd: result.usd,
-        costSource: "generation-lookup",
-        endedAt: result.accountedAt,
-        lookupAttempts,
-        lastLookupFailure: null,
-        settledAt: now,
+        update: {
+          lookupState: "settled",
+          providerCostUsd: result.usd,
+          costSource: "generation-lookup",
+          endedAt: result.accountedAt,
+          lookupAttempts,
+          lastLookupFailure: null,
+          settledAt: now,
+        },
       };
     }
     if (result.kind === "retry") {
@@ -538,9 +548,11 @@ export class ProviderCostsRepository {
       );
       if (next !== null) {
         return {
-          nextLookupAt: next,
-          lookupAttempts,
-          lastLookupFailure: result.reason,
+          update: {
+            nextLookupAt: next,
+            lookupAttempts,
+            lastLookupFailure: result.reason,
+          },
         };
       }
     }
@@ -548,10 +560,13 @@ export class ProviderCostsRepository {
     // 404 never means zero cost. The row's endedBy/finishReason (recorded
     // since 12-15) show whether the request streamed to its end or was cut.
     return {
-      lookupState: "failed",
-      lookupAttempts,
-      lastLookupFailure: result.reason,
-      settledAt: now,
+      update: {
+        lookupState: "failed",
+        lookupAttempts,
+        lastLookupFailure: result.reason,
+        settledAt: now,
+      },
+      finalLookupReceipt: result.lookupReceipt,
     };
   }
 

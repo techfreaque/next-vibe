@@ -386,7 +386,11 @@ describe("ProviderCostsRepository.settle", () => {
       ProviderCostsRepository.deps = {
         ...originalDeps,
         sleep: () => Promise.resolve(),
-        lookupNanoGpt: () => Promise.resolve({ kind: "failed", reason: "HTTP 404" }),
+        lookupNanoGpt: () => Promise.resolve({
+          kind: "failed",
+          reason: "HTTP 404",
+          lookupReceipt: { status: 404, elapsedMs: 23, requestId: "fixture-final-lookup" },
+        }),
       };
       const result = await ProviderCostsRepository.settle(
         { batchSize: 1, dryRun: false },
@@ -419,6 +423,7 @@ describe("ProviderCostsRepository.settle", () => {
           previousLookupFailure: null,
           finalLookupFailure: "HTTP 404",
           ledgered: false,
+          finalLookupReceipt: { status: 404, elapsedMs: 23, requestId: "fixture-final-lookup" },
         }),
       );
     } finally {

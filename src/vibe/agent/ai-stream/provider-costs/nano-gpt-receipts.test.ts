@@ -46,13 +46,25 @@ describe("NanoGPT receipt lookup", () => {
       apiKey: "test-key",
       fetchImpl: fakeFetch(new Response(null, {
         status: 404,
-        headers: { "Retry-After": "7200" },
+        headers: {
+          "Retry-After": "7200",
+          "X-Request-Id": "fixture-lookup-receipt",
+          "CF-Ray": "fixture-edge",
+          Date: "Wed, 16 Dec 2026 22:55:27 GMT",
+        },
       })),
     });
     expect(result.kind).toBe("retry");
     if (result.kind !== "retry") {
       return;
     }
+    expect(result.lookupReceipt).toEqual({
+      elapsedMs: expect.any(Number),
+      status: 404,
+      requestId: "fixture-lookup-receipt",
+      edgeRequestId: "fixture-edge",
+      providerResponseDate: "2026-12-16T22:55:27.000Z",
+    });
     expect(nextNanoGptLookup(now, now, result.retryAt, 1, () => 0)?.getTime()).toBe(result.retryAt);
     const old = new Date(now.getTime() - 23 * 60 * 60_000);
     expect(nextNanoGptLookup(old, now, result.retryAt, 1, () => 0)).toBeNull();
