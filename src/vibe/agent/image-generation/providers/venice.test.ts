@@ -763,6 +763,52 @@ it.each(["stop", "replacement", "watchdog"])(
   },
 );
 
+it.each([
+  { width: 6108, height: 8192, blocked: true },
+  { width: 7680, height: 4320, blocked: false },
+])("checks Venice edit pixel bounds for $width×$height before dispatch", async ({
+  width,
+  height,
+  blocked,
+}) => {
+  const header = Buffer.alloc(24);
+  Buffer.from("89504e470d0a1a0a0000000d49484452", "hex").copy(header);
+  header.writeUInt32BE(width, 16);
+  header.writeUInt32BE(height, 20);
+  const logger = createEndpointLogger(false, "en-US");
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const dispatch = mock(() =>
+    Promise.resolve(new Response(new Uint8Array(header), {
+      headers: { "content-type": "image/png" },
+    })),
+  );
+  const result = await generateWithVenice({
+    providerModel: "qwen-edit-uncensored",
+    prompt: "local fixture",
+    inputMediaUrl: `data:image/png;base64,${header.toString("base64")}`,
+    size: ImageSize.SQUARE_1024,
+    fetchImpl: Object.assign(dispatch, { preconnect: (): void => undefined }),
+    locale: "en-US",
+    logger,
+  });
+  if (blocked) {
+    expect(result).toMatchObject({
+      success: false,
+      expected: true,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
+    expect(result.success ? "" : result.message).toContain("6108×8192");
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.REFERENCE_IMAGE_OUT_OF_LIMITS,
+      expect.objectContaining({ width, height, maxPixels: 33_177_600 }),
+    );
+  } else {
+    expect(result.success).toBe(true);
+    expect(dispatch).toHaveBeenCalledTimes(1);
+  }
+});
+
 it.each([404, 502])(
   "handles a direct reference HTTP %i before paid edit dispatch",
   async (status) => {

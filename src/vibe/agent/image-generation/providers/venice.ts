@@ -40,7 +40,10 @@ import {
   type ImageProviderFailureKindValue,
 } from "../provider-error";
 import { isHtmlReferenceContentType } from "../reference-probe";
-import { VENICE_GENERATION_PROMPT_LIMIT } from "../venice-limits";
+import {
+  VENICE_EDIT_REFERENCE_MAX_PIXELS,
+  VENICE_GENERATION_PROMPT_LIMIT,
+} from "../venice-limits";
 
 /**
  * Venice.ai image generation via its OpenAI-compatible endpoint.
@@ -802,6 +805,41 @@ async function editWithVenice(params: {
       refBase64 = Buffer.from(new Uint8Array(refArrayBuf)).toString("base64");
     }
 
+    // Sample the encoded header first to avoid decoding another full copy
+    // for images whose dimensions are near the start of the file.
+    const referenceDimensions =
+      readImageDimensions(
+        Buffer.from(
+          refBase64.slice(0, VENICE_EDIT_REFERENCE_HEADER_CHARS),
+          "base64",
+        ),
+      ) ?? readImageDimensions(Buffer.from(refBase64, "base64"));
+    if (
+      referenceDimensions &&
+      referenceDimensions.width * referenceDimensions.height >
+        VENICE_EDIT_REFERENCE_MAX_PIXELS
+    ) {
+      const { width, height } = referenceDimensions;
+      logger.info(OperationalOutcome.REFERENCE_IMAGE_OUT_OF_LIMITS, {
+        tool: "venice-edit",
+        providerModel,
+        violation: "tooLarge",
+        width,
+        height,
+        maxPixels: VENICE_EDIT_REFERENCE_MAX_PIXELS,
+      });
+      return fail({
+        message: t("post.errors.referenceTooLarge", {
+          model: "Venice",
+          width: String(width),
+          height: String(height),
+          maxMegapixels: String(VENICE_EDIT_REFERENCE_MAX_PIXELS / 1_000_000),
+        }),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        expected: true,
+      });
+    }
+
     phase = "edit-headers";
     const response = await fetchImpl(VENICE_IMAGE_EDIT_URL, {
       method: "POST",
@@ -848,9 +886,6 @@ async function editWithVenice(params: {
       const failure = describeVeniceImageFailure(
         parsed.message ?? `HTTP ${response.status}`,
         response.status,
-      );
-      const referenceDimensions = readImageDimensions(
-        Buffer.from(refBase64, "base64"),
       );
       const evidence = {
         ...failure,
@@ -923,14 +958,6 @@ async function editWithVenice(params: {
     logger.debug("[Venice Images] Image edited successfully", {
       providerJobId: providerJobId ?? null,
     });
-    // Sample the encoded header so logging an edit never decodes a second
-    // full copy of the input. Large metadata blocks may leave size unknown.
-    const referenceDimensions = readImageDimensions(
-      Buffer.from(
-        refBase64.slice(0, VENICE_EDIT_REFERENCE_HEADER_CHARS),
-        "base64",
-      ),
-    );
     return success({
       imageUrl,
       providerJobId,
