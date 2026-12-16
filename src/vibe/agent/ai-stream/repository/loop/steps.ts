@@ -41,7 +41,7 @@ import {
 } from "./helpers";
 import {
   absorbProviderCutStep,
-  isFlatPricedUncensoredEmptyStop,
+  isMeteredEmptyStop,
   reportedUncensoredCost,
 } from "./provider-cut";
 import { recordBilledProviderRequestIds } from "./provider-request-ids";
@@ -978,11 +978,12 @@ export function onStepFinish(
     modelConfig.apiProvider === ApiProvider.NANO_GPT &&
     stepResult.finishReason === "content-filter" &&
     upstream.nanoGptRouteFailover === undefined;
-  const meteredUncensoredEmptyStop = isFlatPricedUncensoredEmptyStop(
+  const meteredEmptyStop = isMeteredEmptyStop(
     modelConfig,
     stepResult.finishReason,
     billStep,
     inputTokens > 0 || outputTokens > 0 || upstream.costUsd !== null,
+    upstream.costUsd,
   );
 
   // The provider cut this step (finish_reason=error: its own error or
@@ -995,7 +996,7 @@ export function onStepFinish(
     (stepResult.finishReason === "error" ||
       meteredAimlRefusal ||
       nanoGptRefusal ||
-      meteredUncensoredEmptyStop) &&
+      meteredEmptyStop) &&
     !state.p.nativeMeter
   ) {
     const cutRequestId = recordBilledProviderRequestIds(
@@ -1003,7 +1004,7 @@ export function onStepFinish(
       withNanoGptReceiptId(stepResult.response, stepResult.providerMetadata),
       undefined,
     );
-    if (meteredUncensoredEmptyStop) {
+    if (meteredEmptyStop) {
       ctx.emptyModelSteps += 1;
     } else {
       ctx.providerCutSteps += 1;
@@ -1015,14 +1016,16 @@ export function onStepFinish(
         cause:
           meteredAimlRefusal || nanoGptRefusal
             ? "content-filter"
-            : meteredUncensoredEmptyStop
+            : meteredEmptyStop
               ? "empty-stop"
               : "finish-error",
         inputTokens,
         outputTokens,
-        reportedCostUsd: meteredUncensoredEmptyStop
-          ? reportedUncensoredCost(upstream)
-          : upstream.costUsd,
+        reportedCostUsd:
+          meteredEmptyStop &&
+          modelConfig.apiProvider === ApiProvider.UNCENSORED_AI
+            ? reportedUncensoredCost(upstream)
+            : upstream.costUsd,
         ...(meteredAimlRefusal || nanoGptRefusal
           ? { cachedInputTokens, cacheWriteTokens, hourWriteTokens }
           : {}),

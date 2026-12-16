@@ -40,6 +40,7 @@ import {
   OpenRouterGenerationAttempts,
 } from "../../providers/openrouter/generation-attempts";
 import { withBufferedToolCalls } from "../../providers/shared/tool-call-delta-buffer";
+import { createVeniceAI } from "../../providers/venice-ai";
 import { scopedTranslation } from "../../stream/i18n";
 import {
   AbortReason,
@@ -252,6 +253,86 @@ describe("stepProducedOutput", () => {
 });
 
 describe("turn completion (models without tools)", () => {
+  it.each([false, true])(
+    "absorbs a Venice reasoning-only stop with a receipt once (step accounting: %s)",
+    async (tracked) => {
+      const requestId = "venice-empty-fixture";
+      const cost = 0.012;
+      const events = [
+        {
+          id: requestId,
+          choices: [
+            {
+              index: 0,
+              delta: { reasoning_content: "Reasoning only" },
+              finish_reason: null,
+            },
+          ],
+        },
+        {
+          id: requestId,
+          choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+        },
+        {
+          id: requestId,
+          choices: [],
+          usage: { prompt_tokens: 500, completion_tokens: 20, total_tokens: 520 },
+          cost: { usd: cost, diem: 0 },
+        },
+      ];
+      const body = events
+        .map((event) => `data: ${JSON.stringify(event)}\n\n`)
+        .join("") + "data: [DONE]\n\n";
+      const provider = createVeniceAI(
+        createEndpointLogger(false, defaultLocale),
+        Object.assign(
+          async () => new Response(body, {
+            headers: { "content-type": "text/event-stream" },
+          }),
+          { preconnect: fetch.preconnect },
+        ),
+      );
+      const { loop, ctx, run, billed, absorbedCharges } = setup(
+        ChatModelId.KIMI_K3_1_PRO_OBLITERATUS,
+        body,
+        provider,
+      );
+      const result = run();
+      if (tracked) {
+        onStepFinish(loop, {
+          ...EMPTY_STEP,
+          toolCallCount: 1,
+          finishReason: "tool-calls",
+          response: { id: "venice-completed-tool-fixture" },
+          providerMetadata: { [ApiProvider.VENICE_AI]: { usage: { cost: 0.01 } } },
+        });
+        onStepFinish(loop, {
+          ...EMPTY_STEP,
+          response: { id: requestId },
+          providerMetadata: await result.providerMetadata,
+        });
+      }
+
+      await complete(loop, result);
+
+      expect(await result.reasoningText).toBe("Reasoning only");
+      expect(billed()).toBe(tracked ? 1.07 : 0);
+      expect(ctx.providerJobIds).toEqual(
+        tracked ? ["venice-completed-tool-fixture"] : [],
+      );
+      expect(absorbedCharges()).toEqual([
+        expect.objectContaining({
+          apiProvider: ApiProvider.VENICE_AI,
+          providerJobId: requestId,
+          endedBy: "body",
+          finishReason: "stop",
+          costUsd: cost,
+          costSource: "provider-reported",
+        }),
+      ]);
+    },
+  );
+
   it("absorbs the exact receipt for an AI/ML API refusal without an answer", async () => {
     const body = [
       {

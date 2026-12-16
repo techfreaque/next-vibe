@@ -13,6 +13,7 @@
  *   with the provider's receipt.
  * - OpenUncensored settles its wire attempts itself (takeCharge).
  * - Venice records streams that ended without a cost (estimated-attempts.ts).
+ *   A metered empty stop carries a receipt and is recorded here.
  * - Every other provider gets its row here: the reported cost when the step
  *   carried one, else the route's price rule (flat per-request credit, or the
  *   token tariff of the reported or estimated usage).
@@ -68,18 +69,20 @@ export interface ProviderCutStep {
   messageId: string | null;
 }
 
-export function isFlatPricedUncensoredEmptyStop(
+export function isMeteredEmptyStop(
   model: Pick<ChatModelOption, "apiProvider" | "creditCost">,
   finishReason: string | null | undefined,
   deliveredOutput: boolean,
   providerAccepted: boolean,
+  reportedCostUsd: number | null,
 ): boolean {
   return (
-    model.apiProvider === ApiProvider.UNCENSORED_AI &&
-    typeof model.creditCost === "number" &&
     finishReason === "stop" &&
-    providerAccepted &&
-    !deliveredOutput
+    !deliveredOutput &&
+    ((model.apiProvider === ApiProvider.UNCENSORED_AI &&
+      typeof model.creditCost === "number" &&
+      providerAccepted) ||
+      (model.apiProvider === ApiProvider.VENICE_AI && reportedCostUsd !== null))
   );
 }
 
@@ -153,15 +156,21 @@ export function absorbProviderCutStep(
   step: ProviderCutStep,
   logger: EndpointLogger,
 ): void {
-  const recordsOwn = RECORDS_OWN_ATTEMPTS.has(modelConfig.apiProvider);
-  const price = priceProviderCutStep(modelConfig, step);
   const refused = step.cause === "content-filter";
   const emptyStop = step.cause === "empty-stop";
+  const recordsOwn =
+    RECORDS_OWN_ATTEMPTS.has(modelConfig.apiProvider) &&
+    !(
+      modelConfig.apiProvider === ApiProvider.VENICE_AI &&
+      emptyStop &&
+      step.reportedCostUsd !== null
+    );
+  const price = priceProviderCutStep(modelConfig, step);
   logger.info(
     refused && modelConfig.apiProvider === ApiProvider.AIMLAPI
       ? "[AI Stream] Empty AI/ML API refusal charged to platform"
       : emptyStop
-        ? "[AI Stream] Empty UncensoredAI response charged to platform"
+        ? "[AI Stream] Empty provider response charged to platform"
         : "[AI Stream] Provider cut the step - not billed, absorbed",
     {
       model: modelConfig.id,

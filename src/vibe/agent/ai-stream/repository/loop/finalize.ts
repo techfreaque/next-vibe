@@ -45,7 +45,7 @@ import { endLoopNeedsAnswerStep, missingFinalAnswer } from "./helpers";
 import { summarizePromptImages } from "./prompt-size";
 import {
   absorbProviderCutStep,
-  isFlatPricedUncensoredEmptyStop,
+  isMeteredEmptyStop,
   reportedUncensoredCost,
 } from "./provider-cut";
 import {
@@ -574,13 +574,14 @@ export async function complete(
     modelConfig.apiProvider === ApiProvider.NANO_GPT &&
     finishReason === "content-filter" &&
     upstream.nanoGptRouteFailover === undefined;
-  const meteredUncensoredEmptyStop = isFlatPricedUncensoredEmptyStop(
+  const meteredEmptyStop = isMeteredEmptyStop(
     modelConfig,
     finishReason,
     state.p.ctx.turnHasAnswerText || producedMedia,
     (usageData.inputTokens ?? 0) > 0 ||
       (usageData.outputTokens ?? 0) > 0 ||
       upstream.costUsd !== null,
+    upstream.costUsd,
   );
   const aggregateProviderJobId = recordBilledProviderRequestIds(
     state.p.provider,
@@ -594,7 +595,7 @@ export async function complete(
       upstream.nanoGptRouteFailover === undefined &&
       !meteredAimlRefusal &&
       !nanoGptRefusal &&
-      !meteredUncensoredEmptyStop
+      !meteredEmptyStop
       ? state.p.ctx.providerJobIds
       : undefined,
     true,
@@ -654,7 +655,7 @@ export async function complete(
     (finishReason === "error" ||
       meteredAimlRefusal ||
       nanoGptRefusal ||
-      meteredUncensoredEmptyStop) &&
+      meteredEmptyStop) &&
     !state.p.nativeMeter;
   if (absorbedTurn && !aggregateFailedOver) {
     absorbProviderCutStep(
@@ -663,14 +664,16 @@ export async function complete(
         cause:
           meteredAimlRefusal || nanoGptRefusal
             ? "content-filter"
-            : meteredUncensoredEmptyStop
+            : meteredEmptyStop
               ? "empty-stop"
               : "finish-error",
         inputTokens: usageData.inputTokens ?? 0,
         outputTokens: usageData.outputTokens ?? 0,
-        reportedCostUsd: meteredUncensoredEmptyStop
-          ? reportedUncensoredCost(upstream)
-          : upstream.costUsd,
+        reportedCostUsd:
+          meteredEmptyStop &&
+          modelConfig.apiProvider === ApiProvider.UNCENSORED_AI
+            ? reportedUncensoredCost(upstream)
+            : upstream.costUsd,
         ...(meteredAimlRefusal || nanoGptRefusal
           ? {
               cachedInputTokens,
