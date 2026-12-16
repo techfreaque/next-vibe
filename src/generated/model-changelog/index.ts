@@ -4,7 +4,7 @@
  *
  * command: vibe gen
  * source: git history of the model registry and price factor files since 5ea48c1386
- * events: 1456
+ * events: 1467
  */
 
 import type { ModelChangelogEvent } from "next-vibe/agent/models/model-changelog/types";
@@ -14,6 +14,115 @@ export const MODEL_CHANGELOG_TRACKING_START = "2026-07-13";
 
 /** Newest first. */
 export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
+  {
+    date: "2026-12-16",
+    commit: "0d1a85ffa3",
+    type: "added",
+    modelId: "gemini-transcribe-1",
+    modelType: "stt",
+    name: "Gemini Transcribe 1",
+    content: "mainstream",
+  },
+  {
+    date: "2026-12-16",
+    commit: "0d1a85ffa3",
+    type: "added",
+    modelId: "cohere-transcribe-2-nano",
+    modelType: "stt",
+    name: "Cohere Transcribe 2 Nano",
+    content: "open",
+  },
+  {
+    date: "2026-12-16",
+    commit: "0d1a85ffa3",
+    type: "added",
+    modelId: "cohere-transcribe-2",
+    modelType: "stt",
+    name: "Cohere Transcribe 2",
+    content: "open",
+  },
+  {
+    date: "2026-12-16",
+    commit: "0d1a85ffa3",
+    type: "added",
+    modelId: "kimi-k3.1-pro-obliteratus",
+    modelType: "text",
+    name: "Kimi K3.1 Pro Uncensored (Obliteratus)",
+    content: "uncensored",
+  },
+  {
+    date: "2026-12-16",
+    commit: "0d1a85ffa3",
+    type: "added",
+    modelId: "inkling-2-mini-orca",
+    modelType: "text",
+    name: "Inkling 2 Mini Uncensored (Orca)",
+    content: "uncensored",
+  },
+  {
+    date: "2026-12-16",
+    commit: "0d1a85ffa3",
+    type: "added",
+    modelId: "deepseek-v4.1-flash-1214-uncensored",
+    modelType: "text",
+    name: "DeepSeek V4.1 Flash 1214 Uncensored",
+    content: "uncensored",
+  },
+  {
+    date: "2026-12-16",
+    commit: "0d1a85ffa3",
+    type: "added",
+    modelId: "deepseek-v4.1-flash-1214",
+    modelType: "text",
+    name: "DeepSeek V4.1 Flash 1214",
+    content: "open",
+  },
+  {
+    date: "2026-12-16",
+    commit: "0d1a85ffa3",
+    type: "legacy",
+    modelId: "venice-deepseek-v4.1-flash-uncensored",
+    modelType: "text",
+    name: "DeepSeek V4.1 Flash Uncensored",
+    content: "uncensored",
+    successorId: "deepseek-v4.1-flash-1214-uncensored",
+    successorName: "DeepSeek V4.1 Flash 1214 Uncensored",
+  },
+  {
+    date: "2026-12-16",
+    commit: "0d1a85ffa3",
+    type: "legacy",
+    modelId: "deepseek-v4.1-flash",
+    modelType: "text",
+    name: "DeepSeek V4.1 Flash 1017",
+    content: "open",
+    successorId: "deepseek-v4.1-flash-1214",
+    successorName: "DeepSeek V4.1 Flash 1214",
+  },
+  {
+    date: "2026-12-16",
+    commit: "4985a63936",
+    type: "repriced",
+    modelId: "flux-pro-1.1-ultra",
+    modelType: "image",
+    name: "Flux Pro 1.1 Ultra",
+    content: "open",
+    priceChanges: [
+      { metric: "image", from: 12.8282, to: 9.62114 },
+    ],
+  },
+  {
+    date: "2026-12-16",
+    commit: "4985a63936",
+    type: "repriced",
+    modelId: "flux-pro",
+    modelType: "image",
+    name: "Flux Pro 1.1",
+    content: "open",
+    priceChanges: [
+      { metric: "image", from: 9.62114, to: 6.41409 },
+    ],
+  },
   {
     date: "2026-12-15",
     commit: "73768d9ac0",
