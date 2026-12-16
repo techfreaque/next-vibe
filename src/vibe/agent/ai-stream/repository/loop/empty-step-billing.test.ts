@@ -578,13 +578,25 @@ describe("turn completion (models without tools)", () => {
     expect(billed()).toBe(0);
   });
 
-  it("bills nothing for a flat-priced request that returned nothing", async () => {
-    const { loop, run, billed } = setup(
+  it("absorbs the tariff of a flat-priced request that returned nothing", async () => {
+    const { loop, run, billed, absorbedCharges } = setup(
       ChatModelId.UNCENSORED_LM_V1_2,
-      chunkStream({ finishReason: "stop" }),
+      chunkStream({
+        finishReason: "stop",
+        usage: { prompt_tokens: 1200, completion_tokens: 18, total_tokens: 1218 },
+      }),
     );
     await complete(loop, run());
     expect(billed()).toBe(0);
+    expect(absorbedCharges()).toEqual([
+      expect.objectContaining({
+        apiProvider: ApiProvider.UNCENSORED_AI,
+        endedBy: "body",
+        finishReason: "stop",
+        costUsd: 0.05,
+        costSource: "catalog-price",
+      }),
+    ]);
   });
 
   it("bills a delivered answer", async () => {
@@ -1454,7 +1466,7 @@ describe("provider-cut steps are absorbed, never billed", () => {
   })}\n\ndata: [DONE]\n\n`;
 
   function withId(
-    step: typeof EMPTY_STEP | typeof TOOL_STEP | typeof CUT_STEP,
+    step: Omit<Parameters<typeof onStepFinish>[1], "response">,
     id: string,
   ): Parameters<typeof onStepFinish>[1] {
     return { ...step, response: { id, headers: { "x-generation-id": id } } };
@@ -1550,6 +1562,40 @@ describe("provider-cut steps are absorbed, never billed", () => {
       apiProvider: ApiProvider.UNCENSORED_AI,
       costSource: "catalog-price",
     });
+  });
+
+  it("records the exact cost of a completed empty step only once", async () => {
+    const { loop, ctx, run, billed, absorbedCharges } = setup(
+      ChatModelId.UNCENSORED_LM_V1_2,
+      chunkStream({ finishReason: "stop" }),
+    );
+    onStepFinish(
+      loop,
+      withId(
+        {
+          ...EMPTY_STEP,
+          providerMetadata: {
+            [ApiProvider.UNCENSORED_AI]: {
+              usage: { cost: 0.04, costBasis: "provider-reported" },
+            },
+          },
+        },
+        "uncensored-empty",
+      ),
+    );
+    await complete(loop, run());
+    expect(ctx.emptyModelSteps).toBe(1);
+    expect(billed() ?? 0).toBe(0);
+    expect(absorbedCharges()).toEqual([
+      expect.objectContaining({
+        apiProvider: ApiProvider.UNCENSORED_AI,
+        providerJobId: "uncensored-empty",
+        endedBy: "body",
+        finishReason: "stop",
+        costUsd: 0.04,
+        costSource: "provider-reported",
+      }),
+    ]);
   });
 
   it("a provider stall is absorbed once; the user stop in the tool phase still bills", async () => {

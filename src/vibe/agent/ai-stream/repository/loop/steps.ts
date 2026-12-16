@@ -39,7 +39,11 @@ import {
   stepLeavesToolResultsToAnswer,
   stepProducedOutput,
 } from "./helpers";
-import { absorbProviderCutStep } from "./provider-cut";
+import {
+  absorbProviderCutStep,
+  isFlatPricedUncensoredEmptyStop,
+  reportedUncensoredCost,
+} from "./provider-cut";
 import { recordBilledProviderRequestIds } from "./provider-request-ids";
 import type { StreamLoopState } from "./state";
 import {
@@ -968,14 +972,23 @@ export function onStepFinish(
     stepResult.finishReason === "content-filter" &&
     !billStep &&
     (inputTokens > 0 || outputTokens > 0 || upstream.costUsd !== null);
+  const meteredUncensoredEmptyStop = isFlatPricedUncensoredEmptyStop(
+    modelConfig,
+    stepResult.finishReason,
+    billStep,
+    inputTokens > 0 || outputTokens > 0 || upstream.costUsd !== null,
+  );
 
   // The provider cut this step (finish_reason=error: its own error or
   // malformed frame, a stream it ended before the completion event). The
   // user pays nothing for it, last step or not; the request is absorbed
   // provider cost (provider-cut.ts). Its partial text and the error bubble
   // stay as they are. Native agent runs settle from their own run meter.
+  // UncensoredAI also charges a flat fee for a completed empty step.
   if (
-    (stepResult.finishReason === "error" || meteredAimlRefusal) &&
+    (stepResult.finishReason === "error" ||
+      meteredAimlRefusal ||
+      meteredUncensoredEmptyStop) &&
     !state.p.nativeMeter
   ) {
     const cutRequestId = recordBilledProviderRequestIds(
@@ -983,15 +996,25 @@ export function onStepFinish(
       withNanoGptReceiptId(stepResult.response, stepResult.providerMetadata),
       undefined,
     );
-    ctx.providerCutSteps += 1;
+    if (meteredUncensoredEmptyStop) {
+      ctx.emptyModelSteps += 1;
+    } else {
+      ctx.providerCutSteps += 1;
+    }
     ctx.stepImageCount = 0;
     absorbProviderCutStep(
       modelConfig,
       {
-        cause: meteredAimlRefusal ? "content-filter" : "finish-error",
+        cause: meteredAimlRefusal
+          ? "content-filter"
+          : meteredUncensoredEmptyStop
+            ? "empty-stop"
+            : "finish-error",
         inputTokens,
         outputTokens,
-        reportedCostUsd: upstream.costUsd,
+        reportedCostUsd: meteredUncensoredEmptyStop
+          ? reportedUncensoredCost(upstream)
+          : upstream.costUsd,
         ...(meteredAimlRefusal
           ? { cachedInputTokens, cacheWriteTokens, hourWriteTokens }
           : {}),

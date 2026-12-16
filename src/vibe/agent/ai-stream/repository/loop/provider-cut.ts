@@ -28,6 +28,7 @@ import { ApiProvider, calculateTokenCostUsd } from "../../../models/models";
 import type { ChatModelOption } from "../../models";
 import { recordAbsorbedProviderCharge } from "../../provider-costs/recorder";
 import { estimateCompletionTokens } from "../core/token-estimator";
+import type { StepUpstreamCost } from "./token-accumulator";
 
 /** Providers whose cut requests already leave their own absorbed row. */
 const RECORDS_OWN_ATTEMPTS: ReadonlySet<ApiProvider> = new Set([
@@ -47,7 +48,8 @@ export interface ProviderCutStep {
     | "finish-error"
     | "provider-timeout"
     | "stream-failed"
-    | "content-filter";
+    | "content-filter"
+    | "empty-stop";
   /** Usage the provider reported for the step, when it reported any. */
   inputTokens: number;
   outputTokens: number;
@@ -64,6 +66,33 @@ export interface ProviderCutStep {
   startedAt: number | undefined;
   threadId: string;
   messageId: string | null;
+}
+
+export function isFlatPricedUncensoredEmptyStop(
+  model: Pick<ChatModelOption, "apiProvider" | "creditCost">,
+  finishReason: string | null | undefined,
+  deliveredOutput: boolean,
+  providerAccepted: boolean,
+): boolean {
+  return (
+    model.apiProvider === ApiProvider.UNCENSORED_AI &&
+    typeof model.creditCost === "number" &&
+    finishReason === "stop" &&
+    providerAccepted &&
+    !deliveredOutput
+  );
+}
+
+export function reportedUncensoredCost(
+  upstream: StepUpstreamCost,
+): number | null {
+  const { reportedUsage } = upstream;
+  return reportedUsage !== null &&
+    typeof reportedUsage === "object" &&
+    "costBasis" in reportedUsage &&
+    reportedUsage.costBasis === "provider-reported"
+    ? upstream.costUsd
+    : null;
 }
 
 /** The absorbed USD of a cut step and how it was priced. */
@@ -127,10 +156,13 @@ export function absorbProviderCutStep(
   const recordsOwn = RECORDS_OWN_ATTEMPTS.has(modelConfig.apiProvider);
   const price = priceProviderCutStep(modelConfig, step);
   const refused = step.cause === "content-filter";
+  const emptyStop = step.cause === "empty-stop";
   logger.info(
     refused
       ? "[AI Stream] Empty AI/ML API refusal charged to platform"
-      : "[AI Stream] Provider cut the step - not billed, absorbed",
+      : emptyStop
+        ? "[AI Stream] Empty UncensoredAI response charged to platform"
+        : "[AI Stream] Provider cut the step - not billed, absorbed",
     {
       model: modelConfig.id,
       apiProvider: modelConfig.apiProvider,
@@ -168,12 +200,17 @@ export function absorbProviderCutStep(
       startedAt:
         step.startedAt === undefined ? new Date() : new Date(step.startedAt),
       costSource: price.costSource,
-      endedBy: refused || step.cause === "finish-error" ? "body" : "body-error",
+      endedBy:
+        refused || emptyStop || step.cause === "finish-error"
+          ? "body"
+          : "body-error",
       finishReason: refused
         ? "content_filter"
-        : step.cause === "finish-error"
-          ? "error"
-          : null,
+        : emptyStop
+          ? "stop"
+          : step.cause === "finish-error"
+            ? "error"
+            : null,
       threadId: step.threadId,
       messageId: step.messageId ?? undefined,
     },

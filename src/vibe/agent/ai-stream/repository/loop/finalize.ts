@@ -43,7 +43,11 @@ import {
 } from "../errors/provider-error-key";
 import { endLoopNeedsAnswerStep, missingFinalAnswer } from "./helpers";
 import { summarizePromptImages } from "./prompt-size";
-import { absorbProviderCutStep } from "./provider-cut";
+import {
+  absorbProviderCutStep,
+  isFlatPricedUncensoredEmptyStop,
+  reportedUncensoredCost,
+} from "./provider-cut";
 import {
   inFlightGenerationId,
   recordBilledProviderRequestIds,
@@ -566,6 +570,14 @@ export async function complete(
     ((usageData.inputTokens ?? 0) > 0 ||
       (usageData.outputTokens ?? 0) > 0 ||
       upstream.costUsd !== null);
+  const meteredUncensoredEmptyStop = isFlatPricedUncensoredEmptyStop(
+    modelConfig,
+    finishReason,
+    state.p.ctx.turnHasAnswerText || producedMedia,
+    (usageData.inputTokens ?? 0) > 0 ||
+      (usageData.outputTokens ?? 0) > 0 ||
+      upstream.costUsd !== null,
+  );
   const aggregateProviderJobId = recordBilledProviderRequestIds(
     state.p.provider,
     withNanoGptReceiptId(responseMeta, providerMeta),
@@ -575,7 +587,8 @@ export async function complete(
       state.p.ctx.emptyModelSteps === 0 &&
       state.p.ctx.providerCutSteps === 0 &&
       finishReason !== "error" &&
-      !meteredAimlRefusal
+      !meteredAimlRefusal &&
+      !meteredUncensoredEmptyStop
       ? state.p.ctx.providerJobIds
       : undefined,
     true,
@@ -628,22 +641,28 @@ export async function complete(
   const turnProducedOutput = stepTracked
     ? state.p.ctx.tokenStepCount > 0
     : state.p.ctx.turnHasAnswerText || producedMedia;
-  // A single-request turn the provider cut (finish_reason=error): its partial
-  // output and error bubble stay, the request is absorbed provider cost and
-  // the user pays nothing for it (provider-cut.ts). Step-tracked turns drop
-  // a cut step in onStepFinish.
-  const providerCutTurn =
+  // For a single-request turn, record aborted or metered empty work as
+  // absorbed provider cost. onStepFinish handles those requests in a tool loop.
+  const absorbedTurn =
     !stepTracked &&
-    (finishReason === "error" || meteredAimlRefusal) &&
+    (finishReason === "error" ||
+      meteredAimlRefusal ||
+      meteredUncensoredEmptyStop) &&
     !state.p.nativeMeter;
-  if (providerCutTurn && !aggregateFailedOver) {
+  if (absorbedTurn && !aggregateFailedOver) {
     absorbProviderCutStep(
       modelConfig,
       {
-        cause: meteredAimlRefusal ? "content-filter" : "finish-error",
+        cause: meteredAimlRefusal
+          ? "content-filter"
+          : meteredUncensoredEmptyStop
+            ? "empty-stop"
+            : "finish-error",
         inputTokens: usageData.inputTokens ?? 0,
         outputTokens: usageData.outputTokens ?? 0,
-        reportedCostUsd: upstream.costUsd,
+        reportedCostUsd: meteredUncensoredEmptyStop
+          ? reportedUncensoredCost(upstream)
+          : upstream.costUsd,
         ...(meteredAimlRefusal
           ? {
               cachedInputTokens,
@@ -667,7 +686,7 @@ export async function complete(
       logger,
     );
   }
-  const billsTurnOutput = turnProducedOutput && !providerCutTurn;
+  const billsTurnOutput = turnProducedOutput && !absorbedTurn;
   if (!stepTracked && billsTurnOutput) {
     TokenAccumulator.recordUpstreamCost(
       state.p.ctx,
