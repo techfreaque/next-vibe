@@ -16,6 +16,7 @@ import { scopedTranslation as collectionCopy } from "next-vibe/unified-ui/templa
 import { formatResourceSum } from "next-vibe/unified-ui/templates/collection/resource-workspace";
 import { scopedTranslation as controlPanelCopy } from "next-vibe/unified-ui/templates/control-panel/i18n";
 import type { Locator } from "playwright";
+import { expect as expectLocator } from "playwright/test";
 import { describe, expect } from "vitest";
 
 import {
@@ -161,10 +162,10 @@ describe("Definition-driven collection pilots", () => {
       const verifyInvoices = async (
         rows: readonly (typeof invoices)[number][],
       ): Promise<void> => {
-        await visibleInvoices.first().waitFor();
-        expect(
-          (await visibleInvoices.allTextContents()).map((text) => text.trim()),
-        ).toEqual(rows.map(({ invoiceNumber }) => invoiceNumber));
+        await expectLocator(visibleInvoices).toHaveText(
+          rows.map(({ invoiceNumber }) => invoiceNumber),
+          { timeout: 15_000 },
+        );
         for (const { invoiceNumber } of rows) {
           expect(await openInvoice(invoiceNumber).count()).toBe(1);
         }
