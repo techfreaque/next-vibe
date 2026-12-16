@@ -148,6 +148,7 @@ type SlowCandidate = {
   /** Part of the phase spent waiting on an upstream service. */
   upstreamMs: number | undefined;
   vendor?: string;
+  bridgeCall?: AttachmentBridgeCall;
 };
 
 type SteadyGeneration = {
@@ -285,7 +286,10 @@ function steadyCompaction(
   return steadyOutput({
     providerMs: sample.sdkProviderMs,
     outputTokens: sample.outputTokens,
-    firstOutputMs: firstOutputs.length ? Math.min(...firstOutputs) : undefined,
+    firstOutputMs:
+      sample.sdkTimeToFirstOutputMs ??
+      (firstOutputs.length ? Math.min(...firstOutputs) : undefined),
+    longestOutputGapMs: sample.sdkLongestOutputGapMs,
     finishReason: sample.finishReason,
     firstOutputThresholdMs: SLOW_PHASE_MS,
   });
@@ -393,6 +397,8 @@ export type CompactionProviderTiming = {
   sdkProviderMs?: number;
   sdkRequestCount?: number;
   lastSdkRequestStartMs?: number;
+  sdkTimeToFirstOutputMs?: number;
+  sdkLongestOutputGapMs?: number;
   sdkStepEndMs?: number;
   finishPartMs?: number;
   settlementMs?: number;
@@ -1233,6 +1239,7 @@ export class TurnTiming {
       upstreamMs?: number,
       vendor = phase.startsWith("provider-") ? provider : undefined,
       reportOwn = true,
+      bridgeCall?: AttachmentBridgeCall,
     ): void => {
       if (ms === undefined || ms < minimumMs) {
         return;
@@ -1246,6 +1253,7 @@ export class TurnTiming {
         attemptIndex,
         thresholdMs: minimumMs,
         upstreamMs: upstreamMs === undefined ? undefined : measuredWait,
+        bridgeCall,
       };
       if (
         vendor &&
@@ -1359,6 +1367,7 @@ export class TurnTiming {
               providerMs,
               vendor,
               false,
+              call,
             );
           }
         }
@@ -1805,17 +1814,22 @@ export class TurnTiming {
         },
       );
       const slowBridgeCalls =
-        slowPhase === "attachmentBridge" ? bridgeCalls.slice(0, 8) : undefined;
+        slowPhase === "attachmentBridge"
+          ? slow.bridgeCall
+            ? [
+                slow.bridgeCall,
+                ...bridgeCalls
+                  .filter((call) => call !== slow.bridgeCall)
+                  .slice(0, 7),
+              ]
+            : bridgeCalls.slice(0, 8)
+          : undefined;
       const slowCause = this.slowCause({
         slowPhase,
         slowPhaseMs,
         slowStep: timing.steps.find((step) => step.index === slowStepIndex),
         unsent: unsent?.index === slowStepIndex ? unsent : undefined,
-        slowestBridgeCall: vendor
-          ? slowBridgeCalls?.find(
-              (call) => call.providerMsByVendor?.[vendor] === slow.upstreamMs,
-            )
-          : slowBridgeCalls?.[0],
+        slowestBridgeCall: slowBridgeCalls?.[0],
         vendor,
       });
       const slowTurnTiming = {

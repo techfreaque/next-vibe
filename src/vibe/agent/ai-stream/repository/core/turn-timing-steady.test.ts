@@ -150,6 +150,7 @@ it("measures a Gemini 4 Argon step against its measured p99 (88.2 s)", () => {
 it("counts a steady compaction summary and a stalled one as an upstream wait", () => {
   const run = (
     firstSummaryMs: number,
+    sdkLongestOutputGapMs?: number,
   ): {
     warn: ReturnType<typeof mock>;
     info: ReturnType<typeof mock>;
@@ -168,6 +169,7 @@ it("counts a steady compaction summary and a stalled one as an upstream wait", (
         requestedReasoningEffort: null,
         elapsedMs: 26_717,
         sdkProviderMs: 26_262,
+        sdkLongestOutputGapMs,
         firstReasoningMs: firstSummaryMs,
         firstSummaryMs,
         outputTokens: 3_974,
@@ -200,6 +202,17 @@ it("counts a steady compaction summary and a stalled one as an upstream wait", (
   );
   // Prod 2026-12-10 (r1VohP): 182k input tokens, first summary token after
   // 125 s; 0.5 s of the phase was outside the provider call.
+  expect(run(1_000, 22_000).warn).toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: openrouter",
+    expect.objectContaining({
+      slowPhase: "compaction",
+      slowTurnTiming: expect.objectContaining({
+        compactionProvider: expect.objectContaining({
+          sdkLongestOutputGapMs: 22_000,
+        }),
+      }),
+    }),
+  );
   const stalled = run(24_000);
   expect(stalled.warn).toHaveBeenCalledWith(
     // Names the vendor, never the timing object (prod b2faa373).
@@ -556,7 +569,7 @@ it("counts a slow provider first byte, and an own slow phase in the same turn st
 
 it("counts a bridge phase spent in the bridge model's request", () => {
   // Prod 2026-12-11 07:23 (jU6Xpk): GLM 5.3 Flash described a video in 25.9 s.
-  const run = (providerMs: number | undefined): {
+  const run = (providerMs: number | undefined, otherCalls = 0): {
     warn: ReturnType<typeof mock>;
     info: ReturnType<typeof mock>;
   } => {
@@ -580,7 +593,16 @@ it("counts a bridge phase spent in the bridge model's request", () => {
         }] : undefined,
         outcome: "described",
       });
-      now = 25_911;
+      for (let index = 0; index < otherCalls; index++) {
+        timing.recordAttachmentBridgeCall({
+          source: "attachment",
+          modality: "image",
+          bridgeModel: null,
+          elapsedMs: 26_000,
+          outcome: "described",
+        });
+      }
+      now = otherCalls ? 26_010 : 25_911;
       end();
       const warn = mock<typeof logger.warn>(() => undefined);
       const info = mock<typeof logger.info>(() => undefined);
@@ -606,6 +628,22 @@ it("counts a bridge phase spent in the bridge model's request", () => {
         attachmentBridgeCalls: [expect.objectContaining({
           providerReceipts: [expect.objectContaining({ requestId: "fixture-attachment-receipt" })],
         })],
+      }),
+    }),
+  );
+  expect(run(25_640, 8).warn).toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: nano-gpt",
+    expect.objectContaining({
+      slowPhase: "attachmentBridge",
+      slowCause: "video",
+      slowTurnTiming: expect.objectContaining({
+        attachmentBridgeCalls: expect.arrayContaining([
+          expect.objectContaining({
+            providerReceipts: [
+              expect.objectContaining({ requestId: "fixture-attachment-receipt" }),
+            ],
+          }),
+        ]),
       }),
     }),
   );

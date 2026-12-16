@@ -810,6 +810,14 @@ export async function runCompactingLLM(params: {
         providerTiming.sdkProviderMs = Math.round(
           step.performance.responseTimeMs,
         );
+        providerTiming.sdkTimeToFirstOutputMs =
+          step.performance.timeToFirstOutputMs === undefined
+            ? undefined
+            : Math.round(step.performance.timeToFirstOutputMs);
+        providerTiming.sdkLongestOutputGapMs =
+          step.performance.timeBetweenOutputChunksMs === undefined
+            ? undefined
+            : Math.round(step.performance.timeBetweenOutputChunksMs.max);
         providerTiming.finishReason = step.finishReason;
         providerTiming.inputTokens = step.usage.inputTokens;
         providerTiming.outputTokens = step.usage.outputTokens;
