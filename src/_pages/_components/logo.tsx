@@ -39,6 +39,7 @@ export function Logo({
   );
   const inner = (
     <>
+      {/* Keep the theme-hidden image out of the preload queue. */}
       <Div className={cn("shrink-0", size)}>
         <Image
           fetchPriority="high"
@@ -51,7 +52,6 @@ export function Logo({
           width={32}
           height={32}
           unoptimized
-          priority
         />
         <Image
           fetchPriority="high"
@@ -64,7 +64,6 @@ export function Logo({
           width={32}
           height={32}
           unoptimized
-          priority
         />
       </Div>
       <Span
