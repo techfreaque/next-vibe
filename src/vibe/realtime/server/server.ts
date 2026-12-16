@@ -904,7 +904,26 @@ export function startWebSocketServer(
           url.searchParams.get(WS_SELF_HUB_PARAM) === "1" &&
           !req.headers.has("origin") &&
           isLoopbackAddress(bunServer.requestIP(req)?.address ?? "");
-        const auth = await authenticateWsRequest(req, logger, { selfHub });
+        const logAuthAbort = (): void => {
+          logger.info("[WS] Browser left while handshake auth was pending", {
+            requestId,
+            firstDropRequestId,
+            ingressRequestId,
+            documentBuildId,
+            clientRetry,
+            handshakeElapsedMs: Math.round(
+              performance.now() - handshakeStartedAt,
+            ),
+          });
+        };
+        // Retain listener evidence when the browser leaves and auth never
+        // settles in time to produce the final upgrade receipt.
+        if (browserHandshake && requestId && !abortedBeforeAuth) {
+          req.signal.addEventListener("abort", logAuthAbort, { once: true });
+        }
+        const auth = await authenticateWsRequest(req, logger, {
+          selfHub,
+        }).finally(() => req.signal.removeEventListener("abort", logAuthAbort));
         const abortedAfterAuth = req.signal.aborted;
         const authElapsedMs = Math.round(
           performance.now() - handshakeStartedAt,
@@ -1157,6 +1176,7 @@ export function startWebSocketServer(
             requestId,
             firstDropRequestId,
             documentBuildId,
+            ingressRequestId,
             abortStage: abortedBeforeAuth
               ? "before-auth"
               : abortedAfterAuth
