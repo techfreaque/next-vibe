@@ -171,6 +171,8 @@ export const translations: typeof enTranslations = {
       forbidden: {
         title: "Zabronione",
         description: "Nie masz uprawnień do przeglądania tych wiadomości",
+        accessRecovery:
+          "Nie masz dostępu do tych wiadomości. Przełącz się na konto z dostępem albo wróć do swoich rozmów.",
         incognitoNotAllowed:
           "Historia trybu incognito jest zapisana lokalnie. Otwórz rozmowę na urządzeniu i w aplikacji lub przeglądarce, w której ją rozpoczęto.",
       },

@@ -71,6 +71,9 @@ it("records the same owner-only gate for the HTTP and WS reads and keeps it serv
     expect(result).toMatchObject({
       success: false,
       errorType: ErrorResponseTypes.FORBIDDEN,
+      message: scopedTranslation
+        .scopedT(defaultLocale)
+        .t("get.errors.forbidden.accessRecovery"),
     });
     expect(JSON.stringify(result)).not.toContain("owner-only");
     expect(

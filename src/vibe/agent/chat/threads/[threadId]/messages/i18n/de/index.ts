@@ -171,6 +171,8 @@ export const translations: typeof enTranslations = {
         title: "Verboten",
         description:
           "Sie haben keine Berechtigung, diese Nachrichten anzuzeigen",
+        accessRecovery:
+          "Du hast keinen Zugriff auf diese Nachrichten. Wechsle zu einem Konto mit Zugriff oder kehre zu deinen Unterhaltungen zurück.",
         incognitoNotAllowed:
           "Der Inkognito-Verlauf wird lokal gespeichert. Öffne den Chat auf dem Gerät und in der App oder im Browser, in dem du ihn gestartet hast.",
       },

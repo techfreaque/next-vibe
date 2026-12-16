@@ -1363,7 +1363,7 @@ export class MessagesRepository {
         return withHttpFailureSource(
           logger,
           fail({
-            message: t("get.errors.forbidden.title"),
+            message: t("get.errors.forbidden.accessRecovery"),
             errorType: ErrorResponseTypes.FORBIDDEN,
           }),
           "handler-result",

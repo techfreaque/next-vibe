@@ -167,6 +167,8 @@ export const translations = {
       forbidden: {
         title: "Forbidden",
         description: "You don't have permission to view these messages",
+        accessRecovery:
+          "You don't have access to these messages. Switch to an account with access or return to your conversations.",
         incognitoNotAllowed:
           "Incognito history is stored locally. Open the chat on the device and in the app or browser where it started.",
       },

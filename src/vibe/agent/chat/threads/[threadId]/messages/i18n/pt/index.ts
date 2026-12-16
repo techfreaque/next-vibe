@@ -170,6 +170,8 @@ export const translations: typeof enTranslations = {
       forbidden: {
         title: "Acesso negado",
         description: "Você não tem permissão para ver estas mensagens",
+        accessRecovery:
+          "Você não tem acesso a estas mensagens. Troque para uma conta com acesso ou volte para suas conversas.",
         incognitoNotAllowed:
           "O histórico anônimo fica salvo localmente. Abra a conversa no dispositivo e no aplicativo ou navegador em que ela começou.",
       },

@@ -171,6 +171,8 @@ export const translations: typeof enTranslations = {
       forbidden: {
         title: "Accesso negato",
         description: "Non hai il permesso di visualizzare questi messaggi",
+        accessRecovery:
+          "Non hai accesso a questi messaggi. Passa a un account con accesso oppure torna alle tue conversazioni.",
         incognitoNotAllowed:
           "La cronologia in incognito è salvata in locale. Apri la chat sul dispositivo e nell’app o nel browser dove l’hai avviata.",
       },
