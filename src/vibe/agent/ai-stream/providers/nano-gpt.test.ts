@@ -611,7 +611,13 @@ describe("NanoGPT upstream errors", () => {
       const request = mock(async () => response).mockImplementationOnce(
         async () => Response.json(
           { error: { message: "Upstream unavailable", code: "all_fallbacks_failed" } },
-          { status: 503, headers: { "x-request-id": "nano-failed-503" } },
+          {
+            status: 503,
+            headers: {
+              "x-request-id": "nano-failed-503",
+              date: "Wed, 01 Jan 2025 12:00:00 GMT",
+            },
+          },
         ),
       );
       const model = createNanoGPT(
@@ -624,6 +630,10 @@ describe("NanoGPT upstream errors", () => {
       expect(error).toHaveBeenCalledWith("[NanoGPT] API Error", expect.objectContaining({
         status: 503,
         recovered,
+        gatewayEvidence: expect.objectContaining({
+          requestStartedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+          responseDate: "2025-01-01T12:00:00.000Z",
+        }),
         retryEvidence: expect.objectContaining({
           ending: recovered ? "recovered" : "replacement-incomplete",
           replacementReceipt: expect.objectContaining({
@@ -727,6 +737,7 @@ describe("NanoGPT upstream errors", () => {
               // The SDK prefers this header: retry at once in the fixture.
               "retry-after-ms": "1",
               "x-request-id": "nano-outage-fixture",
+              date: "Wed, 01 Jan 2025 12:00:00 GMT",
             },
           }),
         { preconnect: fetch.preconnect },
@@ -758,6 +769,8 @@ describe("NanoGPT upstream errors", () => {
         model: modelId,
         providerStepEvidence: expect.objectContaining({
           providerRequestId: "nano-outage-fixture",
+          requestStartedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+          responseDate: "2025-01-01T12:00:00.000Z",
           retryAfter: "30",
           requestShape: expect.objectContaining({ parsed: true, messages: 1 }),
         }),

@@ -31,6 +31,7 @@ import type { UsageRequestType } from "@/credits/db";
 
 import { agentEnv } from "../../env";
 import { ApiProvider, type ModelOptionBase } from "../../models/models";
+import { readProviderResponseDate } from "../../shared/provider-job-id";
 import {
   observeNanoGptBodyEnd,
   readNanoGptRequestId,
@@ -914,12 +915,9 @@ export function createNanoGPT(
         const attemptElapsedMs = Math.round(
           performance.now() - attemptStartedAt,
         );
-        const responseDate = Date.parse(response.headers.get("date") ?? "");
         const gatewayTiming = {
           requestStartedAt: requestStartedAt.toISOString(),
-          responseDate: Number.isFinite(responseDate)
-            ? new Date(responseDate).toISOString()
-            : null,
+          responseDate: readProviderResponseDate(response.headers),
         };
         const upstreamError = summarizeUpstreamError(
           "NanoGPT",
@@ -995,6 +993,7 @@ export function createNanoGPT(
                 upstreamErrorCode: modelUnavailable.value.error.code,
                 model: requestEvidence.model,
                 providerStepEvidence: {
+                  ...gatewayTiming,
                   providerRequestId: response.headers.get("x-request-id"),
                   cfRay: upstreamError.cfRay,
                   retryAfter: response.headers.get("retry-after"),
