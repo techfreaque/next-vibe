@@ -172,7 +172,7 @@ export const translations: typeof enTranslations = {
         title: "Accesso negato",
         description: "Non hai il permesso di visualizzare questi messaggi",
         incognitoNotAllowed:
-          "I filetti incisivi non possono essere accessibili sul server",
+          "La cronologia in incognito è salvata in locale. Apri la chat sul dispositivo e nell’app o nel browser dove l’hai avviata.",
       },
       notFound: {
         title: "Non trovato",

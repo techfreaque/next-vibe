@@ -696,7 +696,7 @@ export const translations: typeof enTranslations = {
       missingModelOrSkill:
         "Chýba model alebo zručnosť. Zadajte ich priamo alebo použite favoriteId obľúbenej konfigurácie s platným výberom modelu.",
       favoriteNotFound:
-        "Obľúbená položka sa nenašla alebo nepatrí tomuto používateľovi",
+        "Obľúbená položka je nedostupná. Použite obľúbenú položku z tohto účtu alebo odstráňte favoriteId a zadajte zručnosť či model.",
       ambiguousModel:
         "Zadajte buď konkrétny model, alebo obľúbenú konfiguráciu či zručnosť.",
     },

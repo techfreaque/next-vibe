@@ -170,7 +170,8 @@ export const translations: typeof enTranslations = {
       forbidden: {
         title: "Akses ditolak",
         description: "Anda tidak memiliki izin untuk melihat pesan ini",
-        incognitoNotAllowed: "Utas penyamaran tidak dapat diakses di server",
+        incognitoNotAllowed:
+          "Riwayat penyamaran tersimpan secara lokal. Buka percakapan di perangkat dan aplikasi atau browser tempat Anda memulainya.",
       },
       notFound: {
         title: "Tidak ditemukan",

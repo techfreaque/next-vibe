@@ -490,6 +490,9 @@ it("reports an incognito list received on the server before reading the database
     expect(result).toMatchObject({
       success: false,
       errorType: ErrorResponseTypes.FORBIDDEN,
+      message: scopedTranslation
+        .scopedT(defaultLocale)
+        .t("get.errors.forbidden.incognitoNotAllowed"),
     });
     expect(select).not.toHaveBeenCalled();
     expect(warn).toHaveBeenCalledWith(

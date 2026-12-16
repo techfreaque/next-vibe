@@ -173,7 +173,7 @@ export const translations: typeof enTranslations = {
         title: "Accès refusé",
         description: "Vous n'avez pas l'autorisation de voir ces messages",
         incognitoNotAllowed:
-          "Les fils incognito ne sont pas accessibles sur le serveur",
+          "L’historique incognito est stocké localement. Ouvrez la conversation sur l’appareil et dans l’application ou le navigateur où elle a commencé.",
       },
       notFound: {
         title: "Introuvable",

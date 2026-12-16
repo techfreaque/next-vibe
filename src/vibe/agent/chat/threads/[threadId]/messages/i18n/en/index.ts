@@ -168,7 +168,7 @@ export const translations = {
         title: "Forbidden",
         description: "You don't have permission to view these messages",
         incognitoNotAllowed:
-          "Incognito threads cannot be accessed on the server",
+          "Incognito history is stored locally. Open the chat on the device and in the app or browser where it started.",
       },
       notFound: {
         title: "Not Found",

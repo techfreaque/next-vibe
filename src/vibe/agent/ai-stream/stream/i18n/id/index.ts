@@ -700,7 +700,8 @@ export const translations: typeof enTranslations = {
       // that has a MANUAL or FILTERS modelSelection (not SKILL_BASED with no skill).
       missingModelOrSkill:
         "model atau skill diperlukan. Berikan salah satunya secara langsung atau masukkan favoriteId yang mengarah ke pilihan model yang tersedia.",
-      favoriteNotFound: "Favorit tidak ditemukan atau bukan milik pengguna ini",
+      favoriteNotFound:
+        "Favorit tidak tersedia. Gunakan favorit dari akun ini atau hapus favoriteId dan tentukan skill atau model.",
       ambiguousModel: "Pilih salah satu: model langsung atau favorit/skill",
     },
   },

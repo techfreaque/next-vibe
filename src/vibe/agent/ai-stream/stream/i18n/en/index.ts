@@ -691,7 +691,8 @@ export const translations = {
       // that has a MANUAL or FILTERS modelSelection (not SKILL_BASED with no skill).
       missingModelOrSkill:
         "model or skill required - pass one directly or provide a favoriteId with a resolvable model selection",
-      favoriteNotFound: "Favorite not found or does not belong to this user",
+      favoriteNotFound:
+        "Favorite unavailable. Use a favorite from this account, or remove favoriteId and specify a skill or model.",
       ambiguousModel:
         "Provide EITHER an explicit model or a favorite/skill - not both",
     },

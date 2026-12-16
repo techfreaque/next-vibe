@@ -170,7 +170,8 @@ export const translations: typeof enTranslations = {
       forbidden: {
         title: "Prístup zamietnutý",
         description: "Nemáš oprávnenie zobraziť tieto správy",
-        incognitoNotAllowed: "Inkognito konverzácie nie sú dostupné na serveri",
+        incognitoNotAllowed:
+          "História v režime inkognito je uložená lokálne. Otvorte konverzáciu na zariadení a v aplikácii alebo prehliadači, kde ste ju začali.",
       },
       notFound: {
         title: "Nenájdené",

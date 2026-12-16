@@ -692,7 +692,7 @@ export const translations: typeof enTranslations = {
       missingModelOrSkill:
         "Modell oder Skill erforderlich - direkt angeben oder favoriteId mit auflösbarer Modellauswahl bereitstellen",
       favoriteNotFound:
-        "Favorit nicht gefunden oder gehört nicht diesem Benutzer",
+        "Favorit nicht verfügbar. Verwende einen Favoriten aus diesem Konto oder entferne favoriteId und gib einen Skill oder ein Modell an.",
       ambiguousModel:
         "Entweder ein explizites Modell ODER einen Favoriten/Skill angeben - nicht beides",
     },

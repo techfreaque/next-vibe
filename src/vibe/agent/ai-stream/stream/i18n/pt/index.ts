@@ -703,7 +703,7 @@ export const translations: typeof enTranslations = {
       missingModelOrSkill:
         "Informe model ou skill diretamente ou use um favoriteId que permita identificar o modelo",
       favoriteNotFound:
-        "Não encontramos o favorito ou ele pertence a outro usuário",
+        "Favorito indisponível. Use um favorito desta conta ou remova favoriteId e informe uma habilidade ou um modelo.",
       ambiguousModel:
         "Informe um model explícito ou escolha um favorito ou uma habilidade. Use apenas uma dessas opções.",
     },

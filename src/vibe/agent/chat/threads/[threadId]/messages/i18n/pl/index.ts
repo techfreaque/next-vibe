@@ -172,7 +172,7 @@ export const translations: typeof enTranslations = {
         title: "Zabronione",
         description: "Nie masz uprawnień do przeglądania tych wiadomości",
         incognitoNotAllowed:
-          "Wątki incognito nie mogą być dostępne na serwerze",
+          "Historia trybu incognito jest zapisana lokalnie. Otwórz rozmowę na urządzeniu i w aplikacji lub przeglądarce, w której ją rozpoczęto.",
       },
       notFound: {
         title: "Not Found",

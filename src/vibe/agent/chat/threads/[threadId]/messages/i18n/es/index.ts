@@ -173,7 +173,7 @@ export const translations: typeof enTranslations = {
         title: "Acceso denegado",
         description: "Usted no tiene permiso para ver estos mensajes",
         incognitoNotAllowed:
-          "Los hilos de incógnito no se pueden acceder en el servidor",
+          "El historial de incógnito se guarda localmente. Abre el chat en el dispositivo y en la aplicación o el navegador donde lo iniciaste.",
       },
       notFound: {
         title: "No encontrado",

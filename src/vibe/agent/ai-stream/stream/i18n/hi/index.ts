@@ -679,7 +679,8 @@ export const translations: typeof enTranslations = {
     errors: {
       missingModelOrSkill:
         "model या skill ज़रूरी है: एक सीधे दें, या ऐसा favoriteId दें जिससे मॉडल तय हो सके",
-      favoriteNotFound: "पसंदीदा नहीं मिला या इस यूज़र का नहीं है",
+      favoriteNotFound:
+        "पसंदीदा उपलब्ध नहीं है। इस खाते का कोई पसंदीदा चुनें या favoriteId हटाकर कोई स्किल या मॉडल दें।",
       ambiguousModel: "या तो सीधा model दें या पसंदीदा/स्किल, दोनों नहीं",
     },
   },

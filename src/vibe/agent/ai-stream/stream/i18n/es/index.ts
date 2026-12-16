@@ -707,7 +707,8 @@ export const translations: typeof enTranslations = {
       // that has a MANUAL or FILTERS modelSelection (not SKILL_BASED with no skill).
       missingModelOrSkill:
         "modelo o habilidad requerida - pasar uno directamente o proporcionar un favoriteId con una selección de modelo resolvable",
-      favoriteNotFound: "Favorito no encontrado o no pertenece a este usuario",
+      favoriteNotFound:
+        "El favorito no está disponible. Usa un favorito de esta cuenta o quita favoriteId e indica una habilidad o un modelo.",
       ambiguousModel:
         "Proveer EITHER un modelo explícito o un favorito/skill - no ambos",
     },

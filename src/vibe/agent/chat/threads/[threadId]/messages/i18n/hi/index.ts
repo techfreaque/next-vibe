@@ -169,7 +169,8 @@ export const translations: typeof enTranslations = {
       forbidden: {
         title: "एक्सेस नहीं है",
         description: "आपको ये मैसेज देखने की अनुमति नहीं है",
-        incognitoNotAllowed: "इनकॉग्निटो थ्रेड सर्वर पर नहीं खुल सकते",
+        incognitoNotAllowed:
+          "इनकॉग्निटो इतिहास डिवाइस पर ही रहता है। चैट उसी डिवाइस और ऐप या ब्राउज़र में खोलें जहाँ आपने उसे शुरू किया था।",
       },
       notFound: {
         title: "नहीं मिला",
