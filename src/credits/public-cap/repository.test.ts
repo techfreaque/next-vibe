@@ -1180,12 +1180,29 @@ describe("PublicCapRepository", () => {
     }
     const cap = 24_000;
     await setSlotPressure(cap, 1);
+    const info = vi.spyOn(logger, "info");
     const id = lead("slot-full");
     const refused = await PublicCapRepository.gate(
       { leadId: id, ipAddress: undefined, expectedCost: 0.2, model: "fixture" },
       logger,
       defaultLocale,
-    );
+    )
+      .then((result) => {
+        expect(info).toHaveBeenCalledWith(
+          "[PublicCap] slot-full: free-tier request refused",
+          expect.objectContaining({
+            refusalDetail: expect.objectContaining({
+              slotSpendSettled: slotAvailable(cap),
+              slotFullPercent: expect.any(Number),
+              limitLeft: 0,
+              overLimitBy: 0.2,
+              resetAt: !result.success ? result.allowance?.resetsAt : undefined,
+            }),
+          }),
+        );
+        return result;
+      })
+      .finally(() => info.mockRestore());
     assert(!refused.success);
     expect(refused.message).toBe(t("repository.slotFull"));
     const now = new Date();

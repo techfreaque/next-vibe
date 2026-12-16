@@ -310,6 +310,7 @@ export class PublicCapRepository {
       evidence?: PublicCapRefusalEvidence;
       /** Hourly slot at the decision (stage, budget, carry-over, pressure). */
       slot?: HourlySlot;
+      slotFullPercent?: number;
       occurredAt?: Date;
     },
     logger: EndpointLogger,
@@ -335,9 +336,15 @@ export class PublicCapRepository {
           : "guest";
     // Refused amount on top of the limit that refused it: > 0 proves the
     // refusal arithmetically (limit - used < cost).
-    const limit = event.subCap ?? event.capAmount;
+    const fullSlot = event.kind === "slot-full" ? event.slot : undefined;
+    const slotLimit =
+      fullSlot && event.slotFullPercent !== undefined
+        ? fullSlot.available * (event.slotFullPercent / 100)
+        : undefined;
+    const limit = slotLimit ?? event.subCap ?? event.capAmount;
     const used =
-      event.subCap === undefined ? event.spendToday : event.subCapSpend;
+      fullSlot?.slotSpend ??
+      (event.subCap === undefined ? event.spendToday : event.subCapSpend);
     // Planned refusals are Max's deliberate free-tier policy, not faults:
     // pool-reserved, taper, tier-limit, slot-full, global-cap,
     // single-request, lead-cap, ip-cap, the hourly stage entries and the
@@ -388,7 +395,15 @@ export class PublicCapRepository {
         limitLeft: used === undefined ? null : roundCredits(limit - used),
         overLimitBy:
           used === undefined ? null : roundCredits(used + event.cost - limit),
-        resetAt: PublicCapRepository.nextReset().toISOString(),
+        resetAt: (
+          fullSlot?.nextSlotAt ?? PublicCapRepository.nextReset()
+        ).toISOString(),
+        ...(fullSlot && {
+          slotFullPercent: event.slotFullPercent,
+          slotSpendSettled: roundCredits(
+            fullSlot.slotSpend - (event.evidence?.poolReservedLive ?? 0),
+          ),
+        }),
         ...(event.slot ? slotEvidence(event.slot) : {}),
         ...event.evidence,
       },
@@ -1302,7 +1317,11 @@ export class PublicCapRepository {
             scope: "slot" as const,
             left: 0,
             resetsAt: slot.nextSlotAt,
-            event: { kind: "slot-full" as const, ...base },
+            event: {
+              kind: "slot-full" as const,
+              ...base,
+              slotFullPercent: row.pacing.slotFullPercent,
+            },
           };
         }
         // Limit stage: each free visitor (incl. linked IP/account pools) may
