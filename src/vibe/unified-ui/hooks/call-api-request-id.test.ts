@@ -27,6 +27,7 @@ import * as media from "next-vibe/ui/lib/media";
 import webVitalsDefinition from "@/analytics/web-vitals/definition";
 import ledgerDefinition from "@/chart-of-accounts/ledger/[accountId]/definition";
 import creditsDefinition from "@/credits/definition";
+import funnelDefinition from "@/credits/public-cap/funnel/definition";
 import {
   CSRF_COOKIE_READABLE_HEADER_NAME,
   CSRF_REJECTED_HEADER_NAME,
@@ -872,6 +873,42 @@ describe("request id propagation", () => {
       documentLead.mockRestore();
       fetchFailures = 0;
       queuedResponses.length = 0;
+    }
+  });
+
+  it("records the allowlisted metric on a failed funnel write", async () => {
+    const { callApi } = await import("./call-api");
+    const user = {
+      isPublic: true,
+      leadId: "00000000-0000-4000-8000-000000000003",
+      roles: [],
+    } satisfies JWTPublicPayloadType;
+    for (const metric of ["clicked", "unexpected-input"]) {
+      const rows: LogRow[] = [];
+      fetchFailures = 1;
+      try {
+        await callApi<CreateApiEndpointAny>(
+          funnelDefinition.POST,
+          recordingLogger(rows),
+          user,
+          "en-US",
+          { metric, stage: "limited", prompt: "signup" },
+          undefined,
+        );
+        const failure = rows.find(
+          ({ message }) => message === "Endpoint transport failed: POST request",
+        );
+        expect(failure?.level).toBe("error");
+        if (metric === "clicked") {
+          expect(failure?.metadata).toContainEqual(
+            expect.objectContaining({ funnelMetric: "clicked" }),
+          );
+        } else {
+          expect(JSON.stringify(failure?.metadata)).not.toContain(metric);
+        }
+      } finally {
+        fetchFailures = 0;
+      }
     }
   });
 

@@ -1271,6 +1271,12 @@ function reportApiFailure(
     noHttpResponse &&
     reportNetworkFailure &&
     !diag.lostResponseAdmitted;
+  const funnelMetric =
+    endpointPath === "credits/public-cap/funnel" &&
+    endpoint.method === Methods.POST &&
+    isJsonObject(requestData)
+      ? requestData["metric"]
+      : undefined;
   const context = {
     endpoint: `${endpointPath}/${endpoint.method}`,
     alias: endpoint.aliases?.[0] ?? null,
@@ -1294,6 +1300,14 @@ function reportApiFailure(
     ...(diag.trackingEngagementType === undefined
       ? {}
       : { trackingEngagementType: diag.trackingEngagementType }),
+    // A hidden impression and a click that navigates away use the same
+    // endpoint. Retain the metric without logging the request payload.
+    ...(funnelMetric === "shown" ||
+    funnelMetric === "clicked" ||
+    funnelMetric === "dismissed" ||
+    funnelMetric === "notify"
+      ? { funnelMetric }
+      : {}),
     via: diag.via ?? null,
     isPublicUser: user.isPublic,
     // Match against the server's error_logs rows for the same request
