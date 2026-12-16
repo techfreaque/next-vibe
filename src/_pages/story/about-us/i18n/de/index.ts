@@ -92,6 +92,11 @@ export const translations: typeof enTranslations = {
         "{{author}} hat Qwen4 auf dem eigenen Rechner getestet. Wer offene und unzensierte Modelle ohne eigenes Setup ausprobieren will, findet in seinem Test einen Link zu {{appName}}.",
       link: "Zum Qwen4-Praxistest",
     },
+    roleplay: {
+      description:
+        "{{publisher}} empfiehlt {{appName}} für lange Rollenspielgeschichten und hebt den Modellwechsel mitten in einer Szene hervor.",
+      link: "Rollenspiel-Vergleich lesen",
+    },
     weeklyLaunch: {
       description:
         "Bei der Wochenwahl von {{publisher}} stimmten die Leserinnen und Leser {{appName}} auf Platz zwei.",

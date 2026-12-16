@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
       "Planos: {{planList}} por mês, a partir de {{subCredits}} créditos. 1 crédito = {{creditValue}}, e cada página de modelo mostra o preço por mensagem.",
     packs:
       "Pacotes de créditos ({{packPrice}} por {{packCredits}} créditos) recarregam uma assinatura ativa e nunca expiram.",
-    api: "API: endpoints compatíveis com OpenAI e Anthropic para chat, imagens, vídeo, fala e música em {{apiBaseUrl}}. Qualquer plano libera o acesso, a partir de {{apiSubPrice}} por mês. Créditos grátis não liberam.",
+    api: "API: endpoints compatíveis com OpenAI e Anthropic para chat, imagens, vídeo, fala e música em {{apiBaseUrl}}. Uma compra, incluindo um plano a partir de {{apiSubPrice}} por mês, ou créditos concedidos pela nossa equipe liberam o acesso à API. Os créditos grátis mensais servem para chat e mídia.",
     payment: "Pagamento: {{payment}}.",
     privacy:
       "Privacidade: contas, chats e arquivos ficam nos nossos próprios servidores na Alemanha. Chats anônimos ficam no seu navegador. Sem rastreadores de terceiros, sem pixels de anúncio.",

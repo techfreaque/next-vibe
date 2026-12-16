@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
       "Tarife: {{planList}} im Monat, ab {{subCredits}} Credits. 1 Credit = {{creditValue}}, und jede Modellseite zeigt den Preis pro Nachricht.",
     packs:
       "Credit-Pakete ({{packPrice}} für {{packCredits}} Credits) stocken ein aktives Abo auf und verfallen nie.",
-    api: "API: OpenAI- und Anthropic-kompatible Endpunkte für Chat, Bilder, Video, Sprache und Musik unter {{apiBaseUrl}}. Jeder Tarif schaltet sie frei, ab {{apiSubPrice}} im Monat. Gratis-Credits nicht.",
+    api: "API: OpenAI- und Anthropic-kompatible Endpunkte für Chat, Bilder, Video, Sprache und Musik unter {{apiBaseUrl}}. Ein Kauf, etwa ein Tarif ab {{apiSubPrice}} im Monat, oder vom Team gewährte Credits schalten die API frei. Das monatliche Gratisguthaben gilt für Chat und Medien.",
     payment: "Bezahlung: {{payment}}.",
     privacy:
       "Datenschutz: Konten, Chats und Dateien liegen auf unseren eigenen Servern in Deutschland. Inkognito-Chats bleiben in deinem Browser. Keine Tracker von Dritten, keine Werbepixel.",

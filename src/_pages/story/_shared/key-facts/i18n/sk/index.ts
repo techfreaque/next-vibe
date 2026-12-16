@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
       "Programy: {{planList}} mesačne, od {{subCredits}} kreditov. 1 kredit = {{creditValue}} a každá stránka modelu ukazuje cenu za správu.",
     packs:
       "Balíky kreditov ({{packPrice}} za {{packCredits}} kreditov) dopĺňajú aktívne predplatné a nikdy neprepadnú.",
-    api: "API: koncové body kompatibilné s OpenAI a Anthropic pre čet, obrázky, video, reč a hudbu na adrese {{apiBaseUrl}}. Odomkne ho akýkoľvek program, od {{apiSubPrice}} mesačne. Kredity zadarmo nie.",
+    api: "API: koncové body kompatibilné s OpenAI a Anthropic pre čet, obrázky, video, reč a hudbu na adrese {{apiBaseUrl}}. Nákup vrátane predplatného od {{apiSubPrice}} mesačne alebo kredity od nášho tímu sprístupnia API. Bezplatné mesačné kredity sú určené na čet a médiá.",
     payment: "Platba: {{payment}}.",
     privacy:
       "Súkromie: účty, čety a súbory sú na našich vlastných serveroch v Nemecku. Čety v režime inkognito zostávajú v tvojom prehliadači. Žiadne sledovače tretích strán, žiadne reklamné pixely.",

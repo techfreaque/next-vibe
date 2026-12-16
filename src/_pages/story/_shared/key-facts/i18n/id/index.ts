@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
       "Langganan: {{planList}} per bulan, mulai {{subCredits}} kredit. 1 kredit = {{creditValue}}, dan setiap halaman model menampilkan harga per pesan.",
     packs:
       "Paket kredit ({{packPrice}} untuk {{packCredits}} kredit) menambah saldo langganan aktif dan tidak pernah kedaluwarsa.",
-    api: "API: endpoint yang kompatibel dengan OpenAI dan Anthropic untuk chat, gambar, video, suara, dan musik di {{apiBaseUrl}}. Langganan apa pun membukanya, mulai {{apiSubPrice}} per bulan. Kredit gratis tidak berlaku.",
+    api: "API: endpoint yang kompatibel dengan OpenAI dan Anthropic untuk chat, gambar, video, suara, dan musik di {{apiBaseUrl}}. Pembelian, termasuk langganan mulai {{apiSubPrice}} per bulan, atau kredit dari tim kami membuka akses API. Kredit gratis bulanan berlaku untuk chat dan media.",
     payment: "Pembayaran: {{payment}}.",
     privacy:
       "Privasi: akun, chat, dan file disimpan di server kami sendiri di Jerman. Chat incognito tetap di browser Anda. Tanpa pelacak pihak ketiga, tanpa piksel iklan.",

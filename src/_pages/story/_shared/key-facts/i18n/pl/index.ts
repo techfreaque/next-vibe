@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
       "Plany: {{planList}} miesięcznie, od {{subCredits}} kredytów. 1 kredyt = {{creditValue}}, a każda strona modelu pokazuje cenę za wiadomość.",
     packs:
       "Pakiety kredytów ({{packPrice}} za {{packCredits}} kredytów) doładowują aktywną subskrypcję i nigdy nie wygasają.",
-    api: "API: endpointy zgodne z OpenAI i Anthropic dla czatu, obrazów, wideo, mowy i muzyki pod adresem {{apiBaseUrl}}. Odblokowuje je każdy plan, od {{apiSubPrice}} miesięcznie. Darmowe kredyty nie.",
+    api: "API: endpointy zgodne z OpenAI i Anthropic dla czatu, obrazów, wideo, mowy i muzyki pod adresem {{apiBaseUrl}}. Zakup, w tym plan od {{apiSubPrice}} miesięcznie, lub kredyty przyznane przez nasz zespół odblokowują dostęp do API. Miesięczne darmowe kredyty służą do czatu i generowania multimediów.",
     payment: "Płatność: {{payment}}.",
     privacy:
       "Prywatność: konta, czaty i pliki są na naszych własnych serwerach w Niemczech. Czaty incognito zostają w Twojej przeglądarce. Żadnych trackerów firm trzecich, żadnych pikseli reklamowych.",

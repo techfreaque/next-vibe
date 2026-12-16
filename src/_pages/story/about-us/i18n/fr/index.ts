@@ -93,6 +93,11 @@ export const translations: typeof enTranslations = {
         "Dans son banc d’essai de Qwen4, {{author}} cite {{appName}} pour essayer des modèles ouverts et non censurés sans les faire tourner chez soi.",
       link: "Lire le banc d’essai de Qwen4",
     },
+    roleplay: {
+      description:
+        "{{publisher}} recommande {{appName}} pour les longues histoires de jeu de rôle et souligne la possibilité de changer de modèle en pleine scène.",
+      link: "Lire le comparatif des chats de jeu de rôle",
+    },
     weeklyLaunch: {
       description:
         "Les lecteurs de {{publisher}} ont placé {{appName}} en deuxième position de leur classement des lancements de la semaine.",

@@ -168,6 +168,14 @@ export function TanstackPage({
       label: t("mentions.benchmark.link"),
     },
     {
+      href: "https://companaya.com/best-ai-companion-for-roleplay/",
+      description: t("mentions.roleplay.description", {
+        appName,
+        publisher: "Companaya",
+      }),
+      label: t("mentions.roleplay.link"),
+    },
+    {
       href: "https://startupbiztoday.com/launch/unbottledai/awards/lotw2-2026-11-30",
       description: t("mentions.weeklyLaunch.description", {
         appName,

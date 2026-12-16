@@ -91,6 +91,11 @@ export const translations: typeof enTranslations = {
         "Dalam uji Qwen4, {{author}} menyebut {{appName}} sebagai cara mencoba model terbuka dan tanpa sensor tanpa harus menjalankannya di komputer sendiri.",
       link: "Baca hasil uji Qwen4",
     },
+    roleplay: {
+      description:
+        "{{publisher}} merekomendasikan {{appName}} untuk cerita roleplay panjang dan menyoroti kemampuan berganti model di tengah adegan.",
+      link: "Baca perbandingan chatbot roleplay",
+    },
     weeklyLaunch: {
       description:
         "Lewat pemungutan suara pembaca {{publisher}}, {{appName}} meraih peringkat kedua untuk peluncuran minggu itu.",

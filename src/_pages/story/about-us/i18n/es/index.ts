@@ -91,6 +91,11 @@ export const translations: typeof enTranslations = {
         "En su prueba de Qwen4, {{author}} recomienda {{appName}} para probar modelos abiertos y sin censura sin instalarlos en tu equipo.",
       link: "Leer la prueba de Qwen4",
     },
+    roleplay: {
+      description:
+        "{{publisher}} recomienda {{appName}} para historias largas de rol y destaca que se puede cambiar de modelo en plena escena.",
+      link: "Leer la comparativa de chatbots de rol",
+    },
     weeklyLaunch: {
       description:
         "Los lectores de {{publisher}} votaron a {{appName}} como segundo mejor lanzamiento de la semana.",

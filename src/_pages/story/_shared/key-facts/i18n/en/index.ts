@@ -15,7 +15,7 @@ export const translations = {
       "Plans: {{planList}} a month, from {{subCredits}} credits. 1 credit = {{creditValue}}, and every model page shows its price per message.",
     packs:
       "Credit packs ({{packPrice}} for {{packCredits}} credits) top up an active subscription and never expire.",
-    api: "API: OpenAI and Anthropic compatible endpoints for chat, images, video, speech and music at {{apiBaseUrl}}. Any plan unlocks it, from {{apiSubPrice}} a month. Free credits do not.",
+    api: "API: OpenAI and Anthropic compatible endpoints for chat, images, video, speech and music at {{apiBaseUrl}}. A purchase, including a plan from {{apiSubPrice}} a month, or credits granted by our team unlock API access. The monthly free allowance is for chat and media.",
     payment: "Payment: {{payment}}.",
     privacy:
       "Privacy: accounts, chats and files live on our own servers in Germany. Incognito chats stay in your browser. No third-party trackers, no ad pixels.",

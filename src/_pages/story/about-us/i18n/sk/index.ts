@@ -91,6 +91,11 @@ export const translations: typeof enTranslations = {
         "{{author}} otestoval Qwen4 na vlastnom počítači. Čitateľom, ktorí si chcú vyskúšať otvorené a necenzurované modely bez vlastnej inštalácie, odporúča {{appName}}.",
       link: "Prečítať test Qwen4",
     },
+    roleplay: {
+      description:
+        "{{publisher}} odporúča {{appName}} na dlhé príbehy s hraním rolí a vyzdvihuje možnosť zmeniť model uprostred scény.",
+      link: "Prečítajte si porovnanie četbotov na hranie rolí",
+    },
     weeklyLaunch: {
       description:
         "V hlasovaní čitateľov {{publisher}} sa {{appName}} umiestnila na druhom mieste medzi novinkami týždňa.",
