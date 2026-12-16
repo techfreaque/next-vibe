@@ -171,6 +171,33 @@ class Evidence(unittest.TestCase):
             "other",
         )
 
+    def test_postgres_fatal_receipts_preserve_connection_termination_reason(self):
+        prefix = (
+            "2026-12-15 11:57:04.000 UTC [416] account@db/[local] app=vibe-app-guest "
+            "FATAL: terminating connection due to "
+        )
+        cases = {
+            "administrator command": "administrator-command",
+            "idle-in-transaction timeout": "idle-in-transaction-timeout",
+            "idle-session timeout": "idle-session-timeout",
+            "transaction timeout": "transaction-timeout",
+            "conflict with recovery": "recovery-conflict",
+        }
+        for reason, label in cases.items():
+            with self.subTest(reason=reason):
+                self.assertEqual(
+                    host.runtime_diagnostic_receipt("postgres", prefix + reason, "example.test"),
+                    (
+                        "error",
+                        "PostgreSQL FATAL: connection terminated",
+                        {
+                            "postgresApplication": "vibe-app-guest",
+                            "postgresDiagnostic": label,
+                        },
+                        None,
+                    ),
+                )
+
     def test_edge_upload_receipt_reports_an_upload_that_ended_early(self):
         domain = "example.test"
         request_id = "9f6b5a32-3637-4d51-ba3f-2c63c2a9496b"

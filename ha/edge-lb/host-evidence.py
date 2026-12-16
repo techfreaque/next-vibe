@@ -238,6 +238,11 @@ PG_DIAGNOSTIC_DETAILS = (
     ("canceling statement due to statement timeout", "statement-timeout"),
     ("canceling statement due to lock timeout", "lock-timeout"),
     ("canceling statement due to user request", "user-request"),
+    ("terminating connection due to administrator command", "administrator-command"),
+    ("terminating connection due to idle-in-transaction timeout", "idle-in-transaction-timeout"),
+    ("terminating connection due to idle-session timeout", "idle-session-timeout"),
+    ("terminating connection due to transaction timeout", "transaction-timeout"),
+    ("terminating connection due to conflict with recovery", "recovery-conflict"),
     (
         "could not identify an ordering operator for type ",
         "ordering-operator-missing",
