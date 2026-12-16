@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     },
     start: {
       title: "Prihlás sa a začni",
-      body: "Prihlásenie správcu, tvoj účet {{appName}} a hotovo. Otvorí sa v prehliadači.",
+      body: "Otvorí sa v prehliadači. Vytvoríš si prihlásenie správcu, pripojíš AI a hotovo.",
     },
   },
   footnote: "Približne 5 GB miesta na disku, 5 až 15 minút.",

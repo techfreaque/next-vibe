@@ -56,7 +56,7 @@ import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-fiel
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { GITHUB_REPO_URL } from "@/env/constants";
+import { GITHUB_REPO_URL, NEXT_VIBE_SINCE_YEAR } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import { getSubscriptionTiers } from "@/products/repository-client";
 
@@ -322,6 +322,36 @@ function Hero({
         </Div>
       </Div>
     </Section>
+  );
+}
+
+const PROOF_POINTS = ["since", "same", "license"] as const;
+
+/** Verifiable facts next to every download ask: age, origin, license. */
+function ProofRow({
+  locale,
+  appName,
+  className,
+}: {
+  locale: CountryLanguage;
+  appName: string;
+  className?: string;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  return (
+    <Div
+      className={cn(
+        "flex flex-col gap-2 text-sm text-muted-foreground sm:flex-row sm:flex-wrap sm:gap-x-6",
+        className,
+      )}
+    >
+      {PROOF_POINTS.map((key) => (
+        <Span key={key} className="inline-flex items-center gap-2">
+          <Check className="h-4 w-4 shrink-0 text-primary" />
+          {t(`proof.${key}`, { appName, sinceYear: NEXT_VIBE_SINCE_YEAR })}
+        </Span>
+      ))}
+    </Div>
   );
 }
 
@@ -653,33 +683,9 @@ function StartSection({
               </P>
             </Div>
           </Details>
-          <Div id="server" className="mt-4 flex scroll-mt-24 flex-col gap-4">
-            <H3 className="text-lg font-semibold tracking-tight">
-              {t("server.title")}
-            </H3>
-            <TerminalCard
-              title={t("server.terminalTitle")}
-              rows={SERVER_COMMANDS.map(({ key, command }) => ({
-                comment: t(`server.rows.${key}`),
-                command,
-              }))}
-              copyAll={false}
-              copyLabel={t("start.terminal.copy")}
-              copiedLabel={t("start.terminal.copied")}
-              copyAllLabel={t("start.terminal.copyAll")}
-            />
-            {SERVER_POINTS.map((key) => (
-              <Div key={key} className="flex gap-3">
-                <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                <P className="text-sm leading-relaxed text-foreground/90">
-                  {t(`server.points.${key}`, vars)}
-                </P>
-              </Div>
-            ))}
-          </Div>
         </Div>
 
-        <Div className="min-w-0 rounded-xl border border-border bg-card p-5 shadow-xs md:p-6 lg:sticky lg:top-24">
+        <Div className="min-w-0 rounded-xl border border-border bg-card p-5 shadow-xs md:p-6">
           <Div className="mb-5 flex items-center gap-3">
             <IconTile icon={Monitor} />
             <Div className="min-w-0">
@@ -735,6 +741,38 @@ function StartSection({
             <Rocket className="h-4 w-4 shrink-0 text-primary" />
             {t("start.browser.done")}
           </Div>
+        </Div>
+      </Div>
+
+      <Div
+        id="server"
+        className="mt-14 grid scroll-mt-24 items-start gap-6 border-t border-border pt-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12"
+      >
+        <Div className="flex min-w-0 flex-col gap-4">
+          <H3 className="text-lg font-semibold tracking-tight">
+            {t("server.title")}
+          </H3>
+          <TerminalCard
+            title={t("server.terminalTitle")}
+            rows={SERVER_COMMANDS.map(({ key, command }) => ({
+              comment: t(`server.rows.${key}`),
+              command,
+            }))}
+            copyAll={false}
+            copyLabel={t("start.terminal.copy")}
+            copiedLabel={t("start.terminal.copied")}
+            copyAllLabel={t("start.terminal.copyAll")}
+          />
+        </Div>
+        <Div className="flex min-w-0 flex-col gap-4 lg:pt-11">
+          {SERVER_POINTS.map((key) => (
+            <Div key={key} className="flex gap-3">
+              <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <P className="text-sm leading-relaxed text-foreground/90">
+                {t(`server.points.${key}`, vars)}
+              </P>
+            </Div>
+          ))}
         </Div>
       </Div>
     </PageSection>
@@ -862,7 +900,8 @@ export function TanstackPage({
         title={downloadT("title")}
         intro={downloadT("intro")}
       >
-        <P className="-mt-4 mb-6 rounded-lg border border-border bg-card px-4 py-3 text-sm text-muted-foreground sm:hidden">
+        <ProofRow locale={locale} appName={appName} className="-mt-4 mb-8" />
+        <P className="-mt-2 mb-6 rounded-lg border border-border bg-card px-4 py-3 text-sm text-muted-foreground sm:hidden">
           {t("downloadMobile")}
         </P>
         <InstallerDownload
@@ -899,7 +938,13 @@ export function TanstackPage({
             />
           </>
         }
-      />
+      >
+        <ProofRow
+          locale={locale}
+          appName={appName}
+          className="mt-8 items-center sm:justify-center"
+        />
+      </CtaBand>
 
       <Section id="help" className="scroll-mt-20 pb-16 md:pb-24">
         <Div

@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     },
     start: {
       title: "Entra y a trabajar",
-      body: "Acceso de administrador, tu cuenta de {{appName}}, listo. Se abre en tu navegador.",
+      body: "Se abre en tu navegador. Crea tu acceso de administrador, conecta tu IA y listo.",
     },
   },
   footnote: "Unos 5 GB de disco, de 5 a 15 minutos.",

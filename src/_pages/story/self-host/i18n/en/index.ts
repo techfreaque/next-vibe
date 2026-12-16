@@ -32,6 +32,11 @@ export const translations = {
         "3:00 points at a scheduled job, not at normal traffic. Check in this order:\n\n1. **What runs at 3:00.** `crontab -l` and `systemctl list-timers`. Backups and `VACUUM` jobs are the usual suspects.\n2. **Postgres memory settings.** With 4 GB, keep `shared_buffers` near 1 GB and `maintenance_work_mem` at 256 MB or less.\n3. **The container limit.** Without `mem_limit`, the kernel picks a victim. Set one so the job fails instead of the database.\n\nSend me the crontab and I'll find the job.",
     },
   },
+  proof: {
+    since: "Open source since {{sinceYear}} (next-vibe)",
+    same: "The same code that runs {{appName}}",
+    license: "MIT + GPL-3.0 (framework core)",
+  },
   power: {
     ctaNote: "Install first, pick your AI in the setup wizard",
     eyebrow: "Pick your AI",

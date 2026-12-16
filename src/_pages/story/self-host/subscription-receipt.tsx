@@ -68,7 +68,7 @@ export function SubscriptionReceipt({
             id: "7d6c3c1e-2b0a-4f4e-9a51-3f1f0c6b8a01",
             source: { kind: "subscription", provider: "codex" },
             cashCost: { basis: "subscription", usd: 0 },
-            listValue: { basis: "estimated-usage", usd: listValueUsd },
+            listValue: { basis: "listed-tariff", usd: listValueUsd },
             settlement: "completed-turn",
             evidence: {
               provider: "codex",
@@ -78,10 +78,12 @@ export function SubscriptionReceipt({
               providerRequestIds: [],
               attempts: [],
               nativeReportedUsd: null,
+              // Recorded Codex receipts measure the account's weekly window in
+              // whole percent (before/after snapshots); a turn this size reads 0.
               quotaShare: {
                 kind: "account-window-change",
-                weeklyPercent: 0.4,
-                fiveHourPercent: 2,
+                weeklyPercent: 0,
+                fiveHourPercent: 0,
                 before: null,
                 after: null,
               },

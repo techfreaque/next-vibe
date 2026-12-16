@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     },
     start: {
       title: "Connectez-vous, c'est parti",
-      body: "Connexion admin, votre compte {{appName}}, terminé. Tout s'ouvre dans votre navigateur.",
+      body: "Tout s'ouvre dans votre navigateur. Créez votre accès admin, branchez votre IA, c'est prêt.",
     },
   },
   footnote: "Environ 5 GB d'espace disque, 5 à 15 minutes.",

@@ -34,6 +34,11 @@ export const translations: typeof enTranslations = {
         "Kalau selalu jam 3:00, penyebabnya hampir pasti tugas terjadwal, bukan lalu lintas biasa. Cek dengan urutan ini:\n\n1. **Apa yang jalan jam 3:00.** `crontab -l` dan `systemctl list-timers`. Backup dan job `VACUUM` biasanya tersangka utamanya.\n2. **Pengaturan memori Postgres.** Dengan 4 GB, set `shared_buffers` sekitar 1 GB dan `maintenance_work_mem` paling besar 256 MB.\n3. **Batas memori container.** Tanpa `mem_limit`, kernel yang memilih proses mana yang dimatikan. Pasang batasnya supaya yang gagal job-nya, bukan database-nya.\n\nKirim crontab-nya, nanti saya carikan job-nya.",
     },
   },
+  proof: {
+    since: "Open source sejak {{sinceYear}} (next-vibe)",
+    same: "Kode yang sama yang menjalankan {{appName}}",
+    license: "MIT + GPL-3.0 (inti framework)",
+  },
   power: {
     ctaNote: "Pasang dulu, pilih AI di wizard penyiapan",
     eyebrow: "Pilih AI Anda",

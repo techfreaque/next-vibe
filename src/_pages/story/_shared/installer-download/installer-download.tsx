@@ -19,7 +19,7 @@ import { ExternalLink, Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { H3, P } from "next-vibe/ui/components/typography";
 import type { IconComponent } from "next-vibe/ui/lib/helper";
-import { getUserAgent } from "next-vibe/ui/lib/media";
+import { getMaxTouchPoints, getUserAgent } from "next-vibe/ui/lib/media";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 import { useSyncExternalStore } from "react";
@@ -39,20 +39,33 @@ const OS_CARDS: ReadonlyArray<{ os: InstallerOs; icon: IconComponent }> = [
 
 const STEPS = ["open", "install", "start"] as const;
 
-export function detectOs(userAgent: string): InstallerOs | null {
+/**
+ * Desktop OS of the visitor, or null on phones and tablets (no installer runs
+ * there, so no card gets the "Your system" highlight). iPadOS reports a Mac
+ * user agent; its touch points give it away.
+ */
+export function detectOs(
+  userAgent: string,
+  maxTouchPoints = 0,
+): InstallerOs | null {
+  if (/iPhone|iPad|iPod|Android|Mobile|CrOS/i.test(userAgent)) {
+    return null;
+  }
   if (/Windows/i.test(userAgent)) {
     return "windows";
   }
-  if (/iPhone|iPad|Android/i.test(userAgent)) {
-    return null;
-  }
   if (/Mac OS X|Macintosh/i.test(userAgent)) {
-    return "macos";
+    return maxTouchPoints > 1 ? null : "macos";
   }
   if (/Linux|X11/i.test(userAgent)) {
     return "linux";
   }
   return null;
+}
+
+/** detectOs for the running browser (client snapshot). */
+export function detectClientOs(): InstallerOs | null {
+  return detectOs(getUserAgent(), getMaxTouchPoints());
 }
 
 export function subscribeNever(): () => void {
@@ -64,11 +77,14 @@ function DownloadButton({
   label,
   size,
   primary,
+  compact,
 }: {
   asset: InstallerAsset;
   label: string;
   size: string;
   primary: boolean;
+  /** Two builds side by side (macOS chips): smaller type, no icon gap. */
+  compact: boolean;
 }): JSX.Element {
   return (
     <Button
@@ -76,18 +92,22 @@ function DownloadButton({
       size="lg"
       variant={primary ? "default" : "outline"}
       className={cn(
-        "h-12 w-full justify-between gap-3 px-5 text-base font-medium",
+        "h-12 w-full font-medium",
+        compact
+          ? "flex-col justify-center gap-0 px-3 text-sm leading-tight"
+          : "justify-between gap-3 px-5 text-base",
         !primary && "bg-card",
       )}
     >
       <ExternalLink href={asset.url} rel="noopener">
         <Span className="flex items-center gap-2">
-          <Download className="h-4 w-4" />
+          {!compact && <Download className="h-4 w-4" />}
           {label}
         </Span>
         <Span
           className={cn(
-            "text-sm font-normal",
+            "font-normal",
+            compact ? "text-xs" : "text-sm",
             primary ? "text-primary-foreground/80" : "text-muted-foreground",
           )}
         >
@@ -113,7 +133,7 @@ export function InstallerDownload({
   const { t } = scopedTranslation.scopedT(locale);
   const detected = useSyncExternalStore(
     subscribeNever,
-    () => detectOs(getUserAgent()),
+    detectClientOs,
     () => null,
   );
   const hasAny = OS_CARDS.some(({ os }) => downloads.assets[os].length > 0);
@@ -161,7 +181,12 @@ export function InstallerDownload({
                 )}
               </Div>
 
-              <Div className="mt-auto flex flex-col gap-2">
+              <Div
+                className={cn(
+                  "grid gap-2",
+                  assets.length > 1 && "grid-cols-2",
+                )}
+              >
                 {assets.length === 0 ? (
                   <Button
                     size="lg"
@@ -177,6 +202,7 @@ export function InstallerDownload({
                     <DownloadButton
                       key={asset.url}
                       asset={asset}
+                      compact={assets.length > 1}
                       primary={isDetected && index === 0}
                       size={t("size", { size: asset.sizeMb })}
                       label={
@@ -189,12 +215,12 @@ export function InstallerDownload({
                     />
                   ))
                 )}
-                {os === "linux" && assets.length > 0 && (
-                  <P className="text-xs leading-relaxed text-muted-foreground">
-                    {t("linuxHint")}
-                  </P>
-                )}
               </Div>
+              {os === "linux" && assets.length > 0 && (
+                <P className="-mt-2 text-xs leading-relaxed text-muted-foreground">
+                  {t("linuxHint")}
+                </P>
+              )}
             </Div>
           );
         })}

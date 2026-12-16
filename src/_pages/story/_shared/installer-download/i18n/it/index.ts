@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     },
     start: {
       title: "Accedi e parti",
-      body: "Login admin, il tuo account {{appName}}, fatto. Si apre nel tuo browser.",
+      body: "Si apre nel browser. Crei il login admin, colleghi la tua IA ed è fatta.",
     },
   },
   footnote: "Circa 5 GB di spazio su disco, da 5 a 15 minuti.",

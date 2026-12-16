@@ -34,6 +34,11 @@ export const translations: typeof enTranslations = {
         "3:00 spricht für einen geplanten Job, nicht für normalen Traffic. Prüf in dieser Reihenfolge:\n\n1. **Was um 3:00 läuft.** `crontab -l` und `systemctl list-timers`. Backups und `VACUUM`-Jobs sind die üblichen Verdächtigen.\n2. **Die Speichereinstellungen von Postgres.** Bei 4 GB `shared_buffers` bei etwa 1 GB halten und `maintenance_work_mem` auf höchstens 256 MB setzen.\n3. **Das Container-Limit.** Ohne `mem_limit` sucht sich der Kernel selbst ein Opfer. Setz eins, dann bricht der Job ab und nicht die Datenbank.\n\nSchick mir die crontab, dann finde ich den Job.",
     },
   },
+  proof: {
+    since: "Open Source seit {{sinceYear}} (next-vibe)",
+    same: "Derselbe Code, auf dem {{appName}} läuft",
+    license: "MIT + GPL-3.0 (Framework-Kern)",
+  },
   power: {
     ctaNote: "Erst installieren, dann die KI im Einrichtungsassistenten wählen",
     eyebrow: "KI wählen",

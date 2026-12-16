@@ -34,6 +34,11 @@ export const translations: typeof enTranslations = {
         "Se é sempre às 3:00, o culpado é uma tarefa agendada, não o tráfego normal. Confira nesta ordem:\n\n1. **O que roda às 3:00.** `crontab -l` e `systemctl list-timers`. Backups e rotinas de `VACUUM` são os suspeitos de sempre.\n2. **A memória do Postgres.** Com 4 GB, deixe `shared_buffers` perto de 1 GB e `maintenance_work_mem` em no máximo 256 MB.\n3. **O limite do container.** Sem `mem_limit`, o kernel escolhe quem vai morrer. Defina um limite para que a tarefa falhe, e não o banco.\n\nMe manda o crontab que eu acho a tarefa.",
     },
   },
+  proof: {
+    since: "Código aberto desde {{sinceYear}} (next-vibe)",
+    same: "O mesmo código que roda o {{appName}}",
+    license: "MIT + GPL-3.0 (núcleo do framework)",
+  },
   power: {
     ctaNote: "Instale primeiro, escolha sua IA no assistente de configuração",
     eyebrow: "Escolha sua IA",

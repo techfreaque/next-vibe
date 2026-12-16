@@ -34,6 +34,11 @@ export const translations: typeof enTranslations = {
         "Čas 3:00 ukazuje na plánovanú úlohu, nie na bežnú prevádzku. Skontroluj to v tomto poradí:\n\n1. **Čo beží o 3:00.** `crontab -l` a `systemctl list-timers`. Najčastejšie za tým sú zálohy a úlohy `VACUUM`.\n2. **Nastavenia pamäte Postgresu.** Pri 4 GB drž `shared_buffers` okolo 1 GB a `maintenance_work_mem` najviac na 256 MB.\n3. **Limit kontajnera.** Bez `mem_limit` si obeť vyberie jadro samo. Nastav ho, aby spadla úloha, a nie databáza.\n\nPošli mi crontab a tú úlohu nájdem.",
     },
   },
+  proof: {
+    since: "Open source od roku {{sinceYear}} (next-vibe)",
+    same: "Rovnaký kód, na ktorom beží {{appName}}",
+    license: "MIT + GPL-3.0 (jadro frameworku)",
+  },
   power: {
     ctaNote: "Najprv inštalácia, potom výber AI v sprievodcovi",
     eyebrow: "Vyber si AI",

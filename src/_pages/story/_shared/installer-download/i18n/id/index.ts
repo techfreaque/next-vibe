@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     },
     start: {
       title: "Masuk dan mulai",
-      body: "Login admin, akun {{appName}} Anda, selesai. Langsung terbuka di browser.",
+      body: "Langsung terbuka di browser. Buat login admin, hubungkan AI Anda, selesai.",
     },
   },
   footnote: "Sekitar 5 GB ruang disk, 5 sampai 15 menit.",

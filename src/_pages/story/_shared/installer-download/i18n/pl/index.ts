@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     },
     start: {
       title: "Zaloguj się i działaj",
-      body: "Login administratora, twoje konto {{appName}}, gotowe. Otworzy się w przeglądarce.",
+      body: "Otworzy się w przeglądarce. Załóż login administratora, podłącz AI i gotowe.",
     },
   },
   footnote: "Około 5 GB miejsca na dysku, 5 do 15 minut.",

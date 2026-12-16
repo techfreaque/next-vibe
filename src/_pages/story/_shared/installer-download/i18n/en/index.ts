@@ -26,7 +26,7 @@ export const translations = {
     },
     start: {
       title: "Sign in and go",
-      body: "Admin login, your {{appName}} account, done. It opens in your browser.",
+      body: "It opens in your browser. Create your admin login, connect your AI, done.",
     },
   },
   footnote: "About 5 GB of disk space, 5 to 15 minutes.",

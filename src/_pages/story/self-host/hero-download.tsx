@@ -10,14 +10,13 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { ArrowDown } from "next-vibe/ui/components/icons/ArrowDown";
 import { Download } from "next-vibe/ui/components/icons/Download";
-import { getUserAgent } from "next-vibe/ui/lib/media";
 import type { JSX } from "react";
 import { useSyncExternalStore } from "react";
 
 import type { InstallerDownloads } from "../_shared/installer-download/download-model";
 import { scopedTranslation as downloadScopedTranslation } from "../_shared/installer-download/i18n";
 import {
-  detectOs,
+  detectClientOs,
   subscribeNever,
 } from "../_shared/installer-download/installer-download";
 import { Cta } from "../_shared/marketing";
@@ -34,7 +33,7 @@ export function HeroDownload({
   const { t } = downloadScopedTranslation.scopedT(locale);
   const os = useSyncExternalStore(
     subscribeNever,
-    () => detectOs(getUserAgent()),
+    detectClientOs,
     () => null,
   );
   const assets = os === null ? [] : downloads.assets[os];

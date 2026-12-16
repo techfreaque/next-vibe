@@ -34,6 +34,11 @@ export const translations: typeof enTranslations = {
         "Se succede alle 3:00, il colpevole è un'attività pianificata, non il traffico normale. Controlla in quest'ordine:\n\n1. **Cosa parte alle 3:00.** `crontab -l` e `systemctl list-timers`. Di solito sono i backup o i job di `VACUUM`.\n2. **Le impostazioni di memoria di Postgres.** Con 4 GB tieni `shared_buffers` intorno a 1 GB e `maintenance_work_mem` a 256 MB al massimo.\n3. **Il limite del container.** Senza `mem_limit` è il kernel a scegliere chi sacrificare. Impostane uno, così a fallire è il job e non il database.\n\nMandami il crontab e ti trovo il job.",
     },
   },
+  proof: {
+    since: "Open source dal {{sinceYear}} (next-vibe)",
+    same: "Lo stesso codice su cui gira {{appName}}",
+    license: "MIT + GPL-3.0 (core del framework)",
+  },
   power: {
     ctaNote: "Prima installi, poi scegli l'IA nella procedura guidata",
     eyebrow: "Scegli la tua IA",

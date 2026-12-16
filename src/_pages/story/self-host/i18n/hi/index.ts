@@ -34,6 +34,11 @@ export const translations: typeof enTranslations = {
         "ठीक 3:00 बजे होना बताता है कि कोई तय समय वाला जॉब ज़िम्मेदार है, आम ट्रैफ़िक नहीं। इस क्रम में जाँचें:\n\n1. **3:00 बजे क्या चलता है।** `crontab -l` और `systemctl list-timers` देखें। बैकअप और `VACUUM` जॉब अक्सर यही करते हैं।\n2. **Postgres की मेमोरी सेटिंग।** 4 GB में `shared_buffers` करीब 1 GB रखें और `maintenance_work_mem` 256 MB या उससे कम।\n3. **कंटेनर की लिमिट।** `mem_limit` न हो तो kernel खुद तय करता है कि किसे बंद करना है। लिमिट लगाएँ, ताकि डेटाबेस की जगह जॉब फ़ेल हो।\n\nमुझे crontab भेजिए, मैं जॉब ढूँढ दूँगा।",
     },
   },
+  proof: {
+    since: "{{sinceYear}} से ओपन सोर्स (next-vibe)",
+    same: "वही कोड जिस पर {{appName}} चलता है",
+    license: "MIT + GPL-3.0 (फ्रेमवर्क कोर)",
+  },
   power: {
     ctaNote: "पहले इंस्टॉल करें, फिर सेटअप विज़र्ड में अपना AI चुनें",
     eyebrow: "अपना AI चुनें",

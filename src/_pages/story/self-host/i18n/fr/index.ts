@@ -34,6 +34,11 @@ export const translations: typeof enTranslations = {
         "Un plantage à 3 h, c'est le signe d'une tâche planifiée, pas du trafic normal. Vérifiez dans cet ordre :\n\n1. **Ce qui tourne à 3 h.** `crontab -l` et `systemctl list-timers`. Les sauvegardes et les `VACUUM` sont les suspects habituels.\n2. **Les réglages mémoire de Postgres.** Avec 4 Go, gardez `shared_buffers` autour de 1 Go et `maintenance_work_mem` à 256 Mo maximum.\n3. **La limite du conteneur.** Sans `mem_limit`, c'est le noyau qui choisit sa victime. Fixez-en une pour que ce soit la tâche qui échoue, pas la base.\n\nEnvoyez-moi la crontab et je trouve la tâche.",
     },
   },
+  proof: {
+    since: "Open source depuis {{sinceYear}} (next-vibe)",
+    same: "Le code qui fait tourner {{appName}}",
+    license: "MIT + GPL-3.0 (cœur du framework)",
+  },
   power: {
     ctaNote: "Installez d'abord, choisissez votre IA dans l'assistant",
     eyebrow: "Choisissez votre IA",

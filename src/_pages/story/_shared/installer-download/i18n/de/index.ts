@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
     },
     start: {
       title: "Anmelden und los",
-      body: "Admin-Login, dein {{appName}}-Konto, fertig. Es öffnet sich in deinem Browser.",
+      body: "Es öffnet sich im Browser. Admin-Login anlegen, KI verbinden, fertig.",
     },
   },
   footnote: "Rund 5 GB Speicherplatz, 5 bis 15 Minuten.",

@@ -7,6 +7,8 @@ export { REQUEST_ID_HEADER_NAME } from "next-vibe/logger/with-log-context";
 export const GITHUB_REPO_URL = "https://github.com/techfreaque/next-vibe"; // eslint-disable-line i18next/no-literal-string
 /** Year unbottled.ai launched (shared across about-us, llms.txt and JSON-LD). */
 export const FOUNDED_YEAR = 2025;
+/** Year the next-vibe framework (this repository) went open source. */
+export const NEXT_VIBE_SINCE_YEAR = 2023;
 
 /**
  * Canonical list of platforms that every next-vibe endpoint automatically becomes.

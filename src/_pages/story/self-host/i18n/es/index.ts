@@ -34,6 +34,11 @@ export const translations: typeof enTranslations = {
         "Que sea a las 3:00 apunta a una tarea programada, no al tráfico normal. Revisa en este orden:\n\n1. **Qué se ejecuta a las 3:00.** `crontab -l` y `systemctl list-timers`. Las copias de seguridad y los `VACUUM` son los sospechosos habituales.\n2. **La memoria de Postgres.** Con 4 GB, deja `shared_buffers` en torno a 1 GB y `maintenance_work_mem` en 256 MB como mucho.\n3. **El límite del contenedor.** Sin `mem_limit`, el kernel elige a quién matar. Ponle uno para que falle la tarea y no la base de datos.\n\nPásame el crontab y te digo qué tarea es.",
     },
   },
+  proof: {
+    since: "Código abierto desde {{sinceYear}} (next-vibe)",
+    same: "El mismo código con el que funciona {{appName}}",
+    license: "MIT + GPL-3.0 (núcleo del framework)",
+  },
   power: {
     ctaNote: "Primero instala, luego elige tu IA en el asistente",
     eyebrow: "Elige tu IA",

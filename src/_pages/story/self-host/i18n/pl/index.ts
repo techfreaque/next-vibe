@@ -34,6 +34,11 @@ export const translations: typeof enTranslations = {
         "3:00 wskazuje na zaplanowane zadanie, a nie na zwykły ruch. Sprawdź po kolei:\n\n1. **Co startuje o 3:00.** `crontab -l` i `systemctl list-timers`. Zwykle winne są kopie zapasowe i zadania `VACUUM`.\n2. **Ustawienia pamięci Postgresa.** Przy 4 GB trzymaj `shared_buffers` w okolicach 1 GB, a `maintenance_work_mem` najwyżej na 256 MB.\n3. **Limit kontenera.** Bez `mem_limit` jądro samo wybiera ofiarę. Ustaw limit, żeby padało zadanie, a nie baza.\n\nWyślij mi crontab, a znajdę to zadanie.",
     },
   },
+  proof: {
+    since: "Open source od {{sinceYear}} roku (next-vibe)",
+    same: "Ten sam kod, na którym działa {{appName}}",
+    license: "MIT + GPL-3.0 (rdzeń frameworka)",
+  },
   power: {
     ctaNote: "Najpierw instalacja, potem wybór AI w kreatorze",
     eyebrow: "Wybierz AI",
