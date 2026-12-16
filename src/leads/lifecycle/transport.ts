@@ -19,6 +19,7 @@ import { contactClientRepository } from "@/contact/repository-client";
 import { CampaignType } from "@/messenger/accounts/enum";
 import { scopedTranslation as smtpScopedTranslation } from "@/messenger/providers/email/smtp-client/i18n";
 import { SmtpSendingRepository } from "@/messenger/providers/email/smtp-client/sending/repository";
+import { PLATFORM_SENDER } from "@/messenger/system-mailbox/platform-send";
 
 export interface LifecycleMail {
   to: string;
@@ -28,6 +29,7 @@ export interface LifecycleMail {
   locale: CountryLanguage;
   /** Newsletter-only contact (no account) vs registered user. */
   newsletterOnly: boolean;
+  signup?: boolean;
   /** Billing notice (payment failed): sent as TRANSACTIONAL. */
   transactional?: boolean;
   leadId: string | null;
@@ -58,16 +60,19 @@ export const smtpLifecycleTransport: LifecycleTransport = {
         senderName: mail.senderName,
         unsubscribeUrl: mail.unsubscribeUrl ?? undefined,
         replyTo: contactClientRepository.getSupportEmail(mail.locale),
+        singleAttempt: mail.signup ? { fromEmail: PLATFORM_SENDER } : undefined,
         selectionCriteria: {
           // Registered users get journey mail from the platform's own
           // unbottled.ai account (NOTIFICATION = "System Email" on prod). The
           // SIGNUP_NURTURE type routed it through the lead-campaign account
           // (a different sending domain), which users don't recognize.
-          campaignType: mail.transactional
-            ? CampaignType.TRANSACTIONAL
-            : mail.newsletterOnly
-              ? CampaignType.NEWSLETTER
-              : CampaignType.NOTIFICATION,
+          campaignType: mail.signup
+            ? CampaignType.SYSTEM
+            : mail.transactional
+              ? CampaignType.TRANSACTIONAL
+              : mail.newsletterOnly
+                ? CampaignType.NEWSLETTER
+                : CampaignType.NOTIFICATION,
           emailJourneyVariant: null,
           emailCampaignStage: null,
           country,

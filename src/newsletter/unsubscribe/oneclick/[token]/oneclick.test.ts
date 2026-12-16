@@ -77,7 +77,7 @@ describe("POST newsletter/unsubscribe/oneclick/[token]", () => {
   it("valid token suppresses the address and exits journeys; repeat is idempotent", async () => {
     await db.insert(lifecycleEnrollments).values({
       email,
-      journey: LifecycleJourney.NEWSLETTER_INVITE,
+      journey: LifecycleJourney.UNPAID_SIGNUP,
       locale: "en-GLOBAL",
       nextDueAt: new Date(Date.now() + 3_600_000),
     });

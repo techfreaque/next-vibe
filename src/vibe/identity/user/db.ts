@@ -34,6 +34,8 @@ export const users = pgTable(
     publicName: text("public_name").notNull(),
 
     locale: text("locale").$type<CountryLanguage>().notNull(),
+    /** Original signup locale, independent of later profile locale changes. */
+    signupLocale: text("signup_locale").$type<CountryLanguage>(),
 
     emailVerified: boolean("email_verified").default(false).notNull(),
     /** Original address admitted during an email delivery incident. */
@@ -125,6 +127,7 @@ export type User = z.infer<typeof selectUserSchema> & {
  */
 export type NewUser = z.infer<typeof insertUserSchema> & {
   locale: CountryLanguage;
+  signupLocale?: CountryLanguage | null;
 };
 
 /**

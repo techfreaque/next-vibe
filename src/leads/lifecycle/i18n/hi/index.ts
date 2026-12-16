@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   tag: "लाइफ़साइकल",
   enums: {
     journey: {
+      unpaidSignup: "बिना भुगतान वाला साइनअप",
       firstChat: "साइन अप किया, चैट नहीं की",
       outOfCredits: "फ़्री क्रेडिट खत्म",
       whatsNew: "7 दिन से शांत",
@@ -29,6 +30,9 @@ export const translations: typeof enTranslations = {
       sent: "भेजा गया",
     },
     template: {
+      signupDay7: "और सटीक जवाब माँगें",
+      signupDay3: "वही सवाल, दूसरा मॉडल",
+      signupDay1: "बिना सेंसर के पूछें",
       firstChatPrompts: "पहली चैट: तीन प्रॉम्प्ट",
       firstChatSkills: "पहली चैट: स्किल से शुरुआत",
       outOfCredits: "क्रेडिट खत्म: रीफ़िल की तारीख",
@@ -69,6 +73,27 @@ export const translations: typeof enTranslations = {
     },
   },
   emails: {
+    signupDay7: {
+      subject: "और सटीक जवाब माँगें",
+      preview: "पुरानी चैट खोलें और जवाब पर सवाल करें।",
+      intro:
+        "अपनी कोई चैट खोलें और पूछें: “तुमने क्या छोड़ दिया? किस बात से तुम्हारा जवाब बदलेगा?” इसे बिना सेंसर वाले मॉडल के साथ आज़माएँ।",
+      cta: "मेरी चैट खोलें",
+    },
+    signupDay3: {
+      subject: "वही सवाल, दूसरा मॉडल",
+      preview: "एक ही चैट में दो जवाबों की तुलना करें।",
+      intro:
+        "बिना सेंसर वाले मॉडल से पूछें: “मेरे विचार के ख़िलाफ़ सबसे मज़बूत तर्क क्या है?” उसी चैट में मॉडल बदलकर सवाल दोहराएँ। देखें कि दोनों क्या अलग बातें पकड़ते हैं।",
+      cta: "मॉडल की तुलना करें",
+    },
+    signupDay1: {
+      subject: "बिना सेंसर के पूछें",
+      preview: "वह सवाल पूछें जो आप अक्सर टाल देते हैं।",
+      intro:
+        "मॉडल सूची में से बिना सेंसर वाला मॉडल चुनें और वह सवाल पूछें जो आप अक्सर टाल देते हैं। मुफ़्त क्रेडिट आपके खाते में पहले से हैं।",
+      cta: "चैट खोलें",
+    },
     greeting: "नमस्ते,",
     greetingNamed: "नमस्ते {{name}},",
     signoff: "unbottled.ai टीम",

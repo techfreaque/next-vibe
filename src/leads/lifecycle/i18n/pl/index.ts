@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   tag: "Lifecycle",
   enums: {
     journey: {
+      unpaidSignup: "Rejestracja bez płatności",
       firstChat: "Zarejestrowany, bez czatu",
       outOfCredits: "Darmowe kredyty zużyte",
       whatsNew: "7 dni bez aktywności",
@@ -29,6 +30,9 @@ export const translations: typeof enTranslations = {
       sent: "Wysłano",
     },
     template: {
+      signupDay7: "Poproś o konkretniejszą odpowiedź",
+      signupDay3: "To samo pytanie, inny model",
+      signupDay1: "Zapytaj bez cenzury",
       firstChatPrompts: "Pierwszy czat: trzy prompty",
       firstChatSkills: "Pierwszy czat: zaczyna umiejętność",
       outOfCredits: "Brak kredytów: plany",
@@ -69,6 +73,27 @@ export const translations: typeof enTranslations = {
     },
   },
   emails: {
+    signupDay7: {
+      subject: "Poproś o konkretniejszą odpowiedź",
+      preview: "Wróć do rozmowy i dopytaj.",
+      intro:
+        "Otwórz rozpoczęty czat i zapytaj: „Co pomijasz? Co mogłoby zmienić twoją odpowiedź?”. Wypróbuj to z modelem bez cenzury.",
+      cta: "Otwórz moje czaty",
+    },
+    signupDay3: {
+      subject: "To samo pytanie, inny model",
+      preview: "Porównaj dwie odpowiedzi w jednym czacie.",
+      intro:
+        "Zapytaj model bez cenzury: „Jaki jest najmocniejszy argument przeciwko mojemu pomysłowi?”. Zmień model w tym samym czacie i powtórz pytanie. Sprawdź, co zauważy każdy z nich.",
+      cta: "Porównaj modele",
+    },
+    signupDay1: {
+      subject: "Zapytaj bez cenzury",
+      preview: "Zadaj pytanie, które zwykle zostawiasz dla siebie.",
+      intro:
+        "Wybierz model bez cenzury i zadaj pytanie, które zwykle zostawiasz dla siebie. Darmowe kredyty są już na Twoim koncie.",
+      cta: "Otwórz czat",
+    },
     greeting: "Cześć,",
     greetingNamed: "Cześć {{name}},",
     signoff: "Zespół unbottled.ai",

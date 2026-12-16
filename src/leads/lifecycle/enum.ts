@@ -12,6 +12,7 @@ export const {
   options: LifecycleJourneyOptions,
   Value: LifecycleJourneyValue,
 } = createEnumOptions(scopedTranslation, {
+  UNPAID_SIGNUP: "enums.journey.unpaidSignup",
   FIRST_CHAT: "enums.journey.firstChat",
   OUT_OF_CREDITS: "enums.journey.outOfCredits",
   WHATS_NEW: "enums.journey.whatsNew",
@@ -22,6 +23,7 @@ export const {
 });
 
 export const LifecycleJourneyDB = [
+  LifecycleJourney.UNPAID_SIGNUP,
   LifecycleJourney.FIRST_CHAT,
   LifecycleJourney.OUT_OF_CREDITS,
   LifecycleJourney.WHATS_NEW,
@@ -88,6 +90,9 @@ export const {
   options: LifecycleTemplateOptions,
   Value: LifecycleTemplateValue,
 } = createEnumOptions(scopedTranslation, {
+  SIGNUP_DAY_1: "enums.template.signupDay1",
+  SIGNUP_DAY_3: "enums.template.signupDay3",
+  SIGNUP_DAY_7: "enums.template.signupDay7",
   FIRST_CHAT_PROMPTS: "enums.template.firstChatPrompts",
   FIRST_CHAT_SKILLS: "enums.template.firstChatSkills",
   OUT_OF_CREDITS: "enums.template.outOfCredits",
@@ -102,6 +107,9 @@ export const {
 });
 
 export const LifecycleTemplateDB = [
+  LifecycleTemplate.SIGNUP_DAY_1,
+  LifecycleTemplate.SIGNUP_DAY_3,
+  LifecycleTemplate.SIGNUP_DAY_7,
   LifecycleTemplate.FIRST_CHAT_PROMPTS,
   LifecycleTemplate.FIRST_CHAT_SKILLS,
   LifecycleTemplate.OUT_OF_CREDITS,

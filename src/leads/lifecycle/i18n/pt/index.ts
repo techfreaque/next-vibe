@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   tag: "Ciclo de vida",
   enums: {
     journey: {
+      unpaidSignup: "Cadastro sem pagamento",
       firstChat: "Criou conta, nunca usou o chat",
       outOfCredits: "Créditos grátis esgotados",
       whatsNew: "Sem atividade há 7 dias",
@@ -29,6 +30,9 @@ export const translations: typeof enTranslations = {
       sent: "Enviado",
     },
     template: {
+      signupDay7: "Peça uma resposta mais precisa",
+      signupDay3: "Mesma pergunta, outro modelo",
+      signupDay1: "Pergunte sem censura",
       firstChatPrompts: "Primeiro chat: três prompts",
       firstChatSkills: "Primeiro chat: comece com uma skill",
       outOfCredits: "Sem créditos: data de renovação",
@@ -69,6 +73,27 @@ export const translations: typeof enTranslations = {
     },
   },
   emails: {
+    signupDay7: {
+      subject: "Peça uma resposta mais precisa",
+      preview: "Volte a uma conversa e questione a resposta.",
+      intro:
+        "Abra uma conversa que você iniciou e pergunte: “O que você deixou de fora? O que mudaria sua resposta?” Experimente com um modelo sem censura.",
+      cta: "Abrir minhas conversas",
+    },
+    signupDay3: {
+      subject: "Mesma pergunta, outro modelo",
+      preview: "Compare duas respostas na mesma conversa.",
+      intro:
+        "Pergunte a um modelo sem censura: “Qual é o argumento mais forte contra a minha ideia?” Troque de modelo na mesma conversa e repita a pergunta. Veja o que cada um percebe.",
+      cta: "Comparar modelos",
+    },
+    signupDay1: {
+      subject: "Pergunte sem censura",
+      preview: "Faça aquela pergunta que costuma guardar para si.",
+      intro:
+        "Escolha um modelo sem censura e faça aquela pergunta que costuma guardar para si. Os créditos grátis já estão na sua conta.",
+      cta: "Abrir o chat",
+    },
     greeting: "Oi,",
     greetingNamed: "Oi, {{name}},",
     signoff: "Equipe unbottled.ai",

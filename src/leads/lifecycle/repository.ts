@@ -45,7 +45,11 @@ export class LifecycleRepository {
     t: LifecycleT,
   ): Promise<ResponseType<LifecycleRunPostResponseOutput>> {
     try {
-      const result = await runLifecycle({ dryRun: data.dryRun, logger });
+      const result = await runLifecycle({
+        dryRun: data.dryRun,
+        logger,
+        signupOnly: true,
+      });
       return success(result);
     } catch (error) {
       logger.error("lifecycle.run.failed", parseError(error));
@@ -109,6 +113,7 @@ export class LifecycleRepository {
       const result = await runBackfill({
         dryRun: data.dryRun,
         spreadHours: data.spreadHours,
+        signupOnly: true,
         now: new Date(),
         settings,
       });

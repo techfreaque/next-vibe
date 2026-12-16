@@ -57,6 +57,15 @@ export const LIFECYCLE_JOURNEYS: Record<
   typeof LifecycleJourneyValue,
   JourneyConfig
 > = {
+  [LifecycleJourney.UNPAID_SIGNUP]: {
+    key: LifecycleJourney.UNPAID_SIGNUP,
+    kind: "service",
+    steps: [
+      { delayHours: DAY_HOURS, template: LifecycleTemplate.SIGNUP_DAY_1 },
+      { delayHours: 2 * DAY_HOURS, template: LifecycleTemplate.SIGNUP_DAY_3 },
+      { delayHours: 4 * DAY_HOURS, template: LifecycleTemplate.SIGNUP_DAY_7 },
+    ],
+  },
   // Verified account, never chatted. Trigger: signup. Exit: first chat or purchase.
   // Day 1: three paste-ready first messages. Day 5: let a skill start the chat.
   [LifecycleJourney.FIRST_CHAT]: {
@@ -141,6 +150,7 @@ export const LIFECYCLE_JOURNEYS: Record<
 };
 
 export const LIFECYCLE_JOURNEY_LIST: readonly JourneyConfig[] = [
+  LIFECYCLE_JOURNEYS[LifecycleJourney.UNPAID_SIGNUP],
   LIFECYCLE_JOURNEYS[LifecycleJourney.FIRST_CHAT],
   LIFECYCLE_JOURNEYS[LifecycleJourney.OUT_OF_CREDITS],
   LIFECYCLE_JOURNEYS[LifecycleJourney.WHATS_NEW],

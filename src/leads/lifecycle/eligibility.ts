@@ -17,6 +17,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { LeadStatus } from "next-vibe/identity/lead/enum";
 
 import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
+import { isMicrosoftConsumerMail } from "@/user/public/signup/microsoft-mail";
 
 import type { LifecycleJourneyValue } from "./enum";
 import { LifecycleJourney } from "./enum";
@@ -33,6 +34,7 @@ export interface ContactSnapshot {
   userId: string | null;
   leadId: string | null;
   locale: CountryLanguage | null;
+  signupLocale?: CountryLanguage | null;
   /** Account first name for the greeting (privateName), null for newsletter-only. */
   name: string | null;
   user: {
@@ -301,6 +303,26 @@ export function classifyContact(
   return { journey: null, held: HeldReason.PENDING_NEWSLETTER };
 }
 
+/** Approved signup series. Chat activity and newsletter membership do not qualify or disqualify an account. */
+export function classifyUnpaidSignup(
+  snapshot: ContactSnapshot,
+): Classification {
+  if (isSuppressed(snapshot) || isMicrosoftConsumerMail(snapshot.email)) {
+    return { journey: null, held: HeldReason.SUPPRESSED };
+  }
+  const user = snapshot.user;
+  if (!user || !user.emailVerified) {
+    return { journey: null, held: HeldReason.UNVERIFIED };
+  }
+  if (!user.isActive || user.isBanned) {
+    return { journey: null, held: HeldReason.INACTIVE_ACCOUNT };
+  }
+  if (snapshot.isPaid) {
+    return { journey: null, held: HeldReason.PAID };
+  }
+  return journey(LifecycleJourney.UNPAID_SIGNUP, user.createdAt);
+}
+
 /** Has the journey goal been reached? (exit quietly) */
 export function isGoalMet(
   key: typeof LifecycleJourneyValue,
@@ -311,6 +333,7 @@ export function isGoalMet(
     snapshot.lastActivityAt !== null &&
     snapshot.lastActivityAt.getTime() > enrolledAt.getTime();
   const goalByJourney: Record<typeof LifecycleJourneyValue, boolean> = {
+    [LifecycleJourney.UNPAID_SIGNUP]: snapshot.isPaid,
     [LifecycleJourney.FIRST_CHAT]: snapshot.hasChatted || snapshot.isPaid,
     [LifecycleJourney.OUT_OF_CREDITS]:
       snapshot.segment === PaymentSegment.ACTIVE_SUB,

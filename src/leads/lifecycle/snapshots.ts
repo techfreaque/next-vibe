@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, eq, inArray, isNotNull, max, or, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, max, or, sql } from "drizzle-orm";
 import { chatThreads } from "next-vibe/agent/chat/db";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { getLocaleFromLanguageAndCountry } from "next-vibe/core/i18n/core/language-utils";
@@ -17,6 +17,9 @@ import { users } from "next-vibe/identity/user/db";
 import { creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
 import { growthJourneys } from "@/leads/growth/db";
+import { outreachContacts } from "@/leads/outreach/db";
+import { OutreachContactStatus } from "@/leads/outreach/enum";
+import { listSystemMailboxSuppressedEmails } from "@/messenger/system-mailbox/suppression/lookup";
 import { newsletterSubscriptions } from "@/newsletter/db";
 import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
 import { paymentRefunds, paymentTransactions } from "@/payment/db";
@@ -61,11 +64,23 @@ const BLOCKED_LEAD_STATUSES: readonly string[] = [
 ];
 
 /** Distinct lower-cased emails of everyone who could possibly be in a journey. */
-export async function listCandidateEmails(): Promise<string[]> {
+export async function listCandidateEmails(
+  signupsSince?: Date,
+): Promise<string[]> {
   const userRows = await db
     .select({ email: sql<string>`lower(${users.email})` })
     .from(users)
-    .where(and(eq(users.isActive, true), eq(users.isBanned, false)));
+    .where(
+      and(
+        eq(users.isActive, true),
+        eq(users.isBanned, false),
+        signupsSince && eq(users.emailVerified, true),
+        signupsSince && gte(users.createdAt, signupsSince),
+      ),
+    );
+  if (signupsSince) {
+    return userRows.map((row) => row.email);
+  }
   const newsletterRows = await db
     .select({ email: sql<string>`lower(${newsletterSubscriptions.email})` })
     .from(newsletterSubscriptions)
@@ -100,6 +115,7 @@ export async function loadSnapshots(
         email: users.email,
         privateName: users.privateName,
         locale: users.locale,
+        signupLocale: users.signupLocale,
         emailVerified: users.emailVerified,
         isActive: users.isActive,
         isBanned: users.isBanned,
@@ -215,7 +231,10 @@ export async function loadSnapshots(
         .where(
           and(
             inArray(paymentTransactions.userId, userIds),
-            eq(paymentTransactions.status, PaymentStatus.SUCCEEDED),
+            inArray(paymentTransactions.status, [
+              PaymentStatus.SUCCEEDED,
+              PaymentStatus.REFUNDED,
+            ]),
           ),
         );
       for (const r of payRows) {
@@ -332,6 +351,7 @@ export async function loadSnapshots(
         userId: user?.id ?? null,
         leadId: primaryLead?.id ?? newsletter?.leadId ?? null,
         locale,
+        signupLocale: user?.signupLocale,
         name: user ? greetingName(user.privateName) : null,
         user: user
           ? {
@@ -369,6 +389,34 @@ export async function loadSnapshots(
     }
   }
   return result;
+}
+
+/** The shared do-not-contact list and CRM outreach opt-outs both apply to signup mail. */
+export async function loadSignupDoNotContact(
+  emails: readonly string[],
+): Promise<Set<string>> {
+  const blocked = new Set<string>();
+  for (const batch of chunk(emails)) {
+    const [shared, outreach] = await Promise.all([
+      listSystemMailboxSuppressedEmails(batch),
+      db
+        .select({ email: outreachContacts.email })
+        .from(outreachContacts)
+        .where(
+          and(
+            inArray(outreachContacts.email, batch),
+            eq(outreachContacts.status, OutreachContactStatus.OPT_OUT),
+          ),
+        ),
+    ]);
+    for (const email of shared) {
+      blocked.add(email);
+    }
+    for (const row of outreach) {
+      blocked.add(row.email);
+    }
+  }
+  return blocked;
 }
 
 interface PoolCredits {

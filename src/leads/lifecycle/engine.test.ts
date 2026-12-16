@@ -5,6 +5,8 @@
  * (`onlyEmails`) so no real/seeded contact is touched.
  */
 
+import { createHash } from "node:crypto";
+
 import { eq, inArray } from "drizzle-orm";
 import { chatThreads } from "next-vibe/agent/chat/db";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
@@ -23,6 +25,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
+import { systemMailboxSuppressionRules } from "@/messenger/system-mailbox/suppression/db";
 import { newsletterSubscriptions } from "@/newsletter/db";
 import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
 import { paymentTransactions } from "@/payment/db";
@@ -72,7 +75,17 @@ const E = {
 };
 const ALL = Object.values(E);
 /** Contacts created inside single tests (not part of the segment counts). */
-const EXTRA = { goal: addr("goal"), unsubLater: addr("unsub-later") };
+const EXTRA = {
+  goal: addr("goal"),
+  unsubLater: addr("unsub-later"),
+  signupSequence: addr("signup-sequence"),
+  signupPays: addr("signup-pays"),
+  signupUnverified: addr("signup-unverified"),
+  signupDnc: addr("signup-dnc"),
+  signupMicrosoft: `lc-${RUN}@hotmail.co.uk`,
+  signupFailed: addr("signup-failed"),
+};
+const dncDigest = createHash("sha256").update(EXTRA.signupDnc).digest("hex");
 
 const live: SettingsValues = {
   paused: false,
@@ -247,6 +260,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   const everyone = [...ALL, ...Object.values(EXTRA)];
+  await db.delete(systemMailboxSuppressionRules).where(eq(systemMailboxSuppressionRules.digest, dncDigest));
   await db
     .delete(lifecycleEnrollments)
     .where(inArray(lifecycleEnrollments.email, everyone));
@@ -684,5 +698,105 @@ describe("lifecycle engine", () => {
       onlyEmails: [email],
     });
     expect(expired.sent).toBe(0);
+  });
+});
+
+describe("Unpaid signup series", () => {
+  const signupAt = new Date();
+  const day = (n: number): Date => new Date(signupAt.getTime() + n * 24 * HOUR);
+
+  async function seedSignup(email: string, verified = true): Promise<string> {
+    const id = await makeUser(email, { marketingConsent: false });
+    await db.update(users).set({
+      createdAt: signupAt,
+      emailVerified: verified,
+      locale: "en-US",
+      signupLocale: "de-DE",
+    }).where(eq(users.id, id));
+    return id;
+  }
+
+  it("uses the signup language, sends on days 1, 3 and 7, and claims concurrent steps once", async () => {
+    const email = EXTRA.signupSequence;
+    const userId = await seedSignup(email);
+    await makeChat(userId);
+    const mailer = recordingTransport();
+    const settings = { ...live, maxSendsPerRun: 1 };
+    const run = (now: Date) => runLifecycle({
+      now, settings, logger, signupOnly: true, dryRun: false,
+      transport: mailer.transport, onlyEmails: [email],
+    });
+    await run(day(0));
+    expect(mailer.sent).toHaveLength(0);
+    await Promise.all([run(day(1)), run(day(1))]);
+    expect(mailer.sent.map((mail) => mail.subject)).toEqual(["Frag unzensiert"]);
+    expect(mailer.sent[0].locale).toBe("de-DE");
+    expect(mailer.sent[0].signup).toBe(true);
+    expect(mailer.sent[0].unsubscribeUrl).toContain("/de-DE/story/newsletter/unsubscribe/");
+    expect((await enrollmentFor(email))?.nextDueAt).toEqual(day(3));
+
+    await run(day(2));
+    expect(mailer.sent).toHaveLength(1);
+    await run(day(3));
+    await run(day(6));
+    expect(mailer.sent).toHaveLength(2);
+    await run(day(7));
+    await run(day(7));
+    expect(mailer.sent.map((mail) => mail.subject)).toEqual([
+      "Frag unzensiert",
+      "Gleiche Frage, anderes Modell",
+      "Frag nach, bis es konkret wird",
+    ]);
+    expect((await enrollmentFor(email))?.status).toBe(LifecycleEnrollmentStatus.COMPLETED);
+
+    const newAddress = addr("new-address");
+    await db.update(users).set({email: newAddress }).where(eq(users.id, userId));
+    await runLifecycle({
+      now: day(1), settings, logger, signupOnly: true, dryRun: false,
+      transport: mailer.transport, onlyEmails: [newAddress],
+    });
+    expect(await enrollmentFor(newAddress)).toBeUndefined();
+    expect(mailer.sent).toHaveLength(3);
+  });
+
+  it("excludes unconfirmed, paid, Microsoft and do-not-contact addresses, then stops on payment", async () => {
+    const userId = await seedSignup(EXTRA.signupPays);
+    await seedSignup(EXTRA.signupUnverified, false);
+    await makeNewsletter(EXTRA.signupUnverified, NewsletterSubscriptionStatus.SUBSCRIBED, true);
+    await seedSignup(EXTRA.signupMicrosoft);
+    await seedSignup(EXTRA.signupDnc);
+    await db.insert(systemMailboxSuppressionRules).values({ digest: dncDigest });
+    const mailer = recordingTransport();
+    const run = (now: Date) => runLifecycle({
+      now, settings: live, logger, signupOnly: true, dryRun: false,
+      transport: mailer.transport,
+      onlyEmails: [EXTRA.signupPays, EXTRA.signupUnverified, EXTRA.signupMicrosoft, EXTRA.signupDnc, E.paid, E.nlConfirmed],
+    });
+
+    await run(day(1));
+    expect(mailer.sent.map((mail) => mail.to)).toEqual([EXTRA.signupPays]);
+    await db.insert(paymentTransactions).values({
+      userId, amount: "5.00", currency: "EUR", status: PaymentStatus.REFUNDED,
+    });
+    await run(day(3));
+    await run(day(7));
+    expect(mailer.sent).toHaveLength(1);
+    expect((await enrollmentFor(EXTRA.signupPays))?.exitReason).toBe(LifecycleExitReason.GOAL_MET);
+  });
+
+  it("retains the claim when SMTP delivery is uncertain", async () => {
+    const email = EXTRA.signupFailed;
+    await seedSignup(email);
+    const mailer = recordingTransport(email);
+    const run = () => runLifecycle({
+      now: day(1), settings: live, logger, signupOnly: true, dryRun: false,
+      transport: mailer.transport, onlyEmails: [email],
+    });
+    expect((await run()).failed).toBe(1);
+    expect((await run()).failed).toBe(0);
+    const enrollment = await enrollmentFor(email);
+    expect(enrollment?.exitReason).toBe(LifecycleExitReason.SEND_FAILED);
+    const claims = await db.select().from(lifecycleSends).where(eq(lifecycleSends.email, email));
+    expect(claims).toHaveLength(1);
   });
 });

@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   tag: "Životný cyklus",
   enums: {
     journey: {
+      unpaidSignup: "Registrácia bez platby",
       firstChat: "Registrovaní bez prvého chatu",
       outOfCredits: "Bezplatné kredity minuté",
       whatsNew: "Bez aktivity 7 dní",
@@ -29,6 +30,9 @@ export const translations: typeof enTranslations = {
       sent: "Odoslané",
     },
     template: {
+      signupDay7: "Vypýtaj si presnejšiu odpoveď",
+      signupDay3: "Rovnaká otázka, iný model",
+      signupDay1: "Opýtaj sa bez cenzúry",
       firstChatPrompts: "Prvý chat: tri zadania",
       firstChatSkills: "Prvý chat: začiatok so zručnosťou",
       outOfCredits: "Minuté kredity: dátum obnovenia",
@@ -69,6 +73,27 @@ export const translations: typeof enTranslations = {
     },
   },
   emails: {
+    signupDay7: {
+      subject: "Vypýtaj si presnejšiu odpoveď",
+      preview: "Vráť sa k chatu a pýtaj sa ďalej.",
+      intro:
+        "Otvor jeden zo svojich chatov a opýtaj sa: „Čo si vynechal? Čo by zmenilo tvoju odpoveď?“ Skús to s modelom bez cenzúry.",
+      cta: "Otvoriť moje chaty",
+    },
+    signupDay3: {
+      subject: "Rovnaká otázka, iný model",
+      preview: "Porovnaj dve odpovede v jednom chate.",
+      intro:
+        "Opýtaj sa modelu bez cenzúry: „Aký je najsilnejší argument proti môjmu nápadu?“ V tom istom chate zmeň model a zopakuj otázku. Pozri sa, čo si každý všimne.",
+      cta: "Porovnať modely",
+    },
+    signupDay1: {
+      subject: "Opýtaj sa bez cenzúry",
+      preview: "Polož otázku, ktorú si zvyčajne nechávaš pre seba.",
+      intro:
+        "Vyber model bez cenzúry a polož otázku, ktorú si zvyčajne nechávaš pre seba. Bezplatné kredity už máš na účte.",
+      cta: "Otvoriť chat",
+    },
     greeting: "Ahoj,",
     greetingNamed: "Ahoj, {{name}},",
     signoff: "Tím unbottled.ai",

@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   tag: "Lifecycle",
   enums: {
     journey: {
+      unpaidSignup: "Anmeldung ohne Zahlung",
       firstChat: "Angemeldet, nie gechattet",
       outOfCredits: "Gratis-Credits aufgebraucht",
       whatsNew: "7 Tage inaktiv",
@@ -29,6 +30,9 @@ export const translations: typeof enTranslations = {
       sent: "Gesendet",
     },
     template: {
+      signupDay7: "Frag nach, bis es konkret wird",
+      signupDay3: "Gleiche Frage, anderes Modell",
+      signupDay1: "Frag unzensiert",
       firstChatPrompts: "Erster Chat: drei Prompts",
       firstChatSkills: "Erster Chat: Skill fängt an",
       outOfCredits: "Credits leer: Tarife",
@@ -69,6 +73,27 @@ export const translations: typeof enTranslations = {
     },
   },
   emails: {
+    signupDay7: {
+      subject: "Frag nach, bis es konkret wird",
+      preview: "Öffne einen Chat und hake nach.",
+      intro:
+        "Öffne einen deiner Chats und frag: „Was hast du weggelassen? Was würde deine Antwort ändern?“ Probier es mit einem unzensierten Modell.",
+      cta: "Meine Chats öffnen",
+    },
+    signupDay3: {
+      subject: "Gleiche Frage, anderes Modell",
+      preview: "Vergleiche zwei Antworten im selben Chat.",
+      intro:
+        "Frag ein unzensiertes Modell: „Was ist das stärkste Argument gegen meine Idee?“ Wechsle im selben Chat das Modell und stell dieselbe Frage. Was fällt dem einen auf, dem anderen aber nicht?",
+      cta: "Modelle vergleichen",
+    },
+    signupDay1: {
+      subject: "Frag unzensiert",
+      preview: "Stell eine Frage, die du sonst weglässt.",
+      intro:
+        "Wähle im Chat ein unzensiertes Modell und stell die Frage, die du sonst weglässt. Dein Gratisguthaben ist schon auf deinem Konto.",
+      cta: "Chat öffnen",
+    },
     greeting: "Hallo,",
     greetingNamed: "Hallo {{name}},",
     signoff: "Dein unbottled.ai-Team",

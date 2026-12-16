@@ -2,6 +2,7 @@ export const translations = {
   tag: "Lifecycle",
   enums: {
     journey: {
+      unpaidSignup: "Unpaid signup",
       firstChat: "Signed up, never chatted",
       outOfCredits: "Free credits used up",
       whatsNew: "Quiet for 7 days",
@@ -27,6 +28,9 @@ export const translations = {
       sent: "Sent",
     },
     template: {
+      signupDay7: "Get a sharper answer",
+      signupDay3: "Same prompt, different model",
+      signupDay1: "Ask it uncensored",
       firstChatPrompts: "First chat: three prompts",
       firstChatSkills: "First chat: let a skill start",
       outOfCredits: "Out of credits: refill date",
@@ -67,6 +71,27 @@ export const translations = {
     },
   },
   emails: {
+    signupDay7: {
+      subject: "Get a sharper answer",
+      preview: "Pick up a chat and push back.",
+      intro:
+        "Open a chat you started. Ask: “What did you leave out, and what would change your answer?” Try it with an uncensored model.",
+      cta: "Open my chats",
+    },
+    signupDay3: {
+      subject: "Same prompt, different model",
+      preview: "Compare two answers in one chat.",
+      intro:
+        "Ask an uncensored model: “Make the strongest case against my idea.” Switch models in the same chat and send the same prompt. See what each one catches.",
+      cta: "Compare models",
+    },
+    signupDay1: {
+      subject: "Ask it uncensored",
+      preview: "Try one question you usually leave out.",
+      intro:
+        "Open the model picker, choose an uncensored model and ask the question you usually leave out. Free credits are already in your account.",
+      cta: "Open chat",
+    },
     greeting: "Hi,",
     greetingNamed: "Hi {{name}},",
     signoff: "The unbottled.ai team",

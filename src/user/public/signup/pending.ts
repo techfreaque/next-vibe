@@ -979,8 +979,8 @@ export async function consumeSignupChallenge(
           AND NOT EXISTS (SELECT 1 FROM ${users} WHERE ${caseFoldedEmailSql()} = ${address})
         RETURNING *
       ), account AS (
-        INSERT INTO ${users} (id,email,password,private_name,public_name,locale,email_verified,email_verification_deferred_for,marketing_consent)
-        SELECT ${userId}::uuid,email,password_hash,private_name,public_name,locale,${!deferVerification},CASE WHEN ${deferVerification} THEN lower(email) END,subscribe_to_newsletter
+        INSERT INTO ${users} (id,email,password,private_name,public_name,locale,signup_locale,email_verified,email_verification_deferred_for,marketing_consent)
+        SELECT ${userId}::uuid,email,password_hash,private_name,public_name,locale,locale,${!deferVerification},CASE WHEN ${deferVerification} THEN lower(email) END,subscribe_to_newsletter
         FROM consumed RETURNING id
       ), role AS (
         INSERT INTO ${userRoles} (user_id,role) SELECT id,${UserRole.CUSTOMER} FROM account

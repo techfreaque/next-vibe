@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   tag: "Cycle de vie",
   enums: {
     journey: {
+      unpaidSignup: "Inscription sans paiement",
       firstChat: "Inscrit, aucune discussion",
       outOfCredits: "Crédits gratuits épuisés",
       whatsNew: "Inactif depuis 7 jours",
@@ -29,6 +30,9 @@ export const translations: typeof enTranslations = {
       sent: "Envoyé",
     },
     template: {
+      signupDay7: "Demande une réponse plus précise",
+      signupDay3: "Même question, autre modèle",
+      signupDay1: "Pose ta question sans censure",
       firstChatPrompts: "Première discussion : trois prompts",
       firstChatSkills: "Premier chat : un skill démarre",
       outOfCredits: "Crédits épuisés : formules",
@@ -69,6 +73,27 @@ export const translations: typeof enTranslations = {
     },
   },
   emails: {
+    signupDay7: {
+      subject: "Demande une réponse plus précise",
+      preview: "Reprends une conversation et pose une autre question.",
+      intro:
+        "Rouvre une conversation et demande : « Qu’as-tu laissé de côté ? Qu’est-ce qui changerait ta réponse ? » Essaie avec un modèle sans censure.",
+      cta: "Ouvrir mes chats",
+    },
+    signupDay3: {
+      subject: "Même question, autre modèle",
+      preview: "Compare deux réponses dans un seul chat.",
+      intro:
+        "Demande à un modèle sans censure : « Quel est le meilleur argument contre mon idée ? » Change de modèle dans le même chat et repose la question. Regarde ce que chacun relève.",
+      cta: "Comparer les modèles",
+    },
+    signupDay1: {
+      subject: "Pose ta question sans censure",
+      preview: "Essaie une question que tu gardes d’habitude pour toi.",
+      intro:
+        "Choisis un modèle sans censure et pose la question que tu gardes d’habitude pour toi. Tes crédits gratuits sont déjà sur ton compte.",
+      cta: "Ouvrir le chat",
+    },
     greeting: "Bonjour,",
     greetingNamed: "Bonjour {{name}},",
     signoff: "L'équipe unbottled.ai",

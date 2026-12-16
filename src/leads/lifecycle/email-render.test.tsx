@@ -7,6 +7,7 @@
 import { Buffer } from "node:buffer";
 
 import { expect, test } from "bun:test";
+import { LanguagesArr } from "next-vibe/core/i18n/core/config";
 
 import { renderLifecycleEmail } from "./emails";
 import type { LifecycleTemplateValue } from "./enum";
@@ -16,6 +17,9 @@ import { scopedTranslation } from "./i18n";
 const BASE_URL = "https://unbottled.ai";
 const NOW = new Date("2026-11-27T12:00:00Z");
 const TEMPLATES: (typeof LifecycleTemplateValue)[] = [
+  LifecycleTemplate.SIGNUP_DAY_1,
+  LifecycleTemplate.SIGNUP_DAY_3,
+  LifecycleTemplate.SIGNUP_DAY_7,
   LifecycleTemplate.FIRST_CHAT_PROMPTS,
   LifecycleTemplate.FIRST_CHAT_SKILLS,
   LifecycleTemplate.OUT_OF_CREDITS,
@@ -68,5 +72,30 @@ test.each(TEMPLATES)("%s renders in the branded template", async (template) => {
   } else {
     expect(mail.unsubscribeUrl).toContain("/story/newsletter/unsubscribe/");
     expect(html).toContain("unsubscribe");
+  }
+});
+
+test.each(LanguagesArr)("signup series renders all three localized emails in %s", async (language) => {
+  const locale = `${language}-GLOBAL` as const;
+  const { t } = scopedTranslation.scopedT(locale);
+  const { t: en } = scopedTranslation.scopedT("en-US");
+  for (const [template, key] of [
+    [LifecycleTemplate.SIGNUP_DAY_1, "signupDay1"],
+    [LifecycleTemplate.SIGNUP_DAY_3, "signupDay3"],
+    [LifecycleTemplate.SIGNUP_DAY_7, "signupDay7"],
+  ] as const) {
+    const mail = await renderLifecycleEmail({
+      template, locale, now: NOW, baseUrl: BASE_URL,
+      email: "alex@example.invalid", name: "Alex", userId: null, leadId: null,
+      lastActiveAt: null, marketingOk: false,
+    });
+    expect(mail.subject).toBe(t(`emails.${key}.subject`));
+    if (language !== "en") {
+      expect(mail.subject).not.toBe(en(`emails.${key}.subject`));
+    }
+    expect(mail.text).toContain(t(`emails.${key}.intro`));
+    expect(mail.text).not.toContain("—");
+    expect(mail.unsubscribeUrl).toContain(`/${locale}/story/newsletter/unsubscribe/`);
+    expect(mail.ctaUrl).toBe(`${BASE_URL}/${locale}/threads`);
   }
 });

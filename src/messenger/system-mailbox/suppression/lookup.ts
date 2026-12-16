@@ -40,3 +40,26 @@ export async function lookupSystemMailboxSuppression(
     .limit(1);
   return policy?.blocked ?? null;
 }
+
+/** Batch lookup for callers processing a cohort. */
+export async function listSystemMailboxSuppressedEmails(
+  emails: readonly string[],
+): Promise<Set<string>> {
+  if (emails.length === 0) {
+    return new Set();
+  }
+  const digestsByEmail = new Map(
+    emails.map((email) => [email, suppressionRuleDigests(email)]),
+  );
+  const digests = [...new Set([...digestsByEmail.values()].flat())];
+  const rows = await db
+    .select({ digest: systemMailboxSuppressionRules.digest })
+    .from(systemMailboxSuppressionRules)
+    .where(inArray(systemMailboxSuppressionRules.digest, digests));
+  const hits = new Set(rows.map((row) => row.digest));
+  return new Set(
+    emails.filter((email) =>
+      digestsByEmail.get(email)?.some((digest) => hits.has(digest)),
+    ),
+  );
+}

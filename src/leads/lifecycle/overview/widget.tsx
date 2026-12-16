@@ -37,6 +37,7 @@ function journeyLabel(
   journey: typeof LifecycleJourneyValue,
 ): string {
   const labels: Record<typeof LifecycleJourneyValue, () => string> = {
+    [LifecycleJourney.UNPAID_SIGNUP]: () => t("enums.journey.unpaidSignup"),
     [LifecycleJourney.FIRST_CHAT]: () => t("enums.journey.firstChat"),
     [LifecycleJourney.OUT_OF_CREDITS]: () => t("enums.journey.outOfCredits"),
     [LifecycleJourney.WHATS_NEW]: () => t("enums.journey.whatsNew"),

@@ -36,6 +36,7 @@ import {
   LifecycleEnrollmentStatus,
   LifecycleEnrollmentStatusDB,
   LifecycleExitReasonDB,
+  LifecycleJourney,
   LifecycleJourneyDB,
   LifecycleSendStatus,
   LifecycleSendStatusDB,
@@ -87,6 +88,11 @@ export const lifecycleEnrollments = pgTable(
       .on(table.email)
       .where(
         sql`${table.status} = ${sql.raw(`'${LifecycleEnrollmentStatus.ACTIVE}'`)}`,
+      ),
+    uniqueIndex("uq_lifecycle_unpaid_signup_user")
+      .on(table.userId)
+      .where(
+        sql`${table.journey} = ${sql.raw(`'${LifecycleJourney.UNPAID_SIGNUP}'`)}`,
       ),
     index("idx_lifecycle_enrollment_due").on(table.status, table.nextDueAt),
     index("idx_lifecycle_enrollment_user").on(table.userId),

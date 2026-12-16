@@ -57,7 +57,7 @@ it("claims an unowned visitor lead and creates a distinct lead when another sign
   await pg.exec(`
     CREATE TABLE users (
       id uuid PRIMARY KEY, email text UNIQUE, password text, private_name text,
-      public_name text, locale text, email_verified bool,
+      public_name text, locale text, signup_locale text, email_verified bool,
       email_verification_deferred_for text, marketing_consent bool
     );
     CREATE TABLE leads (
@@ -125,6 +125,11 @@ it("claims an unowned visitor lead and creates a distinct lead when another sign
   };
 
   const first = await confirm("first@example.test");
+  const account = await pg.query<{ signup_locale: string }>(
+    "SELECT signup_locale FROM users WHERE id = $1",
+    [first.userId],
+  );
+  expect(account.rows[0]?.signup_locale).toBe(defaultLocale);
   expect(pendingStatus(first.pending, t, "link").message).toBe(
     t("confirmation.linkSent"),
   );

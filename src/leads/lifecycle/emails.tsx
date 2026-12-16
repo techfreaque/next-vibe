@@ -305,6 +305,26 @@ function buildCopy(
     path: `mailto:${contactClientRepository.getSupportEmail(locale)}`,
   });
   switch (template) {
+    case LifecycleTemplate.SIGNUP_DAY_1:
+    case LifecycleTemplate.SIGNUP_DAY_3:
+    case LifecycleTemplate.SIGNUP_DAY_7: {
+      const key =
+        template === LifecycleTemplate.SIGNUP_DAY_1
+          ? "signupDay1"
+          : template === LifecycleTemplate.SIGNUP_DAY_3
+            ? "signupDay3"
+            : "signupDay7";
+      return {
+        subject: t(`emails.${key}.subject`),
+        preview: t(`emails.${key}.preview`),
+        intro: t(`emails.${key}.intro`),
+        items: [],
+        body: "",
+        cta: { text: t(`emails.${key}.cta`), path: PATH.chat },
+        secondaryCta: null,
+        ps: null,
+      };
+    }
     case LifecycleTemplate.FIRST_CHAT_PROMPTS:
       return {
         subject: t("emails.firstChatPrompts.subject", p),
@@ -599,6 +619,9 @@ type FooterKind = "account" | "marketing" | "billing";
  * unsubscribe line; billing notices carry no opt-out (they are not optional).
  */
 const FOOTER_KIND: Record<typeof LifecycleTemplateValue, FooterKind> = {
+  [LifecycleTemplate.SIGNUP_DAY_1]: "account",
+  [LifecycleTemplate.SIGNUP_DAY_3]: "account",
+  [LifecycleTemplate.SIGNUP_DAY_7]: "account",
   [LifecycleTemplate.PAYMENT_FAILED]: "billing",
   [LifecycleTemplate.FIRST_CHAT_PROMPTS]: "account",
   [LifecycleTemplate.FIRST_CHAT_SKILLS]: "account",

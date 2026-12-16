@@ -1,0 +1,2 @@
+ALTER TABLE "users" ADD COLUMN "signup_locale" text;--> statement-breakpoint
+CREATE UNIQUE INDEX "uq_lifecycle_unpaid_signup_user" ON "lifecycle_enrollments" USING btree ("user_id") WHERE "lifecycle_enrollments"."journey" = 'enums.journey.unpaidSignup';

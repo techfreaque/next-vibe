@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   tag: "Siklus hidup",
   enums: {
     journey: {
+      unpaidSignup: "Pendaftaran tanpa pembayaran",
       firstChat: "Sudah daftar, belum pernah mengobrol",
       outOfCredits: "Kredit gratis habis",
       whatsNew: "Tidak aktif selama 7 hari",
@@ -29,6 +30,9 @@ export const translations: typeof enTranslations = {
       sent: "Terkirim",
     },
     template: {
+      signupDay7: "Minta jawaban yang lebih tajam",
+      signupDay3: "Pertanyaan sama, model berbeda",
+      signupDay1: "Tanya tanpa sensor",
       firstChatPrompts: "Obrolan pertama: tiga prompt",
       firstChatSkills: "Obrolan pertama: mulai dengan skill",
       outOfCredits: "Kredit habis: tanggal isi ulang",
@@ -69,6 +73,27 @@ export const translations: typeof enTranslations = {
     },
   },
   emails: {
+    signupDay7: {
+      subject: "Minta jawaban yang lebih tajam",
+      preview: "Buka chat lama dan uji jawabannya.",
+      intro:
+        "Buka salah satu chat kamu dan tanya: “Apa yang kamu lewatkan? Apa yang bisa mengubah jawabanmu?” Coba dengan model tanpa sensor.",
+      cta: "Buka chat saya",
+    },
+    signupDay3: {
+      subject: "Pertanyaan sama, model berbeda",
+      preview: "Bandingkan dua jawaban dalam satu chat.",
+      intro:
+        "Tanya model tanpa sensor: “Apa argumen terkuat yang menentang ideku?” Ganti model di chat yang sama dan ulangi pertanyaannya. Lihat apa yang ditangkap masing-masing model.",
+      cta: "Bandingkan model",
+    },
+    signupDay1: {
+      subject: "Tanya tanpa sensor",
+      preview: "Coba ajukan pertanyaan yang biasanya kamu simpan sendiri.",
+      intro:
+        "Pilih model tanpa sensor, lalu ajukan pertanyaan yang biasanya kamu simpan sendiri. Kredit gratis sudah ada di akunmu.",
+      cta: "Buka chat",
+    },
     greeting: "Halo,",
     greetingNamed: "Halo {{name}},",
     signoff: "Tim unbottled.ai",

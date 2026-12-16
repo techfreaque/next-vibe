@@ -218,3 +218,33 @@ export const lifecycleInviteReminderEmailTemplate = lifecycleTemplate(
     defaultSubject: "emails.inviteReminder.subject",
   },
 );
+
+export const lifecycleSignupDay1EmailTemplate = lifecycleTemplate(
+  LifecycleTemplate.SIGNUP_DAY_1,
+  {
+    id: "lifecycle-signup-day-1",
+    name: "enums.template.signupDay1",
+    description: "emails.signupDay1.preview",
+    defaultSubject: "emails.signupDay1.subject",
+  },
+);
+
+export const lifecycleSignupDay3EmailTemplate = lifecycleTemplate(
+  LifecycleTemplate.SIGNUP_DAY_3,
+  {
+    id: "lifecycle-signup-day-3",
+    name: "enums.template.signupDay3",
+    description: "emails.signupDay3.preview",
+    defaultSubject: "emails.signupDay3.subject",
+  },
+);
+
+export const lifecycleSignupDay7EmailTemplate = lifecycleTemplate(
+  LifecycleTemplate.SIGNUP_DAY_7,
+  {
+    id: "lifecycle-signup-day-7",
+    name: "enums.template.signupDay7",
+    description: "emails.signupDay7.preview",
+    defaultSubject: "emails.signupDay7.subject",
+  },
+);
