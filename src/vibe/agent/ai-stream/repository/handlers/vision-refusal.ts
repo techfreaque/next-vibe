@@ -65,7 +65,9 @@ export function detectVisionRefusal(
     trimmed.length < REFUSAL_MAX_LENGTH &&
     REFUSAL_REPLY_PATTERN.test(trimmed)
   ) {
-    return `model refused: ${trimmed.slice(0, 160)}`;
+    // The reply can quote the user's private prompt, while the reason is
+    // persisted in error logs and the calling tool's result.
+    return "model refused to describe the media";
   }
   const opening = trimmed.slice(0, MISSING_MEDIA_SCAN_LENGTH);
   if (MISSING_MEDIA_PATTERNS.some((pattern) => pattern.test(opening))) {

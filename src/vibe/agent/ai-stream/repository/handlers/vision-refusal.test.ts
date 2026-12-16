@@ -33,6 +33,13 @@ describe("detectVisionRefusal", () => {
     }
   });
 
+  test("does not copy private prompt excerpts into a persisted refusal reason", () => {
+    expect(detectVisionRefusal(
+      "I cannot describe this image from the private draft called Cedar House.",
+      "stop",
+    )).toBe("model refused to describe the media");
+  });
+
   test("a long description that opens like a refusal is kept", () => {
     const long = `I can't make out the small print, but ${"the scene shows a crowded street at dusk. ".repeat(20)}`;
     expect(detectVisionRefusal(long, "stop")).toBeNull();

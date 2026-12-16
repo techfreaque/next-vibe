@@ -26,6 +26,7 @@ import {
   type ModelOptionTokenBased,
 } from "../../../models/models";
 import type { FixtureDownloadEvidence } from "../../../shared/fixture-download";
+import { extractLanguageModelRequestId } from "../../../shared/provider-job-id";
 import {
   activeProviderAccountHold,
   isRouteStalled,
@@ -55,6 +56,7 @@ type VisionFailureAttempt = {
   outcome: "unusable-output" | "moderation" | "deadline" | "provider-error";
   finishReason?: VisionGenerateResult["finishReason"];
   outputEmpty?: boolean;
+  requestId?: string;
   upstreamStatus?: number;
   upstreamRetryable?: boolean;
   errorName?: string;
@@ -268,12 +270,17 @@ export async function describeWithVisionFallback<
         return { ok: true, model: current, result, text };
       }
       reason = refusal;
-      failedAttempts.push({
+      const requestId = extractLanguageModelRequestId(
+        result.response,
+        result.providerMetadata,
+      )?.match(/^[a-z0-9_.:-]{1,160}$/i)?.[0];
+      const refusedAttempt = {
         ...attemptRoute,
-        outcome: "unusable-output",
         finishReason: result.finishReason,
         outputEmpty: text.length === 0,
-      });
+        ...(requestId ? { requestId } : {}),
+      };
+      failedAttempts.push({ ...refusedAttempt, outcome: "unusable-output" });
       const refusedRow: PendingPrimaryFailure = {
         message: `${logTag} Vision model refused`,
         metadata: {
@@ -283,9 +290,8 @@ export async function describeWithVisionFallback<
           reason,
           ...mediaContext,
           visionAttempt: {
-            ...attemptRoute,
+            ...refusedAttempt,
             elapsedMs: Date.now() - startedAt,
-            outputEmpty: text.length === 0,
             mediaDownload: readMediaDownload?.(),
           },
         },
