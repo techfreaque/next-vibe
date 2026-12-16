@@ -30,7 +30,6 @@ PUBLIC_IMAGE = re.compile(
 ROOT_PUBLIC_ASSETS = ("favicon.ico", "favicon.svg", "logo.png", "og-image.jpg")
 RETENTION_SECONDS = 7 * 24 * 60 * 60
 RELEASE_KEEP = 10
-RELEASE_MAX_AGE = 3 * 24 * 60 * 60
 REVISION = re.compile(r"[a-f0-9]{40}")
 
 
@@ -186,7 +185,7 @@ def expire_assets(cache, cutoff):
 
 
 def expire_releases(releases, now, protected):
-    """Keep the newest releases and every release staged in the last three days."""
+    """Keep exact-release chunks for the same window as the shared assets."""
     staged = []
     for release in releases.iterdir():
         if not REVISION.fullmatch(release.name) or release.is_symlink() or not release.is_dir():
@@ -197,7 +196,7 @@ def expire_releases(releases, now, protected):
         staged.append((release.stat().st_mtime, release))
     staged.sort(reverse=True)
     for mtime, release in staged[RELEASE_KEEP:]:
-        if release.name not in protected and mtime < now - RELEASE_MAX_AGE:
+        if release.name not in protected and mtime < now - RETENTION_SECONDS:
             shutil.rmtree(release)
 
 

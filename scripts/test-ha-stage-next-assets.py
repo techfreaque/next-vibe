@@ -226,14 +226,19 @@ class ReleaseAssetsTest(unittest.TestCase):
             (releases / "unmanaged").mkdir()
             for index, name in enumerate(names[:11]):
                 os.utime(releases / name, (now - index, now - index))
+            # A restored tab requested an exact-release chunk at this age
+            # during a period with more than ten staged releases.
+            previous_release_at = now - (3 * 86400 + 4 * 3600)
+            os.utime(releases / names[11], (previous_release_at, previous_release_at))
             assets.expire_releases(releases, now, {names[13]})
-            kept = set(names[:11] + [names[13]]) | {"unmanaged", "f" * 40}
+            kept = set(names[:12] + [names[13]]) | {"unmanaged", "f" * 40}
             self.assertEqual({entry.name for entry in releases.iterdir()}, kept)
             self.assertTrue((outside / "keep").is_file())
             for name in kept & set(names):
                 self.assertTrue((releases / name / "_next" / "static" / NEW_CHUNK).is_file())
-            assets.expire_releases(releases, now + 4 * 86400, {names[13]})
+            assets.expire_releases(releases, now + 8 * 86400, {names[13]})
             self.assertFalse((releases / names[10]).exists())
+            self.assertFalse((releases / names[11]).exists())
             self.assertTrue((releases / names[13]).is_dir())
 
 
