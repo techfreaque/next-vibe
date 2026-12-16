@@ -95,7 +95,7 @@ export const translations: typeof enTranslations = {
           "File lebih besar dari {{limit}} MB. Gunakan potongan yang lebih kecil atau tautan unduhan yang sudah difilter.",
         notPublic: "Hanya alamat http(s) publik yang bisa diunduh.",
         robots:
-          "robots.txt situs ini tidak mengizinkan unduhan otomatis untuk file ini. Gunakan sumber lain.",
+          "File robots.txt situs ini memblokir pengunduhan otomatis untuk file ini. Gunakan sumber publik yang mengizinkan akses otomatis, atau lampirkan salinan yang boleh Anda bagikan.",
         httpStatus:
           "Situs membalas HTTP {{status}} untuk file ini. Periksa tautan atau gunakan sumber lain.",
         failed: "File gagal diunduh. Periksa tautan atau coba lagi nanti.",
@@ -119,7 +119,7 @@ export const translations: typeof enTranslations = {
       hostedBrowserHint:
         "Coba buka halaman tersebut melalui browser di [instans yang Anda kelola sendiri]({{url}}).",
       robotsDisallowed:
-        "File robots.txt situs ini memblokir pengambilan otomatis URL ini. Pilih sumber publik lain.",
+        "File robots.txt situs ini memblokir pengambilan otomatis URL ini. Gunakan sumber publik yang mengizinkan akses otomatis, atau lampirkan salinan yang boleh Anda bagikan.",
       robotsUnavailable:
         "File robots.txt situs tidak dapat dibaca, jadi halaman tidak diminta. Coba lagi nanti atau pilih sumber publik lain.",
       directUnsupportedContent:

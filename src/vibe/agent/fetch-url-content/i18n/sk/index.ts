@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
           "Súbor má viac ako {{limit}} MB. Použi menší výrez alebo filtrovaný odkaz na stiahnutie.",
         notPublic: "Sťahovať sa dá len z verejných adries http(s).",
         robots:
-          "Súbor robots.txt tejto stránky nepovoľuje automatické sťahovanie tohto súboru. Použi iný zdroj.",
+          "Súbor robots.txt tejto stránky blokuje automatické sťahovanie tohto súboru. Použi verejný zdroj, ktorý povoľuje automatický prístup, alebo prilož kópiu, ktorú smieš zdieľať.",
         httpStatus:
           "Stránka pre tento súbor vrátila HTTP {{status}}. Skontroluj odkaz alebo použi iný zdroj.",
         failed:
@@ -118,7 +118,7 @@ export const translations: typeof enTranslations = {
       hostedBrowserHint:
         "Skús stránku otvoriť v prehliadači [vlastnej inštancie]({{url}}).",
       robotsDisallowed:
-        "Súbor robots.txt tejto stránky blokuje automatické načítanie tejto adresy URL. Vyberte iný verejný zdroj.",
+        "Súbor robots.txt tejto stránky blokuje automatické načítanie tejto adresy URL. Použi verejný zdroj, ktorý povoľuje automatický prístup, alebo prilož kópiu, ktorú smieš zdieľať.",
       robotsUnavailable:
         "Súbor robots.txt tejto stránky sa nepodarilo prečítať, preto sa stránka nevyžiadala. Skús to neskôr alebo si vyber iný verejný zdroj.",
       directUnsupportedContent:

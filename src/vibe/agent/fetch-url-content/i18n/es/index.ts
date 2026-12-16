@@ -94,7 +94,7 @@ export const translations: typeof enTranslations = {
           "El archivo ocupa más de {{limit}} MB. Usa un extracto más pequeño o un enlace de descarga filtrado.",
         notPublic: "Solo se pueden descargar direcciones http(s) públicas.",
         robots:
-          "El robots.txt del sitio no permite descargas automáticas de este archivo. Usa otra fuente.",
+          "El archivo robots.txt del sitio bloquea la descarga automática de este archivo. Usa una fuente pública que permita el acceso automatizado o adjunta una copia que tengas permiso para compartir.",
         httpStatus:
           "El sitio respondió HTTP {{status}} para este archivo. Revisa el enlace o usa otra fuente.",
         failed:
@@ -120,7 +120,7 @@ export const translations: typeof enTranslations = {
       hostedBrowserHint:
         "Prueba a abrir la página con el navegador de [tu propia instancia]({{url}}).",
       robotsDisallowed:
-        "El archivo robots.txt de este sitio bloquea el acceso automatizado a esta URL. Elige otra fuente pública.",
+        "El archivo robots.txt de este sitio bloquea el acceso automatizado a esta URL. Usa una fuente pública que permita el acceso automatizado o adjunta una copia que tengas permiso para compartir.",
       robotsUnavailable:
         "No se pudo leer el archivo robots.txt del sitio, así que no se solicitó la página. Inténtalo más tarde o elige otra fuente pública.",
       directUnsupportedContent:

@@ -91,7 +91,7 @@ export const translations = {
           "The file is larger than {{limit}} MB. Use a smaller extract or a filtered download link.",
         notPublic: "Only public http(s) addresses can be downloaded.",
         robots:
-          "The site's robots.txt does not allow automated downloads of this file. Use another source.",
+          "The site's robots.txt blocks automated downloads of this file. Use a public source that allows automated access, or attach a copy you’re allowed to share.",
         httpStatus:
           "The site answered HTTP {{status}} for this file. Check the link or use another source.",
         failed:
@@ -117,7 +117,7 @@ export const translations = {
       hostedBrowserHint:
         "You can try opening the page in the browser on [your self-hosted instance]({{url}}).",
       robotsDisallowed:
-        "This site's robots.txt blocks automated retrieval of this URL. Choose another public source.",
+        "This site's robots.txt blocks automated retrieval of this URL. Use a public source that allows automated access, or attach a copy you’re allowed to share.",
       robotsUnavailable:
         "The site's robots.txt could not be read, so the page was not requested. Try again later or choose another public source.",
       directUnsupportedContent:
