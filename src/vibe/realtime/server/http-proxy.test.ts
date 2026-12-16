@@ -702,6 +702,7 @@ it("suspends the listener idle timer only while a request body is read", async (
 });
 
 it("keeps all v1 inference formats and image generation open for a silent provider without replaying the POST", async () => {
+  const nativeFetch = spyOn(globalThis, "fetch");
   const requests: string[] = [];
   const renderer = Bun.serve({
     port: 0,
@@ -773,7 +774,18 @@ it("keeps all v1 inference formats and image generation open for a silent provid
     );
     expect(replies[paths.length]?.status).toBe("rejected");
     expect(requests.toSorted()).toEqual([...paths, "/api/en-US/upload"].sort());
+    for (const path of paths) {
+      expect(nativeFetch).toHaveBeenCalledWith(
+        `http://127.0.0.1:${renderer.port}${path}`,
+        expect.objectContaining({ method: "POST", timeout: false }),
+      );
+    }
+    expect(nativeFetch).toHaveBeenCalledWith(
+      `http://127.0.0.1:${renderer.port}/api/en-US/upload`,
+      expect.objectContaining({ method: "POST", timeout: undefined }),
+    );
   } finally {
+    nativeFetch.mockRestore();
     await proxy.stop(true);
     await renderer.stop(true);
   }

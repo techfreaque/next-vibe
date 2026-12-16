@@ -936,6 +936,9 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
         // Fresh connection per request: same stale keep-alive reasoning as the
         // Node pipe (`agent: false`).
         keepalive: false,
+        // Silent inference already uses the caller and renderer connection
+        // for its lifetime. Bun's native fetch has a separate idle timeout.
+        timeout: a.timeoutMs === undefined ? false : undefined,
         signal: controller.signal,
       },
     );
