@@ -124,7 +124,7 @@ export function ThreadExportWidget(): JSX.Element {
 
 export type ThreadExportFormat = "json" | "markdown";
 
-export async function downloadThreadExport(params: {
+async function downloadThreadExport(params: {
   threadId: string;
   rootFolderId: DefaultFolderId;
   format: ThreadExportFormat;
