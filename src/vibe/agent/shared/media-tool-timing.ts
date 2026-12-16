@@ -21,6 +21,8 @@ export type MediaProviderAttempt = {
     failedPollCount: number;
     initialEtaSeconds: number | null;
     providerGenerationTime: number | null;
+    lastPollRequestId?: string;
+    deliveryRequestId?: string;
   };
 };
 

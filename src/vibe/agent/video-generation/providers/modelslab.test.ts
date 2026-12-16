@@ -348,12 +348,17 @@ describe("generateVideoWithModelsLab staging and submit failures", () => {
         }
         if (url === VIDEO) {
           downloads++;
-          return new Response(downloads === 1 ? null : bytes);
+          return new Response(downloads === 1 ? null : bytes, {
+            headers: { "cf-ray": `fixture-delivery-${downloads}` },
+          });
         }
         if (url === fetchUrl) {
           return Response.json(
-            { status, output: status === "success" ? [VIDEO] : [] },
-            { headers: replayHeaders },
+            {
+              status,
+              ...(status === "success" ? { output: [VIDEO], generationTime: 9.5 } : {}),
+            },
+            { headers: { ...replayHeaders, "x-request-id": "fixture-poll-timing" } },
           );
         }
         return Response.json(
@@ -387,6 +392,9 @@ describe("generateVideoWithModelsLab staging and submit failures", () => {
           initialEtaSeconds: 3,
           pollCount: expect.any(Number),
           failedPollCount: 0,
+          providerGenerationTime: status === "success" ? 9.5 : null,
+          lastPollRequestId: "fixture-poll-timing",
+          deliveryRequestId: "fixture-delivery-2",
         }),
       });
       expect(downloads).toBe(2);

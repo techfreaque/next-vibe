@@ -642,6 +642,7 @@ export async function generateVideoWithModelsLab(params: {
     );
     jobTiming.submitMs = Math.round(performance.now() - submitStartedAt);
     jobTiming.initialEtaSeconds = result.eta ?? null;
+    jobTiming.providerGenerationTime = result.generationTime ?? null;
     const providerJobId = extractModelsLabJobId(
       result.id,
       result.fetch_result,
@@ -667,6 +668,7 @@ export async function generateVideoWithModelsLab(params: {
         downloadRequestId = modelsLabRequestId(response);
         const download = await readDeliveredMedia(response);
         if (download.delivered) {
+          jobTiming.deliveryRequestId = downloadRequestId ?? undefined;
           return download.buffer;
         }
         downloadEvidence.failure = download.reason;
@@ -762,6 +764,8 @@ export async function generateVideoWithModelsLab(params: {
           performance.now() - pollRequestStartedAt,
         );
         jobTiming.pollCount++;
+        jobTiming.lastPollRequestId =
+          modelsLabRequestId(pollResponse) ?? undefined;
         lastResponse = pollResponse;
 
         if (!pollResponse.ok) {
@@ -777,6 +781,8 @@ export async function generateVideoWithModelsLab(params: {
         const pollResult = modelsLabVideoResponseSchema.parse(
           await pollResponse.json(),
         );
+        jobTiming.providerGenerationTime =
+          pollResult.generationTime ?? jobTiming.providerGenerationTime;
         const resolvedJobId = extractModelsLabJobId(
           pollResult.id,
           pollResult.fetch_result,
@@ -964,7 +970,7 @@ export async function generateVideoWithModelsLab(params: {
         },
         supplierDeliveryEvidence: {
           submitRequestId: modelsLabRequestId(submitResponse),
-          lastPollRequestId: modelsLabRequestId(lastResponse),
+          lastPollRequestId: jobTiming.lastPollRequestId ?? null,
           lastFutureProbeRequestId,
           downloadRequestId,
           firstCompletedPoll,
