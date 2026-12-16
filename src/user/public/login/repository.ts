@@ -268,7 +268,9 @@ export class LoginRepository {
             {
               expired,
               mailAccepted: originalMailAccepted,
+              hasMailMessageId: Boolean(pending.messageId),
               bounced: pending.bounced,
+              bounceReason: pending.bounceReason,
               deliveryFailed: pending.deliveryFailed,
             },
           );
@@ -331,6 +333,14 @@ export class LoginRepository {
           {
             mailAccepted,
             challengeRotated: issued.success,
+            ...(issued.success
+              ? {
+                  hasMailMessageId: Boolean(issued.data.messageId),
+                  bounced: issued.data.bounced,
+                  bounceReason: issued.data.bounceReason,
+                  deliveryFailed: issued.data.deliveryFailed,
+                }
+              : {}),
             ...(autoResendExpired ? { autoResentExpired: true } : {}),
           },
         );

@@ -79,6 +79,13 @@ it("keeps a failed signup confirmation resend visible at login", async () => {
     if (!failed.success) {
       expect(failed.errorType).toEqual(ErrorResponseTypes.CONFLICT);
       expect(httpFailureSource(failed)?.denialCode).toBe("login-signup-pending-link-delivery-failed");
+      expect(httpFailureSource(failed)?.evidence).toMatchObject({
+        challengeRotated: true,
+        hasMailMessageId: false,
+        bounced: false,
+        bounceReason: null,
+        deliveryFailed: true,
+      });
       expect(hasReportedHttpRefusal(failed)).toBe(false);
     }
     expect(info).not.toHaveBeenCalledWith(
@@ -174,6 +181,14 @@ it("names the bounced confirmation address at login and counts only mailbox boun
       expect(policyResult.message).toBe(
         signupT(SignupBounceReason.POLICY, { email: policy }),
       );
+      expect(httpFailureSource(policyResult)?.evidence).toEqual({
+        expired: true,
+        mailAccepted: false,
+        hasMailMessageId: true,
+        bounced: true,
+        bounceReason: SignupBounceReason.POLICY,
+        deliveryFailed: false,
+      });
       expect(hasReportedHttpRefusal(policyResult)).toBe(false);
     }
   } finally {
