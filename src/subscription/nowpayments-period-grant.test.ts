@@ -15,7 +15,11 @@
  */
 
 import { and, eq, gt, sql } from "drizzle-orm";
-import { success } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  fail,
+  success,
+} from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { pgliteReady } from "next-vibe/database/client";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -30,6 +34,7 @@ import { CreditTransactionType } from "../credits/enum";
 import { scopedTranslation as creditsScopedTranslation } from "../credits/i18n";
 import { CreditRepository } from "../credits/repository";
 import { EmailSendingRepository } from "../messenger/providers/email/smtp-client/email-sending/repository";
+import { scopedTranslation as mailScopedTranslation } from "../messenger/providers/email/smtp-client/i18n";
 import { paymentInvoices, paymentTransactions } from "../payment/db";
 import {
   CheckoutMode,
@@ -85,6 +90,9 @@ async function withUser(run: (userId: string) => Promise<void>): Promise<void> {
   try {
     await run(userId);
   } finally {
+    // The test subscription has a synthetic provider ID. Remove it locally
+    // before account cleanup can try to cancel it over the provider API.
+    await db.delete(subscriptions).where(eq(subscriptions.userId, userId));
     await deleteTestUser(userId);
   }
 }
@@ -182,6 +190,35 @@ async function spendAllPacks(userId: string): Promise<void> {
 }
 
 describe("NOWPayments subscription period grants", () => {
+  it("records the confirmation template and logs a refused mail without undoing the grant", async () => {
+    const { t } = mailScopedTranslation.scopedT(locale);
+    const send = vi.spyOn(EmailSendingRepository, "sendEmail").mockResolvedValue(
+      fail({
+        message: t("emailSending.email.errors.invalid_locale", {
+          recipient: "fixture@example.test",
+        }),
+        errorType: ErrorResponseTypes.EMAIL_ERROR,
+      }),
+    );
+    const errors = vi.spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = vi.spyOn(logger, "info").mockImplementation(() => undefined);
+    await withUser(async (userId) => {
+      await webhook(await openCheckout(userId));
+      expect(send.mock.calls.map(([params]) => params.templateId)).toContain(
+        "subscription-success",
+      );
+      expect(errors).toHaveBeenCalledWith(
+        "Failed to send subscription confirmation email",
+        { userId, errorType: ErrorResponseTypes.EMAIL_ERROR.errorKey },
+      );
+      expect(info).not.toHaveBeenCalledWith(
+        "SMTP accepted subscription confirmation email",
+        { userId },
+      );
+      expect(await subscriptionGrants(userId)).toEqual([800]);
+    });
+  });
+
   it("webhook then success redirect grants one period once", async () => {
     stubMail();
     await withUser(async (userId) => {

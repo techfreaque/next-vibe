@@ -2100,7 +2100,7 @@ export class SubscriptionRepository {
                 userLocale,
               );
             const tracking = createTrackingContext(userLocale, leadId, userId);
-            await EmailSendingRepository.sendEmail(
+            const confirmation = await EmailSendingRepository.sendEmail(
               {
                 jsx: subscriptionSuccessEmailTemplate.component({
                   props: {
@@ -2124,6 +2124,7 @@ export class SubscriptionRepository {
                     .scopedT(userLocale)
                     .t("appName"),
                 }),
+                templateId: subscriptionSuccessEmailTemplate.meta.id,
                 toEmail: fullUser.email,
                 toName: fullUser.privateName,
                 leadId,
@@ -2133,11 +2134,20 @@ export class SubscriptionRepository {
               userLocale,
             );
 
+            if (confirmation.success) {
+              logger.info("SMTP accepted subscription confirmation email", {
+                userId,
+              });
+            } else {
+              logger.error("Failed to send subscription confirmation email", {
+                userId,
+                errorType: confirmation.errorType.errorKey,
+              });
+            }
+
             if (grant.success) {
               await sendOpsMail();
             }
-
-            logger.info("Sent subscription confirmation emails", { userId });
           }
         }
       } catch (emailError) {

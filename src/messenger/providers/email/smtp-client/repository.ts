@@ -69,6 +69,7 @@ export interface SmtpSendParams {
   toName?: string;
   ccEmail?: string;
   subject: string;
+  templateId?: string;
   html: string;
   text?: string;
   replyTo?: string;
@@ -1071,6 +1072,7 @@ export class SmtpRepository {
             emailCampaignStage: params.selectionCriteria?.emailCampaignStage,
             leadId: params.leadId,
             campaignId: params.campaignId,
+            templateId: params.templateId,
             templateName:
               params.selectionCriteria?.emailJourneyVariant &&
               params.selectionCriteria?.emailCampaignStage
@@ -1243,6 +1245,7 @@ export class SmtpRepository {
       emailCampaignStage: string | null;
       leadId?: string;
       campaignId?: string;
+      templateId?: string;
       templateName?: string;
     },
     logger: EndpointLogger,
@@ -1259,6 +1262,7 @@ export class SmtpRepository {
         type: SmtpRepository.getEmailTypeFromCampaign(emailData.campaignType),
         status: MessageStatus.SENT,
         sentAt: new Date(),
+        templateId: emailData.templateId,
         templateName:
           emailData.templateName ||
           `${emailData.emailJourneyVariant}_${emailData.emailCampaignStage}`,

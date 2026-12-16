@@ -50,6 +50,7 @@ type SendEmailContent =
 type SendEmailParams = SendEmailContent & {
   text?: string;
   subject: string;
+  templateId?: string;
   toEmail: string;
   toName: string;
   ccEmail?: string;
@@ -166,6 +167,7 @@ export class EmailSendingRepository {
           toName: params.toName,
           ccEmail: params.ccEmail,
           subject: params.subject,
+          templateId: params.templateId,
           html: rawHtml,
           text: params.text,
           replyTo:
