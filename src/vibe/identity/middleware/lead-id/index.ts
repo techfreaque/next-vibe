@@ -63,6 +63,7 @@ import {
 } from "../../../realtime/core/proxy-timing";
 import { parseAcceptLanguage } from "../../lead/accept-language";
 import {
+  getLeadDriverFailure,
   guestLeadCheckoutDelayMs,
   GuestLeadDatabaseDeadlineError,
 } from "../../lead/database-deadline";
@@ -256,6 +257,7 @@ export function leadFailureResponse(
       : undefined;
   const databaseDeadline =
     error instanceof GuestLeadDatabaseDeadlineError ? error : undefined;
+  const databaseAttempt = getLeadDriverFailure(error);
   const budgetOverrunMs = Math.round(performance.now() - deadlineMs);
   const elapsedMs = budgetOverrunMs + GUEST_LEAD_DB_BUDGET_MS;
   const overlappingStalls = rendererStallsBetween(Date.now() - elapsedMs);
@@ -282,6 +284,7 @@ export function leadFailureResponse(
       databaseDeadlinePhaseElapsedMs: databaseDeadline?.phaseElapsedMs,
       databaseDeadlinePhaseStartBudgetMs: databaseDeadline?.phaseStartBudgetMs,
       refusalDetail: databaseDeadline?.evidence,
+      databaseAttempt,
       poolTotal: databaseDeadline?.poolTotal,
       poolIdle: databaseDeadline?.poolIdle,
       poolWaiting: databaseDeadline?.poolWaiting,

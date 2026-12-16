@@ -3,6 +3,7 @@ import { Socket } from "node:net";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { Pool, PoolClient } from "pg";
 
+import { databaseFailureDiagnostics } from "../../database/error-diagnostics";
 import { describePgPoolCheckouts } from "../../database/pool";
 import { pgDispatchLogger } from "../../database/recent-dispatches";
 import { GUEST_LEAD_DB_BUDGET_MS } from "../../realtime/core/proxy-timing";
@@ -27,14 +28,58 @@ type CompletedLeadDatabasePhase = {
   elapsedMs: number;
 };
 
+type ConnectionFailure = {
+  at: number;
+  databaseCode?: string;
+  driverFailure?: string;
+};
+
+function describeConnectionFailure(error: Error): ConnectionFailure {
+  const { databaseCode, driverFailure } = databaseFailureDiagnostics(error);
+  return { at: performance.now(), databaseCode, driverFailure };
+}
+
 type LeadDatabaseDeadlineEvidence = {
   completedPhases: CompletedLeadDatabasePhase[];
   backendProcessId: number | null;
   timerOverrunMs: number;
   commitAcknowledgement: "pending" | "not-started";
   checkoutStartedWith: { total: number; idle: number; waiting: number };
+  checkoutAtFailure?: {
+    pending: number;
+    reservedSlots: number;
+    lastConnectFailure?: ReturnType<typeof connectionFailureDuring>;
+  };
+  clientConnectionFailure?: ReturnType<typeof connectionFailureDuring>;
   lookupSocketProgress?: { bytesRead: number; bytesWritten: number };
 };
+
+function connectionFailureDuring(
+  failure: ConnectionFailure | undefined,
+  startedAt: number,
+  observedAt: number,
+):
+  | { ageMs: number; databaseCode?: string; driverFailure?: string }
+  | undefined {
+  if (!failure || failure.at < startedAt) {
+    return undefined;
+  }
+  const { at, ...diagnostics } = failure;
+  return { ...diagnostics, ageMs: Math.round(observedAt - at) };
+}
+
+const leadDriverFailures = new WeakMap<
+  Error,
+  { phase: LeadDatabasePhase; evidence: LeadDatabaseDeadlineEvidence }
+>();
+
+export function getLeadDriverFailure(
+  error: Error,
+):
+  | { phase: LeadDatabasePhase; evidence: LeadDatabaseDeadlineEvidence }
+  | undefined {
+  return leadDriverFailures.get(error);
+}
 
 interface LeadCheckout {
   deadline: number;
@@ -47,6 +92,7 @@ interface LeadCheckoutQueue {
   pending: number;
   reservedSlots?: number;
   waiters: Set<LeadCheckout>;
+  lastConnectFailure?: ConnectionFailure;
 }
 
 declare global {
@@ -159,7 +205,10 @@ function dispatchLeadCheckout(
           }
           return undefined;
         },
-        (error: Error) => takeLiveCheckout(queue)?.reject(error),
+        (error: Error) => {
+          queue.lastConnectFailure = describeConnectionFailure(error);
+          takeLiveCheckout(queue)?.reject(error);
+        },
       )
       .finally(() => {
         queue.pending--;
@@ -264,6 +313,7 @@ async function withBoundedCheckout<T>(
   }
 
   let acquired: PoolClient | undefined;
+  let clientConnectionFailure: ConnectionFailure | undefined;
   let expired = false;
   let phase: LeadDatabasePhase = "checkout";
   let phaseStartedAt = now;
@@ -296,38 +346,67 @@ async function withBoundedCheckout<T>(
       };
     }
   };
-  const deadlineFailure = (): GuestLeadDatabaseDeadlineError => {
-    const observedAt = performance.now();
+  const snapshot = (observedAt: number): LeadDatabaseDeadlineEvidence => {
     const backendProcessId =
       acquired &&
       "processID" in acquired &&
       typeof acquired.processID === "number"
         ? acquired.processID
         : null;
+    const queue = globalThis.__vibeGuestLeadCheckoutQueues?.get(pool);
+    return {
+      completedPhases: [...completedPhases],
+      backendProcessId,
+      timerOverrunMs: Math.max(0, Math.round(observedAt - deadline)),
+      commitAcknowledgement: phase === "commit" ? "pending" : "not-started",
+      checkoutStartedWith,
+      ...(queue && {
+        checkoutAtFailure: {
+          pending: queue.pending,
+          reservedSlots: queue.reservedSlots ?? 0,
+          lastConnectFailure: connectionFailureDuring(
+            queue.lastConnectFailure,
+            now,
+            observedAt,
+          ),
+        },
+      }),
+      clientConnectionFailure: connectionFailureDuring(
+        clientConnectionFailure,
+        now,
+        observedAt,
+      ),
+      // Node-visible socket progress through the deadline. Zero bytes read
+      // does not distinguish an absent response from one still in the kernel.
+      ...(lookupSocketStart && {
+        lookupSocketProgress: {
+          bytesRead:
+            lookupSocketStart.socket.bytesRead - lookupSocketStart.bytesRead,
+          bytesWritten:
+            lookupSocketStart.socket.bytesWritten -
+            lookupSocketStart.bytesWritten,
+        },
+      }),
+    };
+  };
+  const deadlineFailure = (): GuestLeadDatabaseDeadlineError => {
+    const observedAt = performance.now();
     return new GuestLeadDatabaseDeadlineError(
       phase,
       pool,
       Math.round(observedAt - phaseStartedAt),
       Math.max(0, Math.round(deadline - phaseStartedAt)),
-      {
-        completedPhases: [...completedPhases],
-        backendProcessId,
-        timerOverrunMs: Math.max(0, Math.round(observedAt - deadline)),
-        commitAcknowledgement: phase === "commit" ? "pending" : "not-started",
-        checkoutStartedWith,
-        // Node-visible socket progress through the deadline. Zero bytes read
-        // does not distinguish an absent response from one still in the kernel.
-        ...(lookupSocketStart && {
-          lookupSocketProgress: {
-            bytesRead:
-              lookupSocketStart.socket.bytesRead - lookupSocketStart.bytesRead,
-            bytesWritten:
-              lookupSocketStart.socket.bytesWritten -
-              lookupSocketStart.bytesWritten,
-          },
-        }),
-      },
+      snapshot(observedAt),
     );
+  };
+  const recordClientError = (error: Error): void => {
+    clientConnectionFailure = describeConnectionFailure(error);
+  };
+  const recordDriverFailure = (error: Error): void => {
+    leadDriverFailures.set(error, {
+      phase,
+      evidence: snapshot(performance.now()),
+    });
   };
   const isExpired = (): boolean => expired || performance.now() >= deadline;
   const timeout = Promise.withResolvers<never>();
@@ -345,7 +424,14 @@ async function withBoundedCheckout<T>(
   }, deadline - now);
 
   const run = async (): Promise<T> => {
-    const client = await checkoutLeadClient(pool, deadline, checkout.signal);
+    const client = await checkoutLeadClient(
+      pool,
+      deadline,
+      checkout.signal,
+    ).catch((error: Error) => {
+      recordDriverFailure(error);
+      return Promise.reject(error);
+    });
     const checkedOutAt = performance.now();
     recordGuestLeadCheckoutWait(checkedOutAt - now, checkedOutAt);
     if (!client || expired || checkedOutAt >= deadline) {
@@ -354,12 +440,19 @@ async function withBoundedCheckout<T>(
       return Promise.reject(failure);
     }
     acquired = client;
+    client.on("error", recordClientError);
     let reusable = false;
     try {
       const result = await work(client, setPhase, deadline, isExpired);
       reusable = true;
       return result;
+    } catch (error) {
+      if (error instanceof Error) {
+        recordDriverFailure(error);
+      }
+      return Promise.reject(error);
     } finally {
+      client.removeListener("error", recordClientError);
       if (acquired === client) {
         acquired = undefined;
         client.release(!reusable);

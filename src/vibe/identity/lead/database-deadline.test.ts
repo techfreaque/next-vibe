@@ -3,9 +3,10 @@ import { connect, createServer, type Socket } from "node:net";
 
 import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test";
 import { sql } from "drizzle-orm";
-import { Pool } from "pg";
+import { Pool, type PoolClient } from "pg";
 
 import {
+  getLeadDriverFailure,
   GuestLeadDatabaseDeadlineError,
   guestLeadCheckoutDelayMs,
   withLeadDatabaseDeadline,
@@ -33,6 +34,80 @@ describe("guest lead database deadline (local Postgres)", () => {
   });
   beforeAll(async () => {
     await observer.query(`CREATE TABLE ${table} (id integer PRIMARY KEY)`);
+  });
+
+  it("retains the driver's checkout error and the guest queue state", async () => {
+    const pool = new Pool({ connectionString, max: 1 });
+    const error = Object.assign(new Error("Connection terminated"), {
+      code: "57P01",
+    });
+    const connect = spyOn(pool, "connect").mockImplementationOnce(() =>
+      Promise.reject(error),
+    );
+    try {
+      await expect(
+        withLeadLookupDeadline(pool, performance.now() + 1500, () =>
+          Promise.resolve(true),
+        ),
+      ).rejects.toBe(error);
+      expect(getLeadDriverFailure(error)).toMatchObject({
+        phase: "checkout",
+        evidence: {
+          backendProcessId: null,
+          checkoutAtFailure: {
+            lastConnectFailure: {
+              databaseCode: "57P01",
+              driverFailure: "Connection terminated",
+            },
+          },
+        },
+      });
+    } finally {
+      connect.mockRestore();
+      await pool.end();
+    }
+  });
+
+  it("keeps the backend and termination signal when the next query sees a closed client", async () => {
+    const pool = new Pool({ connectionString, max: 1 });
+    const backend = Promise.withResolvers<PoolClient>();
+    pool.once("acquire", backend.resolve);
+    const error = new Error(
+      "Client has encountered a connection error and is not queryable",
+    );
+    try {
+      await expect(
+        withLeadDatabaseDeadline(
+          pool,
+          performance.now() + 1500,
+          async (_db, setStep) => {
+            setStep("link-guest-pool");
+            const client = await backend.promise;
+            client.emit(
+              "error",
+              Object.assign(new Error("private driver message"), {
+                code: "25P03",
+              }),
+            );
+            return Promise.reject(error);
+          },
+        ),
+      ).rejects.toBe(error);
+      const failure = getLeadDriverFailure(error);
+      expect(failure).toMatchObject({
+        phase: "link-guest-pool",
+        evidence: {
+          backendProcessId: expect.any(Number),
+          completedPhases: expect.arrayContaining([
+            { phase: "begin", elapsedMs: expect.any(Number) },
+          ]),
+          clientConnectionFailure: { databaseCode: "25P03" },
+        },
+      });
+      expect(JSON.stringify(failure)).not.toContain("private driver message");
+    } finally {
+      await pool.end();
+    }
   });
 
   it("releases a late checkout without ever starting its work", async () => {
