@@ -764,6 +764,13 @@ describe("attemptBridgeModel (prod uNAuFp 12-15)", () => {
                     inputTokens: { total: 900, noCache: 900, cacheRead: undefined, cacheWrite: undefined },
                     outputTokens: { total: 411, text: 3, reasoning: 408 },
                   },
+                  response: {
+                    headers: {
+                      "x-request-id": "fixture-description",
+                      "cf-ray": "fixture-description-edge",
+                      date: "Wed, 16 Dec 2026 23:15:52 GMT",
+                    },
+                  },
                   warnings: [],
                 };
               },
@@ -882,6 +889,12 @@ describe("attemptBridgeModel (prod uNAuFp 12-15)", () => {
       toolExecutionContext,
     );
     try {
+      const meter: BridgeProviderTimeMeter = {
+        ms: 0,
+        attempts: 0,
+        byProvider: new Map(),
+        providerReceipts: [],
+      };
       const inputs = {
         chatMessageId: null,
         bridgeContext: { skill: null, favorite: null },
@@ -893,11 +906,19 @@ describe("attemptBridgeModel (prod uNAuFp 12-15)", () => {
         locale: defaultLocale,
         availability: await getEnvAvailability(),
       };
-      const output = await BridgeCall.bridgeAttachment({
-        ...inputs,
-        part: { type: "image", image: avif },
-      });
+      const output = await measureBridgeProviderTime(meter, () =>
+        BridgeCall.bridgeAttachment({
+          ...inputs,
+          part: { type: "image", image: avif },
+        }),
+      );
       expect(output).toBe("A blue square.");
+      expect(meter.providerReceipts).toMatchObject([{
+        requestId: "fixture-description",
+        requestStartedAt: expect.any(String),
+        providerResponseDate: "2026-12-16T23:15:52.000Z",
+        edgeRequestId: "fixture-description-edge",
+      }]);
       const image = calls[0]?.prompt
         .flatMap((message) => (message.role === "user" ? message.content : []))
         .find((part) => part.type === "file");

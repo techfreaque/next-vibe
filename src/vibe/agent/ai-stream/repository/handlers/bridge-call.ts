@@ -46,6 +46,7 @@ import {
   compactImageForVision,
   toVisionImageFormat,
 } from "../../../shared/compact-vision-image";
+import { mediaResponseReceipt } from "../../../shared/media-tool-timing";
 import {
   extractHeaderRequestId,
   extractLanguageModelRequestId,
@@ -372,6 +373,9 @@ export interface BridgeAttemptRecord {
   upstreamStatus?: number;
   upstreamRetryable?: boolean;
   upstreamRequestId?: string;
+  requestStartedAt?: string;
+  providerResponseDate?: string;
+  edgeRequestId?: string;
   upstreamRetryAfterMs?: number;
   upstreamProvider?: string;
   upstreamResponse?: ReturnType<typeof describeBridgeResponse>;
@@ -824,6 +828,10 @@ export async function attemptBridgeModel(params: {
         result.response,
         result.providerMetadata,
       );
+      const responseReceipt = {
+        requestStartedAt: new Date(requestStartedAt).toISOString(),
+        ...mediaResponseReceipt(result.response.headers),
+      };
       const rawServingProvider =
         result.providerMetadata?.[model.apiProvider]?.provider;
       const upstreamProvider =
@@ -841,6 +849,7 @@ export async function attemptBridgeModel(params: {
           textChars: result.text.length,
           reasoningChars: result.reasoningText?.length ?? 0,
           upstreamRequestId,
+          ...responseReceipt,
           ...(upstreamProvider && { upstreamProvider }),
           error: refusal,
         });
@@ -861,6 +870,7 @@ export async function attemptBridgeModel(params: {
         finishReason: result.finishReason,
         ...answerUsage,
         upstreamRequestId,
+        ...responseReceipt,
         ...(upstreamProvider && { upstreamProvider }),
       });
       const wireCharge = (await settle()) ?? undefined;
@@ -899,6 +909,8 @@ export async function attemptBridgeModel(params: {
         ...base,
         stage: "request-error",
         durationMs: Date.now() - requestStartedAt,
+        requestStartedAt: new Date(requestStartedAt).toISOString(),
+        ...mediaResponseReceipt(apiError?.responseHeaders),
         endedBy,
         ...(apiError && bridgeHttpFailureReceipt(apiError)),
         upstreamRetryable: apiError?.isRetryable,

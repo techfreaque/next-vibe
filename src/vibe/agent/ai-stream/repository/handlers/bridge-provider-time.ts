@@ -92,6 +92,9 @@ export function addBridgeProviderTime(
     durationMs,
     upstreamRequestId,
     upstreamProvider,
+    requestStartedAt,
+    providerResponseDate,
+    edgeRequestId,
     attempt,
     stage,
     outputTokens,
@@ -103,17 +106,20 @@ export function addBridgeProviderTime(
       apiProvider,
       (meter.byProvider.get(apiProvider) ?? 0) + durationMs,
     );
+    const requestId = upstreamRequestId?.match(/^[a-z0-9._:-]{1,160}$/i)?.[0];
     if (
-      upstreamRequestId &&
-      /^[a-z0-9._:-]{1,160}$/i.test(upstreamRequestId) &&
+      (requestId || providerResponseDate || edgeRequestId) &&
       meter.providerReceipts.length < 8
     ) {
       meter.providerReceipts.push({
         provider: apiProvider,
         model: modelId,
         elapsedMs: durationMs,
-        requestId: upstreamRequestId,
+        ...(requestId && { requestId }),
         ...(upstreamProvider && { upstreamProvider }),
+        ...(requestStartedAt && { requestStartedAt }),
+        ...(providerResponseDate && { providerResponseDate }),
+        ...(edgeRequestId && { edgeRequestId }),
         ...(outputTokens !== undefined && { outputTokens }),
         ...(reasoningTokens !== undefined && { reasoningTokens }),
         attempt,
