@@ -185,7 +185,7 @@ export function TanstackPage({
           }}
         />
       </Head>
-      <Body className={inter.className}>
+      <Body>
         <RootProviders
           locale={locale}
           theme={theme}
