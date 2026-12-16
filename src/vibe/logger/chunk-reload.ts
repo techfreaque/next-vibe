@@ -988,6 +988,8 @@ export function handleChunkLoadFailure(
   const transfer: { failedEntry: PerformanceResourceTiming | null } = {
     failedEntry: null,
   };
+  const failedAtMonotonic =
+    typeof performance === "undefined" ? undefined : performance.now();
   const diagnostics = chunkLoadDiagnostics(error.message, (entry) => {
     transfer.failedEntry = entry;
   });
@@ -1277,6 +1279,12 @@ export function handleChunkLoadFailure(
             firstWallClockPageAgeMs: firstReport["wallClockPageAgeMs"] ?? null,
             firstTimeoutBeforeLoaderLimit:
               firstReport["timeoutBeforeLoaderLimit"] ?? null,
+            ...(firstReport["chunkTransferAtPageExit"] !== undefined
+              ? {
+                  firstChunkTransferAtPageExit:
+                    firstReport["chunkTransferAtPageExit"],
+                }
+              : {}),
             ...(firstReport["secondaryChunkFailures"] !== undefined
               ? {
                   secondaryChunkFailures: firstReport["secondaryChunkFailures"],
@@ -1366,6 +1374,27 @@ export function handleChunkLoadFailure(
   }
   pendingReload = record;
   pendingReloadBrowserEntry = failedBrowserEntry;
+  const lateChunkTransfer = (): ReturnType<
+    typeof chunkLoadDiagnostics
+  > | null => {
+    if (transfer.failedEntry !== null || failedAtMonotonic === undefined) {
+      return null;
+    }
+    const late = chunkLoadDiagnostics(
+      error.message,
+      undefined,
+      failedAtMonotonic,
+    );
+    if (
+      late.resourceTimingCandidateCount !== 1 ||
+      (late.resourceTimingInitiator !== "script" &&
+        late.resourceTimingInitiator !== "link" &&
+        late.resourceTimingInitiator !== "css")
+    ) {
+      return null;
+    }
+    return late;
+  };
   let pageCached = false;
   let restoredFromPageCache = false;
   // The report waits for the reloaded page, which sends it with its outcome.
@@ -1381,6 +1410,11 @@ export function handleChunkLoadFailure(
     if (reloadRequestedAt === null) {
       const stored = readRecord(logger);
       if (stored && stored.at === record.at && !stored.reported) {
+        const lateTransfer = lateChunkTransfer();
+        const lateHttpError = (lateTransfer?.responseStatus ?? 0) >= 400;
+        const transferEvidence = lateTransfer
+          ? { chunkTransferAtPageExit: lateTransfer }
+          : {};
         const storedReport = parseStoredReport(stored);
         const responseSource =
           typeof storedReport["responseSource"] === "string"
@@ -1419,6 +1453,7 @@ export function handleChunkLoadFailure(
             ? storedReport["nearbyAssetHttpErrors"]
             : null;
         if (
+          !lateHttpError &&
           isPagehideAbortedChunkLoad({
             reloadRequestedAt,
             persisted,
@@ -1442,6 +1477,7 @@ export function handleChunkLoadFailure(
           removeSessionItem(CHUNK_RELOAD_KEY, logger);
           logger.info(OperationalOutcome.CHUNK_ABORTED_ON_PAGEHIDE, {
             ...storedReport,
+            ...transferEvidence,
             recoveredByReload: null,
             recoveryEvidence: "page-left-aborted",
           });
@@ -1452,7 +1488,7 @@ export function handleChunkLoadFailure(
           clearTimeout(reloadTimer);
         }
         record.reported = true;
-        if (failedUnseen(stored)) {
+        if (!lateHttpError && failedUnseen(stored)) {
           setSessionItem(
             CHUNK_RELOAD_KEY,
             JSON.stringify({ ...stored, reported: true }),
@@ -1460,6 +1496,7 @@ export function handleChunkLoadFailure(
           );
           logger.info(OperationalOutcome.CHUNK_LEFT_UNSEEN, {
             ...storedReport,
+            ...transferEvidence,
             recoveredByReload: null,
             recoveryEvidence: "background-tab-unseen",
           });
@@ -1473,6 +1510,7 @@ export function handleChunkLoadFailure(
             recoveredByReload: null,
             recoveryEvidence: "page-left",
             pagehidePersisted: persisted,
+            ...transferEvidence,
           },
         );
       }
@@ -1507,18 +1545,16 @@ export function handleChunkLoadFailure(
       typeof window === "undefined"
         ? record.path
         : (sanitizeTelemetryUrl(getCurrentPathname()) ?? record.path);
+    const lateTransfer = lateChunkTransfer();
     const updatedRecord: ChunkReloadRecord = {
       ...pendingReload,
       path: reloadPath,
       reloadRequestedAt,
-      ...(restoredFromPageCache
-        ? {
-            report: JSON.stringify({
-              ...parseStoredReport(record),
-              restoredFromPageCache: true,
-            }),
-          }
-        : {}),
+      report: JSON.stringify({
+        ...parseStoredReport(pendingReload),
+        ...(lateTransfer && { chunkTransferAtPageExit: lateTransfer }),
+        ...(restoredFromPageCache && { restoredFromPageCache: true }),
+      }),
     };
     Object.assign(pendingReload, updatedRecord);
     setSessionItem(CHUNK_RELOAD_KEY, JSON.stringify(updatedRecord), logger);

@@ -113,7 +113,7 @@ import {
   transferredResourceAfter,
   urlExtension,
 } from "./resource-diagnostics";
-import type { EndpointLogger } from "./types";
+import type { EndpointLogger, LoggerMetadata } from "./types";
 
 declare global {
   var __vibeGlobalErrorListeners: EndpointLogger | undefined;
@@ -2461,6 +2461,11 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       let timer: ReturnType<typeof setTimeout> | null = null;
       let removeVisibilityRecheck: (() => void) | null = null;
       let removeImageRetryListeners: (() => void) | null = null;
+      let imageRetryStartedAt: number | null = null;
+      let imageRetrySettlement: {
+        outcome: "load" | "error";
+        at: number;
+      } | null = null;
       const reportRecheck = (
         completed: boolean,
         pagehidePersisted?: boolean,
@@ -2728,6 +2733,22 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
               failedTransferAtRecheck: failedTransferAtRecheck
                 ? { ...failedTransferAtRecheck }
                 : null,
+              ...(imageRetryStartedAt !== null && {
+                imageRetry: {
+                  outcome: imageRetrySettlement?.outcome ?? "unobserved",
+                  elapsedMs: Math.round(
+                    (imageRetrySettlement?.at ?? performance.now()) -
+                      imageRetryStartedAt,
+                  ),
+                  transfer: {
+                    ...resourceTiming(src, undefined, {
+                      startedAt: imageRetryStartedAt,
+                      settledAt: imageRetrySettlement?.at ?? performance.now(),
+                      initiator: "img",
+                    }),
+                  },
+                },
+              }),
               nearbyHttpFailure:
                 nearbyBrowserTransportFailure("http", resourceFailedAt) ?? null,
               nearbyWebSocketFailure:
@@ -2772,9 +2793,16 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       };
       const retryResource = (element: HTMLElement): void => {
         if (image && element === image) {
+          imageRetryStartedAt = performance.now();
           const settleImage = (imageEvent: Event): void => {
             if (!imageEvent.isTrusted) {
               return;
+            }
+            if ((image.currentSrc || image.src) === src) {
+              imageRetrySettlement ??= {
+                outcome: imageEvent.type === "load" ? "load" : "error",
+                at: performance.now(),
+              };
             }
             if (timer !== null) {
               clearTimeout(timer);
@@ -4081,6 +4109,21 @@ function inlineMediaPlaybackRejectionEvidence(
     : {};
 }
 
+function fetchRejectionContext(
+  message: string,
+): Record<string, LoggerMetadata> {
+  if (!NETWORK_FETCH_FAILURE.test(message.trim())) {
+    return {};
+  }
+  return {
+    fetchRejectionContext: {
+      online: isOnline() ?? null,
+      visibility: getVisibilityState(),
+      documentReadyState: getReadyState(),
+    },
+  };
+}
+
 function handleUnhandledRejection(
   logger: EndpointLogger,
   event: { readonly reason?: Error | NonErrorRejectionReason },
@@ -4165,6 +4208,7 @@ function handleUnhandledRejection(
         ...routeRenderTransportEvidence(Date.now()),
         exceptionStackShape: stackShape,
         ...inlineMediaPlaybackRejectionEvidence(reason.name, reason.stack),
+        ...fetchRejectionContext(reason.message),
         ...(browserMasked
           ? {
               maskedRejection: {
@@ -4247,6 +4291,7 @@ function handleUnhandledRejection(
         ...routeRenderTransportEvidence(Date.now()),
         exceptionStackShape: readExceptionStackShape(details.reasonStack),
         rejectionCapturedBy: details.capturedBy,
+        ...fetchRejectionContext(details.summary),
         ...inlineMediaPlaybackRejectionEvidence(
           details.reasonName,
           details.reasonStack,
@@ -4294,6 +4339,7 @@ function handleUnhandledRejection(
     reasonEventType: details.reasonEventType,
     reasonCode: details.reasonCode,
     reasonKeys: details.reasonKeys,
+    ...fetchRejectionContext(details.summary),
     ...(honorAdRequestId
       ? {
           errorSource: "third-party-script",

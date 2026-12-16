@@ -564,7 +564,9 @@ export function resourceTiming(
   raw: string | null | undefined,
   fetchStartedAtMonotonic?: number,
   // Used on a delayed element report, after timing may have been published.
-  resourceFailedAtMonotonic?: number,
+  elementAttempt?:
+    | number
+    | { startedAt: number; settledAt: number; initiator: "img" },
   onUniqueEntry?: (entry: PerformanceResourceTiming) => void,
   fetchCorrelation?: {
     edgeRequestId: string | null;
@@ -611,6 +613,10 @@ export function resourceTiming(
     // The page's own navigation entry is a PerformanceResourceTiming too: an
     // element whose src resolved to the page URL (src="") must not borrow the
     // document's status/size (prod: <img>/<audio> "200, 9199 bytes").
+    const elementSettledAt =
+      typeof elementAttempt === "number"
+        ? elementAttempt
+        : elementAttempt?.settledAt;
     const candidates = entries.filter(
       (candidate) =>
         candidate.entryType === "resource" &&
@@ -620,17 +626,21 @@ export function resourceTiming(
             candidate.startTime >= fetchStartedAtMonotonic &&
             candidate.startTime <=
               (fetchCorrelation?.settledAtMonotonic ?? Infinity))) &&
-        (resourceFailedAtMonotonic === undefined ||
+        (elementSettledAt === undefined ||
           (candidate instanceof PerformanceResourceTiming &&
-            candidate.startTime <= resourceFailedAtMonotonic &&
-            candidate.responseEnd >= resourceFailedAtMonotonic - 1_000 &&
-            candidate.responseEnd <= resourceFailedAtMonotonic + 2_000)),
+            candidate.startTime <= elementSettledAt &&
+            candidate.responseEnd >= elementSettledAt - 1_000 &&
+            candidate.responseEnd <= elementSettledAt + 2_000 &&
+            (typeof elementAttempt !== "object" ||
+              (candidate.startTime >= elementAttempt.startedAt &&
+                candidate.responseEnd <= elementAttempt.settledAt &&
+                candidate.initiatorType === elementAttempt.initiator)))),
     );
     // Time bounds discard earlier transfers. An overlapping fetch can still
     // contribute the only published timing, so require a matching edge ID.
     let entry =
       (fetchStartedAtMonotonic === undefined &&
-        resourceFailedAtMonotonic === undefined) ||
+        elementSettledAt === undefined) ||
       candidates.length === 1
         ? candidates.at(-1)
         : undefined;
@@ -672,7 +682,7 @@ export function resourceTiming(
     );
     if (
       fetchStartedAtMonotonic === undefined &&
-      resourceFailedAtMonotonic === undefined &&
+      elementSettledAt === undefined &&
       empty.resourceTimingAgeMs > RECENT_RESOURCE_END_MS
     ) {
       return { ...empty, resourceFailureKind: "only-earlier-resource-timing" };
@@ -823,6 +833,7 @@ export function retriedChunkResourceTiming(path: string | null): {
 export function chunkLoadDiagnostics(
   message: string | undefined,
   onUniqueEntry?: (entry: PerformanceResourceTiming) => void,
+  failedAtMonotonic?: number,
 ): Partial<ResourceTimingEvidence> & {
   chunkId?: string | null;
   chunkUrl?: string | null;
@@ -845,6 +856,6 @@ export function chunkLoadDiagnostics(
     chunkId: match?.[1] ?? chunkUrl?.split("/").at(-1) ?? null,
     chunkFailKind: match?.[2],
     chunkUrl,
-    ...resourceTiming(rawUrl, undefined, undefined, onUniqueEntry),
+    ...resourceTiming(rawUrl, undefined, failedAtMonotonic, onUniqueEntry),
   };
 }
