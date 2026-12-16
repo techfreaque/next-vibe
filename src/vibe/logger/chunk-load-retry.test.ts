@@ -146,6 +146,10 @@ describe("chunk load retry", () => {
     expect(chunkAttemptEvidence(second)).toEqual({
       webpackFirstLoadStartedAtMs: expect.any(Number),
       webpackFirstLoadFailedAtMs: expect.any(Number),
+      webpackFirstLoadVisibilityAtStart: null,
+      webpackFirstLoadVisibilityAtFailure: null,
+      webpackLastVisibilityChangeAtMs: null,
+      webpackFirstLoadReadyAtFailure: false,
       webpackRetryStartedAtMs: expect.any(Number),
     });
     expect(chunkAttemptEvidence(second)?.webpackRetryStartedAtMs).toBe(
@@ -180,9 +184,40 @@ describe("chunk load retry", () => {
     expect(chunkAttemptEvidence(timeout)).toEqual({
       webpackFirstLoadStartedAtMs: expect.any(Number),
       webpackFirstLoadFailedAtMs: expect.any(Number),
+      webpackFirstLoadVisibilityAtStart: null,
+      webpackFirstLoadVisibilityAtFailure: null,
+      webpackLastVisibilityChangeAtMs: null,
+      webpackFirstLoadReadyAtFailure: true,
       webpackRetryStartedAtMs: null,
     });
     expect(chunkAttemptEvidence(chunkError("timeout"))).toBeUndefined();
+  });
+
+  it("records the loader visibility before the route boundary handles a timeout", async () => {
+    let visibility: DocumentVisibilityState = "hidden";
+    let visibilityChangedAt = 0;
+    const timeout = chunkError("timeout");
+    const flaky = flakyEnsureChunk([timeout]);
+    const ensure = withChunkLoadRetry(flaky.ensureChunk, {
+      ...readyEnvironment(),
+      getVisibility: () => visibility,
+      getLastVisibilityChangeAt: () => visibilityChangedAt,
+    });
+
+    const pending = ensure(111787);
+    visibility = "visible";
+    visibilityChangedAt = 1;
+    await expect(pending).rejects.toBe(timeout);
+    visibility = "hidden";
+    visibilityChangedAt = 2;
+
+    expect(flaky.calls()).toBe(1);
+    expect(chunkAttemptEvidence(timeout)).toMatchObject({
+      webpackFirstLoadVisibilityAtStart: "hidden",
+      webpackFirstLoadVisibilityAtFailure: "visible",
+      webpackLastVisibilityChangeAtMs: 1,
+      webpackFirstLoadReadyAtFailure: true,
+    });
   });
 
   it("names the chunk path only for a no-response ChunkLoadError or hidden timeout", () => {

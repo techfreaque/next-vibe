@@ -35,6 +35,8 @@ export interface WebpackChunkRuntime {
 
 export interface ChunkRetryEnvironment {
   isReady: () => boolean;
+  getVisibility?: () => DocumentVisibilityState;
+  getLastVisibilityChangeAt?: () => number | null;
   /** Calls `onChange` when visibility or connectivity changes; returns the unsubscribe. */
   watchReadiness: (onChange: () => void) => () => void;
 }
@@ -43,9 +45,14 @@ function isNotExplicitlyFalse(value: boolean | undefined): boolean {
   return value !== false;
 }
 
+let lastVisibilityChangeAt: number | null = null;
+let trackingVisibility = false;
+
 const browserEnvironment: ChunkRetryEnvironment = {
   isReady: () =>
     getVisibilityState() === "visible" && isNotExplicitlyFalse(isOnline()),
+  getVisibility: getVisibilityState,
+  getLastVisibilityChangeAt: () => lastVisibilityChangeAt,
   watchReadiness: (onChange) => {
     const stopVisibility = addDocumentListener("visibilitychange", onChange);
     const stopOnline = addWindowListener("online", onChange);
@@ -66,6 +73,10 @@ export interface ChunkRetryRecord {
 interface ChunkAttemptEvidence {
   webpackFirstLoadStartedAtMs: number;
   webpackFirstLoadFailedAtMs: number;
+  webpackFirstLoadVisibilityAtStart: DocumentVisibilityState | null;
+  webpackFirstLoadVisibilityAtFailure: DocumentVisibilityState | null;
+  webpackLastVisibilityChangeAtMs: number | null;
+  webpackFirstLoadReadyAtFailure: boolean;
   webpackRetryStartedAtMs: number | null;
 }
 
@@ -162,18 +173,27 @@ export function withChunkLoadRetry(
       return existing;
     }
     const startedAt = Date.now();
+    const visibilityAtStart = environment.getVisibility?.() ?? null;
     const load = ensureChunk(chunkId)
       .catch(async (error: Error) => {
         if (!(error instanceof Error) || error.name !== "ChunkLoadError") {
           return Promise.reject(error);
         }
+        const failedAt = Date.now();
+        const readyAtFailure = environment.isReady();
         const evidence: ChunkAttemptEvidence = {
           webpackFirstLoadStartedAtMs: startedAt,
-          webpackFirstLoadFailedAtMs: Date.now(),
+          webpackFirstLoadFailedAtMs: failedAt,
+          webpackFirstLoadVisibilityAtStart: visibilityAtStart,
+          webpackFirstLoadVisibilityAtFailure:
+            environment.getVisibility?.() ?? null,
+          webpackLastVisibilityChangeAtMs:
+            environment.getLastVisibilityChangeAt?.() ?? null,
+          webpackFirstLoadReadyAtFailure: readyAtFailure,
           webpackRetryStartedAtMs: null,
         };
         failedAttempts.set(error, evidence);
-        const path = retryableChunkPath(error, environment.isReady());
+        const path = retryableChunkPath(error, readyAtFailure);
         if (path === null) {
           return Promise.reject(error);
         }
@@ -222,6 +242,12 @@ export function installChunkLoadRetry(
 ): void {
   if (wrappedRuntimes.has(runtime)) {
     return;
+  }
+  if (environment === browserEnvironment && !trackingVisibility) {
+    addDocumentListener("visibilitychange", () => {
+      lastVisibilityChangeAt = Date.now();
+    });
+    trackingVisibility = true;
   }
   wrappedRuntimes.add(runtime);
   runtime.e = withChunkLoadRetry(runtime.e, environment);
