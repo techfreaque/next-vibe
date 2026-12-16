@@ -182,26 +182,33 @@ function nanoGptRetryDelayMs(headers: Headers): number {
       : Date.parse(retryAfter) - Date.now();
 }
 
-const nanoGptErrorStructure = {
-  errorSchema: z.object({
-    error: z.object({
-      message: z.string(),
-      type: z.string().nullish(),
-      param: z.json().nullish(),
-      code: z.union([z.string(), z.number()]).nullish(),
-    }),
+const nanoGptErrorSchema = z.object({
+  error: z.object({
+    message: z.string(),
+    type: z.string().nullish(),
+    param: z.json().nullish(),
+    code: z.union([z.string(), z.number()]).nullish(),
   }),
-  errorToMessage: ({ error }): string => error.message,
-  isRetryable: (response, error): boolean =>
-    nanoGptRetriesStatus(
-      response.status,
-      response.headers,
-      error?.error.type === "upstream_html_error",
-      error?.error.code === "upstream_rate_limited" ||
-        error?.error.code === "model_overloaded" ||
-        /\btemporarily overloaded\b/i.test(error?.error.message ?? ""),
-    ),
-} satisfies ProviderErrorStructure<OpenAICompatibleErrorData>;
+});
+
+function nanoGptErrorStructure(
+  preferAlternateOnOverload: boolean,
+): ProviderErrorStructure<OpenAICompatibleErrorData> {
+  return {
+    errorSchema: nanoGptErrorSchema,
+    errorToMessage: ({ error }): string => error.message,
+    isRetryable: (response, error): boolean =>
+      nanoGptRetriesStatus(
+        response.status,
+        response.headers,
+        error?.error.type === "upstream_html_error",
+        error?.error.code === "upstream_rate_limited" ||
+          error?.error.code === "model_overloaded" ||
+          /\btemporarily overloaded\b/i.test(error?.error.message ?? ""),
+        preferAlternateOnOverload,
+      ),
+  };
+}
 
 /**
  * Whether the AI SDK sends this failed request again (the errorStructure
@@ -213,6 +220,7 @@ function nanoGptRetriesStatus(
   headers: Headers,
   htmlEdgeError: boolean,
   upstreamRateLimited = false,
+  preferAlternateOnOverload = false,
 ): boolean {
   if (
     headers.has(REPEATED_EMPTY_RESPONSE_HEADER) ||
@@ -233,10 +241,10 @@ function nanoGptRetriesStatus(
   if (
     status === 429 &&
     upstreamRateLimited &&
-    (!Number.isFinite(delayMs) || delayMs < 0)
+    (preferAlternateOnOverload || !Number.isFinite(delayMs) || delayMs < 0)
   ) {
-    // The upstream explicitly throttled this model without a retry time.
-    // The SDK's short default backoff repeated the same refusal three times.
+    // Let an available bridge fallback serve the attachment immediately.
+    // Without a fallback, retry only when the upstream provides a delay.
     return false;
   }
   return !Number.isFinite(delayMs) || delayMs < 60_000;
@@ -661,6 +669,8 @@ export function createNanoGPT(
    * survived the retry continues there (tool-call-delta-buffer.ts).
    */
   failoverRoute?: NanoGptFailoverRoute,
+  /** The media bridge already has a different provider available. */
+  preferAlternateOnOverload = false,
 ): {
   chat: (modelId: string) => OpenAICompatibleChatLanguageModel;
   /**
@@ -1205,6 +1215,10 @@ export function createNanoGPT(
           rateLimited &&
           !upstreamError.isHtmlPage &&
           /\btemporarily overloaded\b/i.test(upstreamError.body);
+        const upstreamRateLimited =
+          upstreamErrorCode === "upstream_rate_limited" ||
+          upstreamErrorCode === "model_overloaded" ||
+          isModelOverloadedText;
         const emptyShapeKey =
           response.status === 502 && upstreamErrorCode === "empty_response"
             ? emptyResponseShapeKey(requestModel, requestEvidence.requestShape)
@@ -1222,17 +1236,20 @@ export function createNanoGPT(
             (failure) =>
               failure.summary.status === 502 && failure.emptyGateway === true,
           );
-        const willRetry =
+        const wouldNormallyRetry =
           repeatedEmptyResponse || repeatedBareGateway502
             ? false
             : nanoGptRetriesStatus(
                 response.status,
                 response.headers,
                 upstreamError.isHtmlPage,
-                upstreamErrorCode === "upstream_rate_limited" ||
-                  upstreamErrorCode === "model_overloaded" ||
-                  isModelOverloadedText,
+                upstreamRateLimited,
               );
+        // The bridge may move on without imposing a new hold on unrelated
+        // chat requests that can still use the provider's short retry window.
+        const willRetry =
+          wouldNormallyRetry &&
+          !(preferAlternateOnOverload && rateLimited && upstreamRateLimited);
         if (repeatedBareGateway502) {
           const record = recordRouteStall(ApiProvider.NANO_GPT, requestModel, {
             kind: "front-proxy-unavailable",
@@ -1263,13 +1280,7 @@ export function createNanoGPT(
             },
           );
         }
-        if (
-          rateLimited &&
-          !willRetry &&
-          (upstreamErrorCode === "model_overloaded" ||
-            upstreamErrorCode === "upstream_rate_limited" ||
-            isModelOverloadedText)
-        ) {
+        if (rateLimited && !wouldNormallyRetry && upstreamRateLimited) {
           const holdMs =
             Number.isFinite(retryDelayMs) && retryDelayMs > 0
               ? Math.min(Math.max(retryDelayMs, 60_000), ROUTE_STALL_HOLD_MS)
@@ -1531,7 +1542,7 @@ export function createNanoGPT(
           headers: nanoGptHeaders,
           includeUsage: true,
           supportedUrls: () => NANO_GPT_SUPPORTED_IMAGE_URLS,
-          errorStructure: nanoGptErrorStructure,
+          errorStructure: nanoGptErrorStructure(preferAlternateOnOverload),
           // Real per-call cost (x_nanogpt_pricing / usage.cost) -> provider
           // metadata, so the call bills real cost x markup.
           metadataExtractor: nanoGptCostExtractor,

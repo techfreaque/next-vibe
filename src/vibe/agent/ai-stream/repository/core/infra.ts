@@ -96,6 +96,7 @@ export class ProviderFactory {
      * first route drops the stream before any answer (OpenUncensored ->
      * NanoGPT) or reports a malformed tool call or busy on both attempts
      * (NanoGPT -> OpenUncensored or AI/ML API; route-failover.ts).
+     * NanoGPT bridges: another eligible provider the bridge can call on overload.
      */
     failoverRoute?: ModelOptionBase,
     /** Native agent turn: the loop's usage meter (grant, billing, stop). */
@@ -193,6 +194,16 @@ export class ProviderFactory {
         );
 
       case ApiProvider.NANO_GPT: {
+        if (mode === "bridge") {
+          return createNanoGPT(
+            logger,
+            fetchImpl,
+            clientCache,
+            modelOption.id,
+            undefined,
+            failoverRoute !== undefined,
+          );
+        }
         const send =
           failoverRoute?.apiProvider === ApiProvider.OPENUNCENSORED
             ? createOpenUncensored(

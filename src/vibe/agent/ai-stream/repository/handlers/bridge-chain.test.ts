@@ -320,6 +320,52 @@ describe("runBridgeChain", () => {
     });
   });
 
+  test.each([true, false])(
+    "offers the NanoGPT attempt an overload fallback only if a different provider is available (%s)",
+    async (hasAlternateProvider) => {
+      const { logger, error } = loggerSpies();
+      const primary = { ...gemini, apiProvider: ApiProvider.NANO_GPT };
+      const fallback = hasAlternateProvider
+        ? { ...glm, apiProvider: ApiProvider.VENICE_AI }
+        : { ...glm, apiProvider: ApiProvider.NANO_GPT };
+      const chain = await runBridgeChain({
+        ...base,
+        logger,
+        model: primary,
+        resolveFallback: () => fallback,
+        attempt: async (candidate, attempts, overloadFallback) => {
+          if (candidate.id === primary.id) {
+            expect(overloadFallback).toBe(hasAlternateProvider ? fallback : undefined);
+            attempts.push({
+              modelId: candidate.id,
+              apiProvider: candidate.apiProvider,
+              attempt: 1,
+              stage: "request-error",
+              durationMs: 200,
+              upstreamStatus: 429,
+              upstreamRetryAfterMs: 5000,
+            });
+            return { kind: "fail", reason: "overload", failureClass: "provider-error" };
+          }
+          expect(overloadFallback).toBeUndefined();
+          attempts.push({
+            modelId: candidate.id,
+            apiProvider: candidate.apiProvider,
+            attempt: 1,
+            stage: "ok",
+            durationMs: 600,
+          });
+          return okOutcome();
+        },
+      });
+      expect(chain).toMatchObject({ kind: "ok", model: fallback });
+      expect(error).toHaveBeenCalledWith(
+        "[GapFill] Video vision bridge recovered after failed attempts at nano-gpt",
+        expect.objectContaining({ outcome: "recovered", failedProviders: [ApiProvider.NANO_GPT] }),
+      );
+    },
+  );
+
   test("explicit content refusals on every model try four models and count at info without error", async () => {
     const { logger, info, warn, error } = loggerSpies();
     const chain = [mimo, glm, minimax];

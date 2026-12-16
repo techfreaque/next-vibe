@@ -367,6 +367,49 @@ describe("NanoGPT upstream errors", () => {
     expect(isRouteStalled(route, now + 60_001)).toBe(false);
   });
 
+  it("returns a short model overload immediately when a bridge has another provider", async () => {
+    const reporter = createEndpointLogger(false, "en-US");
+    const error = spyOn(reporter, "error").mockImplementation(() => undefined);
+    const request = mock(async () =>
+      Response.json(
+        { error: { code: "model_overloaded", message: "Model overloaded" } },
+        {
+          status: 429,
+          headers: {
+            "retry-after": "5",
+            "x-request-id": "nano-bridge-overload",
+          },
+        },
+      ),
+    );
+    const providerModel = "bridge-overload-fixture";
+    const model = createNanoGPT(
+      reporter,
+      Object.assign(request, { preconnect: fetch.preconnect }),
+      undefined,
+      undefined,
+      undefined,
+      true,
+    ).chat(providerModel);
+
+    await expect(generateText({ model, prompt: "Offline fixture" })).rejects.toMatchObject({
+      statusCode: 429,
+      isRetryable: false,
+      responseHeaders: { "retry-after": "5" },
+    });
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(
+      "[NanoGPT] API Error",
+      expect.objectContaining({
+        status: 429,
+        upstreamErrorCode: "model_overloaded",
+        providerRequestId: "nano-bridge-overload",
+        rateLimitEvidence: expect.objectContaining({ retryDelayMs: 5000 }),
+      }),
+    );
+    expect(isRouteStalled({ apiProvider: ApiProvider.NANO_GPT, providerModel })).toBe(false);
+  });
+
   it("skips retries and holds the route on 429 temporarily overloaded without Retry-After or code", async () => {
     clearRouteStalls();
     const reporter = createEndpointLogger(false, "en-US");

@@ -677,6 +677,7 @@ export async function attemptBridgeModel(params: {
   logger: EndpointLogger;
   errorLabel: string;
   attempts: BridgeAttemptRecord[];
+  overloadFallback?: BridgeModelOption;
   wallet?: BridgeWallet;
   settleWireCharge: (
     model: BridgeModelOption,
@@ -692,6 +693,8 @@ export async function attemptBridgeModel(params: {
     params.toolExecutionContext,
     undefined,
     "bridge",
+    undefined,
+    params.overloadFallback,
   );
 
   // No attempt deadline of our own (AGENTS.md: abort only on real dead
@@ -1107,6 +1110,7 @@ export async function runBridgeChain(params: {
   attempt: (
     model: BridgeModelOption,
     attempts: BridgeAttemptRecord[],
+    overloadFallback?: BridgeModelOption,
   ) => Promise<BridgeAttemptOutcome>;
   bridgeType: "stt" | "vision" | "translation" | "tts";
   modality: Modality;
@@ -1194,8 +1198,24 @@ export async function runBridgeChain(params: {
         continue;
       }
     }
+    // Keep NanoGPT's normal retry policy when no other provider can take
+    // this attachment within the remaining chain budget.
+    const overloadFallback: BridgeModelOption | null =
+      current.apiProvider === ApiProvider.NANO_GPT &&
+      tried.length < maxBridgeModels([...failureClasses, "provider-error"])
+        ? resolveFallback({ tried, refused, failureClass: "provider-error" })
+        : null;
     const attemptsBefore = attempts.length;
-    const outcome = await params.attempt(current, attempts);
+    const outcome = await params.attempt(
+      current,
+      attempts,
+      overloadFallback &&
+        overloadFallback.apiProvider !== current.apiProvider &&
+        !activeProviderAccountHold(overloadFallback.apiProvider) &&
+        !isRouteStalled(overloadFallback)
+        ? overloadFallback
+        : undefined,
+    );
     addBridgeProviderTime(attempts.slice(attemptsBefore));
     if (outcome.kind === "wallet-refused") {
       if (attempts.length === 0) {
@@ -1412,11 +1432,12 @@ async function runBridgeCall(params: {
     const chain = await runBridgeChain({
       model,
       resolveFallback: params.resolveFallback,
-      attempt: (candidate, attempts) =>
+      attempt: (candidate, attempts, overloadFallback) =>
         attemptBridgeModel({
           ...params,
           model: candidate,
           attempts,
+          overloadFallback,
           wallet:
             !ownerMetered &&
             (billedWithoutWire ||
