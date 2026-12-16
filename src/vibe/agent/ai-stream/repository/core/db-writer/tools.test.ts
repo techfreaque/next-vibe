@@ -274,6 +274,71 @@ it("sanitizes lone UTF-16 surrogates in tool metadata before JSONB writes", asyn
   expect(error).not.toHaveBeenCalled();
 });
 
+it.each([
+  { taskId: "parked-task", inline: false, retainsAnchor: true },
+  { taskId: "other-task", inline: false, retainsAnchor: false },
+  { taskId: "parked-task", inline: true, retainsAnchor: false },
+])("preserves only the matching parked tool result anchor: %j", async ({
+  taskId,
+  inline,
+  retainsAnchor,
+}) => {
+  const { ToolExecutionContextImpl } = await import("../stream");
+  const messageId = crypto.randomUUID();
+  const locale = "en-US";
+  const context = new ToolExecutionContextImpl({
+    sequenceId: crypto.randomUUID(),
+    initialParentId: null,
+    initialAssistantMessageId: crypto.randomUUID(),
+    isIncognito: false,
+    logger,
+    creditsT: creditsScopedTranslation.scopedT(locale).t,
+    locale,
+    wsEmit: (): EmitResult => ({ delivered: false, relayed: false, dropped: true }),
+    emitTitle: (): void => undefined,
+    streamRunId: undefined,
+    toolExecutionContext: rootlessToolExecutionContext(),
+  });
+  await db.insert(chatMessages).values({
+    id: messageId,
+    threadId,
+    role: ChatMessageRole.TOOL,
+    metadata: {
+      toolCall: {
+        ...toolCall,
+        status: "pending",
+        pendingCallId: "parked-task",
+        pendingCallInline: inline,
+      },
+    },
+  });
+  const result = { taskId, hint: "Result pending" };
+  await context.dbWriter.emitToolResult({
+    toolMessageId: messageId,
+    threadId,
+    parentId: null,
+    userId: undefined,
+    model: ChatModelId.GLM_5_3_UNCENSORED,
+    skill: "fixture",
+    sequenceId: null,
+    toolCall: { ...toolCall, callbackMode: "wait", status: "completed", result },
+    toolName: toolCall.toolName,
+    result,
+    error: undefined,
+  });
+  const [saved] = await db
+    .select({ metadata: chatMessages.metadata })
+    .from(chatMessages)
+    .where(eq(chatMessages.id, messageId));
+  expect(saved?.metadata?.toolCall?.result).toEqual(result);
+  expect(saved?.metadata?.toolCall?.pendingCallId).toBe(
+    retainsAnchor ? "parked-task" : undefined,
+  );
+  expect(saved?.metadata?.toolCall?.pendingCallInline).toBe(
+    retainsAnchor ? false : undefined,
+  );
+});
+
 it("createErrorMessage resolves missing parents and skips deleted threads without FK errors", async () => {
   const { MessagesRepository } = await import(
     "../../../../chat/threads/[threadId]/messages/repository"

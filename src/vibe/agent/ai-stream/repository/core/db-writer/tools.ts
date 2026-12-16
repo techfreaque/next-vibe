@@ -401,17 +401,18 @@ export async function emitToolResult(
   // deferred message via revival), so there is nothing to clobber. Only skip when
   // non-dispatch successes here are stale/final results owned by resume-stream.
   // A dispatch failure still needs to close the original row.
-  const isWakeUpDispatch =
-    toolCall.callbackMode === "wakeUp" &&
+  const dispatchedTaskId =
     toolCall.result !== null &&
     toolCall.result !== undefined &&
     typeof toolCall.result === "object" &&
     !Array.isArray(toolCall.result) &&
     "taskId" in toolCall.result &&
-    typeof toolCall.result.taskId === "string";
+    typeof toolCall.result.taskId === "string"
+      ? toolCall.result.taskId
+      : undefined;
   const skipWakeUpClobber =
     toolCall.callbackMode === "wakeUp" &&
-    !isWakeUpDispatch &&
+    dispatchedTaskId === undefined &&
     toolCall.status !== "failed";
   if (!w.deps.isIncognito && !skipWakeUpClobber) {
     const [threadExists] = await db
@@ -430,9 +431,27 @@ export async function emitToolResult(
     }
 
     const safeToolCall = sanitizeToolCallForJsonb(toolCall);
+    // Dispatch writes its revival anchor before this acknowledgement. Keep
+    // the anchor for this task so a late result can still find the message.
+    const storedCall = sql`${chatMessages.metadata}->'toolCall'`;
+    const metadata =
+      dispatchedTaskId === undefined
+        ? { toolCall: safeToolCall }
+        : sql`jsonb_build_object(
+            'toolCall',
+            ${JSON.stringify(safeToolCall)}::jsonb ||
+              CASE WHEN ${storedCall}->>'pendingCallId' = ${dispatchedTaskId}
+                AND ${storedCall}->'pendingCallInline' = 'false'::jsonb
+                THEN jsonb_build_object(
+                  'pendingCallId', ${dispatchedTaskId}::text,
+                  'pendingCallInline', false
+                )
+                ELSE '{}'::jsonb
+              END
+          )`;
     const updateResult = await db
       .update(chatMessages)
-      .set({ metadata: { toolCall: safeToolCall }, updatedAt: new Date() })
+      .set({ metadata, updatedAt: new Date() })
       .where(eq(chatMessages.id, toolMessageId))
       .returning({ id: chatMessages.id });
 
