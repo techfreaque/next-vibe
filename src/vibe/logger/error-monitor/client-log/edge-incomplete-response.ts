@@ -6,6 +6,7 @@
 
 import "server-only";
 
+import { readEdgeRequestId } from "../../../realtime/core/proxy-timing";
 import {
   readRequestReceipt,
   type RequestReceiptStore,
@@ -15,7 +16,9 @@ import type { ClientLogRequestOutput } from "./definition";
 
 export const EDGE_INCOMPLETE_RESPONSE_PREFIX = "Caddy incomplete response";
 
-const EDGE_REQUEST_ID = /^[0-9a-f-]{36}$/i;
+function readReceiptId(value: LoggerMetadata | undefined): string | null {
+  return typeof value === "string" ? readEdgeRequestId(value) : null;
+}
 
 function edgeRequestId(
   metadata: ClientLogRequestOutput["metadata"],
@@ -38,8 +41,8 @@ function edgeRequestId(
     ) {
       continue;
     }
-    const id = receipt["edgeRequestId"];
-    if (typeof id === "string" && EDGE_REQUEST_ID.test(id)) {
+    const id = readReceiptId(receipt["edgeRequestId"]);
+    if (id !== null) {
       return id;
     }
   }
@@ -55,6 +58,14 @@ export async function edgeIncompleteResponseEvidence(
   if (id === null) {
     return null;
   }
+  return await appResponseReceipt(id, store);
+}
+
+/** Match a renderer response-copy receipt by the ingress response ID. */
+export async function appResponseReceipt(
+  id: string,
+  store?: RequestReceiptStore,
+): Promise<Record<string, LoggerMetadata>> {
   const receipt = await readRequestReceipt(id, store);
   if (
     receipt?.outcome !== "client-left-during-response" &&
@@ -71,4 +82,65 @@ export async function edgeIncompleteResponseEvidence(
     appTtfbMs: receipt.ttfbMs ?? null,
     appElapsedMs: receipt.elapsedMs,
   };
+}
+
+function imageTimingId(
+  value: NonNullable<ClientLogRequestOutput["metadata"]>[number] | undefined,
+): string | null {
+  if (
+    !value ||
+    typeof value !== "object" ||
+    Array.isArray(value) ||
+    value instanceof Date ||
+    (value["resourceTimingInitiator"] !== "img" &&
+      value["resourceTimingInitiator"] !== "link")
+  ) {
+    return null;
+  }
+  return readReceiptId(value["edgeRequestId"]);
+}
+
+/** Match the failed image's response, including timing published after the event. */
+export async function imageResponseReceiptEvidence(
+  metadata: ClientLogRequestOutput["metadata"],
+  store?: RequestReceiptStore,
+): Promise<LoggerMetadata> {
+  for (const entry of metadata ?? []) {
+    if (
+      entry === null ||
+      typeof entry !== "object" ||
+      Array.isArray(entry) ||
+      entry instanceof Date ||
+      entry["source"] !== "window.error.resource" ||
+      entry["tag"] !== "img"
+    ) {
+      continue;
+    }
+    const age = entry["resourceTimingAgeMs"];
+    const original =
+      entry["resourceTimingCandidateCount"] === 1 &&
+      typeof age === "number" &&
+      age >= 0 &&
+      age <= 1_000
+        ? imageTimingId(entry)
+        : null;
+    const context = entry["resourceLoadContext"];
+    const late =
+      context &&
+      typeof context === "object" &&
+      !Array.isArray(context) &&
+      !(context instanceof Date)
+        ? imageTimingId(context["failedTransferAtRecheck"])
+        : null;
+    // The delayed candidate is bounded to the failure window. Two conflicting
+    // IDs still leave the specific transfer ambiguous.
+    if (original && late && original !== late) {
+      return null;
+    }
+    const id = late ?? original;
+    return id
+      ? { edgeRequestId: id, ...(await appResponseReceipt(id, store)) }
+      : null;
+  }
+  return null;
 }

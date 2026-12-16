@@ -31,6 +31,7 @@ import type {
 import {
   EDGE_INCOMPLETE_RESPONSE_PREFIX,
   edgeIncompleteResponseEvidence,
+  imageResponseReceiptEvidence,
 } from "./edge-incomplete-response";
 import {
   CLIENT_LOG_FINGERPRINT_IGNORE_KEYS,
@@ -147,6 +148,11 @@ export class ClientLogRepository {
     )
       ? await edgeIncompleteResponseEvidence(data.metadata)
       : null;
+    const imageReceipt = data.message.startsWith(
+      "Resource failed to load: <img>",
+    )
+      ? await imageResponseReceiptEvidence(data.metadata)
+      : null;
     const message = `[client] ${data.message}`;
     // A lost request from a client that routes every call through another
     // network (rotating proxy automation) explains itself here: the browser
@@ -177,6 +183,7 @@ export class ClientLogRepository {
       ...(leadNetwork ? [leadNetwork] : []),
       ...(requestReceipt ? [requestReceipt] : []),
       ...(incompleteResponse ? [incompleteResponse] : []),
+      ...(imageReceipt ? [{ imageResponseReceipt: imageReceipt }] : []),
     ];
 
     // DB gets locale in metadata, file does not

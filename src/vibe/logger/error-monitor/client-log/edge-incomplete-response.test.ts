@@ -5,7 +5,7 @@ import {
   type RequestReceiptOutcome,
   type RequestReceiptStore,
 } from "../../../realtime/server/request-receipts";
-import { edgeIncompleteResponseEvidence } from "./edge-incomplete-response";
+import { edgeIncompleteResponseEvidence, imageResponseReceiptEvidence } from "./edge-incomplete-response";
 
 function memoryStore(): RequestReceiptStore {
   const entries = new Map<string, string>();
@@ -128,5 +128,49 @@ describe("edge incomplete-response verdict", () => {
     expect(await edgeIncompleteResponseEvidence(report, store)).toEqual({
       appReceipt: "none-recorded",
     });
+  });
+});
+
+describe("image response receipt", () => {
+  const image = { source: "window.error.resource", tag: "img" };
+  const failedTransferAtRecheck = { edgeRequestId: ID, resourceTimingInitiator: "img" };
+
+  it("uses the failure-window timing when the edge ID arrived after the image error", async () => {
+    const store = memoryStore();
+    await recordRequestReceipt(ID, {
+      outcome: "upstream-response-interrupted",
+      receivedBytes: null,
+      contentLength: null,
+      responseStatus: 200,
+      responseBytes: 792,
+      elapsedMs: 42,
+      at: Date.now(),
+    }, store);
+    expect(await imageResponseReceiptEvidence([{
+      ...image,
+      resourceLoadContext: { failedTransferAtRecheck },
+    }], store)).toMatchObject({
+      edgeRequestId: ID,
+      appReceipt: "found",
+      appResponseBytes: 792,
+    });
+  });
+
+  it("does not use a conflicting or unrelated transfer", async () => {
+    const store = memoryStore();
+    expect(await imageResponseReceiptEvidence([{
+      ...image,
+      edgeRequestId: "77777777-7777-4777-8777-777777777777",
+      resourceTimingInitiator: "img",
+      resourceTimingCandidateCount: 1,
+      resourceTimingAgeMs: 20,
+      resourceLoadContext: { failedTransferAtRecheck },
+    }], store)).toBeNull();
+    expect(await imageResponseReceiptEvidence([{
+      ...image,
+      resourceLoadContext: {
+        failedTransferAtRecheck: { ...failedTransferAtRecheck, resourceTimingInitiator: "fetch" },
+      },
+    }], store)).toBeNull();
   });
 });
