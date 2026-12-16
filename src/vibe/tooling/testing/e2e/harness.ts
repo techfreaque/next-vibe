@@ -51,6 +51,7 @@ import { flushCoverage, recordPage } from "./coverage";
 import type { E2ESubmitSent } from "./endpoint-form";
 import {
   captureEndpointCall,
+  drainForwardedEndpointCalls,
   e2eEndpointId,
   EndpointForm,
 } from "./endpoint-form";
@@ -529,6 +530,7 @@ export function useE2E(
             );
           } finally {
             await context.close().catch(rememberTeardownError);
+            await drainForwardedEndpointCalls(context);
             for (const cleanupFn of cleanups.toReversed()) {
               try {
                 await cleanupFn();

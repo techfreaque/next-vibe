@@ -20,7 +20,7 @@
  * filled — proving each widget wrote what the user entered into the request.
  */
 
-import type { Locator, Page, Request, Route } from "playwright";
+import type { BrowserContext, Locator, Page, Request, Route } from "playwright";
 import { expect } from "vitest";
 import { z } from "zod";
 
@@ -37,6 +37,14 @@ import { getFieldDriver, toE2EFieldMeta } from "./field-drivers";
 const widgetDataSchema = z.custom<WidgetData>(() => true);
 
 const SUBMIT_SELECTOR = '[data-testid="endpoint-submit"]';
+const forwardedCalls = new WeakMap<BrowserContext, Set<Promise<void>>>();
+
+export async function drainForwardedEndpointCalls(
+  context: BrowserContext,
+): Promise<void> {
+  await Promise.allSettled(forwardedCalls.get(context) ?? []);
+}
+
 export type E2EFormData<TEndpoint extends CreateApiEndpointAny> = Partial<
   TEndpoint["types"]["RequestOutput"]
 >;
@@ -229,27 +237,34 @@ class CallRecorder<TEndpoint extends CreateApiEndpointAny> {
   }
 
   async attach(page: Page): Promise<void> {
+    const context = page.context();
+    const pending = forwardedCalls.get(context) ?? new Set<Promise<void>>();
+    forwardedCalls.set(context, pending);
     await page.route(
       (url) => this.pattern.test(url.pathname),
-      (route) => this.handle(route),
-    );
-  }
-
-  private async handle(route: Route): Promise<void> {
-    // The page may navigate or the test end mid-request ("Request context
-    // disposed") — nothing left to record or fulfil then.
-    await this.record(route).catch(() =>
-      route.fallback().catch(() => undefined),
+      async (route) => {
+        const request = route.request();
+        if (request.method() !== this.endpoint.method) {
+          await route.fallback();
+          return;
+        }
+        const work = this.record(route);
+        pending.add(work);
+        try {
+          await work;
+        } catch {
+          // A lost response or a navigation can happen after the server
+          // received the write. Falling back here sends the request again.
+          await route.abort("failed").catch(() => undefined);
+        } finally {
+          pending.delete(work);
+        }
+      },
     );
   }
 
   private async record(route: Route): Promise<void> {
     const request = route.request();
-    const expectedMethod: string = this.endpoint.method;
-    if (request.method() !== expectedMethod) {
-      await route.fallback();
-      return;
-    }
     // Replay the call ourselves and hand the browser the answer. Not
     // route.fetch(): under Bun, Playwright's Node HTTP client crashes on any
     // Set-Cookie response (Bun reports a relative IncomingMessage.url that
