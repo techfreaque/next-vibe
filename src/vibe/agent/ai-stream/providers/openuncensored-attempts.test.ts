@@ -466,6 +466,7 @@ describe("OpenUncensored attempt settlement", () => {
         apiProvider: ApiProvider.OPENUNCENSORED,
         providerJobId: "req_busy",
         costSource: "estimate",
+        finishReason: "error",
       }),
     );
     expect((await takeOpenUncensoredCharge(model, "chat-turn"))?.credits).toBe(

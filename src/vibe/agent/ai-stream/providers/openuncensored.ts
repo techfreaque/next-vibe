@@ -454,7 +454,10 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
           attempt.endedBy === "transport-error"
             ? "body-error"
             : attempt.endedBy,
-        finishReason: attempt.wireFinishReason ?? null,
+        // A terminal SSE error can arrive without a finish_reason.
+        finishReason: attempt.wireError
+          ? "error"
+          : (attempt.wireFinishReason ?? null),
       });
     }
     let upstreamCostUsd = 0;
