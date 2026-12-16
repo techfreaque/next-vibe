@@ -11,6 +11,7 @@ import { z } from "zod";
 
 import { agentEnv } from "../../env";
 import { ApiProvider } from "../../models/models";
+import { forwardWireObserver } from "../providers/shared/stream-transport";
 import {
   PROVIDER_ATTEMPT_JITTER_MS,
   PROVIDER_ATTEMPT_RETRY_DELAYS_MS,
@@ -156,7 +157,7 @@ export function observeNanoGptBodyEnd(
         : {}),
     });
   };
-  return new ReadableStream<Uint8Array>({
+  const observedBody = new ReadableStream<Uint8Array>({
     pull: async (controller): Promise<void> => {
       try {
         const { done, value } = await reader.read();
@@ -194,6 +195,9 @@ export function observeNanoGptBodyEnd(
       await reader.cancel(reason);
     },
   });
+  // The tool buffer reports SSE output against this wrapper in production.
+  forwardWireObserver(body, observedBody);
+  return observedBody;
 }
 
 /** Store how a recorded NanoGPT request ended (the receipt row by its id). */

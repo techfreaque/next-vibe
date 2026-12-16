@@ -9,6 +9,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { z } from "zod";
 
 import { ChatModelId } from "../../models";
+import { observeNanoGptBodyEnd } from "../../provider-costs/nano-gpt-receipts";
 import { toolValidationReceipt } from "../../repository/core/tool-validation-delivery";
 import {
   type ToolValidationReport,
@@ -19,6 +20,7 @@ import {
   waitForProviderResponse,
   waitForProviderStream,
 } from "./stream-transport";
+import { processStreamingResponseWithToolCalls } from "./streaming-tool-call-processor";
 import { withBufferedToolCalls } from "./tool-call-delta-buffer";
 import { fetchWithGarbledGuard } from "../openrouter/garbled-guard";
 
@@ -355,6 +357,62 @@ it("forwards OpenRouter wirePrelude and wireOutput through fetchWithGarbledGuard
     clock.mockRestore();
   }
 });
+
+it.each(["billing-observer", "prompt-tool-parser"])(
+  "keeps wire output evidence through the %s",
+  async (wrapper) => {
+    let now = 0;
+    const clock = spyOn(performance, "now").mockImplementation(() => now);
+    try {
+      const timing = new TurnTiming(now);
+      timing.startStep(0);
+      const fetcher = waitForProviderStream(
+        fixtureFetch(async () => {
+          now = 30_000;
+          return new Response(
+            'data: {"choices":[{"index":0,"delta":{"content":"first"}}]}\n\n' +
+            'data: {"choices":[{"index":0,"delta":{"content":"second"},"finish_reason":"stop"}]}\n\n' +
+            'data: [DONE]\n\n',
+            { headers: { ...sseHeaders, "x-request-id": "nano-fixture-wire-gap" } },
+          );
+        }),
+        timing,
+      );
+      const response = await fetcher(input, { method: "POST", body: '{"stream":true}' });
+      if (!response.body) {
+        expect.unreachable("fixture response requires a body");
+      }
+      const wrapped = wrapper === "billing-observer"
+        ? withBufferedToolCalls(
+            new Response(observeNanoGptBodyEnd(response.body, undefined, () => undefined), {
+              headers: response.headers,
+            }),
+            { provider: "NanoGPT", logger },
+          )
+        : await processStreamingResponseWithToolCalls(response, logger, "Uncensored AI");
+      await wrapped.text();
+      timing.sdkStepEnded(0, 30_000, 30_000, {});
+      const warn = mock<typeof logger.warn>(() => undefined);
+      timing.log({ ...logger, warn }, ChatModelId.GLM_5_3_UNCENSORED, "nano-gpt", undefined);
+      expect(warn).toHaveBeenCalledWith(
+        "[AI Stream] Slow upstream wait: nano-gpt",
+        expect.objectContaining({
+          slowTurnTiming: expect.objectContaining({
+            providerAttempts: [expect.objectContaining({
+              requestId: "nano-fixture-wire-gap",
+              wireOutput: expect.objectContaining({
+                first: expect.objectContaining({ kind: "text" }),
+                events: 2,
+              }),
+            })],
+          }),
+        }),
+      );
+    } finally {
+      clock.mockRestore();
+    }
+  },
+);
 
 it("retains the slow failed gateway attempt with server header and status even without a request id", async () => {
   let now = 0;

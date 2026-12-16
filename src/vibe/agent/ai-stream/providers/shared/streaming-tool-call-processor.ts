@@ -24,6 +24,7 @@ import {
   scanToolCalls,
   stripEchoedToolResults,
 } from "./prompt-tool-call-parser";
+import { reportWireOutput, reportWirePrelude } from "./stream-transport";
 import type { OpenAITool } from "./tool-calling-prompt-engineering";
 import { recordUpstreamStreamFailure } from "./upstream-failure-window";
 
@@ -799,6 +800,9 @@ export async function processStreamingResponseWithToolCalls(
 
           for (const [lineIndex, line] of lines.entries()) {
             if (!line.startsWith("data:")) {
+              if (activeResponse.body && line.startsWith(":")) {
+                reportWirePrelude(activeResponse.body, "comment");
+              }
               continue;
             }
             const jsonStr = line.slice(5).trim();
@@ -901,6 +905,21 @@ export async function processStreamingResponseWithToolCalls(
               const reasoningDelta =
                 delta?.reasoning_content || delta?.reasoning || "";
               const hasReasoningInThisChunk = reasoningDelta.length > 0;
+              const wireBody = activeResponse.body;
+              if (wireBody) {
+                if (hasContentInThisChunk) {
+                  reportWireOutput(wireBody, "text");
+                } else if (hasReasoningInThisChunk) {
+                  reportWireOutput(wireBody, "reasoning");
+                } else if (
+                  Array.isArray(nativeToolCalls) &&
+                  nativeToolCalls.length > 0
+                ) {
+                  reportWireOutput(wireBody, "tool-input");
+                } else if (!choice?.finish_reason && !data.usage) {
+                  reportWirePrelude(wireBody, "control");
+                }
+              }
 
               // Visible text of this chunk: forwarded below unless this is the
               // finish chunk (then sendFinalChunks releases it).
