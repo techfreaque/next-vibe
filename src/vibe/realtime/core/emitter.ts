@@ -42,7 +42,7 @@ import {
   type EndpointEmitter,
   readEndpointEvents,
 } from "./structured-events";
-import type { WsWireMessage } from "./types";
+import { WS_ENDPOINT_EVENT_V2, type WsWireMessage } from "./types";
 
 // ─── Internal broadcast URL ───────────────────────────────────────────────────
 
@@ -478,13 +478,15 @@ export function createEndpointEmitter(
 
     let delivered = false;
     if (!knownEmpty) {
+      const event =
+        data?.clientEventVersion === 2 ? WS_ENDPOINT_EVENT_V2 : "__event__";
       if (options.batcher) {
-        options.batcher.emit(deliveryChannel, "__event__", envelope);
+        options.batcher.emit(deliveryChannel, event, envelope);
       } else {
         publishWsEvent(
           {
             channel: deliveryChannel,
-            event: "__event__",
+            event,
             data: envelope,
           },
           logger,

@@ -1,5 +1,7 @@
 import { expect, it, mock, spyOn } from "bun:test";
 
+import { buildSseMessageRow } from "../../agent/ai-stream/repository/core/db-writer/sse-row";
+import { ChatMessageRole } from "../../agent/chat/enum";
 import messagesDefinition from "../../agent/chat/threads/[threadId]/messages/definition";
 import { DefaultFolderId } from "../../core/execution-context";
 import type { JwtPayloadType } from "../../identity/auth/types";
@@ -7,6 +9,74 @@ import type { EndpointLogger } from "../../logger/types";
 import { createEndpointEmitter } from "./emitter";
 import { clearLocalBroadcast, registerLocalBroadcast } from "./local-broadcast";
 import { clearRemoteRelay, registerRemoteRelay } from "./relay-hook";
+import { parseWsClientFrame, parseWsFrame, type WsWireMessage } from "./types";
+
+it("keeps live and replayed tool previews compatible with older pages", () => {
+  const { GET } = messagesDefinition;
+  const id = "11111111-1111-4111-8111-111111111111";
+  const user: JwtPayloadType = {
+    isPublic: true,
+    leadId: "fixture-lead",
+    roles: [],
+  };
+  const logger: EndpointLogger = {
+    isDebugEnabled: false,
+    debug: () => undefined,
+    info: () => undefined,
+    warn: () => undefined,
+    error: () => undefined,
+    vibe: () => undefined,
+  };
+  const frames: WsWireMessage[] = [];
+  registerLocalBroadcast({
+    broadcastToAll: (channel, event, data) => {
+      frames.push({ channel, event, data, seq: frames.length + 1 });
+    },
+    broadcastBatch: () => undefined,
+    isChannelLive: () => true,
+    closeConnectorSocket: () => undefined,
+  });
+  try {
+    const emit = createEndpointEmitter(GET, logger, user, {
+      urlPathParams: { threadId: id },
+      requestData: { rootFolderId: DefaultFolderId.INCOGNITO },
+    });
+    emit("tool-input-preview", {
+      clientEventVersion: 2,
+      responseData: {
+        messages: [
+          buildSseMessageRow({ id, threadId: id, role: ChatMessageRole.TOOL }),
+        ],
+      },
+    });
+    emit("tool-input-discarded", {
+      clientEventVersion: 2,
+      responseData: { messages: [{ id }] },
+    });
+    emit("content-delta", { responseData: { messages: [{ id, content: "Hi" }] } });
+
+    const replay = JSON.stringify({ type: "batch", events: frames });
+    const olderPage = parseWsFrame(replay);
+    const currentPage = parseWsClientFrame(replay);
+    expect(olderPage && "events" in olderPage && olderPage.events
+      .filter(({ event }) => event === "__event__")
+      .map(({ data }) => data.eventName)).toEqual(["content-delta"]);
+    expect(currentPage && "events" in currentPage && currentPage.events
+      .filter(({ event }) => event === "__event__")
+      .map(({ data, seq }) => [data.eventName, seq])).toEqual([
+      ["tool-input-preview", 1],
+      ["tool-input-discarded", 2],
+      ["content-delta", 3],
+    ]);
+    expect(parseWsClientFrame(JSON.stringify(frames[0]))).toMatchObject({
+      event: "__event__",
+      data: { eventName: "tool-input-preview" },
+      seq: 1,
+    });
+  } finally {
+    clearLocalBroadcast();
+  }
+});
 
 it("reads chat event declarations once and relays each content delta after local delivery", () => {
   const { GET } = messagesDefinition;

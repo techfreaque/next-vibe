@@ -611,10 +611,11 @@ export type EmitData<TResponseData, TRequestData, TUrlPathParams, TPayload> =
     // urlPathParams is derived from channel routing at emit time, so it is never
     // a REQUIRED emit arg — always optional (present type when the event scopes
     // to specific path fields, still omittable by the caller).
-    { readonly urlPathParams?: TUrlPathParams } & _EmitField<
-      "payload",
-      TPayload
-    >;
+    {
+      readonly urlPathParams?: TUrlPathParams;
+      /** For transient events introduced with the second browser event format. */
+      readonly clientEventVersion?: 2;
+    } & _EmitField<"payload", TPayload>;
 
 /**
  * Union → intersection. Turns the union of per-event emit call signatures into an
@@ -643,6 +644,7 @@ export interface EmitDataRuntime {
   readonly requestData?: Record<string, WidgetData>;
   readonly urlPathParams?: Record<string, string>;
   readonly payload?: WidgetData;
+  readonly clientEventVersion?: 2;
 }
 
 /**

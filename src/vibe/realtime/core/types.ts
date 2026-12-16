@@ -116,6 +116,10 @@ export const WS_CONNECTOR_PEER_USER_PARAM = "connectorPeerUserId";
 /** Browser document revision, distinct from the revision serving the upgrade. */
 export const WS_DOCUMENT_BUILD_PARAM = "pageBuild";
 
+// Tool previews were introduced after the original endpoint event protocol.
+// Older pages can advance their replay cursor without dispatching this frame.
+export const WS_ENDPOINT_EVENT_V2 = "__event_v2__";
+
 const wsWireMessageSchema: z.ZodType<WsWireMessage> = z.object({
   channel: z.string(),
   event: z.string(),
@@ -164,6 +168,12 @@ const serverRestartFrameSchema = z.object({
 
 export type WsServerRestartFrame = z.infer<typeof serverRestartFrameSchema>;
 
+function normalizeEndpointEvent(message: WsWireMessage): WsWireMessage {
+  return message.event === WS_ENDPOINT_EVENT_V2
+    ? { ...message, event: "__event__" }
+    : message;
+}
+
 /**
  * Browser-side frame parser: event/batch frames plus the subscribe ack, which
  * only a client that asked for replay (`replay: true`) ever receives. Server
@@ -201,7 +211,13 @@ export function parseWsClientFrame(
       return null;
     }
   }
-  return parseWsFrame(raw);
+  const frame = parseWsFrame(raw);
+  if (!frame) {
+    return null;
+  }
+  return "type" in frame
+    ? { ...frame, events: frame.events.map(normalizeEndpointEvent) }
+    : normalizeEndpointEvent(frame);
 }
 
 const rejectedFrameShape = z.object({

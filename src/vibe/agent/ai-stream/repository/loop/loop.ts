@@ -311,6 +311,7 @@ export class StreamLoop implements StreamLoopState {
     const previous = [...this.toolInputPreviews.values()];
     const index = previous.findIndex((entry) => entry.messageId === messageId);
     ctx.dbWriter.wsEmit("tool-input-preview", {
+      clientEventVersion: 2,
       responseData: {
         messages: [
           buildSseMessageRow({
@@ -355,6 +356,7 @@ export class StreamLoop implements StreamLoopState {
       return;
     }
     this.p.ctx.dbWriter.wsEmit("tool-input-discarded", {
+      clientEventVersion: 2,
       responseData: {
         messages: [...this.toolInputPreviews.values()].map(({ messageId }) => ({
           id: messageId,
