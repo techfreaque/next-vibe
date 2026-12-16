@@ -31,6 +31,7 @@ export const translations = {
       url: "File",
       transcript: "Transcript",
       credits: "Credits",
+      modelName: "Model used",
       model: "Model",
       settings: "Settings",
       source: "Made in",

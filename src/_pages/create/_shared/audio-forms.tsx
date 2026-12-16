@@ -213,7 +213,7 @@ export function StudioSpeech({
           kind="speech"
           title={text}
           url={result?.audioUrl}
-          model={id}
+          model={result?.modelUsed}
         />
       }
     >
@@ -316,6 +316,7 @@ export function StudioTranscribe({
         <StudioMedia
           kind="transcribe"
           transcript={result?.response?.text}
+          model={result?.modelUsed}
           title={file?.name ?? ""}
         />
       }

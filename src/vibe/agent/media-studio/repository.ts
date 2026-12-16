@@ -34,6 +34,7 @@ interface MediaOutput {
   audioUrl?: string;
   response?: { text: string };
   creditCost?: number;
+  modelUsed?: string;
 }
 
 export class MediaStudioRepository {
@@ -158,6 +159,7 @@ export class MediaStudioRepository {
       result.success
         ? {
             status: "completed",
+            model: result.data.modelUsed ?? model ?? "",
             url:
               result.data.imageUrl ??
               result.data.videoUrl ??

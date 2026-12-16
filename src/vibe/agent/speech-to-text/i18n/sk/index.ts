@@ -185,6 +185,7 @@ export const translations: typeof enTranslations = {
       text: "Prepísaný text",
       provider: "Použitý poskytovateľ",
       confidence: "Miera spoľahlivosti",
+      modelUsed: "Použitý model",
       creditCost: "Spotrebované kredity",
     },
     errors: {

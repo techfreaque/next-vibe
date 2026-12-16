@@ -13,6 +13,7 @@ import { STANDARD_MARKUP_PERCENTAGE } from "@/products/constants";
 import { roundMediaCost } from "../../models/models";
 import definitions, {
   type VideoGenerationPostRequestOutput,
+  type VideoGenerationPostResponseOutput,
 } from "../definition";
 
 /**
@@ -31,6 +32,7 @@ export async function generateVideoWithUnbottled(params: {
 }): Promise<
   ResponseType<{
     videoUrl: string;
+    modelUsed?: VideoGenerationPostResponseOutput["modelUsed"];
     creditCost: number;
     durationSeconds?: number;
     outputResolution?: string;
@@ -63,6 +65,7 @@ export async function generateVideoWithUnbottled(params: {
     success: true,
     data: {
       videoUrl: remoteResult.data.videoUrl,
+      modelUsed: remoteResult.data.modelUsed,
       creditCost,
       durationSeconds: remoteResult.data.durationSeconds,
       outputResolution: remoteResult.data.outputResolution,

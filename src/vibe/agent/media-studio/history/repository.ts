@@ -11,6 +11,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { decodeHistoryCursor, studioHistoryPage } from "../history";
+import { getMediaModelName } from "../model-name";
 import { MEDIA_HISTORY_MAX_LIMIT } from "./constants";
 import type {
   MediaHistoryRequestOutput,
@@ -49,6 +50,7 @@ export class MediaHistoryRepository {
         items: items.map((item) => ({
           ...item,
           createdAt: new Date(item.createdAt),
+          modelName: getMediaModelName(item.model),
         })),
         nextCursor,
         paginationInfo: {

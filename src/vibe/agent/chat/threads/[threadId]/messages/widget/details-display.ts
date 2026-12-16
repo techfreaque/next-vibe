@@ -26,6 +26,7 @@ import {
   type DetailsDisplayValue,
   normalizeDetailsDisplay,
 } from "../../../../settings/enum";
+import { readStoredChatMediaResult } from "../../../../storage/tool-media-result";
 import type { CollapseStateStore } from "../hooks/use-collapse-state";
 import { readImageToolRefusal } from "./image-tool-refusal";
 import {
@@ -282,6 +283,7 @@ export interface StepImage {
   key: string;
   url: string;
   prompt: string;
+  model?: string | null;
 }
 
 export type TurnSegment<M extends StepMessage> =
@@ -472,12 +474,16 @@ export function buildTurnSegments<M extends StepMessage>(
       }
       run.steps.push(step);
       if (step.kind === "tool") {
+        const media = readStoredChatMediaResult(step.toolCall);
         for (const url of getToolImageUrls(step.toolCall)) {
           if (!isImageInText(url, answerText)) {
             run.images.push({
               key: `${step.key}:${url}`,
               url,
               prompt: getToolPrompt(step.toolCall),
+              ...(media?.url === url && media.model
+                ? { model: media.model }
+                : {}),
             });
           }
         }

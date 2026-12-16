@@ -40,6 +40,7 @@ export interface V1MediaJobOutput {
   creditCost: number;
   durationSeconds: number | undefined;
   providerJobId?: string;
+  modelUsed?: string;
 }
 
 export function newMediaJobId(kind: V1MediaJobKind): string {
@@ -119,6 +120,7 @@ export function startMediaJob(
           .set({
             status: "completed",
             resultUrl: result.data.url,
+            model: result.data.modelUsed ?? job.model,
             creditsCharged: result.data.creditCost,
             durationSeconds: result.data.durationSeconds ?? null,
             ...(providerJobId ? { providerJobId } : {}),

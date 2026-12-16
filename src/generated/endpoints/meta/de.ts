@@ -53319,6 +53319,7 @@ const chunk5: EndpointMeta[] = [
               transcript: null,
               credits: 0.7,
               model: "z-image-base",
+              modelName: "Z Image Base",
               settings: {
                 prompt: "A lighthouse in a storm, oil painting",
                 model: "z-image-base",
@@ -53344,6 +53345,7 @@ const chunk5: EndpointMeta[] = [
               transcript: null,
               credits: 0.7,
               model: "z-image-base",
+              modelName: "Z Image Base",
               settings: {
                 prompt: "A lighthouse in a storm, oil painting",
                 model: "z-image-base",
@@ -53910,7 +53912,7 @@ const chunk5: EndpointMeta[] = [
           "trend",
           "modelId",
         ],
-        paging: { kind: "complete", max: 175 },
+        paging: { kind: "complete", max: 176 },
         group: { field: "tier" },
         measures: [
           { kind: "count" },

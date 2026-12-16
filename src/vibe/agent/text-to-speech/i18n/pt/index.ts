@@ -47,6 +47,7 @@ export const translations: typeof enTranslations = {
       title: "Áudio gerado",
       description: "Áudio da fala gerada",
       success: "Sucesso",
+      modelUsed: "Modelo usado",
       audioUrl: "URL do áudio",
       creditCost: "Créditos usados",
       clonedVoiceId: "Voz clonada usada",

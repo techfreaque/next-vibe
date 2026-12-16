@@ -1,4 +1,5 @@
 "use client";
+import { getMediaModelName } from "next-vibe/agent/media-studio/model-name";
 import type { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -251,10 +252,12 @@ function MediaActions({
   url,
   type,
   locale,
+  model,
 }: {
   url: string;
   type: "image" | "audio" | "video";
   locale: CountryLanguage;
+  model?: string | null;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const logger = useWidgetLogger();
@@ -298,8 +301,10 @@ function MediaActions({
     ? t("widget.common.generatedMediaActions.copied")
     : t("widget.common.generatedMediaActions.copy");
 
+  const modelName = getMediaModelName(model);
+
   return (
-    <Div className="flex items-center gap-1 mt-1.5">
+    <Div className="flex flex-wrap items-center gap-1 mt-1.5">
       <Button
         variant="ghost"
         size="unset"
@@ -324,6 +329,9 @@ function MediaActions({
         <Download className="h-3.5 w-3.5" />
         {t("widget.common.generatedMediaActions.download")}
       </Button>
+      {modelName && (
+        <Span className="text-xs text-muted-foreground">{modelName}</Span>
+      )}
     </Div>
   );
 }
@@ -336,11 +344,13 @@ function GeneratedImageWithPrompt({
   url,
   prompt,
   locale,
+  model,
   onError,
 }: {
   url: string;
   prompt: string;
   locale: CountryLanguage;
+  model?: string | null;
   onError: () => void;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
@@ -362,7 +372,7 @@ function GeneratedImageWithPrompt({
         />
       )}
       <Div className="flex items-center gap-1 mt-1.5">
-        <MediaActions url={url} type="image" locale={locale} />
+        <MediaActions url={url} type="image" locale={locale} model={model} />
         {prompt ? (
           <Button
             variant="ghost"
@@ -385,10 +395,12 @@ function ToolGeneratedImage({
   url,
   prompt,
   locale,
+  model,
 }: {
   url: string;
   prompt: string;
   locale: CountryLanguage;
+  model?: string | null;
 }): JSX.Element {
   const [failed, setFailed] = useState(false);
   if (failed) {
@@ -399,6 +411,7 @@ function ToolGeneratedImage({
       url={url}
       prompt={prompt}
       locale={locale}
+      model={model}
       onError={() => setFailed(true)}
     />
   );
@@ -419,6 +432,7 @@ function StepImages({
           key={image.key}
           url={image.url}
           prompt={image.prompt}
+          model={image.model}
           locale={locale}
         />
       ))}
@@ -465,6 +479,7 @@ const AssistantContentMessage = memo(
             <GeneratedImageWithPrompt
               url={generatedMedia.url}
               prompt={generatedMedia.prompt ?? ""}
+              model={generatedMedia.modelId}
               locale={locale}
               onError={handleMediaError}
             />
@@ -478,6 +493,7 @@ const AssistantContentMessage = memo(
               />
               <MediaActions
                 url={generatedMedia.url}
+                model={generatedMedia.modelId}
                 type="audio"
                 locale={locale}
               />
@@ -492,6 +508,7 @@ const AssistantContentMessage = memo(
               />
               <MediaActions
                 url={generatedMedia.url}
+                model={generatedMedia.modelId}
                 type="video"
                 locale={locale}
               />

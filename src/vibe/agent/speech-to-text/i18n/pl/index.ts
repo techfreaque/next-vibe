@@ -187,6 +187,7 @@ export const translations: typeof enTranslations = {
       text: "Transkrybowany tekst",
       provider: "Użyty dostawca",
       confidence: "Wynik pewności",
+      modelUsed: "Użyty model",
       creditCost: "Użyte kredyty",
     },
     errors: {

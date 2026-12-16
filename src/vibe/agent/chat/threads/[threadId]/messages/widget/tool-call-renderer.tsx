@@ -18,6 +18,7 @@
 
 "use client";
 import { ImageRefusalAction } from "next-vibe/agent/image-generation/refusal-action";
+import { getMediaModelName } from "next-vibe/agent/media-studio/model-name";
 import { ToolConsentAction } from "next-vibe/agent/models/uncensored-consent/widget/tool-consent-action";
 import { VIDEO_GEN_ALIAS } from "next-vibe/agent/video-generation/constants";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
@@ -86,6 +87,7 @@ import { useChatNavigationStore } from "../../../../hooks/use-chat-navigation-st
 import { scopedTranslation as chatTranslation } from "../../../../i18n";
 import { isDeletedMediaResult } from "../../../../storage/deleted-media";
 import { DeletedMediaPlaceholder } from "../../../../storage/deleted-media-placeholder";
+import { readStoredChatMediaResult } from "../../../../storage/tool-media-result";
 import { readImageToolRefusal } from "./image-tool-refusal";
 import { ToolCallErrorKeyContext } from "./tool-call-outcome-context";
 import { toolNeedsUncensoredConsent } from "./tool-consent";
@@ -484,6 +486,9 @@ export function ToolCallRenderer({
     return undefined;
   })();
 
+  const mediaModelName = getMediaModelName(
+    readStoredChatMediaResult(toolCall)?.model,
+  );
   const innerToolDefinition =
     innerToolName && loadedInnerTool?.name === innerToolName
       ? loadedInnerTool.definition
@@ -1015,7 +1020,7 @@ export function ToolCallRenderer({
               "hover:bg-accent transition-colors",
             )}
           >
-            <Div className="flex items-center gap-2">
+            <Div className="flex min-w-0 flex-wrap items-center gap-2">
               {/* Expand/Collapse Icon */}
               {isOpen ? (
                 <ChevronDown className="h-4 w-4 text-muted-foreground" />
@@ -1033,6 +1038,12 @@ export function ToolCallRenderer({
                   </Span>
                 )}
               </Div>
+
+              {mediaModelName && (
+                <Span className="break-words text-xs font-medium text-muted-foreground">
+                  {mediaModelName}
+                </Span>
+              )}
 
               {/* Loading Indicator */}
               {isLoading && (

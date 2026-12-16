@@ -119,6 +119,7 @@ import { generateVideoWithVenice } from "./providers/venice";
  * response / a one-time link, never a URL worth keeping).
  */
 type GeneratedVideo = {
+  modelUsed?: VideoGenModelId;
   /** Final credits to bill for a remote instance's result (UNBOTTLED). */
   creditCost?: number;
   /** Real upstream USD charge (no markup), when the provider reports one. */
@@ -1478,6 +1479,7 @@ export class VideoGenerationRepository {
 
       return success({
         videoUrl,
+        modelUsed: generated.modelUsed ?? videoModel.id,
         creditCost: finalCreditCost,
         durationSeconds: finalDurationSeconds,
         outputResolution: generated.outputResolution ?? routeResolution,

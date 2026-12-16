@@ -183,6 +183,7 @@ export const translations = {
       text: "Transcribed Text",
       provider: "Provider Used",
       confidence: "Confidence Score",
+      modelUsed: "Model used",
       creditCost: "Credits Used",
     },
     errors: {

@@ -203,6 +203,11 @@ const { POST } = createEndpoint({
       }),
 
       // === RESPONSE FIELDS ===
+      modelUsed: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.model.label",
+        schema: z.enum(VideoGenModelId).optional(),
+      }),
       videoUrl: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "post.response.videoUrl",

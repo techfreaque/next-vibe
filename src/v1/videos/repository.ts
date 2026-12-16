@@ -296,6 +296,7 @@ export class V1VideosRepository {
           }
           return success({
             url: result.data.videoUrl,
+            modelUsed: result.data.modelUsed,
             creditCost: result.data.creditCost,
             durationSeconds: result.data.durationSeconds,
           });

@@ -577,6 +577,7 @@ export class SpeechToTextRepository {
     }
     return success({
       creditCost: result.data.creditCost,
+      modelUsed: result.data.sttModelId,
       response: {
         success: true,
         text: result.data.text,

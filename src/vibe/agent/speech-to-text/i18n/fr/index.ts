@@ -183,6 +183,7 @@ export const translations: typeof enTranslations = {
       text: "Texte transcrit",
       provider: "Fournisseur utilisé",
       confidence: "Score de confiance",
+      modelUsed: "Modèle utilisé",
       creditCost: "Crédits utilisés",
     },
     errors: {

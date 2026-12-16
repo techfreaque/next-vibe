@@ -625,6 +625,7 @@ export class TextToSpeechRepository {
         audioUrl,
         creditCost: creditsNeeded,
         voiceId: modelOption.id,
+        modelUsed: modelOption.id,
       });
     } catch (error) {
       const errorMessage = parseError(error).message;
@@ -849,6 +850,7 @@ export class TextToSpeechRepository {
       audioUrl,
       creditCost: creditsNeeded,
       clonedVoiceId: voice.id,
+      modelUsed: route.id,
       voiceId: data.voiceId,
     });
   }

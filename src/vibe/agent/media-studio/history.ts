@@ -40,10 +40,7 @@ import {
 } from "../chat/storage/video-result-filter";
 import { IMAGE_GEN_ALIAS } from "../image-generation/constants";
 import { UPSCALE_IMAGE_ALIAS } from "../image-upscale/constants";
-import {
-  DEFAULT_UPSCALE_FACTOR,
-  IMAGE_UPSCALER,
-} from "../image-upscale/models";
+import { DEFAULT_UPSCALE_FACTOR } from "../image-upscale/models";
 import { MUSIC_GEN_ALIAS } from "../music-generation/constants";
 import { SOUND_EFFECT_ALIAS } from "../sound-effects/constants";
 import { TRANSCRIBE_AUDIO_ALIAS } from "../speech-to-text/constants";
@@ -95,9 +92,6 @@ const TOOL_NAMES: Readonly<Record<CreateKind, readonly string[]>> = {
 const storedArgs = z.object({
   prompt: z.string().optional(),
   text: z.string().optional(),
-  model: z.string().optional(),
-  voiceId: z.string().optional(),
-  modelId: z.string().optional(),
   scale: z.number().optional(),
 });
 
@@ -306,12 +300,7 @@ async function chatHistory(
         url,
         transcript,
         credits: creditCost ?? null,
-        model: upscale
-          ? IMAGE_UPSCALER.id
-          : (args.data?.model ??
-            args.data?.voiceId ??
-            args.data?.modelId ??
-            null),
+        model: result.model,
         settings: settings.success ? settings.data : null,
         source: "chat",
         threadId: row.threadId,

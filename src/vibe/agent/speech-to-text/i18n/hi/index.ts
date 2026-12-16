@@ -185,6 +185,7 @@ export const translations: typeof enTranslations = {
       text: "ट्रांसक्राइब किया टेक्स्ट",
       provider: "इस्तेमाल हुआ प्रोवाइडर",
       confidence: "कॉन्फ़िडेंस स्कोर",
+      modelUsed: "इस्तेमाल किया गया मॉडल",
       creditCost: "खर्च हुए क्रेडिट",
     },
     errors: {

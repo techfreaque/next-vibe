@@ -37,7 +37,7 @@ describe("E2E: thread media", () => {
             toolCall: {
               toolCallId: "image",
               toolName: IMAGE_GEN_ALIAS,
-              args: { prompt: "Amber lighthouse" },
+              args: { prompt: "Amber lighthouse", model: "z-image-base" },
               result: { imageUrl },
             },
           },
@@ -58,7 +58,7 @@ describe("E2E: thread media", () => {
       ]);
       await signInAs({ context, baseUrl, loginAs }, owner);
       const form = await open(definition.GET, {
-        query: { threadId, limit: 1 },
+        query: { threadId, limit: "1" },
         ready: (widgetPage) =>
           widgetPage.getByText("Waves at dusk", { exact: true }).waitFor({ timeout: 60_000 }),
       });
@@ -68,12 +68,13 @@ describe("E2E: thread media", () => {
       ).toBe(0);
       await page.getByRole("button", { name: "Older files" }).click();
       await page.getByText("Amber lighthouse", { exact: true }).waitFor();
+      await page.getByRole("button", { name: "Open file" }).last().click();
+      const detail = page.getByRole("dialog", { name: "Amber lighthouse" });
+      await detail.getByText("Z Image Base", { exact: true }).waitFor();
       expect(
-        await page
-          .getByRole("link", { name: "Open file" })
-          .last()
-          .getAttribute("href"),
+        await detail.getByRole("link", { name: "Amber lighthouse" }).getAttribute("href"),
       ).toBe(imageUrl);
+      await page.keyboard.press("Escape");
 
       // oxlint-disable-next-line unicorn/no-array-fill-with-reference-type -- EndpointForm fills controls from a structured value.
       await form.fill({ type: "image" });

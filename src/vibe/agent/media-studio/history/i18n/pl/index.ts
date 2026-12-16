@@ -33,6 +33,7 @@ export const translations: typeof enTranslations = {
       url: "Plik",
       transcript: "Transkrypcja",
       credits: "Kredyty",
+      modelName: "Użyty model",
       model: "Model",
       settings: "Ustawienia",
       source: "Źródło",

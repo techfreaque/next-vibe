@@ -1,7 +1,16 @@
+import { getPreferredName } from "next-vibe/core/core-utils/path";
 import type { WidgetData } from "next-vibe/core/utils/json";
+import { AWAIT_TASK_ALIAS } from "next-vibe/execute-tool/await-task/constants";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import { z } from "zod";
 
+import { IMAGE_GEN_ALIAS } from "../../image-generation/constants";
+import { UPSCALE_IMAGE_ALIAS } from "../../image-upscale/constants";
+import { IMAGE_UPSCALER } from "../../image-upscale/models";
+import { MUSIC_GEN_ALIAS } from "../../music-generation/constants";
+import { SOUND_EFFECT_ALIAS } from "../../sound-effects/constants";
+import { TRANSCRIBE_AUDIO_ALIAS } from "../../speech-to-text/constants";
+import { TEXT_TO_SPEECH_ALIAS } from "../../text-to-speech/constants";
 import {
   VIDEO_GEN_ALIAS,
   VIDEO_GEN_TOOL_NAME,
@@ -11,6 +20,10 @@ import { isDeletedMediaResult } from "./deleted-media";
 import { isStorageUrl } from "./storage-url";
 
 const storedResult = z.object({
+  modelUsed: z.string().optional(),
+  // Older TTS results can carry the actual voice as an extra field.
+  voiceId: z.string().optional(),
+  clonedVoiceId: z.string().optional(),
   imageUrl: z.string().optional(),
   videoUrl: z.string().optional(),
   audioUrl: z.string().optional(),
@@ -34,6 +47,10 @@ function record(value: WidgetData): { [key: string]: WidgetData } | undefined {
     : undefined;
 }
 
+function nonEmptyString(value: WidgetData): string | null {
+  return typeof value === "string" && value.trim() ? value : null;
+}
+
 /**
  * A call the model made through execute-tool, read as the tool it ran:
  * execute-tool stores `{ toolName, input }` as its args and the tool's own
@@ -43,7 +60,7 @@ function record(value: WidgetData): { [key: string]: WidgetData } | undefined {
  * Other calls pass through unchanged.
  */
 export function unwrapExecutedToolCall(call: ToolCall): ToolCall {
-  if (call.toolName.trim() !== EXECUTE_TOOL_ALIAS) {
+  if (getPreferredName(call.toolName.trim()) !== EXECUTE_TOOL_ALIAS) {
     return call;
   }
   const wrapper = record(call.args);
@@ -65,9 +82,21 @@ export function unwrapExecutedToolCall(call: ToolCall): ToolCall {
 
 /** Unwraps execute-tool calls and gives every video result a `videoUrl`. */
 export function normalizeStoredMediaCall(call: ToolCall): ToolCall {
-  const unwrapped = unwrapExecutedToolCall(call);
-  if (!VIDEO_TOOL_RESULT_NAMES.includes(unwrapped.toolName.trim())) {
-    return unwrapped;
+  let unwrapped = unwrapExecutedToolCall(call);
+  let name = getPreferredName(unwrapped.toolName.trim());
+  if (name === AWAIT_TASK_ALIAS) {
+    const awaiting = record(unwrapped.result);
+    if (typeof awaiting?.originalToolName === "string") {
+      name = getPreferredName(awaiting.originalToolName.trim());
+      unwrapped = {
+        ...unwrapped,
+        args: awaiting.originalArgs,
+        result: awaiting.result,
+      };
+    }
+  }
+  if (!VIDEO_TOOL_RESULT_NAMES.includes(name)) {
+    return { ...unwrapped, toolName: name };
   }
   const result = record(unwrapped.result);
   return {
@@ -82,6 +111,7 @@ export function normalizeStoredMediaCall(call: ToolCall): ToolCall {
 
 export function readStoredChatMediaResult(call: ToolCall | undefined): {
   url: string | null;
+  model: string | null;
   transcript: string | null;
   creditCost?: number;
   durationSeconds?: number;
@@ -89,13 +119,15 @@ export function readStoredChatMediaResult(call: ToolCall | undefined): {
   if (
     !call ||
     call.error ||
+    call.isPartial ||
     call.status === "failed" ||
     call.status === "pending" ||
     isDeletedMediaResult(call.result)
   ) {
     return null;
   }
-  const parsed = storedResult.safeParse(normalizeStoredMediaCall(call).result);
+  const normalized = normalizeStoredMediaCall(call);
+  const parsed = storedResult.safeParse(normalized.result);
   if (!parsed.success) {
     return null;
   }
@@ -115,5 +147,33 @@ export function readStoredChatMediaResult(call: ToolCall | undefined): {
   ) {
     return null;
   }
-  return { url, transcript, creditCost, durationSeconds };
+  const args = record(normalized.args);
+  const { modelUsed, voiceId, clonedVoiceId } = parsed.data;
+  let model: string | null = null;
+  switch (normalized.toolName) {
+    case UPSCALE_IMAGE_ALIAS:
+      model = IMAGE_UPSCALER.id;
+      break;
+    case TEXT_TO_SPEECH_ALIAS:
+      if (!clonedVoiceId && !args?.customVoiceId) {
+        model = nonEmptyString(voiceId) ?? nonEmptyString(args?.voiceId);
+      }
+      break;
+    case TRANSCRIBE_AUDIO_ALIAS:
+      model = nonEmptyString(args?.modelId);
+      break;
+    case IMAGE_GEN_ALIAS:
+    case VIDEO_GEN_ALIAS:
+    case MUSIC_GEN_ALIAS:
+    case SOUND_EFFECT_ALIAS:
+      model = nonEmptyString(args?.model);
+      break;
+  }
+  return {
+    url,
+    transcript,
+    creditCost,
+    durationSeconds,
+    model: nonEmptyString(modelUsed) ?? model,
+  };
 }

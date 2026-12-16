@@ -260,7 +260,7 @@ export function StudioImage({
             kind="image"
             url={result?.imageUrl}
             title={prompt}
-            model={id}
+            model={result?.modelUsed ?? id}
           />
         )
       }
@@ -513,7 +513,7 @@ export function StudioVideo({
           kind="video"
           url={result?.videoUrl}
           title={prompt}
-          model={id}
+          model={result?.modelUsed ?? id}
         />
       }
     >

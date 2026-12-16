@@ -1,7 +1,15 @@
 "use client";
 
+import { StudioMedia } from "next-vibe/agent/media-studio/history/widget";
+import { getMediaModelName } from "next-vibe/agent/media-studio/model-name";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "next-vibe/ui/components/dialog";
 import { Div } from "next-vibe/ui/components/div";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
@@ -21,8 +29,13 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { type JSX, useState } from "react";
 
 import { resolveMediaSrc } from "../../storage/media-src";
-import type { ThreadMediaRequest, ThreadMediaResponse } from "./definition";
+import type {
+  ThreadMediaItem,
+  ThreadMediaRequest,
+  ThreadMediaResponse,
+} from "./definition";
 import definition from "./definition";
+import { ThreadMediaType } from "./enum";
 
 export function ThreadMediaWidget({
   field,
@@ -63,6 +76,7 @@ function MediaResults({
   request: ThreadMediaRequest;
 }): JSX.Element | null {
   const value = useWidgetValue<typeof definition.GET>();
+  const [detail, setDetail] = useState<ThreadMediaItem | null>(null);
   const responseOnly = useWidgetResponseOnly();
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
@@ -132,7 +146,7 @@ function MediaResults({
           <Span className="text-sm text-muted-foreground">
             {[
               t(item.type),
-              item.model,
+              getMediaModelName(item.model),
               date.format(new Date(item.createdAt)),
               item.credits === null
                 ? null
@@ -144,17 +158,53 @@ function MediaResults({
           <Span className="break-all text-xs text-muted-foreground">
             {t("messageId")} {item.messageId}
           </Span>
-          <ExternalLink
-            className="w-fit text-sm text-primary underline"
-            href={resolveMediaSrc(item.url)}
-            target="_blank"
-            rel="noopener noreferrer"
-            unlinkedLabel={item.url}
-          >
-            {t("open")}
-          </ExternalLink>
+          {responseOnly ? (
+            <ExternalLink
+              className="w-fit text-sm text-primary underline"
+              href={resolveMediaSrc(item.url)}
+              target="_blank"
+              rel="noopener noreferrer"
+              unlinkedLabel={item.url}
+            >
+              {t("open")}
+            </ExternalLink>
+          ) : (
+            <Button
+              className="w-fit"
+              variant="link"
+              onClick={() => setDetail(item)}
+            >
+              {t("open")}
+            </Button>
+          )}
         </Div>
       ))}
+      {detail && (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) {
+              setDetail(null);
+            }
+          }}
+        >
+          <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-3xl">
+            <DialogHeader>
+              <DialogTitle className="line-clamp-2 break-words pr-6">
+                {detail.promptSummary || t(detail.type)}
+              </DialogTitle>
+            </DialogHeader>
+            <StudioMedia
+              kind={
+                detail.type === ThreadMediaType.AUDIO ? "speech" : detail.type
+              }
+              url={detail.url}
+              title={detail.promptSummary || t(detail.type)}
+              model={detail.model}
+            />
+          </DialogContent>
+        </Dialog>
+      )}
       {failed && (
         <Span className="text-sm text-destructive">{t("server")}</Span>
       )}

@@ -110,6 +110,11 @@ const { POST } = createEndpoint({
         description: "post.language.description",
         schema: ttsLanguageSchema.optional(),
       }),
+      modelUsed: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.response.modelUsed",
+        schema: z.string().optional(),
+      }),
       audioUrl: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "post.response.audioUrl",

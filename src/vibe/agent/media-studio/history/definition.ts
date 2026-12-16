@@ -54,6 +54,7 @@ const EXAMPLE_ITEM = {
   transcript: null,
   credits: 0.7,
   model: "z-image-base",
+  modelName: "Z Image Base",
   settings: {
     prompt: "A lighthouse in a storm, oil painting",
     model: "z-image-base",
@@ -178,6 +179,11 @@ const { GET } = createEndpoint({
               type: WidgetType.TEXT,
               label: "get.response.model",
               schema: z.string().nullable(),
+            }),
+            modelName: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "get.response.modelName",
+              schema: z.string().nullable().optional(),
             }),
             settings: responseField(scopedTranslation, {
               type: WidgetType.TEXT,

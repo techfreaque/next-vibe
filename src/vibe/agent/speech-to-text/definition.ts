@@ -162,6 +162,11 @@ const { POST } = createEndpoint({
       // }),
 
       // === RESPONSE FIELDS ===
+      modelUsed: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.response.modelUsed",
+        schema: z.string().optional(),
+      }),
       creditCost: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "post.response.creditCost",

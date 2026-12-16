@@ -47,6 +47,7 @@ export const translations: typeof enTranslations = {
       title: "ऑडियो का नतीजा",
       description: "बनी हुई स्पीच ऑडियो",
       success: "सफल",
+      modelUsed: "इस्तेमाल किया गया मॉडल",
       audioUrl: "ऑडियो URL",
       creditCost: "खर्च हुए क्रेडिट",
       clonedVoiceId: "इस्तेमाल हुई क्लोन आवाज़",

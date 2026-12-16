@@ -15,6 +15,12 @@ import { IMAGE_UPSCALER } from "next-vibe/agent/image-upscale/models";
 import { VideoFrameAction } from "next-vibe/agent/video-frame/frame-action";
 import { Audio } from "next-vibe/ui/components/audio";
 import { Button, buttonVariants } from "next-vibe/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "next-vibe/ui/components/dialog";
 import { Div } from "next-vibe/ui/components/div";
 import { type DivRefObject } from "next-vibe/ui/components/div";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
@@ -66,6 +72,7 @@ import {
 } from "@/_pages/create/_shared/create-kinds";
 import { formatCreditAmount } from "@/products/credit-money";
 
+import { getMediaModelName } from "../model-name";
 import { MEDIA_HISTORY_PAGE_SIZE } from "./constants";
 import type { MediaHistoryItem } from "./definition";
 import definition from "./definition";
@@ -167,13 +174,14 @@ export function StudioMedia({
   url?: string | null;
   transcript?: string | null;
   title: string;
-  /** Names the downloaded file (unbottled-<model>-<date>.<ext>). */
+  /** The generating model ID, also used to name the downloaded file. */
   model?: string | null;
   showDownload?: boolean;
 }): JSX.Element | null {
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
   const src = url ? resolveMediaSrc(url) : undefined;
+  const modelName = getMediaModelName(model);
   const downloadName = src
     ? mediaDownloadName({ url: src, kind, model })
     : null;
@@ -223,6 +231,11 @@ export function StudioMedia({
           {transcript}
         </P>
       )}
+      {modelName && (
+        <Span className="text-xs font-medium text-muted-foreground">
+          {modelName}
+        </Span>
+      )}
       {showDownload && (
         <ExternalLink
           href={href}
@@ -237,7 +250,13 @@ export function StudioMedia({
   );
 }
 
-function Preview({ item }: { item: MediaHistoryItem }): JSX.Element {
+function Preview({
+  item,
+  onOpen,
+}: {
+  item: MediaHistoryItem;
+  onOpen: () => void;
+}): JSX.Element {
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
   const Icon = KIND_ICONS[item.kind];
@@ -284,10 +303,13 @@ function Preview({ item }: { item: MediaHistoryItem }): JSX.Element {
   const src = item.url ? resolveMediaSrc(item.url) : undefined;
   if (item.kind === "image" && src) {
     return (
-      <ExternalLink
-        href={src}
-        title={t("widget.open")}
-        className="block bg-muted @max-xl:absolute @max-xl:inset-0"
+      <Button
+        type="button"
+        variant="ghost"
+        size="unset"
+        onClick={onOpen}
+        aria-label={t("widget.open")}
+        className="block w-full overflow-hidden rounded-none bg-muted @max-xl:absolute @max-xl:inset-0"
       >
         <Image
           src={src}
@@ -297,17 +319,20 @@ function Preview({ item }: { item: MediaHistoryItem }): JSX.Element {
           unoptimized
           className="aspect-square w-full object-cover @max-xl:h-full @xl:aspect-[4/3]"
         />
-      </ExternalLink>
+      </Button>
     );
   }
   if (item.kind === "video" && src) {
     // #t: browsers paint the first frame instead of a black box.
     return (
       <>
-        <ExternalLink
-          href={src}
-          title={t("widget.open")}
-          className="relative block bg-black @max-xl:absolute @max-xl:inset-0"
+        <Button
+          type="button"
+          variant="ghost"
+          size="unset"
+          onClick={onOpen}
+          aria-label={t("widget.open")}
+          className="relative block w-full overflow-hidden rounded-none bg-black @max-xl:absolute @max-xl:inset-0"
         >
           <Video
             src={`${src}#t=0.1`}
@@ -319,7 +344,7 @@ function Preview({ item }: { item: MediaHistoryItem }): JSX.Element {
           <Span className="absolute inset-0 m-auto inline-flex size-8 items-center justify-center rounded-full bg-background/90 text-foreground shadow">
             <Play className="size-4" />
           </Span>
-        </ExternalLink>
+        </Button>
       </>
     );
   }
@@ -378,9 +403,11 @@ function HistoryCard({
   const user = useWidgetUser();
   const logger = useWidgetLogger();
   const { t } = scopedTranslation.scopedT(locale);
+  const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
   const Icon = KIND_ICONS[item.kind];
   const done = item.status === "completed";
+  const modelName = getMediaModelName(item.model) ?? item.modelName;
   const src = item.url ? resolveMediaSrc(item.url) : undefined;
   const absolute = item.url
     ? resolveMediaSrc(item.url, { absolute: true })
@@ -431,9 +458,12 @@ function HistoryCard({
     timeStyle: "short",
   }).format(new Date(item.createdAt));
   return (
-    <Div className="grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] sm:grid-cols-[6.5rem_minmax(0,1fr)] overflow-hidden rounded-xl border bg-background @xl:flex @xl:flex-col">
+    <Div
+      data-testid="history-card"
+      className="grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] sm:grid-cols-[6.5rem_minmax(0,1fr)] overflow-hidden rounded-xl border bg-background @xl:flex @xl:flex-col"
+    >
       <Div className="relative min-h-20 min-w-0 bg-muted/40 sm:min-h-26 @xl:min-h-0">
-        <Preview item={item} />
+        <Preview item={item} onOpen={() => setOpen(true)} />
       </Div>
       <Div className="flex min-w-0 flex-1 flex-col gap-2 p-3">
         <P className="m-0 line-clamp-2 break-words text-sm font-medium leading-snug">
@@ -453,6 +483,14 @@ function HistoryCard({
           />
         )}
         <Div className="flex flex-col gap-0.5 text-xs text-muted-foreground">
+          {modelName && (
+            <Span
+              className="break-words font-medium text-foreground"
+              data-testid="history-model"
+            >
+              {modelName}
+            </Span>
+          )}
           <Div className="flex min-w-0 items-center gap-2">
             {showKind && (
               <>
@@ -549,6 +587,19 @@ function HistoryCard({
               className={tileButton}
             />
           )}
+          {done && (item.transcript || (src && isAudioKind(item.kind))) && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="unset"
+              className={tileButton}
+              onClick={() => setOpen(true)}
+              title={t("widget.open")}
+              aria-label={t("widget.open")}
+            >
+              <Maximize className="size-4" />
+            </Button>
+          )}
           {done && download && (
             <ExternalLink
               href={download}
@@ -585,6 +636,22 @@ function HistoryCard({
           )}
         </Div>
       </Div>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle className="line-clamp-2 break-words pr-6">
+              {item.title}
+            </DialogTitle>
+          </DialogHeader>
+          <StudioMedia
+            kind={item.kind}
+            url={item.url}
+            transcript={item.transcript}
+            title={item.title}
+            model={item.model}
+          />
+        </DialogContent>
+      </Dialog>
     </Div>
   );
 }
@@ -625,7 +692,17 @@ function CompactList({
     <Div className="flex flex-col gap-1">
       {items.map((item) => (
         <Span key={item.id}>
-          {`${t(`widget.kinds.${item.kind}`)} · ${t(`widget.status.${item.status}`)} · ${item.title} · ${item.source} · ${item.id}${item.url ? ` · ${resolveMediaSrc(item.url, { absolute: true })}` : ""}`}
+          {[
+            t(`widget.kinds.${item.kind}`),
+            t(`widget.status.${item.status}`),
+            item.title,
+            getMediaModelName(item.model) ?? item.modelName,
+            item.source,
+            item.id,
+            item.url && resolveMediaSrc(item.url, { absolute: true }),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </Span>
       ))}
       {nextCursor && (

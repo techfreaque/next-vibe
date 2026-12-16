@@ -47,6 +47,7 @@ export const translations = {
       title: "Audio Result",
       description: "The generated speech audio",
       success: "Success",
+      modelUsed: "Model used",
       audioUrl: "Audio URL",
       creditCost: "Credits used",
       clonedVoiceId: "Cloned voice used",

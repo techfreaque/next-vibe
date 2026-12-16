@@ -54,7 +54,11 @@ it("persists async progress for its owner and keeps other visitors and kinds iso
             status,
           );
         }
-        return success({ videoUrl: "/test/boat.mp4", creditCost: 2.6 });
+        return success({
+          videoUrl: "/test/boat.mp4",
+          creditCost: 2.6,
+          modelUsed: "grok-imagine-video-1.5-lite",
+        });
       },
     });
     expect(result.success).toBe(true);
@@ -71,7 +75,7 @@ it("persists async progress for its owner and keeps other visitors and kinds iso
     expect(page.totalCount).toBe(1);
     expect(page.items[0]).toMatchObject({
       source: "studio",
-      model: "test",
+      model: "grok-imagine-video-1.5-lite",
       settings: { prompt: "Blue boat" },
       threadId: null,
     });
