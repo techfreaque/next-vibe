@@ -14,7 +14,7 @@ export const translations = {
   intel: "Intel",
   size: "{{size}} MB",
   comingSoon: "Coming soon",
-  linuxHint: "Allow it to run as a program, then double-click.",
+  linuxHint: "Linux: allow it to run as a program, then double-click.",
   steps: {
     open: {
       title: "Open the installer",

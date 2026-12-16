@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     badge: "Gratis e open source",
     title: "La tua chat IA.",
     titleHighlight: "Con il piano IA che paghi già.",
-    subtitle: "Gratis e open source, per il tuo portatile o server. Chat, agenti e job notturni girano sul tuo piano ChatGPT, Claude o Google a 0 USD per token.",
+    subtitle: "Le chiavi API si pagano a token, anche se un piano lo paghi già. Qui chat, agenti e job notturni girano sul tuo piano ChatGPT, Claude o Google a 0 USD per token, sul portatile o sul server.",
     ctaStart: "Scarica l'installer",
     ctaGithub: "Vedi su GitHub",
     copyLink: "Copia il link per il computer",

@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     badge: "Gratis dan open source",
     title: "Chat AI milik Anda sendiri.",
     titleHighlight: "Dengan paket AI yang sudah Anda bayar.",
-    subtitle: "Gratis dan open source, untuk laptop atau server Anda. Chat, agen, dan tugas malam berjalan di paket ChatGPT, Claude, atau Google Anda, tanpa biaya per token.",
+    subtitle: "Kunci API menagih per token, padahal Anda sudah membayar paket. Di sini chat, agen, dan tugas malam berjalan di paket ChatGPT, Claude, atau Google Anda tanpa biaya per token, di laptop atau server Anda.",
     ctaStart: "Unduh installer",
     ctaGithub: "Lihat di GitHub",
     copyLink: "Salin tautan untuk komputer",

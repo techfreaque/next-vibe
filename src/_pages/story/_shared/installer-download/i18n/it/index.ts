@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
   intel: "Intel",
   size: "{{size}} MB",
   comingSoon: "In arrivo",
-  linuxHint: "Consenti l'esecuzione come programma, poi fai doppio clic.",
+  linuxHint: "Linux: consenti l'esecuzione come programma, poi fai doppio clic.",
   steps: {
     open: {
       title: "Apri l'installer",

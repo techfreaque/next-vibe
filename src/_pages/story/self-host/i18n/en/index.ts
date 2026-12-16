@@ -12,7 +12,7 @@ export const translations = {
     badge: "Free and open source",
     title: "Your own AI chat.",
     titleHighlight: "On the AI plan you already pay for.",
-    subtitle: "Free and open source, for your laptop or server. Chats, agents and night jobs run on your ChatGPT, Claude or Google plan at $0 per token.",
+    subtitle: "API keys bill you per token on top of the plan you already pay for. Here chats, agents and night jobs run on your ChatGPT, Claude or Google plan at $0 per token, on your laptop or server.",
     ctaStart: "Download the installer",
     ctaGithub: "View on GitHub",
     copyLink: "Copy the link for your computer",

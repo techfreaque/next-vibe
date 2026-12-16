@@ -488,7 +488,7 @@ function PowerSection({
           <Div className="flex min-w-0 flex-col">
             <Div className="flex items-center gap-3">
               <IconTile icon={ShieldOff} />
-              <Span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary dark:bg-primary dark:text-primary-foreground">
+              <Span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary dark:bg-primary/25 dark:text-foreground">
                 {t("power.account.badge")}
               </Span>
             </Div>
@@ -556,7 +556,6 @@ function ControlSection({
   return (
     <PageSection
       id="control"
-      tone="muted"
       label={t("control.eyebrow")}
       title={t("control.title")}
       intro={t("control.intro")}
@@ -629,6 +628,7 @@ function StartSection({
   return (
     <PageSection
       id="start"
+      tone="muted"
       label={t("start.eyebrow")}
       title={t("start.title")}
       intro={t("start.intro")}
@@ -727,7 +727,7 @@ function StartSection({
 
       <Div
         id="server"
-        className="mt-14 grid scroll-mt-24 items-start gap-6 border-t border-border pt-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12"
+        className="mt-10 grid scroll-mt-24 items-center gap-6 rounded-xl border border-border bg-card p-5 shadow-xs md:p-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-10"
       >
         <Div className="flex min-w-0 flex-col gap-4">
           <H3 className="text-lg font-semibold tracking-tight">
@@ -745,7 +745,7 @@ function StartSection({
             copyAllLabel={t("start.terminal.copyAll")}
           />
         </Div>
-        <Div className="flex min-w-0 flex-col gap-4 lg:pt-11">
+        <Div className="flex min-w-0 flex-col gap-4">
           {SERVER_POINTS.map((key) => (
             <Div key={key} className="flex gap-3">
               <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
@@ -871,6 +871,10 @@ export function TanstackPage({
         </Div>
       </PageSection>
 
+      <ControlSection locale={locale} appName={appName} />
+
+      <FaqSection locale={locale} appName={appName} modelCount={modelCount} />
+
       <PageSection
         id="download"
         label={downloadT("eyebrow")}
@@ -889,11 +893,7 @@ export function TanstackPage({
         />
       </PageSection>
 
-      <ControlSection locale={locale} appName={appName} />
-
       <StartSection locale={locale} appName={appName} />
-
-      <FaqSection locale={locale} appName={appName} modelCount={modelCount} />
 
       <CtaBand
         title={t("final.title")}
@@ -916,13 +916,7 @@ export function TanstackPage({
             />
           </>
         }
-      >
-        <ProofRow
-          locale={locale}
-          appName={appName}
-          className="mt-8 items-center sm:justify-center"
-        />
-      </CtaBand>
+      />
 
       <Section id="help" className="scroll-mt-20 pb-16 md:pb-24">
         <Div

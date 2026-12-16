@@ -228,11 +228,6 @@ export function InstallerDownload({
                   ))
                 )}
               </Div>
-              {os === "linux" && assets.length > 0 && (
-                <P className="-mt-2 text-xs leading-relaxed text-muted-foreground">
-                  {t("linuxHint")}
-                </P>
-              )}
             </Div>
           );
         })}
@@ -272,6 +267,12 @@ export function InstallerDownload({
 
       <P className="text-sm leading-relaxed text-muted-foreground">
         {t("footnote")}
+        {downloads.assets.linux.length > 0 && (
+          <>
+            {" "}
+            {t("linuxHint")}
+          </>
+        )}
         {downloads.version !== null && (
           <>
             {" "}

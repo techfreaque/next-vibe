@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     badge: "Zadarmo a s otvoreným kódom",
     title: "Tvoj vlastný AI chat.",
     titleHighlight: "Na AI predplatnom, ktoré už platíš.",
-    subtitle: "Zadarmo a s otvoreným kódom, pre notebook alebo server. Čety, agenti aj nočné úlohy bežia na tvojom predplatnom ChatGPT, Claude alebo Google za 0 USD za token.",
+    subtitle: "API kľúče účtujú každý token, hoci už platíš predplatné. Tu čety, agenti aj nočné úlohy bežia na tvojom predplatnom ChatGPT, Claude alebo Google za 0 USD za token, na notebooku alebo serveri.",
     ctaStart: "Stiahnuť inštalátor",
     ctaGithub: "Zobraziť na GitHube",
     copyLink: "Skopírovať odkaz pre počítač",

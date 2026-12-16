@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     badge: "Darmowe i open source",
     title: "Twój własny czat AI.",
     titleHighlight: "Na abonamencie AI, za który już płacisz.",
-    subtitle: "Darmowy i otwarty, na laptopa albo serwer. Czaty, agenci i nocne zadania działają na twoim abonamencie ChatGPT, Claude lub Google za 0 USD za token.",
+    subtitle: "Klucze API liczą za każdy token, choć już płacisz abonament. Tu czaty, agenci i nocne zadania działają na twoim abonamencie ChatGPT, Claude lub Google za 0 USD za token, na laptopie albo serwerze.",
     ctaStart: "Pobierz instalator",
     ctaGithub: "Zobacz na GitHubie",
     copyLink: "Skopiuj link na komputer",
