@@ -65,6 +65,8 @@ export function logSecurityRejection(
 type HttpRequestBodyEvidence = {
   contentTypeFamily: "multipart" | "urlencoded" | "json" | "other" | "none";
   contentLength: number | null;
+  bodyStreamPresent: boolean;
+  receivedBytes: number | null;
   receivedCharacters: number | null;
   parsedShape: "empty" | "record" | "array" | "null" | "primitive";
 };

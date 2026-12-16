@@ -411,6 +411,8 @@ export async function parseRequestBody(
   JsonValue | MergedObject | typeof MALFORMED_REQUEST_BODY | RequestBodyTooLarge
 > {
   let bodyStage = "read-body";
+  const requestBody = request.body;
+  let receivedBytes: number | null = null;
   let receivedCharacters: number | null = null;
   let jsonSource: string | null = null;
   const contentType = request.headers.get("content-type") ?? "";
@@ -440,16 +442,19 @@ export async function parseRequestBody(
     setHttpRequestBodyEvidence(logger, {
       contentTypeFamily,
       contentLength,
+      bodyStreamPresent: requestBody !== null,
+      receivedBytes,
       receivedCharacters,
       parsedShape,
     });
   };
   try {
-    const bounded = await readBoundedRequestBody(request.body);
+    const bounded = await readBoundedRequestBody(requestBody);
     if (bounded.tooLarge) {
       return new RequestBodyTooLarge(bounded.receivedBytes);
     }
     const bodyBytes = bounded.bytes;
+    receivedBytes = bodyBytes.byteLength;
     // Handle multipart/form-data (file uploads)
     if (contentTypeFamily === "multipart") {
       bodyStage = "decode-multipart";

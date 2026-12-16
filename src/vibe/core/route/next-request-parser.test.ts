@@ -48,10 +48,30 @@ it.each([
   expect(evidence.httpRequestBody).toEqual({
     contentTypeFamily: contentType === "application/json" ? "json" : "urlencoded",
     contentLength: wire.length,
+    bodyStreamPresent: true,
+    receivedBytes: wire.length,
     receivedCharacters: wire.length,
     parsedShape: shape,
   });
   expect(JSON.stringify(evidence)).not.toContain("fixture-secret");
+});
+
+
+it("distinguishes a missing body stream from an empty submitted stream", async () => {
+  const request = new NextRequest("https://example.test/api/en-US/image-generation", {
+    method: "POST",
+    headers: { "content-type": "application/json", "content-length": "0" },
+  });
+  const logger = createEndpointLogger(false, "en-US");
+  setHttpSecurityContext(logger, request.headers, () => ({ method: "POST" }), request);
+
+  expect(await parseRequestBody(request, logger)).toEqual({});
+  expect(httpValidationEvidence(logger).httpRequestBody).toMatchObject({
+    bodyStreamPresent: false,
+    receivedBytes: 0,
+    receivedCharacters: 0,
+    parsedShape: "empty",
+  });
 });
 
 it("leaves numeric range validation to the endpoint after decoding valid JSON", async () => {
