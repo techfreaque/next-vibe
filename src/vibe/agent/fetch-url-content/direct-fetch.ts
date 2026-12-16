@@ -127,6 +127,8 @@ export interface DirectLaneEvidence {
   outcome: DirectLaneOutcome;
   deadlineMs: number;
   elapsedMs: number;
+  /** Phase reached before the request finished or failed. */
+  phase?: "robots-request" | "robots-body" | "target-request" | "target-body";
   robotsStatus?: number | null;
   status?: number;
   redirectHops?: number;
@@ -333,6 +335,7 @@ export async function fetchDirect(
       return finish(robotsOutcome);
     }
 
+    evidence.phase = "target-request";
     let hops = 0;
     // oxlint-disable-next-line restricted/no-raw-fetch -- external API: the requested page, after both scraper lanes failed (SSRF-guarded)
     let restricted = false;
@@ -351,6 +354,7 @@ export async function fetchDirect(
       return finish(restricted ? "policy-blocked" : "ssrf-refused");
     }
     evidence.status = response.status;
+    evidence.phase = "target-body";
     const contentType = response.headers.get("content-type");
     const mime = contentType?.split(";")[0]?.trim().toLowerCase();
     evidence.contentType = mime;
@@ -415,6 +419,7 @@ async function checkRobots(
   init: RequestInit,
   evidence: DirectLaneEvidence,
 ): Promise<"ssrf-refused" | "robots-unavailable" | "robots-disallowed" | null> {
+  evidence.phase = "robots-request";
   // oxlint-disable-next-line restricted/no-raw-fetch -- external API: the target site's robots.txt (SSRF-guarded)
   const robots = await fetchPublicUrl(
     new URL("/robots.txt", target.origin).toString(),
@@ -429,6 +434,7 @@ async function checkRobots(
     return "ssrf-refused";
   }
   evidence.robotsStatus = robots.status;
+  evidence.phase = "robots-body";
   if (robots.status >= 500) {
     // RFC 9309 2.3.1.4: an unreachable robots.txt means complete disallow.
     await robots.body?.cancel().catch(() => undefined);
@@ -535,6 +541,7 @@ export async function fetchDirectFile(
     if (robotsOutcome) {
       return finish(robotsOutcome);
     }
+    evidence.phase = "target-request";
     let hops = 0;
     // oxlint-disable-next-line restricted/no-raw-fetch -- external API: the requested file (SSRF-guarded)
     let restricted = false;
@@ -553,6 +560,7 @@ export async function fetchDirectFile(
       return finish(restricted ? "policy-blocked" : "ssrf-refused");
     }
     evidence.status = response.status;
+    evidence.phase = "target-body";
     const contentType = response.headers.get("content-type");
     evidence.contentType = contentType?.split(";")[0]?.trim().toLowerCase();
     if (response.status < 200 || response.status >= 300) {

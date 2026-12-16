@@ -148,6 +148,43 @@ describe("fetchDirect SSRF guard", () => {
   });
 });
 
+describe("direct fetch deadline evidence", () => {
+  it("distinguishes a stalled robots response from a stalled target request", async () => {
+    const { fetchDirect, fetchDirectFile } = await loadDirect();
+    answers = { "public.example.com": ["93.184.215.14"] };
+    const url = "https://public.example.com/page";
+    const timeout = new DOMException("request timed out", "TimeoutError");
+
+    for (const fetchDirectResource of [fetchDirect, fetchDirectFile]) {
+      const robotsBodyTimeout = recordingFetch([], () =>
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.error(timeout);
+            },
+          }),
+        ),
+      );
+      expect(await fetchDirectResource(url, robotsBodyTimeout, 5_000)).toMatchObject({
+        ok: false,
+        evidence: { outcome: "deadline", phase: "robots-body", robotsStatus: 200 },
+      });
+
+      const targetRequestTimeout = Object.assign(
+        (input: string | URL | Request): Promise<Response> =>
+          String(input).endsWith("/robots.txt")
+            ? Promise.resolve(new Response(null, { status: 403 }))
+            : Promise.reject(timeout),
+        { preconnect: globalThis.fetch.preconnect },
+      );
+      expect(await fetchDirectResource(url, targetRequestTimeout, 5_000)).toMatchObject({
+        ok: false,
+        evidence: { outcome: "deadline", phase: "target-request", robotsStatus: 403 },
+      });
+    }
+  });
+});
+
 it("names a thrown transport error by name and system code only", async () => {
   const { describeTransportError } = await loadDirect();
   const refused = Object.assign(new Error("connect ECONNREFUSED 203.0.113.5:443"), {
