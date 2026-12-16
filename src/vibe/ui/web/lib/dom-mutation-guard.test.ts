@@ -550,6 +550,12 @@ it("keeps uncertain summary details and repairs a verified replacement across ob
     await Promise.resolve();
     ambiguous.removeChild(ambiguousFirst);
     expect([...ambiguous.childNodes]).toEqual([singleTranslation]);
+    jest.advanceTimersByTime(30_000);
+    expect(events.at(-1)).toMatchObject({
+      domGuardStructure: expect.stringContaining(
+        "observer-2removed-1added-1fonts",
+      ),
+    });
   } finally {
     stop();
     dom.window.close();

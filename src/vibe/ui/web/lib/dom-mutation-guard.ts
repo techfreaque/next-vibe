@@ -84,6 +84,7 @@ const MAX_TEXT_REPLACEMENT_HOPS = 8;
 interface TextReplacementObserver {
   findReplacement: (parent: Node, text: Node) => Node | null;
   findRemovalSuccessor: (parent: Node, text: Node) => Node | null;
+  describeRemoval: (parent: Node, text: Node) => string | null;
   observeShadowRoot: (root: ShadowRoot) => void;
 }
 
@@ -97,6 +98,7 @@ interface TextReplacementObserver {
  */
 function observeTextReplacements(): TextReplacementObserver {
   const replacements = new WeakMap<Node, { parent: Node; replacement: Node }>();
+  const removals = new WeakMap<Node, { parent: Node; shape: string }>();
   const pendingInsertions = new WeakMap<Node, MutationRecord>();
   const pendingRemovals = new WeakMap<Node, MutationRecord>();
   const observedRoots = new WeakSet<Node>();
@@ -125,6 +127,7 @@ function observeTextReplacements(): TextReplacementObserver {
     for (const mutation of records) {
       const { target } = mutation;
       for (const added of mutation.addedNodes) {
+        removals.delete(added);
         if (added instanceof Element) {
           observeSubtreeShadowRoots(added);
         }
@@ -133,8 +136,13 @@ function observeTextReplacements(): TextReplacementObserver {
       const removal = pendingRemovals.get(target);
       pendingInsertions.delete(target);
       pendingRemovals.delete(target);
+      let removalShape: string | undefined;
       for (const removed of mutation.removedNodes) {
         replacements.delete(removed);
+        if (removed.nodeType === Node.TEXT_NODE) {
+          removalShape ??= `observer-${mutation.removedNodes.length}removed-${mutation.addedNodes.length}added-${[...mutation.addedNodes].filter(isTranslatorFont).length}fonts`;
+          removals.set(removed, { parent: target, shape: removalShape });
+        }
       }
       const text = mutation.removedNodes[0];
       const inserted = mutation.addedNodes[0];
@@ -214,6 +222,13 @@ function observeTextReplacements(): TextReplacementObserver {
 
   return {
     observeShadowRoot,
+    describeRemoval: (parent, text) => {
+      if (text.nodeType !== Node.TEXT_NODE || text.parentNode !== null) {
+        return null;
+      }
+      const removal = removals.get(text);
+      return removal?.parent === parent ? removal.shape : "observer-no-removal";
+    },
     findRemovalSuccessor: (parent, text) => {
       // findReplacement has already consumed queued records. A different
       // child mutation invalidates this exact removal slot.
@@ -479,6 +494,7 @@ function beforeRepair(
   resolution: DomGuardEvent["resolution"],
   parent: Node,
   target: Node,
+  observedRemoval: string | null,
 ): () => void {
   // Capture the original tree before touching it. Only a native operation
   // that returned can count as a repair.
@@ -495,7 +511,9 @@ function beforeRepair(
     ? describeNode(target.parentNode)
     : null;
   const targetExtensionMarkers = getMutationTargetMarkers(target);
-  const structure = mutationStructure(parent, target);
+  const structure = observedRemoval
+    ? `${mutationStructure(parent, target)}/${observedRemoval}`
+    : mutationStructure(parent, target);
   const mutation = `${parent.nodeName} > ${targetNode} > ${target.parentNode?.nodeName ?? "detached"} @ ${path}`;
   // Identify whether an uncertain insertion shares the parent with foreign
   // children. For an already detached removal, zero means no replacement
@@ -850,7 +868,13 @@ export function installDomMutationGuard(): void {
     );
     const report =
       plan.resolution && child
-        ? beforeRepair("insertBefore", plan.resolution, this, child)
+        ? beforeRepair(
+            "insertBefore",
+            plan.resolution,
+            this,
+            child,
+            textObserver?.describeRemoval(this, child) ?? null,
+          )
         : undefined;
     originalInsertBefore.call(this, node, plan.reference);
     report?.();
@@ -867,7 +891,13 @@ export function installDomMutationGuard(): void {
       textObserver?.findReplacement(this, child),
     );
     const report = plan.resolution
-      ? beforeRepair("removeChild", plan.resolution, this, child)
+      ? beforeRepair(
+          "removeChild",
+          plan.resolution,
+          this,
+          child,
+          textObserver?.describeRemoval(this, child) ?? null,
+        )
       : undefined;
     if (plan.removeFrom) {
       originalRemoveChild.call(plan.removeFrom, plan.replacement ?? child);
