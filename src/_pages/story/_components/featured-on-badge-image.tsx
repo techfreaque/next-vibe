@@ -105,7 +105,7 @@ export function FeaturedOnBadgeImage({
         width={width}
         height={height}
         unoptimized
-        priority={fallenBack.light}
+        loading={fallenBack.light ? "eager" : undefined}
         onErrorEvent={
           fallbackImg && lightSrc === img ? onFailure("light") : undefined
         }
@@ -118,7 +118,7 @@ export function FeaturedOnBadgeImage({
           width={width}
           height={height}
           unoptimized
-          priority={fallenBack.dark}
+          loading={fallenBack.dark ? "eager" : undefined}
           onErrorEvent={
             fallbackImg && darkSrc === imgDark ? onFailure("dark") : undefined
           }

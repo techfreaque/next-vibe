@@ -6,6 +6,7 @@ import type { StyleType } from "../utils/style-type";
 export type ImageProps = {
   src: string;
   fetchPriority?: "high" | "low" | "auto";
+  loading?: "eager" | "lazy";
   priority?: boolean;
   alt: string;
   width?: number;
@@ -24,6 +25,7 @@ export type ImageProps = {
 export function Image({
   src,
   fetchPriority,
+  loading,
   priority,
   alt,
   width,
@@ -40,6 +42,7 @@ export function Image({
     <NextImage
       alt={alt}
       fetchPriority={fetchPriority}
+      loading={loading}
       priority={priority}
       width={width}
       height={height}
