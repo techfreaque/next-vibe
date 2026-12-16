@@ -228,6 +228,11 @@ function UncensoredModelsAnswerSection({
   };
   const faqItems = [
     {
+      key: "choose",
+      question: t("uncensoredList.faq.choose.q", faqVars),
+      answer: t("uncensoredList.faq.choose.a", faqVars),
+    },
+    {
       key: "available",
       question: t("uncensoredList.faq.available.q"),
       answer: t("uncensoredList.faq.available.a", faqVars),

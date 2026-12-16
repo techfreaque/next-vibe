@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Apa itu LLM abliterasi? Mengenal AI tanpa sensor",
+    title: "Model AI abliterated: arti, contoh, dan batasannya",
     description:
-      "Pelajari apa yang diubah oleh abliterasi dan bedanya dengan fine-tuning tanpa sensor. Coba model abliterasi dengan {{guestCredits}} kredit gratis.",
+      "Pahami arti abliterated, mengapa model ini lebih jarang menolak, dan cara membandingkannya dengan model yang disetel untuk menjawab tanpa sensor.",
     category: "Panduan model",
     imageAlt: "Tiga jenis model AI tanpa sensor, dijelaskan",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Kembali ke blog",
     category: "Panduan model",
     readTime: "8 menit baca",
-    title: "Apa maksudnya model AI yang diabliterasi?",
+    title: "Apa arti abliterated pada model AI?",
     subtitle:
       "Lihat apa yang terjadi pada penolakan, gaya tulisan, dan akurasi saat bobot model diubah. Bandingkan abliteration, fine-tuning, dan pendekatan di balik {{ownName}}.",
   },
@@ -174,8 +174,8 @@ export const translations: typeof enTranslations = {
       a: "Tanpa sensor adalah perilakunya: model menjawab. Abliterated adalah salah satu cara mencapainya. Cara lain adalah fine-tune penghapus sensor, atau pelatihan dengan materi berbeda, seperti {{ownName}}. Di {{appName}}, {{abliteratedCount}} model tanpa sensor adalah abliterated dan {{fineTunedCount}} adalah fine-tuned.",
     },
     identify: {
-      q: "Bagaimana cara tahu apakah model AI itu abliterated?",
-      a: "Cek model card atau catatan rilis untuk deskripsi metodenya. Di katalog {{appName}}, label abliterated didasarkan pada dokumentasi penyedia.",
+      q: "Bagaimana mengenali model abliterated?",
+      a: "Cek kartu model untuk melihat model dasar dan cara modifikasinya. Label “tanpa sensor” menggambarkan perilaku yang diharapkan. Untuk menguji dampaknya pada tugas Anda, beri model modifikasi dan model dasar prompt serta pertanyaan lanjutan yang sama.",
     },
     worse: {
       q: "Bisakah abliteration memengaruhi kualitas model?",

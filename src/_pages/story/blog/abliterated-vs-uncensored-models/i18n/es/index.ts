@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "¿Qué es un LLM abliterado? IA sin censura",
+    title: "Modelos de IA abliterados: qué son, ejemplos y límites",
     description:
-      "Descubre qué cambia al ablitar un modelo y en qué se distingue del ajuste fino sin censura. Prueba un modelo abliterado con {{guestCredits}} créditos gratis.",
+      "Descubre qué es un modelo abliterado, por qué se niega menos a responder y en qué se diferencia de un modelo ajustado para responder sin censura.",
     category: "Guía de modelos",
     imageAlt: "Los tres tipos de modelos de IA sin censura",
     keywords:
@@ -175,8 +175,8 @@ export const translations: typeof enTranslations = {
       a: "«Sin censura» describe la conducta: el modelo responde. La abliteración es una forma de conseguirlo. Otras son el ajuste fino para reducir los rechazos y el entrenamiento con materiales distintos, como en {{ownName}}. En {{appName}}, {{abliteratedCount}} modelos sin censura son abliterados y {{fineTunedCount}} han recibido ajuste fino.",
     },
     identify: {
-      q: "¿Cómo sé si un modelo de IA está abliterado?",
-      a: "Consulta la ficha del modelo o las notas de lanzamiento. En el catálogo de {{appName}}, la etiqueta «abliterado» se basa en la documentación del proveedor.",
+      q: "¿Cómo identifico un modelo abliterado?",
+      a: "Consulta la ficha para saber cuál es el modelo base y qué cambios recibió. La etiqueta «sin censura» describe el comportamiento esperado. Para ver la diferencia en tu tarea, prueba ambos con la misma instrucción y la misma pregunta de seguimiento.",
     },
     worse: {
       q: "¿La abliteración puede afectar la calidad del modelo?",

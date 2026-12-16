@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatívy pre FreedomGPT (2026): cloud vs. lokálna AI",
+    title: "Alternatívy k FreedomGPT: čet bez cenzúry a offline AI",
     description:
-      "Porovnaj alternatívy pre FreedomGPT: {{appName}}, Venice, NanoGPT, LM Studio a Ollama. Cloud verzus lokálna AI, reálne ceny, súkromie a kredity zadarmo.",
+      "Vyber si náhradu za FreedomGPT na čet bez cenzúry, pre API alebo prácu offline. Porovnaj prístup zadarmo, nastavenie a ukladanie histórie.",
     category: "Porovnanie",
     imageAlt: "Porovnanie alternatív k FreedomGPT",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Späť na blog",
     category: "Porovnanie",
     readTime: "9 min čítania",
-    title: "Alternatívy k FreedomGPT na web aj offline",
+    title: "Ktorá alternatíva k FreedomGPT sa hodí na tvoje použitie?",
     subtitle:
       "{{appName}} a ďalšie alternatívy ({{count}}) podľa údajov na ich stránkach o cenách, filtroch a súkromí.",
   },
@@ -124,6 +124,10 @@ export const translations: typeof enTranslations = {
       "Každý model na serveri poskytovateľa vidí zadanie, na ktoré odpovedá. Uloženie histórie na zariadení zabráni tomu, aby samotná história ostala na serveri.",
   },
   faq: {
+    switching: {
+      q: "Čo zvoliť namiesto FreedomGPT offline alebo v prehliadači?",
+      a: "Na prácu offline vyskúšaj LM Studio s modelom, ktorý tvoj počítač zvládne. V prehliadači začni krátkym inkognito četom na {{appName}} a pred dlhším rozhovorom si pozri cenu modelu. Ak používaš API, pred zmenou over presné ID modelu.",
+    },
     title: "Časté otázky",
     what: {
       q: "Čo je FreedomGPT?",

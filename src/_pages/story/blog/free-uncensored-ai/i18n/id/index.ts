@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Chat AI Tanpa Sensor Gratis (2026): Uji Paket Tanpa Akun",
+    title: "AI tanpa sensor gratis terbaik: di browser atau lokal",
     description:
-      "Perbandingan chat AI tanpa sensor gratis: {{appName}}, Venice, uncensored.ai, FreedomGPT, Gab AI, NanoGPT, OpenRouter, LM Studio, dan Ollama. Batas aslinya.",
+      "Bandingkan AI tanpa sensor gratis di browser dan perangkat sendiri. Cek layanan mana yang perlu akun, cara kerja kredit, dan model yang bisa dicoba.",
     category: "Panduan",
     imageAlt: "Perbandingan pilihan AI tanpa sensor gratis",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Kembali ke blog",
     category: "Panduan",
     readTime: "8 menit baca",
-    title: "Chat AI tanpa sensor gratis. Apa arti gratis sebenarnya.",
+    title: "AI tanpa sensor gratis mana yang sebaiknya dicoba dulu?",
     subtitle:
       "{{count}} pilihan gratis plus {{appName}}, dicek di halaman harga, filter dan privasi masing-masing. Semua batas yang tidak disebut di landing page.",
   },
@@ -110,6 +110,10 @@ export const translations: typeof enTranslations = {
     link: "Tidak punya komputer kuat? Model tanpa sensor online, tanpa GPU",
   },
   faq: {
+    testModel: {
+      q: "Bagaimana menguji batasan AI secara gratis?",
+      a: "Berikan adegan atau pertanyaan yang sama kepada dua model. Periksa apakah jawabannya langsung, mengikuti gaya Anda, dan tetap konsisten saat ditanya lagi. Untuk chat online, bandingkan biaya percakapan yang sama sebelum jatah gratis habis.",
+    },
     title: "FAQ",
     best: {
       q: "Apa AI tanpa sensor gratis terbaik?",

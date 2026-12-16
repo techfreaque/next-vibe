@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "FreedomGPT विकल्प (2026): ऑनलाइन बनाम ऑफ़लाइन AI",
+    title: "FreedomGPT के विकल्प: बिना सेंसर वाली चैट और ऑफ़लाइन AI",
     description:
-      "FreedomGPT के अनसेंसर्ड विकल्प: {{appName}}, Venice, NanoGPT, LM Studio और Ollama की तुलना। क्लाउड बनाम लोकल AI, असली कीमत, प्राइवेसी और फ्री क्रेडिट।",
+      "ब्राउज़र में बिना सेंसर वाली चैट, API या ऑफ़लाइन काम के लिए FreedomGPT का विकल्प चुनें। मुफ़्त इस्तेमाल, सेटअप और चैट हिस्ट्री की तुलना करें।",
     category: "तुलना",
     imageAlt: "FreedomGPT के विकल्प, आमने-सामने तुलना",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "ब्लॉग पर वापस",
     category: "तुलना",
     readTime: "9 मिनट में पढ़ें",
-    title: "होस्टेड और ऑफ़लाइन AI के लिए FreedomGPT के विकल्प",
+    title: "आपके काम के लिए कौन-सा FreedomGPT विकल्प सही है?",
     subtitle:
       "{{count}} विकल्प और {{appName}}, उनके अपने प्राइसिंग, प्राइवेसी और फ़िल्टर पेज जो कहते हैं उसी के आधार पर तुलना।",
   },
@@ -120,6 +120,10 @@ export const translations: typeof enTranslations = {
       "कोई भी होस्टेड मॉडल वह प्रॉम्प्ट देखता है जिसका वह जवाब देता है। आपके डिवाइस पर हिस्ट्री चैट को कंपनी के सर्वर से दूर रखती है, मॉडल से नहीं।",
   },
   faq: {
+    switching: {
+      q: "ऑफ़लाइन या ब्राउज़र में FreedomGPT की जगह क्या इस्तेमाल करें?",
+      a: "ऑफ़लाइन काम के लिए LM Studio में ऐसा मॉडल चुनें जिसे आपका कंप्यूटर चला सके। ब्राउज़र में {{appName}} पर छोटी इन्कॉग्निटो चैट से शुरू करें और लंबी बातचीत से पहले कीमत देखें। API इस्तेमाल करते हैं तो बदलने से पहले मॉडल की सटीक ID जाँचें।",
+    },
     title: "अक्सर पूछे जाने वाले सवाल",
     what: {
       q: "FreedomGPT क्या है?",

@@ -9,9 +9,9 @@ export const translations: typeof enTranslations = {
   meta: {
     category: "Modely AI",
     index: {
-      title: "{{count}} AI Modelov Online (2026): Bez Cenzúry aj Top",
+      title: "Modely {{appName}}: AI bez cenzúry, ceny a kontext",
       description:
-        "Porovnaj ceny za správu a kontext pri DeepSeek, GLM, Kimi, Qwen, Claude, GPT, obrázkoch a videu na {{appName}}. Začni s bezplatnými kreditmi v prehliadači.",
+        "Vyhľadaj model na {{appName}} podľa názvu alebo poskytovateľa. Porovnaj bežné modely aj modely bez cenzúry, over ceny a vyskúšaj ich v prehliadači.",
       imageAlt: "Katalóg modelov AI na {{appName}}",
       keywords:
         "modely AI, porovnanie LLM, AI bez cenzúry, AI s otvoreným zdrojovým kódom, ceny AI, {{appName}}",
@@ -523,7 +523,7 @@ export const translations: typeof enTranslations = {
   index: {
     eyebrow:
       "Modely podľa použitia: chat {{chat}}, obrázky {{image}}, video {{video}}, hudba {{music}}, hlas {{voice}}",
-    title: "Všetky modely. Jeden chat.",
+    title: "Modely AI na {{appName}}",
     subtitle:
       "Bežné, otvorené aj bez cenzúry. Skutočné ceny za správu a veľkosti kontextového okna. Filtre si vyberáš ty.",
     searchLabel: "Vyhľadať modely",
@@ -721,6 +721,10 @@ export const translations: typeof enTranslations = {
     tryLink: "Vyskúšať {{model}}",
     faqHeading: "Modely bez cenzúry: rýchle odpovede",
     faq: {
+      choose: {
+        q: "Ako si vybrať model na {{appName}}?",
+        a: "V katalógu vyhľadaj model alebo poskytovateľa. Pri dlhých dokumentoch porovnaj kontextové okná. Na písanie príbehov alebo hranie rolí skús zoznam modelov bez cenzúry. Cenu si over na stránke modelu ešte pred začatím četu.",
+      },
       available: {
         q: "Ktoré modely AI bez cenzúry sú dostupné?",
         a: "Na {{appName}} teraz beží {{chatCount}} četovacích modelov bez cenzúry a {{imageCount}} obrazových modelov bez cenzúry, vrátane {{sample}}. Zahŕňajú abliterované a doladené verzie aj UncensoredLM.",

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Gratis unzensierter KI-Chat (2026): 9 Anbieter im Test",
+    title: "Die beste kostenlose unzensierte KI: Browser oder lokal",
     description:
-      "Unzensierter KI-Chat kostenlos im Vergleich: {{appName}}, Venice, uncensored.ai, FreedomGPT, Gab AI, NanoGPT, OpenRouter, LM Studio und Ollama. Echte Limits.",
+      "Vergleiche kostenlose unzensierte KI im Browser und lokal. Sieh, welche Anbieter ein Konto verlangen, wie Credits funktionieren und welche Modelle du testen kannst.",
     category: "Ratgeber",
     imageAlt: "Kostenlose unzensierte KI im Vergleich",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Ratgeber",
     readTime: "8 Min. Lesezeit",
-    title: "Unzensierter KI-Chat kostenlos. Was gratis wirklich heißt.",
+    title: "Welche kostenlose unzensierte KI lohnt sich zum Einstieg?",
     subtitle:
       "{{count}} Gratis-Angebote und {{appName}}, geprüft an ihren eigenen Preis-, Filter- und Datenschutzseiten. Mit allen Limits, die auf der Startseite fehlen.",
   },
@@ -110,6 +110,10 @@ export const translations: typeof enTranslations = {
     link: "Kein starker Rechner? Unzensierte Modelle online, ohne GPU",
   },
   faq: {
+    testModel: {
+      q: "Wie teste ich kostenlos, wie stark eine KI filtert?",
+      a: "Gib zwei Modellen dieselbe Szene oder Frage. Achte darauf, ob sie direkt antworten, deinen Stil treffen und bei einer Nachfrage konsistent bleiben. Vergleiche bei Browser-Chats die Kosten für denselben Austausch, bevor du dein Gratis-Kontingent aufbrauchst.",
+    },
     title: "FAQ",
     best: {
       q: "Welche unzensierte KI ist kostenlos am besten?",

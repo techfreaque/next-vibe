@@ -31,6 +31,7 @@ import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { formatNumber } from "@/_pages/models/_shared/model-format";
+import { scopedTranslation as modelsScopedTranslation } from "@/_pages/models/i18n";
 import { configScopedTranslation } from "@/env/i18n";
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import { getSubscriptionTiers } from "@/products/platform-products";
@@ -54,7 +55,6 @@ import {
   StepList,
 } from "../../_shared/marketing";
 import { SearchTopicAnswer } from "../../_shared/search-topics/content";
-import { searchTopicCopy } from "../../_shared/search-topics/copy";
 import { LINK_CLASS } from "../../compare/_shared/compare-data";
 import type { UsParams } from "../../compare/_shared/us-facts";
 import { UncensoredModelTable, type UncensoredRow } from "../uncensored-rows";
@@ -87,7 +87,16 @@ const FAQ_KEYS: readonly (
   | "uncensored"
   | "saved"
   | "runOut"
-)[] = ["exists", "anonymous", "free", "uncensored", "saved", "runOut"];
+  | "startGuest"
+)[] = [
+  "startGuest",
+  "exists",
+  "anonymous",
+  "free",
+  "uncensored",
+  "saved",
+  "runOut",
+];
 
 export interface NoSignUpPlanRow {
   id: string;
@@ -130,12 +139,11 @@ export const generateMetadata = async ({
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
-  const { title, description } = searchTopicCopy(PATH, locale);
   return metadataGenerator(locale, {
     path: `story/blog/${SLUG}`,
-    title,
+    title: t("meta.title", { appName }),
     category: t("meta.category"),
-    description,
+    description: t("meta.description", { appName }),
     keywords: [],
     imageAlt: t("meta.imageAlt", { appName }),
   });
@@ -148,6 +156,9 @@ export function TanstackPage({
   plans,
 }: NoSignUpPostPageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: modelsT } = modelsScopedTranslation.scopedT(locale);
+  const { t: configT } = configScopedTranslation.scopedT(locale);
+  const appName = configT("appName");
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
   const cheapest = rows.toSorted(
     (a, b) => a.creditsPerMessage - b.creditsPerMessage,
@@ -178,7 +189,7 @@ export function TanstackPage({
         category={t("hero.category")}
         readTime={t("hero.readTime")}
         post={{ slug: SLUG, locale }}
-        title={searchTopicCopy(PATH, locale).title}
+        title={t("hero.title", { appName })}
         subtitle={t("hero.subtitle", stats)}
       />
 
@@ -423,6 +434,10 @@ export function TanstackPage({
             </Div>
           ))}
           <Div className="flex flex-col">
+            <CardLink
+              href={`/${locale}/models`}
+              label={modelsT("index.title", { appName })}
+            />
             <CardLink
               href={`/${locale}/story/uncensored-ai`}
               label={t("faq.chatLink")}

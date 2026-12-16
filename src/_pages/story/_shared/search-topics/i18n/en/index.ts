@@ -38,39 +38,39 @@ export const translations = {
       link: "Compare uncensored AI platforms",
     },
     gpt5: {
-      title: "{{lab}} {{model}}: Specs and Free Chat via {{successor}}",
+      title: "{{lab}} {{model}}: Original Specs and Current Replacement",
       description:
-        "Original {{lab}} {{model}} specs, plus free chat with {{successor}}, which now answers every {{model}} request on {{appName}}. Uncensored models sit one click away.",
-      heading: "Can I still choose the original GPT-5?",
+        "Looking for {{model}}? See the original specs and how {{successor}} now handles old requests on {{appName}}. Check the current model before testing.",
+      heading: "What happens when you select GPT-5 today?",
       answer:
-        "No. GPT-5 is retired on {{appName}}: chats and API calls that name it now run on the successor shown above. This page keeps the original specs for reference. For an uncensored chat, pick an uncensored model in the picker.",
+        "Open the replacement listed on this page to see the model you can use now. Old GPT-5 requests on {{appName}} run on that replacement, so its price, context and tool support apply. Use the specs below only to compare with the original GPT-5.",
       link: "OpenAI GPT-5 specs and successor",
     },
     lustify: {
-      title: "Lustify v8 Online: Uncensored Images in Your Browser",
+      title: "Lustify v8 Online: Uncensored Text-to-Image",
       description:
-        "Run Lustify v8 online without a GPU: uncensored text-to-image in your browser, priced per image, with free monthly credits to start. No install, no sign-up.",
-      heading: "What does Lustify v8 take as input?",
+        "Try Lustify v8 in your browser without installing anything. Find the per-image price and learn how to write a prompt for the uncensored image model.",
+      heading: "How to prompt Lustify v8 online",
       answer:
-        "Start with a text prompt describing the subject, lighting and framing. Lustify v8 generates one image per request. Use an image-editing model if your starting point is an existing photo.",
+        "Describe the subject, pose, crop, lighting and style in a text prompt. Generate an image, then change one detail at a time to see what the model follows. For an existing photo, choose an image-editing model.",
       link: "Lustify v8 image model and price",
     },
     venice: {
-      title: "Venice Uncensored 1.2: Chat, API ID and Price",
+      title: "Venice Uncensored 1.2 Online: Chat, Price & API ID",
       description:
-        "Try Venice Uncensored 1.2 in chat. Check its current price, context and API model ID, and see when the separate Role Play version is a better fit.",
-      heading: "Which Venice Uncensored model should I pick?",
+        "Try the Venice Uncensored 1.2 model in chat. Check price, context and the exact API ID, and compare the separate Role Play version.",
+      heading: "How do I try Venice Uncensored 1.2?",
       answer:
-        "Use Venice Uncensored 1.2 for general chat and drafting. Choose the separate Role Play version for long in-character exchanges. For API calls, copy the ID from the specifications on this page.",
+        "Start a chat from this model page for drafting or general questions. For an ongoing character conversation, start with the dedicated Role Play version. To call this model from code, copy its exact API ID from the specifications.",
       link: "Venice Uncensored 1.2 model details",
     },
     deepseek: {
-      title: "DeepSeek R1 vs V4 Pro: Which Should You Use?",
+      title: "DeepSeek R1 vs V4 Pro: R1 Specs, Successor & Price",
       description:
-        "Compare DeepSeek R1 and DeepSeek V4 Pro on context, price and reasoning. See what replaced R1 on {{appName}} and where to find uncensored DeepSeek.",
-      heading: "Can I still use DeepSeek R1?",
+        "Look up DeepSeek R1 and compare it with V4 Pro. See which model handles old R1 requests and what changes when you choose V4 Pro for longer inputs.",
+      heading: "DeepSeek R1 today: what to run instead",
       answer:
-        "R1 is retired on {{appName}}: chats and API calls that name R1 now run on DeepSeek V4.1 Flash. For long reasoning tasks, pick V4 Pro: 1M tokens of context against 164K for R1. For uncensored answers, choose DeepSeek V4.1 Flash Uncensored.",
+        "If you are reproducing an R1 result, keep its original model and settings wherever that version is still available. R1 requests on {{appName}} now use V4.1 Flash. For longer inputs, compare the context limits below and consider V4 Pro. For uncensored chat, choose V4.1 Flash Uncensored.",
       link: "Compare DeepSeek R1 and V4 Pro",
     },
     wan30: {
@@ -137,12 +137,12 @@ export const translations = {
       link: "DeepSeek R1: specs and replacement",
     },
     deepseekV4Pro: {
-      title: "DeepSeek V4 Pro Online: 1M Context, API ID deepseek-v4-pro",
+      title: "DeepSeek V4 Online: V4 Pro Chat, Price & API ID",
       description:
-        "Chat with DeepSeek V4 Pro online or call it as deepseek-v4-pro: 1.6T-parameter MoE, 1M tokens of context, tool calls. DeepSeek's current Pro model.",
-      heading: "Is there a DeepSeek V4.1 Pro or an uncensored V4 Pro?",
+        "Try the Pro model in the DeepSeek V4 family. Check its context, price and API ID, and see when to choose DeepSeek Flash for an uncensored chat.",
+      heading: "Which DeepSeek V4 model should you choose?",
       answer:
-        "No to both. V4 Pro is DeepSeek's current Pro model: a 1.6T-parameter mixture-of-experts, MIT licensed, with 1M tokens of context and tool calls, text only. It sits in our Open tier: we add no filter, but DeepSeek's own training still shapes some answers. There is no uncensored V4 Pro build; for answers without refusals, use DeepSeek V4.1 Flash Uncensored.",
+        "Use V4 Pro for a long text, a codebase or a task that calls tools. For a first test, open a chat with this model and ask it to work through one specific problem. For uncensored replies, switch to DeepSeek V4.1 Flash Uncensored.",
       link: "DeepSeek V4 Pro: 1M context and API",
     },
     deepseekFlashUncensored: {

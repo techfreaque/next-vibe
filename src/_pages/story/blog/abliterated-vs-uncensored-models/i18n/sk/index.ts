@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Čo znamená abliterovaný? LLM bez cenzúry",
+    title: "Abliterované modely AI: význam, príklady a hranice",
     description:
-      "Zisti, čo abliterácia mení a ako sa líši od dolaďovania bez cenzúry. Vyskúšaj abliterovaný model za {{guestCredits}} kreditov zadarmo.",
+      "Zisti, čo znamená abliterácia, prečo takéto modely menej odmietajú a ako ich porovnať s modelmi doladenými na odpovede bez cenzúry.",
     category: "Sprievodca modelmi",
     imageAlt: "Vysvetlenie troch druhov modelov AI bez cenzúry",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Späť na blog",
     category: "Sprievodca modelmi",
     readTime: "8 min čítania",
-    title: "Čo je abliterovaný model AI?",
+    title: "Čo znamená, že je model AI abliterovaný?",
     subtitle:
       "Čo zmena váh urobí s odmietaním odpovedí, štýlom písania a presnosťou? Porovnaj abliteráciu, doladenie a prístup modelu {{ownName}}.",
   },
@@ -173,8 +173,8 @@ export const translations: typeof enTranslations = {
       a: "Označenie „bez cenzúry“ opisuje správanie. Abliterácia je jedna z metód. Ďalšími sú doladenie a tréning na odlišných materiáloch, ako pri {{ownName}}. Na {{appName}} je z modelov bez cenzúry {{abliteratedCount}} abliterovaných a {{fineTunedCount}} doladených.",
     },
     identify: {
-      q: "Ako zistím, či je model abliterovaný?",
-      a: "Spôsob úprav nájdeš na karte modelu alebo v poznámkach k vydaniu. V katalógu {{appName}} sa označenie riadi dokumentáciou poskytovateľa.",
+      q: "Ako rozpoznať abliterovaný model?",
+      a: "V karte modelu nájdi pôvodný model a popis úpravy. Označenie „bez cenzúry“ opisuje zamýšľané správanie. Porovnaj upravený a pôvodný model s rovnakým zadaním aj nadväzujúcou otázkou.",
     },
     worse: {
       q: "Môže abliterácia ovplyvniť kvalitu modelu?",

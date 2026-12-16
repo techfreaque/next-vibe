@@ -9,9 +9,9 @@ export const translations: typeof enTranslations = {
   meta: {
     category: "Modelos de IA",
     index: {
-      title: "{{count}} Modelos de IA Online (2026): Sin Censura y Top",
+      title: "Modelos de {{appName}}: IA sin censura, precios y contexto",
       description:
-        "Compara precios por mensaje y contexto en DeepSeek, GLM, Kimi, Qwen, Claude, GPT, imagen y video en {{appName}}. Empieza con créditos gratis en el navegador.",
+        "Busca modelos de {{appName}} por nombre o proveedor. Compara modelos de chat convencionales y sin censura, consulta precios y pruébalos en el navegador.",
       imageAlt: "Catálogo de modelos de IA en {{appName}}",
       keywords:
         "modelos de IA, comparación de LLM, IA sin censura, IA de código abierto, precios de IA, {{appName}}",
@@ -523,7 +523,7 @@ export const translations: typeof enTranslations = {
   index: {
     eyebrow:
       "{{chat}} modelos de chat, más {{image}} de imagen, {{video}} de vídeo, {{music}} de música y {{voice}} de voz",
-    title: "Todos los modelos. Un solo chat.",
+    title: "Modelos de IA en {{appName}}",
     subtitle:
       "Convencionales, abiertos y sin censura. Precios reales por mensaje y tamaño real del contexto. Tú eliges el filtro.",
     searchLabel: "Buscar modelos",
@@ -722,6 +722,10 @@ export const translations: typeof enTranslations = {
     tryLink: "Probar {{model}}",
     faqHeading: "Modelos sin censura: respuestas rápidas",
     faq: {
+      choose: {
+        q: "¿Cómo elijo un modelo en {{appName}}?",
+        a: "Busca por modelo o proveedor en el catálogo. Para documentos largos, compara las ventanas de contexto. Para ficción o rol, consulta la lista de modelos sin censura. Abre la ficha del modelo para ver el precio antes de iniciar el chat.",
+      },
       available: {
         q: "¿Qué modelos de IA sin censura están disponibles?",
         a: "Ahora mismo {{appName}} tiene activos {{chatCount}} modelos de chat y {{imageCount}} de imagen sin censura, entre ellos {{sample}}: versiones abliteradas o con ajuste fino y UncensoredLM.",

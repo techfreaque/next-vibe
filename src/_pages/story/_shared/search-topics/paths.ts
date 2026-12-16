@@ -67,6 +67,7 @@ export const SEARCH_TOPIC_LINKS: Partial<
     "/models/glm-5-3-flash-uncensored",
     "/models/venice-deepseek-v4-1-flash-uncensored",
     "/models/compare/deepseek-r1/deepseek-v4-pro",
+    "/models/deepseek-v4-pro",
   ],
   "/story/blog/glm-uncensored-model-guide": [
     "/models/glm-5-3-flash-uncensored",
@@ -81,6 +82,8 @@ export const SEARCH_TOPIC_LINKS: Partial<
     "/models/glm-5-3-flash-uncensored",
   ],
   "/story/blog/gemini-4-vs-gpt-6-2": ["/models/gpt-5"],
+  "/story/blog/chatgpt-jailbreak-alternative": ["/models/gpt-5"],
+  "/story/blog/azure-openai-alternatives": ["/models/gpt-5"],
   "/story/blog/chatgpt-alternative-without-filters": [
     "/models/gpt-5",
     "/story/compare/uncensored-ai-platforms",
@@ -90,6 +93,8 @@ export const SEARCH_TOPIC_LINKS: Partial<
     "/story/blog/uncensored-llm-api",
   ],
   "/story/blog/lustify-v8-image-guide": ["/models/lustify-v8"],
+  "/story/blog/seedream-5-5-uncensored": ["/models/lustify-v8"],
+  "/story/blog/z-image-turbo-uncensored": ["/models/lustify-v8"],
   "/story/blog/uncensored-ai-image-generator": [
     "/models/lustify-v8",
     "/models/seedream-4-5",
@@ -132,6 +137,10 @@ export const SEARCH_TOPIC_LINKS: Partial<
   "/story/blog/venice-uncensored-1-2-guide": ["/models/venice-uncensored"],
   "/story/blog/venice-vs-nanogpt": ["/models/venice-uncensored"],
   "/story/blog/venice-ai-alternatives": ["/models/venice-uncensored"],
+  "/story/blog/venice-vs-openrouter": ["/models/venice-uncensored"],
+  "/story/blog/uncensored-models-what-each-is-good-at": [
+    "/models/venice-uncensored",
+  ],
   "/story/compare/uncensored-ai-platforms": [
     "/story",
     "/story/blog/ai-chat-no-sign-up",
@@ -151,10 +160,13 @@ export const SEARCH_TOPIC_LINKS: Partial<
   "/models/deepseek-v4-1-flash": [
     "/models/deepseek-r1",
     "/models/venice-deepseek-v4-1-flash-uncensored",
+    "/models/deepseek-v4-pro",
+    "/models/compare/deepseek-r1/deepseek-v4-pro",
   ],
   "/models/venice-deepseek-v4-1-flash-uncensored": [
     "/models/glm-5-3-flash-uncensored",
     "/models/deepseek-v4-pro",
+    "/models/compare/deepseek-r1/deepseek-v4-pro",
   ],
   "/models/glm-5-3-flash-uncensored": [
     "/models/venice-deepseek-v4-1-flash-uncensored",

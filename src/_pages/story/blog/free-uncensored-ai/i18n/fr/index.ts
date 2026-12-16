@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Chat IA sans censure gratuit (2026) : offres sans compte",
+    title: "La meilleure IA sans censure gratuite : en ligne ou en local",
     description:
-      "Comparatif du chat IA sans censure gratuit : {{appName}}, Venice, uncensored.ai, FreedomGPT, Gab AI, NanoGPT, OpenRouter, LM Studio et Ollama. Vraies limites.",
+      "Comparez les IA sans censure gratuites en ligne et en local. Voyez quels services exigent un compte, comment fonctionnent les crédits et quels modèles essayer.",
     category: "Guide",
     imageAlt: "Les IA sans censure gratuites comparées",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Retour au blog",
     category: "Guide",
     readTime: "8 min de lecture",
-    title: "Chat IA sans censure gratuit. Ce que gratuit veut vraiment dire.",
+    title: "Quelle IA sans censure gratuite essayer en premier ?",
     subtitle:
       "{{count}} offres gratuites et {{appName}}, vérifiées sur leurs propres pages de tarifs, de filtres et de confidentialité. Avec toutes les limites que la page d'accueil oublie.",
   },
@@ -110,6 +110,10 @@ export const translations: typeof enTranslations = {
     link: "Pas d'ordinateur puissant ? Les modèles non censurés en ligne, sans GPU",
   },
   faq: {
+    testModel: {
+      q: "Comment tester gratuitement les limites d’une IA ?",
+      a: "Soumettez la même scène ou la même question à deux modèles. Vérifiez s’ils répondent directement, respectent votre style et restent cohérents à la relance. En ligne, comparez le coût du même échange avant d’épuiser vos crédits gratuits.",
+    },
     title: "FAQ",
     best: {
       q: "Quelle est la meilleure IA sans censure gratuite ?",

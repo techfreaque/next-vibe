@@ -40,39 +40,39 @@ export const translations: typeof enTranslations = {
       link: "Bandingkan layanan AI tanpa sensor",
     },
     gpt5: {
-      title: "{{lab}} {{model}}: Spesifikasi & Chat Gratis via {{successor}}",
+      title: "{{lab}} {{model}}: spesifikasi asli dan model pengganti",
       description:
-        "Spesifikasi asli {{lab}} {{model}} dan chat gratis dengan {{successor}}, yang kini menjawab semua permintaan {{model}} di {{appName}}. Model tanpa sensor juga tersedia.",
-      heading: "Apakah GPT-5 asli masih bisa dipilih?",
+        "Mencari {{model}}? Lihat spesifikasi aslinya dan cara {{successor}} menangani permintaan yang sebelumnya ditujukan ke model ini di {{appName}}.",
+      heading: "Apa yang terjadi jika memilih GPT-5 sekarang?",
       answer:
-        "Tidak. GPT-5 sudah dipensiunkan di {{appName}}, jadi chat dan panggilan API yang memakainya dialihkan ke model pengganti di atas. Spesifikasi aslinya tetap ada di halaman ini sebagai rujukan. Untuk chat tanpa sensor, pilih model tanpa sensor di daftar model.",
+        "Buka halaman pengganti yang tercantum di sini untuk melihat model yang tersedia. Permintaan lama GPT-5 di {{appName}} memakai penggantinya, dengan harga, konteks, dan dukungan alat milik model tersebut. Gunakan spesifikasi di bawah untuk membandingkan dengan GPT-5 asli.",
       link: "Lihat spesifikasi GPT-5 dan penggantinya",
     },
     lustify: {
-      title: "Lustify v8 Online: Gambar Tanpa Sensor di Browser",
+      title: "Lustify v8 online: gambar dari teks tanpa sensor",
       description:
-        "Jalankan Lustify v8 online tanpa GPU: gambar tanpa sensor dari teks di browser, harga per gambar terlihat dan kredit gratis tiap bulan. Tanpa instalasi.",
-      heading: "Masukan apa yang diterima Lustify v8?",
+        "Coba Lustify v8 di browser. Cek harga per gambar dan pelajari cara menulis prompt untuk model gambar tanpa sensor ini.",
+      heading: "Cara menulis prompt untuk Lustify v8",
       answer:
-        "Jelaskan subjek, pencahayaan, dan komposisi lewat teks. Lustify v8 menghasilkan satu gambar tiap kali diminta. Jika ingin mengubah foto yang sudah ada, pilih model khusus penyuntingan gambar.",
+        "Jelaskan subjek, pose, pembingkaian, pencahayaan, dan gaya. Buat gambar, lalu ubah satu detail setiap kali untuk melihat respons model. Jika sudah punya foto, pilih model penyunting gambar.",
       link: "Lihat model Lustify v8 dan tarifnya",
     },
     venice: {
-      title: "Venice Uncensored 1.2: Chat, ID API, dan Harga",
+      title: "Venice Uncensored 1.2 online: chat, harga, dan ID API",
       description:
-        "Coba Venice Uncensored 1.2 untuk chat. Cek harga, konteks, dan ID model di API. Cari tahu kapan versi Role Play lebih cocok.",
-      heading: "Versi Venice mana yang sebaiknya dipakai?",
+        "Coba Venice Uncensored 1.2 di chat. Cek harga, jendela konteks, dan ID API yang tepat, lalu bandingkan dengan versi Role Play.",
+      heading: "Bagaimana mencoba Venice Uncensored 1.2?",
       answer:
-        "Pakai Venice Uncensored 1.2 untuk percakapan dan draf tulisan. Untuk dialog panjang sebagai tokoh tertentu, pilih versi Role Play. Untuk memakai API, salin ID model dari tabel spesifikasi.",
+        "Mulai chat dari halaman ini untuk menulis draf atau bertanya. Untuk percakapan panjang sebagai karakter, pilih versi Role Play. Salin ID API dari spesifikasi jika ingin memanggil model ini dari kode.",
       link: "Lihat spesifikasi Venice Uncensored 1.2",
     },
     deepseek: {
-      title: "DeepSeek R1 atau V4 Pro? Bandingkan Harga dan Konteks",
+      title: "DeepSeek R1 dan V4 Pro: spesifikasi, pengganti, dan harga",
       description:
-        "Bandingkan DeepSeek R1 dan V4 Pro dari sisi harga, konteks, dan penalaran. Lihat pengganti R1 di {{appName}} dan tempat mencari DeepSeek tanpa sensor.",
-      heading: "Apakah DeepSeek R1 masih bisa dipakai?",
+        "Bandingkan DeepSeek R1 dengan V4 Pro. Lihat model yang kini menangani permintaan R1 dan kelebihan V4 Pro untuk masukan panjang.",
+      heading: "DeepSeek R1 sekarang: pakai model apa?",
       answer:
-        "R1 sudah dipensiunkan di {{appName}}: chat dan panggilan API yang memakai R1 kini dijalankan oleh DeepSeek V4.1 Flash. Untuk tugas penalaran panjang, pilih V4 Pro dengan konteks 1 juta token, jauh di atas 164 ribu milik R1. Untuk jawaban tanpa sensor, pakai DeepSeek V4.1 Flash Uncensored.",
+        "Untuk mengulang hasil R1, gunakan model dan pengaturan asli di tempat versi itu masih tersedia. Permintaan R1 di {{appName}} kini memakai V4.1 Flash. Untuk masukan panjang, bandingkan jendela konteks dan pertimbangkan V4 Pro. Untuk chat tanpa sensor, pilih V4.1 Flash Uncensored.",
       link: "Bandingkan DeepSeek R1 dan V4 Pro",
     },
     wan30: {
@@ -139,12 +139,12 @@ export const translations: typeof enTranslations = {
       link: "DeepSeek R1: spesifikasi dan penggantinya",
     },
     deepseekV4Pro: {
-      title: "DeepSeek V4 Pro Online: Konteks 1M, API deepseek-v4-pro",
+      title: "DeepSeek V4 online: chat V4 Pro, harga, dan ID API",
       description:
-        "Chat DeepSeek V4 Pro online atau panggil lewat deepseek-v4-pro: MoE 1,6 triliun parameter, konteks 1M, memanggil tool. Model Pro DeepSeek saat ini.",
-      heading: "Apakah ada DeepSeek V4.1 Pro atau V4 Pro tanpa sensor?",
+        "Coba model Pro dari keluarga DeepSeek V4. Cek konteks, harga, dan ID API serta kapan memakai DeepSeek Flash untuk chat tanpa sensor.",
+      heading: "Model DeepSeek V4 mana yang cocok?",
       answer:
-        "Keduanya tidak ada. V4 Pro adalah model Pro DeepSeek saat ini: mixture-of-experts 1,6 triliun parameter berlisensi MIT, konteks 1 juta token, bisa memanggil tool, hanya teks. Model ini ada di tier Open kami: kami tidak menambah filter, tetapi pelatihan DeepSeek masih memengaruhi sebagian jawaban. Versi V4 Pro tanpa sensor tidak ada; untuk jawaban tanpa penolakan, pakai DeepSeek V4.1 Flash Uncensored.",
+        "Pakai V4 Pro untuk teks panjang, basis kode, atau tugas yang memanggil alat. Untuk uji coba, buka chat dan beri satu masalah konkret. Untuk jawaban tanpa sensor, ganti ke DeepSeek V4.1 Flash Uncensored.",
       link: "DeepSeek V4 Pro: konteks 1M dan API",
     },
     deepseekFlashUncensored: {

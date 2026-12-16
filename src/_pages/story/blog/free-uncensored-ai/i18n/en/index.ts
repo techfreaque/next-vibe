@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Free Uncensored AI Chat (2026): No Sign-Up Tiers Tested",
+    title: "Best Free Uncensored AI: Browser Chat vs Local Models",
     description:
-      "Free uncensored AI chat compared: {{appName}}, Venice, uncensored.ai, FreedomGPT, Gab AI, NanoGPT, OpenRouter, LM Studio and Ollama. Real monthly limits.",
+      "Compare free uncensored AI in a browser and on your own hardware. See which services require sign-up, how credits work and which model you can try.",
     category: "Guide",
     imageAlt: "Free uncensored AI options compared",
     keywords:
@@ -12,7 +12,7 @@ export const translations = {
     backToBlog: "Back to Blog",
     category: "Guide",
     readTime: "8 min read",
-    title: "Free uncensored AI chat. What free really means.",
+    title: "Which free uncensored AI should you try first?",
     subtitle:
       "{{count}} free options and {{appName}}, checked on their own pricing, filter and privacy pages. Every limit the landing page leaves out.",
   },
@@ -108,6 +108,10 @@ export const translations = {
     link: "No strong computer? Uncensored models online, no GPU",
   },
   faq: {
+    testModel: {
+      q: "How can I test how restrictive an AI is for free?",
+      a: "Give two models the same scene or question you want help with. Check whether each model answers directly, follows your style and stays consistent in a follow-up. In hosted chat, compare the cost of the same exchange before using your whole free allowance.",
+    },
     title: "FAQ",
     best: {
       q: "What is the best free uncensored AI?",

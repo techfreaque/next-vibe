@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatives à FreedomGPT (2026) : cloud vs IA locale",
+    title: "Alternatives à FreedomGPT : chat sans censure et IA hors ligne",
     description:
-      "Comparez les alternatives à FreedomGPT : {{appName}}, Venice, NanoGPT, LM Studio et Ollama. Chat hébergé ou IA locale, vrais tarifs, vie privée et essais.",
+      "Trouvez une alternative à FreedomGPT pour discuter sans censure, utiliser une API ou travailler hors ligne. Comparez accès gratuit, installation et historique.",
     category: "Comparatif",
     imageAlt: "Alternatives à FreedomGPT comparées côte à côte",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Retour au blog",
     category: "Comparatif",
     readTime: "9 min de lecture",
-    title: "Alternatives à FreedomGPT en ligne et hors ligne",
+    title: "Quelle alternative à FreedomGPT choisir selon votre usage ?",
     subtitle:
       "{{count}} alternatives et {{appName}}, comparées sur ce que disent leurs propres pages de tarifs, de confidentialité et de filtrage.",
   },
@@ -124,6 +124,10 @@ export const translations: typeof enTranslations = {
       "Tout modèle hébergé voit le prompt auquel il répond. Un historique sur l'appareil tient vos chats loin d'un serveur d'entreprise, pas loin du modèle.",
   },
   faq: {
+    switching: {
+      q: "Par quoi remplacer FreedomGPT hors ligne ou dans le navigateur ?",
+      a: "Pour travailler hors ligne, essayez LM Studio avec un modèle adapté à votre ordinateur. Dans le navigateur, lancez un court chat incognito sur {{appName}} et vérifiez le tarif du modèle avant une longue conversation. Si vous utilisez une API, vérifiez l’ID du modèle avant de changer.",
+    },
     title: "FAQ",
     what: {
       q: "Qu'est-ce que FreedomGPT ?",

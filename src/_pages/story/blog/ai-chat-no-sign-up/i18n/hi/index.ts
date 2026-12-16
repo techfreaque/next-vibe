@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "बिना साइन-अप अनसेंसर्ड AI चैट | {{appName}}",
+    title: "{{appName}}: बिना साइन अप मुफ़्त, बिना सेंसर वाली AI चैट",
     description:
-      "{{appName}} पर बिना साइन-अप अनसेंसर्ड AI चैट: हर महीने फ़्री गेस्ट क्रेडिट, abliterated मॉडल, UncensoredLM और ब्राउज़र में रहने वाली इनकॉग्निटो हिस्ट्री।",
+      "{{appName}} को मेहमान के तौर पर खोलें, बिना सेंसर वाला मॉडल चुनें और चैट करें। जानें मुफ़्त क्रेडिट कैसे इस्तेमाल होते हैं और इन्कॉग्निटो चैट कहाँ रहती है।",
     category: "गाइड",
     imageAlt: "बिना साइन-अप शुरू होने वाली अनसेंसर्ड AI चैट",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "ब्लॉग पर वापस",
     category: "गाइड",
     readTime: "6 मिनट में पढ़ें",
-    title: "बिना साइन-अप अनसेंसर्ड AI चैट",
+    title: "बिना साइन अप {{appName}} इस्तेमाल करें",
     subtitle:
       "हर महीने {{guestCredits}} फ़्री गेस्ट क्रेडिट, {{modelCount}} चैट मॉडल जिनमें {{uncensored}} अनसेंसर्ड हैं, और ब्राउज़र में रहने वाली इनकॉग्निटो हिस्ट्री।",
   },
@@ -132,6 +132,10 @@ export const translations: typeof enTranslations = {
     venice: "Venice AI के विकल्प, प्राइवेसी पर तुलना",
   },
   faq: {
+    startGuest: {
+      q: "बिना खाते के {{appName}} पर चैट कैसे शुरू करें?",
+      a: "नई इन्कॉग्निटो चैट खोलें, मॉडल चुनें और संदेश भेजें। बिना सेंसर वाला मॉडल चुनने पर, पूछे जाने पर पुष्टि करें कि आपकी उम्र कम से कम 18 साल है। इन्कॉग्निटो हिस्ट्री उसी ब्राउज़र में रहती है।",
+    },
     title: "अक्सर पूछे जाने वाले सवाल",
     exists: {
       q: "क्या कोई AI चैट है जिसमें साइन अप नहीं करना पड़ता?",

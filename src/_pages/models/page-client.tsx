@@ -9,6 +9,8 @@ import { Span } from "next-vibe/ui/components/span";
 import type { JSX, ReactNode } from "react";
 import { useMemo, useState } from "react";
 
+import { configScopedTranslation } from "@/env/i18n";
+
 import {
   CardLink,
   CONTAINER,
@@ -58,6 +60,7 @@ export function ModelsIndexClient({
   directorySection: ReactNode;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: configT } = configScopedTranslation.scopedT(locale);
   const { t: changelogT } = changelogTranslation.scopedT(locale);
   const [query, setQuery] = useState("");
 
@@ -88,7 +91,7 @@ export function ModelsIndexClient({
           chat: chatModelCount,
           ...mediaModelCounts,
         })}
-        title={t("index.title")}
+        title={t("index.title", { appName: configT("appName") })}
         subtitle={t("index.subtitle")}
       >
         <Div className="mt-8 max-w-xl">

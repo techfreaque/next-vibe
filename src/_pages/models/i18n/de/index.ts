@@ -9,9 +9,9 @@ export const translations: typeof enTranslations = {
   meta: {
     category: "KI-Modelle",
     index: {
-      title: "{{count}} KI-Modelle online (2026): Unzensiert & Top-LLMs",
+      title: "{{appName}}: KI-Modelle, Preise und Kontextfenster",
       description:
-        "Vergleiche Live-Preise pro Nachricht & Kontext von DeepSeek, GLM, Kimi, Qwen, Claude, GPT sowie Bild- und Videomodellen auf {{appName}}. Gratis testen.",
+        "Finde Modelle auf {{appName}} nach Name oder Anbieter. Vergleiche unzensierte und gängige Chatmodelle, prüfe Preis und Kontextfenster und teste sie im Browser.",
       imageAlt: "KI-Modellverzeichnis auf {{appName}}",
       keywords:
         "KI-Modelle, LLM-Vergleich, unzensierte KI, Open-Source-KI, KI-Preise, {{appName}}",
@@ -522,7 +522,7 @@ export const translations: typeof enTranslations = {
   index: {
     eyebrow:
       "{{chat}} Chat-Modelle, dazu {{image}} Bild-, {{video}} Video-, {{music}} Musik- und {{voice}} Sprachmodelle",
-    title: "Jedes Modell. Ein Chat.",
+    title: "KI-Modelle auf {{appName}}",
     subtitle:
       "Mainstream, offen und unzensiert. Echte Preise pro Nachricht, echte Kontextgrößen. Den Filter bestimmst du. Nicht wir.",
     searchLabel: "Modelle durchsuchen",
@@ -718,6 +718,10 @@ export const translations: typeof enTranslations = {
     tryLink: "{{model}} testen",
     faqHeading: "Unzensierte Modelle: schnelle Antworten",
     faq: {
+      choose: {
+        q: "Wie finde ich das passende Modell auf {{appName}}?",
+        a: "Suche im Katalog nach Modell oder Anbieter. Vergleiche für lange Dokumente das Kontextfenster. Für Geschichten oder Rollenspiele schau in die Liste unzensierter Modelle. Den Preis findest du auf der Modellseite, bevor du den Chat startest.",
+      },
       available: {
         q: "Welche unzensierten KI-Modelle sind verfügbar?",
         a: "Auf {{appName}} sind gerade {{chatCount}} unzensierte Chat-Modelle und {{imageCount}} unzensierte Bildmodelle live, darunter {{sample}}. Dazu zählen abliterierte und feingetunte Builds sowie UncensoredLM.",

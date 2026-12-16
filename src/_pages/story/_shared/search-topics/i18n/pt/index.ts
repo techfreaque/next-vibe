@@ -40,39 +40,39 @@ export const translations: typeof enTranslations = {
       link: "Comparar plataformas de IA sem censura",
     },
     gpt5: {
-      title: "{{lab}} {{model}}: ficha técnica e chat grátis com {{successor}}",
+      title: "{{lab}} {{model}}: ficha original e modelo substituto",
       description:
-        "Ficha original do {{lab}} {{model}} e chat grátis com o {{successor}}, que agora responde a cada pedido de {{model}} na {{appName}}. Modelos sem censura a um clique.",
-      heading: "Ainda posso escolher o GPT-5 original?",
+        "Procurando o {{model}}? Veja a ficha original e como o {{successor}} atende aos pedidos feitos ao modelo antigo no {{appName}}.",
+      heading: "O que acontece se você escolher GPT-5 hoje?",
       answer:
-        "Não. O GPT-5 foi aposentado no {{appName}}: chats e chamadas de API que pedem esse modelo passam para o sucessor indicado acima. A ficha original fica aqui para consulta. Para conversar sem censura, escolha um modelo sem censura na lista.",
+        "Abra a ficha do substituto indicado aqui para ver o modelo disponível. As solicitações antigas de GPT-5 no {{appName}} usam o substituto, com seus próprios preços, contexto e ferramentas. Use os dados abaixo para comparar com o GPT-5 original.",
       link: "Ver a ficha do GPT-5 e do sucessor",
     },
     lustify: {
-      title: "Lustify v8 online: imagens sem censura no navegador",
+      title: "Lustify v8 online: imagens a partir de texto sem censura",
       description:
-        "Use o Lustify v8 online sem GPU: imagens sem censura a partir de texto no navegador, preço por imagem e créditos grátis todo mês. Sem instalar nada.",
-      heading: "Que tipo de entrada o Lustify v8 aceita?",
+        "Experimente o Lustify v8 no navegador. Confira o preço por imagem e veja como escrever um prompt para o modelo sem censura.",
+      heading: "Como escrever um prompt para o Lustify v8",
       answer:
-        "Descreva em texto a pessoa ou o objeto, a luz e o enquadramento. O Lustify v8 cria uma imagem por pedido. Se você já tem uma foto, use um modelo de edição de imagem.",
+        "Descreva assunto, pose, enquadramento, luz e estilo. Gere uma imagem e depois mude um detalhe de cada vez para ver como o modelo responde. Se já tem uma foto, escolha um modelo de edição.",
       link: "Ver o modelo Lustify v8 e seu preço",
     },
     venice: {
-      title: "Venice Uncensored 1.2: chat, ID da API e preço",
+      title: "Venice Uncensored 1.2 online: chat, preço e ID da API",
       description:
-        "Teste Venice Uncensored 1.2 no chat. Confira preço, contexto e ID para a API e veja quando vale a pena trocar pela versão Role Play.",
-      heading: "Qual versão do Venice devo escolher?",
+        "Teste o Venice Uncensored 1.2 no chat. Veja preço, janela de contexto e ID exato da API. Compare com a versão Role Play.",
+      heading: "Como testar o Venice Uncensored 1.2?",
       answer:
-        "Use Venice Uncensored 1.2 para conversar e escrever rascunhos. Para diálogos longos no papel de um personagem, escolha a versão Role Play. Ao usar a API, copie o ID da ficha técnica.",
+        "Abra um chat nesta página para escrever ou fazer perguntas gerais. Para conversas longas como personagem, escolha a versão Role Play. Para usar o modelo no código, copie o ID da API nas especificações.",
       link: "Ver a ficha do Venice Uncensored 1.2",
     },
     deepseek: {
-      title: "DeepSeek R1 ou V4 Pro? Compare preço e contexto",
+      title: "DeepSeek R1 e V4 Pro: ficha, sucessor e preços",
       description:
-        "Compare DeepSeek R1 e V4 Pro em preço, contexto e raciocínio. Veja o que substituiu o R1 no {{appName}} e onde encontrar DeepSeek sem censura.",
-      heading: "Ainda dá para usar o DeepSeek R1?",
+        "Compare DeepSeek R1 e V4 Pro. Veja qual modelo atende às solicitações antigas do R1 e o que o V4 Pro oferece para entradas longas.",
+      heading: "DeepSeek R1 hoje: qual modelo usar?",
       answer:
-        "O R1 foi aposentado no {{appName}}: chats e chamadas de API que pedem o R1 agora rodam no DeepSeek V4.1 Flash. Para raciocínios longos, escolha o V4 Pro, com 1 milhão de tokens de contexto contra 164 mil do R1. Para respostas sem censura, use o DeepSeek V4.1 Flash Uncensored.",
+        "Para reproduzir um resultado do R1, mantenha o modelo e as configurações originais onde ele ainda estiver disponível. No {{appName}}, as solicitações do R1 usam o V4.1 Flash. Para entradas longas, compare as janelas de contexto e considere o V4 Pro. Para chat sem censura, escolha V4.1 Flash Uncensored.",
       link: "Comparar DeepSeek R1 e V4 Pro",
     },
     wan30: {
@@ -139,12 +139,12 @@ export const translations: typeof enTranslations = {
       link: "DeepSeek R1: ficha e substituto",
     },
     deepseekV4Pro: {
-      title: "DeepSeek V4 Pro online: contexto 1M, API deepseek-v4-pro",
+      title: "DeepSeek V4 online: chat V4 Pro, preço e ID da API",
       description:
-        "Converse com o DeepSeek V4 Pro online ou chame-o como deepseek-v4-pro: MoE de 1,6 trilhão de parâmetros, contexto 1M, ferramentas. O Pro atual da DeepSeek.",
-      heading: "Existe DeepSeek V4.1 Pro ou um V4 Pro sem censura?",
+        "Teste o modelo Pro da linha DeepSeek V4. Confira contexto, preço e ID da API e veja quando usar o DeepSeek Flash para conversar sem censura.",
+      heading: "Qual modelo DeepSeek V4 escolher?",
       answer:
-        "Nenhum dos dois. O V4 Pro é o modelo Pro atual da DeepSeek: um mixture-of-experts de 1,6 trilhão de parâmetros com licença MIT, 1 milhão de tokens de contexto, chamadas de ferramentas, só texto. Ele fica no nosso nível Abertos: não colocamos filtro, mas o treinamento da DeepSeek ainda molda algumas respostas. Não existe versão sem censura do V4 Pro; para respostas sem recusas, use o DeepSeek V4.1 Flash Uncensored.",
+        "Use o V4 Pro para textos longos, uma base de código ou uma tarefa que exige ferramentas. Para testar, abra um chat e peça que resolva um problema específico. Para respostas sem censura, mude para o DeepSeek V4.1 Flash Uncensored.",
       link: "DeepSeek V4 Pro: contexto 1M e API",
     },
     deepseekFlashUncensored: {

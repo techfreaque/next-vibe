@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Czat AI bez cenzury i bez rejestracji | {{appName}}",
+    title: "{{appName}}: darmowy czat AI bez cenzury i rejestracji",
     description:
-      "Czat AI bez cenzury i bez rejestracji na {{appName}}: darmowe kredyty gościa co miesiąc, modele abliterowane, UncensoredLM i historia incognito w przeglądarce.",
+      "Wejdź do {{appName}} jako gość, wybierz model bez cenzury i rozpocznij czat. Sprawdź, jak działają darmowe kredyty i gdzie zapisują się czaty incognito.",
     category: "Poradnik",
     imageAlt: "Czat AI bez cenzury, który startuje bez formularza rejestracji",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Wróć do bloga",
     category: "Poradnik",
     readTime: "6 min czytania",
-    title: "Czat AI bez cenzury i bez rejestracji",
+    title: "Jak korzystać z {{appName}} bez rejestracji",
     subtitle:
       "{{guestCredits}} darmowych kredytów miesięcznie dla gości, {{modelCount}} modeli czatu, w tym {{uncensored}} bez cenzury, historia incognito w twojej przeglądarce.",
   },
@@ -135,6 +135,10 @@ export const translations: typeof enTranslations = {
     venice: "Alternatywy dla Venice AI w porównaniu prywatności",
   },
   faq: {
+    startGuest: {
+      q: "Jak zacząć czat w {{appName}} bez konta?",
+      a: "Otwórz nowy czat incognito, wybierz model i wyślij wiadomość. Jeśli wybierzesz model bez cenzury, na prośbę potwierdź ukończenie 18 lat. Historia incognito zostaje w używanej przeglądarce.",
+    },
     title: "FAQ",
     exists: {
       q: "Czy jest czat AI bez rejestracji?",

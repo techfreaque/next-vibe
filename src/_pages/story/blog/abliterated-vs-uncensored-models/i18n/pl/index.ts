@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Co znaczy „abliterowany”? Modele AI bez cenzury",
+    title: "Abliterowane modele AI: znaczenie, przykłady i ograniczenia",
     description:
-      "Zobacz, czym abliteracja różni się od dostrajania modelu bez cenzury. Wypróbuj abliterowany model za {{guestCredits}} darmowych kredytów.",
+      "Co znaczy abliteracja w AI? Sprawdź, czemu te modele rzadziej odmawiają, czym różnią się od modeli dostrojonych bez cenzury i jak je porównać.",
     category: "Przewodnik po modelach",
     imageAlt: "Trzy rodzaje modeli AI bez cenzury, wyjaśnione",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Wróć do bloga",
     category: "Przewodnik po modelach",
     readTime: "8 min czytania",
-    title: "Co to znaczy, że model AI jest abliterowany?",
+    title: "Co znaczy, że model AI jest abliterowany?",
     subtitle:
       "Sprawdź, jak zmiana wag wpływa na odmowy, styl i trafność odpowiedzi. Porównaj abliterację, dostrajanie i metodę użytą w modelu {{ownName}}.",
   },
@@ -174,8 +174,8 @@ export const translations: typeof enTranslations = {
       a: "Bez cenzury to zachowanie: model odpowiada. Abliteracja to jeden ze sposobów, żeby do tego dojść. Inne to fine-tune usuwający cenzurę albo trening na innym materiale, jak w przypadku {{ownName}}. Na {{appName}} {{abliteratedCount}} modeli bez cenzury jest abliterowanych, a {{fineTunedCount}} fine-tunowanych.",
     },
     identify: {
-      q: "Jak rozpoznać abliterowany model AI?",
-      a: "Sprawdź kartę modelu lub informacje o wydaniu. W katalogu {{appName}} oznaczenie modeli abliterowanych opiera się na dokumentacji dostawcy.",
+      q: "Jak rozpoznać model po abliteracji?",
+      a: "W karcie modelu sprawdź wersję bazową i sposób modyfikacji. Określenie „bez cenzury” opisuje zamierzone zachowanie. Porównaj zmodyfikowany model i jego wersję bazową, zadając im to samo pytanie i tę samą dogrywkę.",
     },
     worse: {
       q: "Czy abliteracja może zmienić jakość modelu?",

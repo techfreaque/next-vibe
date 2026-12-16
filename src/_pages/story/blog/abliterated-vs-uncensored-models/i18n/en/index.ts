@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "What Does Abliterated Mean? Uncensored LLMs Explained",
+    title: "Abliterated AI Models: Meaning, Examples and Limits",
     description:
-      "See what abliteration changes in an AI model and how it differs from uncensored fine-tuning. Try an abliterated model with {{guestCredits}} free credits.",
+      "What does abliterated mean in AI? Learn why these models refuse less, how they differ from uncensored fine-tunes, and how to compare both.",
     category: "Model Guide",
     imageAlt: "Three kinds of uncensored AI model, explained",
     keywords:
@@ -12,7 +12,7 @@ export const translations = {
     backToBlog: "Back to Blog",
     category: "Model Guide",
     readTime: "8 min read",
-    title: "What is an abliterated AI model?",
+    title: "What does abliterated mean for an AI model?",
     subtitle:
       "See what happens to refusals, writing style, and accuracy when model weights change. Compare abliteration, fine-tuning, and the approach behind {{ownName}}.",
   },
@@ -172,8 +172,8 @@ export const translations = {
       a: "Uncensored is the behavior: the model answers. Abliterated is one way to get there. Others are a decensoring fine-tune, or training on different material, like {{ownName}}. On {{appName}}, {{abliteratedCount}} uncensored models are abliterated and {{fineTunedCount}} are fine-tuned.",
     },
     identify: {
-      q: "How can I tell if an AI model is abliterated?",
-      a: "Check the model card or release notes for a description of the method. In the {{appName}} catalog, the abliterated label is based on provider documentation.",
+      q: "How can you recognize an abliterated model?",
+      a: "Check the model card for the base model and how it was modified. A label like “uncensored” describes the intended behavior. To see the effect on your own work, compare a modified model and its base using the same prompt and follow-up.",
     },
     worse: {
       q: "Can abliteration affect model quality?",

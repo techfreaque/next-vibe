@@ -9,9 +9,9 @@ export const translations: typeof enTranslations = {
   meta: {
     category: "Modelos de IA",
     index: {
-      title: "{{count}} Modelos de IA Online (2026): Sem Censura e Top",
+      title: "Modelos do {{appName}}: IA sem censura, preços e contexto",
       description:
-        "Compare preços por mensagem e contexto de DeepSeek, GLM, Kimi, Qwen, Claude, GPT, imagem e vídeo no {{appName}}. Teste grátis no navegador com créditos.",
+        "Busque modelos do {{appName}} por nome ou provedor. Compare modelos de chat comuns e sem censura, veja o preço e experimente no navegador.",
       imageAlt: "Catálogo de modelos de IA no {{appName}}",
       keywords:
         "modelos de IA, comparação de LLM, IA sem censura, IA de código aberto, preço de IA, {{appName}}",
@@ -522,7 +522,7 @@ export const translations: typeof enTranslations = {
   index: {
     eyebrow:
       "{{chat}} modelos de chat, mais {{image}} de imagem, {{video}} de vídeo, {{music}} de música e {{voice}} de voz",
-    title: "Todos os modelos. Um só chat.",
+    title: "Modelos de IA no {{appName}}",
     subtitle:
       "Populares, abertos e sem censura. Preço real por mensagem, contexto real. Quem escolhe o filtro é você. Não a gente.",
     searchLabel: "Buscar modelos",
@@ -719,6 +719,10 @@ export const translations: typeof enTranslations = {
     tryLink: "Testar {{model}}",
     faqHeading: "Modelos sem censura: respostas diretas",
     faq: {
+      choose: {
+        q: "Como escolher um modelo no {{appName}}?",
+        a: "Busque o modelo ou o provedor no catálogo. Para documentos longos, compare as janelas de contexto. Para ficção ou interpretação de personagens, confira os modelos sem censura. Abra a página do modelo e veja o preço antes de iniciar a conversa.",
+      },
       available: {
         q: "Quais modelos de IA sem censura estão disponíveis?",
         a: "Agora mesmo há {{chatCount}} modelos de chat sem censura e {{imageCount}} modelos de imagem sem censura ativos no {{appName}}, incluindo {{sample}}. A lista reúne versões abliteradas ou ajustadas e o UncensoredLM.",

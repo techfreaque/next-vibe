@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "LLM ablitéré : que veut dire « sans censure » ?",
+    title: "Modèles d’IA ablitérés : définition, exemples et limites",
     description:
-      "Voyez ce que l’ablitération change dans un modèle et ce qui la distingue d’un affinage sans censure. Essayez un modèle ablitéré avec {{guestCredits}} crédits gratuits.",
+      "Découvrez ce que signifie « ablitéré », pourquoi ces modèles refusent moins souvent et comment les comparer aux modèles ajustés pour répondre sans censure.",
     category: "Guide des modèles",
     imageAlt: "Les trois types de modèles d'IA non censurés, expliqués",
     keywords:
@@ -175,8 +175,8 @@ export const translations: typeof enTranslations = {
       a: "Non censuré, c'est le comportement : le modèle répond. Ablitéré, c'est une façon d'y arriver. Les autres : un fine-tune de décensure, ou un entraînement sur un autre matériau, comme {{ownName}}. Sur {{appName}}, {{abliteratedCount}} modèles non censurés sont ablitérés et {{fineTunedCount}} sont fine-tunés.",
     },
     identify: {
-      q: "Comment savoir si un modèle d’IA est ablitéré ?",
-      a: "Consultez la fiche du modèle ou les notes de version. Dans le catalogue de {{appName}}, la mention « ablitéré » s’appuie sur la documentation du fournisseur.",
+      q: "Comment reconnaître un modèle ablitéré ?",
+      a: "Consultez la fiche pour identifier le modèle de base et la méthode de modification. La mention « sans censure » décrit le comportement recherché. Comparez les deux versions avec la même consigne et la même relance pour juger l’effet sur votre tâche.",
     },
     worse: {
       q: "L’ablitération peut-elle modifier la qualité d’un modèle ?",

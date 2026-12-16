@@ -7,9 +7,9 @@ export const translations = {
   meta: {
     category: "AI Models",
     index: {
-      title: "{{count}} AI Models Online (2026): Uncensored & Top LLMs",
+      title: "{{appName}} Models: Uncensored AI, Prices & Context",
       description:
-        "Compare live per-message prices & context across DeepSeek, GLM, Kimi, Qwen, Claude, GPT, image and video models on {{appName}}. Free browser credits.",
+        "Find a model on {{appName}} by name or provider. Compare uncensored and mainstream chat models, check the price and context, then try one in your browser.",
       imageAlt: "AI model directory on {{appName}}",
       keywords:
         "AI models, LLM comparison, uncensored AI, open source AI, AI pricing, {{appName}}",
@@ -510,7 +510,7 @@ export const translations = {
   index: {
     eyebrow:
       "{{chat}} chat models, plus {{image}} image, {{video}} video, {{music}} music and {{voice}} voice models",
-    title: "Every model. One chat.",
+    title: "AI models on {{appName}}",
     subtitle:
       "Mainstream, open and uncensored. Real prices per message, real context sizes. You choose the filter. Not us.",
     searchLabel: "Search models",
@@ -704,6 +704,10 @@ export const translations = {
     tryLink: "Try {{model}}",
     faqHeading: "Uncensored models: quick answers",
     faq: {
+      choose: {
+        q: "How do I choose a model on {{appName}}?",
+        a: "Search the catalog for a model or provider. For long documents, compare the context window. For fiction or roleplay, open the uncensored list. Open the model page to check its price before starting a chat.",
+      },
       available: {
         q: "Which uncensored AI models are available?",
         a: "{{chatCount}} uncensored chat models and {{imageCount}} uncensored image models are live on {{appName}} right now, including {{sample}}. They cover both abliterated or fine-tuned builds and UncensoredLM.",

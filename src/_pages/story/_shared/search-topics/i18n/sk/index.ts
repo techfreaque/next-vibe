@@ -40,39 +40,39 @@ export const translations: typeof enTranslations = {
       link: "Porovnať platformy AI bez cenzúry",
     },
     gpt5: {
-      title: "{{lab}} {{model}}: parametre a chat zadarmo s {{successor}}",
+      title: "{{lab}} {{model}}: pôvodné parametre a aktuálny nástupca",
       description:
-        "Pôvodné parametre {{lab}} {{model}} a chat zadarmo s {{successor}}, ktorý na {{appName}} teraz vybavuje každú požiadavku na {{model}}. Modely bez cenzúry hneď vedľa.",
-      heading: "Môžem si ešte vybrať pôvodný GPT-5?",
+        "Hľadáš {{model}}? Pozri si pôvodné parametre a zisti, ako {{successor}} spracúva požiadavky odoslané pôvodnému modelu na {{appName}}.",
+      heading: "Čo sa stane, keď dnes vyberieš GPT-5?",
       answer:
-        "Nie. Na {{appName}} je GPT-5 vyradený a čety aj volania API s ním spracúva nástupca uvedený vyššie. Pôvodné parametre tu zostávajú pre porovnanie. Na čet bez cenzúry vyberte v zozname model bez cenzúry.",
+        "Otvor si stránku uvedeného nástupcu a pozri si dostupný model. Pôvodné požiadavky na GPT-5 v {{appName}} spracúva nástupca s vlastnou cenou, kontextovým oknom a nástrojmi. Údaje nižšie slúžia na porovnanie s pôvodným GPT-5.",
       link: "Pozrieť parametre GPT-5 a jeho nástupcu",
     },
     lustify: {
-      title: "Lustify v8 online: obrázky bez cenzúry v prehliadači",
+      title: "Lustify v8 online: obrázky z textu bez cenzúry",
       description:
-        "Spustite Lustify v8 online bez vlastnej GPU: obrázky bez cenzúry z textu priamo v prehliadači, cena za obrázok vopred a mesačné kredity zadarmo. Bez inštalácie.",
-      heading: "Čo Lustify v8 potrebuje na vstupe?",
+        "Vyskúšaj Lustify v8 v prehliadači. Pozri si cenu za obrázok a zisti, ako napísať zadanie pre model bez cenzúry.",
+      heading: "Ako napísať zadanie pre Lustify v8",
       answer:
-        "Textom opíšte objekt, svetlo a kompozíciu. Lustify v8 vytvorí jeden obrázok na požiadavku. Ak chcete upraviť vlastnú fotografiu, zvoľte model na úpravu obrázkov.",
+        "Opíš motív, pózu, výrez, svetlo a štýl. Vygeneruj obrázok a potom meň vždy jeden detail, aby si videl, na čo model reaguje. Na úpravu existujúcej fotky vyber model na úpravu obrázkov.",
       link: "Pozrieť model Lustify v8 a cenu",
     },
     venice: {
-      title: "Venice Uncensored 1.2: čet, ID pre API a cena",
+      title: "Venice Uncensored 1.2 online: čet, cena a ID pre API",
       description:
-        "Vyskúšajte Venice Uncensored 1.2 v čete. Zistite aktuálnu cenu, dĺžku kontextu, ID pre API a kedy sa viac hodí samostatná verzia Role Play.",
-      heading: "Ktorá verzia Venice sa mi hodí?",
+        "Vyskúšaj Venice Uncensored 1.2 v čete. Pozri si cenu, kontextové okno a presné ID pre API. Porovnaj ho s verziou Role Play.",
+      heading: "Ako vyskúšať Venice Uncensored 1.2?",
       answer:
-        "Na bežný čet a písanie zvoľte Venice Uncensored 1.2. Na dlhšie rozhovory v úlohe postavy použite samostatnú verziu Role Play. Pri práci cez API skopírujte ID z technických údajov.",
+        "Spusť čet z tejto stránky, ak chceš písať text alebo klásť otázky. Na dlhší rozhovor v role vyber samostatnú verziu Role Play. Na volanie modelu z kódu si skopíruj presné ID pre API zo špecifikácie.",
       link: "Pozrieť údaje o Venice Uncensored 1.2",
     },
     deepseek: {
-      title: "DeepSeek R1 alebo V4 Pro? Porovnajte ceny a kontext",
+      title: "DeepSeek R1 a V4 Pro: parametre, nástupca a ceny",
       description:
-        "Porovnajte ceny, kontext a uvažovanie modelov DeepSeek R1 a V4 Pro. Zistite, čo na {{appName}} nahradilo R1 a kde nájdete DeepSeek bez cenzúry.",
-      heading: "Dá sa ešte používať DeepSeek R1?",
+        "Porovnaj DeepSeek R1 s V4 Pro. Zisti, ktorý model spracúva staré požiadavky na R1 a čo ponúka V4 Pro pri dlhých vstupoch.",
+      heading: "DeepSeek R1 dnes: ktorý model použiť?",
       answer:
-        "Na {{appName}} je R1 už vyradený: čety a volania API s R1 teraz spracúva DeepSeek V4.1 Flash. Na dlhé úlohy s uvažovaním zvoľte V4 Pro s kontextom 1 milión tokenov namiesto 164 000 pri R1. Odpovede bez cenzúry vám dá DeepSeek V4.1 Flash Uncensored.",
+        "Ak chceš zopakovať výsledok R1, použi pôvodný model s rovnakými nastaveniami tam, kde je ešte dostupný. Na {{appName}} požiadavky na R1 preberá V4.1 Flash. Pri dlhých vstupoch porovnaj kontextové okná a zváž V4 Pro. Na čet bez cenzúry vyber V4.1 Flash Uncensored.",
       link: "Porovnať DeepSeek R1 s V4 Pro",
     },
     wan30: {
@@ -139,12 +139,12 @@ export const translations: typeof enTranslations = {
       link: "DeepSeek R1: parametre a nástupca",
     },
     deepseekV4Pro: {
-      title: "DeepSeek V4 Pro online: kontext 1M, API ID deepseek-v4-pro",
+      title: "DeepSeek V4 online: čet s V4 Pro, cena a ID pre API",
       description:
-        "Četujte s DeepSeek V4 Pro online alebo ho volajte ako deepseek-v4-pro: MoE s 1,6 bilióna parametrov, kontext 1M, nástroje. Aktuálny Pro model DeepSeek.",
-      heading: "Existuje DeepSeek V4.1 Pro alebo V4 Pro bez cenzúry?",
+        "Vyskúšaj model Pro z rodiny DeepSeek V4. Pozri si kontext, cenu a ID pre API a zisti, kedy vybrať DeepSeek Flash na čet bez cenzúry.",
+      heading: "Ktorý model DeepSeek V4 si vybrať?",
       answer:
-        "Ani jedno. V4 Pro je aktuálny Pro model DeepSeek: mixture-of-experts s 1,6 bilióna parametrov pod licenciou MIT, kontext 1 milión tokenov, volanie nástrojov, len text. Patrí do našej úrovne Otvorené: nepridávame žiadny filter, tréning DeepSeek však stále ovplyvňuje časť odpovedí. Verzia V4 Pro bez cenzúry neexistuje; odpovede bez odmietania vám dá DeepSeek V4.1 Flash Uncensored.",
+        "V4 Pro použi na dlhý text, kód alebo úlohy s volaním nástrojov. Na prvú skúšku otvor čet a daj mu vyriešiť jeden konkrétny problém. Na odpovede bez cenzúry prejdi na DeepSeek V4.1 Flash Uncensored.",
       link: "DeepSeek V4 Pro: kontext 1M a API",
     },
     deepseekFlashUncensored: {

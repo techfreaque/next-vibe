@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Che cos’è un LLM abliterato? IA senza censura",
+    title: "Modelli IA abliterati: significato, esempi e limiti",
     description:
-      "Scopri cosa cambia con l’abliterazione e quando si parla invece di fine-tuning senza censura. Prova un modello abliterato con {{guestCredits}} crediti gratis.",
+      "Scopri cosa significa abliterato, perché questi modelli rifiutano meno richieste e come confrontarli con quelli addestrati per rispondere senza censura.",
     category: "Guida ai modelli",
     imageAlt: "Tre tipi di modelli IA senza censura a confronto",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Torna al blog",
     category: "Guida ai modelli",
     readTime: "8 min di lettura",
-    title: "Cosa significa «abliterato» per un modello di IA?",
+    title: "Cosa significa che un modello di IA è abliterato?",
     subtitle:
       "Scopri come la modifica dei pesi può influire sui rifiuti, sullo stile e sulla precisione. Confronta l’abliterazione, il fine-tuning e l’approccio di {{ownName}}.",
   },
@@ -175,8 +175,8 @@ export const translations: typeof enTranslations = {
       a: "«Senza censura» è il comportamento: il modello risponde. L’abliterazione è un metodo per ottenerlo. Altri metodi sono il fine-tuning per ridurre i rifiuti e l’addestramento su materiali diversi, come in {{ownName}}. Su {{appName}}, {{abliteratedCount}} modelli senza censura sono abliterati e {{fineTunedCount}} hanno ricevuto un fine-tuning.",
     },
     identify: {
-      q: "Come riconosco un modello IA abliterato?",
-      a: "Controlla la scheda del modello o le note di rilascio. Nel catalogo di {{appName}}, la dicitura «abliterato» si basa sulla documentazione del fornitore.",
+      q: "Come riconosco un modello abliterato?",
+      a: "Nella scheda cerca il modello di base e il metodo usato per modificarlo. L’etichetta «senza censura» descrive il comportamento atteso. Metti a confronto le due versioni con lo stesso prompt e la stessa domanda successiva per vedere l’effetto sul tuo compito.",
     },
     worse: {
       q: "L’abliterazione può influire sulla qualità del modello?",

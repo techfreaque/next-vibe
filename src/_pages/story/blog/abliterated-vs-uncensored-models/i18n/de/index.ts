@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Was heißt abliteriert? Unzensierte LLMs erklärt",
+    title: "Abliteriert bei KI: Bedeutung, Beispiele und Grenzen",
     description:
-      "Was ändert Abliteration am Modell? So unterscheidet sie sich von unzensiertem Fine-Tuning. Teste ein abliteriertes Modell mit {{guestCredits}} Gratis-Credits.",
+      "Was bedeutet abliteriert? Erfahre, warum diese Modelle seltener ablehnen, wie sie sich von unzensierten Fine-Tunes unterscheiden und wie du beide vergleichst.",
     category: "Modell-Ratgeber",
     imageAlt: "Drei Arten unzensierter KI-Modelle, erklärt",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Modell-Ratgeber",
     readTime: "8 Min. Lesezeit",
-    title: "Abliteriert: Was heißt das bei KI?",
+    title: "Was heißt „abliteriert“ bei KI-Modellen?",
     subtitle:
       "Wie wirken sich geänderte Modellgewichte auf Ablehnungen, Schreibstil und Genauigkeit aus? Vergleiche Abliteration, Fine-Tuning und den Ansatz hinter {{ownName}}.",
   },
@@ -174,8 +174,8 @@ export const translations: typeof enTranslations = {
       a: "Unzensiert ist das Verhalten: Das Modell antwortet. Abliteriert ist ein Weg dorthin. Andere sind ein Fine-Tune zur Entzensierung oder Training mit anderem Material, wie bei {{ownName}}. Auf {{appName}} sind {{abliteratedCount}} unzensierte Modelle abliteriert und {{fineTunedCount}} nachtrainiert.",
     },
     identify: {
-      q: "Woran erkenne ich ein abliteriertes KI-Modell?",
-      a: "Schau in die Modellkarte oder in die Versionshinweise. Im Modellkatalog von {{appName}} stützt sich die Kennzeichnung als abliteriert auf die Angaben des Anbieters.",
+      q: "Woran erkenne ich ein abliteriertes Modell?",
+      a: "Im Modellsteckbrief findest du das Basismodell und die Art der Änderung. „Unzensiert“ beschreibt das angestrebte Verhalten. Vergleiche das abliterierte Modell und das Original mit derselben Eingabe und Nachfrage, um den Unterschied für deine Aufgabe zu sehen.",
     },
     worse: {
       q: "Kann Abliteration die Modellqualität verändern?",

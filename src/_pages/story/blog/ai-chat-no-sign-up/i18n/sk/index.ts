@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "AI čet bez cenzúry a bez registrácie | {{appName}}",
+    title: "{{appName}}: bezplatný čet s AI bez cenzúry a registrácie",
     description:
-      "AI čet bez cenzúry a bez registrácie na {{appName}}: mesačné kredity hostí zadarmo, abliterované modely, UncensoredLM a inkognito história v prehliadači.",
+      "Otvor {{appName}} ako hosť, vyber model bez cenzúry a začni četovať. Zisti, ako fungujú bezplatné kredity a kam sa ukladá inkognito čet.",
     category: "Návod",
     imageAlt: "AI čet bez cenzúry, ktorý spustíš bez registrácie",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Späť na blog",
     category: "Návod",
     readTime: "6 min čítania",
-    title: "AI čet bez cenzúry a bez registrácie",
+    title: "Ako používať {{appName}} bez registrácie",
     subtitle:
       "{{guestCredits}} kreditov zadarmo mesačne pre hostí, {{modelCount}} četových modelov, z toho {{uncensored}} bez cenzúry, a inkognito história v tvojom prehliadači.",
   },
@@ -137,6 +137,10 @@ export const translations: typeof enTranslations = {
     venice: "Alternatívy k Venice AI podľa ochrany súkromia",
   },
   faq: {
+    startGuest: {
+      q: "Ako začnem čet na {{appName}} bez účtu?",
+      a: "Otvor nový inkognito čet, vyber model a pošli správu. Pri modeli bez cenzúry na požiadanie potvrď, že máš aspoň 18 rokov. História inkognito četu zostane v prehliadači, ktorý používaš.",
+    },
     title: "Časté otázky",
     exists: {
       q: "Existuje čet s AI bez registrácie?",

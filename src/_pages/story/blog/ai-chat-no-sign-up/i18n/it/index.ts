@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Chat IA senza censura e senza registrazione | {{appName}}",
+    title: "{{appName}}: chat IA senza censura, gratis e senza account",
     description:
-      "Chat IA senza censura senza account su {{appName}}: crediti ospite gratis ogni mese, modelli abliterati, UncensoredLM e cronologia nel browser.",
+      "Apri {{appName}} come ospite, scegli un modello senza censura e chatta. Scopri come funzionano i crediti gratuiti e dove resta la cronologia in incognito.",
     category: "Guida",
     imageAlt: "Una chat IA senza censura che parte senza registrazione",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Torna al blog",
     category: "Guida",
     readTime: "6 min di lettura",
-    title: "Chat IA senza censura e senza registrazione",
+    title: "Come usare {{appName}} senza registrarti",
     subtitle:
       "{{guestCredits}} crediti ospite gratis al mese, {{modelCount}} modelli di chat, {{uncensored}} dei quali senza censura, e una cronologia in incognito che resta nel tuo browser.",
   },
@@ -136,6 +136,10 @@ export const translations: typeof enTranslations = {
     venice: "Alternative a Venice AI, confrontate sulla privacy",
   },
   faq: {
+    startGuest: {
+      q: "Come avvio una chat su {{appName}} senza account?",
+      a: "Apri una nuova chat in incognito, seleziona un modello e invia un messaggio. Per i modelli senza censura, conferma di avere almeno 18 anni se richiesto. La cronologia in incognito resta nel browser che stai usando.",
+    },
     title: "FAQ",
     exists: {
       q: "Esiste una chat IA senza registrazione?",

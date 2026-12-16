@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "O que é um LLM abliterado? IA sem censura",
+    title: "Modelos de IA abliterados: significado, exemplos e limites",
     description:
-      "Entenda o que a abliteração muda e como ela difere do ajuste fino sem censura. Teste um modelo abliterado com {{guestCredits}} créditos grátis.",
+      "Entenda o que é um modelo abliterado, por que ele recusa menos pedidos e como compará-lo a modelos ajustados para responder sem censura.",
     category: "Guia de modelos",
     imageAlt: "Os três tipos de modelo de IA sem censura, explicados",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Voltar ao blog",
     category: "Guia de modelos",
     readTime: "8 min de leitura",
-    title: "O que significa dizer que um modelo de IA é abliterado?",
+    title: "O que significa um modelo de IA ser abliterado?",
     subtitle:
       "Veja o que acontece com recusas, estilo de escrita e precisão quando os pesos de um modelo mudam. Compare abliteração, fine-tuning e a abordagem por trás do {{ownName}}.",
   },
@@ -174,8 +174,8 @@ export const translations: typeof enTranslations = {
       a: "Sem censura é o comportamento: o modelo responde. Abliterado é um jeito de chegar lá. Outros são um fine-tune de descensura ou o treino com outro material, como o {{ownName}}. No {{appName}}, {{abliteratedCount}} modelos sem censura são abliterados e {{fineTunedCount}} são fine-tunes.",
     },
     identify: {
-      q: "Como saber se um modelo de IA é abliterado?",
-      a: "Procure a descrição do método no model card ou nas notas de lançamento. No catálogo do {{appName}}, o rótulo de abliterado se baseia na documentação do provedor.",
+      q: "Como reconhecer um modelo abliterado?",
+      a: "Consulte a ficha para identificar o modelo base e como ele foi modificado. A expressão “sem censura” descreve o comportamento esperado. Para ver a diferença na prática, use o mesmo prompt e a mesma pergunta seguinte nos dois modelos.",
     },
     worse: {
       q: "A abliteração pode afetar a qualidade do modelo?",

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Unzensierter KI-Chat ohne Anmeldung | {{appName}}",
+    title: "{{appName}}: Kostenloser unzensierter KI-Chat ohne Anmeldung",
     description:
-      "Unzensierter KI-Chat ohne Anmeldung auf {{appName}}: kostenlose Gast-Credits pro Monat, abliterierte Modelle, UncensoredLM und Inkognito-Verlauf im Browser.",
+      "Öffne {{appName}} als Gast, wähle ein unzensiertes Modell und chatte los. Erfahre, wie Gratis-Credits funktionieren und wo Inkognito-Chats gespeichert werden.",
     category: "Ratgeber",
     imageAlt: "Ein unzensierter KI-Chat, der ohne Anmeldeformular startet",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Ratgeber",
     readTime: "6 Min. Lesezeit",
-    title: "Unzensierter KI-Chat ohne Anmeldung",
+    title: "{{appName}} ohne Anmeldung nutzen",
     subtitle:
       "{{guestCredits}} Gratis-Credits im Monat für Gäste, {{modelCount}} Chat-Modelle, {{uncensored}} davon unzensiert, und ein Inkognito-Verlauf, der in deinem Browser bleibt.",
   },
@@ -136,6 +136,10 @@ export const translations: typeof enTranslations = {
     venice: "Venice AI Alternativen im Datenschutz-Vergleich",
   },
   faq: {
+    startGuest: {
+      q: "Wie starte ich auf {{appName}} einen Chat ohne Konto?",
+      a: "Öffne einen neuen Inkognito-Chat, wähle ein Modell und sende eine Nachricht. Bei einem unzensierten Modell bestätigst du auf Nachfrage, dass du mindestens 18 bist. Der Inkognito-Verlauf bleibt in deinem Browser.",
+    },
     title: "FAQ",
     exists: {
       q: "Gibt es einen KI-Chat ohne Anmeldung?",

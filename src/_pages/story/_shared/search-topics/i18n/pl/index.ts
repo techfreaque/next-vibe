@@ -40,39 +40,39 @@ export const translations: typeof enTranslations = {
       link: "Porównaj platformy AI bez cenzury",
     },
     gpt5: {
-      title: "{{lab}} {{model}}: specyfikacja i darmowy czat z {{successor}}",
+      title: "{{lab}} {{model}}: specyfikacja i aktualny następca",
       description:
-        "Specyfikacja {{lab}} {{model}} i darmowy czat z {{successor}}, który obsługuje teraz każde zapytanie do {{model}} w {{appName}}. Modele bez cenzury tuż obok.",
-      heading: "Czy nadal mogę wybrać oryginalny GPT-5?",
+        "Szukasz {{model}}? Zobacz pierwotną specyfikację i sprawdź, jak {{successor}} obsługuje dawne żądania w {{appName}}.",
+      heading: "Co się stanie, gdy dziś wybierzesz GPT-5?",
       answer:
-        "Nie. W {{appName}} GPT-5 jest wycofany, a czaty i wywołania API z tym modelem obsługuje następca wskazany wyżej. Dane oryginału zostają tu do wglądu. Jeśli zależy ci na rozmowie bez cenzury, wybierz taki model na liście.",
+        "Otwórz stronę następcy wskazanego tutaj, aby sprawdzić dostępny model. Dawne żądania GPT-5 w {{appName}} obsługuje następca, więc obowiązują jego cena, kontekst i obsługa narzędzi. Dane poniżej służą do porównania z oryginalnym GPT-5.",
       link: "Zobacz dane GPT-5 i jego następcy",
     },
     lustify: {
-      title: "Lustify v8 online: obrazy bez cenzury w przeglądarce",
+      title: "Lustify v8 online: obrazy z tekstu bez cenzury",
       description:
-        "Lustify v8 online bez własnego GPU: obrazy bez cenzury z tekstu w przeglądarce, cena za obraz od razu i darmowe kredyty co miesiąc. Bez instalacji.",
-      heading: "Co wpisać w Lustify v8?",
+        "Wypróbuj Lustify v8 w przeglądarce. Sprawdź cenę za obraz i dowiedz się, jak ułożyć polecenie dla modelu bez cenzury.",
+      heading: "Jak napisać polecenie dla Lustify v8?",
       answer:
-        "W pole tekstowe wpisz, co ma być na obrazie, jakie ma być światło i kadr. Lustify v8 tworzy jeden obraz na zapytanie. Do zmiany istniejącego zdjęcia wybierz model do edycji obrazów.",
+        "Opisz temat, pozę, kadr, światło i styl. Wygeneruj obraz, a potem zmieniaj po jednym szczególe, żeby zobaczyć, na co reaguje model. Do istniejącego zdjęcia wybierz model do edycji obrazów.",
       link: "Zobacz model Lustify v8 i cenę",
     },
     venice: {
-      title: "Venice Uncensored 1.2: czat, ID w API i cena",
+      title: "Venice Uncensored 1.2 online: czat, cena i identyfikator API",
       description:
-        "Wypróbuj Venice Uncensored 1.2 na czacie. Sprawdź cenę, długość kontekstu i ID w API oraz dowiedz się, kiedy wybrać osobną wersję Role Play.",
-      heading: "Którą wersję Venice wybrać?",
+        "Wypróbuj Venice Uncensored 1.2 na czacie. Sprawdź cenę, okno kontekstowe i dokładny identyfikator API oraz porównaj wersję Role Play.",
+      heading: "Jak wypróbować Venice Uncensored 1.2?",
       answer:
-        "Do rozmowy i pisania wybierz Venice Uncensored 1.2. Do dłuższych dialogów w roli postaci lepiej nadaje się osobna wersja Role Play. Gdy wywołujesz model przez API, skopiuj ID z tabeli parametrów.",
+        "Uruchom czat z tej strony modelu, aby pisać teksty lub zadawać pytania. Do dłuższych rozmów w roli wybierz osobną wersję Role Play. Aby użyć modelu w kodzie, skopiuj identyfikator API ze specyfikacji.",
       link: "Sprawdź parametry Venice Uncensored 1.2",
     },
     deepseek: {
-      title: "DeepSeek R1 czy V4 Pro? Porównaj cenę i kontekst",
+      title: "DeepSeek R1 i V4 Pro: specyfikacja, następca i ceny",
       description:
-        "Porównaj DeepSeek R1 i V4 Pro pod kątem ceny, kontekstu i rozumowania. Zobacz, co zastąpiło R1 w {{appName}} i gdzie znaleźć DeepSeek bez cenzury.",
-      heading: "Czy nadal mogę używać DeepSeek R1?",
+        "Porównaj DeepSeek R1 z V4 Pro. Sprawdź, który model obsługuje dawne żądania R1 i co zmienia wybór V4 Pro przy dłuższych danych wejściowych.",
+      heading: "DeepSeek R1 dzisiaj: którego modelu użyć?",
       answer:
-        "W {{appName}} R1 jest już wycofany: czaty i wywołania API z R1 trafiają teraz do DeepSeek V4.1 Flash. Do długich zadań wymagających rozumowania wybierz V4 Pro z kontekstem 1 mln tokenów zamiast 164 tys. w R1. Odpowiedzi bez cenzury da ci DeepSeek V4.1 Flash Uncensored.",
+        "Jeśli chcesz odtworzyć wynik R1, użyj oryginalnego modelu i ustawień tam, gdzie jest jeszcze dostępny. W {{appName}} dawne żądania R1 trafiają do V4.1 Flash. Do dłuższych danych porównaj okna kontekstowe i rozważ V4 Pro. Do czatu bez cenzury wybierz V4.1 Flash Uncensored.",
       link: "Porównaj DeepSeek R1 i V4 Pro",
     },
     wan30: {
@@ -139,12 +139,12 @@ export const translations: typeof enTranslations = {
       link: "DeepSeek R1: dane i następca",
     },
     deepseekV4Pro: {
-      title: "DeepSeek V4 Pro online: kontekst 1M, ID API deepseek-v4-pro",
+      title: "DeepSeek V4 online: czat V4 Pro, cena i identyfikator API",
       description:
-        "Czatuj z DeepSeek V4 Pro online lub wywołuj jako deepseek-v4-pro: MoE 1,6 bln parametrów, kontekst 1 mln tokenów, narzędzia. Aktualny model Pro DeepSeek.",
-      heading: "Czy istnieje DeepSeek V4.1 Pro albo V4 Pro bez cenzury?",
+        "Wypróbuj model Pro z rodziny DeepSeek V4. Sprawdź okno kontekstowe, cenę i identyfikator API. Zobacz, kiedy wybrać DeepSeek Flash do czatu bez cenzury.",
+      heading: "Który model DeepSeek V4 wybrać?",
       answer:
-        "Ani jedno, ani drugie. V4 Pro to aktualny model Pro od DeepSeek: mixture-of-experts z 1,6 bln parametrów na licencji MIT, kontekst 1 mln tokenów, wywołania narzędzi, tylko tekst. Ma u nas poziom Otwarte: nie dokładamy filtra, ale trening DeepSeek nadal wpływa na część odpowiedzi. Wersji V4 Pro bez cenzury nie ma; po odpowiedzi bez odmów sięgnij po DeepSeek V4.1 Flash Uncensored.",
+        "Użyj V4 Pro do długiego tekstu, większego projektu lub zadania z wywołaniem narzędzi. Na próbę uruchom czat z tym modelem i zadaj jedno konkretne pytanie. Do odpowiedzi bez cenzury wybierz DeepSeek V4.1 Flash Uncensored.",
       link: "DeepSeek V4 Pro: kontekst 1 mln i API",
     },
     deepseekFlashUncensored: {

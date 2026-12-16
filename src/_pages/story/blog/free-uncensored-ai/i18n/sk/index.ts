@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Bezplatný AI chat bez cenzúry (2026): testy bez účtu",
+    title: "Najlepšia AI bez cenzúry zadarmo: v prehliadači aj lokálne",
     description:
-      "Porovnanie AI chatu bez cenzúry zadarmo: {{appName}}, Venice, uncensored.ai, FreedomGPT, Gab AI, NanoGPT, OpenRouter, LM Studio a Ollama. Reálne limity.",
+      "Porovnaj bezplatnú AI bez cenzúry v prehliadači a na vlastnom počítači. Zisti, kde treba účet, ako fungujú kredity a ktoré modely môžeš vyskúšať.",
     category: "Návod",
     imageAlt: "Porovnanie bezplatných služieb AI bez cenzúry",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Späť na blog",
     category: "Návod",
     readTime: "8 min čítania",
-    title: "AI čet bez cenzúry zadarmo. Čo dostaneš bez platby.",
+    title: "Ktorú bezplatnú AI bez cenzúry vyskúšať ako prvú?",
     subtitle:
       "{{appName}} a ďalšie bezplatné možnosti ({{count}}). Prešli sme ich ceny, filtre a zásady súkromia vrátane limitov, ktoré na úvodnej stránke nenájdeš.",
   },
@@ -109,6 +109,10 @@ export const translations: typeof enTranslations = {
     link: "Modely bez cenzúry online aj bez výkonnej grafickej karty",
   },
   faq: {
+    testModel: {
+      q: "Ako zadarmo zistím, do akej miery AI filtruje odpovede?",
+      a: "Daj dvom modelom rovnakú scénu alebo otázku. Sleduj, či odpovedajú priamo, držia sa tvojho štýlu a nadviažu konzistentne aj na ďalšiu otázku. Pri online čete porovnaj cenu rovnakého rozhovoru skôr, než minieš bezplatné kredity.",
+    },
     title: "Časté otázky",
     best: {
       q: "Ktorá bezplatná AI bez cenzúry je najlepšia?",

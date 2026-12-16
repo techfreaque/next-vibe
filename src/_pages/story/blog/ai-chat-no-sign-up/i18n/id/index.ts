@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Chat AI tanpa sensor tanpa daftar: gratis | {{appName}}",
+    title: "{{appName}}: chat AI tanpa sensor, gratis tanpa daftar",
     description:
-      "Chat AI tanpa sensor tanpa daftar di {{appName}}: kredit tamu gratis tiap bulan, model abliterated dan UncensoredLM, riwayat incognito di browser Anda.",
+      "Buka {{appName}} sebagai tamu, pilih model tanpa sensor, lalu mulai chat. Pelajari cara kerja kredit gratis dan tempat riwayat incognito disimpan.",
     category: "Panduan",
     imageAlt:
       "Chat AI tanpa sensor yang langsung dimulai tanpa formulir pendaftaran",
@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Kembali ke Blog",
     category: "Panduan",
     readTime: "6 menit baca",
-    title: "Chat AI tanpa sensor, tanpa perlu daftar",
+    title: "Pakai {{appName}} tanpa mendaftar",
     subtitle:
       "{{guestCredits}} kredit tamu gratis per bulan, {{modelCount}} model chat termasuk {{uncensored}} model tanpa sensor, riwayat incognito tersimpan di browser Anda.",
   },
@@ -136,6 +136,10 @@ export const translations: typeof enTranslations = {
     venice: "Alternatif Venice AI, dibandingkan dari sisi privasi",
   },
   faq: {
+    startGuest: {
+      q: "Bagaimana cara memulai chat di {{appName}} tanpa akun?",
+      a: "Buka chat incognito baru, pilih model, lalu kirim pesan. Jika memilih model tanpa sensor, konfirmasikan bahwa usia Anda minimal 18 tahun saat diminta. Riwayat incognito tetap di browser yang sedang dipakai.",
+    },
     title: "FAQ",
     exists: {
       q: "Adakah chat AI tanpa perlu daftar?",

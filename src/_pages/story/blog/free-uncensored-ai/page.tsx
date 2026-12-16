@@ -36,6 +36,7 @@ import {
   OWN_WORLDVIEW_UNCENSORED_MODEL_ID,
   toModelSlug,
 } from "@/_pages/models/_shared/model-facts";
+import { scopedTranslation as modelsScopedTranslation } from "@/_pages/models/i18n";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {
@@ -104,7 +105,16 @@ const FAQ_KEYS: readonly (
   | "language"
   | "api"
   | "legal"
-)[] = ["best", "noAccount", "unlimited", "language", "api", "legal"];
+  | "testModel"
+)[] = [
+  "best",
+  "testModel",
+  "noAccount",
+  "unlimited",
+  "language",
+  "api",
+  "legal",
+];
 
 export interface FreeUncensoredAiPageData {
   locale: CountryLanguage;
@@ -172,6 +182,8 @@ export function TanstackPage({
 }: FreeUncensoredAiPageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: compareT } = compareScopedTranslation.scopedT(locale);
+  const { t: modelsT } = modelsScopedTranslation.scopedT(locale);
+  const { t: configT } = configScopedTranslation.scopedT(locale);
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
   const stats = {
     ...us,
@@ -447,6 +459,10 @@ export function TanstackPage({
             </Div>
           ))}
           <Div className="flex flex-col">
+            <CardLink
+              href={`/${locale}/models`}
+              label={modelsT("index.title", { appName: configT("appName") })}
+            />
             <CardLink
               href={`/${locale}/story/blog/ai-chat-no-sign-up`}
               label={t("faq.noSignUpLink")}

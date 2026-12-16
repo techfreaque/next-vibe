@@ -9,9 +9,9 @@ export const translations: typeof enTranslations = {
   meta: {
     category: "Modèles d'IA",
     index: {
-      title: "{{count}} Modèles IA en Ligne (2026): Sans Censure & Top",
+      title: "Modèles {{appName}} : IA sans censure, tarifs et contexte",
       description:
-        "Comparez prix par message et contexte sur DeepSeek, GLM, Kimi, Qwen, Claude, GPT, image et vidéo sur {{appName}}. Essayez avec des crédits gratuits.",
+        "Cherchez un modèle {{appName}} par nom ou fournisseur. Comparez les modèles de chat classiques et sans censure, consultez leur tarif et essayez-les en ligne.",
       imageAlt: "Catalogue des modèles d'IA sur {{appName}}",
       keywords:
         "modèles d'IA, comparatif LLM, IA non censurée, IA open source, prix IA, {{appName}}",
@@ -524,7 +524,7 @@ export const translations: typeof enTranslations = {
   index: {
     eyebrow:
       "{{chat}} modèles de chat, plus {{image}} modèles d'image, {{video}} de vidéo, {{music}} de musique et {{voice}} de voix",
-    title: "Tous les modèles. Un seul chat.",
+    title: "Les modèles d’IA sur {{appName}}",
     subtitle:
       "Grand public, ouverts et non censurés. Prix réels par message, tailles de contexte réelles. Le filtre, c'est vous qui le choisissez. Pas nous.",
     searchLabel: "Rechercher des modèles",
@@ -722,6 +722,10 @@ export const translations: typeof enTranslations = {
     tryLink: "Essayer {{model}}",
     faqHeading: "Modèles non censurés : réponses rapides",
     faq: {
+      choose: {
+        q: "Comment choisir un modèle sur {{appName}} ?",
+        a: "Recherchez le modèle ou le fournisseur dans le catalogue. Pour les longs documents, comparez les fenêtres de contexte. Pour la fiction ou le jeu de rôle, consultez les modèles sans censure. Ouvrez la fiche du modèle pour voir son tarif avant de discuter.",
+      },
       available: {
         q: "Quels modèles d'IA non censurés sont disponibles ?",
         a: "{{chatCount}} modèles de chat non censurés et {{imageCount}} modèles d'image sans censure sont en ligne sur {{appName}}, dont {{sample}}. L'offre couvre les modèles ablitérés ou affinés ainsi qu'UncensoredLM.",

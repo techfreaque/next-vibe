@@ -9,9 +9,9 @@ export const translations: typeof enTranslations = {
   meta: {
     category: "Model AI",
     index: {
-      title: "{{count}} Model AI Online (2026): Tanpa Sensor & LLM Top",
+      title: "Model {{appName}}: AI tanpa sensor, harga, dan konteks",
       description:
-        "Bandingkan harga per pesan & konteks DeepSeek, GLM, Kimi, Qwen, Claude, GPT, gambar, dan video di {{appName}}. Coba langsung dengan kredit gratis browser.",
+        "Cari model {{appName}} berdasarkan nama atau penyedia. Bandingkan model chat umum dan tanpa sensor, cek harganya, lalu coba di browser.",
       imageAlt: "Direktori model AI di {{appName}}",
       keywords:
         "model AI, perbandingan LLM, AI tanpa sensor, AI open source, harga AI, {{appName}}",
@@ -517,7 +517,7 @@ export const translations: typeof enTranslations = {
   index: {
     eyebrow:
       "{{chat}} model chat, plus {{image}} model gambar, {{video}} video, {{music}} musik, dan {{voice}} suara",
-    title: "Semua model. Satu chat.",
+    title: "Model AI di {{appName}}",
     subtitle:
       "Populer, open source, dan tanpa sensor. Harga asli per pesan, ukuran context asli. Filternya Anda yang pilih. Bukan kami.",
     searchLabel: "Cari model",
@@ -711,6 +711,10 @@ export const translations: typeof enTranslations = {
     tryLink: "Coba {{model}}",
     faqHeading: "Model tanpa sensor: jawaban cepat",
     faq: {
+      choose: {
+        q: "Bagaimana memilih model di {{appName}}?",
+        a: "Cari nama model atau penyedia di katalog. Untuk dokumen panjang, bandingkan jendela konteks. Untuk fiksi atau bermain peran, buka daftar model tanpa sensor. Lihat harga di halaman model sebelum mulai chat.",
+      },
       available: {
         q: "Model AI tanpa sensor apa saja yang tersedia?",
         a: "Saat ini ada {{chatCount}} model chat tanpa sensor dan {{imageCount}} model gambar tanpa sensor yang aktif di {{appName}}, termasuk {{sample}}. Pilihannya mencakup model abliterated atau fine-tuned serta UncensoredLM.",

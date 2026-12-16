@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Darmowy czat AI bez cenzury (2026): plany bez konta",
+    title: "Najlepsza darmowa AI bez cenzury: w przeglądarce i lokalnie",
     description:
-      "Porównanie darmowego czatu AI bez cenzury: {{appName}}, Venice, uncensored.ai, FreedomGPT, Gab AI, NanoGPT, OpenRouter, LM Studio i Ollama. Prawdziwe limity.",
+      "Porównaj darmową AI bez cenzury w przeglądarce i na swoim sprzęcie. Sprawdź, gdzie trzeba mieć konto, jak działają kredyty i które modele możesz wypróbować.",
     category: "Poradnik",
     imageAlt: "Darmowe AI bez cenzury w porównaniu",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Wróć do bloga",
     category: "Poradnik",
     readTime: "8 min czytania",
-    title: "Czat AI bez cenzury za darmo. Co naprawdę znaczy darmowy.",
+    title: "Którą darmową AI bez cenzury warto wypróbować najpierw?",
     subtitle:
       "{{count}} darmowych opcji i {{appName}}, sprawdzonych na ich własnych stronach z cenami, filtrami i prywatnością. Ze wszystkimi limitami, o których strona główna milczy.",
   },
@@ -110,6 +110,10 @@ export const translations: typeof enTranslations = {
     link: "Nie masz mocnego komputera? Modele bez cenzury online, bez GPU",
   },
   faq: {
+    testModel: {
+      q: "Jak za darmo sprawdzić, jak mocno AI filtruje odpowiedzi?",
+      a: "Daj dwóm modelom tę samą scenę lub zadaj im to samo pytanie. Zobacz, czy odpowiadają wprost, trzymają się stylu i zachowują spójność po dopytaniu. W usługach online porównaj koszt tej samej rozmowy, zanim wykorzystasz darmowy limit.",
+    },
     title: "FAQ",
     best: {
       q: "Jakie AI bez cenzury za darmo jest najlepsze?",

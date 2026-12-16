@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "FreedomGPT-Alternativen (2026): Cloud vs. Offline-KI",
+    title: "FreedomGPT-Alternativen: Unzensierter Chat und Offline-KI",
     description:
-      "FreedomGPT-Alternativen im Vergleich: {{appName}}, Venice, NanoGPT, LM Studio und Ollama. Cloud gegen lokale KI, echte Preise, Datenschutz und Gratis-Credits.",
+      "Wähle eine FreedomGPT-Alternative für unzensierten Browser-Chat, API oder Offline-Nutzung. Vergleiche Gratis-Zugang, Einrichtung und Chatverlauf.",
     category: "Vergleich",
     imageAlt: "FreedomGPT-Alternativen im direkten Vergleich",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Vergleich",
     readTime: "9 Min. Lesezeit",
-    title: "FreedomGPT-Alternativen für Cloud und Offline-KI",
+    title: "Welche FreedomGPT-Alternative passt zu deiner Nutzung?",
     subtitle:
       "{{count}} Alternativen und {{appName}}, verglichen mit dem, was ihre eigenen Preis-, Datenschutz- und Filterseiten sagen.",
   },
@@ -121,6 +121,10 @@ export const translations: typeof enTranslations = {
       "Jedes gehostete Modell sieht den Prompt, den es beantwortet. Ein Verlauf auf dem Gerät hält Chats von Firmenservern fern, nicht vom Modell.",
   },
   faq: {
+    switching: {
+      q: "Was wähle ich, wenn ich FreedomGPT offline oder im Browser nutze?",
+      a: "Für die Offline-Nutzung teste LM Studio mit einem Modell, das dein Rechner schafft. Im Browser starte eine kurze Inkognito-Sitzung auf {{appName}} und prüfe den Modellpreis vor einem längeren Gespräch. Bei API-Nutzung prüfe vor dem Wechsel die genaue Modell-ID.",
+    },
     title: "FAQ",
     what: {
       q: "Was ist FreedomGPT?",

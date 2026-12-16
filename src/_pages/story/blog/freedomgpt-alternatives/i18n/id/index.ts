@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatif FreedomGPT (2026): Cloud vs AI Offline",
+    title: "Alternatif FreedomGPT: chat tanpa sensor dan AI offline",
     description:
-      "Bandingkan alternatif FreedomGPT: {{appName}}, Venice, NanoGPT, LM Studio, dan Ollama. Chat cloud lawan AI lokal, harga asli, privasi, dan kredit gratis.",
+      "Pilih pengganti FreedomGPT untuk chat tanpa sensor, API, atau penggunaan offline. Bandingkan akses gratis, pemasangan, dan penyimpanan riwayat chat.",
     category: "Perbandingan",
     imageAlt: "Alternatif FreedomGPT, dibandingkan berdampingan",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Kembali ke blog",
     category: "Perbandingan",
     readTime: "9 menit baca",
-    title: "Alternatif FreedomGPT untuk AI online dan offline",
+    title: "Alternatif FreedomGPT mana yang cocok untuk Anda?",
     subtitle:
       "{{count}} alternatif plus {{appName}}, dibandingkan berdasarkan isi halaman harga, privasi, dan filter mereka sendiri.",
   },
@@ -125,6 +125,10 @@ export const translations: typeof enTranslations = {
       "Model yang di-host mana pun melihat prompt yang dijawabnya. Riwayat di perangkat Anda menjauhkan chat dari server perusahaan, bukan dari modelnya.",
   },
   faq: {
+    switching: {
+      q: "Apa pengganti FreedomGPT untuk penggunaan offline dan di browser?",
+      a: "Untuk bekerja offline, coba LM Studio dengan model yang bisa dijalankan komputer Anda. Di browser, mulai dengan chat incognito singkat di {{appName}} lalu cek harga model sebelum percakapan panjang. Jika memakai API, pastikan ID model yang tepat sebelum pindah.",
+    },
     title: "FAQ",
     what: {
       q: "Apa itu FreedomGPT?",

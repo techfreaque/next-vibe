@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternativas ao FreedomGPT (2026): nuvem vs IA local",
+    title: "Alternativas ao FreedomGPT: chat sem censura e IA offline",
     description:
-      "Compare alternativas ao FreedomGPT: {{appName}}, Venice, NanoGPT, LM Studio e Ollama. Chat na nuvem contra IA offline, preços reais, privacidade e créditos.",
+      "Escolha uma alternativa ao FreedomGPT para chat sem censura, API ou uso offline. Compare acesso grátis, instalação e tratamento do histórico.",
     category: "Comparação",
     imageAlt: "Alternativas ao FreedomGPT, comparadas lado a lado",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Voltar ao blog",
     category: "Comparação",
     readTime: "9 min de leitura",
-    title: "Alternativas ao FreedomGPT para IA online e offline",
+    title: "Qual alternativa ao FreedomGPT combina com seu uso?",
     subtitle:
       "{{count}} alternativas e o {{appName}}, comparados pelo que as próprias páginas de preço, privacidade e filtro dizem.",
   },
@@ -124,6 +124,10 @@ export const translations: typeof enTranslations = {
       "Todo modelo hospedado vê o prompt que responde. Histórico no seu dispositivo mantém os chats fora do servidor de uma empresa, não longe do modelo.",
   },
   faq: {
+    switching: {
+      q: "O que usar no lugar do FreedomGPT offline ou no navegador?",
+      a: "Para trabalhar offline, teste o LM Studio com um modelo que seu computador consiga rodar. No navegador, comece com um chat anônimo curto no {{appName}} e veja o preço do modelo antes de uma conversa longa. Se usa a API, confira o ID exato do modelo antes de trocar.",
+    },
     title: "Perguntas frequentes",
     what: {
       q: "O que é o FreedomGPT?",

@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "FreedomGPT Alternatives (2026): Hosted vs Offline AI",
+    title: "FreedomGPT Alternatives: Uncensored Chat and Offline AI",
     description:
-      "Compare FreedomGPT alternatives: {{appName}}, Venice, NanoGPT, LM Studio and Ollama. Hosted vs local offline AI, verified prices, privacy and free credits.",
+      "Choose a FreedomGPT alternative for uncensored browser chat, an API or offline use. Compare free access, local setup and how each option handles chat history.",
     category: "Comparison",
     imageAlt: "FreedomGPT alternatives, compared side by side",
     keywords:
@@ -12,7 +12,7 @@ export const translations = {
     backToBlog: "Back to Blog",
     category: "Comparison",
     readTime: "9 min read",
-    title: "FreedomGPT alternatives for hosted and offline AI",
+    title: "Which FreedomGPT alternative fits how you use AI?",
     subtitle:
       "{{count}} alternatives and {{appName}}, compared on what their own pricing, privacy and filter pages say.",
   },
@@ -120,6 +120,10 @@ export const translations = {
       "Any hosted model sees the prompt it answers. History on your device keeps chats off a company server, not away from the model.",
   },
   faq: {
+    switching: {
+      q: "What should I pick if I use FreedomGPT offline or in a browser?",
+      a: "For offline use, try LM Studio with a model your computer can run. For browser chat, start with a short incognito session on {{appName}} and check the model price before opening a long conversation. If you use an API, check the exact model ID before switching.",
+    },
     title: "FAQ",
     what: {
       q: "What is FreedomGPT?",

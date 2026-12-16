@@ -9,9 +9,9 @@ export const translations: typeof enTranslations = {
   meta: {
     category: "Modele AI",
     index: {
-      title: "{{count}} Modeli AI Online (2026): Bez Cenzury i Top LLM",
+      title: "Modele AI w {{appName}}: bez cenzury, ceny i kontekst",
       description:
-        "Porównaj ceny za wiadomość i kontekst w DeepSeek, GLM, Kimi, Qwen, Claude, GPT oraz modelach obrazu i wideo na {{appName}}. Darmowe kredyty w przeglądarce.",
+        "Znajdź model w {{appName}} po nazwie lub dostawcy. Porównaj modele z cenzurą i bez, sprawdź cenę i kontekst, a potem wypróbuj model w przeglądarce.",
       imageAlt: "Katalog modeli AI na {{appName}}",
       keywords:
         "modele AI, porównanie LLM, AI bez cenzury, open source AI, ceny AI, {{appName}}",
@@ -522,7 +522,7 @@ export const translations: typeof enTranslations = {
   index: {
     eyebrow:
       "{{chat}} modeli czatu, do tego modele obrazu: {{image}}, wideo: {{video}}, muzyki: {{music}}, głosu: {{voice}}",
-    title: "Każdy model. Jeden czat.",
+    title: "Modele AI w {{appName}}",
     subtitle:
       "Mainstream, otwarte i bez cenzury. Prawdziwe ceny za wiadomość, prawdziwe rozmiary kontekstu. Filtr wybierasz ty. Nie my.",
     searchLabel: "Szukaj modeli",
@@ -718,6 +718,10 @@ export const translations: typeof enTranslations = {
     tryLink: "Wypróbuj {{model}}",
     faqHeading: "Modele bez cenzury: krótkie odpowiedzi",
     faq: {
+      choose: {
+        q: "Jak wybrać model w {{appName}}?",
+        a: "W katalogu wyszukaj model lub dostawcę. Do długich dokumentów porównaj okna kontekstowe. Do pisania fikcji lub odgrywania ról zajrzyj na listę modeli bez cenzury. Przed rozpoczęciem czatu sprawdź cenę na stronie modelu.",
+      },
       available: {
         q: "Jakie modele AI bez cenzury są dostępne?",
         a: "Na {{appName}} działa obecnie {{chatCount}} modeli czatu bez cenzury i {{imageCount}} modeli graficznych bez cenzury, w tym {{sample}}. Obejmują zarówno wersje abliterowane i dostrojone, jak i UncensoredLM.",

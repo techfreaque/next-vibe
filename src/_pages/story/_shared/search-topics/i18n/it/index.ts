@@ -40,40 +40,39 @@ export const translations: typeof enTranslations = {
       link: "Confronta le piattaforme AI senza censura",
     },
     gpt5: {
-      title:
-        "{{lab}} {{model}}: scheda tecnica e chat gratis con {{successor}}",
+      title: "{{lab}} {{model}}: specifiche originali e modello sostitutivo",
       description:
-        "Scheda originale di {{lab}} {{model}} e chat gratis con {{successor}}, che ora risponde a ogni richiesta {{model}} su {{appName}}. Modelli senza censura a un clic.",
-      heading: "Posso ancora scegliere il GPT-5 originale?",
+        "Cerchi {{model}}? Consulta le specifiche originali e scopri come {{successor}} gestisce le vecchie richieste su {{appName}}.",
+      heading: "Cosa succede se scegli GPT-5 oggi?",
       answer:
-        "No. Su {{appName}} GPT-5 è stato ritirato: chat e chiamate API che lo richiedono passano al successore indicato sopra. Qui restano le specifiche originali come riferimento. Per una chat senza censura, scegli un modello senza censura dall’elenco.",
+        "Apri la scheda del sostituto indicato qui per vedere il modello disponibile. Le vecchie richieste a GPT-5 su {{appName}} passano al sostituto, che ha i suoi prezzi, il suo contesto e i suoi strumenti. Le specifiche sotto servono per il confronto con GPT-5 originale.",
       link: "Consulta la scheda di GPT-5 e del successore",
     },
     lustify: {
-      title: "Lustify v8 online: immagini senza censura nel browser",
+      title: "Lustify v8 online: immagini da testo senza censura",
       description:
-        "Lustify v8 online senza GPU: immagini senza censura da testo nel browser, prezzo per immagine in vista e crediti gratis ogni mese. Niente da installare.",
-      heading: "Cosa serve a Lustify v8 per creare un’immagine?",
+        "Prova Lustify v8 nel browser. Controlla il costo per immagine e scopri come scrivere un prompt per il modello senza censura.",
+      heading: "Come scrivere un prompt per Lustify v8",
       answer:
-        "Descrivi a parole il soggetto, la luce e l’inquadratura. Lustify v8 genera un’immagine per richiesta. Per partire da una foto esistente, scegli un modello di fotoritocco.",
+        "Descrivi soggetto, posa, inquadratura, luce e stile. Genera un’immagine, poi cambia un dettaglio alla volta per vedere come reagisce il modello. Se parti da una foto, usa un modello di fotoritocco.",
       link: "Vedi il modello Lustify v8 e il suo prezzo",
     },
     venice: {
-      title: "Venice Uncensored 1.2: chat, ID API e prezzo",
+      title: "Venice Uncensored 1.2 online: chat, prezzo e ID API",
       description:
-        "Prova Venice Uncensored 1.2 in chat. Controlla prezzo, contesto e ID per l’API e scopri quando scegliere la variante Role Play.",
-      heading: "Quale versione di Venice mi conviene usare?",
+        "Prova Venice Uncensored 1.2 in chat. Controlla il prezzo, la finestra di contesto e l’ID API esatto. Confrontalo con la versione Role Play.",
+      heading: "Come provo Venice Uncensored 1.2?",
       answer:
-        "Usa Venice Uncensored 1.2 per le conversazioni e le prime stesure. Per dialoghi lunghi nei panni di un personaggio, scegli la variante Role Play. Per le richieste API, copia l’ID riportato nella scheda.",
+        "Apri una chat da questa pagina per scrivere o fare domande generiche. Per una conversazione lunga in un personaggio, scegli la versione Role Play. Per chiamare il modello dal codice, copia l’ID API dalle specifiche.",
       link: "Consulta la scheda di Venice Uncensored 1.2",
     },
     deepseek: {
-      title: "DeepSeek R1 o V4 Pro? Confronta prezzi e contesto",
+      title: "DeepSeek R1 e V4 Pro: specifiche, successore e prezzi",
       description:
-        "Confronta DeepSeek R1 e V4 Pro per costo, contesto e ragionamento. Scopri cosa sostituisce R1 su {{appName}} e dove trovare DeepSeek senza censura.",
-      heading: "Posso ancora usare DeepSeek R1?",
+        "Confronta DeepSeek R1 con V4 Pro. Vedi quale modello gestisce oggi le richieste a R1 e cosa offre V4 Pro per gli input lunghi.",
+      heading: "DeepSeek R1 oggi: quale modello usare?",
       answer:
-        "Su {{appName}} R1 è stato ritirato: chat e chiamate API che lo richiedono ora girano su DeepSeek V4.1 Flash. Per ragionamenti lunghi scegli V4 Pro, con 1 milione di token di contesto contro i 164.000 di R1. Per risposte senza censura usa DeepSeek V4.1 Flash Uncensored.",
+        "Per riprodurre un risultato di R1, conserva il modello e le impostazioni originali dove è ancora disponibile. Su {{appName}} le richieste a R1 passano a V4.1 Flash. Per input lunghi, confronta le finestre di contesto e valuta V4 Pro. Per una chat senza censura, scegli V4.1 Flash Uncensored.",
       link: "Confronta DeepSeek R1 e V4 Pro",
     },
     wan30: {
@@ -140,12 +139,12 @@ export const translations: typeof enTranslations = {
       link: "DeepSeek R1: scheda e sostituto",
     },
     deepseekV4Pro: {
-      title: "DeepSeek V4 Pro online: contesto 1M, ID API deepseek-v4-pro",
+      title: "DeepSeek V4 online: chat con V4 Pro, prezzo e ID API",
       description:
-        "Chatta con DeepSeek V4 Pro online o chiamalo come deepseek-v4-pro: MoE da 1.600 miliardi di parametri, contesto 1M, strumenti. Il Pro attuale di DeepSeek.",
-      heading: "Esiste DeepSeek V4.1 Pro o un V4 Pro senza censura?",
+        "Prova il modello Pro della famiglia DeepSeek V4. Controlla contesto, prezzo e ID API e scopri quando usare DeepSeek Flash per una chat senza censura.",
+      heading: "Quale modello DeepSeek V4 scegliere?",
       answer:
-        "No, nessuno dei due. V4 Pro è l’attuale modello Pro di DeepSeek: un mixture-of-experts da 1.600 miliardi di parametri con licenza MIT, 1 milione di token di contesto, chiamate a strumenti, solo testo. Rientra nella nostra fascia Aperti: non aggiungiamo filtri, ma l’addestramento di DeepSeek influenza ancora alcune risposte. Una versione senza censura di V4 Pro non esiste; per risposte senza rifiuti usa DeepSeek V4.1 Flash Uncensored.",
+        "Usa V4 Pro per un testo lungo, un progetto software o un compito che richiama strumenti. Per provarlo, apri una chat e sottoponigli un problema concreto. Per risposte senza censura, passa a DeepSeek V4.1 Flash Uncensored.",
       link: "DeepSeek V4 Pro: contesto 1M e API",
     },
     deepseekFlashUncensored: {

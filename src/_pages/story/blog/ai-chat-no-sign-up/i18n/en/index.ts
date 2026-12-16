@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Uncensored AI Chat No Sign-Up: Free | {{appName}}",
+    title: "{{appName}}: Free Uncensored AI Chat Without Sign-Up",
     description:
-      "Uncensored AI chat with no sign-up on {{appName}}: free monthly guest credits, abliterated models and UncensoredLM, incognito history kept in your browser.",
+      "Open {{appName}} as a guest, pick an uncensored model and start chatting. See how free credits work and where incognito chats are stored.",
     category: "Guide",
     imageAlt: "Uncensored AI chat that starts without a sign-up form",
     keywords:
@@ -12,7 +12,7 @@ export const translations = {
     backToBlog: "Back to Blog",
     category: "Guide",
     readTime: "6 min read",
-    title: "Uncensored AI chat with no sign-up",
+    title: "Use {{appName}} without signing up",
     subtitle:
       "{{guestCredits}} free guest credits a month, {{modelCount}} chat models including {{uncensored}} uncensored ones, incognito history kept in your browser.",
   },
@@ -132,6 +132,10 @@ export const translations = {
     venice: "Venice AI alternatives, compared on privacy",
   },
   faq: {
+    startGuest: {
+      q: "How do I start a chat on {{appName}} without an account?",
+      a: "Open a new incognito chat, choose a model in the picker and send a message. If the model is uncensored, confirm you are 18 or older when asked. Your incognito history stays in the browser you are using.",
+    },
     title: "FAQ",
     exists: {
       q: "Is there an AI chat with no sign-up?",

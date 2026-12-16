@@ -279,6 +279,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "best-unrestricted-ai": {
     hub: "uncensored",
     related: [
+      "free-uncensored-ai",
       "best-uncensored-ai",
       "best-uncensored-llm",
       "unblocked-ai-chat",
@@ -350,6 +351,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "uncensored-llm-leaderboard": {
     hub: "abliterated",
     related: [
+      "abliterated-vs-uncensored-models",
       "best-unrestricted-ai",
       "best-uncensored-llm",
       "qwen-uncensored-model-guide",
@@ -465,6 +467,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "best-uncensored-ai": {
     hub: "uncensored",
     related: [
+      "free-uncensored-ai",
       "best-unrestricted-ai",
       "uncensored-ai-apps",
       "uncensored-chat-alternatives",
@@ -522,6 +525,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "glm-uncensored-model-guide": {
     hub: "abliterated",
     related: [
+      "abliterated-vs-uncensored-models",
       "qwen-uncensored-model-guide",
       "glm-flash-heretic-guide",
       "glm-flash-vs-deepseek-flash",
@@ -802,6 +806,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "openrouter-alternatives": {
     hub: null,
     related: [
+      "freedomgpt-alternatives",
       "venice-vs-openrouter",
       "uncensored-ai-pricing-guide",
       "uncensored-llm-api",
@@ -864,6 +869,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "chatgpt-jailbreak-alternative": {
     hub: "uncensored",
     related: [
+      "ai-chat-no-sign-up",
       "chatgpt-alternative-without-filters",
       "claude-without-filters",
       "abliterated-vs-uncensored-models",
@@ -916,6 +922,8 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "chatgpt-alternative-without-filters": {
     hub: "uncensored",
     related: [
+      "ai-chat-no-sign-up",
+      "freedomgpt-alternatives",
       "unblocked-ai-chat",
       "chatgpt-jailbreak-alternative",
       "nofiltergpt-alternatives",

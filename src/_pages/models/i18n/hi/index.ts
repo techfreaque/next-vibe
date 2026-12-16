@@ -9,9 +9,9 @@ export const translations: typeof enTranslations = {
   meta: {
     category: "AI मॉडल",
     index: {
-      title: "{{count}} AI मॉडल ऑनलाइन (2026): अनसेंसर्ड और टॉप LLM",
+      title: "{{appName}} मॉडल: बिना सेंसर वाली AI, कीमत और कॉन्टेक्स्ट",
       description:
-        "{{appName}} पर DeepSeek, GLM, Kimi, Qwen, Claude, GPT, इमेज और वीडियो मॉडल की प्रति-मैसेज कीमत व कॉन्टेक्स्ट तुलना करें। फ्री ब्राउज़र क्रेडिट से शुरू करें।",
+        "{{appName}} पर नाम या प्रदाता से मॉडल खोजें। आम और बिना सेंसर वाले चैट मॉडल की कीमत और कॉन्टेक्स्ट की तुलना करें, फिर ब्राउज़र में आज़माएँ।",
       imageAlt: "{{appName}} पर AI मॉडल डायरेक्टरी",
       keywords:
         "AI मॉडल, LLM तुलना, अनसेंसर्ड AI, ओपन सोर्स AI, AI कीमत, हिंदी में AI, {{appName}}",
@@ -505,7 +505,7 @@ export const translations: typeof enTranslations = {
   index: {
     eyebrow:
       "{{chat}} चैट मॉडल, साथ में {{image}} इमेज, {{video}} वीडियो, {{music}} म्यूज़िक और {{voice}} वॉइस मॉडल",
-    title: "हर मॉडल। एक चैट।",
+    title: "{{appName}} पर AI मॉडल",
     subtitle:
       "मेनस्ट्रीम, ओपन और अनसेंसर्ड। हर मैसेज की असली कीमत, असली कॉन्टेक्स्ट साइज़। फ़िल्टर आप चुनें। हम नहीं।",
     searchLabel: "मॉडल सर्च करें",
@@ -692,6 +692,10 @@ export const translations: typeof enTranslations = {
     tryLink: "{{model}} आज़माएँ",
     faqHeading: "अनसेंसर्ड मॉडल: सीधे जवाब",
     faq: {
+      choose: {
+        q: "{{appName}} पर सही मॉडल कैसे चुनें?",
+        a: "कैटलॉग में मॉडल या प्रदाता का नाम खोजें। लंबे दस्तावेज़ों के लिए कॉन्टेक्स्ट विंडो देखें। कहानी या रोलप्ले के लिए बिना सेंसर वाले मॉडल की सूची खोलें। चैट शुरू करने से पहले मॉडल के पेज पर कीमत देखें।",
+      },
       available: {
         q: "कौन-से अनसेंसर्ड AI मॉडल उपलब्ध हैं?",
         a: "{{appName}} पर अभी {{chatCount}} अनसेंसर्ड चैट मॉडल और {{imageCount}} अनसेंसर्ड इमेज मॉडल लाइव हैं, जिनमें {{sample}} शामिल हैं। इनमें abliterated या फ़ाइन-ट्यून मॉडल और UncensoredLM दोनों हैं।",

@@ -118,7 +118,17 @@ const FAQ_KEYS: readonly (
   | "desktop"
   | "private"
   | "api"
-)[] = ["what", "best", "free", "liberty", "desktop", "private", "api"];
+  | "switching"
+)[] = [
+  "what",
+  "switching",
+  "best",
+  "free",
+  "liberty",
+  "desktop",
+  "private",
+  "api",
+];
 
 export interface FreedomGptAlternativesPageData {
   locale: CountryLanguage;
