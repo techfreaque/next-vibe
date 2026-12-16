@@ -1244,8 +1244,9 @@ it("keeps short pending body reads that overlap the stall sample", async () => {
   }
 });
 
-it("reports an incomplete upstream response body once with its request ID", async () => {
-  const edgeRequestId = crypto.randomUUID();
+it.each([true, false])("records an incomplete upstream response (via edge=%s)", async (viaEdge) => {
+  const requestId = crypto.randomUUID();
+  const edgeRequestId = viaEdge ? crypto.randomUUID() : null;
   const upstreamSocket = Promise.withResolvers<Socket>();
   const server = createServer((socket) => {
     upstreamSocket.resolve(socket);
@@ -1264,8 +1265,8 @@ it("reports an incomplete upstream response body once with its request ID", asyn
     const response = await handleHttpProxy(
       new Request("http://localhost/api/en-US/partial-response", {
         headers: {
-          "x-request-id": "fixture-partial-response",
-          "x-vibe-edge-request-id": edgeRequestId,
+          "x-request-id": requestId,
+          ...(edgeRequestId ? { "x-vibe-edge-request-id": edgeRequestId } : {}),
         },
       }),
       {
@@ -1281,12 +1282,12 @@ it("reports an incomplete upstream response body once with its request ID", asyn
     expect(error).toHaveBeenCalledWith(
       "[Proxy] Upstream response failed mid-body",
       expect.objectContaining({
-        requestId: "fixture-partial-response",
+        requestId,
         edgeRequestId,
         status: 200,
       }),
     );
-    expect(await readRequestReceipt(edgeRequestId)).toMatchObject({
+    expect(await readRequestReceipt(edgeRequestId ?? requestId)).toMatchObject({
       outcome: "upstream-response-interrupted",
       responseStatus: 200,
       appCompleted: null,

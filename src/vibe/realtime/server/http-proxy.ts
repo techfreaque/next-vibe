@@ -1084,6 +1084,9 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
     return new Response(null, { status, headers: resHeaders });
   }
 
+  // Public transfers are joined by ingress ID. Direct clients only receive
+  // the app request ID, so use that when the ingress header is absent.
+  const responseReceiptId = edgeRequestId ?? requestId;
   if (
     Number.isSafeInteger(declaredLength) &&
     declaredLength >= PASSTHROUGH_DIRECT_BYTES
@@ -1095,24 +1098,22 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
       tracked.bytes = declaredLength;
       tracked.passthrough = true;
     }
-    if (edgeRequestId) {
-      const ttfbMs = Date.now() - a.proxyStartMs;
-      const recordDisconnect = (): void => {
-        void recordRequestReceipt(edgeRequestId, {
-          outcome: "client-left-during-response",
-          receivedBytes: null,
-          contentLength: null,
-          elapsedMs: Date.now() - a.proxyStartMs,
-          at: Date.now(),
-          responseStatus: status,
-          ttfbMs,
-        });
-      };
-      if (req.signal.aborted) {
-        recordDisconnect();
-      } else {
-        req.signal.addEventListener("abort", recordDisconnect, { once: true });
-      }
+    const ttfbMs = Date.now() - a.proxyStartMs;
+    const recordDisconnect = (): void => {
+      void recordRequestReceipt(responseReceiptId, {
+        outcome: "client-left-during-response",
+        receivedBytes: null,
+        contentLength: null,
+        elapsedMs: Date.now() - a.proxyStartMs,
+        at: Date.now(),
+        responseStatus: status,
+        ttfbMs,
+      });
+    };
+    if (req.signal.aborted) {
+      recordDisconnect();
+    } else {
+      req.signal.addEventListener("abort", recordDisconnect, { once: true });
     }
     endTracking(inFlight);
     return new Response(upstream.body, { status, headers: resHeaders });
@@ -1121,6 +1122,7 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
   const reader = upstream.body.getReader();
   let finished = false;
   let pulling = false;
+  let responseBytes = 0;
   const ttfbMs = Date.now() - a.proxyStartMs;
   const stream = new ReadableStream<Uint8Array>(
     {
@@ -1145,8 +1147,9 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
             endTracking(inFlight);
             return;
           }
+          responseBytes += value.byteLength;
           if (tracked) {
-            tracked.bytes = (tracked.bytes ?? 0) + value.byteLength;
+            tracked.bytes = responseBytes;
           }
           bytesRead = value.byteLength;
           streamController.enqueue(value);
@@ -1160,20 +1163,18 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
           // with the upstream status (client-side ChunkLoadError / failed
           // resource), so the proxy must say why.
           const err = parseError(error);
-          if (edgeRequestId) {
-            void recordRequestReceipt(edgeRequestId, {
-              outcome: req.signal.aborted
-                ? "client-left-during-response"
-                : "upstream-response-interrupted",
-              receivedBytes: null,
-              contentLength: null,
-              elapsedMs: Date.now() - a.proxyStartMs,
-              at: Date.now(),
-              responseStatus: status,
-              responseBytes: tracked?.bytes ?? 0,
-              ttfbMs,
-            });
-          }
+          void recordRequestReceipt(responseReceiptId, {
+            outcome: req.signal.aborted
+              ? "client-left-during-response"
+              : "upstream-response-interrupted",
+            receivedBytes: null,
+            contentLength: null,
+            elapsedMs: Date.now() - a.proxyStartMs,
+            at: Date.now(),
+            responseStatus: status,
+            responseBytes,
+            ttfbMs,
+          });
           logger.error("[Proxy] Upstream response failed mid-body", {
             ...rendererIncident(),
             requestId,
@@ -1216,29 +1217,26 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
           return;
         }
         finished = true;
-        const bytesRead = tracked?.bytes ?? 0;
         const appCompleted = await rendererFinishedBody({
           reader,
           pulling,
-          bytesRead,
+          bytesRead: responseBytes,
           declaredLength,
         });
         endTracking(inFlight);
-        if (edgeRequestId) {
-          // The edge reports the aborted write later; this receipt says
-          // whether the app had finished by then (see client-log intake).
-          void recordRequestReceipt(edgeRequestId, {
-            outcome: "client-left-during-response",
-            receivedBytes: null,
-            contentLength: null,
-            elapsedMs: Date.now() - a.proxyStartMs,
-            at: Date.now(),
-            appCompleted,
-            responseStatus: status,
-            responseBytes: bytesRead,
-            ttfbMs,
-          });
-        }
+        // The edge reports the aborted write later; this receipt says
+        // whether the app had finished by then (see client-log intake).
+        void recordRequestReceipt(responseReceiptId, {
+          outcome: "client-left-during-response",
+          receivedBytes: null,
+          contentLength: null,
+          elapsedMs: Date.now() - a.proxyStartMs,
+          at: Date.now(),
+          appCompleted,
+          responseStatus: status,
+          responseBytes,
+          ttfbMs,
+        });
         // The browser went away: stop reading from Next.js.
         logger.debug("[Proxy] Client closed response mid-body", {
           requestId,
