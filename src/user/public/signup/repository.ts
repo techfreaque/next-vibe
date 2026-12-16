@@ -492,7 +492,11 @@ export class SignupRepository {
           user.leadId,
           t,
           logger,
-          { signupForm },
+          {
+            signupForm,
+            callerPlatform: platform,
+            requestDetail: request ? describeRequestForLog(request) : null,
+          },
         );
         if (!claim.success) {
           // Invalid proofs are logged with their reason at the decision

@@ -12,6 +12,7 @@ import {
 import { and, desc, eq, gt, isNotNull, lt, or, sql } from "drizzle-orm";
 import { chatFolders, chatThreads } from "next-vibe/agent/chat/db";
 import { getLanguageAndCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
+import type { describeRequestForLog } from "next-vibe/core/route/next-response";
 import type {
   ErrorResponseType,
   ResponseType,
@@ -36,6 +37,7 @@ import {
   withHttpFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { Platform } from "next-vibe/platforms/platforms";
 
 import { growthJourneys } from "@/leads/growth/db";
 
@@ -611,7 +613,12 @@ export async function consumeSignupChallenge(
   leadId: string,
   t: SignupT,
   logger: EndpointLogger,
-  options?: { signupForm?: boolean; deferredTokenHash?: string },
+  options?: {
+    signupForm?: boolean;
+    deferredTokenHash?: string;
+    callerPlatform?: Platform;
+    requestDetail?: ReturnType<typeof describeRequestForLog> | null;
+  },
 ): Promise<
   ResponseType<{
     pending: PendingSignup;
@@ -628,6 +635,11 @@ export async function consumeSignupChallenge(
     >,
     linkEvidence?: SignupLinkEvidence,
     recordedAttempt?: number | null,
+    pendingLookup?:
+      | "different-lead"
+      | "missing-pending-row"
+      | "already-confirmed"
+      | "diagnostic-unavailable",
   ): ErrorResponseType => {
     // No email, code or token: only what tells the cases apart. For a wrong
     // code: its shape (a pasted space or a 5-digit typo vs a stale code from
@@ -750,6 +762,15 @@ export async function consumeSignupChallenge(
       logger.warn("Signup confirmation challenge rejected", {
         reason,
         ...challengeEvidence,
+        ...(options?.callerPlatform !== undefined && {
+          callerPlatform: options.callerPlatform,
+        }),
+        ...(pendingLookup !== undefined && { pendingLookup }),
+        ...(options?.requestDetail !== undefined && {
+          refusalDetail: {
+            request: options.requestDetail,
+          },
+        }),
       });
     }
     const refusal = withHttpFailureSource(
@@ -843,12 +864,48 @@ export async function consumeSignupChallenge(
           return response;
         }
       }
+      let pendingLookup:
+        | "different-lead"
+        | "missing-pending-row"
+        | "already-confirmed"
+        | "diagnostic-unavailable"
+        | undefined;
+      if (!proof.token && proof.pendingId) {
+        try {
+          const [existing] = await tx
+            .select({ id: pendingSignups.id })
+            .from(pendingSignups)
+            .where(eq(pendingSignups.id, proof.pendingId))
+            .limit(1);
+          if (existing) {
+            pendingLookup = "different-lead";
+          } else {
+            const [confirmedEvent] = await tx
+              .select({ id: signupEvents.id })
+              .from(signupEvents)
+              .where(
+                and(
+                  eq(signupEvents.pendingId, proof.pendingId),
+                  eq(signupEvents.type, SignupEventType.CONFIRMED),
+                ),
+              )
+              .limit(1);
+            pendingLookup = confirmedEvent
+              ? "already-confirmed"
+              : "missing-pending-row";
+          }
+        } catch {
+          pendingLookup = "diagnostic-unavailable";
+        }
+      }
       return invalid(
         SignupChallengeRejectReason.MISSING,
         undefined,
         proof.token
           ? await readSignupLinkEvidence(tx, leadId, digest(proof.token))
           : undefined,
+        undefined,
+        pendingLookup,
       );
     }
     if (row.expiresAt.getTime() <= Date.now()) {

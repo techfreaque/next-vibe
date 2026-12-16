@@ -392,6 +392,41 @@ it("counts recoverable confirmation address-change and wrong-code refusals only 
           reason: "mismatch",
           challengeType: "code",
           attemptNumber: 2,
+          callerPlatform: Platform.NEXT_API,
+          refusalDetail: {
+            request: expect.objectContaining({
+              fetchSite: "cross-site",
+            }),
+          },
+        }),
+      );
+
+      warn.mockClear();
+      const missingPending = await SignupRepository.confirmation(
+        { pendingId: crypto.randomUUID(), code: wrongCode },
+        publicUser,
+        defaultLocale,
+        logger,
+        Platform.NEXT_API,
+        t,
+        crossCodeReq,
+        deliver,
+        async () => "ok",
+      );
+      expect(missingPending.success).toBe(false);
+      expect(warn).toHaveBeenCalledWith(
+        "Signup confirmation challenge rejected",
+        expect.objectContaining({
+          reason: "missing",
+          challengeType: "code",
+          hasMatchingPendingRow: false,
+          pendingLookup: "missing-pending-row",
+          callerPlatform: Platform.NEXT_API,
+          refusalDetail: {
+            request: expect.objectContaining({
+              fetchSite: "cross-site",
+            }),
+          },
         }),
       );
     } finally {
