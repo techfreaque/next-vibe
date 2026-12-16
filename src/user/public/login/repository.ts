@@ -51,6 +51,7 @@ import { AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS } from "@/env/constants";
 
 import { scopedTranslation as creditsScopedTranslation } from "../../../credits/i18n";
 import { SignupBounceReason } from "../signup/bounce-reason";
+import { readDeliveryPolicyReceipt } from "../signup/bounces/provider-block";
 import { pendingSignups } from "../signup/db";
 import { scopedTranslation as signupTranslation } from "../signup/i18n";
 import { issueSignupChallenge, pendingStatus } from "../signup/pending";
@@ -255,6 +256,15 @@ export class LoginRepository {
           // expired, bounced signup kept getting it). Name the undeliverable
           // address so the user can fix it or sign up with another one.
           const undeliverable = pending.bounced || pending.deliveryFailed;
+          const policyReceipt =
+            pending.bounced &&
+            pending.bounceReason === SignupBounceReason.POLICY &&
+            pending.messageId
+              ? await readDeliveryPolicyReceipt(
+                  pending.email,
+                  pending.messageId,
+                )
+              : null;
           const response = withHttpFailureSource(
             logger,
             fail({
@@ -272,6 +282,7 @@ export class LoginRepository {
               bounced: pending.bounced,
               bounceReason: pending.bounceReason,
               deliveryFailed: pending.deliveryFailed,
+              ...(policyReceipt ? { policyReceipt } : {}),
             },
           );
           if (browser && !expired && originalMailAccepted) {

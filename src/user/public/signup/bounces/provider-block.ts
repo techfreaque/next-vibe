@@ -1,12 +1,13 @@
 import "server-only";
 
-import { and, eq, gte, lt, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { errorLogAlertState } from "next-vibe/logger/error-monitor/alert/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { renderBurstAlertEmailHtml } from "@/credits/anti-farming/burst-alert-mail-html";
+import { MessageChannel } from "@/messenger/accounts/enum";
 import { emails } from "@/messenger/messages/db";
 import { MessageStatus } from "@/messenger/messages/enum";
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
@@ -33,23 +34,65 @@ export function deliveryPolicy(
   if (!failure.policy) {
     return null;
   }
-  const domain = failure.recipient.slice(
-    failure.recipient.lastIndexOf("@") + 1,
-  );
+  const identity = deliveryPolicyIdentity(failure.recipient);
+  const { status, block } = failure.policy;
+  return identity
+    ? { ...identity, block, reason: [status, block].filter(Boolean).join(" ") }
+    : null;
+}
+
+function deliveryPolicyIdentity(
+  recipient: string,
+): Pick<DeliveryPolicy, "provider" | "prefix"> | null {
+  const domain = recipient.slice(recipient.lastIndexOf("@") + 1);
   if (!/^[a-z0-9][a-z0-9.-]{0,252}$/.test(domain)) {
     return null;
   }
-  const provider = isMicrosoftConsumerMail(failure.recipient)
-    ? "outlook.com"
-    : domain;
-  const { status, block } = failure.policy;
-  const prefix = `SMTP policy rejection (${provider}): `;
-  return {
-    provider,
-    prefix,
-    block,
-    reason: [status, block].filter(Boolean).join(" "),
-  };
+  const provider = isMicrosoftConsumerMail(recipient) ? "outlook.com" : domain;
+  return { provider, prefix: `SMTP policy rejection (${provider}): ` };
+}
+
+/** Reuse the sanitized DSN stored against the exact outgoing dispatch. */
+export async function readDeliveryPolicyReceipt(
+  email: string,
+  messageId: string,
+): Promise<{
+  provider: string;
+  smtpStatus: string;
+  block: string | null;
+} | null> {
+  const recipient = email.toLowerCase();
+  const identity = deliveryPolicyIdentity(recipient);
+  if (!identity) {
+    return null;
+  }
+  const bareId = messageId.replace(/^<(.+)>$/, "$1");
+  const rows = await db
+    .select({ error: emails.error })
+    .from(emails)
+    .where(
+      and(
+        inArray(emails.messageId, [bareId, `<${bareId}>`]),
+        eq(sql`lower(${emails.recipientEmail})`, recipient),
+        eq(emails.channel, MessageChannel.EMAIL),
+        eq(emails.status, MessageStatus.BOUNCED),
+      ),
+    )
+    .limit(2)
+    .catch(() => []);
+  const error = rows.length === 1 ? rows[0]?.error : null;
+  const match = error?.startsWith(identity.prefix)
+    ? /^(5\.7\.\d{1,3})(?: (S3150|sender-blocklisted))?$/.exec(
+        error.slice(identity.prefix.length),
+      )
+    : null;
+  return match?.[1]
+    ? {
+        provider: identity.provider,
+        smtpStatus: match[1],
+        block: match[2] ?? null,
+      }
+    : null;
 }
 
 export async function alertOnDeliveryBlock(

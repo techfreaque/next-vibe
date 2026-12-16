@@ -1,4 +1,5 @@
 import { expect, it, mock, spyOn } from "bun:test";
+import { eq } from "drizzle-orm";
 import { createE2EFreeGuest } from "next-vibe/agent/ai-stream/testing/e2e-credit-user";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes, success } from "next-vibe/core/route/response.schema";
@@ -13,6 +14,9 @@ import {
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { NextRequest } from "next-vibe/ui/lib/request";
+
+import { emails } from "@/messenger/messages/db";
+import { MessageStatus, MessageType } from "@/messenger/messages/enum";
 
 import { SignupBounceReason } from "../signup/bounce-reason";
 import { pendingSignups } from "../signup/db";
@@ -112,6 +116,7 @@ it("keeps a failed signup confirmation resend visible at login", async () => {
 
 it("names the bounced confirmation address at login and counts only mailbox bounces", async () => {
   const guest = await createE2EFreeGuest("login-pending-bounced");
+  const messageId = `${crypto.randomUUID()}@fixture.invalid`;
   try {
     const password = "FixturePassword123";
     const insertPending = async (
@@ -131,7 +136,7 @@ it("names the bounced confirmation address at login and counts only mailbox boun
         // Prod ziNLKxzWuIyAuJzL: expired and bounced.
         expiresAt: new Date(Date.now() - 60_000),
         sentAt: new Date(Date.now() - 3_600_000),
-        messageId: "accepted-fixture",
+        messageId,
         bounced: true,
         bounceReason,
       });
@@ -191,8 +196,35 @@ it("names the bounced confirmation address at login and counts only mailbox boun
       });
       expect(hasReportedHttpRefusal(policyResult)).toBe(false);
     }
+
+    await db.insert(emails).values({
+      messageId: `<${messageId}>`,
+      subject: "Fixture confirmation",
+      recipientEmail: policy,
+      senderEmail: "sender@example.test",
+      type: MessageType.TRANSACTIONAL,
+      status: MessageStatus.BOUNCED,
+      error:
+        "SMTP policy rejection (example-test.invalid): 5.7.1 sender-blocklisted",
+    });
+    const withReceipt = await login(policy);
+    expect(withReceipt.success).toBe(false);
+    if (!withReceipt.success) {
+      expect(httpFailureSource(withReceipt)?.evidence).toMatchObject({
+        policyReceipt: {
+          provider: "example-test.invalid",
+          smtpStatus: "5.7.1",
+          block: "sender-blocklisted",
+        },
+      });
+      const receiptLog = JSON.stringify(httpFailureSource(withReceipt));
+      expect(receiptLog).not.toContain(policy);
+      expect(receiptLog).not.toContain(messageId);
+      expect(hasReportedHttpRefusal(withReceipt)).toBe(false);
+    }
   } finally {
     mock.restore();
+    await db.delete(emails).where(eq(emails.messageId, `<${messageId}>`));
     await guest.remove();
   }
 });
