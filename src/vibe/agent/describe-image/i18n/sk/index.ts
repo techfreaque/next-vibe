@@ -32,7 +32,8 @@ export const translations: typeof enTranslations = {
     errors: {
       validation_failed: {
         title: "Neplatné údaje",
-        description: "Zadaj platnú adresu obrázka.",
+        description:
+          "Nahraj obrázok alebo zadaj priamy odkaz na verejne dostupný obrázok.",
       },
       network_error: {
         title: "Chyba siete",

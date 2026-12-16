@@ -32,7 +32,8 @@ export const translations: typeof enTranslations = {
     errors: {
       validation_failed: {
         title: "Kesalahan validasi",
-        description: "Masukkan URL gambar yang valid",
+        description:
+          "Unggah gambar atau berikan tautan langsung ke gambar yang dapat diakses publik.",
       },
       network_error: {
         title: "Kesalahan jaringan",

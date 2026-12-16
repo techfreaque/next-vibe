@@ -353,11 +353,31 @@ it.each([
 );
 
 it.each([
-  { disposition: "policy-refusal", policyReason: "URL host does not resolve" },
-  { disposition: "http-failure", status: 400 },
-] as const)("keeps the warning and returns actionable image guidance for $disposition", async (failure) => {
+  {
+    failure: {
+      disposition: "policy-refusal",
+      policyReason: "URL host does not resolve",
+    },
+    guidance: "Upload the image",
+  },
+  {
+    failure: { disposition: "http-failure", status: 400 },
+    guidance: "Upload the image",
+  },
+  {
+    failure: {
+      disposition: "policy-refusal",
+      policyReason: "URL must not point to a private or loopback address",
+    },
+    guidance: "publicly accessible image",
+  },
+] as const)("keeps the warning and returns actionable image guidance for $failure", async ({
+  failure,
+  guidance,
+}) => {
   const logger = createEndpointLogger(false, "en-US");
   const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const dispatch = spyOn(ProviderFactory, "getProviderForModel");
   const { t } = scopedTranslation.scopedT("en-US");
   spyOn(inferenceState, "getInstanceInferenceState").mockResolvedValue({
     hasSystem: false,
@@ -404,8 +424,13 @@ it.each([
     errorType: ErrorResponseTypes.VALIDATION_ERROR,
   });
   if (!result.success) {
-    expect(result.message).toContain("Upload the image");
+    const response = wrapErrorResponse(result, logger, "en-US", endpoints.POST);
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      message: expect.stringContaining(guidance),
+    });
   }
+  expect(dispatch).not.toHaveBeenCalled();
   expect(warn).toHaveBeenCalledWith(
     "[DescribeImage] Remote media could not be loaded",
     expect.objectContaining({

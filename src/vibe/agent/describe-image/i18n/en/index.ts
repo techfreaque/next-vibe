@@ -30,7 +30,8 @@ export const translations = {
     errors: {
       validation_failed: {
         title: "Validation Error",
-        description: "Please provide a valid image URL",
+        description:
+          "Upload the image or provide a direct link to a publicly accessible image.",
       },
       network_error: {
         title: "Network Error",

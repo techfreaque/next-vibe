@@ -33,7 +33,8 @@ export const translations: typeof enTranslations = {
     errors: {
       validation_failed: {
         title: "Errore di convalida",
-        description: "Si prega di fornire un'immagine valida URL",
+        description:
+          "Carica l’immagine o fornisci un link diretto a un’immagine accessibile pubblicamente.",
       },
       network_error: {
         title: "Errore di rete",

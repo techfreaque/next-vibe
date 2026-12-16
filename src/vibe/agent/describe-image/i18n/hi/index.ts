@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
     errors: {
       validation_failed: {
         title: "वैलिडेशन एरर",
-        description: "सही इमेज URL दें",
+        description: "इमेज अपलोड करें या सार्वजनिक रूप से उपलब्ध इमेज का सीधा लिंक दें।",
       },
       network_error: {
         title: "नेटवर्क एरर",

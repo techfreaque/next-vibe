@@ -32,7 +32,8 @@ export const translations: typeof enTranslations = {
     errors: {
       validation_failed: {
         title: "Erreur de validation",
-        description: "Indiquez une URL de l'image valide",
+        description:
+          "Importez l’image ou fournissez un lien direct vers une image accessible au public.",
       },
       network_error: {
         title: "Erreur réseau",
