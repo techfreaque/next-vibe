@@ -6,7 +6,7 @@ import {
   type InvalidFieldScopeLike,
   listUntouchedInvalidFields,
   resolveInvalidFieldTarget,
-} from "./EndpointRenderer";
+} from "./invalid-field-focus";
 
 class FakeElement
   implements
