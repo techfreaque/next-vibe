@@ -13,7 +13,7 @@
 
 import "server-only";
 
-import type { LanguageModelV4 } from "@ai-sdk/provider";
+import { APICallError, type LanguageModelV4 } from "@ai-sdk/provider";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -44,6 +44,7 @@ import {
   type ProviderFamilyHold,
 } from "../../providers/route-stall-breaker";
 import type { AiStreamT } from "../../stream/i18n";
+import { upstreamHttpAttempt } from "../errors/error-utils";
 import { ProviderFactory } from "./infra";
 import type { TurnTiming } from "./turn-timing";
 
@@ -154,6 +155,7 @@ export function logRouteRefusalOutcome(
   refused: ChatModelOption,
   outcome: RouteRefusalOutcome,
   context: Pick<RouteRefusalContext, "logger" | "threadId" | "source">,
+  next: ChatModelOption | undefined,
 ): void {
   const hold =
     outcome.kind === "model-family-restricted"
@@ -172,6 +174,15 @@ export function logRouteRefusalOutcome(
       heldUntil: hold ? new Date(hold.until).toISOString() : null,
       familyLabel: hold?.familyLabel ?? null,
       nextRouteError: outcome.nextError?.message.slice(0, 300) ?? null,
+      refusedAttempt: APICallError.isInstance(outcome.error)
+        ? upstreamHttpAttempt(outcome.error)
+        : null,
+      nextRoute: next
+        ? { apiProvider: next.apiProvider, providerModel: next.providerModel }
+        : null,
+      nextAttempt: APICallError.isInstance(outcome.nextError)
+        ? upstreamHttpAttempt(outcome.nextError)
+        : null,
     },
   };
   if (outcome.kind === "model-family-restricted") {
@@ -234,10 +245,15 @@ export function withRouteRefusalFailover(
   ) {
     return routeModel;
   }
+  let nextRoute: ChatModelOption | undefined;
   return withContentRefusalFailover(
     routeModel,
-    (kind) => resolveRouteRefusalFailover(refused, kind, context, onServing),
-    (outcome) => logRouteRefusalOutcome(refused, outcome, context),
+    (kind) =>
+      resolveRouteRefusalFailover(refused, kind, context, (next, provider) => {
+        nextRoute = next;
+        onServing(next, provider);
+      }),
+    (outcome) => logRouteRefusalOutcome(refused, outcome, context, nextRoute),
     refused.apiProvider === ApiProvider.AIMLAPI
       ? classifyAimlApiRouteRefusal
       : undefined,

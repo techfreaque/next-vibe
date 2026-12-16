@@ -334,6 +334,61 @@ describe("NanoGPT paused model family", () => {
     );
   });
 
+  it("keeps both providers and HTTP receipts when the replacement rejects the request", async () => {
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const nanoRoute = route(ApiProvider.NANO_GPT);
+    const gabRoute = route(ApiProvider.GAB_AI);
+    const rejected = (code: string, receipt: string): Response =>
+      Response.json(
+        { error: { code, message: "Model is temporarily overloaded." } },
+        { status: 429, headers: { "x-request-id": receipt } },
+      );
+    providerFactory.mockReturnValue(
+      createNanoGPT(logger, fetchOf(() => rejected("rate_limit_exceeded", "fixture-next"))),
+    );
+    const model = withRouteRefusalFailover(
+      createNanoGPT(
+        logger,
+        fetchOf(() => rejected("model_overloaded", "fixture-primary")),
+      ).chat(nanoRoute.providerModel),
+      nanoRoute,
+      {
+        user,
+        logger,
+        toolExecutionContext: rootlessToolExecutionContext(),
+        threadId: null,
+        source: "chat",
+      },
+      () => undefined,
+    );
+    const result = streamText({ model, prompt: "Offline fixture", maxRetries: 0 });
+    await result.consumeStream();
+    expect(error).toHaveBeenCalledWith(
+      "[Route failover] Provider overloaded on route",
+      expect.objectContaining({
+        apiProvider: ApiProvider.NANO_GPT,
+        ending: "next-route-failed",
+        providerStepEvidence: expect.objectContaining({
+          refusedAttempt: {
+            status: 429,
+            providerRequestId: "fixture-primary",
+            code: "model_overloaded",
+          },
+          nextRoute: {
+            apiProvider: ApiProvider.GAB_AI,
+            providerModel: gabRoute.providerModel,
+          },
+          nextAttempt: {
+            status: 429,
+            providerRequestId: "fixture-next",
+            code: "rate_limit_exceeded",
+          },
+        }),
+      }),
+    );
+  });
+
   it("routes gpt-6.1-terra to the next equivalent route on repeated 502 empty_response instead of 3 retries and logs ERROR recovered", async () => {
     const logger = createEndpointLogger(false, "en-US");
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
