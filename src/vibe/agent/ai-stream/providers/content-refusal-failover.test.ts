@@ -17,6 +17,7 @@ import type {
 import {
   classifyRouteRefusalPart,
   isContentPolicyRefusal,
+  REPEATED_EMPTY_RESPONSE_HEADER,
   type RouteRefusalOutcome,
   withContentRefusalFailover,
 } from "./content-refusal-failover";
@@ -283,6 +284,104 @@ describe("in-stream route refusal failover", () => {
     await readParts(model);
     expect(nano.calls).toBe(1);
     expect(next.calls).toBe(2);
+  });
+
+  it("does not report recovery when a replacement stream ends without an answer", async () => {
+    const refusal = new APICallError({
+      message: "The NanoGPT model returned an empty response",
+      url: "https://example.com/v1/chat/completions",
+      requestBodyValues: {},
+      statusCode: 502,
+      responseHeaders: { [REPEATED_EMPTY_RESPONSE_HEADER]: "1" },
+      responseBody: '{"error":{"code":"empty_response"}}',
+    });
+    const next = partsModel("aiml", [
+      { type: "stream-start", warnings: [] },
+      { type: "reasoning-delta", id: "r", delta: "Thinking" },
+      { ...finish, finishReason: { unified: "stop", raw: "stop" } },
+    ]);
+    const outcomes: RouteRefusalOutcome[] = [];
+    const model = withContentRefusalFailover(
+      fakeModel("nano", [refusal]),
+      async () => ({ model: next, onFailover: () => undefined }),
+      (outcome) => outcomes.push(outcome),
+    );
+
+    expect((await readParts(model)).map((part) => part.type)).toEqual([
+      "stream-start",
+      "reasoning-delta",
+      "finish",
+    ]);
+    expect(outcomes).toEqual([
+      {
+        kind: "upstream-empty-response",
+        error: refusal,
+        recovered: false,
+        ending: "next-route-empty",
+        nextError: null,
+      },
+    ]);
+  });
+
+  it("preserves a replacement stream error after an in-stream refusal", async () => {
+    const nextFailure: LanguageModelV4StreamPart = {
+      type: "error",
+      error: new Error("replacement unavailable"),
+    };
+    const outcomes: RouteRefusalOutcome[] = [];
+    const model = withContentRefusalFailover(
+      partsModel("nano", inStreamRefusal),
+      async () => ({
+        model: partsModel("aiml", [nextFailure, finish]),
+        onFailover: () => undefined,
+      }),
+      (outcome) => outcomes.push(outcome),
+      undefined,
+      classifyRouteRefusalPart,
+    );
+
+    expect(await readParts(model)).toEqual([nextFailure, finish]);
+    expect(outcomes.map(({ recovered, ending }) => ({ recovered, ending }))).toEqual([
+      { recovered: false, ending: "next-route-failed" },
+    ]);
+  });
+
+  it("reports cancellation when the replacement has only sent its prelude", async () => {
+    let cancelled = false;
+    const next: LanguageModelV4 = {
+      ...partsModel("aiml", []),
+      doStream: () =>
+        Promise.resolve({
+          stream: new ReadableStream<LanguageModelV4StreamPart>({
+            start(controller) {
+              controller.enqueue({ type: "stream-start", warnings: [] });
+            },
+            cancel() {
+              cancelled = true;
+            },
+          }),
+        }),
+    };
+    const outcomes: RouteRefusalOutcome[] = [];
+    const model = withContentRefusalFailover(
+      partsModel("nano", inStreamRefusal),
+      async () => ({ model: next, onFailover: () => undefined }),
+      (outcome) => outcomes.push(outcome),
+      undefined,
+      classifyRouteRefusalPart,
+    );
+
+    const { stream } = await model.doStream(options);
+    const reader = stream.getReader();
+    expect(await reader.read()).toMatchObject({
+      value: { type: "stream-start" },
+    });
+    expect(outcomes).toEqual([]);
+    await reader.cancel();
+    expect(cancelled).toBe(true);
+    expect(outcomes.map(({ recovered, ending }) => ({ recovered, ending }))).toEqual([
+      { recovered: false, ending: "next-route-cancelled" },
+    ]);
   });
 
   it("lets the in-stream refusal stand without another route", async () => {

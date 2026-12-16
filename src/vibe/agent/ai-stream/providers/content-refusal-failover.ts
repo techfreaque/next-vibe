@@ -21,8 +21,8 @@
  * model; every later request of the turn stays there. `onFailover` runs
  * before the next route's first request, so the turn bills, logs and records
  * the route that actually served it. A refusal by the next route ends the
- * turn as before: one failover only. `onOutcome` reports every refusal with
- * whether the next route took the request (the caller logs it).
+ * turn as before: one failover only. For streaming requests, `onOutcome`
+ * records whether the replacement produced usable output.
  */
 
 import "server-only";
@@ -293,10 +293,14 @@ export function isContentPolicyRefusal(error: Error | APICallError): boolean {
 /** What happened to one refused request. */
 export interface RouteRefusalOutcome {
   readonly kind: RouteRefusalKind;
-  /** True when the next route accepted the request. */
+  /** For streams, true once the replacement produced text, media or a tool call. */
   readonly recovered: boolean;
-  /** "no-other-route" | "next-route-failed" when not recovered. */
-  readonly ending: "recovered" | "no-other-route" | "next-route-failed";
+  readonly ending:
+    | "recovered"
+    | "no-other-route"
+    | "next-route-failed"
+    | "next-route-empty"
+    | "next-route-cancelled";
   readonly error: Error;
   /** The next route's error when it failed too. */
   readonly nextError: Error | null;
@@ -307,6 +311,68 @@ export interface ContentRefusalFailoverTarget {
   readonly model: LanguageModelV4;
   /** Runs once, before the next route's first request. */
   readonly onFailover: () => void;
+}
+
+function observeReplacementOutput(
+  stream: ReadableStream<LanguageModelV4StreamPart>,
+  onEnding: (ending: RouteRefusalOutcome["ending"]) => void,
+): ReadableStream<LanguageModelV4StreamPart> {
+  const reader = stream.getReader();
+  let reported = false;
+  let cancelled = false;
+  const report = (ending: RouteRefusalOutcome["ending"]): void => {
+    if (!reported) {
+      reported = true;
+      onEnding(ending);
+    }
+  };
+  return new ReadableStream({
+    async pull(controller) {
+      const read = await reader.read().catch((error: Error) => ({ error }));
+      if (cancelled) {
+        return;
+      }
+      if ("error" in read) {
+        report("next-route-failed");
+        controller.error(read.error);
+        return;
+      }
+      if (read.done) {
+        report("next-route-empty");
+        controller.close();
+        return;
+      }
+      const value = read.value;
+      controller.enqueue(value);
+      if (reported) {
+        return;
+      }
+      if (
+        (value.type === "text-delta" && value.delta.trim().length > 0) ||
+        value.type === "tool-call" ||
+        value.type === "tool-result" ||
+        value.type === "file"
+      ) {
+        report("recovered");
+      } else if (value.type === "error") {
+        report("next-route-failed");
+      } else if (value.type === "finish") {
+        const reason = value.finishReason.unified;
+        report(
+          reason === "error" ||
+            reason === "content-filter" ||
+            reason === "interrupted"
+            ? "next-route-failed"
+            : "next-route-empty",
+        );
+      }
+    },
+    cancel: (reason) => {
+      cancelled = true;
+      report("next-route-cancelled");
+      return reader.cancel(reason);
+    },
+  });
 }
 
 /**
@@ -338,6 +404,10 @@ export function withContentRefusalFailover(
     call: (model: LanguageModelV4) => PromiseLike<T>,
     /** A resolved answer that is itself a refusal (generate only). */
     classifyValue?: (value: T) => RouteRefusalKind | null,
+    observeAlternate?: (
+      result: T,
+      refusal: Pick<RouteRefusalOutcome, "kind" | "error">,
+    ) => T,
   ): Promise<T> => {
     const model = serving;
     const first = await Promise.resolve(call(model)).then(
@@ -385,6 +455,12 @@ export function withContentRefusalFailover(
       (value) => ({ ok: true as const, value }),
       (error: Error) => ({ ok: false as const, error }),
     );
+    if (nextOutcome.ok && observeAlternate) {
+      return observeAlternate(nextOutcome.value, {
+        kind,
+        error: outcome.error,
+      });
+    }
     onOutcome?.({
       kind,
       recovered: nextOutcome.ok,
@@ -400,6 +476,22 @@ export function withContentRefusalFailover(
     return nextOutcome.value;
   };
 
+  function observeAlternateStream(
+    stream: ReadableStream<LanguageModelV4StreamPart>,
+    refusal: Pick<RouteRefusalOutcome, "kind" | "error">,
+  ): ReadableStream<LanguageModelV4StreamPart> {
+    return onOutcome
+      ? observeReplacementOutput(stream, (ending) =>
+          onOutcome({
+            ...refusal,
+            ending,
+            recovered: ending === "recovered",
+            nextError: null,
+          }),
+        )
+      : stream;
+  }
+
   return {
     specificationVersion: primary.specificationVersion,
     provider: primary.provider,
@@ -414,7 +506,14 @@ export function withContentRefusalFailover(
         classifyPart ? classifyRouteRefusalResult : undefined,
       ),
     doStream: async (options: LanguageModelV4CallOptions) => {
-      const result = await run((model) => model.doStream(options));
+      const result = await run(
+        (model) => model.doStream(options),
+        undefined,
+        (value, refusal) => ({
+          ...value,
+          stream: observeAlternateStream(value.stream, refusal),
+        }),
+      );
       if (!classifyPart || failedOver || serving !== primary) {
         return result;
       }
@@ -498,14 +597,14 @@ export function withContentRefusalFailover(
             (value) => ({ ok: true as const, value }),
             (nextError: Error) => ({ ok: false as const, error: nextError }),
           );
-          onOutcome?.({
-            kind,
-            recovered: started.ok,
-            ending: started.ok ? "recovered" : "next-route-failed",
-            error,
-            nextError: started.ok ? null : started.error,
-          });
           if (!started.ok) {
+            onOutcome?.({
+              kind,
+              recovered: false,
+              ending: "next-route-failed",
+              error,
+              nextError: started.error,
+            });
             // The primary stream's remainder (its finish) still follows.
             flushHeld(controller);
             controller.enqueue({ type: "error", error: started.error });
@@ -515,7 +614,10 @@ export function withContentRefusalFailover(
           // (stream-start, response metadata) replaces the held one.
           held = [];
           void active.cancel().catch(() => undefined);
-          active = started.value.stream.getReader();
+          active = observeAlternateStream(started.value.stream, {
+            kind,
+            error,
+          }).getReader();
         }
       },
       cancel(reason): Promise<void> {
