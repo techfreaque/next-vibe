@@ -251,7 +251,7 @@ export const translations: typeof enTranslations = {
       preview:
         "Akun gratis, hingga {{freeCreditsMax}} kredit per bulan. Tanpa kartu kredit.",
       intro:
-        "Anda sudah menerima buletin kami. Aplikasinya tinggal selangkah lagi: {{modelCount}} model dari mainstream hingga tanpa sensor, dan Anda sendiri yang menentukan batas filternya.",
+        "Anda sudah menerima buletin kami. Aplikasinya tinggal selangkah lagi: {{modelCount}} model chat dari mainstream hingga tanpa sensor, dan Anda sendiri yang menentukan batas filternya.",
       guestTitle: "Tanpa akun: {{freeCreditsGuest}} kredit per bulan",
       guestBody: "Cukup untuk menjajal beberapa model.",
       accountTitle: "Akun gratis: {{freeCreditsSignedIn}} kredit per bulan",

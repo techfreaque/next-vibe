@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
     intro:
       "{{modelCount}} Chatmodelle in einem Chat mit einem Guthaben. Die Filterstufe wählst du pro Nachricht.",
     models:
-      "{{totalModels}} aktuelle Katalogeinträge: {{modelCount}} für den Chat ({{uncensored}} unzensierte, {{mainstream}} Mainstream-Modelle und {{open}} offene) und {{mediaCount}} Optionen für Bilder, Video, Musik und Sprache. Wechsel mitten im Chat. {{ownModel}} ist mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit politischen Gegenpositionen.",
+      "Im aktuellen Katalog stehen {{totalModels}} Modelle: {{modelCount}} für den Chat ({{uncensored}} unzensierte, {{mainstream}} Mainstream-Modelle und {{open}} offene) und {{mediaCount}} für Bilder, Videos, Musik, Sprachsynthese und Transkription. Wechsel mitten im Chat. {{ownModel}} ist mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit politischen Gegenpositionen.",
     venice:
       "Venice an Bord: {{veniceModels}} unserer Modelle laufen über Venice, darunter {{veniceExamples}}. Dieselben Modelle, ein Konto mit allen anderen.",
     privacy:

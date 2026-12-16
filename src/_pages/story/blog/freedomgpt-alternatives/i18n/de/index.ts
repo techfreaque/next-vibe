@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
     intro:
       "{{modelCount}} Chatmodelle in einem Chat mit einem Guthaben. Das Modell wählst du pro Nachricht, und jedes Modell hat seine eigene Seite.",
     models:
-      "{{totalModels}} aktuelle Katalogeinträge: {{modelCount}} für den Chat ({{uncensored}} unzensierte, {{mainstream}} Mainstream-Modelle und {{open}} offene) und {{mediaCount}} Optionen für Bilder, Video, Musik und Sprache. {{ownModel}} ist mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit konträren politischen Ansichten.",
+      "Im aktuellen Katalog stehen {{totalModels}} Modelle: {{modelCount}} für den Chat ({{uncensored}} unzensierte, {{mainstream}} Mainstream-Modelle und {{open}} offene) und {{mediaCount}} für Bilder, Videos, Musik, Sprachsynthese und Transkription. {{ownModel}} ist mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit konträren politischen Ansichten.",
     liberty:
       "Liberty von FreedomGPT gibt es hier auch ({{freedomGptExamples}}), neben abliterierten Builds von GLM, DeepSeek und Kimi. Vergleich seine Antwort im selben Chat mit einem anderen Modell.",
     libertyOff:

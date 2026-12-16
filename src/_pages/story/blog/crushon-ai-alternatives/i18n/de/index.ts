@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     intro:
       "{{modelCount}} Chatmodelle in einem Chat. Deine Figur bleibt, das Modell dahinter kann pro Nachricht wechseln.",
     models:
-      "{{totalModels}} aktuelle Katalogeinträge: {{modelCount}} für den Chat ({{uncensored}} unzensierte, {{mainstream}} Mainstream-Modelle und {{open}} offene) und {{mediaCount}} Optionen für Bilder, Video, Musik und Sprache. {{ownModel}} ist mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit politischen Gegenpositionen.",
+      "Im aktuellen Katalog stehen {{totalModels}} Modelle: {{modelCount}} für den Chat ({{uncensored}} unzensierte, {{mainstream}} Mainstream-Modelle und {{open}} offene) und {{mediaCount}} für Bilder, Videos, Musik, Sprachsynthese und Transkription. {{ownModel}} ist mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit politischen Gegenpositionen.",
     fit: "Figuren: der Rollenspiel-Skill oder deine eigene Figur als Skill. Unzensierte Modelle werden nach einer einmaligen 18+-Bestätigung freigeschaltet, ohne Selfie oder Ausweis-Upload. Das Gedächtnis behält Fakten über Chats hinweg.",
     privacy:
       "Datenschutz: Inkognito-Chats bleiben im lokalen Speicher deines Browsers, kein Konto nötig. Private Chats werden nur in deinem Konto gespeichert.",

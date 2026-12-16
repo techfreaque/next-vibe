@@ -79,7 +79,7 @@ export const translations: typeof enTranslations = {
     intro:
       "{{modelCount}} model chat dalam satu chat dan satu saldo. Anda memilih model per pesan, jadi dua sudut pandang bisa disandingkan.",
     models:
-      "Katalog saat ini memuat {{totalModels}} pilihan: {{modelCount}} untuk chat ({{uncensored}} tanpa sensor, {{mainstream}} arus utama, dan {{open}} terbuka) serta {{mediaCount}} pilihan untuk gambar, video, musik, dan suara. {{ownModel}} dilatih dengan buku dan dokumen yang dilarang di internet mainstream, sehingga menghasilkan model dengan opini politik yang berlawanan.",
+      "Katalog saat ini memuat {{totalModels}} model: {{modelCount}} untuk chat ({{uncensored}} tanpa sensor, {{mainstream}} arus utama, dan {{open}} terbuka) serta {{mediaCount}} untuk gambar, video, musik, sintesis suara, dan transkripsi. {{ownModel}} dilatih dengan buku dan dokumen yang dilarang di internet mainstream, sehingga menghasilkan model dengan opini politik yang berlawanan.",
     arya: "Arya juga ada di sini ({{gabAiExamples}}). Tanya Arya, lalu ajukan pertanyaan yang sama ke UncensoredLM atau versi abliterated GLM di thread yang sama.",
     aryaOff:
       "Versi abliterated GLM, DeepSeek, dan Kimi berdampingan dengan Claude, GPT, dan Gemini. Ajukan pertanyaan yang sama dua kali dan bandingkan.",

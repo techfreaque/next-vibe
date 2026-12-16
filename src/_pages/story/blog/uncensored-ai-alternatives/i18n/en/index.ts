@@ -56,7 +56,7 @@ export const translations = {
     intro:
       "Keep UncensoredLM and add abliterated models, mainstream frontier models and media tools under one balance.",
     models:
-      "{{totalModels}} current catalog entries: {{modelCount}} for chat ({{uncensored}} uncensored, {{mainstream}} mainstream, {{open}} open) and {{mediaCount}} options for images, video, music and speech. {{ownModel}} is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
+      "The current catalog has {{totalModels}} models: {{modelCount}} for chat ({{uncensored}} uncensored, {{mainstream}} mainstream, {{open}} open) and {{mediaCount}} for image and video generation, music, speech synthesis and transcription. {{ownModel}} is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
     switch:
       "Switch models mid-thread. Ask {{ownModel}}, then verify the code or facts with Claude, GPT, Gemini or an abliterated 1M-context model.",
     media:

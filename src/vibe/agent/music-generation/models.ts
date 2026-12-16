@@ -347,6 +347,7 @@ export const musicGenModelDefinitions: Record<
   },
 
   [MusicGenModelId.LYRIA_3_CLIP_PREVIEW]: {
+    catalogModelId: MusicGenModelId.LYRIA_3,
     name: "Lyria 3 Clip Preview",
     commercialUse: commercialUse.unclear(CommercialUseReason.TERMS_UNCONFIRMED),
     by: "google",

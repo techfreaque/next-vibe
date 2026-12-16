@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
     intro:
       "{{modelCount}} četových modelov v jednom čete. Postava zostáva rovnaká, model môžeš zmeniť aj pre jednotlivú správu.",
     models:
-      "V aktuálnom katalógu je {{totalModels}} položiek: {{modelCount}} na čet ({{uncensored}} bez cenzúry, {{mainstream}} bežných a {{open}} otvorených) a {{mediaCount}} možností na obrázky, video, hudbu a reč. {{ownModel}} je trénovaný na knihách a dokumentoch zakázaných v hlavnom prúde internetu. Vyjadruje aj odlišné politické názory.",
+      "V aktuálnom katalógu je {{totalModels}} modelov: {{modelCount}} na čet ({{uncensored}} bez cenzúry, {{mainstream}} bežných a {{open}} otvorených) a {{mediaCount}} na tvorbu obrázkov, videí a hudby, syntézu reči a prepis zvuku. {{ownModel}} je trénovaný na knihách a dokumentoch zakázaných v hlavnom prúde internetu. Vyjadruje aj odlišné politické názory.",
     fit: "Postavy: Použi zručnosť Hranie rolí alebo si vytvor postavu ako vlastnú zručnosť. Modely bez cenzúry odomkne jednorazové potvrdenie veku 18+ bez selfie či dokladu. Pamäť uchová fakty medzi četmi.",
     privacy:
       "Súkromie: Anonymné čety zostávajú v lokálnom úložisku prehliadača bez účtu. Súkromné čety sa ukladajú len do tvojho účtu.",

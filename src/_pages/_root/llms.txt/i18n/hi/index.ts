@@ -123,7 +123,7 @@ export const translations: typeof enTranslations = {
       "{{lab}}, {{tier}}, {{context}} टोकन कॉन्टेक्स्ट, हर मैसेज करीब {{credits}} क्रेडिट",
     legacyHeading: "पुराने चैट मॉडल, अभी भी उपलब्ध",
     legacySuccessor: "इसकी जगह {{successor}}",
-    mediaHeading: "मीडिया मॉडल",
+    mediaHeading: "मीडिया कैटलॉग और तैयार आवाज़ें",
     mediaLine: "{{lab}}, {{type}}",
     mediaTypes: {
       image: "इमेज बनाना",

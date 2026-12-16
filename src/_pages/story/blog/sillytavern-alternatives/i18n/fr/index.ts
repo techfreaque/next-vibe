@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Ouvrez un navigateur sur n'importe quel appareil, iPhone compris. {{modelCount}} modèles de chat sont déjà connectés : aucune clé d'API à coller.",
     models:
-      "{{totalModels}} entrées au catalogue actuel : {{modelCount}} pour le chat ({{uncensored}} sans censure, {{mainstream}} grand public et {{open}} ouverts) et {{mediaCount}} options pour les images, la vidéo, la musique et la voix. {{ownModel}} est entraîné sur des livres et des documents bannis de l'internet grand public, avec pour résultat un modèle aux opinions politiques à contre-courant.",
+      "Le catalogue actuel compte {{totalModels}} modèles : {{modelCount}} pour le chat ({{uncensored}} non censurés, {{mainstream}} grand public et {{open}} ouverts) et {{mediaCount}} pour les images, la vidéo, la musique, la synthèse vocale et la transcription. {{ownModel}} est entraîné sur des livres et des documents bannis de l'internet grand public, avec pour résultat un modèle aux opinions politiques à contre-courant.",
     fit: "Personnages : la compétence Jeu de rôle ou votre propre personnage sous forme de compétence. La mémoire garde les faits d'un chat à l'autre, et {{imageModels}} modèles d'image illustrent une scène dans le même fil.",
     privacy:
       "Confidentialité : les chats incognito restent dans le stockage local de votre navigateur, sans compte.",

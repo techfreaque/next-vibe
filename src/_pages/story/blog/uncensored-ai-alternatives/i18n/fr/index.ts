@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Gardez UncensoredLM et ajoutez des modèles ablitérés, les grands modèles classiques et les outils médias sur un seul solde.",
     models:
-      "{{totalModels}} entrées au catalogue actuel : {{modelCount}} pour le chat ({{uncensored}} sans censure, {{mainstream}} grand public et {{open}} ouverts) et {{mediaCount}} options pour les images, la vidéo, la musique et la voix. {{ownModel}} est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui produit un modèle aux opinions politiques contraires.",
+      "Le catalogue actuel compte {{totalModels}} modèles : {{modelCount}} pour le chat ({{uncensored}} non censurés, {{mainstream}} grand public et {{open}} ouverts) et {{mediaCount}} pour les images, la vidéo, la musique, la synthèse vocale et la transcription. {{ownModel}} est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui produit un modèle aux opinions politiques contraires.",
     switch:
       "Changez de modèle en pleine conversation : interrogez {{ownModel}}, puis vérifiez le code ou les faits avec Claude, GPT, Gemini ou un modèle ablitéré 1M.",
     media:

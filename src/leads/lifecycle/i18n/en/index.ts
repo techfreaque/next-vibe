@@ -243,7 +243,7 @@ export const translations = {
       preview:
         "Free account, up to {{freeCreditsMax}} credits a month. No card.",
       intro:
-        "You get our newsletter. The app is one step away: {{modelCount}} models, mainstream to uncensored, and you decide what gets filtered.",
+        "You get our newsletter. The app is one step away: {{modelCount}} chat models, mainstream to uncensored, and you decide what gets filtered.",
       guestTitle: "No account: {{freeCreditsGuest}} credits a month",
       guestBody: "Enough to poke a few models.",
       accountTitle: "Free account: {{freeCreditsSignedIn}} credits a month",

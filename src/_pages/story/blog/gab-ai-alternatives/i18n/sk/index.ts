@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Četové modely ({{modelCount}}) máš v jednom čete s jedným zostatkom kreditov. Pri každej správe si vyberáš model a môžeš tak porovnať dva pohľady.",
     models:
-      "V aktuálnom katalógu je {{totalModels}} položiek: {{modelCount}} na čet ({{uncensored}} bez cenzúry, {{mainstream}} bežných a {{open}} otvorených) a {{mediaCount}} možností na obrázky, video, hudbu a reč. {{ownModel}} sa trénoval na knihách a dokumentoch zakázaných na bežnom internete, preto zastáva odlišné politické názory.",
+      "V aktuálnom katalógu je {{totalModels}} modelov: {{modelCount}} na čet ({{uncensored}} bez cenzúry, {{mainstream}} bežných a {{open}} otvorených) a {{mediaCount}} na tvorbu obrázkov, videí a hudby, syntézu reči a prepis zvuku. {{ownModel}} sa trénoval na knihách a dokumentoch zakázaných na bežnom internete, preto zastáva odlišné politické názory.",
     arya: "Nájdeš tu aj Aryu ({{gabAiExamples}}). Polož jej otázku a v tom istom čete sa potom spýtaj UncensoredLM alebo abliterovanej verzie GLM.",
     aryaOff:
       "Abliterované verzie GLM, DeepSeek a Kimi nájdeš vedľa Claude, GPT a Gemini. Polož rovnakú otázku dvom modelom a porovnaj odpovede.",

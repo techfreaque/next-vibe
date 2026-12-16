@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     intro:
       "V jednom čete máš modely ({{modelCount}}) vrátane Claude. Pri každej správe môžeš zmeniť model a pokračovať v rovnakom vlákne.",
     models:
-      "V aktuálnom katalógu je {{totalModels}} položiek: {{modelCount}} na čet ({{uncensored}} bez cenzúry, {{mainstream}} bežných a {{open}} otvorených) a {{mediaCount}} možností na obrázky, video, hudbu a reč. {{ownModel}} sa trénoval na knihách a dokumentoch zakázaných na bežnom internete, preto zastáva odlišné politické názory.",
+      "V aktuálnom katalógu je {{totalModels}} modelov: {{modelCount}} na čet ({{uncensored}} bez cenzúry, {{mainstream}} bežných a {{open}} otvorených) a {{mediaCount}} na tvorbu obrázkov, videí a hudby, syntézu reči a prepis zvuku. {{ownModel}} sa trénoval na knihách a dokumentoch zakázaných na bežnom internete, preto zastáva odlišné politické názory.",
     fit: "Bez 5-hodinového limitu. Za každú správu platíš z jedného zostatku a môžeš pokračovať, kým máš kredity. Tie isté kredity platia aj na obrázky, video a hudbu.",
     privacy:
       "Súkromie: inkognito čety ostávajú v lokálnom úložisku tvojho prehliadača aj bez účtu.",

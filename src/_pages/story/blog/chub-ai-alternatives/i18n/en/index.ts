@@ -61,7 +61,7 @@ export const translations = {
     intro:
       "Choose from {{modelCount}} chat models in the same conversation. Your character stays, the model behind it can change per message.",
     models:
-      "{{totalModels}} current catalog entries: {{modelCount}} for chat ({{uncensored}} uncensored, {{mainstream}} mainstream, {{open}} open) and {{mediaCount}} options for images, video, music and speech. {{ownModel}} is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
+      "The current catalog has {{totalModels}} models: {{modelCount}} for chat ({{uncensored}} uncensored, {{mainstream}} mainstream, {{open}} open) and {{mediaCount}} for image and video generation, music, speech synthesis and transcription. {{ownModel}} is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
     fit: "Characters: start the roleplay skill or build your own character as a skill, then share it or keep it private. Memory carries facts across chats.",
     privacy:
       "Privacy: incognito chats stay in your browser's local storage, no account needed.",

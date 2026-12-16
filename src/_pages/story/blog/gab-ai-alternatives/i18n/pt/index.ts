@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
     intro:
       "{{modelCount}} modelos de chat num chat e num saldo só. Você escolhe o modelo a cada mensagem, então dá para colocar duas visões lado a lado.",
     models:
-      "O catálogo atual tem {{totalModels}} opções: {{modelCount}} de chat ({{uncensored}} sem censura, {{mainstream}} convencionais e {{open}} abertos) e {{mediaCount}} opções para imagens, vídeo, música e voz. O {{ownModel}} é treinado com livros e documentos banidos da internet mainstream, o que resulta num modelo com opiniões políticas contrárias.",
+      "O catálogo atual tem {{totalModels}} modelos: {{modelCount}} de chat ({{uncensored}} sem censura, {{mainstream}} convencionais e {{open}} abertos) e {{mediaCount}} para imagens, vídeo, música, síntese de voz e transcrição. O {{ownModel}} é treinado com livros e documentos banidos da internet mainstream, o que resulta num modelo com opiniões políticas contrárias.",
     arya: "A Arya também está aqui ({{gabAiExamples}}). Pergunte à Arya e depois faça a mesma pergunta ao UncensoredLM ou a uma versão abliterada do GLM na mesma conversa.",
     aryaOff:
       "Versões abliteradas de GLM, DeepSeek e Kimi ao lado de Claude, GPT e Gemini. Faça a mesma pergunta duas vezes e compare.",

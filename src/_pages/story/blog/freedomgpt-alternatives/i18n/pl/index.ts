@@ -79,7 +79,7 @@ export const translations: typeof enTranslations = {
     intro:
       "{{modelCount}} modeli do czatu w jednym czacie i na jednym saldzie. Model wybierasz przy każdej wiadomości, a każdy ma własną stronę.",
     models:
-      "W aktualnym katalogu jest {{totalModels}} pozycji: {{modelCount}} do czatu ({{uncensored}} bez cenzury, {{mainstream}} głównego nurtu i {{open}} otwartych) oraz {{mediaCount}} opcji do obrazów, wideo, muzyki i mowy. {{ownModel}} jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie, co daje model o przeciwnych poglądach politycznych.",
+      "W aktualnym katalogu jest {{totalModels}} modeli: {{modelCount}} do czatu ({{uncensored}} bez cenzury, {{mainstream}} głównego nurtu i {{open}} otwartych) oraz {{mediaCount}} do generowania obrazów, wideo i muzyki, syntezy mowy i transkrypcji. {{ownModel}} jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie, co daje model o przeciwnych poglądach politycznych.",
     liberty:
       "Liberty od FreedomGPT też tu jest ({{freedomGptExamples}}), obok abliterowanych wersji GLM, DeepSeek i Kimi. Porównaj jego odpowiedź z innym modelem w tym samym wątku.",
     libertyOff:

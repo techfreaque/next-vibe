@@ -10,6 +10,7 @@ import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import {
   getAvailableChatModelCount,
   getCurrentChatModelCountsByContentLevel,
+  getModelCatalogCounts,
 } from "next-vibe/agent/models/all-models";
 import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
 import { formatModelCountClaim } from "next-vibe/agent/models/model-count-claim";
@@ -69,11 +70,15 @@ describe("llms.txt", () => {
     expect(facts.length).toBe(total);
     expect(facts.filter((model) => !model.isLegacy).length).toBe(current);
     const legacy = total - current;
+    const { media } = getModelCatalogCounts(false, availability, "current");
     const keyFacts = await loadKeyFacts(locale);
     const what = keyFacts.find((fact) => fact.id === "what")?.text ?? "";
     expect(what).toContain(`${total} chat models from`);
     expect(what).toContain(
       `(${current} current: ${tiers.mainstream} mainstream, ${tiers.open} open, ${tiers.uncensored} uncensored)`,
+    );
+    expect(what).toContain(
+      `plus ${media.total} image, video, music, speech synthesis and transcription models`,
     );
     const kinds = keyFacts.find((fact) => fact.id === "kinds")?.text ?? "";
     // Abliterated count = uncensored tier minus the own-worldview model.
@@ -82,6 +87,9 @@ describe("llms.txt", () => {
       expect(kinds).toContain(`${tiers.uncensored - 1} models are`);
     }
     const text = await buildLlmsTxt(locale, "short");
+    expect(text).toContain(
+      `plus ${media.total} image, video, music, speech and transcription models`,
+    );
     expect(text).toContain(`${formatModelCountClaim(total)} chat models from`);
     expect(text).toContain(
       `${total} chat models (${current} current: ${tiers.mainstream} mainstream, ${tiers.open} open, ${tiers.uncensored} uncensored; plus ${legacy} legacy)`,
@@ -102,9 +110,7 @@ describe("llms.txt", () => {
     const text = await buildLlmsTxt(locale, "short");
     expect(text).toContain(`${hubLineup} uncensored; plus`);
     if (hubLineup > 0) {
-      expect(text).toContain(
-        `Uncensored models live right now (${hubLineup},`,
-      );
+      expect(text).toContain(`Uncensored models live right now (${hubLineup},`);
     }
   }, 120_000);
 
@@ -212,9 +218,9 @@ describe("llms.txt", () => {
           variant,
         );
         const text = await response.text();
-        expect(text.split("\n").find((line) => line.startsWith("> "))).toContain(
-          modelCountClaim,
-        );
+        expect(
+          text.split("\n").find((line) => line.startsWith("> ")),
+        ).toContain(modelCountClaim);
         const block = text
           .split("\n\n")
           .find((section) => section.startsWith("1. "));
@@ -233,7 +239,9 @@ describe("llms.txt", () => {
           );
           expect(
             sourceLinks.map((url) => `${url.pathname}${url.hash}`),
-          ).toEqual(expectedSources[fact.id].map((source) => `/${locale}${source}`));
+          ).toEqual(
+            expectedSources[fact.id].map((source) => `/${locale}${source}`),
+          );
           for (const url of sourceLinks) {
             expect(sitemap.has(`${url.origin}${url.pathname}`), url.href).toBe(
               true,
@@ -259,7 +267,7 @@ describe("llms.txt", () => {
   it("full variant adds the model list", async () => {
     const text = await buildLlmsTxt(resolveLlmsLocale(null), "full");
     expect(text).toContain("## Chat models");
-    expect(text).toContain("## Media models");
+    expect(text).toContain("## Media catalog and voice presets");
     expect(text).not.toContain("/llms-full.txt");
   });
 

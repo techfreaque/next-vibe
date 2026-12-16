@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Behalte UncensoredLM und ergänze abliterierte Modelle, Mainstream-KI und Medientools über ein einziges Guthaben.",
     models:
-      "{{totalModels}} aktuelle Katalogeinträge: {{modelCount}} für den Chat ({{uncensored}} unzensierte, {{mainstream}} Mainstream-Modelle und {{open}} offene) und {{mediaCount}} Optionen für Bilder, Video, Musik und Sprache. {{ownModel}} ist trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind, und vertritt daher gegensätzliche politische Ansichten.",
+      "Im aktuellen Katalog stehen {{totalModels}} Modelle: {{modelCount}} für den Chat ({{uncensored}} unzensierte, {{mainstream}} Mainstream-Modelle und {{open}} offene) und {{mediaCount}} für Bilder, Videos, Musik, Sprachsynthese und Transkription. {{ownModel}} ist trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind, und vertritt daher gegensätzliche politische Ansichten.",
     switch:
       "Modellwechsel mitten im Chat: erst {{ownModel}} fragen, dann Code oder Fakten direkt mit Claude, GPT, Gemini oder einem abliterierten 1M-Kontext-Modell prüfen.",
     media:

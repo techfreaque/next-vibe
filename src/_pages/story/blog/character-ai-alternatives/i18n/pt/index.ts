@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Comece uma cena nova no navegador ou crie um personagem recorrente como skill.",
     models:
-      "O catálogo atual tem {{totalModels}} opções: {{modelCount}} de chat ({{uncensored}} sem censura, {{mainstream}} convencionais e {{open}} abertos) e {{mediaCount}} opções para imagens, vídeo, música e voz. Você pode trocar de modelo no meio da cena.",
+      "O catálogo atual tem {{totalModels}} modelos: {{modelCount}} de chat ({{uncensored}} sem censura, {{mainstream}} convencionais e {{open}} abertos) e {{mediaCount}} para imagens, vídeo, música, síntese de voz e transcrição. Você pode trocar de modelo no meio da cena.",
     characters:
       "A skill Roleplay ajuda o modelo a não sair do personagem. Explore as skills publicadas, crie um personagem no editor ou escreva um com o Skill Creator.",
     consent:

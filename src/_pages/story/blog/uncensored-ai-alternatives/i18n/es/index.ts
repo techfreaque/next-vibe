@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Conserva UncensoredLM y suma modelos abliterados, modelos líderes convencionales y herramientas multimedia bajo un mismo saldo.",
     models:
-      "{{totalModels}} opciones en el catálogo actual: {{modelCount}} de chat ({{uncensored}} sin censura, {{mainstream}} convencionales y {{open}} abiertos) y {{mediaCount}} opciones para imágenes, video, música y voz. {{ownModel}} está entrenado con libros y documentos prohibidos en el internet convencional, lo que da lugar a un modelo con posturas políticas contrarias.",
+      "El catálogo actual tiene {{totalModels}} modelos: {{modelCount}} de chat ({{uncensored}} sin censura, {{mainstream}} convencionales y {{open}} abiertos) y {{mediaCount}} para generar imágenes, video, música y voz, o para transcribir audio. {{ownModel}} está entrenado con libros y documentos prohibidos en el internet convencional, lo que da lugar a un modelo con posturas políticas contrarias.",
     switch:
       "Cambia de modelo a mitad de conversación: pregunta a {{ownModel}} y contrasta código o datos con Claude, GPT, Gemini o un modelo abliterado de 1M de contexto.",
     media:

@@ -57,7 +57,7 @@ export const translations = {
     intro:
       "Choose from {{modelCount}} chat models in the same conversation and one balance. You pick the filter level per message.",
     models:
-      "{{totalModels}} current catalog entries: {{modelCount}} for chat ({{uncensored}} uncensored, {{mainstream}} mainstream, {{open}} open) and {{mediaCount}} options for images, video, music and speech. {{ownModel}} is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
+      "The current catalog has {{totalModels}} models: {{modelCount}} for chat ({{uncensored}} uncensored, {{mainstream}} mainstream, {{open}} open) and {{mediaCount}} for image and video generation, music, speech synthesis and transcription. {{ownModel}} is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
     switch:
       "Switch models mid-chat. Ask an uncensored model, then check the answer against a mainstream one.",
     privacy:

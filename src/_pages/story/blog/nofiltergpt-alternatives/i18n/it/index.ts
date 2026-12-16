@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
     intro:
       "{{modelCount}} modelli di chat in una sola chat e con un solo saldo. Scegli il livello di filtro a ogni messaggio.",
     models:
-      "{{totalModels}} opzioni nel catalogo attuale: {{modelCount}} per la chat ({{uncensored}} senza censura, {{mainstream}} mainstream e {{open}} aperti) e {{mediaCount}} opzioni per immagini, video, musica e voce. {{ownModel}} è addestrato su libri e documenti banditi dall'internet mainstream, e ne esce un modello con opinioni politiche controcorrente.",
+      "Il catalogo attuale conta {{totalModels}} modelli: {{modelCount}} per la chat ({{uncensored}} senza censura, {{mainstream}} mainstream e {{open}} aperti) e {{mediaCount}} per immagini, video, musica, sintesi vocale e trascrizione. {{ownModel}} è addestrato su libri e documenti banditi dall'internet mainstream, e ne esce un modello con opinioni politiche controcorrente.",
     switch:
       "Cambia modello a metà conversazione. Chiedi a un modello senza censura, poi verifica la risposta con uno mainstream.",
     privacy:

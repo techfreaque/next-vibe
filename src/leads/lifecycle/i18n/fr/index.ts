@@ -250,7 +250,7 @@ export const translations: typeof enTranslations = {
       preview:
         "Compte gratuit, jusqu'à {{freeCreditsMax}} crédits par mois. Sans carte.",
       intro:
-        "Vous recevez notre newsletter. L'application est à un pas : {{modelCount}} modèles, du grand public au non censuré, et c'est vous qui décidez ce qui est filtré.",
+        "Vous recevez notre newsletter. L'application est à un pas : {{modelCount}} modèles de chat, du grand public au non censuré, et c'est vous qui décidez ce qui est filtré.",
       guestTitle: "Sans compte : {{freeCreditsGuest}} crédits par mois",
       guestBody: "De quoi tâter quelques modèles.",
       accountTitle: "Compte gratuit : {{freeCreditsSignedIn}} crédits par mois",

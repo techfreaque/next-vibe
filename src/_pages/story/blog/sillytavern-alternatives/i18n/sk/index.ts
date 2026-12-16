@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Otvor prehliadač na ľubovoľnom zariadení vrátane iPhonu. Četové modely ({{modelCount}}) sú už pripojené, takže kľúč API nepotrebuješ.",
     models:
-      "V aktuálnom katalógu je {{totalModels}} položiek: {{modelCount}} na čet ({{uncensored}} bez cenzúry, {{mainstream}} bežných a {{open}} otvorených) a {{mediaCount}} možností na obrázky, video, hudbu a reč. {{ownModel}} sa trénoval na knihách a dokumentoch zakázaných na bežnom internete, preto zastáva odlišné politické názory.",
+      "V aktuálnom katalógu je {{totalModels}} modelov: {{modelCount}} na čet ({{uncensored}} bez cenzúry, {{mainstream}} bežných a {{open}} otvorených) a {{mediaCount}} na tvorbu obrázkov, videí a hudby, syntézu reči a prepis zvuku. {{ownModel}} sa trénoval na knihách a dokumentoch zakázaných na bežnom internete, preto zastáva odlišné politické názory.",
     fit: "Postavy: použi zručnosť na hranie rolí alebo si vytvor vlastnú postavu ako zručnosť. Pamäť prenáša fakty medzi četmi. Scénu môžeš ilustrovať v tom istom vlákne pomocou obrazových modelov ({{imageModels}}).",
     privacy:
       "Súkromie: inkognito čety ostávajú v lokálnom úložisku tvojho prehliadača aj bez účtu.",

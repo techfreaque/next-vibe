@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     intro:
       "{{modelCount}} modelos de chat num só chat, Claude incluído. Você troca de modelo a cada mensagem e mantém a conversa.",
     models:
-      "O catálogo atual tem {{totalModels}} opções: {{modelCount}} de chat ({{uncensored}} sem censura, {{mainstream}} convencionais e {{open}} abertos) e {{mediaCount}} opções para imagens, vídeo, música e voz. O {{ownModel}} é treinado com livros e documentos banidos da internet mainstream, o que resulta num modelo com opiniões políticas contrárias.",
+      "O catálogo atual tem {{totalModels}} modelos: {{modelCount}} de chat ({{uncensored}} sem censura, {{mainstream}} convencionais e {{open}} abertos) e {{mediaCount}} para imagens, vídeo, música, síntese de voz e transcrição. O {{ownModel}} é treinado com livros e documentos banidos da internet mainstream, o que resulta num modelo com opiniões políticas contrárias.",
     fit: "Sem janela de 5 horas: você paga por mensagem com um único saldo, então segue enquanto tiver créditos. Imagens, vídeo e música usam o mesmo saldo.",
     privacy:
       "Privacidade: chats anônimos ficam no armazenamento local do seu navegador, sem precisar de conta.",

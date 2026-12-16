@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     intro:
       "{{modelCount}} model chat dalam satu chat. Karakter Anda tetap, model di baliknya bisa berganti per pesan.",
     models:
-      "Katalog saat ini memuat {{totalModels}} pilihan: {{modelCount}} untuk chat ({{uncensored}} tanpa sensor, {{mainstream}} arus utama, dan {{open}} terbuka) serta {{mediaCount}} pilihan untuk gambar, video, musik, dan suara. {{ownModel}} dilatih dengan buku dan dokumen yang dilarang di internet mainstream, sehingga menjadi model dengan opini politik yang berlawanan.",
+      "Katalog saat ini memuat {{totalModels}} model: {{modelCount}} untuk chat ({{uncensored}} tanpa sensor, {{mainstream}} arus utama, dan {{open}} terbuka) serta {{mediaCount}} untuk gambar, video, musik, sintesis suara, dan transkripsi. {{ownModel}} dilatih dengan buku dan dokumen yang dilarang di internet mainstream, sehingga menjadi model dengan opini politik yang berlawanan.",
     fit: "Karakter: mulai skill roleplay atau buat karakter sendiri sebagai skill, lalu bagikan atau simpan secara privat. Memori membawa fakta lintas chat.",
     privacy:
       "Privasi: chat incognito tersimpan di penyimpanan lokal browser Anda, tanpa akun.",

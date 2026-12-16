@@ -1863,6 +1863,7 @@ export const imageGenModelDefinitions: Record<
     },
   },
   [ImageGenModelId.SEEDREAM_5_5_UNCENSORED]: {
+    catalogModelId: ImageGenModelId.SEEDREAM_5_5,
     // AI/ML API publishes no machine-readable price: the price below is
     // hand-kept, so the price updater must not auto-disable the model.
     enabledWithoutPrice: true,

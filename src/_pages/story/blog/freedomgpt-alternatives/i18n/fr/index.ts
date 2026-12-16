@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
     intro:
       "{{modelCount}} modèles de chat dans un seul chat avec un seul solde. Vous choisissez le modèle à chaque message, et chaque modèle a sa propre page.",
     models:
-      "{{totalModels}} entrées au catalogue actuel : {{modelCount}} pour le chat ({{uncensored}} sans censure, {{mainstream}} grand public et {{open}} ouverts) et {{mediaCount}} options pour les images, la vidéo, la musique et la voix. {{ownModel}} est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui donne un modèle aux opinions politiques à contre-courant.",
+      "Le catalogue actuel compte {{totalModels}} modèles : {{modelCount}} pour le chat ({{uncensored}} non censurés, {{mainstream}} grand public et {{open}} ouverts) et {{mediaCount}} pour les images, la vidéo, la musique, la synthèse vocale et la transcription. {{ownModel}} est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui donne un modèle aux opinions politiques à contre-courant.",
     liberty:
       "Liberty, le modèle maison de FreedomGPT, est là aussi ({{freedomGptExamples}}), à côté de versions ablitérées de GLM, DeepSeek et Kimi. Comparez sa réponse avec un autre modèle dans le même fil.",
     libertyOff:

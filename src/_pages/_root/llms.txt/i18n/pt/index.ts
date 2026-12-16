@@ -128,7 +128,7 @@ export const translations: typeof enTranslations = {
       "{{lab}}, {{tier}}, contexto de {{context}} tokens, cerca de {{credits}} créditos por mensagem",
     legacyHeading: "Modelos de chat antigos, ainda disponíveis",
     legacySuccessor: "substituído por {{successor}}",
-    mediaHeading: "Modelos de mídia",
+    mediaHeading: "Catálogo de mídia e predefinições de voz",
     mediaLine: "{{lab}}, {{type}}",
     mediaTypes: {
       image: "geração de imagem",

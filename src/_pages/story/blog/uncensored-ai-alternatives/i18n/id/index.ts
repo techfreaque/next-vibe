@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Tetap pakai UncensoredLM, lalu tambahkan model abliterated, model frontier arus utama, dan alat media dalam satu saldo.",
     models:
-      "Katalog saat ini memuat {{totalModels}} pilihan: {{modelCount}} untuk chat ({{uncensored}} tanpa sensor, {{mainstream}} arus utama, dan {{open}} terbuka) serta {{mediaCount}} pilihan untuk gambar, video, musik, dan suara. {{ownModel}} dilatih dengan buku dan dokumen yang dilarang di internet arus utama, sehingga menghasilkan model dengan pandangan politik yang berlawanan.",
+      "Katalog saat ini memuat {{totalModels}} model: {{modelCount}} untuk chat ({{uncensored}} tanpa sensor, {{mainstream}} arus utama, dan {{open}} terbuka) serta {{mediaCount}} untuk gambar, video, musik, sintesis suara, dan transkripsi. {{ownModel}} dilatih dengan buku dan dokumen yang dilarang di internet arus utama, sehingga menghasilkan model dengan pandangan politik yang berlawanan.",
     switch:
       "Ganti model di tengah thread. Tanya {{ownModel}}, lalu verifikasi kode atau faktanya dengan Claude, GPT, Gemini, atau model abliterated berkonteks 1M.",
     media:

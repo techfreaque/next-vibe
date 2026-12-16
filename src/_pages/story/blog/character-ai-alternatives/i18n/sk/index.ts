@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Začni novú scénu v prehliadači alebo si postavu pre ďalšie príbehy vytvor ako zručnosť.",
     models:
-      "V aktuálnom katalógu je {{totalModels}} položiek: {{modelCount}} na čet ({{uncensored}} bez cenzúry, {{mainstream}} bežných a {{open}} otvorených) a {{mediaCount}} možností na obrázky, video, hudbu a reč. Model môžeš zmeniť aj uprostred scény.",
+      "V aktuálnom katalógu je {{totalModels}} modelov: {{modelCount}} na čet ({{uncensored}} bez cenzúry, {{mainstream}} bežných a {{open}} otvorených) a {{mediaCount}} na tvorbu obrázkov, videí a hudby, syntézu reči a prepis zvuku. Model môžeš zmeniť aj uprostred scény.",
     characters:
       "Zručnosť Roleplay pomáha modelu zostať v role. Prejdi si zverejnené zručnosti, vytvor postavu v editore alebo ju spolu s tebou navrhne Tvorca zručností.",
     consent:

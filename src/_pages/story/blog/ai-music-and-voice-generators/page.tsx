@@ -15,6 +15,7 @@ import {
   type AgentEnvAvailability,
   getEnvAvailability,
 } from "next-vibe/agent/env-availability";
+import { getModelCatalogCounts } from "next-vibe/agent/models/all-models";
 import {
   chargeForRouteCredits,
   routeRetailCredits,
@@ -204,6 +205,7 @@ export interface AudioPostPageData {
   voices: VoiceRow[];
   stt: SttRow[];
   labCount: number;
+  audioCounts: { music: number; speechToText: number; total: number };
   defaultMusicName: string;
   defaultVoiceName: string;
   defaultSttName: string;
@@ -365,6 +367,7 @@ export async function tanstackLoader({
   const { locale } = await params;
   const unitPrice = getCreditUnitPrice(locale);
   const availability = await getEnvAvailability();
+  const { media } = getModelCatalogCounts(false, availability, "all");
   const products = productsRepository.getProducts(locale);
   const subscription = products[ProductIds.SUBSCRIPTION];
   const pack = products[ProductIds.CREDIT_PACK];
@@ -396,6 +399,11 @@ export async function tanstackLoader({
     music,
     voices,
     stt,
+    audioCounts: {
+      music: media.music,
+      speechToText: media.speechToText,
+      total: media.music + media.speech,
+    },
     labCount: new Set([...music, ...voices, ...stt].map((r) => r.lab)).size,
     defaultMusicName: musicGenModelDefinitions[defaultMusicId].name,
     defaultVoiceName: ttsModelDefinitions[DEFAULT_TTS_VOICE_ID].name,
@@ -417,12 +425,12 @@ export const generateMetadata = async ({
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
-  const { music, voices, stt } = await tanstackLoader({ params });
+  const { audioCounts, voices } = await tanstackLoader({ params });
   const counts = {
     appName,
-    musicCount: music.length,
+    musicCount: audioCounts.music,
     voiceCount: voices.length,
-    sttCount: stt.length,
+    sttCount: audioCounts.speechToText,
   };
   return metadataGenerator(locale, {
     path: `story/blog/${SLUG}`,
@@ -609,6 +617,7 @@ export function TanstackPage({
   voices,
   stt,
   labCount,
+  audioCounts,
   defaultMusicName,
   defaultVoiceName,
   defaultSttName,
@@ -660,10 +669,10 @@ export function TanstackPage({
 
   const stats = {
     appName,
-    musicCount: music.length,
+    musicCount: audioCounts.music,
     voiceCount: voices.length,
-    sttCount: stt.length,
-    modelCount: music.length + voices.length + stt.length,
+    sttCount: audioCounts.speechToText,
+    modelCount: audioCounts.total,
     labCount,
     uncensoredVoiceCount,
     geminiLanguageCount: num(GEMINI_FLASH_LITE_TTS_LANGUAGE_COUNT),

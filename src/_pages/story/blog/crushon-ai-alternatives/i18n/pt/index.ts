@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     intro:
       "{{modelCount}} modelos de chat num só chat. Seu personagem continua o mesmo, o modelo por trás pode mudar a cada mensagem.",
     models:
-      "O catálogo atual tem {{totalModels}} opções: {{modelCount}} de chat ({{uncensored}} sem censura, {{mainstream}} convencionais e {{open}} abertos) e {{mediaCount}} opções para imagens, vídeo, música e voz. O {{ownModel}} é treinado com livros e documentos banidos da internet mainstream, o que resulta num modelo com opiniões políticas contrárias.",
+      "O catálogo atual tem {{totalModels}} modelos: {{modelCount}} de chat ({{uncensored}} sem censura, {{mainstream}} convencionais e {{open}} abertos) e {{mediaCount}} para imagens, vídeo, música, síntese de voz e transcrição. O {{ownModel}} é treinado com livros e documentos banidos da internet mainstream, o que resulta num modelo com opiniões políticas contrárias.",
     fit: "Personagens: a skill de roleplay ou seu próprio personagem como skill. Os modelos sem censura são liberados após uma confirmação 18+ feita uma única vez, sem enviar selfie nem documento. A memória guarda fatos entre chats.",
     privacy:
       "Privacidade: chats anônimos ficam no armazenamento local do seu navegador, sem precisar de conta. Chats privados ficam salvos só na sua conta.",

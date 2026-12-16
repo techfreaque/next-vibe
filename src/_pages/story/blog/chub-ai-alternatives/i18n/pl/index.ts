@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     intro:
       "{{modelCount}} modeli do czatu w jednym czacie. Twoja postać zostaje, a model za nią możesz zmienić przy każdej wiadomości.",
     models:
-      "W aktualnym katalogu jest {{totalModels}} pozycji: {{modelCount}} do czatu ({{uncensored}} bez cenzury, {{mainstream}} głównego nurtu i {{open}} otwartych) oraz {{mediaCount}} opcji do obrazów, wideo, muzyki i mowy. {{ownModel}} jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie. Efekt to model z przeciwnymi poglądami politycznymi.",
+      "W aktualnym katalogu jest {{totalModels}} modeli: {{modelCount}} do czatu ({{uncensored}} bez cenzury, {{mainstream}} głównego nurtu i {{open}} otwartych) oraz {{mediaCount}} do generowania obrazów, wideo i muzyki, syntezy mowy i transkrypcji. {{ownModel}} jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie. Efekt to model z przeciwnymi poglądami politycznymi.",
     fit: "Postacie: uruchom skill do roleplayu albo zbuduj własną postać jako skill, a potem udostępnij ją lub zostaw prywatną. Pamięć przenosi fakty między czatami.",
     privacy:
       "Prywatność: czaty incognito zostają w pamięci lokalnej twojej przeglądarki, bez konta.",

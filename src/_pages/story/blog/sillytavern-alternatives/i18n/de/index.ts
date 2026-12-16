@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Browser öffnen, auf jedem Gerät, auch auf dem iPhone. {{modelCount}} Chatmodelle sind schon angebunden, du musst keinen API-Schlüssel einfügen.",
     models:
-      "{{totalModels}} aktuelle Katalogeinträge: {{modelCount}} für den Chat ({{uncensored}} unzensierte, {{mainstream}} Mainstream-Modelle und {{open}} offene) und {{mediaCount}} Optionen für Bilder, Video, Musik und Sprache. {{ownModel}} ist mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit politischen Gegenpositionen.",
+      "Im aktuellen Katalog stehen {{totalModels}} Modelle: {{modelCount}} für den Chat ({{uncensored}} unzensierte, {{mainstream}} Mainstream-Modelle und {{open}} offene) und {{mediaCount}} für Bilder, Videos, Musik, Sprachsynthese und Transkription. {{ownModel}} ist mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit politischen Gegenpositionen.",
     fit: "Figuren: der Rollenspiel-Skill oder deine eigene Figur als Skill. Das Gedächtnis behält Fakten über Chats hinweg, und {{imageModels}} Bildmodelle illustrieren eine Szene im selben Thread.",
     privacy:
       "Datenschutz: Inkognito-Chats bleiben im lokalen Speicher deines Browsers, kein Konto nötig.",

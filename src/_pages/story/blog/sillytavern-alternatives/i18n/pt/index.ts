@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Abra o navegador em qualquer dispositivo, iPhone incluído. {{modelCount}} modelos de chat já estão conectados, então não tem chave de API para colar.",
     models:
-      "O catálogo atual tem {{totalModels}} opções: {{modelCount}} de chat ({{uncensored}} sem censura, {{mainstream}} convencionais e {{open}} abertos) e {{mediaCount}} opções para imagens, vídeo, música e voz. O {{ownModel}} é treinado com livros e documentos banidos da internet mainstream, o que resulta num modelo com opiniões políticas contrárias.",
+      "O catálogo atual tem {{totalModels}} modelos: {{modelCount}} de chat ({{uncensored}} sem censura, {{mainstream}} convencionais e {{open}} abertos) e {{mediaCount}} para imagens, vídeo, música, síntese de voz e transcrição. O {{ownModel}} é treinado com livros e documentos banidos da internet mainstream, o que resulta num modelo com opiniões políticas contrárias.",
     fit: "Personagens: a skill de roleplay ou seu próprio personagem como skill. A memória guarda fatos entre chats, e {{imageModels}} modelos de imagem ilustram uma cena na mesma conversa.",
     privacy:
       "Privacidade: chats anônimos ficam no armazenamento local do seu navegador, sem precisar de conta.",

@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     intro:
       "{{modelCount}} modelli di chat in una chat. Il personaggio resta, il modello dietro può cambiare a ogni messaggio.",
     models:
-      "{{totalModels}} opzioni nel catalogo attuale: {{modelCount}} per la chat ({{uncensored}} senza censura, {{mainstream}} mainstream e {{open}} aperti) e {{mediaCount}} opzioni per immagini, video, musica e voce. {{ownModel}} è addestrato su libri e documenti banditi dall'internet mainstream, con il risultato di un modello con opinioni politiche controcorrente.",
+      "Il catalogo attuale conta {{totalModels}} modelli: {{modelCount}} per la chat ({{uncensored}} senza censura, {{mainstream}} mainstream e {{open}} aperti) e {{mediaCount}} per immagini, video, musica, sintesi vocale e trascrizione. {{ownModel}} è addestrato su libri e documenti banditi dall'internet mainstream, con il risultato di un modello con opinioni politiche controcorrente.",
     fit: "Personaggi: avvia la skill di gioco di ruolo o crea il tuo personaggio come skill, poi condividilo o tienilo privato. La memoria porta i fatti da una chat all'altra.",
     privacy:
       "Privacy: le chat in incognito restano nella memoria locale del tuo browser, senza account.",

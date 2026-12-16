@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Nechaj si UncensoredLM a pridaj abliterované modely, špičkové mainstreamové AI a mediálne nástroje na jeden zostatok.",
     models:
-      "V aktuálnom katalógu je {{totalModels}} položiek: {{modelCount}} na čet ({{uncensored}} bez cenzúry, {{mainstream}} bežných a {{open}} otvorených) a {{mediaCount}} možností na obrázky, video, hudbu a reč. {{ownModel}} je trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete, čoho výsledkom je model s opačnými politickými názormi.",
+      "V aktuálnom katalógu je {{totalModels}} modelov: {{modelCount}} na čet ({{uncensored}} bez cenzúry, {{mainstream}} bežných a {{open}} otvorených) a {{mediaCount}} na tvorbu obrázkov, videí a hudby, syntézu reči a prepis zvuku. {{ownModel}} je trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete, čoho výsledkom je model s opačnými politickými názormi.",
     switch:
       "Prepínaj modely uprostred vlákna: spýtaj sa {{ownModel}} a hneď over kód alebo fakty cez Claude, GPT, Gemini či abliterovaný 1M model.",
     media:

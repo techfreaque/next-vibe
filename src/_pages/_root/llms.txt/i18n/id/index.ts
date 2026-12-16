@@ -127,7 +127,7 @@ export const translations: typeof enTranslations = {
       "{{lab}}, {{tier}}, context {{context}} token, sekitar {{credits}} kredit per pesan",
     legacyHeading: "Model chat lama, masih tersedia",
     legacySuccessor: "digantikan oleh {{successor}}",
-    mediaHeading: "Model media",
+    mediaHeading: "Katalog media dan preset suara",
     mediaLine: "{{lab}}, {{type}}",
     mediaTypes: {
       image: "pembuatan gambar",

@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Lancez une scène dans le navigateur ou créez un personnage sous forme de compétence réutilisable.",
     models:
-      "{{totalModels}} entrées au catalogue actuel : {{modelCount}} pour le chat ({{uncensored}} sans censure, {{mainstream}} grand public et {{open}} ouverts) et {{mediaCount}} options pour les images, la vidéo, la musique et la voix. Changez de modèle en pleine scène.",
+      "Le catalogue actuel compte {{totalModels}} modèles : {{modelCount}} pour le chat ({{uncensored}} non censurés, {{mainstream}} grand public et {{open}} ouverts) et {{mediaCount}} pour les images, la vidéo, la musique, la synthèse vocale et la transcription. Changez de modèle en pleine scène.",
     characters:
       "La compétence Jeu de rôle aide le modèle à tenir son rôle. Retrouvez les compétences publiées ou créez votre propre personnage dans l’éditeur ou avec le créateur de compétences.",
     consent:

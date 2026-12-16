@@ -563,6 +563,42 @@ export enum TtsModelId {
   VOXTRAL_MARIE_ANGRY = "voxtral-marie-angry",
 }
 
+export const OPENAI_TTS_ENGINE_ID = "tts-1";
+
+/** The model part of a gateway route ("model:voice"). */
+export function ttsFamily(providerModel: string): string {
+  const separator = providerModel.indexOf(":");
+  return separator === -1 ? providerModel : providerModel.slice(0, separator);
+}
+
+const TTS_ENGINE_ALIASES: Readonly<Partial<Record<string, string>>> = {
+  "openai/tts-1": OPENAI_TTS_ENGINE_ID,
+  eleven_v4: "elevenlabs/eleven-v4",
+  eleven_v4_turbo: "elevenlabs/eleven-v4-turbo",
+  "Kokoro-82m": "hexgrad/kokoro-82m",
+  "voxtral-mini-tts-3-0": "mistralai/voxtral-mini-tts-3-0",
+  "xai-tts": "x-ai/grok-voice-tts-1.0",
+};
+
+/** Engine shared by the voice presets and provider routes for a TTS model. */
+export function getTtsEngineId(
+  definition: ModelDefinition,
+): string | undefined {
+  // Relayed routes store a local preset ID in place of the upstream engine ID.
+  const route = definition.providers.find(
+    (provider) => provider.apiProvider !== ApiProvider.UNBOTTLED,
+  );
+  if (!route) {
+    return undefined;
+  }
+  if (route.apiProvider === ApiProvider.OPENAI_TTS) {
+    // The direct OpenAI route has only a voice ID.
+    return OPENAI_TTS_ENGINE_ID;
+  }
+  const family = ttsFamily(route.providerModel);
+  return TTS_ENGINE_ALIASES[family] ?? family;
+}
+
 export const ttsModelDefinitions: Record<TtsModelId, ModelDefinition> = {
   [TtsModelId.OPENAI_ALLOY]: {
     name: "Alloy",

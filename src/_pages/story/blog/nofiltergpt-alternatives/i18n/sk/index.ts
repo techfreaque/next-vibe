@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
     intro:
       "{{modelCount}} četových modelov v jednom čete so spoločným zostatkom. Úroveň filtrovania vyberáš pre každú správu.",
     models:
-      "V aktuálnom katalógu je {{totalModels}} položiek: {{modelCount}} na čet ({{uncensored}} bez cenzúry, {{mainstream}} bežných a {{open}} otvorených) a {{mediaCount}} možností na obrázky, video, hudbu a reč. {{ownModel}} je trénovaný na knihách a dokumentoch zakázaných v hlavnom prúde internetu. Vyjadruje aj odlišné politické názory.",
+      "V aktuálnom katalógu je {{totalModels}} modelov: {{modelCount}} na čet ({{uncensored}} bez cenzúry, {{mainstream}} bežných a {{open}} otvorených) a {{mediaCount}} na tvorbu obrázkov, videí a hudby, syntézu reči a prepis zvuku. {{ownModel}} je trénovaný na knihách a dokumentoch zakázaných v hlavnom prúde internetu. Vyjadruje aj odlišné politické názory.",
     switch:
       "Model môžeš zmeniť uprostred četu. Opýtaj sa modelu bez cenzúry a potom si odpoveď porovnaj s bežným modelom.",
     privacy:

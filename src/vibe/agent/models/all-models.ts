@@ -31,7 +31,11 @@ import {
 } from "../music-generation/models";
 import { ContentLevel } from "../skills/enum";
 import { sttModelDefinitions, sttModelOptions } from "../speech-to-text/models";
-import { ttsModelDefinitions, ttsModelOptions } from "../text-to-speech/models";
+import {
+  getTtsEngineId,
+  ttsModelDefinitions,
+  ttsModelOptions,
+} from "../text-to-speech/models";
 import {
   videoGenModelDefinitions,
   videoGenModelOptions,
@@ -383,10 +387,7 @@ function countOfferedChatModels(
   return { total: entries.length, labs: labs.size, tiers };
 }
 
-/**
- * Count catalog entries with a sellable, configured route for this viewer.
- * Text-to-speech counts selectable voices, the unit displayed in the catalog.
- */
+/** Count distinct models with a sellable, configured route for this viewer. */
 export function getModelCatalogCounts(
   isAdmin: boolean,
   availability: AgentEnvAvailability,
@@ -404,16 +405,26 @@ export function getModelCatalogCounts(
     speechToText: number;
   };
 } {
-  const count = (definitions: Record<string, ModelDefinition>): number =>
-    Object.values(definitions).filter(
-      (def) =>
-        isInScope(def, scope) && isModelOffered(def, isAdmin, availability),
-    ).length;
+  const count = (
+    definitions: Record<string, ModelDefinition>,
+    engineId?: (definition: ModelDefinition) => string | undefined,
+  ): number => {
+    const models = new Set<string>();
+    for (const [id, definition] of Object.entries(definitions)) {
+      if (
+        isInScope(definition, scope) &&
+        isModelOffered(definition, isAdmin, availability)
+      ) {
+        models.add(engineId?.(definition) ?? definition.catalogModelId ?? id);
+      }
+    }
+    return models.size;
+  };
   const chat = countOfferedChatModels(isAdmin, availability, scope);
   const image = count(imageGenModelDefinitions);
   const video = count(videoGenModelDefinitions);
   const music = count(musicGenModelDefinitions);
-  const textToSpeech = count(ttsModelDefinitions);
+  const textToSpeech = count(ttsModelDefinitions, getTtsEngineId);
   const speechToText = count(sttModelDefinitions);
   const speech = textToSpeech + speechToText;
   const media = {

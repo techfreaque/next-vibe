@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Četové modely ({{modelCount}}) máš v jednom čete s jedným zostatkom kreditov. Pri každej správe si môžeš vybrať model a každý má vlastnú stránku.",
     models:
-      "V aktuálnom katalógu je {{totalModels}} položiek: {{modelCount}} na čet ({{uncensored}} bez cenzúry, {{mainstream}} bežných a {{open}} otvorených) a {{mediaCount}} možností na obrázky, video, hudbu a reč. {{ownModel}} sa trénoval na knihách a dokumentoch zakázaných na bežnom internete, preto zastáva odlišné politické názory.",
+      "V aktuálnom katalógu je {{totalModels}} modelov: {{modelCount}} na čet ({{uncensored}} bez cenzúry, {{mainstream}} bežných a {{open}} otvorených) a {{mediaCount}} na tvorbu obrázkov, videí a hudby, syntézu reči a prepis zvuku. {{ownModel}} sa trénoval na knihách a dokumentoch zakázaných na bežnom internete, preto zastáva odlišné politické názory.",
     liberty:
       "Nájdeš tu aj vlastný model Liberty od FreedomGPT ({{freedomGptExamples}}) vedľa abliterovaných verzií GLM, DeepSeek a Kimi. Porovnaj ich odpovede v tom istom čete.",
     libertyOff:

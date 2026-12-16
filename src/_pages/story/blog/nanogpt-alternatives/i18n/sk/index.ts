@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     intro:
       "{{modelCount}} četových modelov v jednom čete. Pre každú správu vyberáš úroveň filtrovania.",
     models:
-      "V aktuálnom katalógu je {{totalModels}} položiek: {{modelCount}} na čet ({{uncensored}} bez cenzúry, {{mainstream}} bežných a {{open}} otvorených) a {{mediaCount}} možností na obrázky, video, hudbu a reč. {{ownModel}} je trénovaný na knihách a dokumentoch zakázaných v hlavnom prúde internetu. Vyjadruje aj odlišné politické názory.",
+      "V aktuálnom katalógu je {{totalModels}} modelov: {{modelCount}} na čet ({{uncensored}} bez cenzúry, {{mainstream}} bežných a {{open}} otvorených) a {{mediaCount}} na tvorbu obrázkov, videí a hudby, syntézu reči a prepis zvuku. {{ownModel}} je trénovaný na knihách a dokumentoch zakázaných v hlavnom prúde internetu. Vyjadruje aj odlišné politické názory.",
     fit: "Modely od NanoGPT: Cez NanoGPT beží {{nanoGptModels}} našich modelov vrátane {{nanoGptExamples}}. S rovnakým zostatkom máš {{imageModels}} modelov na obrázky, {{videoModels}} na video a {{musicModels}} na hudbu.",
     privacy:
       "Súkromie: Čety v anonymnom režime zostávajú v lokálnom úložisku prehliadača. Účet nepotrebuješ.",

@@ -245,7 +245,7 @@ export const translations: typeof enTranslations = {
       preview:
         "Bezplatný účet, až {{freeCreditsMax}} kreditov mesačne. Bez karty.",
       intro:
-        "Dostávaš náš newsletter. Aplikácia je na krok od teba: {{modelCount}} modelov od známych až po necenzurované a o tom, čo sa filtruje, rozhoduješ ty.",
+        "Dostávaš náš newsletter. Aplikácia je na krok od teba: {{modelCount}} četových modelov od známych až po necenzurované a o tom, čo sa filtruje, rozhoduješ ty.",
       guestTitle: "Bez účtu: {{freeCreditsGuest}} kreditov mesačne",
       guestBody: "Stačí na ochutnávku pár modelov.",
       accountTitle: "Bezplatný účet: {{freeCreditsSignedIn}} kreditov mesačne",

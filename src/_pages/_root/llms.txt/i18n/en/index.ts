@@ -125,7 +125,7 @@ export const translations = {
       "{{lab}}, {{tier}}, {{context}} tokens context, about {{credits}} credits per message",
     legacyHeading: "Older chat models, still available",
     legacySuccessor: "replaced by {{successor}}",
-    mediaHeading: "Media models",
+    mediaHeading: "Media catalog and voice presets",
     mediaLine: "{{lab}}, {{type}}",
     mediaTypes: {
       image: "image generation",

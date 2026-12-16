@@ -494,6 +494,7 @@ export const videoGenModelDefinitions: Record<
   },
 
   [VideoGenModelId.KLING_V2_5_TURBO_I2V]: {
+    catalogModelId: VideoGenModelId.KLING_V2_5_TURBO_T2V,
     name: "Kling V2.5 Turbo I2V",
     commercialUse: commercialUse.allowed(CommercialUseReason.PROVIDER_TERMS),
     by: "klingai",
@@ -630,6 +631,7 @@ export const videoGenModelDefinitions: Record<
   },
 
   [VideoGenModelId.KLING_V2_1_MASTER_I2V]: {
+    catalogModelId: VideoGenModelId.KLING_V2_1_MASTER_T2V,
     name: "Kling V2.1 Master I2V",
     commercialUse: commercialUse.allowed(CommercialUseReason.PROVIDER_TERMS),
     by: "klingai",
@@ -895,6 +897,7 @@ export const videoGenModelDefinitions: Record<
   },
 
   [VideoGenModelId.HAILUO_2_3_I2V]: {
+    catalogModelId: VideoGenModelId.HAILUO_2_3_T2V,
     name: "Hailuo 2.3 I2V",
     commercialUse: commercialUse.unclear(CommercialUseReason.TERMS_UNCONFIRMED),
     by: "minimax",
@@ -1319,6 +1322,7 @@ export const videoGenModelDefinitions: Record<
   },
 
   [VideoGenModelId.GROK_I2V]: {
+    catalogModelId: VideoGenModelId.GROK_T2V,
     name: "Grok I2V",
     commercialUse: commercialUse.unclear(CommercialUseReason.TERMS_UNCONFIRMED),
     by: "xai",
@@ -3225,6 +3229,7 @@ export const videoGenModelDefinitions: Record<
   },
 
   [VideoGenModelId.SEEDANCE_2_5_UNCENSORED]: {
+    catalogModelId: VideoGenModelId.SEEDANCE_2_5,
     // AI/ML API publishes no machine-readable price: the rates below are
     // hand-kept, so the price updater must not auto-disable the model.
     enabledWithoutPrice: true,
@@ -3299,6 +3304,7 @@ export const videoGenModelDefinitions: Record<
   },
 
   [VideoGenModelId.SEEDANCE_2_5_FLASH_UNCENSORED]: {
+    catalogModelId: VideoGenModelId.SEEDANCE_2_5_FLASH,
     // Hand-kept price (see SEEDANCE_2_5_UNCENSORED).
     enabledWithoutPrice: true,
     name: "Seedance 2.5 Flash Uncensored",

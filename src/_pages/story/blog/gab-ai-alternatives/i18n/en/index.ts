@@ -77,7 +77,7 @@ export const translations = {
     intro:
       "Choose from {{modelCount}} chat models in the same conversation and one balance. You pick the model per message, so you can put two outlooks side by side.",
     models:
-      "{{totalModels}} current catalog entries: {{modelCount}} for chat ({{uncensored}} uncensored, {{mainstream}} mainstream, {{open}} open) and {{mediaCount}} options for images, video, music and speech. {{ownModel}} is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
+      "The current catalog has {{totalModels}} models: {{modelCount}} for chat ({{uncensored}} uncensored, {{mainstream}} mainstream, {{open}} open) and {{mediaCount}} for image and video generation, music, speech synthesis and transcription. {{ownModel}} is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
     arya: "Arya is here too ({{gabAiExamples}}). Ask Arya, then ask UncensoredLM or an abliterated GLM build the same question in the same thread.",
     aryaOff:
       "Abliterated GLM, DeepSeek and Kimi builds next to Claude, GPT and Gemini. Ask the same question twice and compare.",

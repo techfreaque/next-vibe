@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
     intro:
       "{{modelCount}} model chat dalam satu chat dan satu saldo. Anda memilih tingkat filter per pesan.",
     models:
-      "Katalog saat ini memuat {{totalModels}} pilihan: {{modelCount}} untuk chat ({{uncensored}} tanpa sensor, {{mainstream}} arus utama, dan {{open}} terbuka) serta {{mediaCount}} pilihan untuk gambar, video, musik, dan suara. Ganti di tengah chat. {{ownModel}} dilatih dengan buku dan dokumen yang dilarang di internet arus utama, sehingga menghasilkan model dengan pandangan politik yang berlawanan.",
+      "Katalog saat ini memuat {{totalModels}} model: {{modelCount}} untuk chat ({{uncensored}} tanpa sensor, {{mainstream}} arus utama, dan {{open}} terbuka) serta {{mediaCount}} untuk gambar, video, musik, sintesis suara, dan transkripsi. Ganti di tengah chat. {{ownModel}} dilatih dengan buku dan dokumen yang dilarang di internet arus utama, sehingga menghasilkan model dengan pandangan politik yang berlawanan.",
     venice:
       "Venice di dalamnya: {{veniceModels}} model kami berjalan lewat Venice, termasuk {{veniceExamples}}. Model yang sama, satu akun bersama yang lainnya.",
     privacy:

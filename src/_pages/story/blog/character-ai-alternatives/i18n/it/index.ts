@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Inizia una scena nel browser o crea un personaggio ricorrente come skill.",
     models:
-      "{{totalModels}} opzioni nel catalogo attuale: {{modelCount}} per la chat ({{uncensored}} senza censura, {{mainstream}} mainstream e {{open}} aperti) e {{mediaCount}} opzioni per immagini, video, musica e voce. Puoi cambiare modello durante la scena.",
+      "Il catalogo attuale conta {{totalModels}} modelli: {{modelCount}} per la chat ({{uncensored}} senza censura, {{mainstream}} mainstream e {{open}} aperti) e {{mediaCount}} per immagini, video, musica, sintesi vocale e trascrizione. Puoi cambiare modello durante la scena.",
     characters:
       "La skill Gioco di ruolo aiuta il modello a restare nel personaggio. Sfoglia le skill pubblicate oppure creane una con l’editor o lo Skill Creator.",
     consent:

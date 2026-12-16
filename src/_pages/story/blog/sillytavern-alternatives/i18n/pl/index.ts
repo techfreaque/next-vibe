@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Otwórz przeglądarkę na dowolnym urządzeniu, także na iPhonie. {{modelCount}} modeli do czatu jest już podłączonych, więc nie wklejasz żadnego klucza API.",
     models:
-      "W aktualnym katalogu jest {{totalModels}} pozycji: {{modelCount}} do czatu ({{uncensored}} bez cenzury, {{mainstream}} głównego nurtu i {{open}} otwartych) oraz {{mediaCount}} opcji do obrazów, wideo, muzyki i mowy. {{ownModel}} jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie. Efekt to model z przeciwnymi poglądami politycznymi.",
+      "W aktualnym katalogu jest {{totalModels}} modeli: {{modelCount}} do czatu ({{uncensored}} bez cenzury, {{mainstream}} głównego nurtu i {{open}} otwartych) oraz {{mediaCount}} do generowania obrazów, wideo i muzyki, syntezy mowy i transkrypcji. {{ownModel}} jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie. Efekt to model z przeciwnymi poglądami politycznymi.",
     fit: "Postacie: skill do roleplayu albo własna postać jako skill. Pamięć trzyma fakty między czatami, a {{imageModels}} modeli obrazowych zilustruje scenę w tym samym wątku.",
     privacy:
       "Prywatność: czaty incognito zostają w pamięci lokalnej twojej przeglądarki, bez konta.",

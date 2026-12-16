@@ -525,6 +525,8 @@ export type UncensoredModelMethod =
  * Provider-specific details (id, apiProvider, costs) live in `providers`.
  */
 export interface ModelDefinition {
+  /** Canonical model ID when this entry is a route or preset for another model. */
+  catalogModelId?: string;
   name: string;
   by: ModelProviderId;
   description: AgentTranslationKey;

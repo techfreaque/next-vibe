@@ -3,7 +3,12 @@ import {
   baseSpeechLanguage,
   elevenTtsLanguages,
 } from "../shared/speech-language";
-import { ttsModelDefinitions, TtsModelId, type TtsModelOption } from "./models";
+import {
+  ttsFamily,
+  ttsModelDefinitions,
+  TtsModelId,
+  type TtsModelOption,
+} from "./models";
 
 const ELEVEN_LANGUAGES = new Set(elevenTtsLanguages);
 const INWORLD_LANGUAGES = new Set([
@@ -175,12 +180,6 @@ function languageRoute(
       (provider) => provider.apiProvider !== ApiProvider.UNBOTTLED,
     ) ?? model
   );
-}
-
-/** The model part of a gateway route ("model:voice"). */
-function ttsFamily(providerModel: string): string {
-  const separator = providerModel.indexOf(":");
-  return separator === -1 ? providerModel : providerModel.slice(0, separator);
 }
 
 /**

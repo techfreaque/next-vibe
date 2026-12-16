@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
     intro:
       "{{modelCount}} modeli do czatu w jednym czacie i na jednym saldzie. Poziom filtra wybierasz przy każdej wiadomości.",
     models:
-      "W aktualnym katalogu jest {{totalModels}} pozycji: {{modelCount}} do czatu ({{uncensored}} bez cenzury, {{mainstream}} głównego nurtu i {{open}} otwartych) oraz {{mediaCount}} opcji do obrazów, wideo, muzyki i mowy. {{ownModel}} jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie, dzięki czemu ma poglądy polityczne pod prąd.",
+      "W aktualnym katalogu jest {{totalModels}} modeli: {{modelCount}} do czatu ({{uncensored}} bez cenzury, {{mainstream}} głównego nurtu i {{open}} otwartych) oraz {{mediaCount}} do generowania obrazów, wideo i muzyki, syntezy mowy i transkrypcji. {{ownModel}} jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie, dzięki czemu ma poglądy polityczne pod prąd.",
     switch:
       "Zmieniaj model w trakcie rozmowy. Zapytaj model bez cenzury, a potem sprawdź odpowiedź w modelu mainstreamowym.",
     privacy:

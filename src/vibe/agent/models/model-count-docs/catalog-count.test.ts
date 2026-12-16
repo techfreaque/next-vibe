@@ -6,8 +6,18 @@ import { listModelFacts } from "@/_pages/models/_shared/model-facts";
 import { listMediaFacts } from "@/_pages/models/_shared/model-media-facts";
 import { getProjectRoot } from "@/env/paths";
 
-import { getModelCatalogCounts, type ModelCatalogScope } from "../all-models";
+import {
+  getTtsEngineId,
+  ttsModelDefinitions,
+  TtsModelId,
+} from "../../text-to-speech/models";
+import {
+  allModelDefinitions,
+  getModelCatalogCounts,
+  type ModelCatalogScope,
+} from "../all-models";
 import { formatModelCountClaim } from "../model-count-claim";
+import type { ModelDefinition } from "../models";
 import {
   getCatalogChatModelCount,
   PRODUCTION_CATALOG_AVAILABILITY,
@@ -57,6 +67,32 @@ describe("model count claim", () => {
 });
 
 describe("model catalog counts", () => {
+  it("counts voices, performance presets and route aliases under the same engine", () => {
+    const engine = (id: TtsModelId): string | undefined =>
+      getTtsEngineId(ttsModelDefinitions[id]);
+    expect(engine(TtsModelId.GEMINI_ZEPHYR)).toBe(
+      "google/gemini-3.8-flash-lite-tts",
+    );
+    expect(engine(TtsModelId.GEMINI_PUCK)).toBe(
+      engine(TtsModelId.GEMINI_ZEPHYR),
+    );
+    expect(engine(TtsModelId.VOXTRAL_PAUL_SAD)).toBe(
+      engine(TtsModelId.VOXTRAL_PAUL),
+    );
+    expect(engine(TtsModelId.KOKORO_AOEDE)).toBe(
+      engine(TtsModelId.KOKORO_BELLA),
+    );
+    expect(engine(TtsModelId.OPENAI_NOVA)).toBe(
+      engine(TtsModelId.OPENAI_ALLOY),
+    );
+    expect(engine(TtsModelId.OPENAI_MINI_ALLOY)).not.toBe(
+      engine(TtsModelId.OPENAI_ALLOY),
+    );
+    expect(engine(TtsModelId.ELEVENLABS_RACHEL)).not.toBe(
+      engine(TtsModelId.ELEVENLABS_RACHEL_TURBO),
+    );
+  });
+
   const scopes: ModelCatalogScope[] = ["all", "current"];
   for (const scope of scopes) {
     it(`reconciles all model types and chat tiers in the ${scope} catalog`, () => {
@@ -71,25 +107,44 @@ describe("model catalog counts", () => {
       const { mainstream, open, uncensored } = counts.chat.tiers;
       expect(counts.chat.total).toBe(mainstream + open + uncensored);
       expect(counts.chat.total).toBe(chat.length);
-      expect(counts.media.image).toBe(
-        media.filter((model) => model.type === "image").length,
+      const definitions = new Map<string, ModelDefinition>(
+        allModelDefinitions.flatMap((definition) =>
+          definition.providers.map(({ id }) => [id, definition] as const),
+        ),
       );
-      expect(counts.media.video).toBe(
-        media.filter((model) => model.type === "video").length,
-      );
-      expect(counts.media.music).toBe(
-        media.filter((model) => model.type === "audio").length,
-      );
-      expect(counts.media.textToSpeech).toBe(
-        media.filter((model) => model.type === "tts").length,
-      );
-      expect(counts.media.speechToText).toBe(
-        media.filter((model) => model.type === "stt").length,
-      );
+      const distinct = (type: (typeof media)[number]["type"]): number =>
+        new Set(
+          media
+            .filter((model) => model.type === type)
+            .map(({ modelId }) => {
+              const definition = definitions.get(modelId);
+              expect(definition).toBeDefined();
+              return (
+                (type === "tts" && definition
+                  ? getTtsEngineId(definition)
+                  : undefined) ??
+                definition?.catalogModelId ??
+                modelId
+              );
+            }),
+        ).size;
+      expect(counts.media.image).toBe(distinct("image"));
+      expect(counts.media.video).toBe(distinct("video"));
+      expect(counts.media.music).toBe(distinct("audio"));
+      expect(counts.media.textToSpeech).toBe(distinct("tts"));
+      expect(counts.media.speechToText).toBe(distinct("stt"));
       expect(counts.media.speech).toBe(
         counts.media.textToSpeech + counts.media.speechToText,
       );
-      expect(counts.media.total).toBe(media.length);
+      expect(counts.media.total).toBe(
+        counts.media.image +
+          counts.media.video +
+          counts.media.music +
+          counts.media.speech,
+      );
+      expect(counts.media.textToSpeech).toBeLessThan(
+        media.filter((model) => model.type === "tts").length,
+      );
       expect(counts.total).toBe(counts.chat.total + counts.media.total);
     });
   }

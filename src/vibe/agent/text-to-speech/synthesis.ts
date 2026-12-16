@@ -49,6 +49,7 @@ import type { TextToSpeechT } from "./i18n";
 import { supportsTtsLanguage, supportsTtsPortugueseVariant } from "./language";
 import {
   getBestTtsModel,
+  OPENAI_TTS_ENGINE_ID,
   type TtsModelOption,
   ttsModelOptions,
   type VoiceModelSelection,
@@ -812,7 +813,7 @@ export class TtsSynthesis {
 
   /**
    * `providerModel` is the voice name (e.g. "nova", "alloy").
-   * The OpenAI TTS model ("tts-1") is the same for all voices and hardcoded.
+   * The direct OpenAI route uses the same engine for every voice.
    */
   private static async callOpenAITTS(
     text: string,
@@ -848,7 +849,7 @@ export class TtsSynthesis {
         },
         body: JSON.stringify({
           // eslint-disable-next-line i18next/no-literal-string
-          model: "tts-1",
+          model: OPENAI_TTS_ENGINE_ID,
           input: text,
           voice: providerModel,
           response_format: output.format,

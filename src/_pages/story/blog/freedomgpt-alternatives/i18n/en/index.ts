@@ -77,7 +77,7 @@ export const translations = {
     intro:
       "Choose from {{modelCount}} chat models in the same conversation and one balance. You pick the model per message, and every model has its own page.",
     models:
-      "{{totalModels}} current catalog entries: {{modelCount}} for chat ({{uncensored}} uncensored, {{mainstream}} mainstream, {{open}} open) and {{mediaCount}} options for images, video, music and speech. {{ownModel}} is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
+      "The current catalog has {{totalModels}} models: {{modelCount}} for chat ({{uncensored}} uncensored, {{mainstream}} mainstream, {{open}} open) and {{mediaCount}} for image and video generation, music, speech synthesis and transcription. {{ownModel}} is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
     liberty:
       "FreedomGPT's own Liberty is here too ({{freedomGptExamples}}), next to abliterated GLM, DeepSeek and Kimi builds. Compare its answer with another model in the same thread.",
     libertyOff:

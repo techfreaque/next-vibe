@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
     intro:
       "{{modelCount}} model chat dalam satu chat dan satu saldo. Anda memilih model per pesan, dan setiap model punya halamannya sendiri.",
     models:
-      "Katalog saat ini memuat {{totalModels}} pilihan: {{modelCount}} untuk chat ({{uncensored}} tanpa sensor, {{mainstream}} arus utama, dan {{open}} terbuka) serta {{mediaCount}} pilihan untuk gambar, video, musik, dan suara. {{ownModel}} dilatih dengan buku dan dokumen yang dilarang di internet mainstream, sehingga menghasilkan model dengan opini politik yang berlawanan.",
+      "Katalog saat ini memuat {{totalModels}} model: {{modelCount}} untuk chat ({{uncensored}} tanpa sensor, {{mainstream}} arus utama, dan {{open}} terbuka) serta {{mediaCount}} untuk gambar, video, musik, sintesis suara, dan transkripsi. {{ownModel}} dilatih dengan buku dan dokumen yang dilarang di internet mainstream, sehingga menghasilkan model dengan opini politik yang berlawanan.",
     liberty:
       "Liberty milik FreedomGPT juga ada di sini ({{freedomGptExamples}}), berdampingan dengan versi abliterated GLM, DeepSeek, dan Kimi. Bandingkan jawabannya dengan model lain di thread yang sama.",
     libertyOff:

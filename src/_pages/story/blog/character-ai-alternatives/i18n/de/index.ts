@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Beginne eine Szene im Browser oder lege eine Figur als wiederverwendbaren Skill an.",
     models:
-      "{{totalModels}} aktuelle Katalogeinträge: {{modelCount}} für den Chat ({{uncensored}} unzensierte, {{mainstream}} Mainstream-Modelle und {{open}} offene) und {{mediaCount}} Optionen für Bilder, Video, Musik und Sprache. Der Wechsel klappt mitten in der Szene.",
+      "Im aktuellen Katalog stehen {{totalModels}} Modelle: {{modelCount}} für den Chat ({{uncensored}} unzensierte, {{mainstream}} Mainstream-Modelle und {{open}} offene) und {{mediaCount}} für Bilder, Videos, Musik, Sprachsynthese und Transkription. Der Wechsel klappt mitten in der Szene.",
     characters:
       "Der Rollenspiel-Skill hilft dem Modell, in seiner Rolle zu bleiben. Du kannst veröffentlichte Skills nutzen oder mit dem Editor und dem Skill Creator eigene Figuren erstellen.",
     consent:

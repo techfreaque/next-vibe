@@ -63,7 +63,7 @@ export const translations = {
     intro:
       "Start a new scene in the browser or build a recurring character as a skill.",
     models:
-      "{{totalModels}} current catalog entries: {{modelCount}} for chat ({{uncensored}} uncensored, {{mainstream}} mainstream, {{open}} open) and {{mediaCount}} options for images, video, music and speech. You can change the model mid-scene.",
+      "The current catalog has {{totalModels}} models: {{modelCount}} for chat ({{uncensored}} uncensored, {{mainstream}} mainstream, {{open}} open) and {{mediaCount}} for image and video generation, music, speech synthesis and transcription. You can change the model mid-scene.",
     characters:
       "The Roleplay skill helps the model stay in character. Browse published skills, build a character in the editor or write one with the Skill Creator.",
     consent:

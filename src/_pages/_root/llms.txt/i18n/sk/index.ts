@@ -129,7 +129,7 @@ export const translations: typeof enTranslations = {
       "{{lab}}, {{tier}}. Kontext v tokenoch: {{context}}. Približná cena za správu v kreditoch: {{credits}}",
     legacyHeading: "Staršie četové modely, ktoré sú stále k dispozícii",
     legacySuccessor: "nástupnícky model: {{successor}}",
-    mediaHeading: "Multimediálne modely",
+    mediaHeading: "Katalóg multimédií a prednastavené hlasy",
     mediaLine: "{{lab}}, {{type}}",
     mediaTypes: {
       image: "generovanie obrázkov",
