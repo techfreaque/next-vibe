@@ -177,6 +177,15 @@ describe("providerErrorTranslationKey", () => {
     expect(providerErrorTranslationKey("Request took 546 ms")).toBeNull();
   });
 
+  it("offers another model when UncensoredAI rejects its API key with HTTP 400", () => {
+    expect(
+      providerErrorTranslationKey(
+        'Invalid or inactive API key HTTP 400 {"error":{"message":"Invalid or inactive API key","type":"invalid_request_error","code":"api_error"}}',
+        400,
+      ),
+    ).toBe("errors.modelUnavailable");
+  });
+
   it("offers another model when NanoGPT retires a route", () => {
     expect(
       providerErrorTranslationKey(
