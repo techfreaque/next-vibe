@@ -63,6 +63,8 @@ export const translations: typeof enTranslations = {
     errors: {
       isDirectory:
         "{{path}} एक फ़ोल्डर है। cortex-list से उसकी फ़ाइलें देखें, फिर उनमें से कोई एक पढ़ें।",
+      pathEncoding:
+        "cortex-list से फ़ाइल का पाथ कॉपी करें। स्पेस वैसे ही रखें और %20 जैसे URL कोड इस्तेमाल न करें।",
       validation: { title: "गलत इनपुट", description: "पाथ जाँचें" },
       network: { title: "ऑफ़लाइन", description: "सर्वर तक नहीं पहुँच पा रहे" },
       unauthorized: { title: "लॉग इन नहीं हैं", description: "पहले लॉग इन करें" },

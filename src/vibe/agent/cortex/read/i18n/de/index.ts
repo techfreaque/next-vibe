@@ -63,6 +63,8 @@ export const translations: typeof enTranslations = {
     errors: {
       isDirectory:
         "{{path}} ist ein Ordner. Zeig seine Dateien mit cortex-list an und lies dann eine davon.",
+      pathEncoding:
+        "Kopiere den Dateipfad aus cortex-list. Übernimm Leerzeichen direkt und verwende keine URL-Codierung wie %20.",
       validation: { title: "Ungültige Eingabe", description: "Pfad prüfen" },
       network: { title: "Offline", description: "Server nicht erreichbar" },
       unauthorized: { title: "Nicht eingeloggt", description: "Erst anmelden" },

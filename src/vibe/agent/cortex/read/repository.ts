@@ -252,7 +252,10 @@ export class CortexReadRepository {
         pathError,
       });
       return fail({
-        message: t("get.errors.validation.title"),
+        message:
+          pathError === "sql-like-wildcard"
+            ? t("get.errors.pathEncoding")
+            : t("get.errors.validation.title"),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }

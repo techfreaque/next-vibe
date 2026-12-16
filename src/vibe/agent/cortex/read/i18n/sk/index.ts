@@ -65,6 +65,8 @@ export const translations: typeof enTranslations = {
     errors: {
       isDirectory:
         "{{path}} je priečinok. Zobraz jeho súbory cez cortex-list a potom si jeden prečítaj.",
+      pathEncoding:
+        "Skopírujte cestu k súboru z cortex-list. Zachovajte medzery a nepoužívajte kódy URL ako %20.",
       validation: { title: "Neplatný vstup", description: "Skontroluj cestu." },
       network: { title: "Offline", description: "So serverom sa nedá spojiť" },
       unauthorized: {

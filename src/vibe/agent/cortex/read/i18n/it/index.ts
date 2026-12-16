@@ -65,6 +65,8 @@ export const translations: typeof enTranslations = {
     errors: {
       isDirectory:
         "{{path}} è una cartella. Elenca i suoi file con cortex-list, poi leggine uno.",
+      pathEncoding:
+        "Copia il percorso del file da cortex-list. Mantieni gli spazi ed evita i codici URL come %20.",
       validation: {
         title: "Bad Input",
         description: "Controllare il percorso",

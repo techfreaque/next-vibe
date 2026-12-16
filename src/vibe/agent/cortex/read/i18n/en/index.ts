@@ -62,6 +62,8 @@ export const translations = {
     errors: {
       isDirectory:
         "{{path}} is a folder. List its files with cortex-list, then read one of them.",
+      pathEncoding:
+        "Copy the file path from cortex-list. Use spaces as written and leave out URL escapes such as %20.",
       validation: { title: "Bad Input", description: "Check the path" },
       network: { title: "Offline", description: "Can't reach server" },
       unauthorized: { title: "Not Logged In", description: "Log in first" },

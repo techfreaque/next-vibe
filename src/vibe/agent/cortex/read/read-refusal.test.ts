@@ -53,7 +53,13 @@ it("reports the rejected path class or directory lookup without storing the path
   const info = spyOn(logger, "info").mockImplementation(() => undefined);
   const { t } = scopedTranslation.scopedT(defaultLocale);
   try {
-    for (const path of [rejected, directory]) {
+    for (const { path, message } of [
+      { path: rejected, message: t("get.errors.pathEncoding") },
+      {
+        path: directory,
+        message: t("get.errors.isDirectory", { path: directory }),
+      },
+    ]) {
       expect(
         await CortexReadRepository.readFile({
           user,
@@ -66,6 +72,7 @@ it("reports the rejected path class or directory lookup without storing the path
       ).toMatchObject({
         success: false,
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        message,
       });
     }
 
@@ -80,17 +87,6 @@ it("reports the rejected path class or directory lookup without storing the path
     expect(info).toHaveBeenCalledWith(
       OperationalOutcome.CORTEX_READ_DIRECTORY_REFUSED,
       { endpoint: "cortex-read" },
-    );
-    const folderRead = await CortexReadRepository.readFile({
-      user,
-      userId: user.id,
-      path: directory,
-      locale: defaultLocale,
-      logger,
-      t,
-    });
-    expect(folderRead.success ? null : folderRead.message).toBe(
-      t("get.errors.isDirectory", { path: directory }),
     );
   } finally {
     getNode.mockRestore();
