@@ -101,6 +101,7 @@ function observeTextReplacements(): TextReplacementObserver {
   const removals = new WeakMap<Node, { parent: Node; shape: string }>();
   const pendingInsertions = new WeakMap<Node, MutationRecord>();
   const pendingRemovals = new WeakMap<Node, MutationRecord>();
+  const removalSlots = new WeakMap<Node, MutationRecord>();
   const observedRoots = new WeakSet<Node>();
 
   function observeSubtreeShadowRoots(root: ParentNode): void {
@@ -128,6 +129,7 @@ function observeTextReplacements(): TextReplacementObserver {
       const { target } = mutation;
       for (const added of mutation.addedNodes) {
         removals.delete(added);
+        removalSlots.delete(added);
         if (added instanceof Element) {
           observeSubtreeShadowRoots(added);
         }
@@ -184,6 +186,9 @@ function observeTextReplacements(): TextReplacementObserver {
             replacements.set(text, { parent: target, replacement: earlier });
           } else {
             pendingRemovals.set(target, mutation);
+            if (text.nodeType === Node.TEXT_NODE) {
+              removalSlots.set(text, mutation);
+            }
           }
         }
       } else if (
@@ -230,12 +235,15 @@ function observeTextReplacements(): TextReplacementObserver {
       return removal?.parent === parent ? removal.shape : "observer-no-removal";
     },
     findRemovalSuccessor: (parent, text) => {
-      // findReplacement has already consumed queued records. A different
-      // child mutation invalidates this exact removal slot.
-      const removal = pendingRemovals.get(parent);
-      return removal?.removedNodes[0] === text &&
-        removal.nextSibling?.parentNode === parent
-        ? removal.nextSibling
+      // An unrelated child update can follow the removal before React uses
+      // the old reference. Preserve its slot only if the original neighbors
+      // still touch, or its original successor is still the first child.
+      const removal = removalSlots.get(text);
+      const successor = removal?.nextSibling;
+      return removal?.target === parent &&
+        successor?.parentNode === parent &&
+        successor.previousSibling === removal.previousSibling
+        ? successor
         : null;
     },
     findReplacement: (parent, text) => {

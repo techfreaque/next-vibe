@@ -447,6 +447,32 @@ it("keeps uncertain summary details and repairs a verified replacement across ob
       uncertainCount: 1,
     });
 
+    const translatedRow = document.createElement("div");
+    const leftWord = document.createElement("font");
+    const rightWord = document.createElement("font");
+    leftWord.style.verticalAlign = "inherit";
+    rightWord.style.verticalAlign = "inherit";
+    const originalWord = document.createTextNode("Original");
+    translatedRow.append(leftWord, originalWord, rightWord);
+    document.body.append(translatedRow);
+    translatedRow.removeChild(originalWord);
+    await Promise.resolve();
+    const unrelatedChild = document.createElement("span");
+    translatedRow.append(unrelatedChild);
+    const reactChild = document.createElement("strong");
+    translatedRow.insertBefore(reactChild, originalWord);
+    expect([...translatedRow.childNodes]).toEqual([
+      leftWord,
+      reactChild,
+      rightWord,
+      unrelatedChild,
+    ]);
+    jest.advanceTimersByTime(30_000);
+    expect(events.at(-1)).toMatchObject({
+      operations: "insertBefore:insertedBeforeRemovalSuccessor=1",
+      uncertainCount: 1,
+    });
+
     const changedButton = document.createElement("button");
     const changedLabel = document.createTextNode("Old");
     const changedSibling = document.createElement("span");
