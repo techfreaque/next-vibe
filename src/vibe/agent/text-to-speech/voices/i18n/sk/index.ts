@@ -27,12 +27,18 @@ export const translations: typeof enTranslations = {
     title: "Naklonovať hlas",
     titleShort: "Naklonovať hlas",
     description:
-      "Ulož si hlas z nahrávky dlhej 5 až 90 sekúnd. Súhlas musí raz potvrdiť človek, AI to za neho urobiť nemôže.",
+      "Ulož si hlas z nahrávky dlhej 5 až 90 sekúnd (nahranie alebo príloha z chatu/cesta v Cortexe). Súhlas musí raz potvrdiť človek, AI to za neho urobiť nemôže.",
     fields: {
       name: {
         label: "Názov hlasu",
         description: "Pod týmto názvom uvidíš hlas vo svojich zoznamoch.",
         placeholder: "Môj rozprávačský hlas",
+      },
+      fileUrl: {
+        label: "Cesta alebo URL zvukového súboru",
+        description:
+          "URL prílohy z chatu alebo cesta v Cortexe (/uploads/..., /gens/..., /documents/...). 5 až 90 sekúnd, MP3, WAV, M4A, OGG, WebM alebo FLAC, najviac 10 MB.",
+        placeholder: "/uploads/audio/clip.mp3",
       },
       fileUpload: {
         title: "Referenčná nahrávka",
@@ -60,7 +66,15 @@ export const translations: typeof enTranslations = {
     },
     response: {
       id: "ID hlasu",
+      customVoiceId: "ID vlastného hlasu",
       name: "Názov hlasu",
+      sampleSeconds: "Dĺžka nahrávky (sekundy)",
+      consentRequired: "Vyžaduje sa súhlas",
+      consentUrl: "URL hlasového štúdia",
+      message: "Správa",
+      pendingName: "Čakajúci názov hlasu",
+      pendingFileUrl: "Čakajúci zvukový súbor",
+      pendingTranscript: "Čakajúci prepis",
     },
     success: {
       title: "Hlas uložený",
@@ -154,6 +168,11 @@ export const translations: typeof enTranslations = {
     title: "Pred tvojím prvým hlasom",
     text: "Tento hlas je môj alebo mi osoba, ktorej patrí, dala výslovné povolenie ho naklonovať. Nepoužijem ho na to, aby som sa za niekoho vydával, niekoho klamal alebo obťažoval. unbottled.ai uloží toto potvrdenie spolu s časom, mojím účtom a IP adresou a môže zablokovať hlasy, ktoré sa zneužívajú.",
     accept: "Potvrdzujem",
+    confirmAndClone: "Potvrdiť a naklonovať hlas",
+    cloneNow: "Naklonovať hlas",
+    readyTitle: "Pripravené na klonovanie hlasu",
+    aiMessage:
+      "Súhlas s klonovaním hlasu sa vyžaduje raz a musí ho potvrdiť používateľ. V chate sa teraz zobrazila karta súhlasu, aby mohol jedným kliknutím potvrdiť a klonovanie sa hneď dokončí. Nikdy nepotvrdzuj súhlas za používateľa a nehovor mu, aby súbor stiahol a znova nahral. Hlasy môže spravovať aj na {{url}}.",
   },
 
   errors: {
@@ -195,7 +214,10 @@ export const translations: typeof enTranslations = {
     },
     consentRequired:
       "Najprv potvrď súhlas: hlas je tvoj alebo máš povolenie človeka, ktorý hovorí.",
+    consentRequiredWithLink:
+      "Pred klonovaním hlasu cez CLI alebo MCP potvrď raz súhlas s klonovaním hlasu na {{url}}.",
     fileMissing: "Vyber zvukovú nahrávku.",
+    fileNotFound: "Zvukový súbor sa nenašiel alebo nie je dostupný.",
     fileTooLarge: "Nahrávka má viac ako 10 MB.",
     fileTooSmall: "Súbor je príliš malý na to, aby obsahoval hlas.",
     unsupportedType:
@@ -221,6 +243,7 @@ export const translations: typeof enTranslations = {
     emptyHint:
       "Nahraj 10 až 30 sekúnd, v ktorých hovorí jeden človek. Potom môže tým hlasom zaznieť akýkoľvek text.",
     addVoice: "Pridať hlas",
+    cloneThisVoice: "Naklonovať tento hlas",
     measuring: "Meriam nahrávku",
     duration: "{{seconds}} s",
     durationUnknown: "Dĺžku sa nepodarilo zistiť. Použi MP3 alebo WAV.",

@@ -55372,16 +55372,12 @@ const chunk5: EndpointMeta[] = [
     toolName: "voice-upload",
     method: "POST",
     path: ["vibe", "agent", "text-to-speech", "voices"],
-    allowedRoles: [
-      "enums.userRole.customer",
-      "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
-    ],
+    allowedRoles: ["enums.userRole.customer", "enums.userRole.admin"],
     aliases: [],
     title: "आवाज़ क्लोन करें",
     titleShort: "आवाज़ क्लोन करें",
     description:
-      "5 से 90 सेकंड की ऑडियो क्लिप से आवाज़ सेव करें। सहमति एक बार किसी इंसान को ही देनी होगी, AI यह उनकी जगह नहीं कर सकता।",
+      "5 से 90 सेकंड की ऑडियो क्लिप (अपलोड या चैट अटैचमेंट/Cortex पथ) से आवाज़ सेव करें। सहमति एक बार किसी इंसान को ही देनी होगी, AI यह उनकी जगह नहीं कर सकता।",
     icon: "mic",
     category: "ai",
     subCategory: "Generation",
@@ -55398,7 +55394,10 @@ const chunk5: EndpointMeta[] = [
       responses: {
         default: {
           id: "7b1f3c2e-4d5a-4e6f-8a9b-0c1d2e3f4a5b",
+          customVoiceId: "7b1f3c2e-4d5a-4e6f-8a9b-0c1d2e3f4a5b",
           voiceName: "My narrator voice",
+          sampleSecondsMeasured: 18.4,
+          consentRequired: false,
         },
       },
     },

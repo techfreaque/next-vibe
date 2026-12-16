@@ -55474,16 +55474,12 @@ const chunk5: EndpointMeta[] = [
     toolName: "voice-upload",
     method: "POST",
     path: ["vibe", "agent", "text-to-speech", "voices"],
-    allowedRoles: [
-      "enums.userRole.customer",
-      "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
-    ],
+    allowedRoles: ["enums.userRole.customer", "enums.userRole.admin"],
     aliases: [],
     title: "Stimme klonen",
     titleShort: "Stimme klonen",
     description:
-      "Speichere eine Stimme aus einem Audioclip von 5 bis 90 Sekunden. Die Einwilligung bestätigt einmalig ein Mensch, keine KI.",
+      "Speichere eine Stimme aus einem Audioclip von 5 bis 90 Sekunden (Upload oder Chat-Anhang/Cortex-Pfad). Die Einwilligung bestätigt einmalig ein Mensch, keine KI.",
     icon: "mic",
     category: "ai",
     subCategory: "Generation",
@@ -55500,7 +55496,10 @@ const chunk5: EndpointMeta[] = [
       responses: {
         default: {
           id: "7b1f3c2e-4d5a-4e6f-8a9b-0c1d2e3f4a5b",
+          customVoiceId: "7b1f3c2e-4d5a-4e6f-8a9b-0c1d2e3f4a5b",
           voiceName: "My narrator voice",
+          sampleSecondsMeasured: 18.4,
+          consentRequired: false,
         },
       },
     },

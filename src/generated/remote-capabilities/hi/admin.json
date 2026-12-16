@@ -1025879,6 +1025879,453 @@
     "credits": 0
   },
   {
+    "toolName": "voice-upload",
+    "title": "आवाज़ क्लोन करें",
+    "titleShort": "आवाज़ क्लोन करें",
+    "description": "5 से 90 सेकंड की ऑडियो क्लिप (अपलोड या चैट अटैचमेंट/Cortex पथ) से आवाज़ सेव करें। सहमति एक बार किसी इंसान को ही देनी होगी, AI यह उनकी जगह नहीं कर सकता।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "name": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "आवाज़ का नाम",
+          "description": "आपकी आवाज़ों की लिस्ट में यह इसी नाम से दिखेगी।",
+          "placeholder": "मेरी कहानी वाली आवाज़",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "fileUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "ऑडियो फ़ाइल पथ या URL",
+          "description": "चैट अटैचमेंट URL या Cortex पथ (/uploads/..., /gens/..., /documents/...)। 5 से 90 सेकंड, MP3, WAV, M4A, OGG, WebM या FLAC, ज़्यादा से ज़्यादा 10 MB।",
+          "placeholder": "/uploads/audio/clip.mp3",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "fileUpload": {
+          "schemaType": "object-optional",
+          "type": "container",
+          "title": "रेफ़रेंस क्लिप",
+          "description": "MP3, WAV, M4A, OGG, WebM या FLAC, ज़्यादा से ज़्यादा 10 MB।",
+          "layoutType": "grid",
+          "columns": 12,
+          "hiddenForPlatforms": ["ai", "mcp"],
+          "usage": {
+            "request": "data"
+          },
+          "children": {
+            "files": {
+              "type": "form_field",
+              "fieldType": "file",
+              "label": "ऑडियो क्लिप",
+              "description": "एक ही व्यक्ति साफ़ बोल रहा हो, पीछे कोई म्यूज़िक न हो। 10 से 30 सेकंड सबसे अच्छा रहता है।",
+              "accept": ".mp3,.wav,.m4a,.aac,.ogg,.opus,.webm,.flac,audio/*",
+              "columns": 12,
+              "hiddenForPlatforms": ["ai", "mcp"],
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "custom",
+                          "check": "custom",
+                          "abort": true,
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "custom",
+                                "check": "custom"
+                              },
+                              "type": "custom"
+                            },
+                            {
+                              "def": {
+                                "type": "custom",
+                                "check": "custom"
+                              },
+                              "type": "custom"
+                            }
+                          ]
+                        },
+                        "type": "custom"
+                      },
+                      "checks": [{}]
+                    },
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom",
+                        "abort": true,
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "custom",
+                              "check": "custom"
+                            },
+                            "type": "custom"
+                          },
+                          {
+                            "def": {
+                              "type": "custom",
+                              "check": "custom"
+                            },
+                            "type": "custom"
+                          }
+                        ]
+                      },
+                      "type": "custom"
+                    }
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
+            }
+          }
+        },
+        "sampleSeconds": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "क्लिप की लंबाई (सेकंड)",
+          "description": "अपलोड से पहले आपके ब्राउज़र में नापी जाती है।",
+          "columns": 6,
+          "hiddenForPlatforms": ["ai", "mcp"],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [{}, {}]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "transcript": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "क्लिप में क्या बोला गया है (वैकल्पिक)",
+          "description": "हूबहू वही शब्द लिखें। इससे क्लोन असली आवाज़ के ज़्यादा करीब लगता है।",
+          "placeholder": "क्लिप में बोले गए शब्द लिखें",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "consent": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "मैं आवाज़ की सहमति की पुष्टि करता/करती हूँ",
+          "description": "पहले अपलोड से पहले ज़रूरी: यह आवाज़ आपकी है या बोलने वाले ने आपको साफ़ इजाज़त दी है।",
+          "columns": 12,
+          "hiddenForPlatforms": ["ai", "mcp", "cron"],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "id": {
+          "type": "text",
+          "label": "Voice id",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "customVoiceId": {
+          "type": "text",
+          "label": "Custom voice id",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "voiceName": {
+          "type": "text",
+          "label": "आवाज़ का नाम",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "sampleSecondsMeasured": {
+          "type": "text",
+          "label": "क्लिप की लंबाई (सेकंड)",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "consentRequired": {
+          "type": "text",
+          "label": "सहमति ज़रूरी है",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "consentUrl": {
+          "type": "text",
+          "label": "स्पीच स्टूडियो URL",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "message": {
+          "type": "text",
+          "label": "संदेश",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pendingName": {
+          "type": "text",
+          "label": "लंबित आवाज़ का नाम",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pendingFileUrl": {
+          "type": "text",
+          "label": "लंबित ऑडियो फ़ाइल",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pendingTranscript": {
+          "type": "text",
+          "label": "लंबित ट्रांसक्रिप्ट",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["आवाज़ें", "वॉइस क्लोनिंग"],
+    "aliases": ["voice-upload"],
+    "credits": 0
+  },
+  {
     "toolName": "agent-source-usage",
     "title": "स्रोत के अनुसार इस्तेमाल",
     "titleShort": "स्रोत के अनुसार इस्तेमाल",

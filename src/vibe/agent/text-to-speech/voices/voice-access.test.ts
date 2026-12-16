@@ -135,8 +135,8 @@ describe("cloned voices are owner-only", () => {
       logger,
       t,
     );
-    if (!saved.success) {
-      throw new Error(saved.message);
+    if (!saved.success || !saved.data.id) {
+      throw new Error(saved.success ? "missing voice id" : saved.message);
     }
     voiceId = saved.data.id;
     const [row] = await db

@@ -14,10 +14,11 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { UserRole } from "next-vibe/identity/roles/enum";
+import { Platform } from "next-vibe/platforms/platforms";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
-  objectField,
+  objectOptionalField,
   requestField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
@@ -190,8 +191,10 @@ const { POST } = createEndpoint({
   category: "ai",
   subCategory: "Generation",
   tags: ["tags.voices", "tags.voiceClone"],
-  // The consent is a human decision: never an AI tool.
-  allowedRoles: [...VOICE_ROLES, UserRole.AI_TOOL_OFF] as const,
+  // AI can invoke voice-upload from a chat attachment or Cortex path, but
+  // consent stays human-only (hidden from AI/MCP and refused server-side).
+  allowedRoles: VOICE_ROLES,
+  defaultExpanded: true,
   fields: customWidgetObject({
     render: VoiceUploadWidget,
     usage: { request: "data", response: true } as const,
@@ -205,12 +208,22 @@ const { POST } = createEndpoint({
         columns: 12,
         schema: z.string().trim().min(1).max(VOICE_NAME_MAX_LENGTH),
       }),
-      fileUpload: objectField(scopedTranslation, {
+      fileUrl: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "upload.fields.fileUrl.label",
+        description: "upload.fields.fileUrl.description",
+        placeholder: "upload.fields.fileUrl.placeholder",
+        columns: 12,
+        schema: z.string().trim().min(1).optional(),
+      }),
+      fileUpload: objectOptionalField(scopedTranslation, {
         type: WidgetType.CONTAINER,
         title: "upload.fields.fileUpload.title",
         description: "upload.fields.fileUpload.description",
         layoutType: LayoutType.GRID,
         columns: 12,
+        hiddenForPlatforms: [Platform.AI, Platform.MCP],
         usage: { request: "data" },
         children: {
           files: requestField(scopedTranslation, {
@@ -220,6 +233,7 @@ const { POST } = createEndpoint({
             description: "upload.fields.files.description",
             accept: VOICE_SAMPLE_ACCEPT,
             columns: 12,
+            hiddenForPlatforms: [Platform.AI, Platform.MCP],
             schema: z
               .array(
                 z
@@ -231,8 +245,8 @@ const { POST } = createEndpoint({
                     message: "errors.unsupportedType",
                   }),
               )
-              .min(1)
-              .max(1),
+              .max(1)
+              .optional(),
           }),
         },
       }),
@@ -242,10 +256,12 @@ const { POST } = createEndpoint({
         label: "upload.fields.sampleSeconds.label",
         description: "upload.fields.sampleSeconds.description",
         columns: 6,
+        hiddenForPlatforms: [Platform.AI, Platform.MCP],
         schema: z.coerce
           .number()
           .min(VOICE_SAMPLE_MIN_SECONDS)
-          .max(VOICE_SAMPLE_MAX_SECONDS),
+          .max(VOICE_SAMPLE_MAX_SECONDS)
+          .optional(),
       }),
       transcript: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -262,17 +278,58 @@ const { POST } = createEndpoint({
         label: "upload.fields.consent.label",
         description: "upload.fields.consent.description",
         columns: 12,
+        hiddenForPlatforms: [Platform.AI, Platform.MCP, Platform.CRON],
         schema: z.boolean().optional(),
       }),
       id: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "upload.response.id",
-        schema: z.uuid(),
+        schema: z.uuid().optional(),
+      }),
+      customVoiceId: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "upload.response.customVoiceId",
+        schema: z.uuid().optional(),
       }),
       voiceName: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "upload.response.name",
-        schema: z.string(),
+        schema: z.string().optional(),
+      }),
+      sampleSecondsMeasured: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "upload.response.sampleSeconds",
+        schema: z.number().optional(),
+      }),
+      consentRequired: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "upload.response.consentRequired",
+        schema: z.boolean().optional(),
+      }),
+      consentUrl: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "upload.response.consentUrl",
+        schema: z.string().optional(),
+      }),
+      message: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "upload.response.message",
+        schema: z.string().optional(),
+      }),
+      pendingName: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "upload.response.pendingName",
+        schema: z.string().optional(),
+      }),
+      pendingFileUrl: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "upload.response.pendingFileUrl",
+        schema: z.string().optional(),
+      }),
+      pendingTranscript: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "upload.response.pendingTranscript",
+        schema: z.string().nullable().optional(),
       }),
     },
   }),
@@ -303,7 +360,10 @@ const { POST } = createEndpoint({
     responses: {
       default: {
         id: "7b1f3c2e-4d5a-4e6f-8a9b-0c1d2e3f4a5b",
+        customVoiceId: "7b1f3c2e-4d5a-4e6f-8a9b-0c1d2e3f4a5b",
         voiceName: "My narrator voice",
+        sampleSecondsMeasured: 18.4,
+        consentRequired: false,
       },
     },
   },

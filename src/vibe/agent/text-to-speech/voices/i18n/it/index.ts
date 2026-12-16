@@ -27,12 +27,18 @@ export const translations: typeof enTranslations = {
     title: "Clona una voce",
     titleShort: "Clona voce",
     description:
-      "Crea una voce da una clip audio da 5 a 90 secondi. Il consenso va confermato una volta da una persona: un'IA non può farlo al suo posto.",
+      "Crea una voce da una clip audio da 5 a 90 secondi (caricamento o allegato chat/percorso Cortex). Il consenso va confermato una volta da una persona: un'IA non può farlo al suo posto.",
     fields: {
       name: {
         label: "Nome della voce",
         description: "Il nome con cui la voce compare nei tuoi elenchi.",
         placeholder: "La mia voce narrante",
+      },
+      fileUrl: {
+        label: "Percorso o URL del file audio",
+        description:
+          "URL di un allegato della chat o percorso Cortex (/uploads/..., /gens/..., /documents/...). Da 5 a 90 secondi, MP3, WAV, M4A, OGG, WebM o FLAC, fino a 10 MB.",
+        placeholder: "/uploads/audio/clip.mp3",
       },
       fileUpload: {
         title: "Clip di riferimento",
@@ -60,7 +66,15 @@ export const translations: typeof enTranslations = {
     },
     response: {
       id: "ID voce",
+      customVoiceId: "ID voce personalizzata",
       name: "Nome della voce",
+      sampleSeconds: "Durata della clip (secondi)",
+      consentRequired: "Consenso richiesto",
+      consentUrl: "URL dello studio vocale",
+      message: "Messaggio",
+      pendingName: "Nome voce in attesa",
+      pendingFileUrl: "File audio in attesa",
+      pendingTranscript: "Trascrizione in attesa",
     },
     success: {
       title: "Voce salvata",
@@ -154,6 +168,11 @@ export const translations: typeof enTranslations = {
     title: "Prima della tua prima voce",
     text: "Questa voce è mia, oppure la persona a cui appartiene mi ha dato il permesso esplicito di clonarla. Non la userò per spacciarmi per qualcuno, ingannare o molestare nessuno. unbottled.ai salva questa conferma con l'orario, il mio account e il mio indirizzo IP, e può bloccare le voci usate in modo illecito.",
     accept: "Confermo",
+    confirmAndClone: "Conferma e clona voce",
+    cloneNow: "Clona voce",
+    readyTitle: "Pronto per clonare la voce",
+    aiMessage:
+      "Il consenso per la clonazione vocale è richiesto una volta sola e deve essere confermato dall'utente. Ora nella chat appare una scheda di consenso per confermare con un clic e completare subito la clonazione. Non provare mai ad accettare il consenso al posto dell'utente e non chiedergli di scaricare e ricaricare il file. Può anche gestire le voci su {{url}}.",
   },
 
   errors: {
@@ -195,7 +214,10 @@ export const translations: typeof enTranslations = {
     },
     consentRequired:
       "Prima conferma il consenso: la voce è tua o hai il permesso di chi parla.",
+    consentRequiredWithLink:
+      "Conferma una volta il consenso alla clonazione vocale su {{url}} prima di clonare una voce da CLI o MCP.",
     fileMissing: "Scegli una clip audio.",
+    fileNotFound: "Il file audio non è stato trovato o non è accessibile.",
     fileTooLarge: "La clip supera i 10 MB.",
     fileTooSmall: "Il file è troppo piccolo per contenere una voce.",
     unsupportedType:
@@ -223,6 +245,7 @@ export const translations: typeof enTranslations = {
     emptyHint:
       "Carica da 10 a 30 secondi di una sola persona che parla. Poi qualsiasi testo potrà essere letto con quella voce.",
     addVoice: "Aggiungi una voce",
+    cloneThisVoice: "Clona questa voce",
     measuring: "Misuro la clip",
     duration: "{{seconds}} s",
     durationUnknown: "Impossibile leggere la durata. Usa MP3 o WAV.",

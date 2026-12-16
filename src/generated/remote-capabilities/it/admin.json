@@ -1025918,6 +1025918,453 @@
     "credits": 0
   },
   {
+    "toolName": "voice-upload",
+    "title": "Clona una voce",
+    "titleShort": "Clona voce",
+    "description": "Crea una voce da una clip audio da 5 a 90 secondi (caricamento o allegato chat/percorso Cortex). Il consenso va confermato una volta da una persona: un'IA non può farlo al suo posto.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "name": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Nome della voce",
+          "description": "Il nome con cui la voce compare nei tuoi elenchi.",
+          "placeholder": "La mia voce narrante",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "fileUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Percorso o URL del file audio",
+          "description": "URL di un allegato della chat o percorso Cortex (/uploads/..., /gens/..., /documents/...). Da 5 a 90 secondi, MP3, WAV, M4A, OGG, WebM o FLAC, fino a 10 MB.",
+          "placeholder": "/uploads/audio/clip.mp3",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "fileUpload": {
+          "schemaType": "object-optional",
+          "type": "container",
+          "title": "Clip di riferimento",
+          "description": "MP3, WAV, M4A, OGG, WebM o FLAC, fino a 10 MB.",
+          "layoutType": "grid",
+          "columns": 12,
+          "hiddenForPlatforms": ["ai", "mcp"],
+          "usage": {
+            "request": "data"
+          },
+          "children": {
+            "files": {
+              "type": "form_field",
+              "fieldType": "file",
+              "label": "Clip audio",
+              "description": "Una sola persona che parla in modo chiaro, senza musica. Ideale: da 10 a 30 secondi.",
+              "accept": ".mp3,.wav,.m4a,.aac,.ogg,.opus,.webm,.flac,audio/*",
+              "columns": 12,
+              "hiddenForPlatforms": ["ai", "mcp"],
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "custom",
+                          "check": "custom",
+                          "abort": true,
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "custom",
+                                "check": "custom"
+                              },
+                              "type": "custom"
+                            },
+                            {
+                              "def": {
+                                "type": "custom",
+                                "check": "custom"
+                              },
+                              "type": "custom"
+                            }
+                          ]
+                        },
+                        "type": "custom"
+                      },
+                      "checks": [{}]
+                    },
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom",
+                        "abort": true,
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "custom",
+                              "check": "custom"
+                            },
+                            "type": "custom"
+                          },
+                          {
+                            "def": {
+                              "type": "custom",
+                              "check": "custom"
+                            },
+                            "type": "custom"
+                          }
+                        ]
+                      },
+                      "type": "custom"
+                    }
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
+            }
+          }
+        },
+        "sampleSeconds": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Durata della clip (secondi)",
+          "description": "Misurata nel tuo browser prima del caricamento.",
+          "columns": 6,
+          "hiddenForPlatforms": ["ai", "mcp"],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [{}, {}]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "transcript": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Cosa si dice nella clip (facoltativo)",
+          "description": "Le parole esatte. Il clone suonerà più fedele.",
+          "placeholder": "Scrivi le parole pronunciate nella clip",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "consent": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Confermo il consenso per la voce",
+          "description": "Obbligatorio prima del primo caricamento: la voce è tua o hai il permesso esplicito di chi parla.",
+          "columns": 12,
+          "hiddenForPlatforms": ["ai", "mcp", "cron"],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "id": {
+          "type": "text",
+          "label": "ID voce",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "customVoiceId": {
+          "type": "text",
+          "label": "ID voce personalizzata",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "voiceName": {
+          "type": "text",
+          "label": "Nome della voce",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "sampleSecondsMeasured": {
+          "type": "text",
+          "label": "Durata della clip (secondi)",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "consentRequired": {
+          "type": "text",
+          "label": "Consenso richiesto",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "consentUrl": {
+          "type": "text",
+          "label": "URL dello studio vocale",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "message": {
+          "type": "text",
+          "label": "Messaggio",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pendingName": {
+          "type": "text",
+          "label": "Nome voce in attesa",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pendingFileUrl": {
+          "type": "text",
+          "label": "File audio in attesa",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pendingTranscript": {
+          "type": "text",
+          "label": "Trascrizione in attesa",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Voci", "Clonazione vocale"],
+    "aliases": ["voice-upload"],
+    "credits": 0
+  },
+  {
     "toolName": "agent-source-usage",
     "title": "Utilizzo per fonte",
     "titleShort": "Utilizzo per fonte",

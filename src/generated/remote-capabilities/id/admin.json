@@ -1025883,6 +1025883,453 @@
     "credits": 0
   },
   {
+    "toolName": "voice-upload",
+    "title": "Kloning Suara",
+    "titleShort": "Kloning suara",
+    "description": "Simpan suara dari klip audio 5 sampai 90 detik (unggahan atau lampiran chat/jalur Cortex). Persetujuannya harus dikonfirmasi sekali oleh manusia. AI tidak bisa mewakilinya.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "name": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Nama suara",
+          "description": "Nama yang muncul di daftar suara Anda.",
+          "placeholder": "Suara narator saya",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "fileUrl": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Jalur atau URL file audio",
+          "description": "URL lampiran chat atau jalur Cortex (/uploads/..., /gens/..., /documents/...). 5 sampai 90 detik, MP3, WAV, M4A, OGG, WebM atau FLAC, maksimal 10 MB.",
+          "placeholder": "/uploads/audio/clip.mp3",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "fileUpload": {
+          "schemaType": "object-optional",
+          "type": "container",
+          "title": "Klip referensi",
+          "description": "MP3, WAV, M4A, OGG, WebM atau FLAC, maksimal 10 MB.",
+          "layoutType": "grid",
+          "columns": 12,
+          "hiddenForPlatforms": ["ai", "mcp"],
+          "usage": {
+            "request": "data"
+          },
+          "children": {
+            "files": {
+              "type": "form_field",
+              "fieldType": "file",
+              "label": "Klip audio",
+              "description": "Satu orang bicara dengan jelas, tanpa musik. Paling bagus 10 sampai 30 detik.",
+              "accept": ".mp3,.wav,.m4a,.aac,.ogg,.opus,.webm,.flac,audio/*",
+              "columns": 12,
+              "hiddenForPlatforms": ["ai", "mcp"],
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "custom",
+                          "check": "custom",
+                          "abort": true,
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "custom",
+                                "check": "custom"
+                              },
+                              "type": "custom"
+                            },
+                            {
+                              "def": {
+                                "type": "custom",
+                                "check": "custom"
+                              },
+                              "type": "custom"
+                            }
+                          ]
+                        },
+                        "type": "custom"
+                      },
+                      "checks": [{}]
+                    },
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom",
+                        "abort": true,
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "custom",
+                              "check": "custom"
+                            },
+                            "type": "custom"
+                          },
+                          {
+                            "def": {
+                              "type": "custom",
+                              "check": "custom"
+                            },
+                            "type": "custom"
+                          }
+                        ]
+                      },
+                      "type": "custom"
+                    }
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
+            }
+          }
+        },
+        "sampleSeconds": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Durasi klip (detik)",
+          "description": "Diukur di browser Anda sebelum diunggah.",
+          "columns": 6,
+          "hiddenForPlatforms": ["ai", "mcp"],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [{}, {}]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "transcript": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Isi ucapan di klip (opsional)",
+          "description": "Tulis kata-katanya persis. Hasil kloning jadi lebih mirip.",
+          "placeholder": "Ketik kata-kata yang diucapkan di klip",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "consent": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Saya mengonfirmasi persetujuan suara",
+          "description": "Wajib sebelum unggahan pertama: suara ini milik Anda atau pemiliknya sudah memberi izin tegas.",
+          "columns": 12,
+          "hiddenForPlatforms": ["ai", "mcp", "cron"],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "id": {
+          "type": "text",
+          "label": "ID suara",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "customVoiceId": {
+          "type": "text",
+          "label": "ID suara kustom",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "voiceName": {
+          "type": "text",
+          "label": "Nama suara",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "sampleSecondsMeasured": {
+          "type": "text",
+          "label": "Durasi klip (detik)",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "consentRequired": {
+          "type": "text",
+          "label": "Persetujuan diperlukan",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "consentUrl": {
+          "type": "text",
+          "label": "URL Studio Suara",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "message": {
+          "type": "text",
+          "label": "Pesan",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pendingName": {
+          "type": "text",
+          "label": "Nama suara tertunda",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pendingFileUrl": {
+          "type": "text",
+          "label": "File audio tertunda",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pendingTranscript": {
+          "type": "text",
+          "label": "Transkrip tertunda",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Suara", "Kloning suara"],
+    "aliases": ["voice-upload"],
+    "credits": 0
+  },
+  {
     "toolName": "agent-source-usage",
     "title": "Penggunaan per sumber",
     "titleShort": "Penggunaan per sumber",

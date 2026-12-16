@@ -17,9 +17,11 @@ import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { and, eq, gte, inArray, or } from "drizzle-orm";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { userLeadLinks } from "next-vibe/identity/lead/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { Platform } from "next-vibe/platforms/platforms";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
 import { creditTransactions, creditWallets } from "@/credits/db";
@@ -34,6 +36,7 @@ import { fixtures } from "../../ai-stream/testing/fixtures.db";
 import { getStorageAdapter } from "../../chat/storage/index";
 import { parseStorageFileRef } from "../../chat/storage/storage-url";
 import { agentEnv } from "../../env";
+import { toolNeedsVoiceConsent } from "../../chat/threads/[threadId]/messages/widget/tool-consent";
 import { scopedTranslation as ttsScopedTranslation } from "../i18n";
 import { TtsModelId } from "../models";
 import { TextToSpeechRepository } from "../repository";
@@ -60,6 +63,29 @@ function clipFile(): File {
   return new File([readFileSync(CLIP)], "my-voice.mp3", {
     type: "audio/mpeg",
   });
+}
+
+/** Deterministic silent 16kHz 16-bit mono WAV buffer of `seconds` length. */
+function makeSilentWav(seconds: number): Buffer {
+  const sampleRate = 16000;
+  const numChannels = 1;
+  const bitsPerSample = 16;
+  const dataSize = Math.round(seconds * sampleRate) * numChannels * (bitsPerSample / 8);
+  const buffer = Buffer.alloc(44 + dataSize);
+  buffer.write("RIFF", 0);
+  buffer.writeUInt32LE(36 + dataSize, 4);
+  buffer.write("WAVE", 8);
+  buffer.write("fmt ", 12);
+  buffer.writeUInt32LE(16, 16);
+  buffer.writeUInt16LE(1, 20);
+  buffer.writeUInt16LE(numChannels, 22);
+  buffer.writeUInt32LE(sampleRate, 24);
+  buffer.writeUInt32LE(sampleRate * numChannels * (bitsPerSample / 8), 28);
+  buffer.writeUInt16LE(numChannels * (bitsPerSample / 8), 32);
+  buffer.writeUInt16LE(bitsPerSample, 34);
+  buffer.write("data", 36);
+  buffer.writeUInt32LE(dataSize, 40);
+  return buffer;
 }
 
 function uploadRequest(): NextRequest {
@@ -195,10 +221,11 @@ describe("My voices: voice cloning (recorded)", () => {
       t,
     );
     expect(saved.success, JSON.stringify(saved)).toBe(true);
-    if (!saved.success) {
+    if (!saved.success || !saved.data.id) {
       return;
     }
-    voiceId = saved.data.id;
+    const savedId = saved.data.id;
+    voiceId = savedId;
 
     const [consent] = await db
       .select()
@@ -215,8 +242,8 @@ describe("My voices: voice cloning (recorded)", () => {
       return;
     }
     expect(listed.data.consent.accepted).toBe(true);
-    expect(listed.data.voices.map((voice) => voice.id)).toEqual([voiceId]);
-    expect(listed.data.voices[0]?.sampleUrl).toContain(`/${voiceId}/`);
+    expect(listed.data.voices.map((voice) => voice.id)).toEqual([savedId]);
+    expect(listed.data.voices[0]?.sampleUrl).toContain(`/${savedId}/`);
   });
 
   it("speaks in the cloned voice and bills the clone rate", async () => {
@@ -305,4 +332,295 @@ describe("My voices: voice cloning (recorded)", () => {
     expect(rows).toHaveLength(0);
     voiceId = undefined;
   });
+});
+
+describe("My voices: clone from chat attachment + human-only consent", () => {
+  let owner: E2ECreditUser | undefined;
+  const createdVoiceIds: string[] = [];
+  const storedFiles: Array<{ fileId: string; threadId: string }> = [];
+  const storedAudio: string[] = [];
+  const scope = crypto.randomUUID();
+  const originalKey = agentEnv.OPENROUTER_API_KEY;
+  const originalReplayOnly = process.env["VIBE_FIXTURE_REPLAY_ONLY"];
+  const recorded =
+    existsSync(cacheDir(PREFIX)) &&
+    readdirSync(cacheDir(PREFIX)).some((f) => f.endsWith("-res.json"));
+
+  let attachmentUrl = "";
+  let shortAttachmentUrl = "";
+  let longAttachmentUrl = "";
+
+  beforeAll(async () => {
+    if (recorded) {
+      process.env["VIBE_FIXTURE_REPLAY_ONLY"] = "1";
+      agentEnv.OPENROUTER_API_KEY = originalKey ?? "fixture-only";
+    }
+    await seedFixtureThread(scope, PREFIX, false);
+    owner = await createE2ECreditUser("voice-attach", 300);
+
+    const threadId = crypto.randomUUID();
+    const valid = await getStorageAdapter().uploadFile(readFileSync(CLIP), {
+      filename: "chat-voice.mp3",
+      mimeType: "audio/mpeg",
+      threadId,
+      userId: owner.user.id,
+    });
+    attachmentUrl = valid.url;
+    storedFiles.push({ fileId: valid.fileId, threadId });
+
+    const shortFile = await getStorageAdapter().uploadFile(makeSilentWav(2), {
+      filename: "too-short.wav",
+      mimeType: "audio/wav",
+      threadId,
+      userId: owner.user.id,
+    });
+    shortAttachmentUrl = shortFile.url;
+    storedFiles.push({ fileId: shortFile.fileId, threadId });
+
+    const longFile = await getStorageAdapter().uploadFile(makeSilentWav(95), {
+      filename: "too-long.wav",
+      mimeType: "audio/wav",
+      threadId,
+      userId: owner.user.id,
+    });
+    longAttachmentUrl = longFile.url;
+    storedFiles.push({ fileId: longFile.fileId, threadId });
+  }, 60_000);
+
+  afterAll(async () => {
+    try {
+      for (const url of storedAudio) {
+        const ref = parseStorageFileRef(url);
+        if (ref) {
+          await getStorageAdapter().deleteFile(
+            ref.filename.replace(/\.[^.]+$/, ""),
+            ref.threadId,
+          );
+        }
+      }
+      for (const item of storedFiles) {
+        await getStorageAdapter()
+          .deleteFile(item.fileId, item.threadId)
+          .catch(() => undefined);
+      }
+      if (owner) {
+        for (const id of createdVoiceIds) {
+          await VoicesRepository.delete({ id }, owner.user, logger, t);
+        }
+        await db
+          .delete(voiceCloneConsents)
+          .where(eq(voiceCloneConsents.userId, owner.user.id));
+        await owner.remove();
+      }
+      await db.delete(fixtures).where(inArray(fixtures.threadId, [scope]));
+    } finally {
+      agentEnv.OPENROUTER_API_KEY = originalKey;
+      if (originalReplayOnly === undefined) {
+        delete process.env["VIBE_FIXTURE_REPLAY_ONLY"];
+      } else {
+        process.env["VIBE_FIXTURE_REPLAY_ONLY"] = originalReplayOnly;
+      }
+    }
+  }, 60_000);
+
+  it("rejects clips shorter than 5 s and longer than 90 s from an attachment", async () => {
+    if (!owner) {
+      expect.unreachable("owner not created");
+    }
+    const tooShort = await VoicesRepository.upload(
+      { name: "Too short", fileUrl: shortAttachmentUrl },
+      owner.user,
+      defaultLocale,
+      undefined,
+      logger,
+      t,
+      Platform.AI,
+    );
+    expect(tooShort.success).toBe(false);
+    if (!tooShort.success) {
+      expect(tooShort.message).toBe(t("errors.tooShort", { seconds: 5 }));
+    }
+
+    const tooLong = await VoicesRepository.upload(
+      { name: "Too long", fileUrl: longAttachmentUrl },
+      owner.user,
+      defaultLocale,
+      undefined,
+      logger,
+      t,
+      Platform.AI,
+    );
+    expect(tooLong.success).toBe(false);
+    if (!tooLong.success) {
+      expect(tooLong.message).toBe(t("errors.tooLong", { seconds: 90 }));
+    }
+  });
+
+  it("returns an inline consent card result on AI when consent is missing and never lets AI accept consent", async () => {
+    if (!owner) {
+      expect.unreachable("owner not created");
+    }
+    const result = await VoicesRepository.upload(
+      {
+        name: "Flow voice",
+        fileUrl: attachmentUrl,
+        consent: true,
+      },
+      owner.user,
+      defaultLocale,
+      uploadRequest(),
+      logger,
+      t,
+      Platform.AI,
+    );
+    expect(result.success, JSON.stringify(result)).toBe(true);
+    if (!result.success) {
+      return;
+    }
+    expect(result.data.consentRequired).toBe(true);
+    expect(result.data.id).toBeUndefined();
+    expect(result.data.customVoiceId).toBeUndefined();
+    expect(result.data.pendingName).toBe("Flow voice");
+    expect(result.data.pendingFileUrl).toBe(attachmentUrl);
+    expect(result.data.consentUrl).toContain("/create/speech");
+    expect(result.data.message).toContain("consent card");
+    expect(
+      toolNeedsVoiceConsent({
+        toolCallId: "tc-1",
+        toolName: "voice-upload",
+        args: { name: "Flow voice", fileUrl: attachmentUrl },
+        result: result.data,
+      }),
+    ).toBe(true);
+
+    // No consent or voice was written by the AI call.
+    const consents = await db
+      .select()
+      .from(voiceCloneConsents)
+      .where(eq(voiceCloneConsents.userId, owner.user.id));
+    expect(consents).toHaveLength(0);
+    const listed = await VoicesRepository.list(owner.user, logger, t);
+    expect(listed.success && listed.data.voices).toHaveLength(0);
+  });
+
+  it("returns a clear error with the Speech Studio link on MCP and CLI when consent is missing", async () => {
+    if (!owner) {
+      expect.unreachable("owner not created");
+    }
+    const mcpResult = await VoicesRepository.upload(
+      { name: "MCP voice", fileUrl: attachmentUrl, consent: true },
+      owner.user,
+      defaultLocale,
+      undefined,
+      logger,
+      t,
+      Platform.MCP,
+    );
+    expect(mcpResult.success).toBe(false);
+    if (!mcpResult.success) {
+      expect(mcpResult.errorType.errorKey).toBe(
+        ErrorResponseTypes.FORBIDDEN.errorKey,
+      );
+      expect(mcpResult.message).toContain("/create/speech");
+    }
+
+    const cliResult = await VoicesRepository.upload(
+      { name: "CLI voice", fileUrl: attachmentUrl },
+      owner.user,
+      defaultLocale,
+      undefined,
+      logger,
+      t,
+      Platform.CLI,
+    );
+    expect(cliResult.success).toBe(false);
+    if (!cliResult.success) {
+      expect(cliResult.errorType.errorKey).toBe(
+        ErrorResponseTypes.FORBIDDEN.errorKey,
+      );
+      expect(cliResult.message).toContain("/create/speech");
+    }
+  });
+
+  it("clones from attachment after human consent click, then AI clones directly and TTS uses customVoiceId", async () => {
+    if (!owner) {
+      expect.unreachable("owner not created");
+    }
+    // 1. Human clicks the one-click inline consent card (Platform.NEXT_API + consent: true).
+    const humanConfirmed = await VoicesRepository.upload(
+      {
+        name: "Flow voice",
+        fileUrl: attachmentUrl,
+        consent: true,
+      },
+      owner.user,
+      defaultLocale,
+      uploadRequest(),
+      logger,
+      t,
+      Platform.NEXT_API,
+    );
+    expect(humanConfirmed.success, JSON.stringify(humanConfirmed)).toBe(true);
+    if (!humanConfirmed.success || !humanConfirmed.data.customVoiceId) {
+      expect.unreachable("expected cloned voice id");
+    }
+    createdVoiceIds.push(humanConfirmed.data.customVoiceId);
+    expect(humanConfirmed.data.consentRequired).toBe(false);
+    expect(humanConfirmed.data.id).toBe(humanConfirmed.data.customVoiceId);
+
+    // 2. Subsequent AI tool call clones straight away and returns customVoiceId.
+    const aiCloned = await VoicesRepository.upload(
+      {
+        name: "AI voice",
+        fileUrl: attachmentUrl,
+      },
+      owner.user,
+      defaultLocale,
+      undefined,
+      logger,
+      t,
+      Platform.AI,
+    );
+    expect(aiCloned.success, JSON.stringify(aiCloned)).toBe(true);
+    if (!aiCloned.success || !aiCloned.data.customVoiceId) {
+      expect.unreachable("expected AI cloned voice id");
+    }
+    createdVoiceIds.push(aiCloned.data.customVoiceId);
+    expect(aiCloned.data.consentRequired).toBe(false);
+    expect(aiCloned.data.sampleSecondsMeasured).toBeGreaterThanOrEqual(5);
+
+    // Voice appears in the voice list.
+    const listed = await VoicesRepository.list(owner.user, logger, t);
+    expect(listed.success).toBe(true);
+    if (listed.success) {
+      expect(listed.data.voices.map((v) => v.id)).toContain(
+        aiCloned.data.customVoiceId,
+      );
+    }
+
+    // 3. TTS immediately uses the returned customVoiceId in the same turn (replayed fixture).
+    const ttsResult = await TextToSpeechRepository.convertTextToSpeech(
+      {
+        text: SENTENCE,
+        voiceId: TtsModelId.OPENAI_NOVA,
+        customVoiceId: aiCloned.data.customVoiceId,
+      },
+      owner.user,
+      defaultLocale,
+      logger,
+      ttsT,
+      {
+        ...makeHeadlessContext(undefined, crypto.randomUUID(), "UTC"),
+        fixtureScopeId: scope,
+      },
+    );
+    expect(ttsResult.success, JSON.stringify(ttsResult)).toBe(true);
+    if (ttsResult.success) {
+      storedAudio.push(ttsResult.data.audioUrl);
+      expect(ttsResult.data.clonedVoiceId).toBe(aiCloned.data.customVoiceId);
+      expect(ttsResult.data.creditCost).toBe(
+        calculateVoiceCloneCredits(SENTENCE.length),
+      );
+    }
+  }, 300_000);
 });

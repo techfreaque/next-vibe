@@ -27,12 +27,18 @@ export const translations: typeof enTranslations = {
     title: "आवाज़ क्लोन करें",
     titleShort: "आवाज़ क्लोन करें",
     description:
-      "5 से 90 सेकंड की ऑडियो क्लिप से आवाज़ सेव करें। सहमति एक बार किसी इंसान को ही देनी होगी, AI यह उनकी जगह नहीं कर सकता।",
+      "5 से 90 सेकंड की ऑडियो क्लिप (अपलोड या चैट अटैचमेंट/Cortex पथ) से आवाज़ सेव करें। सहमति एक बार किसी इंसान को ही देनी होगी, AI यह उनकी जगह नहीं कर सकता।",
     fields: {
       name: {
         label: "आवाज़ का नाम",
         description: "आपकी आवाज़ों की लिस्ट में यह इसी नाम से दिखेगी।",
         placeholder: "मेरी कहानी वाली आवाज़",
+      },
+      fileUrl: {
+        label: "ऑडियो फ़ाइल पथ या URL",
+        description:
+          "चैट अटैचमेंट URL या Cortex पथ (/uploads/..., /gens/..., /documents/...)। 5 से 90 सेकंड, MP3, WAV, M4A, OGG, WebM या FLAC, ज़्यादा से ज़्यादा 10 MB।",
+        placeholder: "/uploads/audio/clip.mp3",
       },
       fileUpload: {
         title: "रेफ़रेंस क्लिप",
@@ -60,7 +66,15 @@ export const translations: typeof enTranslations = {
     },
     response: {
       id: "Voice id",
+      customVoiceId: "Custom voice id",
       name: "आवाज़ का नाम",
+      sampleSeconds: "क्लिप की लंबाई (सेकंड)",
+      consentRequired: "सहमति ज़रूरी है",
+      consentUrl: "स्पीच स्टूडियो URL",
+      message: "संदेश",
+      pendingName: "लंबित आवाज़ का नाम",
+      pendingFileUrl: "लंबित ऑडियो फ़ाइल",
+      pendingTranscript: "लंबित ट्रांसक्रिप्ट",
     },
     success: {
       title: "आवाज़ सेव हो गई",
@@ -152,6 +166,11 @@ export const translations: typeof enTranslations = {
     title: "पहली आवाज़ से पहले",
     text: "यह आवाज़ मेरी है, या जिस व्यक्ति की यह आवाज़ है उसने मुझे इसे क्लोन करने की साफ़ इजाज़त दी है। मैं इसका इस्तेमाल किसी की नकल करने, किसी को धोखा देने या परेशान करने के लिए नहीं करूँगा/करूँगी। unbottled.ai इस पुष्टि को समय, मेरे अकाउंट और IP एड्रेस के साथ सेव करता है, और गलत इस्तेमाल होने वाली आवाज़ों को ब्लॉक कर सकता है।",
     accept: "मैं पुष्टि करता/करती हूँ",
+    confirmAndClone: "पुष्टि करें और आवाज़ क्लोन करें",
+    cloneNow: "आवाज़ क्लोन करें",
+    readyTitle: "आवाज़ क्लोन करने के लिए तैयार",
+    aiMessage:
+      "वॉइस क्लोनिंग की सहमति एक बार ज़रूरी है और इसे यूज़र को ही देना होगा। चैट में एक सहमति कार्ड दिखाया गया है ताकि वे एक क्लिक से पुष्टि कर सकें और क्लोनिंग तुरंत पूरी हो जाए। उनकी जगह सहमति न दें और उन्हें फ़ाइल डाउनलोड करके दोबारा अपलोड करने को न कहें। वे {{url}} पर भी आवाज़ें मैनेज कर सकते हैं।",
   },
 
   errors: {
@@ -193,7 +212,10 @@ export const translations: typeof enTranslations = {
     },
     consentRequired:
       "पहले आवाज़ की सहमति की पुष्टि करें: यह आवाज़ आपकी है या बोलने वाले ने इजाज़त दी है।",
+    consentRequiredWithLink:
+      "CLI या MCP से आवाज़ क्लोन करने से पहले {{url}} पर एक बार वॉइस क्लोनिंग की सहमति की पुष्टि करें।",
     fileMissing: "कोई ऑडियो क्लिप चुनें।",
+    fileNotFound: "ऑडियो फ़ाइल नहीं मिली या उस तक पहुँच नहीं है।",
     fileTooLarge: "क्लिप 10 MB से बड़ी है।",
     fileTooSmall: "क्लिप इतनी छोटी है कि उसमें आवाज़ नहीं आ सकती।",
     unsupportedType:
@@ -220,6 +242,7 @@ export const translations: typeof enTranslations = {
     emptyHint:
       "किसी एक व्यक्ति की 10 से 30 सेकंड की आवाज़ अपलोड करें। फिर कोई भी टेक्स्ट उसी आवाज़ में सुना जा सकता है।",
     addVoice: "आवाज़ जोड़ें",
+    cloneThisVoice: "इस आवाज़ को क्लोन करें",
     measuring: "क्लिप की लंबाई नापी जा रही है",
     duration: "{{seconds}} s",
     durationUnknown: "लंबाई नहीं पढ़ी जा सकी। MP3 या WAV इस्तेमाल करें।",

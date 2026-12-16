@@ -55435,16 +55435,12 @@ const chunk5: EndpointMeta[] = [
     toolName: "voice-upload",
     method: "POST",
     path: ["vibe", "agent", "text-to-speech", "voices"],
-    allowedRoles: [
-      "enums.userRole.customer",
-      "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
-    ],
+    allowedRoles: ["enums.userRole.customer", "enums.userRole.admin"],
     aliases: [],
     title: "Naklonovať hlas",
     titleShort: "Naklonovať hlas",
     description:
-      "Ulož si hlas z nahrávky dlhej 5 až 90 sekúnd. Súhlas musí raz potvrdiť človek, AI to za neho urobiť nemôže.",
+      "Ulož si hlas z nahrávky dlhej 5 až 90 sekúnd (nahranie alebo príloha z chatu/cesta v Cortexe). Súhlas musí raz potvrdiť človek, AI to za neho urobiť nemôže.",
     icon: "mic",
     category: "ai",
     subCategory: "Generation",
@@ -55461,7 +55457,10 @@ const chunk5: EndpointMeta[] = [
       responses: {
         default: {
           id: "7b1f3c2e-4d5a-4e6f-8a9b-0c1d2e3f4a5b",
+          customVoiceId: "7b1f3c2e-4d5a-4e6f-8a9b-0c1d2e3f4a5b",
           voiceName: "My narrator voice",
+          sampleSecondsMeasured: 18.4,
+          consentRequired: false,
         },
       },
     },

@@ -38,6 +38,7 @@ import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
   useWidgetContext,
+  useWidgetDisabled,
   useWidgetForm,
   useWidgetLocale,
   useWidgetLogger,
@@ -441,6 +442,153 @@ export function MyVoicesWidget(): JSX.Element {
   );
 }
 
+/**
+ * Inline human-only consent + one-click clone card.
+ * Used in chat tool results (web + native) and in the audio attachment chip.
+ */
+export function VoiceCloneConsentCard({
+  voiceName,
+  fileUrl,
+  transcript,
+  sampleSeconds,
+  onCloned,
+}: {
+  voiceName: string;
+  fileUrl: string;
+  transcript?: string | null;
+  sampleSeconds?: number;
+  onCloned?: (result: { id: string; voiceName: string }) => void;
+}): JSX.Element {
+  const locale = useWidgetLocale();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const { t } = scopedTranslation.scopedT(locale);
+  const { consentAccepted } = useMyVoices(user, logger);
+  const uploadMutation = useApiMutation(
+    voicesEndpoints.POST,
+    logger,
+    user,
+    voicesEndpoints.POST.options?.mutationOptions,
+  );
+  const [cloned, setCloned] = useState<{
+    id: string;
+    voiceName: string;
+  } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  if (cloned) {
+    return (
+      <Div
+        className="flex flex-col gap-2 rounded-xl border border-success/30 bg-success/5 p-3"
+        data-testid="voice-clone-completed"
+        data-voice-id={cloned.id}
+      >
+        <Div className="flex items-center gap-2">
+          <Span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-success/15 text-success">
+            <Mic className="h-4 w-4" />
+          </Span>
+          <Div className="min-w-0 flex-1">
+            <Span className="block truncate text-sm font-semibold">
+              {cloned.voiceName}
+            </Span>
+            <Span className="block truncate font-mono text-xs text-muted-foreground">
+              {t("widget.voiceId", { id: cloned.id })}
+            </Span>
+          </Div>
+        </Div>
+        <Span className="text-xs text-muted-foreground">
+          {t("upload.success.description")}
+        </Span>
+      </Div>
+    );
+  }
+
+  const handleConfirm = async (): Promise<void> => {
+    if (submitting) {
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    try {
+      const result = await uploadMutation.mutateAsync({
+        requestData: {
+          name: voiceName,
+          fileUrl,
+          transcript: transcript ?? undefined,
+          consent: true,
+        },
+      });
+      setSubmitting(false);
+      if (result.success) {
+        const voiceId = result.data.customVoiceId ?? result.data.id;
+        if (voiceId) {
+          const next = {
+            id: voiceId,
+            voiceName: result.data.voiceName ?? voiceName,
+          };
+          setCloned(next);
+          onCloned?.(next);
+          return;
+        }
+        setError(result.data.message ?? t("errors.consentRequired"));
+        return;
+      }
+      setError(result.message);
+    } catch {
+      setSubmitting(false);
+      setError(t("errors.server.title"));
+    }
+  };
+
+  return (
+    <Div
+      className="flex flex-col gap-3 rounded-xl border bg-muted/30 p-3"
+      data-testid="voice-clone-consent-card"
+    >
+      <Div className="flex items-start gap-2.5">
+        <Span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <Mic className="h-4 w-4" />
+        </Span>
+        <Div className="min-w-0 flex-1">
+          <Span className="block text-sm font-semibold">
+            {consentAccepted ? t("consent.readyTitle") : t("consent.title")}
+          </Span>
+          <Span className="block text-xs text-muted-foreground">
+            {sampleSeconds !== undefined
+              ? `${voiceName} (${t("widget.duration", { seconds: sampleSeconds.toLocaleString(locale) })})`
+              : voiceName}
+          </Span>
+        </Div>
+      </Div>
+      {!consentAccepted && (
+        <P className="m-0 text-sm leading-relaxed">{t("consent.text")}</P>
+      )}
+      {error && (
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+      <Div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          size="sm"
+          disabled={submitting}
+          onClick={() => void handleConfirm()}
+          data-testid="voice-clone-consent-confirm"
+        >
+          <Mic className="mr-1.5 h-3.5 w-3.5" />
+          {submitting
+            ? t("widget.saving")
+            : consentAccepted
+              ? t("consent.cloneNow")
+              : t("consent.confirmAndClone")}
+        </Button>
+      </Div>
+    </Div>
+  );
+}
+
 /** POST: name, clip (length measured here), optional transcript, consent once. */
 export function VoiceUploadWidget({
   field,
@@ -450,6 +598,7 @@ export function VoiceUploadWidget({
   const form = useWidgetForm<typeof voicesEndpoints.POST>();
   const value = useWidgetValue<typeof voicesEndpoints.POST>();
   const responseOnly = useWidgetResponseOnly();
+  const disabled = useWidgetDisabled();
   const locale = useWidgetLocale();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
@@ -462,14 +611,54 @@ export function VoiceUploadWidget({
   const seconds = form?.watch("sampleSeconds");
   const consent = form?.watch("consent") === true;
 
-  if (responseOnly) {
-    return value ? (
-      <Alert variant="success">
-        <AlertDescription>{t("upload.success.description")}</AlertDescription>
-      </Alert>
-    ) : (
-      <Div />
-    );
+  if (responseOnly || !form || disabled) {
+    if (value?.consentRequired) {
+      if (value.pendingName && value.pendingFileUrl) {
+        return (
+          <VoiceCloneConsentCard
+            voiceName={value.pendingName}
+            fileUrl={value.pendingFileUrl}
+            transcript={value.pendingTranscript}
+            sampleSeconds={value.sampleSecondsMeasured}
+          />
+        );
+      }
+      return (
+        <Alert>
+          <AlertDescription>
+            {value.message ?? t("errors.consentRequired")}
+          </AlertDescription>
+        </Alert>
+      );
+    }
+    const createdId = value?.customVoiceId ?? value?.id;
+    if (createdId) {
+      return (
+        <Div
+          className="flex flex-col gap-2 rounded-xl border border-success/30 bg-success/5 p-3"
+          data-testid="voice-clone-result"
+          data-voice-id={createdId}
+        >
+          <Div className="flex items-center gap-2">
+            <Span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-success/15 text-success">
+              <Mic className="h-4 w-4" />
+            </Span>
+            <Div className="min-w-0 flex-1">
+              <Span className="block truncate text-sm font-semibold">
+                {value?.voiceName ?? t("upload.success.title")}
+              </Span>
+              <Span className="block truncate font-mono text-xs text-muted-foreground">
+                {t("widget.voiceId", { id: createdId })}
+              </Span>
+            </Div>
+          </Div>
+          <Span className="text-xs text-muted-foreground">
+            {t("upload.success.description")}
+          </Span>
+        </Div>
+      );
+    }
+    return <Div />;
   }
 
   const onFile = (picked: File | undefined): void => {

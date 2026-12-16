@@ -25,12 +25,18 @@ export const translations = {
     title: "Clone Voice",
     titleShort: "Clone voice",
     description:
-      "Save a voice from a 5 to 90 second audio clip. A human must confirm the consent once; an AI cannot do this for them.",
+      "Save a voice from a 5 to 90 second audio clip (upload or chat attachment/Cortex path). A human must confirm the consent once; an AI cannot do this for them.",
     fields: {
       name: {
         label: "Voice name",
         description: "How this voice shows up in your voice lists.",
         placeholder: "My narrator voice",
+      },
+      fileUrl: {
+        label: "Audio file path or URL",
+        description:
+          "Chat attachment URL or Cortex path (/uploads/..., /gens/..., /documents/...). 5 to 90 seconds, MP3, WAV, M4A, OGG, WebM or FLAC, up to 10 MB.",
+        placeholder: "/uploads/audio/clip.mp3",
       },
       fileUpload: {
         title: "Reference clip",
@@ -58,7 +64,15 @@ export const translations = {
     },
     response: {
       id: "Voice id",
+      customVoiceId: "Custom voice id",
       name: "Voice name",
+      sampleSeconds: "Clip length (seconds)",
+      consentRequired: "Consent required",
+      consentUrl: "Speech Studio URL",
+      message: "Message",
+      pendingName: "Pending voice name",
+      pendingFileUrl: "Pending audio file",
+      pendingTranscript: "Pending transcript",
     },
     success: {
       title: "Voice saved",
@@ -151,6 +165,11 @@ export const translations = {
     title: "Before your first voice",
     text: "I own this voice, or the person it belongs to gave me explicit permission to clone it. I will not use it to impersonate, deceive or harass anyone. unbottled.ai saves this confirmation with the time, my account and IP address, and may block voices used for misuse.",
     accept: "I confirm",
+    confirmAndClone: "I confirm and clone voice",
+    cloneNow: "Clone voice",
+    readyTitle: "Ready to clone voice",
+    aiMessage:
+      "Voice cloning consent is required once and must be confirmed by the user. An inline consent card is now shown in the chat so they can confirm with one click and the voice clone will finish right away. Do not try to accept consent for them, and do not tell them to download and re-upload the file. They can also manage voices at {{url}}.",
   },
 
   errors: {
@@ -192,7 +211,10 @@ export const translations = {
     },
     consentRequired:
       "Confirm the voice consent first: you own this voice or have the speaker's permission.",
+    consentRequiredWithLink:
+      "Confirm the voice cloning consent once at {{url}} before cloning a voice from CLI or MCP.",
     fileMissing: "Choose an audio clip.",
+    fileNotFound: "The audio file could not be found or is not accessible.",
     fileTooLarge: "The clip is larger than 10 MB.",
     fileTooSmall: "The clip is too small to hold a voice.",
     unsupportedType:
@@ -219,6 +241,7 @@ export const translations = {
     emptyHint:
       "Upload 10 to 30 seconds of one person speaking. Then any text can be read in that voice.",
     addVoice: "Add a voice",
+    cloneThisVoice: "Clone this voice",
     measuring: "Measuring the clip",
     duration: "{{seconds}} s",
     durationUnknown: "Length could not be read. Use MP3 or WAV.",

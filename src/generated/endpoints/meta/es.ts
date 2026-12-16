@@ -55532,16 +55532,12 @@ const chunk5: EndpointMeta[] = [
     toolName: "voice-upload",
     method: "POST",
     path: ["vibe", "agent", "text-to-speech", "voices"],
-    allowedRoles: [
-      "enums.userRole.customer",
-      "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
-    ],
+    allowedRoles: ["enums.userRole.customer", "enums.userRole.admin"],
     aliases: [],
     title: "Clonar voz",
     titleShort: "Clonar voz",
     description:
-      "Guarda una voz a partir de un clip de audio de 5 a 90 segundos. Una persona debe confirmar el consentimiento una vez; una IA no puede hacerlo por ella.",
+      "Guarda una voz a partir de un clip de audio de 5 a 90 segundos (subida o adjunto del chat/ruta de Cortex). Una persona debe confirmar el consentimiento una vez; una IA no puede hacerlo por ella.",
     icon: "mic",
     category: "ai",
     subCategory: "Generation",
@@ -55558,7 +55554,10 @@ const chunk5: EndpointMeta[] = [
       responses: {
         default: {
           id: "7b1f3c2e-4d5a-4e6f-8a9b-0c1d2e3f4a5b",
+          customVoiceId: "7b1f3c2e-4d5a-4e6f-8a9b-0c1d2e3f4a5b",
           voiceName: "My narrator voice",
+          sampleSecondsMeasured: 18.4,
+          consentRequired: false,
         },
       },
     },

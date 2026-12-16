@@ -27,7 +27,10 @@ import {
   normalizeDetailsDisplay,
 } from "../../../../settings/enum";
 import type { CollapseStateStore } from "../hooks/use-collapse-state";
-import { toolNeedsUncensoredConsent } from "./tool-consent";
+import {
+  toolNeedsUncensoredConsent,
+  toolNeedsVoiceConsent,
+} from "./tool-consent";
 
 declare global {
   var __vibeDetailsDisplayContext:
@@ -339,7 +342,9 @@ function toAtoms<M extends StepMessage>(messages: readonly M[]): Atom<M>[] {
         continue;
       }
       atoms.push(
-        toolCall.waitingForConfirmation || toolNeedsUncensoredConsent(toolCall)
+        toolCall.waitingForConfirmation ||
+          toolNeedsUncensoredConsent(toolCall) ||
+          toolNeedsVoiceConsent(toolCall)
           ? { kind: "pendingTool", key: message.id, message, toolCall }
           : { kind: "tool", key: message.id, message, toolCall },
       );

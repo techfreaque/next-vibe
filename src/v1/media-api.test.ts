@@ -613,7 +613,7 @@ describe("OpenAI-compatible media API", () => {
         voicesT,
       );
       expect(saved.success).toBe(true);
-      const voiceId = saved.success ? saved.data.id : "";
+      const voiceId = saved.success ? (saved.data.id ?? "") : "";
       // No provider call: the cloned route answers a tiny mp3.
       const clone = vi.spyOn(TtsSynthesis, "runClone").mockResolvedValue(
         success({

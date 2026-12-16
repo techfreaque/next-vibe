@@ -40,6 +40,7 @@ import { getAvailableChatModelCount } from "../../models/all-models";
 import { MUSIC_GEN_ALIAS } from "../../music-generation/constants";
 import { SOUND_EFFECT_ALIAS } from "../../sound-effects/constants";
 import { TEXT_TO_SPEECH_ALIAS } from "../../text-to-speech/constants";
+import { VOICE_UPLOAD_ALIAS } from "../../text-to-speech/voices/constants";
 import { VIDEO_AUDIO_MUX_ALIAS } from "../../video-audio-mux/constants";
 import { VIDEO_CONCAT_ALIAS } from "../../video-concat/constants";
 import { VIDEO_FRAME_ALIAS } from "../../video-frame/constants";
@@ -517,7 +518,11 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
       ],
       [
         TEXT_TO_SPEECH_ALIAS,
-        `- \`${TEXT_TO_SPEECH_ALIAS}\` converts text to spoken audio. Send \`{"text":"what to say"}\` in \`input\`.`,
+        `- \`${TEXT_TO_SPEECH_ALIAS}\` converts text to spoken audio. Send \`{"text":"what to say"}\` in \`input\`, plus optional \`"customVoiceId":"<id>"\` to speak in one of the user's cloned voices.`,
+      ],
+      [
+        VOICE_UPLOAD_ALIAS,
+        `- \`${VOICE_UPLOAD_ALIAS}\` clones a voice from an audio attachment or Cortex file (5 to 90 seconds, MP3/WAV/M4A/OGG/WebM/FLAC, up to 10 MB). Send \`{"name":"Voice name","fileUrl":"<exact attachment or Cortex path>"}\` in \`input\` (optional \`"transcript"\`). Returns \`customVoiceId\` to pass straight to \`${TEXT_TO_SPEECH_ALIAS}\` in the same turn. If the user has not confirmed voice-cloning consent yet, the tool shows a one-click consent card in the chat and returns \`consentRequired: true\`; tell the user to click it to finish cloning, and never try to accept consent yourself.`,
       ],
       [
         UPSCALE_IMAGE_ALIAS,

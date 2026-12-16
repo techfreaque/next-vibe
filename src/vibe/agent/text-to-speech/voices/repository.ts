@@ -7,6 +7,7 @@
 import "server-only";
 
 import { and, count, desc, eq, gte, isNull, ne } from "drizzle-orm";
+import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -19,10 +20,23 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { securityClientIp } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { Platform } from "next-vibe/platforms/platforms";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import { getStorageAdapter } from "../../chat/storage/index";
 import { parseStorageFileRef } from "../../chat/storage/storage-url";
+import { mimeFromUrl } from "../../chat/storage/url-utils";
+import { resolveGenMedia } from "../../cortex/mounts/gens";
+import { resolveUploadAttachment } from "../../cortex/mounts/uploads";
+import {
+  DOCUMENTS_PREFIX,
+  getNode,
+  MEMORIES_PREFIX,
+  normalizePath,
+  normalizeToCanonicalPath,
+} from "../../cortex/repository";
+import { probeMediaBytes } from "../../shared/ffmpeg";
+import { loadOwnMediaFile } from "../../shared/own-media-file";
 import { ModelSelectionType } from "../../skills/enum";
 import type { VoiceModelSelection } from "../models";
 import type {
@@ -39,7 +53,9 @@ import {
   isAcceptedVoiceSampleType,
   VOICE_CONSENT_VERSION,
   VOICE_SAMPLE_MAX_BYTES,
+  VOICE_SAMPLE_MAX_SECONDS,
   VOICE_SAMPLE_MIN_BYTES,
+  VOICE_SAMPLE_MIN_SECONDS,
   VOICES_PER_USER_MAX,
   voiceSampleExtension,
 } from "./constants";
@@ -53,7 +69,107 @@ import type {
 import { scopedTranslation, type VoicesT } from "./i18n";
 import type { VoiceForSynthesis } from "./types";
 
+const VOICE_LOG_TAG = "[Voices]";
+const FRONTMATTER_MEDIA_URL = /^---\n[\s\S]*?^mediaUrl:\s*"?([^"\n]+)"?\s*$/m;
+
+interface ResolvedClipSource {
+  bytes: Buffer;
+  mimeType: string;
+  sourceUrl: string | undefined;
+}
+
 export class VoicesRepository {
+  /**
+   * Resolve a clip from either an uploaded File or a caller-owned storage /
+   * Cortex path (/uploads/, /gens/, /documents/, /memories/, or /api/.../files/).
+   */
+  private static async resolveClipSource(
+    data: VoicesPostRequestOutput,
+    user: JwtPayloadType,
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+    t: VoicesT,
+  ): Promise<ResponseType<ResolvedClipSource>> {
+    const uploadedFile = data.fileUpload?.files?.[0];
+    if (uploadedFile) {
+      const bytes = Buffer.from(await uploadedFile.arrayBuffer());
+      const rawMime =
+        uploadedFile.type && uploadedFile.type !== "application/octet-stream"
+          ? uploadedFile.type
+          : mimeFromUrl(uploadedFile.name);
+      return success({
+        bytes,
+        mimeType: rawMime.split(";")[0]?.trim().toLowerCase() || "",
+        sourceUrl: undefined,
+      });
+    }
+
+    const rawUrl = data.fileUrl?.trim();
+    if (!rawUrl) {
+      return fail({
+        message: t("errors.fileMissing"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+    if (user.isPublic) {
+      return fail({
+        message: t("errors.unauthorized.title"),
+        errorType: ErrorResponseTypes.UNAUTHORIZED,
+      });
+    }
+
+    let targetUrl: string | null = rawUrl;
+    if (rawUrl.startsWith("/gens/")) {
+      const gen = await resolveGenMedia(user.id, rawUrl);
+      targetUrl = gen?.mediaUrl ?? null;
+    } else if (rawUrl.startsWith("/uploads/")) {
+      const upload = await resolveUploadAttachment(user.id, rawUrl);
+      targetUrl = upload?.url ?? null;
+    } else if (
+      rawUrl.startsWith(`${DOCUMENTS_PREFIX}/`) ||
+      rawUrl.startsWith(`${MEMORIES_PREFIX}/`)
+    ) {
+      const canonical = normalizeToCanonicalPath(normalizePath(rawUrl), locale);
+      const node = await getNode(user.id, canonical);
+      const match = node?.content
+        ? FRONTMATTER_MEDIA_URL.exec(node.content)
+        : null;
+      targetUrl = match?.[1]?.trim() ?? null;
+    }
+
+    if (!targetUrl) {
+      return fail({
+        message: t("errors.fileNotFound"),
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      });
+    }
+
+    const loaded = await loadOwnMediaFile({
+      url: targetUrl,
+      position: 1,
+      user,
+      locale,
+      logger,
+      logTag: VOICE_LOG_TAG,
+    });
+    if (!loaded) {
+      return fail({
+        message: t("errors.fileNotFound"),
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      });
+    }
+
+    const rawMime =
+      loaded.mimeType && loaded.mimeType !== "application/octet-stream"
+        ? loaded.mimeType
+        : mimeFromUrl(loaded.filename ?? targetUrl);
+    return success({
+      bytes: loaded.bytes,
+      mimeType: rawMime.split(";")[0]?.trim().toLowerCase() || "",
+      sourceUrl: rawUrl,
+    });
+  }
+
   private static toItem(row: CustomVoice): CustomVoiceItem {
     return {
       id: row.id,
@@ -154,6 +270,7 @@ export class VoicesRepository {
     request: NextRequest | undefined,
     logger: EndpointLogger,
     t: VoicesT,
+    platform: Platform = Platform.NEXT_API,
   ): Promise<ResponseType<VoicesPostResponseOutput>> {
     if (user.isPublic) {
       return fail({
@@ -161,31 +278,81 @@ export class VoicesRepository {
         errorType: ErrorResponseTypes.UNAUTHORIZED,
       });
     }
-    const file = data.fileUpload.files[0];
-    if (!file) {
-      return fail({
-        message: t("errors.fileMissing"),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
+
+    const clip = await VoicesRepository.resolveClipSource(
+      data,
+      user,
+      locale,
+      logger,
+      t,
+    );
+    if (!clip.success) {
+      return clip;
     }
-    if (file.size > VOICE_SAMPLE_MAX_BYTES) {
+    const { bytes, mimeType, sourceUrl } = clip.data;
+
+    if (bytes.length > VOICE_SAMPLE_MAX_BYTES) {
       return fail({
         message: t("errors.fileTooLarge"),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }
-    if (file.size < VOICE_SAMPLE_MIN_BYTES) {
+    if (bytes.length < VOICE_SAMPLE_MIN_BYTES) {
       return fail({
         message: t("errors.fileTooSmall"),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }
-    if (!isAcceptedVoiceSampleType(file.type)) {
+    if (!isAcceptedVoiceSampleType(mimeType)) {
       logger.info("Rejected voice sample type", {
-        mimeType: file.type || "none",
+        mimeType: mimeType || "none",
       });
       return fail({
         message: t("errors.unsupportedType"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+
+    const probed = await probeMediaBytes(bytes, logger);
+    let measuredSeconds: number;
+    if (probed.probe) {
+      if (!probed.probe.audio) {
+        return fail({
+          message: t("errors.unsupportedType"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+      const rawSeconds =
+        probed.probe.audio.durationSeconds || probed.probe.durationSeconds;
+      if (rawSeconds <= 0) {
+        return fail({
+          message: t("widget.durationUnknown"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+      measuredSeconds = Math.round(rawSeconds * 10) / 10;
+    } else if (
+      !probed.failure.ok &&
+      probed.failure.reason === "missing-binary" &&
+      data.sampleSeconds !== undefined
+    ) {
+      measuredSeconds = Math.round(data.sampleSeconds * 10) / 10;
+    } else {
+      return fail({
+        message: t("widget.durationUnknown"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+
+    if (measuredSeconds < VOICE_SAMPLE_MIN_SECONDS) {
+      return fail({
+        message: t("errors.tooShort", { seconds: VOICE_SAMPLE_MIN_SECONDS }),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+    if (measuredSeconds > VOICE_SAMPLE_MAX_SECONDS) {
+      return fail({
+        message: t("errors.tooLong", { seconds: VOICE_SAMPLE_MAX_SECONDS }),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }
@@ -204,6 +371,36 @@ export class VoicesRepository {
 
       let consentId = (await VoicesRepository.currentConsent(user.id))?.id;
       if (!consentId) {
+        const speechStudioPath = `/${locale}/create/speech`;
+        const speechStudioUrl = `${coreEnv.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "")}${speechStudioPath}`;
+        // Consent is strictly human-only: AI and MCP can never accept it.
+        if (platform === Platform.AI) {
+          return success({
+            consentRequired: true,
+            consentUrl: speechStudioPath,
+            message: t("consent.aiMessage", { url: speechStudioPath }),
+            pendingName: data.name,
+            pendingFileUrl: sourceUrl,
+            pendingTranscript: data.transcript?.trim() || null,
+            sampleSecondsMeasured: measuredSeconds,
+          });
+        }
+        if (platform === Platform.MCP || platform === Platform.CRON) {
+          return fail({
+            message: t("errors.consentRequiredWithLink", {
+              url: speechStudioUrl,
+            }),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          });
+        }
+        if (platform === Platform.CLI && data.consent !== true) {
+          return fail({
+            message: t("errors.consentRequiredWithLink", {
+              url: speechStudioUrl,
+            }),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          });
+        }
         if (data.consent !== true) {
           return fail({
             message: t("errors.consentRequired"),
@@ -236,19 +433,15 @@ export class VoicesRepository {
       }
 
       const id = crypto.randomUUID();
-      const mimeType =
-        file.type.split(";")[0]?.trim().toLowerCase() || "audio/mpeg";
+      const storedMimeType = mimeType || "audio/mpeg";
       let stored: { url: string; fileId: string };
       try {
-        stored = await getStorageAdapter().uploadFile(
-          Buffer.from(await file.arrayBuffer()),
-          {
-            filename: `voice-sample.${voiceSampleExtension(mimeType)}`,
-            mimeType,
-            threadId: id,
-            userId: user.id,
-          },
-        );
+        stored = await getStorageAdapter().uploadFile(bytes, {
+          filename: `voice-sample.${voiceSampleExtension(storedMimeType)}`,
+          mimeType: storedMimeType,
+          threadId: id,
+          userId: user.id,
+        });
       } catch (uploadError) {
         logger.error("Failed to store voice sample", parseError(uploadError));
         return fail({
@@ -266,9 +459,9 @@ export class VoicesRepository {
           name: data.name,
           sampleUrl: stored.url,
           sampleFileId: stored.fileId,
-          sampleMimeType: mimeType,
-          sampleBytes: file.size,
-          sampleSeconds: data.sampleSeconds,
+          sampleMimeType: storedMimeType,
+          sampleBytes: bytes.length,
+          sampleSeconds: measuredSeconds,
           transcript: data.transcript?.trim() || null,
           consentId,
         })
@@ -281,11 +474,18 @@ export class VoicesRepository {
       }
       logger.info("Custom voice saved", {
         voiceId: row.id,
-        sampleBytes: file.size,
-        sampleSeconds: data.sampleSeconds,
-        mimeType,
+        sampleBytes: bytes.length,
+        sampleSeconds: measuredSeconds,
+        mimeType: storedMimeType,
+        fromReference: sourceUrl !== undefined,
       });
-      return success({ id: row.id, voiceName: row.name });
+      return success({
+        id: row.id,
+        customVoiceId: row.id,
+        voiceName: row.name,
+        sampleSecondsMeasured: measuredSeconds,
+        consentRequired: false,
+      });
     } catch (error) {
       logger.error("Failed to save custom voice", parseError(error));
       return fail({

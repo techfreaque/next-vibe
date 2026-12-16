@@ -27,12 +27,18 @@ export const translations: typeof enTranslations = {
     title: "Kloning Suara",
     titleShort: "Kloning suara",
     description:
-      "Simpan suara dari klip audio 5 sampai 90 detik. Persetujuannya harus dikonfirmasi sekali oleh manusia. AI tidak bisa mewakilinya.",
+      "Simpan suara dari klip audio 5 sampai 90 detik (unggahan atau lampiran chat/jalur Cortex). Persetujuannya harus dikonfirmasi sekali oleh manusia. AI tidak bisa mewakilinya.",
     fields: {
       name: {
         label: "Nama suara",
         description: "Nama yang muncul di daftar suara Anda.",
         placeholder: "Suara narator saya",
+      },
+      fileUrl: {
+        label: "Jalur atau URL file audio",
+        description:
+          "URL lampiran chat atau jalur Cortex (/uploads/..., /gens/..., /documents/...). 5 sampai 90 detik, MP3, WAV, M4A, OGG, WebM atau FLAC, maksimal 10 MB.",
+        placeholder: "/uploads/audio/clip.mp3",
       },
       fileUpload: {
         title: "Klip referensi",
@@ -61,7 +67,15 @@ export const translations: typeof enTranslations = {
     },
     response: {
       id: "ID suara",
+      customVoiceId: "ID suara kustom",
       name: "Nama suara",
+      sampleSeconds: "Durasi klip (detik)",
+      consentRequired: "Persetujuan diperlukan",
+      consentUrl: "URL Studio Suara",
+      message: "Pesan",
+      pendingName: "Nama suara tertunda",
+      pendingFileUrl: "File audio tertunda",
+      pendingTranscript: "Transkrip tertunda",
     },
     success: {
       title: "Suara tersimpan",
@@ -154,6 +168,11 @@ export const translations: typeof enTranslations = {
     title: "Sebelum suara pertama Anda",
     text: "Suara ini milik saya, atau pemilik suara ini sudah memberi saya izin tegas untuk mengkloningnya. Saya tidak akan memakainya untuk menyamar sebagai orang lain, menipu, atau melecehkan siapa pun. unbottled.ai menyimpan konfirmasi ini beserta waktu, akun, dan alamat IP saya, serta dapat memblokir suara yang disalahgunakan.",
     accept: "Saya setuju",
+    confirmAndClone: "Konfirmasi dan kloning suara",
+    cloneNow: "Kloning suara",
+    readyTitle: "Siap mengkloning suara",
+    aiMessage:
+      "Persetujuan kloning suara diperlukan sekali dan harus dikonfirmasi oleh pengguna. Kartu persetujuan kini ditampilkan di chat agar pengguna bisa mengonfirmasi dengan satu klik dan kloning langsung selesai. Jangan pernah menerima persetujuan atas nama pengguna, dan jangan menyuruh pengguna mengunduh lalu mengunggah ulang file. Pengguna juga bisa mengelola suara di {{url}}.",
   },
 
   errors: {
@@ -195,7 +214,10 @@ export const translations: typeof enTranslations = {
     },
     consentRequired:
       "Konfirmasi persetujuan suara dulu: suara ini milik Anda atau pemiliknya sudah memberi izin.",
+    consentRequiredWithLink:
+      "Konfirmasi persetujuan kloning suara sekali di {{url}} sebelum mengkloning suara dari CLI atau MCP.",
     fileMissing: "Pilih klip audio.",
+    fileNotFound: "File audio tidak ditemukan atau tidak dapat diakses.",
     fileTooLarge: "Klip lebih dari 10 MB.",
     fileTooSmall: "Klip terlalu kecil untuk memuat suara.",
     unsupportedType:
@@ -222,6 +244,7 @@ export const translations: typeof enTranslations = {
     emptyHint:
       "Unggah 10 sampai 30 detik rekaman satu orang yang sedang bicara. Setelah itu, teks apa pun bisa dibacakan dengan suara tersebut.",
     addVoice: "Tambah suara",
+    cloneThisVoice: "Kloning suara ini",
     measuring: "Mengukur klip",
     duration: "{{seconds}} dtk",
     durationUnknown: "Durasi tidak terbaca. Pakai MP3 atau WAV.",

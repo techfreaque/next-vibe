@@ -27,12 +27,18 @@ export const translations: typeof enTranslations = {
     title: "Sklonuj głos",
     titleShort: "Sklonuj głos",
     description:
-      "Zapisz głos z nagrania trwającego od 5 do 90 sekund. Zgodę raz potwierdza człowiek. AI nie może zrobić tego za niego.",
+      "Zapisz głos z nagrania trwającego od 5 do 90 sekund (przesłany plik lub załącznik czatu/ścieżka Cortex). Zgodę raz potwierdza człowiek. AI nie może zrobić tego za niego.",
     fields: {
       name: {
         label: "Nazwa głosu",
         description: "Pod tą nazwą głos pojawi się na Twoich listach.",
         placeholder: "Mój głos lektora",
+      },
+      fileUrl: {
+        label: "Ścieżka lub URL pliku audio",
+        description:
+          "URL załącznika czatu lub ścieżka Cortex (/uploads/..., /gens/..., /documents/...). Od 5 do 90 sekund, MP3, WAV, M4A, OGG, WebM lub FLAC, do 10 MB.",
+        placeholder: "/uploads/audio/clip.mp3",
       },
       fileUpload: {
         title: "Nagranie wzorcowe",
@@ -60,7 +66,15 @@ export const translations: typeof enTranslations = {
     },
     response: {
       id: "ID głosu",
+      customVoiceId: "ID własnego głosu",
       name: "Nazwa głosu",
+      sampleSeconds: "Długość nagrania (sekundy)",
+      consentRequired: "Wymagana zgoda",
+      consentUrl: "URL studia mowy",
+      message: "Wiadomość",
+      pendingName: "Oczekująca nazwa głosu",
+      pendingFileUrl: "Oczekujący plik audio",
+      pendingTranscript: "Oczekująca transkrypcja",
     },
     success: {
       title: "Głos zapisany",
@@ -154,6 +168,11 @@ export const translations: typeof enTranslations = {
     title: "Zanim dodasz pierwszy głos",
     text: "To mój głos albo osoba, do której należy, wyraźnie pozwoliła mi go sklonować. Nie użyję go, żeby się pod kogoś podszywać, kogoś oszukać lub nękać. unbottled.ai zapisuje to potwierdzenie z godziną, moim kontem i adresem IP i może zablokować głosy używane do nadużyć.",
     accept: "Potwierdzam",
+    confirmAndClone: "Potwierdź i sklonuj głos",
+    cloneNow: "Sklonuj głos",
+    readyTitle: "Gotowe do klonowania głosu",
+    aiMessage:
+      "Zgoda na klonowanie głosu jest wymagana raz i musi ją potwierdzić użytkownik. W czacie wyświetliła się karta zgody, aby użytkownik mógł potwierdzić jednym kliknięciem i od razu dokończyć klonowanie. Nigdy nie akceptuj zgody za użytkownika i nie każ mu pobierać oraz ponownie wysyłać pliku. Głosami można też zarządzać pod adresem {{url}}.",
   },
 
   errors: {
@@ -195,7 +214,10 @@ export const translations: typeof enTranslations = {
     },
     consentRequired:
       "Najpierw potwierdź zgodę: to Twój głos albo masz zgodę osoby, która mówi.",
+    consentRequiredWithLink:
+      "Potwierdź raz zgodę na klonowanie głosu pod adresem {{url}}, zanim sklonujesz głos przez CLI lub MCP.",
     fileMissing: "Wybierz nagranie.",
+    fileNotFound: "Nie znaleziono pliku audio lub nie masz do niego dostępu.",
     fileTooLarge: "Nagranie ma więcej niż 10 MB.",
     fileTooSmall: "Nagranie jest za małe, żeby zawierać głos.",
     unsupportedType:
@@ -222,6 +244,7 @@ export const translations: typeof enTranslations = {
     emptyHint:
       "Wyślij 10 do 30 sekund nagrania jednej osoby. Potem ten głos przeczyta dowolny tekst.",
     addVoice: "Dodaj głos",
+    cloneThisVoice: "Sklonuj ten głos",
     measuring: "Mierzymy nagranie",
     duration: "{{seconds}} s",
     durationUnknown: "Nie da się odczytać długości. Użyj MP3 lub WAV.",

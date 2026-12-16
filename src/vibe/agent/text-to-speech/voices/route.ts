@@ -14,7 +14,7 @@ export const { GET, POST, tools } = endpointsHandler({
   },
   [Methods.POST]: {
     email: undefined,
-    handler: ({ data, user, locale, request, logger, t }) =>
-      VoicesRepository.upload(data, user, locale, request, logger, t),
+    handler: ({ data, user, locale, request, logger, t, platform }) =>
+      VoicesRepository.upload(data, user, locale, request, logger, t, platform),
   },
 });

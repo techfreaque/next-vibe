@@ -27,3 +27,18 @@ function isConsentFailure(value: WidgetData, depth = 0): boolean {
 export function toolNeedsUncensoredConsent(toolCall: ToolCall): boolean {
   return isConsentFailure(toolCall.error) || isConsentFailure(toolCall.result);
 }
+
+function isVoiceConsentResult(value: WidgetData, depth = 0): boolean {
+  const record = readResourceRecord(value);
+  if (!record || depth > 4) {
+    return false;
+  }
+  if (record.consentRequired === true) {
+    return true;
+  }
+  return isVoiceConsentResult(record.result, depth + 1);
+}
+
+export function toolNeedsVoiceConsent(toolCall: ToolCall): boolean {
+  return isVoiceConsentResult(toolCall.result);
+}

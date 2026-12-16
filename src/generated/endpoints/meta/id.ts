@@ -55438,16 +55438,12 @@ const chunk5: EndpointMeta[] = [
     toolName: "voice-upload",
     method: "POST",
     path: ["vibe", "agent", "text-to-speech", "voices"],
-    allowedRoles: [
-      "enums.userRole.customer",
-      "enums.userRole.admin",
-      "enums.userRole.aiToolOff",
-    ],
+    allowedRoles: ["enums.userRole.customer", "enums.userRole.admin"],
     aliases: [],
     title: "Kloning Suara",
     titleShort: "Kloning suara",
     description:
-      "Simpan suara dari klip audio 5 sampai 90 detik. Persetujuannya harus dikonfirmasi sekali oleh manusia. AI tidak bisa mewakilinya.",
+      "Simpan suara dari klip audio 5 sampai 90 detik (unggahan atau lampiran chat/jalur Cortex). Persetujuannya harus dikonfirmasi sekali oleh manusia. AI tidak bisa mewakilinya.",
     icon: "mic",
     category: "ai",
     subCategory: "Generation",
@@ -55464,7 +55460,10 @@ const chunk5: EndpointMeta[] = [
       responses: {
         default: {
           id: "7b1f3c2e-4d5a-4e6f-8a9b-0c1d2e3f4a5b",
+          customVoiceId: "7b1f3c2e-4d5a-4e6f-8a9b-0c1d2e3f4a5b",
           voiceName: "My narrator voice",
+          sampleSecondsMeasured: 18.4,
+          consentRequired: false,
         },
       },
     },
