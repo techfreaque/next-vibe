@@ -33,6 +33,23 @@ it("keeps the HTTP receipt and machine code of a failed pre-stream attempt", () 
   });
 });
 
+it("keeps the Venice validation receipt when the SDK extracts a separate code", () => {
+  const receipt = "9eb86cc8-36e0-4bd3-9992-90ca9fa0aeda";
+  const error = new APICallError({
+    message: "Invalid request parameters",
+    url: "https://provider.invalid/chat/completions",
+    requestBodyValues: {},
+    data: { code: "validation_error" },
+    responseBody: JSON.stringify({ venice_request_id: receipt }),
+    statusCode: 400,
+  });
+  expect(upstreamHttpAttempt(error)).toEqual({
+    status: 400,
+    providerRequestId: receipt,
+    code: "validation_error",
+  });
+});
+
 it("extracts bounded codes from a retry's aggregate connection failure", () => {
   const cause = new AggregateError([
     Object.assign(new Error("first address"), { code: "ETIMEDOUT" }),

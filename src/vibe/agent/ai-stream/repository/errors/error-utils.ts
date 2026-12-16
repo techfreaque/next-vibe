@@ -23,6 +23,7 @@ const upstreamCode = z.union([
 const upstreamFailureBody = z.object({
   code: upstreamCode.optional().catch(undefined),
   error: z.object({ code: upstreamCode }).optional().catch(undefined),
+  venice_request_id: z.string().uuid().optional().catch(undefined),
 });
 
 /** Supplier receipts for HTTP rejections, including before any SSE output. */
@@ -31,8 +32,17 @@ export function upstreamHttpAttempt(error: APICallError): {
   providerRequestId: string | null;
   code: string | number | null;
 } {
-  let failureBody = upstreamFailureBody.safeParse(error.data).data;
-  if (!failureBody?.error?.code && !failureBody?.code && error.responseBody) {
+  const parsedData = upstreamFailureBody.safeParse(error.data).data;
+  const receiptHeader = extractHeaderRequestId(error.responseHeaders)?.match(
+    /^[a-z0-9_.:-]{1,128}$/i,
+  )?.[0];
+  const parsedCode = parsedData?.error?.code ?? parsedData?.code;
+  let failureBody: z.infer<typeof upstreamFailureBody> | undefined;
+  if (
+    (parsedCode === undefined ||
+      (!receiptHeader && !parsedData?.venice_request_id)) &&
+    error.responseBody
+  ) {
     try {
       failureBody = upstreamFailureBody.safeParse(
         JSON.parse(error.responseBody),
@@ -44,10 +54,11 @@ export function upstreamHttpAttempt(error: APICallError): {
   return {
     status: error.statusCode ?? null,
     providerRequestId:
-      extractHeaderRequestId(error.responseHeaders)?.match(
-        /^[a-z0-9_.:-]{1,128}$/i,
-      )?.[0] ?? null,
-    code: failureBody?.error?.code ?? failureBody?.code ?? null,
+      receiptHeader ??
+      parsedData?.venice_request_id ??
+      failureBody?.venice_request_id ??
+      null,
+    code: parsedCode ?? failureBody?.error?.code ?? failureBody?.code ?? null,
   };
 }
 
