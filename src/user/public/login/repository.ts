@@ -4,7 +4,7 @@
  */
 import "server-only";
 
-import { and, count, desc, eq, gt, isNull, or } from "drizzle-orm";
+import { and, count, desc, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { type CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -158,8 +158,8 @@ export class LoginRepository {
       logger.debug("Login attempt", { email });
 
       // DB-backed rate limiting - safe across restarts and load-balanced instances
-      const isLocked = await this.isAccountLockedDb(email, ipAddress);
-      if (isLocked) {
+      const lockout = await this.readAccountLockout(email, ipAddress);
+      if (lockout) {
         logger.debug("Login failed: Account locked", { email });
         const auditRecorded = await this.recordAttemptDb(
           email,
@@ -175,6 +175,7 @@ export class LoginRepository {
           }),
           "handler-result",
           "login-account-locked",
+          { ...lockout, auditRecorded },
         );
         // The lockout is the designed answer to repeated wrong passwords for
         // this email or from this address (prod 2026-12-08 asGDx9: four wrong
@@ -187,7 +188,10 @@ export class LoginRepository {
           request?.headers.get("sec-fetch-site") === "same-origin" &&
           (request.headers.get("accept")?.includes("application/json") ?? false)
         ) {
-          logger.info(OperationalOutcome.LOGIN_ACCOUNT_LOCKED_REFUSED);
+          logger.info(OperationalOutcome.LOGIN_ACCOUNT_LOCKED_REFUSED, {
+            ...lockout,
+            auditRecorded,
+          });
           markHttpRefusalReported(response);
         }
         return response;
@@ -1043,8 +1047,8 @@ export class LoginRepository {
       // If email provided, check user-specific settings
       if (email) {
         // Check if account is locked (DB-backed, cross-instance)
-        const isLocked = await this.isAccountLockedDb(email, "unknown");
-        if (isLocked) {
+        const lockout = await this.readAccountLockout(email, "unknown");
+        if (lockout) {
           options.allowPasswordAuth = false;
           options.maxAttempts = 0; // Show that maximum attempts reached
         }
@@ -1087,32 +1091,47 @@ export class LoginRepository {
    * Check if an account is locked due to too many recent failed attempts.
    * Uses the database so the count survives restarts and spans all instances.
    */
-  private static async isAccountLockedDb(
+  private static async readAccountLockout(
     email: string,
     ipAddress: string,
-  ): Promise<boolean> {
+  ): Promise<{
+    failedAttempts: number;
+    emailMatches: number;
+    addressMatches: number;
+    hasAddress: boolean;
+  } | null> {
     try {
       const windowStart = new Date(Date.now() - LoginRepository.WINDOW_MS);
+      const emailMatch = eq(loginAttempts.email, email.toLowerCase());
+      const hasAddress = ipAddress !== "unknown" && ipAddress !== "cli";
+      const addressMatch = hasAddress
+        ? eq(loginAttempts.ipAddress, ipAddress)
+        : isNull(loginAttempts.ipAddress);
       const [row] = await db
-        .select({ cnt: count() })
+        .select({
+          failedAttempts: count(),
+          emailMatches:
+            sql<number>`count(*) filter (where ${emailMatch})`.mapWith(Number),
+          addressMatches:
+            sql<number>`count(*) filter (where ${addressMatch})`.mapWith(
+              Number,
+            ),
+        })
         .from(loginAttempts)
         .where(
           and(
-            or(
-              eq(loginAttempts.email, email.toLowerCase()),
-              ipAddress !== "unknown" && ipAddress !== "cli"
-                ? eq(loginAttempts.ipAddress, ipAddress)
-                : isNull(loginAttempts.ipAddress),
-            ),
+            or(emailMatch, addressMatch),
             eq(loginAttempts.success, false),
             eq(loginAttempts.isBlocked, false),
             gt(loginAttempts.createdAt, windowStart),
           ),
         );
-      return (row?.cnt ?? 0) >= LoginRepository.MAX_FAILED_ATTEMPTS;
+      return row && row.failedAttempts >= LoginRepository.MAX_FAILED_ATTEMPTS
+        ? { ...row, hasAddress }
+        : null;
     } catch {
-      // If DB is unreachable, fail open (don't lock out all users)
-      return false;
+      // If DB is unreachable, fail open to avoid locking out every user.
+      return null;
     }
   }
 

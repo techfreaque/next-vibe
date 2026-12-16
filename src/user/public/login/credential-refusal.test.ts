@@ -8,7 +8,11 @@ import { hashPassword } from "next-vibe/identity/auth/password";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { loginAttempts, users } from "next-vibe/identity/user/db";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import { hasReportedHttpRefusal, setHttpSecurityContext } from "next-vibe/logger/security-event";
+import {
+  hasReportedHttpRefusal,
+  httpFailureSource,
+  setHttpSecurityContext,
+} from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { clearLoginAttempts } from "next-vibe/tooling/testing/testing-suite/login-attempts";
@@ -275,7 +279,9 @@ it("counts a browser sign-in during the failed-attempt lockout and keeps other c
   // Prod 2026-12-08 asGDx9: four wrong passwords from a phone, then three
   // tries while locked. The form shows errors.account_locked.
   const guest = await createE2EFreeGuest("login-locked-refusal");
-  const lockedEmail = `locked-${crypto.randomUUID()}@example.invalid`;
+  const nonce = crypto.randomUUID();
+  const lockedEmail = `locked-${nonce}@example.invalid`;
+  const lockAddress = `2001:db8:${nonce.slice(0,4)}:${nonce.slice(4,8)}::1`;
   const { t } = scopedTranslation.scopedT(defaultLocale);
   const attempt = async (headers: Record<string, string>) => {
     const logger = createEndpointLogger(false, defaultLocale);
@@ -300,7 +306,7 @@ it("counts a browser sign-in during the failed-attempt lockout and keeps other c
     await db.insert(loginAttempts).values(
       Array.from({ length: 5 }, () => ({
         email: lockedEmail,
-        ipAddress: "203.0.113.7",
+        ipAddress: lockAddress,
         success: false,
         isBlocked: false,
         failureCount: 1,
@@ -318,17 +324,37 @@ it("counts a browser sign-in during the failed-attempt lockout and keeps other c
     }
     expect(browser.info).toHaveBeenCalledWith(
       OperationalOutcome.LOGIN_ACCOUNT_LOCKED_REFUSED,
+      {
+        failedAttempts: 5,
+        emailMatches: 5,
+        addressMatches: 0,
+        hasAddress: false,
+        auditRecorded: true,
+      },
     );
 
-    const script = await attempt({ accept: "*/*" });
+    const script = await attempt({
+      accept: "*/*",
+      "x-forwarded-for": lockAddress,
+    });
     expect(script.response.success).toBe(false);
     if (!script.response.success) {
       expect(script.response.message).toBe(t("errors.account_locked"));
       expect(hasReportedHttpRefusal(script.response)).toBe(false);
+      expect(httpFailureSource(script.response)).toMatchObject({
+        denialCode: "login-account-locked",
+        evidence: {
+          failedAttempts: 5,
+          emailMatches: 5,
+          addressMatches: 5,
+          hasAddress: true,
+          auditRecorded: true,
+        },
+      });
     }
-    expect(script.info).not.toHaveBeenCalledWith(
-      OperationalOutcome.LOGIN_ACCOUNT_LOCKED_REFUSED,
-    );
+    expect(script.info.mock.calls.some(
+      ([message]) => message === OperationalOutcome.LOGIN_ACCOUNT_LOCKED_REFUSED,
+    )).toBe(false);
     const blocked = await db
       .select()
       .from(loginAttempts)
