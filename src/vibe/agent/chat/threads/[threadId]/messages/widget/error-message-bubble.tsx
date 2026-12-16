@@ -56,7 +56,10 @@ import { scopedTranslation } from "../i18n";
 import { isBalanceCutStreamError } from "./balance-cut";
 import { CopyButton } from "./copy-button";
 import { useMessageGroupName } from "./embedded-context";
-import { classifyErrorBubbleLog } from "./error-bubble-log-policy";
+import {
+  canContinueFromError,
+  classifyErrorBubbleLog,
+} from "./error-bubble-log-policy";
 import { useErrorContinue, useErrorRetry } from "./error-retry-context";
 import { MessageActionButton } from "./message-action-button";
 import { useCanDeleteMessage } from "./message-delete-permission";
@@ -204,7 +207,12 @@ export function ErrorMessageBubble({
   const failedUserMessageId = findParentUserMessageId(message, messages);
   const followsPartial = followsPartialAnswer(message, messages);
   const canRetry = retryMessage !== null && failedUserMessageId !== null;
-  const canContinue = continueAfterError !== null && followsPartial;
+  const canContinue = canContinueFromError({
+    hasContinuation: continueAfterError !== null,
+    followsPartialAnswer: followsPartial,
+    isLocalOnly: message.metadata?.isLocalOnly === true,
+    streamErrorCause: message.metadata?.streamError?.cause,
+  });
   const errorData = useMemo(
     () => parseErrorContent(message.content),
     [message.content],

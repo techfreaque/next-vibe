@@ -10,6 +10,26 @@ export interface ErrorBubbleLogClassification {
   message: string;
 }
 
+/** A server-reported malformed tool call can be continued even before the
+ * first assistant output. Its error copy already directs the user there. */
+export function canContinueFromError({
+  hasContinuation,
+  followsPartialAnswer,
+  isLocalOnly,
+  streamErrorCause,
+}: {
+  hasContinuation: boolean;
+  followsPartialAnswer: boolean;
+  isLocalOnly: boolean;
+  streamErrorCause: string | null | undefined;
+}): boolean {
+  return (
+    hasContinuation &&
+    (followsPartialAnswer ||
+      (!isLocalOnly && streamErrorCause === "errors.malformedToolCall"))
+  );
+}
+
 /**
  * Determine how an ErrorMessageBubble presentation should be logged.
  *

@@ -8,7 +8,10 @@ import {
   CONTEXT_REFUSAL_CAUSES,
   StreamErrorType,
 } from "../../../../../ai-stream/repository/core/constants";
-import { classifyErrorBubbleLog } from "./error-bubble-log-policy";
+import {
+  canContinueFromError,
+  classifyErrorBubbleLog,
+} from "./error-bubble-log-policy";
 
 describe("classifyErrorBubbleLog", () => {
   it("counts server-persisted CONTENT_FILTERED bubbles as a client operational outcome", () => {
@@ -188,5 +191,26 @@ describe("classifyErrorBubbleLog", () => {
         streamErrorCause: "errors.contextTooLong",
       }).level,
     ).toBe("error");
+  });
+});
+
+
+describe("malformed tool call continuation", () => {
+  const beforeFirstAnswer = {
+    hasContinuation: true,
+    followsPartialAnswer: false,
+    isLocalOnly: false,
+    streamErrorCause: "errors.malformedToolCall",
+  };
+
+  it("offers Continue when a persisted malformed tool call was the first output", () => {
+    expect(canContinueFromError(beforeFirstAnswer)).toBe(true);
+  });
+
+  it("requires a continuation handler and server confirmation", () => {
+    expect(canContinueFromError({ ...beforeFirstAnswer, hasContinuation: false })).toBe(false);
+    expect(canContinueFromError({ ...beforeFirstAnswer, isLocalOnly: true })).toBe(false);
+    expect(canContinueFromError({ ...beforeFirstAnswer, streamErrorCause: undefined })).toBe(false);
+    expect(canContinueFromError({ ...beforeFirstAnswer, streamErrorCause: undefined, followsPartialAnswer: true })).toBe(true);
   });
 });
