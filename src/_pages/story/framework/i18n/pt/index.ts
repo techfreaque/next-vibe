@@ -87,7 +87,8 @@ export const translations: typeof enTranslations = {
   pricing: {
     title: "Quanto custa",
     unlockPlan: "Liberada por qualquer plano, a partir de {{subPrice}} por mês",
-    unlockGrant: "Ou com créditos concedidos pela nossa equipe",
+    unlockGrant:
+      "Ou com créditos que adicionamos à sua conta, por exemplo como tester",
     never:
       "O plano grátis não. Sem plano ou créditos concedidos, `/v1` responde 402 `paid_plan_required`.",
     bill: "Custo do provedor mais a nossa margem, cobrado em créditos por chamada. `GET /v1/models` mostra o preço de cada modelo.",
@@ -271,6 +272,6 @@ export const translations: typeof enTranslations = {
   finalCta: {
     title: "Comece com um endpoint.",
     subtitle:
-      "Clone o repo, adicione uma pasta, rode `vibe gen`. Ou pule a configuração e chame {{modelCount}} modelos pela API.",
+      "Clone o repo, adicione uma pasta, rode `vibe gen`. Ou pule a instalação e chame a API hospedada com uma única chave.",
   },
 };

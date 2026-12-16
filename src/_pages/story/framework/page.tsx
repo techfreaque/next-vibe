@@ -697,8 +697,8 @@ export function TanstackPage({
                 label: t("hero.stats.endpoints"),
               },
               { value: surfaceCount, label: t("hero.stats.surfaces") },
-              { value: LanguagesArr.length, label: t("hero.stats.languages") },
               { value: modelCount, label: t("hero.stats.models") },
+              { value: LanguagesArr.length, label: t("hero.stats.languages") },
             ]}
           />
         </Div>
@@ -796,34 +796,62 @@ export function TanstackPage({
                     />
                   </Div>
                 </Div>
-                <MobileReveal label={t("code.show", { name: "CLI + MCP" })}>
-                  <CodeTabs
-                    {...copy}
-                    wrapByDefault
-                    tabs={[
-                      {
-                        label: t("framework.call.cli"),
-                        language: "text",
-                        code: SURFACE_CLI,
-                      },
-                      {
-                        label: t("framework.call.mcp"),
-                        language: "json",
-                        code: SURFACE_MCP_CALL,
-                      },
-                      {
-                        label: t("framework.call.ai"),
-                        language: "text",
-                        code: SURFACE_AI,
-                      },
-                      {
-                        label: t("framework.call.cron"),
-                        language: "typescript",
-                        code: SURFACE_CRON,
-                      },
-                    ]}
-                  />
-                </MobileReveal>
+                <Div className="flex min-w-0 flex-col gap-4">
+                  <MobileReveal label={t("code.show", { name: "CLI + MCP" })}>
+                    <CodeTabs
+                      {...copy}
+                      wrapByDefault
+                      tabs={[
+                        {
+                          label: t("framework.call.cli"),
+                          language: "text",
+                          code: SURFACE_CLI,
+                        },
+                        {
+                          label: t("framework.call.mcp"),
+                          language: "json",
+                          code: SURFACE_MCP_CALL,
+                        },
+                        {
+                          label: t("framework.call.ai"),
+                          language: "text",
+                          code: SURFACE_AI,
+                        },
+                        {
+                          label: t("framework.call.cron"),
+                          language: "typescript",
+                          code: SURFACE_CRON,
+                        },
+                      ]}
+                    />
+                  </MobileReveal>
+                  <Div className="hidden rounded-xl border border-primary/25 bg-primary/5 p-5 md:block">
+                    <Div className="flex min-w-0 gap-3">
+                      <Sparkles className="mt-0.5 size-5 shrink-0 text-primary" />
+                      <Div className="min-w-0">
+                        <H3 className="text-base font-semibold tracking-tight md:text-lg">
+                          {t("framework.folder.title")}
+                        </H3>
+                        <P className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                          {renderRich(t("framework.folder.body"))}
+                        </P>
+                      </Div>
+                    </Div>
+                    <Div className="mt-4 hidden min-w-0 md:block">
+                      <CodeTabs
+                        {...copy}
+                        wrapByDefault={false}
+                        tabs={[
+                          {
+                            label: "bash",
+                            language: "bash",
+                            code: SURFACE_ADD,
+                          },
+                        ]}
+                      />
+                    </Div>
+                  </Div>
+                </Div>
               </Div>
               <Div className="flex flex-wrap gap-x-6">
                 <CardLink
@@ -835,32 +863,12 @@ export function TanstackPage({
             </Div>
           </StepRow>
         </Div>
-        <Div className="mt-10 grid items-center gap-5 rounded-2xl border border-primary/25 bg-primary/5 p-5 md:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8">
-          <Div className="flex min-w-0 gap-3">
-            <Sparkles className="mt-1 size-5 shrink-0 text-primary" />
-            <Div className="min-w-0">
-              <H3 className="text-lg font-semibold tracking-tight md:text-xl">
-                {t("framework.folder.title")}
-              </H3>
-              <P className="mt-2 text-sm leading-relaxed text-muted-foreground md:text-base">
-                {renderRich(t("framework.folder.body"))}
-              </P>
-            </Div>
-          </Div>
-          <Div className="hidden min-w-0 md:block">
-            <CodeTabs
-              {...copy}
-              wrapByDefault={false}
-              tabs={[{ label: "bash", language: "bash", code: SURFACE_ADD }]}
-            />
-          </Div>
-        </Div>
       </PageSection>
 
       {/* ── What already runs on it: one dark band, real endpoint counts ── */}
       <Section
         id="modules"
-        className="scroll-mt-20 bg-slate-950 py-10 text-slate-100 md:py-24"
+        className="scroll-mt-20 border-y border-transparent bg-slate-950 py-10 text-slate-100 md:py-24 dark:border-sky-500/20 dark:bg-[#05070d]"
       >
         <Div className={CONTAINER}>
           <Div className="grid items-start gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16">
@@ -924,16 +932,19 @@ export function TanstackPage({
                 })}
             </Div>
           </Div>
-          <Div className="mt-8 grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10 md:mt-12">
+          <Div className="mt-8 grid gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10 md:mt-12 md:grid-cols-3">
             {MATURITY.map(({ key, dot }) => (
-              <Div key={key} className="bg-slate-950 px-3 py-3 md:p-5">
+              <Div
+                key={key}
+                className="bg-slate-950 px-4 py-3 md:p-5 dark:bg-[#05070d]"
+              >
                 <Div className="flex items-center gap-2">
                   <Span className={`size-2 shrink-0 rounded-full ${dot}`} />
                   <H3 className="text-sm font-semibold tracking-tight text-white md:text-base">
                     {t(`framework.maturity.${key}.title`)}
                   </H3>
                 </Div>
-                <P className="mt-1.5 hidden text-sm leading-relaxed text-slate-400 md:block">
+                <P className="mt-1 text-sm leading-relaxed text-slate-400 md:mt-1.5">
                   {t(`framework.maturity.${key}.body`, { appName })}
                 </P>
               </Div>
@@ -1312,7 +1323,7 @@ export function TanstackPage({
 
       <CtaBand
         title={t("finalCta.title")}
-        subtitle={renderRich(t("finalCta.subtitle", { modelCount }))}
+        subtitle={renderRich(t("finalCta.subtitle"))}
         actions={
           <>
             <Cta

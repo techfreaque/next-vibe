@@ -88,7 +88,8 @@ export const translations: typeof enTranslations = {
   pricing: {
     title: "Koľko to stojí",
     unlockPlan: "Sprístupní ho ktorékoľvek predplatné od {{subPrice}} mesačne",
-    unlockGrant: "Alebo kreditmi, ktoré pridelí náš tím",
+    unlockGrant:
+      "Alebo kreditmi, ktoré ti pripíšeme na účet, napríklad ako testerovi",
     never:
       "Bezplatný plán nie. Bez predplatného alebo pridelených kreditov `/v1` vráti 402 `paid_plan_required`.",
     bill: "Cena poskytovateľa plus naša marža, účtovaná v kreditoch za každé volanie. `GET /v1/models` ukáže cenu každého modelu.",
@@ -272,6 +273,6 @@ export const translations: typeof enTranslations = {
   finalCta: {
     title: "Začni jedným koncovým bodom.",
     subtitle:
-      "Naklonuj repo, pridaj priečinok, spusti `vibe gen`. Alebo preskoč inštaláciu a volaj {{modelCount}} modelov cez API.",
+      "Naklonuj repo, pridaj priečinok, spusti `vibe gen`. Alebo preskoč inštaláciu a volaj hostované API jedným kľúčom.",
   },
 };

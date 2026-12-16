@@ -87,7 +87,7 @@ export const translations: typeof enTranslations = {
   pricing: {
     title: "खर्च कितना है",
     unlockPlan: "किसी भी प्लान के साथ मिलता है, {{subPrice}} महीने से",
-    unlockGrant: "या हमारी टीम के दिए क्रेडिट से",
+    unlockGrant: "या उन क्रेडिट से जो हम आपके अकाउंट में जोड़ते हैं, जैसे टेस्टर को",
     never:
       "फ़्री टियर से नहीं। प्लान या दिए गए क्रेडिट के बिना `/v1` का जवाब 402 `paid_plan_required` होता है।",
     bill: "प्रोवाइडर की लागत और हमारा मार्जिन, हर कॉल पर क्रेडिट में। `GET /v1/models` हर मॉडल की कीमत दिखाता है।",
@@ -271,6 +271,6 @@ export const translations: typeof enTranslations = {
   finalCta: {
     title: "एक endpoint से शुरू कीजिए।",
     subtitle:
-      "Repo क्लोन कीजिए, एक फ़ोल्डर जोड़िए, `vibe gen` चलाइए। या सेटअप छोड़िए और API से {{modelCount}} मॉडल कॉल कीजिए।",
+      "Repo clone कीजिए, एक folder जोड़िए, `vibe gen` चलाइए। या setup छोड़िए और एक key से hosted API कॉल कीजिए।",
   },
 };

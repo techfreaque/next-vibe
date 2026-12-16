@@ -87,7 +87,8 @@ export const translations: typeof enTranslations = {
   pricing: {
     title: "Berapa biayanya",
     unlockPlan: "Terbuka dengan paket apa pun, mulai {{subPrice}} per bulan",
-    unlockGrant: "Atau dengan kredit dari tim kami",
+    unlockGrant:
+      "Atau dengan kredit yang kami tambahkan ke akunmu, misalnya sebagai tester",
     never:
       "Bukan tier gratis. Tanpa paket atau kredit dari tim, `/v1` menjawab 402 `paid_plan_required`.",
     bill: "Biaya provider ditambah markup kami, ditagih dalam kredit per panggilan. `GET /v1/models` menampilkan harga setiap model.",
@@ -271,6 +272,6 @@ export const translations: typeof enTranslations = {
   finalCta: {
     title: "Mulai dari satu endpoint.",
     subtitle:
-      "Clone repo, tambahkan satu folder, jalankan `vibe gen`. Atau lewati setup dan panggil {{modelCount}} model lewat API.",
+      "Clone repo-nya, tambahkan folder, jalankan `vibe gen`. Atau lewati setup dan panggil API hosted dengan satu key.",
   },
 };

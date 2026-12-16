@@ -85,7 +85,8 @@ export const translations = {
   pricing: {
     title: "What it costs",
     unlockPlan: "Unlocked by any plan, from {{subPrice}} a month",
-    unlockGrant: "Or with credits granted by our team",
+    unlockGrant:
+      "Or with credits we add to your account, for example as a tester",
     never:
       "Not the free tier. Without a plan or granted credits, `/v1` answers 402 `paid_plan_required`.",
     bill: "Provider cost plus our markup, billed in credits per call. `GET /v1/models` lists every model's price.",
@@ -269,6 +270,6 @@ export const translations = {
   finalCta: {
     title: "Start with one endpoint.",
     subtitle:
-      "Clone the repo, add a folder, run `vibe gen`. Or skip the setup and call {{modelCount}} models over the API.",
+      "Clone the repo, add a folder, run `vibe gen`. Or skip the setup and call the hosted API with one key.",
   },
 };

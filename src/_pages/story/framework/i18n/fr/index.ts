@@ -89,7 +89,8 @@ export const translations: typeof enTranslations = {
     title: "Combien ça coûte",
     unlockPlan:
       "Débloqué par n'importe quel abonnement, dès {{subPrice}} par mois",
-    unlockGrant: "Ou avec des crédits attribués par notre équipe",
+    unlockGrant:
+      "Ou avec des crédits que nous ajoutons à votre compte, par exemple en tant que testeur",
     never:
       "Pas l'offre gratuite. Sans abonnement ni crédits attribués, `/v1` répond 402 `paid_plan_required`.",
     bill: "Coût du fournisseur plus notre marge, facturé en crédits à chaque appel. `GET /v1/models` donne le prix de chaque modèle.",
@@ -273,6 +274,6 @@ export const translations: typeof enTranslations = {
   finalCta: {
     title: "Commencez par un endpoint.",
     subtitle:
-      "Clonez le dépôt, ajoutez un dossier, lancez `vibe gen`. Ou passez l'installation et appelez {{modelCount}} modèles via l'API.",
+      "Clonez le dépôt, ajoutez un dossier, lancez `vibe gen`. Ou passez l'installation et appelez l'API hébergée avec une seule clé.",
   },
 };
