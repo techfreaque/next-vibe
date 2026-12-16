@@ -1239,7 +1239,17 @@ export function handleChunkLoadFailure(
   const previous = readRecord(logger);
   if (
     previous &&
-    now - incidentWindowStart(previous) < CHUNK_RELOAD_WINDOW_MS
+    now - incidentWindowStart(previous) < CHUNK_RELOAD_WINDOW_MS &&
+    // A prior document can settle its report on pagehide before it ever
+    // requests a reload. The next document still has its own recovery attempt.
+    !(
+      previous.reloadRequestedAt === null &&
+      previous.outcome === null &&
+      previous.reported &&
+      previous.report !== null &&
+      typeof performance !== "undefined" &&
+      performance.timeOrigin > previous.at
+    )
   ) {
     failedAfterReloadAt = previous.at;
     const dedupKey =

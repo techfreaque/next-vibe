@@ -691,6 +691,41 @@ describe("handleChunkLoadFailure", () => {
     },
   );
 
+  it("allows a new document to reload when the previous document left before requesting one", async () => {
+    const calls: LoggedCall[] = [];
+    const logger = createCapturingLogger(calls);
+    const previousFailureAt = performance.timeOrigin - 2;
+    session.setItem(
+      CHUNK_RELOAD_KEY,
+      JSON.stringify({
+        at: previousFailureAt,
+        path: "/en-US/previous",
+        reloadRequestedAt: null,
+        source: "route-error",
+        report: JSON.stringify({ responseStatus: 404 }),
+        reported: true,
+        outcome: null,
+      }),
+    );
+
+    expect(
+      handleChunkLoadFailure(logger, {
+        source: "unhandledrejection",
+        error: chunkError(),
+      }),
+    ).toBe(true);
+    await waitForReload();
+
+    expect(reloads).toBe(1);
+    expect(calls).toHaveLength(0);
+    expect(JSON.parse(session.getItem(CHUNK_RELOAD_KEY) ?? "null")).toMatchObject({
+      at: expect.any(Number),
+      path: "/en-US/chat",
+      reloadRequestedAt: expect.any(Number),
+      chunkId: "4521",
+    });
+  });
+
   it.each<NavigationTimingType>(["reload", "navigate"])(
     "counts verified %s recovery and keeps an unrelated navigation actionable",
     async (navigationType) => {
