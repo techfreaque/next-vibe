@@ -15,7 +15,7 @@ beforeAll(async () => {
   };
   const locale = "en-US";
   const logger = createEndpointLogger(false, locale);
-  mock.module("next-vibe/unified-ui/_shared/use-widget-context", () => ({
+  void mock.module("next-vibe/unified-ui/_shared/use-widget-context", () => ({
     ...context,
     useWidgetLocale: (): typeof locale => locale,
     useWidgetLogger: (): typeof logger => logger,
