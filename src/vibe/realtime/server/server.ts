@@ -1486,6 +1486,8 @@ export function startWebSocketServer(
               ws.data.requestId,
             );
             if (!access.allowed) {
+              const readyStateAfterAuthorization = ws.readyState;
+              const authorizationMs = Date.now() - frameReceivedAt;
               ws.data.deniedSubscriptions =
                 (ws.data.deniedSubscriptions ?? 0) + 1;
               const malformed =
@@ -1546,6 +1548,8 @@ export function startWebSocketServer(
               );
               const shouldRefreshPage =
                 shouldRefreshGuestIdentity || shouldRefreshSignedInPage;
+              let refreshSendReadyState: number | undefined;
+              let refreshSendElapsedMs: number | undefined;
               let guestIdentityRefreshNotice = shouldRefreshPage
                 ? "already-sent"
                 : "not-applicable";
@@ -1556,6 +1560,8 @@ export function startWebSocketServer(
                 const frame: WsGuestIdentityChangedFrame = {
                   type: "guest-identity-changed",
                 };
+                refreshSendReadyState = ws.readyState;
+                refreshSendElapsedMs = Date.now() - frameReceivedAt;
                 const sent = ws.send(JSON.stringify(frame));
                 ws.data.guestIdentityRefreshSent = sent !== 0;
                 guestIdentityRefreshNotice =
@@ -1607,6 +1613,10 @@ export function startWebSocketServer(
                     ...ws.data.upgradeEvidence,
                     activeSubscriptions: ws.data.channels.size,
                     deniedSubscriptions: ws.data.deniedSubscriptions,
+                    authorizationMs,
+                    readyStateAfterAuthorization,
+                    refreshSendReadyState,
+                    refreshSendElapsedMs,
                     pongCount: ws.data.pongCount,
                     replayRequested: msg.replay === true,
                     resumeCursorProvided: msg.since !== undefined,
