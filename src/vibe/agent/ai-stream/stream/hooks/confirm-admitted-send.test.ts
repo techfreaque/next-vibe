@@ -5,10 +5,17 @@ import * as dom from "next-vibe/ui/lib/dom";
 import * as media from "next-vibe/ui/lib/media";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
+import { ChatMessageRole } from "../../../chat/enum";
+import {
+  removeMessage,
+  upsertMessage,
+} from "../../../chat/threads/[threadId]/messages/hooks/update-messages";
+import { buildSseMessageRow } from "../../repository/core/db-writer/sse-row";
 import definitions from "../definition";
 import {
   canProveSendAdmission,
   canResendUnadmittedSend,
+  confirmSendAdmitted,
   isResendableApproval,
   sendWithOneResend,
 } from "./confirm-admitted-send";
@@ -212,6 +219,61 @@ describe("sendWithOneResend", () => {
       (await run({ ...send, rootFolderId: DefaultFolderId.INCOGNITO }, false))
         .calls,
     ).toBe(2);
+  });
+
+  it("keeps an incognito send whose server reply arrived over the socket after the POST failed", async () => {
+    const data = {
+      ...send,
+      rootFolderId: DefaultFolderId.INCOGNITO,
+      attachments: [new File(["attachment"], "draft.txt")],
+    };
+    const parentId = data.userMessageId ?? "";
+    expect(parentId).not.toBe("");
+    const context = {
+      data,
+      user: { isPublic: true as const, leadId: "00000000-0000-4000-8000-000000000002", roles: [] },
+      logger,
+      locale: defaultLocale,
+    };
+    const placeholder = buildSseMessageRow({
+      id: crypto.randomUUID(),
+      threadId,
+      parentId,
+      role: ChatMessageRole.ASSISTANT,
+      metadata: { isOptimistic: true },
+    });
+    const reply = buildSseMessageRow({
+      ...placeholder,
+      id: crypto.randomUUID(),
+      sequenceId: crypto.randomUUID(),
+      metadata: {},
+    });
+    upsertMessage(threadId, data.rootFolderId, logger, placeholder);
+    try {
+      expect(await confirmSendAdmitted(context)).toBe(false);
+      const attempt: { lostResponseAdmitted?: boolean } = {
+        lostResponseAdmitted: false,
+      };
+      let calls = 0;
+      const result = await sendWithOneResend({
+        data,
+        attempt,
+        signal: new AbortController().signal,
+        logger,
+        sendPost: async () => {
+          calls += 1;
+          upsertMessage(threadId, data.rootFolderId, logger, reply);
+          return lost;
+        },
+      });
+      expect(result).toBe(lost);
+      expect(calls).toBe(1);
+      expect(attempt.lostResponseAdmitted).toBe(true);
+      expect(await confirmSendAdmitted(context)).toBe(true);
+    } finally {
+      removeMessage(threadId, data.rootFolderId, logger, placeholder.id);
+      removeMessage(threadId, data.rootFolderId, logger, reply.id);
+    }
   });
 
   it("never resends a thread still being created", async () => {

@@ -6,7 +6,8 @@
  * (prod a_YdKZQAtIFQSIjI 2026-12-07: handler 200, user message and reply
  * stored, client "Load failed" 41 s later, user sent the text again). The
  * thread's latest messages show whether the server holds this send's user
- * message id: only then is the send treated as sent.
+ * message id. For incognito, a server reply received on the thread socket
+ * confirms the same parent locally.
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -16,17 +17,18 @@ import { waitForRequestRetry } from "next-vibe/unified-ui/hooks/call-api";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
+import { ChatMessageRole } from "../../../chat/enum";
 import { useChatStore } from "../../../chat/hooks/store";
 import messagesDefinitions from "../../../chat/threads/[threadId]/messages/definition";
+import { getCachedMessages } from "../../../chat/threads/[threadId]/messages/hooks/update-messages";
 import type { AiStreamPostRequestOutput } from "../definition";
 
 /** The just-sent user message sits on the latest page well inside this. */
 const ADMISSION_PROOF_PAGE_SIZE = 20;
 
 /**
- * Only a send into a thread the server already holds can be proven: a new
- * thread may not exist (its list read would be a logged 404) and incognito
- * threads are never stored.
+ * Only an existing stored thread can be checked over HTTP. A new thread
+ * may still be missing when the message list request reaches the server.
  */
 export function canProveSendAdmission(
   data: AiStreamPostRequestOutput,
@@ -76,9 +78,8 @@ export function canResendUnadmittedSend(
 }
 
 /**
- * Incognito sends are never stored, so no admission proof exists, but the
- * server claims each incognito userMessageId and answers a copy as accepted
- * without a second run: sending the same send again is safe.
+ * The server claims each incognito userMessageId and accepts a copy with
+ * the same ID without starting a second run.
  */
 export function isResendableIncognitoSend(
   data: AiStreamPostRequestOutput,
@@ -88,6 +89,25 @@ export function isResendableIncognitoSend(
     !!data.threadId &&
     !!data.userMessageId &&
     data.rootFolderId === DefaultFolderId.INCOGNITO
+  );
+}
+
+/** The optimistic reply has no sequence ID. A sequenced child was emitted
+ * by an admitted run, even if its POST response never reached the browser. */
+function hasIncognitoReply(
+  data: AiStreamPostRequestOutput,
+  logger: EndpointLogger,
+): boolean {
+  return (
+    isResendableIncognitoSend(data) &&
+    !!data.threadId &&
+    getCachedMessages(data.threadId, data.rootFolderId, logger).some(
+      (message) =>
+        message.parentId === data.userMessageId &&
+        !!message.sequenceId &&
+        (message.role === ChatMessageRole.ASSISTANT ||
+          message.role === ChatMessageRole.TOOL),
+    )
   );
 }
 
@@ -137,6 +157,10 @@ export async function sendWithOneResend<
       return first;
     }
   }
+  if (hasIncognitoReply(data, logger)) {
+    attempt.lostResponseAdmitted = true;
+    return first;
+  }
   logger.info("Stream send lost on the wire, sending again once", {
     threadId: data.threadId,
     userMessageId: data.userMessageId,
@@ -158,6 +182,9 @@ export async function confirmSendAdmitted({
   locale: CountryLanguage;
 }): Promise<boolean> {
   const { threadId, userMessageId } = data;
+  if (data.rootFolderId === DefaultFolderId.INCOGNITO) {
+    return hasIncognitoReply(data, logger);
+  }
   if (
     !threadId ||
     !userMessageId ||
@@ -187,6 +214,10 @@ export function followAdmittedSend(
   rootFolderId: AiStreamPostRequestOutput["rootFolderId"],
   logger: EndpointLogger,
 ): void {
+  // The incognito reply is already in the cache by the time it proves admission.
+  if (rootFolderId === DefaultFolderId.INCOGNITO) {
+    return;
+  }
   void apiClient.refetchEndpoint(messagesDefinitions.GET, logger, {
     urlPathParams: { threadId },
     requestData: { rootFolderId },
