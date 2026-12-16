@@ -1972,6 +1972,8 @@ export const translations: typeof enTranslations = {
           "Rýchly Gemini 4 od Googlu je určený na prácu s agentmi, programovanie a rýchlu analýzu. V testoch dosahuje špičkové výsledky a je asi 2,5-krát rýchlejší ako Gemini 3.8 Flash. Prijíma text, obrázky, video a zvuk, volá nástroje a má kontext 1 milión tokenov. Používa bežné filtre. Dlhé a dôkladné uvažovanie lepšie zvládnu Gemini 4 Carbon alebo Argon. Je o štvrtinu lacnejší ako Argon a stojí takmer dvojnásobok ceny Gemini 3.8 Flash.",
         gemini4NeonNative:
           "Gemini 4 Neon beží cez lokálne rozhranie Antigravity CLI. Číta a upravuje súbory v pracovnom priečinku konverzácie. Kontext má kapacitu až 512 000 tokenov.",
+        gemini4Neon:
+          "Model Gemini 4 od Googlu na náročné programovanie, analýzu a viackrokové úlohy s nástrojmi. Dokáže analyzovať text, obrázky, video aj zvuk v kontextovom okne s kapacitou milión tokenov. Používa štandardné filtre obsahu od Googlu.",
         gemini4Carbon:
           "Najvýkonnejší Gemini od Googlu patrí medzi špičkové modely. Zvláda najťažšie programovanie, dlhé úlohy agentov a zložité uvažovanie. Prijíma text, obrázky, video a zvuk, volá nástroje a má kontext 1 milión tokenov. Používa bežné filtre. Na úlohu spotrebuje viac tokenov ako Argon, takže v praxi stojí viac. Do 30. novembra má rovnakú úvodnú sadzbu ako Argon, Claude Sonnet 5.5 a GPT-6.1 Sol. Potom sa sadzba zdvojnásobí na úroveň Claude Opus 5.5.",
         minimaxM31Flash:

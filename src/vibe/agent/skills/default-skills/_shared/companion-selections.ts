@@ -159,7 +159,7 @@ export const THEA_VARIANTS: SkillVariant[] = [
     weakness: "skills.thea.variantInfo.vision.weakness" as const,
     modelSelection: {
       selectionType: ModelSelectionType.MANUAL,
-      manualModelId: ChatModelId.GEMINI_4_ARGON,
+      manualModelId: ChatModelId.GEMINI_4_NEON,
       sortBy: ModelSortField.INTELLIGENCE,
       sortDirection: ModelSortDirection.DESC,
       sortBy2: ModelSortField.PRICE,

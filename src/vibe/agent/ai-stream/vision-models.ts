@@ -423,6 +423,9 @@ const imageVisionModelOptionsIndex: Record<
   [ImageVisionModelId.GEMINI_4_CARBON]: makeImageVisionOption(
     ImageVisionModelId.GEMINI_4_CARBON,
   ),
+  [ImageVisionModelId.GEMINI_4_NEON]: makeImageVisionOption(
+    ImageVisionModelId.GEMINI_4_NEON,
+  ),
   [ImageVisionModelId.MINIMAX_M3_1_FLASH]: makeImageVisionOption(
     ImageVisionModelId.MINIMAX_M3_1_FLASH,
   ),
@@ -534,6 +537,9 @@ const videoVisionModelOptionsIndex: Record<
   [VideoVisionModelId.GEMINI_4_CARBON]: makeVideoVisionOption(
     VideoVisionModelId.GEMINI_4_CARBON,
   ),
+  [VideoVisionModelId.GEMINI_4_NEON]: makeVideoVisionOption(
+    VideoVisionModelId.GEMINI_4_NEON,
+  ),
   [VideoVisionModelId.MINIMAX_M3_1_FLASH]: makeVideoVisionOption(
     VideoVisionModelId.MINIMAX_M3_1_FLASH,
   ),
@@ -600,6 +606,9 @@ const audioVisionModelOptionsIndex: Record<
   ),
   [AudioVisionModelId.GEMINI_4_CARBON]: makeAudioVisionOption(
     AudioVisionModelId.GEMINI_4_CARBON,
+  ),
+  [AudioVisionModelId.GEMINI_4_NEON]: makeAudioVisionOption(
+    AudioVisionModelId.GEMINI_4_NEON,
   ),
   [AudioVisionModelId.META_MUSE_EMBER]: makeAudioVisionOption(
     AudioVisionModelId.META_MUSE_EMBER,

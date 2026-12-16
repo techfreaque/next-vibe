@@ -21,6 +21,8 @@ const logger = createEndpointLogger(false, defaultLocale);
 const modelBody = z.object({ model: z.string() });
 
 const chatRoutes: readonly (readonly [ChatModelId, ApiProvider, string])[] = [
+  [ChatModelId.GEMINI_4_NEON, ApiProvider.NANO_GPT, "google/gemini-4-neon"],
+  [ChatModelId.GEMINI_4_NEON, ApiProvider.AIMLAPI, "google/gemini-4-neon"],
   [ChatModelId.GPT_6_3_ASTRA, ApiProvider.VENICE_AI, "openai-gpt-63-astra"],
   [ChatModelId.GPT_6_3_ASTRA, ApiProvider.NANO_GPT, "openai/gpt-6.3-astra"],
   [
@@ -127,11 +129,13 @@ const veniceVideoRoutes: readonly (readonly [
 describe("December model catalog routes", () => {
   const openRouterKey = agentEnv.OPENROUTER_API_KEY;
   const veniceKey = agentEnv.VENICE_AI_API_KEY;
+  const aimlApiKey = agentEnv.AIMLAPI_API_KEY;
 
   afterEach(() => {
     mock.restore();
     agentEnv.OPENROUTER_API_KEY = openRouterKey;
     agentEnv.VENICE_AI_API_KEY = veniceKey;
+    agentEnv.AIMLAPI_API_KEY = aimlApiKey;
   });
 
   it.each([
@@ -148,6 +152,7 @@ describe("December model catalog routes", () => {
     "dispatches %s through %s",
     async (modelId, apiProvider, upstreamModel) => {
       agentEnv.OPENROUTER_API_KEY = "local-provider-fixture";
+      agentEnv.AIMLAPI_API_KEY = "local-provider-fixture";
       agentEnv.VENICE_AI_API_KEY = "local-provider-fixture";
       const option = chatModelOptionsPool.find(
         (route) =>

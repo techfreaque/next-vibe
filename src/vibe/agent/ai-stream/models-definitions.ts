@@ -159,6 +159,7 @@ export enum ChatModelId {
   // Mainstream models added 2026-11-13
   GEMINI_4_HYDROGEN = "gemini-4-hydrogen",
   GEMINI_4_CARBON = "gemini-4-carbon",
+  GEMINI_4_NEON = "gemini-4-neon",
   MINIMAX_M3_1_FLASH = "minimax-m3.1-flash",
   META_MUSE_EMBER = "meta-muse-ember",
   // Uncensored models added 2026-11-13
@@ -7698,6 +7699,54 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 36.368, // updated: 2026-12-04 from unbottled.ai
         cacheReadTokenCost: 0.3637, // updated: 2026-12-04 from unbottled.ai
         cacheWriteTokenCost: 0.6819, // updated: 2026-12-04 from unbottled.ai
+      },
+    ],
+    utilities: [
+      ModelUtility.SMART,
+      ModelUtility.CODING,
+      ModelUtility.ANALYSIS,
+      ModelUtility.REASONING,
+      ModelUtility.VISION,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.BRILLIANT,
+    content: ContentLevel.MAINSTREAM,
+    features: { ...defaultFeatures, toolCalling: true },
+  },
+
+  [ChatModelId.GEMINI_4_NEON]: {
+    name: "Gemini 4 Neon",
+    by: "google",
+    description: "chat.models.descriptions.gemini4Neon",
+    parameterCount: undefined,
+    contextWindow: 1048576,
+    icon: "si-googlegemini",
+    inputs: ["text", "image", "video", "audio"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.GEMINI_4_NEON,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "google/gemini-4-neon",
+        creditCost: calculateCreditCost,
+        // AI/ML API publishes prices separately from its model list.
+        inputTokenCost: 3,
+        outputTokenCost: 15,
+        cacheReadTokenCost: 0.15,
+        maxOutputTokens: 65536,
+      },
+      {
+        id: ChatModelId.GEMINI_4_NEON,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "google/gemini-4-neon",
+        creditCost: calculateCreditCost,
+        preferred: true,
+        inputTokenCost: 3, // updated: 2026-12-16 from nano-gpt-api
+        outputTokenCost: 15, // updated: 2026-12-16 from nano-gpt-api
+        cacheReadTokenCost: 0.15, // updated: 2026-12-16 from nano-gpt-api
+        cacheWriteTokenCost: 0, // updated: 2026-12-16 from nano-gpt-api
+        inputs: ["text", "image"],
+        maxOutputTokens: 65536, // updated: 2026-12-16 from nano-gpt-api
       },
     ],
     utilities: [

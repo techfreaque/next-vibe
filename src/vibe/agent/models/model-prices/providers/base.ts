@@ -20,6 +20,8 @@ export interface ModalityUpdate {
   inputs: Modality[];
   outputs: Modality[];
   source: string;
+  /** Confirms a route is available without replacing model-wide modalities. */
+  verifyOnly?: boolean;
 }
 
 export interface PriceUpdate {

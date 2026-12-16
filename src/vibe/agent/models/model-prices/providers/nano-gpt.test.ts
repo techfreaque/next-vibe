@@ -33,6 +33,37 @@ describe("NanoGPT cache tariffs", () => {
 });
 
 describe("NanoGPT input modalities", () => {
+  it("verifies the Neon route without replacing the model's full modalities", async () => {
+    const id = "google/gemini-4-neon";
+    const transport = spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(Response.json({
+        data: [{
+          id,
+          context_length: 983040,
+          pricing: { unit: "per_million_tokens", prompt: 3, completion: 15 },
+          architecture: { input_modalities: ["text", "image"], output_modalities: ["text"] },
+        }],
+      }))
+      .mockResolvedValueOnce(Response.json({ data: [] }));
+    try {
+      const result = await new NanoGptPriceFetcher().fetch(
+        createEndpointLogger(false, defaultLocale),
+      );
+      expect(result.modalityUpdates).toContainEqual(
+        expect.objectContaining({
+          modelId: "gemini-4-neon",
+          inputs: ["text", "image"],
+          verifyOnly: true,
+        }),
+      );
+      expect(result.updates.some(
+        (update) => update.providerModel === id && update.field === "contextWindow",
+      )).toBe(false);
+    } finally {
+      transport.mockRestore();
+    }
+  });
+
   it("keeps a route that rejects images text-only even when NanoGPT lists vision", async () => {
     // Prod 2026-11-30: Artemis is listed text+image, but NanoGPT answered an
     // image turn with "No available route for this model supports non-text

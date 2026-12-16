@@ -959,6 +959,7 @@ export const translations = {
     MISTRAL_LARGE_4: "Mistral Large 4",
     GEMINI_4_HYDROGEN: "Gemini 4 Hydrogen",
     GEMINI_4_CARBON: "Gemini 4 Carbon",
+    GEMINI_4_NEON: "Gemini 4 Neon",
     MINIMAX_M3_1_FLASH: "MiniMax M3.1 Flash",
     META_MUSE_EMBER: "Meta Muse Ember",
     VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED: "DeepSeek V4.1 Flash Uncensored",

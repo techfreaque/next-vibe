@@ -146,7 +146,11 @@ export function collectTokenPriceUpdates(params: {
           enumKey,
         });
       }
-      if (primaryProvider !== apiProvider) {
+      const verifyOnly = primaryProvider !== apiProvider;
+      if (
+        verifyOnly &&
+        !("inputs" in providerConfig && providerConfig.inputs)
+      ) {
         continue;
       }
       modalityUpdates.push({
@@ -157,6 +161,7 @@ export function collectTokenPriceUpdates(params: {
         inputs: entry.inputs,
         outputs: entry.outputs,
         source,
+        ...(verifyOnly ? { verifyOnly } : {}),
       });
     }
   }

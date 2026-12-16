@@ -55,7 +55,7 @@ const allProviders: AgentEnvAvailability = {
 };
 
 describe("ChatSettingsRepositoryClient.resolveVariantModelId", () => {
-  it("resolves the Uncensored and All-Seeing variants to their own models", () => {
+  it("resolves the Uncensored variant to its own model", () => {
     expect(
       ChatSettingsRepositoryClient.resolveVariantModelId({
         favoriteId: "thea-uncensored",
@@ -64,15 +64,21 @@ describe("ChatSettingsRepositoryClient.resolveVariantModelId", () => {
         availability: allProviders,
       }),
     ).toBe(ChatModelId.UNCENSORED_LM_V1_2);
-    expect(
-      ChatSettingsRepositoryClient.resolveVariantModelId({
-        favoriteId: "thea-vision",
-        skillId: "thea__vision",
-        user,
-        availability: allProviders,
-      }),
-    ).toBe(ChatModelId.GEMINI_4_ARGON);
   });
+
+  it.each(["thea", "hermes"])(
+    "resolves the %s All-Seeing favorite to Neon",
+    (skill) => {
+      expect(
+        ChatSettingsRepositoryClient.resolveVariantModelId({
+          favoriteId: `${skill}-vision`,
+          skillId: `${skill}__vision`,
+          user,
+          availability: allProviders,
+        }),
+      ).toBe(ChatModelId.GEMINI_4_NEON);
+    },
+  );
 
   it("reads the variant from a composite favorite id when skillId has none", () => {
     expect(

@@ -1976,6 +1976,8 @@ export const translations: typeof enTranslations = {
           "Le Gemini 4 rapide de Google. Conçu pour les boucles d'agent, le code et l'analyse rapide, il atteint le plus haut niveau sur les benchmarks tout en tournant environ 2,5 fois plus vite que Gemini 3.8 Flash. Accepte texte, images, vidéo et audio, appelle des outils, contexte de 1M. Filtres grand public. Laissez les longues chaînes de raisonnement profond à Gemini 4 Carbon ou Argon. Un quart moins cher qu'Argon, presque le double de Gemini 3.8 Flash.",
         gemini4NeonNative:
           "Gemini 4 Neon passe par votre CLI Antigravity locale. Le modèle lit et modifie les fichiers dans le dossier de travail de la conversation, avec un contexte de 512 000 jetons au maximum.",
+        gemini4Neon:
+          "Le modèle Gemini 4 de Google pour la programmation complexe, l’analyse et les tâches en plusieurs étapes avec des outils. Il peut raisonner sur du texte, des images, du son et de la vidéo dans une fenêtre de contexte d’un million de tokens. Il applique les filtres de contenu habituels de Google.",
         gemini4Carbon:
           "Le Gemini le plus fort de Google, et l'un des meilleurs modèles du moment, tous fournisseurs confondus. Fait pour le code le plus dur, les longues exécutions d'agent et le raisonnement complexe, avec texte, images, vidéo et audio en entrée. Appelle des outils, contexte de 1M. Filtres grand public. Consomme plus de tokens qu'Argon par tâche : en pratique, il coûte plus. Son prix de lancement égale celui d'Argon, de Claude Sonnet 5.5 et de GPT-6.1 Sol jusqu'au 30 novembre, puis double pour atteindre le niveau de Claude Opus 5.5.",
         minimaxM31Flash:

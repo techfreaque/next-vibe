@@ -1229,6 +1229,9 @@ export class ModelPricesRepository {
         { inputs: Modality[]; outputs: Modality[]; source: string }
       >();
       for (const modUpdate of allModalityUpdates) {
+        if (modUpdate.verifyOnly) {
+          continue;
+        }
         modalityByEnumKey.set(modUpdate.enumKey, {
           inputs: modUpdate.inputs,
           outputs: modUpdate.outputs,

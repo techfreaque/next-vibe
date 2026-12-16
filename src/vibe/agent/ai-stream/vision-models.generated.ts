@@ -101,6 +101,7 @@ export enum ImageVisionModelId {
   VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED = "venice-deepseek-v4.1-flash-uncensored",
   GEMINI_4_HYDROGEN = "gemini-4-hydrogen",
   GEMINI_4_CARBON = "gemini-4-carbon",
+  GEMINI_4_NEON = "gemini-4-neon",
   MINIMAX_M3_1_FLASH = "minimax-m3.1-flash",
   META_MUSE_EMBER = "meta-muse-ember",
   GPT_6_2_SOL = "gpt-6.2-sol",
@@ -149,6 +150,7 @@ export enum VideoVisionModelId {
   META_MUSE_WONDER = "meta-muse-wonder",
   GEMINI_4_HYDROGEN = "gemini-4-hydrogen",
   GEMINI_4_CARBON = "gemini-4-carbon",
+  GEMINI_4_NEON = "gemini-4-neon",
   MINIMAX_M3_1_FLASH = "minimax-m3.1-flash",
   META_MUSE_EMBER = "meta-muse-ember",
   QWEN4_UNCENSORED_TEE = "qwen4-35b-a3b-uncensored-tee",
@@ -177,5 +179,6 @@ export enum AudioVisionModelId {
   META_MUSE_WONDER = "meta-muse-wonder",
   GEMINI_4_HYDROGEN = "gemini-4-hydrogen",
   GEMINI_4_CARBON = "gemini-4-carbon",
+  GEMINI_4_NEON = "gemini-4-neon",
   META_MUSE_EMBER = "meta-muse-ember",
 }
