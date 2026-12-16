@@ -1303,6 +1303,11 @@ it.each([true, false])("records an incomplete upstream response (via edge=%s)", 
       responseStatus: 200,
       appCompleted: null,
     });
+    expect(await readRequestReceipt(requestId)).toMatchObject({
+      outcome: "upstream-response-interrupted",
+      responseStatus: 200,
+      ...(edgeRequestId && { ingressRequestId: edgeRequestId }),
+    });
   } finally {
     server.close();
   }

@@ -80,7 +80,7 @@ import {
 import { databaseAdmission, databaseUnavailable } from "./database-admission";
 import { describeLoopbackCallers } from "./loopback-caller";
 import { PROXY_LOADING_HTML } from "./proxy-loading-page";
-import { recordRequestReceipt } from "./request-receipts";
+import { recordRequestReceipt, type RequestReceipt } from "./request-receipts";
 
 // ─── Recent-request tracker (diagnoses Next.js crashes) ─────────────────────────
 
@@ -1094,6 +1094,17 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
   // Public transfers are joined by ingress ID. Direct clients only receive
   // the app request ID, so use that when the ingress header is absent.
   const responseReceiptId = edgeRequestId ?? requestId;
+  const recordResponseReceipt = (receipt: RequestReceipt): void => {
+    void recordRequestReceipt(responseReceiptId, receipt);
+    if (edgeRequestId && edgeRequestId !== requestId) {
+      // The browser can lose both the response and its ingress ID. It still
+      // knows the ID it assigned before sending the request.
+      void recordRequestReceipt(requestId, {
+        ...receipt,
+        ingressRequestId: edgeRequestId,
+      });
+    }
+  };
   if (tracked) {
     tracked.responseReceiptId = responseReceiptId;
   }
@@ -1110,7 +1121,7 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
     }
     const ttfbMs = Date.now() - a.proxyStartMs;
     const recordDisconnect = (): void => {
-      void recordRequestReceipt(responseReceiptId, {
+      recordResponseReceipt({
         outcome: "client-left-during-response",
         receivedBytes: null,
         contentLength: null,
@@ -1173,7 +1184,7 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
           // with the upstream status (client-side ChunkLoadError / failed
           // resource), so the proxy must say why.
           const err = parseError(error);
-          void recordRequestReceipt(responseReceiptId, {
+          recordResponseReceipt({
             outcome: req.signal.aborted
               ? "client-left-during-response"
               : "upstream-response-interrupted",
@@ -1236,7 +1247,7 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
         endTracking(inFlight);
         // The edge reports the aborted write later; this receipt says
         // whether the app had finished by then (see client-log intake).
-        void recordRequestReceipt(responseReceiptId, {
+        recordResponseReceipt({
           outcome: "client-left-during-response",
           receivedBytes: null,
           contentLength: null,

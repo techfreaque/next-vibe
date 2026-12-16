@@ -320,7 +320,7 @@ describe("cancellation", () => {
     const res = await proxy("/api/file");
     expect(res.headers.get("content-length")).toBe(String(FILE_BYTES));
     const summary = summarizeLargeResponses(Date.now() - 5000, Date.now());
-    expect(summary).toContain("GET /api/file 4.0 MB of 4.0 MB passthrough");
+    expect(summary).toContain("GET /api/file 4.0 MB of 4.0 MB handed to Bun");
     const reader = res.body?.getReader();
     const first = await reader?.read();
     expect(first?.value?.byteLength ?? 0).toBeGreaterThan(0);
