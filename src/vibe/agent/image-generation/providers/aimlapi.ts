@@ -19,7 +19,10 @@ import { z } from "zod";
 
 import { agentEnv } from "../../env";
 import { pollDelay } from "../../shared/poll-delay";
-import { extractHeaderRequestId } from "../../shared/provider-job-id";
+import {
+  extractHeaderRequestId,
+  readProviderResponseDate,
+} from "../../shared/provider-job-id";
 import { parseRetryAfterMs } from "../../shared/retry-after";
 import { parseAspectRatio } from "../aspect-ratio";
 import { scopedTranslation } from "../i18n";
@@ -651,8 +654,16 @@ export async function generateWithAimlapi(params: {
       logger.info(OperationalOutcome.AIMLAPI_SEEDREAM_SUBMITTED);
     }
 
-    let previousStatus: number | undefined;
-    let previousProviderJobId: string | null | undefined;
+    let previousFailure:
+      | {
+          status: number;
+          providerJobId: string | null;
+          edgeRequestId: string | null;
+          responseDate: string | null;
+          responseHeadersMs: number;
+          responseBodyMs: number;
+        }
+      | undefined;
     let lastRetryAfterMs: number | null = null;
     let attempt = 0;
 
@@ -701,6 +712,17 @@ export async function generateWithAimlapi(params: {
       }
       const imageUrl = data?.data?.find((item) => item.url)?.url ?? undefined;
       if (!response.ok || !data || !imageUrl) {
+        const receipt = {
+          status: response.status,
+          providerJobId: providerJobId ?? null,
+          edgeRequestId:
+            response.headers
+              .get("cf-ray")
+              ?.match(/^[a-z0-9._:-]{1,128}$/i)?.[0] ?? null,
+          responseDate: readProviderResponseDate(response.headers),
+          responseHeadersMs,
+          responseBodyMs: firstBodyMs,
+        };
         const errorMessage = errorTextOf(data, text);
         const transientHttp5xx =
           !response.ok && response.status >= 500 && response.status < 600;
@@ -735,8 +757,7 @@ export async function generateWithAimlapi(params: {
           attempt === 0 &&
           (retryAfterMs === null || retryAfterMs <= AIMLAPI_MAX_RETRY_AFTER_MS)
         ) {
-          previousStatus = response.status;
-          previousProviderJobId = providerJobId ?? null;
+          previousFailure = receipt;
           logger.info(
             transientHttp5xx
               ? "[AIMLAPI Images] Retrying after transient upstream HTTP 5xx"
@@ -908,11 +929,14 @@ export async function generateWithAimlapi(params: {
           model: providerModel,
           size: submittedSize,
           providerJobId: providerJobId ?? null,
-          ...(previousStatus !== undefined && {
+          ...(previousFailure && {
             attempts: attempt + 1,
-            previousStatus,
-            previousProviderJobId: previousProviderJobId ?? null,
+            previousStatus: previousFailure.status,
+            previousProviderJobId: previousFailure.providerJobId,
           }),
+          supplierAttempts: previousFailure
+            ? [previousFailure, receipt]
+            : [receipt],
           retryAfterMs: lastRetryAfterMs,
           hasReference: Boolean(inputMediaUrl),
           promptLength: prompt.length,
@@ -940,16 +964,16 @@ export async function generateWithAimlapi(params: {
           ? spent
           : undefined;
 
-      if (previousStatus !== undefined) {
+      if (previousFailure) {
         logger.info(
-          previousStatus >= 500 && previousStatus < 600
+          previousFailure.status >= 500 && previousFailure.status < 600
             ? "[AIMLAPI Images] Recovered after upstream HTTP 5xx"
             : "[AIMLAPI Images] Recovered after transient upstream error",
           {
             model: providerModel,
             size: submittedSize,
-            previousStatus,
-            previousProviderJobId: previousProviderJobId ?? null,
+            previousStatus: previousFailure.status,
+            previousProviderJobId: previousFailure.providerJobId,
             providerJobId: providerJobId ?? null,
             hasReference: Boolean(inputMediaUrl),
           },

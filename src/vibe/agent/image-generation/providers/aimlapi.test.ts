@@ -741,7 +741,14 @@ describe("generateWithAimlapi", () => {
       const { fetchImpl, calls } = scriptedFetch([
         Response.json(
           { error: { message: "Internal failure 1" } },
-          { status: 500, headers: { "x-request-id": "fixture-fail-1" } },
+          {
+            status: 500,
+            headers: {
+              "x-request-id": "fixture-fail-1",
+              "cf-ray": "fixture-edge-1",
+              date: "Wed, 01 Jan 2025 12:00:00 GMT",
+            },
+          },
         ),
         Response.json(
           { error: { message: "Internal failure 2" } },
@@ -767,6 +774,24 @@ describe("generateWithAimlapi", () => {
           previousStatus: 500,
           previousProviderJobId: "fixture-fail-1",
           providerJobId: "fixture-fail-2",
+          supplierAttempts: [
+            {
+              status: 500,
+              providerJobId: "fixture-fail-1",
+              edgeRequestId: "fixture-edge-1",
+              responseDate: "2025-01-01T12:00:00.000Z",
+              responseHeadersMs: expect.any(Number),
+              responseBodyMs: expect.any(Number),
+            },
+            {
+              status: 502,
+              providerJobId: "fixture-fail-2",
+              edgeRequestId: null,
+              responseDate: null,
+              responseHeadersMs: expect.any(Number),
+              responseBodyMs: expect.any(Number),
+            },
+          ],
         }),
       );
     } finally {
