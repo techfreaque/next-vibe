@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { coreEnv } from "next-vibe/core/env";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
@@ -85,6 +86,8 @@ test("records what a video download handed to the model without logging its URL 
 
 test("downloads remote vision data and reports refusals without including URLs", async () => {
   const clip = new Uint8Array([0, 0, 0, 8, 102, 116, 121, 112]);
+  const receipt = "00000000-0000-4000-8000-000000000003";
+  const originalAppUrl = coreEnv.NEXT_PUBLIC_APP_URL;
   const server = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
@@ -96,6 +99,13 @@ test("downloads remote vision data and reports refusals without including URLs",
           });
         case "/empty":
           return new Response(null);
+        case "/api/private-audio":
+          return new Response(null, {
+            status: 401,
+            headers: {
+              "server-timing": `vibe-edge;desc="s2", vibe-edge-request;desc="${receipt}"`,
+            },
+          });
         case "/redirect":
           return new Response(null, {
             status: 302,
@@ -139,6 +149,23 @@ test("downloads remote vision data and reports refusals without including URLs",
       ok: false,
       evidence: { disposition: "http-failure", status: 403 },
     });
+    const deniedPath = "/api/private-audio?token=do-not-log";
+    const externalDenial = await load(deniedPath);
+    expect(externalDenial.evidence).not.toHaveProperty("edgeRequestId");
+    coreEnv.NEXT_PUBLIC_APP_URL = server.url.origin;
+    const ownDenial = await load(deniedPath);
+    expect(ownDenial).toMatchObject({
+      ok: false,
+      evidence: {
+        disposition: "http-failure",
+        status: 401,
+        redirectHops: 0,
+        terminalOwnPathKind: "api",
+        edgeRequestId: receipt,
+        edgeTimingNode: "s2",
+      },
+    });
+    expect(JSON.stringify(ownDenial)).not.toContain("do-not-log");
     expect(await load("/refused")).toEqual({
       ok: false,
       evidence: {
@@ -168,6 +195,7 @@ test("downloads remote vision data and reports refusals without including URLs",
       },
     });
   } finally {
+    coreEnv.NEXT_PUBLIC_APP_URL = originalAppUrl;
     await server.stop(true);
   }
 });

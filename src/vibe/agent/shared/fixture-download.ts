@@ -5,6 +5,10 @@ import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import { MAX_UPLOAD_BYTES } from "next-vibe/core/route/body-limit";
 import { fetchPublicUrl } from "next-vibe/core/utils/ssrf-guard";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import {
+  readEdgeRequestTimingHeader,
+  readEdgeTimingHeader,
+} from "next-vibe/realtime/core/proxy-timing";
 
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import { describeOwnMediaPath } from "./remote-media-reference";
@@ -28,6 +32,8 @@ export type FixtureDownloadEvidence = {
   redirectHops?: number;
   terminalOwnPathKind?: ReturnType<typeof describeOwnMediaPath>["ownPathKind"];
   policyReason?: string;
+  edgeRequestId?: string | null;
+  edgeTimingNode?: ReturnType<typeof readEdgeTimingHeader>;
   container?: "iso-bmff" | "ebml" | "empty" | "unrecognized";
   /** Host of the requested media URL (public host, never the path). */
   host?: string;
@@ -254,24 +260,16 @@ export async function downloadVisionMedia(
     let redirectHops: number | undefined;
     let policyReason: string | undefined;
     let terminalOwnPathKind: FixtureDownloadEvidence["terminalOwnPathKind"];
-    const trackFetch: typeof globalThis.fetch = Object.assign(
-      (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-        // The URL guard calls this only after checking each hop. A replayed
-        // response has no Response.url, so take the category from its request.
-        terminalOwnPathKind = describeOwnMediaPath(
-          typeof input === "string" ? URL.parse(input) : null,
-        ).ownPathKind;
-        return fetchImpl(input, init);
-      },
-      { preconnect: (): void => undefined },
-    );
     const response = await fetchPublicUrl(
       url.href,
-      trackFetch,
+      fetchImpl,
       { signal },
       (outcome) => {
         redirectHops = outcome.redirectHops;
         policyReason = outcome.refusal ?? undefined;
+        terminalOwnPathKind = describeOwnMediaPath(
+          URL.parse(outcome.finalUrl ?? ""),
+        ).ownPathKind;
       },
     );
     if (!response) {
@@ -293,12 +291,17 @@ export async function downloadVisionMedia(
     };
     if (!response.ok) {
       void response.body?.cancel().catch(() => undefined);
+      const timing = response.headers.get("server-timing");
       return {
         ok: false,
         evidence: {
           disposition: "http-failure",
           ...headers,
-          terminalOwnPathKind: redirectHops ? terminalOwnPathKind : undefined,
+          ...(terminalOwnPathKind && {
+            terminalOwnPathKind,
+            edgeRequestId: readEdgeRequestTimingHeader(timing),
+            edgeTimingNode: readEdgeTimingHeader(timing),
+          }),
           ...settled(),
         },
       };
