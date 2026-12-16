@@ -40,6 +40,61 @@ const PUBLIC_BADGE_PATH =
 // Resource error events have no request ID. A tab can retain an entry for
 // the same script long after its first successful load.
 const RECENT_RESOURCE_END_MS = 60_000;
+const RECENT_RESOURCE_TIMING_LIMIT = 64;
+
+let resourceTimingObserver: PerformanceObserver | undefined;
+let recentResourceTimings: PerformanceEntry[] = [];
+
+function rememberResourceTimings(entries: PerformanceEntry[]): void {
+  if (entries.length > 0) {
+    recentResourceTimings = [...recentResourceTimings, ...entries].slice(
+      -RECENT_RESOURCE_TIMING_LIMIT,
+    );
+  }
+}
+
+/**
+ * Keep recent entries available when the document's Resource Timing buffer
+ * fills up. The observer still receives entries that getEntriesByName omits.
+ */
+export function observeRecentResourceTimings(): void {
+  if (
+    resourceTimingObserver ||
+    typeof PerformanceObserver === "undefined" ||
+    !PerformanceObserver.supportedEntryTypes?.includes("resource")
+  ) {
+    return;
+  }
+  try {
+    const observer = new PerformanceObserver((list) => {
+      rememberResourceTimings(list.getEntries());
+    });
+    observer.observe({ type: "resource", buffered: true });
+    resourceTimingObserver = observer;
+  } catch {
+    // Keep using the document timeline when observation is unavailable.
+  }
+}
+
+function resourceTimingEntries(
+  url: URL,
+  sameOrigin: boolean,
+): PerformanceEntry[] {
+  const entries = performance.getEntriesByName(url.href);
+  if (!sameOrigin || !resourceTimingObserver) {
+    return entries;
+  }
+  // An error handler can run before the asynchronous observer callback.
+  rememberResourceTimings(resourceTimingObserver.takeRecords());
+  const recent = recentResourceTimings.filter(
+    (entry) => entry.name === url.href,
+  );
+  // A transfer can appear in both buffers. Deduplicate the same native entry
+  // so two actual attempts still fail the caller's unique-timing check.
+  return [...new Set([...entries, ...recent])].toSorted(
+    (first, second) => first.startTime - second.startTime,
+  );
+}
 
 /** Identify same-origin build files by their privacy-filtered public paths. */
 export function isApplicationBundlePath(path: string | null): boolean {
@@ -543,7 +598,7 @@ export function resourceTiming(
     const resource = new URL(raw, getCurrentUrl());
     const sameOrigin = resource.origin === getCurrentOrigin();
     empty.resourceOrigin = sameOrigin ? "same-origin" : "cross-origin";
-    const entries = performance.getEntriesByName(resource.href);
+    const entries = resourceTimingEntries(resource, sameOrigin);
     // The page's own navigation entry is a PerformanceResourceTiming too: an
     // element whose src resolved to the page URL (src="") must not borrow the
     // document's status/size (prod: <img>/<audio> "200, 9199 bytes").

@@ -105,6 +105,7 @@ import {
   isApplicationBundlePath,
   isGoogleTranslateStylesheet,
   navigationTimingEvidence,
+  observeRecentResourceTimings,
   resourceSourceKind,
   resourceTiming,
   scriptLocationEvidence,
@@ -4392,6 +4393,7 @@ export function installGlobalErrorListeners(logger: EndpointLogger): void {
   if (alreadyInstalled) {
     return;
   }
+  observeRecentResourceTimings();
   const current = (): EndpointLogger =>
     globalThis.__vibeGlobalErrorListeners ?? logger;
   addWindowListener(
