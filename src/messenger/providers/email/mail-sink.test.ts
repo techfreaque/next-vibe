@@ -2,9 +2,9 @@
  * Mail sink: non-production never reaches a real mail server.
  */
 
-import { describe, expect, it, mock } from "bun:test";
 import { readFile } from "node:fs/promises";
 
+import { describe, expect, it, mock } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { Environment } from "next-vibe/env/env-util";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -17,16 +17,12 @@ import {
 } from "./mail-sink";
 import { scopedTranslation } from "./smtp-client/i18n";
 
+const emptySenderQuery = { orderBy: async (): Promise<never[]> => [] };
+const senderFilter = { where: (): typeof emptySenderQuery => emptySenderQuery };
+const senderTable = { from: (): typeof senderFilter => senderFilter };
+
 void mock.module("next-vibe/database", () => ({
-  db: {
-    select: () => ({
-      from: () => ({
-        where: () => ({
-          orderBy: async () => [],
-        }),
-      }),
-    }),
-  },
+  db: { select: (): typeof senderTable => senderTable },
 }));
 
 const logger = createEndpointLogger(false, defaultLocale);
