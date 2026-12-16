@@ -439,6 +439,7 @@ export class TurnTiming {
    * slow-turn evidence and the ledger row carry the provider's request id.
    */
   private readonly providerRequestIds = new WeakMap<Attempt, string>();
+  private readonly providerStreamResponseIds = new WeakMap<Attempt, string>();
   private readonly providerResponseTiming = new WeakMap<
     Attempt,
     ProviderResponseTiming
@@ -564,6 +565,7 @@ export class TurnTiming {
         wireOutput: (kind: WireOutputKind) => void;
         wirePrelude: (kind: WirePreludeKind) => void;
         servingHost: (host: string) => void;
+        responseId: (id: string) => void;
         observeRead: (
           bytes: number,
           startedAt: number,
@@ -670,6 +672,14 @@ export class TurnTiming {
         }
         observed.lastEventAtMs = eventAtMs;
         this.providerWirePrelude.set(attempt, observed);
+      },
+      responseId: (id) => {
+        if (
+          !this.providerStreamResponseIds.has(attempt) &&
+          /^[a-z0-9._:-]{1,160}$/i.test(id)
+        ) {
+          this.providerStreamResponseIds.set(attempt, id);
+        }
       },
       servingHost: (host) => {
         if (
@@ -1797,6 +1807,7 @@ export class TurnTiming {
       const providerAttempts = providerStep?.attempts.flatMap(
         (attempt, index) => {
           const requestId = this.providerRequestIds.get(attempt);
+          const streamResponseId = this.providerStreamResponseIds.get(attempt);
           const responseTiming = this.providerResponseTiming.get(attempt);
           const transportFailure = this.providerTransportFailures.get(attempt);
           const wireOutput = this.providerWireOutput.get(attempt);
@@ -1807,6 +1818,7 @@ export class TurnTiming {
               ? attempt.httpStatus
               : undefined;
           return requestId ||
+            streamResponseId ||
             responseTiming ||
             transportFailure ||
             wireOutput ||
@@ -1817,6 +1829,7 @@ export class TurnTiming {
                 {
                   index,
                   requestId,
+                  ...(streamResponseId && { streamResponseId }),
                   ...(servingHost && { servingHost }),
                   ...(failedStatus !== undefined && {
                     httpStatus: failedStatus,

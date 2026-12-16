@@ -120,6 +120,56 @@ it.each([
   }
 });
 
+it("retains the first prompt-encoded stream ID even when the body fails", async () => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    timing.startStep(0);
+    const frames = ["fixture-first", "fixture-later"];
+    const fetcher = fixtureFetch(async () => {
+      now = 30_000;
+      const body = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          const id = frames.shift();
+          if (!id) {
+            controller.error(new Error("fixture connection reset"));
+            return;
+          }
+          controller.enqueue(
+            encoder.encode(`data: ${JSON.stringify({ id, choices: [] })}\n\n`),
+          );
+        },
+      }, { highWaterMark: 0 });
+      return new Response(body, {
+        headers: { ...sseHeaders, "x-request-id": "fixture-http-id" },
+      });
+    });
+    const response = await waitForProviderStream(fetcher, timing, ApiProvider.VENICE_AI)(input, {
+      method: "POST",
+      body: '{"stream":true}',
+    });
+    const processed = await processStreamingResponseWithToolCalls(response, logger, "Venice.ai");
+    await processed.text().catch(() => undefined);
+    expect(timing.snapshot().steps[0]?.attempts[0]?.endReason).toBe("body-read-failed");
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log({ ...logger, warn }, ChatModelId.KIMI_K3_1_PRO_OBLITERATUS, ApiProvider.VENICE_AI, undefined);
+    expect(warn).toHaveBeenCalledWith(
+      "[AI Stream] Slow upstream wait: venice-ai",
+      expect.objectContaining({
+        slowTurnTiming: expect.objectContaining({
+          providerAttempts: [expect.objectContaining({
+            requestId: "fixture-http-id",
+            streamResponseId: "fixture-first",
+          })],
+        }),
+      }),
+    );
+  } finally {
+    clock.mockRestore();
+  }
+});
+
 it("records streaming headers, first bytes, and cancellation without reading ahead", async () => {
   const timing = new TurnTiming(performance.now());
   timing.startStep(0);

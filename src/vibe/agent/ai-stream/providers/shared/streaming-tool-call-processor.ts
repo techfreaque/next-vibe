@@ -24,7 +24,11 @@ import {
   scanToolCalls,
   stripEchoedToolResults,
 } from "./prompt-tool-call-parser";
-import { reportWireOutput, reportWirePrelude } from "./stream-transport";
+import {
+  reportWireOutput,
+  reportWirePrelude,
+  reportWireResponseId,
+} from "./stream-transport";
 import type { OpenAITool } from "./tool-calling-prompt-engineering";
 import { recordUpstreamStreamFailure } from "./upstream-failure-window";
 
@@ -846,6 +850,9 @@ export async function processStreamingResponseWithToolCalls(
               // Store metadata
               if (data.id) {
                 baseId = data.id;
+                if (activeResponse.body) {
+                  reportWireResponseId(activeResponse.body, data.id);
+                }
               }
               if (data.created) {
                 created = data.created;

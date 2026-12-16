@@ -144,6 +144,7 @@ const wireOutputObservers = new WeakMap<
     wireOutput: (kind: WireOutputKind) => void;
     wirePrelude: (kind: WirePreludeKind) => void;
     servingHost: (host: string) => void;
+    responseId: (id: string) => void;
   }
 >();
 
@@ -168,6 +169,13 @@ export function reportWireServingHost(
   wireOutputObservers.get(body)?.servingHost(host);
 }
 
+export function reportWireResponseId(
+  body: ReadableStream<Uint8Array>,
+  id: string,
+): void {
+  wireOutputObservers.get(body)?.responseId(id);
+}
+
 export interface WireObserverHandle {
   setSource: (source: ReadableStream<Uint8Array> | null | undefined) => void;
 }
@@ -186,6 +194,7 @@ export function forwardWireObserver(
     wireOutput: (kind) => active?.wireOutput(kind),
     wirePrelude: (kind) => active?.wirePrelude(kind),
     servingHost: (host) => active?.servingHost(host),
+    responseId: (id) => active?.responseId(id),
   });
   return {
     setSource: (next) => {
