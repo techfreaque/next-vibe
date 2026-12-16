@@ -35,22 +35,23 @@ interface BraveSearchResult {
 interface BraveWebResult {
   title: string;
   url: string;
-  description: string;
+  description?: string | null;
   age?: RawSearchResultAge;
   page_age?: RawSearchResultAge;
-  thumbnail?: { src: string };
 }
 interface BraveNewsResult {
   title: string;
   url: string;
-  description: string;
+  description?: string | null;
   age?: RawSearchResultAge;
-  source: string;
+  page_age?: RawSearchResultAge;
+  source?: string | null;
 }
 interface BraveSearchApiResponse {
-  web?: { results: BraveWebResult[] };
-  news?: { results: BraveNewsResult[] };
-  query: { original: string };
+  type?: "search";
+  web?: { results: BraveWebResult[] } | null;
+  news?: { results: BraveNewsResult[] } | null;
+  query?: { original: string } | null;
 }
 interface BraveSearchConfig {
   maxResults?: number;
@@ -63,26 +64,32 @@ interface BraveSearchConfig {
 const braveWebResultSchema: z.ZodType<BraveWebResult> = z.object({
   title: z.string(),
   url: z.string(),
-  description: z.string(),
+  description: z.string().nullish(),
   age: z.json().optional(),
   page_age: z.json().optional(),
-  thumbnail: z.object({ src: z.string() }).optional(),
 });
 
 const braveNewsResultSchema: z.ZodType<BraveNewsResult> = z.object({
   title: z.string(),
   url: z.string(),
-  description: z.string(),
+  description: z.string().nullish(),
   age: z.json().optional(),
-  source: z.string(),
+  page_age: z.json().optional(),
+  source: z.string().nullish(),
 });
 
-const braveSearchApiResponseSchema: z.ZodType<BraveSearchApiResponse> =
-  z.object({
-    web: z.object({ results: z.array(braveWebResultSchema) }).optional(),
-    news: z.object({ results: z.array(braveNewsResultSchema) }).optional(),
-    query: z.object({ original: z.string() }),
-  });
+const braveSearchApiResponseSchema: z.ZodType<BraveSearchApiResponse> = z
+  .object({
+    type: z.literal("search").optional(),
+    web: z.object({ results: z.array(braveWebResultSchema) }).nullish(),
+    news: z.object({ results: z.array(braveNewsResultSchema) }).nullish(),
+    query: z.object({ original: z.string() }).nullish(),
+  })
+  .refine(
+    (data) =>
+      data.type === "search" ||
+      (data.query !== undefined && data.query !== null),
+  );
 
 /**
  * Brave Search Repository Implementation
@@ -324,7 +331,7 @@ export class BraveSearchRepository {
         ...data.web.results.map((result) => ({
           title: this.sanitizeText(result.title),
           url: result.url,
-          snippet: this.sanitizeText(result.description),
+          snippet: this.sanitizeText(result.description ?? ""),
           age:
             readSearchResultAge(
               result.age,
@@ -348,14 +355,21 @@ export class BraveSearchRepository {
         ...data.news.results.map((result) => ({
           title: this.sanitizeText(result.title),
           url: result.url,
-          snippet: this.sanitizeText(result.description),
-          age: readSearchResultAge(
-            result.age,
-            logger,
-            SearchProvider.BRAVE,
-            "age",
-          ),
-          source: result.source,
+          snippet: this.sanitizeText(result.description ?? ""),
+          age:
+            readSearchResultAge(
+              result.age,
+              logger,
+              SearchProvider.BRAVE,
+              "age",
+            ) ??
+            readSearchResultAge(
+              result.page_age,
+              logger,
+              SearchProvider.BRAVE,
+              "page_age",
+            ),
+          source: result.source ?? undefined,
         })),
       );
     }
