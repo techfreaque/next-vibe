@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     subtitle:
       "Di solito una funzionalità vuol dire una route API, un form, i flag della CLI, uno schema MCP e la specifica di uno strumento IA. In next-vibe è un solo file tipizzato. Il resto lo genera il framework, e {{appName}} ci gira sopra in produzione.",
     stats: {
-      endpoints: "endpoint tipizzati nel repo",
+      endpoints: "endpoint tipizzati in tutto il repo",
       languages: "lingue integrate",
       models: "modelli di chat, una chiave API",
     },
@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
       newsletter: "Newsletter",
       messaging: "Posta e messaggi",
     },
-    total: "endpoint in questi {{count}} moduli",
+    total: "dei {{total}} endpoint stanno in questi {{count}} moduli aziendali",
   },
   quickstart: {
     eyebrow: "API in hosting",
@@ -120,6 +120,8 @@ export const translations: typeof enTranslations = {
     allModels: "Tutti i modelli senza censura",
     catalog: "Sfoglia il catalogo dei modelli",
     titleOne: "Modelli senza censura con la stessa chiave.",
+    introOne:
+      "Stessa chiave, stessi endpoint. Scegli il modello senza censura a ogni richiesta con il suo ID.",
   },
   agentSubscriptions: {
     title: "Avvia agenti con i tuoi abbonamenti",
@@ -217,7 +219,15 @@ export const translations: typeof enTranslations = {
       },
       implement: {
         title: "Scrivi la logica",
-        body: "Il repository restituisce `success` o `fail` e non lancia mai eccezioni. I tipi arrivano dalla definizione. `route.ts` collega i due.",
+        body: "TypeScript normale, in due file. Il repository contiene la logica, `route.ts` la collega alla definizione.",
+        points: {
+          types: "I tipi di input e output arrivano dalla definizione.",
+          noThrow:
+            "Niente `throw`: ogni percorso restituisce `success()` o `fail()`.",
+          db: "Le query passano da Drizzle sulla tabella di `db.ts`.",
+          route:
+            "`route.ts` assegna un handler a ogni metodo HTTP. Nient'altro.",
+        },
       },
       call: {
         title: "Chiamalo da qualsiasi parte",

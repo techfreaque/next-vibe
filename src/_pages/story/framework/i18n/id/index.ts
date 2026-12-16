@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     subtitle:
       "Biasanya satu fitur berarti route API, formulir, flag CLI, schema MCP, dan spesifikasi tool AI. Di next-vibe, semuanya cukup satu file bertipe. Framework membuat sisanya, dan {{appName}} berjalan di atasnya di produksi.",
     stats: {
-      endpoints: "endpoint bertipe di repo",
+      endpoints: "endpoint bertipe di seluruh repo",
       languages: "bahasa bawaan",
       models: "model chat, satu API key",
     },
@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
       newsletter: "Newsletter",
       messaging: "Kotak masuk dan pesan",
     },
-    total: "endpoint di {{count}} modul ini",
+    total: "dari {{total}} endpoint ada di {{count}} modul bisnis ini",
   },
   quickstart: {
     eyebrow: "API hosted",
@@ -120,6 +120,8 @@ export const translations: typeof enTranslations = {
     allModels: "Semua model tanpa sensor",
     catalog: "Jelajahi katalog model",
     titleOne: "Model tanpa sensor dengan key yang sama.",
+    introOne:
+      "Key yang sama, endpoint yang sama. Pilih model tanpa sensor per request lewat ID modelnya.",
   },
   agentSubscriptions: {
     title: "Jalankan agen dengan langganan Anda",
@@ -217,7 +219,15 @@ export const translations: typeof enTranslations = {
       },
       implement: {
         title: "Tulis logikanya",
-        body: "Repository mengembalikan `success` atau `fail` dan tidak pernah throw. Tipenya diambil dari definisi. `route.ts` menghubungkan keduanya.",
+        body: "TypeScript biasa dalam dua file. Repository memegang logika, `route.ts` menghubungkannya ke definisi.",
+        points: {
+          types: "Tipe input dan output berasal dari definisi.",
+          noThrow:
+            "Tanpa `throw`: setiap jalur mengembalikan `success()` atau `fail()`.",
+          db: "Query lewat Drizzle ke tabel di `db.ts`.",
+          route:
+            "`route.ts` memetakan tiap metode HTTP ke satu handler. Itu saja.",
+        },
       },
       call: {
         title: "Panggil dari mana saja",

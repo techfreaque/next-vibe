@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     subtitle:
       "Um recurso costuma exigir rota de API, formulário, flags de CLI, schema MCP e spec de ferramenta de IA. No next-vibe, é um arquivo tipado. O framework gera o resto, e o {{appName}} roda nele em produção.",
     stats: {
-      endpoints: "endpoints tipados no repositório",
+      endpoints: "endpoints tipados em todo o repo",
       languages: "idiomas integrados",
       models: "modelos de chat, uma chave de API",
     },
@@ -39,7 +39,7 @@ export const translations: typeof enTranslations = {
     source: "Ver os módulos no GitHub",
     items: {
       accounting: "Contabilidade de partidas dobradas",
-      documents: "Faturas, contas a pagar, orçamentos",
+      documents: "Faturas, contas, orçamentos",
       purchasing: "Compras",
       pos: "Ponto de venda",
       inventory: "Estoque",
@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
       newsletter: "Newsletter",
       messaging: "Caixa de entrada e mensagens",
     },
-    total: "endpoints nestes {{count}} módulos",
+    total: "dos {{total}} endpoints ficam nestes {{count}} módulos de negócio",
   },
   quickstart: {
     eyebrow: "API hospedada",
@@ -120,6 +120,8 @@ export const translations: typeof enTranslations = {
     allModels: "Todos os modelos sem censura",
     catalog: "Ver o catálogo de modelos",
     titleOne: "Modelos sem censura com a mesma chave.",
+    introOne:
+      "Mesma chave, mesmos endpoints. Você escolhe o modelo sem censura em cada requisição pelo ID.",
   },
   agentSubscriptions: {
     title: "Rode agentes com suas assinaturas",
@@ -217,7 +219,13 @@ export const translations: typeof enTranslations = {
       },
       implement: {
         title: "Escreva a lógica",
-        body: "O repository retorna `success` ou `fail` e nunca lança exceção. Os tipos vêm da definição. O `route.ts` liga os dois.",
+        body: "TypeScript comum, em dois arquivos. O repository guarda a lógica e o `route.ts` liga tudo à definição.",
+        points: {
+          types: "Os tipos de entrada e saída vêm da definição.",
+          noThrow: "Sem `throw`: todo caminho retorna `success()` ou `fail()`.",
+          db: "As consultas passam pelo Drizzle na tabela de `db.ts`.",
+          route: "O `route.ts` liga cada método HTTP a um handler. Só isso.",
+        },
       },
       call: {
         title: "Chame de qualquer lugar",

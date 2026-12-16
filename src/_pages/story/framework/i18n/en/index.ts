@@ -15,7 +15,7 @@ export const translations = {
     subtitle:
       "A feature usually means an API route, a form, CLI flags, an MCP schema and an AI tool spec. In next-vibe it is one typed file. The framework builds the rest, and {{appName}} runs on it in production.",
     stats: {
-      endpoints: "typed endpoints in the repo",
+      endpoints: "typed endpoints across the repo",
       languages: "languages built in",
       models: "chat models, one API key",
     },
@@ -45,7 +45,7 @@ export const translations = {
       newsletter: "Newsletter",
       messaging: "Inbox and messaging",
     },
-    total: "endpoints in these {{count}} modules",
+    total: "of the {{total}} endpoints sit in these {{count}} business modules",
   },
   quickstart: {
     eyebrow: "Hosted API",
@@ -118,6 +118,8 @@ export const translations = {
     allModels: "All uncensored models",
     catalog: "Browse the model catalog",
     titleOne: "Uncensored models on the same key.",
+    introOne:
+      "Same key, same endpoints. Pick an uncensored model per request with its model id.",
   },
   agentSubscriptions: {
     title: "Run agents on your subscriptions",
@@ -215,7 +217,14 @@ export const translations = {
       },
       implement: {
         title: "Write the logic",
-        body: "The repository returns `success` or `fail` and never throws. Its types come from the definition. `route.ts` wires the two.",
+        body: "Plain TypeScript in two files. The repository holds the logic, `route.ts` connects it to the definition.",
+        points: {
+          types: "Input and output types come from the definition.",
+          noThrow: "No `throw`: every path returns `success()` or `fail()`.",
+          db: "Queries run through Drizzle on the table in `db.ts`.",
+          route:
+            "`route.ts` maps each HTTP method to a handler. That is all it does.",
+        },
       },
       call: {
         title: "Call it from anywhere",

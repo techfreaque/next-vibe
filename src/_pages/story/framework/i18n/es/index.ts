@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     subtitle:
       "Normalmente, una función implica una ruta de API, un formulario, flags de CLI, un esquema MCP y la especificación de una herramienta de IA. En next-vibe es un solo archivo tipado. El framework genera el resto, y {{appName}} corre sobre él en producción.",
     stats: {
-      endpoints: "endpoints tipados en el repo",
+      endpoints: "endpoints tipados en todo el repo",
       languages: "idiomas incluidos",
       models: "modelos de chat, una sola clave",
     },
@@ -47,7 +47,8 @@ export const translations: typeof enTranslations = {
       newsletter: "Newsletter",
       messaging: "Bandeja y mensajería",
     },
-    total: "endpoints en estos {{count}} módulos",
+    total:
+      "de los {{total}} endpoints están en estos {{count}} módulos de negocio",
   },
   quickstart: {
     eyebrow: "API alojada",
@@ -120,6 +121,8 @@ export const translations: typeof enTranslations = {
     allModels: "Todos los modelos sin censura",
     catalog: "Explora el catálogo de modelos",
     titleOne: "Modelos sin censura con la misma clave.",
+    introOne:
+      "La misma clave, los mismos endpoints. Eliges el modelo sin censura en cada petición con su ID.",
   },
   agentSubscriptions: {
     title: "Ejecuta agentes con tus suscripciones",
@@ -217,7 +220,13 @@ export const translations: typeof enTranslations = {
       },
       implement: {
         title: "Escribe la lógica",
-        body: "El repositorio devuelve `success` o `fail` y nunca lanza excepciones. Sus tipos salen de la definición. `route.ts` conecta las dos piezas.",
+        body: "TypeScript normal en dos archivos. El repositorio tiene la lógica y `route.ts` la conecta con la definición.",
+        points: {
+          types: "Los tipos de entrada y salida salen de la definición.",
+          noThrow: "Sin `throw`: cada camino devuelve `success()` o `fail()`.",
+          db: "Las consultas van por Drizzle contra la tabla de `db.ts`.",
+          route: "`route.ts` asigna un handler a cada método HTTP. Nada más.",
+        },
       },
       call: {
         title: "Llámalo desde donde quieras",

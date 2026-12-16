@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     subtitle:
       "Ein Feature heißt sonst: API-Route, Formular, CLI-Flags, MCP-Schema und KI-Tool-Definition. In next-vibe ist es eine typisierte Datei. Den Rest baut das Framework, und {{appName}} läuft damit in Produktion.",
     stats: {
-      endpoints: "typisierte Endpoints im Repo",
+      endpoints: "typisierte Endpoints im gesamten Repo",
       languages: "Sprachen eingebaut",
       models: "Chat-Modelle, ein API-Schlüssel",
     },
@@ -39,7 +39,7 @@ export const translations: typeof enTranslations = {
     source: "Module auf GitHub ansehen",
     items: {
       accounting: "Doppelte Buchführung",
-      documents: "Rechnungen, Eingangsrechnungen, Angebote",
+      documents: "Rechnungen und Angebote",
       purchasing: "Einkauf",
       pos: "Kasse",
       inventory: "Lager",
@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
       newsletter: "Newsletter",
       messaging: "Posteingang und Nachrichten",
     },
-    total: "Endpoints in diesen {{count}} Modulen",
+    total: "der {{total}} Endpoints stecken in diesen {{count}} Modulen",
   },
   quickstart: {
     eyebrow: "Gehostete API",
@@ -119,6 +119,8 @@ export const translations: typeof enTranslations = {
     allModels: "Alle unzensierten Modelle",
     catalog: "Zum Modellkatalog",
     titleOne: "Unzensierte Modelle mit demselben Schlüssel.",
+    introOne:
+      "Gleicher Key, gleiche Endpoints. Das unzensierte Modell wählst du pro Request über die Modell-ID.",
   },
   agentSubscriptions: {
     title: "Agenten mit deinem KI-Abo",
@@ -216,7 +218,15 @@ export const translations: typeof enTranslations = {
       },
       implement: {
         title: "Logik schreiben",
-        body: "Das Repository gibt `success` oder `fail` zurück und wirft nie. Die Typen kommen aus der Definition. `route.ts` verbindet beides.",
+        body: "Normales TypeScript in zwei Dateien. Das Repository enthält die Logik, `route.ts` verbindet sie mit der Definition.",
+        points: {
+          types: "Ein- und Ausgabetypen kommen aus der Definition.",
+          noThrow:
+            "Kein `throw`: Jeder Pfad gibt `success()` oder `fail()` zurück.",
+          db: "Abfragen laufen über Drizzle auf der Tabelle aus `db.ts`.",
+          route:
+            "`route.ts` ordnet jeder HTTP-Methode einen Handler zu. Mehr nicht.",
+        },
       },
       call: {
         title: "Von überall aufrufen",

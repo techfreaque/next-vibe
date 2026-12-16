@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
     subtitle:
       "Jedna funkcia zvyčajne znamená trasu API, formulár, prepínače CLI, schému MCP a špecifikáciu nástroja pre AI. V next-vibe je to jeden typový súbor. Zvyšok vytvorí framework a {{appName}} na ňom beží v produkcii.",
     stats: {
-      endpoints: "typové koncové body v repozitári",
+      endpoints: "typovaných koncových bodov v celom repozitári",
       languages: "dostupné jazyky",
       models: "četovacie modely na jeden kľúč API",
     },
@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
     source: "Prehliadať moduly na GitHube",
     items: {
       accounting: "Podvojné účtovníctvo",
-      documents: "Vystavené a prijaté faktúry, cenové ponuky",
+      documents: "Faktúry a cenové ponuky",
       purchasing: "Nákup",
       pos: "Pokladničný predaj",
       inventory: "Sklad",
@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
       newsletter: "Odber noviniek",
       messaging: "Doručená pošta a správy",
     },
-    total: "koncových bodov v týchto {{count}} moduloch",
+    total: "z {{total}} koncových bodov je v týchto {{count}} biznis moduloch",
   },
   quickstart: {
     eyebrow: "Hostované API",
@@ -121,6 +121,8 @@ export const translations: typeof enTranslations = {
     allModels: "Všetky modely bez cenzúry",
     catalog: "Prehliadať katalóg modelov",
     titleOne: "Necenzurované modely na tom istom kľúči.",
+    introOne:
+      "Rovnaký kľúč, rovnaké koncové body. Necenzurovaný model si vyberieš pri každej požiadavke podľa jeho ID.",
   },
   agentSubscriptions: {
     title: "Spúšťaj agentov cez svoje predplatné",
@@ -218,7 +220,14 @@ export const translations: typeof enTranslations = {
       },
       implement: {
         title: "Napíš logiku",
-        body: "Vrstva repository vracia `success` alebo `fail` a nikdy nevyhadzuje výnimky. Typy preberá z definície. `route.ts` ich prepojí.",
+        body: "Obyčajný TypeScript v dvoch súboroch. Repository drží logiku, `route.ts` ju spája s definíciou.",
+        points: {
+          types: "Typy vstupu a výstupu idú z definície.",
+          noThrow:
+            "Žiadny `throw`: každá vetva vracia `success()` alebo `fail()`.",
+          db: "Dotazy idú cez Drizzle na tabuľku z `db.ts`.",
+          route: "`route.ts` priradí každej HTTP metóde handler. Nič viac.",
+        },
       },
       call: {
         title: "Volaj odkiaľkoľvek",

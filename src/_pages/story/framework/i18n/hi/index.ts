@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     subtitle:
       "आम तौर पर एक फ़ीचर का मतलब है API route, फ़ॉर्म, CLI flags, MCP schema और AI टूल spec। next-vibe में यह सब एक टाइप्ड फ़ाइल है। बाकी फ़्रेमवर्क बनाता है, और {{appName}} प्रोडक्शन में इसी पर चलता है।",
     stats: {
-      endpoints: "repo में टाइप्ड endpoints",
+      endpoints: "टाइप्ड endpoints, पूरे repo में",
       languages: "भाषाएँ पहले से शामिल",
       models: "चैट मॉडल, एक API key",
     },
@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
       newsletter: "न्यूज़लेटर",
       messaging: "इनबॉक्स और मैसेजिंग",
     },
-    total: "endpoint, इन {{count}} मॉड्यूल में",
+    total: "{{total}} endpoints में से, इन {{count}} बिज़नेस मॉड्यूल में",
   },
   quickstart: {
     eyebrow: "होस्टेड API",
@@ -119,6 +119,8 @@ export const translations: typeof enTranslations = {
     allModels: "सभी अनसेंसर्ड मॉडल",
     catalog: "मॉडल कैटलॉग देखें",
     titleOne: "उसी key पर अनसेंसर्ड मॉडल।",
+    introOne:
+      "वही key, वही endpoints। हर request में model ID से uncensored मॉडल चुनिए।",
   },
   agentSubscriptions: {
     title: "अपने प्लान पर एजेंट चलाएँ",
@@ -216,7 +218,14 @@ export const translations: typeof enTranslations = {
       },
       implement: {
         title: "लॉजिक लिखें",
-        body: "repository `success` या `fail` लौटाती है, कभी throw नहीं करती। उसके टाइप definition से आते हैं। `route.ts` दोनों को जोड़ता है।",
+        body: "दो फ़ाइलों में सादा TypeScript। repository में लॉजिक रहता है, `route.ts` उसे definition से जोड़ता है।",
+        points: {
+          types: "इनपुट और आउटपुट के टाइप definition से आते हैं।",
+          noThrow:
+            "कोई `throw` नहीं: हर रास्ता `success()` या `fail()` लौटाता है।",
+          db: "Queries Drizzle से `db.ts` की टेबल पर चलती हैं।",
+          route: "`route.ts` हर HTTP method को एक handler देता है। बस इतना ही।",
+        },
       },
       call: {
         title: "कहीं से भी कॉल करें",

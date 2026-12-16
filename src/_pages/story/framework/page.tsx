@@ -337,6 +337,9 @@ const MATURITY = [
 
 const MCP_POINTS = ["stdio", "roles", "connect", "help"] as const;
 
+/** Facts beside the repository code in step 2. */
+const IMPLEMENT_POINTS = ["types", "noThrow", "db", "route"] as const;
+
 /** Browser steps after `vibe dev`, shared with the self-host page. */
 const SELF_HOST_STEPS = ["open", "admin", "account", "provider"] as const;
 
@@ -505,12 +508,15 @@ function StepRow({
   title,
   body,
   children,
+  points,
   wide = false,
 }: {
   n: number;
   title: string;
   body: ReactNode;
   children: ReactNode;
+  /** Short facts under the body (desktop and phone). */
+  points?: ReactNode;
   /** Full-width content under the heading instead of the two-column row. */
   wide?: boolean;
 }): JSX.Element {
@@ -534,6 +540,9 @@ function StepRow({
         <P className="mt-3 text-base leading-relaxed text-muted-foreground">
           {body}
         </P>
+        {points !== undefined && (
+          <Div className="mt-5 flex flex-col gap-3">{points}</Div>
+        )}
       </Div>
       <Div className="min-w-0">{children}</Div>
     </Div>
@@ -588,6 +597,7 @@ export function TanstackPage({
   const shownAbliterated = abliterated.slice(0, ABLITERATED_SHOWN);
   const hiddenAbliterated = abliterated.length - shownAbliterated.length;
   const surfaceCount = SURFACES.length + MORE_SURFACES.length;
+  const endpointsRounded = `${Math.floor(endpointCount / 50) * 50}+`;
   const moduleTotal = moduleCounts.reduce((sum, count) => sum + count, 0);
   const moduleMax = Math.max(1, ...moduleCounts);
   const browserSteps = (
@@ -698,7 +708,7 @@ export function TanstackPage({
             className="hidden md:grid md:grid-cols-3"
             items={[
               {
-                value: `${Math.floor(endpointCount / 50) * 50}+`,
+                value: endpointsRounded,
                 label: t("hero.stats.endpoints"),
               },
               { value: modelCount, label: t("hero.stats.models") },
@@ -753,6 +763,11 @@ export function TanstackPage({
             n={2}
             title={t("framework.steps.implement.title")}
             body={renderRich(t("framework.steps.implement.body"))}
+            points={IMPLEMENT_POINTS.map((key) => (
+              <IconRow key={key} icon={Check}>
+                {renderRich(t(`framework.steps.implement.points.${key}`))}
+              </IconRow>
+            ))}
           >
             <MobileReveal label={t("code.show", { name: "repository.ts" })}>
               <CodeTabs
@@ -881,7 +896,7 @@ export function TanstackPage({
       {/* ── What already runs on it: one dark band, real endpoint counts ── */}
       <Section
         id="modules"
-        className="scroll-mt-20 border-y border-transparent bg-slate-950 py-10 text-slate-100 md:py-24 dark:border-sky-500/20 dark:bg-[#05070d]"
+        className="scroll-mt-20 border-y border-transparent bg-slate-950 py-10 text-slate-100 md:py-24 dark:border-sky-500/20 dark:bg-slate-900"
       >
         <Div className={CONTAINER}>
           <Div className="grid items-start gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16">
@@ -900,7 +915,10 @@ export function TanstackPage({
                   {moduleTotal}
                 </Span>
                 <Span className="text-sm text-slate-400">
-                  {t("modules.total", { count: MODULES.length })}
+                  {t("modules.total", {
+                    count: MODULES.length,
+                    total: endpointsRounded,
+                  })}
                 </Span>
               </Div>
               <ExternalLink
@@ -926,10 +944,10 @@ export function TanstackPage({
                       href={`${GITHUB_REPO_URL}/tree/dev/${folder}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="group grid min-h-11 grid-cols-[1.25rem_minmax(0,1fr)_2.5rem] items-center gap-x-3 gap-y-1.5 rounded-lg px-2 py-1.5 transition-colors hover:bg-white/5 sm:grid-cols-[1.25rem_minmax(0,11rem)_minmax(0,1fr)_2.5rem]"
+                      className="group grid min-h-11 grid-cols-[1.25rem_minmax(0,1fr)_2.5rem] items-center gap-x-3 gap-y-1.5 rounded-lg px-2 py-1.5 transition-colors hover:bg-white/5 sm:grid-cols-[1.25rem_minmax(0,14rem)_minmax(0,1fr)_2.5rem]"
                     >
                       <Icon className="size-4 text-sky-400" />
-                      <Span className="text-sm font-medium text-slate-100 sm:truncate">
+                      <Span className="text-sm font-medium leading-snug text-slate-100">
                         {t(`modules.items.${key}`)}
                       </Span>
                       <Span className="order-last col-span-3 h-2 overflow-hidden rounded-full bg-white/10 sm:order-none sm:col-span-1">
@@ -949,7 +967,7 @@ export function TanstackPage({
             {MATURITY.map(({ key, dot }) => (
               <Div
                 key={key}
-                className="bg-slate-950 px-4 py-3 md:p-5 dark:bg-[#05070d]"
+                className="bg-slate-950 px-4 py-3 md:p-5 dark:bg-slate-900"
               >
                 <Div className="flex items-center gap-2">
                   <Span className={`size-2 shrink-0 rounded-full ${dot}`} />
@@ -1171,7 +1189,7 @@ export function TanstackPage({
                   {renderRich(t("pricing.never"))}
                 </IconRow>
               </Div>
-              <P className="hidden md:block mt-4 border-t border-border pt-4 text-sm leading-relaxed text-foreground/90">
+              <P className="mt-4 border-t border-border pt-4 text-sm leading-relaxed text-foreground/90">
                 {renderRich(t("pricing.bill"))}
               </P>
               <P className="hidden md:block mt-2 text-sm leading-relaxed text-muted-foreground">
@@ -1229,7 +1247,11 @@ export function TanstackPage({
                 ? t("uncensored.titleOne")
                 : t("uncensored.title")
             }
-            body={renderRich(t("uncensored.intro"))}
+            body={renderRich(
+              worldview === null
+                ? t("uncensored.introOne")
+                : t("uncensored.intro"),
+            )}
             bodyOnPhone={false}
           />
           <Div className="grid gap-4 md:grid-cols-2 md:gap-6">

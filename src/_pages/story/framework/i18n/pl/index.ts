@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     subtitle:
       "Zwykle jedna funkcja to trasa API, formularz, flagi CLI, schemat MCP i specyfikacja narzędzia AI. W next-vibe to jeden typowany plik. Resztę buduje framework, a {{appName}} działa na nim na produkcji.",
     stats: {
-      endpoints: "typowanych endpointów w repozytorium",
+      endpoints: "typowanych endpointów w całym repo",
       languages: "wbudowanych języków",
       models: "modeli czatu, jeden klucz API",
     },
@@ -47,7 +47,8 @@ export const translations: typeof enTranslations = {
       newsletter: "Newsletter",
       messaging: "Skrzynka i wiadomości",
     },
-    total: "endpointów w tych {{count}} modułach",
+    total:
+      "z {{total}} endpointów działa w tych {{count}} modułach biznesowych",
   },
   quickstart: {
     eyebrow: "Hostowane API",
@@ -120,6 +121,8 @@ export const translations: typeof enTranslations = {
     allModels: "Wszystkie modele bez cenzury",
     catalog: "Przeglądaj katalog modeli",
     titleOne: "Modele bez cenzury na tym samym kluczu.",
+    introOne:
+      "Ten sam klucz, te same endpointy. Model bez cenzury wybierasz w każdym zapytaniu po jego ID.",
   },
   agentSubscriptions: {
     title: "Uruchamiaj agentów na swoim abonamencie",
@@ -217,7 +220,15 @@ export const translations: typeof enTranslations = {
       },
       implement: {
         title: "Napisz logikę",
-        body: "Repozytorium zwraca `success` albo `fail` i nigdy nie rzuca wyjątków. Typy bierze z definicji. `route.ts` łączy jedno z drugim.",
+        body: "Zwykły TypeScript w dwóch plikach. Repozytorium trzyma logikę, `route.ts` łączy ją z definicją.",
+        points: {
+          types: "Typy wejścia i wyjścia pochodzą z definicji.",
+          noThrow:
+            "Bez `throw`: każda ścieżka zwraca `success()` albo `fail()`.",
+          db: "Zapytania idą przez Drizzle do tabeli z `db.ts`.",
+          route:
+            "`route.ts` przypisuje każdej metodzie HTTP handler. Nic więcej.",
+        },
       },
       call: {
         title: "Wywołuj skądkolwiek",
