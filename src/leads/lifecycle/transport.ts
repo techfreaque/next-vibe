@@ -30,6 +30,7 @@ export interface LifecycleMail {
   /** Newsletter-only contact (no account) vs registered user. */
   newsletterOnly: boolean;
   signup?: boolean;
+  messageId?: string;
   /** Billing notice (payment failed): sent as TRANSACTIONAL. */
   transactional?: boolean;
   leadId: string | null;
@@ -61,6 +62,7 @@ export const smtpLifecycleTransport: LifecycleTransport = {
         unsubscribeUrl: mail.unsubscribeUrl ?? undefined,
         replyTo: contactClientRepository.getSupportEmail(mail.locale),
         singleAttempt: mail.signup ? { fromEmail: PLATFORM_SENDER } : undefined,
+        deliveryReportMessageId: mail.messageId,
         selectionCriteria: {
           // Registered users get journey mail from the platform's own
           // unbottled.ai account (NOTIFICATION = "System Email" on prod). The

@@ -32,6 +32,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { ticketMailSyncEnv } from "@/contact/tickets/mail-sync/env";
 import { resolveSupportMailbox } from "@/contact/tickets/mail-sync/mailboxes";
 import { configScopedTranslation } from "@/env/i18n";
+import { recordLifecycleDeliveryReport } from "@/leads/lifecycle/delivery-reports";
 import { messengerAccounts } from "@/messenger/accounts/db";
 import {
   CampaignType,
@@ -49,6 +50,7 @@ import {
   describeImapFailure,
   visitDeliveryReports,
 } from "@/messenger/system-mailbox/imap-ops";
+import { PLATFORM_SENDER } from "@/messenger/system-mailbox/platform-send";
 
 import { accountEmailChallenges } from "../../verify-email/db";
 import { scopedTranslation as verifyTranslation } from "../../verify-email/i18n";
@@ -82,7 +84,7 @@ async function loadMailboxes(
 ): Promise<DeliveryMailbox[]> {
   // Signup uses the SMTP sender selected for CampaignType.SYSTEM. The
   // ops mailbox row (isSystem) is a separate sender with separate credentials.
-  const [account] = await db
+  const accounts = await db
     .select()
     .from(messengerAccounts)
     .where(
@@ -95,9 +97,12 @@ async function loadMailboxes(
         isNotNull(messengerAccounts.smtpFromEmail),
       ),
     )
-    .orderBy(desc(messengerAccounts.priority))
-    .limit(1);
+    .orderBy(desc(messengerAccounts.priority));
 
+  const [account] = accounts;
+  const lifecycleAccount = accounts.find(
+    (candidate) => candidate.smtpFromEmail?.toLowerCase() === PLATFORM_SENDER,
+  );
   const address = (
     account?.smtpFromEmail ?? messengerEnv.EMAIL_FROM_EMAIL
   )?.toLowerCase();
@@ -171,6 +176,25 @@ async function loadMailboxes(
       password: messengerEnv.EMAIL_PASS,
     },
   );
+  if (lifecycleAccount && lifecycleAccount.id !== account?.id) {
+    add(
+      PLATFORM_SENDER,
+      {
+        source: "lifecycle account IMAP",
+        host: lifecycleAccount.imapHost,
+        username: lifecycleAccount.imapUsername,
+        password: lifecycleAccount.imapPassword,
+        port: lifecycleAccount.imapPort,
+        secure: lifecycleAccount.imapSecure,
+      },
+      {
+        source: "lifecycle account SMTP login",
+        host: lifecycleAccount.smtpHost,
+        username: lifecycleAccount.smtpUsername,
+        password: lifecycleAccount.smtpPassword,
+      },
+    );
+  }
   add(opsAddress, {
     source: "THEA_MAIL_HOST",
     host: systemMailboxEnv.THEA_MAIL_HOST,
@@ -257,7 +281,10 @@ export async function recordSignupDeliveryReport(
   const accountSubjects = LanguagesArr.map((language) =>
     verifyTranslation.scopedT(`${language}-GLOBAL`).t("title"),
   );
-  for (const { recipient, reason, temporary } of report.failures) {
+  for (const { recipient, reason, temporary, delayed } of report.failures) {
+    if (delayed) {
+      continue;
+    }
     const soft = temporary || reason === SignupBounceReason.MAILBOX_FULL;
     const deliveryStatus = soft ? { deliveryFailed: true } : { bounced: true };
     const accountAddress = eq(
@@ -455,7 +482,13 @@ async function recordOutgoingDeliveryFailures(
         bouncedAt: sql`coalesce(${emails.bouncedAt}, ${receivedAt.toISOString()}::timestamp)`,
         error: reason,
       })
-      .where(and(match, identity))
+      .where(
+        and(
+          match,
+          identity,
+          sql`(${emails.bouncedAt} is null or ${emails.status} is distinct from ${MessageStatus.BOUNCED} or ${emails.error} is distinct from ${reason})`,
+        ),
+      )
       .returning({ id: emails.id });
     if (updated.length && policy && alerts) {
       await alertOnDeliveryBlock(policy, alerts, receivedAt, locale, t, logger);
@@ -534,11 +567,18 @@ export async function syncSignupBounces(
               t,
               logger,
             );
-            marked += challenges + messages;
+            const lifecycle = await recordLifecycleDeliveryReport(
+              report,
+              receivedAt,
+              mailbox.address,
+              logger,
+            );
+            marked += challenges + messages + lifecycle;
             // SMTP can deliver a DSN before the originating write commits.
             if (
               !challenges &&
               !messages &&
+              !lifecycle &&
               now - receivedAt.getTime() < 2 * MINUTE
             ) {
               return null;

@@ -9,6 +9,7 @@ import {
 
 export interface FailedRecipient {
   temporary?: true;
+  delayed?: true;
   policy?: { status: string; block?: "S3150" | "sender-blocklisted" };
   recipient: string;
   reason: typeof SignupBounceReasonValue;
@@ -17,6 +18,7 @@ export interface FailedRecipient {
 export interface DeliveryReport {
   failures: FailedRecipient[];
   messageId?: string;
+  lifecycleEnvelopeId?: string;
   sentAt?: Date;
   sender?: string;
   subject?: string;
@@ -56,7 +58,9 @@ function classify(diagnostic: string): typeof SignupBounceReasonValue {
     return SignupBounceReason.MAILBOX_MISSING;
   }
   if (
-    /\b[45]\.2\.2\b|mailbox full|over quota|quota exceeded/i.test(diagnostic)
+    /\b[45]\.2\.2\b|mailbox full|out of storage space|over quota|quota exceeded/i.test(
+      diagnostic,
+    )
   ) {
     return SignupBounceReason.MAILBOX_FULL;
   }
@@ -87,7 +91,8 @@ function structuredFailures(status: string): FailedRecipient[] {
     const fields = readHeaders(block);
     const action = fields.get("action")?.toLowerCase();
     const code = fields.get("status") ?? "";
-    if (action !== "failed" && (action || !code.startsWith("5."))) {
+    const delayed = action === "delayed";
+    if (!delayed && action !== "failed" && (action || !code.startsWith("5."))) {
       continue;
     }
     const recipient =
@@ -100,7 +105,8 @@ function structuredFailures(status: string): FailedRecipient[] {
         recipient,
         reason: classify(diagnostic),
         ...(policy && { policy }),
-        ...(code.startsWith("4.") ? { temporary: true as const } : {}),
+        ...((delayed || code.startsWith("4.")) && { temporary: true as const }),
+        ...(delayed && { delayed: true as const }),
       });
     }
   }
@@ -111,15 +117,17 @@ function textFailures(
   text: string,
   headerRecipients: string | undefined,
 ): FailedRecipient[] {
-  if (
-    !/\b5[0-9]{2}(?:[ -]|$)|\b5\.\d{1,3}\.\d{1,3}\b|mail flow rule|not permitted to receive email from outside/i.test(
+  const permanent =
+    /\b5[0-9]{2}(?:[ -]|$)|\b5\.\d{1,3}\.\d{1,3}\b|mail flow rule|not permitted to receive email from outside/i.test(
       text,
-    )
-  ) {
+    );
+  const delayed =
+    !permanent && /\b4[0-9]{2}(?:[ -]|$)|\b4\.\d{1,3}\.\d{1,3}\b/i.test(text);
+  if (!permanent && !delayed) {
     return [];
   }
   const explicitRecipient =
-    /(?:your message (?:wasn.t|was not|could not be) delivered to|delivery (?:has )?failed (?:permanently )?to:)\s*<?([^\s<>@]+@[^\s<>@,;)]+)/i.exec(
+    /(?:your message (?:wasn.t|was not|could not be) delivered to|temporary problem delivering your message to|delivery (?:has )?failed (?:permanently )?to:)\s*<?([^\s<>@]+@[^\s<>@,;)]+)/i.exec(
       text,
     )?.[1] ??
     /^delivery has failed to these recipients or groups:\s*(?:[^\r\n]*?\()?<?([^\s<>@]+@[^\s<>@,;)]+)>?\)?\s*$/im.exec(
@@ -130,7 +138,17 @@ function textFailures(
   return recipients.flatMap((value) => {
     const recipient = recipientAddress(value);
     return recipient
-      ? [{ recipient, reason: classify(text), ...(policy && { policy }) }]
+      ? [
+          {
+            recipient,
+            reason: classify(text),
+            ...(policy && { policy }),
+            ...(delayed && {
+              delayed: true as const,
+              temporary: true as const,
+            }),
+          },
+        ]
       : [];
   });
 }
@@ -209,9 +227,18 @@ export async function parseDeliveryReport(
   ]
     .map(originalMessageId)
     .find(Boolean);
+  const lifecycleEnvelopeId = status
+    .map((part) =>
+      readHeaders(part.split(/\r?\n[ \t]*\r?\n/, 1)[0]).get(
+        "original-envelope-id",
+      ),
+    )
+    .map(originalMessageId)
+    .find((id) => id?.startsWith("<lifecycle-"));
   return {
     failures,
     messageId,
+    ...(lifecycleEnvelopeId && { lifecycleEnvelopeId }),
     sentAt: original?.date,
     sender: original?.from?.value[0]?.address?.toLowerCase(),
     subject: original?.subject,

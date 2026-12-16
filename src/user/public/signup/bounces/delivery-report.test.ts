@@ -78,13 +78,19 @@ describe("signup delivery reports", () => {
     });
   });
 
-  it("reads RFC 3464 recipients independently and ignores delayed mail", async () => {
+  it("reads RFC 3464 recipients independently and flags a delay as temporary", async () => {
     const report = await sample("rfc3464-mixed-outcomes");
     expect(report).toEqual({
       failures: [
         {
           recipient: "full@example.org",
           reason: SignupBounceReason.MAILBOX_FULL,
+        },
+        {
+          recipient: "delayed@example.org",
+          reason: SignupBounceReason.MAILBOX_FULL,
+          temporary: true,
+          delayed: true,
         },
         { recipient: "other@example.org", reason: SignupBounceReason.OTHER },
       ],
@@ -118,6 +124,22 @@ describe("signup delivery reports", () => {
       ],
       messageId: "<original@unbottled.ai>",
     });
+  });
+
+  it("recognizes a plain text mailbox-full delay", async () => {
+    const report = await parseDeliveryReport(Buffer.from([
+      "From: Mail Delivery System <postmaster@example.com>",
+      "In-Reply-To: <original@example.com>",
+      "",
+      "There was a temporary problem delivering your message to <recipient@example.com>.",
+      "452 4.2.2 The recipient's inbox is out of storage space",
+    ].join("\r\n")));
+    expect(report?.failures).toEqual([{
+      recipient: "recipient@example.com",
+      reason: SignupBounceReason.MAILBOX_FULL,
+      temporary: true,
+      delayed: true,
+    }]);
   });
 
   it("ignores ordinary emails quoting delivery errors", async () => {

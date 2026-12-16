@@ -1,0 +1,1 @@
+ALTER TABLE "lifecycle_sends" ADD COLUMN "delivery_failed_at" timestamp with time zone;

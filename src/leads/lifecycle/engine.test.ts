@@ -33,6 +33,8 @@ import { PaymentProvider, PaymentStatus } from "@/payment/enum";
 import { paymentEnv } from "@/payment/env";
 import { subscriptions } from "@/subscription/db";
 import { SubscriptionPlan, SubscriptionStatus } from "@/subscription/enum";
+import { parseDeliveryReport } from "@/user/public/signup/bounces/delivery-report";
+import { accountEmailChallenges } from "@/user/public/verify-email/db";
 
 import { sendPaymentFailedNotices } from "./billing-notices";
 import {
@@ -40,12 +42,13 @@ import {
   lifecycleEnrollments,
   lifecycleSends,
 } from "./db";
+import { recordLifecycleDeliveryReport } from "./delivery-reports";
 import {
-  advanceDue,
+  advanceDue as advance,
   exitAllForEmail,
-  planContacts,
-  runBackfill,
-  runLifecycle,
+  planContacts as plan,
+  runBackfill as backfill,
+  runLifecycle as run,
   type SettingsValues,
 } from "./engine";
 import {
@@ -84,6 +87,13 @@ const EXTRA = {
   signupDnc: addr("signup-dnc"),
   signupMicrosoft: `lc-${RUN}@hotmail.co.uk`,
   signupFailed: addr("signup-failed"),
+  signupBounced: addr("signup-bounced"),
+  signupComplained: addr("signup-complained"),
+  signupDisposable: addr("signup-disposable"),
+  signupUnreachable: addr("signup-unreachable"),
+  signupDomainChanged: addr("signup-domain-changed"),
+  signupDelayed: addr("signup-delayed"),
+  signupHardBounce: addr("signup-hard-bounce"),
 };
 const dncDigest = createHash("sha256").update(EXTRA.signupDnc).digest("hex");
 
@@ -103,6 +113,16 @@ const LATER = new Date(NOW.getTime() + 100 * HOUR);
 const userIds: string[] = [];
 const leadIds: string[] = [];
 
+const reachable = async (): Promise<"reachable"> => "reachable";
+const planContacts = (options: Parameters<typeof plan>[0]): ReturnType<typeof plan> =>
+  plan({ checkDomain: reachable, ...options });
+const advanceDue = (options: Parameters<typeof advance>[0]): ReturnType<typeof advance> =>
+  advance({ checkDomain: reachable, ...options });
+const runBackfill = (options: Parameters<typeof backfill>[0]): ReturnType<typeof backfill> =>
+  backfill({ checkDomain: reachable, ...options });
+const runLifecycle = (options: Parameters<typeof run>[0]): ReturnType<typeof run> =>
+  run({ checkDomain: reachable, ...options });
+
 function recordingTransport(failFor?: string): {
   transport: LifecycleTransport;
   sent: LifecycleMail[];
@@ -121,7 +141,7 @@ function recordingTransport(failFor?: string): {
           });
         }
         sent.push(mail);
-        return success({ messageId: `mock-${sent.length}` });
+        return success({ messageId: mail.messageId ?? `mock-${sent.length}` });
       },
     },
   };
@@ -715,6 +735,104 @@ describe("Unpaid signup series", () => {
     }).where(eq(users.id, id));
     return id;
   }
+
+  it("holds existing bounce and complaint markers, disposable domains and unreachable domains before enrollment", async () => {
+    const userId = await seedSignup(EXTRA.signupBounced);
+    await db.insert(accountEmailChallenges).values({
+      userId,
+      email: EXTRA.signupBounced,
+      codeHash: "fixture",
+      sentAt: signupAt,
+      bounced: true,
+    });
+    await seedSignup(EXTRA.signupComplained);
+    await makeNewsletter(EXTRA.signupComplained, NewsletterSubscriptionStatus.COMPLAINED, true);
+    await seedSignup(EXTRA.signupDisposable);
+    await seedSignup(EXTRA.signupUnreachable);
+    const mailer = recordingTransport();
+    const options: Parameters<typeof runLifecycle>[0] = {
+      now: day(1), settings: live, logger, signupOnly: true, dryRun: false,
+      onlyEmails: [EXTRA.signupBounced, EXTRA.signupComplained, EXTRA.signupDisposable, EXTRA.signupUnreachable],
+      transport: mailer.transport,
+      checkDomain: async (email) => {
+        expect([EXTRA.signupDisposable, EXTRA.signupUnreachable]).toContain(email);
+        return email === EXTRA.signupDisposable ? "disposable" : "unreachable";
+      },
+    };
+    expect((await runLifecycle(options)).enrolled).toBe(0);
+    expect(mailer.sent).toHaveLength(0);
+  });
+
+  it("rechecks the domain before sending an existing enrollment", async () => {
+    const email = EXTRA.signupDomainChanged;
+    await seedSignup(email);
+    const mailer = recordingTransport();
+    const options: Parameters<typeof runLifecycle>[0] = {
+      now: day(0), settings: live, logger, signupOnly: true, dryRun: false,
+      onlyEmails: [email], transport: mailer.transport,
+    };
+    expect((await runLifecycle(options)).enrolled).toBe(1);
+    expect((await runLifecycle({
+      ...options, now: day(1), checkDomain: async () => "unreachable",
+    })).deferred).toBe(1);
+    expect(mailer.sent).toHaveLength(0);
+    expect((await runLifecycle({
+      ...options, now: day(2), checkDomain: async () => "disposable",
+    })).exited).toBe(1);
+    expect(mailer.sent).toHaveLength(0);
+  });
+
+  it("stops day 3 and 7 after a correlated mailbox-full delay or hard bounce", async () => {
+    const mailbox = "sender@example.com";
+    for (const [email, action, diagnostic] of [
+      [EXTRA.signupDelayed, "delayed", "452 4.2.2 The recipient's inbox is out of storage space"],
+      [EXTRA.signupHardBounce, "failed", "550 5.1.1 Mailbox not found"],
+    ]) {
+      await seedSignup(email);
+      const mailer = recordingTransport();
+      const runAt = (now: Date) => runLifecycle({
+        now, settings: live, logger, signupOnly: true, dryRun: false,
+        onlyEmails: [email], transport: mailer.transport,
+      });
+      expect((await runAt(day(1))).sent).toBe(1);
+      const id = mailer.sent[0]?.messageId;
+      expect(id).toBeDefined();
+      const report = await parseDeliveryReport(Buffer.from([
+        "From: Mail Delivery System <postmaster@example.com>",
+        `To: ${mailbox}`,
+        "MIME-Version: 1.0",
+        'Content-Type: multipart/report; report-type=delivery-status; boundary="report"',
+        "",
+        "--report",
+        "Content-Type: message/delivery-status",
+        "",
+        "Reporting-MTA: dns; mx.example.com",
+        `Original-Envelope-Id: ${id?.slice(1, -1)}`,
+        "",
+        `Final-Recipient: rfc822; ${email}`,
+        `Action: ${action}`,
+        `Status: ${action === "delayed" ? "4.2.2" : "5.1.1"}`,
+        `Diagnostic-Code: smtp; ${diagnostic}`,
+        "",
+        "--report--",
+      ].join("\r\n")));
+      expect(report?.lifecycleEnvelopeId).toBe(id);
+      if (!report) {
+        return;
+      }
+      expect(await recordLifecycleDeliveryReport({
+        ...report, failures: report.failures.map((failure) => ({
+          ...failure, recipient: "unrelated@example.com",
+        })),
+      }, day(2), mailbox, logger)).toBe(0);
+      expect(await recordLifecycleDeliveryReport(report, day(2), mailbox, logger)).toBe(1);
+      expect(await recordLifecycleDeliveryReport(report, day(2), mailbox, logger)).toBe(0);
+      expect((await runAt(day(3))).exited).toBe(1);
+      expect((await runAt(day(7))).sent).toBe(0);
+      expect(mailer.sent).toHaveLength(1);
+      expect((await enrollmentFor(email))?.exitReason).toBe(LifecycleExitReason.SUPPRESSED);
+    }
+  });
 
   it("uses the signup language, sends on days 1, 3 and 7, and claims concurrent steps once", async () => {
     const email = EXTRA.signupSequence;

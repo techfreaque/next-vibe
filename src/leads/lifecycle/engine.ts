@@ -13,6 +13,8 @@
 
 import "server-only";
 
+import { randomUUID } from "node:crypto";
+
 import { and, asc, count, eq, inArray, lte, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -30,6 +32,11 @@ import { growthJourneys } from "@/leads/growth/db";
 import { sendPaymentFailedNotices } from "./billing-notices";
 import type { LifecycleEnrollment, LifecycleSettings } from "./db";
 import { lifecycleEnrollments, lifecycleSends, lifecycleSettings } from "./db";
+import {
+  type CheckLifecycleDomain,
+  checkLifecycleDomain,
+  DOMAIN_RECHECK_MS,
+} from "./deliverability";
 import type { ContactSnapshot, HeldReasonValue } from "./eligibility";
 import {
   capReleaseAt,
@@ -53,7 +60,7 @@ import {
 import { firstStepDelayHours, LIFECYCLE_JOURNEYS } from "./journeys";
 import {
   listCandidateEmails,
-  loadSignupDoNotContact,
+  loadLifecycleDoNotContact,
   loadSnapshots,
   normalizeEmail,
 } from "./snapshots";
@@ -173,6 +180,7 @@ export async function planContacts(opts: {
   settings: SettingsValues;
   onlyEmails?: readonly string[];
   signupOnly?: boolean;
+  checkDomain?: CheckLifecycleDomain;
 }): Promise<ContactPlan> {
   const signupWindowStart = new Date(
     opts.now.getTime() - SIGNUP_ENROLL_WINDOW_MS,
@@ -184,7 +192,7 @@ export async function planContacts(opts: {
       );
   const snapshots = await loadSnapshots(emails);
 
-  const blocked = opts.signupOnly ? await loadSignupDoNotContact(emails) : null;
+  const blocked = await loadLifecycleDoNotContact(emails);
 
   const existingRows =
     emails.length === 0 ? [] : await selectEnrollmentsByEmails(emails);
@@ -207,13 +215,19 @@ export async function planContacts(opts: {
   );
   const held = emptyHeld();
   const toEnroll: PlannedEnrollment[] = [];
+  const candidates: Array<{
+    item: PlannedEnrollment;
+    insideWindow: boolean;
+    counts: JourneyPlanCount;
+  }> = [];
+  const checkDomain = opts.checkDomain ?? checkLifecycleDomain;
   let outsideWindow = 0;
   const windowStart = new Date(
     opts.now.getTime() - opts.settings.autoEnrollWindowDays * 24 * HOUR_MS,
   );
 
   for (const snapshot of snapshots.values()) {
-    if (blocked?.has(snapshot.email)) {
+    if (blocked.has(snapshot.email)) {
       held.suppressed += 1;
       continue;
     }
@@ -243,19 +257,33 @@ export async function planContacts(opts: {
       cls.triggerAt.getTime() + firstStepDelayHours(cls.journey) * HOUR_MS,
     );
     const insideWindow = firstDueAt >= windowStart;
-    if (insideWindow) {
-      counts.autoEligible += 1;
-    }
     if (opts.mode === "auto" && !insideWindow) {
       outsideWindow += 1;
       continue;
     }
-    counts.eligible += 1;
-    toEnroll.push({
-      snapshot,
-      journey: cls.journey,
-      triggerAt: cls.triggerAt,
+    candidates.push({
+      item: { snapshot, journey: cls.journey, triggerAt: cls.triggerAt },
+      insideWindow,
+      counts,
     });
+  }
+  // Bound simultaneous DNS and TCP checks across different domains.
+  for (let offset = 0; offset < candidates.length; offset += 8) {
+    const batch = candidates.slice(offset, offset + 8);
+    const statuses = await Promise.all(
+      batch.map(({ item }) => checkDomain(item.snapshot.email)),
+    );
+    for (const [index, { item, insideWindow, counts }] of batch.entries()) {
+      if (statuses[index] !== "reachable") {
+        held.suppressed += 1;
+        continue;
+      }
+      if (insideWindow) {
+        counts.autoEligible += 1;
+      }
+      counts.eligible += 1;
+      toEnroll.push(item);
+    }
   }
 
   return {
@@ -334,6 +362,7 @@ export async function enrollNew(opts: {
   settings: SettingsValues;
   onlyEmails?: readonly string[];
   signupOnly?: boolean;
+  checkDomain?: CheckLifecycleDomain;
 }): Promise<number> {
   const plan = await planContacts({ ...opts, mode: "auto" });
   const enrolled = await enrollPlanned(
@@ -362,6 +391,7 @@ export async function runBackfill(opts: {
   settings: SettingsValues;
   onlyEmails?: readonly string[];
   signupOnly?: boolean;
+  checkDomain?: CheckLifecycleDomain;
 }): Promise<BackfillResult> {
   const plan = await planContacts({ ...opts, mode: "backfill" });
   let enrolledPer = new Map<typeof LifecycleJourneyValue, number>();
@@ -461,6 +491,7 @@ export async function advanceDue(opts: {
   logger: EndpointLogger;
   onlyEmails?: readonly string[];
   signupOnly?: boolean;
+  checkDomain?: CheckLifecycleDomain;
 }): Promise<AdvanceResult> {
   const result: AdvanceResult = { sent: 0, exited: 0, deferred: 0, failed: 0 };
   if (opts.settings.paused) {
@@ -488,7 +519,11 @@ export async function advanceDue(opts: {
   if (due.length === 0) {
     return result;
   }
-  const snapshots = await loadSnapshots(due.map((e) => e.email));
+  const addresses = due.map((enrollment) => enrollment.email);
+  const [snapshots, blocked] = await Promise.all([
+    loadSnapshots(addresses),
+    loadLifecycleDoNotContact(addresses),
+  ]);
   // One email per contact per run, even if the cap were 0.
   const handledEmails = new Set<string>();
 
@@ -507,7 +542,12 @@ export async function advanceDue(opts: {
       result.exited += 1;
       continue;
     }
-    const outcome = await processEnrollment(enrollment, snapshot, opts);
+    const outcome = await processEnrollment(
+      enrollment,
+      snapshot,
+      blocked.has(enrollment.email),
+      opts,
+    );
     result[outcome] += 1;
   }
   return result;
@@ -518,7 +558,7 @@ async function signupExitReason(
 ): Promise<typeof LifecycleExitReasonValue | null> {
   const [snapshots, blocked] = await Promise.all([
     loadSnapshots([enrollment.email]),
-    loadSignupDoNotContact([enrollment.email]),
+    loadLifecycleDoNotContact([enrollment.email]),
   ]);
   const snapshot = snapshots.get(enrollment.email);
   if (!snapshot || snapshot.userId !== enrollment.userId) {
@@ -542,18 +582,20 @@ async function signupExitReason(
 async function processEnrollment(
   enrollment: LifecycleEnrollment,
   snapshot: ContactSnapshot,
+  blocked: boolean,
   opts: {
     now: Date;
     settings: SettingsValues;
     transport: LifecycleTransport;
     logger: EndpointLogger;
+    checkDomain?: CheckLifecycleDomain;
   },
 ): Promise<keyof AdvanceResult> {
   const journey = LIFECYCLE_JOURNEYS[enrollment.journey];
   const signup = journey.key === LifecycleJourney.UNPAID_SIGNUP;
 
   // 1. Suppression always wins.
-  if (isSuppressed(snapshot)) {
+  if (blocked || isSuppressed(snapshot)) {
     await exitEnrollment(
       enrollment.id,
       hasUnsubscribed(snapshot)
@@ -598,10 +640,36 @@ async function processEnrollment(
       .where(eq(lifecycleEnrollments.id, enrollment.id));
     return "deferred";
   }
+  const domainStatus = await (opts.checkDomain ?? checkLifecycleDomain)(
+    enrollment.email,
+  );
+  if (domainStatus === "disposable") {
+    await exitEnrollment(enrollment.id, LifecycleExitReason.SUPPRESSED);
+    return "exited";
+  }
+  if (domainStatus === "unreachable") {
+    await db
+      .update(lifecycleEnrollments)
+      .set({
+        nextDueAt: new Date(opts.now.getTime() + DOMAIN_RECHECK_MS),
+        updatedAt: opts.now,
+      })
+      .where(
+        and(
+          eq(lifecycleEnrollments.id, enrollment.id),
+          eq(lifecycleEnrollments.status, LifecycleEnrollmentStatus.ACTIVE),
+        ),
+      );
+    return "deferred";
+  }
   // 5. Claim the (enrollment, step) slot BEFORE sending - never send a step twice.
+  const id = randomUUID();
+  const messageId = `<lifecycle-${id}@${new URL(coreEnv.NEXT_PUBLIC_APP_URL).hostname}>`;
   const claimed = await db
     .insert(lifecycleSends)
     .values({
+      id,
+      messageId,
       enrollmentId: enrollment.id,
       email: enrollment.email,
       step: enrollment.nextStep,
@@ -637,15 +705,18 @@ async function processEnrollment(
       marketingOk: mayMentionPlans(snapshot),
       now: opts.now,
     });
-    if (signup) {
-      // Rendering can take time. Resolve the same account and recheck all
-      // eligibility signals immediately before handing the message to SMTP.
-      const reason = await signupExitReason(enrollment);
-      if (reason) {
-        await exitEnrollment(enrollment.id, reason);
-        await db.delete(lifecycleSends).where(eq(lifecycleSends.id, sendId));
-        return "exited";
-      }
+    // A report for an earlier step can arrive while rendering this one.
+    const reason = signup
+      ? await signupExitReason(enrollment)
+      : (await loadLifecycleDoNotContact([enrollment.email])).has(
+            enrollment.email,
+          )
+        ? LifecycleExitReason.SUPPRESSED
+        : null;
+    if (reason) {
+      await exitEnrollment(enrollment.id, reason);
+      await db.delete(lifecycleSends).where(eq(lifecycleSends.id, sendId));
+      return "exited";
     }
     deliveryStarted = true;
     const sent = await opts.transport.send(
@@ -657,6 +728,7 @@ async function processEnrollment(
         locale,
         newsletterOnly: snapshot.user === null,
         signup,
+        messageId,
         leadId: snapshot.leadId,
         unsubscribeUrl: rendered.unsubscribeUrl,
         senderName: rendered.senderName,
@@ -805,6 +877,7 @@ export async function runLifecycle(opts: {
   settings?: SettingsValues;
   onlyEmails?: readonly string[];
   signupOnly?: boolean;
+  checkDomain?: CheckLifecycleDomain;
 }): Promise<RunResult> {
   const settings = opts.settings ?? (await getSettings());
   const now = opts.now ?? new Date();
@@ -824,6 +897,7 @@ export async function runLifecycle(opts: {
     settings,
     onlyEmails: opts.onlyEmails,
     signupOnly: opts.signupOnly,
+    checkDomain: opts.checkDomain,
   });
   const transport = opts.transport ?? smtpLifecycleTransport;
   const advanced = await advanceDue({
@@ -833,6 +907,7 @@ export async function runLifecycle(opts: {
     logger: opts.logger,
     onlyEmails: opts.onlyEmails,
     signupOnly: opts.signupOnly,
+    checkDomain: opts.checkDomain,
   });
   if (opts.signupOnly) {
     return { ...empty, enrolled, ...advanced };

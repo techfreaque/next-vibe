@@ -114,6 +114,8 @@ export const lifecycleSends = pgTable(
       .default(LifecycleSendStatus.PENDING),
     messageId: text("message_id"),
     sentAt: timestamp("sent_at", { withTimezone: true }),
+    /** First matched delay or failure report, including mailbox-full DSNs. */
+    deliveryFailedAt: timestamp("delivery_failed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

@@ -120,7 +120,7 @@ async function cachedLookup(
   return hosts;
 }
 
-async function cachedMx(domain: string): Promise<string[] | null> {
+export async function cachedMx(domain: string): Promise<string[] | null> {
   return await cachedLookup(cache, activeResolver, domain);
 }
 

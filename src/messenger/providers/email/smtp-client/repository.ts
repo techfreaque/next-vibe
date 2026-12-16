@@ -79,6 +79,8 @@ export interface SmtpSendParams {
   skipRateLimitCheck?: boolean;
   /** Submit once through a matching campaign account using this exact sender. */
   singleAttempt?: { fromEmail: string; captureSentCopy?: boolean };
+  /** A pre-recorded Message-ID for delivery feedback on a single recipient. */
+  deliveryReportMessageId?: string;
   leadId?: string;
   campaignId?: string;
   attachments?: SmtpAttachment[];
@@ -907,7 +909,9 @@ export class SmtpRepository {
   static buildMailOptions(
     params: SmtpSendParams,
     account: Pick<SmtpAccountShape, "fromEmail" | "fromName">,
-  ): SendMailOptions {
+  ): SendMailOptions & {
+    dsn?: { ret: "HDRS"; envid: string; notify: Array<"FAILURE" | "DELAY"> };
+  } {
     const resolvedSenderName = account.fromName ?? params.senderName;
     const preparedLogo = prepareSmtpEmailLogo(params.html);
     const mergedAttachments = [
@@ -928,6 +932,14 @@ export class SmtpRepository {
       attachments: mergedAttachments.length > 0 ? mergedAttachments : undefined,
       text: resolvePlainText(params.html, params.text),
       headers: buildListUnsubscribeHeaders(params.to, params.unsubscribeUrl),
+      ...(params.deliveryReportMessageId && {
+        messageId: params.deliveryReportMessageId,
+        dsn: {
+          ret: "HDRS",
+          envid: params.deliveryReportMessageId.slice(1, -1),
+          notify: ["FAILURE", "DELAY"],
+        },
+      }),
     };
   }
 
@@ -1035,6 +1047,7 @@ export class SmtpRepository {
               envelope: prepared.envelope,
               messageId: prepared.messageId,
               subject: mailOptions.subject,
+              dsn: mailOptions.dsn,
             }
           : undefined;
       stage = "smtp-send";
