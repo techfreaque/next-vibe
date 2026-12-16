@@ -23,7 +23,7 @@ import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage"
 import type { JSX } from "react";
 
 import type { WorkspaceCompany } from "@/companies/_shared/workspace-company";
-import { WorkspaceCompanyProvider } from "@/companies/_shared/workspace-company-context";
+import { WorkspaceCompanyProvider } from "@/companies/_shared/workspace-company-provider";
 
 import { scopedTranslation } from "./i18n";
 import { parseToolsPageState } from "./initial-state";
