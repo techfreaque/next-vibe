@@ -109,6 +109,10 @@ export class FunnelStatsRepository {
       }
 
       const shownPrefix = `${FUNNEL_EVENT_PREFIX}shown:`;
+      // Old event rows may contain arbitrary text. Match only the canonical
+      // UUID form the previous text join matched, so historical rows still
+      // count as visitors and both journey lookups can use their indexes.
+      const canonicalUuid = "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$";
       const conversions = await db.execute<
         QueryResultRow & {
           stage: string;
@@ -121,25 +125,32 @@ export class FunnelStatsRepository {
         WITH shown AS (
           SELECT split_part(${publicCapEvents.kind}, ':', 3) AS stage,
                  ${publicCapEvents.leadId} AS lead_id,
-                 min(${publicCapEvents.createdAt}) AS first_at
+                 min(${publicCapEvents.createdAt}) AS first_at,
+                 CASE WHEN ${publicCapEvents.leadId} ~ ${canonicalUuid}
+                      THEN ${publicCapEvents.leadId}::uuid END AS lead_uuid
           FROM ${publicCapEvents}
           WHERE ${publicCapEvents.kind} LIKE ${`${shownPrefix}%`}
             AND ${publicCapEvents.createdAt} >= ${since}
             AND ${publicCapEvents.leadId} IS NOT NULL
           GROUP BY 1, 2
         ), steps AS (
-          SELECT s.stage, s.first_at,
-                 max(j.signed_up_at) AS signed_up_at,
-                 max(j.newsletter_confirmed_at) AS newsletter_confirmed_at,
-                 max(j.last_checkout_at) AS last_checkout_at
+          SELECT s.stage, s.first_at, conversions.*
           FROM shown s
-          LEFT JOIN ${growthJourneys} j
-            ON j.lead_id::text = s.lead_id
-            OR j.user_id IN (
-              SELECT ${userLeadLinks.userId} FROM ${userLeadLinks}
-              WHERE ${userLeadLinks.leadId}::text = s.lead_id
-            )
-          GROUP BY s.stage, s.lead_id, s.first_at
+          CROSS JOIN LATERAL (
+            SELECT max(j.signed_up_at) AS signed_up_at,
+                   max(j.newsletter_confirmed_at) AS newsletter_confirmed_at,
+                   max(j.last_checkout_at) AS last_checkout_at
+            FROM (
+              SELECT signed_up_at, newsletter_confirmed_at, last_checkout_at
+              FROM ${growthJourneys}
+              WHERE lead_id = s.lead_uuid
+              UNION ALL
+              SELECT linked.signed_up_at, linked.newsletter_confirmed_at, linked.last_checkout_at
+              FROM ${userLeadLinks} links
+              JOIN ${growthJourneys} linked ON linked.user_id = links.user_id
+              WHERE links.lead_id = s.lead_uuid
+            ) j
+          ) conversions
         )
         SELECT stage,
                count(*)::int AS visitors,
