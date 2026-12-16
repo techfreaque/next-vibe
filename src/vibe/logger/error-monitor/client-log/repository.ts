@@ -40,7 +40,14 @@ import { isNetworkFailureReport, leadNetworkEvidence } from "./lead-network";
 import {
   edgeUploadReceipt,
   requestReceiptEvidence,
+  websocketReceiptEvidence,
 } from "./request-receipt-evidence";
+
+const WEBSOCKET_FAILURE_MESSAGES = new Set([
+  "[WS Client] Connection did not recover by the outage deadline",
+  "[WS Client] Connection was still down when the page left",
+  "[WS Client] Fast reconnect attempts exhausted",
+]);
 
 function extractTabId(
   metadata: ClientLogRequestOutput["metadata"],
@@ -155,7 +162,9 @@ export class ClientLogRepository {
     // browser left before the response, or no abort seen at all).
     const requestReceipt = isNetworkFailureReport(data.message)
       ? await requestReceiptEvidence(data.metadata)
-      : null;
+      : WEBSOCKET_FAILURE_MESSAGES.has(data.message)
+        ? await websocketReceiptEvidence(data.metadata)
+        : null;
     // Who hit it, from the verified JWT - ids and roles only, never PII.
     const metadata = [
       ...(data.metadata ?? []),

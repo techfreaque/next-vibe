@@ -26,6 +26,8 @@ export type RequestReceiptOutcome =
   | "request-body-read-failed"
   /** The body arrived in full, the browser left before response headers. */
   | "client-left-before-response"
+  /** The upgrade reached the WebSocket listener and ended while auth was pending. */
+  | "websocket-auth-aborted"
   /** The edge saw the upload end early; it may never have reached an app node. */
   | "edge-upload-cut"
   /** The browser left while the response body was still being written. */
@@ -55,6 +57,8 @@ export interface RequestReceipt {
   responseBytes?: number | null;
   /** Time from the proxy accepting the request to the renderer's headers. */
   ttfbMs?: number | null;
+  /** WebSocket ingress ID, when the forwarded handshake carried one. */
+  ingressRequestId?: string;
 }
 
 /**
@@ -75,6 +79,7 @@ const receiptSchema = z.object({
     "client-left-during-upload",
     "request-body-read-failed",
     "client-left-before-response",
+    "websocket-auth-aborted",
     "edge-upload-cut",
     "client-left-during-response",
     "upstream-response-interrupted",
@@ -87,6 +92,7 @@ const receiptSchema = z.object({
   responseStatus: z.number().nullish(),
   responseBytes: z.number().nullish(),
   ttfbMs: z.number().nullish(),
+  ingressRequestId: z.string().regex(REQUEST_ID_PATTERN).optional(),
 });
 
 /** Where receipts live; swapped in tests. */
@@ -173,12 +179,17 @@ export async function recordRequestReceipt(
   requestId: string,
   receipt: RequestReceipt,
   store: RequestReceiptStore = defaultStore,
+  scope: "http" | "websocket" = "http",
 ): Promise<void> {
   if (!REQUEST_ID_PATTERN.test(requestId)) {
     return;
   }
   try {
-    await store.put(requestId, JSON.stringify(receipt), RECEIPT_TTL_MS);
+    await store.put(
+      scope === "websocket" ? `ws:${requestId}` : requestId,
+      JSON.stringify(receipt),
+      RECEIPT_TTL_MS,
+    );
   } catch {
     // Evidence only; never fails a request.
   }
@@ -192,12 +203,15 @@ function numberOrNull(value: number | null | undefined): number | null {
 export async function readRequestReceipt(
   requestId: string,
   store: RequestReceiptStore = defaultStore,
+  scope: "http" | "websocket" = "http",
 ): Promise<RequestReceipt | null> {
   if (!REQUEST_ID_PATTERN.test(requestId)) {
     return null;
   }
   try {
-    const raw = await store.get(requestId);
+    const raw = await store.get(
+      scope === "websocket" ? `ws:${requestId}` : requestId,
+    );
     if (raw === null) {
       return null;
     }
@@ -216,6 +230,9 @@ export async function readRequestReceipt(
       responseStatus: numberOrNull(parsed.responseStatus),
       responseBytes: numberOrNull(parsed.responseBytes),
       ttfbMs: numberOrNull(parsed.ttfbMs),
+      ...(parsed.ingressRequestId
+        ? { ingressRequestId: parsed.ingressRequestId }
+        : {}),
     };
   } catch {
     return null;

@@ -44,8 +44,9 @@ function requestAttempts(metadata: ClientLogRequestOutput["metadata"]): {
 async function attemptReceipt(
   id: string,
   store?: RequestReceiptStore,
+  scope: "http" | "websocket" = "http",
 ): Promise<Record<string, LoggerMetadata>> {
-  const receipt = await readRequestReceipt(id, store);
+  const receipt = await readRequestReceipt(id, store, scope);
   return receipt
     ? {
         serverReceipt: "found",
@@ -55,6 +56,9 @@ async function attemptReceipt(
         serverReceiptContentLength: receipt.contentLength,
         serverReceiptElapsedMs: receipt.elapsedMs,
         serverReceiptAgeMs: Math.max(0, Date.now() - receipt.at),
+        ...(receipt.ingressRequestId
+          ? { serverReceiptIngressRequestId: receipt.ingressRequestId }
+          : {}),
       }
     : { serverReceipt: "none-recorded" };
 }
@@ -79,6 +83,48 @@ export async function requestReceiptEvidence(
     ...originalReceipt,
     retryServerReceipt: { ...retryReceipt, serverReceiptRequestId: retry },
   };
+}
+
+/** Join the failed upgrade attempts, distinct from the original live socket. */
+export async function websocketReceiptEvidence(
+  metadata: ClientLogRequestOutput["metadata"],
+  store?: RequestReceiptStore,
+): Promise<Record<string, LoggerMetadata> | null> {
+  for (const entry of metadata ?? []) {
+    if (
+      entry === null ||
+      typeof entry !== "object" ||
+      Array.isArray(entry) ||
+      entry instanceof Date
+    ) {
+      continue;
+    }
+    const requestId = entry["requestId"];
+    if (typeof requestId !== "string") {
+      continue;
+    }
+    const lastFailed = entry["lastFailedHandshakeRequestId"];
+    const pending = entry["pendingHandshakeRequestId"];
+    const ids = [
+      ...new Set(
+        [requestId, lastFailed, pending].filter(
+          (id): id is string =>
+            typeof id === "string" && EDGE_REQUEST_ID.test(id),
+        ),
+      ),
+    ];
+    if (ids.length > 0) {
+      return {
+        websocketServerReceipts: await Promise.all(
+          ids.map(async (id) => ({
+            ...(await attemptReceipt(id, store, "websocket")),
+            serverReceiptRequestId: id,
+          })),
+        ),
+      };
+    }
+  }
+  return null;
 }
 
 const EDGE_REQUEST_ID = /^[0-9a-f-]{36}$/i;

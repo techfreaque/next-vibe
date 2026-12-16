@@ -94,6 +94,7 @@ import {
   REPLAY_TOUCH_INTERVAL_MS,
   type ReplayPrepareResult,
 } from "./replay-buffer";
+import { recordRequestReceipt } from "./request-receipts";
 import {
   authenticateWsRequest,
   authorizeWsChannel,
@@ -905,15 +906,30 @@ export function startWebSocketServer(
           !req.headers.has("origin") &&
           isLoopbackAddress(bunServer.requestIP(req)?.address ?? "");
         const logAuthAbort = (): void => {
+          if (requestId === undefined) {
+            return;
+          }
+          const elapsedMs = Math.round(performance.now() - handshakeStartedAt);
+          void recordRequestReceipt(
+            requestId,
+            {
+              outcome: "websocket-auth-aborted",
+              receivedBytes: null,
+              contentLength: null,
+              elapsedMs,
+              at: Date.now(),
+              ...(ingressRequestId ? { ingressRequestId } : {}),
+            },
+            undefined,
+            "websocket",
+          );
           logger.info("[WS] Browser left while handshake auth was pending", {
             requestId,
             firstDropRequestId,
             ingressRequestId,
             documentBuildId,
             clientRetry,
-            handshakeElapsedMs: Math.round(
-              performance.now() - handshakeStartedAt,
-            ),
+            handshakeElapsedMs: elapsedMs,
           });
         };
         // Retain listener evidence when the browser leaves and auth never

@@ -1,10 +1,15 @@
 import { describe, expect, test } from "bun:test";
 
 import type { RequestReceiptStore } from "../../../realtime/server/request-receipts";
-import { edgeUploadReceipt, requestReceiptEvidence } from "./request-receipt-evidence";
+import {
+  edgeUploadReceipt,
+  requestReceiptEvidence,
+  websocketReceiptEvidence,
+} from "./request-receipt-evidence";
 
 const ID = "9f6b5a32-3637-4d51-ba3f-2c63c2a9496b";
 const RETRY_ID = "c36802d0-4807-43b4-9a19-8b48b99ee01f";
+const INGRESS_ID = "bce30e4c-c54c-4229-9db5-0156d50a0e91";
 
 function storeWith(entries: Record<string, string>): RequestReceiptStore {
   return {
@@ -74,6 +79,43 @@ describe("requestReceiptEvidence", () => {
       });
     },
   );
+});
+
+describe("websocketReceiptEvidence", () => {
+  test("joins only matching upgrade IDs and separates them from HTTP", async () => {
+    const store = storeWith({
+      [ID]: JSON.stringify({
+        outcome: "client-left-before-response",
+        elapsedMs: 200,
+        at: Date.now(),
+      }),
+      [`ws:${RETRY_ID}`]: JSON.stringify({
+        outcome: "websocket-auth-aborted",
+        ingressRequestId: INGRESS_ID,
+        elapsedMs: 500,
+        at: Date.now(),
+      }),
+    });
+    const evidence = await websocketReceiptEvidence(
+      [
+        {
+          requestId: ID,
+          lastFailedHandshakeRequestId: RETRY_ID,
+          pendingHandshakeRequestId: RETRY_ID,
+        },
+      ],
+      store,
+    );
+    expect(evidence?.["websocketServerReceipts"]).toEqual([
+      { serverReceipt: "none-recorded", serverReceiptRequestId: ID },
+      expect.objectContaining({
+        serverReceipt: "found",
+        serverReceiptRequestId: RETRY_ID,
+        serverReceiptIngressRequestId: INGRESS_ID,
+        serverReceiptOutcome: "websocket-auth-aborted",
+      }),
+    ]);
+  });
 });
 
 describe("edgeUploadReceipt", () => {
