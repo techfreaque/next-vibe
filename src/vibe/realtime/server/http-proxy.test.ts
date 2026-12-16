@@ -32,6 +32,7 @@ import {
 import {
   handleHttpProxy,
   summarizeInFlightRequests,
+  summarizeLargeResponses,
   summarizeNativeBodyReads,
   summarizeRecentRequests,
 } from "./http-proxy";
@@ -1314,6 +1315,7 @@ it("joins a cancelled large response without claiming the renderer finished", as
   });
   const address = server.address();
   try {
+    const startedAt = Date.now();
     const response = await handleHttpProxy(
       new Request("http://localhost/api/en-US/large-response", {
         headers: { "x-vibe-edge-request-id": edgeRequestId },
@@ -1327,6 +1329,12 @@ it("joins a cancelled large response without claiming the renderer finished", as
     );
     expect(response.status).toBe(206);
     expect(response.headers.get("content-length")).toBe("1048576");
+    expect(summarizeLargeResponses(startedAt, Date.now())).toContain(
+      `receipt ${edgeRequestId}`,
+    );
+    expect(summarizeLargeResponses(startedAt, Date.now())).toContain(
+      "handed to Bun",
+    );
     expect(await readRequestReceipt(edgeRequestId)).toBeNull();
     abort.abort();
     expect(await readRequestReceipt(edgeRequestId)).toMatchObject({

@@ -95,6 +95,7 @@ interface RecentRequest {
   /** Request body buffered in this process (bytes) and the time it took. */
   requestBodyBytes?: number;
   requestBodyReadMs?: number;
+  responseReceiptId?: string;
   nativeFetchPhase?: "response-headers" | "response-body";
   /** Start of an outstanding read from Bun's native response stream. */
   nativeReadStartedAt?: number;
@@ -150,7 +151,7 @@ function formatMb(bytes: number): string {
 /**
  * Proxied responses that streamed >= 1 MB and were active within
  * [from - 1 s, to]: route (sanitized, no tokens or query), bytes sent of the
- * declared length, and age. Undefined when none qualify.
+ * declared length, and the proxy's last observed body boundary. Undefined when none qualify.
  */
 export function summarizeLargeResponses(
   from: number,
@@ -160,16 +161,22 @@ export function summarizeLargeResponses(
   const describe = (entry: RecentRequest, state: string): string =>
     `${entry.method} ${routeClass(entry.path)} ${formatMb(entry.bytes ?? 0)}${
       entry.contentLength ? ` of ${formatMb(entry.contentLength)}` : ""
-    } ${entry.passthrough ? "passthrough" : state} (${String(now - entry.ts)}ms old)`;
+    } ${state} (${String(now - entry.ts)}ms old)${
+      entry.responseReceiptId ? `, receipt ${entry.responseReceiptId}` : ""
+    }`;
   const shown: string[] = [];
   for (const entry of inFlightRequests.values()) {
-    if ((entry.bytes ?? 0) >= LARGE_RESPONSE_BYTES) {
+    if (entry.ts <= to && (entry.bytes ?? 0) >= LARGE_RESPONSE_BYTES) {
       shown.push(describe(entry, "streaming"));
     }
   }
   for (const entry of finishedLargeResponses) {
     if (entry.endedAt >= from - 1000 && entry.ts <= to) {
-      shown.push(describe(entry, "finished"));
+      const boundary = entry.passthrough ? "handed to Bun" : "tracking ended";
+      const offset = entry.endedAt - from;
+      shown.push(
+        describe(entry, `${boundary} at ${String(offset)}ms from stall start`),
+      );
     }
   }
   return shown.length > 0 ? shown.slice(0, 6).join("; ") : undefined;
@@ -1087,6 +1094,9 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
   // Public transfers are joined by ingress ID. Direct clients only receive
   // the app request ID, so use that when the ingress header is absent.
   const responseReceiptId = edgeRequestId ?? requestId;
+  if (tracked) {
+    tracked.responseReceiptId = responseReceiptId;
+  }
   if (
     Number.isSafeInteger(declaredLength) &&
     declaredLength >= PASSTHROUGH_DIRECT_BYTES
