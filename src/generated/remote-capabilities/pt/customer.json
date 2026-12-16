@@ -209,7 +209,10 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "assets",
-    "tags": ["Registro de ativos imobilizados", "Plano de depreciação contábil"],
+    "tags": [
+      "Registro de ativos imobilizados",
+      "Plano de depreciação contábil"
+    ],
     "aliases": ["assets-commission"],
     "credits": 0
   },

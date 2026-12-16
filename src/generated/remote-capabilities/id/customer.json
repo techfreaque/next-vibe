@@ -208378,7 +208378,13 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "payments",
-    "tags": ["pembayaran", "tagihan", "utang-usaha", "batch-pembayaran", "sepa"],
+    "tags": [
+      "pembayaran",
+      "tagihan",
+      "utang-usaha",
+      "batch-pembayaran",
+      "sepa"
+    ],
     "aliases": ["payment-batch-export"],
     "credits": 0
   },
@@ -209988,7 +209994,13 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "payments",
-    "tags": ["pembayaran", "tagihan", "utang-usaha", "batch-pembayaran", "sepa"],
+    "tags": [
+      "pembayaran",
+      "tagihan",
+      "utang-usaha",
+      "batch-pembayaran",
+      "sepa"
+    ],
     "aliases": ["payment-batch-create"],
     "credits": 0
   },

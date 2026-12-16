@@ -208059,7 +208059,12 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "payments",
-    "tags": ["platnosc", "faktura-zakupowa", "zobowiazania", "paczka-przelewow"],
+    "tags": [
+      "platnosc",
+      "faktura-zakupowa",
+      "zobowiazania",
+      "paczka-przelewow"
+    ],
     "aliases": ["payment-batch-approve"],
     "credits": 0
   },
@@ -209152,7 +209157,12 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "payments",
-    "tags": ["platnosc", "faktura-zakupowa", "zobowiazania", "paczka-przelewow"],
+    "tags": [
+      "platnosc",
+      "faktura-zakupowa",
+      "zobowiazania",
+      "paczka-przelewow"
+    ],
     "aliases": ["payment-batch-get"],
     "credits": 0
   },
@@ -210745,7 +210755,12 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "payments",
-    "tags": ["platnosc", "faktura-zakupowa", "zobowiazania", "paczka-przelewow"],
+    "tags": [
+      "platnosc",
+      "faktura-zakupowa",
+      "zobowiazania",
+      "paczka-przelewow"
+    ],
     "aliases": ["payment-batch-list"],
     "credits": 0
   },

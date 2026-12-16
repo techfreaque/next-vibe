@@ -254818,7 +254818,12 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "finance",
-    "tags": ["Finanzas", "Proveedores", "Revisión de documentos", "Factura UBL"],
+    "tags": [
+      "Finanzas",
+      "Proveedores",
+      "Revisión de documentos",
+      "Factura UBL"
+    ],
     "aliases": ["supplier-document-review-detail"],
     "credits": 0
   },
@@ -256565,7 +256570,12 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "finance",
-    "tags": ["Finanzas", "Proveedores", "Revisión de documentos", "Factura UBL"],
+    "tags": [
+      "Finanzas",
+      "Proveedores",
+      "Revisión de documentos",
+      "Factura UBL"
+    ],
     "aliases": ["supplier-document-review-resolve"],
     "credits": 0
   },
@@ -258375,7 +258385,12 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "finance",
-    "tags": ["Finanzas", "Proveedores", "Revisión de documentos", "Factura UBL"],
+    "tags": [
+      "Finanzas",
+      "Proveedores",
+      "Revisión de documentos",
+      "Factura UBL"
+    ],
     "aliases": ["supplier-document-review-intake"],
     "credits": 0
   },
@@ -260425,7 +260440,12 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "finance",
-    "tags": ["Finanzas", "Proveedores", "Revisión de documentos", "Factura UBL"],
+    "tags": [
+      "Finanzas",
+      "Proveedores",
+      "Revisión de documentos",
+      "Factura UBL"
+    ],
     "aliases": ["supplier-document-review-inbox"],
     "credits": 0
   },
@@ -466302,7 +466322,12 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "payments",
-    "tags": ["pago", "factura", "ar", "acreedor por concepto de saldo acreedor"],
+    "tags": [
+      "pago",
+      "factura",
+      "ar",
+      "acreedor por concepto de saldo acreedor"
+    ],
     "credits": 0
   },
   {

@@ -17,6 +17,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 
+import stringWidth from "string-width";
 import { z } from "zod";
 
 import { GENERATED_DIR, getApiDir, getVibeDir } from "@/env/paths";
@@ -567,24 +568,18 @@ class RemoteCapabilitiesGenerator {
     capabilities: RemoteToolCapability[],
   ): string {
     const raw = JSON.stringify(capabilities, null, 2);
-    // Prettier collapses primitive arrays onto one line when the full line fits ≤80 chars.
-    // Capture the key prefix so we can measure total line length before collapsing.
-    // Prettier collapses arrays of strings/numbers/booleans/null/empty-objects when
-    // the full line (indentation + key + collapsed array) fits ≤80 chars.
-    // Match: "key": [\n  item,\n  item\n] where each item is a JSON scalar or {}
+    // Match the formatter's 80-column limit, including the key, trailing
+    // comma, and display width of translated labels.
     const collapsed = raw.replaceAll(
-      /^( *"[^"]+": )\[(\n\s+(?:"[^"]*"|true|false|null|-?\d+(?:\.\d+)?|{}),?\s*)+\n\s*\]/gm,
-      (match, prefix: string) => {
-        const arrayPart = match.slice(prefix.length);
-        const inner = arrayPart.slice(1, -1).trim();
+      /^( *"[^"]+": )\[(?:\n\s+(?:"[^"]*"|true|false|null|-?\d+(?:\.\d+)?|{}),?\s*)+\n\s*\](,?)/gm,
+      (match, prefix: string, comma: string) => {
+        const inner = match.slice(prefix.length + 1, comma ? -2 : -1).trim();
         const items = inner
           .split(/,\s*\n\s*/)
           .map((s) => s.trim())
           .filter(Boolean);
-        const inlined = `[${items.join(", ")}]`;
-        return prefix.length + inlined.length <= 80
-          ? `${prefix}${inlined}`
-          : match;
+        const inlined = `${prefix}[${items.join(", ")}]${comma}`;
+        return stringWidth(inlined) <= 80 ? inlined : match;
       },
     );
     return `${collapsed}\n`;
