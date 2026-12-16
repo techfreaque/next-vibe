@@ -198,6 +198,26 @@ class Evidence(unittest.TestCase):
                     ),
                 )
 
+    def test_postgres_connection_receipts_keep_bounded_failure_reasons(self):
+        cases = (
+            ("FATAL: the database system is in recovery mode", "FATAL: other diagnostic", "database-recovery"),
+            ("FATAL: the database system is starting up", "FATAL: other diagnostic", "database-startup"),
+            ("FATAL: connection to client lost", "FATAL: other diagnostic", "client-connection-lost"),
+            ("FATAL: could not send data to client: private driver detail", "FATAL: other diagnostic", "client-write-failed"),
+            ("ERROR: canceling statement due to conflict with recovery", "ERROR: recovery conflict", "recovery-conflict"),
+        )
+        for text, summary, diagnostic in cases:
+            with self.subTest(diagnostic=diagnostic):
+                self.assertEqual(
+                    host.runtime_diagnostic_receipt("postgres", "[416] " + text, "example.test"),
+                    (
+                        "error",
+                        "PostgreSQL " + summary,
+                        {"postgresApplication": "unspecified", "postgresDiagnostic": diagnostic},
+                        None,
+                    ),
+                )
+
     def test_edge_upload_receipt_reports_an_upload_that_ended_early(self):
         domain = "example.test"
         request_id = "9f6b5a32-3637-4d51-ba3f-2c63c2a9496b"
