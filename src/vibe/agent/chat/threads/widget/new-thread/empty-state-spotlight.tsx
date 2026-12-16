@@ -98,18 +98,6 @@ type Use =
   | "bold"
   | "general";
 
-/** Specialties first: the order rows and quick picks appear in. */
-const USE_ORDER: readonly Use[] = [
-  "everyday",
-  "politics",
-  "security",
-  "writing",
-  "images",
-  "classic",
-  "bold",
-  "general",
-];
-
 const USE_BY_MODEL: Partial<Record<ChatModelId, Use>> = {
   [ChatModelId.KIMI_K3]: "everyday",
   // The one model that answers politics straight.
@@ -146,17 +134,32 @@ const USE_CHIP_CLASS = "bg-muted text-foreground/80 dark:bg-foreground/10";
 
 /**
  * The mode that covers what the active mode is weak at: politics for every
- * guarded model, and the default daily driver when you are on the politics
- * model (which is weaker on complex tasks).
+ * guarded model, and the tool-capable mode when the politics model is active.
  */
-function fixFor(modes: ModeView[], active: ModeView): ModeView | null {
-  const target =
-    active.use === "politics"
+function fixFor(
+  modes: ModeView[],
+  active: ModeView,
+): { mode: ModeView; kind: "complex" | "politics" } | null {
+  const { skillId, variantId } = parseSkillId(active.composite);
+  const isCompanionUncensored =
+    variantId === "uncensored" &&
+    COMPANION_SKILLS.some((skill) => skill.id === skillId);
+  const needsTools = active.use === "politics" || isCompanionUncensored;
+  const mode = isCompanionUncensored
+    ? modes.find(
+        (candidate) =>
+          candidate.use === "security" &&
+          parseSkillId(candidate.composite).variantId === "hacker",
+      )
+    : active.use === "politics"
       ? (modeForUse(modes, "writing") ?? modeForUse(modes, "everyday"))
       : modes.find(
-          (mode) => mode.use === "politics" && mode.favoriteId !== null,
+          (candidate) =>
+            candidate.use === "politics" && candidate.favoriteId !== null,
         );
-  return target && target.variantId !== active.variantId ? target : null;
+  return mode && mode.variantId !== active.variantId
+    ? { mode, kind: needsTools ? "complex" : "politics" }
+    : null;
 }
 
 /* ========================================================================== *
@@ -190,7 +193,7 @@ interface CompanionView {
   /** The skill's own one-line description. */
   tagline: string;
   icon: IconKey;
-  /** Skill order, as authored. */
+  /** Saved favorite order when present, otherwise the skill's variant order. */
   modes: ModeView[];
   active: ModeView;
   hasVariantChoices: boolean;
@@ -396,10 +399,6 @@ function buildUserModes(params: {
     return modes.map((m) => ({ ...m, isActive: m === fallback }));
   }
   return modes;
-}
-
-function rankOf(use: Use): number {
-  return USE_ORDER.indexOf(use);
 }
 
 /** The mode to route a use to: the default for everyday, else the first match. */
@@ -806,7 +805,7 @@ function SingleModelCard({
  * SPOTLIGHT
  * The mode that answers now, honestly labelled: its model and what it is weak
  * at, with a link to the mode that covers it. Underneath, every mode by its
- * real variant name, in a fixed order, one tap away.
+ * real variant name, in the user's saved order, one tap away.
  * ========================================================================== */
 
 interface SpotlightBodyProps {
@@ -873,17 +872,6 @@ function SpotlightBody({
 }: SpotlightBodyProps): JSX.Element {
   const { active } = view;
   const single = view.modes.length === 1 && !view.hasVariantChoices;
-  // Keep the composer order for favorites and the specialty order for stock modes.
-  const all = [
-    ...view.modes
-      .filter((m) => m.favoriteId === null)
-      .toSorted(
-        (a, b) =>
-          rankOf(a.use) - rankOf(b.use) ||
-          Number(b.isDefault) - Number(a.isDefault),
-      ),
-    ...view.modes.filter((m) => m.favoriteId !== null),
-  ];
   const fix = fixFor(view.modes, active);
 
   return (
@@ -940,21 +928,16 @@ function SpotlightBody({
                       type="button"
                       variant="ghost"
                       size="unset"
-                      onClick={() => onSelectMode(fix)}
+                      onClick={() => onSelectMode(fix.mode)}
                       className={cn(
                         "group -my-0.5 inline-flex h-auto gap-1 rounded-md px-1 py-0.5 align-baseline text-sm font-semibold text-foreground underline decoration-foreground/30 underline-offset-4 hover:bg-transparent hover:decoration-foreground",
                         INTERACTIVE,
                         "motion-safe:active:scale-100",
                       )}
                     >
-                      {t(
-                        active.use === "politics"
-                          ? "widget.emptyState.spotlight.fix.complex"
-                          : "widget.emptyState.spotlight.fix.politics",
-                        {
-                          mode: fix.name,
-                        },
-                      )}
+                      {t(`widget.emptyState.spotlight.fix.${fix.kind}`, {
+                        mode: fix.mode.name,
+                      })}
                       <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
                     </Button>
                   ) : undefined
@@ -971,7 +954,7 @@ function SpotlightBody({
               aria-label={t("widget.emptyState.spotlight.allModes")}
               className="mt-1.5 grid grid-cols-1 gap-1 sm:grid-cols-2"
             >
-              {all.map((m) => (
+              {view.modes.map((m) => (
                 <Button
                   key={m.variantId}
                   type="button"
@@ -1037,7 +1020,7 @@ function SpotlightBody({
                   the modes already fill every row. */}
               <AddModeTile
                 t={t}
-                span={all.length % 2 === 0}
+                span={view.modes.length % 2 === 0}
                 onClick={onAddMode}
               />
             </Div>
