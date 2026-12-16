@@ -14,24 +14,21 @@ import type { JSX } from "react";
  * fetched again meanwhile.
  */
 
+import type { subscribeToChannel } from "../../realtime/client/client";
+
 const PATH_CHANNEL = "ws-path-channel";
 const USER_CHANNEL = "user/u1/ws-path-channel";
-const subscribes: Array<{ channel: string; resumeFromSeq: number | undefined }> =
-  [];
+const subscribes: Array<{
+  channel: string;
+  resumeFromSeq: number | undefined;
+}> = [];
 const cursors = new Map<string, number>();
 const registerWsTicketProvider = mock((): (() => void) => () => undefined);
 
 void mock.module("../../realtime/client/client", () => ({
   registerWsTicketProvider,
   subscribeToChannel: (
-    channel: string,
-    _event: string,
-    _handler: () => void,
-    _locale: string,
-    _logger: EndpointLogger,
-    _descriptor: undefined,
-    _refreshGuestIdentity: boolean,
-    resumeFromSeq?: number,
+    ...[channel, , , , , , , resumeFromSeq]: Parameters<typeof subscribeToChannel>
   ): (() => void) => {
     subscribes.push({ channel, resumeFromSeq });
     return (): void => undefined;
@@ -82,12 +79,10 @@ async function mountSubscription(
 ): Promise<() => Promise<void>> {
   const { act } = await import("react");
   const { createRoot } = await import("react-dom/client");
-  const { useEndpointSubscription } = await import(
-    "./use-endpoint-subscription"
-  );
-  const { default: messagesDefinition } = await import(
-    "../../agent/chat/threads/[threadId]/messages/definition"
-  );
+  const { useEndpointSubscription } =
+    await import("./use-endpoint-subscription");
+  const { default: messagesDefinition } =
+    await import("../../agent/chat/threads/[threadId]/messages/definition");
   function Subscriber(): JSX.Element | null {
     useEndpointSubscription(
       messagesDefinition.GET,
