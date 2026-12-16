@@ -1804,6 +1804,13 @@ describe("request id propagation", () => {
             callerAborted: false,
             fetchToHeadersMs: null,
           }),
+          retryTransportAttempt: expect.objectContaining({
+            phase: "fetch",
+            status: null,
+            visibility: "visible",
+            online: true,
+            timingPhase: "unavailable",
+          }),
           browserTransportDetail: {
             transport: "websocket",
             requestId: "browser-socket-request",
@@ -2322,6 +2329,8 @@ describe("request id propagation", () => {
           retryPendingProgress: expect.objectContaining({
             phase: "response-body",
             pagehidePersisted: false,
+            visibility: "visible",
+            online: true,
           }),
         }),
       );
@@ -4216,6 +4225,10 @@ describe("request id propagation", () => {
             message: "Endpoint transport failed: PATCH request",
             metadata: expect.arrayContaining([
               expect.objectContaining({
+              transportAttempt: expect.objectContaining({
+                phase: "fetch",
+                visibility: "hidden",
+              }),
                 lostWriteConfirmation: {
                   outcome,
                   durationMs: expect.any(Number),
@@ -5037,6 +5050,73 @@ describe("request id propagation", () => {
         funnelBody.clientEventId,
       );
 
+      // The write confirmation waits long enough for Resource Timing to
+      // publish. An unrelated later fetch for the same URL also publishes.
+      let failedStart: number | undefined;
+      let visibleTiming: "none" | "later-only" | "both" = "none";
+      getEntriesByName.mockImplementation((name) => {
+        if (name !== funnelUrl || failedStart === undefined || visibleTiming === "none") {
+          return [];
+        }
+        const later = new FakeResourceTiming(name, performance.now() + 1, 200);
+        return visibleTiming === "both"
+          ? [new FakeResourceTiming(name, failedStart, 0), later]
+          : [later];
+      });
+      for (const timing of ["later-only", "both"] as const) {
+        visibleTiming = "none";
+        const rejectedWrite = spyOn(globalThis, "fetch").mockImplementationOnce(
+          Object.assign(
+            () => {
+              failedStart = performance.now();
+              return Promise.reject(new TypeError("Failed to fetch"));
+            },
+            { preconnect: globalThis.fetch.preconnect },
+          ),
+        );
+        const lateRows: LogRow[] = [];
+        try {
+          const result = await callApi<CreateApiEndpointAny>(
+            funnelDefinition.POST,
+            recordingLogger(lateRows),
+            user,
+            "en-DE",
+            funnelBody,
+            undefined,
+            undefined,
+            {
+              confirmLostWrite: () => {
+                visibleTiming = timing;
+                return Promise.resolve(false);
+              },
+            },
+          );
+          expect(result.success).toBe(false);
+          const row = lateRows.find(
+            ({ message }) => message === "Endpoint transport failed: POST request",
+          );
+          expect(row?.metadata).toContainEqual(
+            expect.objectContaining({
+              transportAttempt: expect.objectContaining({ timingPhase: "unavailable" }),
+              lateFetchTiming:
+                timing === "both"
+                  ? expect.objectContaining({
+                      resourceTimingCandidateCount: 1,
+                      resourceTimingPhase: "no-request-start",
+                    })
+                  : undefined,
+            }),
+          );
+        } finally {
+          rejectedWrite.mockRestore();
+        }
+      }
+
+      getEntriesByName.mockImplementation((name) =>
+        name === trackingUrl
+          ? [new FakeResourceTiming(name, performance.now() + 1, simulatedRequestStart)]
+          : [],
+      );
       // Only one of the concurrent fetches published a timing entry. It
       // cannot prove that the other POST was never sent.
       const firstSent = Promise.withResolvers<void>();

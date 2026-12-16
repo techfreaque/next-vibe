@@ -566,7 +566,11 @@ export function resourceTiming(
   // Used on a delayed element report, after timing may have been published.
   resourceFailedAtMonotonic?: number,
   onUniqueEntry?: (entry: PerformanceResourceTiming) => void,
-  fetchCorrelation?: { edgeRequestId: string | null; overlapping: boolean },
+  fetchCorrelation?: {
+    edgeRequestId: string | null;
+    overlapping: boolean;
+    settledAtMonotonic?: number;
+  },
 ): ResourceTimingEvidence {
   const empty: ResourceTimingEvidence = {
     responseStatus: null,
@@ -613,7 +617,9 @@ export function resourceTiming(
         (fetchStartedAtMonotonic === undefined ||
           (candidate instanceof PerformanceResourceTiming &&
             candidate.initiatorType === "fetch" &&
-            candidate.startTime >= fetchStartedAtMonotonic)) &&
+            candidate.startTime >= fetchStartedAtMonotonic &&
+            candidate.startTime <=
+              (fetchCorrelation?.settledAtMonotonic ?? Infinity))) &&
         (resourceFailedAtMonotonic === undefined ||
           (candidate instanceof PerformanceResourceTiming &&
             candidate.startTime <= resourceFailedAtMonotonic &&

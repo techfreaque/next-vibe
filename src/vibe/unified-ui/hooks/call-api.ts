@@ -433,6 +433,7 @@ interface CallDiagnostics {
   fetchUrl?: string;
   fetchStartedAt?: number;
   fetchStartedAtMonotonic?: number;
+  failureObservedAtMonotonic?: number;
   fetchDispatchEvidence?: BrowserFetchDispatchEvidence;
   headersReceivedAt?: number;
   bodyReadEvidence?: Record<string, LoggerMetadata>;
@@ -495,6 +496,7 @@ interface CallDiagnostics {
   };
   /** Failure-time context captured before a retry can change the page state. */
   deferredFailureContext?: Record<string, LoggerMetadata>;
+  transportAttempt?: Record<string, LoggerMetadata>;
   /** Includes successful retries that do not produce a report themselves. */
   retryOutcome?: {
     requestId: string;
@@ -503,6 +505,7 @@ interface CallDiagnostics {
     serverTiming: string | null;
     pendingProgress?: Record<string, LoggerMetadata>;
     failureProgress?: Record<string, LoggerMetadata>;
+    transportAttempt?: Record<string, LoggerMetadata>;
   };
   hiddenRecovery?: {
     recovered: boolean | null;
@@ -908,6 +911,7 @@ export function describePreRequestFailure(
 
 function fetchResourceTiming(
   diag: CallDiagnostics,
+  late = false,
 ): ReturnType<typeof resourceTiming> {
   return resourceTiming(
     diag.fetchUrl,
@@ -920,8 +924,46 @@ function fetchResourceTiming(
         : readEdgeRequestTimingHeader(diag.responseServerTiming ?? null),
       overlapping:
         diag.fetchDispatchEvidence?.overlappingSameResourceFetch ?? false,
+      ...(late ? { settledAtMonotonic: diag.failureObservedAtMonotonic } : {}),
     },
   );
+}
+
+function captureTransportAttempt(
+  diag: CallDiagnostics,
+  failedAt: number,
+): Record<string, LoggerMetadata> {
+  const timing = fetchResourceTiming(diag, true);
+  return {
+    phase: diag.phase ?? null,
+    status: diag.status ?? null,
+    visibility: currentVisibility(),
+    online: browserOnline(),
+    fetchElapsedMs: Math.max(0, failedAt - (diag.fetchStartedAt ?? failedAt)),
+    ...describeNetworkEvents(
+      networkEventClock,
+      diag.fetchStartedAt ?? diag.startedAt,
+      failedAt,
+    ),
+    timingPhase: timing.resourceTimingPhase,
+    timingCandidates: timing.resourceTimingCandidateCount,
+    timingCorrelation: timing.fetchTimingCorrelation ?? null,
+    timingStatus: timing.responseStatus,
+  };
+}
+
+/**
+ * Browsers can publish Resource Timing after fetch rejects. A later report
+ * can recover it, but a new fetch for that URL cannot be used as evidence.
+ */
+function lateFetchTiming(
+  diag: CallDiagnostics,
+): ReturnType<typeof fetchResourceTiming> | undefined {
+  if (diag.transportAttempt?.["timingPhase"] !== "unavailable") {
+    return undefined;
+  }
+  const timing = fetchResourceTiming(diag, true);
+  return timing.resourceTimingPhase === "unavailable" ? undefined : timing;
 }
 
 /** Whether timing for this fetch reports no request start. */
@@ -1312,6 +1354,9 @@ function reportApiFailure(
         ...(diag.retryOutcome.failureProgress
           ? { retryFailureProgress: diag.retryOutcome.failureProgress }
           : {}),
+        ...(diag.retryOutcome.transportAttempt
+          ? { retryTransportAttempt: diag.retryOutcome.transportAttempt }
+          : {}),
       }
     : {};
   const context = {
@@ -1415,6 +1460,10 @@ function reportApiFailure(
     ...(diag.lostWriteConfirmation
       ? { lostWriteConfirmation: diag.lostWriteConfirmation }
       : {}),
+    ...(diag.transportAttempt
+      ? { transportAttempt: diag.transportAttempt }
+      : {}),
+    lateFetchTiming: lateFetchTiming(diag),
     ...failureEvidence,
   };
   // An unidentified tracking response or a lost funnel write keeps its
@@ -1687,6 +1736,9 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
                 ...requestProgress(diag),
                 phase: diag.phase ?? null,
                 pagehidePersisted: pagehidePersisted ?? null,
+                visibility: currentVisibility(),
+                online: browserOnline(),
+                elapsedMs: Math.max(0, Date.now() - diag.startedAt),
               },
             }
           : {}),
@@ -1698,6 +1750,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
             callerAborted: diag.callerAborted === true,
           },
         }),
+        transportAttempt: diag.transportAttempt,
       };
       if (previous.waitedForVisibleMs !== undefined) {
         previous.diag.hiddenRecovery = {
@@ -1770,6 +1823,14 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     }
     const failedAt = Date.now();
     const durationMs = failedAt - diag.startedAt;
+    if (
+      diag.fetchStartedAt !== undefined &&
+      diag.thrown &&
+      (diag.phase === "fetch" || diag.phase === "response-body")
+    ) {
+      diag.failureObservedAtMonotonic = performance.now();
+      diag.transportAttempt = captureTransportAttempt(diag, failedAt);
+    }
     if (diag.callerAborted) {
       reportPrevious("caller-aborted");
       reportFailure(result, diag, durationMs);
