@@ -18,6 +18,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import {
   actionEvaluation,
@@ -355,23 +356,33 @@ export class ApiKeysRepository {
             }
           }
           if (!paid) {
-            return fail({
-              message: t("create.errors.paidRequired", {
-                subPrice: getApiAccessPrices(locale).subPrice,
-                url: buildApiUnlockUrl(buildPublicOrigin(request), locale),
+            return withRouteFailureSource(
+              fail({
+                message: t("create.errors.paidRequired", {
+                  subPrice: getApiAccessPrices(locale).subPrice,
+                  url: buildApiUnlockUrl(buildPublicOrigin(request), locale),
+                }),
+                errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
               }),
-              errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
-            });
+              "handler-result",
+              undefined,
+              { keyCreationGate: "no-qualifying-entitlement" },
+            );
           }
           if (needsVerification) {
-            return fail({
-              message: unlockTranslation
-                .scopedT(locale)
-                .t("status.widget.paymentRiskError", {
-                  url: `${buildPublicOrigin(request)}/${locale}/${API_KEYS_PAGE_PATH}`,
-                }),
-              errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
-            });
+            return withRouteFailureSource(
+              fail({
+                message: unlockTranslation
+                  .scopedT(locale)
+                  .t("status.widget.paymentRiskError", {
+                    url: `${buildPublicOrigin(request)}/${locale}/${API_KEYS_PAGE_PATH}`,
+                  }),
+                errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+              }),
+              "handler-result",
+              undefined,
+              { keyCreationGate: "payment-risk-verification" },
+            );
           }
           const [active] = await tx
             .select({ n: count() })

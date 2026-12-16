@@ -11,6 +11,7 @@ import {
 } from "next-vibe/agent/ai-stream/testing/e2e-credit-user";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -101,5 +102,25 @@ describe("API key provider policies acceptance", () => {
     expect(row?.acceptedAt?.getTime() ?? 0).toBeGreaterThanOrEqual(
       before - 5_000,
     );
+  });
+
+  it("keeps the failed entitlement gate in private refusal evidence", async () => {
+    const free = await createE2ECreditUser("api-key-free", 0);
+    try {
+      const result = await ApiKeysRepository.create(
+        free.user, "free-account", null, true, defaultLocale, logger, undefined, t,
+      );
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.errorType.errorCode).toBe(402);
+        expect(httpFailureSource(result)).toMatchObject({
+          stage: "handler-result",
+          evidence: { keyCreationGate: "no-qualifying-entitlement" },
+        });
+        expect(JSON.stringify(result)).not.toContain("keyCreationGate");
+      }
+    } finally {
+      await free.remove();
+    }
   });
 });
