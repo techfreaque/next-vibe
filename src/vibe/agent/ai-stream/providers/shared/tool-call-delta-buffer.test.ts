@@ -1083,14 +1083,29 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     );
   });
 
-  it("fails a malformed tool call on both attempts over to the next route", async () => {
+  it.each([
+    {
+      firstError: { code: "malformed_tool_call", message: "Malformed tool call" },
+      firstFailureKind: "malformed-tool-call",
+      failoverLog: "[NanoGPT] Upstream reported a malformed tool call on both attempts: failing over to the next route",
+    },
+    {
+      firstError: {
+        code: "stream_truncated",
+        message: "Service temporarily unavailable. Please try again later.",
+      },
+      firstFailureKind: "busy",
+      failoverLog: "[NanoGPT] Failing over to the next route after a busy attempt and a malformed tool call",
+    },
+  ])("fails a malformed retry over after a $firstFailureKind first attempt", async ({
+    firstError,
+    firstFailureKind,
+    failoverLog,
+  }) => {
     // Prod 2026-12-12..14 (NanoGPT GLM 5.3 Uncensored): the retry answered
     // text, then reported the malformed call again.
     const error = mock<typeof logger.error>(() => undefined);
     const info = mock<typeof logger.info>(() => undefined);
-    const malformedEvent = data({
-      error: { code: "malformed_tool_call", message: "Malformed tool call" },
-    });
     const replacement = sse([
       text("Partial."),
       data({
@@ -1101,7 +1116,7 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     const resend = mock(async () => replacement);
     const start = mock(async () => sse([text("Replacement."), finish("stop")]));
 
-    const body = await withBufferedToolCalls(sse([malformedEvent]), {
+    const body = await withBufferedToolCalls(sse([data({ error: firstError })]), {
       provider: "NanoGPT",
       providerModel: "z-ai/glm-5.3-uncensored",
       exposeReceiptId: true,
@@ -1129,7 +1144,7 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     expect(body.indexOf("Replacement.")).toBeGreaterThan(body.indexOf("nano_gpt_route_failover"));
     expect(body).not.toContain('"Malformed tool call"');
     expect(info).toHaveBeenCalledWith(
-      "[NanoGPT] Upstream reported a malformed tool call on both attempts: failing over to the next route",
+      failoverLog,
       expect.objectContaining({
         stallKind: "malformed-tool-call",
         failoverRoute: "openuncensored:glm-5.3-uncensored",
@@ -1143,6 +1158,7 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
         recovered: true,
         alreadyRetried: true,
         failingOver: true,
+        firstFailure: expect.objectContaining({ kind: firstFailureKind }),
       }),
     );
   });

@@ -857,7 +857,7 @@ async function* transformEvents(
 
   /**
    * `answerReplaceable`: the failure is one the retry would also replace
-   * forwarded answer text for (malformed tool call on both attempts), so the
+   * forwarded answer text for (a malformed tool call or busy retry), so the
    * failover may replace it too, through the same replace marker, when the
    * consumer understands it (`retry.replaceVisible`).
    */
@@ -907,7 +907,9 @@ async function* transformEvents(
     // The failed attempt's error is recorded once the replacement ends.
     opts.logger.info(
       kind === "malformed-tool-call"
-        ? `[${opts.provider}] Upstream reported a malformed tool call on both attempts: failing over to the next route`
+        ? firstFailure?.kind === "busy"
+          ? `[${opts.provider}] Failing over to the next route after a busy attempt and a malformed tool call`
+          : `[${opts.provider}] Upstream reported a malformed tool call on both attempts: failing over to the next route`
         : kind === "empty-after-retries"
           ? `[${opts.provider}] Upstream returned an empty response after its retries: failing over to the next route`
           : kind === "empty-final-step"
@@ -1687,12 +1689,16 @@ async function* transformEvents(
         // consecutive requests while the model had four more routes). One
         // busy answer stays a retry, never a hold.
         const busyOnRetry = busy && !upstreamTimedOut && retried;
-        // The re-send was malformed as well (prod 2026-12-09 14:12, NanoGPT
-        // MiMo V2.6 Flash abliterated: both attempts of one request ended in
-        // "final tool call was malformed", 5 k chars of reasoning, no
-        // answer): the host could not produce a usable call for this turn.
+        // The re-send was malformed and the route could not produce a usable
+        // call. NanoGPT GLM also sent the explicit malformed code after a
+        // busy first attempt in production on December 16.
         const malformedOnRetry =
-          malformed && retried && firstFailure?.kind === "malformed-tool-call";
+          malformed &&
+          retried &&
+          (firstFailure?.kind === "malformed-tool-call" ||
+            (opts.provider === "NanoGPT" &&
+              codedMalformedToolCall &&
+              firstFailure?.kind === "busy"));
         const malformedBeforeOutput =
           opts.provider === "NanoGPT" &&
           codedMalformedToolCall &&
