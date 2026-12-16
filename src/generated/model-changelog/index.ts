@@ -4,7 +4,7 @@
  *
  * command: vibe gen
  * source: git history of the model registry and price factor files since 5ea48c1386
- * events: 1467
+ * events: 1468
  */
 
 import type { ModelChangelogEvent } from "next-vibe/agent/models/model-changelog/types";
@@ -14,6 +14,15 @@ export const MODEL_CHANGELOG_TRACKING_START = "2026-07-13";
 
 /** Newest first. */
 export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
+  {
+    date: "2026-12-16",
+    commit: "83ab5deb3e",
+    type: "added",
+    modelId: "gemini-4-neon",
+    modelType: "text",
+    name: "Gemini 4 Neon",
+    content: "mainstream",
+  },
   {
     date: "2026-12-16",
     commit: "0d1a85ffa3",
