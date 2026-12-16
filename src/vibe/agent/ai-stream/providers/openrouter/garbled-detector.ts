@@ -60,6 +60,7 @@ const REPETITION_MIN_RUN_CHARS = 240;
 const HEX_UNIT_RE = /^(?:0x)?[0-9a-f]+[,;]?$/i;
 const SALAD_MIN_CHIMERAS = 3;
 const SALAD_MIN_SCRIPTS = 3;
+const PROMPT_SCRIPT_CACHE_LIMIT = 512;
 
 type ScriptGroup =
   | "latin"
@@ -110,24 +111,36 @@ const BENIGN_MIXES: readonly ReadonlySet<ScriptGroup>[] = [
   new Set<ScriptGroup>(["latin", "greek"]),
 ];
 
-function scriptOf(char: string): ScriptGroup {
+function scriptOf(char: string, cache?: Map<string, ScriptGroup>): ScriptGroup {
+  const cached = cache?.get(char);
+  if (cached !== undefined) {
+    return cached;
+  }
+  let script: ScriptGroup = "other";
   for (const [group, re] of SCRIPT_TESTS) {
     if (re.test(char)) {
-      return group;
+      script = group;
+      break;
     }
   }
-  return "other";
+  if (cache && cache.size < PROMPT_SCRIPT_CACHE_LIMIT) {
+    cache.set(char, script);
+  }
+  return script;
 }
 
 /** Unbroken letter runs (marks included); digits, punctuation, hyphens split. */
 const LETTER_RUN_RE = /[\p{L}\p{M}]+/gu;
 const NON_ASCII_RE = /\P{ASCII}/u;
 
-function runScripts(run: string): Set<ScriptGroup> {
+function runScripts(
+  run: string,
+  cache?: Map<string, ScriptGroup>,
+): Set<ScriptGroup> {
   const groups = new Set<ScriptGroup>();
   for (const char of run) {
     if (/\p{L}/u.test(char)) {
-      groups.add(scriptOf(char));
+      groups.add(scriptOf(char, cache));
     }
   }
   return groups;
@@ -155,8 +168,10 @@ function hasChimeraRun(text: string): boolean {
   }
   // The prompt only needs a yes/no answer. Skip ASCII runs and stop at
   // the first match instead of classifying every letter in a long history.
+  // Classify repeated letters once per prompt until the cache is full.
+  const scripts = new Map<string, ScriptGroup>();
   for (const [run] of text.matchAll(LETTER_RUN_RE)) {
-    if (run && NON_ASCII_RE.test(run) && isChimera(runScripts(run))) {
+    if (run && NON_ASCII_RE.test(run) && isChimera(runScripts(run, scripts))) {
       return true;
     }
   }

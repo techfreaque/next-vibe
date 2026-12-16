@@ -123,6 +123,17 @@ describe("garbled-detector: legit output never trips", () => {
 });
 
 describe("garbled-detector: prompt echo switches a rule off", () => {
+  it("finds a mixed-script run after a multilingual history fills the script cache", () => {
+    const distinctHan = Array.from({ length: 600 }, (_, index) =>
+      String.fromCodePoint(0x4e00 + index),
+    ).join("");
+    const history = `${distinctHan} ${"この文章は正しい日本語です。 ".repeat(1_000)}`;
+    expect(buildGarbledPromptContext(history).hasChimeras).toBe(false);
+    expect(
+      buildGarbledPromptContext(`${history}Reviewконструк`).hasChimeras,
+    ).toBe(true);
+  });
+
   it("finds a mixed-script run after a long ASCII history", () => {
     const history = "Review the provided application settings. ".repeat(1_000);
     expect(buildGarbledPromptContext(history).hasChimeras).toBe(false);
