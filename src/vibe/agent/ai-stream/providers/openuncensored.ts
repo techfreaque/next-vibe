@@ -1607,6 +1607,7 @@ const failureEnvelope = z.object({
       code: z.union([failureCode, z.number().int()]).nullish().catch(null),
       type: failureCode.nullish().catch(null),
       message: z.string().max(512).nullish().catch(null),
+      request_id: failureReceiptId.nullish().catch(null),
     })
     .optional()
     .catch(undefined),
@@ -1706,6 +1707,8 @@ export function createOpenUncensored(
     const logRecovered = (
       recoveredBy: "sdk-retry" | "failover" | "mid-stream-retry",
       extra: OuFailedAttempt | undefined,
+      response: Response,
+      startedAt: number,
     ): void => {
       const failed = extra ? [...heldFailures, extra] : heldFailures;
       const last = failed.at(-1);
@@ -1725,6 +1728,13 @@ export function createOpenUncensored(
             recoveredBy === "failover"
               ? (failover?.label ?? null)
               : `${ApiProvider.OPENUNCENSORED}:${modelId}`,
+          replacementHeaders: {
+            status: response.status,
+            providerRequestId:
+              failureReceiptId.safeParse(response.headers.get("x-request-id"))
+                .data ?? null,
+            elapsedMs: Math.round(performance.now() - startedAt),
+          },
           earlierAttempts: failed
             .slice(0, -1)
             .map(({ summary }) => ({ ...summary })),
@@ -1800,6 +1810,8 @@ export function createOpenUncensored(
           logRecovered(
             kind === "sdk-request" ? "sdk-retry" : "mid-stream-retry",
             undefined,
+            response,
+            startedAt,
           );
           return response;
         }
@@ -1822,7 +1834,7 @@ export function createOpenUncensored(
         const headerId = failureReceiptId.safeParse(
           response.headers.get("x-request-id"),
         ).data;
-        const bodyId = envelope?.ou?.request_id;
+        const bodyId = envelope?.ou?.request_id ?? envelope?.error?.request_id;
         const failedAttempt: OuFailedAttempt = {
           summary: {
             status: response.status,
@@ -1942,6 +1954,7 @@ export function createOpenUncensored(
           // generated" although the model has a NanoGPT route. The SDK has
           // no attempt left: this request goes ONCE to the next route.
           retryableFailures = 0;
+          const failoverStartedAt = performance.now();
           const failoverResponse = await failover
             .start(init?.body, init?.signal)
             .catch((error: Error) => error);
@@ -1961,7 +1974,12 @@ export function createOpenUncensored(
                 lastAttemptElapsedMs: Math.round(performance.now() - startedAt),
               },
             );
-            logRecovered("failover", failedAttempt);
+            logRecovered(
+              "failover",
+              failedAttempt,
+              failoverResponse,
+              failoverStartedAt,
+            );
             failoverResponses.add(failoverResponse);
             return failoverResponse;
           }

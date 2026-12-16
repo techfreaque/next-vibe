@@ -262,12 +262,12 @@ describe("OpenUncensored chat model", () => {
     }
   });
 
-  it("does not hold the route when a key-check throttle recovers on retry", async () => {
+  it("records both receipts when a gateway failure recovers on retry", async () => {
     clearRouteStalls();
     const seen: SeenRequest[] = [];
     const throttleLogger = createEndpointLogger(false, defaultLocale);
-    spyOn(throttleLogger, "error").mockImplementation(() => {
-      // Fixture 429 log.
+    const loggedError = spyOn(throttleLogger, "error").mockImplementation(() => {
+      // Capture the gateway failure without persisting it.
     });
     try {
       const provider = createOpenUncensored(
@@ -278,17 +278,18 @@ describe("OpenUncensored chat model", () => {
                 {
                   error: {
                     message:
-                      "Too many requests with unrecognised API keys right now.",
-                    code: "rate_limit_exceeded",
+                      "The router is restarting or briefly unreachable. Retry shortly.",
+                    code: "upstream_unavailable",
+                    request_id: "fixture-gateway-failure",
                   },
                 },
-                { status: 429, headers: { "retry-after-ms": "1" } },
+                { status: 502, headers: { "retry-after-ms": "1" } },
               )
             : Response.json({
                 id: "fixture",
                 object: "chat.completion",
                 created: 0,
-                model: "keycheck-recovered",
+                model: "gateway-recovered",
                 choices: [
                   {
                     index: 0,
@@ -297,20 +298,40 @@ describe("OpenUncensored chat model", () => {
                   },
                 ],
                 usage: USAGE,
-              }),
+              }, { headers: { "x-request-id": "fixture-gateway-replacement" } }),
         ),
       );
       await generateText({
-        model: provider.chat("keycheck-recovered"),
+        model: provider.chat("gateway-recovered"),
         prompt: "fixture",
       });
       expect(seen).toHaveLength(2);
       expect(
         isRouteStalled({
           apiProvider: ApiProvider.OPENUNCENSORED,
-          providerModel: "keycheck-recovered",
+          providerModel: "gateway-recovered",
         }),
       ).toBe(false);
+      expect(loggedError).toHaveBeenCalledWith(
+        "[OpenUncensored] API Error",
+        expect.objectContaining({
+          status: 502,
+          recovered: true,
+          providerStepEvidence: expect.objectContaining({
+            providerRequestId: "fixture-gateway-failure",
+            receiptSource: "body",
+            upstreamErrorCode: "upstream_unavailable",
+          }),
+          retryEvidence: expect.objectContaining({
+            recoveredBy: "sdk-retry",
+            replacementHeaders: {
+              status: 200,
+              providerRequestId: "fixture-gateway-replacement",
+              elapsedMs: expect.any(Number),
+            },
+          }),
+        }),
+      );
     } finally {
       clearRouteStalls();
     }

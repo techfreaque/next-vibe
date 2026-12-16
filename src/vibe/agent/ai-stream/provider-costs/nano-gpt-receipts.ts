@@ -40,7 +40,7 @@ export function readNanoGptRequestId(value: string | null): string | undefined {
   return parsed.success ? parsed.data : undefined;
 }
 
-/** How a recorded NanoGPT request's body ended, and its last finish_reason. */
+/** How a NanoGPT request body ended, and its finish_reason or terminal error. */
 export interface NanoGptRequestEnd {
   endedBy: "body" | "cancelled" | "body-error";
   finishReason: string | null;
@@ -48,25 +48,39 @@ export interface NanoGptRequestEnd {
 }
 
 const FINISH_REASON_PATTERN = /"finish_reason"\s*:\s*"([A-Za-z0-9_-]{1,40})"/g;
-const refundedErrorSchema = z.object({
-  error: z.object({ code: z.literal("malformed_tool_call") }),
+const nanoGptErrorFrame = z.object({
+  error: z.object({
+    code: z.union([z.string(), z.number()]).nullish(),
+    message: z.string().nullish(),
+  }),
 });
 
-function carriesRefundedError(text: string): boolean {
-  if (!text.includes("malformed_tool_call")) {
-    return false;
+function readErrorFrames(text: string): "error" | "refund" | null {
+  if (!text.includes('"error"')) {
+    return null;
   }
-  return text.split("\n").some((line) => {
-    if (!line.startsWith("data:") || !line.includes("malformed_tool_call")) {
-      return false;
+  let disposition: "error" | null = null;
+  for (const line of text.split("\n")) {
+    if (!line.startsWith("data:") || !line.includes('"error"')) {
+      continue;
     }
     try {
-      return refundedErrorSchema.safeParse(parseJsonData(line.slice(5)))
-        .success;
+      const frame = nanoGptErrorFrame.safeParse(parseJsonData(line.slice(5)));
+      if (!frame.success) {
+        continue;
+      }
+      const { code, message } = frame.data.error;
+      if (code === "malformed_tool_call") {
+        return "refund";
+      }
+      if (message || typeof code === "number" || typeof code === "string") {
+        disposition = "error";
+      }
     } catch {
-      return false;
+      // An incomplete or malformed SSE frame is not a supplier error receipt.
     }
-  });
+  }
+  return disposition;
 }
 
 function refundSettlement(
@@ -121,17 +135,23 @@ export function observeNanoGptBodyEnd(
   // unterminated tail so a chunk boundary never splits the field.
   let tail = "";
   let finishReason: string | null = null;
-  let fullyRefunded = false;
+  let errorFrame: ReturnType<typeof readErrorFrames> = null;
   let ended = false;
   const end = (endedBy: NanoGptRequestEnd["endedBy"]): void => {
     if (ended) {
       return;
     }
     ended = true;
+    const tailError = readErrorFrames(tail);
     onEnd({
       endedBy,
-      finishReason: lastFinishReason(tail, finishReason),
-      ...(fullyRefunded || carriesRefundedError(tail)
+      // The supplier can cut the stream with a terminal error frame and no
+      // finish_reason. Keep that evidence even if the SDK cancels the reader.
+      finishReason:
+        errorFrame || tailError
+          ? "error"
+          : lastFinishReason(tail, finishReason),
+      ...(errorFrame === "refund" || tailError === "refund"
         ? { fullyRefunded: true }
         : {}),
     });
@@ -154,7 +174,9 @@ export function observeNanoGptBodyEnd(
         if (lineEnd >= 0) {
           const lines = text.slice(0, lineEnd);
           finishReason = lastFinishReason(lines, finishReason);
-          fullyRefunded ||= carriesRefundedError(lines);
+          if (errorFrame !== "refund") {
+            errorFrame = readErrorFrames(lines) ?? errorFrame;
+          }
           tail = text.slice(lineEnd + 1);
         } else {
           tail = text;

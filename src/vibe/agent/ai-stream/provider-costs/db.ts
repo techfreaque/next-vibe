@@ -54,7 +54,7 @@ export const providerGenerationAttempts = pgTable(
     attempt: integer("attempt").notNull().default(1),
     httpStatus: integer("http_status"),
     endedBy: text("ended_by", { enum: PROVIDER_ATTEMPT_END_REASONS }),
-    /** Last finish_reason the stream carried (stop, tool_calls, content_filter, ...). */
+    /** Last finish_reason, or error when the supplier sent a terminal error frame. */
     finishReason: text("finish_reason"),
     /** `usage.cost` from the stream, USD, no markup. */
     reportedCostUsd: doublePrecision("reported_cost_usd"),

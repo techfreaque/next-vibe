@@ -117,6 +117,23 @@ describe("NanoGPT request end", () => {
     expect(ends).toEqual([{ endedBy: "cancelled", finishReason: null }]);
   });
 
+  it("preserves a terminal duration-limit error when the consumer cancels after the frame", async () => {
+    const ends: NanoGptRequestEnd[] = [];
+    const body = observeNanoGptBodyEnd(
+      chunked([
+        'data: {"choices":[{"delta":{"content":"Partial answer"}}]}\n\n',
+        'data: {"error":{"message":"The request exceeded the maximum supported duration. Please retry."}}\n\n',
+      ]),
+      undefined,
+      (end) => ends.push(end),
+    );
+    const reader = body.getReader();
+    await reader.read();
+    await reader.read();
+    await reader.cancel();
+    expect(ends).toEqual([{ endedBy: "cancelled", finishReason: "error" }]);
+  });
+
   it("recognizes the vendor refund on a split error frame even when the retry cancels the body", async () => {
     const ends: NanoGptRequestEnd[] = [];
     const frames = [
@@ -135,7 +152,7 @@ describe("NanoGPT request end", () => {
     }
     await reader.cancel();
     expect(ends).toEqual([
-      { endedBy: "cancelled", finishReason: null, fullyRefunded: true },
+      { endedBy: "cancelled", finishReason: "error", fullyRefunded: true },
     ]);
   });
 
