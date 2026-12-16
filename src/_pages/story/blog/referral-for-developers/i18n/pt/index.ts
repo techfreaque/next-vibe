@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
   useCase: {
     title: "Onde desenvolvedores já indicam ferramentas",
     p1: "Você já cria conteúdo que leva pessoas a ferramentas. Um post sobre o seu fluxo de trabalho. Um README que cita a IA que você usou. Um tutorial no YouTube. Uma resposta no Discord recomendando uma plataforma. Tudo isso tem potencial de indicação que a maioria dos devs deixa parado.",
-    p2: "Onde você naturalmente citaria o {{appName}}, coloque seu link de indicação. Quem clica e assina rende 10% de cada pagamento para você: todo mês, para sempre. Você não muda o que está dizendo. Só adiciona o link.",
+    p2: "Onde você naturalmente citaria o {{appName}}, coloque seu link de indicação. Quem clica e assina rende {{directPct}} de cada pagamento para você: todo mês, para sempre. Você não muda o que está dizendo. Só adiciona o link.",
     examples: [
       'README no GitHub: "Fiz isto com a API do {{appName}}. Teste: [seu link]"',
       'Rodapé de post: "Ferramentas que eu uso: ...{{appName}} para acesso a IA [link de indicação]"',
@@ -32,17 +32,18 @@ export const translations: typeof enTranslations = {
   },
   skillAngle: {
     title: "Publique uma skill: ganhe quando outros a compartilham",
-    p1: "Cada skill que você publica tem um link compartilhável. Se você mesmo compartilha, ganha os 10% diretos de sempre. Quando outro membro compartilha com o link dele, você ainda ganha 5% de cada pagamento desses usuários, para sempre.",
-    p2: "O que a maioria não percebe: você ganha os 5% como criador da skill mesmo quando outra pessoa compartilha sua skill. Um usuário encontra sua skill no diretório e manda o link para um amigo: o amigo cria conta, você ganha 5% dos pagamentos dele. Automaticamente. A plataforma registra quem é o autor da skill, não quem compartilhou o link. Sua skill trabalha por você mesmo quando não é você quem divulga.",
-    p3: "Coloque o link da sua skill num README do GitHub. Poste num Discord de devs. Cada pessoa que cria conta por ele paga 10% para você. Cada pessoa que outro alguém traz para a sua skill paga 5%. Mesma skill, duas fontes de renda.",
+    p1: "Cada skill que você publica tem um link compartilhável. Se você mesmo compartilha, ganha os {{directPct}} diretos de sempre. Quando outro membro compartilha com o link dele, você ainda ganha {{skillBonusPct}} de cada pagamento desses usuários, para sempre.",
+    p2: "O que a maioria não percebe: você ganha os {{skillBonusPct}} como criador da skill mesmo quando outra pessoa compartilha sua skill. Um usuário encontra sua skill no diretório e manda o link para um amigo: o amigo cria conta, você ganha {{skillBonusPct}} dos pagamentos dele. Automaticamente. A plataforma registra quem é o autor da skill, não quem compartilhou o link. Sua skill trabalha por você mesmo quando não é você quem divulga.",
+    p3: "Coloque o link da sua skill num README do GitHub. Poste num Discord de devs. Cada pessoa que cria conta por ele paga {{directPct}} para você. Cada pessoa que outro alguém traz para a sua skill paga {{skillBonusPct}}. Mesma skill, duas fontes de renda.",
   },
   math: {
     title: "A conta (números reais)",
-    subtitle: "Seu link (10%) x sua skill compartilhada por outros (5%)",
+    subtitle:
+      "Seu link ({{directPct}}) x sua skill compartilhada por outros ({{skillBonusPct}})",
     tableHeaderProfile: "Perfil do usuário",
     tableHeaderSpend: "Gasto mensal",
-    tableHeaderDirect: "Só direto (10%)",
-    tableHeaderSkill: "Outros compartilham sua skill (5%)",
+    tableHeaderDirect: "Só direto ({{directPct}})",
+    tableHeaderSkill: "Outros compartilham sua skill ({{skillBonusPct}})",
     rows: [
       {
         profile: "Assinante Starter",
@@ -76,15 +77,16 @@ export const translations: typeof enTranslations = {
   chain: {
     title: "A cadeia: o que acontece quando seus indicados indicam outros",
     p1: "Quando as pessoas que você indicou indicam outras, você também ganha uma parte desses pagamentos. Veja a divisão exata:",
-    level0: "Você → indicação direta: 10% de cada pagamento, para sempre",
+    level0:
+      "Você → indicação direta: {{directPct}} de cada pagamento, para sempre",
     level1:
-      "As indicações deles (nível 2): ~5% de cada pagamento (metade do fundo da cadeia, que soma 10%)",
-    level2: "Nível 3: ~2,5% de cada pagamento",
-    level3: "Nível 4: ~1,25% de cada pagamento",
-    level4: "Nível 5: ~0,625% de cada pagamento",
+      "As indicações deles (nível 2): ~{{skillBonusPct}} de cada pagamento (metade do fundo da cadeia, que soma {{directPct}})",
+    level2: "Nível 3: ~{{level3Pct}} de cada pagamento",
+    level3: "Nível 4: ~{{level4Pct}} de cada pagamento",
+    level4: "Nível 5: ~{{level5Pct}} de cada pagamento",
     total:
-      "Pagamento total máximo somando todos os beneficiários: ~20% de qualquer pagamento",
-    p2: "Sendo honesto: os bônus da cadeia encolhem rápido. Os 10% diretos + 5% de skill são onde está a renda de verdade. Se você constrói em público e seus indicados também são devs, a cadeia soma, mas não otimize pela profundidade. Otimize por boas indicações diretas.",
+      "Pagamento total máximo somando todos os beneficiários: ~{{totalPct}} de qualquer pagamento",
+    p2: "Sendo honesto: os bônus da cadeia encolhem rápido. Os {{directPct}} diretos + {{skillBonusPct}} de skill são onde está a renda de verdade. Se você constrói em público e seus indicados também são devs, a cadeia soma, mas não otimize pela profundidade. Otimize por boas indicações diretas.",
   },
   crypto: {
     title: "Saque em cripto: sem conta bancária",

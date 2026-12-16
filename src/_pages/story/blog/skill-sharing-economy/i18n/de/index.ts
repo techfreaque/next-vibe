@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Skill erstellen. Link teilen. Jeden Monat verdienen.",
     description:
-      "{{appName}} Skills sind KI-Setups: einmal bauen, überall teilen. Dein Link bringt 10 % jeder Zahlung Geworbener plus 5 %, wenn andere deinen Skill teilen.",
+      "{{appName}} Skills sind KI-Setups: einmal bauen, überall teilen. Dein Link bringt {{directPct}} jeder Zahlung Geworbener plus {{skillBonusPct}}, wenn andere deinen Skill teilen.",
     category: "Skill Economy",
     imageAlt:
       "Eine Person erstellt KI-Skills und verdient jeden Monat wiederkehrend",
@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     readTime: "7 Min. Lesezeit",
     title: "Skill erstellen. Link teilen. Jeden Monat verdienen.",
     subtitle:
-      "Baue ein vorkonfiguriertes KI-Setup einmal. Teile es überall. Verdiene 10 % von jeder Zahlung der Leute, die sich dadurch anmelden, für immer.",
+      "Baue ein vorkonfiguriertes KI-Setup einmal. Teile es überall. Verdiene {{directPct}} von jeder Zahlung der Leute, die sich dadurch anmelden, für immer.",
     quote:
       '"Ich hab einen klinischen Reasoning-Skill für Medizinstudenten gebaut. Nach drei Monaten bezahlt er mein eigenes Abo und mehr."',
   },
@@ -44,8 +44,8 @@ export const translations: typeof enTranslations = {
       "Zeigt Besuchern das Skill: was es kann, wie es konfiguriert ist, was für eine KI es ist",
     bullet2:
       "Positioniert dich in der Empfehlungskette: jeder, der sich über diesen Link anmeldet, wird dir zugeordnet",
-    p2: "Das bedeutet in der Praxis: Wenn sich jemand über deinen Skill-Link anmeldet, bist du der direkte Empfehler. Du verdienst 10 % jeder Zahlung, die diese Person je macht: für immer. Und teilt ein anderes Mitglied deinen Skill mit seinem eigenen Link, bekommst du als Skill-Ersteller trotzdem 5 %: von Nutzern, die du nie angesprochen hast.",
-    p3: "Das ist keine einmalige Belohnung. Kein Anmeldebonus. Jede Abo-Verlängerung, jede Aufladung, jeder Kauf. Du verdienst 10 % davon. Du hast die Arbeit einmal gemacht.",
+    p2: "Das bedeutet in der Praxis: Wenn sich jemand über deinen Skill-Link anmeldet, bist du der direkte Empfehler. Du verdienst {{directPct}} jeder Zahlung, die diese Person je macht: für immer. Und teilt ein anderes Mitglied deinen Skill mit seinem eigenen Link, bekommst du als Skill-Ersteller trotzdem {{skillBonusPct}}: von Nutzern, die du nie angesprochen hast.",
+    p3: "Das ist keine einmalige Belohnung. Kein Anmeldebonus. Jede Abo-Verlängerung, jede Aufladung, jeder Kauf. Du verdienst {{directPct}} davon. Du hast die Arbeit einmal gemacht.",
     p4: "Die URL sieht so aus: {{appName}}/track?ref=DEIN_CODE&url=/de/skill/SKILL_ID",
   },
   examples: {
@@ -65,8 +65,8 @@ export const translations: typeof enTranslations = {
       "Kennt deinen Stack, setzt deine Team-Konventionen durch. Geteilt in Engineering-Communities voller Leute, die 100–200 $/Monat für KI ausgeben. Hochwertige Anmeldungen, die bleiben.",
   },
   theMath: {
-    title: "Die Rechnung: 10 % pro Nutzer pro Monat, für immer",
-    p1: "Wenn sich jemand über deinen Skill-Link anmeldet und abonniert, verdienst du 10 % jeder Zahlung. Teilen andere deinen Skill, kassierst du zusätzlich 5 % auf deren Anmeldungen. Nicht nur den ersten Monat. Jeden Monat, solange sie abonniert sind.",
+    title: "Die Rechnung: {{directPct}} pro Nutzer pro Monat, für immer",
+    p1: "Wenn sich jemand über deinen Skill-Link anmeldet und abonniert, verdienst du {{directPct}} jeder Zahlung. Teilen andere deinen Skill, kassierst du zusätzlich {{skillBonusPct}} auf deren Anmeldungen. Nicht nur den ersten Monat. Jeden Monat, solange sie abonniert sind.",
     tableHeaderProfile: "Nutzerprofil",
     tableHeaderSpend: "Monatliche Ausgaben",
     tableHeaderEarn: "Du verdienst/Monat (via Skill-Link)",
@@ -83,16 +83,17 @@ export const translations: typeof enTranslations = {
     row4Spend: "{{powerSpend}}/Monat",
     row4Earn: "{{powerEarn}}/Monat",
     p2: "Das Skill ist der Haken. Der Link ist die Einnahme. Du verdienst, ob jemand dein Skill täglich nutzt oder nach der Anmeldung wechselt, die Empfehlungszuordnung bleibt bei dir.",
-    p3: "Teile ein Skill an fünf Stellen. Ein Prozentsatz klickt durch. Ein Prozentsatz meldet sich an. Diese Anmeldungen zahlen dir 10 % jeden Monat. Nächsten Monat ein weiteres Skill teilen. Deine Einnahmen wachsen ohne proportional mehr Arbeit.",
+    p3: "Teile ein Skill an fünf Stellen. Ein Prozentsatz klickt durch. Ein Prozentsatz meldet sich an. Diese Anmeldungen zahlen dir {{directPct}} jeden Monat. Nächsten Monat ein weiteres Skill teilen. Deine Einnahmen wachsen ohne proportional mehr Arbeit.",
   },
   chain: {
     title: "Du verdienst auch, wenn deine Nutzer andere empfehlen",
     p1: "Wenn Nutzer, die du empfohlen hast, selbst andere empfehlen, verdienst du auch an diesen Zahlungen, bis zu 5 Ebenen tief, jede Ebene halbiert:",
-    level1: "Ebene 2 (Empfehlungen deiner Empfehlungen): ~5 % jeder Zahlung",
-    level2: "Ebene 3: ~2,5 % jeder Zahlung",
-    level3: "Ebene 4: ~1,25 % jeder Zahlung",
-    level4: "Ebene 5: ~0,625 % jeder Zahlung",
-    p2: "Ehrliche Einschätzung: Die Ketten-Boni werden schnell klein. Die 10 %, die du von direkten Skill-Empfehlungen verdienst, sind das eigentliche Einkommen. Behandle Ketten-Einnahmen als Bonus: optimiere nicht für Tiefe, optimiere für qualitativ hochwertige Shares.",
+    level1:
+      "Ebene 2 (Empfehlungen deiner Empfehlungen): ~{{skillBonusPct}} jeder Zahlung",
+    level2: "Ebene 3: ~{{level3Pct}} jeder Zahlung",
+    level3: "Ebene 4: ~{{level4Pct}} jeder Zahlung",
+    level4: "Ebene 5: ~{{level5Pct}} jeder Zahlung",
+    p2: "Ehrliche Einschätzung: Die Ketten-Boni werden schnell klein. Die {{directPct}}, die du von direkten Skill-Empfehlungen verdienst, sind das eigentliche Einkommen. Behandle Ketten-Einnahmen als Bonus: optimiere nicht für Tiefe, optimiere für qualitativ hochwertige Shares.",
   },
   howTo: {
     title: "5 Minuten bis zu deinem ersten Share-Link",
@@ -110,12 +111,12 @@ export const translations: typeof enTranslations = {
       "Poste ihn in Communities, wo Leute das Skill tatsächlich nutzen würden: Discord-Server, Subreddits, Forum-Threads, Blog-Posts, Slack-Channels. Spezifisch schlägt breit.",
     step5Title: "Dashboard beobachten",
     step5Body:
-      "Dein Empfehlungs-Dashboard zeigt Besucher, Anmeldungen und Einnahmen in Echtzeit. Jede neue Anmeldung über deinen Link ist 10 % wiederkehrendes Einkommen.",
+      "Dein Empfehlungs-Dashboard zeigt Besucher, Anmeldungen und Einnahmen in Echtzeit. Jede neue Anmeldung über deinen Link ist {{directPct}} wiederkehrendes Einkommen.",
   },
   close: {
     title: "Das Skill ist das Produkt. Der Link ist die Einnahme.",
     p1: 'Die meisten denken bei Empfehlungsprogrammen an generische Anmeldelinks. Das funktioniert, aber es ist ein schwieriger Verkauf. "Hier ist ein Link zu einer KI-Plattform" geht nirgendwo hin. "Hier ist eine KI, die wie ein erfahrener Kliniker denkt" ist etwas, das Leute tatsächlich verschicken.',
-    p2: "Bau, was du selbst nutzen würdest. Mach es spezifisch. Dann teil den Link. Die 10 % ergeben sich von selbst.",
+    p2: "Bau, was du selbst nutzen würdest. Mach es spezifisch. Dann teil den Link. Die {{directPct}} ergeben sich von selbst.",
     createSkill: "Erstelle deinen ersten Skill",
     referralPage: "Empfehlungscode einrichten",
   },

@@ -83,7 +83,7 @@ export const translations: typeof enTranslations = {
       skillEconomy: {
         title: "Vende lo que construyes",
         description:
-          "Empaqueta tu automatización como habilidad. Comparte el enlace. Gana el 10% de cada pago de cada usuario que se registre con él: recurrente, mientras siga pagando.",
+          "Empaqueta tu automatización como habilidad. Comparte el enlace. Gana el {{directPct}} de cada pago de cada usuario que se registre con él: recurrente, mientras siga pagando.",
       },
     },
   },
@@ -107,7 +107,7 @@ export const translations: typeof enTranslations = {
   referral: {
     title: "Constrúyelo. Compártelo. Gana con ello.",
     description:
-      "Cada habilidad que compartes lleva tu enlace de referido. Un 10% de cada pago de los usuarios que traes. Más un 5% cuando el enlace de otra persona trae a alguien a tu habilidad. Recurrente, mientras sigan pagando.",
+      "Cada habilidad que compartes lleva tu enlace de referido. Un {{directPct}} de cada pago de los usuarios que traes. Más un {{skillBonusPct}} cuando el enlace de otra persona trae a alguien a tu habilidad. Recurrente, mientras sigan pagando.",
     cta: "Cómo funciona la economía de habilidades",
   },
 

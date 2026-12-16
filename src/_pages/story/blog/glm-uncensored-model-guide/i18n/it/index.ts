@@ -61,8 +61,8 @@ export const translations: typeof enTranslations = {
     context: {
       label: "Contesto",
       flash:
-        "1M di token. Z.ai indica fino a 128K in uscita per il modello base.",
-      full: "1M di token. Z.ai indica fino a 128K in uscita per il modello base.",
+        "{{flashContext}} di token. Z.ai indica fino a 128K in uscita per il modello base.",
+      full: "{{fullContext}} di token. Z.ai indica fino a 128K in uscita per il modello base.",
     },
     images: {
       label: "Immagini",
@@ -97,7 +97,7 @@ export const translations: typeof enTranslations = {
     fullTask:
       "Input di esempio: tre contratti di fornitura incollati, circa 150 pagine in tutto, con l'istruzione «Elenca ogni clausola in cui questi contratti si contraddicono, con i numeri di sezione.»",
     fullWhy:
-      "Solo testo, lungo e impegnativo: il caso per il modello completo. Entrambi leggono 1M di token, ma un'analisi lunga e accurata conviene affidarla al modello più grande.",
+      "Solo testo, lungo e impegnativo: il caso per il modello completo. Legge {{fullContext}} di token, ma un'analisi lunga e accurata conviene affidarla al modello più grande.",
     chatLink: "Chatta con {{model}}",
     apiTitle: "Esegui entrambi via API",
     apiIntro:
@@ -131,7 +131,7 @@ export const translations: typeof enTranslations = {
     nano: "NanoGPT descrive la sua offerta Flash come un fine-tune senza censura e chiama sperimentale il suo GLM 5.3 Uncensored completo, con possibili comportamenti insoliti o qualità discontinua.",
     ours: "{{appName}} può servire lo stesso ID modello tramite più provider. Il nostro catalogo classifica entrambi gli ID come abliterati.",
     callout:
-      "La lunghezza massima delle risposte dipende dal provider che gestisce la richiesta. La finestra di contesto resta a 1M di token.",
+      "La lunghezza massima delle risposte dipende dal provider che gestisce la richiesta. La finestra di contesto resta a {{fullContext}} di token.",
     explainerLink: "Modelli abliterati e senza censura: la differenza",
   },
   compare: {

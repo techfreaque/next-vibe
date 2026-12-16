@@ -2,7 +2,7 @@ export const translations = {
   meta: {
     title: "Build a skill. Share the link. Earn every month.",
     description:
-      "{{appName}} skills are AI setups you build once and share anywhere. Your link earns 10% of every payment that user makes, plus 5% when others share it.",
+      "{{appName}} skills are AI setups you build once and share anywhere. Your link earns {{directPct}} of every payment that user makes, plus {{skillBonusPct}} when others share it.",
     category: "Skill Economy",
     imageAlt:
       "A person crafting AI skills and earning recurring income by sharing them",
@@ -15,7 +15,7 @@ export const translations = {
     readTime: "7 min read",
     title: "Build a skill. Share the link. Earn every month.",
     subtitle:
-      "Craft a pre-configured AI once. Share it anywhere. Earn 10% recurring from every payment the people who sign up through it ever make.",
+      "Craft a pre-configured AI once. Share it anywhere. Earn {{directPct}} recurring from every payment the people who sign up through it ever make.",
     quote:
       '"I built a clinical reasoning skill for med students. Three months in, it\'s paying for my own subscription and then some."',
   },
@@ -42,8 +42,8 @@ export const translations = {
       "Shows visitors the skill: what it does, how it's configured, what kind of AI it is",
     bullet2:
       "Positions you in the referral chain: anyone who signs up through this link is attributed to you",
-    p2: "Here's what that attribution means in practice: when someone signs up through your skill link, you are their direct referrer. You earn 10% of every payment they ever make, forever. And when another member shares your skill with their own link, you still earn 5% as the skill creator: on users you never touched.",
-    p3: "This is not a one-time reward. It's not a signup bonus. Every subscription renewal, every top-up, every purchase. You earn 10% of it. You did the work once.",
+    p2: "Here's what that attribution means in practice: when someone signs up through your skill link, you are their direct referrer. You earn {{directPct}} of every payment they ever make, forever. And when another member shares your skill with their own link, you still earn {{skillBonusPct}} as the skill creator: on users you never touched.",
+    p3: "This is not a one-time reward. It's not a signup bonus. Every subscription renewal, every top-up, every purchase. You earn {{directPct}} of it. You did the work once.",
     p4: "The URL looks like: {{appName}}/track?ref=YOUR_CODE&url=/en/skill/SKILL_ID",
   },
   examples: {
@@ -63,8 +63,8 @@ export const translations = {
       "Knows your stack, enforces your team's conventions. Shared in engineering communities full of people spending $100–200/month on AI. High-value signups that stick.",
   },
   theMath: {
-    title: "The math: 10% per user per month, forever",
-    p1: "When someone signs up through your skill link and subscribes, you earn 10% of every payment they make. Others share your skill? You earn 5% on their signups too. Not just the first month. Every month, for as long as they're subscribed.",
+    title: "The math: {{directPct}} per user per month, forever",
+    p1: "When someone signs up through your skill link and subscribes, you earn {{directPct}} of every payment they make. Others share your skill? You earn {{skillBonusPct}} on their signups too. Not just the first month. Every month, for as long as they're subscribed.",
     tableHeaderProfile: "User profile",
     tableHeaderSpend: "Monthly spend",
     tableHeaderEarn: "You earn/mo (via skill link)",
@@ -81,16 +81,17 @@ export const translations = {
     row4Spend: "{{powerSpend}}/mo",
     row4Earn: "{{powerEarn}}/mo",
     p2: "The skill is the hook. The link is the revenue. You earn whether someone uses your skill daily or switches to something else: the referral attribution stays with you regardless.",
-    p3: "Share a skill in five places. Some percentage click through. Some percentage sign up. Those signups pay you 10% every month. Share another skill next month. Your earnings grow without proportionally more work.",
+    p3: "Share a skill in five places. Some percentage click through. Some percentage sign up. Those signups pay you {{directPct}} every month. Share another skill next month. Your earnings grow without proportionally more work.",
   },
   chain: {
     title: "You also earn when your users refer others",
     p1: "When users you referred go on to refer others, you earn a share of those payments too: up to 5 levels deep, each level halving:",
-    level1: "Level 2 (your referrals' referrals): ~5% of every payment",
-    level2: "Level 3: ~2.5% of every payment",
-    level3: "Level 4: ~1.25% of every payment",
-    level4: "Level 5: ~0.625% of every payment",
-    p2: "Honest note: the chain bonuses get small fast. The 10% you earn from direct skill referrals is where almost all your income comes from. Treat chain earnings as a bonus: don't optimize for depth, optimize for quality shares.",
+    level1:
+      "Level 2 (your referrals' referrals): ~{{skillBonusPct}} of every payment",
+    level2: "Level 3: ~{{level3Pct}} of every payment",
+    level3: "Level 4: ~{{level4Pct}} of every payment",
+    level4: "Level 5: ~{{level5Pct}} of every payment",
+    p2: "Honest note: the chain bonuses get small fast. The {{directPct}} you earn from direct skill referrals is where almost all your income comes from. Treat chain earnings as a bonus: don't optimize for depth, optimize for quality shares.",
   },
   howTo: {
     title: "5 minutes to your first share link",
@@ -108,12 +109,12 @@ export const translations = {
       "Post it in communities where people would actually use the skill: Discord servers, subreddits, forum threads, blog posts, Slack channels. Specific beats broad.",
     step5Title: "Watch the dashboard",
     step5Body:
-      "Your referral dashboard shows visitors, signups, and earnings in real time. Every new signup through your link is 10% recurring revenue.",
+      "Your referral dashboard shows visitors, signups, and earnings in real time. Every new signup through your link is {{directPct}} recurring revenue.",
   },
   close: {
     title: "The skill is the product. The link is the revenue.",
     p1: 'Most people think of referral programs as sharing a generic signup link. That works, but it\'s a hard sell. "Here\'s a link to an AI platform" goes nowhere. "Here\'s an AI that thinks like a senior clinician" is something people actually send.',
-    p2: "Build what you'd want to use yourself. Make it specific. Then share the link. The 10% takes care of itself.",
+    p2: "Build what you'd want to use yourself. Make it specific. Then share the link. The {{directPct}} takes care of itself.",
     createSkill: "Create your first skill",
     referralPage: "Set up your referral code",
   },

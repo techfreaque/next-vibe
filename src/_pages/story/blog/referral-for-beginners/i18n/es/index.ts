@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Dos formas de ganar. No tienes que elegir una.",
     description:
-      "El programa de referidos de {{appName}}, fácil. Comparte un enlace y gana un 10%. Crea una skill y gana un 5% aunque la compartan otros. Sin experiencia.",
+      "El programa de referidos de {{appName}}, fácil. Comparte un enlace y gana un {{directPct}}. Crea una skill y gana un {{skillBonusPct}} aunque la compartan otros. Sin experiencia.",
     category: "Programa de afiliados",
     imageAlt: "Una persona comparte un enlace y gana dinero sin esfuerzo",
     keywords:
@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
   intro: {
     title: "Empecemos desde cero",
     p1: "Hay dos formas de ganar dinero en {{appName}}. Puedes usar una o las dos. Ninguna requiere experiencia.",
-    p2: "La primera: compartir un enlace. Cuando alguien se suscribe con él, ganas el 10% de cada pago que haga. No solo el primer mes: todos los meses, para siempre, mientras siga suscrito. La segunda: crear una habilidad. Una habilidad es una configuración de IA a medida que preparas y publicas. Cuando alguien se registra con el enlace de tu habilidad, ganas un 5% extra de sus pagos, de forma permanente. Y aún mejor: ese 5% es tuyo como autor de la habilidad, aunque sea otra persona quien la comparta. La creas una vez y sigue funcionando.",
+    p2: "La primera: compartir un enlace. Cuando alguien se suscribe con él, ganas el {{directPct}} de cada pago que haga. No solo el primer mes: todos los meses, para siempre, mientras siga suscrito. La segunda: crear una habilidad. Una habilidad es una configuración de IA a medida que preparas y publicas. Cuando alguien se registra con el enlace de tu habilidad, ganas un {{skillBonusPct}} extra de sus pagos, de forma permanente. Y aún mejor: ese {{skillBonusPct}} es tuyo como autor de la habilidad, aunque sea otra persona quien la comparta. La creas una vez y sigue funcionando.",
   },
   different: {
     title: "Un pago único frente a uno recurrente: por qué importa",
@@ -38,23 +38,23 @@ export const translations: typeof enTranslations = {
     row2Earn: "~3–10% de la venta",
     row2When: "Una vez por compra",
     row3Type: "Referidos de {{appName}}",
-    row3Earn: "10% de la suscripción",
+    row3Earn: "{{directPct}} de la suscripción",
     row3When: "Cada mes, para siempre",
     p2: "Traes a alguien en enero. Si en diciembre sigue suscrito, has cobrado por esa persona 12 veces. El trabajo lo hiciste una sola vez.",
   },
   skillAngle: {
     title: "El camino de las habilidades: ingresos pasivos que creas una vez",
-    p1: "Una habilidad es una personalidad de IA a medida que configuras tú: le das un nombre, un carácter y un prompt de sistema. Después la publicas. Cualquiera puede encontrarla y usarla, y cuando alguien se registra con el enlace de otro miembro a tu habilidad, ganas el 5% de sus pagos, para siempre. Con tu propio enlace a la habilidad cobras el 10% completo, directo.",
-    p2: "Ese 5% va con el autor. Si alguien encuentra tu habilidad en el directorio, le pasa su enlace a un amigo y el amigo se registra, el mérito sigue siendo tuyo. Tu habilidad sigue generando ingresos aunque no la estés promocionando.",
-    p3: "Crear habilidades es gratis. No necesitas un plan de pago. Empieza por algo sencillo: una habilidad sobre tu afición, tu trabajo o tu idioma. Publícala. Añade el enlace de la habilidad allí donde ya hablas de IA. Cada registro con tu propio enlace te paga un 10%, para siempre. Cada registro que otra persona lleve a tu habilidad te paga un 5%.",
+    p1: "Una habilidad es una personalidad de IA a medida que configuras tú: le das un nombre, un carácter y un prompt de sistema. Después la publicas. Cualquiera puede encontrarla y usarla, y cuando alguien se registra con el enlace de otro miembro a tu habilidad, ganas el {{skillBonusPct}} de sus pagos, para siempre. Con tu propio enlace a la habilidad cobras el {{directPct}} completo, directo.",
+    p2: "Ese {{skillBonusPct}} va con el autor. Si alguien encuentra tu habilidad en el directorio, le pasa su enlace a un amigo y el amigo se registra, el mérito sigue siendo tuyo. Tu habilidad sigue generando ingresos aunque no la estés promocionando.",
+    p3: "Crear habilidades es gratis. No necesitas un plan de pago. Empieza por algo sencillo: una habilidad sobre tu afición, tu trabajo o tu idioma. Publícala. Añade el enlace de la habilidad allí donde ya hablas de IA. Cada registro con tu propio enlace te paga un {{directPct}}, para siempre. Cada registro que otra persona lleve a tu habilidad te paga un {{skillBonusPct}}.",
   },
   multilevel: {
     title: "También hay una cadena: así funciona",
     p1: "Esta es la parte que suena complicada pero no lo es. Cuando las personas que has traído traen a otras, también te llevas una pequeña parte de esos pagos. Este es el reparto exacto:",
     explanation:
-      "Traes a Alicia. En cuanto se suscribe, ganas el 10% de sus pagos mientras siga pagando. Cuando Alicia trae a Bruno y él se suscribe, ganas alrededor de un 5% de sus pagos, la mitad que con Alicia. Si Bruno trae a Carla, ganas alrededor de un 2,5% de lo que ella pague. Cada nivel cobra la mitad que el nivel de arriba, hasta cinco niveles.",
-    p2: "En la práctica, casi todos tus ingresos salen del 10% directo de las personas que traes tú. Los bonos de la cadena son reales, pero pequeños. No cuentes con ellos: tómalos como un extra.",
-    p3: "Para empezar no necesitas pensar en la cadena. Crea un enlace, compártelo y gana un 10% de quien se registre.",
+      "Traes a Alicia. En cuanto se suscribe, ganas el {{directPct}} de sus pagos mientras siga pagando. Cuando Alicia trae a Bruno y él se suscribe, ganas alrededor de un {{skillBonusPct}} de sus pagos, la mitad que con Alicia. Si Bruno trae a Carla, ganas alrededor de un {{level3Pct}} de lo que ella pague. Cada nivel cobra la mitad que el nivel de arriba, hasta cinco niveles.",
+    p2: "En la práctica, casi todos tus ingresos salen del {{directPct}} directo de las personas que traes tú. Los bonos de la cadena son reales, pero pequeños. No cuentes con ellos: tómalos como un extra.",
+    p3: "Para empezar no necesitas pensar en la cadena. Crea un enlace, compártelo y gana un {{directPct}} de quien se registre.",
   },
   expectations: {
     title: "Expectativas realistas, sin humo",

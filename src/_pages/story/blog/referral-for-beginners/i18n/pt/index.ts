@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Duas formas de ganhar. Você não precisa escolher.",
     description:
-      "O programa de indicação do {{appName}} sem complicação. Compartilhe um link e ganhe 10%. Crie uma skill e ganhe 5% mesmo quando outros a divulgam.",
+      "O programa de indicação do {{appName}} sem complicação. Compartilhe um link e ganhe {{directPct}}. Crie uma skill e ganhe {{skillBonusPct}} mesmo quando outros a divulgam.",
     category: "Programa de afiliados",
     imageAlt:
       "Uma pessoa compartilhando um link e ganhando dinheiro de forma passiva",
@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
   intro: {
     title: "Vamos começar do zero",
     p1: "Existem duas formas de ganhar no {{appName}}. Você pode usar uma ou as duas. Nenhuma exige experiência.",
-    p2: "A primeira: compartilhar um link. Quando alguém assina por ele, você ganha 10% de cada pagamento que essa pessoa fizer. Não só no primeiro mês: todo mês, para sempre, enquanto ela continuar assinando. A segunda: criar uma skill. Uma skill é uma configuração de IA personalizada que você monta e publica. Quando alguém cria conta pelo link da sua skill, você ganha 5% a mais sobre os pagamentos dessa pessoa, para sempre. Melhor ainda: esses 5% são seus como autor da skill, mesmo quando outra pessoa compartilha sua skill. Você cria uma vez e ela continua trabalhando.",
+    p2: "A primeira: compartilhar um link. Quando alguém assina por ele, você ganha {{directPct}} de cada pagamento que essa pessoa fizer. Não só no primeiro mês: todo mês, para sempre, enquanto ela continuar assinando. A segunda: criar uma skill. Uma skill é uma configuração de IA personalizada que você monta e publica. Quando alguém cria conta pelo link da sua skill, você ganha {{skillBonusPct}} a mais sobre os pagamentos dessa pessoa, para sempre. Melhor ainda: esses {{skillBonusPct}} são seus como autor da skill, mesmo quando outra pessoa compartilha sua skill. Você cria uma vez e ela continua trabalhando.",
   },
   different: {
     title: "Pagamento único ou recorrente: por que isso importa",
@@ -39,23 +39,23 @@ export const translations: typeof enTranslations = {
     row2Earn: "~3–10% da venda",
     row2When: "Uma vez por compra",
     row3Type: "Indicação no {{appName}}",
-    row3Earn: "10% da assinatura",
+    row3Earn: "{{directPct}} da assinatura",
     row3When: "Todo mês, para sempre",
     p2: "Indique alguém em janeiro. Se a pessoa ainda estiver assinando em dezembro, você ganhou com ela 12 vezes. O trabalho foi feito uma vez.",
   },
   skillAngle: {
     title: "O caminho da skill: renda passiva que você cria uma vez",
-    p1: "Uma skill é uma persona de IA personalizada que você configura: dê um nome, uma personalidade, um system prompt. Depois publique. Qualquer pessoa pode encontrar e usar, e quando alguém cria conta pelo link de outro membro para a sua skill, você ganha 5% dos pagamentos dessa pessoa, para sempre. O link da sua própria skill paga os 10% diretos inteiros.",
-    p2: "Esses 5% acompanham o autor. Se alguém encontra sua skill no diretório, passa o link para um amigo e o amigo cria conta, o crédito continua sendo seu. Sua skill continua rendendo mesmo quando você não está divulgando.",
-    p3: "Criar skills é grátis. Não precisa de plano pago. Comece com algo simples: uma skill para o seu hobby, o seu trabalho, a sua língua. Publique. Coloque o link da skill onde você já fala de IA. Cada cadastro pelo seu próprio link paga 10% para você, para sempre. Cada cadastro que outra pessoa leva até a sua skill paga 5%.",
+    p1: "Uma skill é uma persona de IA personalizada que você configura: dê um nome, uma personalidade, um system prompt. Depois publique. Qualquer pessoa pode encontrar e usar, e quando alguém cria conta pelo link de outro membro para a sua skill, você ganha {{skillBonusPct}} dos pagamentos dessa pessoa, para sempre. O link da sua própria skill paga os {{directPct}} diretos inteiros.",
+    p2: "Esses {{skillBonusPct}} acompanham o autor. Se alguém encontra sua skill no diretório, passa o link para um amigo e o amigo cria conta, o crédito continua sendo seu. Sua skill continua rendendo mesmo quando você não está divulgando.",
+    p3: "Criar skills é grátis. Não precisa de plano pago. Comece com algo simples: uma skill para o seu hobby, o seu trabalho, a sua língua. Publique. Coloque o link da skill onde você já fala de IA. Cada cadastro pelo seu próprio link paga {{directPct}} para você, para sempre. Cada cadastro que outra pessoa leva até a sua skill paga {{skillBonusPct}}.",
   },
   multilevel: {
     title: "Também existe uma cadeia: veja como funciona",
     p1: "Esta é a parte que parece complicada, mas não é. Quando as pessoas que você indicou indicam outras, você também ganha uma pequena parte desses pagamentos. Veja a divisão exata:",
     explanation:
-      "Você indica a Alice. Quando ela assina, você ganha 10% dos pagamentos dela enquanto ela pagar. Quando a Alice indica o Bob e ele assina, você ganha cerca de 5% dos pagamentos dele, metade da taxa da Alice. Se o Bob indica a Carol, você ganha cerca de 2,5% quando ela paga. Cada nível ganha metade da taxa do nível acima, até cinco níveis.",
-    p2: "Na prática: os 10% diretos de quem você mesmo indica são de onde vem quase toda a sua renda. Os bônus da cadeia existem, mas são pequenos. Não conte com eles: trate como bônus.",
-    p3: "Você não precisa pensar na cadeia para começar. Crie um link, compartilhe e ganhe 10% de quem criar conta.",
+      "Você indica a Alice. Quando ela assina, você ganha {{directPct}} dos pagamentos dela enquanto ela pagar. Quando a Alice indica o Bob e ele assina, você ganha cerca de {{skillBonusPct}} dos pagamentos dele, metade da taxa da Alice. Se o Bob indica a Carol, você ganha cerca de {{level3Pct}} quando ela paga. Cada nível ganha metade da taxa do nível acima, até cinco níveis.",
+    p2: "Na prática: os {{directPct}} diretos de quem você mesmo indica são de onde vem quase toda a sua renda. Os bônus da cadeia existem, mas são pequenos. Não conte com eles: trate como bônus.",
+    p3: "Você não precisa pensar na cadeia para começar. Crie um link, compartilhe e ganhe {{directPct}} de quem criar conta.",
   },
   expectations: {
     title: "Expectativas realistas, sem exagero",

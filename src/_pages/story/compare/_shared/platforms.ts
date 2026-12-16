@@ -114,6 +114,15 @@ export interface PlatformData {
  * Kindroid and Nomi sell through checkout pages behind a login: their
  * prices are the US App Store listing (web checkout can be cheaper).
  */
+/** OpenRouter's public API and FAQ, checked alongside its comparison entry. */
+export const OPENROUTER_COMPARISON_SNAPSHOT = {
+  checkedDate: "2026-11-27",
+  models: 477,
+  roleplayOrUncensored: 17,
+  cardFee: 0.055,
+  dailyFreeRequests: 50,
+};
+
 export const PLATFORMS: Record<PlatformKey, PlatformData> = {
   venice: {
     key: "venice",
@@ -237,7 +246,7 @@ export const PLATFORMS: Record<PlatformKey, PlatformData> = {
     // a day), provider-logging guide (ZDR routing), terms (18+, CSAM
     // screening), API overview and the public models API (477 models, 11
     // free, 17 RP or uncensored by name or description, 0 abliterated ids).
-    checkedDate: "2026-11-27",
+    checkedDate: OPENROUTER_COMPARISON_SNAPSHOT.checkedDate,
     sources: [
       { kind: "docs", url: "https://openrouter.ai/docs/faq" },
       {

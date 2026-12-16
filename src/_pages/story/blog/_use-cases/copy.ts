@@ -1,10 +1,24 @@
+import {
+  chatModelDefinitions,
+  ChatModelId,
+} from "next-vibe/agent/ai-stream/models";
+import { formatContextWindow } from "next-vibe/agent/models/context-window";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 
 import { getPricingParams } from "@/products/repository-client";
 
-import { subjectModelName, type UseCase } from "./catalog";
+import {
+  OPENROUTER_COMPARISON_SNAPSHOT,
+  PLATFORMS,
+} from "../../compare/_shared/platforms";
+import { CHAT_PICKS, subjectModelName, type UseCase } from "./catalog";
 import { scopedTranslation } from "./i18n";
+
+function contextWindow(id: ChatModelId): number {
+  return chatModelDefinitions[id].contextWindow;
+}
 
 /**
  * Copy params: the subject's model name plus canonical prices and free-credit
@@ -14,7 +28,63 @@ export function buildUseCaseParams(
   subject: UseCase,
   locale: CountryLanguage,
 ): Record<string, string> {
-  return { ...getPricingParams(locale), model: subjectModelName(subject) };
+  const formatContext = (tokens: number): string =>
+    formatContextWindow(tokens, locale);
+  const kimiContext = contextWindow(ChatModelId.KIMI_K3_1_PRO_UNCENSORED);
+  const deepseekContext = contextWindow(
+    ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+  );
+  const roleplayContexts = [
+    deepseekContext,
+    contextWindow(ChatModelId.GLM_5_3_FLASH_ROLEPLAY),
+    contextWindow(ChatModelId.QWEN4_ROLEPLAY),
+  ];
+  const pricing = {
+    ...getPricingParams(locale),
+    model: subjectModelName(subject),
+    kimiContext: formatContext(kimiContext),
+    deepseekContext: formatContext(deepseekContext),
+    reasoningContext: formatContext(
+      Math.min(kimiContext, contextWindow(ChatModelId.GLM_5_3_UNCENSORED)),
+    ),
+    roleplayMinContext: formatContext(Math.min(...roleplayContexts)),
+    roleplayMaxContext: formatContext(Math.max(...roleplayContexts)),
+    qwenTeeContext: formatContext(
+      contextWindow(ChatModelId.QWEN4_UNCENSORED_TEE),
+    ),
+    showcaseMaxContext: formatContext(
+      Math.max(...CHAT_PICKS[subject].map(contextWindow)),
+    ),
+    showcaseCount: String(CHAT_PICKS[subject].length),
+  };
+  if (subject !== "veniceVsOpenrouter") {
+    return pricing;
+  }
+  const intl = toIntlLocale(locale);
+  const number = new Intl.NumberFormat(intl);
+  const { models, roleplayOrUncensored, cardFee, dailyFreeRequests } =
+    OPENROUTER_COMPARISON_SNAPSHOT;
+  const venicePro = PLATFORMS.venice.plans.find(
+    (plan) => plan.name === "Pro" && plan.period === "month",
+  );
+  return {
+    ...pricing,
+    openRouterModelCount: number.format(models),
+    openRouterRoleplayCount: number.format(roleplayOrUncensored),
+    openRouterCardFee: new Intl.NumberFormat(intl, {
+      style: "percent",
+      maximumFractionDigits: 1,
+    }).format(cardFee),
+    openRouterDailyFreeRequests: number.format(dailyFreeRequests),
+    veniceProPrice:
+      venicePro === undefined
+        ? ""
+        : new Intl.NumberFormat(intl, {
+            style: "currency",
+            currency: "USD",
+            maximumFractionDigits: 0,
+          }).format(venicePro.price),
+  };
 }
 
 /** Shared by the article, metadata, blog index and structured data. */

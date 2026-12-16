@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
   useCase: {
     title: "Gdzie deweloperzy naturalnie polecają",
     p1: "Już tworzysz treści, które prowadzą ludzi do narzędzi. Post na blogu o Twoim workflow. README, które wspomina AI. Tutorial na YouTube. Odpowiedź na Discordzie z rekomendacją platformy. To wszystko ma potencjał polecający, który większość deweloperów pozostawia niewykorzystanym.",
-    p2: "Wszędzie tam, gdzie naturalnie wspominasz {{appName}}, dodaj swój link polecający. Osoby, które klikną i zapiszą się, przynoszą Ci 10% każdej płatności: co miesiąc, wiecznie. Nie musisz zmieniać tego, co mówisz. Po prostu dodaj link.",
+    p2: "Wszędzie tam, gdzie naturalnie wspominasz {{appName}}, dodaj swój link polecający. Osoby, które klikną i zapiszą się, przynoszą Ci {{directPct}} każdej płatności: co miesiąc, wiecznie. Nie musisz zmieniać tego, co mówisz. Po prostu dodaj link.",
     examples: [
       'GitHub README: "Zbudowałem/am to z API {{appName}}. Spróbuj: [Twój link]"',
       'Stopka posta na blogu: "Narzędzia, których używam: ...{{appName}} do AI [link ref]"',
@@ -31,17 +31,18 @@ export const translations: typeof enTranslations = {
   },
   skillAngle: {
     title: "Opublikuj skill: zarabiaj, gdy inni go udostępniają",
-    p1: "Każdy skill, który publikujesz, ma link do udostępnienia. Udostępniasz go sam/a. Zarabiasz standardowe 10% bezpośrednio. Gdy inny członek udostępni go własnym linkiem, i tak dostajesz 5% każdej płatności tych użytkowników, na zawsze.",
-    p2: "To, czego większość nie zauważa: zarabiasz 5% jako autor skilla nawet gdy ktoś inny udostępnia Twój link. Użytkownik znajduje Twój skill w katalogu, wysyła link znajomemu: znajomy się rejestruje, a Ty dostajesz 5% jego płatności. Automatycznie. Platforma śledzi autorstwo skilla, nie to kto udostępnił link. Twój skill pracuje za Ciebie, nawet gdy aktywnie go nie promujesz.",
-    p3: "Wbuduj link do skilla w README na GitHubie. Opublikuj go na deweloperskim Discordzie. Każda osoba, która się przez niego zarejestruje, daje Ci 10%. Każda osoba, którą inni przyprowadzą do Twojego skilla, daje Ci 5%. Jeden skill, dwa źródła dochodu.",
+    p1: "Każdy skill, który publikujesz, ma link do udostępnienia. Udostępniasz go sam/a. Zarabiasz standardowe {{directPct}} bezpośrednio. Gdy inny członek udostępni go własnym linkiem, i tak dostajesz {{skillBonusPct}} każdej płatności tych użytkowników, na zawsze.",
+    p2: "To, czego większość nie zauważa: zarabiasz {{skillBonusPct}} jako autor skilla nawet gdy ktoś inny udostępnia Twój link. Użytkownik znajduje Twój skill w katalogu, wysyła link znajomemu: znajomy się rejestruje, a Ty dostajesz {{skillBonusPct}} jego płatności. Automatycznie. Platforma śledzi autorstwo skilla, nie to kto udostępnił link. Twój skill pracuje za Ciebie, nawet gdy aktywnie go nie promujesz.",
+    p3: "Wbuduj link do skilla w README na GitHubie. Opublikuj go na deweloperskim Discordzie. Każda osoba, która się przez niego zarejestruje, daje Ci {{directPct}}. Każda osoba, którą inni przyprowadzą do Twojego skilla, daje Ci {{skillBonusPct}}. Jeden skill, dwa źródła dochodu.",
   },
   math: {
     title: "Matematyka (prawdziwe liczby)",
-    subtitle: "Twój link (10%) vs. Twój skill udostępniany przez innych (5%)",
+    subtitle:
+      "Twój link ({{directPct}}) vs. Twój skill udostępniany przez innych ({{skillBonusPct}})",
     tableHeaderProfile: "Profil użytkownika",
     tableHeaderSpend: "Miesięczne wydatki",
-    tableHeaderDirect: "Tylko bezpośrednio (10%)",
-    tableHeaderSkill: "Inni udostępniają Twój skill (5%)",
+    tableHeaderDirect: "Tylko bezpośrednio ({{directPct}})",
+    tableHeaderSkill: "Inni udostępniają Twój skill ({{skillBonusPct}})",
     rows: [
       {
         profile: "Subskrybent Startera",
@@ -75,14 +76,16 @@ export const translations: typeof enTranslations = {
   chain: {
     title: "Łańcuch: co się dzieje, gdy Twoje polecenia polecają innych",
     p1: "Kiedy polecone przez Ciebie osoby zaproszą kolejnych użytkowników, zarobisz część ich wpłat. Prowizje sięgają pięciu poziomów:",
-    level0: "Ty → bezpośrednie polecenie: 10% każdej płatności, wiecznie",
+    level0:
+      "Ty → bezpośrednie polecenie: {{directPct}} każdej płatności, wiecznie",
     level1:
-      "Ich polecenia (poziom 2): ~5% każdej płatności (połowa puli upline wynoszącą 10%)",
-    level2: "Poziom 3: ~2,5% każdej płatności",
-    level3: "Poziom 4: ~1,25% każdej płatności",
-    level4: "Poziom 5: ~0,625% każdej płatności",
-    total: "Maksymalna łączna wypłata dla wszystkich: ~20% jednej płatności",
-    p2: "Uczciwa uwaga: bonusy łańcucha szybko maleją. Prawdziwy dochód to 10% bezpośrednio + 5% skill. Jeśli budujesz publicznie i Twoje polecenia sami są deweloperami, łańcuch sumuje się, ale nie optymalizuj dla głębokości. Optymalizuj dla jakościowych bezpośrednich poleceń.",
+      "Ich polecenia (poziom 2): ~{{skillBonusPct}} każdej płatności (połowa puli upline wynoszącą {{directPct}})",
+    level2: "Poziom 3: ~{{level3Pct}} każdej płatności",
+    level3: "Poziom 4: ~{{level4Pct}} każdej płatności",
+    level4: "Poziom 5: ~{{level5Pct}} każdej płatności",
+    total:
+      "Maksymalna łączna wypłata dla wszystkich: ~{{totalPct}} jednej płatności",
+    p2: "Uczciwa uwaga: bonusy łańcucha szybko maleją. Prawdziwy dochód to {{directPct}} bezpośrednio + {{skillBonusPct}} skill. Jeśli budujesz publicznie i Twoje polecenia sami są deweloperami, łańcuch sumuje się, ale nie optymalizuj dla głębokości. Optymalizuj dla jakościowych bezpośrednich poleceń.",
   },
   crypto: {
     title: "Wypłata w krypto: nie potrzeba konta bankowego",

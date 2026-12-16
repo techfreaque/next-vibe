@@ -22,6 +22,7 @@ import type { JSX } from "react";
 
 import { GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
+import { getReferralRateParams } from "@/referral/config";
 
 import {
   Callout,
@@ -41,7 +42,10 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t: translate } = scopedTranslation.scopedT(locale);
+  const rates = getReferralRateParams(locale);
+  const t: typeof translate = (key, values) =>
+    translate(key, { ...rates, ...values });
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
@@ -98,7 +102,10 @@ const USE_CASES = [
 const SURFACE_KEYS = ["web", "cli", "mcp", "native", "cron", "ai"] as const;
 
 export function TanstackPage({ locale }: CareersPageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t: translate } = scopedTranslation.scopedT(locale);
+  const rates = getReferralRateParams(locale);
+  const t: typeof translate = (key, values) =>
+    translate(key, { ...rates, ...values });
 
   return (
     <Div className="min-h-screen bg-background">

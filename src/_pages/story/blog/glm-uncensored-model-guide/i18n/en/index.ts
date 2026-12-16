@@ -58,8 +58,9 @@ export const translations = {
     },
     context: {
       label: "Context",
-      flash: "1M tokens. Z.ai lists up to 128K output for the base model.",
-      full: "1M tokens. Z.ai lists up to 128K output for the base model.",
+      flash:
+        "{{flashContext}} tokens. Z.ai lists up to 128K output for the base model.",
+      full: "{{fullContext}} tokens. Z.ai lists up to 128K output for the base model.",
     },
     images: {
       label: "Images",
@@ -93,7 +94,7 @@ export const translations = {
     fullTask:
       'Example input: three pasted supplier contracts, about 150 pages in total, with the instruction "List every clause where these contracts contradict each other, with section numbers."',
     fullWhy:
-      "Pure text, long and demanding: the case for the full model. Both read 1M tokens, but the larger model is the one to trust with long, careful analysis.",
+      "Pure text, long and demanding: the case for the full model. It reads {{fullContext}} tokens, but the larger model is the one to trust with long, careful analysis.",
     chatLink: "Chat with {{model}}",
     apiTitle: "Run both over the API",
     apiIntro:
@@ -127,7 +128,7 @@ export const translations = {
     nano: "NanoGPT describes its Flash listing as an uncensored fine-tune and calls its full GLM 5.3 Uncensored experimental, with possible unusual behavior or uneven quality.",
     ours: "{{appName}} can serve one model ID through more than one host. Our catalog labels both IDs as abliterated.",
     callout:
-      "Maximum answer length depends on the host that serves a request. The context window stays at 1M tokens.",
+      "Maximum answer length depends on the host that serves a request. The context window stays at {{fullContext}} tokens.",
     explainerLink: "Abliterated vs uncensored models, explained",
   },
   compare: {

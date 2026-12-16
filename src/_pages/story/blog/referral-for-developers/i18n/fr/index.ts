@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Vous avez construit avec l'IA ? Gagnez en le partageant",
     description:
-      "Développeurs : vos READMEs, articles et tutos peuvent déjà rapporter. Le calcul complet, bonus skill de 5 % inclus quand d'autres le partagent.",
+      "Développeurs : vos READMEs, articles et tutos peuvent déjà rapporter. Le calcul complet, bonus skill de {{skillBonusPct}} inclus quand d'autres le partagent.",
     category: "Programme d'affiliation",
     imageAlt:
       "Le terminal d'un développeur avec des statistiques de gains à côté du code",
@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
   useCase: {
     title: "Là où les développeurs recommandent naturellement",
     p1: "Vous créez déjà du contenu qui mène les gens vers des outils. Un article sur votre workflow. Un README qui mentionne l'IA utilisée. Un tutoriel YouTube. Une réponse sur Discord où vous recommandez une plateforme. Autant de potentiel de parrainage que la plupart des développeurs laissent dormir.",
-    p2: "Partout où vous mentionneriez {{appName}}, ajoutez votre lien de parrainage. Chaque personne qui clique et s'abonne vous rapporte 10 % de chacun de ses paiements, chaque mois, pour toujours. Vous ne changez rien à votre discours. Vous ajoutez juste le lien.",
+    p2: "Partout où vous mentionneriez {{appName}}, ajoutez votre lien de parrainage. Chaque personne qui clique et s'abonne vous rapporte {{directPct}} de chacun de ses paiements, chaque mois, pour toujours. Vous ne changez rien à votre discours. Vous ajoutez juste le lien.",
     examples: [
       "README GitHub : « Construit avec l'API de {{appName}}. Essayez : [votre lien] »",
       "Pied d'article : « Mes outils : ...{{appName}} pour l'accès à l'IA [lien de parrainage] »",
@@ -33,18 +33,18 @@ export const translations: typeof enTranslations = {
   },
   skillAngle: {
     title: "Publiez une compétence, gagnez quand d'autres la partagent",
-    p1: "Chaque compétence que vous publiez a un lien partageable. Partagez-le vous-même et vous touchez les 10 % directs habituels. Quand un autre membre la partage avec son propre lien, vous touchez quand même 5 % de chaque paiement de ces utilisateurs, pour toujours.",
-    p2: "Ce que la plupart des gens ratent : vous touchez les 5 % en tant que créateur de la compétence, même quand quelqu'un d'autre la partage. Un utilisateur trouve votre compétence dans l'annuaire, envoie le lien à un ami, cet ami s'inscrit : vous touchez 5 % de ses paiements. Automatiquement. La plateforme suit l'auteur de la compétence, pas celui qui a partagé le lien. Votre compétence travaille pour vous même quand ce n'est pas vous qui la promouvez.",
-    p3: "Intégrez le lien de votre compétence dans un README GitHub. Postez-le sur un Discord de développeurs. Chaque personne qui s'inscrit par ce lien vous rapporte 10 %. Chaque personne qu'un autre amène vers votre compétence vous rapporte 5 %. Une même compétence, deux sources de revenus.",
+    p1: "Chaque compétence que vous publiez a un lien partageable. Partagez-le vous-même et vous touchez les {{directPct}} directs habituels. Quand un autre membre la partage avec son propre lien, vous touchez quand même {{skillBonusPct}} de chaque paiement de ces utilisateurs, pour toujours.",
+    p2: "Ce que la plupart des gens ratent : vous touchez les {{skillBonusPct}} en tant que créateur de la compétence, même quand quelqu'un d'autre la partage. Un utilisateur trouve votre compétence dans l'annuaire, envoie le lien à un ami, cet ami s'inscrit : vous touchez {{skillBonusPct}} de ses paiements. Automatiquement. La plateforme suit l'auteur de la compétence, pas celui qui a partagé le lien. Votre compétence travaille pour vous même quand ce n'est pas vous qui la promouvez.",
+    p3: "Intégrez le lien de votre compétence dans un README GitHub. Postez-le sur un Discord de développeurs. Chaque personne qui s'inscrit par ce lien vous rapporte {{directPct}}. Chaque personne qu'un autre amène vers votre compétence vous rapporte {{skillBonusPct}}. Une même compétence, deux sources de revenus.",
   },
   math: {
     title: "Le calcul (vrais chiffres)",
     subtitle:
-      "Votre lien (10 %) vs. votre compétence partagée par d'autres (5 %)",
+      "Votre lien ({{directPct}}) vs. votre compétence partagée par d'autres ({{skillBonusPct}})",
     tableHeaderProfile: "Profil utilisateur",
     tableHeaderSpend: "Dépense mensuelle",
-    tableHeaderDirect: "Direct seul (10 %)",
-    tableHeaderSkill: "D'autres partagent votre compétence (5 %)",
+    tableHeaderDirect: "Direct seul ({{directPct}})",
+    tableHeaderSkill: "D'autres partagent votre compétence ({{skillBonusPct}})",
     rows: [
       {
         profile: "Abonné Starter",
@@ -78,15 +78,16 @@ export const translations: typeof enTranslations = {
   chain: {
     title: "La chaîne : quand vos filleuls parrainent à leur tour",
     p1: "Quand vos filleuls parrainent d'autres personnes, vous touchez aussi une part de ces paiements. Le détail exact :",
-    level0: "Vous → filleul direct : 10 % de chaque paiement, pour toujours",
+    level0:
+      "Vous → filleul direct : {{directPct}} de chaque paiement, pour toujours",
     level1:
-      "Leurs filleuls (niveau 2) : ~5 % de chaque paiement (la moitié de l'enveloppe de parrainage, qui fait 10 % au total)",
-    level2: "Niveau 3 : ~2,5 % de chaque paiement",
-    level3: "Niveau 4 : ~1,25 % de chaque paiement",
-    level4: "Niveau 5 : ~0,625 % de chaque paiement",
+      "Leurs filleuls (niveau 2) : ~{{skillBonusPct}} de chaque paiement (la moitié de l'enveloppe de parrainage, qui fait {{directPct}} au total)",
+    level2: "Niveau 3 : ~{{level3Pct}} de chaque paiement",
+    level3: "Niveau 4 : ~{{level4Pct}} de chaque paiement",
+    level4: "Niveau 5 : ~{{level5Pct}} de chaque paiement",
     total:
-      "Versement total maximal, tous bénéficiaires confondus : ~20 % d'un paiement donné",
-    p2: "Pour être honnête : les bonus de chaîne fondent vite. Les vrais revenus viennent des 10 % directs et des 5 % liés aux compétences. Si vous construisez en public et que vos filleuls sont eux-mêmes développeurs, la chaîne finit par compter. Mais n'optimisez pas pour la profondeur. Optimisez pour des filleuls directs de qualité.",
+      "Versement total maximal, tous bénéficiaires confondus : ~{{totalPct}} d'un paiement donné",
+    p2: "Pour être honnête : les bonus de chaîne fondent vite. Les vrais revenus viennent des {{directPct}} directs et des {{skillBonusPct}} liés aux compétences. Si vous construisez en public et que vos filleuls sont eux-mêmes développeurs, la chaîne finit par compter. Mais n'optimisez pas pour la profondeur. Optimisez pour des filleuls directs de qualité.",
   },
   crypto: {
     title: "Versement en crypto, sans compte bancaire",

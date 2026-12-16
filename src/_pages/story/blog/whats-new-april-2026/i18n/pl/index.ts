@@ -108,7 +108,7 @@ export const translations: typeof enTranslations = {
 
   skillEconomy: {
     title: "Zbuduj umiejętność. Udostępnij link. Zarabiaj co miesiąc.",
-    p1: "Umiejętności można udostępniać. Gdy udostępniasz jedną, link zawiera twój kod polecający. Każdy, kto zarejestruje się przez niego, płaci ci 10% cyklicznie: co miesiąc, przez cały czas subskrypcji.",
+    p1: "Umiejętności można udostępniać. Gdy udostępniasz jedną, link zawiera twój kod polecający. Każdy, kto zarejestruje się przez niego, płaci ci {{directPct}} cyklicznie: co miesiąc, przez cały czas subskrypcji.",
     p2: '„Oto AI, które rozmawia z tobą jak doświadczony kolega-lekarz" to o wiele lepszy powód do udostępnienia linku niż „oto platforma AI." Umiejętność jest konkretna, użyteczna i osobista. Dlatego ludzie ją udostępniają.',
     examplesLabel:
       "Umiejętności, które mogą przynieść komuś prawdziwe pieniądze",

@@ -414,12 +414,12 @@ export const translations: typeof enTranslations = {
       title: "Crea una habilidad. Comparte el enlace. Gana cada mes.",
       category: "Economía de habilidades",
       excerpt:
-        "Una habilidad es una configuración de IA que preparas una vez y compartes donde quieras. El código de referido en el enlace te da un 10% recurrente por cada registro. Así funciona.",
+        "Una habilidad es una configuración de IA que preparas una vez y compartes donde quieras. El código de referido en el enlace te da un {{directPct}} recurrente por cada registro. Así funciona.",
       readTime: "7 min de lectura",
     },
     referralLanding: {
       title:
-        "10% directo. +5% cuando alguien comparte tu habilidad. Comisiones recurrentes sin fecha de vencimiento.",
+        "{{directPct}} directo. +{{skillBonusPct}} cuando alguien comparte tu habilidad. Comisiones recurrentes sin fecha de vencimiento.",
       category: "Referidos",
       excerpt:
         "Cómo funciona el programa de ingresos por referidos y habilidades: niveles de la cadena, porcentajes exactos, opciones de pago y cómo se suma la bonificación por habilidades.",

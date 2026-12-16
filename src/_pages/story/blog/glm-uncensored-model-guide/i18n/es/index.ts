@@ -61,8 +61,8 @@ export const translations: typeof enTranslations = {
     context: {
       label: "Contexto",
       flash:
-        "1M de tokens. Z.ai indica hasta 128K de salida para el modelo base.",
-      full: "1M de tokens. Z.ai indica hasta 128K de salida para el modelo base.",
+        "{{flashContext}} de tokens. Z.ai indica hasta 128K de salida para el modelo base.",
+      full: "{{fullContext}} de tokens. Z.ai indica hasta 128K de salida para el modelo base.",
     },
     images: {
       label: "Imágenes",
@@ -97,7 +97,7 @@ export const translations: typeof enTranslations = {
     fullTask:
       "Entrada de ejemplo: tres contratos de proveedores pegados, unas 150 páginas en total, con la instrucción «Enumera cada cláusula en la que estos contratos se contradicen, con número de apartado».",
     fullWhy:
-      "Solo texto, largo y exigente: el caso para el modelo completo. Ambos leen 1M de tokens, pero un análisis largo y cuidadoso se lo confías mejor al modelo grande.",
+      "Solo texto, largo y exigente: el caso para el modelo completo. Lee {{fullContext}} de tokens, pero un análisis largo y cuidadoso se lo confías mejor al modelo grande.",
     chatLink: "Chatear con {{model}}",
     apiTitle: "Lanza los dos por API",
     apiIntro:
@@ -131,7 +131,7 @@ export const translations: typeof enTranslations = {
     nano: "NanoGPT describe su oferta Flash como un fine-tune sin censura y llama experimental a su GLM 5.3 Uncensored completo, con posible comportamiento raro o calidad irregular.",
     ours: "{{appName}} puede servir un mismo ID de modelo a través de más de un proveedor. Nuestro catálogo clasifica ambos ID como abliterados.",
     callout:
-      "La longitud máxima de respuesta depende del proveedor que atiende la petición. La ventana de contexto se mantiene en 1M de tokens.",
+      "La longitud máxima de respuesta depende del proveedor que atiende la petición. La ventana de contexto se mantiene en {{fullContext}} de tokens.",
     explainerLink: "Modelos abliterados frente a modelos sin censura",
   },
   compare: {

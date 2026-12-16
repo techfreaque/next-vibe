@@ -7,6 +7,7 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
 import { FEEDBACK_REWARD_CREDITS } from "@/credits/constants";
+import { getReferralRateParams } from "@/referral/config";
 
 import {
   USE_CASE_SLUGS,
@@ -151,12 +152,16 @@ function postCard(
   locale: CountryLanguage,
   t: ReturnType<typeof scopedTranslation.scopedT>["t"],
 ): BlogPostCard {
+  const rates = getReferralRateParams(locale);
   return {
     slug,
     path: `/story/blog/${slug}`,
-    title: t(`posts.${key}.title`),
+    title: t(`posts.${key}.title`, rates),
     category: t(`posts.${key}.category`),
-    excerpt: t(`posts.${key}.excerpt`, { credits: FEEDBACK_REWARD_CREDITS }),
+    excerpt: t(`posts.${key}.excerpt`, {
+      ...rates,
+      credits: FEEDBACK_REWARD_CREDITS,
+    }),
     readTime: t(`posts.${key}.readTime`),
     date: formatPostDate(slug, locale),
   };

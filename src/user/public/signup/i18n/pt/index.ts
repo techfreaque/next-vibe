@@ -277,10 +277,10 @@ export const translations: typeof enTranslations = {
     supportedSkillId: {
       label: "Apoiar um criador",
       description:
-        "Seu cadastro apoia quem criou esta skill com um bônus de +5% nas suas assinaturas.",
+        "Seu cadastro apoia quem criou esta skill com um bônus de +{{skillBonus}} nas suas assinaturas.",
       selectorTitle: "Apoiar um criador",
       selectorDescription:
-        "Você favoritou skills de criadores independentes. Escolha um para apoiar: ele recebe +5% das suas assinaturas. Você pode mudar quando quiser.",
+        "Você favoritou skills de criadores independentes. Escolha um para apoiar: ele recebe +{{skillBonus}} das suas assinaturas. Você pode mudar quando quiser.",
       selectorNone: "Nenhum (pular)",
     },
     localFavorites: {

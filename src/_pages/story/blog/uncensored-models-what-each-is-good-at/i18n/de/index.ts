@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
       intro:
         "Figuren, die in ihrer Rolle bleiben. Szenen, die dorthin gehen, wo die Geschichte hinwill. Für das Düstere und Tabuisierte führt UncensoredLM. Die Alternativen punkten bei langen Kampagnen, Bildeingabe oder Preis.",
       topPickReason:
-        "Düsteres und tabuisiertes Rollenspiel, Fiktion ohne Weichzeichner. Keine entschärften Szenen, kein plötzlicher moralischer Einschub, keine Figur, die aus der Rolle fällt, um dich zu belehren. Sein Trainingsmaterial liegt jenseits des sicheren Konsenses, also lenkt nichts die Geschichte in zahmere Bahnen. Eine Grenze: 32K Kontext. In sehr langen Kampagnen vergisst es die frühen Szenen.",
+        "Düsteres und tabuisiertes Rollenspiel, Fiktion ohne Weichzeichner. Keine entschärften Szenen, kein plötzlicher moralischer Einschub, keine Figur, die aus der Rolle fällt, um dich zu belehren. Sein Trainingsmaterial liegt jenseits des sicheren Konsenses, also lenkt nichts die Geschichte in zahmere Bahnen. Eine Grenze: {{context}} Kontext. In sehr langen Kampagnen vergisst es die frühen Szenen.",
     },
     viewpoint: {
       title:
@@ -76,71 +76,74 @@ export const translations: typeof enTranslations = {
     uncensoredLm: {
       maker: "Uncensored.ai",
       basis:
-        "Von uncensored.ai, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind. 32K Kontext, nur Text.",
+        "Von uncensored.ai, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind. {{context}} Kontext, nur Text.",
       good: "Düsteres und tabuisiertes Rollenspiel, Fiktion. Politische und kontroverse Fragen. Positionen abseits des Mainstreams, in deinem Rahmen ausargumentiert. Keine Moralpredigt, kein Zurücklenken auf die Konsenslinie. Nutzt Tools.",
-      weak: "Sehr lange Kampagnen (32K Kontext), Coding und Bilder. Experimentell, und umstrittene Behauptungen formuliert es so sicher wie belegte. Prüf die Fakten, die es liefert.",
+      weak: "Sehr lange Kampagnen ({{context}} Kontext), Coding und Bilder. Experimentell, und umstrittene Behauptungen formuliert es so sicher wie belegte. Prüf die Fakten, die es liefert.",
     },
     freedomgpt: {
       maker: "Age of AI",
-      basis: "Abstammung aus offenen Gewichten. 32K Kontext.",
+      basis: "Abstammung aus offenen Gewichten. {{context}} Kontext.",
       good: "Direkte, schnelle Antworten ohne Belehrung. Der Chatbot, der die Free-Speech-Kategorie eröffnet hat, auf Klartext getrimmt.",
       weak: "Tiefe. Tools, Coding und lange Argumentationen sind nicht sein Feld. Für ein anderes Weltbild statt nur weniger Verweigerungen geht UncensoredLM weiter.",
     },
     arya: {
       maker: "Gab",
-      basis: "Basismodell nicht offengelegt. 131K Kontext.",
+      basis: "Basismodell nicht offengelegt. {{context}} Kontext.",
       good: "Nach eigener Verortung ein rechts geprägter Assistent. Die Wahl, wenn du genau diese Ausrichtung willst. Langer Kontext, nutzt Tools.",
       weak: "Bandbreite. Es argumentiert bewusst von einer Seite. Basis und Training sind nicht offengelegt, also Details als unbestätigt behandeln. Kein Coder.",
     },
     venice: {
       maker: "Venice.ai",
-      basis: "Dolphin Mistral 24B, Venice-Edition. 128K Kontext, liest Bilder.",
-      good: "Günstiger unzensierter Allrounder mit einer der niedrigsten Verweigerungsraten am Markt. Fiktion, offener Austausch, Bildeingabe, 128K Kontext.",
+      basis:
+        "Dolphin Mistral 24B, Venice-Edition. {{context}} Kontext, liest Bilder.",
+      good: "Günstiger unzensierter Allrounder mit einer der niedrigsten Verweigerungsraten am Markt. Fiktion, offener Austausch, Bildeingabe, {{context}} Kontext.",
       weak: "Verweigerungen entfernt, Weltbild behalten: ein Mistral-Feintuning, und bei düsteren Szenen und Politik merkt man das. Code und schwere Analyse. Tool-Aufrufe laufen über einen promptbasierten Pfad.",
     },
     veniceRoleplay: {
       maker: "Venice.ai",
-      basis: "24B auf Rollenspiel getrimmt. 128K Kontext, liest Bilder.",
-      good: "Lange Kampagnen. 128K Kontext halten frühe Szenen in Reichweite, und es ist darauf getrimmt, die Stimme einer Figur zu halten. Liest Bilder für Charakterbilder und Szenenvorlagen.",
+      basis: "24B auf Rollenspiel getrimmt. {{context}} Kontext, liest Bilder.",
+      good: "Lange Kampagnen. {{context}} Kontext halten frühe Szenen in Reichweite, und es ist darauf getrimmt, die Stimme einer Figur zu halten. Liest Bilder für Charakterbilder und Szenenvorlagen.",
       weak: "Verweigerungen entfernt, Weltbild behalten. Die Basishaltung kann das düsterste Material entschärfen. Alles Analytische: ein Erzähler, kein Assistent.",
     },
     deepseekFlash: {
       maker: "DeepSeek (über Venice)",
       basis:
-        "DeepSeek V4.1 Flash, Verweigerungen entfernt. 1M Kontext, liest Bilder.",
+        "DeepSeek V4.1 Flash, Verweigerungen entfernt. {{context}} Kontext, liest Bilder.",
       good: "Riesiger Kontext für ausufernde Welten zum kleinen Preis. Liest Bilder, nutzt Tools und schreibt Code, wenn die Geschichte Pause macht.",
       weak: "Verweigerungen entfernt, die DeepSeek-Haltung bleibt. Bei Politik und den düstersten Szenen kann es ausweichen. Ein Generalist, kein reiner Erzähler.",
     },
     gemma: {
       maker: "Google (über Venice)",
-      basis: "Gemma 4 26B MoE, Filter entfernt. 256K Kontext, liest Bilder.",
+      basis:
+        "Gemma 4 26B MoE, Filter entfernt. {{context}} Kontext, liest Bilder.",
       good: "Schnell, günstig, multimodal. Für den Preis ein großes Kontextfenster.",
       weak: "Tiefes Reasoning. Schneller Antworter, kein Grübler. Googles Training prägt weiter, wie es heikle Themen einordnet.",
     },
     qwen: {
       maker: "Alibaba (über Venice)",
       basis:
-        "Qwen 3.6 Plus, Verweigerungen entfernt. 256K Kontext, liest Bilder.",
+        "Qwen 3.6 Plus, Verweigerungen entfernt. {{context}} Kontext, liest Bilder.",
       good: "Der stärkste Coder und Analyst der unzensierten Reihe. Denkt gut, liest Bilder, hält langen Kontext.",
       weak: "Der Preis. Diese Leistung kostet pro Nachricht mehr als die Flash-Modelle. Die Verweigerungen sind weg, Alibabas Trainingsdaten nicht: Bei Politik ist mit der Sicht des Basismodells zu rechnen.",
     },
     mimo: {
       maker: "Xiaomi (über NanoGPT)",
       basis:
-        "MiMo V2.6 Flash, Verweigerungsrichtung abliteriert. 1M Kontext, liest Bilder.",
+        "MiMo V2.6 Flash, Verweigerungsrichtung abliteriert. {{context}} Kontext, liest Bilder.",
       good: "Günstig und schnell, multimodal, nutzt Tools, riesiges Kontextfenster. Solide für große Mengen unzensierter Arbeit.",
       weak: "Tauscht etwas Tiefe gegen Tempo. Nicht die Wahl fürs härteste Reasoning.",
     },
     glm53: {
       maker: "Z.AI (über NanoGPT)",
-      basis: "Volles GLM-5.3-Reasoning-Modell, unzensiert. 1M Kontext.",
+      basis:
+        "Volles GLM-5.3-Reasoning-Modell, unzensiert. {{context}} Kontext.",
       good: "Code, Text und Tools auf Spitzenniveau, unzensiert, zu einem Bruchteil des Preises eines abliterierten Flaggschiffs. Der schwere Hammer.",
       weak: "Tempo. Ein großes Modell, und noch als experimentell markiert. Es verweigert nicht mehr, kann bei politischen Fragen aber weiter ausweichen wie das Basis-GLM.",
     },
     glm53Flash: {
       maker: "Z.AI (über NanoGPT)",
-      basis: "320B MoE, unzensiert. 1M Kontext, liest Bilder.",
-      good: "Schnell, günstig, multimodal, 1M Kontext. Das Arbeitspferd für den unzensierten Alltag.",
+      basis: "320B MoE, unzensiert. {{context}} Kontext, liest Bilder.",
+      good: "Schnell, günstig, multimodal, {{context}} Kontext. Das Arbeitspferd für den unzensierten Alltag.",
       weak: "Das allerhärteste Reasoning. Dafür greifst du zum vollen GLM 5.3.",
     },
   },
@@ -154,7 +157,7 @@ export const translations: typeof enTranslations = {
   },
   howToPick: {
     title: "So wählst du in der Praxis",
-    p1: "Geh von der Aufgabe aus. Politik, kontroverse Fragen, eine Sicht abseits des Konsenses, düstere oder tabuisierte Fiktion: UncensoredLM, das Modell mit eigenem Weltbild. Kampagnen, die 32K sprengen, oder Szenen mit Bildern: Venice Role Play. Günstiger Allrounder: Venice Uncensored. Code oder Analyse ohne Verweigerung: Qwen 3.6 Plus Uncensored oder volles GLM 5.3 Uncensored. Große Mengen, geringe Kosten, multimodal: GLM 5.3 Flash, Gemma 4 oder MiMo.",
+    p1: "Geh von der Aufgabe aus. Politik, kontroverse Fragen, eine Sicht abseits des Konsenses, düstere oder tabuisierte Fiktion: UncensoredLM, das Modell mit eigenem Weltbild. Kampagnen, die {{ownContext}} sprengen, oder Szenen mit Bildern: Venice Role Play. Günstiger Allrounder: Venice Uncensored. Code oder Analyse ohne Verweigerung: Qwen 3.6 Plus Uncensored oder volles GLM 5.3 Uncensored. Große Mengen, geringe Kosten, multimodal: GLM 5.3 Flash, Gemma 4 oder MiMo.",
     p2: "Bewusst eine rechte Ausrichtung: Gab Arya, nach eigener Verortung. Klartext ohne Umschweife: FreedomGPT Liberty. Unsicher? Stell zwei nebeneinander und vergleich sie an deinem eigenen Prompt.",
     compareLink: "{{a}} mit {{b}} vergleichen",
   },

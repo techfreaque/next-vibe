@@ -59,8 +59,9 @@ export const translations: typeof enTranslations = {
     },
     context: {
       label: "Kontext",
-      flash: "1M tokenov. Z.ai uvádza pre základný model až 128K výstupu.",
-      full: "1M tokenov. Z.ai uvádza pre základný model až 128K výstupu.",
+      flash:
+        "{{flashContext}} tokenov. Z.ai uvádza pre základný model až 128K výstupu.",
+      full: "{{fullContext}} tokenov. Z.ai uvádza pre základný model až 128K výstupu.",
     },
     images: {
       label: "Obrázky",
@@ -95,7 +96,7 @@ export const translations: typeof enTranslations = {
     fullTask:
       "Ukážkový vstup: tri vložené dodávateľské zmluvy, spolu asi 150 strán, s pokynom „Vypíš každú klauzulu, v ktorej si tieto zmluvy odporujú, aj s číslami článkov.“",
     fullWhy:
-      "Čistý text, dlhý a náročný: úloha pre plný model. Oba čítajú 1M tokenov, no dlhú a dôkladnú analýzu radšej zver väčšiemu modelu.",
+      "Čistý text, dlhý a náročný: úloha pre plný model. Spracuje {{fullContext}} tokenov, no dlhú a dôkladnú analýzu radšej zver väčšiemu modelu.",
     chatLink: "Četovať s {{model}}",
     apiTitle: "Spusti oba cez API",
     apiIntro:
@@ -129,7 +130,7 @@ export const translations: typeof enTranslations = {
     nano: "NanoGPT opisuje svoju ponuku Flash ako necenzurovaný fine-tune a svoj plný GLM 5.3 Uncensored označuje za experimentálny, s možným nezvyčajným správaním a kolísavou kvalitou.",
     ours: "{{appName}} môže jedno ID modelu obsluhovať cez viac poskytovateľov. Náš katalóg vedie obe ID ako abliterované.",
     callout:
-      "Maximálna dĺžka odpovede závisí od poskytovateľa, ktorý požiadavku obslúži. Kontextové okno ostáva 1M tokenov.",
+      "Maximálna dĺžka odpovede závisí od poskytovateľa, ktorý požiadavku obslúži. Kontextové okno ostáva {{fullContext}} tokenov.",
     explainerLink: "Abliterované a necenzurované modely: rozdiel",
   },
   compare: {

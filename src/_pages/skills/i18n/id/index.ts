@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
     title: "Lebih jauh",
     build: {
       title: "Buat skill sendiri",
-      body: "Tulis instruksinya sekali, pilih model dan tool, lalu terbitkan. Bagikan tautan Anda dan dapatkan 10% dari setiap pembayaran orang yang mendaftar lewat tautan itu.",
+      body: "Tulis instruksinya sekali, pilih model dan tool, lalu terbitkan. Bagikan tautan Anda dan dapatkan {{directPct}} dari setiap pembayaran orang yang mendaftar lewat tautan itu.",
     },
     models: {
       title: "Bandingkan model",
@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
     },
     build: {
       q: "Bisakah saya membuat dan membagikan skill sendiri?",
-      a: "Bisa. Buat dari halaman ini atau minta Thea di chat mana pun. Terbitkan, bagikan tautannya, dan dapatkan 10% dari setiap pembayaran orang yang mendaftar lewat tautan itu.",
+      a: "Bisa. Buat dari halaman ini atau minta Thea di chat mana pun. Terbitkan, bagikan tautannya, dan dapatkan {{directPct}} dari setiap pembayaran orang yang mendaftar lewat tautan itu.",
     },
   },
 };

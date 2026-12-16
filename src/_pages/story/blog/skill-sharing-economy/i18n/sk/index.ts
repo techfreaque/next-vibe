@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Vytvor zručnosť, zdieľaj odkaz a zarábaj každý mesiac",
     description:
-      "Zručnosť na {{appName}} vytvoríš raz a zdieľaš ju kdekoľvek. Tvoj odkaz ti prináša 10 % z každej platby a pri zdieľaní inými dostaneš 5 %.",
+      "Zručnosť na {{appName}} vytvoríš raz a zdieľaš ju kdekoľvek. Tvoj odkaz ti prináša {{directPct}} z každej platby a pri zdieľaní inými dostaneš {{skillBonusPct}}.",
     category: "Zdieľanie zručností",
     imageAlt: "Tvorba zručností AI a opakovaný príjem z ich zdieľania",
     keywords:
@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     readTime: "7 min čítania",
     title: "Vytvor zručnosť. Zdieľaj odkaz. Zarábaj každý mesiac.",
     subtitle:
-      "AI nastavíš raz a môžeš ju zdieľať kdekoľvek. Získaš 10 % z každej platby ľudí, ktorí sa cez tvoj odkaz zaregistrujú, bez časového obmedzenia.",
+      "AI nastavíš raz a môžeš ju zdieľať kdekoľvek. Získaš {{directPct}} z každej platby ľudí, ktorí sa cez tvoj odkaz zaregistrujú, bez časového obmedzenia.",
     quote:
       "„Vytvoril som zručnosť na klinické uvažovanie pre medikov. Po troch mesiacoch mi platí vlastné predplatné a ešte niečo zostane.“",
   },
@@ -41,8 +41,8 @@ export const translations: typeof enTranslations = {
     p1: "Keď pri zručnosti stlačíš Zdieľať a zarobiť, dostaneš odkaz s dvoma funkciami.",
     bullet1: "Návštevníkovi ukáže zručnosť, jej nastavenia a to, čo dokáže.",
     bullet2: "Priradí ti odporúčanie každého, kto sa cez odkaz zaregistruje.",
-    p2: "Keď sa niekto zaregistruje cez tvoj odkaz na zručnosť, získavaš 10 % z každej jeho platby. Keď tvoju zručnosť zdieľa vlastným odkazom niekto iný, ako autor dostávaš 5 % z platieb jeho odporúčaní.",
-    p3: "Provízia sa počíta z každého obnovenia predplatného, dobitia kreditov aj ďalšieho nákupu. Za priame odporúčanie dostávaš 10 % z každej platby.",
+    p2: "Keď sa niekto zaregistruje cez tvoj odkaz na zručnosť, získavaš {{directPct}} z každej jeho platby. Keď tvoju zručnosť zdieľa vlastným odkazom niekto iný, ako autor dostávaš {{skillBonusPct}} z platieb jeho odporúčaní.",
+    p3: "Provízia sa počíta z každého obnovenia predplatného, dobitia kreditov aj ďalšieho nákupu. Za priame odporúčanie dostávaš {{directPct}} z každej platby.",
     p4: "Adresa vyzerá takto: {{appName}}/track?ref=YOUR_CODE&url=/en/skill/SKILL_ID",
   },
   examples: {
@@ -62,8 +62,8 @@ export const translations: typeof enTranslations = {
       "Zručnosť pozná technológie tímu a kontroluje jeho pravidlá. Zdieľa sa medzi vývojármi, ktorí na AI míňajú 100 až 200 USD mesačne. Takí používatelia zvyknú zostať dlhšie.",
   },
   theMath: {
-    title: "Prepočet: 10 % z každej platby priameho odporúčania",
-    p1: "Keď sa niekto zaregistruje cez tvoj odkaz a získa predplatné, dostávaš 10 % z každej platby. Keď tvoju zručnosť zdieľa niekto iný, dostávaš 5 % z platieb jeho odporúčaní. Provízia sa opakuje, kým predplatitelia platia.",
+    title: "Prepočet: {{directPct}} z každej platby priameho odporúčania",
+    p1: "Keď sa niekto zaregistruje cez tvoj odkaz a získa predplatné, dostávaš {{directPct}} z každej platby. Keď tvoju zručnosť zdieľa niekto iný, dostávaš {{skillBonusPct}} z platieb jeho odporúčaní. Provízia sa opakuje, kým predplatitelia platia.",
     tableHeaderProfile: "Typ používateľa",
     tableHeaderSpend: "Mesačná spotreba",
     tableHeaderEarn: "Mesačný zárobok cez odkaz na zručnosť",
@@ -80,17 +80,17 @@ export const translations: typeof enTranslations = {
     row4Spend: "{{powerSpend}} mesačne",
     row4Earn: "{{powerEarn}} mesačne",
     p2: "Zručnosť dáva človeku dôvod kliknúť. Odkaz ti pripíše odporúčanie aj vtedy, keď používateľ neskôr prejde na inú zručnosť.",
-    p3: "Zdieľaj zručnosť na piatich miestach. Časť ľudí klikne a niektorí si vytvoria účet. Z ich mesačných platieb dostávaš 10 %. Ďalšia zručnosť o mesiac môže zvýšiť zárobok bez rovnako veľkého nárastu práce.",
+    p3: "Zdieľaj zručnosť na piatich miestach. Časť ľudí klikne a niektorí si vytvoria účet. Z ich mesačných platieb dostávaš {{directPct}}. Ďalšia zručnosť o mesiac môže zvýšiť zárobok bez rovnako veľkého nárastu práce.",
   },
   chain: {
     title: "Zarábaš aj z ďalších odporúčaní svojich používateľov",
     p1: "Keď niekto z tvojich odporúčaní privedie ďalších ľudí, dostaneš podiel aj z ich platieb. Reťazec siaha do 5 úrovní a sadzba na každej klesne na polovicu.",
     level1:
-      "2. úroveň (odporúčania tvojich odporúčaní): približne 5 % z každej platby",
-    level2: "3. úroveň: približne 2,5 % z každej platby",
-    level3: "4. úroveň: približne 1,25 % z každej platby",
-    level4: "5. úroveň: približne 0,625 % z každej platby",
-    p2: "Provízie reťazca rýchlo klesajú. Najviac zarábaš priamymi 10 % z odporúčaní cez zručnosť. Príjem z ďalších úrovní ber ako doplnok a sústreď sa na to, komu zručnosť pomôže.",
+      "2. úroveň (odporúčania tvojich odporúčaní): približne {{skillBonusPct}} z každej platby",
+    level2: "3. úroveň: približne {{level3Pct}} z každej platby",
+    level3: "4. úroveň: približne {{level4Pct}} z každej platby",
+    level4: "5. úroveň: približne {{level5Pct}} z každej platby",
+    p2: "Provízie reťazca rýchlo klesajú. Najviac zarábaš priamymi {{directPct}} z odporúčaní cez zručnosť. Príjem z ďalších úrovní ber ako doplnok a sústreď sa na to, komu zručnosť pomôže.",
   },
   howTo: {
     title: "Prvý odkaz za 5 minút",
@@ -108,12 +108,12 @@ export const translations: typeof enTranslations = {
       "Zverejni ju v komunitách, ktoré ju využijú, napríklad na Discorde, Reddite, fóre, blogu alebo Slacku. Konkrétna komunita má väčšiu hodnotu než široký dosah.",
     step5Title: "Sleduj prehľad",
     step5Body:
-      "Prehľad ukazuje návštevy, registrácie a zárobky v reálnom čase. Za každú registráciu cez odkaz dostávaš 10 % z jej ďalších platieb.",
+      "Prehľad ukazuje návštevy, registrácie a zárobky v reálnom čase. Za každú registráciu cez odkaz dostávaš {{directPct}} z jej ďalších platieb.",
   },
   close: {
     title: "Zručnosť pritiahne ľudí. Odkaz ti prinesie províziu.",
     p1: "Všeobecný registračný odkaz sa zdieľa ťažko. Zručnosť, ktorá pomáha premýšľať ako skúsený klinik, dá ľuďom konkrétny dôvod poslať ju ďalej.",
-    p2: "Vytvor si niečo, čo by si sám používal. Zameraj sa na konkrétny problém a zdieľaj odkaz. Provízia 10 % sa potom pripisuje automaticky.",
+    p2: "Vytvor si niečo, čo by si sám používal. Zameraj sa na konkrétny problém a zdieľaj odkaz. Provízia {{directPct}} sa potom pripisuje automaticky.",
     createSkill: "Vytvoriť prvú zručnosť",
     referralPage: "Nastaviť odporúčací kód",
   },

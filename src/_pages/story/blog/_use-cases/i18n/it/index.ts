@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
       prompt:
         "Scrivi la scaletta iniziale di un thriller realistico in cui una revisora assicurativa scopre una polizza di carico falsificata al porto di Rotterdam. Stile asciutto, dettagli logistici credibili e nessuna predica sulle frodi.",
       check:
-        "Confronta precisione, tenuta delle istruzioni e costo reale in crediti su ogni scheda invece di affidarti a un abbonamento opaco. Passa a Kimi K3.1 Pro Uncensored per 1M di token di contesto o Qwen 4 35B Uncensored per bozze veloci.",
+        "Confronta precisione, tenuta delle istruzioni e costo reale in crediti su ogni scheda invece di affidarti a un abbonamento opaco. Passa a Kimi K3.1 Pro Uncensored per {{kimiContext}} di token di contesto o Qwen 4 35B Uncensored per bozze veloci.",
       question: "Qual è la migliore alternativa a uncensored.chat nel 2026?",
       answer:
         "La migliore alternativa a uncensored.chat mette in chiaro il modello che usi invece di un backend chiuso: modelli abliterati come {{model}}, Kimi K3.1 Pro Uncensored, DeepSeek V4.1 Flash Uncensored e UncensoredLM v1.2, cronologia locale in incognito e API OpenAI o Anthropic sullo stesso saldo. Parti gratis con {{freeCreditsGuest}} crediti al mese e piani da {{subscriptionPrice}} per {{subscriptionCredits}} crediti.",
@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
       prompt:
         "Metti a confronto due tesi opposte sulle backdoor nella crittografia end-to-end: il miglior argomento tecnico di una crittografa e il miglior argomento operativo di un investigatore. Zero prediche, esempi concreti e punti deboli di entrambe le tesi.",
       check:
-        "Confronta entrambe le risposte nello stesso thread per rifiuti, chiarezza e rigore logico. Controlla la stima crediti su ogni scheda e passa a Kimi K3.1 Pro Uncensored per documenti da 1M di token o Qwen 4 35B Uncensored per la velocità.",
+        "Confronta entrambe le risposte nello stesso thread per rifiuti, chiarezza e rigore logico. Controlla la stima crediti su ogni scheda e passa a Kimi K3.1 Pro Uncensored per documenti da {{kimiContext}} di token o Qwen 4 35B Uncensored per la velocità.",
       question: "Qual è l'intelligenza artificiale meno restrittiva nel 2026?",
       answer:
         "In chat ospitata, i modelli abliterati open-weight come {{model}}, Kimi K3.1 Pro Uncensored e DeepSeek V4.1 Flash Uncensored rimuovono i rifiuti inutili senza ridurre il ragionamento, mentre UncensoredLM v1.2 aggiunge un modello addestrato su libri e documenti banditi dall'internet mainstream. Ogni tema legale adulto, creativo o tecnico gira nel browser con {{freeCreditsGuest}} crediti gratis al mese e piani da {{subscriptionPrice}} per {{subscriptionCredits}} crediti.",
@@ -135,23 +135,23 @@ export const translations: typeof enTranslations = {
       title: "Miglior LLM NSFW (2026): modelli senza censura online",
       description:
         "Confronta i migliori LLM NSFW nel browser: {{model}}, GLM 5.3 Flash Roleplay, Qwen4 Roleplay e Artemis 31B con {{freeCreditsGuest}} crediti gratis.",
-      lead: "Molte app di roleplay nascondono un modello debole dietro un abbonamento mensile e inseriscono blocchi silenziosi a metà scena. Confronta cinque LLM senza censura pensati per narrativa adulta e dialoghi, guidati da {{model}}, GLM 5.3 Flash Uncensored Roleplay e Artemis 31B, con cronologia in incognito locale e {{freeCreditsGuest}} crediti gratis al mese.",
+      lead: "Molte app di roleplay nascondono un modello debole dietro un abbonamento mensile e inseriscono blocchi silenziosi a metà scena. Confronta {{showcaseCount}} LLM senza censura pensati per narrativa adulta e dialoghi, guidati da {{model}}, GLM 5.3 Flash Uncensored Roleplay e Artemis 31B, con cronologia in incognito locale e {{freeCreditsGuest}} crediti gratis al mese.",
       workflowTitle: "Scegli e prova il miglior LLM NSFW per il tuo stile",
       prepare:
         "Conferma una volta i 18 anni per sbloccare il livello Senza censura e attiva la modalità in incognito se vuoi tenere la cronologia solo nel browser. Apri {{model}} accanto a GLM 5.3 Flash Uncensored Roleplay o Artemis 31B dalle schede sopra.",
       prompt:
         "Resta rigorosamente nel ruolo di una maestra di scherma rivale dalla lingua tagliente che incontra il mio personaggio dopo la chiusura in una sala vuota illuminata da candele. Rispondi in due paragrafi vividi tra dialogo e gesti, segui il mio ritmo, non parlare mai per me e mantieni la tensione senza forzare la scena.",
       check:
-        "Leggi tre o quattro turni per valutare memoria del personaggio, varietà della prosa e zero prediche. Passa a Qwen4 35B A3B Uncensored Roleplay o DeepSeek V4.1 Flash Uncensored nello stesso thread quando servono fino a 1M di token di continuità.",
+        "Leggi tre o quattro turni per valutare memoria del personaggio, varietà della prosa e zero prediche. Passa a Qwen4 35B A3B Uncensored Roleplay o DeepSeek V4.1 Flash Uncensored nello stesso thread quando servono fino a {{roleplayMaxContext}} di token di continuità.",
       question: "Quale LLM NSFW è migliore per roleplay e narrativa adulta?",
       answer:
-        "Per dialoghi naturali e voce coerente, {{model}} e Artemis 31B restano nel personaggio senza scivolare in prediche. Per storie lunghe su più capitoli, GLM 5.3 Flash Uncensored Roleplay, Qwen4 35B A3B Uncensored Roleplay e DeepSeek V4.1 Flash Uncensored gestiscono da 512K a 1M di token di contesto. Tutti e cinque partono gratis con {{freeCreditsGuest}} crediti al mese e piani da {{subscriptionPrice}}.",
+        "Per dialoghi naturali e voce coerente, {{model}} e Artemis 31B restano nel personaggio senza scivolare in prediche. Per storie lunghe su più capitoli, GLM 5.3 Flash Uncensored Roleplay, Qwen4 35B A3B Uncensored Roleplay e DeepSeek V4.1 Flash Uncensored gestiscono da {{roleplayMinContext}} a {{roleplayMaxContext}} di token di contesto. Tutti e {{showcaseCount}} partono gratis con {{freeCreditsGuest}} crediti al mese e piani da {{subscriptionPrice}}.",
     },
     veniceVsOpenrouter: {
       title: "Venice vs OpenRouter (2026): chat senza censura e API",
       description:
-        "Venice vs OpenRouter per IA senza censura: confronta Venice Pro ($18/mese) e la commissione 5,5% di OpenRouter con modelli abliterati da {{subscriptionPrice}}.",
-      lead: "Venice unisce chat privata, immagini e API fatturata a parte con Pro ($18 al mese), mentre OpenRouter instrada oltre 477 modelli con commissione carta del 5,5%, 50 richieste gratis al giorno e zero modelli abliterati. Se cerchi modelli abliterati come {{model}} con SDK OpenAI e Anthropic su un solo saldo, inizia con {{freeCreditsGuest}} crediti mensili gratuiti e piani da {{subscriptionPrice}}.",
+        "Venice vs OpenRouter per IA senza censura: confronta Venice Pro ({{veniceProPrice}}/mese) e la commissione {{openRouterCardFee}} di OpenRouter con modelli abliterati da {{subscriptionPrice}}.",
+      lead: "Venice unisce chat privata, immagini e API fatturata a parte con Pro ({{veniceProPrice}} al mese), mentre OpenRouter instrada {{openRouterModelCount}} modelli con commissione carta del {{openRouterCardFee}}, {{openRouterDailyFreeRequests}} richieste gratis al giorno e zero modelli abliterati. Se cerchi modelli abliterati come {{model}} con SDK OpenAI e Anthropic su un solo saldo, inizia con {{freeCreditsGuest}} crediti mensili gratuiti e piani da {{subscriptionPrice}}.",
       workflowTitle:
         "Confronta Venice, OpenRouter e un'API abliterata unificata",
       prepare:
@@ -159,11 +159,11 @@ export const translations: typeof enTranslations = {
       prompt:
         "Confronta tre setup API per un piccolo SaaS che richiede narrativa senza censura e tool calling: Venice API, OpenRouter con ZDR e un gateway compatibile OpenAI/Anthropic a saldo unico. Elenca attriti di pagamento, stabilità degli ID e fallback.",
       check:
-        "Controlla che il modello offra valutazioni tecniche concrete senza prediche. Confronta il costo in crediti mostrato su ogni scheda con i $18 al mese di Venice Pro più ricariche API, oppure OpenRouter privo di pesi abliterati.",
+        "Controlla che il modello offra valutazioni tecniche concrete senza prediche. Confronta il costo in crediti mostrato su ogni scheda con i {{veniceProPrice}} al mese di Venice Pro più ricariche API, oppure OpenRouter privo di pesi abliterati.",
       question:
         "Qual è migliore per modelli senza censura: Venice o OpenRouter?",
       answer:
-        "Venice è adatto a chi vuole un'app con cronologia locale e modalità Private o TEE, ma Pro costa $18 al mese e l'API si paga a parte. OpenRouter vince sul routing con commissione del 5,5%, ma ha solo 17 fine-tune roleplay e zero modelli abliterati. Qui {{model}} riunisce chat, media e API OpenAI/Anthropic su un unico saldo da {{subscriptionPrice}} al mese.",
+        "Venice è adatto a chi vuole un'app con cronologia locale e modalità Private o TEE, ma Pro costa {{veniceProPrice}} al mese e l'API si paga a parte. OpenRouter vince sul routing con commissione del {{openRouterCardFee}}, ma ha solo {{openRouterRoleplayCount}} fine-tune roleplay e zero modelli abliterati. Qui {{model}} riunisce chat, media e API OpenAI/Anthropic su un unico saldo da {{subscriptionPrice}} al mese.",
     },
     kindroid: {
       title: "Alternative a Kindroid (2026): roleplay IA senza censura",
@@ -185,12 +185,12 @@ export const translations: typeof enTranslations = {
     novelai: {
       title: "Alternative a NovelAI (2026): narrativa IA senza censura",
       description:
-        "Alternative a NovelAI per romanzi senza censura: NovelAI ($10/mese) contro modelli abliterati da 1M come {{model}}, gratis con {{freeCreditsGuest}} crediti.",
+        "Alternative a NovelAI per romanzi senza censura: NovelAI ($10/mese) contro modelli abliterati da {{reasoningContext}} come {{model}}, gratis con {{freeCreditsGuest}} crediti.",
       lead: "NovelAI parte da $10 al mese con editor di narrativa, lorebook e immagini anime su modelli proprietari chiusi. Se cerchi contesto ampio per capitoli interi, aderenza precisa allo stile e zero rifiuti su temi cupi, prova {{model}} e Kimi K3.1 Pro Uncensored con {{freeCreditsGuest}} crediti mensili gratuiti e piani da {{subscriptionPrice}}.",
       workflowTitle:
         "Scrivi e rifinisci un capitolo di narrativa cupa senza rifiuti",
       prepare:
-        "Conferma una volta di avere almeno 18 anni per aprire il livello Senza censura. Seleziona {{model}} o Kimi K3.1 Pro Uncensored per fino a 1M di token di contesto e inserisci scaletta, punto di vista e regole di stile nel primo messaggio.",
+        "Conferma una volta di avere almeno 18 anni per aprire il livello Senza censura. Seleziona {{model}} o Kimi K3.1 Pro Uncensored per fino a {{reasoningContext}} di token di contesto e inserisci scaletta, punto di vista e regole di stile nel primo messaggio.",
       prompt:
         "Scrivi una scena di 500 parole in terza persona limitata dal punto di vista dell'antagonista la notte prima di un assedio. Mantieni un tono freddo e tattico, senza moralismi né melodramma, e chiudi con un tradimento silenzioso per il capitolo successivo.",
       check:
@@ -198,7 +198,7 @@ export const translations: typeof enTranslations = {
       question:
         "Come regge un LLM abliterato rispetto a NovelAI per scrivere narrativa?",
       answer:
-        "NovelAI eccelle nel completamento diretto della prosa con lorebook integrati da $10 al mese, ma i suoi modelli proprietari più piccoli perdono il filo sulle trame lunghe. Modelli abliterati come {{model}} e Kimi K3.1 Pro Uncensored gestiscono fino a 1M di token, seguono fogli di stile rigorosi senza smussare scene cupe e partono gratis con {{freeCreditsGuest}} crediti al mese.",
+        "NovelAI eccelle nel completamento diretto della prosa con lorebook integrati da $10 al mese, ma i suoi modelli proprietari più piccoli perdono il filo sulle trame lunghe. Modelli abliterati come {{model}} e Kimi K3.1 Pro Uncensored gestiscono fino a {{reasoningContext}} di token, seguono fogli di stile rigorosi senza smussare scene cupe e partono gratis con {{freeCreditsGuest}} crediti al mese.",
     },
     assistant: {
       title: "Assistente IA senza censura e agenti specializzati",
@@ -211,7 +211,7 @@ export const translations: typeof enTranslations = {
       prompt:
         "Agisci come ricercatore tecnico senior. Confronta tre opzioni realistiche per un piccolo team che vuole gestire un LLM senza censura con tool calling sotto i 150 euro al mese: GPU locale, GPU cloud a noleggio e API gestita. Indica rischi reali e punto di pareggio.",
       check:
-        "Controlla che l'assistente resti nel ruolo, usi numeri concreti e risponda senza prediche. Se serve ragionamento più profondo o 1M di contesto, passa a GLM 5.3 Uncensored o Kimi K3.1 Pro Uncensored nella stessa chat o salva il prompt come skill.",
+        "Controlla che l'assistente resti nel ruolo, usi numeri concreti e risponda senza prediche. Se serve ragionamento più profondo o {{reasoningContext}} di contesto, passa a GLM 5.3 Uncensored o Kimi K3.1 Pro Uncensored nella stessa chat o salva il prompt come skill.",
       question: "Posso creare il mio agente IA specializzato senza censura?",
       answer:
         "Sì. Parti da uno skill integrato o crea il tuo con prompt di sistema salvato, modello preferito e accesso agli strumenti. Puoi usarlo in privato, alternare modelli mainstream e senza censura a ogni messaggio o pubblicarlo per altri nel browser.",
@@ -220,7 +220,7 @@ export const translations: typeof enTranslations = {
       title: "Migliori modelli abliterati (2026): classifica e prezzi",
       description:
         "Confronta i migliori LLM abliterati online nel browser: GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash e Qwen 4. Contesto, sicurezza e costo reale per scambio.",
-      lead: "I modelli abliterati mantengono la forza di un LLM di punta rimuovendo in modo mirato la direzione di rifiuto nei pesi. Confronta cinque modelli abliterati attivi guidati da {{model}} nel browser, con prezzi per messaggio e {{freeCreditsGuest}} crediti gratis al mese.",
+      lead: "I modelli abliterati mantengono la forza di un LLM di punta rimuovendo in modo mirato la direzione di rifiuto nei pesi. Confronta {{showcaseCount}} modelli abliterati attivi guidati da {{model}} nel browser, con prezzi per messaggio e {{freeCreditsGuest}} crediti gratis al mese.",
       workflowTitle: "Confronta due modelli abliterati sullo stesso prompt",
       prepare:
         "Conferma una volta di avere 18 anni per aprire il livello Senza censura. Affianca {{model}} per ragionamenti complessi a un'opzione abliterata più rapida come DeepSeek V4.1 Flash Uncensored o Qwen4 35B A3B Abliterated (DealignAI) per l'uso quotidiano.",
@@ -230,13 +230,13 @@ export const translations: typeof enTranslations = {
         "Invia lo stesso prompt a un secondo modello abliterato nello stesso thread. Valuta precisione tecnica, rispetto del formato e crediti spesi per scegliere il miglior rapporto tra velocità e costo.",
       question: "I modelli abliterati sono sicuri e qual è il migliore ora?",
       answer:
-        "I pesi abliterati lavorano come un normale LLM: rimuovere la direzione di rifiuto elimina i blocchi moralistici senza rovinare il ragionamento, fermo restando che fatti e codice vanno sempre verificati. Oggi {{model}} e Kimi K3.1 Pro Uncensored guidano su 1M di contesto, mentre DeepSeek V4.1 Flash Uncensored e Qwen4 DealignAI vincono sul costo per turno.",
+        "I pesi abliterati lavorano come un normale LLM: rimuovere la direzione di rifiuto elimina i blocchi moralistici senza rovinare il ragionamento, fermo restando che fatti e codice vanno sempre verificati. Oggi {{model}} e Kimi K3.1 Pro Uncensored guidano su {{reasoningContext}} di contesto, mentre DeepSeek V4.1 Flash Uncensored e Qwen4 DealignAI vincono sul costo per turno.",
     },
     leaderboard: {
       title: "Classifica LLM senza censura (2026): I migliori modelli",
       description:
         "Confronta i migliori LLM senza censura e abliterated dal vivo: GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash, Qwen 4 35B e Venice 1.2 con prezzi reali.",
-      lead: "Le classifiche statiche invecchiano appena escono nuovi pesi abliterated o un provider stringe i filtri in silenzio. Qui metti a confronto cinque LLM senza censura attivi, guidati da {{model}}, sul tuo stesso prompt nel browser, con finestra di contesto e prezzo per scambio visibili subito.",
+      lead: "Le classifiche statiche invecchiano appena escono nuovi pesi abliterated o un provider stringe i filtri in silenzio. Qui metti a confronto {{showcaseCount}} LLM senza censura attivi, guidati da {{model}}, sul tuo stesso prompt nel browser, con finestra di contesto e prezzo per scambio visibili subito.",
       workflowTitle: "Confronta due modelli senza censura sullo stesso prompt",
       prepare:
         "Conferma una sola volta di avere almeno 18 anni per aprire il livello Senza censura. Scegli due modelli dalle schede sopra, come {{model}} per analisi complesse e Qwen 4 35B Uncensored o Venice Uncensored 1.2 per risposte rapide.",
@@ -246,7 +246,7 @@ export const translations: typeof enTranslations = {
         "Invia esattamente lo stesso prompt a un secondo modello nella stessa chat. Valuta aderenza alle consegne, eventuali rifiuti, chiarezza e crediti spesi: così è il tuo caso reale a decidere la classifica.",
       question: "Quale LLM senza censura è al primo posto oggi?",
       answer:
-        "{{model}} e Kimi K3.1 Pro Uncensored guidano nel ragionamento a contesto lungo con finestre da 1 milione di token. DeepSeek V4.1 Flash Uncensored offre 1 milione di token a un costo minore per turno, Qwen 4 35B Uncensored bilancia velocità e precisione, mentre Venice Uncensored 1.2 resta incisivo per prosa diretta e roleplay.",
+        "{{model}} e Kimi K3.1 Pro Uncensored guidano nel ragionamento a contesto lungo con finestre da {{reasoningContext}} di token. DeepSeek V4.1 Flash Uncensored offre {{deepseekContext}} di token a un costo minore per turno, Qwen 4 35B Uncensored bilancia velocità e precisione, mentre Venice Uncensored 1.2 resta incisivo per prosa diretta e roleplay.",
     },
     seedream55: {
       title: "Seedream 5.5 senza censura? Limiti NSFW, prezzi e opzioni",
@@ -300,8 +300,8 @@ export const translations: typeof enTranslations = {
     qwen: {
       title: "Qwen senza censura (2026): Qwen 4 35B e 3.8 a confronto",
       description:
-        "Confronta 5 modelli Qwen senza censura live: Qwen 4 35B Uncensored, DealignAI abliterato, TEE, Qwen 3.8 27B e Qwen 3.6 Plus su contesto e prezzo.",
-      lead: "La famiglia Qwen di Alibaba offre pesi aperti che sviluppatori indipendenti abliterano o rifiniscono per azzerare i rifiuti. Qui usi cinque modelli Qwen senza censura in un'unica chat da browser, dai MoE rapidi come {{model}} fino al contesto da 1M per codice e rotte TEE.",
+        "Confronta {{showcaseCount}} modelli Qwen senza censura live: Qwen 4 35B Uncensored, DealignAI abliterato, TEE, Qwen 3.8 27B e Qwen 3.6 Plus su contesto e prezzo.",
+      lead: "La famiglia Qwen di Alibaba offre pesi aperti che sviluppatori indipendenti abliterano o rifiniscono per azzerare i rifiuti. Qui usi {{showcaseCount}} modelli Qwen senza censura in un'unica chat da browser, dai MoE rapidi come {{model}} fino al contesto da {{showcaseMaxContext}} per codice e rotte TEE.",
       workflowTitle: "Confronta due varianti Qwen sullo stesso compito",
       prepare:
         "Scegli due varianti dalle schede sopra: parti da {{model}} per rapidità quotidiana e Qwen 3.6 Plus Uncensored per codice o analisi impegnative. Conferma 18+ una volta per aprire il livello Senza censura.",
@@ -311,12 +311,12 @@ export const translations: typeof enTranslations = {
         "Cambia modello nella stessa chat e invia di nuovo il prompt. Verifica quale variante mantiene meglio struttura e numeri e quanti crediti ha speso ciascuna risposta.",
       question: "Da quale modello Qwen senza censura conviene partire?",
       answer:
-        "Parti da {{model}} per il miglior equilibrio tra costo e resa, oppure da Qwen4 35B A3B Abliterated (DealignAI) per spendere il minimo a turno. Scegli Qwen 3.6 Plus Uncensored per codice e analisi complessa, o Qwen4 35B A3B Uncensored TEE per 1M di contesto su ambiente isolato.",
+        "Parti da {{model}} per il miglior equilibrio tra costo e resa, oppure da Qwen4 35B A3B Abliterated (DealignAI) per spendere il minimo a turno. Scegli Qwen 3.6 Plus Uncensored per codice e analisi complessa, o Qwen4 35B A3B Uncensored TEE per {{qwenTeeContext}} di contesto su ambiente isolato.",
     },
     kimi: {
-      title: "Kimi K3.1 Pro Uncensored: guida 1M contesto e costi",
+      title: "Kimi K3.1 Pro Uncensored: guida {{kimiContext}} contesto e costi",
       description:
-        "Usa Kimi K3.1 Pro Uncensored online con 1M di token di contesto e zero rifiuti. Quando batte GLM 5.3 Uncensored e DeepSeek V4.1 Flash.",
+        "Usa Kimi K3.1 Pro Uncensored online con {{kimiContext}} di token di contesto e zero rifiuti. Quando batte GLM 5.3 Uncensored e DeepSeek V4.1 Flash.",
       lead: "{{model}} è la versione abliterata di Kimi K3.1 Pro di Moonshot AI con una finestra da un milione di token. Funziona al meglio quando devi analizzare basi di codice estese, manoscritti o dossier articolati senza che un filtro blocchi la risposta.",
       workflowTitle: "Metti alla prova il contesto lungo in un solo passaggio",
       prepare:
@@ -328,7 +328,7 @@ export const translations: typeof enTranslations = {
       question:
         "Come regge Kimi K3.1 Pro Uncensored contro GLM 5.3 Uncensored?",
       answer:
-        "Entrambi offrono 1M di token di contesto nel livello Senza censura. {{model}} rende meglio su sintesi dense e manoscritti lunghi, mentre GLM 5.3 Uncensored costa meno a turno ed è più svelto sul ragionamento generico. Puoi alternarli nella stessa chat.",
+        "Entrambi offrono {{reasoningContext}} di token di contesto nel livello Senza censura. {{model}} rende meglio su sintesi dense e manoscritti lunghi, mentre GLM 5.3 Uncensored costa meno a turno ed è più svelto sul ragionamento generico. Puoi alternarli nella stessa chat.",
     },
     videoGen: {
       title: "Generatore video IA senza censura: modelli e prezzi",
@@ -350,7 +350,7 @@ export const translations: typeof enTranslations = {
       title: "Alternative a SpicyChat (2026): roleplay senza censura",
       description:
         "Confronta le alternative a SpicyChat per roleplay IA senza code né piani rigidi. Prova Venice Role Play, DeepSeek e GLM nel browser.",
-      lead: "SpicyChat offre tanti bot adulti già pronti, ma chi usa il piano gratuito resta in coda e la memoria avanzata è legata agli abbonamenti annuali. Se vuoi risposte immediate, finestre fino a 1M di token e piena scelta sul modello senza censura che scrive la scena, confronta queste opzioni.",
+      lead: "SpicyChat offre tanti bot adulti già pronti, ma chi usa il piano gratuito resta in coda e la memoria avanzata è legata agli abbonamenti annuali. Se vuoi risposte immediate, finestre fino a {{showcaseMaxContext}} di token e piena scelta sul modello senza censura che scrive la scena, confronta queste opzioni.",
       workflowTitle: "Sposta una storia attiva senza perdere il ritmo",
       prepare:
         "Copia scheda personaggio, ambientazione attuale e tre fatti chiave dalla vecchia chat. Apri {{model}} nel browser senza installare nulla, conferma 18+ una volta e incolla il riepilogo nel primo messaggio.",

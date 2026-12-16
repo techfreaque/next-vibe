@@ -22,6 +22,7 @@ import type { JSX } from "react";
 
 import { getReferralExampleParams } from "@/_pages/user/(account)/referral/i18n/utils";
 import { configScopedTranslation } from "@/env/i18n";
+import { getReferralRateParams } from "@/referral/config";
 
 import {
   ArticleBody,
@@ -54,7 +55,10 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const { locale } = await params;
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t: translate } = scopedTranslation.scopedT(locale);
+  const rates = getReferralRateParams(locale);
+  const t: typeof translate = (key, values) =>
+    translate(key, { ...rates, ...values });
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
@@ -86,7 +90,10 @@ export function TanstackPage({
   locale,
   modelCount,
 }: SkillSharingEconomyPageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t: translate } = scopedTranslation.scopedT(locale);
+  const rates = getReferralRateParams(locale);
+  const t: typeof translate = (key, values) =>
+    translate(key, { ...rates, ...values });
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };

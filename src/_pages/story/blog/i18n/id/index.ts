@@ -567,12 +567,12 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
       title: "Buat skill. Bagikan link. Dapat uang tiap bulan.",
       category: "Ekonomi Skill",
       excerpt:
-        "Skill adalah setup AI siap pakai yang Anda buat sekali dan bagikan di mana saja. Link referral di URL berbagi memberi Anda 10% berulang dari setiap pendaftaran. Begini caranya.",
+        "Skill adalah setup AI siap pakai yang Anda buat sekali dan bagikan di mana saja. Link referral di URL berbagi memberi Anda {{directPct}} berulang dari setiap pendaftaran. Begini caranya.",
       readTime: "7 menit baca",
     },
     referralLanding: {
       title:
-        "10% langsung. +5% saat orang lain membagikan skill Anda. Berulang selamanya.",
+        "{{directPct}} langsung. +{{skillBonusPct}} saat orang lain membagikan skill Anda. Berulang selamanya.",
       category: "Referral",
       excerpt:
         "Cara referral dan skill menghasilkan uang: berapa bayaran tiap level rantai, cara mencairkan, dan cara bonus skill bertumpuk.",

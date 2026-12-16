@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
   },
   recurringMath: {
     title: "Las cuentas de los ingresos recurrentes",
-    p1: "La mayoría de los programas de afiliados te pagan una vez. Ecommerce: una comisión por venta. Prueba de software: un importe fijo cuando el usuario pasa a pago. {{appName}} paga el 10% de cada pago de suscripción, cada mes, para siempre. Eso cambia mucho las cuentas.",
+    p1: "La mayoría de los programas de afiliados te pagan una vez. Ecommerce: una comisión por venta. Prueba de software: un importe fijo cuando el usuario pasa a pago. {{appName}} paga el {{directPct}} de cada pago de suscripción, cada mes, para siempre. Eso cambia mucho las cuentas.",
     p2: "La base es el plan Starter de {{planPrice}}/mes. Al {{directPct}}, son {{planEarn}}/mes por referido. Pero esto es lo que mueve la cifra:",
     powerUserTitle: "El multiplicador de los usuarios intensivos",
     powerUserBody:
@@ -47,10 +47,10 @@ export const translations: typeof enTranslations = {
   },
   structure: {
     title: "La estructura completa de comisiones",
-    p1: "Referido directo: el 10% de cada pago de las personas que traes tú. Es tuyo siempre, de por vida, pase lo que pase.",
-    p2: "Bono por habilidad: si alguien se registra con el enlace de otro miembro a una habilidad que publicaste tú, ganas un 5% de sus pagos, además del 10% que gana ese miembro. Las habilidades son configuraciones de IA que cualquiera puede crear, publicar y compartir. Un detalle clave para afiliados con experiencia: ganas el 5% como autor de la habilidad aunque sea otra persona quien comparta el enlace. Un usuario descubre tu habilidad en el directorio y la comparte. El mérito sigue siendo tuyo. La plataforma registra quién creó la habilidad, no quién repartió el enlace. Es atribución pasiva que no tienes que gestionar.",
-    p3: "Cadena multinivel: un fondo adicional del 10% se reparte en hasta 5 niveles de tu cadena de referidos, con reducción geométrica: cada nivel gana la mitad que el anterior. Los referidos de tus referidos directos te dan ~5%, los de estos ~2,5%, y así sucesivamente. Pago total máximo entre todos los beneficiarios: ~20% de cada pago.",
-    p4: "Con total transparencia: los bonos de la cadena se hacen pequeños muy rápido. Los ingresos de verdad están en el 10% directo más el 5% de las habilidades. No montes tu estrategia sobre la profundidad multinivel. Móntala sobre buenos referidos directos y habilidades que se puedan publicar.",
+    p1: "Referido directo: el {{directPct}} de cada pago de las personas que traes tú. Es tuyo siempre, de por vida, pase lo que pase.",
+    p2: "Bono por habilidad: si alguien se registra con el enlace de otro miembro a una habilidad que publicaste tú, ganas un {{skillBonusPct}} de sus pagos, además del {{directPct}} que gana ese miembro. Las habilidades son configuraciones de IA que cualquiera puede crear, publicar y compartir. Un detalle clave para afiliados con experiencia: ganas el {{skillBonusPct}} como autor de la habilidad aunque sea otra persona quien comparta el enlace. Un usuario descubre tu habilidad en el directorio y la comparte. El mérito sigue siendo tuyo. La plataforma registra quién creó la habilidad, no quién repartió el enlace. Es atribución pasiva que no tienes que gestionar.",
+    p3: "Cadena multinivel: un fondo adicional del {{uplinePct}} se reparte en hasta 5 niveles de tu cadena de referidos, con reducción geométrica: cada nivel gana la mitad que el anterior. Los referidos de tus referidos directos te dan ~{{skillBonusPct}}, los de estos ~{{level3Pct}}, y así sucesivamente. Pago total máximo entre todos los beneficiarios: ~{{totalPct}} de cada pago.",
+    p4: "Con total transparencia: los bonos de la cadena se hacen pequeños muy rápido. Los ingresos de verdad están en el {{directPct}} directo más el {{skillBonusPct}} de las habilidades. No montes tu estrategia sobre la profundidad multinivel. Móntala sobre buenos referidos directos y habilidades que se puedan publicar.",
   },
   audience: {
     title: "Quién se convierte en esta plataforma",

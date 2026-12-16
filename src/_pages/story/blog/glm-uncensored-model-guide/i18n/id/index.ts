@@ -61,8 +61,8 @@ export const translations: typeof enTranslations = {
     context: {
       label: "Konteks",
       flash:
-        "1M token. Z.ai mencantumkan output maksimal 128K untuk model dasarnya.",
-      full: "1M token. Z.ai mencantumkan output maksimal 128K untuk model dasarnya.",
+        "{{flashContext}} token. Z.ai mencantumkan output maksimal 128K untuk model dasarnya.",
+      full: "{{fullContext}} token. Z.ai mencantumkan output maksimal 128K untuk model dasarnya.",
     },
     images: {
       label: "Gambar",
@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
     fullTask:
       'Contoh input: tiga kontrak pemasok yang ditempel, total sekitar 150 halaman, dengan instruksi "Sebutkan setiap klausul yang saling bertentangan antar kontrak ini, lengkap dengan nomor pasalnya."',
     fullWhy:
-      "Murni teks, panjang, dan menuntut ketelitian: inilah alasan memakai model penuh. Keduanya membaca 1M token, tetapi model yang lebih besar yang layak dipercaya untuk analisis panjang dan cermat.",
+      "Murni teks, panjang, dan menuntut ketelitian: inilah alasan memakai model penuh. Model ini membaca {{fullContext}} token, tetapi model yang lebih besar yang layak dipercaya untuk analisis panjang dan cermat.",
     chatLink: "Chat dengan {{model}}",
     apiTitle: "Jalankan keduanya lewat API",
     apiIntro:
@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
     nano: "NanoGPT menyebut listing Flash-nya sebagai fine-tune tanpa sensor dan menyebut GLM 5.3 Uncensored versi penuhnya eksperimental, dengan kemungkinan perilaku aneh atau kualitas yang tidak konsisten.",
     ours: "{{appName}} bisa menyajikan satu ID model lewat lebih dari satu host. Katalog kami melabeli kedua ID sebagai abliterated.",
     callout:
-      "Panjang jawaban maksimal tergantung host yang melayani request. Context window tetap 1M token.",
+      "Panjang jawaban maksimal tergantung host yang melayani request. Context window tetap {{fullContext}} token.",
     explainerLink: "Model abliterated vs tanpa sensor, dijelaskan",
   },
   compare: {

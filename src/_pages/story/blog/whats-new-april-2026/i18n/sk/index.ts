@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
 
   skillEconomy: {
     title: "Vytvor zručnosť. Zdieľaj odkaz. Zarábaj každý mesiac.",
-    p1: "Zručnosti sa dajú zdieľať. Odkaz obsahuje tvoj kód odporúčania. Keď sa cezň niekto zaregistruje, získaš 10 % z platieb každý mesiac, kým si predplatné platí.",
+    p1: "Zručnosti sa dajú zdieľať. Odkaz obsahuje tvoj kód odporúčania. Keď sa cezň niekto zaregistruje, získaš {{directPct}} z platieb každý mesiac, kým si predplatné platí.",
     p2: "„Táto AI s tebou preberie prípad ako skúsený lekár“ dá lepší dôvod na kliknutie ako „Tu je platforma AI“. Zručnosť je konkrétna, užitočná a osobná. Preto ju ľudia zdieľajú.",
     examplesLabel: "Zručnosti, ktoré môžu prinášať zárobok",
     example1Title: "Spoločník pri štúdiu medicíny",

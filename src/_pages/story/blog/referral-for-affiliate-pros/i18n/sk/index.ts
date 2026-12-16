@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Čím sa líšia provízie z predplatného AI?",
     description:
-      "Pre skúsených affiliate partnerov: ako sa opakované 10 % odmeny z predplatného AI líšia od jednorazových partnerských programov.",
+      "Pre skúsených affiliate partnerov: ako sa opakované {{directPct}} odmeny z predplatného AI líšia od jednorazových partnerských programov.",
     category: "Partnerský program",
     imageAlt: "Graf rastu opakovaného príjmu v čase",
     keywords:
@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   },
   recurringMath: {
     title: "Ako sa počíta opakovaný príjem",
-    p1: "Väčšina partnerských programov platí jednorazovo. Pri predaji dostaneš podiel z nákupu, pri skúšobnej verzii pevnú odmenu za prechod na platenú. {{appName}} vypláca 10 % z každej platby za predplatné každý mesiac, kým odporúčaný používateľ platí. Výpočet preto vyzerá inak.",
+    p1: "Väčšina partnerských programov platí jednorazovo. Pri predaji dostaneš podiel z nákupu, pri skúšobnej verzii pevnú odmenu za prechod na platenú. {{appName}} vypláca {{directPct}} z každej platby za predplatné každý mesiac, kým odporúčaný používateľ platí. Výpočet preto vyzerá inak.",
     p2: "Základom je Starter za {{planPrice}} mesačne. Pri sadzbe {{directPct}} dostaneš {{planEarn}} mesačne za odporúčanie. Ďalšie nákupy túto sumu zvyšujú.",
     powerUserTitle: "Vyššia spotreba, vyššia provízia",
     powerUserBody:
@@ -46,10 +46,10 @@ export const translations: typeof enTranslations = {
   },
   structure: {
     title: "Úplný prehľad provízií",
-    p1: "Priame odporúčanie: 10 % z každej platby ľudí, ktorých odporučíš priamo. Provízia trvá po celý čas, kým platia.",
-    p2: "Bonus za zručnosť: Ak sa niekto zaregistruje cez odkaz iného člena na tvoju zverejnenú zručnosť, ako autor dostávaš 5 % z platieb navyše k 10 %, ktoré získa člen. Zručnosti sú zdieľateľné nastavenia AI a vytvoriť ich môže každý. Ak používateľ nájde tvoju zručnosť v katalógu a zdieľa ju, provízia sa ti pripíše automaticky. Platforma pozná autora, takže zdieľania nemusíš evidovať ručne.",
-    p3: "Reťazec odporúčaní: Ďalších 10 % sa delí až medzi 5 úrovní. Každá ďalšia úroveň dostáva polovicu predchádzajúcej. Odporúčania tvojich priamych členov ti prinášajú približne 5 %, nasledujúce približne 2,5 % a tak ďalej. Najvyššia celková výplata všetkým príjemcom je približne 20 % z jednej platby.",
-    p4: "Provízie z ďalších úrovní rýchlo klesajú. Najviac prináša 10 % za priame odporúčanie a 5 % za zručnosť. Stav na kvalitných priamych odporúčaniach a užitočných zručnostiach.",
+    p1: "Priame odporúčanie: {{directPct}} z každej platby ľudí, ktorých odporučíš priamo. Provízia trvá po celý čas, kým platia.",
+    p2: "Bonus za zručnosť: Ak sa niekto zaregistruje cez odkaz iného člena na tvoju zverejnenú zručnosť, ako autor dostávaš {{skillBonusPct}} z platieb navyše k {{directPct}}, ktoré získa člen. Zručnosti sú zdieľateľné nastavenia AI a vytvoriť ich môže každý. Ak používateľ nájde tvoju zručnosť v katalógu a zdieľa ju, provízia sa ti pripíše automaticky. Platforma pozná autora, takže zdieľania nemusíš evidovať ručne.",
+    p3: "Reťazec odporúčaní: Ďalších {{uplinePct}} sa delí až medzi 5 úrovní. Každá ďalšia úroveň dostáva polovicu predchádzajúcej. Odporúčania tvojich priamych členov ti prinášajú približne {{skillBonusPct}}, nasledujúce približne {{level3Pct}} a tak ďalej. Najvyššia celková výplata všetkým príjemcom je približne {{totalPct}} z jednej platby.",
+    p4: "Provízie z ďalších úrovní rýchlo klesajú. Najviac prináša {{directPct}} za priame odporúčanie a {{skillBonusPct}} za zručnosť. Stav na kvalitných priamych odporúčaniach a užitočných zručnostiach.",
   },
   audience: {
     title: "Komu sa platforma hodí",

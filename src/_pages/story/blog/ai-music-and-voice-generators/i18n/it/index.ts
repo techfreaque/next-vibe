@@ -112,7 +112,7 @@ export const translations: typeof enTranslations = {
       },
       multilingual: {
         title: "Tante lingue, una sola voce",
-        body: "Le voci Gemini parlano oltre 100 lingue e seguono le indicazioni di interpretazione: più lenta, sussurrata, entusiasta.",
+        body: "Le voci Gemini parlano {{geminiLanguageCount}} lingue e seguono le indicazioni di interpretazione: più lenta, sussurrata, entusiasta.",
       },
       expressive: {
         title: "Personaggi e narrazione",
@@ -124,7 +124,7 @@ export const translations: typeof enTranslations = {
       },
     },
     languages:
-      "Tutte le voci qui sono ottimizzate per l'inglese. Le voci Gemini gestiscono oltre 100 lingue. Le altre possono leggere altre lingue, spesso con un accento. Prova una frase prima di generare un copione intero.",
+      "Tutte le voci qui sono ottimizzate per l'inglese. Le voci Gemini gestiscono {{geminiLanguageCount}} lingue. Le altre possono leggere altre lingue, spesso con un accento. Prova una frase prima di generare un copione intero.",
     toolLink: "Apri la sintesi vocale",
   },
   stt: {
@@ -141,7 +141,7 @@ export const translations: typeof enTranslations = {
     picks: {
       cheapest: {
         title: "Il più economico: ore di audio per pochi centesimi",
-        body: "Whisper open-weight, 99 lingue. A questa tariffa un abbonamento copre circa {{subSttHours}} ore di audio.",
+        body: "Whisper open-weight, {{whisperLanguageCount}} lingue. A questa tariffa un abbonamento copre circa {{subSttHours}} ore di audio.",
       },
       accuracy: {
         title: "Prima di tutto la precisione",
@@ -149,7 +149,7 @@ export const translations: typeof enTranslations = {
       },
       languages: {
         title: "Tante lingue",
-        body: "Whisper copre 99 lingue, Nemotron 40 varianti locali. Voxtral è il modello di trascrizione di Mistral, pensato per registrazioni fino a 10 minuti.",
+        body: "Whisper copre {{whisperLanguageCount}} lingue, Nemotron {{nemotronLocaleCount}} varianti locali. Voxtral è il modello di trascrizione di Mistral.",
       },
       fast: {
         title: "Veloce e resistente al rumore",

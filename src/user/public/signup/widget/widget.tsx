@@ -73,6 +73,7 @@ import {
   FREE_CREDIT_ALLOWANCE,
   FREE_CREDIT_MAX_TOTAL,
 } from "@/products/constants";
+import { getReferralRateParams } from "@/referral/config";
 import {
   authPageHref,
   CALLBACK_URL_PARAM,
@@ -348,7 +349,9 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
                   </Label>
                 </Div>
                 <P className="m-0 text-sm text-muted-foreground">
-                  {t("fields.supportedSkillId.selectorDescription")}
+                  {t("fields.supportedSkillId.selectorDescription", {
+                    skillBonus: getReferralRateParams(locale).skillBonusPct,
+                  })}
                 </P>
                 <RadioGroup
                   className="flex flex-col gap-2"

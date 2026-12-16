@@ -113,7 +113,7 @@ export const translations: typeof enTranslations = {
       },
       multilingual: {
         title: "Banyak bahasa, satu suara",
-        body: "Suara Gemini menguasai 100+ bahasa dan mengikuti arahan penyampaian: lebih pelan, berbisik, antusias.",
+        body: "Suara Gemini menguasai {{geminiLanguageCount}} bahasa dan mengikuti arahan penyampaian: lebih pelan, berbisik, antusias.",
       },
       expressive: {
         title: "Tokoh dan narasi",
@@ -125,7 +125,7 @@ export const translations: typeof enTranslations = {
       },
     },
     languages:
-      "Setiap suara di sini disetel untuk bahasa Inggris. Suara Gemini menangani 100+ bahasa. Sisanya bisa membaca bahasa lain, sering dengan aksen. Uji satu kalimat sebelum merender seluruh naskah.",
+      "Setiap suara di sini disetel untuk bahasa Inggris. Suara Gemini menangani {{geminiLanguageCount}} bahasa. Sisanya bisa membaca bahasa lain, sering dengan aksen. Uji satu kalimat sebelum merender seluruh naskah.",
     toolLink: "Buka text to speech",
   },
   stt: {
@@ -142,7 +142,7 @@ export const translations: typeof enTranslations = {
     picks: {
       cheapest: {
         title: "Termurah: berjam-jam audio dengan biaya receh",
-        body: "Whisper open-weight, 99 bahasa. Satu langganan cukup untuk sekitar {{subSttHours}} jam audio dengan tarif ini.",
+        body: "Whisper open-weight, {{whisperLanguageCount}} bahasa. Satu langganan cukup untuk sekitar {{subSttHours}} jam audio dengan tarif ini.",
       },
       accuracy: {
         title: "Akurasi nomor satu",
@@ -150,7 +150,7 @@ export const translations: typeof enTranslations = {
       },
       languages: {
         title: "Banyak bahasa",
-        body: "Whisper mencakup 99 bahasa, Nemotron 40 lokal. Voxtral adalah model transkripsi Mistral, dibuat untuk rekaman hingga 10 menit.",
+        body: "Whisper mencakup {{whisperLanguageCount}} bahasa, Nemotron {{nemotronLocaleCount}} lokal. Voxtral adalah model transkripsi dari Mistral.",
       },
       fast: {
         title: "Cepat dan tahan bising",

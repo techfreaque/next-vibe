@@ -110,7 +110,7 @@ export const translations = {
       },
       multilingual: {
         title: "Many languages, one voice",
-        body: "Gemini voices speak 100+ languages and follow delivery instructions: slower, whispered, excited.",
+        body: "Gemini voices speak {{geminiLanguageCount}} languages and follow delivery instructions: slower, whispered, excited.",
       },
       expressive: {
         title: "Characters and storytelling",
@@ -122,7 +122,7 @@ export const translations = {
       },
     },
     languages:
-      "Every voice here is tuned for English. Gemini voices handle 100+ languages. The rest can read other languages, often with an accent. Test one sentence before you render a whole script.",
+      "Every voice here is tuned for English. Gemini voices handle {{geminiLanguageCount}} languages. The rest can read other languages, often with an accent. Test one sentence before you render a whole script.",
     toolLink: "Open text to speech",
   },
   stt: {
@@ -139,7 +139,7 @@ export const translations = {
     picks: {
       cheapest: {
         title: "Cheapest: hours of audio for cents",
-        body: "Open-weight Whisper, 99 languages. One subscription covers about {{subSttHours}} hours of audio at this rate.",
+        body: "Open-weight Whisper, {{whisperLanguageCount}} languages. One subscription covers about {{subSttHours}} hours of audio at this rate.",
       },
       accuracy: {
         title: "Accuracy first",
@@ -147,7 +147,7 @@ export const translations = {
       },
       languages: {
         title: "Many languages",
-        body: "Whisper covers 99 languages, Nemotron 40 locales. Voxtral is Mistral's transcription model, built for recordings up to 10 minutes.",
+        body: "Whisper covers {{whisperLanguageCount}} languages, Nemotron {{nemotronLocaleCount}} locales. Voxtral is Mistral's transcription model.",
       },
       fast: {
         title: "Fast and noise-robust",

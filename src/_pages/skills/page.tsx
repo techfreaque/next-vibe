@@ -32,6 +32,7 @@ import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { configScopedTranslation } from "@/env/i18n";
+import { getReferralRateParams } from "@/referral/config";
 
 import {
   buildBreadcrumbList,
@@ -52,7 +53,10 @@ export async function generateMetadata({
   params,
 }: SkillsPageProps): Promise<Metadata> {
   const { locale } = await params;
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t: translate } = scopedTranslation.scopedT(locale);
+  const rates = getReferralRateParams(locale);
+  const t: typeof translate = (key, values) =>
+    translate(key, { ...rates, ...values });
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   return metadataGenerator(locale, {
@@ -162,7 +166,10 @@ function toListItem({ id, name }: SkillDirectoryEntry): {
 
 export function TanstackPage(data: SkillsPageData): JSX.Element {
   const { locale } = data;
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t: translate } = scopedTranslation.scopedT(locale);
+  const rates = getReferralRateParams(locale);
+  const t: typeof translate = (key, values) =>
+    translate(key, { ...rates, ...values });
   const crumbs = [{ name: t("breadcrumb"), path: "/skills" }];
 
   // Every skill the page lists (built-in by category, then published

@@ -19,7 +19,7 @@ export const translations = {
   },
   recurringMath: {
     title: "The recurring revenue math",
-    p1: "Most affiliate programs pay you once. E-commerce: one cut per sale. Software trial: flat fee on upgrade. {{appName}} pays 10% of every subscription payment, every month, forever. That changes the math significantly.",
+    p1: "Most affiliate programs pay you once. E-commerce: one cut per sale. Software trial: flat fee on upgrade. {{appName}} pays {{directPct}} of every subscription payment, every month, forever. That changes the math significantly.",
     p2: "The baseline is the {{planPrice}}/month Starter plan. At {{directPct}}, that's {{planEarn}}/month per referral. But here's what moves the number:",
     powerUserTitle: "The power-user multiplier",
     powerUserBody:
@@ -45,10 +45,10 @@ export const translations = {
   },
   structure: {
     title: "The full commission structure",
-    p1: "Direct referral: 10% of every payment from people you refer directly. This is yours always, for life, regardless of anything else.",
-    p2: "Skill bonus: if someone signs up through another member's link to a skill you published, you earn 5% on their payments, on top of the 10% that member earns. Skills are shareable AI presets anyone can create and publish. Critical detail for affiliate pros: you earn the 5% as the skill author even when someone else shares your skill link. A user discovers your skill in the directory and shares it. You still get credited. Skill authorship is tracked by the platform, not by who distributed the link. This creates passive attribution you don't have to actively manage.",
-    p3: "Multi-level chain: an additional 10% pool is distributed across up to 5 levels of your referral chain, with geometric decay, each level earns half of the one above it. Your direct referrals' referrals earn you ~5%, their referrals ~2.5%, and so on. Maximum total payout across all earners: ~20% of any single payment.",
-    p4: "Honest disclosure: the chain bonuses get small fast. The 10% direct + 5% skill is where the real income is. Don't build a strategy around multi-level depth. Build it around quality direct referrals and publishable skills.",
+    p1: "Direct referral: {{directPct}} of every payment from people you refer directly. This is yours always, for life, regardless of anything else.",
+    p2: "Skill bonus: if someone signs up through another member's link to a skill you published, you earn {{skillBonusPct}} on their payments, on top of the {{directPct}} that member earns. Skills are shareable AI presets anyone can create and publish. Critical detail for affiliate pros: you earn the {{skillBonusPct}} as the skill author even when someone else shares your skill link. A user discovers your skill in the directory and shares it. You still get credited. Skill authorship is tracked by the platform, not by who distributed the link. This creates passive attribution you don't have to actively manage.",
+    p3: "Multi-level chain: an additional {{uplinePct}} pool is distributed across up to 5 levels of your referral chain, with geometric decay, each level earns half of the one above it. Your direct referrals' referrals earn you ~{{skillBonusPct}}, their referrals ~{{level3Pct}}, and so on. Maximum total payout across all earners: ~{{totalPct}} of any single payment.",
+    p4: "Honest disclosure: the chain bonuses get small fast. The {{directPct}} direct + {{skillBonusPct}} skill is where the real income is. Don't build a strategy around multi-level depth. Build it around quality direct referrals and publishable skills.",
   },
   audience: {
     title: "Who converts for this platform",

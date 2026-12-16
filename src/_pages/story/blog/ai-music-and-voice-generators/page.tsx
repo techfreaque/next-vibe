@@ -29,11 +29,16 @@ import {
 import { ContentLevel, ModelSelectionType } from "next-vibe/agent/skills/enum";
 import { DEFAULT_STT_MODEL_ID } from "next-vibe/agent/speech-to-text/constants";
 import {
+  NEMOTRON_MULTILINGUAL_ASR_LOCALE_COUNT,
   sttModelDefinitions,
   SttModelId,
   sttModelOptions,
+  WHISPER_LARGE_V3_LANGUAGE_COUNT,
 } from "next-vibe/agent/speech-to-text/models";
-import { DEFAULT_TTS_VOICE_ID } from "next-vibe/agent/text-to-speech/constants";
+import {
+  DEFAULT_TTS_VOICE_ID,
+  GEMINI_FLASH_LITE_TTS_LANGUAGE_COUNT,
+} from "next-vibe/agent/text-to-speech/constants";
 import {
   getTtsModelById,
   ttsModelDefinitions,
@@ -661,6 +666,9 @@ export function TanstackPage({
     modelCount: music.length + voices.length + stt.length,
     labCount,
     uncensoredVoiceCount,
+    geminiLanguageCount: num(GEMINI_FLASH_LITE_TTS_LANGUAGE_COUNT),
+    whisperLanguageCount: num(WHISPER_LARGE_V3_LANGUAGE_COUNT),
+    nemotronLocaleCount: num(NEMOTRON_MULTILINGUAL_ASR_LOCALE_COUNT),
     markup: formatModelMarkupRange(locale),
     creditValue: formatCreditUnitPrice(locale),
     defaultMusic: defaultMusicName,

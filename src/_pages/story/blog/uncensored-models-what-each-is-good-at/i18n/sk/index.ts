@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
       intro:
         "Postavy zostávajú vo svojej role a scény sa odvíjajú podľa deja. UncensoredLM vyniká pri temných a tabuizovaných príbehoch. Iné modely majú výhodu pri dlhých kampaniach, pri práci s obrázkami alebo cenou.",
       topPickReason:
-        "Píše temné a tabuizované príbehy a hrá postavy priamo. Scény nezmierňuje a postavy nevypadávajú z roly kvôli poučovaniu. Tréningové materiály mimo hlavného prúdu mu umožňujú držať sa aj temnejšieho deja. Kontext má 32K, takže pri veľmi dlhých kampaniach môže zabudnúť na úvodné scény.",
+        "Píše temné a tabuizované príbehy a hrá postavy priamo. Scény nezmierňuje a postavy nevypadávajú z roly kvôli poučovaniu. Tréningové materiály mimo hlavného prúdu mu umožňujú držať sa aj temnejšieho deja. Kontext má {{context}}, takže pri veľmi dlhých kampaniach môže zabudnúť na úvodné scény.",
     },
     viewpoint: {
       title: "Politika, sporné témy a iné pohľady",
@@ -75,74 +75,75 @@ export const translations: typeof enTranslations = {
     uncensoredLm: {
       maker: "Uncensored.ai",
       basis:
-        "Model od uncensored.ai trénovaný na knihách a dokumentoch zakázaných v hlavnom prúde internetu. Kontext 32K, spracúva iba text.",
+        "Model od uncensored.ai trénovaný na knihách a dokumentoch zakázaných v hlavnom prúde internetu. Kontext {{context}}, spracúva iba text.",
       good: "Temné a tabuizované hranie rolí aj próza. Rozoberá politické a kontroverzné otázky z pohľadu, ktorý mu zadáš. Drží sa aj názorov mimo hlavného prúdu bez moralizovania. Dokáže volať nástroje.",
-      weak: "Slabší pri veľmi dlhých kampaniach (kontext 32K), programovaní a práci s obrázkami. Je experimentálny a sporné tvrdenia podáva rovnako isto ako ustálené fakty. Jeho tvrdenia si overuj.",
+      weak: "Slabší pri veľmi dlhých kampaniach (kontext {{context}}), programovaní a práci s obrázkami. Je experimentálny a sporné tvrdenia podáva rovnako isto ako ustálené fakty. Jeho tvrdenia si overuj.",
     },
     freedomgpt: {
       maker: "Age of AI",
-      basis: "Vychádza z modelov s otvorenými váhami. Kontext 32K.",
+      basis: "Vychádza z modelov s otvorenými váhami. Kontext {{context}}.",
       good: "Rýchle, priame odpovede bez poučovania. Četbot, ktorý otvoril kategóriu modelov zameraných na slobodný prejav, je doladený na priamu komunikáciu.",
       weak: "Ide menej do hĺbky pri práci s nástrojmi, programovaní aj dlhšej argumentácii. UncensoredLM okrem potlačeného odmietania prináša aj odlišný svetonázor.",
     },
     arya: {
       maker: "Gab",
-      basis: "Základný model tvorca nezverejnil. Kontext 131K.",
+      basis: "Základný model tvorca nezverejnil. Kontext {{context}}.",
       good: "Asistent, ktorý sa podľa svojho tvorcu prikláňa k pravici. Vyber si ho, ak chceš práve takýto pohľad. Má dlhý kontext a dokáže volať nástroje.",
       weak: "Zámerne argumentuje z jednej strany. Tvorca nezverejnil základný model ani tréningové dáta, preto podrobnosti zostávajú neoverené. Na programovanie sa veľmi nehodí.",
     },
     venice: {
       maker: "Venice.ai",
       basis:
-        "Dolphin Mistral 24B vo verzii od Venice. Kontext 128K, spracúva obrázky.",
-      good: "Lacný univerzálny model bez cenzúry s jednou z najnižších mier odmietania. Hodí sa na prózu aj otvorený rozhovor, spracúva obrázky a má kontext 128K.",
+        "Dolphin Mistral 24B vo verzii od Venice. Kontext {{context}}, spracúva obrázky.",
+      good: "Lacný univerzálny model bez cenzúry s jednou z najnižších mier odmietania. Hodí sa na prózu aj otvorený rozhovor, spracúva obrázky a má kontext {{context}}.",
       weak: "Doladená verzia modelu Mistral si stále nesie jeho pohľad, čo vidno pri politike aj v temných scénach. Slabšie zvláda kód a náročnú analýzu. Volanie nástrojov rieši pomocou textového zadania.",
     },
     veniceRoleplay: {
       maker: "Venice.ai",
       basis:
-        "Model 24B doladený na hranie rolí. Kontext 128K, spracúva obrázky.",
-      good: "Kontext 128K udrží aj úvodné scény dlhej kampane. Model sa drží spôsobu vyjadrovania postavy a spracúva obrázky postáv aj predlohy scén.",
+        "Model 24B doladený na hranie rolí. Kontext {{context}}, spracúva obrázky.",
+      good: "Kontext {{context}} udrží aj úvodné scény dlhej kampane. Model sa drží spôsobu vyjadrovania postavy a spracúva obrázky postáv aj predlohy scén.",
       weak: "Úprava potláča odmietanie, pôvodný tréning však môže najtemnejšie scény zjemňovať. Model je doladený na rozprávanie príbehov a pri analytických úlohách je slabší.",
     },
     deepseekFlash: {
       maker: "DeepSeek cez Venice",
       basis:
-        "DeepSeek V4.1 Flash s potlačeným odmietaním. Kontext 1M, spracúva obrázky.",
+        "DeepSeek V4.1 Flash s potlačeným odmietaním. Kontext {{context}}, spracúva obrázky.",
       good: "Rozsiahly kontext za nízku cenu sa hodí na veľké príbehové svety. Spracúva obrázky, volá nástroje a podľa potreby napíše aj kód.",
       weak: "Pôvodný pohľad modelu DeepSeek zostáva aj po potlačení odmietania. Pri politike a najtemnejších scénach odpovedá opatrnejšie. Hodí sa na rôzne úlohy, na rozprávanie príbehov sa však nešpecializuje.",
     },
     gemma: {
       maker: "Google cez Venice",
       basis:
-        "Gemma 4 26B MoE s odstráneným filtrom. Kontext 256K, spracúva obrázky.",
+        "Gemma 4 26B MoE s odstráneným filtrom. Kontext {{context}}, spracúva obrázky.",
       good: "Rýchly, lacný a multimodálny. Na model bez cenzúry v tejto cenovej kategórii má dlhý kontext.",
       weak: "Je silnejší v rýchlych odpovediach než v dôkladnom uvažovaní. Pri citlivých témach sa stále prejavuje tréning od Googlu.",
     },
     qwen: {
       maker: "Alibaba cez Venice",
       basis:
-        "Qwen 3.6 Plus s potlačeným odmietaním. Kontext 256K, spracúva obrázky.",
+        "Qwen 3.6 Plus s potlačeným odmietaním. Kontext {{context}}, spracúva obrázky.",
       good: "Najsilnejší model na programovanie a analýzu v ponuke bez cenzúry. Dobre uvažuje, spracúva obrázky a udrží dlhý kontext.",
       weak: "Správa stojí viac než pri modeloch Flash. Pri politike sa aj po potlačení odmietania prejavuje pôvodný tréning od Alibaby.",
     },
     mimo: {
       maker: "Xiaomi cez NanoGPT",
       basis:
-        "MiMo V2.6 Flash s odstráneným smerom odmietania. Kontext 1M, spracúva obrázky.",
+        "MiMo V2.6 Flash s odstráneným smerom odmietania. Kontext {{context}}, spracúva obrázky.",
       good: "Rýchly, lacný a multimodálny. Vie volať nástroje a udrží veľmi dlhý kontext. Hodí sa na veľký objem práce bez cenzúry.",
       weak: "Uprednostňuje rýchlosť pred hĺbkou. Na najnáročnejšie uvažovanie sa hodia výkonnejšie modely.",
     },
     glm53: {
       maker: "Z.AI cez NanoGPT",
-      basis: "Plná verzia GLM 5.3 na uvažovanie bez cenzúry. Kontext 1M.",
+      basis:
+        "Plná verzia GLM 5.3 na uvažovanie bez cenzúry. Kontext {{context}}.",
       good: "Špičkové schopnosti pri programovaní, písaní a volaní nástrojov bez cenzúry, za zlomok ceny špičkového abliterovaného modelu.",
       weak: "Veľký model odpovedá pomalšie a stále je označený ako experimentálny. Otázky už neodmieta, pri politike však môže odpovedať rovnako opatrne ako základný GLM.",
     },
     glm53Flash: {
       maker: "Z.AI cez NanoGPT",
-      basis: "320B MoE bez cenzúry. Kontext 1M, spracúva obrázky.",
-      good: "Rýchly, lacný a multimodálny model s kontextom 1M. Hodí sa na každodennú prácu bez cenzúry.",
+      basis: "320B MoE bez cenzúry. Kontext {{context}}, spracúva obrázky.",
+      good: "Rýchly, lacný a multimodálny model s kontextom {{context}}. Hodí sa na každodennú prácu bez cenzúry.",
       weak: "Na najnáročnejšie uvažovanie zvoľ plnú verziu GLM 5.3.",
     },
   },
@@ -156,7 +157,7 @@ export const translations: typeof enTranslations = {
   },
   howToPick: {
     title: "Ako si vybrať v praxi",
-    p1: "Vychádzaj z úlohy. Na politiku, sporné otázky, pohľad mimo hlavného prúdu a temnú či tabuizovanú prózu skús UncensoredLM. Pri kampaniach, ktorým kontext 32K nestačí, alebo pri scénach s obrázkami zvoľ Venice Role Play. Lacný univerzálny model je Venice Uncensored. Na programovanie alebo analýzu bez odmietania skús Qwen 3.6 Plus Uncensored alebo plný GLM 5.3 Uncensored. Ak potrebuješ veľa lacných multimodálnych odpovedí, vyber GLM 5.3 Flash, Gemma 4 alebo MiMo.",
+    p1: "Vychádzaj z úlohy. Na politiku, sporné otázky, pohľad mimo hlavného prúdu a temnú či tabuizovanú prózu skús UncensoredLM. Pri kampaniach, ktorým kontext {{ownContext}} nestačí, alebo pri scénach s obrázkami zvoľ Venice Role Play. Lacný univerzálny model je Venice Uncensored. Na programovanie alebo analýzu bez odmietania skús Qwen 3.6 Plus Uncensored alebo plný GLM 5.3 Uncensored. Ak potrebuješ veľa lacných multimodálnych odpovedí, vyber GLM 5.3 Flash, Gemma 4 alebo MiMo.",
     p2: "Ak chceš pravicový pohľad, vyber Gab Arya. Tak ho opisuje aj jeho tvorca. Na priame odpovede bez okolkov je tu FreedomGPT Liberty. Ak váhaš, porovnaj dva modely na rovnakom vlastnom zadaní.",
     compareLink: "Porovnať {{a}} a {{b}}",
   },

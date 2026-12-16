@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
 
   skillEconomy: {
     title: "Buat skill. Bagikan link-nya. Dapat penghasilan tiap bulan.",
-    p1: "Skill bisa dibagikan. Saat Anda membagikannya, link-nya membawa kode referal Anda. Siapa pun yang mendaftar lewat link itu memberi Anda 10% berulang: setiap bulan, selama mereka berlangganan.",
+    p1: "Skill bisa dibagikan. Saat Anda membagikannya, link-nya membawa kode referal Anda. Siapa pun yang mendaftar lewat link itu memberi Anda {{directPct}} berulang: setiap bulan, selama mereka berlangganan.",
     p2: '"Ini AI yang bicara seperti dokter senior" jauh lebih menarik untuk dibagikan daripada "ini platform AI". Skill itu spesifik, berguna, dan personal. Karena itulah orang membagikannya.',
     examplesLabel: "Skill yang bisa menghasilkan uang sungguhan",
     example1Title: "Teman belajar kedokteran",

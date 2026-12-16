@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
     title: "Vá além",
     build: {
       title: "Crie sua própria skill",
-      body: "Escreva as instruções uma vez, escolha um modelo e ferramentas, publique. Compartilhe seu link e ganhe 10% de cada pagamento de quem criar conta por ele.",
+      body: "Escreva as instruções uma vez, escolha um modelo e ferramentas, publique. Compartilhe seu link e ganhe {{directPct}} de cada pagamento de quem criar conta por ele.",
     },
     models: {
       title: "Compare os modelos",
@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
     },
     build: {
       q: "Posso criar e compartilhar minha própria skill?",
-      a: "Sim. Crie uma por esta página ou peça para a Thea em qualquer chat. Publique, compartilhe o link e ganhe 10% de cada pagamento de quem criar conta por ele.",
+      a: "Sim. Crie uma por esta página ou peça para a Thea em qualquer chat. Publique, compartilhe o link e ganhe {{directPct}} de cada pagamento de quem criar conta por ele.",
     },
   },
 };

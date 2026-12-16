@@ -106,7 +106,7 @@ export const translations = {
 
   skillEconomy: {
     title: "Build a skill. Share the link. Earn every month.",
-    p1: "Skills are shareable. When you share one, the link carries your referral code. Anyone who signs up through it pays you 10% recurring: every month, for as long as they subscribe.",
+    p1: "Skills are shareable. When you share one, the link carries your referral code. Anyone who signs up through it pays you {{directPct}} recurring: every month, for as long as they subscribe.",
     p2: '"Here\'s an AI that talks to you like a senior doctor" is a much better reason to share a link than "here\'s an AI platform." The skill is specific, useful, and personal. That\'s why people share it.',
     examplesLabel: "Skills that could make someone real money",
     example1Title: "The medical study companion",

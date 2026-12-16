@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
     title: "Weiter geht's",
     build: {
       title: "Eigenen Skill bauen",
-      body: "Anweisungen einmal schreiben, Modell und Tools wählen, veröffentlichen. Über deinen Link verdienst du 10 % an jeder Zahlung der Leute, die sich darüber registrieren.",
+      body: "Anweisungen einmal schreiben, Modell und Tools wählen, veröffentlichen. Über deinen Link verdienst du {{directPct}} an jeder Zahlung der Leute, die sich darüber registrieren.",
     },
     models: {
       title: "Modelle vergleichen",
@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
     },
     build: {
       q: "Kann ich eigene Skills bauen und teilen?",
-      a: "Ja. Leg einen auf dieser Seite an oder bitte Thea in einem beliebigen Chat darum. Veröffentlichen, Link teilen und 10 % an jeder Zahlung der Leute verdienen, die sich darüber registrieren.",
+      a: "Ja. Leg einen auf dieser Seite an oder bitte Thea in einem beliebigen Chat darum. Veröffentlichen, Link teilen und {{directPct}} an jeder Zahlung der Leute verdienen, die sich darüber registrieren.",
     },
   },
 };

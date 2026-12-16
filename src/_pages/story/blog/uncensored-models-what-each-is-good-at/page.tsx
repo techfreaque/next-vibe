@@ -17,6 +17,7 @@ import {
   getCurrentChatModelCountsByContentLevel,
   type ModelCountsByContentLevel,
 } from "next-vibe/agent/models/all-models";
+import { formatContextWindow } from "next-vibe/agent/models/context-window";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
@@ -231,6 +232,10 @@ function ModelCard({
   const { t } = scopedTranslation.scopedT(locale);
   const id = CARD_MODEL[cardKey];
   const name = modelName(id);
+  const context = formatContextWindow(
+    chatModelDefinitions[id].contextWindow,
+    locale,
+  );
   const linked = LINKED_CARDS.has(cardKey);
 
   return (
@@ -244,7 +249,7 @@ function ModelCard({
         </Span>
       </Div>
       <P className="mt-1 text-xs text-muted-foreground">
-        {t(`cards.${cardKey}.basis`)}
+        {t(`cards.${cardKey}.basis`, { context })}
       </P>
       <Div className="mt-4 flex flex-col gap-3">
         <Div className="grid grid-cols-[5.75rem_minmax(0,1fr)] gap-3">
@@ -252,7 +257,7 @@ function ModelCard({
             {t("cards.goodLabel")}
           </Span>
           <Span className="text-sm leading-relaxed text-foreground/90">
-            {t(`cards.${cardKey}.good`)}
+            {t(`cards.${cardKey}.good`, { context })}
           </Span>
         </Div>
         <Div className="grid grid-cols-[5.75rem_minmax(0,1fr)] gap-3">
@@ -260,7 +265,7 @@ function ModelCard({
             {t("cards.weakLabel")}
           </Span>
           <Span className="text-sm leading-relaxed text-muted-foreground">
-            {t(`cards.${cardKey}.weak`)}
+            {t(`cards.${cardKey}.weak`, { context })}
           </Span>
         </Div>
       </Div>
@@ -304,7 +309,12 @@ function TopPick({
         </Span>
       </Div>
       <P className="mt-3 text-sm leading-relaxed text-foreground/90 md:text-base">
-        {t(`groups.${pick.group}.topPickReason`)}
+        {t(`groups.${pick.group}.topPickReason`, {
+          context: formatContextWindow(
+            chatModelDefinitions[id].contextWindow,
+            locale,
+          ),
+        })}
       </P>
       <Div className="mt-3 flex flex-col gap-x-6 sm:flex-row sm:flex-wrap">
         <CardLink
@@ -339,6 +349,10 @@ export function TanstackPage({
     ...us,
     uncensoredCount: counts.uncensored,
     ownModel: modelName(CARD_MODEL.uncensoredLm),
+    ownContext: formatContextWindow(
+      chatModelDefinitions[CARD_MODEL.uncensoredLm].contextWindow,
+      locale,
+    ),
     reasoningModel: modelName(CARD_MODEL.glm53),
     coderModel: modelName(CARD_MODEL.qwen),
     flashModel: modelName(CARD_MODEL.glm53Flash),
@@ -434,7 +448,7 @@ export function TanstackPage({
         </ArticleSection>
 
         <ArticleSection title={t("howToPick.title")}>
-          <ArticleP>{t("howToPick.p1")}</ArticleP>
+          <ArticleP>{t("howToPick.p1", stats)}</ArticleP>
           <ArticleP>{t("howToPick.p2")}</ArticleP>
           <Div className="flex flex-col">
             {comparisons.map(([a, b]) => (

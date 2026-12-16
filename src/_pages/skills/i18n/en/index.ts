@@ -19,7 +19,7 @@ export const translations = {
     title: "Go further",
     build: {
       title: "Build your own skill",
-      body: "Write the instructions once, pick a model and tools, publish it. Share your link and earn 10% of every payment from people who sign up through it.",
+      body: "Write the instructions once, pick a model and tools, publish it. Share your link and earn {{directPct}} of every payment from people who sign up through it.",
     },
     models: {
       title: "Compare the models",
@@ -49,7 +49,7 @@ export const translations = {
     },
     build: {
       q: "Can I build and share my own skill?",
-      a: "Yes. Create one from this page or ask Thea in any chat. Publish it, share the link and earn 10% of every payment from people who sign up through it.",
+      a: "Yes. Create one from this page or ask Thea in any chat. Publish it, share the link and earn {{directPct}} of every payment from people who sign up through it.",
     },
   },
 };

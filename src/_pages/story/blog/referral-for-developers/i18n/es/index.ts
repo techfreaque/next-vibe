@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
     title:
       "Dónde recomiendan herramientas los desarrolladores sin darse cuenta",
     p1: "Ya creas contenido que lleva a la gente hacia herramientas. Un post sobre tu flujo de trabajo. Un README que menciona la IA que usaste. Un tutorial en YouTube. Una respuesta en Discord en la que recomiendas una plataforma. Todo eso tiene un potencial de referidos que la mayoría de los desarrolladores deja sin aprovechar.",
-    p2: "Allí donde mencionarías {{appName}} de todas formas, añade tu enlace de referido. Quien hace clic y se suscribe te deja un 10% de cada pago que haga: cada mes, para siempre. No cambias lo que dices. Solo añades el enlace.",
+    p2: "Allí donde mencionarías {{appName}} de todas formas, añade tu enlace de referido. Quien hace clic y se suscribe te deja un {{directPct}} de cada pago que haga: cada mes, para siempre. No cambias lo que dices. Solo añades el enlace.",
     examples: [
       'README de GitHub: "Lo hice con la API de {{appName}}. Pruébala: [tu enlace]"',
       'Pie de un post: "Herramientas que uso: ...{{appName}} para acceder a la IA [enlace de referido]"',
@@ -33,17 +33,18 @@ export const translations: typeof enTranslations = {
   },
   skillAngle: {
     title: "Publica una habilidad: gana cuando otros la comparten",
-    p1: "Cada habilidad que publicas tiene un enlace para compartir. Si la compartes tú, ganas el 10% directo de siempre. Cuando otro miembro la comparte con su propio enlace, sigues ganando un 5% de cada pago de esos usuarios, para siempre.",
-    p2: "Esto es lo que casi todo el mundo pasa por alto: ganas el 5% como creador de la habilidad aunque la comparta otra persona. Alguien encuentra tu habilidad en el directorio y le pasa el enlace a un amigo: el amigo se registra y tú recibes el 5% de sus pagos. Automáticamente. La plataforma registra quién creó la habilidad, no quién compartió el enlace. Tu habilidad trabaja para ti aunque no seas tú quien la promociona.",
-    p3: "Pon el enlace de tu habilidad en un README de GitHub. Publícalo en un Discord de desarrolladores. Cada persona que se registre con él te paga un 10%. Cada persona que otro lleve a tu habilidad te paga un 5%. La misma habilidad, dos vías de ingresos.",
+    p1: "Cada habilidad que publicas tiene un enlace para compartir. Si la compartes tú, ganas el {{directPct}} directo de siempre. Cuando otro miembro la comparte con su propio enlace, sigues ganando un {{skillBonusPct}} de cada pago de esos usuarios, para siempre.",
+    p2: "Esto es lo que casi todo el mundo pasa por alto: ganas el {{skillBonusPct}} como creador de la habilidad aunque la comparta otra persona. Alguien encuentra tu habilidad en el directorio y le pasa el enlace a un amigo: el amigo se registra y tú recibes el {{skillBonusPct}} de sus pagos. Automáticamente. La plataforma registra quién creó la habilidad, no quién compartió el enlace. Tu habilidad trabaja para ti aunque no seas tú quien la promociona.",
+    p3: "Pon el enlace de tu habilidad en un README de GitHub. Publícalo en un Discord de desarrolladores. Cada persona que se registre con él te paga un {{directPct}}. Cada persona que otro lleve a tu habilidad te paga un {{skillBonusPct}}. La misma habilidad, dos vías de ingresos.",
   },
   math: {
     title: "Las cuentas (con números reales)",
-    subtitle: "Tu enlace (10%) frente a tu habilidad compartida por otros (5%)",
+    subtitle:
+      "Tu enlace ({{directPct}}) frente a tu habilidad compartida por otros ({{skillBonusPct}})",
     tableHeaderProfile: "Perfil de usuario",
     tableHeaderSpend: "Gasto mensual",
-    tableHeaderDirect: "Solo directo (10%)",
-    tableHeaderSkill: "Otros comparten tu habilidad (5%)",
+    tableHeaderDirect: "Solo directo ({{directPct}})",
+    tableHeaderSkill: "Otros comparten tu habilidad ({{skillBonusPct}})",
     rows: [
       {
         profile: "Suscriptor Starter",
@@ -77,14 +78,15 @@ export const translations: typeof enTranslations = {
   chain: {
     title: "La cadena: qué pasa cuando tus referidos traen a otros",
     p1: "Cuando las personas que has traído traen a otras, también te llevas una parte de esos pagos. Este es el reparto exacto:",
-    level0: "Tú → referido directo: 10% de cada pago, para siempre",
+    level0: "Tú → referido directo: {{directPct}} de cada pago, para siempre",
     level1:
-      "Sus referidos (nivel 2): ~5% de cada pago (la mitad del fondo de niveles superiores, que suma un 10% en total)",
-    level2: "Nivel 3: ~2,5% de cada pago",
-    level3: "Nivel 4: ~1,25% de cada pago",
-    level4: "Nivel 5: ~0,625% de cada pago",
-    total: "Pago total máximo entre todos los beneficiarios: ~20% de cada pago",
-    p2: "Seamos sinceros: los bonos de la cadena se hacen pequeños muy rápido. Los ingresos de verdad están en el 10% directo más el 5% de las habilidades. Si construyes en público y tus referidos también son desarrolladores, la cadena suma, pero no busques profundidad. Busca buenos referidos directos.",
+      "Sus referidos (nivel 2): ~{{skillBonusPct}} de cada pago (la mitad del fondo de niveles superiores, que suma un {{directPct}} en total)",
+    level2: "Nivel 3: ~{{level3Pct}} de cada pago",
+    level3: "Nivel 4: ~{{level4Pct}} de cada pago",
+    level4: "Nivel 5: ~{{level5Pct}} de cada pago",
+    total:
+      "Pago total máximo entre todos los beneficiarios: ~{{totalPct}} de cada pago",
+    p2: "Seamos sinceros: los bonos de la cadena se hacen pequeños muy rápido. Los ingresos de verdad están en el {{directPct}} directo más el {{skillBonusPct}} de las habilidades. Si construyes en público y tus referidos también son desarrolladores, la cadena suma, pero no busques profundidad. Busca buenos referidos directos.",
   },
   crypto: {
     title: "Cobro en cripto: sin cuenta bancaria",

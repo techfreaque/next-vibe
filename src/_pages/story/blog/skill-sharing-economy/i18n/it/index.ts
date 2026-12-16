@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Crea una skill. Condividi il link. Guadagna ogni mese.",
     description:
-      "Le skill di {{appName}} sono configurazioni IA da creare una volta e condividere ovunque. Il tuo link rende il 10% di ogni pagamento, più il 5% via altri.",
+      "Le skill di {{appName}} sono configurazioni IA da creare una volta e condividere ovunque. Il tuo link rende il {{directPct}} di ogni pagamento, più il {{skillBonusPct}} via altri.",
     category: "Economia delle skill",
     imageAlt:
       "Una persona che crea skill IA e guadagna entrate ricorrenti condividendole",
@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     readTime: "7 min di lettura",
     title: "Crea una skill. Condividi il link. Guadagna ogni mese.",
     subtitle:
-      "Configura un'IA una volta sola. Condividila ovunque. Guadagna il 10% ricorrente su ogni pagamento che faranno le persone iscritte tramite il tuo link.",
+      "Configura un'IA una volta sola. Condividila ovunque. Guadagna il {{directPct}} ricorrente su ogni pagamento che faranno le persone iscritte tramite il tuo link.",
     quote:
       "«Ho creato una skill di ragionamento clinico per studenti di medicina. Dopo tre mesi mi paga l'abbonamento, e avanza pure qualcosa.»",
   },
@@ -44,8 +44,8 @@ export const translations: typeof enTranslations = {
       "Mostra ai visitatori la skill, come è configurata, cosa fa e che tipo di IA usa.",
     bullet2:
       "Ti inserisce nella catena dei referral: chiunque si iscriva da questo link viene attribuito a te",
-    p2: "In pratica: quando qualcuno si iscrive dal link della tua skill, sei il suo referrer diretto. Guadagni il 10% di ogni pagamento che farà, per sempre. E quando un altro membro condivide la tua skill con il proprio link, come creatore della skill guadagni comunque il 5%, su utenti che non hai mai nemmeno incontrato.",
-    p3: "Guadagni il 10% a ogni rinnovo dell’abbonamento, ricarica o acquisto. Ti basta condividere il link una volta.",
+    p2: "In pratica: quando qualcuno si iscrive dal link della tua skill, sei il suo referrer diretto. Guadagni il {{directPct}} di ogni pagamento che farà, per sempre. E quando un altro membro condivide la tua skill con il proprio link, come creatore della skill guadagni comunque il {{skillBonusPct}}, su utenti che non hai mai nemmeno incontrato.",
+    p3: "Guadagni il {{directPct}} a ogni rinnovo dell’abbonamento, ricarica o acquisto. Ti basta condividere il link una volta.",
     p4: "L'URL ha questa forma: {{appName}}/track?ref=YOUR_CODE&url=/en/skill/SKILL_ID",
   },
   examples: {
@@ -65,8 +65,8 @@ export const translations: typeof enTranslations = {
       "Conosce il tuo stack e fa rispettare le convenzioni del tuo team. Condivisa in community di sviluppatori piene di persone che spendono 100-200 $ al mese in IA. Iscritti di valore che restano.",
   },
   theMath: {
-    title: "I conti: 10% per utente al mese, per sempre",
-    p1: "Quando qualcuno si iscrive dal link della tua skill e si abbona, guadagni il 10% di ogni suo pagamento. Altri condividono la tua skill? Guadagni il 5% anche sui loro iscritti. Non solo il primo mese. Ogni mese, finché restano abbonati.",
+    title: "I conti: {{directPct}} per utente al mese, per sempre",
+    p1: "Quando qualcuno si iscrive dal link della tua skill e si abbona, guadagni il {{directPct}} di ogni suo pagamento. Altri condividono la tua skill? Guadagni il {{skillBonusPct}} anche sui loro iscritti. Non solo il primo mese. Ogni mese, finché restano abbonati.",
     tableHeaderProfile: "Profilo utente",
     tableHeaderSpend: "Spesa mensile",
     tableHeaderEarn: "Guadagni al mese (dal link della skill)",
@@ -83,16 +83,17 @@ export const translations: typeof enTranslations = {
     row4Spend: "{{powerSpend}}/mese",
     row4Earn: "{{powerEarn}}/mese",
     p2: "La skill è l'esca. Il link è l'entrata. Guadagni sia che qualcuno usi la tua skill ogni giorno sia che passi ad altro: l'attribuzione del referral resta tua comunque.",
-    p3: "Condividi una skill in cinque posti. Una parte clicca. Una parte si iscrive. Quegli iscritti ti pagano il 10% ogni mese. Il mese dopo condividi un'altra skill. I tuoi guadagni crescono senza che il lavoro cresca allo stesso ritmo.",
+    p3: "Condividi una skill in cinque posti. Una parte clicca. Una parte si iscrive. Quegli iscritti ti pagano il {{directPct}} ogni mese. Il mese dopo condividi un'altra skill. I tuoi guadagni crescono senza che il lavoro cresca allo stesso ritmo.",
   },
   chain: {
     title: "Guadagni anche quando i tuoi utenti invitano altri",
     p1: "Quando gli utenti che hai portato invitano a loro volta altre persone, guadagni una quota anche su quei pagamenti: fino a 5 livelli, e a ogni livello la quota si dimezza:",
-    level1: "Livello 2 (gli invitati dei tuoi invitati): ~5% di ogni pagamento",
-    level2: "Livello 3: ~2,5% di ogni pagamento",
-    level3: "Livello 4: ~1,25% di ogni pagamento",
-    level4: "Livello 5: ~0,625% di ogni pagamento",
-    p2: "Detto onestamente: i bonus della catena diventano piccoli in fretta. Quasi tutto il tuo reddito arriva dal 10% sui referral diretti delle skill. Considera la catena un extra: non puntare alla profondità, punta a condivisioni di qualità.",
+    level1:
+      "Livello 2 (gli invitati dei tuoi invitati): ~{{skillBonusPct}} di ogni pagamento",
+    level2: "Livello 3: ~{{level3Pct}} di ogni pagamento",
+    level3: "Livello 4: ~{{level4Pct}} di ogni pagamento",
+    level4: "Livello 5: ~{{level5Pct}} di ogni pagamento",
+    p2: "Detto onestamente: i bonus della catena diventano piccoli in fretta. Quasi tutto il tuo reddito arriva dal {{directPct}} sui referral diretti delle skill. Considera la catena un extra: non puntare alla profondità, punta a condivisioni di qualità.",
   },
   howTo: {
     title: "5 minuti per il tuo primo link di condivisione",
@@ -110,12 +111,12 @@ export const translations: typeof enTranslations = {
       "Pubblicalo nelle community dove la gente userebbe davvero la skill: server Discord, subreddit, thread di forum, post di blog, canali Slack. Meglio specifico che generico.",
     step5Title: "Tieni d'occhio la dashboard",
     step5Body:
-      "La dashboard dei referral mostra visitatori, iscrizioni e guadagni in tempo reale. Ogni nuovo iscritto dal tuo link vale il 10% di entrate ricorrenti.",
+      "La dashboard dei referral mostra visitatori, iscrizioni e guadagni in tempo reale. Ogni nuovo iscritto dal tuo link vale il {{directPct}} di entrate ricorrenti.",
   },
   close: {
     title: "La skill è il prodotto. Il link è l'entrata.",
     p1: "Quasi tutti pensano ai programmi referral come alla condivisione di un generico link di iscrizione. Funziona, ma è difficile da vendere. «Ecco un link a una piattaforma IA» non porta da nessuna parte. «Ecco un'IA che ragiona come un clinico esperto» è una cosa che la gente manda davvero.",
-    p2: "Costruisci quello che vorresti usare tu. Rendilo specifico. Poi condividi il link. Il 10% arriva da sé.",
+    p2: "Costruisci quello che vorresti usare tu. Rendilo specifico. Poi condividi il link. Il {{directPct}} arriva da sé.",
     createSkill: "Crea la tua prima skill",
     referralPage: "Imposta il tuo codice referral",
   },

@@ -270,10 +270,10 @@ export const translations: typeof enTranslations = {
     supportedSkillId: {
       label: "Wesprzyj twórcę",
       description:
-        "Twoja rejestracja daje twórcy tego skilla +5% z Twoich subskrypcji.",
+        "Twoja rejestracja daje twórcy tego skilla +{{skillBonus}} z Twoich subskrypcji.",
       selectorTitle: "Wesprzyj twórcę",
       selectorDescription:
-        "Masz w ulubionych skille od niezależnych twórców. Wybierz, kogo chcesz wesprzeć: dostanie +5% z Twoich subskrypcji. Możesz to zmienić w każdej chwili.",
+        "Masz w ulubionych skille od niezależnych twórców. Wybierz, kogo chcesz wesprzeć: dostanie +{{skillBonus}} z Twoich subskrypcji. Możesz to zmienić w każdej chwili.",
       selectorNone: "Żaden (pomiń)",
     },
     localFavorites: {

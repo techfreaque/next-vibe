@@ -112,7 +112,7 @@ export const translations: typeof enTranslations = {
       },
       multilingual: {
         title: "Jeden hlas vo viacerých jazykoch",
-        body: "Hlasy Gemini hovoria vyše 100 jazykmi. Môžeš im zadať aj spôsob prednesu: pomalšie, šeptom či s nadšením.",
+        body: "Hlasy Gemini hovoria {{geminiLanguageCount}} jazykmi. Môžeš im zadať aj spôsob prednesu: pomalšie, šeptom či s nadšením.",
       },
       expressive: {
         title: "Postavy a rozprávanie príbehov",
@@ -124,7 +124,7 @@ export const translations: typeof enTranslations = {
       },
     },
     languages:
-      "Všetky tieto hlasy sú vyladené pre angličtinu. Gemini zvláda vyše 100 jazykov. Ostatné hlasy vedia čítať aj v iných jazykoch, často však s prízvukom. Najprv vyskúšaj jednu vetu a až potom celý scenár.",
+      "Všetky tieto hlasy sú vyladené pre angličtinu. Gemini zvláda {{geminiLanguageCount}} jazykov. Ostatné hlasy vedia čítať aj v iných jazykoch, často však s prízvukom. Najprv vyskúšaj jednu vetu a až potom celý scenár.",
     toolLink: "Otvoriť prevod textu na reč",
   },
   stt: {
@@ -142,7 +142,7 @@ export const translations: typeof enTranslations = {
     picks: {
       cheapest: {
         title: "Najnižšia cena: hodiny zvuku za pár centov",
-        body: "Whisper s otvorenými váhami podporuje 99 jazykov. Pri tejto sadzbe jedno predplatné vystačí asi na {{subSttHours}} hodín zvuku.",
+        body: "Whisper s otvorenými váhami podporuje {{whisperLanguageCount}} jazykov. Pri tejto sadzbe jedno predplatné vystačí asi na {{subSttHours}} hodín zvuku.",
       },
       accuracy: {
         title: "Keď rozhoduje presnosť",
@@ -150,7 +150,7 @@ export const translations: typeof enTranslations = {
       },
       languages: {
         title: "Podpora mnohých jazykov",
-        body: "Whisper podporuje 99 jazykov, Nemotron 40 jazykových nastavení. Voxtral od Mistralu prepisuje nahrávky s dĺžkou do 10 minút.",
+        body: "Whisper podporuje {{whisperLanguageCount}} jazykov, Nemotron {{nemotronLocaleCount}} jazykových nastavení. Voxtral je transkripčný model od Mistralu.",
       },
       fast: {
         title: "Rýchly prepis aj v hluku",

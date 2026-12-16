@@ -279,10 +279,10 @@ export const translations: typeof enTranslations = {
     supportedSkillId: {
       label: "Dukung kreator",
       description:
-        "Pendaftaran Anda mendukung kreator skill ini dengan bonus +5% dari langganan Anda.",
+        "Pendaftaran Anda mendukung kreator skill ini dengan bonus +{{skillBonus}} dari langganan Anda.",
       selectorTitle: "Dukung kreator",
       selectorDescription:
-        "Anda menambahkan skill dari kreator independen ke favorit. Pilih satu untuk didukung: mereka mendapat +5% dari langganan Anda. Bisa diubah kapan saja.",
+        "Anda menambahkan skill dari kreator independen ke favorit. Pilih satu untuk didukung: mereka mendapat +{{skillBonus}} dari langganan Anda. Bisa diubah kapan saja.",
       selectorNone: "Tidak ada (lewati)",
     },
     localFavorites: {

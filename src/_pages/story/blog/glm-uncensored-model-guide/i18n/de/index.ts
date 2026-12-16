@@ -60,8 +60,9 @@ export const translations: typeof enTranslations = {
     },
     context: {
       label: "Kontext",
-      flash: "1M Tokens. Z.ai nennt bis zu 128K Ausgabe für das Basismodell.",
-      full: "1M Tokens. Z.ai nennt bis zu 128K Ausgabe für das Basismodell.",
+      flash:
+        "{{flashContext}} Tokens. Z.ai nennt bis zu 128K Ausgabe für das Basismodell.",
+      full: "{{fullContext}} Tokens. Z.ai nennt bis zu 128K Ausgabe für das Basismodell.",
     },
     images: {
       label: "Bilder",
@@ -96,7 +97,7 @@ export const translations: typeof enTranslations = {
     fullTask:
       "Beispieleingabe: drei eingefügte Lieferantenverträge, zusammen rund 150 Seiten, mit der Anweisung „Liste jede Klausel auf, in der sich diese Verträge widersprechen, mit Abschnittsnummern.“",
     fullWhy:
-      "Reiner Text, lang und anspruchsvoll: ein Fall für das volle Modell. Beide lesen 1M Tokens, doch einer langen, sorgfältigen Analyse vertraust du besser das größere Modell an.",
+      "Reiner Text, lang und anspruchsvoll: ein Fall für das volle Modell. Es liest {{fullContext}} Tokens, doch einer langen, sorgfältigen Analyse vertraust du besser das größere Modell an.",
     chatLink: "Mit {{model}} chatten",
     apiTitle: "Beide per API aufrufen",
     apiIntro:
@@ -130,7 +131,7 @@ export const translations: typeof enTranslations = {
     nano: "NanoGPT beschreibt sein Flash-Angebot als unzensierten Fine-Tune und nennt sein volles GLM 5.3 Uncensored experimentell, mit möglichem ungewöhnlichem Verhalten und schwankender Qualität.",
     ours: "{{appName}} kann eine Modell-ID über mehr als einen Anbieter ausliefern. Unser Katalog führt beide IDs als abliteriert.",
     callout:
-      "Die maximale Antwortlänge hängt vom Anbieter ab, der eine Anfrage bedient. Das Kontextfenster bleibt bei 1M Tokens.",
+      "Die maximale Antwortlänge hängt vom Anbieter ab, der eine Anfrage bedient. Das Kontextfenster bleibt bei {{fullContext}} Tokens.",
     explainerLink: "Abliterierte vs. unzensierte Modelle erklärt",
   },
   compare: {

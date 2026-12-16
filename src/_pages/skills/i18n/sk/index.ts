@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
     title: "Ďalšie možnosti",
     build: {
       title: "Vytvor si vlastnú zručnosť",
-      body: "Napíš pokyny, vyber model aj nástroje a zručnosť zverejni. Za každého, kto sa zaregistruje cez tvoj odkaz, dostaneš 10 % z každej jeho platby.",
+      body: "Napíš pokyny, vyber model aj nástroje a zručnosť zverejni. Za každého, kto sa zaregistruje cez tvoj odkaz, dostaneš {{directPct}} z každej jeho platby.",
     },
     models: {
       title: "Porovnať modely",
@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
     },
     build: {
       q: "Môžem vytvoriť a zdieľať vlastnú zručnosť?",
-      a: "Áno. Vytvor ju na tejto stránke alebo o ňu požiadaj Theu v ľubovoľnom čete. Zručnosť zverejni a zdieľaj odkaz. Z každej platby používateľov, ktorí sa cezň zaregistrujú, získaš 10 %.",
+      a: "Áno. Vytvor ju na tejto stránke alebo o ňu požiadaj Theu v ľubovoľnom čete. Zručnosť zverejni a zdieľaj odkaz. Z každej platby používateľov, ktorí sa cezň zaregistrujú, získaš {{directPct}}.",
     },
   },
 };

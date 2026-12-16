@@ -110,7 +110,7 @@ export const translations: typeof enTranslations = {
 
   skillEconomy: {
     title: "Crea una habilidad. Comparte el enlace. Gana cada mes.",
-    p1: "Las habilidades se pueden compartir. Cuando compartes una, el enlace lleva tu código de referido. Quien se registre con él te genera un 10% recurrente: cada mes, mientras siga suscrito.",
+    p1: "Las habilidades se pueden compartir. Cuando compartes una, el enlace lleva tu código de referido. Quien se registre con él te genera un {{directPct}} recurrente: cada mes, mientras siga suscrito.",
     p2: "«Aquí tienes una IA que te habla como un médico veterano» es un motivo mucho mejor para compartir un enlace que «aquí tienes una plataforma de IA». La habilidad es concreta, útil y personal. Por eso la gente la comparte.",
     examplesLabel:
       "Habilidades con las que alguien podría ganar dinero de verdad",

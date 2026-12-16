@@ -110,7 +110,7 @@ export const translations: typeof enTranslations = {
 
   skillEconomy: {
     title: "Créez une compétence. Partagez le lien. Gagnez chaque mois.",
-    p1: "Les compétences se partagent. Quand vous en partagez une, le lien porte votre code de parrainage. Toute personne qui s'inscrit par ce lien vous rapporte 10 % récurrents, chaque mois, tant qu'elle reste abonnée.",
+    p1: "Les compétences se partagent. Quand vous en partagez une, le lien porte votre code de parrainage. Toute personne qui s'inscrit par ce lien vous rapporte {{directPct}} récurrents, chaque mois, tant qu'elle reste abonnée.",
     p2: "« Voici une IA qui vous parle comme un médecin chevronné » est une bien meilleure raison de partager un lien que « voici une plateforme d'IA ». La compétence est précise, utile et personnelle. C'est pour ça qu'on la partage.",
     examplesLabel: "Des compétences qui pourraient rapporter de vrais revenus",
     example1Title: "Le compagnon d'études en médecine",

@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   },
   recurringMath: {
     title: "A conta da receita recorrente",
-    p1: "A maioria dos programas de afiliados paga uma vez. E-commerce: uma comissão por venda. Software com teste grátis: valor fixo no upgrade. O {{appName}} paga 10% de cada pagamento de assinatura, todo mês, para sempre. Isso muda bastante a conta.",
+    p1: "A maioria dos programas de afiliados paga uma vez. E-commerce: uma comissão por venda. Software com teste grátis: valor fixo no upgrade. O {{appName}} paga {{directPct}} de cada pagamento de assinatura, todo mês, para sempre. Isso muda bastante a conta.",
     p2: "A base é o plano Starter de {{planPrice}}/mês. Com {{directPct}}, dá {{planEarn}}/mês por indicação. Mas veja o que mexe nesse número:",
     powerUserTitle: "O multiplicador do usuário intenso",
     powerUserBody:
@@ -46,10 +46,10 @@ export const translations: typeof enTranslations = {
   },
   structure: {
     title: "A estrutura completa de comissões",
-    p1: "Indicação direta: 10% de cada pagamento de quem você indica diretamente. Isso é seu sempre, para a vida toda, aconteça o que acontecer.",
-    p2: "Bônus de skill: se alguém cria conta pelo link de outro membro para uma skill que você publicou, você ganha 5% sobre os pagamentos dessa pessoa, além dos 10% que o membro ganha. Skills são presets de IA compartilháveis que qualquer pessoa pode criar e publicar. Detalhe importante para afiliados experientes: você ganha os 5% como autor da skill mesmo quando outra pessoa compartilha o link dela. Um usuário descobre sua skill no diretório e compartilha. Você continua recebendo o crédito. A autoria da skill é registrada pela plataforma, não por quem distribuiu o link. Isso gera uma atribuição passiva que você não precisa gerenciar.",
-    p3: "Cadeia multinível: um fundo adicional de 10% é distribuído por até 5 níveis da sua cadeia de indicações, com queda geométrica: cada nível ganha metade do nível acima. As indicações dos seus indicados rendem ~5% para você, as indicações deles ~2,5%, e assim por diante. Pagamento total máximo somando todos os beneficiários: ~20% de qualquer pagamento.",
-    p4: "Sendo honesto: os bônus da cadeia encolhem rápido. Os 10% diretos + 5% de skill são onde está a renda de verdade. Não monte a estratégia em cima da profundidade multinível. Monte em cima de boas indicações diretas e skills publicáveis.",
+    p1: "Indicação direta: {{directPct}} de cada pagamento de quem você indica diretamente. Isso é seu sempre, para a vida toda, aconteça o que acontecer.",
+    p2: "Bônus de skill: se alguém cria conta pelo link de outro membro para uma skill que você publicou, você ganha {{skillBonusPct}} sobre os pagamentos dessa pessoa, além dos {{directPct}} que o membro ganha. Skills são presets de IA compartilháveis que qualquer pessoa pode criar e publicar. Detalhe importante para afiliados experientes: você ganha os {{skillBonusPct}} como autor da skill mesmo quando outra pessoa compartilha o link dela. Um usuário descobre sua skill no diretório e compartilha. Você continua recebendo o crédito. A autoria da skill é registrada pela plataforma, não por quem distribuiu o link. Isso gera uma atribuição passiva que você não precisa gerenciar.",
+    p3: "Cadeia multinível: um fundo adicional de {{uplinePct}} é distribuído por até 5 níveis da sua cadeia de indicações, com queda geométrica: cada nível ganha metade do nível acima. As indicações dos seus indicados rendem ~{{skillBonusPct}} para você, as indicações deles ~{{level3Pct}}, e assim por diante. Pagamento total máximo somando todos os beneficiários: ~{{totalPct}} de qualquer pagamento.",
+    p4: "Sendo honesto: os bônus da cadeia encolhem rápido. Os {{directPct}} diretos + {{skillBonusPct}} de skill são onde está a renda de verdade. Não monte a estratégia em cima da profundidade multinível. Monte em cima de boas indicações diretas e skills publicáveis.",
   },
   audience: {
     title: "Quem converte nesta plataforma",

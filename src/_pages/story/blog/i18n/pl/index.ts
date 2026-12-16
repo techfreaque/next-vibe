@@ -411,12 +411,12 @@ export const translations: typeof enTranslations = {
       title: "Stwórz skill. Udostępnij link. Zarabiaj co miesiąc.",
       category: "Ekonomia Skilli",
       excerpt:
-        "Skille to wstępnie skonfigurowane ustawienia AI, które tworzysz raz i udostępniasz wszędzie. Link w URL skilla przynosi Ci 10% cyklicznie od każdej rejestracji przez niego.",
+        "Skille to wstępnie skonfigurowane ustawienia AI, które tworzysz raz i udostępniasz wszędzie. Link w URL skilla przynosi Ci {{directPct}} cyklicznie od każdej rejestracji przez niego.",
       readTime: "7 min czytania",
     },
     referralLanding: {
       title:
-        "10% bezpośrednio. +5%, gdy inni udostępniają Twój skill. Na zawsze.",
+        "{{directPct}} bezpośrednio. +{{skillBonusPct}}, gdy inni udostępniają Twój skill. Na zawsze.",
       category: "Polecenia",
       excerpt:
         "Jak zarabiać na poleceniach i skillach? Sprawdź stawki na każdym poziomie, opcje wypłaty i zasady naliczania dodatkowego bonusu za skill.",

@@ -14,8 +14,7 @@ export const translations: typeof enTranslations = {
     ipCap: "Limit IP osiągnięty",
     singleRequest: "Zapytanie za drogie",
     taper: "Ograniczenie: zaproponowano lżejszy model",
-    highDemandCap:
-      "Limit przy dużym obciążeniu (stary, 20 kredytów/odwiedzającego)",
+    highDemandCap: "Limit przy dużym obciążeniu (stary)",
     tierLimit: "Dzienny limit poziomu osiągnięty",
     slotFull: "Godzinna pula wyczerpana",
     stagePrompt: "Godzina obciążona: komunikaty włączone",

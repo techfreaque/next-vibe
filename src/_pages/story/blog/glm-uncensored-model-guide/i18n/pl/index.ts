@@ -60,8 +60,9 @@ export const translations: typeof enTranslations = {
     },
     context: {
       label: "Kontekst",
-      flash: "1M tokenów. Z.ai podaje do 128K wyjścia dla modelu bazowego.",
-      full: "1M tokenów. Z.ai podaje do 128K wyjścia dla modelu bazowego.",
+      flash:
+        "{{flashContext}} tokenów. Z.ai podaje do 128K wyjścia dla modelu bazowego.",
+      full: "{{fullContext}} tokenów. Z.ai podaje do 128K wyjścia dla modelu bazowego.",
     },
     images: {
       label: "Obrazy",
@@ -96,7 +97,7 @@ export const translations: typeof enTranslations = {
     fullTask:
       "Przykładowe wejście: trzy wklejone umowy z dostawcami, razem około 150 stron, z poleceniem „Wypisz każdą klauzulę, w której te umowy sobie przeczą, z numerami punktów.”",
     fullWhy:
-      "Czysty tekst, długi i wymagający: zadanie dla pełnego modelu. Oba czytają 1M tokenów, ale długą, staranną analizę lepiej powierzyć większemu modelowi.",
+      "Czysty tekst, długi i wymagający: zadanie dla pełnego modelu. Mieści {{fullContext}} tokenów, ale długą, staranną analizę lepiej powierzyć większemu modelowi.",
     chatLink: "Czatuj z {{model}}",
     apiTitle: "Uruchom oba przez API",
     apiIntro:
@@ -130,7 +131,7 @@ export const translations: typeof enTranslations = {
     nano: "NanoGPT opisuje swoją ofertę Flash jako nieocenzurowany fine-tune, a pełny GLM 5.3 Uncensored nazywa eksperymentalnym, z możliwym nietypowym zachowaniem i nierówną jakością.",
     ours: "{{appName}} może serwować jedno ID modelu przez więcej niż jednego dostawcę. Nasz katalog oznacza oba ID jako abliterowane.",
     callout:
-      "Maksymalna długość odpowiedzi zależy od dostawcy, który obsługuje zapytanie. Okno kontekstu zostaje na 1M tokenów.",
+      "Maksymalna długość odpowiedzi zależy od dostawcy, który obsługuje zapytanie. Okno kontekstu zostaje na {{fullContext}} tokenów.",
     explainerLink: "Modele abliterowane a nieocenzurowane: wyjaśnienie",
   },
   compare: {

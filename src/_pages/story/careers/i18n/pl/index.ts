@@ -83,7 +83,7 @@ export const translations: typeof enTranslations = {
       skillEconomy: {
         title: "Zarabiaj na tym, co budujesz",
         description:
-          "Zapakuj automatyzację jako skill. Udostępnij link. 10% od każdej płatności każdego użytkownika, który się przez niego zarejestruje: cyklicznie, dopóki płaci.",
+          "Zapakuj automatyzację jako skill. Udostępnij link. {{directPct}} od każdej płatności każdego użytkownika, który się przez niego zarejestruje: cyklicznie, dopóki płaci.",
       },
     },
   },
@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
   referral: {
     title: "Buduj. Udostępniaj. Zarabiaj.",
     description:
-      "Każdy udostępniony skill niesie Twój link polecający. 10% od każdej płatności użytkowników, których przyprowadzisz. Plus 5%, gdy cudzy link przyprowadzi kogoś do Twojego skilla. Cyklicznie, dopóki płacą.",
+      "Każdy udostępniony skill niesie Twój link polecający. {{directPct}} od każdej płatności użytkowników, których przyprowadzisz. Plus {{skillBonusPct}}, gdy cudzy link przyprowadzi kogoś do Twojego skilla. Cyklicznie, dopóki płacą.",
     cta: "Jak działa ekonomia skilli",
   },
 

@@ -81,7 +81,7 @@ export const translations = {
       skillEconomy: {
         title: "Sell what you build",
         description:
-          "Wrap your automation as a skill. Share the link. Earn 10% of every payment from each user who signs up through it: recurring, for as long as they pay.",
+          "Wrap your automation as a skill. Share the link. Earn {{directPct}} of every payment from each user who signs up through it: recurring, for as long as they pay.",
       },
     },
   },
@@ -105,7 +105,7 @@ export const translations = {
   referral: {
     title: "Build it. Share it. Earn from it.",
     description:
-      "Every skill you share carries your referral link. 10% of every payment from users you bring in. Plus 5% when someone else's link brings a user to your skill. Recurring, for as long as they pay.",
+      "Every skill you share carries your referral link. {{directPct}} of every payment from users you bring in. Plus {{skillBonusPct}} when someone else's link brings a user to your skill. Recurring, for as long as they pay.",
     cta: "How the skill economy works",
   },
 

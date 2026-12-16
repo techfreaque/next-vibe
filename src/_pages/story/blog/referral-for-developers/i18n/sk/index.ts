@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
   useCase: {
     title: "Kde vývojári prirodzene odporúčajú nástroje",
     p1: "Už teraz tvoríš obsah, ktorý ľudí privádza k nástrojom. Článok o pracovnom postupe, README so zmienkou o použitej AI, návod na YouTube alebo odpoveď na Discorde. Na všetkých týchto miestach môžeš pridať odporúčací odkaz.",
-    p2: "Tam, kde by si spomenul {{appName}} aj bez provízie, pridaj svoj odkaz. Ak sa cezň niekto prihlási na odber, dostávaš 10 % z každej jeho platby, kým platí. Stačí pridať odkaz k tomu, čo už aj tak píšeš.",
+    p2: "Tam, kde by si spomenul {{appName}} aj bez provízie, pridaj svoj odkaz. Ak sa cezň niekto prihlási na odber, dostávaš {{directPct}} z každej jeho platby, kým platí. Stačí pridať odkaz k tomu, čo už aj tak píšeš.",
     examples: [
       "README na GitHube: „Tento projekt som vytvoril pomocou API {{appName}}. Vyskúšaj ho: [tvoj odkaz]“",
       "Koniec článku: „Moje nástroje: … {{appName}} na prístup k AI [odporúčací odkaz]“",
@@ -31,17 +31,18 @@ export const translations: typeof enTranslations = {
   },
   skillAngle: {
     title: "Zverejni zručnosť a zarábaj, aj keď ju zdieľa niekto iný",
-    p1: "Každá zverejnená zručnosť má vlastný odkaz. Keď ho zdieľaš, získavaš bežných 10 % z platieb priamych odporúčaní. Keď niekto iný zdieľa zručnosť vlastným odkazom, ako autor dostávaš 5 % z každej platby jeho odporúčaní.",
-    p2: "Provízia 5 % patrí autorovi zručnosti aj vtedy, keď odkaz zdieľa iný člen. Ak používateľ nájde tvoju zručnosť v katalógu, pošle odkaz kamarátovi a ten sa zaregistruje, získaš automaticky 5 % z jeho platieb. Platforma eviduje autora zručnosti.",
-    p3: "Odkaz na zručnosť vlož do README na GitHube alebo na vývojársky Discord. Pri registráciách z vlastného odkazu máš 10 % z platieb. Pri registráciách z cudzieho odkazu na tvoju zručnosť dostávaš 5 %. Jedna zručnosť, dva spôsoby zárobku.",
+    p1: "Každá zverejnená zručnosť má vlastný odkaz. Keď ho zdieľaš, získavaš bežných {{directPct}} z platieb priamych odporúčaní. Keď niekto iný zdieľa zručnosť vlastným odkazom, ako autor dostávaš {{skillBonusPct}} z každej platby jeho odporúčaní.",
+    p2: "Provízia {{skillBonusPct}} patrí autorovi zručnosti aj vtedy, keď odkaz zdieľa iný člen. Ak používateľ nájde tvoju zručnosť v katalógu, pošle odkaz kamarátovi a ten sa zaregistruje, získaš automaticky {{skillBonusPct}} z jeho platieb. Platforma eviduje autora zručnosti.",
+    p3: "Odkaz na zručnosť vlož do README na GitHube alebo na vývojársky Discord. Pri registráciách z vlastného odkazu máš {{directPct}} z platieb. Pri registráciách z cudzieho odkazu na tvoju zručnosť dostávaš {{skillBonusPct}}. Jedna zručnosť, dva spôsoby zárobku.",
   },
   math: {
     title: "Prepočet na skutočných číslach",
-    subtitle: "Tvoj odkaz (10 %) alebo tvoja zručnosť zdieľaná inými (5 %)",
+    subtitle:
+      "Tvoj odkaz ({{directPct}}) alebo tvoja zručnosť zdieľaná inými ({{skillBonusPct}})",
     tableHeaderProfile: "Typ používateľa",
     tableHeaderSpend: "Mesačná spotreba",
-    tableHeaderDirect: "Priame odporúčanie (10 %)",
-    tableHeaderSkill: "Zručnosť zdieľaná inými (5 %)",
+    tableHeaderDirect: "Priame odporúčanie ({{directPct}})",
+    tableHeaderSkill: "Zručnosť zdieľaná inými ({{skillBonusPct}})",
     rows: [
       {
         profile: "Predplatiteľ plánu Starter",
@@ -75,15 +76,15 @@ export const translations: typeof enTranslations = {
   chain: {
     title: "Čo získaš, keď tvoje odporúčania privedú ďalších",
     p1: "Keď ľudia, ktorých odporučíš, odporučia ďalších, dostávaš podiel aj z ich platieb. Takto vyzerajú sadzby.",
-    level0: "Priame odporúčanie: 10 % z každej platby",
+    level0: "Priame odporúčanie: {{directPct}} z každej platby",
     level1:
-      "Ich odporúčania (2. úroveň): približne 5 % z každej platby, teda polovica z celkových 10 % vyhradených pre vyššie úrovne",
-    level2: "3. úroveň: približne 2,5 % z každej platby",
-    level3: "4. úroveň: približne 1,25 % z každej platby",
-    level4: "5. úroveň: približne 0,625 % z každej platby",
+      "Ich odporúčania (2. úroveň): približne {{skillBonusPct}} z každej platby, teda polovica z celkových {{directPct}} vyhradených pre vyššie úrovne",
+    level2: "3. úroveň: približne {{level3Pct}} z každej platby",
+    level3: "4. úroveň: približne {{level4Pct}} z každej platby",
+    level4: "5. úroveň: približne {{level5Pct}} z každej platby",
     total:
-      "Najvyššia celková provízia rozdelená medzi všetkých: približne 20 % z jednej platby",
-    p2: "Provízie na ďalších úrovniach sa rýchlo zmenšujú. Najviac prinesie 10 % za priame odporúčanie a 5 % za zručnosť. Keď projekt tvoríš verejne a oslovíš vývojárov, môžu sa pridať aj ďalšie úrovne. Sústreď sa na kvalitné priame odporúčania.",
+      "Najvyššia celková provízia rozdelená medzi všetkých: približne {{totalPct}} z jednej platby",
+    p2: "Provízie na ďalších úrovniach sa rýchlo zmenšujú. Najviac prinesie {{directPct}} za priame odporúčanie a {{skillBonusPct}} za zručnosť. Keď projekt tvoríš verejne a oslovíš vývojárov, môžu sa pridať aj ďalšie úrovne. Sústreď sa na kvalitné priame odporúčania.",
   },
   crypto: {
     title: "Výplata v kryptomene bez bankového účtu",

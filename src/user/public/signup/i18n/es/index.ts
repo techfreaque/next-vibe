@@ -281,10 +281,10 @@ export const translations: typeof enTranslations = {
     supportedSkillId: {
       label: "Apoya a un creador",
       description:
-        "Al registrarte, la persona que creó esta habilidad recibe un 5 % extra de tus suscripciones.",
+        "Al registrarte, la persona que creó esta habilidad recibe un {{skillBonus}} extra de tus suscripciones.",
       selectorTitle: "Apoya a un creador",
       selectorDescription:
-        "Agregaste a tus favoritos habilidades de creadores independientes. Elige a quién apoyar: recibirá un 5 % extra de tus suscripciones. Puedes cambiar tu elección cuando quieras.",
+        "Agregaste a tus favoritos habilidades de creadores independientes. Elige a quién apoyar: recibirá un {{skillBonus}} extra de tus suscripciones. Puedes cambiar tu elección cuando quieras.",
       selectorNone: "Nadie (omitir)",
     },
     localFavorites: {

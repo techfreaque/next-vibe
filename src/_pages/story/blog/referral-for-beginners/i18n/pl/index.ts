@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Dwa sposoby na zarabianie. Nie musisz wybierać jednego.",
     description:
-      "Program polecający {{appName}} w prostych słowach. Udostępnij link, zarabiaj 10%. Zbuduj skill i zarabiaj 5% pasywnie, nawet gdy inni go udostępniają.",
+      "Program polecający {{appName}} w prostych słowach. Udostępnij link, zarabiaj {{directPct}}. Zbuduj skill i zarabiaj {{skillBonusPct}} pasywnie, nawet gdy inni go udostępniają.",
     category: "Program polecający",
     imageAlt: "Osoba udostępniająca link i pasywnie zarabiająca pieniądze",
     keywords:
@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
   intro: {
     title: "Zacznijmy od zera",
     p1: "Na {{appName}} są dwa sposoby zarabiania. Możesz używać jednego lub obu. Żaden nie wymaga doświadczenia.",
-    p2: "Pierwszy sposób: udostępnij link. Gdy ktoś się przez niego zarejestruje, zarabiasz 10% każdej płatności, jaką kiedykolwiek wykona: nie tylko w pierwszym miesiącu, ale co miesiąc, tak długo jak pozostaje subskrybentem. Drugi sposób: zbuduj skill. Skill to indywidualne ustawienie AI, które konfigurujesz i publikujesz. Gdy ktoś zarejestruje się przez link do Twojego skilla, zarabiasz trwale dodatkowe 5% jego płatności. Co ważne: te 5% należą do Ciebie jako autora skilla, nawet gdy ktoś inny go udostępnia. Budujesz raz. Zarabiasz na stałe.",
+    p2: "Pierwszy sposób: udostępnij link. Gdy ktoś się przez niego zarejestruje, zarabiasz {{directPct}} każdej płatności, jaką kiedykolwiek wykona: nie tylko w pierwszym miesiącu, ale co miesiąc, tak długo jak pozostaje subskrybentem. Drugi sposób: zbuduj skill. Skill to indywidualne ustawienie AI, które konfigurujesz i publikujesz. Gdy ktoś zarejestruje się przez link do Twojego skilla, zarabiasz trwale dodatkowe {{skillBonusPct}} jego płatności. Co ważne: te {{skillBonusPct}} należą do Ciebie jako autora skilla, nawet gdy ktoś inny go udostępnia. Budujesz raz. Zarabiasz na stałe.",
   },
   different: {
     title: "Jednorazowe vs. cykliczne: dlaczego to ma znaczenie",
@@ -38,23 +38,23 @@ export const translations: typeof enTranslations = {
     row2Earn: "~3–10% sprzedaży",
     row2When: "Raz na zakup",
     row3Type: "Polecenie {{appName}}",
-    row3Earn: "10% subskrypcji",
+    row3Earn: "{{directPct}} subskrypcji",
     row3When: "Co miesiąc, wiecznie",
     p2: "Poleć kogoś w styczniu. Jeśli nadal jest subskrybentem w grudniu, zarobiłeś/aś od niego 12 razy. Pracę wykonałeś/aś raz.",
   },
   skillAngle: {
     title: "Ścieżka skilla: pasywny dochód budowany raz",
-    p1: "Skill to indywidualna persona AI: nazwa, osobowość, system prompt. Publikujesz. Gotowe. Każdy może go znaleźć i używać: a gdy ktoś zarejestruje się przez link innego członka do Twojego skilla, zarabiasz 5% jego płatności na zawsze. Twój własny link do skilla daje pełne 10% bezpośrednio.",
-    p2: "Te 5% przypada twórcy skilla. Jeśli ktoś znajdzie Twój skill w katalogu, wyśle link znajomemu, a znajomy się zarejestruje, nadal dostaniesz prowizję. Skill zarabia również wtedy, gdy go nie promujesz.",
-    p3: "Skille są darmowe do stworzenia. Nie potrzeba płatnego planu. Zacznij od czegoś prostego: skill dla swojego hobby, pracy, języka ojczystego. Opublikuj, udostępnij link: gotowe. Każda rejestracja przez Twój własny link daje Ci 10% na zawsze. Każda rejestracja, którą inni przyprowadzą do Twojego skilla, daje Ci 5%.",
+    p1: "Skill to indywidualna persona AI: nazwa, osobowość, system prompt. Publikujesz. Gotowe. Każdy może go znaleźć i używać: a gdy ktoś zarejestruje się przez link innego członka do Twojego skilla, zarabiasz {{skillBonusPct}} jego płatności na zawsze. Twój własny link do skilla daje pełne {{directPct}} bezpośrednio.",
+    p2: "Te {{skillBonusPct}} przypada twórcy skilla. Jeśli ktoś znajdzie Twój skill w katalogu, wyśle link znajomemu, a znajomy się zarejestruje, nadal dostaniesz prowizję. Skill zarabia również wtedy, gdy go nie promujesz.",
+    p3: "Skille są darmowe do stworzenia. Nie potrzeba płatnego planu. Zacznij od czegoś prostego: skill dla swojego hobby, pracy, języka ojczystego. Opublikuj, udostępnij link: gotowe. Każda rejestracja przez Twój własny link daje Ci {{directPct}} na zawsze. Każda rejestracja, którą inni przyprowadzą do Twojego skilla, daje Ci {{skillBonusPct}}.",
   },
   multilevel: {
     title: "Jest też łańcuch: oto jak działa",
     p1: "Ta część brzmi skomplikowanie, ale nie jest. Gdy osoby, które poleciłeś/aś, idą i polecają innych, Ty też zarabiasz mały procent od tych płatności:",
     explanation:
-      "Polecasz Alicję. Alicja subskrybuje. Zarabiasz 10% jej płatności wiecznie. Alicja poleca Boba. Bob subskrybuje. Zarabiasz ~5% płatności Boba (połowa z 10%, bo jest o poziom głębiej). Bob poleca Carol. Zarabiasz ~2,5% płatności Carol. I tak dalej, do 5 poziomów głębokości. Każdy poziom zarabia połowę poziomu powyżej.",
-    p2: "W praktyce: bezpośrednie 10% od osób, które polecasz osobiście, to niemal cały Twój dochód. Bonusy łańcucha są realne, ale małe. Nie licz na nie: traktuj je jako bonus.",
-    p3: "Nie musisz w ogóle rozumieć łańcucha, żeby zacząć. Utwórz link, udostępnij go, zarabiaj 10% od każdego, kto się zarejestruje.",
+      "Polecasz Alicję. Alicja subskrybuje. Zarabiasz {{directPct}} jej płatności wiecznie. Alicja poleca Boba. Bob subskrybuje. Zarabiasz ~{{skillBonusPct}} płatności Boba (połowa z {{directPct}}, bo jest o poziom głębiej). Bob poleca Carol. Zarabiasz ~{{level3Pct}} płatności Carol. I tak dalej, do 5 poziomów głębokości. Każdy poziom zarabia połowę poziomu powyżej.",
+    p2: "W praktyce: bezpośrednie {{directPct}} od osób, które polecasz osobiście, to niemal cały Twój dochód. Bonusy łańcucha są realne, ale małe. Nie licz na nie: traktuj je jako bonus.",
+    p3: "Nie musisz w ogóle rozumieć łańcucha, żeby zacząć. Utwórz link, udostępnij go, zarabiaj {{directPct}} od każdego, kto się zarejestruje.",
   },
   expectations: {
     title: "Realistyczne oczekiwania: bez hype'u",

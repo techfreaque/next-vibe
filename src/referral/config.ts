@@ -1,3 +1,6 @@
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+
 import { getUsdPriceCents } from "@/products/repository-client";
 
 /**
@@ -68,6 +71,29 @@ export function computeLevelPercentages(): number[] {
   }
 
   return percentages;
+}
+
+/** Localized rates for public referral copy. */
+export function getReferralRateParams(
+  locale: CountryLanguage,
+): Record<string, string> {
+  const format = new Intl.NumberFormat(toIntlLocale(locale), {
+    style: "percent",
+    maximumFractionDigits: 3,
+  });
+  const percentages = computeLevelPercentages();
+  return {
+    directPct: format.format(REFERRAL_CONFIG.DIRECT_PERCENTAGE),
+    skillBonusPct: format.format(percentages[1] ?? 0),
+    uplinePct: format.format(REFERRAL_CONFIG.UPLINE_PERCENTAGE),
+    totalPct: format.format(
+      REFERRAL_CONFIG.DIRECT_PERCENTAGE + REFERRAL_CONFIG.UPLINE_PERCENTAGE,
+    ),
+    level2Pct: format.format(percentages[1] ?? 0),
+    level3Pct: format.format(percentages[2] ?? 0),
+    level4Pct: format.format(percentages[3] ?? 0),
+    level5Pct: format.format(percentages[4] ?? 0),
+  };
 }
 
 /**

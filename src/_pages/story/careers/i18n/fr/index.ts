@@ -83,7 +83,7 @@ export const translations: typeof enTranslations = {
       skillEconomy: {
         title: "Vendez ce que vous construisez",
         description:
-          "Emballez votre automatisation dans une compétence. Partagez le lien. Touchez 10 % de chaque paiement de chaque utilisateur inscrit par ce lien. Chaque mois, tant qu'il paie.",
+          "Emballez votre automatisation dans une compétence. Partagez le lien. Touchez {{directPct}} de chaque paiement de chaque utilisateur inscrit par ce lien. Chaque mois, tant qu'il paie.",
       },
     },
   },
@@ -107,7 +107,7 @@ export const translations: typeof enTranslations = {
   referral: {
     title: "Construisez. Partagez. Gagnez.",
     description:
-      "Chaque compétence que vous partagez contient votre lien de parrainage. 10 % de chaque paiement des utilisateurs que vous amenez. Plus 5 % quand le lien de quelqu'un d'autre amène un utilisateur vers votre compétence. Chaque mois, tant qu'ils paient.",
+      "Chaque compétence que vous partagez contient votre lien de parrainage. {{directPct}} de chaque paiement des utilisateurs que vous amenez. Plus {{skillBonusPct}} quand le lien de quelqu'un d'autre amène un utilisateur vers votre compétence. Chaque mois, tant qu'ils paient.",
     cta: "Comment fonctionne l'économie des compétences",
   },
 

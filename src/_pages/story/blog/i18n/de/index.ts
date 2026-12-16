@@ -412,11 +412,12 @@ export const translations: typeof enTranslations = {
       title: "Deine KI-Skills sind bares Geld wert. So verdienst du damit.",
       category: "Skill Economy",
       excerpt:
-        "Erstelle eigene AI Skills, teile sie mit deinem Empfehlungslink und verdiene 10 % wiederkehrende Provision von jedem Nutzer, der sich über deine Skill-Seite anmeldet.",
+        "Erstelle eigene AI Skills, teile sie mit deinem Empfehlungslink und verdiene {{directPct}} wiederkehrende Provision von jedem Nutzer, der sich über deine Skill-Seite anmeldet.",
       readTime: "6 Min. Lesezeit",
     },
     referralLanding: {
-      title: "10 % direkt. +5 %, wenn andere deinen Skill teilen. Für immer.",
+      title:
+        "{{directPct}} direkt. +{{skillBonusPct}}, wenn andere deinen Skill teilen. Für immer.",
       category: "Empfehlungen",
       excerpt:
         "So funktionieren das Empfehlungs- und das Skill-Programm: alle Provisionen pro Stufe, die Auszahlungsoptionen und der zusätzliche Skill-Bonus.",

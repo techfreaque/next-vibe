@@ -111,7 +111,7 @@ export const translations: typeof enTranslations = {
       },
       multilingual: {
         title: "कई भाषाएँ, एक वॉइस",
-        body: "Gemini वॉइस 100+ भाषाएँ बोलती हैं और डिलीवरी के निर्देश मानती हैं: धीमे, फुसफुसाकर, जोश में।",
+        body: "Gemini वॉइस {{geminiLanguageCount}} भाषाएँ बोलती हैं और डिलीवरी के निर्देश मानती हैं: धीमे, फुसफुसाकर, जोश में।",
       },
       expressive: {
         title: "किरदार और कहानी सुनाना",
@@ -123,7 +123,7 @@ export const translations: typeof enTranslations = {
       },
     },
     languages:
-      "यहाँ की हर वॉइस अंग्रेज़ी के लिए ट्यून की गई है। Gemini वॉइस 100+ भाषाएँ सँभालती हैं। बाकी दूसरी भाषाएँ पढ़ सकती हैं, अक्सर एक्सेंट के साथ। पूरी स्क्रिप्ट रेंडर करने से पहले एक वाक्य टेस्ट कर लीजिए।",
+      "यहाँ की हर वॉइस अंग्रेज़ी के लिए ट्यून की गई है। Gemini वॉइस {{geminiLanguageCount}} भाषाएँ सँभालती हैं। बाकी दूसरी भाषाएँ पढ़ सकती हैं, अक्सर एक्सेंट के साथ। पूरी स्क्रिप्ट रेंडर करने से पहले एक वाक्य टेस्ट कर लीजिए।",
     toolLink: "टेक्स्ट टू स्पीच खोलें",
   },
   stt: {
@@ -140,7 +140,7 @@ export const translations: typeof enTranslations = {
     picks: {
       cheapest: {
         title: "सबसे सस्ता: कुछ पैसों में घंटों का ऑडियो",
-        body: "ओपन-वेट Whisper, 99 भाषाएँ। एक सब्सक्रिप्शन इस रेट पर लगभग {{subSttHours}} घंटे का ऑडियो कवर करता है।",
+        body: "ओपन-वेट Whisper, {{whisperLanguageCount}} भाषाएँ। एक सब्सक्रिप्शन इस रेट पर लगभग {{subSttHours}} घंटे का ऑडियो कवर करता है।",
       },
       accuracy: {
         title: "पहले सटीकता",
@@ -148,7 +148,7 @@ export const translations: typeof enTranslations = {
       },
       languages: {
         title: "कई भाषाएँ",
-        body: "Whisper 99 भाषाएँ कवर करता है, Nemotron 40 लोकेल। Voxtral Mistral का ट्रांसक्रिप्शन मॉडल है, 10 मिनट तक की रिकॉर्डिंग के लिए बना।",
+        body: "Whisper {{whisperLanguageCount}} भाषाएँ कवर करता है, Nemotron {{nemotronLocaleCount}} लोकेल। Voxtral Mistral का ट्रांसक्रिप्शन मॉडल है।",
       },
       fast: {
         title: "तेज़ और शोर में भी टिकने वाला",

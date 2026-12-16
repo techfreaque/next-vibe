@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     ipCap: "Limit IP dosiahnutý",
     singleRequest: "Požiadavka je príliš drahá",
     taper: "Obmedzenie: ponúknutý ľahší model",
-    highDemandCap: "Limit pri vysokom dopyte (starý, 20 kreditov/návštevníka)",
+    highDemandCap: "Limit pri vysokom dopyte (starý)",
     tierLimit: "Denný limit úrovne dosiahnutý",
     slotFull: "Hodinový slot je plný",
     stagePrompt: "Vyťažený slot: výzvy zapnuté",

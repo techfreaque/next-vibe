@@ -22,9 +22,10 @@
  * posts) and dated founder stories that quote what happened on a given day.
  */
 
-import { describe, expect, it } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+
+import { describe, expect, it } from "bun:test";
 
 const ROOT = join(import.meta.dir, "../../../..");
 const SRC = join(ROOT, "src");
@@ -122,6 +123,46 @@ const LINE_ALLOWLIST: ReadonlyArray<{ pattern: RegExp; reason: string }> = [
   },
 ];
 
+const FIRST_PARTY_NUMBER_RULES: ReadonlyArray<{
+  name: string;
+  pattern: RegExp;
+}> = [
+  ...COPY_RULES,
+  {
+    name: "currency amount",
+    pattern: /[$€£₹]\s*\d|\d\s*(?:USD|EUR|GBP|PLN|[$€£₹])/u,
+  },
+  {
+    name: "percentage",
+    pattern: /\d\s*%/u,
+  },
+  {
+    name: "context window",
+    pattern: /\b\d+(?:[.,]\d+)?\s*[KM]\b/iu,
+  },
+];
+
+const FIRST_PARTY_RATE_FILES =
+  /(?:\/story\/(?:careers|blog\/(?:referral-for-[^/]+|skill-sharing-economy))|\/_pages\/skills|\/user\/public\/signup)\/i18n\//u;
+
+function firstPartyNumberOffenders(files: readonly string[]): string[] {
+  return offenders(files, FIRST_PARTY_NUMBER_RULES, ({ path, line }) => {
+    if (path.includes("/uncensored-models-what-each-is-good-at/")) {
+      return false;
+    }
+    if (FIRST_PARTY_RATE_FILES.test(path)) {
+      // The comparison table quotes competitors. The engineering example
+      // describes readers' AI budgets rather than a price we charge.
+      return (
+        /^\s*row[12]Earn:/u.test(line) ||
+        (path.includes("/skill-sharing-economy/") &&
+          /(?:\$|USD|USD\s*\$)?\s*100\s*(?:[-–]|à|až|y)\s*200/u.test(line))
+      );
+    }
+    return true;
+  });
+}
+
 /** Pages must price through the catalog, never with their own math. */
 const PAGE_RULES: ReadonlyArray<{ name: string; pattern: RegExp }> = [
   {
@@ -173,14 +214,14 @@ function isPageSource(path: string): boolean {
 function offenders(
   files: readonly string[],
   rules: ReadonlyArray<{ name: string; pattern: RegExp }>,
-  skip: (rel: string, line: string) => boolean,
+  skip: (location: { path: string; line: string }) => boolean,
 ): string[] {
   const found: string[] = [];
   for (const file of files) {
     const rel = repoPath(file);
     const lines = readFileSync(file, "utf8").split("\n");
     for (const [index, line] of lines.entries()) {
-      if (skip(rel, line)) {
+      if (skip({ path: rel, line })) {
         continue;
       }
       for (const rule of rules) {
@@ -195,33 +236,100 @@ function offenders(
 }
 
 describe("user-facing copy reads prices and counts from the catalog", () => {
-  it("translations hold no literal credit amounts, credit values or model counts", () => {
-    const files = walk(SRC, isTranslationFile);
-    expect(files.length).toBeGreaterThan(100);
-    const found = offenders(
-      files,
-      COPY_RULES,
-      (rel, line) =>
-        COPY_ALLOWLIST.some((entry) => rel.startsWith(entry.path)) ||
-        LINE_ALLOWLIST.some((entry) => entry.pattern.test(line)),
-    );
-    expect(found).toEqual([]);
-  }, SCAN_TIMEOUT_MS);
+  it(
+    "translations hold no literal credit amounts, credit values or model counts",
+    () => {
+      const files = walk(SRC, isTranslationFile);
+      expect(files.length).toBeGreaterThan(100);
+      const found = offenders(
+        files,
+        COPY_RULES,
+        ({ path, line }) =>
+          COPY_ALLOWLIST.some((entry) => path.startsWith(entry.path)) ||
+          LINE_ALLOWLIST.some((entry) => entry.pattern.test(line)),
+      );
+      expect(found).toEqual([]);
+    },
+    SCAN_TIMEOUT_MS,
+  );
 
-  it("pages never re-implement media or token pricing", () => {
-    const files = walk(SRC, isPageSource);
-    expect(files.length).toBeGreaterThan(50);
-    const found = offenders(files, PAGE_RULES, (_rel, line) =>
-      /^\s*(?:\*|\/\/)/.test(line),
-    );
-    expect(found).toEqual([]);
-  }, SCAN_TIMEOUT_MS);
+  it(
+    "keeps literal product counts and credits out of the first-party comparison blocks",
+    () => {
+      const files = walk(
+        SRC,
+        (file) =>
+          isTranslationFile(file) &&
+          repoPath(file).startsWith("src/_pages/story/blog/"),
+      );
+      const found = files.flatMap((file) => {
+        const section = /^  us: \{\n([\s\S]*?)^  \},/mu.exec(
+          readFileSync(file, "utf8"),
+        )?.[1];
+        if (section === undefined) {
+          return [];
+        }
+        return COPY_RULES.flatMap(({ name, pattern }) => {
+          const match = pattern.exec(section);
+          return match === null
+            ? []
+            : [`${repoPath(file)} ${name}: "${match[0]}"`];
+        });
+      });
+      expect(found).toEqual([]);
+    },
+    SCAN_TIMEOUT_MS,
+  );
 
-  it("every allowlisted path still exists", () => {
-    const files = walk(SRC, isTranslationFile).map(repoPath);
-    const stale = COPY_ALLOWLIST.filter(
-      (entry) => !files.some((rel) => rel.startsWith(entry.path)),
-    ).map((entry) => entry.path);
-    expect(stale).toEqual([]);
-  }, SCAN_TIMEOUT_MS);
+  it(
+    "interpolates first-party context and referral rates in every translation",
+    () => {
+      const files = walk(SRC, isTranslationFile);
+      expect(firstPartyNumberOffenders(files)).toEqual([]);
+    },
+    SCAN_TIMEOUT_MS,
+  );
+
+  it(
+    "interpolates the configured provider markup in every translation",
+    () => {
+      const files = walk(SRC, isTranslationFile);
+      const markup =
+        /(?:markup|aufschlag|narzut|majora(?:tion|ção)|ricarico|prirážk|मार्कअप|marge[nm]?|margem).{0,16}\b\d{2,}(?:\s*[-–]\s*\d{2,})?\s*%|\b\d{2,}\s*%\s*(?:de (?:marge[nm]?|majoration|margem)|markup|aufschlag|narzut|ricarico|prirážk|मार्कअप)/iu;
+      expect(
+        offenders(
+          files,
+          [{ name: "provider markup", pattern: markup }],
+          ({ path }) =>
+            !path.startsWith("src/_pages/") && !path.startsWith("src/leads/"),
+        ),
+      ).toEqual([]);
+    },
+    SCAN_TIMEOUT_MS,
+  );
+
+  it(
+    "pages never re-implement media or token pricing",
+    () => {
+      const files = walk(SRC, isPageSource);
+      expect(files.length).toBeGreaterThan(50);
+      const found = offenders(files, PAGE_RULES, ({ line }) =>
+        /^\s*(?:\*|\/\/)/.test(line),
+      );
+      expect(found).toEqual([]);
+    },
+    SCAN_TIMEOUT_MS,
+  );
+
+  it(
+    "every allowlisted path still exists",
+    () => {
+      const files = walk(SRC, isTranslationFile).map(repoPath);
+      const stale = COPY_ALLOWLIST.filter(
+        (entry) => !files.some((rel) => rel.startsWith(entry.path)),
+      ).map((entry) => entry.path);
+      expect(stale).toEqual([]);
+    },
+    SCAN_TIMEOUT_MS,
+  );
 });

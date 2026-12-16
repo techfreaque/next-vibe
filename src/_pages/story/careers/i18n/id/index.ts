@@ -83,7 +83,7 @@ export const translations: typeof enTranslations = {
       skillEconomy: {
         title: "Jual apa yang Anda bangun",
         description:
-          "Kemas otomatisasi Anda sebagai skill. Bagikan tautannya. Dapatkan 10% dari setiap pembayaran setiap pengguna yang mendaftar lewat tautan itu: berulang, selama mereka membayar.",
+          "Kemas otomatisasi Anda sebagai skill. Bagikan tautannya. Dapatkan {{directPct}} dari setiap pembayaran setiap pengguna yang mendaftar lewat tautan itu: berulang, selama mereka membayar.",
       },
     },
   },
@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
   referral: {
     title: "Bangun. Bagikan. Dapatkan penghasilan.",
     description:
-      "Setiap skill yang Anda bagikan membawa tautan referral Anda. 10% dari setiap pembayaran pengguna yang Anda bawa. Plus 5% saat tautan orang lain membawa pengguna ke skill Anda. Berulang, selama mereka membayar.",
+      "Setiap skill yang Anda bagikan membawa tautan referral Anda. {{directPct}} dari setiap pembayaran pengguna yang Anda bawa. Plus {{skillBonusPct}} saat tautan orang lain membawa pengguna ke skill Anda. Berulang, selama mereka membayar.",
     cta: "Cara kerja ekonomi skill",
   },
 

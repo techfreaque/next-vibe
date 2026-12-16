@@ -274,10 +274,10 @@ export const translations: typeof enTranslations = {
     supportedSkillId: {
       label: "Creator unterstützen",
       description:
-        "Deine Registrierung bringt dem Ersteller dieses Skills +5% auf deine Abonnements.",
+        "Deine Registrierung bringt dem Ersteller dieses Skills +{{skillBonus}} auf deine Abonnements.",
       selectorTitle: "Creator unterstützen",
       selectorDescription:
-        "Du hast Skills von unabhängigen Creators in deine Favoriten aufgenommen. Wähle einen, den du unterstützen willst: Er bekommt +5% aus deinen Abonnements. Du kannst das jederzeit ändern.",
+        "Du hast Skills von unabhängigen Creators in deine Favoriten aufgenommen. Wähle einen, den du unterstützen willst: Er bekommt +{{skillBonus}} aus deinen Abonnements. Du kannst das jederzeit ändern.",
       selectorNone: "Keinen (überspringen)",
     },
     localFavorites: {

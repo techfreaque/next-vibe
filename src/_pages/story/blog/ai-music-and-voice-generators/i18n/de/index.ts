@@ -113,7 +113,7 @@ export const translations: typeof enTranslations = {
       },
       multilingual: {
         title: "Viele Sprachen, eine Stimme",
-        body: "Gemini-Stimmen sprechen über 100 Sprachen und folgen Vortragsanweisungen: langsamer, geflüstert, aufgeregt.",
+        body: "Gemini-Stimmen sprechen {{geminiLanguageCount}} Sprachen und folgen Vortragsanweisungen: langsamer, geflüstert, aufgeregt.",
       },
       expressive: {
         title: "Figuren und Erzählungen",
@@ -125,7 +125,7 @@ export const translations: typeof enTranslations = {
       },
     },
     languages:
-      "Jede Stimme hier ist auf Englisch abgestimmt. Gemini-Stimmen beherrschen über 100 Sprachen. Die übrigen lesen andere Sprachen auch, oft mit Akzent. Teste einen Satz, bevor du ein ganzes Skript renderst.",
+      "Jede Stimme hier ist auf Englisch abgestimmt. Gemini-Stimmen beherrschen {{geminiLanguageCount}} Sprachen. Die übrigen lesen andere Sprachen auch, oft mit Akzent. Teste einen Satz, bevor du ein ganzes Skript renderst.",
     toolLink: "Text zu Sprache öffnen",
   },
   stt: {
@@ -142,7 +142,7 @@ export const translations: typeof enTranslations = {
     picks: {
       cheapest: {
         title: "Am günstigsten: Stunden an Audio für Centbeträge",
-        body: "Open-Weight-Whisper, 99 Sprachen. Ein Abo reicht bei diesem Satz für etwa {{subSttHours}} Stunden Audio.",
+        body: "Open-Weight-Whisper, {{whisperLanguageCount}} Sprachen. Ein Abo reicht bei diesem Satz für etwa {{subSttHours}} Stunden Audio.",
       },
       accuracy: {
         title: "Genauigkeit zuerst",
@@ -150,7 +150,7 @@ export const translations: typeof enTranslations = {
       },
       languages: {
         title: "Viele Sprachen",
-        body: "Whisper deckt 99 Sprachen ab, Nemotron 40 Sprachvarianten. Voxtral ist das Transkriptionsmodell von Mistral, gebaut für Aufnahmen bis 10 Minuten.",
+        body: "Whisper deckt {{whisperLanguageCount}} Sprachen ab, Nemotron {{nemotronLocaleCount}} Sprachvarianten. Voxtral ist das Transkriptionsmodell von Mistral.",
       },
       fast: {
         title: "Schnell und robust gegen Störgeräusche",

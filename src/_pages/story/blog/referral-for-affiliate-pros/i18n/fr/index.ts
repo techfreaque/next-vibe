@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
   },
   recurringMath: {
     title: "Le calcul des revenus récurrents",
-    p1: "La plupart des programmes d'affiliation paient une seule fois. E-commerce : une commission par vente. Essai logiciel : un forfait au passage payant. {{appName}} verse 10 % de chaque paiement d'abonnement, chaque mois, pour toujours. Le calcul n'a plus rien à voir.",
+    p1: "La plupart des programmes d'affiliation paient une seule fois. E-commerce : une commission par vente. Essai logiciel : un forfait au passage payant. {{appName}} verse {{directPct}} de chaque paiement d'abonnement, chaque mois, pour toujours. Le calcul n'a plus rien à voir.",
     p2: "La base, c'est la formule Starter à {{planPrice}}/mois. À {{directPct}}, cela fait {{planEarn}}/mois par filleul. Mais voici ce qui fait bouger le chiffre :",
     powerUserTitle: "Le multiplicateur des gros utilisateurs",
     powerUserBody:
@@ -47,10 +47,10 @@ export const translations: typeof enTranslations = {
   },
   structure: {
     title: "La structure de commission complète",
-    p1: "Parrainage direct : 10 % de chaque paiement des personnes que vous parrainez directement. Il vous revient toujours, à vie, quoi qu'il arrive.",
-    p2: "Bonus compétence : si quelqu'un s'inscrit via le lien d'un autre membre vers une compétence que vous avez publiée, vous touchez 5 % sur ses paiements, en plus des 10 % de ce membre. Les compétences sont des préréglages d'IA partageables que tout le monde peut créer et publier. Détail essentiel pour les pros de l'affiliation : vous touchez les 5 % en tant qu'auteur de la compétence, même quand c'est quelqu'un d'autre qui partage son lien. Un utilisateur découvre votre compétence dans l'annuaire et la partage : vous êtes quand même crédité. La plateforme suit l'auteur de la compétence, pas celui qui a diffusé le lien. Une attribution passive que vous n'avez pas à gérer.",
-    p3: "Chaîne multiniveau : une enveloppe supplémentaire de 10 % est répartie sur jusqu'à 5 niveaux de votre chaîne de parrainage, avec une décroissance géométrique : chaque niveau touche la moitié du niveau supérieur. Les filleuls de vos filleuls vous rapportent environ 5 %, les leurs environ 2,5 %, et ainsi de suite. Versement total maximal, tous bénéficiaires confondus : environ 20 % d'un paiement donné.",
-    p4: "Pour être honnête : les bonus de chaîne fondent vite. Les vrais revenus viennent des 10 % directs et des 5 % liés aux compétences. Ne bâtissez pas votre stratégie sur la profondeur multiniveau. Misez sur des filleuls directs de qualité et des compétences publiables.",
+    p1: "Parrainage direct : {{directPct}} de chaque paiement des personnes que vous parrainez directement. Il vous revient toujours, à vie, quoi qu'il arrive.",
+    p2: "Bonus compétence : si quelqu'un s'inscrit via le lien d'un autre membre vers une compétence que vous avez publiée, vous touchez {{skillBonusPct}} sur ses paiements, en plus des {{directPct}} de ce membre. Les compétences sont des préréglages d'IA partageables que tout le monde peut créer et publier. Détail essentiel pour les pros de l'affiliation : vous touchez les {{skillBonusPct}} en tant qu'auteur de la compétence, même quand c'est quelqu'un d'autre qui partage son lien. Un utilisateur découvre votre compétence dans l'annuaire et la partage : vous êtes quand même crédité. La plateforme suit l'auteur de la compétence, pas celui qui a diffusé le lien. Une attribution passive que vous n'avez pas à gérer.",
+    p3: "Chaîne multiniveau : une enveloppe supplémentaire de {{uplinePct}} est répartie sur jusqu'à 5 niveaux de votre chaîne de parrainage, avec une décroissance géométrique : chaque niveau touche la moitié du niveau supérieur. Les filleuls de vos filleuls vous rapportent environ {{skillBonusPct}}, les leurs environ {{level3Pct}}, et ainsi de suite. Versement total maximal, tous bénéficiaires confondus : environ {{totalPct}} d'un paiement donné.",
+    p4: "Pour être honnête : les bonus de chaîne fondent vite. Les vrais revenus viennent des {{directPct}} directs et des {{skillBonusPct}} liés aux compétences. Ne bâtissez pas votre stratégie sur la profondeur multiniveau. Misez sur des filleuls directs de qualité et des compétences publiables.",
   },
   audience: {
     title: "Qui convertit sur cette plateforme",

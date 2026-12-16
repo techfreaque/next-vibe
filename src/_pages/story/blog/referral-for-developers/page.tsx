@@ -19,6 +19,7 @@ import type { JSX } from "react";
 
 import { getReferralExampleParams } from "@/_pages/user/(account)/referral/i18n/utils";
 import { configScopedTranslation } from "@/env/i18n";
+import { getReferralRateParams } from "@/referral/config";
 
 import {
   ArticleBody,
@@ -41,7 +42,10 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const { locale } = await params;
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t: translate } = scopedTranslation.scopedT(locale);
+  const rates = getReferralRateParams(locale);
+  const t: typeof translate = (key, values) =>
+    translate(key, { ...rates, ...values });
   return metadataGenerator(locale, {
     path: "story/blog/referral-for-developers",
     title: t("meta.title"),
@@ -89,7 +93,10 @@ function ChainList({
 export function TanstackPage({
   locale,
 }: ReferralDevelopersPageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t: translate } = scopedTranslation.scopedT(locale);
+  const rates = getReferralRateParams(locale);
+  const t: typeof translate = (key, values) =>
+    translate(key, { ...rates, ...values });
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const ex = getReferralExampleParams(locale);

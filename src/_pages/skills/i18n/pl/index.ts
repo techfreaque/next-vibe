@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
     title: "Idź dalej",
     build: {
       title: "Zbuduj własną umiejętność",
-      body: "Napisz instrukcje raz, wybierz model i narzędzia, opublikuj. Udostępnij swój link i zarabiaj 10% z każdej płatności osób, które przez niego dołączą.",
+      body: "Napisz instrukcje raz, wybierz model i narzędzia, opublikuj. Udostępnij swój link i zarabiaj {{directPct}} z każdej płatności osób, które przez niego dołączą.",
     },
     models: {
       title: "Porównaj modele",
@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
     },
     build: {
       q: "Czy mogę zbudować i udostępnić własną umiejętność?",
-      a: "Tak. Stwórz ją na tej stronie albo poproś Theę w dowolnym czacie. Opublikuj, udostępnij link i zarabiaj 10% z każdej płatności osób, które przez niego dołączą.",
+      a: "Tak. Stwórz ją na tej stronie albo poproś Theę w dowolnym czacie. Opublikuj, udostępnij link i zarabiaj {{directPct}} z każdej płatności osób, które przez niego dołączą.",
     },
   },
 };

@@ -275,10 +275,10 @@ export const translations: typeof enTranslations = {
     supportedSkillId: {
       label: "Podporiť autora",
       description:
-        "Registráciou podporíš autora tejto zručnosti. Z tvojich predplatných dostane bonus +5 %.",
+        "Registráciou podporíš autora tejto zručnosti. Z tvojich predplatných dostane bonus +{{skillBonus}}.",
       selectorTitle: "Podporiť autora",
       selectorDescription:
-        "V obľúbených máš zručnosti od nezávislých autorov. Vyber jedného, ktorého podporíš bonusom vo výške +5 % z tvojich predplatných. Výber môžeš kedykoľvek zmeniť.",
+        "V obľúbených máš zručnosti od nezávislých autorov. Vyber jedného, ktorého podporíš bonusom vo výške +{{skillBonus}} z tvojich predplatných. Výber môžeš kedykoľvek zmeniť.",
       selectorNone: "Nikoho (preskočiť)",
     },
     localFavorites: {

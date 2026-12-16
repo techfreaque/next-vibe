@@ -408,12 +408,12 @@ export const translations: typeof enTranslations = {
       title: "Crea una skill. Condividi il link. Guadagna ogni mese.",
       category: "Economia delle skill",
       excerpt:
-        "Una skill è una configurazione IA che crei una volta e condividi dove vuoi. Il codice d’invito nel link ti fa guadagnare il 10% ricorrente per ogni iscrizione. Ecco come.",
+        "Una skill è una configurazione IA che crei una volta e condividi dove vuoi. Il codice d’invito nel link ti fa guadagnare il {{directPct}} ricorrente per ogni iscrizione. Ecco come.",
       readTime: "7 min di lettura",
     },
     referralLanding: {
       title:
-        "10% diretto. +5% quando altri condividono la tua skill. Commissioni ricorrenti senza scadenza.",
+        "{{directPct}} diretto. +{{skillBonusPct}} quando altri condividono la tua skill. Commissioni ricorrenti senza scadenza.",
       category: "Inviti",
       excerpt:
         "Come funziona il programma di guadagni con inviti e skill: livelli della catena, percentuali per livello, opzioni di pagamento e come si somma il bonus delle skill.",

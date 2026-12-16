@@ -404,12 +404,12 @@ export const translations: typeof enTranslations = {
       title: "Vytvor zručnosť. Zdieľaj odkaz. Zarábaj každý mesiac.",
       category: "Zdieľanie zručností",
       excerpt:
-        "Zručnosti sú pripravené nastavenia AI, ktoré raz vytvoríš a potom zdieľaš kdekoľvek. Odporúčací odkaz v zdieľanej adrese ti prináša opakovanú províziu 10 % z každej registrácie.",
+        "Zručnosti sú pripravené nastavenia AI, ktoré raz vytvoríš a potom zdieľaš kdekoľvek. Odporúčací odkaz v zdieľanej adrese ti prináša opakovanú províziu {{directPct}} z každej registrácie.",
       readTime: "7 min čítania",
     },
     referralLanding: {
       title:
-        "10 % za priame odporúčanie a +5 % pri ďalšom zdieľaní tvojej zručnosti. Opakovane.",
+        "{{directPct}} za priame odporúčanie a +{{skillBonusPct}} pri ďalšom zdieľaní tvojej zručnosti. Opakovane.",
       category: "Odporúčania",
       excerpt:
         "Ako zarábaš odporúčaniami a zručnosťami: výška provízie na každej úrovni, výber zárobkov a pripočítanie bonusu za zručnosť.",

@@ -572,12 +572,12 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
       title: "Crie uma skill. Compartilhe o link. Ganhe todo mês.",
       category: "Economia de skills",
       excerpt:
-        "Skills são configurações de IA prontas que você monta uma vez e compartilha onde quiser. O link de indicação na URL de compartilhamento rende 10% recorrentes de cada cadastro. Veja como.",
+        "Skills são configurações de IA prontas que você monta uma vez e compartilha onde quiser. O link de indicação na URL de compartilhamento rende {{directPct}} recorrentes de cada cadastro. Veja como.",
       readTime: "7 min de leitura",
     },
     referralLanding: {
       title:
-        "10% direto. +5% quando compartilham sua skill. Recorrente para sempre.",
+        "{{directPct}} direto. +{{skillBonusPct}} quando compartilham sua skill. Recorrente para sempre.",
       category: "Indicações",
       excerpt:
         "Como indicações e skills rendem dinheiro: quanto paga cada nível da cadeia, como sacar e como o bônus de skill se soma.",

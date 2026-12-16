@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
   },
   recurringMath: {
     title: "Die Rechnung mit wiederkehrenden Einnahmen",
-    p1: "Die meisten Affiliate-Programme zahlen einmalig. E-Commerce: ein Anteil pro Kauf. Software-Trial: Pauschale beim Upgrade. {{appName}} zahlt 10 % jeder Abo-Zahlung: jeden Monat, für immer. Das verändert die Mathematik grundlegend.",
+    p1: "Die meisten Affiliate-Programme zahlen einmalig. E-Commerce: ein Anteil pro Kauf. Software-Trial: Pauschale beim Upgrade. {{appName}} zahlt {{directPct}} jeder Abo-Zahlung: jeden Monat, für immer. Das verändert die Mathematik grundlegend.",
     p2: "Basis ist der Starter-Tarif für {{planPrice}}/Monat. Bei {{directPct}} Direktprovision sind das {{planEarn}}/Monat pro Empfehlung. Aber hier ändert sich die Rechnung:",
     powerUserTitle: "Der Power-User-Multiplikator",
     powerUserBody:
@@ -47,10 +47,10 @@ export const translations: typeof enTranslations = {
   },
   structure: {
     title: "Die vollständige Provisionsstruktur",
-    p1: "Direkte Empfehlung: 10 % jeder Zahlung von Leuten, die du direkt empfiehlst. Das gehört dir immer, für immer, unabhängig von allem anderen.",
-    p2: "Skill-Bonus: Meldet sich jemand über den Link eines anderen Mitglieds zu einem Skill an, den du veröffentlicht hast, verdienst du 5 % auf dessen Zahlungen, zusätzlich zu den 10 % für dieses Mitglied. Skills sind teilbare KI-Setups, die jeder erstellen und veröffentlichen kann. Entscheidend für Affiliate-Profis: Du verdienst die 5 % als Skill-Autor, auch wenn jemand anderes deinen Skill-Link teilt. Ein Nutzer entdeckt deinen Skill im Verzeichnis und schickt ihn weiter. Du wirst trotzdem gutgeschrieben. Die Plattform trackt Skill-Autorenschaft, nicht wer den Link verteilt hat. Passive Attribution, die du nicht aktiv managen musst.",
-    p3: "Mehrstufige Kette: Ein zusätzlicher 10 %-Pool wird über bis zu 5 Ebenen deiner Empfehlungskette verteilt, mit geometrischem Abfall, jede Ebene verdient halb so viel wie die darüber. Empfehlungen deiner Empfehlungen bringen dir ~5 %, deren Empfehlungen ~2,5 % usw. Maximale Gesamtausschüttung über alle Empfänger: ~20 % einer einzelnen Zahlung.",
-    p4: "Ehrliche Einschätzung: Die Ketten-Boni werden schnell klein. Die 10 % direkt + 5 % Skill sind das eigentliche Einkommen. Bau keine Strategie auf mehrstufige Tiefe: bau auf qualitativ hochwertige direkte Empfehlungen und publizierbare Skills.",
+    p1: "Direkte Empfehlung: {{directPct}} jeder Zahlung von Leuten, die du direkt empfiehlst. Das gehört dir immer, für immer, unabhängig von allem anderen.",
+    p2: "Skill-Bonus: Meldet sich jemand über den Link eines anderen Mitglieds zu einem Skill an, den du veröffentlicht hast, verdienst du {{skillBonusPct}} auf dessen Zahlungen, zusätzlich zu den {{directPct}} für dieses Mitglied. Skills sind teilbare KI-Setups, die jeder erstellen und veröffentlichen kann. Entscheidend für Affiliate-Profis: Du verdienst die {{skillBonusPct}} als Skill-Autor, auch wenn jemand anderes deinen Skill-Link teilt. Ein Nutzer entdeckt deinen Skill im Verzeichnis und schickt ihn weiter. Du wirst trotzdem gutgeschrieben. Die Plattform trackt Skill-Autorenschaft, nicht wer den Link verteilt hat. Passive Attribution, die du nicht aktiv managen musst.",
+    p3: "Mehrstufige Kette: Ein zusätzlicher {{uplinePct}}-Pool wird über bis zu 5 Ebenen deiner Empfehlungskette verteilt, mit geometrischem Abfall, jede Ebene verdient halb so viel wie die darüber. Empfehlungen deiner Empfehlungen bringen dir ~{{skillBonusPct}}, deren Empfehlungen ~{{level3Pct}} usw. Maximale Gesamtausschüttung über alle Empfänger: ~{{totalPct}} einer einzelnen Zahlung.",
+    p4: "Ehrliche Einschätzung: Die Ketten-Boni werden schnell klein. Die {{directPct}} direkt + {{skillBonusPct}} Skill sind das eigentliche Einkommen. Bau keine Strategie auf mehrstufige Tiefe: bau auf qualitativ hochwertige direkte Empfehlungen und publizierbare Skills.",
   },
   audience: {
     title: "Wer konvertiert auf dieser Plattform",

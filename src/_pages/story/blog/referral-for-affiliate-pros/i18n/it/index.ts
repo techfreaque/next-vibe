@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
   },
   recurringMath: {
     title: "I conti delle entrate ricorrenti",
-    p1: "Quasi tutti i programmi di affiliazione pagano una volta sola. E-commerce: una quota per vendita. Prova di un software: un importo fisso all'upgrade. {{appName}} paga il 10% di ogni pagamento dell'abbonamento, ogni mese, per sempre. E questo cambia parecchio i conti.",
+    p1: "Quasi tutti i programmi di affiliazione pagano una volta sola. E-commerce: una quota per vendita. Prova di un software: un importo fisso all'upgrade. {{appName}} paga il {{directPct}} di ogni pagamento dell'abbonamento, ogni mese, per sempre. E questo cambia parecchio i conti.",
     p2: "La base è il piano Starter da {{planPrice}} al mese. Al {{directPct}} sono {{planEarn}} al mese per referral. Ma ecco cosa sposta il numero:",
     powerUserTitle: "Il moltiplicatore dei power user",
     powerUserBody:
@@ -47,10 +47,10 @@ export const translations: typeof enTranslations = {
   },
   structure: {
     title: "La struttura completa delle commissioni",
-    p1: "Referral diretto: 10% di ogni pagamento delle persone che porti tu. È tuo sempre, a vita, qualunque cosa succeda.",
-    p2: "Bonus skill: se qualcuno si iscrive dal link di un altro membro a una skill che hai pubblicato tu, guadagni il 5% sui suoi pagamenti, oltre al 10% che guadagna quel membro. Le skill sono preset IA condivisibili che chiunque può creare e pubblicare. Dettaglio importante per chi fa affiliazione: il 5% ti spetta come autore della skill anche quando il link lo condivide qualcun altro. Un utente scopre la tua skill nella directory e la condivide. Il merito va comunque a te. La paternità della skill la traccia la piattaforma, non chi ha distribuito il link. È un'attribuzione passiva che non devi gestire.",
-    p3: "Catena a più livelli: un ulteriore 10% viene distribuito su un massimo di 5 livelli della tua catena di referral, con un calo geometrico: ogni livello prende la metà di quello sopra. Gli invitati dei tuoi invitati ti rendono ~5%, i loro invitati ~2,5% e così via. Il totale massimo pagato a tutti i beneficiari: ~20% di ogni singolo pagamento.",
-    p4: "Detto onestamente: i bonus della catena diventano piccoli in fretta. Il reddito vero è nel 10% diretto più il 5% delle skill. Non costruire una strategia sulla profondità della catena. Costruiscila su referral diretti di qualità e su skill da pubblicare.",
+    p1: "Referral diretto: {{directPct}} di ogni pagamento delle persone che porti tu. È tuo sempre, a vita, qualunque cosa succeda.",
+    p2: "Bonus skill: se qualcuno si iscrive dal link di un altro membro a una skill che hai pubblicato tu, guadagni il {{skillBonusPct}} sui suoi pagamenti, oltre al {{directPct}} che guadagna quel membro. Le skill sono preset IA condivisibili che chiunque può creare e pubblicare. Dettaglio importante per chi fa affiliazione: il {{skillBonusPct}} ti spetta come autore della skill anche quando il link lo condivide qualcun altro. Un utente scopre la tua skill nella directory e la condivide. Il merito va comunque a te. La paternità della skill la traccia la piattaforma, non chi ha distribuito il link. È un'attribuzione passiva che non devi gestire.",
+    p3: "Catena a più livelli: un ulteriore {{uplinePct}} viene distribuito su un massimo di 5 livelli della tua catena di referral, con un calo geometrico: ogni livello prende la metà di quello sopra. Gli invitati dei tuoi invitati ti rendono ~{{skillBonusPct}}, i loro invitati ~{{level3Pct}} e così via. Il totale massimo pagato a tutti i beneficiari: ~{{totalPct}} di ogni singolo pagamento.",
+    p4: "Detto onestamente: i bonus della catena diventano piccoli in fretta. Il reddito vero è nel {{directPct}} diretto più il {{skillBonusPct}} delle skill. Non costruire una strategia sulla profondità della catena. Costruiscila su referral diretti di qualità e su skill da pubblicare.",
   },
   audience: {
     title: "Chi converte su questa piattaforma",

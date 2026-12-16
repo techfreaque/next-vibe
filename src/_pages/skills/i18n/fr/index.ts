@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
     title: "Aller plus loin",
     build: {
       title: "Créer votre propre skill",
-      body: "Écrivez les instructions une fois, choisissez un modèle et des outils, publiez. Partagez votre lien et touchez 10 % de chaque paiement des personnes qui s'inscrivent par ce lien.",
+      body: "Écrivez les instructions une fois, choisissez un modèle et des outils, publiez. Partagez votre lien et touchez {{directPct}} de chaque paiement des personnes qui s'inscrivent par ce lien.",
     },
     models: {
       title: "Comparer les modèles",
@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
     },
     build: {
       q: "Puis-je créer et partager mon propre skill ?",
-      a: "Oui. Créez-le depuis cette page ou demandez à Thea dans n'importe quel chat. Publiez-le, partagez le lien et touchez 10 % de chaque paiement des personnes qui s'inscrivent par ce lien.",
+      a: "Oui. Créez-le depuis cette page ou demandez à Thea dans n'importe quel chat. Publiez-le, partagez le lien et touchez {{directPct}} de chaque paiement des personnes qui s'inscrivent par ce lien.",
     },
   },
 };

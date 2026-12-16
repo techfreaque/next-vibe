@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   },
   recurringMath: {
     title: "Matematyka cyklicznych przychodów",
-    p1: "Większość programów afiliacyjnych płaci raz. E-commerce: jeden procent od sprzedaży. Test oprogramowania: stała opłata przy ulepszeniu. {{appName}} płaci 10% każdej płatności subskrypcyjnej: co miesiąc, wiecznie. To fundamentalnie zmienia matematykę.",
+    p1: "Większość programów afiliacyjnych płaci raz. E-commerce: jeden procent od sprzedaży. Test oprogramowania: stała opłata przy ulepszeniu. {{appName}} płaci {{directPct}} każdej płatności subskrypcyjnej: co miesiąc, wiecznie. To fundamentalnie zmienia matematykę.",
     p2: "Punkt wyjścia to Starter za {{planPrice}}/mies. Przy {{directPct}} bezpośrednio to {{planEarn}}/mies. za polecenie. Nieekscytujące. Ale tu zmienia się matematyka:",
     powerUserTitle: "Mnożnik power userów",
     powerUserBody:
@@ -46,10 +46,10 @@ export const translations: typeof enTranslations = {
   },
   structure: {
     title: "Pełna struktura prowizji",
-    p1: "Bezpośrednie polecenie: 10% każdej płatności od osób, które polecasz bezpośrednio. To zawsze Twoje, wiecznie, niezależnie od wszystkiego innego.",
-    p2: "Bonus za skill: jeśli ktoś zarejestruje się przez link innego członka do skilla, który opublikowałeś/aś, zarabiasz 5% od jego płatności, niezależnie od 10% dla tego członka. Skille to konfigurowalne ustawienia AI, które każdy może tworzyć i publikować. Kluczowy szczegół dla affiliate profesjonalistów: zarabiasz 5% jako autor skilla, nawet gdy ktoś inny udostępnia Twój link. Użytkownik odkrywa Twój skill w katalogu i przekazuje go dalej i tak zostaniesz zaliczony. Platforma śledzi autorstwo skilla, nie kto dystrybuował link. Pasywna atrybucja, którą nie musisz aktywnie zarządzać.",
-    p3: "Łańcuch wielopoziomowy: dodatkowa 10% pula jest rozdzielana na do 5 poziomów łańcucha poleceń, z geometrycznym spadkiem, każdy poziom zarabia połowę poziomu powyżej. Polecenia Twoich poleceń przynoszą Ci ~5%, ich polecenia ~2,5% itd. Maksymalna łączna wypłata dla wszystkich: ~20% jednej płatności.",
-    p4: "Uczciwe wyjaśnienie: bonusy łańcucha szybko maleją. Prawdziwy dochód to 10% bezpośrednio + 5% skill. Nie buduj strategii wokół głębokości wielopoziomowej: buduj ją wokół jakościowych bezpośrednich poleceń i wartościowych skillów.",
+    p1: "Bezpośrednie polecenie: {{directPct}} każdej płatności od osób, które polecasz bezpośrednio. To zawsze Twoje, wiecznie, niezależnie od wszystkiego innego.",
+    p2: "Bonus za skill: jeśli ktoś zarejestruje się przez link innego członka do skilla, który opublikowałeś/aś, zarabiasz {{skillBonusPct}} od jego płatności, niezależnie od {{directPct}} dla tego członka. Skille to konfigurowalne ustawienia AI, które każdy może tworzyć i publikować. Kluczowy szczegół dla affiliate profesjonalistów: zarabiasz {{skillBonusPct}} jako autor skilla, nawet gdy ktoś inny udostępnia Twój link. Użytkownik odkrywa Twój skill w katalogu i przekazuje go dalej i tak zostaniesz zaliczony. Platforma śledzi autorstwo skilla, nie kto dystrybuował link. Pasywna atrybucja, którą nie musisz aktywnie zarządzać.",
+    p3: "Łańcuch wielopoziomowy: dodatkowa {{uplinePct}} pula jest rozdzielana na do 5 poziomów łańcucha poleceń, z geometrycznym spadkiem, każdy poziom zarabia połowę poziomu powyżej. Polecenia Twoich poleceń przynoszą Ci ~{{skillBonusPct}}, ich polecenia ~{{level3Pct}} itd. Maksymalna łączna wypłata dla wszystkich: ~{{totalPct}} jednej płatności.",
+    p4: "Uczciwe wyjaśnienie: bonusy łańcucha szybko maleją. Prawdziwy dochód to {{directPct}} bezpośrednio + {{skillBonusPct}} skill. Nie buduj strategii wokół głębokości wielopoziomowej: buduj ją wokół jakościowych bezpośrednich poleceń i wartościowych skillów.",
   },
   audience: {
     title: "Kto konwertuje na tej platformie",

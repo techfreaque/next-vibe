@@ -10,7 +10,11 @@
  */
 
 import type { Metadata } from "next";
-import { ChatModelId } from "next-vibe/agent/ai-stream/models";
+import {
+  chatModelDefinitions,
+  ChatModelId,
+} from "next-vibe/agent/ai-stream/models";
+import { formatContextWindow } from "next-vibe/agent/models/context-window";
 import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -239,6 +243,14 @@ export function TanstackPage({
   const stats = {
     ...us,
     count: variants.length,
+    flashContext: formatContextWindow(
+      chatModelDefinitions[FLASH_ID].contextWindow,
+      locale,
+    ),
+    fullContext: formatContextWindow(
+      chatModelDefinitions[FULL_ID].contextWindow,
+      locale,
+    ),
     flashName: flash?.name ?? "",
     flashId: flash?.id ?? "",
     flashPrice: flash?.messagePrice ?? "",
@@ -463,7 +475,7 @@ export function TanstackPage({
             items={[t("builds.venice"), t("builds.nano"), t("builds.ours")]}
           />
           <Callout icon={Layers} tone="neutral">
-            {t("builds.callout")}
+            {t("builds.callout", stats)}
           </Callout>
           <CardLink
             href={`/${locale}/story/blog/abliterated-vs-uncensored-models`}
@@ -503,7 +515,7 @@ export function TanstackPage({
             ]}
           />
           <Callout icon={ShieldOff} tone="neutral">
-            {t("limits.callout")}
+            {t("limits.callout", stats)}
           </Callout>
         </ArticleSection>
 

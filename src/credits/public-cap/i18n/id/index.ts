@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     ipCap: "Batas IP tercapai",
     singleRequest: "Permintaan terlalu mahal",
     taper: "Pembatasan: model lebih ringan ditawarkan",
-    highDemandCap: "Batas permintaan tinggi (lama, 20 kredit/pengunjung)",
+    highDemandCap: "Batas permintaan tinggi (lama)",
     tierLimit: "Batas harian tingkat tercapai",
     slotFull: "Slot per jam penuh",
     stagePrompt: "Slot ramai: ajakan aktif",

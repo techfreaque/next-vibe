@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
       intro:
         "Des personnages qui restent dans leur rôle, des scènes qui vont là où va l'histoire. UncensoredLM domine sur le sombre et le tabou. Les alternatives l'emportent sur les longues campagnes, l'entrée d'images ou le prix.",
       topPickReason:
-        "Jeu de rôle et fiction sombres et tabous, écrits sans détour. Pas de scènes adoucies, pas d'aparté moral soudain, pas de personnage qui sort de son rôle pour vous faire la leçon. Ses données d'entraînement sortent du consensus prudent, donc rien ne pousse l'histoire vers plus de sagesse. Une limite : 32K de contexte, donc sur les très longues campagnes il oublie les premières scènes.",
+        "Jeu de rôle et fiction sombres et tabous, écrits sans détour. Pas de scènes adoucies, pas d'aparté moral soudain, pas de personnage qui sort de son rôle pour vous faire la leçon. Ses données d'entraînement sortent du consensus prudent, donc rien ne pousse l'histoire vers plus de sagesse. Une limite : {{context}} de contexte, donc sur les très longues campagnes il oublie les premières scènes.",
     },
     viewpoint: {
       title: "Pour la politique, la controverse ou un autre point de vue",
@@ -75,73 +75,75 @@ export const translations: typeof enTranslations = {
     uncensoredLm: {
       maker: "Uncensored.ai",
       basis:
-        "Signé Uncensored.ai, entraîné sur des livres et des documents bannis de l'internet grand public. 32K de contexte, texte uniquement.",
+        "Signé Uncensored.ai, entraîné sur des livres et des documents bannis de l'internet grand public. {{context}} de contexte, texte uniquement.",
       good: "Jeu de rôle et fiction sombres et tabous. Questions politiques et controversées. Opinions hors du courant dominant, défendues dans votre cadre. Pas de morale, pas de retour forcé à la ligne consensuelle. Appelle des outils.",
-      weak: "Les très longues campagnes (32K de contexte), le code et les images. Il est expérimental et énonce les affirmations contestées aussi nettement que les faits établis : vérifiez donc les faits qu'il vous donne.",
+      weak: "Les très longues campagnes ({{context}} de contexte), le code et les images. Il est expérimental et énonce les affirmations contestées aussi nettement que les faits établis : vérifiez donc les faits qu'il vous donne.",
     },
     freedomgpt: {
       maker: "Age of AI",
-      basis: "Lignée à poids ouverts. 32K de contexte.",
+      basis: "Lignée à poids ouverts. {{context}} de contexte.",
       good: "Des réponses directes et rapides, sans sermon. Le chatbot qui a ouvert la catégorie liberté d'expression, réglé pour parler franc.",
       weak: "La profondeur. Les outils, le code et les longs argumentaires ne sont pas son terrain. Pour une vision du monde différente, et pas seulement moins de refus, UncensoredLM va plus loin.",
     },
     arya: {
       maker: "Gab",
-      basis: "Modèle de base non communiqué. 131K de contexte.",
+      basis: "Modèle de base non communiqué. {{context}} de contexte.",
       good: "Un assistant orienté à droite, selon la présentation qu'en fait son créateur. Choisissez-le quand vous voulez délibérément ce penchant. Long contexte, appelle des outils.",
       weak: "L'éventail. Il argumente d'un seul côté, par conception. Sa base et son entraînement ne sont pas communiqués : considérez les détails comme non vérifiés. Pas un codeur.",
     },
     venice: {
       maker: "Venice.ai",
       basis:
-        "Dolphin Mistral 24B, édition Venice. 128K de contexte, lit les images.",
-      good: "Un généraliste non censuré bon marché, avec l'un des taux de refus les plus bas du marché. Fiction, discussion libre, entrée d'images, 128K de contexte.",
+        "Dolphin Mistral 24B, édition Venice. {{context}} de contexte, lit les images.",
+      good: "Un généraliste non censuré bon marché, avec l'un des taux de refus les plus bas du marché. Fiction, discussion libre, entrée d'images, {{context}} de contexte.",
       weak: "Refus retirés, vision du monde conservée : c'est un fine-tune de Mistral, et ça se voit sur les scènes sombres et la politique. Le code et l'analyse poussée. Les appels d'outils passent par une méthode basée sur le prompt.",
     },
     veniceRoleplay: {
       maker: "Venice.ai",
-      basis: "24B réglé pour le jeu de rôle. 128K de contexte, lit les images.",
-      good: "Les longues campagnes. 128K de contexte gardent les premières scènes à portée, et il est réglé pour tenir la voix d'un personnage. Lit les images pour les illustrations de personnages et les références de scène.",
+      basis:
+        "24B réglé pour le jeu de rôle. {{context}} de contexte, lit les images.",
+      good: "Les longues campagnes. {{context}} de contexte gardent les premières scènes à portée, et il est réglé pour tenir la voix d'un personnage. Lit les images pour les illustrations de personnages et les références de scène.",
       weak: "Refus retirés, vision du monde conservée : son cadre d'origine peut adoucir les contenus les plus sombres. Tout ce qui est analytique : c'est un conteur, pas un assistant.",
     },
     deepseekFlash: {
       maker: "DeepSeek (via Venice)",
       basis:
-        "DeepSeek V4.1 Flash, refus retirés. 1M de contexte, lit les images.",
+        "DeepSeek V4.1 Flash, refus retirés. {{context}} de contexte, lit les images.",
       good: "Un contexte énorme pour des univers tentaculaires, à petit prix. Lit les images, appelle des outils et écrit du code quand l'histoire fait une pause.",
       weak: "Refus retirés, le cadre de DeepSeek reste. Sur la politique et les scènes les plus sombres, il peut tergiverser. Un généraliste, pas un conteur dédié.",
     },
     gemma: {
       maker: "Google (via Venice)",
       basis:
-        "Gemma 4 26B MoE, filtre retiré. 256K de contexte, lit les images.",
+        "Gemma 4 26B MoE, filtre retiré. {{context}} de contexte, lit les images.",
       good: "Rapide, bon marché, multimodal. Une grande fenêtre de contexte pour un modèle non censuré à ce prix.",
       weak: "Le raisonnement profond. Il répond vite, il ne réfléchit pas longtemps. L'entraînement de Google façonne encore sa façon de présenter les sujets brûlants.",
     },
     qwen: {
       maker: "Alibaba (via Venice)",
-      basis: "Qwen 3.6 Plus, refus retirés. 256K de contexte, lit les images.",
+      basis:
+        "Qwen 3.6 Plus, refus retirés. {{context}} de contexte, lit les images.",
       good: "Le meilleur codeur et analyste de la gamme non censurée. Raisonne bien, lit les images, tient un long contexte.",
       weak: "Le prix. Cette puissance coûte plus cher par message que les modèles flash. Les refus ont disparu, pas les données d'entraînement d'Alibaba : attendez-vous à son cadre d'origine sur la politique.",
     },
     mimo: {
       maker: "Xiaomi (via NanoGPT)",
       basis:
-        "MiMo V2.6 Flash, direction du refus ablatée. 1M de contexte, lit les images.",
+        "MiMo V2.6 Flash, direction du refus ablatée. {{context}} de contexte, lit les images.",
       good: "Bon marché et rapide, multimodal, appelle des outils, avec une fenêtre de contexte énorme. Solide pour le travail sans censure à gros volume.",
       weak: "Il sacrifie un peu de profondeur à la vitesse. Pas le bon choix pour le raisonnement le plus difficile.",
     },
     glm53: {
       maker: "Z.AI (via NanoGPT)",
       basis:
-        "Modèle de raisonnement GLM 5.3 complet, non censuré. 1M de contexte.",
+        "Modèle de raisonnement GLM 5.3 complet, non censuré. {{context}} de contexte.",
       good: "Code, écriture et outils au niveau des modèles de pointe, non censurés, pour une fraction du prix d'un modèle phare ablitéré. Le poids lourd.",
       weak: "La vitesse. C'est un gros modèle, encore marqué expérimental. Il ne refuse plus, mais sur les questions politiques il peut encore tergiverser comme le GLM d'origine.",
     },
     glm53Flash: {
       maker: "Z.AI (via NanoGPT)",
-      basis: "MoE 320B, non censuré. 1M de contexte, lit les images.",
-      good: "Rapide, bon marché, multimodal, 1M de contexte. Le modèle de tous les jours pour le travail sans censure.",
+      basis: "MoE 320B, non censuré. {{context}} de contexte, lit les images.",
+      good: "Rapide, bon marché, multimodal, {{context}} de contexte. Le modèle de tous les jours pour le travail sans censure.",
       weak: "Le raisonnement le plus ardu. Pour ça, prenez le GLM 5.3 complet.",
     },
   },
@@ -155,7 +157,7 @@ export const translations: typeof enTranslations = {
   },
   howToPick: {
     title: "Comment choisir en pratique",
-    p1: "Partez de la tâche. Politique, questions controversées, point de vue hors consensus, fiction sombre ou taboue : UncensoredLM, celui qui a sa propre vision du monde. Campagnes trop longues pour 32K, ou scènes qui demandent des images : Venice Role Play. Généraliste bon marché : Venice Uncensored. Code ou analyse sans refus : Qwen 3.6 Plus Uncensored ou GLM 5.3 Uncensored complet. Gros volume, faible coût, multimodal : GLM 5.3 Flash, Gemma 4 ou MiMo.",
+    p1: "Partez de la tâche. Politique, questions controversées, point de vue hors consensus, fiction sombre ou taboue : UncensoredLM, celui qui a sa propre vision du monde. Campagnes trop longues pour {{ownContext}}, ou scènes qui demandent des images : Venice Role Play. Généraliste bon marché : Venice Uncensored. Code ou analyse sans refus : Qwen 3.6 Plus Uncensored ou GLM 5.3 Uncensored complet. Gros volume, faible coût, multimodal : GLM 5.3 Flash, Gemma 4 ou MiMo.",
     p2: "Vous voulez délibérément un penchant à droite : Gab Arya, selon la présentation de son créateur. Du franc-parler direct : FreedomGPT Liberty. Vous hésitez ? Mettez-en deux côte à côte et comparez-les sur votre propre prompt.",
     compareLink: "Comparer {{a}} et {{b}}",
   },

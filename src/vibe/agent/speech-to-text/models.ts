@@ -49,6 +49,11 @@ export enum SttModelId {
   GEMINI_TRANSCRIBE_1 = "gemini-transcribe-1",
 }
 
+/** https://huggingface.co/openai/whisper-large-v3 (Cantonese added in v3). */
+export const WHISPER_LARGE_V3_LANGUAGE_COUNT = 100;
+/** https://github.com/NVIDIA-AI-Blueprints/nemotron-voice-agent/blob/main/docs/how-to/configure-asr.md */
+export const NEMOTRON_MULTILINGUAL_ASR_LOCALE_COUNT = 40;
+
 export const sttModelDefinitions: Record<SttModelId, ModelDefinition> = {
   [SttModelId.OPENAI_WHISPER]: {
     name: "Whisper",

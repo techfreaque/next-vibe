@@ -2,7 +2,7 @@ export const translations = {
   meta: {
     title: "Two ways to earn. You don't need to pick one.",
     description:
-      "The {{appName}} referral program in plain words. Share a link, earn 10%. Build a skill, earn 5% passively, even when others share it. No experience needed.",
+      "The {{appName}} referral program in plain words. Share a link, earn {{directPct}}. Build a skill, earn {{skillBonusPct}} passively, even when others share it. No experience needed.",
     category: "Affiliate Program",
     imageAlt: "A person sharing a link and earning money passively",
     keywords:
@@ -21,7 +21,7 @@ export const translations = {
   intro: {
     title: "Let's start from zero",
     p1: "There are two ways to earn on {{appName}}. You can use one or both. Neither requires any experience.",
-    p2: "The first way: share a link. When someone subscribes through it, you earn 10% of every payment they ever make. Not just the first month: every month, forever, as long as they're subscribed. The second way: build a skill. A skill is a custom AI setup you configure and publish. When someone signs up through your skill's link, you earn an extra 5% on their payments: permanently. Even better: that 5% is yours as the skill's author, even when someone else shares your skill. You build it once; it keeps working.",
+    p2: "The first way: share a link. When someone subscribes through it, you earn {{directPct}} of every payment they ever make. Not just the first month: every month, forever, as long as they're subscribed. The second way: build a skill. A skill is a custom AI setup you configure and publish. When someone signs up through your skill's link, you earn an extra {{skillBonusPct}} on their payments: permanently. Even better: that {{skillBonusPct}} is yours as the skill's author, even when someone else shares your skill. You build it once; it keeps working.",
   },
   different: {
     title: "One-time vs recurring: why it matters",
@@ -36,23 +36,23 @@ export const translations = {
     row2Earn: "~3–10% of sale",
     row2When: "Once per purchase",
     row3Type: "{{appName}} referral",
-    row3Earn: "10% of subscription",
+    row3Earn: "{{directPct}} of subscription",
     row3When: "Every month, forever",
     p2: "Refer someone in January. If they're still subscribed in December, you've earned from them 12 times. You did the work once.",
   },
   skillAngle: {
     title: "The skill path: passive income you build once",
-    p1: "A skill is a custom AI persona you configure: give it a name, a personality, a system prompt. Then publish it. Anyone can find it and use it and when they sign up through another member's link to your skill, you earn 5% of their payments, forever. Your own skill link pays the full 10% direct.",
-    p2: "That 5% follows the author. If someone finds your skill in the directory, passes their link to a friend, and the friend signs up, you still get credited. Your skill keeps earning even when you aren’t actively promoting it.",
-    p3: "Skills are free to create. No paid plan needed. Start with something simple: a skill for your hobby, your job, your native language. Publish it. Add the skill link wherever you already talk about AI. Every signup through your own link pays you 10%, forever. Every signup someone else drives to your skill pays you 5%.",
+    p1: "A skill is a custom AI persona you configure: give it a name, a personality, a system prompt. Then publish it. Anyone can find it and use it and when they sign up through another member's link to your skill, you earn {{skillBonusPct}} of their payments, forever. Your own skill link pays the full {{directPct}} direct.",
+    p2: "That {{skillBonusPct}} follows the author. If someone finds your skill in the directory, passes their link to a friend, and the friend signs up, you still get credited. Your skill keeps earning even when you aren’t actively promoting it.",
+    p3: "Skills are free to create. No paid plan needed. Start with something simple: a skill for your hobby, your job, your native language. Publish it. Add the skill link wherever you already talk about AI. Every signup through your own link pays you {{directPct}}, forever. Every signup someone else drives to your skill pays you {{skillBonusPct}}.",
   },
   multilevel: {
     title: "There's also a chain: here's how it works",
     p1: "This is the part that sounds complicated but isn't. When the people you refer go on to refer others, you earn a small cut from those payments too. Here's the exact breakdown:",
     explanation:
-      "You refer Alice. Once she subscribes, you earn 10% of her payments for as long as she pays. When Alice refers Bob and he subscribes, you earn about 5% of his payments, half the rate for Alice. If Bob refers Carol, you earn about 2.5% when she pays. Each level earns half the rate of the level above it, up to five levels deep.",
-    p2: "In practice: the direct 10% from people you refer yourself is where almost all your income comes from. The chain bonuses are real but small. Don't rely on them: treat them as a bonus.",
-    p3: "You don't need to think about the chain at all to get started. Create a link, share it, earn 10% from whoever signs up.",
+      "You refer Alice. Once she subscribes, you earn {{directPct}} of her payments for as long as she pays. When Alice refers Bob and he subscribes, you earn about {{skillBonusPct}} of his payments, half the rate for Alice. If Bob refers Carol, you earn about {{level3Pct}} when she pays. Each level earns half the rate of the level above it, up to five levels deep.",
+    p2: "In practice: the direct {{directPct}} from people you refer yourself is where almost all your income comes from. The chain bonuses are real but small. Don't rely on them: treat them as a bonus.",
+    p3: "You don't need to think about the chain at all to get started. Create a link, share it, earn {{directPct}} from whoever signs up.",
   },
   expectations: {
     title: "Realistic expectations: no hype",

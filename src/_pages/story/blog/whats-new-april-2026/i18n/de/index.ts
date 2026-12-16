@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
 
   skillEconomy: {
     title: "Skill bauen. Link teilen. Monatlich verdienen.",
-    p1: "Skills sind teilbar. Wer über deinen Link ein Konto eröffnet, zahlt dir 10 % wiederkehrend: jeden Monat, solange er abonniert ist.",
+    p1: "Skills sind teilbar. Wer über deinen Link ein Konto eröffnet, zahlt dir {{directPct}} wiederkehrend: jeden Monat, solange er abonniert ist.",
     p2: '"Hier ist eine KI, die mit dir spricht wie ein erfahrener Arzt-Kollege" ist ein viel besserer Grund, einen Link zu teilen als "hier ist eine AI-Plattform." Das Skill ist konkret, nützlich und persönlich. Deshalb wird es geteilt.',
     examplesLabel: "Skills, die wirklich Geld einbringen könnten",
     example1Title: "Der Lernbegleiter fürs Medizinstudium",

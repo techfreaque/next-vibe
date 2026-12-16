@@ -83,7 +83,7 @@ export const translations: typeof enTranslations = {
       skillEconomy: {
         title: "Zarábaj na tom, čo vytvoríš",
         description:
-          "Zabaľ automatizáciu do zručnosti a zdieľaj odkaz. Získaš 10 % z každej platby každého používateľa, ktorý sa cezň zaregistruje, kým platí.",
+          "Zabaľ automatizáciu do zručnosti a zdieľaj odkaz. Získaš {{directPct}} z každej platby každého používateľa, ktorý sa cezň zaregistruje, kým platí.",
       },
     },
   },
@@ -107,7 +107,7 @@ export const translations: typeof enTranslations = {
   referral: {
     title: "Vytvor, zdieľaj, zarábaj.",
     description:
-      "Každá zdieľaná zručnosť nesie tvoj odkaz na odporúčanie. Z platby každého používateľa, ktorého privedieš, získaš 10 %. Ďalších 5 % dostaneš, ak cudzí odkaz privedie používateľa k tvojej zručnosti. Provízie dostávaš, kým títo používatelia platia.",
+      "Každá zdieľaná zručnosť nesie tvoj odkaz na odporúčanie. Z platby každého používateľa, ktorého privedieš, získaš {{directPct}}. Ďalších {{skillBonusPct}} dostaneš, ak cudzí odkaz privedie používateľa k tvojej zručnosti. Provízie dostávaš, kým títo používatelia platia.",
     cta: "Ako sa zarába na zručnostiach",
   },
 

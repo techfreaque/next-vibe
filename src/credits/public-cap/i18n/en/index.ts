@@ -12,7 +12,7 @@ export const translations = {
     ipCap: "IP limit reached",
     singleRequest: "Request too expensive",
     taper: "Taper: lighter model offered",
-    highDemandCap: "High-demand limit (old, 20 credits/visitor)",
+    highDemandCap: "High-demand limit (old)",
     tierLimit: "Daily tier limit reached",
     slotFull: "Hourly slot full",
     stagePrompt: "Slot busy: prompts on",

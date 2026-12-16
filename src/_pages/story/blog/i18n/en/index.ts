@@ -400,11 +400,12 @@ export const translations = {
       title: "Build a skill. Share the link. Earn every month.",
       category: "Skill Economy",
       excerpt:
-        "Skills are pre-configured AI setups you craft once and share anywhere. The referral link in the share URL earns you 10% recurring from every signup. Here's how.",
+        "Skills are pre-configured AI setups you craft once and share anywhere. The referral link in the share URL earns you {{directPct}} recurring from every signup. Here's how.",
       readTime: "7 min read",
     },
     referralLanding: {
-      title: "10% direct. +5% when others share your skill. Recurring forever.",
+      title:
+        "{{directPct}} direct. +{{skillBonusPct}} when others share your skill. Recurring forever.",
       category: "Referrals",
       excerpt:
         "How referrals and skills earn you money: what each level of the chain pays, how to cash out, and how the skill bonus stacks.",

@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
   useCase: {
     title: "Tempat developer biasa merekomendasikan tool",
     p1: "Anda sudah membuat konten yang mengarahkan orang ke berbagai tool. Artikel blog tentang workflow Anda. README yang menyebut AI yang Anda pakai. Tutorial YouTube. Jawaban di Discord saat Anda merekomendasikan sebuah platform. Semua itu punya potensi referral yang dibiarkan begitu saja oleh kebanyakan developer.",
-    p2: "Di mana pun Anda biasa menyebut {{appName}}, tambahkan tautan referral Anda. Orang yang mengklik dan berlangganan memberi Anda 10% dari setiap pembayaran mereka: setiap bulan, selamanya. Anda tidak mengubah apa yang Anda katakan. Anda hanya menambahkan tautannya.",
+    p2: "Di mana pun Anda biasa menyebut {{appName}}, tambahkan tautan referral Anda. Orang yang mengklik dan berlangganan memberi Anda {{directPct}} dari setiap pembayaran mereka: setiap bulan, selamanya. Anda tidak mengubah apa yang Anda katakan. Anda hanya menambahkan tautannya.",
     examples: [
       'README GitHub: "Saya membangun ini dengan API {{appName}}. Coba: [tautan Anda]"',
       'Footer artikel blog: "Tool yang saya pakai: ...{{appName}} untuk akses AI [tautan ref]"',
@@ -32,17 +32,18 @@ export const translations: typeof enTranslations = {
   },
   skillAngle: {
     title: "Terbitkan skill: dapat bagian saat orang lain membagikannya",
-    p1: "Setiap skill yang Anda terbitkan punya tautan yang bisa dibagikan. Bagikan sendiri dan Anda mendapat 10% langsung seperti biasa. Saat anggota lain membagikannya dengan tautan mereka sendiri, Anda tetap mendapat 5% dari setiap pembayaran pengguna tersebut, selamanya.",
-    p2: "Ini yang sering terlewat: Anda mendapat 5% sebagai pembuat skill bahkan saat orang lain yang membagikan skill Anda. Seorang pengguna menemukan skill Anda di direktori, membagikan tautannya ke teman: temannya mendaftar, Anda mendapat 5% dari pembayarannya. Otomatis. Platform melacak siapa pembuat skill, bukan siapa yang membagikan tautan. Skill Anda bekerja untuk Anda bahkan saat bukan Anda yang mempromosikannya.",
-    p3: "Sematkan tautan skill Anda di README GitHub. Posting di Discord developer. Setiap orang yang mendaftar lewat tautan itu membayar Anda 10%. Setiap orang yang dibawa orang lain ke skill Anda membayar Anda 5%. Satu skill, dua jalur penghasilan.",
+    p1: "Setiap skill yang Anda terbitkan punya tautan yang bisa dibagikan. Bagikan sendiri dan Anda mendapat {{directPct}} langsung seperti biasa. Saat anggota lain membagikannya dengan tautan mereka sendiri, Anda tetap mendapat {{skillBonusPct}} dari setiap pembayaran pengguna tersebut, selamanya.",
+    p2: "Ini yang sering terlewat: Anda mendapat {{skillBonusPct}} sebagai pembuat skill bahkan saat orang lain yang membagikan skill Anda. Seorang pengguna menemukan skill Anda di direktori, membagikan tautannya ke teman: temannya mendaftar, Anda mendapat {{skillBonusPct}} dari pembayarannya. Otomatis. Platform melacak siapa pembuat skill, bukan siapa yang membagikan tautan. Skill Anda bekerja untuk Anda bahkan saat bukan Anda yang mempromosikannya.",
+    p3: "Sematkan tautan skill Anda di README GitHub. Posting di Discord developer. Setiap orang yang mendaftar lewat tautan itu membayar Anda {{directPct}}. Setiap orang yang dibawa orang lain ke skill Anda membayar Anda {{skillBonusPct}}. Satu skill, dua jalur penghasilan.",
   },
   math: {
     title: "Hitungannya (angka nyata)",
-    subtitle: "Tautan Anda (10%) vs. skill Anda yang dibagikan orang lain (5%)",
+    subtitle:
+      "Tautan Anda ({{directPct}}) vs. skill Anda yang dibagikan orang lain ({{skillBonusPct}})",
     tableHeaderProfile: "Profil pengguna",
     tableHeaderSpend: "Belanja bulanan",
-    tableHeaderDirect: "Langsung saja (10%)",
-    tableHeaderSkill: "Orang lain membagikan skill Anda (5%)",
+    tableHeaderDirect: "Langsung saja ({{directPct}})",
+    tableHeaderSkill: "Orang lain membagikan skill Anda ({{skillBonusPct}})",
     rows: [
       {
         profile: "Pelanggan Starter",
@@ -76,15 +77,16 @@ export const translations: typeof enTranslations = {
   chain: {
     title: "Rantainya: saat referral Anda mereferensikan orang lain",
     p1: "Saat orang yang Anda referensikan mereferensikan orang lain, Anda juga mendapat bagian dari pembayaran tersebut. Ini rinciannya:",
-    level0: "Anda → referral langsung: 10% dari setiap pembayaran, selamanya",
+    level0:
+      "Anda → referral langsung: {{directPct}} dari setiap pembayaran, selamanya",
     level1:
-      "Referral mereka (level 2): ~5% dari setiap pembayaran (setengah dari pool upline, yang totalnya 10%)",
-    level2: "Level 3: ~2,5% dari setiap pembayaran",
-    level3: "Level 4: ~1,25% dari setiap pembayaran",
-    level4: "Level 5: ~0,625% dari setiap pembayaran",
+      "Referral mereka (level 2): ~{{skillBonusPct}} dari setiap pembayaran (setengah dari pool upline, yang totalnya {{uplinePct}})",
+    level2: "Level 3: ~{{level3Pct}} dari setiap pembayaran",
+    level3: "Level 4: ~{{level4Pct}} dari setiap pembayaran",
+    level4: "Level 5: ~{{level5Pct}} dari setiap pembayaran",
     total:
-      "Total pembayaran maksimum untuk semua penerima: ~20% dari satu pembayaran",
-    p2: "Catatan jujur: bonus rantai cepat mengecil. 10% langsung + 5% skill adalah sumber pendapatan sebenarnya. Jika Anda membangun secara terbuka dan referral Anda juga developer, rantainya bisa bertambah, tapi jangan mengoptimalkan kedalaman. Optimalkan referral langsung yang berkualitas.",
+      "Total pembayaran maksimum untuk semua penerima: ~{{totalPct}} dari satu pembayaran",
+    p2: "Catatan jujur: bonus rantai cepat mengecil. {{directPct}} langsung + {{skillBonusPct}} skill adalah sumber pendapatan sebenarnya. Jika Anda membangun secara terbuka dan referral Anda juga developer, rantainya bisa bertambah, tapi jangan mengoptimalkan kedalaman. Optimalkan referral langsung yang berkualitas.",
   },
   crypto: {
     title: "Pencairan dalam kripto: tanpa rekening bank",

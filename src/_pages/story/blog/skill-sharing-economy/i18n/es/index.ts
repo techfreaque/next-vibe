@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Crea una habilidad. Comparte el enlace. Gana cada mes.",
     description:
-      "Las habilidades de {{appName}} son configuraciones de IA que creas una vez y compartes. Tu enlace gana un 10% de cada pago y un 5% si otros la comparten.",
+      "Las habilidades de {{appName}} son configuraciones de IA que creas una vez y compartes. Tu enlace gana un {{directPct}} de cada pago y un {{skillBonusPct}} si otros la comparten.",
     category: "Economía de habilidades",
     imageAlt:
       "Una persona crea habilidades de IA y obtiene ingresos recurrentes al compartirlas",
@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     readTime: "7 min de lectura",
     title: "Crea una habilidad. Comparte el enlace. Gana cada mes.",
     subtitle:
-      "Prepara una IA configurada una sola vez. Compártela donde quieras. Gana un 10% recurrente de cada pago que hagan las personas que se registren con ella.",
+      "Prepara una IA configurada una sola vez. Compártela donde quieras. Gana un {{directPct}} recurrente de cada pago que hagan las personas que se registren con ella.",
     quote:
       "«Creé una habilidad de razonamiento clínico para estudiantes de Medicina. A los tres meses ya me paga la suscripción, y sobra».",
   },
@@ -44,8 +44,8 @@ export const translations: typeof enTranslations = {
       "Enseña la habilidad a quien la visita: qué hace, cómo está configurada, qué tipo de IA es",
     bullet2:
       "Te coloca en la cadena de referidos: todo el que se registre con este enlace se te atribuye a ti",
-    p2: "En la práctica, esa atribución significa esto: cuando alguien se registra con el enlace de tu habilidad, eres quien le ha referido directamente. Ganas el 10% de cada pago que haga, para siempre. Y cuando otro miembro comparte tu habilidad con su propio enlace, sigues ganando un 5% como creador de la habilidad, por usuarios con los que nunca tuviste contacto.",
-    p3: "Ganas el 10% con cada renovación de suscripción, recarga o compra. Solo tienes que compartir el enlace una vez.",
+    p2: "En la práctica, esa atribución significa esto: cuando alguien se registra con el enlace de tu habilidad, eres quien le ha referido directamente. Ganas el {{directPct}} de cada pago que haga, para siempre. Y cuando otro miembro comparte tu habilidad con su propio enlace, sigues ganando un {{skillBonusPct}} como creador de la habilidad, por usuarios con los que nunca tuviste contacto.",
+    p3: "Ganas el {{directPct}} con cada renovación de suscripción, recarga o compra. Solo tienes que compartir el enlace una vez.",
     p4: "La URL tiene esta forma: {{appName}}/track?ref=TU_CODIGO&url=/es/skill/ID_DE_LA_HABILIDAD",
   },
   examples: {
@@ -66,8 +66,8 @@ export const translations: typeof enTranslations = {
       "Conoce tu stack y hace cumplir las convenciones de tu equipo. Compartida en comunidades de ingeniería llenas de gente que gasta entre 100 y 200 $ al mes en IA. Registros valiosos que se quedan.",
   },
   theMath: {
-    title: "Las cuentas: un 10% por usuario y mes, para siempre",
-    p1: "Cuando alguien se registra con el enlace de tu habilidad y se suscribe, ganas el 10% de cada pago que haga. ¿Otros comparten tu habilidad? También ganas un 5% de sus registros. No solo el primer mes. Todos los meses, mientras sigan suscritos.",
+    title: "Las cuentas: un {{directPct}} por usuario y mes, para siempre",
+    p1: "Cuando alguien se registra con el enlace de tu habilidad y se suscribe, ganas el {{directPct}} de cada pago que haga. ¿Otros comparten tu habilidad? También ganas un {{skillBonusPct}} de sus registros. No solo el primer mes. Todos los meses, mientras sigan suscritos.",
     tableHeaderProfile: "Perfil de usuario",
     tableHeaderSpend: "Gasto mensual",
     tableHeaderEarn: "Tú ganas al mes (con el enlace de la habilidad)",
@@ -84,16 +84,17 @@ export const translations: typeof enTranslations = {
     row4Spend: "{{powerSpend}}/mes",
     row4Earn: "{{powerEarn}}/mes",
     p2: "La habilidad es el gancho. El enlace es el ingreso. Ganas tanto si alguien usa tu habilidad a diario como si se pasa a otra cosa: la atribución del referido se queda contigo pase lo que pase.",
-    p3: "Comparte una habilidad en cinco sitios. Un porcentaje hace clic. Otro porcentaje se registra. Esos registros te pagan un 10% cada mes. Comparte otra habilidad el mes siguiente. Tus ganancias crecen sin que el trabajo crezca en la misma medida.",
+    p3: "Comparte una habilidad en cinco sitios. Un porcentaje hace clic. Otro porcentaje se registra. Esos registros te pagan un {{directPct}} cada mes. Comparte otra habilidad el mes siguiente. Tus ganancias crecen sin que el trabajo crezca en la misma medida.",
   },
   chain: {
     title: "También ganas cuando tus usuarios refieren a otros",
     p1: "Cuando los usuarios que referiste traen a otros, también te llevas una parte de esos pagos: hasta 5 niveles, y cada nivel es la mitad del anterior:",
-    level1: "Nivel 2 (los referidos de tus referidos): ~5% de cada pago",
-    level2: "Nivel 3: ~2,5% de cada pago",
-    level3: "Nivel 4: ~1,25% de cada pago",
-    level4: "Nivel 5: ~0,625% de cada pago",
-    p2: "Seamos sinceros: los bonos de cadena se hacen pequeños muy rápido. Casi todos tus ingresos vienen del 10% de los referidos directos de tus habilidades. Toma lo de la cadena como un extra: no busques profundidad, busca compartir bien.",
+    level1:
+      "Nivel 2 (los referidos de tus referidos): ~{{skillBonusPct}} de cada pago",
+    level2: "Nivel 3: ~{{level3Pct}} de cada pago",
+    level3: "Nivel 4: ~{{level4Pct}} de cada pago",
+    level4: "Nivel 5: ~{{level5Pct}} de cada pago",
+    p2: "Seamos sinceros: los bonos de cadena se hacen pequeños muy rápido. Casi todos tus ingresos vienen del {{directPct}} de los referidos directos de tus habilidades. Toma lo de la cadena como un extra: no busques profundidad, busca compartir bien.",
   },
   howTo: {
     title: "5 minutos hasta tu primer enlace",
@@ -111,12 +112,12 @@ export const translations: typeof enTranslations = {
       "Publícalo en comunidades donde la gente usaría de verdad la habilidad: servidores de Discord, subreddits, hilos de foros, entradas de blog, canales de Slack. Lo concreto gana a lo genérico.",
     step5Title: "Sigue el panel",
     step5Body:
-      "Tu panel de referidos muestra visitas, registros y ganancias en tiempo real. Cada registro nuevo con tu enlace es un 10% de ingresos recurrentes.",
+      "Tu panel de referidos muestra visitas, registros y ganancias en tiempo real. Cada registro nuevo con tu enlace es un {{directPct}} de ingresos recurrentes.",
   },
   close: {
     title: "La habilidad es el producto. El enlace es el ingreso.",
     p1: "Casi todo el mundo entiende un programa de referidos como compartir un enlace de registro genérico. Funciona, pero cuesta vender. «Aquí tienes un enlace a una plataforma de IA» no lleva a ninguna parte. «Aquí tienes una IA que piensa como un médico clínico veterano» es algo que la gente sí reenvía.",
-    p2: "Crea lo que tú mismo querrías usar. Hazlo concreto. Luego comparte el enlace. El 10% llega solo.",
+    p2: "Crea lo que tú mismo querrías usar. Hazlo concreto. Luego comparte el enlace. El {{directPct}} llega solo.",
     createSkill: "Crea tu primera habilidad",
     referralPage: "Configura tu código de referido",
   },

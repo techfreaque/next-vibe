@@ -269,10 +269,10 @@ export const translations = {
     supportedSkillId: {
       label: "Support a Creator",
       description:
-        "Your signup supports the creator of this skill with a +5% bonus on your subscriptions.",
+        "Your signup supports the creator of this skill with a +{{skillBonus}} bonus on your subscriptions.",
       selectorTitle: "Support a Creator",
       selectorDescription:
-        "You added skills by independent creators to your favorites. Pick one to support: they get +5% of your subscriptions. You can change this anytime.",
+        "You added skills by independent creators to your favorites. Pick one to support: they get +{{skillBonus}} of your subscriptions. You can change this anytime.",
       selectorNone: "None (skip)",
     },
     localFavorites: {

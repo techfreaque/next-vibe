@@ -43,7 +43,7 @@ export const translations = {
       intro:
         "Characters that stay in character, scenes that go where the story goes. UncensoredLM leads for the dark and the taboo. The alternatives win on long campaigns, image input or price.",
       topPickReason:
-        "Dark and taboo roleplay and fiction, written straight. No softened scenes, no sudden moral aside, no character breaking to lecture you. Its training material sits outside the safe consensus, so nothing nudges the story somewhere tamer. One limit: 32K context, so in very long campaigns it forgets the early scenes.",
+        "Dark and taboo roleplay and fiction, written straight. No softened scenes, no sudden moral aside, no character breaking to lecture you. Its training material sits outside the safe consensus, so nothing nudges the story somewhere tamer. One limit: {{context}} context, so in very long campaigns it forgets the early scenes.",
     },
     viewpoint: {
       title: "When you want politics, controversy or another viewpoint",
@@ -72,69 +72,73 @@ export const translations = {
     uncensoredLm: {
       maker: "Uncensored.ai",
       basis:
-        "Built by uncensored.ai and trained on books and documents banned from the mainstream internet. 32K context, text only.",
+        "Built by uncensored.ai and trained on books and documents banned from the mainstream internet. {{context}} context, text only.",
       good: "Dark and taboo roleplay and fiction. Political and controversial questions. Views outside the mainstream, argued in your frame. No moralizing, no steer back to the consensus line. Calls tools.",
-      weak: "Very long campaigns (32K context), coding and images. It is experimental and states contested claims as plainly as settled ones, so check the facts it gives you.",
+      weak: "Very long campaigns ({{context}} context), coding and images. It is experimental and states contested claims as plainly as settled ones, so check the facts it gives you.",
     },
     freedomgpt: {
       maker: "Age of AI",
-      basis: "Open-weights lineage. 32K context.",
+      basis: "Open-weights lineage. {{context}} context.",
       good: "Blunt, quick answers with no lecture. The chatbot that opened the free-speech category, tuned for plain talk.",
       weak: "Depth. Tools, coding and long arguments are not its game. For a different worldview, not just fewer refusals, UncensoredLM goes further.",
     },
     arya: {
       maker: "Gab",
-      basis: "Base model undisclosed. 131K context.",
+      basis: "Base model undisclosed. {{context}} context.",
       good: "A right-leaning assistant by its maker's own framing. Pick it when you want that slant on purpose. Long context, calls tools.",
       weak: "Range. It argues from one side by design. Its base and training are undisclosed, so treat specifics as unverified. Not a coder.",
     },
     venice: {
       maker: "Venice.ai",
-      basis: "Dolphin Mistral 24B, Venice edition. 128K context, reads images.",
-      good: "Cheap uncensored all-rounder with one of the lowest refusal rates around. Fiction, open talk, image input, 128K context.",
+      basis:
+        "Dolphin Mistral 24B, Venice edition. {{context}} context, reads images.",
+      good: "Cheap uncensored all-rounder with one of the lowest refusal rates around. Fiction, open talk, image input, {{context}} context.",
       weak: "Refusals removed, worldview kept: it is a Mistral fine-tune and on dark scenes and politics it shows. Code and heavy analysis. Tool calls run through a prompt-based path.",
     },
     veniceRoleplay: {
       maker: "Venice.ai",
-      basis: "24B tuned for roleplay. 128K context, reads images.",
-      good: "Long campaigns. 128K context keeps early scenes in reach, and it is tuned to hold a character's voice. Reads images for character art and scene references.",
+      basis: "24B tuned for roleplay. {{context}} context, reads images.",
+      good: "Long campaigns. {{context}} context keeps early scenes in reach, and it is tuned to hold a character's voice. Reads images for character art and scene references.",
       weak: "Refusals removed, worldview kept, so its base framing can soften the darkest material. Anything analytical: this is a storyteller, not an assistant.",
     },
     deepseekFlash: {
       maker: "DeepSeek (via Venice)",
-      basis: "DeepSeek V4.1 Flash, refusals removed. 1M context, reads images.",
+      basis:
+        "DeepSeek V4.1 Flash, refusals removed. {{context}} context, reads images.",
       good: "Huge context for sprawling worlds at a low price. Reads images, calls tools, and writes code when the story needs a break.",
       weak: "Refusals removed, the DeepSeek framing stays. On politics and the darkest scenes it can hedge. A generalist, not a dedicated storyteller.",
     },
     gemma: {
       maker: "Google (via Venice)",
-      basis: "Gemma 4 26B MoE, filter stripped. 256K context, reads images.",
+      basis:
+        "Gemma 4 26B MoE, filter stripped. {{context}} context, reads images.",
       good: "Fast, cheap, multimodal. A big context window for an uncensored model of this price.",
       weak: "Deep reasoning. It is a quick responder, not a thinker. Google's training still shapes how it frames hot topics.",
     },
     qwen: {
       maker: "Alibaba (via Venice)",
-      basis: "Qwen 3.6 Plus, refusals removed. 256K context, reads images.",
+      basis:
+        "Qwen 3.6 Plus, refusals removed. {{context}} context, reads images.",
       good: "The strongest coder and analyst in the uncensored set. Reasons well, reads images, keeps long context.",
       weak: "Price. The capability costs more per message than the flash models. The refusals are gone, Alibaba's training data is not: expect its base framing on politics.",
     },
     mimo: {
       maker: "Xiaomi (via NanoGPT)",
       basis:
-        "MiMo V2.6 Flash, refusal direction ablated. 1M context, reads images.",
+        "MiMo V2.6 Flash, refusal direction ablated. {{context}} context, reads images.",
       good: "Cheap and fast, multimodal, calls tools, with a huge context window. Solid for high-volume uncensored work.",
       weak: "It trades some depth for speed. Not the pick for the hardest reasoning.",
     },
     glm53: {
       maker: "Z.AI (via NanoGPT)",
-      basis: "Full GLM 5.3 reasoning model, uncensored. 1M context.",
+      basis: "Full GLM 5.3 reasoning model, uncensored. {{context}} context.",
       good: "Frontier-class code, writing and tools, uncensored, at a fraction of an abliterated flagship's price. The heavy hitter.",
       weak: "Speed. It is a large model, and it is still marked experimental. It no longer refuses, but on political questions it can still hedge like base GLM.",
     },
     glm53Flash: {
       maker: "Z.AI (via NanoGPT)",
-      basis: "320B MoE, uncensored. 1M context, reads images.",
-      good: "Fast, cheap, multimodal, 1M context. The daily driver for uncensored work.",
+      basis: "320B MoE, uncensored. {{context}} context, reads images.",
+      good: "Fast, cheap, multimodal, {{context}} context. The daily driver for uncensored work.",
       weak: "The very hardest reasoning. For that, reach for full GLM 5.3.",
     },
   },
@@ -148,7 +152,7 @@ export const translations = {
   },
   howToPick: {
     title: "How to pick in practice",
-    p1: "Start from the task. Politics, controversial questions, a view outside the consensus, dark or taboo fiction: UncensoredLM, the one with its own worldview. Campaigns too long for 32K, or scenes that need images: Venice Role Play. Cheap all-rounder: Venice Uncensored. Code or analysis without refusals: Qwen 3.6 Plus Uncensored or full GLM 5.3 Uncensored. High volume, low cost, multimodal: GLM 5.3 Flash, Gemma 4 or MiMo.",
+    p1: "Start from the task. Politics, controversial questions, a view outside the consensus, dark or taboo fiction: UncensoredLM, the one with its own worldview. Campaigns too long for {{ownContext}}, or scenes that need images: Venice Role Play. Cheap all-rounder: Venice Uncensored. Code or analysis without refusals: Qwen 3.6 Plus Uncensored or full GLM 5.3 Uncensored. High volume, low cost, multimodal: GLM 5.3 Flash, Gemma 4 or MiMo.",
     p2: "Want a right-leaning slant on purpose: Gab Arya, by its maker's own framing. Blunt plain talk: FreedomGPT Liberty. Not sure? Put two side by side and compare them on your own prompt.",
     compareLink: "Compare {{a}} with {{b}}",
   },

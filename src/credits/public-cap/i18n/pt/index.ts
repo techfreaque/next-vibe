@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     ipCap: "Limite por IP atingido",
     singleRequest: "Solicitação cara demais",
     taper: "Redução: modelo mais leve sugerido",
-    highDemandCap: "Limite por alta demanda (antigo, 20 créditos/visitante)",
+    highDemandCap: "Limite por alta demanda (antigo)",
     tierLimit: "Limite diário do nível atingido",
     slotFull: "Faixa horária cheia",
     stagePrompt: "Faixa movimentada: avisos ligados",

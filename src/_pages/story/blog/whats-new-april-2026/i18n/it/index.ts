@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
 
   skillEconomy: {
     title: "Crea una skill. Condividi il link. Guadagna ogni mese.",
-    p1: "Le skill si possono condividere. Quando ne condividi una, il link contiene il tuo codice referral. Chi si iscrive da quel link ti paga il 10% ricorrente: ogni mese, finché resta abbonato.",
+    p1: "Le skill si possono condividere. Quando ne condividi una, il link contiene il tuo codice referral. Chi si iscrive da quel link ti paga il {{directPct}} ricorrente: ogni mese, finché resta abbonato.",
     p2: "«Ecco un'IA che ti parla come un medico esperto» è un motivo molto migliore per condividere un link di «ecco una piattaforma IA». La skill è specifica, utile e personale. Per questo la gente la condivide.",
     examplesLabel: "Skill che potrebbero far guadagnare soldi veri",
     example1Title: "Il compagno di studio per medicina",

@@ -30,3 +30,6 @@ export const TTS_OUTPUT_FORMATS = [
   "pcm",
 ] as const;
 export type TtsOutputFormat = (typeof TTS_OUTPUT_FORMATS)[number];
+
+/** https://docs.cloud.google.com/gemini/platform/models/gemini/3-8-flash-tts */
+export const GEMINI_FLASH_LITE_TTS_LANGUAGE_COUNT = 103;

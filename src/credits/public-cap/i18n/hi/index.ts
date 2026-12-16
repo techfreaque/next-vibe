@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     ipCap: "IP की सीमा पूरी हो गई",
     singleRequest: "रिक्वेस्ट बहुत महँगी है",
     taper: "सीमा: हल्का मॉडल सुझाया गया",
-    highDemandCap: "अधिक मांग सीमा (पुरानी, 20 क्रेडिट/विज़िटर)",
+    highDemandCap: "अधिक मांग सीमा (पुरानी)",
     tierLimit: "टियर की दैनिक सीमा पूरी",
     slotFull: "घंटे का स्लॉट भर गया",
     stagePrompt: "स्लॉट व्यस्त: प्रॉम्प्ट चालू",

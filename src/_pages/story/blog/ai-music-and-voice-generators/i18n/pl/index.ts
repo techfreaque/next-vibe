@@ -114,7 +114,7 @@ export const translations: typeof enTranslations = {
       },
       multilingual: {
         title: "Wiele języków, jeden głos",
-        body: "Głosy Gemini mówią w ponad 100 językach i słuchają wskazówek: wolniej, szeptem, z ekscytacją.",
+        body: "Głosy Gemini mówią w {{geminiLanguageCount}} językach i słuchają wskazówek: wolniej, szeptem, z ekscytacją.",
       },
       expressive: {
         title: "Postacie i opowieści",
@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
       },
     },
     languages:
-      "Każdy głos tutaj jest dostrojony do angielskiego. Głosy Gemini radzą sobie z ponad 100 językami. Pozostałe czytają też w innych językach, często z akcentem. Przetestuj jedno zdanie, zanim wyrenderujesz cały scenariusz.",
+      "Każdy głos tutaj jest dostrojony do angielskiego. Głosy Gemini radzą sobie z {{geminiLanguageCount}} językami. Pozostałe czytają też w innych językach, często z akcentem. Przetestuj jedno zdanie, zanim wyrenderujesz cały scenariusz.",
     toolLink: "Otwórz zamianę tekstu na mowę",
   },
   stt: {
@@ -143,7 +143,7 @@ export const translations: typeof enTranslations = {
     picks: {
       cheapest: {
         title: "Najtaniej: godziny nagrań za grosze",
-        body: "Otwarty Whisper, 99 języków. Jedna subskrypcja pokrywa przy tej stawce około {{subSttHours}} godzin nagrań.",
+        body: "Otwarty Whisper, {{whisperLanguageCount}} języków. Jedna subskrypcja pokrywa przy tej stawce około {{subSttHours}} godzin nagrań.",
       },
       accuracy: {
         title: "Najpierw dokładność",
@@ -151,7 +151,7 @@ export const translations: typeof enTranslations = {
       },
       languages: {
         title: "Wiele języków",
-        body: "Whisper obsługuje 99 języków, Nemotron 40 wariantów językowych. Voxtral to model transkrypcji od Mistrala, zbudowany do nagrań do 10 minut.",
+        body: "Whisper obsługuje {{whisperLanguageCount}} języków, Nemotron {{nemotronLocaleCount}} wariantów językowych. Voxtral to model transkrypcji od Mistrala.",
       },
       fast: {
         title: "Szybko i odpornie na hałas",

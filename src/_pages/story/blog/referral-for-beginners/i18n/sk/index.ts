@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Dva spôsoby, ako získať odmenu. Môžeš použiť oba.",
     description:
-      "Program odporúčaní {{appName}} jednoducho. Zdieľaj odkaz za 10 % alebo zverejni zručnosť a získaj 5 %, aj keď ju zdieľajú iní. Bez skúseností.",
+      "Program odporúčaní {{appName}} jednoducho. Zdieľaj odkaz za {{directPct}} alebo zverejni zručnosť a získaj {{skillBonusPct}}, aj keď ju zdieľajú iní. Bez skúseností.",
     category: "Partnerský program",
     imageAlt: "Používateľ zdieľa odkaz a získava províziu",
     keywords:
@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
   intro: {
     title: "Začnime od začiatku",
     p1: "Na {{appName}} môžeš zarábať dvoma spôsobmi. Vyber si jeden alebo oba. Skúsenosti nepotrebuješ.",
-    p2: "Prvá možnosť: zdieľaj odkaz. Keď si cezň niekto kúpi predplatné, dostaneš 10 % z každej jeho platby. Provízia sa opakuje každý mesiac, kým sú predplatiteľmi. Druhá možnosť: vytvor zručnosť. Je to vlastné nastavenie AI, ktoré môžeš zverejniť. Keď sa niekto zaregistruje cez odkaz na tvoju zručnosť, ako autor máš 5 % z jeho platieb aj vtedy, keď zručnosť zdieľal niekto iný. Vytvoríš ju raz a môže ti zarábať dlhodobo.",
+    p2: "Prvá možnosť: zdieľaj odkaz. Keď si cezň niekto kúpi predplatné, dostaneš {{directPct}} z každej jeho platby. Provízia sa opakuje každý mesiac, kým sú predplatiteľmi. Druhá možnosť: vytvor zručnosť. Je to vlastné nastavenie AI, ktoré môžeš zverejniť. Keď sa niekto zaregistruje cez odkaz na tvoju zručnosť, ako autor máš {{skillBonusPct}} z jeho platieb aj vtedy, keď zručnosť zdieľal niekto iný. Vytvoríš ju raz a môže ti zarábať dlhodobo.",
   },
   different: {
     title: "Jednorazová a opakovaná provízia: aký je rozdiel?",
@@ -38,23 +38,23 @@ export const translations: typeof enTranslations = {
     row2Earn: "Približne 3 až 10 % z predaja",
     row2When: "Raz za nákup",
     row3Type: "Odporúčanie {{appName}}",
-    row3Earn: "10 % z predplatného",
+    row3Earn: "{{directPct}} z predplatného",
     row3When: "Každý mesiac počas predplatného",
     p2: "Niekoho odporučíš v januári. Ak zostane predplatiteľom do decembra, dostaneš províziu 12-krát. Stačilo ho odporučiť raz.",
   },
   skillAngle: {
     title: "Vytvor zručnosť raz a zarábaj dlhodobo",
-    p1: "Zručnosť je vlastné nastavenie AI. Dáš jej názov, osobnosť a systémové zadanie. Po zverejnení ju môže ktokoľvek nájsť a použiť. Keď sa niekto zaregistruje cez odkaz iného člena na tvoju zručnosť, ako autor dostávaš 5 % z jeho platieb. Za odporúčanie cez vlastný odkaz dostávaš 10 %.",
-    p2: "Tých 5 % patrí autorovi. Ak niekto nájde tvoju zručnosť v katalógu, pošle svoj odkaz kamarátovi a ten sa zaregistruje, províziu dostaneš aj ty. Zručnosť zarába, aj keď ju práve nepropaguješ.",
-    p3: "Zručnosti môžeš vytvárať zadarmo a bez predplatného. Začni s niečím jednoduchým pre svoj koníček, prácu alebo materinský jazyk. Zverejni zručnosť a pridaj jej odkaz tam, kde už hovoríš o AI. Platby z registrácií cez tvoj odkaz ti prinášajú 10 %. Z registrácií, ktoré na tvoju zručnosť privedie niekto iný, získavaš 5 %.",
+    p1: "Zručnosť je vlastné nastavenie AI. Dáš jej názov, osobnosť a systémové zadanie. Po zverejnení ju môže ktokoľvek nájsť a použiť. Keď sa niekto zaregistruje cez odkaz iného člena na tvoju zručnosť, ako autor dostávaš {{skillBonusPct}} z jeho platieb. Za odporúčanie cez vlastný odkaz dostávaš {{directPct}}.",
+    p2: "Tých {{skillBonusPct}} patrí autorovi. Ak niekto nájde tvoju zručnosť v katalógu, pošle svoj odkaz kamarátovi a ten sa zaregistruje, províziu dostaneš aj ty. Zručnosť zarába, aj keď ju práve nepropaguješ.",
+    p3: "Zručnosti môžeš vytvárať zadarmo a bez predplatného. Začni s niečím jednoduchým pre svoj koníček, prácu alebo materinský jazyk. Zverejni zručnosť a pridaj jej odkaz tam, kde už hovoríš o AI. Platby z registrácií cez tvoj odkaz ti prinášajú {{directPct}}. Z registrácií, ktoré na tvoju zručnosť privedie niekto iný, získavaš {{skillBonusPct}}.",
   },
   multilevel: {
     title: "Ako funguje reťazec odporúčaní",
     p1: "Keď ľudia, ktorých odporučíš, privedú ďalších, získaš menší podiel aj z ich platieb. Takto sa sadzby delia.",
     explanation:
-      "Odporučíš Alicu. Keď si kúpi predplatné, dostávaš 10 % z jej platieb, kým platí. Ak Alica odporučí Boba a ten si kúpi predplatné, získaš približne 5 % z jeho platieb, teda polovicu sadzby za Alicu. Ak Bob odporučí Carol, dostaneš približne 2,5 % z jej platieb. Sadzba sa na každej úrovni zníži na polovicu, až do piatej úrovne.",
-    p2: "V praxi väčšinu zárobku tvorí priamych 10 % z tvojich vlastných odporúčaní. Provízie z ďalších úrovní ber ako menší doplnok.",
-    p3: "Na začiatok stačí vytvoriť odkaz a zdieľať ho. Z platieb ľudí, ktorí sa cezň zaregistrujú, dostávaš 10 %.",
+      "Odporučíš Alicu. Keď si kúpi predplatné, dostávaš {{directPct}} z jej platieb, kým platí. Ak Alica odporučí Boba a ten si kúpi predplatné, získaš približne {{skillBonusPct}} z jeho platieb, teda polovicu sadzby za Alicu. Ak Bob odporučí Carol, dostaneš približne {{level3Pct}} z jej platieb. Sadzba sa na každej úrovni zníži na polovicu, až do piatej úrovne.",
+    p2: "V praxi väčšinu zárobku tvorí priamych {{directPct}} z tvojich vlastných odporúčaní. Provízie z ďalších úrovní ber ako menší doplnok.",
+    p3: "Na začiatok stačí vytvoriť odkaz a zdieľať ho. Z platieb ľudí, ktorí sa cezň zaregistrujú, dostávaš {{directPct}}.",
   },
   expectations: {
     title: "Koľko môžeš reálne zarobiť",

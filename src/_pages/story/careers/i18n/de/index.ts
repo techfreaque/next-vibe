@@ -83,7 +83,7 @@ export const translations: typeof enTranslations = {
       skillEconomy: {
         title: "Verkaufe, was du baust",
         description:
-          "Automatisierung als Skill verpacken. Link teilen. 10% von jeder Zahlung jedes Users, der sich darüber anmeldet: wiederkehrend, solange er zahlt.",
+          "Automatisierung als Skill verpacken. Link teilen. {{directPct}} von jeder Zahlung jedes Users, der sich darüber anmeldet: wiederkehrend, solange er zahlt.",
       },
     },
   },
@@ -107,7 +107,7 @@ export const translations: typeof enTranslations = {
   referral: {
     title: "Bauen. Teilen. Daran verdienen.",
     description:
-      "Jeder geteilte Skill trägt deinen Referral-Link. 10% von jeder Zahlung der User, die du bringst. Plus 5%, wenn der Link eines anderen einen User zu deinem Skill führt. Wiederkehrend, solange sie zahlen.",
+      "Jeder geteilte Skill trägt deinen Referral-Link. {{directPct}} von jeder Zahlung der User, die du bringst. Plus {{skillBonusPct}}, wenn der Link eines anderen einen User zu deinem Skill führt. Wiederkehrend, solange sie zahlen.",
     cta: "So funktioniert die Skill Economy",
   },
 

@@ -61,8 +61,8 @@ export const translations: typeof enTranslations = {
     context: {
       label: "Contexte",
       flash:
-        "1M de tokens. Z.ai annonce jusqu'à 128K en sortie pour le modèle de base.",
-      full: "1M de tokens. Z.ai annonce jusqu'à 128K en sortie pour le modèle de base.",
+        "{{flashContext}} de tokens. Z.ai annonce jusqu'à 128K en sortie pour le modèle de base.",
+      full: "{{fullContext}} de tokens. Z.ai annonce jusqu'à 128K en sortie pour le modèle de base.",
     },
     images: {
       label: "Images",
@@ -97,7 +97,7 @@ export const translations: typeof enTranslations = {
     fullTask:
       "Exemple de saisie : trois contrats fournisseurs collés, environ 150 pages au total, avec la consigne « Liste chaque clause où ces contrats se contredisent, avec les numéros d'article. »",
     fullWhy:
-      "Du texte pur, long et exigeant : c'est le terrain du modèle complet. Les deux lisent 1M de tokens, mais une analyse longue et minutieuse se confie plutôt au grand modèle.",
+      "Du texte pur, long et exigeant : c'est le terrain du modèle complet. Il lit {{fullContext}} de tokens, mais une analyse longue et minutieuse se confie plutôt au grand modèle.",
     chatLink: "Discuter avec {{model}}",
     apiTitle: "Lancer les deux par API",
     apiIntro:
@@ -131,7 +131,7 @@ export const translations: typeof enTranslations = {
     nano: "NanoGPT décrit son offre Flash comme un fine-tune non censuré et qualifie son GLM 5.3 Uncensored complet d'expérimental, avec un comportement parfois inhabituel ou une qualité inégale.",
     ours: "{{appName}} peut servir un même ID de modèle via plusieurs hébergeurs. Notre catalogue classe les deux ID comme ablitérés.",
     callout:
-      "La longueur maximale des réponses dépend de l'hébergeur qui traite la requête. La fenêtre de contexte reste à 1M de tokens.",
+      "La longueur maximale des réponses dépend de l'hébergeur qui traite la requête. La fenêtre de contexte reste à {{fullContext}} de tokens.",
     explainerLink: "Modèles ablitérés ou non censurés : l'explication",
   },
   compare: {

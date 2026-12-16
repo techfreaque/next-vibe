@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Buat skill. Bagikan link. Dapat komisi tiap bulan.",
     description:
-      "Skill {{appName}}: setelan AI yang dibuat sekali, dibagikan ke mana saja. Dapat 10% dari tiap pembayaran pengguna Anda, plus 5% saat orang lain membagikannya.",
+      "Skill {{appName}}: setelan AI yang dibuat sekali, dibagikan ke mana saja. Dapat {{directPct}} dari tiap pembayaran pengguna Anda, plus {{skillBonusPct}} saat orang lain membagikannya.",
     category: "Ekonomi Skill",
     imageAlt:
       "Seseorang merancang skill AI dan mendapat penghasilan rutin dengan membagikannya",
@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     readTime: "7 menit baca",
     title: "Buat skill. Bagikan link. Dapat komisi tiap bulan.",
     subtitle:
-      "Racik AI siap pakai sekali saja. Bagikan di mana pun. Dapatkan 10% berulang dari setiap pembayaran orang yang mendaftar lewat link Anda, selamanya.",
+      "Racik AI siap pakai sekali saja. Bagikan di mana pun. Dapatkan {{directPct}} berulang dari setiap pembayaran orang yang mendaftar lewat link Anda, selamanya.",
     quote:
       '"Saya membuat skill penalaran klinis untuk mahasiswa kedokteran. Tiga bulan kemudian, hasilnya sudah menutup langganan saya sendiri, bahkan lebih."',
   },
@@ -44,8 +44,8 @@ export const translations: typeof enTranslations = {
       "Menampilkan skill ke pengunjung: apa fungsinya, bagaimana pengaturannya, AI jenis apa",
     bullet2:
       "Menempatkan Anda di rantai referral: siapa pun yang mendaftar lewat link ini dicatat atas nama Anda",
-    p2: "Artinya dalam praktik: saat seseorang mendaftar lewat link skill Anda, Anda adalah perujuk langsungnya. Anda mendapat 10% dari setiap pembayaran mereka, selamanya. Dan saat anggota lain membagikan skill Anda dengan link mereka sendiri, Anda tetap mendapat 5% sebagai pembuat skill: dari pengguna yang tidak pernah Anda sentuh.",
-    p3: "Ini bukan hadiah sekali. Bukan bonus pendaftaran. Setiap perpanjangan langganan, setiap isi ulang, setiap pembelian. Anda mendapat 10% darinya. Kerjanya cukup sekali.",
+    p2: "Artinya dalam praktik: saat seseorang mendaftar lewat link skill Anda, Anda adalah perujuk langsungnya. Anda mendapat {{directPct}} dari setiap pembayaran mereka, selamanya. Dan saat anggota lain membagikan skill Anda dengan link mereka sendiri, Anda tetap mendapat {{skillBonusPct}} sebagai pembuat skill: dari pengguna yang tidak pernah Anda sentuh.",
+    p3: "Ini bukan hadiah sekali. Bukan bonus pendaftaran. Setiap perpanjangan langganan, setiap isi ulang, setiap pembelian. Anda mendapat {{directPct}} darinya. Kerjanya cukup sekali.",
     p4: "URL-nya seperti ini: {{appName}}/track?ref=YOUR_CODE&url=/en/skill/SKILL_ID",
   },
   examples: {
@@ -65,8 +65,8 @@ export const translations: typeof enTranslations = {
       "Paham stack Anda, menegakkan konvensi tim Anda. Dibagikan di komunitas engineering yang penuh orang dengan pengeluaran AI $100–200/bulan. Pendaftar bernilai tinggi yang bertahan.",
   },
   theMath: {
-    title: "Hitungannya: 10% per pengguna per bulan, selamanya",
-    p1: "Saat seseorang mendaftar lewat link skill Anda dan berlangganan, Anda mendapat 10% dari setiap pembayarannya. Orang lain membagikan skill Anda? Anda juga mendapat 5% dari pendaftar mereka. Bukan hanya bulan pertama. Setiap bulan, selama mereka berlangganan.",
+    title: "Hitungannya: {{directPct}} per pengguna per bulan, selamanya",
+    p1: "Saat seseorang mendaftar lewat link skill Anda dan berlangganan, Anda mendapat {{directPct}} dari setiap pembayarannya. Orang lain membagikan skill Anda? Anda juga mendapat {{skillBonusPct}} dari pendaftar mereka. Bukan hanya bulan pertama. Setiap bulan, selama mereka berlangganan.",
     tableHeaderProfile: "Profil pengguna",
     tableHeaderSpend: "Pengeluaran bulanan",
     tableHeaderEarn: "Komisi Anda/bln (via link skill)",
@@ -83,16 +83,17 @@ export const translations: typeof enTranslations = {
     row4Spend: "{{powerSpend}}/bln",
     row4Earn: "{{powerEarn}}/bln",
     p2: "Skill adalah umpannya. Link adalah pendapatannya. Anda tetap mendapat komisi entah orang itu memakai skill Anda setiap hari atau beralih ke yang lain: atribusi referral tetap milik Anda.",
-    p3: "Bagikan skill di lima tempat. Sebagian orang mengklik. Sebagian mendaftar. Pendaftar itu memberi Anda 10% setiap bulan. Bagikan skill lain bulan depan. Penghasilan Anda bertambah tanpa kerja yang bertambah sebanding.",
+    p3: "Bagikan skill di lima tempat. Sebagian orang mengklik. Sebagian mendaftar. Pendaftar itu memberi Anda {{directPct}} setiap bulan. Bagikan skill lain bulan depan. Penghasilan Anda bertambah tanpa kerja yang bertambah sebanding.",
   },
   chain: {
     title: "Anda juga dapat komisi saat pengguna Anda merujuk orang lain",
     p1: "Saat pengguna yang Anda rujuk merujuk orang lain, Anda ikut mendapat bagian dari pembayaran itu: hingga 5 level, tiap level separuhnya:",
-    level1: "Level 2 (rujukan dari rujukan Anda): ~5% dari setiap pembayaran",
-    level2: "Level 3: ~2,5% dari setiap pembayaran",
-    level3: "Level 4: ~1,25% dari setiap pembayaran",
-    level4: "Level 5: ~0,625% dari setiap pembayaran",
-    p2: "Jujur saja: bonus rantai cepat mengecil. Hampir seluruh penghasilan Anda datang dari 10% rujukan skill langsung. Anggap komisi rantai sebagai bonus: jangan kejar kedalaman, kejar kualitas share.",
+    level1:
+      "Level 2 (rujukan dari rujukan Anda): ~{{skillBonusPct}} dari setiap pembayaran",
+    level2: "Level 3: ~{{level3Pct}} dari setiap pembayaran",
+    level3: "Level 4: ~{{level4Pct}} dari setiap pembayaran",
+    level4: "Level 5: ~{{level5Pct}} dari setiap pembayaran",
+    p2: "Jujur saja: bonus rantai cepat mengecil. Hampir seluruh penghasilan Anda datang dari {{directPct}} rujukan skill langsung. Anggap komisi rantai sebagai bonus: jangan kejar kedalaman, kejar kualitas share.",
   },
   howTo: {
     title: "5 menit menuju link berbagi pertama Anda",
@@ -110,12 +111,12 @@ export const translations: typeof enTranslations = {
       "Posting di komunitas yang benar-benar akan memakai skill itu: server Discord, subreddit, thread forum, postingan blog, channel Slack. Spesifik mengalahkan luas.",
     step5Title: "Pantau dasbor",
     step5Body:
-      "Dasbor referral Anda menampilkan pengunjung, pendaftar, dan komisi secara real time. Setiap pendaftar baru lewat link Anda berarti 10% pendapatan berulang.",
+      "Dasbor referral Anda menampilkan pengunjung, pendaftar, dan komisi secara real time. Setiap pendaftar baru lewat link Anda berarti {{directPct}} pendapatan berulang.",
   },
   close: {
     title: "Skill adalah produknya. Link adalah pendapatannya.",
     p1: 'Kebanyakan orang mengira program referral berarti membagikan link pendaftaran biasa. Itu bisa, tapi sulit dijual. "Ini link ke platform AI" tidak akan ke mana-mana. "Ini AI yang berpikir seperti klinisi senior" adalah sesuatu yang benar-benar orang kirimkan.',
-    p2: "Buat yang ingin Anda pakai sendiri. Buat spesifik. Lalu bagikan link-nya. 10% akan datang dengan sendirinya.",
+    p2: "Buat yang ingin Anda pakai sendiri. Buat spesifik. Lalu bagikan link-nya. {{directPct}} akan datang dengan sendirinya.",
     createSkill: "Buat skill pertama Anda",
     referralPage: "Siapkan kode referral Anda",
   },

@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   },
   recurringMath: {
     title: "Hitungan pendapatan berulang",
-    p1: "Kebanyakan program affiliate membayar Anda sekali. E-commerce: satu potongan per penjualan. Uji coba software: biaya tetap saat upgrade. {{appName}} membayar 10% dari setiap pembayaran langganan, setiap bulan, selamanya. Itu mengubah hitungannya secara signifikan.",
+    p1: "Kebanyakan program affiliate membayar Anda sekali. E-commerce: satu potongan per penjualan. Uji coba software: biaya tetap saat upgrade. {{appName}} membayar {{directPct}} dari setiap pembayaran langganan, setiap bulan, selamanya. Itu mengubah hitungannya secara signifikan.",
     p2: "Dasarnya adalah paket Starter {{planPrice}}/bulan. Dengan {{directPct}}, itu {{planEarn}}/bulan per referral. Tapi ini yang menggerakkan angkanya:",
     powerUserTitle: "Pengali power user",
     powerUserBody:
@@ -46,10 +46,10 @@ export const translations: typeof enTranslations = {
   },
   structure: {
     title: "Struktur komisi lengkap",
-    p1: "Referral langsung: 10% dari setiap pembayaran orang yang Anda referensikan langsung. Ini selalu milik Anda, seumur hidup, apa pun yang terjadi.",
-    p2: "Bonus skill: jika seseorang mendaftar lewat tautan anggota lain ke skill yang Anda terbitkan, Anda mendapat 5% dari pembayaran mereka, di luar 10% yang didapat anggota itu. Skill adalah preset AI yang bisa dibagikan, dan siapa pun bisa membuat serta menerbitkannya. Detail penting untuk pro affiliate: Anda mendapat 5% sebagai pembuat skill bahkan saat orang lain yang membagikan tautan skill Anda. Seorang pengguna menemukan skill Anda di direktori lalu membagikannya. Anda tetap tercatat. Kepemilikan skill dilacak oleh platform, bukan oleh siapa yang menyebarkan tautannya. Hasilnya atribusi pasif yang tidak perlu Anda kelola.",
-    p3: "Rantai multi-level: pool tambahan 10% dibagikan ke hingga 5 level rantai referral Anda dengan peluruhan geometris, setiap level mendapat setengah dari level di atasnya. Referral dari referral langsung Anda memberi ~5%, referral mereka ~2,5%, dan seterusnya. Total pembayaran maksimum untuk semua penerima: ~20% dari satu pembayaran.",
-    p4: "Terus terang saja: bonus rantai cepat mengecil. 10% langsung + 5% skill adalah sumber pendapatan sebenarnya. Jangan bangun strategi di atas kedalaman multi-level. Bangun di atas referral langsung yang berkualitas dan skill yang layak terbit.",
+    p1: "Referral langsung: {{directPct}} dari setiap pembayaran orang yang Anda referensikan langsung. Ini selalu milik Anda, seumur hidup, apa pun yang terjadi.",
+    p2: "Bonus skill: jika seseorang mendaftar lewat tautan anggota lain ke skill yang Anda terbitkan, Anda mendapat {{skillBonusPct}} dari pembayaran mereka, di luar {{directPct}} yang didapat anggota itu. Skill adalah preset AI yang bisa dibagikan, dan siapa pun bisa membuat serta menerbitkannya. Detail penting untuk pro affiliate: Anda mendapat {{skillBonusPct}} sebagai pembuat skill bahkan saat orang lain yang membagikan tautan skill Anda. Seorang pengguna menemukan skill Anda di direktori lalu membagikannya. Anda tetap tercatat. Kepemilikan skill dilacak oleh platform, bukan oleh siapa yang menyebarkan tautannya. Hasilnya atribusi pasif yang tidak perlu Anda kelola.",
+    p3: "Rantai multi-level: pool tambahan {{uplinePct}} dibagikan ke hingga 5 level rantai referral Anda dengan peluruhan geometris, setiap level mendapat setengah dari level di atasnya. Referral dari referral langsung Anda memberi ~{{skillBonusPct}}, referral mereka ~{{level3Pct}}, dan seterusnya. Total pembayaran maksimum untuk semua penerima: ~{{totalPct}} dari satu pembayaran.",
+    p4: "Terus terang saja: bonus rantai cepat mengecil. {{directPct}} langsung + {{skillBonusPct}} skill adalah sumber pendapatan sebenarnya. Jangan bangun strategi di atas kedalaman multi-level. Bangun di atas referral langsung yang berkualitas dan skill yang layak terbit.",
   },
   audience: {
     title: "Siapa yang paling cepat jadi pelanggan",

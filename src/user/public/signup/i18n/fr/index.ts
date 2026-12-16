@@ -283,10 +283,10 @@ export const translations: typeof enTranslations = {
     supportedSkillId: {
       label: "Soutenir un créateur",
       description:
-        "Votre inscription soutient le créateur de cette compétence avec un bonus de +5 % sur vos abonnements.",
+        "Votre inscription soutient le créateur de cette compétence avec un bonus de +{{skillBonus}} sur vos abonnements.",
       selectorTitle: "Soutenir un créateur",
       selectorDescription:
-        "Vous avez ajouté à vos favoris des compétences de créateurs indépendants. Choisissez-en un à soutenir : il reçoit +5 % de vos abonnements. Vous pouvez changer à tout moment.",
+        "Vous avez ajouté à vos favoris des compétences de créateurs indépendants. Choisissez-en un à soutenir : il reçoit +{{skillBonus}} de vos abonnements. Vous pouvez changer à tout moment.",
       selectorNone: "Aucun (passer)",
     },
     localFavorites: {

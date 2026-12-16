@@ -415,12 +415,12 @@ export const translations: typeof enTranslations = {
       title: "Créez une compétence. Partagez le lien. Gagnez chaque mois.",
       category: "Économie des compétences",
       excerpt:
-        "Les compétences sont des configurations d'IA prêtes à l'emploi que vous créez une fois et partagez partout. Le lien de parrainage dans l'URL de partage vous rapporte 10 % récurrents sur chaque inscription. Voici comment.",
+        "Les compétences sont des configurations d'IA prêtes à l'emploi que vous créez une fois et partagez partout. Le lien de parrainage dans l'URL de partage vous rapporte {{directPct}} récurrents sur chaque inscription. Voici comment.",
       readTime: "7 min de lecture",
     },
     referralLanding: {
       title:
-        "10 % en direct. +5 % quand d'autres partagent votre compétence. Récurrent, pour toujours.",
+        "{{directPct}} en direct. +{{skillBonusPct}} quand d'autres partagent votre compétence. Récurrent, pour toujours.",
       category: "Parrainage",
       excerpt:
         "Le fonctionnement complet du programme de parrainage et de rémunération des compétences : détail de la chaîne, pourcentages exacts par niveau, options de versement, et comment le bonus compétence se cumule.",

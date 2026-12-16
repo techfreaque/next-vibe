@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
       intro:
         "Karakter yang tetap konsisten, adegan yang mengalir ke mana pun cerita pergi. UncensoredLM unggul untuk yang kelam dan tabu. Alternatifnya menang di kampanye panjang, input gambar, atau harga.",
       topPickReason:
-        "Roleplay dan fiksi kelam serta tabu, ditulis apa adanya. Tidak ada adegan yang diperhalus, tidak ada sisipan moral mendadak, tidak ada karakter yang keluar peran untuk menceramahi Anda. Materi latihnya berada di luar konsensus yang aman, jadi tidak ada yang mendorong cerita ke arah yang lebih jinak. Satu batasan: konteks 32K, jadi di kampanye yang sangat panjang ia melupakan adegan awal.",
+        "Roleplay dan fiksi kelam serta tabu, ditulis apa adanya. Tidak ada adegan yang diperhalus, tidak ada sisipan moral mendadak, tidak ada karakter yang keluar peran untuk menceramahi Anda. Materi latihnya berada di luar konsensus yang aman, jadi tidak ada yang mendorong cerita ke arah yang lebih jinak. Satu batasan: konteks {{context}}, jadi di kampanye yang sangat panjang ia melupakan adegan awal.",
     },
     viewpoint: {
       title: "Saat Anda ingin politik, kontroversi, atau sudut pandang lain",
@@ -75,74 +75,76 @@ export const translations: typeof enTranslations = {
     uncensoredLm: {
       maker: "Uncensored.ai",
       basis:
-        "Dibuat oleh uncensored.ai dan dilatih dengan buku dan dokumen yang dilarang di internet mainstream. Konteks 32K, hanya teks.",
+        "Dibuat oleh uncensored.ai dan dilatih dengan buku dan dokumen yang dilarang di internet mainstream. Konteks {{context}}, hanya teks.",
       good: "Roleplay dan fiksi kelam serta tabu. Pertanyaan politik dan kontroversial. Pandangan di luar arus utama, dibela dalam kerangka Anda. Tanpa menggurui, tanpa digiring kembali ke garis konsensus. Bisa memanggil tool.",
-      weak: "Kampanye sangat panjang (konteks 32K), coding, dan gambar. Model ini eksperimental dan menyatakan klaim yang diperdebatkan sama lugasnya dengan fakta yang sudah pasti, jadi cek fakta yang diberikannya.",
+      weak: "Kampanye sangat panjang (konteks {{context}}), coding, dan gambar. Model ini eksperimental dan menyatakan klaim yang diperdebatkan sama lugasnya dengan fakta yang sudah pasti, jadi cek fakta yang diberikannya.",
     },
     freedomgpt: {
       maker: "Age of AI",
-      basis: "Turunan open-weights. Konteks 32K.",
+      basis: "Turunan open-weights. Konteks {{context}}.",
       good: "Jawaban lugas dan cepat tanpa ceramah. Chatbot yang membuka kategori kebebasan berbicara, disetel untuk bicara apa adanya.",
       weak: "Kedalaman. Tool, coding, dan argumen panjang bukan keahliannya. Untuk pandangan dunia yang berbeda, bukan sekadar lebih sedikit penolakan, UncensoredLM melangkah lebih jauh.",
     },
     arya: {
       maker: "Gab",
-      basis: "Model dasar tidak diungkap. Konteks 131K.",
+      basis: "Model dasar tidak diungkap. Konteks {{context}}.",
       good: "Asisten berhaluan kanan, menurut pembuatnya sendiri. Pilih jika Anda memang menginginkan kecenderungan itu. Konteks panjang, bisa memanggil tool.",
       weak: "Keragaman. Ia sengaja berargumen dari satu sisi. Model dasar dan pelatihannya tidak diungkap, jadi anggap detailnya belum terverifikasi. Bukan untuk coding.",
     },
     venice: {
       maker: "Venice.ai",
       basis:
-        "Dolphin Mistral 24B, edisi Venice. Konteks 128K, bisa membaca gambar.",
-      good: "Serba bisa tanpa sensor yang murah, dengan salah satu tingkat penolakan terendah. Fiksi, obrolan terbuka, input gambar, konteks 128K.",
+        "Dolphin Mistral 24B, edisi Venice. Konteks {{context}}, bisa membaca gambar.",
+      good: "Serba bisa tanpa sensor yang murah, dengan salah satu tingkat penolakan terendah. Fiksi, obrolan terbuka, input gambar, konteks {{context}}.",
       weak: "Penolakan dihapus, pandangan dunia tetap: ini fine-tune Mistral dan terlihat di adegan kelam dan politik. Kode dan analisis berat. Pemanggilan tool berjalan lewat jalur berbasis prompt.",
     },
     veniceRoleplay: {
       maker: "Venice.ai",
       basis:
-        "24B yang disetel untuk roleplay. Konteks 128K, bisa membaca gambar.",
-      good: "Kampanye panjang. Konteks 128K menjaga adegan awal tetap terjangkau, dan disetel untuk mempertahankan suara karakter. Bisa membaca gambar untuk ilustrasi karakter dan referensi adegan.",
+        "24B yang disetel untuk roleplay. Konteks {{context}}, bisa membaca gambar.",
+      good: "Kampanye panjang. Konteks {{context}} menjaga adegan awal tetap terjangkau, dan disetel untuk mempertahankan suara karakter. Bisa membaca gambar untuk ilustrasi karakter dan referensi adegan.",
       weak: "Penolakan dihapus, pandangan dunia tetap, jadi cara pandang dasarnya bisa memperhalus materi paling kelam. Apa pun yang analitis: ini pencerita, bukan asisten.",
     },
     deepseekFlash: {
       maker: "DeepSeek (lewat Venice)",
       basis:
-        "DeepSeek V4.1 Flash, penolakan dihapus. Konteks 1M, bisa membaca gambar.",
+        "DeepSeek V4.1 Flash, penolakan dihapus. Konteks {{context}}, bisa membaca gambar.",
       good: "Konteks raksasa untuk dunia cerita yang luas dengan harga murah. Bisa membaca gambar, memanggil tool, dan menulis kode saat cerita butuh jeda.",
       weak: "Penolakan dihapus, cara pandang DeepSeek tetap. Soal politik dan adegan paling kelam ia bisa ragu-ragu. Generalis, bukan pencerita khusus.",
     },
     gemma: {
       maker: "Google (lewat Venice)",
       basis:
-        "Gemma 4 26B MoE, filter dicopot. Konteks 256K, bisa membaca gambar.",
+        "Gemma 4 26B MoE, filter dicopot. Konteks {{context}}, bisa membaca gambar.",
       good: "Cepat, murah, multimodal. Context window besar untuk model tanpa sensor di kelas harga ini.",
       weak: "Penalaran mendalam. Ia penjawab cepat, bukan pemikir. Pelatihan Google masih membentuk caranya membingkai topik panas.",
     },
     qwen: {
       maker: "Alibaba (lewat Venice)",
       basis:
-        "Qwen 3.6 Plus, penolakan dihapus. Konteks 256K, bisa membaca gambar.",
+        "Qwen 3.6 Plus, penolakan dihapus. Konteks {{context}}, bisa membaca gambar.",
       good: "Coder dan analis terkuat di jajaran tanpa sensor. Penalarannya bagus, bisa membaca gambar, menjaga konteks panjang.",
       weak: "Harga. Kemampuannya lebih mahal per pesan dibanding model flash. Penolakannya hilang, data latih Alibaba tidak: harapkan cara pandang dasarnya soal politik.",
     },
     mimo: {
       maker: "Xiaomi (lewat NanoGPT)",
       basis:
-        "MiMo V2.6 Flash, arah penolakan di-ablasi. Konteks 1M, bisa membaca gambar.",
+        "MiMo V2.6 Flash, arah penolakan di-ablasi. Konteks {{context}}, bisa membaca gambar.",
       good: "Murah dan cepat, multimodal, bisa memanggil tool, dengan context window raksasa. Andal untuk pekerjaan tanpa sensor bervolume tinggi.",
       weak: "Menukar sebagian kedalaman dengan kecepatan. Bukan pilihan untuk penalaran paling sulit.",
     },
     glm53: {
       maker: "Z.AI (lewat NanoGPT)",
-      basis: "Model penalaran GLM 5.3 penuh, tanpa sensor. Konteks 1M.",
+      basis:
+        "Model penalaran GLM 5.3 penuh, tanpa sensor. Konteks {{context}}.",
       good: "Kode, tulisan, dan tool kelas frontier, tanpa sensor, dengan sebagian kecil harga flagship abliterated. Si penghantam berat.",
       weak: "Kecepatan. Ini model besar, dan masih bertanda eksperimental. Sudah tidak menolak, tapi soal politik masih bisa ragu-ragu seperti GLM dasarnya.",
     },
     glm53Flash: {
       maker: "Z.AI (lewat NanoGPT)",
-      basis: "320B MoE, tanpa sensor. Konteks 1M, bisa membaca gambar.",
-      good: "Cepat, murah, multimodal, konteks 1M. Andalan harian untuk pekerjaan tanpa sensor.",
+      basis:
+        "320B MoE, tanpa sensor. Konteks {{context}}, bisa membaca gambar.",
+      good: "Cepat, murah, multimodal, konteks {{context}}. Andalan harian untuk pekerjaan tanpa sensor.",
       weak: "Penalaran yang paling sulit. Untuk itu, pakai GLM 5.3 penuh.",
     },
   },
@@ -156,7 +158,7 @@ export const translations: typeof enTranslations = {
   },
   howToPick: {
     title: "Cara memilih dalam praktik",
-    p1: "Mulai dari tugasnya. Politik, pertanyaan kontroversial, pandangan di luar konsensus, fiksi kelam atau tabu: UncensoredLM, model dengan pandangan dunia sendiri. Kampanye yang terlalu panjang untuk 32K, atau adegan yang butuh gambar: Venice Role Play. Serba bisa yang murah: Venice Uncensored. Kode atau analisis tanpa penolakan: Qwen 3.6 Plus Uncensored atau GLM 5.3 Uncensored penuh. Volume tinggi, biaya rendah, multimodal: GLM 5.3 Flash, Gemma 4, atau MiMo.",
+    p1: "Mulai dari tugasnya. Politik, pertanyaan kontroversial, pandangan di luar konsensus, fiksi kelam atau tabu: UncensoredLM, model dengan pandangan dunia sendiri. Kampanye yang terlalu panjang untuk {{ownContext}}, atau adegan yang butuh gambar: Venice Role Play. Serba bisa yang murah: Venice Uncensored. Kode atau analisis tanpa penolakan: Qwen 3.6 Plus Uncensored atau GLM 5.3 Uncensored penuh. Volume tinggi, biaya rendah, multimodal: GLM 5.3 Flash, Gemma 4, atau MiMo.",
     p2: "Memang ingin kecenderungan kanan: Gab Arya, menurut pembuatnya sendiri. Bicara lugas apa adanya: FreedomGPT Liberty. Belum yakin? Sandingkan dua model dan bandingkan dengan prompt Anda sendiri.",
     compareLink: "Bandingkan {{a}} dengan {{b}}",
   },

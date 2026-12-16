@@ -141,6 +141,7 @@ export function UseCaseArticle({
     subject === "coding" || subject === "text" ? primary : undefined;
   const params = {
     ...buildUseCaseParams(subject, locale),
+    showcaseCount: formatNumber(models.length, locale),
     model: liveChat?.name ?? subjectModelName(subject),
     modelId: liveChat?.id ?? CHAT_PICKS[subject][0],
   };
