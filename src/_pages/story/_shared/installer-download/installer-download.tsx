@@ -41,21 +41,33 @@ const STEPS = ["open", "install", "start"] as const;
 
 /**
  * Desktop OS of the visitor, or null on phones and tablets (no installer runs
- * there, so no card gets the "Your system" highlight). iPadOS reports a Mac
- * user agent; its touch points give it away.
+ * there, so no card gets the "Your system" highlight).
  */
+/** Phone or tablet: iPadOS reports a Mac user agent, its touch points don't. */
+export function isHandheld(userAgent: string, maxTouchPoints = 0): boolean {
+  return (
+    /iPhone|iPad|iPod|Android|Mobile/i.test(userAgent) ||
+    (/Macintosh/i.test(userAgent) && maxTouchPoints > 1)
+  );
+}
+
+/** isHandheld for the running browser (client snapshot). */
+export function isClientHandheld(): boolean {
+  return isHandheld(getUserAgent(), getMaxTouchPoints());
+}
+
 export function detectOs(
   userAgent: string,
   maxTouchPoints = 0,
 ): InstallerOs | null {
-  if (/iPhone|iPad|iPod|Android|Mobile|CrOS/i.test(userAgent)) {
+  if (isHandheld(userAgent, maxTouchPoints) || /CrOS/i.test(userAgent)) {
     return null;
   }
   if (/Windows/i.test(userAgent)) {
     return "windows";
   }
   if (/Mac OS X|Macintosh/i.test(userAgent)) {
-    return maxTouchPoints > 1 ? null : "macos";
+    return "macos";
   }
   if (/Linux|X11/i.test(userAgent)) {
     return "linux";

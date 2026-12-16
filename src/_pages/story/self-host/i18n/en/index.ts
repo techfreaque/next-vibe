@@ -10,12 +10,13 @@ export const translations = {
   },
   hero: {
     badge: "Free and open source",
-    title: "You already pay for AI.",
-    titleHighlight: "Run it in your own chat.",
-    subtitle:
-      "Free, open-source {{appName}} for your laptop or server. Chats, agents and scheduled jobs run on your ChatGPT, Claude or Google plan at $0 per token. Uncensored models come with an {{appName}} account.",
+    title: "Your own AI chat.",
+    titleHighlight: "On the AI plan you already pay for.",
+    subtitle: "Free and open source, for your laptop or server. Chats, agents and night jobs run on your ChatGPT, Claude or Google plan at $0 per token.",
     ctaStart: "Download the installer",
     ctaGithub: "View on GitHub",
+    copyLink: "Copy the link for your computer",
+    copied: "Copied. Open it on your computer.",
     ctaMeta: "Windows, macOS and Linux. Version {{version}}.",
     facts: {
       free: "Free to install",
@@ -38,7 +39,6 @@ export const translations = {
     license: "MIT + GPL-3.0 (framework core)",
   },
   power: {
-    ctaNote: "Install first, pick your AI in the setup wizard",
     eyebrow: "Pick your AI",
     title: "Bring the plan you have. Add what it lacks.",
     intro:
@@ -82,11 +82,9 @@ export const translations = {
         venice: "Venice AI",
         nanogpt: "NanoGPT",
       },
-      cta: "Get an OpenRouter key",
     },
   },
   control: {
-    ctaNote: "Free to install. No credit card needed.",
     eyebrow: "Stay in control",
     title: "Set the limits once. See the cost of every answer.",
     intro:
@@ -94,19 +92,19 @@ export const translations = {
     cards: {
       receipt: {
         title: "Every answer shows its cost",
-        body: "Source, cash cost, list value and the share of your weekly quota the run used, when the CLI reports it.",
+        body: "Under each answer: which plan or key paid, the cash cost and the list price. Plus the share of your weekly quota, when the CLI reports it.",
       },
       pace: {
-        title: "Night jobs never eat tomorrow's quota",
-        body: "Set a pace per subscription. Allowance you don't use carries over within the same window.",
+        title: "Night jobs can't drain your week",
+        body: "Give background jobs a daily share of each plan. What they don't use today stays available until the reset.",
       },
       reserve: {
         title: "Your own chats always have room",
-        body: "Background jobs stop at your owner reserve. Your own chats can still use it.",
+        body: "Keep part of each plan for yourself. Background jobs stop before they reach it.",
       },
       override: {
         title: "Need more today? Lift the limit.",
-        body: "Pause a source, lift the pace until midnight or use up the rest before the reset.",
+        body: "Pause a plan, raise the daily share until midnight, or let jobs use the rest before the reset.",
       },
     },
     data: {
@@ -134,7 +132,6 @@ export const translations = {
     intro:
       "One codebase, one database, one admin. Every module below ships with the download.",
     link: "See the full business suite",
-    framework: "See how next-vibe works",
     cards: {
       ai: {
         title: "AI chat",

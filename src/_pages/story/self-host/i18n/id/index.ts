@@ -12,12 +12,13 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     badge: "Gratis dan open source",
-    title: "Anda sudah bayar langganan AI.",
-    titleHighlight: "Pakai di chat milik sendiri.",
-    subtitle:
-      "{{appName}} gratis, open source, dan jalan di laptop atau server Anda. Chat, agen, dan tugas terjadwal memakai paket ChatGPT, Claude, atau Google Anda, tanpa biaya per token. Model tanpa sensor tersedia lewat akun {{appName}}.",
+    title: "Chat AI milik Anda sendiri.",
+    titleHighlight: "Dengan paket AI yang sudah Anda bayar.",
+    subtitle: "Gratis dan open source, untuk laptop atau server Anda. Chat, agen, dan tugas malam berjalan di paket ChatGPT, Claude, atau Google Anda, tanpa biaya per token.",
     ctaStart: "Unduh installer",
     ctaGithub: "Lihat di GitHub",
+    copyLink: "Salin tautan untuk komputer",
+    copied: "Tersalin. Buka di komputer Anda.",
     ctaMeta: "Windows, macOS, dan Linux. Versi {{version}}.",
     facts: {
       free: "Gratis dipasang",
@@ -40,7 +41,6 @@ export const translations: typeof enTranslations = {
     license: "MIT + GPL-3.0 (inti framework)",
   },
   power: {
-    ctaNote: "Pasang dulu, pilih AI di wizard penyiapan",
     eyebrow: "Pilih AI Anda",
     title: "Pakai paket yang sudah ada. Tambah yang belum ada.",
     intro:
@@ -85,31 +85,29 @@ export const translations: typeof enTranslations = {
         venice: "Venice AI",
         nanogpt: "NanoGPT",
       },
-      cta: "Dapatkan kunci OpenRouter",
     },
   },
   control: {
-    ctaNote: "Gratis dipasang. Tidak perlu kartu kredit.",
     eyebrow: "Tetap pegang kendali",
     title: "Atur batasnya sekali. Lihat biaya tiap jawaban.",
     intro:
       "Kalau agen kerja semalaman, kuota mingguan cepat habis. Fitur-fitur ini yang menjaganya.",
     cards: {
       receipt: {
-        title: "Tiap jawaban menunjukkan biayanya",
-        body: "Sumber, biaya tunai, nilai harga daftar, dan porsi kuota mingguan yang terpakai, kalau CLI melaporkannya.",
+        title: "Setiap jawaban menunjukkan biayanya",
+        body: "Di bawah setiap jawaban: paket atau kunci mana yang membayar, biaya nyata, dan harga daftar. Plus porsi kuota mingguan Anda, jika CLI melaporkannya.",
       },
       pace: {
-        title: "Tugas malam tidak menghabiskan kuota besok",
-        body: "Atur laju pemakaian per langganan. Jatah yang belum terpakai terbawa ke hari berikutnya dalam periode yang sama.",
+        title: "Tugas malam tidak menghabiskan minggu Anda",
+        body: "Beri tugas latar belakang jatah harian dari tiap paket. Yang tidak terpakai hari ini tetap tersedia sampai reset.",
       },
       reserve: {
-        title: "Chat Anda sendiri selalu kebagian",
-        body: "Tugas latar belakang berhenti di cadangan pemilik. Chat Anda sendiri tetap boleh memakainya.",
+        title: "Chat Anda selalu kebagian",
+        body: "Sisihkan sebagian tiap paket untuk Anda sendiri. Tugas latar belakang berhenti sebelum menyentuhnya.",
       },
       override: {
-        title: "Butuh lebih hari ini? Longgarkan batasnya.",
-        body: "Jeda satu sumber, buka batas laju sampai tengah malam, atau habiskan sisanya sebelum kuota direset.",
+        title: "Butuh lebih hari ini? Naikkan batasnya.",
+        body: "Jeda sebuah paket, naikkan jatah harian sampai tengah malam, atau biarkan tugas memakai sisanya sebelum reset.",
       },
     },
     data: {
@@ -137,7 +135,6 @@ export const translations: typeof enTranslations = {
     intro:
       "Satu codebase, satu database, satu admin. Semua modul di bawah ini sudah ikut di unduhan.",
     link: "Lihat paket bisnis lengkapnya",
-    framework: "Lihat cara kerja next-vibe",
     cards: {
       ai: {
         title: "Chat AI",

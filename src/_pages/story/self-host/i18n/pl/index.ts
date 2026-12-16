@@ -12,12 +12,13 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     badge: "Darmowe i open source",
-    title: "Za AI już płacisz.",
-    titleHighlight: "Korzystaj z niej we własnym czacie.",
-    subtitle:
-      "{{appName}} jest darmowy, otwarty i działa na twoim laptopie lub serwerze. Czaty, agenci i zadania cykliczne lecą na twoim abonamencie ChatGPT, Claude lub Google, za 0 USD za token. Modele bez cenzury dostajesz z kontem {{appName}}.",
+    title: "Twój własny czat AI.",
+    titleHighlight: "Na abonamencie AI, za który już płacisz.",
+    subtitle: "Darmowy i otwarty, na laptopa albo serwer. Czaty, agenci i nocne zadania działają na twoim abonamencie ChatGPT, Claude lub Google za 0 USD za token.",
     ctaStart: "Pobierz instalator",
     ctaGithub: "Zobacz na GitHubie",
+    copyLink: "Skopiuj link na komputer",
+    copied: "Skopiowano. Otwórz go na komputerze.",
     ctaMeta: "Windows, macOS i Linux. Wersja {{version}}.",
     facts: {
       free: "Instalacja za darmo",
@@ -40,7 +41,6 @@ export const translations: typeof enTranslations = {
     license: "MIT + GPL-3.0 (rdzeń frameworka)",
   },
   power: {
-    ctaNote: "Najpierw instalacja, potem wybór AI w kreatorze",
     eyebrow: "Wybierz AI",
     title: "Weź abonament, który masz. Dołóż to, czego mu brakuje.",
     intro:
@@ -85,31 +85,29 @@ export const translations: typeof enTranslations = {
         venice: "Venice AI",
         nanogpt: "NanoGPT",
       },
-      cta: "Zdobądź klucz OpenRouter",
     },
   },
   control: {
-    ctaNote: "Instalacja za darmo. Bez karty kredytowej.",
     eyebrow: "Wszystko pod kontrolą",
     title: "Ustaw limity raz. Koszt widzisz przy każdej odpowiedzi.",
     intro:
       "Gdy agenci pracują nocą, tygodniowy limit znika szybko. Tak trzymasz go w ryzach.",
     cards: {
       receipt: {
-        title: "Każda odpowiedź pokazuje swój koszt",
-        body: "Źródło, realny koszt, wartość cennikowa i część tygodniowego limitu zużyta przez wywołanie, jeśli CLI ją podaje.",
+        title: "Każda odpowiedź pokazuje koszt",
+        body: "Pod każdą odpowiedzią: który abonament lub klucz zapłacił, realny koszt i cena katalogowa. Do tego udział w tygodniowym limicie, jeśli CLI go podaje.",
       },
       pace: {
-        title: "Nocne zadania nie zjedzą jutrzejszego limitu",
-        body: "Ustaw tempo dla każdego abonamentu. Niewykorzystana pula przechodzi dalej w tym samym oknie.",
+        title: "Nocne zadania nie zjedzą ci tygodnia",
+        body: "Daj zadaniom w tle dzienny przydział z każdego abonamentu. Czego dziś nie zużyją, zostaje do resetu.",
       },
       reserve: {
         title: "Na twoje czaty zawsze jest miejsce",
-        body: "Zadania w tle zatrzymują się na twojej rezerwie. Twoje własne czaty mogą z niej dalej korzystać.",
+        body: "Zostaw sobie część każdego abonamentu. Zadania w tle zatrzymują się, zanim do niej dojdą.",
       },
       override: {
-        title: "Dziś potrzebujesz więcej? Znieś limit.",
-        body: "Wstrzymaj źródło, znieś tempo do północy albo wykorzystaj resztę przed resetem.",
+        title: "Potrzebujesz dziś więcej? Podnieś limit.",
+        body: "Wstrzymaj abonament, podnieś dzienny przydział do północy albo pozwól zadaniom zużyć resztę przed resetem.",
       },
     },
     data: {
@@ -138,7 +136,6 @@ export const translations: typeof enTranslations = {
     intro:
       "Jeden kod, jedna baza danych, jeden panel. Każdy moduł poniżej masz w pobranym pakiecie.",
     link: "Zobacz cały pakiet dla firm",
-    framework: "Zobacz, jak działa next-vibe",
     cards: {
       ai: {
         title: "Czat AI",

@@ -12,12 +12,13 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     badge: "Gratuit et open source",
-    title: "Vous payez déjà pour l'IA.",
-    titleHighlight: "Faites-la tourner dans votre chat.",
-    subtitle:
-      "{{appName}}, gratuit et open source, sur votre portable ou votre serveur. Chats, agents et tâches planifiées tournent sur votre abonnement ChatGPT, Claude ou Google, à 0 USD le jeton. Les modèles non censurés viennent avec un compte {{appName}}.",
+    title: "Votre propre chat IA.",
+    titleHighlight: "Avec l'abonnement IA que vous payez déjà.",
+    subtitle: "Gratuit et open source, pour votre portable ou votre serveur. Chats, agents et tâches de nuit tournent sur votre abonnement ChatGPT, Claude ou Google, à 0 USD le jeton.",
     ctaStart: "Télécharger l'installateur",
     ctaGithub: "Voir sur GitHub",
+    copyLink: "Copier le lien pour votre ordinateur",
+    copied: "Copié. Ouvrez-le sur votre ordinateur.",
     ctaMeta: "Windows, macOS et Linux. Version {{version}}.",
     facts: {
       free: "Installation gratuite",
@@ -40,7 +41,6 @@ export const translations: typeof enTranslations = {
     license: "MIT + GPL-3.0 (cœur du framework)",
   },
   power: {
-    ctaNote: "Installez d'abord, choisissez votre IA dans l'assistant",
     eyebrow: "Choisissez votre IA",
     title: "Gardez votre abonnement. Ajoutez ce qui lui manque.",
     intro:
@@ -87,11 +87,9 @@ export const translations: typeof enTranslations = {
         venice: "Venice AI",
         nanogpt: "NanoGPT",
       },
-      cta: "Obtenir une clé OpenRouter",
     },
   },
   control: {
-    ctaNote: "Installation gratuite. Aucune carte bancaire.",
     eyebrow: "Gardez la main",
     title: "Fixez vos limites une fois. Voyez le coût de chaque réponse.",
     intro:
@@ -99,19 +97,19 @@ export const translations: typeof enTranslations = {
     cards: {
       receipt: {
         title: "Chaque réponse affiche son coût",
-        body: "Source, coût réel, valeur au tarif public et part du quota hebdomadaire consommée, quand la CLI la communique.",
+        body: "Sous chaque réponse : quel abonnement ou quelle clé a payé, le coût réel et le prix catalogue. Et la part de votre quota hebdomadaire, quand la CLI la remonte.",
       },
       pace: {
-        title: "La nuit n'entame pas le quota du lendemain",
-        body: "Réglez un rythme par abonnement. Ce que vous ne consommez pas reste disponible dans la même période.",
+        title: "Les tâches de nuit ne vident pas votre semaine",
+        body: "Donnez aux tâches de fond une part quotidienne de chaque abonnement. Ce qu'elles n'utilisent pas reste disponible jusqu'à la remise à zéro.",
       },
       reserve: {
-        title: "Vos chats ont toujours de la marge",
-        body: "Les tâches de fond s'arrêtent à votre réserve. Vos propres conversations, elles, peuvent y puiser.",
+        title: "Vos propres chats ont toujours de la place",
+        body: "Gardez une part de chaque abonnement pour vous. Les tâches de fond s'arrêtent avant d'y toucher.",
       },
       override: {
         title: "Besoin de plus aujourd'hui ? Levez la limite.",
-        body: "Mettez une source en pause, levez le rythme jusqu'à minuit ou videz le reste avant la remise à zéro.",
+        body: "Mettez un abonnement en pause, augmentez la part du jour jusqu'à minuit ou laissez les tâches finir le reste avant la remise à zéro.",
       },
     },
     data: {
@@ -140,7 +138,6 @@ export const translations: typeof enTranslations = {
     intro:
       "Un code, une base de données, un admin. Tous les modules ci-dessous sont dans le téléchargement.",
     link: "Voir toute la suite de gestion",
-    framework: "Voir comment marche next-vibe",
     cards: {
       ai: {
         title: "Chat IA",

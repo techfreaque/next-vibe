@@ -12,12 +12,13 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     badge: "Grátis e open source",
-    title: "Você já paga por IA.",
-    titleHighlight: "Agora use no seu próprio chat.",
-    subtitle:
-      "O {{appName}} é grátis, open source e roda no seu notebook ou servidor. Conversas, agentes e tarefas agendadas usam seu plano do ChatGPT, do Claude ou do Google, sem pagar nada por token. Os modelos sem censura vêm com uma conta {{appName}}.",
+    title: "Seu próprio chat de IA.",
+    titleHighlight: "No plano de IA que você já paga.",
+    subtitle: "Grátis e de código aberto, para seu notebook ou servidor. Conversas, agentes e tarefas noturnas rodam no seu plano do ChatGPT, do Claude ou do Google, sem pagar nada por token.",
     ctaStart: "Baixar o instalador",
     ctaGithub: "Ver no GitHub",
+    copyLink: "Copiar o link para o computador",
+    copied: "Copiado. Abra no seu computador.",
     ctaMeta: "Windows, macOS e Linux. Versão {{version}}.",
     facts: {
       free: "Instalação grátis",
@@ -40,7 +41,6 @@ export const translations: typeof enTranslations = {
     license: "MIT + GPL-3.0 (núcleo do framework)",
   },
   power: {
-    ctaNote: "Instale primeiro, escolha sua IA no assistente de configuração",
     eyebrow: "Escolha sua IA",
     title: "Use o plano que você já tem. Complete com o que falta.",
     intro:
@@ -85,11 +85,9 @@ export const translations: typeof enTranslations = {
         venice: "Venice AI",
         nanogpt: "NanoGPT",
       },
-      cta: "Pegar uma chave do OpenRouter",
     },
   },
   control: {
-    ctaNote: "Instalação grátis. Sem cartão de crédito.",
     eyebrow: "Você no controle",
     title: "Defina os limites uma vez. Veja quanto custa cada resposta.",
     intro:
@@ -97,19 +95,19 @@ export const translations: typeof enTranslations = {
     cards: {
       receipt: {
         title: "Cada resposta mostra quanto custou",
-        body: "Origem, custo em dinheiro, valor de tabela e quanto da cota semanal a execução usou, quando a CLI informa.",
+        body: "Embaixo de cada resposta: qual plano ou chave pagou, o custo real e o preço de tabela. E a fatia da sua cota semanal, quando a CLI informa.",
       },
       pace: {
-        title: "A madrugada não come a cota de amanhã",
-        body: "Defina um ritmo para cada assinatura. O que você não usar fica guardado até o fim da mesma janela.",
+        title: "Tarefas noturnas não acabam com a sua semana",
+        body: "Dê às tarefas em segundo plano uma fatia diária de cada plano. O que elas não usam hoje fica disponível até o reset.",
       },
       reserve: {
-        title: "Sempre sobra espaço para as suas conversas",
-        body: "As tarefas em segundo plano param na sua reserva. As suas conversas continuam podendo usá-la.",
+        title: "Suas conversas sempre têm espaço",
+        body: "Reserve uma parte de cada plano para você. As tarefas em segundo plano param antes de chegar nela.",
       },
       override: {
-        title: "Precisa de mais hoje? Solte o limite.",
-        body: "Pause uma fonte, libere o ritmo até a meia-noite ou gaste o que sobrou antes de a cota renovar.",
+        title: "Precisa de mais hoje? Suba o limite.",
+        body: "Pause um plano, aumente a fatia diária até meia-noite ou deixe as tarefas usarem o resto antes do reset.",
       },
     },
     data: {
@@ -138,7 +136,6 @@ export const translations: typeof enTranslations = {
     intro:
       "Um código, um banco de dados, um admin. Todos os módulos abaixo vêm no download.",
     link: "Ver a suíte de negócios completa",
-    framework: "Ver como o next-vibe funciona",
     cards: {
       ai: {
         title: "Chat de IA",

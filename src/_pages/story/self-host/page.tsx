@@ -22,7 +22,6 @@ import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { REMOTE_CUSTOMER_LIMITS } from "next-vibe/remote-connection/customer-access/access";
 import { Details } from "next-vibe/ui/components/details";
 import { Div } from "next-vibe/ui/components/div";
-import { ArrowDown } from "next-vibe/ui/components/icons/ArrowDown";
 import { ArrowRight } from "next-vibe/ui/components/icons/ArrowRight";
 import { BookOpen } from "next-vibe/ui/components/icons/BookOpen";
 import { Bot } from "next-vibe/ui/components/icons/Bot";
@@ -151,7 +150,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-const OPENROUTER_KEYS_URL = "https://openrouter.ai/keys";
 
 /** Shell prompt shown before each sign-in command. */
 const SHELL_PROMPT = "$";
@@ -260,6 +258,8 @@ function Hero({
               locale={locale}
               downloads={downloads}
               fallbackLabel={t("hero.ctaStart")}
+              copyLabel={t("hero.copyLink")}
+              copiedLabel={t("hero.copied")}
             />
             <Cta
               href={GITHUB_REPO_URL}
@@ -355,7 +355,7 @@ function ProofRow({
   );
 }
 
-function PlanCard({
+function PlanRow({
   locale,
   account,
   models,
@@ -367,8 +367,8 @@ function PlanCard({
   const { t } = scopedTranslation.scopedT(locale);
   const row = PLAN_ROWS[account];
   return (
-    <Div className="flex min-w-0 flex-col rounded-xl border border-border bg-card p-5 shadow-xs">
-      <Div className="flex items-center gap-3">
+    <Div className="grid min-w-0 gap-4 rounded-xl border border-border bg-card p-4 shadow-xs md:grid-cols-[13rem_12rem_minmax(0,1fr)] md:items-center md:gap-6 md:px-5">
+      <Div className="flex min-w-0 items-center gap-3">
         <Span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
           <Icon icon={row.icon} className="h-5 w-5" />
         </Span>
@@ -383,34 +383,36 @@ function PlanCard({
           </P>
         </Div>
       </Div>
-      <Div className="mt-4">
+      <Div className="min-w-0">
         <P className="text-xs text-muted-foreground">
           {t("power.plans.signIn")}
         </P>
-        <Div className="mt-1.5 flex items-center gap-2 rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono text-xs text-zinc-100 dark:border-zinc-700 dark:bg-zinc-900">
+        <Div className="mt-1 flex items-center gap-2 rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono text-xs text-zinc-100 dark:border-zinc-700 dark:bg-zinc-900">
           <Span className="select-none text-zinc-500">{SHELL_PROMPT}</Span>
           {row.signIn}
         </Div>
       </Div>
-      <P className="mt-5 border-t border-border pt-4 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-        {t("power.plans.modelCount", { count: models.length })}
-      </P>
-      <Div className="mt-2 flex flex-wrap gap-1.5">
-        {models.map(({ name, icon }) => (
-          <Span
-            key={name}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/50 px-2 py-1 text-xs font-medium leading-snug text-foreground"
-          >
-            <Icon icon={icon} className="h-3 w-3 shrink-0" />
-            {name}
-          </Span>
-        ))}
-      </Div>
-      {account === "google" && (
-        <P className="mt-2 text-xs leading-relaxed text-muted-foreground">
-          {t("power.plans.rows.google.note")}
+      <Div className="min-w-0">
+        <P className="text-xs text-muted-foreground">
+          {t("power.plans.modelCount", { count: models.length })}
         </P>
-      )}
+        <Div className="mt-1 flex flex-wrap gap-1.5">
+          {models.map(({ name, icon }) => (
+            <Span
+              key={name}
+              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/50 px-2 py-1 text-xs font-medium leading-snug text-foreground"
+            >
+              <Icon icon={icon} className="h-3 w-3 shrink-0" />
+              {name}
+            </Span>
+          ))}
+        </Div>
+        {account === "google" && (
+          <P className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+            {t("power.plans.rows.google.note")}
+          </P>
+        )}
+      </Div>
     </Div>
   );
 }
@@ -453,9 +455,9 @@ function PowerSection({
             </P>
           </Div>
         </Div>
-        <Div className="mt-5 grid gap-4 md:grid-cols-3">
+        <Div className="mt-5 flex flex-col gap-3">
           {SUBSCRIPTION_ACCOUNTS.map((account) => (
-            <PlanCard
+            <PlanRow
               key={account}
               locale={locale}
               account={account}
@@ -496,12 +498,10 @@ function PowerSection({
             <P className="mt-2 text-base leading-relaxed text-muted-foreground">
               {t("power.account.body", vars)}
             </P>
-            <Div className="mt-6">
-              <Cta
+            <Div className="mt-5">
+              <CardLink
                 href={`/${locale}/subscription/overview`}
                 label={t("power.account.cta", { subPrice })}
-                variant="secondary"
-                arrow
               />
             </Div>
           </Div>
@@ -540,16 +540,6 @@ function PowerSection({
             </Span>
           ))}
         </Div>
-        <Div className="shrink-0">
-          <CardLink
-            href={OPENROUTER_KEYS_URL}
-            label={t("power.keys.cta")}
-            external
-          />
-        </Div>
-      </Div>
-      <Div className="mt-8">
-        <CardLink href="#download" label={t("power.ctaNote")} />
       </Div>
     </PageSection>
   );
@@ -572,7 +562,7 @@ function ControlSection({
       intro={t("control.intro")}
     >
       <Div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <Div className="grid gap-4 sm:grid-cols-2">
+        <Div className="grid gap-4 sm:auto-rows-fr sm:grid-cols-2">
           {CONTROL_CARDS.map(({ key, icon }) => (
             <Div
               key={key}
@@ -622,15 +612,6 @@ function ControlSection({
             ))}
           </Div>
         </Div>
-      </Div>
-      <Div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
-        <Cta
-          href="#download"
-          label={t("hero.ctaStart")}
-          icon={ArrowDown}
-          arrow={false}
-        />
-        <P className="text-sm text-muted-foreground">{t("control.ctaNote")}</P>
       </Div>
     </PageSection>
   );
@@ -887,10 +868,6 @@ export function TanstackPage({
             href={`/${locale}/story/business`}
             label={t("suite.link")}
           />
-          <CardLink
-            href={`/${locale}/story/framework`}
-            label={t("suite.framework")}
-          />
         </Div>
       </PageSection>
 
@@ -923,11 +900,12 @@ export function TanstackPage({
         subtitle={t("final.subtitle")}
         actions={
           <>
-            <Cta
-              href="#download"
-              label={t("hero.ctaStart")}
-              icon={ArrowDown}
-              arrow={false}
+            <HeroDownload
+              locale={locale}
+              downloads={downloads}
+              fallbackLabel={t("hero.ctaStart")}
+              copyLabel={t("hero.copyLink")}
+              copiedLabel={t("hero.copied")}
             />
             <Cta
               href={GITHUB_REPO_URL}

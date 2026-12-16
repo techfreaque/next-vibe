@@ -12,12 +12,13 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     badge: "Kostenlos und Open Source",
-    title: "Dein KI-Abo zahlst du sowieso.",
-    titleHighlight: "Nutz es im eigenen Chat.",
-    subtitle:
-      "{{appName}} ist kostenlos, Open Source und läuft auf deinem Laptop oder Server. Chats, Agenten und geplante Aufgaben nutzen dein ChatGPT-, Claude- oder Google-Konto, für 0 $ pro Token. Unzensierte Modelle bekommst du mit einem {{appName}}-Konto.",
+    title: "Dein eigener KI-Chat.",
+    titleHighlight: "Mit dem KI-Abo, das du schon bezahlst.",
+    subtitle: "Kostenlos und Open Source, für Laptop oder Server. Chats, Agenten und Nachtjobs laufen über dein ChatGPT-, Claude- oder Google-Abo, für 0 $ pro Token.",
     ctaStart: "Installer herunterladen",
-    ctaGithub: "Auf GitHub ansehen",
+    ctaGithub: "Code auf GitHub",
+    copyLink: "Link für den Computer kopieren",
+    copied: "Kopiert. Öffne ihn auf deinem Computer.",
     ctaMeta: "Windows, macOS und Linux. Version {{version}}.",
     facts: {
       free: "Installation kostenlos",
@@ -40,7 +41,6 @@ export const translations: typeof enTranslations = {
     license: "MIT + GPL-3.0 (Framework-Kern)",
   },
   power: {
-    ctaNote: "Erst installieren, dann die KI im Einrichtungsassistenten wählen",
     eyebrow: "KI wählen",
     title: "Nimm dein Abo mit. Ergänze, was ihm fehlt.",
     intro:
@@ -85,11 +85,9 @@ export const translations: typeof enTranslations = {
         venice: "Venice AI",
         nanogpt: "NanoGPT",
       },
-      cta: "OpenRouter-Schlüssel holen",
     },
   },
   control: {
-    ctaNote: "Kostenlos installieren. Keine Kreditkarte nötig.",
     eyebrow: "Alles im Griff",
     title: "Grenzen einmal setzen. Die Kosten jeder Antwort sehen.",
     intro:
@@ -97,19 +95,19 @@ export const translations: typeof enTranslations = {
     cards: {
       receipt: {
         title: "Jede Antwort zeigt ihre Kosten",
-        body: "Quelle, echte Kosten, Listenwert und der Anteil am Wochenkontingent, sofern die CLI ihn meldet.",
+        body: "Unter jeder Antwort: welches Abo oder welcher Schlüssel gezahlt hat, die echten Kosten und der Listenpreis. Dazu der Anteil am Wochenkontingent, sofern die CLI ihn meldet.",
       },
       pace: {
-        title: "Nachtjobs fressen nicht das Kontingent von morgen",
-        body: "Leg pro Abo ein Verbrauchstempo fest. Was du nicht nutzt, bleibt im selben Zeitfenster verfügbar.",
+        title: "Nachtjobs leeren nicht deine Woche",
+        body: "Gib Hintergrundjobs pro Abo einen Tagesanteil. Was sie heute nicht verbrauchen, bleibt bis zum Reset erhalten.",
       },
       reserve: {
-        title: "Für deine eigenen Chats bleibt immer Platz",
-        body: "Hintergrundjobs stoppen an deiner Reserve. Deine eigenen Chats dürfen sie weiter nutzen.",
+        title: "Deine eigenen Chats haben immer Platz",
+        body: "Halte einen Teil jedes Abos für dich frei. Hintergrundjobs stoppen, bevor sie ihn erreichen.",
       },
       override: {
-        title: "Heute mehr? Grenze aufheben.",
-        body: "Pausier eine Quelle, heb das Tempo bis Mitternacht auf oder brauch den Rest vor dem Reset auf.",
+        title: "Heute mehr nötig? Limit anheben.",
+        body: "Abo pausieren, den Tagesanteil bis Mitternacht anheben oder Jobs den Rest vor dem Reset nutzen lassen.",
       },
     },
     data: {
@@ -137,7 +135,6 @@ export const translations: typeof enTranslations = {
     intro:
       "Eine Codebasis, eine Datenbank, ein Admin. Jedes Modul unten steckt schon im Download.",
     link: "Die ganze Unternehmenssoftware ansehen",
-    framework: "So funktioniert next-vibe",
     cards: {
       ai: {
         title: "KI-Chat",

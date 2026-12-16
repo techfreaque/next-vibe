@@ -12,12 +12,13 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     badge: "Zadarmo a s otvoreným kódom",
-    title: "Za AI už platíš.",
-    titleHighlight: "Používaj ju vo vlastnom čete.",
-    subtitle:
-      "{{appName}} je zadarmo, s otvoreným kódom a beží na tvojom notebooku alebo serveri. Čety, agenti aj plánované úlohy idú cez tvoje predplatné ChatGPT, Claude alebo Google za 0 USD za token. Modely bez cenzúry ti dá účet {{appName}}.",
+    title: "Tvoj vlastný AI chat.",
+    titleHighlight: "Na AI predplatnom, ktoré už platíš.",
+    subtitle: "Zadarmo a s otvoreným kódom, pre notebook alebo server. Čety, agenti aj nočné úlohy bežia na tvojom predplatnom ChatGPT, Claude alebo Google za 0 USD za token.",
     ctaStart: "Stiahnuť inštalátor",
     ctaGithub: "Zobraziť na GitHube",
+    copyLink: "Skopírovať odkaz pre počítač",
+    copied: "Skopírované. Otvor ho na počítači.",
     ctaMeta: "Windows, macOS a Linux. Verzia {{version}}.",
     facts: {
       free: "Inštalácia zadarmo",
@@ -40,7 +41,6 @@ export const translations: typeof enTranslations = {
     license: "MIT + GPL-3.0 (jadro frameworku)",
   },
   power: {
-    ctaNote: "Najprv inštalácia, potom výber AI v sprievodcovi",
     eyebrow: "Vyber si AI",
     title: "Použi predplatné, ktoré máš. Doplň, čo mu chýba.",
     intro:
@@ -85,31 +85,29 @@ export const translations: typeof enTranslations = {
         venice: "Venice AI",
         nanogpt: "NanoGPT",
       },
-      cta: "Získať kľúč OpenRouter",
     },
   },
   control: {
-    ctaNote: "Inštalácia zadarmo. Platobná karta nie je potrebná.",
     eyebrow: "Všetko pod kontrolou",
     title: "Limity nastavíš raz. Cenu vidíš pri každej odpovedi.",
     intro:
       "Keď agenti pracujú v noci, týždenná kvóta sa minie rýchlo. Takto ju udržíš pod kontrolou.",
     cards: {
       receipt: {
-        title: "Každá odpoveď ukáže svoju cenu",
-        body: "Zdroj, skutočné náklady, cenníková hodnota a podiel týždennej kvóty, ktorý beh minul, ak ho CLI hlási.",
+        title: "Každá odpoveď ukáže, koľko stála",
+        body: "Pod každou odpoveďou: ktoré predplatné alebo kľúč platil, skutočná cena a cenníková cena. K tomu podiel z týždenného limitu, ak ho CLI hlási.",
       },
       pace: {
-        title: "Nočné úlohy nezjedia zajtrajšiu kvótu",
-        body: "Pri každom predplatnom nastav tempo čerpania. Čo neminieš, ostáva k dispozícii v tom istom období.",
+        title: "Nočné úlohy ti nezjedia týždeň",
+        body: "Daj úlohám na pozadí denný podiel z každého predplatného. Čo dnes nevyužijú, zostane k dispozícii až do resetu.",
       },
       reserve: {
-        title: "Na tvoje vlastné čety je vždy miesto",
-        body: "Úlohy na pozadí sa zastavia pri tvojej rezerve. Tvoje vlastné čety ju môžu ďalej využívať.",
+        title: "Na tvoje čety vždy zostane miesto",
+        body: "Nechaj si časť každého predplatného pre seba. Úlohy na pozadí sa zastavia skôr, než na ňu siahnu.",
       },
       override: {
-        title: "Dnes potrebuješ viac? Zruš limit.",
-        body: "Pozastav zdroj, zruš tempo do polnoci alebo vyčerpaj zvyšok pred obnovením kvóty.",
+        title: "Dnes potrebuješ viac? Zvýš limit.",
+        body: "Pozastav predplatné, zvýš denný podiel do polnoci alebo nechaj úlohy minúť zvyšok pred resetom.",
       },
     },
     data: {
@@ -138,7 +136,6 @@ export const translations: typeof enTranslations = {
     intro:
       "Jeden zdrojový kód, jedna databáza, jedna správa. Všetky moduly nižšie sú súčasťou sťahovania.",
     link: "Zobraziť všetky firemné moduly",
-    framework: "Pozrieť sa, ako funguje next-vibe",
     cards: {
       ai: {
         title: "Čet s AI",
