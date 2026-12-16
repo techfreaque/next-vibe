@@ -805,6 +805,11 @@ export class VideoGenerationRepository {
       await onProgress?.("running");
       const providerStartedAt = performance.now();
       let routeStartedAt = providerStartedAt;
+      let routeProviderJobId: string | undefined;
+      const recordProviderJobId: ProviderJobIdRecorder = (jobId) => {
+        routeProviderJobId = jobId;
+        onProviderJobId?.(jobId);
+      };
       const buildAttempt = (
         requestId: string | null | undefined,
         extra?: Partial<MediaProviderAttempt>,
@@ -822,6 +827,7 @@ export class VideoGenerationRepository {
       // route (see failoverRoutes). The user pays the quoted price; the
       // ledger records the route that served the clip.
       for (;;) {
+        routeProviderJobId = undefined;
         switch (videoModel.apiProvider) {
           case ApiProvider.MODELSLAB: {
             const result = await generateVideoWithModelsLab({
@@ -832,7 +838,7 @@ export class VideoGenerationRepository {
               resolution: routeResolution,
               inputImageUrl: resolvedSeedImageUrl,
               signal: toolExecutionContext.abortSignal,
-              onProviderJobId,
+              onProviderJobId: recordProviderJobId,
               nextRouteAvailable: failoverIndex < failoverRoutes.length,
               logger,
               locale,
@@ -915,7 +921,7 @@ export class VideoGenerationRepository {
               supportedFrameImages: videoModel.supportedFrameImages,
               allowedPassthroughParameters:
                 videoModel.allowedPassthroughParameters,
-              onProviderJobId,
+              onProviderJobId: recordProviderJobId,
               logger,
               locale,
               // Records the job from submit to its terminal poll (id + cost).
@@ -1028,7 +1034,7 @@ export class VideoGenerationRepository {
               generateAudio: videoModel.generateAudio ?? false,
               aspectRatio,
               frameReferences: resolvedFrameReferences,
-              onProviderJobId,
+              onProviderJobId: recordProviderJobId,
               logger,
               locale,
               fetchImpl,
@@ -1045,7 +1051,7 @@ export class VideoGenerationRepository {
               negativePrompt: data.negativePrompt,
               generateAudio: videoModel.generateAudio ?? true,
               inputImageUrl: resolvedSeedImageUrl,
-              onProviderJobId,
+              onProviderJobId: recordProviderJobId,
               logger,
               locale,
               fetchImpl,
@@ -1117,7 +1123,7 @@ export class VideoGenerationRepository {
       providerAttempt = buildAttempt(
         generationResult.success
           ? generationResult.data.providerJobId
-          : undefined,
+          : routeProviderJobId,
         {
           jobTiming: generationResult.success
             ? generationResult.data.jobTiming

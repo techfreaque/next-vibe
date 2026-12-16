@@ -15,6 +15,7 @@ import * as fixtureFetch from "../ai-stream/testing/fetch-cache";
 import * as storageIndex from "../chat/storage/index";
 import { ApiProvider } from "../models/models";
 import * as media from "../shared/media-generation";
+import { takeMediaToolTiming } from "../shared/media-tool-timing";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
 import * as models from "./models";
@@ -115,14 +116,26 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
           videoUrl: "https://modelslab.example.test/clip.mp4",
           videoBuffer: Buffer.from([0x00, 0x00, 0x00, 0x18]),
           providerJobId: "195872463",
+          jobTiming: {
+            submitMs: 1,
+            pollDelayMs: 0,
+            pollRequestMs: 0,
+            pollCount: 0,
+            failedPollCount: 0,
+            initialEtaSeconds: null,
+            providerGenerationTime: null,
+          },
         }),
       )
-      .mockResolvedValueOnce(
-        fail({
-          message: t("post.errors.generationFailedUnknown"),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        }),
-      );
+      .mockImplementationOnce(({ onProviderJobId }) => {
+        onProviderJobId?.("provider-failed-job");
+        return Promise.resolve(
+          fail({
+            message: t("post.errors.generationFailedUnknown"),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          }),
+        );
+      });
 
     const request = definition.POST.requestSchema.parse({
       model: model.id,
@@ -144,16 +157,25 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
     expect(deduct.mock.calls[0]?.[8]).toEqual(["hold-kling-1"]);
     expect(releaseCalls).toEqual([true]);
 
+    const callerToolCallId = "failed-video-credit-hold";
+    const recordJob = mock(() => undefined);
     const failed = await VideoGenerationRepository.generateVideo(
       request,
       user,
       "en-US",
       logger,
       t,
-      rootlessToolExecutionContext(),
+      { ...rootlessToolExecutionContext(), callerToolCallId },
       Platform.NEXT_API,
+      undefined,
+      recordJob,
     );
     expect(failed.success).toBe(false);
+    expect(recordJob).toHaveBeenCalledWith("provider-failed-job");
+    expect(takeMediaToolTiming(callerToolCallId)).toMatchObject({
+      tool: "generate_video",
+      attempts: [{ requestId: "provider-failed-job", provider: ApiProvider.MODELSLAB }],
+    });
     expect(provider).toHaveBeenCalledTimes(2);
     expect(deduct).toHaveBeenCalledTimes(1);
     expect(releaseCalls).toEqual([true, false]);
