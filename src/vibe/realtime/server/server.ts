@@ -150,6 +150,7 @@ const connectorSockets = new Map<string, ServerWebSocket<WsConnectionData>>();
  */
 const wsClients = new Set<ServerWebSocket<WsConnectionData>>();
 const WS_REQUEST_ID = /^[a-z0-9-]{8,64}$/;
+const wsLocaleSchema = z.enum(CountryLanguageValues);
 
 function closeConnectorSocket(instanceId: string): void {
   const ws = connectorSockets.get(instanceId);
@@ -823,9 +824,7 @@ export function startWebSocketServer(
       ) {
         const channel = url.searchParams.get("channel");
         const localeParam = url.searchParams.get("locale");
-        const localeParse = z
-          .enum(CountryLanguageValues)
-          .safeParse(localeParam);
+        const localeParse = wsLocaleSchema.safeParse(localeParam);
         const upgradeLocale: CountryLanguage | null = localeParse.success
           ? localeParse.data
           : null;
