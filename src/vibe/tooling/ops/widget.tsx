@@ -1,0 +1,111 @@
+"use client";
+
+import { Div } from "next-vibe/ui/components/div";
+import { Pre } from "next-vibe/ui/components/pre";
+import { Span } from "next-vibe/ui/components/span";
+import { WidgetHeader } from "next-vibe/ui/components/widget-header";
+import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import {
+  useIsMcp,
+  useWidgetResponseOnly,
+  useWidgetTranslation,
+  useWidgetValue,
+} from "next-vibe/unified-ui/_shared/use-widget-context";
+import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
+import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
+import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
+import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
+import type { JSX } from "react";
+
+import type endpoints from "./definition";
+import type { scopedTranslation } from "./i18n";
+import type { OperationsSnapshot } from "./schema";
+
+type Translate = ReturnType<typeof scopedTranslation.scopedT>["t"];
+
+function snapshotText(value: OperationsSnapshot, t: Translate): string {
+  const { tasks, agents, quota, errors, deploy } = value;
+  const unavailable = t("unavailable");
+
+  return [
+    `${value.capturedAt} · ${value.instance ?? t("local")}`,
+    t("tasks"),
+    ...("data" in tasks
+      ? [
+          t("shown", {
+            shown: tasks.data.tasks.length,
+            total: tasks.data.total,
+          }),
+          ...tasks.data.tasks.map(
+            ({ id, title, status, newFromPeople }) =>
+              `- ${newFromPeople ? "* " : ""}${title.replace(/\s+/gu, " ")} · ${status.split(".").at(-1)} · ${id}`,
+          ),
+        ]
+      : [`${unavailable} (${tasks.error})`]),
+    t("agents"),
+    ...("data" in agents
+      ? [
+          String(agents.data.agents.length),
+          ...agents.data.agents.map(
+            ({ name, provider }) => `- ${name} · ${provider}`,
+          ),
+        ]
+      : [`${unavailable} (${agents.error})`]),
+    t("quota"),
+    ...("data" in quota
+      ? [
+          ...quota.data.providers.map(
+            ({ provider, weekly, stale, policy }) =>
+              `- ${provider} · ${weekly ? `${weekly.usedPercent}% / ${weekly.targetPercent === null ? unavailable : `${weekly.targetPercent}%`}` : unavailable}${stale ? ` · ${t("stale")}` : ""}${policy?.reason ? ` · ${policy.reason}` : ""}`,
+          ),
+          `${t("recommendation")} · ${quota.data.recommend ?? unavailable}`,
+        ]
+      : [`${unavailable} (${quota.error})`]),
+    t("errors"),
+    "data" in errors
+      ? `${t("open")} ${errors.data.open} · ${t("recent")} ${errors.data.recent}`
+      : `${unavailable} (${errors.error})`,
+    t("deploy"),
+    "data" in deploy
+      ? `${t("head")} ${deploy.data.head} · ${t("deployed")} ${deploy.data.deployed ?? unavailable} · ${t("commitsAhead")} ${deploy.data.commitsAhead ?? unavailable}`
+      : `${unavailable} (${deploy.error})`,
+  ].join("\n");
+}
+
+export default function OperationsWidget({
+  field,
+}: {
+  field: typeof endpoints.POST.fields;
+}): JSX.Element {
+  const value = useWidgetValue<typeof endpoints.POST>();
+  const t = useWidgetTranslation<typeof endpoints.POST>();
+  const isMcp = useIsMcp();
+  const responseOnly = useWidgetResponseOnly();
+  const text = value?.snapshot ? snapshotText(value.snapshot, t) : null;
+
+  if (isMcp && text) {
+    return <Span>{text}</Span>;
+  }
+  return (
+    <WidgetShell>
+      <WidgetHeader title={t("title")} />
+      {!responseOnly && (
+        <Div className="flex flex-col gap-3">
+          <FormAlertWidget field={{}} />
+          <TextFieldWidget
+            fieldName="sourceInstance"
+            field={field.children.sourceInstance}
+          />
+          <BooleanFieldWidget
+            fieldName="refreshQuota"
+            field={field.children.refreshQuota}
+          />
+          <SubmitButtonWidget<typeof endpoints.POST>
+            field={{ text: "read", icon: "activity" }}
+          />
+        </Div>
+      )}
+      {text && <Pre className="whitespace-pre-wrap break-words">{text}</Pre>}
+    </WidgetShell>
+  );
+}

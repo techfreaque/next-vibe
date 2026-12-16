@@ -1049952,6 +1049952,30 @@
           },
           "schemaType": "primitive"
         },
+        "VIBE_OPS_DEPLOY_MARKER": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Path to a local file containing the last verified deployment's Git SHA.",
+          "description": "Path to a local file containing the last verified deployment's Git SHA.",
+          "placeholder": "",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "DOCKER_BUILD_MEMORY_GB": {
           "type": "form_field",
           "fieldType": "number",
@@ -1090152,6 +1090176,1796 @@
     "category": "devTools",
     "tags": ["इंफ़्रास्ट्रक्चर"],
     "aliases": ["scale", "scale-replicas", "infra-scale"],
+    "credits": 0
+  },
+  {
+    "toolName": "ops-context",
+    "title": "संचालन की स्थिति",
+    "titleShort": "संचालन की स्थिति",
+    "description": "खुले प्रोजेक्ट कार्य, कोडिंग एजेंट, कोटा और अनसुलझे लॉग एक साथ देखें।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "sourceInstance": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "प्रोजेक्ट और लॉग का इंस्टेंस",
+          "description": "इसी इंस्टेंस से डेटा पढ़ने के लिए खाली छोड़ें।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "refreshQuota": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "कोटा अपडेट करें",
+          "description": "कैश में पुराने आँकड़े होने पर नए आँकड़े मँगाएँ।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "snapshot": {
+          "type": "text",
+          "label": "स्थिति",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "capturedAt": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "instance": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "tasks": {
+                  "def": {
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "data": {
+                              "def": {
+                                "type": "object",
+                                "shape": {
+                                  "total": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": [
+                                        {
+                                          "def": {
+                                            "type": "number",
+                                            "check": "number_format",
+                                            "abort": false,
+                                            "format": "safeint"
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        },
+                                        {}
+                                      ]
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  },
+                                  "tasks": {
+                                    "def": {
+                                      "type": "array",
+                                      "element": {
+                                        "def": {
+                                          "type": "object",
+                                          "shape": {
+                                            "id": {
+                                              "def": {
+                                                "type": "string"
+                                              },
+                                              "type": "string"
+                                            },
+                                            "title": {
+                                              "def": {
+                                                "type": "string"
+                                              },
+                                              "type": "string"
+                                            },
+                                            "status": {
+                                              "def": {
+                                                "type": "string"
+                                              },
+                                              "type": "string"
+                                            },
+                                            "newFromPeople": {
+                                              "def": {
+                                                "type": "boolean"
+                                              },
+                                              "type": "boolean"
+                                            },
+                                            "lastActivityAt": {
+                                              "def": {
+                                                "type": "string"
+                                              },
+                                              "type": "string"
+                                            }
+                                          }
+                                        },
+                                        "type": "object"
+                                      }
+                                    },
+                                    "type": "array",
+                                    "element": {
+                                      "def": {
+                                        "type": "object",
+                                        "shape": {
+                                          "id": {
+                                            "def": {
+                                              "type": "string"
+                                            },
+                                            "type": "string"
+                                          },
+                                          "title": {
+                                            "def": {
+                                              "type": "string"
+                                            },
+                                            "type": "string"
+                                          },
+                                          "status": {
+                                            "def": {
+                                              "type": "string"
+                                            },
+                                            "type": "string"
+                                          },
+                                          "newFromPeople": {
+                                            "def": {
+                                              "type": "boolean"
+                                            },
+                                            "type": "boolean"
+                                          },
+                                          "lastActivityAt": {
+                                            "def": {
+                                              "type": "string"
+                                            },
+                                            "type": "string"
+                                          }
+                                        }
+                                      },
+                                      "type": "object"
+                                    }
+                                  }
+                                }
+                              },
+                              "type": "object"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      },
+                      {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "error": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "data": {
+                            "def": {
+                              "type": "object",
+                              "shape": {
+                                "total": {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "def": {
+                                          "type": "number",
+                                          "check": "number_format",
+                                          "abort": false,
+                                          "format": "safeint"
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      },
+                                      {}
+                                    ]
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                },
+                                "tasks": {
+                                  "def": {
+                                    "type": "array",
+                                    "element": {
+                                      "def": {
+                                        "type": "object",
+                                        "shape": {
+                                          "id": {
+                                            "def": {
+                                              "type": "string"
+                                            },
+                                            "type": "string"
+                                          },
+                                          "title": {
+                                            "def": {
+                                              "type": "string"
+                                            },
+                                            "type": "string"
+                                          },
+                                          "status": {
+                                            "def": {
+                                              "type": "string"
+                                            },
+                                            "type": "string"
+                                          },
+                                          "newFromPeople": {
+                                            "def": {
+                                              "type": "boolean"
+                                            },
+                                            "type": "boolean"
+                                          },
+                                          "lastActivityAt": {
+                                            "def": {
+                                              "type": "string"
+                                            },
+                                            "type": "string"
+                                          }
+                                        }
+                                      },
+                                      "type": "object"
+                                    }
+                                  },
+                                  "type": "array",
+                                  "element": {
+                                    "def": {
+                                      "type": "object",
+                                      "shape": {
+                                        "id": {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        },
+                                        "title": {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        },
+                                        "status": {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        },
+                                        "newFromPeople": {
+                                          "def": {
+                                            "type": "boolean"
+                                          },
+                                          "type": "boolean"
+                                        },
+                                        "lastActivityAt": {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        }
+                                      }
+                                    },
+                                    "type": "object"
+                                  }
+                                }
+                              }
+                            },
+                            "type": "object"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "error": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                },
+                "agents": {
+                  "def": {
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "data": {
+                              "def": {
+                                "type": "object",
+                                "shape": {
+                                  "agents": {
+                                    "def": {
+                                      "type": "array",
+                                      "element": {
+                                        "def": {
+                                          "type": "object",
+                                          "shape": {
+                                            "name": {
+                                              "def": {
+                                                "type": "string"
+                                              },
+                                              "type": "string"
+                                            },
+                                            "provider": {
+                                              "def": {
+                                                "type": "enum",
+                                                "entries": {
+                                                  "CLAUDE_CODE": "claude-code",
+                                                  "OPEN_CODE": "open-code",
+                                                  "CODEX": "codex",
+                                                  "ANTIGRAVITY": "antigravity"
+                                                }
+                                              },
+                                              "type": "enum",
+                                              "enum": {
+                                                "CLAUDE_CODE": "claude-code",
+                                                "OPEN_CODE": "open-code",
+                                                "CODEX": "codex",
+                                                "ANTIGRAVITY": "antigravity"
+                                              },
+                                              "options": [
+                                                "claude-code",
+                                                "open-code",
+                                                "codex",
+                                                "antigravity"
+                                              ]
+                                            },
+                                            "status": {
+                                              "def": {
+                                                "type": "enum",
+                                                "entries": {
+                                                  "IDLE": "idle",
+                                                  "RUNNING": "running",
+                                                  "COMPLETED": "completed",
+                                                  "INTERRUPTED": "interrupted",
+                                                  "FAILED": "failed"
+                                                }
+                                              },
+                                              "type": "enum",
+                                              "enum": {
+                                                "IDLE": "idle",
+                                                "RUNNING": "running",
+                                                "COMPLETED": "completed",
+                                                "INTERRUPTED": "interrupted",
+                                                "FAILED": "failed"
+                                              },
+                                              "options": [
+                                                "idle",
+                                                "running",
+                                                "completed",
+                                                "interrupted",
+                                                "failed"
+                                              ]
+                                            }
+                                          }
+                                        },
+                                        "type": "object"
+                                      }
+                                    },
+                                    "type": "array",
+                                    "element": {
+                                      "def": {
+                                        "type": "object",
+                                        "shape": {
+                                          "name": {
+                                            "def": {
+                                              "type": "string"
+                                            },
+                                            "type": "string"
+                                          },
+                                          "provider": {
+                                            "def": {
+                                              "type": "enum",
+                                              "entries": {
+                                                "CLAUDE_CODE": "claude-code",
+                                                "OPEN_CODE": "open-code",
+                                                "CODEX": "codex",
+                                                "ANTIGRAVITY": "antigravity"
+                                              }
+                                            },
+                                            "type": "enum",
+                                            "enum": {
+                                              "CLAUDE_CODE": "claude-code",
+                                              "OPEN_CODE": "open-code",
+                                              "CODEX": "codex",
+                                              "ANTIGRAVITY": "antigravity"
+                                            },
+                                            "options": [
+                                              "claude-code",
+                                              "open-code",
+                                              "codex",
+                                              "antigravity"
+                                            ]
+                                          },
+                                          "status": {
+                                            "def": {
+                                              "type": "enum",
+                                              "entries": {
+                                                "IDLE": "idle",
+                                                "RUNNING": "running",
+                                                "COMPLETED": "completed",
+                                                "INTERRUPTED": "interrupted",
+                                                "FAILED": "failed"
+                                              }
+                                            },
+                                            "type": "enum",
+                                            "enum": {
+                                              "IDLE": "idle",
+                                              "RUNNING": "running",
+                                              "COMPLETED": "completed",
+                                              "INTERRUPTED": "interrupted",
+                                              "FAILED": "failed"
+                                            },
+                                            "options": [
+                                              "idle",
+                                              "running",
+                                              "completed",
+                                              "interrupted",
+                                              "failed"
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "type": "object"
+                                    }
+                                  }
+                                }
+                              },
+                              "type": "object"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      },
+                      {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "error": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "data": {
+                            "def": {
+                              "type": "object",
+                              "shape": {
+                                "agents": {
+                                  "def": {
+                                    "type": "array",
+                                    "element": {
+                                      "def": {
+                                        "type": "object",
+                                        "shape": {
+                                          "name": {
+                                            "def": {
+                                              "type": "string"
+                                            },
+                                            "type": "string"
+                                          },
+                                          "provider": {
+                                            "def": {
+                                              "type": "enum",
+                                              "entries": {
+                                                "CLAUDE_CODE": "claude-code",
+                                                "OPEN_CODE": "open-code",
+                                                "CODEX": "codex",
+                                                "ANTIGRAVITY": "antigravity"
+                                              }
+                                            },
+                                            "type": "enum",
+                                            "enum": {
+                                              "CLAUDE_CODE": "claude-code",
+                                              "OPEN_CODE": "open-code",
+                                              "CODEX": "codex",
+                                              "ANTIGRAVITY": "antigravity"
+                                            },
+                                            "options": [
+                                              "claude-code",
+                                              "open-code",
+                                              "codex",
+                                              "antigravity"
+                                            ]
+                                          },
+                                          "status": {
+                                            "def": {
+                                              "type": "enum",
+                                              "entries": {
+                                                "IDLE": "idle",
+                                                "RUNNING": "running",
+                                                "COMPLETED": "completed",
+                                                "INTERRUPTED": "interrupted",
+                                                "FAILED": "failed"
+                                              }
+                                            },
+                                            "type": "enum",
+                                            "enum": {
+                                              "IDLE": "idle",
+                                              "RUNNING": "running",
+                                              "COMPLETED": "completed",
+                                              "INTERRUPTED": "interrupted",
+                                              "FAILED": "failed"
+                                            },
+                                            "options": [
+                                              "idle",
+                                              "running",
+                                              "completed",
+                                              "interrupted",
+                                              "failed"
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "type": "object"
+                                    }
+                                  },
+                                  "type": "array",
+                                  "element": {
+                                    "def": {
+                                      "type": "object",
+                                      "shape": {
+                                        "name": {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        },
+                                        "provider": {
+                                          "def": {
+                                            "type": "enum",
+                                            "entries": {
+                                              "CLAUDE_CODE": "claude-code",
+                                              "OPEN_CODE": "open-code",
+                                              "CODEX": "codex",
+                                              "ANTIGRAVITY": "antigravity"
+                                            }
+                                          },
+                                          "type": "enum",
+                                          "enum": {
+                                            "CLAUDE_CODE": "claude-code",
+                                            "OPEN_CODE": "open-code",
+                                            "CODEX": "codex",
+                                            "ANTIGRAVITY": "antigravity"
+                                          },
+                                          "options": [
+                                            "claude-code",
+                                            "open-code",
+                                            "codex",
+                                            "antigravity"
+                                          ]
+                                        },
+                                        "status": {
+                                          "def": {
+                                            "type": "enum",
+                                            "entries": {
+                                              "IDLE": "idle",
+                                              "RUNNING": "running",
+                                              "COMPLETED": "completed",
+                                              "INTERRUPTED": "interrupted",
+                                              "FAILED": "failed"
+                                            }
+                                          },
+                                          "type": "enum",
+                                          "enum": {
+                                            "IDLE": "idle",
+                                            "RUNNING": "running",
+                                            "COMPLETED": "completed",
+                                            "INTERRUPTED": "interrupted",
+                                            "FAILED": "failed"
+                                          },
+                                          "options": [
+                                            "idle",
+                                            "running",
+                                            "completed",
+                                            "interrupted",
+                                            "failed"
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "type": "object"
+                                  }
+                                }
+                              }
+                            },
+                            "type": "object"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "error": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                },
+                "quota": {
+                  "def": {
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "data": {
+                              "def": {
+                                "type": "object",
+                                "shape": {
+                                  "recommend": {
+                                    "def": {
+                                      "type": "nullable",
+                                      "innerType": {
+                                        "def": {
+                                          "type": "enum",
+                                          "entries": {
+                                            "CLAUDE_CODE": "claude-code",
+                                            "CODEX": "codex",
+                                            "ANTIGRAVITY_GOOGLE": "antigravity-google",
+                                            "ANTIGRAVITY_CLAUDE": "antigravity-claude"
+                                          }
+                                        },
+                                        "type": "enum",
+                                        "enum": {
+                                          "CLAUDE_CODE": "claude-code",
+                                          "CODEX": "codex",
+                                          "ANTIGRAVITY_GOOGLE": "antigravity-google",
+                                          "ANTIGRAVITY_CLAUDE": "antigravity-claude"
+                                        },
+                                        "options": [
+                                          "claude-code",
+                                          "codex",
+                                          "antigravity-google",
+                                          "antigravity-claude"
+                                        ]
+                                      }
+                                    },
+                                    "type": "nullable"
+                                  },
+                                  "providers": {
+                                    "def": {
+                                      "type": "array",
+                                      "element": {
+                                        "def": {
+                                          "type": "object",
+                                          "shape": {
+                                            "provider": {
+                                              "def": {
+                                                "type": "enum",
+                                                "entries": {
+                                                  "CLAUDE_CODE": "claude-code",
+                                                  "CODEX": "codex",
+                                                  "ANTIGRAVITY_GOOGLE": "antigravity-google",
+                                                  "ANTIGRAVITY_CLAUDE": "antigravity-claude"
+                                                }
+                                              },
+                                              "type": "enum",
+                                              "enum": {
+                                                "CLAUDE_CODE": "claude-code",
+                                                "CODEX": "codex",
+                                                "ANTIGRAVITY_GOOGLE": "antigravity-google",
+                                                "ANTIGRAVITY_CLAUDE": "antigravity-claude"
+                                              },
+                                              "options": [
+                                                "claude-code",
+                                                "codex",
+                                                "antigravity-google",
+                                                "antigravity-claude"
+                                              ]
+                                            },
+                                            "stale": {
+                                              "def": {
+                                                "type": "boolean"
+                                              },
+                                              "type": "boolean"
+                                            },
+                                            "weekly": {
+                                              "def": {
+                                                "type": "nullable",
+                                                "innerType": {
+                                                  "def": {
+                                                    "type": "object",
+                                                    "shape": {
+                                                      "usedPercent": {
+                                                        "def": {
+                                                          "type": "number",
+                                                          "checks": [{}, {}]
+                                                        },
+                                                        "type": "number",
+                                                        "isFinite": true
+                                                      },
+                                                      "resetsAt": {
+                                                        "def": {
+                                                          "type": "nullable",
+                                                          "innerType": {
+                                                            "def": {
+                                                              "type": "string"
+                                                            },
+                                                            "type": "string"
+                                                          }
+                                                        },
+                                                        "type": "nullable"
+                                                      },
+                                                      "targetPercent": {
+                                                        "def": {
+                                                          "type": "nullable",
+                                                          "innerType": {
+                                                            "def": {
+                                                              "type": "number",
+                                                              "checks": [{}, {}]
+                                                            },
+                                                            "type": "number",
+                                                            "isFinite": true
+                                                          }
+                                                        },
+                                                        "type": "nullable"
+                                                      }
+                                                    }
+                                                  },
+                                                  "type": "object"
+                                                }
+                                              },
+                                              "type": "nullable"
+                                            },
+                                            "policy": {
+                                              "def": {
+                                                "type": "optional",
+                                                "innerType": {
+                                                  "def": {
+                                                    "type": "object",
+                                                    "shape": {
+                                                      "reason": {
+                                                        "def": {
+                                                          "type": "nullable",
+                                                          "innerType": {
+                                                            "def": {
+                                                              "type": "enum",
+                                                              "entries": {
+                                                                "paused": "paused",
+                                                                "unknown": "unknown",
+                                                                "exhausted": "exhausted",
+                                                                "reserve": "reserve",
+                                                                "pace": "pace",
+                                                                "source_weekly_budget": "source_weekly_budget"
+                                                              }
+                                                            },
+                                                            "type": "enum",
+                                                            "enum": {
+                                                              "paused": "paused",
+                                                              "unknown": "unknown",
+                                                              "exhausted": "exhausted",
+                                                              "reserve": "reserve",
+                                                              "pace": "pace",
+                                                              "source_weekly_budget": "source_weekly_budget"
+                                                            },
+                                                            "options": [
+                                                              "paused",
+                                                              "unknown",
+                                                              "exhausted",
+                                                              "reserve",
+                                                              "pace",
+                                                              "source_weekly_budget"
+                                                            ]
+                                                          }
+                                                        },
+                                                        "type": "nullable"
+                                                      }
+                                                    }
+                                                  },
+                                                  "type": "object"
+                                                }
+                                              },
+                                              "type": "optional"
+                                            }
+                                          }
+                                        },
+                                        "type": "object"
+                                      }
+                                    },
+                                    "type": "array",
+                                    "element": {
+                                      "def": {
+                                        "type": "object",
+                                        "shape": {
+                                          "provider": {
+                                            "def": {
+                                              "type": "enum",
+                                              "entries": {
+                                                "CLAUDE_CODE": "claude-code",
+                                                "CODEX": "codex",
+                                                "ANTIGRAVITY_GOOGLE": "antigravity-google",
+                                                "ANTIGRAVITY_CLAUDE": "antigravity-claude"
+                                              }
+                                            },
+                                            "type": "enum",
+                                            "enum": {
+                                              "CLAUDE_CODE": "claude-code",
+                                              "CODEX": "codex",
+                                              "ANTIGRAVITY_GOOGLE": "antigravity-google",
+                                              "ANTIGRAVITY_CLAUDE": "antigravity-claude"
+                                            },
+                                            "options": [
+                                              "claude-code",
+                                              "codex",
+                                              "antigravity-google",
+                                              "antigravity-claude"
+                                            ]
+                                          },
+                                          "stale": {
+                                            "def": {
+                                              "type": "boolean"
+                                            },
+                                            "type": "boolean"
+                                          },
+                                          "weekly": {
+                                            "def": {
+                                              "type": "nullable",
+                                              "innerType": {
+                                                "def": {
+                                                  "type": "object",
+                                                  "shape": {
+                                                    "usedPercent": {
+                                                      "def": {
+                                                        "type": "number",
+                                                        "checks": [{}, {}]
+                                                      },
+                                                      "type": "number",
+                                                      "isFinite": true
+                                                    },
+                                                    "resetsAt": {
+                                                      "def": {
+                                                        "type": "nullable",
+                                                        "innerType": {
+                                                          "def": {
+                                                            "type": "string"
+                                                          },
+                                                          "type": "string"
+                                                        }
+                                                      },
+                                                      "type": "nullable"
+                                                    },
+                                                    "targetPercent": {
+                                                      "def": {
+                                                        "type": "nullable",
+                                                        "innerType": {
+                                                          "def": {
+                                                            "type": "number",
+                                                            "checks": [{}, {}]
+                                                          },
+                                                          "type": "number",
+                                                          "isFinite": true
+                                                        }
+                                                      },
+                                                      "type": "nullable"
+                                                    }
+                                                  }
+                                                },
+                                                "type": "object"
+                                              }
+                                            },
+                                            "type": "nullable"
+                                          },
+                                          "policy": {
+                                            "def": {
+                                              "type": "optional",
+                                              "innerType": {
+                                                "def": {
+                                                  "type": "object",
+                                                  "shape": {
+                                                    "reason": {
+                                                      "def": {
+                                                        "type": "nullable",
+                                                        "innerType": {
+                                                          "def": {
+                                                            "type": "enum",
+                                                            "entries": {
+                                                              "paused": "paused",
+                                                              "unknown": "unknown",
+                                                              "exhausted": "exhausted",
+                                                              "reserve": "reserve",
+                                                              "pace": "pace",
+                                                              "source_weekly_budget": "source_weekly_budget"
+                                                            }
+                                                          },
+                                                          "type": "enum",
+                                                          "enum": {
+                                                            "paused": "paused",
+                                                            "unknown": "unknown",
+                                                            "exhausted": "exhausted",
+                                                            "reserve": "reserve",
+                                                            "pace": "pace",
+                                                            "source_weekly_budget": "source_weekly_budget"
+                                                          },
+                                                          "options": [
+                                                            "paused",
+                                                            "unknown",
+                                                            "exhausted",
+                                                            "reserve",
+                                                            "pace",
+                                                            "source_weekly_budget"
+                                                          ]
+                                                        }
+                                                      },
+                                                      "type": "nullable"
+                                                    }
+                                                  }
+                                                },
+                                                "type": "object"
+                                              }
+                                            },
+                                            "type": "optional"
+                                          }
+                                        }
+                                      },
+                                      "type": "object"
+                                    }
+                                  }
+                                }
+                              },
+                              "type": "object"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      },
+                      {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "error": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "data": {
+                            "def": {
+                              "type": "object",
+                              "shape": {
+                                "recommend": {
+                                  "def": {
+                                    "type": "nullable",
+                                    "innerType": {
+                                      "def": {
+                                        "type": "enum",
+                                        "entries": {
+                                          "CLAUDE_CODE": "claude-code",
+                                          "CODEX": "codex",
+                                          "ANTIGRAVITY_GOOGLE": "antigravity-google",
+                                          "ANTIGRAVITY_CLAUDE": "antigravity-claude"
+                                        }
+                                      },
+                                      "type": "enum",
+                                      "enum": {
+                                        "CLAUDE_CODE": "claude-code",
+                                        "CODEX": "codex",
+                                        "ANTIGRAVITY_GOOGLE": "antigravity-google",
+                                        "ANTIGRAVITY_CLAUDE": "antigravity-claude"
+                                      },
+                                      "options": [
+                                        "claude-code",
+                                        "codex",
+                                        "antigravity-google",
+                                        "antigravity-claude"
+                                      ]
+                                    }
+                                  },
+                                  "type": "nullable"
+                                },
+                                "providers": {
+                                  "def": {
+                                    "type": "array",
+                                    "element": {
+                                      "def": {
+                                        "type": "object",
+                                        "shape": {
+                                          "provider": {
+                                            "def": {
+                                              "type": "enum",
+                                              "entries": {
+                                                "CLAUDE_CODE": "claude-code",
+                                                "CODEX": "codex",
+                                                "ANTIGRAVITY_GOOGLE": "antigravity-google",
+                                                "ANTIGRAVITY_CLAUDE": "antigravity-claude"
+                                              }
+                                            },
+                                            "type": "enum",
+                                            "enum": {
+                                              "CLAUDE_CODE": "claude-code",
+                                              "CODEX": "codex",
+                                              "ANTIGRAVITY_GOOGLE": "antigravity-google",
+                                              "ANTIGRAVITY_CLAUDE": "antigravity-claude"
+                                            },
+                                            "options": [
+                                              "claude-code",
+                                              "codex",
+                                              "antigravity-google",
+                                              "antigravity-claude"
+                                            ]
+                                          },
+                                          "stale": {
+                                            "def": {
+                                              "type": "boolean"
+                                            },
+                                            "type": "boolean"
+                                          },
+                                          "weekly": {
+                                            "def": {
+                                              "type": "nullable",
+                                              "innerType": {
+                                                "def": {
+                                                  "type": "object",
+                                                  "shape": {
+                                                    "usedPercent": {
+                                                      "def": {
+                                                        "type": "number",
+                                                        "checks": [{}, {}]
+                                                      },
+                                                      "type": "number",
+                                                      "isFinite": true
+                                                    },
+                                                    "resetsAt": {
+                                                      "def": {
+                                                        "type": "nullable",
+                                                        "innerType": {
+                                                          "def": {
+                                                            "type": "string"
+                                                          },
+                                                          "type": "string"
+                                                        }
+                                                      },
+                                                      "type": "nullable"
+                                                    },
+                                                    "targetPercent": {
+                                                      "def": {
+                                                        "type": "nullable",
+                                                        "innerType": {
+                                                          "def": {
+                                                            "type": "number",
+                                                            "checks": [{}, {}]
+                                                          },
+                                                          "type": "number",
+                                                          "isFinite": true
+                                                        }
+                                                      },
+                                                      "type": "nullable"
+                                                    }
+                                                  }
+                                                },
+                                                "type": "object"
+                                              }
+                                            },
+                                            "type": "nullable"
+                                          },
+                                          "policy": {
+                                            "def": {
+                                              "type": "optional",
+                                              "innerType": {
+                                                "def": {
+                                                  "type": "object",
+                                                  "shape": {
+                                                    "reason": {
+                                                      "def": {
+                                                        "type": "nullable",
+                                                        "innerType": {
+                                                          "def": {
+                                                            "type": "enum",
+                                                            "entries": {
+                                                              "paused": "paused",
+                                                              "unknown": "unknown",
+                                                              "exhausted": "exhausted",
+                                                              "reserve": "reserve",
+                                                              "pace": "pace",
+                                                              "source_weekly_budget": "source_weekly_budget"
+                                                            }
+                                                          },
+                                                          "type": "enum",
+                                                          "enum": {
+                                                            "paused": "paused",
+                                                            "unknown": "unknown",
+                                                            "exhausted": "exhausted",
+                                                            "reserve": "reserve",
+                                                            "pace": "pace",
+                                                            "source_weekly_budget": "source_weekly_budget"
+                                                          },
+                                                          "options": [
+                                                            "paused",
+                                                            "unknown",
+                                                            "exhausted",
+                                                            "reserve",
+                                                            "pace",
+                                                            "source_weekly_budget"
+                                                          ]
+                                                        }
+                                                      },
+                                                      "type": "nullable"
+                                                    }
+                                                  }
+                                                },
+                                                "type": "object"
+                                              }
+                                            },
+                                            "type": "optional"
+                                          }
+                                        }
+                                      },
+                                      "type": "object"
+                                    }
+                                  },
+                                  "type": "array",
+                                  "element": {
+                                    "def": {
+                                      "type": "object",
+                                      "shape": {
+                                        "provider": {
+                                          "def": {
+                                            "type": "enum",
+                                            "entries": {
+                                              "CLAUDE_CODE": "claude-code",
+                                              "CODEX": "codex",
+                                              "ANTIGRAVITY_GOOGLE": "antigravity-google",
+                                              "ANTIGRAVITY_CLAUDE": "antigravity-claude"
+                                            }
+                                          },
+                                          "type": "enum",
+                                          "enum": {
+                                            "CLAUDE_CODE": "claude-code",
+                                            "CODEX": "codex",
+                                            "ANTIGRAVITY_GOOGLE": "antigravity-google",
+                                            "ANTIGRAVITY_CLAUDE": "antigravity-claude"
+                                          },
+                                          "options": [
+                                            "claude-code",
+                                            "codex",
+                                            "antigravity-google",
+                                            "antigravity-claude"
+                                          ]
+                                        },
+                                        "stale": {
+                                          "def": {
+                                            "type": "boolean"
+                                          },
+                                          "type": "boolean"
+                                        },
+                                        "weekly": {
+                                          "def": {
+                                            "type": "nullable",
+                                            "innerType": {
+                                              "def": {
+                                                "type": "object",
+                                                "shape": {
+                                                  "usedPercent": {
+                                                    "def": {
+                                                      "type": "number",
+                                                      "checks": [{}, {}]
+                                                    },
+                                                    "type": "number",
+                                                    "isFinite": true
+                                                  },
+                                                  "resetsAt": {
+                                                    "def": {
+                                                      "type": "nullable",
+                                                      "innerType": {
+                                                        "def": {
+                                                          "type": "string"
+                                                        },
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "type": "nullable"
+                                                  },
+                                                  "targetPercent": {
+                                                    "def": {
+                                                      "type": "nullable",
+                                                      "innerType": {
+                                                        "def": {
+                                                          "type": "number",
+                                                          "checks": [{}, {}]
+                                                        },
+                                                        "type": "number",
+                                                        "isFinite": true
+                                                      }
+                                                    },
+                                                    "type": "nullable"
+                                                  }
+                                                }
+                                              },
+                                              "type": "object"
+                                            }
+                                          },
+                                          "type": "nullable"
+                                        },
+                                        "policy": {
+                                          "def": {
+                                            "type": "optional",
+                                            "innerType": {
+                                              "def": {
+                                                "type": "object",
+                                                "shape": {
+                                                  "reason": {
+                                                    "def": {
+                                                      "type": "nullable",
+                                                      "innerType": {
+                                                        "def": {
+                                                          "type": "enum",
+                                                          "entries": {
+                                                            "paused": "paused",
+                                                            "unknown": "unknown",
+                                                            "exhausted": "exhausted",
+                                                            "reserve": "reserve",
+                                                            "pace": "pace",
+                                                            "source_weekly_budget": "source_weekly_budget"
+                                                          }
+                                                        },
+                                                        "type": "enum",
+                                                        "enum": {
+                                                          "paused": "paused",
+                                                          "unknown": "unknown",
+                                                          "exhausted": "exhausted",
+                                                          "reserve": "reserve",
+                                                          "pace": "pace",
+                                                          "source_weekly_budget": "source_weekly_budget"
+                                                        },
+                                                        "options": [
+                                                          "paused",
+                                                          "unknown",
+                                                          "exhausted",
+                                                          "reserve",
+                                                          "pace",
+                                                          "source_weekly_budget"
+                                                        ]
+                                                      }
+                                                    },
+                                                    "type": "nullable"
+                                                  }
+                                                }
+                                              },
+                                              "type": "object"
+                                            }
+                                          },
+                                          "type": "optional"
+                                        }
+                                      }
+                                    },
+                                    "type": "object"
+                                  }
+                                }
+                              }
+                            },
+                            "type": "object"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "error": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                },
+                "errors": {
+                  "def": {
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "data": {
+                              "def": {
+                                "type": "object",
+                                "shape": {
+                                  "open": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": [
+                                        {
+                                          "def": {
+                                            "type": "number",
+                                            "check": "number_format",
+                                            "abort": false,
+                                            "format": "safeint"
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        },
+                                        {}
+                                      ]
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  },
+                                  "recent": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": [
+                                        {
+                                          "def": {
+                                            "type": "number",
+                                            "check": "number_format",
+                                            "abort": false,
+                                            "format": "safeint"
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        },
+                                        {}
+                                      ]
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                }
+                              },
+                              "type": "object"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      },
+                      {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "error": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "data": {
+                            "def": {
+                              "type": "object",
+                              "shape": {
+                                "open": {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "def": {
+                                          "type": "number",
+                                          "check": "number_format",
+                                          "abort": false,
+                                          "format": "safeint"
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      },
+                                      {}
+                                    ]
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                },
+                                "recent": {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "def": {
+                                          "type": "number",
+                                          "check": "number_format",
+                                          "abort": false,
+                                          "format": "safeint"
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      },
+                                      {}
+                                    ]
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              }
+                            },
+                            "type": "object"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "error": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                },
+                "deploy": {
+                  "def": {
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "data": {
+                              "def": {
+                                "type": "object",
+                                "shape": {
+                                  "head": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  },
+                                  "deployed": {
+                                    "def": {
+                                      "type": "nullable",
+                                      "innerType": {
+                                        "def": {
+                                          "type": "string"
+                                        },
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "nullable"
+                                  },
+                                  "commitsAhead": {
+                                    "def": {
+                                      "type": "nullable",
+                                      "innerType": {
+                                        "def": {
+                                          "type": "number",
+                                          "checks": [
+                                            {
+                                              "def": {
+                                                "type": "number",
+                                                "check": "number_format",
+                                                "abort": false,
+                                                "format": "safeint"
+                                              },
+                                              "type": "number",
+                                              "isFinite": true
+                                            },
+                                            {}
+                                          ]
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      }
+                                    },
+                                    "type": "nullable"
+                                  }
+                                }
+                              },
+                              "type": "object"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      },
+                      {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "error": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "data": {
+                            "def": {
+                              "type": "object",
+                              "shape": {
+                                "head": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                },
+                                "deployed": {
+                                  "def": {
+                                    "type": "nullable",
+                                    "innerType": {
+                                      "def": {
+                                        "type": "string"
+                                      },
+                                      "type": "string"
+                                    }
+                                  },
+                                  "type": "nullable"
+                                },
+                                "commitsAhead": {
+                                  "def": {
+                                    "type": "nullable",
+                                    "innerType": {
+                                      "def": {
+                                        "type": "number",
+                                        "checks": [
+                                          {
+                                            "def": {
+                                              "type": "number",
+                                              "check": "number_format",
+                                              "abort": false,
+                                              "format": "safeint"
+                                            },
+                                            "type": "number",
+                                            "isFinite": true
+                                          },
+                                          {}
+                                        ]
+                                      },
+                                      "type": "number",
+                                      "isFinite": true
+                                    }
+                                  },
+                                  "type": "nullable"
+                                }
+                              }
+                            },
+                            "type": "object"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "error": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "devTools",
+    "tags": ["संचालन की स्थिति"],
+    "aliases": ["ops-context"],
+    "credits": 0
+  },
+  {
+    "toolName": "ops-error-counts",
+    "title": "अनसुलझे लॉग",
+    "titleShort": "अनसुलझे लॉग",
+    "description": "लॉग की सामग्री लोड किए बिना अनसुलझी त्रुटियों और चेतावनियों के समूह गिनें।",
+    "fields": {
+      "usage": {
+        "response": true
+      },
+      "children": {
+        "open": {
+          "type": "text",
+          "label": "खुले समूह",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "recent": {
+          "type": "text",
+          "label": "पिछले घंटे में दर्ज",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "devTools",
+    "tags": ["संचालन की स्थिति"],
+    "aliases": ["ops-error-counts"],
     "credits": 0
   }
 ]

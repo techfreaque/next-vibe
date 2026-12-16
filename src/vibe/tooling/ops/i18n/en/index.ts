@@ -1,0 +1,30 @@
+export const translations = {
+  title: "Operations snapshot",
+  description:
+    "Read open Projects tasks, coding agents, quota and unresolved logs for a heartbeat.",
+  read: "Read snapshot",
+  instance: "Projects and logs instance",
+  instanceDescription: "Leave blank to read from this instance.",
+  refresh: "Refresh quota",
+  refreshDescription:
+    "Request fresh quota measurements when the cached data is old.",
+  snapshot: "Snapshot",
+  tasks: "Open Projects tasks",
+  agents: "Active coding agents",
+  quota: "Subscription quota",
+  errors: "Unresolved logs",
+  errorDescription:
+    "Count unresolved error and warning groups without loading their contents.",
+  open: "Open groups",
+  recent: "Seen in the last hour",
+  unavailable: "Unavailable",
+  local: "Local",
+  shown: "{{shown}} of {{total}} shown",
+  recommendation: "Suggested source",
+  error: "Could not read operations data.",
+  deploy: "Deploy revision",
+  head: "Local HEAD",
+  deployed: "Verified deployment",
+  commitsAhead: "Commits ahead of deployment",
+  stale: "Stale measurement",
+};

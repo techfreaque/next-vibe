@@ -13,6 +13,12 @@ export const {
   schema: imagePushEnvSchema,
   examples: imagePushEnvExamples,
 } = defineEnv({
+  VIBE_OPS_DEPLOY_MARKER: {
+    schema: z.string().min(1).optional(),
+    example: false,
+    comment:
+      "Path to a local file containing the last verified deployment's Git SHA.",
+  },
   DOCKER_BUILD_MEMORY_GB: {
     schema: z.coerce
       .number()
