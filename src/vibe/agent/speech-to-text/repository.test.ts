@@ -87,6 +87,7 @@ interface SttFixture {
   deduction: Mock<typeof CreditRepository.deductCreditsForSTT>;
   error: Mock<EndpointLogger["error"]>;
   info: Mock<EndpointLogger["info"]>;
+  warn: Mock<EndpointLogger["warn"]>;
   providerAvailability: Mock<typeof providers.getEnvAvailability>;
   submit: (file?: File) => Promise<ResponseType<SpeechToTextPostResponseOutput>>;
 }
@@ -120,10 +121,11 @@ function setup(
   ).mockResolvedValue(success({}));
   const error = mock<EndpointLogger["error"]>(() => undefined);
   const info = mock<EndpointLogger["info"]>(() => undefined);
+  const warn = mock<EndpointLogger["warn"]>(() => undefined);
   const logger: EndpointLogger = {
     error,
     info,
-    warn: () => undefined,
+    warn,
     vibe: () => undefined,
     debug: () => undefined,
     isDebugEnabled: false,
@@ -175,6 +177,7 @@ function setup(
     deduction,
     error,
     info,
+    warn,
     providerAvailability,
     submit: (
       file: File = new File(
@@ -347,6 +350,55 @@ describe("STT provider audio rejection failover", () => {
     expect(SpeechToTextRepository.providerErrorDetail("Bad gateway")).toBe(
       "Bad gateway",
     );
+  });
+});
+
+describe("STT upstream availability", () => {
+  afterEach(() => {
+    mock.restore();
+    agentEnv.NANO_GPT_API_KEY = nanoKey;
+  });
+
+  it("keeps the failed supplier receipt on the error and fallback records", async () => {
+    const { error, warn, deduction, submit } = setup(() =>
+      Response.json(
+        { error: { code: "server_error" } },
+        {
+          status: 502,
+          headers: {
+            "x-request-id": "nano-fixture-502",
+            "cf-ray": "fixture-edge",
+          },
+        },
+      ),
+    );
+    expect(await submit()).toMatchObject({
+      success: true,
+      data: { response: { provider: ApiProvider.EDEN_AI_STT } },
+    });
+    const receipt = {
+      status: 502,
+      providerRequestId: "nano-fixture-502",
+      providerEdgeRay: "fixture-edge",
+      providerErrorCode: "server_error",
+    };
+    expect(error).toHaveBeenCalledWith(
+      "[STT] Transcription API error",
+      expect.objectContaining({ ...receipt, elapsedMs: expect.any(Number) }),
+    );
+    expect(warn).toHaveBeenCalledWith(
+      "[STT] Trying an alternate transcription route",
+      expect.objectContaining({
+        refusalDetail: expect.objectContaining({
+          sampleFailures: [expect.objectContaining({ ...receipt, kind: "upstream-status" })],
+        }),
+      }),
+    );
+    expect(deduction).toHaveBeenCalledTimes(1);
+    expect(deduction.mock.calls[0]?.[5]).toMatchObject({
+      apiProvider: ApiProvider.EDEN_AI_STT,
+      providerJobId: "eden-job",
+    });
   });
 });
 

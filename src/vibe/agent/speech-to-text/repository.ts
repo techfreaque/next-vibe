@@ -213,6 +213,10 @@ type SttChunkResponse = ResponseType<SttChunkResult> & {
           | "language"
           | "audio-rejected";
         status: number;
+        providerRequestId?: string;
+        providerEdgeRay?: string;
+        providerErrorCode?: string;
+        elapsedMs?: number;
       };
 };
 
@@ -1252,16 +1256,29 @@ export class SpeechToTextRepository {
 
     if (!response.ok) {
       const errorText = await response.text();
+      const {
+        providerRequestId,
+        providerEdgeRay,
+        providerErrorCode,
+        ...rejection
+      } = await describeTtsProviderRejection(response.headers, errorText);
+      const receipt = {
+        ...(providerRequestId ? { providerRequestId } : {}),
+        ...(providerEdgeRay ? { providerEdgeRay } : {}),
+        ...(providerErrorCode ? { providerErrorCode } : {}),
+        elapsedMs: Date.now() - requestStartedAt,
+      };
       const evidence = {
         target,
         status: response.status,
         model: providerModel,
+        ...receipt,
       };
-      const rejection =
-        target === "nanoGPT" && response.status === 429
-          ? await describeTtsProviderRejection(response.headers, errorText)
-          : null;
-      if (rejection?.providerErrorCode === "api_key_usd_limit") {
+      if (
+        target === "nanoGPT" &&
+        response.status === 429 &&
+        providerErrorCode === "api_key_usd_limit"
+      ) {
         const amounts =
           /\(\$(\d+(?:\.\d+)?) current \+ \$[\d.]+ estimated = \$[\d.]+ projected [^$]*\$(\d+(?:\.\d+)?) limit\)/i.exec(
             errorText,
@@ -1280,9 +1297,12 @@ export class SpeechToTextRepository {
         }
         logger.error("[STT] Transcription API error", {
           ...evidence,
-          upstreamErrorCode: rejection.providerErrorCode,
+          upstreamErrorCode: providerErrorCode,
           providerStepEvidence: {
             ...rejection,
+            providerRequestId,
+            providerEdgeRay,
+            providerErrorCode,
             keyFullySpent,
             retryAfter: response.headers.get("retry-after"),
             normalizedMime: uploadMime,
@@ -1304,11 +1324,21 @@ export class SpeechToTextRepository {
           audioDurationMs: readOggOpusDurationMs(rejectedBytes),
         });
       }
-      return SpeechToTextRepository.providerFailure(
+      const failure = SpeechToTextRepository.providerFailure(
         response.status,
         errorText,
         t,
       );
+      if (
+        failure.availabilityFailure &&
+        failure.availabilityFailure.kind !== "retryable-network"
+      ) {
+        failure.availabilityFailure = {
+          ...failure.availabilityFailure,
+          ...receipt,
+        };
+      }
+      return failure;
     }
 
     const parsed = SpeechToTextRepository.compatibleTranscriptSchema.safeParse(
