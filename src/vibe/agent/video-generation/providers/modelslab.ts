@@ -39,6 +39,7 @@ interface ModelsLabVideoResponse {
   eta?: number;
   generationTime?: number;
   message?: string;
+  code?: string;
 }
 
 const modelsLabVideoResponseSchema: z.ZodType<ModelsLabVideoResponse> =
@@ -52,6 +53,11 @@ const modelsLabVideoResponseSchema: z.ZodType<ModelsLabVideoResponse> =
     eta: z.number().optional(),
     generationTime: z.number().optional(),
     message: z.string().optional(),
+    code: z
+      .string()
+      .regex(/^[a-z0-9_]{1,60}$/i)
+      .optional()
+      .catch(undefined),
   });
 
 const modelsLabErrorBodySchema = z.object({
@@ -762,27 +768,20 @@ export async function generateVideoWithModelsLab(params: {
           onProviderJobId?.(finalJobId, jobTiming);
         }
         if (pollResult.status === "error" || pollResult.status === "failed") {
-          const failureKind = classifyImageProviderError(
+          const messageFailureKind = classifyImageProviderError(
             pollResult.message ?? pollResult.status,
           );
+          const failureKind =
+            pollResult.code === "content_moderated"
+              ? ImageProviderFailureKind.CONTENT_POLICY
+              : messageFailureKind;
           const outputUrlCount = pollResult.output?.length ?? 0;
           const proxyUrlCount = pollResult.proxy_links?.length ?? 0;
-          if (
-            failureKind === ImageProviderFailureKind.CONTENT_POLICY &&
-            outputUrlCount === 0 &&
-            proxyUrlCount === 0
-          ) {
-            return success<ModelsLabVideoPolicyRefusal>({
-              policyRefused: true,
-              stage: "poll",
-              providerJobId: finalJobId ?? null,
-              httpStatus: pollResponse.status,
-            });
-          }
           const terminalEvidence = {
             providerJobId: finalJobId ?? null,
             providerModel,
             providerStatus: pollResult.status,
+            providerCode: pollResult.code ?? null,
             failureKind,
             submitHttpStatus: submitResponse.status,
             pollHttpStatus: pollResponse.status,
@@ -795,6 +794,26 @@ export async function generateVideoWithModelsLab(params: {
             futureUrlCount: pollResult.future_links?.length ?? 0,
             downloadEvidence,
           };
+          if (
+            failureKind === ImageProviderFailureKind.CONTENT_POLICY &&
+            outputUrlCount === 0 &&
+            proxyUrlCount === 0
+          ) {
+            if (
+              messageFailureKind !== ImageProviderFailureKind.CONTENT_POLICY
+            ) {
+              logger.error(
+                "[ModelsLab Video] Job terminal failure",
+                terminalEvidence,
+              );
+            }
+            return success<ModelsLabVideoPolicyRefusal>({
+              policyRefused: true,
+              stage: "poll",
+              providerJobId: finalJobId ?? null,
+              httpStatus: pollResponse.status,
+            });
+          }
           if (nextRouteAvailable) {
             logger.info(
               "[ModelsLab Video] Provider-side job failure, next route takes over",
@@ -821,7 +840,7 @@ export async function generateVideoWithModelsLab(params: {
                 stage: "poll",
                 httpStatus: pollResponse.status,
                 status: pollResult.status,
-                code: null,
+                code: pollResult.code ?? null,
                 message: pollResult.message ?? null,
                 jobId: finalJobId ?? null,
                 pollAttempt: attempt + 1,

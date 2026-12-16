@@ -92,6 +92,61 @@ describe("generateVideoWithAimlapi", () => {
     agentEnv.AIMLAPI_API_KEY = originalKey;
   });
 
+  test.each([
+    ["google/veo-3.1-t2v", undefined, "google/veo-3.1-i2v"],
+    [
+      "google/veo-3.1-t2v-fast",
+      "https://example.test/end.png",
+      "google/veo-3.1-first-last-image-to-video-fast",
+    ],
+  ])("routes %s frame requests to the matching model", async (model, end, expectedModel) => {
+    const { fetchImpl, calls } = scriptedFetch([
+      json({ id: "gen-veo", status: "queued" }),
+      json({ status: "completed", video: { url: "https://example.test/clip.mp4" } }),
+    ]);
+    const start = "https://example.test/start.png";
+    const result = await generateVideoWithAimlapi({
+      ...baseParams,
+      providerModel: model,
+      durationSeconds: 4,
+      resolution: "720P",
+      frameReferences: end
+        ? [{ role: "first", url: start }, { role: "last", url: end }]
+        : [{ role: "reference", url: start }],
+      logger,
+      fetchImpl,
+    });
+    expect(result.success).toBe(true);
+    expect(calls[0]?.body).toMatchObject({
+      model: expectedModel,
+      image_url: start,
+      resolution: "720p",
+    });
+    expect(calls[0]?.body?.last_image_url).toBe(end);
+  });
+
+  test("rejects a lone final frame or unsupported frame resolution before submitting", async () => {
+    const { fetchImpl, calls } = scriptedFetch([]);
+    const result = await generateVideoWithAimlapi({
+      ...baseParams,
+      providerModel: "google/veo-3.1-t2v-fast",
+      frameReferences: [{ role: "last", url: "https://example.test/end.png" }],
+      logger,
+      fetchImpl,
+    });
+    expect(result).toMatchObject({ success: false, errorType: ErrorResponseTypes.BAD_REQUEST });
+    const unsupported = await generateVideoWithAimlapi({
+      ...baseParams,
+      providerModel: "google/veo-3.1-t2v",
+      resolution: "4K",
+      frameReferences: [{ role: "first", url: "https://example.test/start.png" }],
+      logger,
+      fetchImpl,
+    });
+    expect(unsupported).toMatchObject({ success: false, errorType: ErrorResponseTypes.BAD_REQUEST });
+    expect(calls).toHaveLength(0);
+  });
+
   test("submits audio off, polls queued/generating, returns url + real cost", async () => {
     const { fetchImpl, calls } = scriptedFetch([
       json({ id: "gen-1", status: "queued" }),

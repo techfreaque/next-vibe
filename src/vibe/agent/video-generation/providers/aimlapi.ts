@@ -37,7 +37,8 @@ import { scopedTranslation, type VideoGenerationT } from "../i18n";
  *
  * Google Veo / Gemini Omni (docs-json per model): `aspect_ratio`, a first
  * frame in `image_url`, a last frame in `last_image_url` (data URIs accepted).
- * Veo spells resolutions "720P"/"1080P"/"4K", Omni "720p"/"4k". Omni also
+ * Veo text routes use uppercase resolutions. The Veo 3.1 frame routes
+ * accept "720p"/"1080p", and Omni uses "720p"/"4k". Omni also
  * takes guiding references in `image_urls`; Veo animates the first one.
  */
 
@@ -82,6 +83,21 @@ const isGoogleVeo = (providerModel: string): boolean =>
   providerModel.startsWith("google/veo-");
 const isGeminiOmni = (providerModel: string): boolean =>
   providerModel.startsWith("google/gemini-omni-");
+
+function veo31FrameModel(
+  providerModel: string,
+  hasLastFrame: boolean,
+): string | undefined {
+  if (
+    providerModel !== "google/veo-3.1-t2v" &&
+    providerModel !== "google/veo-3.1-t2v-fast"
+  ) {
+    return undefined;
+  }
+  const mode = hasLastFrame ? "first-last-image-to-video" : "i2v";
+  const suffix = providerModel.endsWith("-fast") ? "-fast" : "";
+  return `google/veo-3.1-${mode}${suffix}`;
+}
 
 /** The resolution spelling each model family expects (see header). */
 export function aimlapiVideoResolution(
@@ -366,12 +382,37 @@ export async function generateVideoWithAimlapi(params: {
   const frameMediaTypes = frameReferences?.map((frame) =>
     aimlapiFrameMediaType(frame.url),
   );
+  const mediaFields = aimlapiVideoMediaFields(
+    providerModel,
+    aspectRatio,
+    frames,
+  );
+  const frameModel =
+    mediaFields.image_url || mediaFields.last_image_url
+      ? veo31FrameModel(providerModel, Boolean(mediaFields.last_image_url))
+      : undefined;
+  if (frameModel && !mediaFields.image_url) {
+    return fail({
+      message: t("post.errors.inputMediaRequired"),
+      errorType: ErrorResponseTypes.BAD_REQUEST,
+    });
+  }
+  if (frameModel && resolution && !/^(720p|1080p)$/i.test(resolution)) {
+    return fail({
+      message: t("post.errors.unsupportedResolution", {
+        model: providerModel,
+        resolution,
+        supported: "720p, 1080p",
+      }),
+      errorType: ErrorResponseTypes.BAD_REQUEST,
+    });
+  }
   const body: AimlapiVideoBody = {
-    model: providerModel,
+    model: frameModel ?? providerModel,
     prompt,
     safety_identifier: safetyIdentifier,
     duration: durationSeconds,
-    ...aimlapiVideoMediaFields(providerModel, aspectRatio, frames),
+    ...mediaFields,
   };
   // Omni has no audio switch (its audio is always on and not billed apart).
   if (!isGeminiOmni(providerModel)) {
@@ -380,11 +421,13 @@ export async function generateVideoWithAimlapi(params: {
     body.generate_audio = generateAudio ?? false;
   }
   if (resolution) {
-    body.resolution = aimlapiVideoResolution(providerModel, resolution);
+    body.resolution = frameModel
+      ? resolution.toLowerCase()
+      : aimlapiVideoResolution(providerModel, resolution);
   }
 
   logger.debug("[AIMLAPI Video] Submitting generation job", {
-    model: providerModel,
+    model: body.model,
     duration: durationSeconds,
     resolution: body.resolution ?? null,
     aspectRatio: body.aspect_ratio ?? null,
@@ -416,7 +459,7 @@ export async function generateVideoWithAimlapi(params: {
       logger.error("[AIMLAPI Video] Submit failed", {
         status: submitRes.status,
         error: detail.slice(0, 300),
-        model: providerModel,
+        model: body.model,
         resolution: resolution ?? null,
         duration: durationSeconds,
       });
@@ -446,6 +489,7 @@ export async function generateVideoWithAimlapi(params: {
     logger.debug("[AIMLAPI Video] Job queued, polling", { providerJobId });
 
     let lastResponse: Response = submitRes;
+    let lastJobStatus = submitData.status ?? null;
     for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt++) {
       const delayStartedAt = performance.now();
       await pollDelay(POLL_INTERVAL_MS, lastResponse);
@@ -491,6 +535,7 @@ export async function generateVideoWithAimlapi(params: {
       }
 
       const status = pollData.status ?? "";
+      lastJobStatus = pollData.status ?? null;
       if (status === "completed") {
         const videoUrl = videoUrlOf(pollData);
         if (!videoUrl) {
@@ -518,7 +563,7 @@ export async function generateVideoWithAimlapi(params: {
         providerJobId,
         status,
         error: detail.slice(0, 300),
-        model: providerModel,
+        model: body.model,
         // Original frame types (before PNG re-encoding) so a format refusal
         // explains itself.
         ...(frameMediaTypes?.length ? { frameMediaTypes } : {}),
@@ -528,7 +573,11 @@ export async function generateVideoWithAimlapi(params: {
 
     logger.error("[AIMLAPI Video] Job still running after the poll ceiling", {
       providerJobId,
+      model: body.model,
+      lastJobStatus,
+      lastPollHttpStatus: lastResponse.status,
       pollAttempts: MAX_POLL_ATTEMPTS,
+      jobTiming,
     });
     return fail({
       message: t("post.errors.requestTimedOut"),

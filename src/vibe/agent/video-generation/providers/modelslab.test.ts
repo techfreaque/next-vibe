@@ -641,15 +641,17 @@ describe("generateVideoWithModelsLab init_image redirect probe", () => {
     expect(videoGets).toHaveLength(1);
   });
 
-  test("returns a typed policy refusal on content-policy terminal poll without logging an error", async () => {
+  test.each([
+    ["Input rejected by content policy moderation.", undefined],
+    ["The video generation failed.", "content_moderated"],
+  ])("returns a typed policy refusal for %s / %s", async (message, code) => {
     const calls: string[] = [];
     const fetchUrl = `${V7}/fetch/195899135`;
-    const reason = "Input rejected by content policy moderation.";
     const logger = createEndpointLogger(false, defaultLocale);
     const logged = spyOn(logger, "error").mockImplementation(() => undefined);
     const fetchImpl = fetchFrom((url) => {
       if (url === fetchUrl) {
-        return Response.json({ id: 195899135, status: "failed", message: reason });
+        return Response.json({ id: 195899135, status: "failed", message, code });
       }
       return Response.json(
         {
@@ -668,6 +670,7 @@ describe("generateVideoWithModelsLab init_image redirect probe", () => {
         durationSeconds: 5,
         logger,
         locale: defaultLocale,
+        nextRouteAvailable: true,
         fetchImpl,
       });
 
@@ -680,7 +683,16 @@ describe("generateVideoWithModelsLab init_image redirect probe", () => {
           httpStatus: 200,
         },
       });
-      expect(logged).not.toHaveBeenCalled();
+      if (code) {
+        expect(logged).toHaveBeenCalledTimes(1);
+        expect(logged).toHaveBeenCalledWith(
+          "[ModelsLab Video] Job terminal failure",
+          expect.objectContaining({ providerCode: code, failureKind: "contentPolicy" }),
+        );
+        expect(JSON.stringify(logged.mock.calls)).not.toContain(message);
+      } else {
+        expect(logged).not.toHaveBeenCalled();
+      }
     } finally {
       logged.mockRestore();
     }
