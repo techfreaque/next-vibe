@@ -15,7 +15,7 @@ import { after, describe, it } from "node:test";
 import { z } from "zod";
 
 import { ANTIGRAVITY_TOOL_PERMISSION_DENIED } from "../providers/antigravity/constants";
-import { canPermitAntigravityTool } from "../providers/antigravity/permissions";
+import { canPermitAntigravityWorkspaceRead } from "../providers/antigravity/permissions";
 import {
   type AntigravityReconnectInfo,
   AntigravityResumeMismatchError,
@@ -460,15 +460,14 @@ describe(
       }
     });
 
-    it("bounds an identified read to the canonical workspace and requires an identified command for full access", () => {
+    it("bounds an identified read to the canonical workspace", () => {
       const { dir } = fixture();
       writeFileSync(join(dir, "workspace.txt"), "synthetic");
       symlinkSync(join(dir, "workspace.txt"), join(dir, "alias.txt"));
       const read = { toolCallId: "read", kind: "read", name: "read_file" };
       const allowsRead = (path: string): boolean =>
-        canPermitAntigravityTool({
+        canPermitAntigravityWorkspaceRead({
           cwd: dir,
-          fullAccess: false,
           announced: undefined,
           request: { ...read, rawInput: { Path: path } },
         });
@@ -477,54 +476,10 @@ describe(
       assert.equal(allowsRead("alias.txt"), false);
       assert.equal(allowsRead("workspace.txt "), false);
       assert.equal(
-        canPermitAntigravityTool({
+        canPermitAntigravityWorkspaceRead({
           cwd: dir,
-          fullAccess: false,
           announced: { ...read, rawInput: { Path: "../workspace.txt" } },
           request: { ...read, rawInput: { Path: "workspace.txt" } },
-        }),
-        false,
-      );
-
-      const command = {
-        toolCallId: "exec",
-        kind: "execute",
-        name: "run_command",
-        rawInput: { CommandLine: "printf fixture" },
-      };
-      assert.equal(
-        canPermitAntigravityTool({
-          cwd: dir,
-          fullAccess: true,
-          announced: undefined,
-          request: command,
-        }),
-        true,
-      );
-      assert.equal(
-        canPermitAntigravityTool({
-          cwd: dir,
-          fullAccess: false,
-          announced: undefined,
-          request: command,
-        }),
-        false,
-      );
-      assert.equal(
-        canPermitAntigravityTool({
-          cwd: dir,
-          fullAccess: true,
-          announced: undefined,
-          request: { ...command, name: undefined },
-        }),
-        false,
-      );
-      assert.equal(
-        canPermitAntigravityTool({
-          cwd: dir,
-          fullAccess: true,
-          announced: { toolCallId: "edit", kind: "edit", name: "mcp_other_edit" },
-          request: { toolCallId: "edit", kind: "edit" },
         }),
         false,
       );
@@ -573,44 +528,44 @@ describe(
       }
     });
 
-    for (const prompt of ["ACP_COMMAND", "ACP_EDIT"]) {
-      it(`grants ${prompt} once with explicit full access`, async () => {
-      for (const fullAccess of [false, true]) {
-        const { run, dir, probeFile } = fixture(
-          { prompt },
-          { sandboxed: true, fullAccess },
-        );
-        const file = join(dir, "workspace.txt");
-        writeFileSync(file, "Before");
-        try {
-          await run.start();
-          const result = await run.result();
-          const probe = readProbe(probeFile);
-          assert.deepEqual(probe[0]?.argv, [
-            "acp",
-            ...(!fullAccess ? ["--sandbox"] : []),
-            "--disable-telemetry",
-            "--include-default-customizations=false",
-          ]);
-          assert.equal(result.status, fullAccess ? "completed" : "failed");
-          assert.equal(
-            readFileSync(file, "utf8"),
-            fullAccess && prompt === "ACP_EDIT" ? "After" : "Before",
+    for (const prompt of ["ACP_COMMAND", "ACP_EDIT", "ACP_FUTURE"]) {
+      it(`applies the selected sandbox to ${prompt} permissions`, async () => {
+        for (const fullAccess of [false, true]) {
+          const { run, dir, probeFile } = fixture(
+            { prompt },
+            { sandboxed: true, fullAccess },
           );
-          assert.deepEqual(
-            probe.find(({ message }) => message?.id === "native-acp-permission")
-              ?.message?.result,
-            {
-              outcome: {
-                outcome: "selected",
-                optionId: fullAccess ? "once" : "deny",
+          const file = join(dir, "workspace.txt");
+          writeFileSync(file, "Before");
+          try {
+            await run.start();
+            const result = await run.result();
+            const probe = readProbe(probeFile);
+            assert.deepEqual(probe[0]?.argv, [
+              "acp",
+              fullAccess ? "--dangerously-skip-permissions" : "--sandbox",
+              "--disable-telemetry",
+              "--include-default-customizations=false",
+            ]);
+            assert.equal(result.status, fullAccess ? "completed" : "failed");
+            assert.equal(
+              readFileSync(file, "utf8"),
+              fullAccess && prompt === "ACP_EDIT" ? "After" : "Before",
+            );
+            assert.deepEqual(
+              probe.find(({ message }) => message?.id === "native-acp-permission")
+                ?.message?.result,
+              {
+                outcome: {
+                  outcome: "selected",
+                  optionId: fullAccess ? "once" : "deny",
+                },
               },
-            },
-          );
-        } finally {
-          await run.close();
+            );
+          } finally {
+            await run.close();
+          }
         }
-      }
       });
     }
 

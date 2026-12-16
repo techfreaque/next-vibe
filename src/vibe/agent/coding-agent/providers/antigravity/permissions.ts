@@ -16,7 +16,7 @@ export const acpToolIdentitySchema = z.object({
   kind: z.string().optional(),
   rawInput: jsonSchema.optional(),
 });
-type AcpToolIdentity = z.infer<typeof acpToolIdentitySchema>;
+export type AcpToolIdentity = z.infer<typeof acpToolIdentitySchema>;
 
 const viewFileInput = z.strictObject({
   Path: z
@@ -26,13 +26,6 @@ const viewFileInput = z.strictObject({
     ),
   StartLine: z.number().int().optional(),
   EndLine: z.number().int().optional(),
-});
-
-const commandInput = z.strictObject({
-  CommandLine: z.string().refine((command) => command.trim().length > 0),
-  Cwd: z.string().optional(),
-  WaitMsBeforeAsync: z.number().int().optional(),
-  toolSummary: z.string().optional(),
 });
 
 const privateEntry =
@@ -64,13 +57,12 @@ function workspaceFile(cwd: string, path: string): string | undefined {
 
 /** ACP's read kind with the provider's exact ViewFile arguments identifies a
  * local read even when the optional tool name is absent from the wire. */
-export function canPermitAntigravityTool(params: {
+export function canPermitAntigravityWorkspaceRead(params: {
   cwd: string;
-  fullAccess: boolean;
   request: AcpToolIdentity;
   announced: AcpToolIdentity | undefined;
 }): boolean {
-  const { cwd, fullAccess, request, announced } = params;
+  const { cwd, request, announced } = params;
   if (
     announced &&
     (announced.toolCallId !== request.toolCallId ||
@@ -84,48 +76,24 @@ export function canPermitAntigravityTool(params: {
   const name = request.name || announced?.name;
   const kind = request.kind ?? announced?.kind;
   const input = request.rawInput ?? announced?.rawInput;
-  // agy can omit the tool name from ACP updates. Its file operation kinds
-  // cover single replacements, batched replacements and writes.
   if (
-    fullAccess &&
-    !name?.startsWith("mcp_") &&
-    (kind === "read" || kind === "edit" || kind === "move" || kind === "delete")
+    kind !== "read" ||
+    (name && name !== "view_file" && name !== "read_file")
   ) {
-    return true;
-  }
-  if (
-    kind === "read" &&
-    (!name || name === "view_file" || name === "read_file")
-  ) {
-    const current = viewFileInput.safeParse(input);
-    if (!current.success) {
-      return false;
-    }
-    const target = workspaceFile(cwd, current.data.Path);
-    if (announced?.rawInput !== undefined && request.rawInput !== undefined) {
-      const earlier = viewFileInput.safeParse(announced.rawInput);
-      return (
-        !!target &&
-        earlier.success &&
-        workspaceFile(cwd, earlier.data.Path) === target
-      );
-    }
-    return target !== undefined;
-  }
-  if (!fullAccess || kind !== "execute" || name !== "run_command") {
     return false;
   }
-  const command = commandInput.safeParse(input);
-  if (!command.success) {
+  const current = viewFileInput.safeParse(input);
+  if (!current.success) {
     return false;
   }
+  const target = workspaceFile(cwd, current.data.Path);
   if (announced?.rawInput !== undefined && request.rawInput !== undefined) {
-    const earlier = commandInput.safeParse(announced.rawInput);
+    const earlier = viewFileInput.safeParse(announced.rawInput);
     return (
+      !!target &&
       earlier.success &&
-      earlier.data.CommandLine === command.data.CommandLine &&
-      earlier.data.Cwd === command.data.Cwd
+      workspaceFile(cwd, earlier.data.Path) === target
     );
   }
-  return true;
+  return target !== undefined;
 }

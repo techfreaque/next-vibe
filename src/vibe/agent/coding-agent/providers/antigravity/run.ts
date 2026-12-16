@@ -24,10 +24,19 @@ import {
   parseAgyQuotaRefusal,
 } from "../../usage/snapshots";
 import { oneLine } from "../codex/events";
-import { type Json, type JsonObject, jsonSchema } from "../codex/protocol";
+import {
+  type Json,
+  type JsonObject,
+  jsonObjectSchema,
+  jsonSchema,
+} from "../codex/protocol";
 import type { RunInput } from "../codex/run";
 import { AntigravityNativeMapper, contentText } from "./native-mapper";
-import { acpToolIdentitySchema, canPermitAntigravityTool } from "./permissions";
+import {
+  type AcpToolIdentity,
+  acpToolIdentitySchema,
+  canPermitAntigravityWorkspaceRead,
+} from "./permissions";
 
 export const DEFAULT_ANTIGRAVITY_MODEL = "gemini-4-neon-high";
 
@@ -137,7 +146,7 @@ export interface AntigravitySessionOptions {
   gatewayName?: string | undefined;
   /** Use the native runner's prompt, tool attribution and permission policy. */
   sandboxed?: boolean;
-  /** Omit terminal restrictions only for a validated explicit full-access policy. */
+  /** Use agy's unrestricted permission mode for a validated full-access run. */
   fullAccess?: boolean;
   bin?: string;
   env?: Readonly<Record<string, string | undefined>>;
@@ -260,6 +269,12 @@ const permissionRequestSchema = z.object({
       }),
     )
     .optional(),
+});
+
+const mcpToolInputSchema = z.strictObject({
+  ServerName: z.string(),
+  ToolName: z.string(),
+  Arguments: jsonObjectSchema,
 });
 
 interface PendingRpc {
@@ -405,7 +420,7 @@ export class AntigravityRun {
   private readonly gatewayCalls = new Set<string>();
   private readonly announcedTools = new Map<
     string,
-    { seq: number; call: z.infer<typeof acpToolIdentitySchema> }
+    { seq: number; call: AcpToolIdentity }
   >();
   private waitingForAnswerAfterDenial = false;
   private loadingSessionId: string | undefined;
@@ -451,7 +466,9 @@ export class AntigravityRun {
     const args = this.options.sandboxed
       ? [
           "acp",
-          ...(this.options.fullAccess ? [] : ["--sandbox"]),
+          this.options.fullAccess
+            ? "--dangerously-skip-permissions"
+            : "--sandbox",
           "--disable-telemetry",
           "--include-default-customizations=false",
         ]
@@ -1120,7 +1137,7 @@ export class AntigravityRun {
           });
         }
       }
-      if (sessionId === this.threadId && this.isGatewayTool(update.name)) {
+      if (sessionId === this.threadId && this.gatewayToolName(update)) {
         this.gatewayCalls.add(update.toolCallId);
       }
       if (this.gatewayCalls.has(update.toolCallId)) {
@@ -1214,21 +1231,29 @@ export class AntigravityRun {
     });
   }
 
-  private isGatewayTool(name: string | null | undefined): boolean {
+  private gatewayToolName(
+    call: Pick<AcpToolIdentity, "kind" | "name" | "rawInput">,
+  ): string | undefined {
     const gateway = this.options.gatewayName;
     if (
       !gateway ||
-      !name ||
       !this.options.mcpServers?.some((server) => server.name === gateway)
     ) {
-      return false;
+      return undefined;
     }
-    // agy reports MCP tool names as mcp_<server>_<tool> in ACP.
     const prefix = `mcp_${gateway}_`;
-    return (
-      name.startsWith(prefix) &&
+    const wrapped = mcpToolInputSchema.safeParse(call.rawInput);
+    const name =
+      (call.name === "call_mcp_tool" ||
+        (!call.name && call.kind === "execute")) &&
+      wrapped.success &&
+      wrapped.data.ServerName === gateway
+        ? `${prefix}${wrapped.data.ToolName}`
+        : call.name;
+    return name?.startsWith(prefix) &&
       /^[a-z0-9._-]+$/i.test(name.slice(prefix.length))
-    );
+      ? name
+      : undefined;
   }
 
   private nativePermission(params: JsonObject): JsonObject {
@@ -1248,17 +1273,24 @@ export class AntigravityRun {
       call &&
       (!announced || announced.seq === this.activePrompt.seq)
     ) {
+      const gatewayTool = this.gatewayToolName({
+        kind: call.kind ?? announced?.call.kind,
+        name: call.name ?? announced?.call.name,
+        rawInput: call.rawInput ?? announced?.call.rawInput,
+      });
       if (
-        this.isGatewayTool(call.name) &&
-        (!announced?.call.name || announced.call.name === call.name)
+        gatewayTool &&
+        (!announced ||
+          (!announced.call.name && announced.call.rawInput === undefined) ||
+          this.gatewayToolName(announced.call) === gatewayTool)
       ) {
         this.gatewayCalls.add(call.toolCallId);
         return { outcome: { outcome: "selected", optionId: option.optionId } };
       }
       if (
-        canPermitAntigravityTool({
+        this.options.fullAccess ||
+        canPermitAntigravityWorkspaceRead({
           cwd: this.input.cwd,
-          fullAccess: this.options.fullAccess === true,
           request: call,
           announced: announced?.call,
         })

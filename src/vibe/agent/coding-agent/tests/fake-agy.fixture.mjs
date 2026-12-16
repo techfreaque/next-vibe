@@ -127,11 +127,16 @@ function finishPrompt(
 function requestNativeTool(promptId, prompt) {
   const command = prompt.includes("ACP_COMMAND");
   const edit = prompt.includes("ACP_EDIT");
+  const future = prompt.includes("ACP_FUTURE");
   const path = prompt.includes("ACP_OUTSIDE_READ")
     ? "../outside.txt"
     : "workspace.txt";
   const rawInput = command
-    ? { CommandLine: "printf fixture", WaitMsBeforeAsync: 100 }
+    ? {
+        CommandLine: "printf fixture",
+        WaitMsBeforeAsync: 100,
+        NotificationTimeoutSeconds: 30,
+      }
     : edit
       ? { Path: path, Target: "Before", Replacement: "After" }
       : prompt.includes("ACP_UNKNOWN_READ")
@@ -140,7 +145,7 @@ function requestNativeTool(promptId, prompt) {
   const call = {
     toolCallId: "native-acp-call",
     ...(command && { name: "run_command" }),
-    kind: command ? "execute" : edit ? "edit" : "read",
+    kind: command ? "execute" : edit ? "edit" : future ? "future_kind" : "read",
     title: "Synthetic workspace operation",
     ...(rawInput && { rawInput }),
   };
@@ -206,10 +211,22 @@ function requestGatewayPermissions(promptId) {
   const toolName = `mcp_${server?.name ?? "vibe"}_echo`;
   const cases = [
     { id: "native-tool", name: "run_command", title: toolName },
-    { id: "foreign-server", name: "mcp_other_echo" },
+    {
+      id: "foreign-server",
+      name: "call_mcp_tool",
+      rawInput: { ServerName: "other", ToolName: "echo", Arguments: {} },
+    },
     { id: "foreign-session", name: toolName, sessionId: "another-session" },
     { id: "allow-always-only", name: toolName, onlyAlways: true },
-    { id: "gateway-tool", name: toolName },
+    {
+      id: "gateway-tool",
+      name: "call_mcp_tool",
+      rawInput: {
+        ServerName: server?.name ?? "vibe",
+        ToolName: "echo",
+        Arguments: {},
+      },
+    },
   ];
   const next = () => {
     const request = cases.shift();
@@ -219,6 +236,7 @@ function requestGatewayPermissions(promptId) {
     const toolCall = {
       toolCallId: request.id,
       name: request.name,
+      ...(request.rawInput && { rawInput: request.rawInput }),
       ...(request.title && { title: request.title }),
     };
     if (request.id === "gateway-tool") {
@@ -280,7 +298,10 @@ function requestGatewayPermissions(promptId) {
       method: "session/request_permission",
       params: {
         sessionId: request.sessionId ?? sessionId,
-        toolCall,
+        toolCall:
+          request.id === "gateway-tool"
+            ? { toolCallId: request.id, name: request.name }
+            : toolCall,
         options: [
           { optionId: "always", kind: "allow_always" },
           ...(request.onlyAlways
@@ -522,7 +543,7 @@ createInterface({ input: process.stdin }).on("line", (raw) => {
         return;
       }
       if (
-        /\bACP_(?:WORKSPACE_READ|UNKNOWN_READ|OUTSIDE_READ|COMMAND|EDIT)\b/.test(
+        /\bACP_(?:WORKSPACE_READ|UNKNOWN_READ|OUTSIDE_READ|COMMAND|EDIT|FUTURE)\b/.test(
           text,
         )
       ) {

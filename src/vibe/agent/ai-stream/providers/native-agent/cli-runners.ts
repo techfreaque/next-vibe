@@ -195,7 +195,7 @@ export function createNativeCliRunner({
   if (cli === "agy") {
     // Give this registration its own namespace so saved MCP servers and
     // permission requests from previous runs cannot match the active gateway.
-    // Native permission checks also apply when the owner disables terminal restrictions.
+    // Keep native isolation and tool attribution in explicit full-access runs.
     const gateway = findRunGateway(runDir, mcpServers);
     const gatewayName = gateway && `vibe${randomBytes(6).toString("hex")}`;
     return new AntigravityRun(
