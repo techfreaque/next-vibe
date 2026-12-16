@@ -84,6 +84,16 @@ const { GET } = createEndpoint({
   options: {
     formOptions: { autoSubmit: true, debounceMs: 0 },
   },
+  channel: { scope: "user" } as const,
+  events: {
+    "generation-changed": {
+      onEvent: async ({ requestData, logger }): Promise<void> => {
+        await apiClient.refetchEndpoint(GET, logger, {
+          requestData: { kind: requestData.kind },
+        });
+      },
+    },
+  },
 
   fields: customWidgetObject({
     render: MediaHistoryWidget,

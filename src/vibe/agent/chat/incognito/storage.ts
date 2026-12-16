@@ -921,6 +921,16 @@ export async function getFoldersForRoot(
  * Parse message from storage - convert string dates to Date objects and
  * sanitize any stale object-typed fields from old storage formats.
  */
+function isInterruptedTool(message: ChatMessage): boolean {
+  const tool = message.metadata?.toolCall;
+  return Boolean(
+    tool &&
+    !tool.waitingForConfirmation &&
+    (tool.isInputStreaming ||
+      (tool.status === "pending" && tool.result === undefined)),
+  );
+}
+
 function parseMessage(message: ChatMessage): ChatMessage {
   const now = new Date();
   const rawCreatedAt = message.createdAt as Date | string | number | null;
@@ -948,9 +958,26 @@ function parseMessage(message: ChatMessage): ChatMessage {
     | null;
   // Incognito never uploads, so a stored "uploading" flag is always stale:
   // before 2215f6c264 the server echo set it and nothing ever cleared it.
-  const metadata = message.metadata?.isUploadingAttachments
-    ? { ...message.metadata, isUploadingAttachments: false }
+  const metadata = message.metadata
+    ? { ...message.metadata }
     : message.metadata;
+  if (metadata?.isUploadingAttachments) {
+    metadata.isUploadingAttachments = false;
+  }
+  if (metadata?.isStreaming) {
+    metadata.isStreaming = false;
+  }
+  if (metadata?.toolCall && isInterruptedTool(message)) {
+    metadata.toolCall = {
+      ...metadata.toolCall,
+      isInputStreaming: false,
+      isPartial: false,
+      status: "failed",
+    };
+  }
+  if (metadata?.generatedMedia?.status === "pending") {
+    metadata.generatedMedia = { ...metadata.generatedMedia, status: "failed" };
+  }
   return {
     ...message,
     metadata,
@@ -1003,8 +1030,33 @@ export async function getMessagesForThread(
       : stored;
   });
 
-  return Object.values(messages)
-    .filter((msg) => msg.threadId === threadId)
+  const threadMessages = Object.values(messages).filter(
+    (msg) => msg.threadId === threadId,
+  );
+  const byId = new Map(threadMessages.map((msg) => [msg.id, msg]));
+  const retained = new Set<string>();
+  for (const msg of threadMessages) {
+    // The local snapshot can contain the message-created event without its
+    // final content. Keep completed turns and any ancestors they still need.
+    if (
+      isInterruptedTool(msg) ||
+      msg.metadata?.generatedMedia?.status === "pending" ||
+      (msg.role === ChatMessageRole.ASSISTANT &&
+        (msg.metadata?.isStreaming ||
+          (!msg.content &&
+            !msg.metadata?.generatedMedia &&
+            !msg.metadata?.attachments?.length)))
+    ) {
+      continue;
+    }
+    let current: ChatMessage | undefined = msg;
+    while (current && !retained.has(current.id)) {
+      retained.add(current.id);
+      current = current.parentId ? byId.get(current.parentId) : undefined;
+    }
+  }
+  return threadMessages
+    .filter((msg) => retained.has(msg.id))
     .map(parseMessage) // Parse dates
     .toSorted((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
 }

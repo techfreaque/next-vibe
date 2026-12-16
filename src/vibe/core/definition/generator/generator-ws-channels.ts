@@ -542,6 +542,13 @@ ${entries}
         offset,
         offset + WS_DEFINITION_IMPORT_BATCH_SIZE,
       );
+      const [first, second] = batch;
+      if (first && !second) {
+        importBatches.push(
+          `  const ${first.defAlias} = await import("${first.defImport}");`,
+        );
+        continue;
+      }
       const imports = batch
         .map((target) => `    import("${target.defImport}"),`)
         .join("\n");

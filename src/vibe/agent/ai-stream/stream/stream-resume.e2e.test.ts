@@ -22,7 +22,7 @@ import { describe } from "vitest";
 import { backgroundMidAnswerAndReturn } from "../testing/e2e-resume";
 
 describe("E2E: chat stream resume (socket killed silently)", () => {
-  const e2e = useE2E("vibe/agent/ai-stream/stream", { fixtures: true });
+  const e2e = useE2E("vibe/agent/ai-stream/stream");
   e2e.it(
     "sends a message from the composer, frozen mid-answer with a silently dead socket, shows the answer on return",
     (fixtures) => backgroundMidAnswerAndReturn(fixtures, "silent-socket"),

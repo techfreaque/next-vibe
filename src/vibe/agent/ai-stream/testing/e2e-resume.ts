@@ -14,7 +14,9 @@
 import { and, eq } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { parseWsFrame } from "next-vibe/realtime/core/types";
 import type { E2EFixtures } from "next-vibe/tooling/testing/e2e/harness";
 import type { CDPSession, Locator, Page } from "playwright";
 import { expect } from "vitest";
@@ -28,9 +30,13 @@ import { ChatSettingsRepository } from "../../chat/settings/repository";
 import { ChatModelId } from "../models";
 import { scopedTranslation } from "../stream/i18n";
 import { until } from "./e2e-chat";
-import { createE2ECreditUser } from "./e2e-credit-user";
+import { replayAfterDeparture } from "./e2e-departure";
 
 const NEW_THREAD_PAGE = "/threads/private/new";
+const CHAT_FIXTURE =
+  "e2e-vibe-agent-ai-stream-stream-sends-a-message-from-the-com";
+const INCOGNITO_FIXTURE =
+  "e2e-agent-guest-chat-default-variant-free-allowance-shown-answer-streams-cost-deducted";
 /** Same model and prompt as the recorded stream.e2e.test.ts turn. */
 const CHEAP_MODEL = ChatModelId.QWEN_3_8_FLASH;
 const PROMPT =
@@ -44,9 +50,7 @@ const AWAY_MS = 8_000;
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
 
-async function pickModel(
-  user: Awaited<ReturnType<typeof createE2ECreditUser>>["user"],
-): Promise<void> {
+async function pickModel(user: JwtPrivatePayloadType): Promise<void> {
   const result = await ChatSettingsRepository.upsertSettings(
     { selectedModel: CHEAP_MODEL },
     user,
@@ -127,18 +131,17 @@ export async function routeKillableSocket(
   };
 }
 
-async function openComposer({
-  page,
-  goto,
-  context,
-}: Pick<E2EFixtures, "page" | "goto" | "context">): Promise<Locator> {
+async function openComposer(
+  { page, goto, context }: Pick<E2EFixtures, "page" | "goto" | "context">,
+  path = NEW_THREAD_PAGE,
+): Promise<Locator> {
   await context.addInitScript((key: string) => {
     // oxlint-disable-next-line restricted/no-browser-globals -- init script runs inside the browser page, not app code
     localStorage.setItem(key, "true");
   }, STORAGE_KEYS.SELECTOR_ONBOARDING_SHOWN);
   const composer = page.locator('[data-hydrated] textarea[name="prompt"]');
   for (let attempt = 0; ; attempt++) {
-    await goto(NEW_THREAD_PAGE);
+    await goto(path);
     const hydrated = await composer
       .waitFor({ state: "visible", timeout: 30_000 })
       .then(() => true)
@@ -162,10 +165,16 @@ async function answerBubbles(page: Page): Promise<number> {
 
 async function answerFinishedOnServer(threadId: string): Promise<boolean> {
   const [thread] = await db
-    .select({ streamingState: chatThreads.streamingState })
+    .select({
+      streamingState: chatThreads.streamingState,
+      runId: chatThreads.streamingRunId,
+    })
     .from(chatThreads)
     .where(eq(chatThreads.id, threadId));
-  if (thread?.streamingState !== ThreadStreamingState.IDLE) {
+  if (
+    thread?.streamingState !== ThreadStreamingState.IDLE ||
+    thread.runId !== null
+  ) {
     return false;
   }
   const rows = await db
@@ -177,7 +186,7 @@ async function answerFinishedOnServer(threadId: string): Promise<boolean> {
         eq(chatMessages.role, ChatMessageRole.ASSISTANT),
       ),
     );
-  return rows.some((row) => /\bpong\b/i.test(row.content ?? ""));
+  return rows.filter((row) => /\bpong\b/i.test(row.content ?? "")).length === 1;
 }
 
 /**
@@ -189,18 +198,17 @@ async function answerFinishedOnServer(threadId: string): Promise<boolean> {
 export type ConnectionLoss = "silent-socket" | "offline";
 
 export async function backgroundMidAnswerAndReturn(
-  { page, goto, context, loginAs, cleanup }: E2EFixtures,
+  fixture: E2EFixtures,
   loss: ConnectionLoss,
 ): Promise<void> {
-  const buyer = await createE2ECreditUser(`chat-resume-${loss}`, 100);
-  cleanup(buyer.remove);
+  const { page, context } = fixture;
+  const buyer = await replayAfterDeparture(fixture, CHAT_FIXTURE);
   await pickModel(buyer.user);
-  await loginAs(buyer.user);
 
   const cdp = await context.newCDPSession(page);
   await emulatePhone(cdp);
   const socket = await routeKillableSocket(page);
-  const composer = await openComposer({ page, goto, context });
+  const composer = await openComposer(fixture);
   await until("socket open", async () => socket.opened() > 0);
 
   await composer.fill(PROMPT);
@@ -268,4 +276,141 @@ export async function backgroundMidAnswerAndReturn(
     shownAfterMs,
     socketsOpened: socket.opened(),
   });
+}
+
+export async function leaveChatAfterSend(
+  fixture: E2EFixtures,
+  departure: "close" | "navigate" | "incognito-close" | "incognito-replay-gap",
+): Promise<void> {
+  const { page, context } = fixture;
+  const incognito =
+    departure === "incognito-close" || departure === "incognito-replay-gap";
+  const account = await replayAfterDeparture(
+    fixture,
+    incognito ? INCOGNITO_FIXTURE : CHAT_FIXTURE,
+  );
+  await pickModel(account.user);
+  const replayGap = Promise.withResolvers<void>();
+  let loseEvents = false;
+  if (departure === "incognito-replay-gap") {
+    await page.routeWebSocket(/\/ws(\?|$)/, (socket) => {
+      const server = socket.connectToServer();
+      server.onMessage((data) => {
+        const frame = typeof data === "string" ? parseWsFrame(data) : null;
+        if (!loseEvents || !frame) {
+          socket.send(data);
+          return;
+        }
+        const events = "events" in frame ? frame.events : [frame];
+        const delivered = events.filter((event) => {
+          const incognitoMessages =
+            event.channel.startsWith("user/") &&
+            event.channel.includes("messages-GET") &&
+            event.channel.includes('"rootFolderId":"incognito"');
+          if (!incognitoMessages) {
+            return true;
+          }
+          if (event.data.eventName === "stream-finished") {
+            socket.send(
+              JSON.stringify({
+                type: "subscribed",
+                channel: event.channel,
+                cursor: event.seq,
+                complete: false,
+              }),
+            );
+            replayGap.resolve();
+          }
+          return false;
+        });
+        if (delivered.length > 0) {
+          socket.send(JSON.stringify({ type: "batch", events: delivered }));
+        }
+      });
+    });
+  }
+  const composer = await openComposer(
+    fixture,
+    incognito ? "/threads/incognito/new" : NEW_THREAD_PAGE,
+  );
+  const response = page.waitForResponse(
+    (matched) => STREAM_API.test(new URL(matched.url()).pathname),
+    { timeout: 60_000 },
+  );
+  await composer.fill(PROMPT);
+  await page.getByTitle(t("actions.sendMessage"), { exact: true }).click();
+  const admitted = await response;
+  expect(admitted.ok()).toBe(true);
+  const { threadId } = z
+    .object({ threadId: z.uuid() })
+    .parse(admitted.request().postDataJSON());
+  await page.waitForURL((url) => url.pathname.endsWith(`/${threadId}`));
+  const url = page.url();
+  expect(await answerBubbles(page)).toBe(0);
+  if (departure === "incognito-replay-gap") {
+    const stop = page.getByTitle(t("actions.stopGeneration"), { exact: true });
+    await stop.waitFor({ state: "visible" });
+    loseEvents = true;
+    await replayGap.promise;
+    await stop.waitFor({ state: "detached" });
+    expect(await answerBubbles(page)).toBe(0);
+    expect(
+      await page.getByText(PROMPT, { exact: true }).first().isVisible(),
+    ).toBe(true);
+    expect(await composer.isEnabled()).toBe(true);
+    return;
+  }
+  if (!incognito) {
+    const [active] = await db
+      .select({ runId: chatThreads.streamingRunId })
+      .from(chatThreads)
+      .where(eq(chatThreads.id, threadId));
+    expect(active?.runId).toBeTruthy();
+  }
+
+  if (departure === "navigate") {
+    await page.goto(new URL(`/${defaultLocale}${NEW_THREAD_PAGE}`, url).href);
+  } else {
+    await page.close();
+  }
+  if (!incognito) {
+    await until(
+      "departed chat finishes with one persisted answer",
+      () => answerFinishedOnServer(threadId),
+      60_000,
+    );
+    const prompts = await db
+      .select({ id: chatMessages.id })
+      .from(chatMessages)
+      .where(
+        and(
+          eq(chatMessages.threadId, threadId),
+          eq(chatMessages.role, ChatMessageRole.USER),
+        ),
+      );
+    expect(prompts).toHaveLength(1);
+  }
+
+  const returned = departure === "navigate" ? page : await context.newPage();
+  if (departure === "navigate") {
+    await page.goBack();
+  } else {
+    await returned.goto(url);
+  }
+  await returned.getByText(PROMPT, { exact: true }).first().waitFor();
+  const stop = returned.getByTitle(t("actions.stopGeneration"), {
+    exact: true,
+  });
+  await stop.waitFor({ state: "detached" });
+  if (incognito) {
+    expect(await answerBubbles(returned)).toBe(0);
+    const persisted = await db
+      .select({ id: chatThreads.id })
+      .from(chatThreads)
+      .where(eq(chatThreads.id, threadId));
+    expect(persisted).toEqual([]);
+  } else {
+    await returned.getByText("pong", { exact: true }).first().waitFor();
+    expect(await answerBubbles(returned)).toBe(1);
+  }
 }

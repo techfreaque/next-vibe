@@ -39,7 +39,7 @@ import { getStorageAdapter } from "../chat/storage/index";
 import { getEnvAvailability } from "../env-availability";
 import {
   MediaStudioRepository,
-  type ProviderJobIdRecorder,
+  type StudioRunCallbacks,
 } from "../media-studio/repository";
 import { toStudioSettings } from "../media-studio/settings";
 import { calculateTtsCreditCost } from "../models/models";
@@ -137,7 +137,7 @@ export class TextToSpeechRepository {
       user,
       locale,
       logger,
-      generate: ({ recordProviderJobId }) =>
+      generate: (callbacks) =>
         TextToSpeechRepository.convertTextToSpeech(
           data,
           user,
@@ -146,7 +146,7 @@ export class TextToSpeechRepository {
           t,
           toolExecutionContext,
           {},
-          recordProviderJobId,
+          callbacks,
         ),
     });
   }
@@ -161,7 +161,7 @@ export class TextToSpeechRepository {
     toolExecutionContext: ToolExecutionContext,
     /** Audio format + speed (the /v1/audio/speech API); default mp3, 1x. */
     output: TtsOutputOptions = {},
-    onProviderJobId?: ProviderJobIdRecorder,
+    callbacks: StudioRunCallbacks = {},
   ): Promise<
     ResponseType<TextToSpeechPostResponseOutput & { voiceId: TtsModelId }>
   > {
@@ -193,7 +193,7 @@ export class TextToSpeechRepository {
           t,
           toolExecutionContext,
           output,
-          onProviderJobId,
+          callbacks,
         );
       }
       const inConversation =
@@ -492,6 +492,7 @@ export class TextToSpeechRepository {
     const attempts: MediaProviderAttempt[] = [];
     let storeMs = 0;
     try {
+      await callbacks.progress?.("running");
       const generated = await TtsSynthesis.run({
         text: data.text,
         language,
@@ -537,7 +538,7 @@ export class TextToSpeechRepository {
       } = generated.data;
       let { audioUrl } = generated.data;
       if (providerJobId) {
-        onProviderJobId?.(providerJobId);
+        callbacks.recordProviderJobId?.(providerJobId);
       }
 
       // Upload to storage so message history only ever carries a URL — a data
@@ -546,6 +547,7 @@ export class TextToSpeechRepository {
         toolExecutionContext.threadId ??
         (data.saveToStudio ? crypto.randomUUID() : undefined);
       if (scThreadId) {
+        await callbacks.progress?.("saving");
         const storeStartedAt = performance.now();
         audioUrl = await TextToSpeechRepository.storeAudio(
           audioUrl,
@@ -710,7 +712,7 @@ export class TextToSpeechRepository {
     t: TextToSpeechT,
     toolExecutionContext: ToolExecutionContext,
     output: TtsOutputOptions,
-    onProviderJobId: ProviderJobIdRecorder | undefined,
+    callbacks: StudioRunCallbacks,
   ): Promise<
     ResponseType<TextToSpeechPostResponseOutput & { voiceId: TtsModelId }>
   > {
@@ -763,6 +765,7 @@ export class TextToSpeechRepository {
     }
 
     const attempts: MediaProviderAttempt[] = [];
+    await callbacks.progress?.("running");
     const generated = await TtsSynthesis.runClone({
       text: data.text,
       voice,
@@ -786,11 +789,14 @@ export class TextToSpeechRepository {
     }
     const { route, providerJobId } = generated.data;
     if (providerJobId) {
-      onProviderJobId?.(providerJobId);
+      callbacks.recordProviderJobId?.(providerJobId);
     }
     const scThreadId =
       toolExecutionContext.threadId ??
       (data.saveToStudio ? crypto.randomUUID() : undefined);
+    if (scThreadId) {
+      await callbacks.progress?.("saving");
+    }
     const storeStartedAt = performance.now();
     const audioUrl = scThreadId
       ? await TextToSpeechRepository.storeAudio(

@@ -147,6 +147,27 @@ vibe user_public_login_POST --email="you@example.com" --password="yourpassword"
 
 ---
 
+## Returning to chat and Media Studio
+
+After the server accepts a chat turn, closing its tab or losing the connection
+leaves the turn running. A private thread reads its persisted messages on return
+and reconciles them with live events. The Stop button sends an explicit
+cancellation. Media Studio records jobs and results for the requesting account
+or guest. Gallery reads refresh on mount, focus and reconnect, and open galleries
+refresh when Studio records a job or its result.
+
+Incognito stores messages in the current browser profile. Navigation within a
+live chat app can keep its subscription running, and a reconnect can recover
+events retained for replay. If the tab closes or the replay has a gap, returning
+recovers the messages already saved in that browser and clears interrupted
+streaming state. A reply that never reached browser storage cannot be recovered
+from the server.
+
+The departure E2E suites use a separate Chromium session. Run them with
+`VIBE_FIXTURE_REPLAY_ONLY=e2e` on the dev server to block live provider calls
+and with provider availability matching the recorded routes. The Studio speech
+fixture uses OpenAI Nova through Eden AI.
+
 ## Tool Discovery
 
 The platform exposes 180+ AI-callable tools. The `tool-help` endpoint (alias for `system_unified-interface_ai_tools_GET`) lets both humans and AI discover them efficiently.

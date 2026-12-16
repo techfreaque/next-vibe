@@ -82,7 +82,9 @@ export function isFixtureReplayOnly(threadId: string | undefined): boolean {
   }
   const mode = process.env["VIBE_FIXTURE_REPLAY_ONLY"];
   return (
-    mode === "1" || (mode === "e2e" && threadId?.startsWith("e2e:") === true)
+    threadId?.startsWith("e2e:departure-replay:") === true ||
+    mode === "1" ||
+    (mode === "e2e" && threadId?.startsWith("e2e:") === true)
   );
 }
 
@@ -1012,8 +1014,13 @@ async function engineFetch(
       // SSE responses use sseEventsToTickingStream (pull-based, one event per
       // macrotask tick) - see replayFromCache. Non-SSE responses still need one
       // yield so the caller's await-fetch itself is truly async.
+      // Departure tests need time to disconnect after the server admits the
+      // run. Hold the first provider response, not every poll or download.
+      const departureReplay =
+        threadId?.startsWith("e2e:departure-replay:") &&
+        stem.startsWith("0001-");
       await new Promise<void>((resolve) => {
-        setTimeout(resolve, 0);
+        setTimeout(resolve, departureReplay ? 4_000 : 0);
       });
       return replayFromCache(cached);
     }

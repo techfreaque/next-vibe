@@ -153,6 +153,73 @@ it("reads a stored message stuck on uploading as not uploading", async () => {
   expect(row?.metadata?.attachments).toEqual([]);
 });
 
+it("restores finished incognito messages without an interrupted assistant leaf", async () => {
+  const { getMessagesForThread, saveMessage } = storage;
+  await saveMessage(message("prompt"), logger);
+  await saveMessage(
+    {
+      ...message("completed", "prompt"),
+      role: ChatMessageRole.ASSISTANT,
+      isAI: true,
+      metadata: { isStreaming: false },
+    },
+    logger,
+  );
+  await saveMessage(
+    {
+      ...message("interrupted", "completed"),
+      role: ChatMessageRole.ASSISTANT,
+      isAI: true,
+      content: "partial reply",
+      metadata: { isStreaming: true },
+    },
+    logger,
+  );
+  await saveMessage(
+    {
+      ...message("empty", "completed"),
+      role: ChatMessageRole.ASSISTANT,
+      isAI: true,
+      content: "",
+    },
+    logger,
+  );
+  await saveMessage(
+    {
+      ...message("pending-tool", "completed"),
+      role: ChatMessageRole.TOOL,
+      metadata: {
+        toolCall: {
+          toolCallId: "tool-1",
+          toolName: "tool",
+          args: {},
+          status: "pending",
+        },
+      },
+    },
+    logger,
+  );
+  await saveMessage(
+    {
+      ...message("approval", "completed"),
+      role: ChatMessageRole.TOOL,
+      metadata: {
+        toolCall: {
+          toolCallId: "tool-2",
+          toolName: "tool",
+          args: {},
+          status: "pending",
+          waitingForConfirmation: true,
+        },
+      },
+    },
+    logger,
+  );
+  expect(
+    (await getMessagesForThread("thread", logger)).map((row) => row.id),
+  ).toEqual(["prompt", "completed", "approval"]);
+});
+
 it("drops the inline bytes of the oldest attachments first when the blob outgrows the budget", async () => {
   const attachment = (id: string, size: number) => ({
     id,

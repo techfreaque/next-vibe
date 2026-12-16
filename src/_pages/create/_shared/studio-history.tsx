@@ -54,7 +54,8 @@ export function StudioHistory({
         read: {
           initialState: { kind, paginationInfo: { page: 1, limit: pageSize } },
           initialData,
-          queryOptions: { refetchOnWindowFocus: true },
+          // A job can finish in another tab or after this page unmounts.
+          queryOptions: { staleTime: 0, refetchOnWindowFocus: true },
         },
       }}
     />

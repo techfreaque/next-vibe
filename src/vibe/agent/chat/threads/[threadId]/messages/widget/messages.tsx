@@ -70,6 +70,7 @@ import { loadMessageAttachments } from "../hooks/load-message-attachments";
 import { patchMessage, upsertMessage } from "../hooks/update-messages";
 import { useBranchManagement } from "../hooks/use-branch-management";
 import { useCollapseState } from "../hooks/use-collapse-state";
+import { useIncognitoReplayRecovery } from "../hooks/use-incognito-replay-recovery";
 import { useMessageEditorStore } from "../hooks/use-message-editor-store";
 import { useMessageOperations } from "../hooks/use-operations";
 import { scopedTranslation } from "../i18n";
@@ -166,6 +167,15 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
   );
   const currentSubFolderId = useChatNavigationStore(
     (s) => s.currentSubFolderId,
+  );
+  useIncognitoReplayRecovery(
+    currentRootFolderId === DefaultFolderId.INCOGNITO &&
+      activeThreadId !== NEW_MESSAGE_ID
+      ? activeThreadId
+      : null,
+    user?.isPublic ? user.leadId : user?.id,
+    logger,
+    locale,
   );
 
   // Read messages from widget context - data flows from EndpointsPage which owns the

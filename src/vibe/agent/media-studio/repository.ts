@@ -11,11 +11,13 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
 import type { CreateKind } from "@/_pages/create/_shared/create-kinds";
 import { scopedTranslation } from "@/_pages/create/i18n";
 
 import { studioGenerations } from "./db";
+import historyDefinitions from "./history/definition";
 import type { StudioSettings } from "./settings";
 
 export type StudioProgress = (status: "running" | "saving") => Promise<void>;
@@ -82,13 +84,26 @@ export class MediaStudioRepository {
       });
       created = true;
     };
+    const notifyHistory = (): void => {
+      for (const historyKind of [kind, undefined]) {
+        createEndpointEmitter(historyDefinitions.GET, logger, user, {
+          requestData: { kind: historyKind },
+        })("generation-changed");
+      }
+    };
     const progress: StudioProgress = async (status) => {
-      await save({ status }).catch((error: Error) => {
+      const firstProgress = !created;
+      try {
+        await save({ status });
+        if (firstProgress) {
+          notifyHistory();
+        }
+      } catch (error) {
         logger.warn("Could not update Studio progress", {
           id,
-          error: error.message,
+          error: parseError(error).message,
         });
-      });
+      }
     };
     const recordProviderJobId: ProviderJobIdRecorder = (providerJobId) => {
       const trimmed = providerJobId.trim();
@@ -128,6 +143,7 @@ export class MediaStudioRepository {
         await db
           .delete(studioGenerations)
           .where(eq(studioGenerations.id, id))
+          .then(notifyHistory)
           .catch((error: Error) => {
             logger.warn("Could not drop refused Studio generation", {
               id,
@@ -159,12 +175,14 @@ export class MediaStudioRepository {
               ? { providerJobId: recordedProviderJobId }
               : {}),
           },
-    ).catch((error: Error) => {
-      logger.error("Could not save Studio result", {
-        id,
-        error: parseError(error).message,
+    )
+      .then(notifyHistory)
+      .catch((error: Error) => {
+        logger.error("Could not save Studio result", {
+          id,
+          error: parseError(error).message,
+        });
       });
-    });
     return result;
   }
 }
