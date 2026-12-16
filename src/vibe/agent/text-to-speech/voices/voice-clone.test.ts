@@ -13,11 +13,11 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { and, eq, gte, inArray, or } from "drizzle-orm";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { ErrorResponseTypes, fail, success } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { userLeadLinks } from "next-vibe/identity/lead/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -37,6 +37,9 @@ import { getStorageAdapter } from "../../chat/storage/index";
 import { parseStorageFileRef } from "../../chat/storage/storage-url";
 import { agentEnv } from "../../env";
 import { toolNeedsVoiceConsent } from "../../chat/threads/[threadId]/messages/widget/tool-consent";
+import { DEFAULT_STT_MODEL_ID } from "../../speech-to-text/constants";
+import { scopedTranslation as sttScopedTranslation } from "../../speech-to-text/i18n";
+import { SpeechToTextRepository } from "../../speech-to-text/repository";
 import { scopedTranslation as ttsScopedTranslation } from "../i18n";
 import { TtsModelId } from "../models";
 import { TextToSpeechRepository } from "../repository";
@@ -58,6 +61,25 @@ const SENTENCE = "This is my cloned voice reading a short test sentence.";
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
 const ttsT = ttsScopedTranslation.scopedT(defaultLocale).t;
+
+const SAMPLE_TRANSCRIPT = "This is a test voice sample.";
+
+function stubTranscription() {
+  return spyOn(SpeechToTextRepository, "transcribeAudio").mockResolvedValue(
+    success({
+      creditCost: 0.1,
+      response: { success: true, text: `  ${SAMPLE_TRANSCRIPT}  `, provider: "test" },
+    }),
+  );
+}
+
+let transcription: ReturnType<typeof stubTranscription>;
+beforeEach(() => {
+  transcription = stubTranscription();
+});
+afterEach(() => {
+  transcription.mockRestore();
+});
 
 function clipFile(): File {
   return new File([readFileSync(CLIP)], "my-voice.mp3", {
@@ -201,6 +223,7 @@ describe("My voices: voice cloning (recorded)", () => {
     const listed = await VoicesRepository.list(owner.user, logger, t);
     expect(listed.success && listed.data.voices.length).toBe(0);
     expect(listed.success && listed.data.consent.accepted).toBe(false);
+    expect(transcription).not.toHaveBeenCalled();
   });
 
   it("stores the consent with version, IP and lead, then the clip", async () => {
@@ -213,6 +236,7 @@ describe("My voices: voice cloning (recorded)", () => {
         fileUpload: { files: [clipFile()] },
         sampleSeconds: 5.9,
         consent: true,
+        transcript: "Legacy caller text",
       },
       owner.user,
       defaultLocale,
@@ -244,6 +268,50 @@ describe("My voices: voice cloning (recorded)", () => {
     expect(listed.data.consent.accepted).toBe(true);
     expect(listed.data.voices.map((voice) => voice.id)).toEqual([savedId]);
     expect(listed.data.voices[0]?.sampleUrl).toContain(`/${savedId}/`);
+    expect(listed.data.voices[0]?.transcript).toBe(SAMPLE_TRANSCRIPT);
+    expect(transcription).toHaveBeenCalledTimes(1);
+    expect(transcription.mock.calls[0]?.[0][0]?.type).toBe("audio/mpeg");
+    expect(transcription.mock.calls[0]?.[1]).toEqual(owner.user);
+    expect(transcription.mock.calls[0]?.[4]).toBe(DEFAULT_STT_MODEL_ID);
+  });
+
+  it("saves the voice and logs evidence when speech-to-text fails", async () => {
+    if (!owner) {
+      expect.unreachable("owner not created");
+    }
+    const sttT = sttScopedTranslation.scopedT(defaultLocale).t;
+    const failure = fail({
+      message: sttT("post.errors.noSttProviderConfigured"),
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    });
+    transcription.mockResolvedValueOnce(failure);
+    const errorLog = spyOn(logger, "error").mockImplementation(() => undefined);
+    try {
+      const saved = await VoicesRepository.upload(
+        { name: "No transcript", fileUpload: { files: [clipFile()] } },
+        owner.user,
+        defaultLocale,
+        undefined,
+        logger,
+        t,
+      );
+      if (!saved.success || !saved.data.id) {
+        expect.unreachable("voice creation failed after STT failure");
+      }
+      const id = saved.data.id;
+      try {
+        const [row] = await db.select().from(customVoices).where(eq(customVoices.id, id));
+        expect(row?.transcript).toBeNull();
+        expect(errorLog).toHaveBeenCalledWith(
+          "Voice sample transcription failed",
+          expect.objectContaining({ voiceId: id, errorType: failure.errorType, error: failure.message }),
+        );
+      } finally {
+        await VoicesRepository.delete({ id }, owner.user, logger, t);
+      }
+    } finally {
+      errorLog.mockRestore();
+    }
   });
 
   it("speaks in the cloned voice and bills the clone rate", async () => {
@@ -588,6 +656,7 @@ describe("My voices: clone from chat attachment + human-only consent", () => {
     createdVoiceIds.push(aiCloned.data.customVoiceId);
     expect(aiCloned.data.consentRequired).toBe(false);
     expect(aiCloned.data.sampleSecondsMeasured).toBeGreaterThanOrEqual(5);
+    expect(transcription).toHaveBeenCalledTimes(2);
 
     // Voice appears in the voice list.
     const listed = await VoicesRepository.list(owner.user, logger, t);

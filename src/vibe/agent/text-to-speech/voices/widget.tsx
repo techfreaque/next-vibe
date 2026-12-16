@@ -1,5 +1,6 @@
 "use client";
 
+import { platform as runtimePlatform } from "next-vibe/core/env-client";
 import { Alert, AlertDescription } from "next-vibe/ui/components/alert";
 import {
   AlertDialog,
@@ -12,6 +13,7 @@ import {
   AlertDialogTitle,
 } from "next-vibe/ui/components/alert-dialog";
 import { Audio as AudioPlayer } from "next-vibe/ui/components/audio";
+import { AudioWaveform } from "next-vibe/ui/components/audio-waveform";
 import { Button, buttonVariants } from "next-vibe/ui/components/button";
 import { Checkbox } from "next-vibe/ui/components/checkbox";
 import { Div } from "next-vibe/ui/components/div";
@@ -40,6 +42,7 @@ import {
   useWidgetContext,
   useWidgetDisabled,
   useWidgetForm,
+  useWidgetIsSubmitting,
   useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
@@ -52,10 +55,9 @@ import {
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
-import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useId, useState } from "react";
+import { type JSX, useEffect, useId, useRef, useState } from "react";
 
 import { formatCreditAmount } from "@/products/credit-money";
 
@@ -74,6 +76,10 @@ import type { CustomVoiceItem } from "./definition";
 import voicesEndpoints from "./definition";
 import { useMyVoices } from "./hooks";
 import { scopedTranslation } from "./i18n";
+import {
+  useSampleRecording,
+  VOICE_RECORDING_MAX_SECONDS,
+} from "./use-sample-recording";
 
 /** Reads a clip's length in the browser (no upload needed). */
 function measureClip(
@@ -161,6 +167,14 @@ function VoiceRow({
         preload="none"
         className="h-9 w-full min-w-0"
       />
+      {voice.transcript && (
+        <Div className="flex flex-col gap-1">
+          <Span className="text-xs font-medium">{t("widget.transcript")}</Span>
+          <P className="m-0 whitespace-pre-wrap text-sm text-muted-foreground">
+            {voice.transcript}
+          </P>
+        </Div>
+      )}
       <Div className="flex flex-wrap gap-2">
         {!voice.blocked && (
           <Button
@@ -449,13 +463,11 @@ export function MyVoicesWidget(): JSX.Element {
 export function VoiceCloneConsentCard({
   voiceName,
   fileUrl,
-  transcript,
   sampleSeconds,
   onCloned,
 }: {
   voiceName: string;
   fileUrl: string;
-  transcript?: string | null;
   sampleSeconds?: number;
   onCloned?: (result: { id: string; voiceName: string }) => void;
 }): JSX.Element {
@@ -515,7 +527,6 @@ export function VoiceCloneConsentCard({
         requestData: {
           name: voiceName,
           fileUrl,
-          transcript: transcript ?? undefined,
           consent: true,
         },
       });
@@ -589,7 +600,7 @@ export function VoiceCloneConsentCard({
   );
 }
 
-/** POST: name, clip (length measured here), optional transcript, consent once. */
+/** POST: name, reference clip and first-time consent. */
 export function VoiceUploadWidget({
   field,
 }: {
@@ -608,8 +619,28 @@ export function VoiceUploadWidget({
   const consentId = useId();
   const [measuring, setMeasuring] = useState(false);
   const [clipError, setClipError] = useState<string | null>(null);
+  const [filePickerKey, setFilePickerKey] = useState(0);
+  const measurement = useRef(0);
   const seconds = form?.watch("sampleSeconds");
   const consent = form?.watch("consent") === true;
+  const isSubmitting = useWidgetIsSubmitting();
+  const recording = useSampleRecording(user, locale, logger);
+  const canRecord =
+    runtimePlatform.isBrowser &&
+    typeof MediaRecorder !== "undefined" &&
+    typeof AudioContext !== "undefined";
+  const { sample } = recording;
+  const recordingBusy = recording.recording || recording.pending;
+
+  useEffect(() => {
+    if (sample && sample.seconds >= VOICE_SAMPLE_MIN_SECONDS) {
+      form?.setValue("fileUpload.files", [sample.file], {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+      form?.setValue("sampleSeconds", sample.seconds, { shouldDirty: true });
+    }
+  }, [form, sample]);
 
   if (responseOnly || !form || disabled) {
     if (value?.consentRequired) {
@@ -618,7 +649,6 @@ export function VoiceUploadWidget({
           <VoiceCloneConsentCard
             voiceName={value.pendingName}
             fileUrl={value.pendingFileUrl}
-            transcript={value.pendingTranscript}
             sampleSeconds={value.sampleSecondsMeasured}
           />
         );
@@ -661,22 +691,34 @@ export function VoiceUploadWidget({
     return <Div />;
   }
 
-  const onFile = (picked: File | undefined): void => {
+  const setFile = (file?: File): number => {
+    const current = ++measurement.current;
     setClipError(null);
-    form?.setValue("fileUpload.files", picked ? [picked] : [], {
+    setMeasuring(false);
+    form.setValue("sampleSeconds", undefined);
+    form.setValue("fileUpload.files", file ? [file] : [], {
       shouldDirty: true,
       shouldValidate: true,
     });
+    return current;
+  };
+
+  const onFile = (picked: File | undefined): void => {
+    recording.discard();
+    const current = setFile(picked);
     if (!picked) {
       return;
     }
-    if (!form?.getValues("name")) {
-      form?.setValue("name", picked.name.replace(/\.[^.]+$/, "").slice(0, 60), {
+    if (!form.getValues("name")) {
+      form.setValue("name", picked.name.replace(/\.[^.]+$/, "").slice(0, 60), {
         shouldDirty: true,
       });
     }
     setMeasuring(true);
     measureClip(picked, (measured) => {
+      if (current !== measurement.current) {
+        return;
+      }
       setMeasuring(false);
       if (measured === null) {
         setClipError(t("widget.durationUnknown"));
@@ -690,13 +732,33 @@ export function VoiceUploadWidget({
         setClipError(
           t("errors.tooLong", { seconds: VOICE_SAMPLE_MAX_SECONDS }),
         );
+      } else {
+        form.setValue("sampleSeconds", measured, {
+          shouldDirty: true,
+          shouldValidate: true,
+        });
+        return;
       }
-      form?.setValue("sampleSeconds", measured, {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
+      form.setValue("fileUpload.files", [], { shouldDirty: true });
     });
   };
+
+  const beginRecording = (): void => {
+    setFile();
+    setFilePickerKey((key) => key + 1);
+    void recording.start();
+  };
+
+  const discardRecording = (): void => {
+    setFile();
+    recording.discard();
+  };
+
+  const clipIssue =
+    recording.error ??
+    (sample && sample.seconds < VOICE_SAMPLE_MIN_SECONDS
+      ? t("errors.tooShort", { seconds: VOICE_SAMPLE_MIN_SECONDS })
+      : clipError);
 
   const needsConsent = consentAccepted === false;
 
@@ -705,36 +767,108 @@ export function VoiceUploadWidget({
       <TextFieldWidget fieldName="name" field={field.children.name} />
       <Div className="flex flex-col gap-2">
         <Label htmlFor={fileId}>{t("upload.fields.files.label")}</Label>
-        <Input
-          id={fileId}
-          type="file"
-          accept={VOICE_SAMPLE_ACCEPT}
-          className="h-auto min-h-16 rounded-xl border-dashed bg-muted/30 px-3 py-4 file:mr-3 file:rounded-md file:bg-secondary file:px-2 file:py-1"
-          onChange={(event) => onFile(event.target.files?.[0])}
-        />
+        <Div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed bg-muted/30 p-3">
+          <Input
+            key={filePickerKey}
+            id={fileId}
+            type="file"
+            accept={VOICE_SAMPLE_ACCEPT}
+            disabled={recordingBusy || isSubmitting}
+            className="min-w-0 flex-1 border-0 bg-transparent px-0 shadow-none file:mr-2 file:rounded-md file:bg-secondary file:px-2 file:py-1"
+            onChange={(event) => onFile(event.target.files?.[0])}
+          />
+          {canRecord && !recordingBusy && (
+            <Button
+              type="button"
+              variant="outline"
+              className="gap-1.5"
+              disabled={isSubmitting}
+              onClick={beginRecording}
+            >
+              <Mic className="h-4 w-4" aria-hidden />
+              {t(sample ? "recording.again" : "recording.start")}
+            </Button>
+          )}
+        </Div>
         <Span className="text-xs text-muted-foreground">
           {t("upload.fields.files.description")}
         </Span>
+        {recording.pending && !recording.recording && (
+          <Span aria-live="polite" className="text-xs text-muted-foreground">
+            {t("recording.preparing")}
+          </Span>
+        )}
+        {recording.recording && (
+          <Div className="flex flex-col gap-2 rounded-xl border p-3">
+            <Div className="flex items-center justify-between gap-2">
+              <Span className="text-sm font-medium">
+                {t("recording.active")}
+              </Span>
+              <Span className="text-sm tabular-nums">
+                {t("recording.elapsed", {
+                  seconds: recording.elapsed,
+                  max: VOICE_RECORDING_MAX_SECONDS,
+                })}
+              </Span>
+            </Div>
+            <AudioWaveform
+              stream={recording.stream}
+              isPaused={false}
+              className="h-10 w-full"
+            />
+            <Div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                disabled={recording.pending}
+                onClick={() => void recording.stop()}
+              >
+                {t("recording.stop")}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={recording.pending}
+                onClick={discardRecording}
+              >
+                {t("recording.discard")}
+              </Button>
+            </Div>
+          </Div>
+        )}
+        {sample && (
+          <Div className="flex items-center gap-2">
+            <AudioPlayer
+              src={sample.url}
+              controls
+              preload="metadata"
+              className="h-10 min-w-0 flex-1"
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={isSubmitting}
+              onClick={discardRecording}
+            >
+              {t("recording.discard")}
+            </Button>
+          </Div>
+        )}
         {measuring && (
           <Span className="text-xs text-muted-foreground">
             {t("widget.measuring")}
           </Span>
         )}
-        {!measuring && !!seconds && clipError === null && (
+        {!measuring && !!seconds && clipIssue === null && (
           <Span className="text-xs text-muted-foreground">
             {t("widget.duration", { seconds: seconds.toLocaleString(locale) })}
           </Span>
         )}
-        {clipError && (
+        {clipIssue && (
           <Span className="text-xs text-destructive" role="alert">
-            {clipError}
+            {clipIssue}
           </Span>
         )}
       </Div>
-      <TextareaFieldWidget
-        fieldName="transcript"
-        field={{ ...field.children.transcript, rows: 3 }}
-      />
       {needsConsent && (
         <Div className="flex flex-col gap-2 rounded-xl border bg-muted/30 p-3">
           <Span className="text-sm font-semibold">{t("consent.title")}</Span>
@@ -756,14 +890,16 @@ export function VoiceUploadWidget({
         </Div>
       )}
       <FormAlertWidget field={{}} />
-      <SubmitButtonWidget<typeof voicesEndpoints.POST>
-        field={{
-          text: "widget.save",
-          loadingText: "widget.saving",
-          icon: "mic",
-          variant: "primary",
-        }}
-      />
+      {!recordingBusy && (
+        <SubmitButtonWidget<typeof voicesEndpoints.POST>
+          field={{
+            text: "widget.save",
+            loadingText: "widget.saving",
+            icon: "mic",
+            variant: "primary",
+          }}
+        />
+      )}
     </WidgetShell>
   );
 }

@@ -53,12 +53,6 @@ export const translations: typeof enTranslations = {
         label: "Cliplänge (Sekunden)",
         description: "Wird vor dem Hochladen in deinem Browser gemessen.",
       },
-      transcript: {
-        label: "Gesprochener Text (optional)",
-        description:
-          "Der genaue Wortlaut. Damit klingt der Klon näher am Original.",
-        placeholder: "Tippe ab, was im Clip gesagt wird",
-      },
       consent: {
         label: "Ich bestätige die Einwilligung zur Stimme",
         description:
@@ -237,7 +231,18 @@ export const translations: typeof enTranslations = {
       "Der Referenzclip dieser Stimme fehlt. Lade ihn noch einmal hoch.",
   },
 
+  recording: {
+    start: "Aufnehmen",
+    again: "Neu aufnehmen",
+    active: "Aufnahme läuft",
+    elapsed: "{{seconds}} / {{max}} s",
+    stop: "Stoppen",
+    discard: "Verwerfen",
+    preparing: "Aufnahme wird vorbereitet…",
+    failed: "Die Aufnahme konnte nicht vorbereitet werden. Versuch es erneut.",
+  },
   widget: {
+    transcript: "Transkript",
     loading: "Deine Stimmen werden geladen",
     loadFailed: "Deine Stimmen konnten nicht geladen werden.",
     retry: "Erneut versuchen",

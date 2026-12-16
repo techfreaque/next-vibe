@@ -195,6 +195,8 @@ const { POST } = createEndpoint({
   // consent stays human-only (hidden from AI/MCP and refused server-side).
   allowedRoles: VOICE_ROLES,
   defaultExpanded: true,
+  timeoutMs: 0,
+  outlivesClient: true,
   fields: customWidgetObject({
     render: VoiceUploadWidget,
     usage: { request: "data", response: true } as const,
@@ -263,13 +265,11 @@ const { POST } = createEndpoint({
           .max(VOICE_SAMPLE_MAX_SECONDS)
           .optional(),
       }),
+      // Older API clients can keep sending this field. The clip is transcribed on save.
       transcript: requestField(scopedTranslation, {
+        hidden: true,
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXTAREA,
-        label: "upload.fields.transcript.label",
-        description: "upload.fields.transcript.description",
-        placeholder: "upload.fields.transcript.placeholder",
-        columns: 12,
+        fieldType: FieldDataType.TEXT,
         schema: z.string().trim().max(VOICE_TRANSCRIPT_MAX_LENGTH).optional(),
       }),
       consent: requestField(scopedTranslation, {

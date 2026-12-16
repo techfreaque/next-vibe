@@ -53,11 +53,6 @@ export const translations: typeof enTranslations = {
         label: "Duración del clip (segundos)",
         description: "Se mide en tu navegador antes de subirlo.",
       },
-      transcript: {
-        label: "Lo que se dice en el clip (opcional)",
-        description: "Las palabras exactas. Así el clon suena más fiel.",
-        placeholder: "Escribe las palabras que se oyen en el clip",
-      },
       consent: {
         label: "Confirmo el consentimiento de la voz",
         description:
@@ -231,7 +226,18 @@ export const translations: typeof enTranslations = {
     sampleMissing: "Falta el clip de referencia de esta voz. Vuelve a subirlo.",
   },
 
+  recording: {
+    start: "Grabar",
+    again: "Volver a grabar",
+    active: "Grabando",
+    elapsed: "{{seconds}} / {{max}} s",
+    stop: "Detener",
+    discard: "Descartar",
+    preparing: "Preparando la grabación…",
+    failed: "No se pudo preparar la grabación. Inténtalo de nuevo.",
+  },
   widget: {
+    transcript: "Transcripción",
     loading: "Cargando tus voces",
     loadFailed: "No se pudieron cargar tus voces.",
     retry: "Reintentar",

@@ -1028758,12 +1028758,9 @@
           "schemaType": "primitive"
         },
         "transcript": {
+          "hidden": true,
           "type": "form_field",
-          "fieldType": "textarea",
-          "label": "Cosa si dice nella clip (facoltativo)",
-          "description": "Le parole esatte. Il clone suonerà più fedele.",
-          "placeholder": "Scrivi le parole pronunciate nella clip",
-          "columns": 12,
+          "fieldType": "text",
           "schema": {
             "def": {
               "type": "optional",

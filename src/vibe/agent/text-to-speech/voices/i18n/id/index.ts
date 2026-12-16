@@ -53,12 +53,6 @@ export const translations: typeof enTranslations = {
         label: "Durasi klip (detik)",
         description: "Diukur di browser Anda sebelum diunggah.",
       },
-      transcript: {
-        label: "Isi ucapan di klip (opsional)",
-        description:
-          "Tulis kata-katanya persis. Hasil kloning jadi lebih mirip.",
-        placeholder: "Ketik kata-kata yang diucapkan di klip",
-      },
       consent: {
         label: "Saya mengonfirmasi persetujuan suara",
         description:
@@ -232,7 +226,18 @@ export const translations: typeof enTranslations = {
     sampleMissing: "Klip referensi suara ini hilang. Unggah ulang.",
   },
 
+  recording: {
+    start: "Rekam",
+    again: "Rekam ulang",
+    active: "Sedang merekam",
+    elapsed: "{{seconds}} / {{max}} dtk",
+    stop: "Hentikan",
+    discard: "Buang",
+    preparing: "Menyiapkan rekaman…",
+    failed: "Rekaman tidak dapat disiapkan. Coba lagi.",
+  },
   widget: {
+    transcript: "Transkrip",
     loading: "Memuat suara Anda",
     loadFailed: "Suara Anda gagal dimuat.",
     retry: "Coba lagi",

@@ -1028723,12 +1028723,9 @@
           "schemaType": "primitive"
         },
         "transcript": {
+          "hidden": true,
           "type": "form_field",
-          "fieldType": "textarea",
-          "label": "What is said in the clip (optional)",
-          "description": "The exact words. Makes the clone sound closer.",
-          "placeholder": "Type the words spoken in the clip",
-          "columns": 12,
+          "fieldType": "text",
           "schema": {
             "def": {
               "type": "optional",

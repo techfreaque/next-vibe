@@ -53,11 +53,6 @@ export const translations: typeof enTranslations = {
         label: "Dĺžka nahrávky (sekundy)",
         description: "Zmeraná v tvojom prehliadači pred nahratím.",
       },
-      transcript: {
-        label: "Čo v nahrávke zaznie (nepovinné)",
-        description: "Presné slová. Klon potom znie vernejšie.",
-        placeholder: "Napíš slová, ktoré v nahrávke zaznejú",
-      },
       consent: {
         label: "Potvrdzujem súhlas s použitím hlasu",
         description:
@@ -231,7 +226,18 @@ export const translations: typeof enTranslations = {
     sampleMissing: "Referenčná nahrávka tohto hlasu chýba. Nahraj ju znova.",
   },
 
+  recording: {
+    start: "Nahrať",
+    again: "Nahrať znova",
+    active: "Prebieha nahrávanie",
+    elapsed: "{{seconds}} / {{max}} s",
+    stop: "Zastaviť",
+    discard: "Zahodiť",
+    preparing: "Nahrávka sa pripravuje…",
+    failed: "Nahrávku sa nepodarilo pripraviť. Skús to znova.",
+  },
   widget: {
+    transcript: "Prepis",
     loading: "Načítavam tvoje hlasy",
     loadFailed: "Tvoje hlasy sa nepodarilo načítať.",
     retry: "Skúsiť znova",

@@ -1028717,12 +1028717,9 @@
           "schemaType": "primitive"
         },
         "transcript": {
+          "hidden": true,
           "type": "form_field",
-          "fieldType": "textarea",
-          "label": "Čo v nahrávke zaznie (nepovinné)",
-          "description": "Presné slová. Klon potom znie vernejšie.",
-          "placeholder": "Napíš slová, ktoré v nahrávke zaznejú",
-          "columns": 12,
+          "fieldType": "text",
           "schema": {
             "def": {
               "type": "optional",

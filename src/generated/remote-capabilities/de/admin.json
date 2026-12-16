@@ -1028735,12 +1028735,9 @@
           "schemaType": "primitive"
         },
         "transcript": {
+          "hidden": true,
           "type": "form_field",
-          "fieldType": "textarea",
-          "label": "Gesprochener Text (optional)",
-          "description": "Der genaue Wortlaut. Damit klingt der Klon näher am Original.",
-          "placeholder": "Tippe ab, was im Clip gesagt wird",
-          "columns": 12,
+          "fieldType": "text",
           "schema": {
             "def": {
               "type": "optional",

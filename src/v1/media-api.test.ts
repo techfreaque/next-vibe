@@ -591,6 +591,9 @@ describe("OpenAI-compatible media API", () => {
 
     it("audio/speech: a cloned voice id speaks for the key's owner only", async () => {
       const { t: voicesT } = voicesScopedTranslation.scopedT(defaultLocale);
+      const stt = vi.spyOn(SpeechToTextRepository, "transcribeAudio").mockResolvedValue(
+        success({ response: { success: true, text: "Alice voice sample", provider: "test" } }),
+      );
       const saved = await VoicesRepository.upload(
         {
           name: "Alice voice",
@@ -611,7 +614,7 @@ describe("OpenAI-compatible media API", () => {
         undefined,
         logger,
         voicesT,
-      );
+      ).finally(() => stt.mockRestore());
       expect(saved.success).toBe(true);
       const voiceId = saved.success ? (saved.data.id ?? "") : "";
       // No provider call: the cloned route answers a tiny mp3.

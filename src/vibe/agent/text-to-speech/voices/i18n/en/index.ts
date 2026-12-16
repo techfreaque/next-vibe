@@ -51,11 +51,6 @@ export const translations = {
         label: "Clip length (seconds)",
         description: "Measured in your browser before upload.",
       },
-      transcript: {
-        label: "What is said in the clip (optional)",
-        description: "The exact words. Makes the clone sound closer.",
-        placeholder: "Type the words spoken in the clip",
-      },
       consent: {
         label: "I confirm the voice consent",
         description:
@@ -229,7 +224,18 @@ export const translations = {
       "The reference clip of this voice is missing. Upload it again.",
   },
 
+  recording: {
+    start: "Record",
+    again: "Record again",
+    active: "Recording",
+    elapsed: "{{seconds}} / {{max}} s",
+    stop: "Stop",
+    discard: "Discard",
+    preparing: "Preparing recording…",
+    failed: "Could not prepare the recording. Try again.",
+  },
   widget: {
+    transcript: "Transcript",
     loading: "Loading your voices",
     loadFailed: "Your voices could not be loaded.",
     retry: "Try again",

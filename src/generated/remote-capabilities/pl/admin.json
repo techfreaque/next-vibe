@@ -1028758,12 +1028758,9 @@
           "schemaType": "primitive"
         },
         "transcript": {
+          "hidden": true,
           "type": "form_field",
-          "fieldType": "textarea",
-          "label": "Co pada w nagraniu (opcjonalnie)",
-          "description": "Dokładne słowa. Dzięki nim klon brzmi wierniej.",
-          "placeholder": "Wpisz słowa wypowiedziane w nagraniu",
-          "columns": 12,
+          "fieldType": "text",
           "schema": {
             "def": {
               "type": "optional",

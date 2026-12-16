@@ -53,11 +53,6 @@ export const translations: typeof enTranslations = {
         label: "Durée de l'extrait (secondes)",
         description: "Mesurée dans ton navigateur avant l'envoi.",
       },
-      transcript: {
-        label: "Ce qui est dit dans l'extrait (facultatif)",
-        description: "Les mots exacts. Le clone sera plus fidèle.",
-        placeholder: "Tape les mots prononcés dans l'extrait",
-      },
       consent: {
         label: "Je confirme le consentement pour cette voix",
         description:
@@ -234,7 +229,18 @@ export const translations: typeof enTranslations = {
       "L'extrait de référence de cette voix est introuvable. Envoie-le à nouveau.",
   },
 
+  recording: {
+    start: "Enregistrer",
+    again: "Réenregistrer",
+    active: "Enregistrement en cours",
+    elapsed: "{{seconds}} / {{max}} s",
+    stop: "Arrêter",
+    discard: "Supprimer la prise",
+    preparing: "Préparation de l’enregistrement…",
+    failed: "Impossible de préparer l’enregistrement. Réessaie.",
+  },
   widget: {
+    transcript: "Transcription",
     loading: "Chargement de tes voix",
     loadFailed: "Impossible de charger tes voix.",
     retry: "Réessayer",

@@ -53,11 +53,6 @@ export const translations: typeof enTranslations = {
         label: "Długość nagrania (sekundy)",
         description: "Mierzona w Twojej przeglądarce przed wysłaniem.",
       },
-      transcript: {
-        label: "Co pada w nagraniu (opcjonalnie)",
-        description: "Dokładne słowa. Dzięki nim klon brzmi wierniej.",
-        placeholder: "Wpisz słowa wypowiedziane w nagraniu",
-      },
       consent: {
         label: "Potwierdzam zgodę na użycie głosu",
         description:
@@ -232,7 +227,18 @@ export const translations: typeof enTranslations = {
       "Brakuje nagrania wzorcowego tego głosu. Wyślij je ponownie.",
   },
 
+  recording: {
+    start: "Nagraj",
+    again: "Nagraj ponownie",
+    active: "Trwa nagrywanie",
+    elapsed: "{{seconds}} / {{max}} s",
+    stop: "Zatrzymaj",
+    discard: "Odrzuć",
+    preparing: "Przygotowywanie nagrania…",
+    failed: "Nie udało się przygotować nagrania. Spróbuj ponownie.",
+  },
   widget: {
+    transcript: "Transkrypcja",
     loading: "Wczytujemy Twoje głosy",
     loadFailed: "Nie udało się wczytać Twoich głosów.",
     retry: "Spróbuj ponownie",

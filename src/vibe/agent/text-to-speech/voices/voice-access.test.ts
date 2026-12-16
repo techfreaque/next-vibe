@@ -25,6 +25,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
   fail,
+  success,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -42,6 +43,7 @@ import { getStorageAdapter } from "../../chat/storage/index";
 import { parseStorageFileRef } from "../../chat/storage/storage-url";
 import { resolveTestAdminUser } from "../../../tooling/testing/testing-suite/resolve-test-user";
 import { ModelSelectionType } from "../../skills/enum";
+import { SpeechToTextRepository } from "../../speech-to-text/repository";
 import {
   TtsModelId,
   type VoiceModelSelection,
@@ -118,6 +120,9 @@ describe("cloned voices are owner-only", () => {
     other = await createE2ECreditUser("voice-other", 50);
     guestLead = await createE2EFreeGuest("voice-guest");
     guest.leadId = guestLead.leadId;
+    const stt = spyOn(SpeechToTextRepository, "transcribeAudio").mockResolvedValue(
+      success({ response: { success: true, text: "Owner voice sample", provider: "test" } }),
+    );
     const saved = await VoicesRepository.upload(
       {
         name: "Owner voice",
@@ -134,7 +139,7 @@ describe("cloned voices are owner-only", () => {
       undefined,
       logger,
       t,
-    );
+    ).finally(() => stt.mockRestore());
     if (!saved.success || !saved.data.id) {
       throw new Error(saved.success ? "missing voice id" : saved.message);
     }

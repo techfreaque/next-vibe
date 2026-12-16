@@ -664155,12 +664155,9 @@
           "schemaType": "primitive"
         },
         "transcript": {
+          "hidden": true,
           "type": "form_field",
-          "fieldType": "textarea",
-          "label": "Lo que se dice en el clip (opcional)",
-          "description": "Las palabras exactas. Así el clon suena más fiel.",
-          "placeholder": "Escribe las palabras que se oyen en el clip",
-          "columns": 12,
+          "fieldType": "text",
           "schema": {
             "def": {
               "type": "optional",

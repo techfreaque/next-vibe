@@ -8,6 +8,7 @@ import "server-only";
 
 import { and, count, desc, eq, gte, isNull, ne } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
+import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -17,10 +18,11 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { runEndpoint } from "next-vibe/execute-tool/repository/run-endpoint";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { securityClientIp } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { Platform } from "next-vibe/platforms/platforms";
+import { isAgentPlatform, Platform } from "next-vibe/platforms/platforms";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import { getStorageAdapter } from "../../chat/storage/index";
@@ -37,7 +39,11 @@ import {
 } from "../../cortex/repository";
 import { probeMediaBytes } from "../../shared/ffmpeg";
 import { loadOwnMediaFile } from "../../shared/own-media-file";
+import { STT_AUTO_LANGUAGE } from "../../shared/speech-language";
 import { ModelSelectionType } from "../../skills/enum";
+import { DEFAULT_STT_MODEL_ID } from "../../speech-to-text/constants";
+import speechToTextEndpoints from "../../speech-to-text/definition";
+import { tools as speechToTextTools } from "../../speech-to-text/route";
 import type { VoiceModelSelection } from "../models";
 import type {
   VoiceBlockRequestOutput,
@@ -56,6 +62,7 @@ import {
   VOICE_SAMPLE_MAX_SECONDS,
   VOICE_SAMPLE_MIN_BYTES,
   VOICE_SAMPLE_MIN_SECONDS,
+  VOICE_TRANSCRIPT_MAX_LENGTH,
   VOICES_PER_USER_MAX,
   voiceSampleExtension,
 } from "./constants";
@@ -271,6 +278,7 @@ export class VoicesRepository {
     logger: EndpointLogger,
     t: VoicesT,
     platform: Platform = Platform.NEXT_API,
+    toolExecutionContext?: ToolExecutionContext,
   ): Promise<ResponseType<VoicesPostResponseOutput>> {
     if (user.isPublic) {
       return fail({
@@ -381,7 +389,6 @@ export class VoicesRepository {
             message: t("consent.aiMessage", { url: speechStudioPath }),
             pendingName: data.name,
             pendingFileUrl: sourceUrl,
-            pendingTranscript: data.transcript?.trim() || null,
             sampleSecondsMeasured: measuredSeconds,
           });
         }
@@ -450,6 +457,51 @@ export class VoicesRepository {
         });
       }
 
+      const transcription = await runEndpoint({
+        definition: speechToTextEndpoints.POST,
+        handler: speechToTextTools.POST,
+        input: {
+          fileUpload: {
+            files: [
+              new File(
+                [new Uint8Array(bytes)],
+                `voice-sample.${voiceSampleExtension(storedMimeType)}`,
+                {
+                  type: storedMimeType,
+                },
+              ),
+            ],
+          },
+          modelId: DEFAULT_STT_MODEL_ID,
+          language: STT_AUTO_LANGUAGE,
+          saveToStudio: false,
+        },
+        user,
+        locale,
+        logger,
+        // STT takes a File and is exposed only to direct callers. This call
+        // runs inside the server and retains the original billing context.
+        platform: isAgentPlatform(platform) ? Platform.NEXT_API : platform,
+        toolExecutionContext,
+      });
+      const transcript = transcription.success
+        ? transcription.data.response?.text
+            ?.trim()
+            .slice(0, VOICE_TRANSCRIPT_MAX_LENGTH) || null
+        : null;
+      if (!transcript) {
+        logger.error("Voice sample transcription failed", {
+          voiceId: id,
+          sampleSeconds: measuredSeconds,
+          mimeType: storedMimeType,
+          modelId: DEFAULT_STT_MODEL_ID,
+          errorType: transcription.success ? null : transcription.errorType,
+          error: transcription.success
+            ? "Empty transcript"
+            : transcription.message,
+        });
+      }
+
       const [row] = await db
         .insert(customVoices)
         .values({
@@ -462,7 +514,7 @@ export class VoicesRepository {
           sampleMimeType: storedMimeType,
           sampleBytes: bytes.length,
           sampleSeconds: measuredSeconds,
-          transcript: data.transcript?.trim() || null,
+          transcript,
           consentId,
         })
         .returning({ id: customVoices.id, name: customVoices.name });

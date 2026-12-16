@@ -1028764,12 +1028764,9 @@
           "schemaType": "primitive"
         },
         "transcript": {
+          "hidden": true,
           "type": "form_field",
-          "fieldType": "textarea",
-          "label": "Ce qui est dit dans l'extrait (facultatif)",
-          "description": "Les mots exacts. Le clone sera plus fidèle.",
-          "placeholder": "Tape les mots prononcés dans l'extrait",
-          "columns": 12,
+          "fieldType": "text",
           "schema": {
             "def": {
               "type": "optional",

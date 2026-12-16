@@ -1028735,12 +1028735,9 @@
           "schemaType": "primitive"
         },
         "transcript": {
+          "hidden": true,
           "type": "form_field",
-          "fieldType": "textarea",
-          "label": "Isi ucapan di klip (opsional)",
-          "description": "Tulis kata-katanya persis. Hasil kloning jadi lebih mirip.",
-          "placeholder": "Ketik kata-kata yang diucapkan di klip",
-          "columns": 12,
+          "fieldType": "text",
           "schema": {
             "def": {
               "type": "optional",

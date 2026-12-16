@@ -53,11 +53,6 @@ export const translations: typeof enTranslations = {
         label: "क्लिप की लंबाई (सेकंड)",
         description: "अपलोड से पहले आपके ब्राउज़र में नापी जाती है।",
       },
-      transcript: {
-        label: "क्लिप में क्या बोला गया है (वैकल्पिक)",
-        description: "हूबहू वही शब्द लिखें। इससे क्लोन असली आवाज़ के ज़्यादा करीब लगता है।",
-        placeholder: "क्लिप में बोले गए शब्द लिखें",
-      },
       consent: {
         label: "मैं आवाज़ की सहमति की पुष्टि करता/करती हूँ",
         description:
@@ -230,7 +225,18 @@ export const translations: typeof enTranslations = {
     sampleMissing: "इस आवाज़ की रेफ़रेंस क्लिप नहीं मिल रही। इसे फिर से अपलोड करें।",
   },
 
+  recording: {
+    start: "रिकॉर्ड करें",
+    again: "फिर से रिकॉर्ड करें",
+    active: "रिकॉर्डिंग जारी है",
+    elapsed: "{{seconds}} / {{max}} से॰",
+    stop: "रोकें",
+    discard: "हटाएँ",
+    preparing: "रिकॉर्डिंग तैयार हो रही है…",
+    failed: "रिकॉर्डिंग तैयार नहीं हो सकी। फिर से कोशिश करें।",
+  },
   widget: {
+    transcript: "प्रतिलेख",
     loading: "आपकी आवाज़ें लोड हो रही हैं",
     loadFailed: "आपकी आवाज़ें लोड नहीं हो पाईं।",
     retry: "फिर कोशिश करें",

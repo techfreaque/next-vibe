@@ -281,7 +281,7 @@ interface UseEdenAISpeechReturn {
   isRecording: boolean;
   isPaused: boolean;
   isProcessing: boolean;
-  startRecording: () => Promise<void>;
+  startRecording: (signal?: AbortSignal) => Promise<void>;
   stopRecording: () => void;
   /** Stop recording and validate the raw audio without transcribing. */
   stopRecordingAndGetBlob: () => Promise<DirectRecordingResult | null>;
@@ -832,261 +832,280 @@ export function useEdenAISpeech({
       });
   }, [logger]);
 
-  const startRecording = useCallback(async (): Promise<void> => {
-    try {
-      // Clear any previous errors and chunk state
-      setError(null);
-      sealedChunksRef.current = [];
-      audioChunksRef.current = [];
-      silenceStartRef.current = null;
-
-      // getUserMedia must be the FIRST await in the tap handler: the
-      // permission prompt is gated on the transient user activation of the
-      // tap, and every await before it (permission query, device list) spends
-      // part of it. No pre-check is needed to avoid a futile prompt: with the
-      // permission already granted the browser rejects NotFoundError directly.
-      logger.debug("STT: Requesting microphone access");
-      const microphoneRequestedAt = Date.now();
-      const micResult = await requestMicrophoneStream();
-      const stream = micResult.stream;
-      if (!stream) {
-        const durationMs = Date.now() - microphoneRequestedAt;
-        // Map the REAL rejection (permission denied / no device / mic busy /
-        // insecure context) to its own message - this used to always say
-        // "No microphone found".
-        const errorName = micResult.errorName ?? "UnknownError";
-        const diagnostics = await getMicrophoneDiagnostics();
-        const promptDismissed = isMicrophonePromptDismissed({
-          errorName,
-          errorMessage: micResult.errorMessage,
-          userActivationActive: micResult.userActivationActive,
-          durationMs,
-          diagnostics,
-        });
-        const devicePlatform = getDevicePlatform();
-        const androidWebView = isAndroidWebView(getUserAgent());
-        const micLog = classifyMicrophoneUnavailableLog({
-          promptDismissed,
-          errorName,
-          errorMessage: micResult.errorMessage,
-          userActivationActive: micResult.userActivationActive,
-          devicePlatform,
-          durationMs,
-          androidWebView,
-          diagnostics,
-        });
-        const errorMsg = getMicrophoneErrorMessage(errorName, t, {
-          errorMessage: micResult.errorMessage,
-          permissionState: diagnostics.permissionState,
-          promptDismissed,
-          devicePlatform,
-          androidWebView,
-          labelledAudioInputCount: diagnostics.labelledAudioInputCount,
-        });
-        setError(errorMsg);
-        onError?.(errorMsg, {
-          errorName,
-          permissionState: diagnostics.permissionState,
-          audioInputCount: diagnostics.audioInputCount,
-          isSecureContext: diagnostics.isSecureContext,
-          promptDismissed,
-          requestDurationMs: durationMs,
-          alreadyLogged: true,
-        });
-        const logFn =
-          micLog.level === "info"
-            ? logger.info.bind(logger)
-            : logger.warn.bind(logger);
-        logFn(micLog.message, {
-          operation: "startRecording",
-          errorName,
-          errorMessage: micResult.errorMessage,
-          userActivationActive: micResult.userActivationActive,
-          permissionState: diagnostics.permissionState,
-          audioInputCount: diagnostics.audioInputCount,
-          isSecureContext: diagnostics.isSecureContext,
-          hasMediaDevices: diagnostics.hasMediaDevices,
-          isEmbeddedDocument: diagnostics.isEmbeddedDocument,
-          microphoneDetail: {
-            policyAllowsMicrophone: diagnostics.microphoneAllowedByPolicy,
-            labelledAudioInputCount: diagnostics.labelledAudioInputCount,
-            guidanceShownFor: devicePlatform,
-          },
-          promptDismissed,
-          durationMs,
-        });
-        return;
-      }
-      streamRef.current = stream;
-      setActiveStream(stream);
-
-      // Set up AnalyserNode for RMS-based silence detection
-      const audioContext = new AudioContext();
-      audioContextRef.current = audioContext;
-      // iOS Safari creates the context "suspended" when it isn't built
-      // synchronously inside the tap handler (we awaited getUserMedia above).
-      // A suspended analyser reads pure silence (RMS 0), which would make VAD
-      // cut the recording into tiny chunks forever.
-      const audioContextResumeFailed =
-        audioContext.state === "suspended"
-          ? await audioContext
-              .resume()
-              .then((): boolean => false)
-              .catch((err: Error): boolean => {
-                logger.warn("STT: AudioContext resume failed", {
-                  error: err.message,
-                  state: audioContext.state,
-                  vadDisabled: true,
-                });
-                return true;
-              })
-          : false;
-      const vadAvailable = audioContext.state === "running";
-      if (!vadAvailable && !audioContextResumeFailed) {
-        logger.warn("STT: AudioContext not running - silence detection off", {
-          state: audioContext.state,
-        });
-      }
-      const source = audioContext.createMediaStreamSource(stream);
-      const analyser = audioContext.createAnalyser();
-      analyser.fftSize = 2048;
-      source.connect(analyser);
-      analyserRef.current = analyser;
-
-      logger.debug("STT: Creating MediaRecorder");
-      const preferredMime = preferredRecordingMimeType((mimeType) =>
-        MediaRecorder.isTypeSupported(mimeType),
-      );
-      logger.debug("STT: Recorder format", {
-        preferredMime,
-        userAgent: getUserAgent(),
-      });
-      const chunkStartTime = { value: Date.now() };
-
-      // startChunkRecorder: creates a fresh MediaRecorder on the existing stream.
-      // Each stop() produces one complete, self-contained file (proper container header).
-      const startChunkRecorder = (): void => {
-        const rec = preferredMime
-          ? new MediaRecorder(stream, { mimeType: preferredMime })
-          : new MediaRecorder(stream);
-        mediaRecorderRef.current = rec;
+  const startRecording = useCallback(
+    async (signal?: AbortSignal): Promise<void> => {
+      try {
+        // Clear any previous errors and chunk state
+        setError(null);
+        sealedChunksRef.current = [];
         audioChunksRef.current = [];
+        silenceStartRef.current = null;
 
-        rec.ondataavailable = (event): void => {
-          if (event.data.size > 0) {
-            audioChunksRef.current.push(event.data);
+        // getUserMedia must be the FIRST await in the tap handler: the
+        // permission prompt is gated on the transient user activation of the
+        // tap, and every await before it (permission query, device list) spends
+        // part of it. No pre-check is needed to avoid a futile prompt: with the
+        // permission already granted the browser rejects NotFoundError directly.
+        logger.debug("STT: Requesting microphone access");
+        const microphoneRequestedAt = Date.now();
+        const micResult = await requestMicrophoneStream();
+        const stream = micResult.stream;
+        if (signal?.aborted) {
+          stream?.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        if (!stream) {
+          const durationMs = Date.now() - microphoneRequestedAt;
+          // Map the REAL rejection (permission denied / no device / mic busy /
+          // insecure context) to its own message - this used to always say
+          // "No microphone found".
+          const errorName = micResult.errorName ?? "UnknownError";
+          const diagnostics = await getMicrophoneDiagnostics();
+          if (signal?.aborted) {
+            return;
           }
-        };
-
-        rec.addEventListener("error", (event): void => {
-          logger.error("STT: MediaRecorder error", {
-            operation: "startChunkRecorder",
-            eventType: event.type,
-            mimeType: rec.mimeType,
-            recorderState: rec.state,
+          const promptDismissed = isMicrophonePromptDismissed({
+            errorName,
+            errorMessage: micResult.errorMessage,
+            userActivationActive: micResult.userActivationActive,
+            durationMs,
+            diagnostics,
           });
-        });
+          const devicePlatform = getDevicePlatform();
+          const androidWebView = isAndroidWebView(getUserAgent());
+          const micLog = classifyMicrophoneUnavailableLog({
+            promptDismissed,
+            errorName,
+            errorMessage: micResult.errorMessage,
+            userActivationActive: micResult.userActivationActive,
+            devicePlatform,
+            durationMs,
+            androidWebView,
+            diagnostics,
+          });
+          const errorMsg = getMicrophoneErrorMessage(errorName, t, {
+            errorMessage: micResult.errorMessage,
+            permissionState: diagnostics.permissionState,
+            promptDismissed,
+            devicePlatform,
+            androidWebView,
+            labelledAudioInputCount: diagnostics.labelledAudioInputCount,
+          });
+          setError(errorMsg);
+          onError?.(errorMsg, {
+            errorName,
+            permissionState: diagnostics.permissionState,
+            audioInputCount: diagnostics.audioInputCount,
+            isSecureContext: diagnostics.isSecureContext,
+            promptDismissed,
+            requestDurationMs: durationMs,
+            alreadyLogged: true,
+          });
+          const logFn =
+            micLog.level === "info"
+              ? logger.info.bind(logger)
+              : logger.warn.bind(logger);
+          logFn(micLog.message, {
+            operation: "startRecording",
+            errorName,
+            errorMessage: micResult.errorMessage,
+            userActivationActive: micResult.userActivationActive,
+            permissionState: diagnostics.permissionState,
+            audioInputCount: diagnostics.audioInputCount,
+            isSecureContext: diagnostics.isSecureContext,
+            hasMediaDevices: diagnostics.hasMediaDevices,
+            isEmbeddedDocument: diagnostics.isEmbeddedDocument,
+            microphoneDetail: {
+              policyAllowsMicrophone: diagnostics.microphoneAllowedByPolicy,
+              labelledAudioInputCount: diagnostics.labelledAudioInputCount,
+              guidanceShownFor: devicePlatform,
+            },
+            promptDismissed,
+            durationMs,
+          });
+          return;
+        }
+        streamRef.current = stream;
+        setActiveStream(stream);
 
-        rec.onstop = (): void => {
-          // Only seal if this stop was a mid-recording chunk cycle (not the final stop).
-          // The final stop is detected via activeRecordingRef being false.
-          if (activeRecordingRef.current) {
-            sealCurrentChunk();
-            chunkStartTime.value = Date.now();
-            silenceStartRef.current = null;
-            startChunkRecorder();
-          } else {
-            logger.debug("STT: Final recording stopped, processing...");
-            void processRecording();
+        // Set up AnalyserNode for RMS-based silence detection
+        const audioContext = new AudioContext();
+        audioContextRef.current = audioContext;
+        // iOS Safari creates the context "suspended" when it isn't built
+        // synchronously inside the tap handler (we awaited getUserMedia above).
+        // A suspended analyser reads pure silence (RMS 0), which would make VAD
+        // cut the recording into tiny chunks forever.
+        const audioContextResumeFailed =
+          audioContext.state === "suspended"
+            ? await audioContext
+                .resume()
+                .then((): boolean => false)
+                .catch((err: Error): boolean => {
+                  logger.warn("STT: AudioContext resume failed", {
+                    error: err.message,
+                    state: audioContext.state,
+                    vadDisabled: true,
+                  });
+                  return true;
+                })
+            : false;
+        if (signal?.aborted) {
+          if (streamRef.current === stream) {
+            cleanup();
           }
+          return;
+        }
+        const vadAvailable = audioContext.state === "running";
+        if (!vadAvailable && !audioContextResumeFailed) {
+          logger.warn("STT: AudioContext not running - silence detection off", {
+            state: audioContext.state,
+          });
+        }
+        const source = audioContext.createMediaStreamSource(stream);
+        const analyser = audioContext.createAnalyser();
+        analyser.fftSize = 2048;
+        source.connect(analyser);
+        analyserRef.current = analyser;
+
+        logger.debug("STT: Creating MediaRecorder");
+        const preferredMime = preferredRecordingMimeType((mimeType) =>
+          MediaRecorder.isTypeSupported(mimeType),
+        );
+        logger.debug("STT: Recorder format", {
+          preferredMime,
+          userAgent: getUserAgent(),
+        });
+        const chunkStartTime = { value: Date.now() };
+
+        // startChunkRecorder: creates a fresh MediaRecorder on the existing stream.
+        // Each stop() produces one complete, self-contained file (proper container header).
+        const startChunkRecorder = (): void => {
+          const rec = preferredMime
+            ? new MediaRecorder(stream, { mimeType: preferredMime })
+            : new MediaRecorder(stream);
+          mediaRecorderRef.current = rec;
+          audioChunksRef.current = [];
+
+          rec.ondataavailable = (event): void => {
+            if (event.data.size > 0) {
+              audioChunksRef.current.push(event.data);
+            }
+          };
+
+          rec.addEventListener("error", (event): void => {
+            logger.error("STT: MediaRecorder error", {
+              operation: "startChunkRecorder",
+              eventType: event.type,
+              mimeType: rec.mimeType,
+              recorderState: rec.state,
+            });
+          });
+
+          rec.onstop = (): void => {
+            // Only seal if this stop was a mid-recording chunk cycle (not the final stop).
+            // The final stop is detected via activeRecordingRef being false.
+            if (activeRecordingRef.current) {
+              sealCurrentChunk();
+              chunkStartTime.value = Date.now();
+              silenceStartRef.current = null;
+              startChunkRecorder();
+            } else {
+              logger.debug("STT: Final recording stopped, processing...");
+              void processRecording();
+            }
+          };
+
+          // Collect data during recording so a final empty dataavailable event
+          // cannot discard bytes the encoder has already produced.
+          rec.start(RECORDER_DATA_INTERVAL_MS);
         };
 
-        // Collect data during recording so a final empty dataavailable event
-        // cannot discard bytes the encoder has already produced.
-        rec.start(RECORDER_DATA_INTERVAL_MS);
-      };
+        activeRecordingRef.current = true;
+        recordingStoppedAtRef.current = null;
+        recordingStartedAtRef.current = Date.now();
+        startChunkRecorder();
+        setIsRecording(true);
+        logger.debug("STT: Recording started");
 
-      activeRecordingRef.current = true;
-      recordingStoppedAtRef.current = null;
-      recordingStartedAtRef.current = Date.now();
-      startChunkRecorder();
-      setIsRecording(true);
-      logger.debug("STT: Recording started");
-
-      // VAD loop using requestAnimationFrame - AnalyserNode stays connected to stream
-      // across recorder restarts, so silence detection continues uninterrupted.
-      const dataArray = new Float32Array(analyser.fftSize);
-      const tick = (): void => {
-        if (!activeRecordingRef.current) {
-          return;
-        }
-
-        analyser.getFloatTimeDomainData(dataArray);
-        let sum = 0;
-        for (const s of dataArray) {
-          sum += s * s;
-        }
-        const rms = Math.sqrt(sum / dataArray.length);
-        const now = Date.now();
-        const chunkAge = now - chunkStartTime.value;
-
-        if (mediaRecorderRef.current?.state === "paused") {
-          // Don't detect silence while paused
-          silenceStartRef.current = null;
-          silenceRafRef.current = requestAnimationFrame(tick);
-          return;
-        }
-
-        if (!vadAvailable) {
-          // No reliable level data: record as one chunk, never cycle on "silence"
-          silenceRafRef.current = requestAnimationFrame(tick);
-          return;
-        }
-
-        if (rms < SILENCE_THRESHOLD_RMS) {
-          if (silenceStartRef.current === null) {
-            silenceStartRef.current = now;
+        // VAD loop using requestAnimationFrame - AnalyserNode stays connected to stream
+        // across recorder restarts, so silence detection continues uninterrupted.
+        const dataArray = new Float32Array(analyser.fftSize);
+        const tick = (): void => {
+          if (!activeRecordingRef.current) {
+            return;
           }
-          const silenceDuration = now - silenceStartRef.current;
-          const shouldSeal =
-            (silenceDuration >= SILENCE_DURATION_MS &&
-              chunkAge >= CHUNK_SEAL_THRESHOLD_MS) ||
-            chunkAge >= MAX_CHUNK_MS;
 
-          if (shouldSeal && mediaRecorderRef.current?.state === "recording") {
-            logger.debug("STT: Silence detected, cycling recorder for chunk", {
-              silenceDuration,
-              chunkAge,
-            });
-            // Stop current recorder - onstop will seal chunk and start a new recorder
-            mediaRecorderRef.current.stop();
+          analyser.getFloatTimeDomainData(dataArray);
+          let sum = 0;
+          for (const s of dataArray) {
+            sum += s * s;
           }
-        } else {
-          silenceStartRef.current = null;
-        }
+          const rms = Math.sqrt(sum / dataArray.length);
+          const now = Date.now();
+          const chunkAge = now - chunkStartTime.value;
+
+          if (mediaRecorderRef.current?.state === "paused") {
+            // Don't detect silence while paused
+            silenceStartRef.current = null;
+            silenceRafRef.current = requestAnimationFrame(tick);
+            return;
+          }
+
+          if (!vadAvailable) {
+            // No reliable level data: record as one chunk, never cycle on "silence"
+            silenceRafRef.current = requestAnimationFrame(tick);
+            return;
+          }
+
+          if (rms < SILENCE_THRESHOLD_RMS) {
+            if (silenceStartRef.current === null) {
+              silenceStartRef.current = now;
+            }
+            const silenceDuration = now - silenceStartRef.current;
+            const shouldSeal =
+              (silenceDuration >= SILENCE_DURATION_MS &&
+                chunkAge >= CHUNK_SEAL_THRESHOLD_MS) ||
+              chunkAge >= MAX_CHUNK_MS;
+
+            if (shouldSeal && mediaRecorderRef.current?.state === "recording") {
+              logger.debug(
+                "STT: Silence detected, cycling recorder for chunk",
+                {
+                  silenceDuration,
+                  chunkAge,
+                },
+              );
+              // Stop current recorder - onstop will seal chunk and start a new recorder
+              mediaRecorderRef.current.stop();
+            }
+          } else {
+            silenceStartRef.current = null;
+          }
+
+          silenceRafRef.current = requestAnimationFrame(tick);
+        };
 
         silenceRafRef.current = requestAnimationFrame(tick);
-      };
-
-      silenceRafRef.current = requestAnimationFrame(tick);
-    } catch (err) {
-      const errorMsg =
-        err instanceof DOMException || err instanceof Error
-          ? getMicrophoneErrorMessage(err.name, t, {
-              errorMessage: err.message,
-            })
-          : t("hooks.stt.failed-to-start");
-      const errorName =
-        err instanceof DOMException || err instanceof Error ? err.name : null;
-      logger.error("STT: Failed to start recording", {
-        error: parseError(err).message,
-        errorName,
-      });
-      setError(errorMsg);
-      onError?.(errorMsg, { errorName, alreadyLogged: true });
-      cleanup();
-    }
-  }, [logger, t, onError, cleanup, processRecording, sealCurrentChunk]);
+      } catch (err) {
+        const errorMsg =
+          err instanceof DOMException || err instanceof Error
+            ? getMicrophoneErrorMessage(err.name, t, {
+                errorMessage: err.message,
+              })
+            : t("hooks.stt.failed-to-start");
+        const errorName =
+          err instanceof DOMException || err instanceof Error ? err.name : null;
+        logger.error("STT: Failed to start recording", {
+          error: parseError(err).message,
+          errorName,
+        });
+        setError(errorMsg);
+        onError?.(errorMsg, { errorName, alreadyLogged: true });
+        cleanup();
+      }
+    },
+    [logger, t, onError, cleanup, processRecording, sealCurrentChunk],
+  );
 
   const stopRecording = useCallback((): void => {
     logger.debug("STT: Stop recording called");

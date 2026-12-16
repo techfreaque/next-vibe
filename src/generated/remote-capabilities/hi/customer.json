@@ -664105,12 +664105,9 @@
           "schemaType": "primitive"
         },
         "transcript": {
+          "hidden": true,
           "type": "form_field",
-          "fieldType": "textarea",
-          "label": "क्लिप में क्या बोला गया है (वैकल्पिक)",
-          "description": "हूबहू वही शब्द लिखें। इससे क्लोन असली आवाज़ के ज़्यादा करीब लगता है।",
-          "placeholder": "क्लिप में बोले गए शब्द लिखें",
-          "columns": 12,
+          "fieldType": "text",
           "schema": {
             "def": {
               "type": "optional",
