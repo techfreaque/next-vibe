@@ -107,11 +107,11 @@ import {
   type ChatT,
   scopedTranslation as chatScopedTranslation,
 } from "../../i18n";
+import { getTimeGroup } from "../../thread-time-group";
 import {
   SendThreadToSupportDialog,
   ThreadExportMenuItems,
 } from "../../threads/[threadId]/export/widget";
-import { getTimeGroup } from "../../thread-time-group";
 import { ThreadShareDialog } from "../../threads/[threadId]/share-links/widget";
 import { handleThreadDeleteError } from "../../threads/[threadId]/stale-delete";
 import { scopedTranslation as threadsScopedTranslation } from "../../threads/i18n";

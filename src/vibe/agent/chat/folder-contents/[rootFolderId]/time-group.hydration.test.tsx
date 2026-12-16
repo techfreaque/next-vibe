@@ -1,5 +1,3 @@
-/// <reference path="../../../../unified-ui/hooks/jsdom.d.ts" />
-
 import { describe, expect, it } from "bun:test";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 

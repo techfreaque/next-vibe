@@ -71,7 +71,6 @@ import React, {
 
 import { chatColors, chatTransitions } from "@/_pages/chat/lib/design-tokens";
 
-import { groupByTime } from "../../thread-time-group";
 import type { ChatThread } from "../../db";
 import { ThreadModerationStatus, ThreadStreamingState } from "../../enum";
 import type { FolderListResponseOutput } from "../../folders/[rootFolderId]/definition";
@@ -82,6 +81,7 @@ import {
   type ChatT,
   scopedTranslation as chatScopedTranslation,
 } from "../../i18n";
+import { groupByTime } from "../../thread-time-group";
 import {
   SendThreadToSupportDialog,
   ThreadExportMenuItems,
