@@ -16,12 +16,10 @@ import {
 import type { LoggerMetadata } from "../../types";
 import type { ClientLogRequestOutput } from "./definition";
 
-const REQUEST_ID_KEYS = ["requestId", "retryRequestId"] as const;
-
-function requestIds(
-  metadata: ClientLogRequestOutput["metadata"],
-): readonly string[] {
-  const ids: string[] = [];
+function requestAttempts(metadata: ClientLogRequestOutput["metadata"]): {
+  original: string | null;
+  retry: string | null;
+} {
   for (const entry of metadata ?? []) {
     if (
       entry === null ||
@@ -31,29 +29,25 @@ function requestIds(
     ) {
       continue;
     }
-    for (const key of REQUEST_ID_KEYS) {
-      const value = entry[key];
-      if (typeof value === "string" && value.length > 0) {
-        ids.push(value);
-      }
+    const original = entry["requestId"];
+    const retry = entry["retryRequestId"];
+    if (typeof original === "string" && original.length > 0) {
+      return {
+        original,
+        retry: typeof retry === "string" && retry !== original ? retry : null,
+      };
     }
   }
-  return ids;
+  return { original: null, retry: null };
 }
 
-/** Evidence record, or null when the report carries no request id. */
-export async function requestReceiptEvidence(
-  metadata: ClientLogRequestOutput["metadata"],
+async function attemptReceipt(
+  id: string,
   store?: RequestReceiptStore,
-): Promise<Record<string, LoggerMetadata> | null> {
-  const ids = requestIds(metadata);
-  if (ids.length === 0) {
-    return null;
-  }
-  for (const id of ids) {
-    const receipt = await readRequestReceipt(id, store);
-    if (receipt) {
-      return {
+): Promise<Record<string, LoggerMetadata>> {
+  const receipt = await readRequestReceipt(id, store);
+  return receipt
+    ? {
         serverReceipt: "found",
         serverReceiptRequestId: id,
         serverReceiptOutcome: receipt.outcome,
@@ -61,10 +55,30 @@ export async function requestReceiptEvidence(
         serverReceiptContentLength: receipt.contentLength,
         serverReceiptElapsedMs: receipt.elapsedMs,
         serverReceiptAgeMs: Math.max(0, Date.now() - receipt.at),
-      };
-    }
+      }
+    : { serverReceipt: "none-recorded" };
+}
+
+/** Evidence record, or null when the report carries no request id. */
+export async function requestReceiptEvidence(
+  metadata: ClientLogRequestOutput["metadata"],
+  store?: RequestReceiptStore,
+): Promise<Record<string, LoggerMetadata> | null> {
+  const { original, retry } = requestAttempts(metadata);
+  if (original === null) {
+    return null;
   }
-  return { serverReceipt: "none-recorded" };
+  if (!retry) {
+    return await attemptReceipt(original, store);
+  }
+  const [originalReceipt, retryReceipt] = await Promise.all([
+    attemptReceipt(original, store),
+    attemptReceipt(retry, store),
+  ]);
+  return {
+    ...originalReceipt,
+    retryServerReceipt: { ...retryReceipt, serverReceiptRequestId: retry },
+  };
 }
 
 const EDGE_REQUEST_ID = /^[0-9a-f-]{36}$/i;

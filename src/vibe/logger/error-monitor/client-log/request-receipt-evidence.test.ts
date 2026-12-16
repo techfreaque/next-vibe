@@ -4,6 +4,7 @@ import type { RequestReceiptStore } from "../../../realtime/server/request-recei
 import { edgeUploadReceipt, requestReceiptEvidence } from "./request-receipt-evidence";
 
 const ID = "9f6b5a32-3637-4d51-ba3f-2c63c2a9496b";
+const RETRY_ID = "c36802d0-4807-43b4-9a19-8b48b99ee01f";
 
 function storeWith(entries: Record<string, string>): RequestReceiptStore {
   return {
@@ -37,6 +38,42 @@ describe("requestReceiptEvidence", () => {
     );
     expect(await requestReceiptEvidence([{ other: 1 }], storeWith({}))).toBeNull();
   });
+
+  test.each([true, false])(
+    "keeps the original and retry outcomes distinct (original recorded=%s)",
+    async (originalRecorded) => {
+      const evidence = await requestReceiptEvidence(
+        [{ requestId: ID, retryRequestId: RETRY_ID }],
+        storeWith({
+          ...(originalRecorded
+            ? {
+                [ID]: JSON.stringify({
+                  outcome: "client-left-before-response",
+                  elapsedMs: 200,
+                  at: Date.now(),
+                }),
+              }
+            : {}),
+          [RETRY_ID]: JSON.stringify({
+            outcome: "client-left-during-response",
+            elapsedMs: 100,
+            at: Date.now(),
+          }),
+        }),
+      );
+      expect(evidence?.["serverReceipt"]).toBe(
+        originalRecorded ? "found" : "none-recorded",
+      );
+      expect(evidence?.["serverReceiptRequestId"]).toBe(
+        originalRecorded ? ID : undefined,
+      );
+      expect(evidence?.["retryServerReceipt"]).toMatchObject({
+        serverReceipt: "found",
+        serverReceiptRequestId: RETRY_ID,
+        serverReceiptOutcome: "client-left-during-response",
+      });
+    },
+  );
 });
 
 describe("edgeUploadReceipt", () => {
