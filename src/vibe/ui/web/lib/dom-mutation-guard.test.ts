@@ -512,6 +512,44 @@ it("keeps uncertain summary details and repairs a verified replacement across ob
       chainedInserted,
       secondFontV2,
     ]);
+
+    const batch = document.createElement("li");
+    const originalFirst = document.createTextNode("First");
+    const originalSecond = document.createTextNode("Second");
+    batch.append(originalFirst, originalSecond);
+    document.body.append(batch);
+    await Promise.resolve();
+    const firstTranslation = document.createElement("font");
+    firstTranslation.style.verticalAlign = "inherit";
+    const secondTranslation = document.createElement("font");
+    secondTranslation.style.verticalAlign = "inherit";
+    batch.replaceChildren(firstTranslation, secondTranslation);
+    await Promise.resolve();
+    const betweenTranslations = document.createElement("span");
+    batch.insertBefore(betweenTranslations, originalSecond);
+    expect([...batch.childNodes]).toEqual([
+      firstTranslation,
+      betweenTranslations,
+      secondTranslation,
+    ]);
+    batch.removeChild(originalFirst);
+    expect([...batch.childNodes]).toEqual([
+      betweenTranslations,
+      secondTranslation,
+    ]);
+
+    const ambiguous = document.createElement("li");
+    const ambiguousFirst = document.createTextNode("First");
+    const ambiguousSecond = document.createTextNode("Second");
+    const singleTranslation = document.createElement("font");
+    singleTranslation.style.verticalAlign = "inherit";
+    ambiguous.append(ambiguousFirst, ambiguousSecond);
+    document.body.append(ambiguous);
+    await Promise.resolve();
+    ambiguous.replaceChildren(singleTranslation);
+    await Promise.resolve();
+    ambiguous.removeChild(ambiguousFirst);
+    expect([...ambiguous.childNodes]).toEqual([singleTranslation]);
   } finally {
     stop();
     dom.window.close();

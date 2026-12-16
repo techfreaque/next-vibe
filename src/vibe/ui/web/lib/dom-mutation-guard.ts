@@ -138,6 +138,25 @@ function observeTextReplacements(): TextReplacementObserver {
       }
       const text = mutation.removedNodes[0];
       const inserted = mutation.addedNodes[0];
+      // Some translator updates replace a whole run of text with one wrapper
+      // per text node in a single mutation. The ordered slots are preserved
+      // only when the old and new lists match one for one.
+      if (
+        mutation.removedNodes.length > 1 &&
+        mutation.removedNodes.length === mutation.addedNodes.length &&
+        [...mutation.removedNodes].every(
+          (node) => node.nodeType === Node.TEXT_NODE,
+        ) &&
+        [...mutation.addedNodes].every(isTranslatorFont)
+      ) {
+        mutation.removedNodes.forEach((node, index) => {
+          replacements.set(node, {
+            parent: target,
+            replacement: mutation.addedNodes[index],
+          });
+        });
+        continue;
+      }
       if (isTextReplacementNode(text) && mutation.removedNodes.length === 1) {
         const earlier = insertion?.addedNodes[0];
         if (
