@@ -1424,7 +1424,10 @@ function reportApiFailure(
     !unconfirmedTracking &&
     funnelMetric === undefined
   ) {
-    logger.info(OperationalOutcome.HTTP_RETRY, context);
+    logger.info(OperationalOutcome.HTTP_RETRY, {
+      ...context,
+      ...diag.deferredNonJsonDetails,
+    });
     return;
   }
   if (diag.unloadedReadTeardown) {

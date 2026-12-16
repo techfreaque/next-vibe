@@ -5699,6 +5699,18 @@ describe("request id propagation", () => {
           expect.objectContaining({
             level: "info",
             message: OperationalOutcome.HTTP_RETRY,
+            metadata: expect.arrayContaining([
+              expect.objectContaining({
+                status: 504,
+                contentType: "text/html",
+                helpToolInstanceSelectorPresent: instanceId !== undefined,
+                requestId: sentHeaders[beforeCalls]?.[REQUEST_ID_HEADER_NAME],
+                retryRequestId:
+                  sentHeaders[beforeCalls + 1]?.[REQUEST_ID_HEADER_NAME],
+                retryStatus: 200,
+                retryOutcome: "succeeded",
+              }),
+            ]),
           }),
         );
       } else {
