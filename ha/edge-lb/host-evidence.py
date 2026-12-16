@@ -248,7 +248,9 @@ PG_DIAGNOSTIC_DETAILS = (
         "ordering-operator-missing",
     ),
 )
-NODE_WARNING = re.compile(r"^\(node:\d+\) (?:\[([A-Z0-9_]+)\] )?(\w*Warning):")
+NODE_WARNING = re.compile(
+    r"^\(node:\d+\) (?:\[([A-Za-z0-9_]{1,512})\] )?(\w*Warning):"
+)
 NODE_WARNING_CODE = re.compile(
     r"DEP\d{4}|AISDK_[A-Z0-9_]{1,48}|MODULE_TYPELESS_PACKAGE_JSON"
 )
@@ -634,6 +636,18 @@ def runtime_diagnostic_receipt(role, line, domain):
             }
             if code and NODE_WARNING_CODE.fullmatch(code):
                 details["nodeWarningCode"] = code
+            elif kind == "DeprecationWarning":
+                details["nodeWarningCodeState"] = "unlisted" if code else "missing"
+                message = line[warning.end():].lstrip()
+                if (code and code.startswith("AISDK_")) or message.startswith(
+                    ("AI SDK Warning:", "AI SDK Warning (")
+                ):
+                    details["nodeWarningFamily"] = "ai-sdk"
+                    if code:
+                        # SDK-generated codes may contain encoded setting and provider names.
+                        details["nodeWarningCodeDigest"] = hashlib.sha256(
+                            code.encode("ascii")
+                        ).hexdigest()[:16]
             return "warn", "Node runtime warning", details, None
         if line.startswith(
             "Error: The Server Reference ID did not match the expected format."

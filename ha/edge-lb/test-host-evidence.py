@@ -287,6 +287,44 @@ class Evidence(unittest.TestCase):
             ),
         )
 
+    def test_node_deprecation_receipts_distinguish_missing_and_unlisted_codes(self):
+        domain = "example.test"
+        line = "(node:12) DeprecationWarning: sensitive runtime message"
+        self.assertEqual(
+            host.runtime_diagnostic_receipt("app", line, domain),
+            (
+                "warn",
+                "Node runtime warning",
+                {
+                    "nodeWarningKind": "DeprecationWarning",
+                    "nodeWarningCodeState": "missing",
+                },
+                None,
+            ),
+        )
+        code = "AISDK_DEP_PROVIDER_vendor_002Eexample__longProviderSpecificSetting"
+        prefix = f"(node:12) [{code}] DeprecationWarning:"
+        first = host.runtime_diagnostic_receipt("app", f"{prefix} test secret", domain)
+        second = host.runtime_diagnostic_receipt("app", f"{prefix} other secret", domain)
+        self.assertEqual(first, second)
+        level, message, receipt, _ = first
+        self.assertEqual((level, message), ("warn", "Node runtime warning"))
+        self.assertEqual(receipt["nodeWarningKind"], "DeprecationWarning")
+        self.assertEqual(receipt["nodeWarningCodeState"], "unlisted")
+        self.assertEqual(receipt["nodeWarningFamily"], "ai-sdk")
+        self.assertRegex(receipt["nodeWarningCodeDigest"], r"^[0-9a-f]{16}$")
+        self.assertNotIn(code, repr(first))
+        self.assertNotIn("secret", repr(first))
+        no_code_sdk = "(node:12) DeprecationWarning: AI SDK Warning (vendor / model): private"
+        self.assertEqual(
+            host.runtime_diagnostic_receipt("app", no_code_sdk, domain)[2],
+            {
+                "nodeWarningKind": "DeprecationWarning",
+                "nodeWarningCodeState": "missing",
+                "nodeWarningFamily": "ai-sdk",
+            },
+        )
+
     def test_container_diagnostics_keep_severity_and_only_send_bounded_labels(self):
         domain = "example.test"
         pg = "2026-12-11 13:58:46.001 UTC [415] account@db/[local] app=psql ERROR:  column private_field does not exist"
