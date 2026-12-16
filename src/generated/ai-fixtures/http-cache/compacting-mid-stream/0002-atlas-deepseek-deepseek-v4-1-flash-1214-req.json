@@ -1,0 +1,150 @@
+{
+  "url": "https://openrouter.ai/api/v1/chat/completions",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "max_tokens": 393216,
+    "messages": [
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[C2-COMPACTING-TEST] Context block 1: This is padding text to increase the prompt token count for the mid-stream compacting test. The compacting mechanism should fire when the accumulated context exceeds the threshold. Context block 2: This is padding text to increase the prompt token count for the mid-stream compacting test. The compacting mechanism should fire when the accumulated context exceeds the threshold. Context block 3: This is padding text to increase the prompt token count for the mid-stream compacting test. The compacting mechanism should fire when the accumulated context exceeds the threshold. Context block 4: This is padding text to increase the prompt token count for the mid-stream compacting test. The compacting mechanism should fire when the accumulated context exceeds the threshold. Context block 5: This is padding text to increase the prompt token count for the mid-stream compacting test. The compacting mechanism should fire when the accumulated context exceeds the threshold. Context block 6: This is padding text to increase the prompt token count for the mid-stream compacting test. The compacting mechanism should fire when the accumulated context exceeds the threshold. Context block 7: This is padding text to increase the prompt token count for the mid-stream compacting test. The compacting mechanism should fire when the accumulated context exceeds the threshold. Context block 8: This is padding text to increase the prompt token count for the mid-stream compacting test. The compacting mechanism should fire when the accumulated context exceeds the threshold. Context block 9: This is padding text to increase the prompt token count for the mid-stream compacting test. The compacting mechanism should fire when the accumulated context exceeds the threshold. Context block 10: This is padding text to increase the prompt token count for the mid-stream compacting test. The compacting mechanism should fire when the accumulated context exceeds the threshold. Call tool-help once for each query in order: 'thread-messages', 'thread-rename', 'thread-search'. Wait for each result before the next call. Count any queries already completed in the compacted summary and do not repeat them. The contents of the results do not matter for this test. Then reply with exactly COMPACT_DONE and stop calling tools.",
+        "role": "user"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": null,
+        "reasoning": "The user asks: call tool-help once for each query in order: 'thread-messages', 'thread-rename', 'thread-search'. Wait for each result before the next call. Then reply with exactly COMPACT_DONE and stop calling tools.\n\nBut there's a mandatory rename at the end. The instruction says \"Then reply with exactly COMPACT_DONE and stop calling tools.\" And the system says to rename the thread silently in the same response. I should do the rename too — it's mandatory. I can do the rename in the same response as the final answer.\n\nLet me do sequential calls.\n\nAlso count queries already completed in the compacted summary — there's no compacted summary here, so start from the beginning.\n\nLet me call tool-help with query 'thread-messages'.",
+        "reasoning_details": [
+          {
+            "format": "unknown",
+            "index": 0,
+            "text": "The user asks: call tool-help once for each query in order: 'thread-messages', 'thread-rename', 'thread-search'. Wait for each result before the next call. Then reply with exactly COMPACT_DONE and stop calling tools.\n\nBut there's a mandatory rename at the end. The instruction says \"Then reply with exactly COMPACT_DONE and stop calling tools.\" And the system says to rename the thread silently in the same response. I should do the rename too — it's mandatory. I can do the rename in the same response as the final answer.\n\nLet me do sequential calls.\n\nAlso count queries already completed in the compacted summary — there's no compacted summary here, so start from the beginning.\n\nLet me call tool-help with query 'thread-messages'.",
+            "type": "reasoning.text"
+          }
+        ],
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"input\":{\"query\":\"thread-messages\"},\"toolName\":\"tool-help\"}",
+              "name": "execute-tool"
+            },
+            "id": "call-UUID",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "cache_control": {
+          "ttl": "1h",
+          "type": "ephemeral"
+        },
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call-UUID"
+      }
+    ],
+    "model": "deepseek/deepseek-v4.1-flash-1214",
+    "provider": {
+      "allow_fallbacks": true,
+      "sort": "price"
+    },
+    "stream": true,
+    "temperature": 0.7,
+    "tool_choice": "auto",
+    "tools": [
+      {
+        "cache_control": {
+          "ttl": "1h",
+          "type": "ephemeral"
+        },
+        "function": {
+          "description": "Execute any registered endpoint by name. Pass the tool's name and its input parameters. The target route enforces its own authentication - this endpoint is a universal dispatcher for MCP, AI agents, and automation. Set toolName to the exact target name from the tool catalog. Put its arguments directly inside input. Send both keys in the same call, for example {\"toolName\":\"catalog-name\",\"input\":{\"field\":\"value\"}}. Use input: {} only for a target that takes no arguments.",
+          "name": "execute-tool",
+          "parameters": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "properties": {
+              "callbackMode": {
+                "default": "wait",
+                "enum": [
+                  "wait",
+                  "detach",
+                  "endLoop",
+                  "wakeUp",
+                  "approve"
+                ],
+                "type": "string"
+              },
+              "input": {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    },
+                    {},
+                    {},
+                    {
+                      "items": {},
+                      "type": "array"
+                    },
+                    {
+                      "additionalProperties": {},
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  ]
+                },
+                "default": {},
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              "instanceId": {
+                "type": "string"
+              },
+              "toolName": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "toolName",
+              "input"
+            ],
+            "type": "object"
+          }
+        },
+        "type": "function"
+      }
+    ]
+  }
+}

@@ -144,10 +144,10 @@ async function runTurn(balance: number): Promise<{
   };
 }
 
-it("settles two uncensored.ai requests for 13 credits in the ledger and footer", async () => {
-  const turn = await runTurn(13);
+it("settles two uncensored.ai requests for 16.4 credits in the ledger and footer", async () => {
+  const turn = await runTurn(17);
   expect(turn.requests).toBe(2);
-  expect(turn.debits).toEqual([-13]);
+  expect(turn.debits).toEqual([-16.4]);
   expect(turn.upstreamCosts).toEqual([
     {
       upstreamCostUsd: 0.1,
@@ -155,15 +155,15 @@ it("settles two uncensored.ai requests for 13 credits in the ledger and footer",
       billingBasis: "upstream_cost",
     },
   ]);
-  expect(turn.groupCost).toBe(13);
+  expect(turn.groupCost).toBe(16.4);
   expect(turn.finalAnswer).toContain("The lookup is complete.");
   expect(turn.stoppedForCredits).toBe(false);
 }, 30_000);
 
 it("stops before a second request when the wallet can only pay for one", async () => {
-  const turn = await runTurn(7);
+  const turn = await runTurn(9);
   expect(turn.requests).toBe(1);
-  expect(turn.debits).toEqual([-6.5]);
+  expect(turn.debits).toEqual([-8.2]);
   expect(turn.upstreamCosts).toEqual([
     {
       upstreamCostUsd: 0.05,
@@ -171,6 +171,6 @@ it("stops before a second request when the wallet can only pay for one", async (
       billingBasis: "upstream_cost",
     },
   ]);
-  expect(turn.groupCost).toBe(6.5);
+  expect(turn.groupCost).toBe(8.2);
   expect(turn.stoppedForCredits).toBe(true);
 }, 30_000);

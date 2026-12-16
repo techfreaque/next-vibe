@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "/threads/private/c1-compacting-test-UUID.md\n\n# C1 compacting test\nFolder: private\nDescription: A test of mid-stream context compacting using three tool-help queries followed by a pass confirmation.",
+    "encoding_format": "float"
+  }
+}

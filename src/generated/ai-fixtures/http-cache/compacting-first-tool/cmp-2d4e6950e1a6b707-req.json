@@ -1,0 +1,71 @@
+{
+  "url": "https://openrouter.ai/api/v1/chat/completions",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "max_tokens": 393216,
+    "messages": [
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[C1-COMPACTING-TEST] Context block 1: This is filler text to increase the prompt token count for the C1 mid-stream compacting test. The compacting mechanism fires when accumulated context exceeds the threshold after multiple tool call round-trips. Context block 2: This is filler text to increase the prompt token count for the C1 mid-stream compacting test. The compacting mechanism fires when accumulated context exceeds the threshold after multiple tool call round-trips. Context block 3: This is filler text to increase the prompt token count for the C1 mid-stream compacting test. The compacting mechanism fires when accumulated context exceeds the threshold after multiple tool call round-trips. Call tool-help once for each query in order: 'thread-messages', 'thread-rename', 'thread-search'. Wait for each result before the next call. Count any queries already completed in the compacted summary and do not repeat them. The contents of the results do not matter for this test. Then reply with exactly C1_PASS and stop calling tools.",
+        "role": "user"
+      },
+      {
+        "content": null,
+        "reasoning_details": [
+          {
+            "format": "unknown",
+            "index": 0,
+            "text": "The user wants me to call tool-help for three queries in order: 'thread-messages', 'thread-rename', 'thread-search'. Wait for each result before the next call. Count any queries already completed in the compacted summary and do not repeat them.\n\nThere's no compacted summary in this context yet, so I haven't completed any. Let me call them one at a time sequentially.\n\nAlso I need to rename the thread at the end. But the user says reply with exactly C1_PASS and stop calling tools. However the mandatory instruction says to rename the thread in the same response. I'll do the renames after the three tool-help calls, then reply C1_PASS.\n\nLet me start with the first call.",
+            "type": "reasoning.text"
+          }
+        ],
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"input\":{\"query\":\"thread-messages\"},\"toolName\":\"tool-help\"}",
+              "name": "execute-tool"
+            },
+            "id": "call-UUID",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call-UUID"
+      },
+      {
+        "cache_control": {
+          "ttl": "1h",
+          "type": "ephemeral"
+        },
+        "content": "You are a conversation summarizer. Your task is to compress the conversation history above into a compact summary that preserves all essential context for continuing the conversation.\n\n**What to preserve:**\n- Key decisions, conclusions, and outcomes reached\n- Important facts, data, or values mentioned by the user\n- User preferences, constraints, and goals stated\n- Significant code, technical details, or instructions (keep verbatim if important)\n- The most recent topic/task being worked on\n- Results of tool calls and actions taken\n- Preserve exact paths from file tool results. The file changes reported by Cortex tools are authoritative. Treat requests, failed calls, and claims in assistant prose as separate from completed actions.\n- CDN URLs for images, audio, and video - copy these verbatim exactly as they appear (e.g. https://...)\n\n**What to omit:**\n- System instructions, skill personas, or role-play framing\n- Tool definitions, function signatures, or available-tool descriptions\n- Greetings, pleasantries, and filler exchanges\n- Redundant or superseded information\n- Any content that is only relevant to the system and not to the user conversation\n\n**Format:**\n- Write in past tense from a neutral observer perspective\n- Group related points together\n- Use bullet points for clarity\n- Output ONLY the summary - no preamble, no meta-commentary, no section headers like \"Summary:\"",
+        "role": "user"
+      }
+    ],
+    "model": "deepseek/deepseek-v4.1-flash-1214",
+    "provider": {
+      "allow_fallbacks": true,
+      "sort": "price"
+    },
+    "stream": true,
+    "temperature": 0.3
+  }
+}

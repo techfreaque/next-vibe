@@ -1,10 +1,10 @@
 /**
  * Compacting Integration Tests
  *
- * Verifies pre-stream and mid-stream context compacting:
+ * Verifies mid-stream context compacting:
  *
- *   C1 - Hello world sanity: simple prompt, no tools, no compacting.
- *        Model responds normally. Thread has exactly 2 messages (user + assistant).
+ *   C1 - A padded initial turn forces compaction during sequential tool calls.
+ *        The assistant still finishes the turn and returns C1_PASS.
  *
  *   C2 - Mid-stream compacting: quality-tester skill with compactTrigger=5000
  *        (low enough to trigger given tool schemas + accumulated tool call history).
@@ -16,11 +16,8 @@
  *          - Final assistant message appears AFTER the compacting message
  *          - Stream completes successfully (not aborted)
  *
- * Tests use the real quality-tester__budget favorite (created in beforeAll if absent).
- * C1/C2 temporarily patch compactTrigger=5000 on the fav and restore null after.
- * This lets the user override the fav via the UI — the test only changes compactTrigger.
- *
- * Cache bust: delete src/generated/ai-fixtures/http-cache/compacting-* to force new LLM calls.
+ * Both cases use the budget quality-tester favorite on a disposable account.
+ * Re-record only the missing or stale request and response for each call.
  */
 
 import "server-only";
@@ -29,22 +26,21 @@ import "server-only";
 // eslint-disable-next-line i18next/no-literal-string
 globalThis.AI_SDK_LOG_WARNINGS = false;
 
-import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { eq } from "drizzle-orm";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
-import { identityEnv } from "next-vibe/identity/env";
-import { createEndpointLogger } from "next-vibe/logger/server";
-import { Platform } from "next-vibe/platforms/platforms";
-import { beforeAll, describe, expect, it } from "vitest";
-
-import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
-import { CreditRepository } from "@/credits/repository";
+import { db } from "next-vibe/database";
+import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
+import { stripThinking } from "../../../chat/threads/[threadId]/messages/widget/details-display";
+import favoriteCreateDefinitions from "../../../skills/favorites/create/definition";
+import { createE2ECreditUser } from "../../testing/e2e-credit-user";
 import { seedCaseThread } from "../../testing/fixture-seed";
+import { fixtures } from "../../testing/fixtures.db";
 import {
   fetchThreadMessages,
   getOrCreateFolder,
-  resolveUser,
   runTestStream,
   type SlimMessage,
 } from "../../testing/headless-test-runner";
@@ -71,60 +67,6 @@ function answerLeaf(chain: SlimMessage[]): SlimMessage {
     return chain[chain.length - 2]!;
   }
   return tip;
-}
-
-/**
- * Temporarily set compactTrigger on a favorite. Returns an async function that
- * restores the original value (whatever was there before the patch).
- * Usage: const restore = await withFavCompactTrigger(favId, user, 5000);
- * try { ... } finally { await restore(); }
- */
-async function withFavCompactTrigger(
-  favoriteId: string,
-  user: JwtPrivatePayloadType,
-  value: number,
-): Promise<() => Promise<void>> {
-  const userId = "id" in user ? String(user.id) : "";
-  const { resolveFavoriteConfig } =
-    await import("../../../skills/favorites/repository");
-  const [patchDef, { tools: favIdTools }] = await Promise.all([
-    import("../../../skills/favorites/[id]/definition").then(
-      (m) => m.default.PATCH,
-    ),
-    import("../../../skills/favorites/[id]/route"),
-  ]);
-  const patchHandler = favIdTools.PATCH;
-  const { runEndpoint } = await import(
-    "next-vibe/execute-tool/repository/run-endpoint"
-  );
-
-  // Read original value before patching
-  const original = await resolveFavoriteConfig(favoriteId, userId);
-  const originalCompactTrigger = original?.compactTrigger ?? null;
-
-  await runEndpoint({
-    definition: patchDef,
-    handler: patchHandler,
-    input: { compactTrigger: value, modelSelection: null },
-    urlPathParams: { id: favoriteId },
-    user,
-    locale: defaultLocale,
-    logger: createEndpointLogger(false, defaultLocale),
-    platform: Platform.AI,
-  });
-
-  return async () => {
-    await runEndpoint({
-      definition: patchDef,
-      handler: patchHandler,
-      input: { compactTrigger: originalCompactTrigger, modelSelection: null },
-      urlPathParams: { id: favoriteId },
-      user,
-      locale: defaultLocale,
-      logger: createEndpointLogger(false, defaultLocale),
-      platform: Platform.AI,
-    });
-  };
 }
 
 // ── Test timeouts ─────────────────────────────────────────────────────────────
@@ -251,153 +193,43 @@ describe("Compacting - context management", () => {
     );
   }
 
-  beforeAll(async () => {
-    const resolved = await resolveUser(identityEnv.VIBE_ADMIN_USER_EMAIL);
-    expect(
-      resolved,
-      `${identityEnv.VIBE_ADMIN_USER_EMAIL} not found — run: vibe dev`,
-    ).toBeTruthy();
-    if (!resolved) {
-      // oxlint-disable-next-line restricted-syntax
-      throw new Error(
-        `${identityEnv.VIBE_ADMIN_USER_EMAIL} not found — run: vibe dev`,
-      );
-    }
-    testUser = resolved;
+  let removeCustomer: (() => Promise<void>) | undefined;
 
-    // Create PRIVATE/tests/compacting subfolder for this suite.
-    const testsParentId = await getOrCreateFolder(
-      testUser,
-      DefaultFolderId.PRIVATE,
-      "tests",
-    );
+  afterAll(async () => {
+    await removeCustomer?.();
+  });
+
+  beforeAll(async () => {
+    const buyer = await createE2ECreditUser("compacting", 500);
+    removeCustomer = buyer.remove;
+    testUser = buyer.user;
+
     compactingFolderId = await getOrCreateFolder(
       testUser,
       DefaultFolderId.PRIVATE,
       "compacting",
-      testsParentId,
     );
 
-    // ── Resolve quality-tester__budget favorite ──
-    // Use existing fav if present (respects user overrides). Create only if absent.
-    const [favsDef, favoriteCreateDef, { tools: favsTools }, { tools: createFavTools }] = await Promise.all([
-      import("../../../skills/favorites/definition").then(
-        (m) => m.default.GET,
-      ),
-      import("../../../skills/favorites/create/definition").then(
-        (m) => m.default.POST,
-      ),
-      import("../../../skills/favorites/route"),
-      import("../../../skills/favorites/create/route"),
-    ]);
-    const { runEndpoint } = await import(
-      "next-vibe/execute-tool/repository/run-endpoint"
-    );
-    const favsResult = await runEndpoint({
-      definition: favsDef,
-      handler: favsTools.GET,
-      input: { pageSize: 500 },
+    const favorite = await sendTestRequest({
+      endpoint: favoriteCreateDefinitions.POST,
       user: testUser,
-      locale: defaultLocale,
-      logger: createEndpointLogger(false, defaultLocale),
-      platform: Platform.AI,
+      data: { skillId: "quality-tester__budget", compactTrigger: 5_000 },
+      toolExecutionContext: undefined,
     });
-    const favsList =
-      favsResult.success && Array.isArray(favsResult.data?.["favorites"])
-        ? (favsResult.data["favorites"] as Array<{
-            id: string;
-            skillId: string;
-            [key: string]: string | number | boolean | null | undefined;
-          }>)
-        : [];
-    const existingMain = favsList.find((f) =>
-      String(f["skillId"] ?? "").startsWith("quality-tester__"),
-    );
-    if (existingMain?.["id"]) {
-      mainFavoriteId = String(existingMain["id"]);
-    } else {
-      const createResult = await runEndpoint({
-        definition: favoriteCreateDef,
-        handler: createFavTools.POST,
-        input: { skillId: "quality-tester__budget" },
-        user: testUser,
-        locale: defaultLocale,
-        logger: createEndpointLogger(false, defaultLocale),
-        platform: Platform.AI,
-      });
-      expect(
-        createResult.success,
-        `Failed to create quality-tester__budget fav: ${!createResult.success ? createResult.message : ""}`,
-      ).toBe(true);
-      if (!createResult.success) {
-        // oxlint-disable-next-line restricted-syntax
-        throw new Error(
-          `Failed to create quality-tester__budget favorite: ${createResult.message}`,
-        );
-      }
-      const favId = createResult.data?.["id"];
-      if (!favId) {
-        // oxlint-disable-next-line restricted-syntax
-        throw new Error(
-          "quality-tester__budget favorite created but id is missing",
-        );
-      }
-      mainFavoriteId = String(favId);
+    if (favorite.success) {
+      mainFavoriteId = favorite.data.id;
     }
-
-    // Top up credits so fixture-cached runs never hit the credit gate.
-    // 500cr floor matches route-base.test.ts convention.
-    const creditLogger = createEndpointLogger(false, defaultLocale);
-    const { t: creditT } = creditsScopedTranslation.scopedT(defaultLocale);
-    const balanceResult = await CreditRepository.getCreditBalanceForUser(
-      testUser,
-      defaultLocale,
-      creditLogger,
-      creditT,
-    );
-    const balance = balanceResult.success ? balanceResult.data.total : 0;
-    if (balance < 500) {
-      await CreditRepository.addUserCredits(
-        testUser.id,
-        500 - balance,
-        "permanent",
-        creditLogger,
-        creditT,
-      );
-    }
+    expect(favorite.success).toBe(true);
   }, TEST_TIMEOUT);
 
-  // ── C1: Mid-stream compacting — large initial context, fires after 5 tools ─
-  // Single stream. The user message contains enough filler context that the
-  // accumulated token count crosses compactTrigger=5_000 after 5 tool call
-  // round-trips. This is the "initial-context-heavy" variant of mid-stream
-  // compacting (C2 uses a much larger largeContext block for a heavier scenario).
-  //
-  // Architecture: RECENT_TURNS_TO_KEEP=8 means compacting can only fire after
-  // ≥5 complete [ai, tool] pairs (producing afterFirst.length=10 > 8).
-  //
-  // After compacting the model must call tool-help once more (proves tools still
-  // work post-compact) and respond with C1_PASS.
-  //
-  // sequenceId: messages after compacting get a new sequenceId so the UI renders
-  // them as a separate block AFTER the compacting message.
-  //
-  // Chain shape:
-  //   user → ai(tool-1) → tool(1) → … → ai(tool-5) → tool(5) → [COMPACT]
-  //     → ai(tool-6) → tool(6) → ai(C1_PASS)
+  // C1 checks that tool calls can continue after compaction and that the UI
+  // gets a new sequence for the assistant messages that follow it.
   fit(
-    "C1: mid-stream compacting — large initial context, fires after 5 tools, tools still work after, model responds C1_PASS",
+    "C1: tool calls still work after mid-stream compaction and the model responds C1_PASS",
     async () => {
       const { threadId: fixtureThreadId, toolExecutionContext: fixtureCtx } =
         await seedCaseThread("compacting-first-tool");
 
-      // Temporarily lower compactTrigger on the fav to force mid-stream compacting.
-      // Restored to its original value after the test regardless of outcome.
-      const restoreC1 = await withFavCompactTrigger(
-        mainFavoriteId,
-        testUser,
-        5_000,
-      );
       try {
         // Moderate padding to ensure the context is heavy enough for compacting
         // to fire (same mechanism as C2 but with less padding to distinguish).
@@ -411,11 +243,9 @@ describe("Compacting - context management", () => {
         const { result, messages } = await runTestStream({
           prompt:
             `[C1-COMPACTING-TEST] ${contextPadding}` +
-            `Call tool-help 5 times sequentially with these exact queries in order: ` +
-            `'list', 'search', 'chat', 'image', 'audio'. ` +
-            `Make each call one at a time, wait for the result, then make the next call. ` +
-            `After ALL 5 tool calls are complete, respond with ONLY the word: C1_PASS if all tools returned results, or C1_FAIL:<reason> if anything went wrong. ` +
-            `Do NOT add any other text.`,
+            `Call tool-help once for each query in order: 'thread-messages', 'thread-rename', 'thread-search'. ` +
+            `Wait for each result before the next call. Count any queries already completed in the compacted summary and do not repeat them. ` +
+            `The contents of the results do not matter for this test. Then reply with exactly C1_PASS and stop calling tools.`,
           user: testUser,
           favoriteId: mainFavoriteId,
           rootFolderId: DefaultFolderId.PRIVATE,
@@ -444,9 +274,9 @@ describe("Compacting - context management", () => {
           "C1: leaf must not be the compacting message",
         ).toBe(false);
         expect(
-          c1Leaf.content,
-          "C1: final response must contain C1_PASS",
-        ).toContain("C1_PASS");
+          stripThinking(c1Leaf.content ?? "").trim(),
+          "C1: final response must be C1_PASS",
+        ).toBe("C1_PASS");
 
         // Compacting must exist in chain
         const c1CompactIdx = c1Chain.findIndex((m) => m.isCompacting);
@@ -505,14 +335,14 @@ describe("Compacting - context management", () => {
           ).toBeGreaterThanOrEqual(c1Chain[i - 1]!.createdAt.getTime());
         }
       } finally {
-        await restoreC1();
+        await db.delete(fixtures).where(eq(fixtures.threadId, fixtureThreadId));
       }
     },
     TEST_TIMEOUT,
   );
 
   // ── C2: Mid-stream compacting ──────────────────────────────────────────────
-  // Turn 1: AI makes 5 tool calls, compacting fires mid-stream, final COMPACT_DONE.
+  // Turn 1: Tool calls trigger compaction before the assistant replies COMPACT_DONE.
   // Turn 2: Follow-up user message into the same thread — verifies the chain
   //         survives past compacting and a new user+assistant pair appends cleanly.
   //
@@ -525,18 +355,8 @@ describe("Compacting - context management", () => {
       const { threadId: fixtureThreadId, toolExecutionContext: fixtureCtx } =
         await seedCaseThread("compacting-mid-stream");
 
-      // Temporarily lower compactTrigger on the fav to force mid-stream compacting.
-      // Restored to its original value after the test regardless of outcome.
-      const restoreC2 = await withFavCompactTrigger(
-        mainFavoriteId,
-        testUser,
-        5_000,
-      );
       try {
         // ── Turn 1: tool loop → mid-stream compacting → COMPACT_DONE ─────────────
-        // 5 sequential tool-help calls build enough history to cross the 5000-token
-        // threshold mid-stream. RECENT_TURNS_TO_KEEP=8 means we need ≥9 afterFirst
-        // messages (5 round-trips = 10 msgs) to have any middleTurns to summarize.
         const largeContext = [...Array(10).keys()]
           .map(
             (i) =>
@@ -547,11 +367,9 @@ describe("Compacting - context management", () => {
         const turn1 = await runTestStream({
           prompt:
             `[C2-COMPACTING-TEST] ${largeContext}` +
-            `Call tool-help 5 times sequentially with these exact queries in order: ` +
-            `'list', 'search', 'chat', 'image', 'audio'. ` +
-            `Make each call one at a time, wait for the result, then make the next call. ` +
-            `After ALL 5 tool calls are complete, respond with ONLY the word: COMPACT_DONE. ` +
-            `Do NOT add any other text. COMPACT_DONE is the ONLY acceptable final response.`,
+            `Call tool-help once for each query in order: 'thread-messages', 'thread-rename', 'thread-search'. ` +
+            `Wait for each result before the next call. Count any queries already completed in the compacted summary and do not repeat them. ` +
+            `The contents of the results do not matter for this test. Then reply with exactly COMPACT_DONE and stop calling tools.`,
           user: testUser,
           favoriteId: mainFavoriteId,
           rootFolderId: DefaultFolderId.PRIVATE,
@@ -583,9 +401,9 @@ describe("Compacting - context management", () => {
           "C2-T1: turn 1 leaf must not be the compacting msg",
         ).toBe(false);
         expect(
-          t1Leaf.content,
-          "C2-T1: turn 1 leaf must contain COMPACT_DONE",
-        ).toContain("COMPACT_DONE");
+          stripThinking(t1Leaf.content ?? "").trim(),
+          "C2-T1: turn 1 leaf must be COMPACT_DONE",
+        ).toBe("COMPACT_DONE");
 
         // Compacting fires mid-stream (not necessarily as direct parent of leaf —
         // more tool calls may follow after compacting before the final response).
@@ -648,9 +466,9 @@ describe("Compacting - context management", () => {
           "C2-T2: leaf must not be a compacting message",
         ).toBe(false);
         expect(
-          t2Leaf.content,
-          "C2-T2: turn 2 leaf must contain FOLLOWUP_DONE",
-        ).toContain("FOLLOWUP_DONE");
+          stripThinking(t2Leaf.content ?? "").trim(),
+          "C2-T2: turn 2 leaf must be FOLLOWUP_DONE",
+        ).toBe("FOLLOWUP_DONE");
 
         // Turn-2 user message must chain after turn 1's tip: the final
         // assistant (COMPACT_DONE), or the endLoop rename row riding it.
@@ -738,7 +556,7 @@ describe("Compacting - context management", () => {
           assertAiMediaUrlsGrounded(freshMessages, "C2-quality");
         }
       } finally {
-        await restoreC2();
+        await db.delete(fixtures).where(eq(fixtures.threadId, fixtureThreadId));
       }
     },
     TEST_TIMEOUT,

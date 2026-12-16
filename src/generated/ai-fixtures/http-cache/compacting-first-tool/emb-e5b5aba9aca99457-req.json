@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "[C1-COMPACTING-TEST] Context block 1: This is filler text to increase the prompt token count for the C1 mid-stream compacting test. The compacting mechanism fires when accumulated context exceeds the threshold after multiple tool call round-trips. Context block 2: This is filler text to increase the prompt token count for the C1 mid-stream compacting test. The compacting mechanism fires when accumulated context exceeds the threshold after multiple tool call round-trips. Context block 3: This is filler text to increase the prompt token count for the C1 mid-stream compacting test. The compacting mechanism fires when accumulated context exceeds the threshold after multiple tool call round-trips. Call tool-help once for each query in order: 'thread-messages', 'thread-rename', 'thread-search'. Wait for each result before the next call. Count any queries already completed in the compacted summary and do not repeat them. The contents of the results do not matter for this test. Then reply with exactly C1_PASS and stop calling tools.",
+    "encoding_format": "float"
+  }
+}
