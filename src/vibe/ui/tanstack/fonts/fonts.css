@@ -1,16 +1,16 @@
 /*
- * TanStack Start fonts: the exact files and @font-face rules that
- * `next/font/google` emits for `src/vibe/ui/web/components/font.ts`
- * (Inter + Noto Sans Devanagari, Google's unhinted subsets), so both
- * frameworks render identical text.
+ * Bundled local fonts shared by Next.js (`src/vibe/ui/web/global-css.ts`) and
+ * TanStack Start (`__root.tsx`): Inter + Noto Sans Devanagari unhinted woff2
+ * subsets, unicode-ranges, weights (100 900) and metric-matched fallbacks,
+ * keeping builds and runtime free of Google Fonts network requests while
+ * rendering identical text across both frameworks.
  *
  * Do not swap these for @fontsource files: those are hinted (`prep` table) and
- * render ~1.6% wider in Chromium on Linux/Windows, which shifted line breaks
- * and layout on every page compared to the Next build.
+ * render ~1.6% wider in Chromium on Linux/Windows, which shifts line breaks
+ * and layout on every page.
  *
- * Refresh: copy the woff2 files from a Next build's `static/media/` (match by
- * unicode-range in its CSS) when next/font's Inter or Noto output changes.
- * Licence: SIL Open Font License 1.1 (Inter: Rasmus Andersson; Noto: Google).
+ * License: SIL Open Font License 1.1 — see ./OFL.txt
+ * (Inter: The Inter Project Authors; Noto Sans Devanagari: The Noto Project Authors).
  */
 
 /* cyrillic-ext */

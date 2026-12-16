@@ -1,30 +1,31 @@
-import {
-  Inter as NextInter,
-  Noto_Sans_Devanagari as NextNotoSansDevanagari,
-} from "next/font/google";
-
 /**
- * Web (Next.js) implementation - returns the Next.js optimized Inter font.
+ * Web & TanStack bundled local fonts: Inter and Noto Sans Devanagari.
+ *
+ * `../../tanstack/fonts/fonts.css` (imported by `src/vibe/ui/web/global-css.ts`
+ * for Next.js and linked from the TanStack root route) bundles the local woff2
+ * subsets, unicode-ranges, weights (100 900) and metric-matched fallbacks with
+ * no build-time or runtime Google Fonts network dependency.
  *
  * Apply `inter.variable` on <html>: `--font-sans` is declared on :root as
- * `var(--font-inter, "Inter Variable")` and resolves there, so without the
- * variable on the root element every `font-sans` element fell back to the
- * fontsource copy and each page downloaded Inter twice (~48 kB each).
+ * `var(--font-inter, "Inter Variable")` and resolves there. `className` sets
+ * the body font, `variable` declares `--font-inter` / `--font-devanagari`.
  */
-export const inter = NextInter({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-inter",
-});
+export const inter = {
+  className: "vibe-font-inter",
+  variable: "vibe-font-inter-variable",
+  style: { fontFamily: "'Inter', 'Inter Fallback'", fontStyle: "normal" },
+};
 
 /**
  * Hindi glyphs. Inter has no Devanagari, so `--font-sans` lists this face
- * right after Inter. Not preloaded: its @font-face carries a Devanagari
- * unicode-range, so browsers fetch it only on pages that show Hindi text.
+ * right after Inter. Its @font-face carries a Devanagari unicode-range, so
+ * browsers fetch it only on pages that show Hindi text.
  */
-export const devanagari = NextNotoSansDevanagari({
-  subsets: ["devanagari"],
-  display: "swap",
-  preload: false,
-  variable: "--font-devanagari",
-});
+export const devanagari = {
+  className: "vibe-font-devanagari",
+  variable: "vibe-font-devanagari-variable",
+  style: {
+    fontFamily: "'Noto Sans Devanagari', 'Noto Sans Devanagari Fallback'",
+    fontStyle: "normal",
+  },
+};

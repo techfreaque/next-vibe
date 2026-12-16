@@ -36,11 +36,11 @@
 @custom-variant light (&:where(html:not(.dark), html:not(.dark) *));
 
 @theme {
-  /* Typography - Inter (next/font on Next.js, fontsource on Vite/TanStack).
-     Inter has no Devanagari: Hindi glyphs fall through to Noto Sans
-     Devanagari (next/font, fetched only when Devanagari text is on the page)
-     or the OS Devanagari face (Android Noto, Windows Nirmala UI, Apple
-     Kohinoor). */
+  /* Typography - Inter (bundled local woff2 subsets from fonts.css on both
+     Next.js and TanStack). Inter has no Devanagari: Hindi glyphs fall through
+     to Noto Sans Devanagari (bundled local woff2, fetched only when Devanagari
+     text is on the page via unicode-range) or the OS Devanagari face (Android
+     Noto, Windows Nirmala UI, Apple Kohinoor). */
   --font-sans:
     var(--font-inter, "Inter Variable"), "Inter Variable", "Inter",
     var(--font-devanagari, "Noto Sans Devanagari"), "Noto Sans Devanagari",
