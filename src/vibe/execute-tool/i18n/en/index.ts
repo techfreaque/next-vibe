@@ -5,6 +5,7 @@ export const translations = {
     value: "{{value}}",
   },
   errors: {
+    toolCatalogMiss: "Tool \"{{toolName}}\" was not found. Use {{toolHelp}} to find the registered tool name and try again.",
     unknownInputKeys: {
       noneReached:
         "{{toolName}} received none of its arguments. Unknown: {{unknownKeys}}. Expected: {{expectedKeys}}.",

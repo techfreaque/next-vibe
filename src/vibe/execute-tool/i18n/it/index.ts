@@ -7,6 +7,7 @@ export const translations: typeof enTranslations = {
     value: "{{value}}",
   },
   errors: {
+    toolCatalogMiss: "Lo strumento «{{toolName}}» non è stato trovato. Usa {{toolHelp}} per trovare il nome registrato dello strumento e riprova.",
     unknownInputKeys: {
       noneReached:
         "{{toolName}} non ha ricevuto nessuno dei suoi argomenti. Sconosciuti: {{unknownKeys}}. Attesi: {{expectedKeys}}.",

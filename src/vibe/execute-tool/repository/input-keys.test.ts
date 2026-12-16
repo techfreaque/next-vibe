@@ -10,6 +10,8 @@ import "server-only";
 
 import { describe, expect, it, mock } from "bun:test";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
+import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
+import { NextRequest } from "next-vibe/ui/lib/request";
 import { z } from "zod";
 
 import { defaultLocale } from "../../core/i18n/core/config";
@@ -21,7 +23,7 @@ import {
 } from "../../core/route/response.schema";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
-import { setHttpSecurityContext } from "../../logger/security-event";
+import { httpFailureSource, setHttpSecurityContext } from "../../logger/security-event";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
 import { scopedTranslation as aiTranslation } from "../../platforms/ai/i18n";
@@ -65,6 +67,33 @@ function runWithInput(params: {
     preloadedHandler: params.handler,
   });
 }
+
+it("helps the caller discover registered tools after a local catalog miss", async () => {
+  const requestLogger = createEndpointLogger(false, defaultLocale);
+  const request = new NextRequest("https://example.test/api/en-US/vibe/execute-tool");
+  setHttpSecurityContext(requestLogger, request.headers, undefined, request);
+  const result = await RouteExecutionExecutor.executeGenericHandler({
+    toolName: "fixture-unregistered",
+    data: {},
+    user: admin,
+    locale: defaultLocale,
+    logger: requestLogger,
+    platform: Platform.NEXT_API,
+    toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+    preloadedHandler: null,
+  });
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.INVALID_REQUEST_ERROR,
+  });
+  if (!result.success) {
+    expect(result.message).toContain(TOOL_HELP_ALIAS);
+    expect(httpFailureSource(result)).toMatchObject({
+      denialCode: "tool-route-not-in-local-catalog",
+      evidence: { catalogLookupAlias: TOOL_HELP_ALIAS },
+    });
+  }
+});
 
 describe("auditInputKeys", () => {
   it("IK-1: declared keys pass", () => {

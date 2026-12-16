@@ -177,11 +177,13 @@ export class RouteExecutionExecutor {
       }
 
       if (!handlerResult) {
+        const { t: tCatalog } = executeToolScopedTranslation.scopedT(params.locale);
         return withHttpFailureSource(
           params.logger,
           fail({
-            message: t("cli.vibe.errors.routeNotFound", {
+            message: tCatalog("errors.toolCatalogMiss", {
               toolName: params.toolName,
+              toolHelp: TOOL_HELP_ALIAS,
             }),
             errorType: ErrorResponseTypes.INVALID_REQUEST_ERROR,
           }),
