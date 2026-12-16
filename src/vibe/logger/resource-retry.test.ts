@@ -155,6 +155,19 @@ describe("external image fallback keyed by the failed element", () => {
       expect(hasVisibleExternalImageFallback(firstFailure, badgeUrl)).toBe(
         false,
       );
+      const anotherFallback = win.document.createElement("span");
+      anotherFallback.style.visibility = "visible";
+      anotherFallback.getClientRects = wrapper.getClientRects;
+      win.document.body.append(anotherFallback);
+      recordExternalImageFallback(copyFailure, anotherFallback, copyUrl);
+      expect(hasVisibleExternalImageFallback(copyFailure, copyUrl)).toBe(true);
+      expect(hasVisibleExternalImageFallback(firstFailure, badgeUrl)).toBe(
+        false,
+      );
+      wrapper.remove();
+      expect(hasVisibleExternalImageFallback(firstFailure, badgeUrl)).toBe(
+        true,
+      );
     } finally {
       for (const [key, descriptor] of Object.entries(saved)) {
         if (descriptor) {

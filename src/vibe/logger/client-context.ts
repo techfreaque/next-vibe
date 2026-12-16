@@ -77,8 +77,12 @@ const reportedErrors = new WeakSet<Error>();
 
 // Link the native failure to the placeholder committed by its React handler.
 const markdownImageFallbacks = new WeakMap<Event, HTMLSpanElement>();
-const externalImageFallbacks = new WeakMap<Event, HTMLElement>();
-const externalImageFallbacksSeenVisible = new WeakSet<Event>();
+interface ExternalImageFallback {
+  element: HTMLElement;
+  seenVisible: boolean;
+}
+
+const externalImageFallbacks = new WeakMap<Event, ExternalImageFallback>();
 /**
  * The same fallback keyed by the failed `<img>` and its failed URL. next/image
  * re-sets `src` after hydration to replay an error React missed, so its
@@ -89,11 +93,7 @@ const externalImageFallbacksSeenVisible = new WeakSet<Event>();
  */
 const externalImageFallbacksByElement = new WeakMap<
   EventTarget,
-  {
-    fallback: HTMLElement;
-    failedUrls: Set<string>;
-    visibleFallbackUrls: Set<string>;
-  }
+  Map<string, ExternalImageFallback>
 >();
 
 function failedImageUrl(failure: Event): string | null {
@@ -133,29 +133,20 @@ export function recordExternalImageFallback(
   fallback: HTMLElement,
   failedUrl: string | null = failedImageUrl(failure),
 ): void {
-  externalImageFallbacks.set(failure, fallback);
-  const visible = isVisibleFallbackElement(fallback);
-  if (visible) {
-    externalImageFallbacksSeenVisible.add(failure);
-  }
+  const receipt = {
+    element: fallback,
+    seenVisible: isVisibleFallbackElement(fallback),
+  };
+  externalImageFallbacks.set(failure, receipt);
   const target = failure.target;
   if (!target || !failedUrl) {
     return;
   }
-  const entry = externalImageFallbacksByElement.get(target);
-  if (entry) {
-    entry.fallback = fallback;
-    entry.failedUrls.add(failedUrl);
-    if (visible) {
-      entry.visibleFallbackUrls.add(failedUrl);
-    }
-    return;
-  }
-  externalImageFallbacksByElement.set(target, {
-    fallback,
-    failedUrls: new Set([failedUrl]),
-    visibleFallbackUrls: new Set(visible ? [failedUrl] : []),
-  });
+  const receipts =
+    externalImageFallbacksByElement.get(target) ??
+    new Map<string, ExternalImageFallback>();
+  receipts.set(failedUrl, receipt);
+  externalImageFallbacksByElement.set(target, receipts);
 }
 
 /** `failedUrl`: the URL the window listener saw fail on `failure.target`. */
@@ -163,23 +154,20 @@ export function hasVisibleExternalImageFallback(
   failure: Event,
   failedUrl: string | null = null,
 ): boolean {
-  if (
-    isVisibleFallbackElement(externalImageFallbacks.get(failure)) ||
-    // The copy was on screen when it was recorded; the section unmounting
-    // before the recheck (a navigation, a re-render) does not undo that.
-    externalImageFallbacksSeenVisible.has(failure)
-  ) {
-    return true;
-  }
   const target = failure.target;
-  const entry = target ? externalImageFallbacksByElement.get(target) : null;
-  return Boolean(
-    entry &&
-    failedUrl !== null &&
-    entry.failedUrls.has(failedUrl) &&
-    (isVisibleFallbackElement(entry.fallback) ||
-      entry.visibleFallbackUrls.has(failedUrl)),
-  );
+  const byUrl =
+    target && failedUrl !== null
+      ? externalImageFallbacksByElement.get(target)?.get(failedUrl)
+      : undefined;
+  const receipt = externalImageFallbacks.get(failure) ?? byUrl;
+  if (!receipt) {
+    return false;
+  }
+  // A connected fallback must still be visible. A navigation or re-render
+  // can detach an already rendered fallback before we get to recheck it.
+  return receipt.element.isConnected
+    ? isVisibleFallbackElement(receipt.element)
+    : receipt.seenVisible;
 }
 
 /**
@@ -195,20 +183,19 @@ export function describeExternalImageFallback(
 ): string {
   const byEvent = externalImageFallbacks.get(failure);
   const target = failure.target;
-  const entry = target ? externalImageFallbacksByElement.get(target) : null;
-  const fallback = byEvent ?? entry?.fallback;
-  if (!fallback) {
-    return "not-recorded";
+  const receipts = target ? externalImageFallbacksByElement.get(target) : null;
+  const receipt =
+    byEvent ?? (failedUrl === null ? undefined : receipts?.get(failedUrl));
+  if (!receipt) {
+    return receipts
+      ? `recorded-for-other-url:${receipts.size}`
+      : "not-recorded";
   }
-  if (!byEvent && (failedUrl === null || !entry?.failedUrls.has(failedUrl))) {
-    return `recorded-for-other-url:${entry?.failedUrls.size ?? 0}`;
-  }
+  const fallback = receipt.element;
   if (!fallback.isConnected) {
-    const wasVisible =
-      externalImageFallbacksSeenVisible.has(failure) ||
-      (failedUrl !== null &&
-        entry?.visibleFallbackUrls.has(failedUrl) === true);
-    return wasVisible ? "fallback-detached-after-visible" : "fallback-detached";
+    return receipt.seenVisible
+      ? "fallback-detached-after-visible"
+      : "fallback-detached";
   }
   if (fallback.getClientRects().length === 0) {
     return "fallback-without-layout-box";
