@@ -26,6 +26,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { agentEnv } from "../../env";
 import { ApiProvider } from "../../models/models";
 import { pollDelay } from "../../shared/poll-delay";
+import { readProviderResponseDate } from "../../shared/provider-job-id";
 import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
 import { recordQuotaHoldRefusal, recordQuotaReading } from "./quota-routes";
 import {
@@ -333,7 +334,22 @@ export function createGabAI(
             });
           },
         });
-      let response = await fetchImpl(input, attemptInit);
+      const fetchAttempt = async (): Promise<{
+        response: Response;
+        requestStartedAt: Date;
+        responseHeadersMs: number;
+      }> => {
+        const requestStartedAt = new Date();
+        const startedAt = performance.now();
+        const response = await fetchImpl(input, attemptInit);
+        return {
+          response,
+          requestStartedAt,
+          responseHeadersMs: Math.round(performance.now() - startedAt),
+        };
+      };
+      let attempt = await fetchAttempt();
+      let { response } = attempt;
       let previousContentionStatus: number | undefined;
       if (!response.ok) {
         let rawBody = await response.text();
@@ -355,7 +371,8 @@ export function createGabAI(
             attemptInit?.signal ?? undefined,
           );
           if (!attemptInit?.signal?.aborted) {
-            response = await fetchImpl(input, attemptInit);
+            attempt = await fetchAttempt();
+            response = attempt.response;
             if (response.ok) {
               logger.info(
                 "[GabAI] Recovered after concurrent credit reservation contention",
@@ -416,6 +433,15 @@ export function createGabAI(
           upstreamResponseKind: upstreamError.isHtmlPage ? "edge-html" : "api",
           cfRay: upstreamError.cfRay,
           providerRequestId: response.headers.get("x-request-id"),
+          gatewayReceipt: {
+            proxyRequestId:
+              response.headers
+                .get("sb-request-id")
+                ?.match(/^[a-z0-9_.:-]{1,128}$/i)?.[0] ?? null,
+            requestStartedAt: attempt.requestStartedAt.toISOString(),
+            responseDate: readProviderResponseDate(response.headers),
+            responseHeadersMs: attempt.responseHeadersMs,
+          },
           retryAfter: response.headers.get("retry-after"),
           model: requestModel,
           ...(previousContentionStatus !== undefined && {

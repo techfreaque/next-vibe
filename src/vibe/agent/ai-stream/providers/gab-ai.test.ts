@@ -472,3 +472,52 @@ it("logs info instead of warn when caller cancels Gab Arya stream (prod Ohbp2Ekk
     info.mockRestore();
   }
 });
+
+it("retains the Gab gateway receipt when a refusal has no application request ID", async () => {
+  clearRouteStalls();
+  const logger = createEndpointLogger(false, defaultLocale);
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const send = mock(async () =>
+    Response.json(
+      { error: { message: "Internal service failure" } },
+      {
+        status: 500,
+        headers: {
+          date: "Thu, 01 Jan 2026 10:00:00 GMT",
+          "sb-request-id": "fixture-gab-proxy",
+          "cf-ray": "fixture-gab-edge",
+        },
+      },
+    ),
+  );
+  try {
+    const provider = createGabAI(
+      logger,
+      Object.assign(send, { preconnect: fetch.preconnect }),
+    );
+    const response = await provider.chatCompletionRequest(
+      "example/native",
+      "{}",
+      new AbortController().signal,
+    );
+    expect(response.status).toBe(500);
+    expect(error).toHaveBeenCalledWith(
+      "[GabAI] API Error",
+      expect.objectContaining({
+        status: 500,
+        cfRay: "fixture-gab-edge",
+        providerRequestId: null,
+        gatewayReceipt: {
+          proxyRequestId: "fixture-gab-proxy",
+          requestStartedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+          responseDate: "2026-01-01T10:00:00.000Z",
+          responseHeadersMs: expect.any(Number),
+        },
+      }),
+    );
+    expect(send).toHaveBeenCalledTimes(1);
+  } finally {
+    error.mockRestore();
+    clearRouteStalls();
+  }
+});
