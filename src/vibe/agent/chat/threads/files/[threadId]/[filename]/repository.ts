@@ -21,6 +21,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { leads } from "next-vibe/identity/lead/db";
 import { attachmentTargetTag } from "next-vibe/logger/attachment-target";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
@@ -292,6 +293,35 @@ export function buildDeletedAttachmentNotFoundResponse(
 }
 
 export class ChatFileRepository {
+  private static async describeFileLeadAccountState(
+    fileLeadId: string | undefined,
+    callerId: string,
+  ): Promise<string | null> {
+    if (!fileLeadId || !isThreadNamespaceCandidate(fileLeadId)) {
+      return null;
+    }
+    // This diagnostic never grants access. A converted lead without a
+    // matching link can explain why a restored incognito preview was refused.
+    try {
+      const [lead] = await db
+        .select({ convertedUserId: leads.convertedUserId })
+        .from(leads)
+        .where(eq(leads.id, fileLeadId))
+        .limit(1);
+      if (!lead) {
+        return "missing";
+      }
+      if (!lead.convertedUserId) {
+        return "unconverted";
+      }
+      return lead.convertedUserId === callerId
+        ? "converted-to-caller"
+        : "converted-to-other";
+    } catch {
+      return "lookup-failed";
+    }
+  }
+
   /**
    * Read the stored metadata JSON for a file within a thread namespace
    * (filesystem storage only).
@@ -569,6 +599,20 @@ export class ChatFileRepository {
             ? null
             : await hasLinkedStorageFileLead(fileMetadata.leadId, user);
         if (!directOwner && linkedLeadMatchesFile !== true) {
+          const requestEvidence = describeAttachmentRequest(
+            request,
+            data.threadId,
+          );
+          const fileLeadAccountState =
+            !user.isPublic &&
+            linkedLeadMatchesFile === false &&
+            requestEvidence.refererIsIncognito === true &&
+            requestEvidence.refererThreadMatchesAttachment === true
+              ? await ChatFileRepository.describeFileLeadAccountState(
+                  fileMetadata.leadId,
+                  user.id,
+                )
+              : null;
           logger.error("Chat file owner mismatch without a server thread", {
             isPublic: user.isPublic,
             hasFileLeadId: !!fileMetadata.leadId,
@@ -579,7 +623,7 @@ export class ChatFileRepository {
             fileMimeType: fileMetadata.mimeType,
             storageType: agentEnv.CHAT_STORAGE_TYPE,
             refusalDetail: {
-              ...describeAttachmentRequest(request, data.threadId),
+              ...requestEvidence,
               attachmentTargetTag: request
                 ? await attachmentTargetTag(request.url, request.url)
                 : null,
@@ -587,6 +631,7 @@ export class ChatFileRepository {
                 ? user.leadId === fileMetadata.leadId
                 : null,
               linkedLeadMatchesFile,
+              ...(fileLeadAccountState ? { fileLeadAccountState } : {}),
               accountMatchesFile:
                 user.isPublic || !fileMetadata.uploadedBy
                   ? null

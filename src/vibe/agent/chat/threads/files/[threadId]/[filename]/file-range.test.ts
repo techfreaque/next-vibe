@@ -7,7 +7,10 @@ import { coreEnv } from "next-vibe/core/env";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import * as database from "next-vibe/database";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
-import { userLeadLinks as userLeadLinksTable } from "next-vibe/identity/lead/db";
+import {
+  leads as leadsTable,
+  userLeadLinks as userLeadLinksTable,
+} from "next-vibe/identity/lead/db";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { attachmentTargetTag } from "next-vibe/logger/attachment-target";
 import {
@@ -29,19 +32,27 @@ const waveHeader = Buffer.from(
 const waveBytes = Buffer.concat([waveHeader, pcmBytes]);
 const cacheControl = "private, no-cache";
 const fixtureEnv = { CHAT_STORAGE_TYPE: "filesystem", CHAT_STORAGE_PATH: "" };
-type QueryResult = Promise<Array<{ leadId: string }>> & {
-  limit: () => Promise<Array<{ leadId: string }>>;
+type QueryRow = { leadId: string } | { convertedUserId: string | null };
+type QueryResult = Promise<QueryRow[]> & {
+  limit: () => Promise<QueryRow[]>;
 };
-function queryResult(rows: Array<{ leadId: string }>): QueryResult {
+function queryResult(rows: QueryRow[]): QueryResult {
   return Object.assign(Promise.resolve(rows), {
-    limit: (): Promise<Array<{ leadId: string }>> => Promise.resolve(rows),
+    limit: (): Promise<QueryRow[]> => Promise.resolve(rows),
   });
 }
 let linkedLeadResult: Array<{ leadId: string }> = [];
+let fileLeadResult: Array<{ convertedUserId: string | null }> = [];
 const threadQuery = {
   from: (table: PgTable): { where: () => QueryResult } => ({
     where: (): QueryResult =>
-      queryResult(table === userLeadLinksTable ? linkedLeadResult : []),
+      queryResult(
+        table === userLeadLinksTable
+          ? linkedLeadResult
+          : table === leadsTable
+            ? fileLeadResult
+            : [],
+      ),
   }),
 };
 void mock.module("../../../../../env", () => ({ agentEnv: fixtureEnv }));
@@ -395,6 +406,8 @@ test("allows a signed-in user to read a guest-uploaded file whose leadId is link
     expect(error).not.toHaveBeenCalled();
 
     linkedLeadResult = [];
+    const otherAccountId = "33333333-3333-4333-8333-333333333333";
+    fileLeadResult = [{ convertedUserId: otherAccountId }];
     const denied = await ChatFileRepository.getFileResponse(
       { threadId, filename: storedFilename },
       signedInUser,
@@ -413,13 +426,16 @@ test("allows a signed-in user to read a guest-uploaded file whose leadId is link
           refererThreadMatchesAttachment: true,
           leadMatchesFile: false,
           linkedLeadMatchesFile: false,
+          fileLeadAccountState: "converted-to-other",
         }),
       }),
     );
     expect(JSON.stringify(error.mock.calls)).not.toContain(threadId);
     expect(JSON.stringify(error.mock.calls)).not.toContain("private-query");
+    expect(JSON.stringify(error.mock.calls)).not.toContain(otherAccountId);
   } finally {
     linkedLeadResult = [];
+    fileLeadResult = [];
     error.mockRestore();
   }
 });
