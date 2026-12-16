@@ -909,7 +909,7 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     }
   });
 
-  it("reports a hidden WebKit write without a transaction and flushes on resume", async () => {
+  it("keeps a failed WebKit retry queued while other keys persist on resume", async () => {
     installLocalStorage(new FakeLocalStorage());
     const docTarget = new EventTarget();
     let visibilityState: DocumentVisibilityState = "hidden";
@@ -925,9 +925,13 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
       const { backend, data } = createMemoryBackend();
       const put = backend.put;
       let writes = 0;
+      let firstKeyCanCommit = false;
       backend.put = async (key, value) => {
         writes++;
-        if (visibilityState === "visible") {
+        if (
+          visibilityState === "visible" &&
+          (key !== "incognito_threads" || firstKeyCanCommit)
+        ) {
           return put(key, value);
         }
         return {
@@ -944,17 +948,20 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
             connectionAgeMs: 1000,
             connectionState: "open",
             databaseVersion: 1,
-            pageVisibility: visibilityState,
+            // The browser can report the transaction failure while the tab
+            // is hidden, then resume before the pending write loop handles it.
+            pageVisibility: "hidden",
           },
         };
       };
       const store = createLargeStorage(() => backend);
       await store.setItem("incognito_threads", "[first]", logger);
       await store.setItem("incognito_threads", "[latest]", logger);
+      await store.setItem("incognito_folders", "[folder]", logger);
       expect(await store.getItem("incognito_threads", logger)).toBe("[latest]");
-      expect(writes).toBe(2);
+      expect(writes).toBe(3);
       expect(data.has("incognito_threads")).toBe(false);
-      expect(calls).toHaveLength(2);
+      expect(calls).toHaveLength(3);
       expect(calls[0]).toMatchObject({
         level: "error",
         message: "[storage] indexedDB.set failed",
@@ -970,9 +977,22 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
       for (let tick = 0; tick < 10; tick++) {
         await Promise.resolve();
       }
-      expect(writes).toBe(3);
+      expect(writes).toBe(5);
+      expect(data.has("incognito_threads")).toBe(false);
+      expect(data.get("incognito_folders")).toBe("[folder]");
+      expect(await store.getItem("incognito_threads", logger)).toBe("[latest]");
+      expect(calls.at(-1)).toMatchObject({
+        level: "error",
+        context: { indexedDbForegroundWriteRetry: true },
+      });
+
+      firstKeyCanCommit = true;
+      docTarget.dispatchEvent(new Event("visibilitychange"));
+      for (let tick = 0; tick < 10; tick++) {
+        await Promise.resolve();
+      }
+      expect(writes).toBe(6);
       expect(data.get("incognito_threads")).toBe("[latest]");
-      expect(calls).toHaveLength(2);
     } finally {
       if (originalDoc) {
         Object.defineProperty(globalThis, "document", originalDoc);

@@ -1219,7 +1219,9 @@ export function createLargeStorage(
               pending.logger,
               pending.value.length,
             );
-            break;
+            // This entry stays queued for a later resume. Other keys can
+            // still commit in their own transactions during the current pass.
+            continue;
           } else if (isHiddenTabTransactionAbort(retried)) {
             // The tab went hidden again during the retry. Wait for the next resume.
             break;
