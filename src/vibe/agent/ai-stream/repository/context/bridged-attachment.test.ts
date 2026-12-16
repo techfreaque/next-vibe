@@ -434,43 +434,46 @@ describe("NanoGPT Gemini 4 Argon takes at most 10 images next to a video (probe 
   });
 });
 
-it("keeps the newest 10 images native across a Venice Qwen 3.6 Plus request", async () => {
-  const model = chatModelOptionsPool.find(
-    (option) =>
-      option.apiProvider === ApiProvider.VENICE_AI &&
-      option.providerModel === "qwen-3-6-plus",
-  );
-  expect(model).toBeDefined();
-  if (!model) {
-    return;
-  }
-  const images = Array.from({ length: 29 }, (_, index) =>
-    imageAttachment(`image-${index + 1}.png`, "iVBORw0KGgo="),
-  );
-  const older = images.slice(0, 19);
-  const newest = images.slice(19);
-  const messages = [
-    userMessage(
-      older,
-      older.map((image) => variant(`Description of ${image.filename}`, image.id)),
-    ),
-    userMessage(newest, []),
-  ];
-  expect([...attachmentsOverNativeCap(messages, model)]).toEqual(
-    older.map((image) => image.id),
-  );
+it.each(["qwen-3-6-plus", "obliteratus-kimi-k3-1-pro"])(
+  "keeps the newest 10 images native across a Venice %s request",
+  async (providerModel) => {
+    const model = chatModelOptionsPool.find(
+      (option) =>
+        option.apiProvider === ApiProvider.VENICE_AI &&
+        option.providerModel === providerModel,
+    );
+    expect(model).toBeDefined();
+    if (!model) {
+      return;
+    }
+    const images = Array.from({ length: 29 }, (_, index) =>
+      imageAttachment(`image-${index + 1}.png`, "iVBORw0KGgo="),
+    );
+    const older = images.slice(0, 19);
+    const newest = images.slice(19);
+    const messages = [
+      userMessage(
+        older,
+        older.map((image) => variant(`Description of ${image.filename}`, image.id)),
+      ),
+      userMessage(newest, []),
+    ];
+    expect([...attachmentsOverNativeCap(messages, model)]).toEqual(
+      older.map((image) => image.id),
+    );
 
-  const result = await toAiSdkMessages(
-    messages,
-    createEndpointLogger(false, defaultLocale),
-    "UTC",
-    DefaultFolderId.PRIVATE,
-    model,
-    false,
-    rootlessToolExecutionContext(),
-  );
-  const serialized = JSON.stringify(result);
-  expect(serialized.match(/"type":"image"/g)?.length).toBe(10);
-  expect(serialized).toContain("Description of image-1.png");
-  expect(serialized).toContain("Description of image-19.png");
-});
+    const result = await toAiSdkMessages(
+      messages,
+      createEndpointLogger(false, defaultLocale),
+      "UTC",
+      DefaultFolderId.PRIVATE,
+      model,
+      false,
+      rootlessToolExecutionContext(),
+    );
+    const serialized = JSON.stringify(result);
+    expect(serialized.match(/"type":"image"/g)?.length).toBe(10);
+    expect(serialized).toContain("Description of image-1.png");
+    expect(serialized).toContain("Description of image-19.png");
+  },
+);

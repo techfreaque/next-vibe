@@ -19,11 +19,14 @@ const NATIVE_VIDEO_PARTS_PER_REQUEST: Readonly<
   Partial<Record<string, number>>
 > = { [ApiProvider.NANO_GPT]: 2 };
 
-// Venice Qwen 3.6 Plus returned HTTP 400 for 29 images: it accepts at most
-// 10 image parts in the whole request (prod 2026-12-15).
+// Venice Qwen 3.6 Plus and Kimi K3.1 Pro Obliteratus reject requests with
+// more than 10 native image parts (prod 2026-12-15 and 2026-12-16).
 const NATIVE_IMAGE_PARTS_PER_REQUEST: Readonly<
   Partial<Record<string, number>>
-> = { [`${ApiProvider.VENICE_AI}:qwen-3-6-plus`]: 10 };
+> = {
+  [`${ApiProvider.VENICE_AI}:qwen-3-6-plus`]: 10,
+  [`${ApiProvider.VENICE_AI}:obliteratus-kimi-k3-1-pro`]: 10,
+};
 
 /**
  * Most image parts a route accepts in a request that also carries a native
