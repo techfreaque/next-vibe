@@ -261,6 +261,17 @@ type RegionalNames = Record<
   string
 >;
 
+const displayNamesCache = new Map<Languages, Intl.DisplayNames>();
+
+function getDisplayNames(language: Languages): Intl.DisplayNames {
+  let names = displayNamesCache.get(language);
+  if (!names) {
+    names = new Intl.DisplayNames(language, { type: "region" });
+    displayNamesCache.set(language, names);
+  }
+  return names;
+}
+
 const cache = new Map<Languages, RegionalNames>();
 
 export function regionalCountryNames(language: Languages): RegionalNames {
@@ -268,7 +279,7 @@ export function regionalCountryNames(language: Languages): RegionalNames {
   if (cached) {
     return cached;
   }
-  const names = new Intl.DisplayNames(language, { type: "region" });
+  const names = getDisplayNames(language);
   const name = (country: Countries): string => names.of(country) ?? country;
   const regions: RegionalNames = {
     ad: name("AD"),
@@ -522,7 +533,29 @@ export function regionalCountryNames(language: Languages): RegionalNames {
   return regions;
 }
 
-const displayNamesCache = new Map<Languages, Intl.DisplayNames>();
+/**
+ * Defers the 246-country Intl.DisplayNames materialization until a caller
+ * actually reads `countries.*`, so loading a locale module for unrelated keys
+ * (e.g. `appName` during email rendering) never triggers cold ICU work on the
+ * event loop.
+ */
+export function lazyRegionalCountryNames<
+  TOverrides extends Record<string, string>,
+>(
+  language: Languages,
+  overrides: TOverrides,
+): () => RegionalNames & TOverrides {
+  let cached: (RegionalNames & TOverrides) | undefined;
+  return () => {
+    if (!cached) {
+      cached = {
+        ...regionalCountryNames(language),
+        ...overrides,
+      };
+    }
+    return cached;
+  };
+}
 
 /** Localized country/region display name via Intl.DisplayNames (never hardcoded English). */
 export function getLocalizedCountryName(
@@ -533,12 +566,7 @@ export function getLocalizedCountryName(
   if (country === "GLOBAL") {
     return globalLabel;
   }
-  let names = displayNamesCache.get(language);
-  if (!names) {
-    names = new Intl.DisplayNames(language, { type: "region" });
-    displayNamesCache.set(language, names);
-  }
-  return names.of(country) ?? country;
+  return getDisplayNames(language).of(country) ?? country;
 }
 
 const COUNTRY_OPTION_VALUES: ReadonlySet<string> = new Set(

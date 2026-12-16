@@ -1,6 +1,16 @@
-import { regionalCountryNames } from "next-vibe/core/i18n/core/regions";
+import { lazyRegionalCountryNames } from "next-vibe/core/i18n/core/regions";
 
 import type { translations as enTranslations } from "../en";
+
+const getCountries = lazyRegionalCountryNames("hi", {
+  global: "ग्लोबल",
+  de: "जर्मनी",
+  pl: "पोलैंड",
+  fr: "फ़्रांस",
+  us: "अमेरिका",
+  it: "इटली",
+  es: "स्पेन",
+});
 
 export const translations: typeof enTranslations = {
   appName: "unbottled.ai",
@@ -52,15 +62,8 @@ export const translations: typeof enTranslations = {
     tryAgain: "फिर से कोशिश करें",
     description: "फिर से कोशिश करें। दिक्कत बनी रहे, तो सपोर्ट से संपर्क करें।",
   },
-  countries: {
-    ...regionalCountryNames("hi"),
-    global: "ग्लोबल",
-    de: "जर्मनी",
-    pl: "पोलैंड",
-    fr: "फ़्रांस",
-    us: "अमेरिका",
-    it: "इटली",
-    es: "स्पेन",
+  get countries(): typeof enTranslations.countries {
+    return getCountries();
   },
   languages: {
     en: "अंग्रेज़ी",

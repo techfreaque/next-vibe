@@ -6,6 +6,7 @@ import { NextRequest } from "next-vibe/ui/lib/request";
 import { z } from "zod";
 
 import { getLocaleModel } from "@/_pages/_components/locale-picker/model";
+import { configScopedTranslation } from "@/env/i18n";
 import {
   buildGeoTable,
   decodeGeoTable,
@@ -49,6 +50,7 @@ import {
 import {
   getLocalizedCountryName,
   isCountryOptionSet,
+  lazyRegionalCountryNames,
   regionalCountryNames,
 } from "./regions";
 import {
@@ -469,5 +471,22 @@ describe("routing, SEO, defaults and ERP profiles remain unchanged", () => {
     for (const code of ["NG", "KE", "VN", "AR", "XK"] as const) {
       expect(getCountryProfile(code).country).toBe("XX");
     }
+  });
+
+  it("defers env i18n country table materialization until countries.* is read", () => {
+    const getter = lazyRegionalCountryNames("es", {
+      global: "Global",
+      de: "Alemania",
+    });
+    const first = getter();
+    const second = getter();
+    expect(first).toBe(second);
+    expect(first.de).toBe("Alemania");
+    expect(first.pa).toBe(getLocalizedCountryName("PA", "es"));
+
+    const { t } = configScopedTranslation.scopedT("es-ES");
+    expect(String(t("appName"))).toBe("unbottled.ai");
+    expect(String(t("countries.de"))).toBe("Alemania");
+    expect(String(t("countries.pa"))).toBe(getLocalizedCountryName("PA", "es"));
   });
 });
