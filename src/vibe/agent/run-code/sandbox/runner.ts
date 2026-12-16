@@ -413,4 +413,25 @@ async function main(): Promise<void> {
   process.exit(0);
 }
 
-void main();
+void main().catch((error) => {
+  // Node's default fatal report can print the entire minified Pyodide source
+  // line before the exception. Keep the crash receipt within the parent's
+  // stderr tail and omit exception text, which can include submitted data.
+  const name = error instanceof Error ? error.name : "";
+  const code =
+    error instanceof Error && "code" in error && typeof error.code === "string"
+      ? error.code
+      : "";
+  const runnerLocation =
+    error instanceof Error
+      ? /\brunner\.ts:\d{1,5}:\d{1,5}\b/.exec(error.stack ?? "")?.[0]
+      : undefined;
+  const detail = JSON.stringify({
+    errorName: /^[A-Za-z][A-Za-z0-9]{0,47}$/.test(name) ? name : "Error",
+    errorCode: /^[A-Z][A-Z0-9_]{0,47}$/.test(code) ? code : undefined,
+    runnerLocation,
+  });
+  process.stderr.write(`[RunCode] Sandbox runner failed ${detail}\n`, () => {
+    process.exit(1);
+  });
+});
