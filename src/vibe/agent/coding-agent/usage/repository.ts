@@ -129,6 +129,7 @@ function refreshUsage(
   probe: (
     signal: AbortSignal,
   ) => Promise<Snapshot | QuotaProbeFailure | undefined>,
+  trigger: "explicit-refresh" | "missing-snapshot" = "explicit-refresh",
 ): Promise<Snapshot | undefined> {
   if (!signal || signal.aborted) {
     return Promise.resolve(saved);
@@ -138,14 +139,14 @@ function refreshUsage(
     if (running) {
       return running;
     }
+    const startedAt = performance.now();
     const task = probe(signal)
       .then((result) => {
         const failure = result && "probeFailure" in result ? result : undefined;
         const live = result && !("probeFailure" in result) ? result : undefined;
-        if (
-          live &&
-          !isStaleSnapshot(snapshotAgeHours(live, Date.now() / 1000))
-        ) {
+        const now = Date.now() / 1000;
+        const liveAgeHours = snapshotAgeHours(live, now);
+        if (live && !isStaleSnapshot(liveAgeHours)) {
           cacheQuota(key, live);
           return live;
         }
@@ -153,6 +154,15 @@ function refreshUsage(
           usageLogger.warn("Coding agent live quota read returned nothing", {
             provider: key,
             ...failure,
+            refusalDetail: {
+              trigger,
+              elapsedMs: Math.round(performance.now() - startedAt),
+              savedAgeHours: snapshotAgeHours(saved, now),
+              liveAgeHours,
+              outcome: live
+                ? "stale-report"
+                : (failure?.probeFailure ?? "no-report"),
+            },
           });
         }
         return undefined;
@@ -225,6 +235,7 @@ async function agyUsage(
     saved,
     refresh || !hasSavedWindows ? signal : undefined,
     probeAgyQuota,
+    refresh ? "explicit-refresh" : "missing-snapshot",
   );
   const refusal = cachedQuota(AGY_REFUSAL_QUOTA_KEY);
   return applyAgyRefusals(snapshot, refusal, Date.now() / 1000);
