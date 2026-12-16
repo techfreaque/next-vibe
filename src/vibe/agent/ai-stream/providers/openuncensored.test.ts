@@ -262,6 +262,42 @@ describe("OpenUncensored chat model", () => {
     }
   });
 
+  it.each([400, 502])("retains HTTP %s when the gateway error body disconnects", async (status) => {
+    const seen: SeenRequest[] = [];
+    const proxyLogger = createEndpointLogger(false, defaultLocale);
+    const error = spyOn(proxyLogger, "error").mockImplementation(() => undefined);
+    const provider = createOpenUncensored(
+      proxyLogger,
+      fakeFetch(seen, () => new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.error(new Error("Fixture body disconnect"));
+          },
+        }),
+        {
+          status,
+          headers: { "x-request-id": "fixture-cut-body", "retry-after-ms": "1" },
+        },
+      )),
+    );
+
+    await expect(generateText({
+      model: provider.chat("fixture-body-cut"),
+      prompt: "fixture",
+    })).rejects.toThrow();
+    expect(seen).toHaveLength(status === 502 ? OU_KEYCHECK_THROTTLE_ATTEMPTS : 1);
+    expect(error).toHaveBeenCalledWith(
+      "[OpenUncensored] API Error",
+      expect.objectContaining({
+        status,
+        providerStepEvidence: expect.objectContaining({
+          providerRequestId: "fixture-cut-body",
+          responseBodyInterrupted: true,
+        }),
+      }),
+    );
+  });
+
   it("records both receipts when a gateway failure recovers on retry", async () => {
     clearRouteStalls();
     const seen: SeenRequest[] = [];

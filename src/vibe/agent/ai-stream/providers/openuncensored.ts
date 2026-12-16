@@ -1818,11 +1818,15 @@ export function createOpenUncensored(
           );
           return response;
         }
+        const body = await response.text().then(
+          (text) => ({ text, interrupted: false }),
+          () => ({ text: "", interrupted: true }),
+        );
         const upstreamError = summarizeUpstreamError(
           "OpenUncensored",
           response.status,
           response.headers,
-          await response.text(),
+          body.text,
         );
         // The supplier can return its receipt in the JSON envelope without a
         // request-id header. Only parse small errors and retain typed fields.
@@ -1865,6 +1869,7 @@ export function createOpenUncensored(
               requestedModel: modelId,
               attemptKind: kind,
               responseElapsedMs: Math.round(performance.now() - startedAt),
+              responseBodyInterrupted: body.interrupted,
               responseHeaders: {
                 cloudflareServer:
                   response.headers.get("server")?.toLowerCase() ===
@@ -1891,7 +1896,7 @@ export function createOpenUncensored(
           },
         };
         const failureKind =
-          kind === "sdk-request"
+          kind === "sdk-request" && !body.interrupted
             ? routeBlockingFailureKind(
                 response.status,
                 envelope?.error?.message,

@@ -490,6 +490,18 @@ export class OpenUncensoredAttempts {
                   "body-error",
                   error instanceof Error ? error : undefined,
                 );
+                if (!response.ok && !init.signal?.aborted) {
+                  // The outer HTTP adapter still needs the rejection status
+                  // and receipt. Preserve the body error separately.
+                  return new Response(
+                    new ReadableStream<Uint8Array>({
+                      pull(controller) {
+                        controller.error(error);
+                      },
+                    }),
+                    response,
+                  );
+                }
                 return Promise.reject(error);
               }
             }
