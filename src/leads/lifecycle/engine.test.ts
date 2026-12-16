@@ -831,8 +831,15 @@ describe("Unpaid signup series", () => {
           ...failure, recipient: "unrelated@example.com",
         })),
       }, day(2), mailbox, logger)).toBe(0);
-      expect(await recordLifecycleDeliveryReport(report, day(2), mailbox, logger)).toBe(1);
-      expect(await recordLifecycleDeliveryReport(report, day(2), mailbox, logger)).toBe(0);
+      const reports = await Promise.all([
+        recordLifecycleDeliveryReport(report, day(2), mailbox, logger),
+        recordLifecycleDeliveryReport(report, day(2), mailbox, logger),
+      ]);
+      expect(reports.sort()).toEqual([0, 1]);
+      const [suppression] = await db.select({
+        firstFailedAt: recipientDeliveryFailures.firstFailedAt,
+      }).from(recipientDeliveryFailures).where(eq(recipientDeliveryFailures.email, email));
+      expect(suppression?.firstFailedAt).toEqual(day(2));
       expect((await runAt(day(3))).exited).toBe(1);
       expect((await runAt(day(7))).sent).toBe(0);
       expect(mailer.sent).toHaveLength(1);

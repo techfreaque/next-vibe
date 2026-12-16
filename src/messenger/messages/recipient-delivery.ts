@@ -1,6 +1,7 @@
 import "server-only";
 
 import { db } from "next-vibe/database";
+import type { DbTransaction } from "next-vibe/database/utils/repository-helpers";
 
 import { recipientDeliveryFailures } from "./db";
 
@@ -12,8 +13,9 @@ export function normalizeRecipientAddress(email: string): string {
 export async function recordRecipientDeliveryFailure(
   email: string,
   receivedAt: Date,
+  tx?: DbTransaction,
 ): Promise<void> {
-  await db
+  await (tx ?? db)
     .insert(recipientDeliveryFailures)
     .values({
       email: normalizeRecipientAddress(email),

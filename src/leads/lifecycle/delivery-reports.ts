@@ -67,28 +67,35 @@ export async function recordLifecycleDeliveryReport(
       ids.push(candidates[0].messageId);
     }
 
-    const updated = await db
-      .update(lifecycleSends)
-      .set({ deliveryFailedAt: receivedAt })
-      .where(
-        and(
-          eq(caseFoldedEmailSql(lifecycleSends.email), recipient),
-          inArray(lifecycleSends.messageId, ids),
-          lte(lifecycleSends.createdAt, new Date(receivedAt.getTime() + 999)),
-          isNull(lifecycleSends.deliveryFailedAt),
-        ),
-      )
-      .returning({ id: lifecycleSends.id });
-    if (updated.length) {
-      await recordRecipientDeliveryFailure(recipient, receivedAt);
-    }
-    for (const { id } of updated) {
+    const updated = await db.transaction(async (tx) => {
+      const sends = await tx
+        .update(lifecycleSends)
+        .set({ deliveryFailedAt: receivedAt })
+        .where(
+          and(
+            eq(caseFoldedEmailSql(lifecycleSends.email), recipient),
+            inArray(lifecycleSends.messageId, ids),
+            lte(lifecycleSends.createdAt, new Date(receivedAt.getTime() + 999)),
+            isNull(lifecycleSends.deliveryFailedAt),
+          ),
+        )
+        .returning({
+          id: lifecycleSends.id,
+          createdAt: lifecycleSends.createdAt,
+        });
+      if (sends.length > 0) {
+        await recordRecipientDeliveryFailure(recipient, receivedAt, tx);
+      }
+      return sends;
+    });
+    for (const { id, createdAt } of updated) {
       logger.error("lifecycle.delivery.failed", {
         sendId: id,
         reason: failure.reason,
         temporary:
           failure.temporary ||
           failure.reason === SignupBounceReason.MAILBOX_FULL,
+        reportDelayMs: Math.max(0, receivedAt.getTime() - createdAt.getTime()),
       });
     }
     marked += updated.length;
