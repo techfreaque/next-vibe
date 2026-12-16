@@ -16,22 +16,34 @@ export const EXECUTE_TOOL_ENVELOPE_HINT =
 
 type FieldSchema = NonNullable<JSONSchema7["additionalProperties"]>;
 
-function summarizeObject(schema: JSONSchema7, depth: number): string {
+function summarizeObject(
+  schema: JSONSchema7,
+  depth: number,
+  compactEnums = false,
+): string {
   const fields = Object.entries(schema.properties ?? {}).map(
     ([name, field]) =>
-      `${name}${schema.required?.includes(name) ? "" : "?"}: ${summarizeField(field, depth)}`,
+      `${name}${schema.required?.includes(name) ? "" : "?"}: ${summarizeField(field, depth, compactEnums)}`,
   );
   return fields.length ? `{ ${fields.join(", ")} }` : "{}";
 }
 
-function summarizeField(field: FieldSchema, depth: number): string {
+function summarizeField(
+  field: FieldSchema,
+  depth: number,
+  compactEnums: boolean,
+): string {
   if (typeof field === "boolean") {
     return field ? "any" : "never";
   }
   if (field.enum) {
-    return field.enum
-      .map((v) => (typeof v === "string" ? v : JSON.stringify(v)))
-      .join("|");
+    const options = field.enum.map((v) =>
+      typeof v === "string" ? v : JSON.stringify(v),
+    );
+    if (compactEnums && options.length > 8) {
+      return `one of ${options.length} values (e.g. ${options.slice(0, 3).join("|")})`;
+    }
+    return options.join("|");
   }
   if (depth > 0) {
     const variants = field.anyOf;
@@ -42,18 +54,18 @@ function summarizeField(field: FieldSchema, depth: number): string {
       )
     ) {
       return variants
-        .map((variant) => summarizeField(variant, depth - 1))
+        .map((variant) => summarizeField(variant, depth - 1, compactEnums))
         .join("|");
     }
     if (field.properties) {
-      return summarizeObject(field, depth - 1);
+      return summarizeObject(field, depth - 1, compactEnums);
     }
     if (
       field.type === "array" &&
       field.items !== undefined &&
       !Array.isArray(field.items)
     ) {
-      return `Array<${summarizeField(field.items, depth - 1)}>`;
+      return `Array<${summarizeField(field.items, depth - 1, compactEnums)}>`;
     }
   }
   if (field.type === "integer" || field.type === "number") {
@@ -270,6 +282,10 @@ export function unknownToolFields(
   // keys got it three times (prod 2026-11-26, uncensored-lm style/resolution/nsfw).
   const unknown: string[] = [];
   const hints: string[] = [];
+  const speechFields =
+    schema.properties &&
+    Object.hasOwn(schema.properties, "text") &&
+    Object.hasOwn(schema.properties, "voiceId");
   const nestedIssues = Object.entries(value).flatMap(([key, entry]) => {
     const properties = schema.properties;
     const field =
@@ -314,6 +330,12 @@ export function unknownToolFields(
         Object.hasOwn(properties, "maxLines")
       ) {
         hints.push("Use maxLines to limit the result. Omit startLine");
+      } else if (speechFields && key === "voice") {
+        hints.push(
+          "Use voiceId for a catalog voice or omit it to use the default",
+        );
+      } else if (speechFields && (key === "rate" || key === "pitch")) {
+        hints.push(`Omit ${key}`);
       } else if (/^end[_-]?loop$/i.test(key)) {
         hints.push(
           callbackModes.includes(CallbackMode.END_LOOP)
@@ -397,7 +419,7 @@ export function unknownToolFields(
   }
   const label = unknown.length === 1 ? "Unknown key" : "Unknown keys";
   return [
-    `${label} ${unknown.join(", ")} in ${path}. Expected ${toolSchemaSummary(schema)}${hints.map((hint) => `. ${hint}`).join("")}`,
+    `${label} ${unknown.join(", ")} in ${path}. Expected ${summarizeObject(schema, 3, true)}${hints.map((hint) => `. ${hint}`).join("")}`,
     ...nestedIssues,
   ];
 }

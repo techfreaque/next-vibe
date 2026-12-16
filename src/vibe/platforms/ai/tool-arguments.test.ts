@@ -564,6 +564,29 @@ describe("model tool arguments", () => {
     ]);
   });
 
+  it("explains unsupported speech arguments without repeating the voice catalog", () => {
+    const schema = z.object({
+      text: z.string(),
+      voiceId: z.enum([
+        "voice-a", "voice-b", "voice-c", "voice-d", "voice-e",
+        "voice-f", "voice-g", "voice-h", "voice-i",
+      ]).optional(),
+    });
+    const jsonSchema = toolInputToJsonSchema(schema);
+    const [issue] = unknownToolFields(
+      jsonSchema,
+      { text: "Read this aloud", voice: "nova", rate: 1.1, pitch: 0 },
+      "input",
+    );
+
+    expect(issue).toContain("Unknown keys 'voice', 'rate', 'pitch'");
+    expect(issue).toContain("voiceId?: one of 9 values");
+    expect(issue).toContain("Use voiceId for a catalog voice or omit it to use the default");
+    expect(issue).toContain("Omit rate. Omit pitch");
+    expect(issue).not.toContain("voice-i");
+    expect(toolSchemaSummary(jsonSchema)).toContain("voice-i");
+  });
+
   it("shows the model how to correct unsupported image fields", () => {
     const imageSchema = z.object({
       prompt: z.string(),
