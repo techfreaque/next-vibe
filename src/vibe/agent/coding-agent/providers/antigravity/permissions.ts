@@ -84,6 +84,15 @@ export function canPermitAntigravityTool(params: {
   const name = request.name || announced?.name;
   const kind = request.kind ?? announced?.kind;
   const input = request.rawInput ?? announced?.rawInput;
+  // agy can omit the tool name from ACP updates. Its file operation kinds
+  // cover single replacements, batched replacements and writes.
+  if (
+    fullAccess &&
+    !name?.startsWith("mcp_") &&
+    (kind === "read" || kind === "edit" || kind === "move" || kind === "delete")
+  ) {
+    return true;
+  }
   if (
     kind === "read" &&
     (!name || name === "view_file" || name === "read_file")

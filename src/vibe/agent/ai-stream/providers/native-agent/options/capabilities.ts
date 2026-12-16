@@ -125,7 +125,7 @@ export const NATIVE_CLI_CAPABILITIES: Readonly<
     supportsRepoCwd: true,
     defaultSupportedEfforts: AGY_STANDARD_EFFORTS,
     notes:
-      "Antigravity ACP --sandbox enables terminal restrictions. The native runner independently gates requests for local file reads, commands and the Vibe gateway. Explicit danger-full-access omits --sandbox and can grant a known run_command once. There is no enforceable ACP network-off or read-only flag.",
+      "Antigravity ACP --sandbox enables terminal restrictions. The native runner independently gates requests for file operations, commands and the Vibe gateway. Explicit danger-full-access omits --sandbox and grants individual requests for ACP file operations and identified run_command calls. There is no enforceable ACP network-off or read-only flag.",
   },
   "open-code": {
     cli: "open-code",

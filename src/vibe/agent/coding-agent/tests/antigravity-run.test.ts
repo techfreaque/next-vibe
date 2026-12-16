@@ -519,6 +519,15 @@ describe(
         }),
         false,
       );
+      assert.equal(
+        canPermitAntigravityTool({
+          cwd: dir,
+          fullAccess: true,
+          announced: { toolCallId: "edit", kind: "edit", name: "mcp_other_edit" },
+          request: { toolCallId: "edit", kind: "edit" },
+        }),
+        false,
+      );
     });
 
     it("rejects unknown and out-of-workspace reads and reports denied zero-text turns as failed", async () => {
@@ -564,12 +573,15 @@ describe(
       }
     });
 
-    it("omits only terminal sandboxing and grants an identified command once with explicit full access", async () => {
+    for (const prompt of ["ACP_COMMAND", "ACP_EDIT"]) {
+      it(`grants ${prompt} once with explicit full access`, async () => {
       for (const fullAccess of [false, true]) {
-        const { run, probeFile } = fixture(
-          { prompt: "ACP_COMMAND" },
+        const { run, dir, probeFile } = fixture(
+          { prompt },
           { sandboxed: true, fullAccess },
         );
+        const file = join(dir, "workspace.txt");
+        writeFileSync(file, "Before");
         try {
           await run.start();
           const result = await run.result();
@@ -581,6 +593,10 @@ describe(
             "--include-default-customizations=false",
           ]);
           assert.equal(result.status, fullAccess ? "completed" : "failed");
+          assert.equal(
+            readFileSync(file, "utf8"),
+            fullAccess && prompt === "ACP_EDIT" ? "After" : "Before",
+          );
           assert.deepEqual(
             probe.find(({ message }) => message?.id === "native-acp-permission")
               ?.message?.result,
@@ -595,7 +611,8 @@ describe(
           await run.close();
         }
       }
-    });
+      });
+    }
 
     it("reports a refused ACP turn as failed", async () => {
       const { run } = fixture({ prompt: "REFUSAL" });

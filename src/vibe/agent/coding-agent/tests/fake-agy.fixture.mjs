@@ -12,7 +12,12 @@
 //   REFUSAL      returns ACP's refusal stop reason
 //   CRASH        exits with code 2 before responding to `session/prompt`
 //   anything else streams chunks and finishes with `stopReason: "end_turn"`.
-import { appendFileSync, readFileSync, writeSync } from "node:fs";
+import {
+  appendFileSync,
+  readFileSync,
+  writeFileSync,
+  writeSync,
+} from "node:fs";
 import process from "node:process";
 import { createInterface } from "node:readline";
 
@@ -121,18 +126,21 @@ function finishPrompt(
 /** @param {RequestId} promptId @param {string} prompt */
 function requestNativeTool(promptId, prompt) {
   const command = prompt.includes("ACP_COMMAND");
+  const edit = prompt.includes("ACP_EDIT");
   const path = prompt.includes("ACP_OUTSIDE_READ")
     ? "../outside.txt"
     : "workspace.txt";
   const rawInput = command
     ? { CommandLine: "printf fixture", WaitMsBeforeAsync: 100 }
-    : prompt.includes("ACP_UNKNOWN_READ")
-      ? undefined
-      : { Path: path, StartLine: 1, EndLine: 1 };
+    : edit
+      ? { Path: path, Target: "Before", Replacement: "After" }
+      : prompt.includes("ACP_UNKNOWN_READ")
+        ? undefined
+        : { Path: path, StartLine: 1, EndLine: 1 };
   const call = {
     toolCallId: "native-acp-call",
     ...(command && { name: "run_command" }),
-    kind: command ? "execute" : "read",
+    kind: command ? "execute" : edit ? "edit" : "read",
     title: "Synthetic workspace operation",
     ...(rawInput && { rawInput }),
   };
@@ -149,6 +157,12 @@ function requestNativeTool(promptId, prompt) {
   });
   pendingPermissionResolve = (result) => {
     const allowed = result?.outcome?.optionId === "once";
+    if (allowed && edit) {
+      writeFileSync(
+        path,
+        readFileSync(path, "utf8").replace("Before", "After"),
+      );
+    }
     const output = allowed
       ? command
         ? "Command permission granted"
@@ -508,7 +522,7 @@ createInterface({ input: process.stdin }).on("line", (raw) => {
         return;
       }
       if (
-        /\bACP_(?:WORKSPACE_READ|UNKNOWN_READ|OUTSIDE_READ|COMMAND)\b/.test(
+        /\bACP_(?:WORKSPACE_READ|UNKNOWN_READ|OUTSIDE_READ|COMMAND|EDIT)\b/.test(
           text,
         )
       ) {
