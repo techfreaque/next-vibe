@@ -139,6 +139,13 @@ describe("external image fallback keyed by the failed element", () => {
         };
       };
       const img = win.document.createElement("img");
+      img.getClientRects = wrapper.getClientRects;
+      let decoded = false;
+      Object.defineProperties(img, {
+        complete: { get: () => decoded },
+        currentSrc: { get: () => img.src },
+        naturalWidth: { get: () => (decoded ? 110 : 0) },
+      });
       img.setAttribute("src", badgeUrl);
       wrapper.append(img);
       win.document.body.append(wrapper);
@@ -153,6 +160,12 @@ describe("external image fallback keyed by the failed element", () => {
       img.setAttribute("src", copyUrl);
       recordExternalImageFallback(replayedFailure, wrapper, badgeUrl);
 
+      expect(hasVisibleExternalImageFallback(replayedFailure)).toBe(false);
+      expect(hasVisibleExternalImageFallback(firstFailure, badgeUrl)).toBe(
+        false,
+      );
+      decoded = true;
+      img.dispatchEvent(new win.Event("load"));
       expect(hasVisibleExternalImageFallback(replayedFailure)).toBe(true);
       expect(hasVisibleExternalImageFallback(firstFailure, badgeUrl)).toBe(
         true,
@@ -166,7 +179,7 @@ describe("external image fallback keyed by the failed element", () => {
         false,
       );
       // A hidden fallback never counts.
-      wrapper.style.visibility = "hidden";
+      img.style.visibility = "hidden";
       expect(hasVisibleExternalImageFallback(firstFailure, badgeUrl)).toBe(
         false,
       );
