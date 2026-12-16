@@ -707,17 +707,19 @@ describe("generateVideoWithModelsLab init_image redirect probe", () => {
     const logged = spyOn(logger, "error").mockImplementation(() => undefined);
     const fetchImpl = fetchFrom((url) => {
       if (url === updatedVideo) {
-        return new Response(null, { headers: { "content-length": "0" } });
+        return new Response(null, {
+          headers: { "content-length": "0", "cf-ray": "fixture-cdn-receipt" },
+        });
       }
       if (url === fetchUrl) {
         return Response.json(
           { status: "processing", eta: 3, future_links: [updatedVideo] },
-          { headers: replayHeaders },
+          { headers: { ...replayHeaders, "x-request-id": "fixture-poll-receipt" } },
         );
       }
       return Response.json(
         { status: "processing", eta: 6, fetch_result: fetchUrl, future_links: [VIDEO] },
-        { headers: replayHeaders },
+        { headers: { ...replayHeaders, "x-request-id": "fixture-submit-receipt" } },
       );
     }, calls);
     try {
@@ -736,6 +738,15 @@ describe("generateVideoWithModelsLab init_image redirect probe", () => {
         "[ModelsLab Video] Poll timed out without video bytes",
         expect.objectContaining({
           downloadEvidence: { attempts: 1, status: 200, failure: "empty" },
+          supplierDeliveryEvidence: {
+            submitRequestId: "fixture-submit-receipt",
+            lastPollRequestId: "fixture-poll-receipt",
+            lastFutureProbeRequestId: "fixture-cdn-receipt",
+            downloadRequestId: "fixture-cdn-receipt",
+            firstCompletedPoll: null,
+            outputCount: 0,
+            proxyCount: 0,
+          },
           supplierPollEvidence: expect.objectContaining({
             initialEtaSeconds: 6,
             lastEtaSeconds: 3,

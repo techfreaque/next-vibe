@@ -64,6 +64,15 @@ const modelsLabErrorBodySchema = z.object({
   message: z.string().optional(),
 });
 
+function modelsLabRequestId(response: Response): string | null {
+  const id = extractHeaderRequestId(response.headers, [
+    "x-request-id",
+    "request-id",
+    "cf-ray",
+  ]);
+  return id && /^[A-Za-z0-9._:-]{1,128}$/.test(id) ? id : null;
+}
+
 /**
  * How a ModelsLab-hosted video model is called. ModelsLab serves the hosted
  * (closed) video models (Kling, LTX, Hailuo, Sora, Veo, Wan 2.6+, ...) only on
@@ -647,12 +656,15 @@ export async function generateVideoWithModelsLab(params: {
       status: number | null;
       failure: "httpStatus" | "empty" | "request" | "body" | null;
     } = { attempts: 0, status: null, failure: null };
+    let downloadRequestId: string | null = null;
     const downloadVideo = async (videoUrl: string): Promise<Buffer | null> => {
       downloadEvidence.attempts++;
       downloadEvidence.status = null;
+      downloadRequestId = null;
       try {
         const response = await fetchImpl(videoUrl, { signal });
         downloadEvidence.status = response.status;
+        downloadRequestId = modelsLabRequestId(response);
         const download = await readDeliveredMedia(response);
         if (download.delivered) {
           return download.buffer;
@@ -706,6 +718,11 @@ export async function generateVideoWithModelsLab(params: {
       let lastEtaSeconds = result.eta ?? null;
       let pollHttpFailures = 0;
       let processingPolls = 0;
+      let firstCompletedPoll: number | null = null;
+      let lastStatusWithLinks = {
+        outputCount: result.output?.length ?? 0,
+        proxyCount: result.proxy_links?.length ?? 0,
+      };
       const futureLinkProbes: {
         attempts: number;
         empty: number;
@@ -715,6 +732,7 @@ export async function generateVideoWithModelsLab(params: {
         empty: 0,
         lastHttpStatus: null,
       };
+      let lastFutureProbeRequestId: string | null = null;
       const pollStartedAt = Date.now();
       for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt++) {
         if (signal?.aborted) {
@@ -854,6 +872,13 @@ export async function generateVideoWithModelsLab(params: {
             ? pollResult.status
             : null;
         lastEtaSeconds = pollResult.eta ?? null;
+        lastStatusWithLinks = {
+          outputCount: pollResult.output?.length ?? 0,
+          proxyCount: pollResult.proxy_links?.length ?? 0,
+        };
+        if (lastJobStatus === "success") {
+          firstCompletedPoll ??= attempt + 1;
+        }
         if (lastJobStatus === "processing") {
           processingPolls++;
         }
@@ -881,6 +906,7 @@ export async function generateVideoWithModelsLab(params: {
             signal,
           }).catch(() => undefined);
           futureLinkProbes.lastHttpStatus = head?.status ?? null;
+          lastFutureProbeRequestId = head ? modelsLabRequestId(head) : null;
           if (head?.ok) {
             if (head.headers.get("content-length") === "0") {
               futureLinkProbes.empty++;
@@ -935,6 +961,14 @@ export async function generateVideoWithModelsLab(params: {
           lastEtaSeconds,
           hasFutureUrl: futureUrl !== undefined,
           futureLinkProbes,
+        },
+        supplierDeliveryEvidence: {
+          submitRequestId: modelsLabRequestId(submitResponse),
+          lastPollRequestId: modelsLabRequestId(lastResponse),
+          lastFutureProbeRequestId,
+          downloadRequestId,
+          firstCompletedPoll,
+          ...lastStatusWithLinks,
         },
       });
       return fail({
