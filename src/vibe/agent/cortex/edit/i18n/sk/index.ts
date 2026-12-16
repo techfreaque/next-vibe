@@ -70,6 +70,7 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Nenašlo sa",
         description: "Súbor neexistuje",
+        findPath: "Súbor sa nenašiel. Vyhľadaj ho pomocou {{listTool}} a skús to znova s celou cestou.",
         candidates:
           "Na ceste {{path}} nie je žiadny súbor. Súbory s názvom {{name}}: {{candidates}}. Uprav znova s celou cestou k správnemu súboru.",
       },
@@ -78,7 +79,7 @@ export const translations: typeof enTranslations = {
       lineRangeOutOfBounds:
         "Rozsah od riadka {{startLine}} po {{endLine}} je mimo súboru. Počet riadkov v súbore: {{lineCount}}.",
       missingEditStrategy:
-        "Zadaj find a replace alebo startLine, endLine a newContent. Prijaté polia: {{provided}}.",
+        "Zadaj find a replace alebo startLine, endLine a newContent. Prijaté polia: {{provided}}. Na nahradenie celého súboru použi {{writeTool}}.",
       noParamsProvided: "nič",
       server: { title: "Chyba servera", description: "Niečo sa pokazilo." },
       unknown: { title: "Chyba", description: "Niečo sa pokazilo." },

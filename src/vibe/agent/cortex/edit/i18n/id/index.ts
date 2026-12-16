@@ -70,6 +70,7 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Tidak ditemukan",
         description: "Berkas tidak ada",
+        findPath: "Berkas tidak ditemukan. Cari dengan {{listTool}}, lalu coba lagi dengan jalur lengkap.",
         candidates:
           "Tidak ada file di {{path}}. File bernama {{name}}: {{candidates}}. Edit lagi dengan jalur lengkap file yang dimaksud.",
       },
@@ -78,7 +79,7 @@ export const translations: typeof enTranslations = {
       lineRangeOutOfBounds:
         "Rentang baris {{startLine}}-{{endLine}} melewati batas. Berkas hanya berisi {{lineCount}} baris.",
       missingEditStrategy:
-        "Sertakan find + replace atau startLine + endLine + newContent. Yang diterima: {{provided}}.",
+        "Sertakan find + replace atau startLine + endLine + newContent. Yang diterima: {{provided}}. Untuk mengganti seluruh berkas, gunakan {{writeTool}}.",
       noParamsProvided: "tidak ada",
       server: { title: "Kesalahan server", description: "Terjadi kesalahan" },
       unknown: { title: "Kesalahan", description: "Terjadi kesalahan" },

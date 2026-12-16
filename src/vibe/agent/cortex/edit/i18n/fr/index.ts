@@ -70,6 +70,7 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Introuvable",
         description: "Le fichier n'existe pas",
+        findPath: "Fichier introuvable. Cherche-le avec {{listTool}}, puis réessaie avec le chemin complet.",
         candidates:
           "Aucun fichier à {{path}}. Fichiers nommés {{name}} : {{candidates}}. Modifie à nouveau avec le chemin complet du fichier voulu.",
       },
@@ -78,7 +79,7 @@ export const translations: typeof enTranslations = {
       lineRangeOutOfBounds:
         "La plage de lignes {{startLine}}-{{endLine}} est hors limites. Le fichier compte {{lineCount}} lignes.",
       missingEditStrategy:
-        "Fournissez soit find + replace, soit startLine + endLine + newContent. Reçu : {{provided}}.",
+        "Fournissez soit find + replace, soit startLine + endLine + newContent. Reçu : {{provided}}. Pour remplacer le fichier entier, utilisez {{writeTool}}.",
       noParamsProvided: "rien",
       server: {
         title: "Erreur serveur",

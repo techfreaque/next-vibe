@@ -33,6 +33,7 @@ import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
 import type { CortexDiff } from "../_shared/content-diff";
 import { applyFindReplace, applyLineReplace } from "../_shared/edit-operations";
+import { CORTEX_LIST_ALIAS, CORTEX_WRITE_ALIAS } from "../constants";
 import { cortexNodes } from "../db";
 import { CortexCreditFeature, CortexNodeType } from "../enum";
 import {
@@ -249,7 +250,7 @@ export class CortexEditRepository {
       }
       return CortexEditRepository.notFound(
         logger,
-        t("patch.errors.notFound.title"),
+        t("patch.errors.notFound.findPath", { listTool: CORTEX_LIST_ALIAS }),
         "cortex-edit-target-not-found",
       );
     }
@@ -303,6 +304,7 @@ export class CortexEditRepository {
     } else {
       return fail({
         message: t("patch.errors.missingEditStrategy", {
+          writeTool: CORTEX_WRITE_ALIAS,
           provided: listProvidedEditParams(t, {
             find,
             replace,
@@ -440,7 +442,7 @@ export class CortexEditRepository {
     if (candidates.length === 0) {
       return CortexEditRepository.notFound(
         logger,
-        t("patch.errors.notFound.title"),
+        t("patch.errors.notFound.findPath", { listTool: CORTEX_LIST_ALIAS }),
         "cortex-edit-target-not-found",
       );
     }
@@ -508,7 +510,7 @@ export class CortexEditRepository {
     if (!current) {
       return CortexEditRepository.notFound(
         logger,
-        t("patch.errors.notFound.title"),
+        t("patch.errors.notFound.findPath", { listTool: CORTEX_LIST_ALIAS }),
         "cortex-edit-target-not-found",
       );
     }
@@ -554,6 +556,7 @@ export class CortexEditRepository {
     } else {
       return fail({
         message: t("patch.errors.missingEditStrategy", {
+          writeTool: CORTEX_WRITE_ALIAS,
           provided: listProvidedEditParams(t, {
             find,
             replace,

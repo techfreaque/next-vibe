@@ -67,6 +67,7 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "नहीं मिला",
         description: "फ़ाइल मौजूद नहीं है",
+        findPath: "फ़ाइल नहीं मिली। इसे {{listTool}} से ढूँढें और पूरे पाथ के साथ फिर से कोशिश करें।",
         candidates:
           "{{path}} पर कोई फ़ाइल नहीं है। {{name}} नाम की फ़ाइलें: {{candidates}}। जिस फ़ाइल को बदलना है, उसका पूरा पाथ देकर दोबारा एडिट करें।",
       },
@@ -75,7 +76,7 @@ export const translations: typeof enTranslations = {
       lineRangeOutOfBounds:
         "लाइन रेंज {{startLine}}-{{endLine}} फ़ाइल से बाहर है। फ़ाइल में {{lineCount}} लाइनें हैं।",
       missingEditStrategy:
-        "या तो find + replace दें, या startLine + endLine + newContent दें। मिला: {{provided}}।",
+        "या तो find + replace दें, या startLine + endLine + newContent दें। मिला: {{provided}}। पूरी फ़ाइल बदलने के लिए {{writeTool}} का इस्तेमाल करें।",
       noParamsProvided: "कुछ नहीं",
       server: { title: "सर्वर एरर", description: "कुछ टूट गया" },
       unknown: { title: "एरर", description: "कुछ गड़बड़ हो गई" },

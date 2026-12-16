@@ -73,6 +73,7 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Non trovato",
         description: "Il file non esiste",
+        findPath: "File non trovato. Cercalo con {{listTool}} e riprova con il percorso completo.",
         candidates:
           "Nessun file in {{path}}. File con il nome {{name}}: {{candidates}}. Modifica di nuovo con il percorso completo del file che intendi.",
       },
@@ -81,7 +82,7 @@ export const translations: typeof enTranslations = {
       lineRangeOutOfBounds:
         "Linea gamma {{startLine}} - {{endLine}} è fuori dai limiti. Il file ha linee {{lineCount}}.",
       missingEditStrategy:
-        "Fornire o trovare + sostituire, o startLine + endLine + newContent. Ricevuto: {{provided}}.",
+        "Fornire o trovare + sostituire, o startLine + endLine + newContent. Ricevuto: {{provided}}. Per sostituire l’intero file, usa {{writeTool}}.",
       noParamsProvided: "niente",
       server: { title: "Errore del server", description: "Qualcosa di rotto" },
       unknown: { title: "Errore", description: "Qualcosa è andato storto" },

@@ -11,6 +11,7 @@ import {
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
+import { CORTEX_LIST_ALIAS, CORTEX_WRITE_ALIAS } from "../constants";
 import { CortexNodeType } from "../enum";
 import * as cortexRepository from "../repository";
 import definition from "./definition";
@@ -41,7 +42,7 @@ it("uses the supplied replacement text when unused edit fields arrive as null", 
   expect(resolveEditReplacement({ ...edit, replace: "" }).replace).toBe("");
 });
 
-it("identifies which Cortex edit 404 occurred without recording path or text", async () => {
+it("helps recover from a Cortex edit refusal without recording path or text", async () => {
   const user: JwtPrivatePayloadType = {
     id: "00000000-0000-4000-8000-000000000001",
     leadId: "00000000-0000-4000-8000-000000000002",
@@ -52,7 +53,7 @@ it("identifies which Cortex edit 404 occurred without recording path or text", a
   const timestamp = new Date();
   const getNode = spyOn(cortexRepository, "getNode")
     .mockResolvedValueOnce(null)
-    .mockResolvedValueOnce({
+    .mockResolvedValue({
       id: "00000000-0000-4000-8000-000000000003",
       userId: user.id,
       path,
@@ -98,11 +99,32 @@ it("identifies which Cortex edit 404 occurred without recording path or text", a
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
       if (!result.success) {
+        if (reason === "cortex-edit-target-not-found") {
+          expect(result.message).toContain(CORTEX_LIST_ALIAS);
+        }
         expect(httpFailureSource(result)).toEqual({
           stage: "handler-result",
           denialCode: reason,
         });
       }
+    }
+    const wholeFile = await CortexEditRepository.editFile({
+      user,
+      userId: user.id,
+      path,
+      newContent: "replacement fixture",
+      locale: defaultLocale,
+      logger,
+      t,
+      toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+    });
+    expect(wholeFile).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
+    if (!wholeFile.success) {
+      expect(wholeFile.message).toContain("newContent");
+      expect(wholeFile.message).toContain(CORTEX_WRITE_ALIAS);
     }
   } finally {
     getNode.mockRestore();

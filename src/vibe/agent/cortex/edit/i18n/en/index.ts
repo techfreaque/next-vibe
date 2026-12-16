@@ -62,6 +62,7 @@ export const translations = {
       notFound: {
         title: "Not Found",
         description: "File doesn't exist",
+        findPath: "File not found. Use {{listTool}} to locate it, then retry with the full path.",
         candidates:
           "There is no file at {{path}}. Files named {{name}}: {{candidates}}. Edit again with the full path you mean.",
       },
@@ -70,7 +71,7 @@ export const translations = {
       lineRangeOutOfBounds:
         "Line range {{startLine}}-{{endLine}} is out of bounds. The file has {{lineCount}} lines.",
       missingEditStrategy:
-        "Provide either find + replace, or startLine + endLine + newContent. Received: {{provided}}.",
+        "Provide either find + replace, or startLine + endLine + newContent. Received: {{provided}}. For a whole-file replacement, use {{writeTool}}.",
       noParamsProvided: "nothing",
       server: { title: "Server Error", description: "Something broke" },
       unknown: { title: "Error", description: "Something went wrong" },

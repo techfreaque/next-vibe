@@ -69,6 +69,7 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Nie znaleziono",
         description: "Plik nie istnieje",
+        findPath: "Nie znaleziono pliku. Znajdź go za pomocą {{listTool}} i spróbuj ponownie z pełną ścieżką.",
         candidates:
           "Pod {{path}} nie ma pliku. Pliki o nazwie {{name}}: {{candidates}}. Edytuj ponownie, podając pełną ścieżkę właściwego pliku.",
       },
@@ -77,7 +78,7 @@ export const translations: typeof enTranslations = {
       lineRangeOutOfBounds:
         "Zakres linii {{startLine}}-{{endLine}} wykracza poza plik. Plik ma {{lineCount}} linii.",
       missingEditStrategy:
-        "Podaj find + replace albo startLine + endLine + newContent. Otrzymano: {{provided}}.",
+        "Podaj find + replace albo startLine + endLine + newContent. Otrzymano: {{provided}}. Aby zastąpić cały plik, użyj {{writeTool}}.",
       noParamsProvided: "nic",
       server: { title: "Błąd serwera", description: "Coś poszło nie tak" },
       unknown: { title: "Błąd", description: "Coś poszło nie tak" },

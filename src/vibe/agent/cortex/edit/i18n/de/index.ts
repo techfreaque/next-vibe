@@ -66,6 +66,7 @@ export const translations: typeof enTranslations = {
       notFound: {
         title: "Nicht gefunden",
         description: "Datei existiert nicht",
+        findPath: "Datei nicht gefunden. Suche sie mit {{listTool}} und versuche es erneut mit dem vollständigen Pfad.",
         candidates:
           "Unter {{path}} liegt keine Datei. Dateien mit dem Namen {{name}}: {{candidates}}. Bearbeite erneut mit dem vollen Pfad der gemeinten Datei.",
       },
@@ -74,7 +75,7 @@ export const translations: typeof enTranslations = {
       lineRangeOutOfBounds:
         "Zeilenbereich {{startLine}}-{{endLine}} liegt außerhalb der Datei. Die Datei hat {{lineCount}} Zeilen.",
       missingEditStrategy:
-        "Entweder find + replace oder startLine + endLine + newContent angeben. Erhalten: {{provided}}.",
+        "Entweder find + replace oder startLine + endLine + newContent angeben. Erhalten: {{provided}}. Verwende {{writeTool}}, um die gesamte Datei zu ersetzen.",
       noParamsProvided: "nichts",
       server: {
         title: "Serverfehler",
