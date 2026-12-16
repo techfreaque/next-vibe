@@ -1,9 +1,6 @@
 import "server-only";
 
-import {
-  describePgStatement,
-  pgDiagnosticQueryLogger,
-} from "./pg-result-diagnostics";
+import { pgDiagnosticQueryLogger } from "./pg-result-diagnostics";
 
 /**
  * Drizzle query logger: the diagnostic logger plus mid-size dispatches.
@@ -17,46 +14,11 @@ import {
  * mid-size dispatch stamped inside the stall names the statement it compiled.
  * Mirror those into the same array so the existing row carries them.
  *
- * Only sizes and the statement label (operation and known relations) are
- * stored: never SQL text, bind values or identifiers outside the allow list.
+ * The receipt uses the same statement ID and source location as pool and
+ * result diagnostics. SQL text and bind values stay out of the receipt.
  */
-
-const MIN_PARAMS = 16;
-const MIN_SQL_CHARS = 2048;
-const DIAGNOSTIC_LARGE_PARAMS = 128;
-const DIAGNOSTIC_LARGE_SQL_CHARS = 16_384;
-const DIAGNOSTIC_LIMIT = 48;
-
-function mirrorMidSizeDispatch(
-  sql: string,
-  parameters?: { readonly length: number },
-): void {
-  const state = globalThis.__vibePgDecodeDiagnostics;
-  const parameterCount = parameters?.length ?? 0;
-  if (
-    !state ||
-    (parameterCount < MIN_PARAMS && sql.length < MIN_SQL_CHARS) ||
-    parameterCount >= DIAGNOSTIC_LARGE_PARAMS ||
-    sql.length >= DIAGNOSTIC_LARGE_SQL_CHARS
-  ) {
-    return;
-  }
-  const dispatches = (state.largeDispatches ??= []);
-  dispatches.push({
-    at: Date.now(),
-    queryName: describePgStatement(sql),
-    caller: null,
-    sqlChars: sql.length,
-    parameterCount,
-  });
-  if (dispatches.length > DIAGNOSTIC_LIMIT) {
-    dispatches.shift();
-  }
-}
-
 export const pgDispatchLogger = {
   logQuery(sql: string, parameters?: { readonly length: number }): void {
-    pgDiagnosticQueryLogger.logQuery(sql, parameters);
-    mirrorMidSizeDispatch(sql, parameters);
+    pgDiagnosticQueryLogger.logQuery(sql, parameters, true);
   },
 };

@@ -99,6 +99,7 @@ interface PgDecodeState {
   batches: DecodeBatch[];
   largeDispatches?: {
     at: number;
+    queryId: string;
     queryName: string;
     caller: string | null;
     sqlChars: number;
@@ -155,7 +156,11 @@ export function describePgStatement(sql: string): string {
 
 /** Capture the app call site when it is still present at Drizzle dispatch. */
 export const pgDiagnosticQueryLogger = {
-  logQuery(sql: string, parameters?: { readonly length: number }): void {
+  logQuery(
+    sql: string,
+    parameters?: { readonly length: number },
+    includeMidSizeDispatches = false,
+  ): void {
     const state = globalThis.__vibePgDecodeDiagnostics;
     if (!state) {
       return;
@@ -170,7 +175,8 @@ export const pgDiagnosticQueryLogger = {
         ?.map((match) => match.slice(match.indexOf("src/")))
         .find(
           (frame) =>
-            !frame.startsWith("src/vibe/database/pg-result-diagnostics.ts:"),
+            !frame.startsWith("src/vibe/database/pg-result-diagnostics.ts:") &&
+            !frame.startsWith("src/vibe/database/recent-dispatches.ts:"),
         );
       identity = {
         queryName: describePgStatement(sql),
@@ -186,12 +192,18 @@ export const pgDiagnosticQueryLogger = {
     }
 
     // Drizzle dispatch follows SQL compilation and precedes pg's bind encoding.
-    // Keep large dispatches even when their write returns no rows to decode.
+    // Keep sizable dispatches even when their write returns no rows to decode.
+    // Reuse the catalog identity to correlate them with pool and decode evidence.
     const parameterCount = parameters?.length ?? 0;
-    if (parameterCount >= 128 || sql.length >= QUERY_LABEL_SCAN_LIMIT) {
+    if (
+      parameterCount >= 128 ||
+      sql.length >= QUERY_LABEL_SCAN_LIMIT ||
+      (includeMidSizeDispatches && (parameterCount >= 16 || sql.length >= 2048))
+    ) {
       const dispatches = (state.largeDispatches ??= []);
       dispatches.push({
         at: Date.now(),
+        queryId: id,
         ...identity,
         sqlChars: sql.length,
         parameterCount,
