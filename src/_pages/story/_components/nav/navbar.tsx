@@ -40,7 +40,7 @@ export function Navbar({
   const isLoggedIn = !hideUserMenu && !user.isPublic;
 
   return (
-    <Div className="sticky top-0 z-50 w-full border-b border-border/60 bg-background/80 backdrop-blur-lg supports-[backdrop-filter]:bg-background/70">
+    <Div className="sticky top-0 z-50 h-(--story-navbar-height) w-full border-b border-border/60 bg-background/80 backdrop-blur-lg supports-[backdrop-filter]:bg-background/70">
       <Div
         className={cn(
           SITE_CONTAINER,

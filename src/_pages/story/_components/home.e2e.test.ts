@@ -6,6 +6,7 @@
  * Requires a server (Atlas dev by default): `vibe dev`.
  */
 
+/* oxlint-disable restricted/no-browser-globals -- Playwright evaluates the DOM callbacks inside Chromium. */
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import type { Locator, Page } from "playwright";
@@ -51,15 +52,18 @@ async function waitForTabAlignment(page: Page): Promise<void> {
     }
     const navBottom = navbar.getBoundingClientRect().bottom;
     return (
-      Math.abs(content.getBoundingClientRect().top - navBottom) <= 1 &&
-      Math.abs(tabs.getBoundingClientRect().top - navBottom) <= 1
+      Math.abs(content.getBoundingClientRect().top - navBottom) <= 2 &&
+      tabs.getBoundingClientRect().top === navBottom
     );
   });
 }
 
 /** The split hero renders each panel twice (phone stack + desktop grid); pick the visible one. */
 function visibleText(page: Page, text: string): Locator {
-  return page.getByText(text, { exact: false }).filter({ visible: true }).first();
+  return page
+    .getByText(text, { exact: false })
+    .filter({ visible: true })
+    .first();
 }
 
 /** Wait for the selected tab’s scroll-triggered content to become visible. */
@@ -99,21 +103,24 @@ function primaryCta(page: Page): Locator {
 describe("E2E: story home", () => {
   const e2e = useE2E("story/home");
 
-  e2e.it("paints the mobile headline before hydration", async ({ page, goto }) => {
-    await page.setViewportSize(PHONE);
-    await page.route("**/*", (route) =>
-      route.request().resourceType() === "script"
-        ? route.abort()
-        : route.continue(),
-    );
-    await goto("/story");
+  e2e.it(
+    "paints the mobile headline before hydration",
+    async ({ page, goto }) => {
+      await page.setViewportSize(PHONE);
+      await page.route("**/*", (route) =>
+        route.request().resourceType() === "script"
+          ? route.abort()
+          : route.continue(),
+      );
+      await goto("/story");
 
-    expect(
-      await heroHeading(page).evaluate((node) =>
-        node.checkVisibility({ checkOpacity: true }),
-      ),
-    ).toBe(true);
-  });
+      expect(
+        await heroHeading(page).evaluate((node) =>
+          node.checkVisibility({ checkOpacity: true }),
+        ),
+      ).toBe(true);
+    },
+  );
 
   e2e.it(
     "tells the whole story and every section is visible",
@@ -224,28 +231,69 @@ describe("E2E: story home", () => {
     },
   );
 
-  e2e.it("aligns the tab bar when switching sides on a phone", async ({
-    page,
-    gotoReady,
-  }) => {
-    await page.setViewportSize(PHONE);
-    const tabs = page.locator("#universe-content > div.sticky").getByRole("button");
-    await gotoReady("/story?tab=unbottled", async () => {
-      await tabs.nth(1).waitFor();
+  e2e.it(
+    "keeps sticky tabs flush at 150% zoom",
+    async ({ page, gotoReady }) => {
+      await page.setViewportSize(DESKTOP);
+      await gotoReady("/story?tab=unbottled", async () => {
+        await waitForTabAlignment(page);
+      });
+
+      const content = page.locator("#universe-content");
+      await content.evaluate((node) => {
+        document.documentElement.style.zoom = "1.5";
+        window.scrollTo({
+          top: window.scrollY + node.getBoundingClientRect().top + 400,
+          behavior: "instant",
+        });
+      });
+
+      const { contentTop, gap } = await content.evaluate((node) => {
+        const navbar = document.querySelector("div.sticky.top-0");
+        const tabs = node.querySelector(":scope > div.sticky");
+        return {
+          contentTop: node.getBoundingClientRect().top,
+          gap:
+            tabs && navbar
+              ? tabs.getBoundingClientRect().top -
+                navbar.getBoundingClientRect().bottom
+              : Number.NaN,
+        };
+      });
+      expect(contentTop).toBeLessThan(0);
+      expect(gap).toBeCloseTo(0);
+
+      await content
+        .locator(':scope > div.sticky button[aria-pressed="true"]')
+        .click();
       await waitForTabAlignment(page);
-    });
-    expect(await tabs.count()).toBe(2);
+    },
+  );
 
-    await tabs.nth(1).click();
-    await page.waitForURL(/[?&]tab=personal/);
-    await page.getByRole("heading", { name: SIDES[1].ctaTitle }).waitFor();
-    await waitForTabAlignment(page);
+  e2e.it(
+    "aligns the tab bar when switching sides on a phone",
+    async ({ page, gotoReady }) => {
+      await page.setViewportSize(PHONE);
+      const tabs = page
+        .locator("#universe-content > div.sticky")
+        .getByRole("button");
+      await gotoReady("/story?tab=unbottled", async () => {
+        await tabs.nth(1).waitFor();
+        await waitForTabAlignment(page);
+      });
+      expect(await tabs.count()).toBe(2);
 
-    await tabs.nth(0).click();
-    await page.waitForURL(/[?&]tab=unbottled/);
-    await page.getByRole("heading", { name: SIDES[0].ctaTitle }).waitFor();
-    await waitForTabAlignment(page);
-  });
+      await tabs.nth(1).click();
+      await page.waitForURL(/[?&]tab=personal/);
+      await page.getByRole("heading", { name: SIDES[1].ctaTitle }).waitFor();
+      await waitForTabAlignment(page);
+
+      await tabs.nth(0).click();
+      await page.waitForURL(/[?&]tab=unbottled/);
+      await page.getByRole("heading", { name: SIDES[0].ctaTitle }).waitFor();
+      await waitForTabAlignment(page);
+    },
+  );
 
   e2e.it(
     "demo tool calls render their real widget with results",
@@ -325,7 +373,9 @@ describe("E2E: story home", () => {
         // The tab bar is shown with the deep-linked tab available
         expect(
           await page
-            .getByRole("button", { name: t(`home.splitHero.tab.${side.tab}Sub`) })
+            .getByRole("button", {
+              name: t(`home.splitHero.tab.${side.tab}Sub`),
+            })
             .count(),
         ).toBeGreaterThanOrEqual(1);
       }
@@ -334,7 +384,9 @@ describe("E2E: story home", () => {
         await gotoReady(`/story?tab=${tab}`, async () => {
           await heroHeading(page).waitFor();
         });
-        expect(await page.locator("#universe-content > div.sticky").count()).toBe(0);
+        expect(
+          await page.locator("#universe-content > div.sticky").count(),
+        ).toBe(0);
       }
     },
   );

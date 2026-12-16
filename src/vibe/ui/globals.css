@@ -605,10 +605,16 @@ html {
   }
 }
 
-/* The story navbar is 4rem tall plus its bottom border. */
+/* Share the navbar border-box height with the sticky tabs and scroll targets.
+   At fractional zoom, the painted border can be less than 1 CSS pixel. */
 html:has(#universe-content) {
   --story-navbar-height: calc(4rem + 1px);
   scroll-padding-top: var(--story-navbar-height);
+}
+
+/* Scroll-position rounding can otherwise stop just before the tabs stick. */
+#universe-content {
+  scroll-margin-top: -1px;
 }
 
 /* Additional typography improvements */
