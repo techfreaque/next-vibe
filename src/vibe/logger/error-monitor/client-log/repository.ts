@@ -31,7 +31,7 @@ import type {
 import {
   EDGE_INCOMPLETE_RESPONSE_PREFIX,
   edgeIncompleteResponseEvidence,
-  imageResponseReceiptEvidence,
+  resourceResponseReceiptEvidence,
 } from "./edge-incomplete-response";
 import {
   CLIENT_LOG_FINGERPRINT_IGNORE_KEYS,
@@ -151,7 +151,12 @@ export class ClientLogRepository {
     const imageReceipt = data.message.startsWith(
       "Resource failed to load: <img>",
     )
-      ? await imageResponseReceiptEvidence(data.metadata)
+      ? await resourceResponseReceiptEvidence(data.metadata, "img")
+      : null;
+    const scriptReceipt = data.message.startsWith(
+      "Resource failed to load: <script>",
+    )
+      ? await resourceResponseReceiptEvidence(data.metadata, "script")
       : null;
     const message = `[client] ${data.message}`;
     // A lost request from a client that routes every call through another
@@ -184,6 +189,7 @@ export class ClientLogRepository {
       ...(requestReceipt ? [requestReceipt] : []),
       ...(incompleteResponse ? [incompleteResponse] : []),
       ...(imageReceipt ? [{ imageResponseReceipt: imageReceipt }] : []),
+      ...(scriptReceipt ? [{ scriptResponseReceipt: scriptReceipt }] : []),
     ];
 
     // DB gets locale in metadata, file does not

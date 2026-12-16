@@ -84,15 +84,16 @@ export async function appResponseReceipt(
   };
 }
 
-function imageTimingId(
+function resourceTimingId(
   value: NonNullable<ClientLogRequestOutput["metadata"]>[number] | undefined,
+  tag: "img" | "script",
 ): string | null {
   if (
     !value ||
     typeof value !== "object" ||
     Array.isArray(value) ||
     value instanceof Date ||
-    (value["resourceTimingInitiator"] !== "img" &&
+    (value["resourceTimingInitiator"] !== tag &&
       value["resourceTimingInitiator"] !== "link")
   ) {
     return null;
@@ -100,9 +101,10 @@ function imageTimingId(
   return readReceiptId(value["edgeRequestId"]);
 }
 
-/** Match the failed image's response, including timing published after the event. */
-export async function imageResponseReceiptEvidence(
+/** Match the failed element's response, including timing published after the event. */
+export async function resourceResponseReceiptEvidence(
   metadata: ClientLogRequestOutput["metadata"],
+  tag: "img" | "script",
   store?: RequestReceiptStore,
 ): Promise<LoggerMetadata> {
   for (const entry of metadata ?? []) {
@@ -112,7 +114,7 @@ export async function imageResponseReceiptEvidence(
       Array.isArray(entry) ||
       entry instanceof Date ||
       entry["source"] !== "window.error.resource" ||
-      entry["tag"] !== "img"
+      entry["tag"] !== tag
     ) {
       continue;
     }
@@ -122,7 +124,7 @@ export async function imageResponseReceiptEvidence(
       typeof age === "number" &&
       age >= 0 &&
       age <= 1_000
-        ? imageTimingId(entry)
+        ? resourceTimingId(entry, tag)
         : null;
     const context = entry["resourceLoadContext"];
     const late =
@@ -130,7 +132,7 @@ export async function imageResponseReceiptEvidence(
       typeof context === "object" &&
       !Array.isArray(context) &&
       !(context instanceof Date)
-        ? imageTimingId(context["failedTransferAtRecheck"])
+        ? resourceTimingId(context["failedTransferAtRecheck"], tag)
         : null;
     // The delayed candidate is bounded to the failure window. Two conflicting
     // IDs still leave the specific transfer ambiguous.

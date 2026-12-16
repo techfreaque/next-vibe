@@ -5,7 +5,7 @@ import {
   type RequestReceiptOutcome,
   type RequestReceiptStore,
 } from "../../../realtime/server/request-receipts";
-import { edgeIncompleteResponseEvidence, imageResponseReceiptEvidence } from "./edge-incomplete-response";
+import { edgeIncompleteResponseEvidence, resourceResponseReceiptEvidence } from "./edge-incomplete-response";
 
 function memoryStore(): RequestReceiptStore {
   const entries = new Map<string, string>();
@@ -146,10 +146,10 @@ describe("image response receipt", () => {
       elapsedMs: 42,
       at: Date.now(),
     }, store);
-    expect(await imageResponseReceiptEvidence([{
+    expect(await resourceResponseReceiptEvidence([{
       ...image,
       resourceLoadContext: { failedTransferAtRecheck },
-    }], store)).toMatchObject({
+    }], "img", store)).toMatchObject({
       edgeRequestId: ID,
       appReceipt: "found",
       appResponseBytes: 792,
@@ -158,19 +158,44 @@ describe("image response receipt", () => {
 
   it("does not use a conflicting or unrelated transfer", async () => {
     const store = memoryStore();
-    expect(await imageResponseReceiptEvidence([{
+    expect(await resourceResponseReceiptEvidence([{
       ...image,
       edgeRequestId: "77777777-7777-4777-8777-777777777777",
       resourceTimingInitiator: "img",
       resourceTimingCandidateCount: 1,
       resourceTimingAgeMs: 20,
       resourceLoadContext: { failedTransferAtRecheck },
-    }], store)).toBeNull();
-    expect(await imageResponseReceiptEvidence([{
+    }], "img", store)).toBeNull();
+    expect(await resourceResponseReceiptEvidence([{
       ...image,
       resourceLoadContext: {
         failedTransferAtRecheck: { ...failedTransferAtRecheck, resourceTimingInitiator: "fetch" },
       },
-    }], store)).toBeNull();
+    }], "img", store)).toBeNull();
   });
+});
+
+it("joins only the script transfer receipt for a script element", async () => {
+  const script = { source: "window.error.resource", tag: "script" };
+  const store = memoryStore();
+  await recordRequestReceipt(ID, {
+    outcome: "upstream-response-interrupted",
+    receivedBytes: null,
+    contentLength: null,
+    responseStatus: 200,
+    responseBytes: 96,
+    elapsedMs: 42,
+    at: Date.now(),
+  }, store);
+  const report = (resourceTimingInitiator: string) => [{
+    ...script,
+    resourceLoadContext: {
+      failedTransferAtRecheck: { edgeRequestId: ID, resourceTimingInitiator },
+    },
+  }];
+  expect(await resourceResponseReceiptEvidence(report("script"), "script", store)).toMatchObject({
+    edgeRequestId: ID,
+    appResponseBytes: 96,
+  });
+  expect(await resourceResponseReceiptEvidence(report("fetch"), "script", store)).toBeNull();
 });
