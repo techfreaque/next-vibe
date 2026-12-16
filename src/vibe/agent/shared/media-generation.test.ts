@@ -21,7 +21,7 @@ it("records a local media wallet refusal before generation and accepts the exact
     await import("next-vibe/core/route/response.schema");
   const { OperationalOutcome } =
     await import("next-vibe/logger/operational-outcomes");
-  const { hasReportedHttpRefusal, setHttpSecurityContext } =
+  const { hasReportedHttpRefusal, httpFailureSource, setHttpSecurityContext } =
     await import("next-vibe/logger/security-event");
   const { createEndpointLogger } = await import("next-vibe/logger/server");
   const { NextRequest } = await import("next-vibe/ui/lib/request");
@@ -90,6 +90,37 @@ it("records a local media wallet refusal before generation and accepts the exact
     );
     expect(warn).not.toHaveBeenCalled();
     expect(cap).not.toHaveBeenCalled();
+
+    const apiRequest = new NextRequest(
+      new URL("/api/en-GLOBAL/vibe/agent/image-generation", coreEnv.NEXT_PUBLIC_APP_URL),
+      { method: "POST" },
+    );
+    const apiLogger = createEndpointLogger(false, "en-GLOBAL");
+    spyOn(apiLogger, "info").mockImplementation(() => undefined);
+    setHttpSecurityContext(apiLogger, apiRequest.headers, undefined, apiRequest);
+    const apiRefusal = await checkMediaBalance(
+      user,
+      0.7,
+      "en-GLOBAL",
+      apiLogger,
+      ImageGenModelId.FLUX_PRO,
+    );
+    expect(apiRefusal.success).toBe(false);
+    if (!apiRefusal.success) {
+      expect(hasReportedHttpRefusal(apiRefusal)).toBe(false);
+      expect(httpFailureSource(apiRefusal)).toMatchObject({
+        denialCode: "media-wallet-below-estimate",
+        evidence: {
+          balanceCredits: 0.5,
+          requiredCredits: 0.7,
+          freeCredits: 0.5,
+          permanentCredits: 0,
+          expiringCredits: 0,
+          earnedCredits: 0,
+          publicCaller: true,
+        },
+      });
+    }
 
     const studioLogger = createEndpointLogger(false, "en-GLOBAL");
     const studioInfo = spyOn(studioLogger, "info").mockImplementation(

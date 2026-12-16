@@ -311,19 +311,20 @@ export async function checkMediaBalance(
     return eligible;
   }
   if (balanceResult.data.total < creditCost) {
+    const refusalDetail = {
+      model: model ?? null,
+      publicCaller: user.isPublic,
+      balanceCredits: balanceResult.data.total,
+      eligibleCredits: eligible.data,
+      freeCredits: balanceResult.data.free,
+      permanentCredits: balanceResult.data.permanent,
+      expiringCredits: balanceResult.data.expiring,
+      earnedCredits: balanceResult.data.earned,
+      requiredCredits: creditCost,
+      stage: "before-provider-request",
+    };
     logger.info(OperationalOutcome.MEDIA_WALLET_BELOW_ESTIMATE, {
-      refusalDetail: {
-        model: model ?? null,
-        publicCaller: user.isPublic,
-        balanceCredits: balanceResult.data.total,
-        eligibleCredits: eligible.data,
-        freeCredits: balanceResult.data.free,
-        permanentCredits: balanceResult.data.permanent,
-        expiringCredits: balanceResult.data.expiring,
-        earnedCredits: balanceResult.data.earned,
-        requiredCredits: creditCost,
-        stage: "before-provider-request",
-      },
+      refusalDetail,
     });
     const refusal = withHttpFailureSource(
       logger,
@@ -333,12 +334,7 @@ export async function checkMediaBalance(
       }),
       "handler-result",
       "media-wallet-below-estimate",
-      {
-        model: model ?? null,
-        balanceCredits: balanceResult.data.total,
-        eligibleCredits: eligible.data,
-        requiredCredits: creditCost,
-      },
+      refusalDetail,
     );
     if (
       httpCallerForLogger(logger)?.requestContext?.fetchSite === "same-origin"
