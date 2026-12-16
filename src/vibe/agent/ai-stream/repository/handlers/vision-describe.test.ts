@@ -233,7 +233,15 @@ describe("describeWithVisionFallback", () => {
       run: (model) =>
         model.id === primary.id
           ? Promise.reject(new Error("Model is temporarily overloaded."))
-          : Promise.resolve(fakeResult("A cat.", "stop")),
+          : Promise.resolve({
+              ...fakeResult("A cat.", "stop"),
+              response: {
+                id: "fixture-fallback-receipt",
+                timestamp: new Date(0),
+                modelId: fallback.providerModel,
+                messages: [],
+              },
+            }),
       logger: { ...logger, warn, error, info },
       logTag: "[DescribeImage]",
     });
@@ -252,6 +260,7 @@ describe("describeWithVisionFallback", () => {
           fallbackModelId: fallback.id,
           fallbackProvider: fallback.apiProvider,
           failedOutcome: "provider-error",
+          fallbackRequestId: "fixture-fallback-receipt",
         }),
       }),
     );

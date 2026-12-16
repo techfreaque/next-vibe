@@ -146,7 +146,6 @@ export async function describeWithVisionFallback<
   let current: TOption | null = model;
   let isFallback = false;
   let pendingPrimary: PendingPrimaryFailure | undefined;
-  let fallbackStartedAt = 0;
   /**
    * Log the held primary failure. Unrecovered it keeps its own row (the
    * fallback's row and the terminal error follow). Recovered it becomes the
@@ -157,14 +156,14 @@ export async function describeWithVisionFallback<
    */
   const flushPrimary = (
     fallbackModel: TOption | null,
-    recovered: boolean,
+    replacement?: { elapsedMs: number; requestId?: string },
   ): void => {
     if (!pendingPrimary) {
       return;
     }
     const held = pendingPrimary;
     pendingPrimary = undefined;
-    if (!recovered || !fallbackModel) {
+    if (!replacement || !fallbackModel) {
       logger.warn(held.message, held.metadata);
       return;
     }
@@ -176,7 +175,8 @@ export async function describeWithVisionFallback<
         fallbackProvider: fallbackModel.apiProvider,
         fallbackProviderModel: fallbackModel.providerModel,
         failedOutcome: held.outcome,
-        fallbackElapsedMs: Date.now() - fallbackStartedAt,
+        fallbackElapsedMs: replacement.elapsedMs,
+        fallbackRequestId: replacement.requestId,
       },
     };
     if (held.outcome === "provider-error" || held.outcome === "deadline") {
@@ -194,7 +194,7 @@ export async function describeWithVisionFallback<
 
   while (current) {
     if (attemptBudget?.callerSignal.aborted) {
-      flushPrimary(current, false);
+      flushPrimary(current);
       return { ok: false, reason: "Vision description cancelled" };
     }
     // Our provider account refuses every request (spend cap or balance hold,
@@ -246,7 +246,7 @@ export async function describeWithVisionFallback<
     }
     const gate = await params.checkCredits?.(current);
     if (gate && !gate.success) {
-      flushPrimary(current, false);
+      flushPrimary(current);
       return { ok: false, reason: gate.message, creditRefusal: gate };
     }
     let reason: string;
@@ -268,15 +268,15 @@ export async function describeWithVisionFallback<
       const result = await run(current, signal);
       const text = result.text.trim();
       const refusal = detectVisionRefusal(text, result.finishReason);
-      if (!refusal) {
-        flushPrimary(current, true);
-        return { ok: true, model: current, result, text };
-      }
-      reason = refusal;
       const requestId = extractLanguageModelRequestId(
         result.response,
         result.providerMetadata,
       )?.match(/^[a-z0-9_.:-]{1,160}$/i)?.[0];
+      if (!refusal) {
+        flushPrimary(current, { elapsedMs: Date.now() - startedAt, requestId });
+        return { ok: true, model: current, result, text };
+      }
+      reason = refusal;
       const refusedAttempt = {
         ...attemptRoute,
         finishReason: result.finishReason,
@@ -300,7 +300,7 @@ export async function describeWithVisionFallback<
         },
         outcome: "unusable-output",
       };
-      flushPrimary(current, false);
+      flushPrimary(current);
       if (isFallback) {
         logger.warn(refusedRow.message, refusedRow.metadata);
       } else {
@@ -398,7 +398,7 @@ export async function describeWithVisionFallback<
             ? "moderation"
             : "provider-error",
       };
-      flushPrimary(current, false);
+      flushPrimary(current);
       if (cancelled || isFallback) {
         logger.warn(failedRow.message, failedRow.metadata);
       } else {
@@ -415,9 +415,8 @@ export async function describeWithVisionFallback<
     }
     isFallback = true;
     current = resolveFallback(model.id);
-    fallbackStartedAt = Date.now();
     if (!current) {
-      flushPrimary(null, false);
+      flushPrimary(null);
     }
   }
 
