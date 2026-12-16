@@ -21,6 +21,7 @@ import { agentEnv } from "../../env";
 import { pollDelay } from "../../shared/poll-delay";
 import { extractHeaderRequestId } from "../../shared/provider-job-id";
 import { parseRetryAfterMs } from "../../shared/retry-after";
+import { parseAspectRatio } from "../aspect-ratio";
 import { scopedTranslation } from "../i18n";
 import { aimlapiEndUserBlocks } from "./aimlapi-end-user-block";
 
@@ -41,11 +42,14 @@ import { aimlapiEndUserBlocks } from "./aimlapi-end-user-block";
  *   default is 16:9, so a square is sent explicitly.
  * - OpenAI GPT Image: `size` "WxH" (min 655,360 px, multiples of 16) at their
  *   default quality; a reference goes to POST /v1/images/edits as multipart.
+ * - FLUX 1.1 Pro: `image_size` in multiples of 32. Ultra: `aspect_ratio`.
  */
 
 const AIMLAPI_IMAGES_URL = "https://api.aimlapi.com/v1/images/generations";
 const AIMLAPI_IMAGE_EDITS_URL = "https://api.aimlapi.com/v1/images/edits";
 const AIMLAPI_SEEDREAM_55 = "aimlapi/seedream-5.5-uncensored";
+const AIMLAPI_FLUX_PRO = "blackforestlabs/flux-pro-1.1";
+const AIMLAPI_FLUX_PRO_ULTRA = "blackforestlabs/flux-pro-1.1-ultra";
 const AIMLAPI_5XX_RETRY_DELAY_MS = 1000;
 /**
  * Longest supplier Retry-After we wait out before the single retry. A longer
@@ -412,6 +416,40 @@ async function buildAimlapiImageRequest(params: {
     inputMediaUrl,
     fetchImpl,
   } = params;
+  if (providerModel === AIMLAPI_FLUX_PRO_ULTRA) {
+    const ratio = aspectRatio ?? DEFAULT_ASPECT_RATIO;
+    return {
+      url: AIMLAPI_IMAGES_URL,
+      body: JSON.stringify({
+        model: providerModel,
+        prompt,
+        safety_identifier: safetyIdentifier,
+        aspect_ratio: ratio,
+      }),
+      submittedSize: ratio,
+    };
+  }
+  if (providerModel === AIMLAPI_FLUX_PRO) {
+    const ratio = parseAspectRatio(aspectRatio ?? DEFAULT_ASPECT_RATIO) ?? 1;
+    const shortSide = Math.max(
+      256,
+      Math.round(32 * Math.min(ratio, 1 / ratio)) * 32,
+    );
+    const imageSize =
+      ratio >= 1
+        ? { width: 1024, height: shortSide }
+        : { width: shortSide, height: 1024 };
+    return {
+      url: AIMLAPI_IMAGES_URL,
+      body: JSON.stringify({
+        model: providerModel,
+        prompt,
+        safety_identifier: safetyIdentifier,
+        image_size: imageSize,
+      }),
+      submittedSize: `${imageSize.width}x${imageSize.height}`,
+    };
+  }
   const family = aimlapiImageFamily(providerModel);
   if (family === "gemini") {
     // No ratio and no reference: their default is 16:9, never what was asked.

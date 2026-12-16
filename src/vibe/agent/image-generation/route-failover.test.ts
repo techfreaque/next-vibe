@@ -125,9 +125,7 @@ async function generate(
   );
 }
 
-const unavailable = (): ReturnType<
-  typeof modelsLabProvider.generateImageWithModelsLab
-> =>
+const unavailable = () =>
   Promise.resolve(
     fail({
       message: tImage("post.errors.externalServiceError", {
@@ -288,7 +286,7 @@ describe("same-model image route failover", () => {
     const fluxPro = models.ImageGenModelId.FLUX_PRO;
     expect(
       models.getImageGenRoutes(fluxPro).map((route) => route.apiProvider),
-    ).toEqual([ApiProvider.MODELSLAB, ApiProvider.UNBOTTLED]);
+    ).toEqual([ApiProvider.AIMLAPI, ApiProvider.MODELSLAB, ApiProvider.UNBOTTLED]);
     spyOn(envAvailability, "getEnvAvailability").mockResolvedValue({
       ...(await envAvailability.getEnvAvailability()),
       modelsLab: true,
@@ -297,9 +295,78 @@ describe("same-model image route failover", () => {
     spyOn(modelsLabProvider, "generateImageWithModelsLab").mockImplementation(
       unavailable,
     );
+    spyOn(aimlapiProvider, "generateWithAimlapi").mockImplementation(unavailable);
     const remote = spyOn(unbottledProvider, "generateImageWithUnbottled");
     expect((await generate(fluxPro, logger)).success).toBe(false);
     expect(remote).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    {
+      model: models.ImageGenModelId.FLUX_PRO,
+      aiMlModel: "blackforestlabs/flux-pro-1.1",
+      modelsLabModel: "flux-pro-1.1",
+    },
+    {
+      model: models.ImageGenModelId.FLUX_PRO_1_1_ULTRA,
+      aiMlModel: "blackforestlabs/flux-pro-1.1-ultra",
+      modelsLabModel: "flux-pro-1.1-ultra",
+    },
+  ])("prefers the cheaper FLUX route and charges the quote on recovery for $model", async ({ model, aiMlModel, modelsLabModel }) => {
+    const { deduct, logger } = await harness();
+    const aimlapi = spyOn(aimlapiProvider, "generateWithAimlapi")
+      .mockImplementation(unavailable);
+    const modelsLab = spyOn(modelsLabProvider, "generateImageWithModelsLab")
+      .mockResolvedValue(success({
+        imageUrl: "https://cdn.example.test/flux.png",
+        providerJobId: "modelslab-flux-fixture",
+        jobTiming: {
+          submitMs: 1,
+          pollDelayMs: 0,
+          pollRequestMs: 0,
+          pollCount: 0,
+          failedPollCount: 0,
+          initialEtaSeconds: null,
+          providerGenerationTime: null,
+        },
+      }));
+    const primary = models.getImageGenModelById(model);
+    if (!primary || !isModelOptionImageBased(primary)) {
+      expect.unreachable("FLUX must be image priced");
+    }
+
+    expect(primary.apiProvider).toBe(ApiProvider.AIMLAPI);
+    expect((await generate(model, logger)).success).toBe(true);
+    expect(aimlapi).toHaveBeenCalledTimes(1);
+    expect(aimlapi.mock.calls[0]?.[0].providerModel).toBe(aiMlModel);
+    expect(modelsLab).toHaveBeenCalledTimes(1);
+    expect(modelsLab.mock.calls[0]?.[0].providerModel).toBe(modelsLabModel);
+    expect(deduct).toHaveBeenCalledTimes(1);
+    expect(deduct.mock.calls[0]?.[1]).toBe(
+      priceImageGeneration(primary, ImageSize.SQUARE_1024, ImageQuality.STANDARD, false).creditCost,
+    );
+    expect(deduct.mock.calls[0]?.[6]).toMatchObject({
+      modelId: model,
+      apiProvider: ApiProvider.MODELSLAB,
+      providerJobId: "modelslab-flux-fixture",
+    });
+  });
+
+  it("uses the available ModelsLab route for FLUX without an AI/ML API key", async () => {
+    const { logger } = await harness();
+    spyOn(envAvailability, "getEnvAvailability").mockResolvedValue({
+      ...(await envAvailability.getEnvAvailability()),
+      aimlApi: false,
+    });
+    const aimlapi = spyOn(aimlapiProvider, "generateWithAimlapi")
+      .mockImplementation(unavailable);
+    const modelsLab = spyOn(modelsLabProvider, "generateImageWithModelsLab")
+      .mockImplementation(unavailable);
+
+    await generate(models.ImageGenModelId.FLUX_PRO, logger);
+    expect(aimlapi).not.toHaveBeenCalled();
+    expect(modelsLab).toHaveBeenCalledTimes(1);
+    expect(modelsLab.mock.calls[0]?.[0].providerModel).toBe("flux-pro-1.1");
   });
 });
 

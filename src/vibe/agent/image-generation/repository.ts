@@ -479,7 +479,17 @@ export class ImageGenerationRepository {
       );
     }
 
-    const imageModel = modelConfig;
+    const environment = await getEnvAvailability();
+    const catalogRoutes = getImageGenRoutes(modelConfig.id);
+    const imageModel = isModelProviderAvailable(modelConfig, environment)
+      ? modelConfig
+      : (catalogRoutes.find(
+          (route): route is ModelOptionImageBased & { id: ImageGenModelId } =>
+            isModelOptionImageBased(route) &&
+            route.apiProvider !== ApiProvider.UNBOTTLED &&
+            (route.adminOnly !== true || modelConfig.adminOnly === true) &&
+            isModelProviderAvailable(route, environment),
+        ) ?? modelConfig);
 
     // A requested ratio picks the size for size-based providers (the AI
     // cannot set size; the default square would silently win) and is
@@ -554,7 +564,7 @@ export class ImageGenerationRepository {
     );
 
     // Check provider availability before attempting generation
-    if (!isModelProviderAvailable(imageModel, await getEnvAvailability())) {
+    if (!isModelProviderAvailable(imageModel, environment)) {
       return fail({
         message: t("post.errors.providerUnavailable", {
           label: imageModel.apiProvider,
@@ -634,9 +644,7 @@ export class ImageGenerationRepository {
       const failoverRoutes: Array<
         ModelOptionImageBased & { id: ImageGenModelId }
       > = [];
-      const catalogRoutes = getImageGenRoutes(imageModel.id);
       if (catalogRoutes.length > 1) {
-        const environment = await getEnvAvailability();
         for (const alternate of catalogRoutes) {
           if (
             isModelOptionImageBased(alternate) &&

@@ -18,6 +18,7 @@ import {
   resolveImageGenModelSuccessor,
 } from "next-vibe/agent/image-generation/models";
 import {
+  ApiProvider,
   calculateCreditCost,
   calculateSttCreditCost,
   calculateTtsCreditCost,
@@ -128,12 +129,13 @@ export function resolveV1ImageModel(
   }
   const current = resolveImageGenModelSuccessor(id);
   const indexed = getImageGenModelById(current);
-  return routeServable(
-    indexed,
-    filterImageGenModels(manual(current), user, availability),
-  )
+  const available = filterImageGenModels(manual(current), user, availability);
+  return routeServable(indexed, available)
     ? indexed
-    : undefined;
+    : available.find(
+        (option) =>
+          option.id === current && option.apiProvider !== ApiProvider.UNBOTTLED,
+      );
 }
 
 // ---------------------------------------------------------------- videos
@@ -270,14 +272,15 @@ export function listUserMediaModels(
 ): V1MediaModel[] {
   const models: V1MediaModel[] = [];
   for (const option of imageGenModelOptions) {
-    if (resolveV1ImageModel(option.id, user, availability)?.id !== option.id) {
+    const available = resolveV1ImageModel(option.id, user, availability);
+    if (available?.id !== option.id) {
       continue;
     }
     models.push(
-      entry(option, "image", {
+      entry(available, "image", {
         credits_per_image:
-          option.creditCostPerImage !== undefined
-            ? calculateCreditCost(option, 0, 0)
+          available.creditCostPerImage !== undefined
+            ? calculateCreditCost(available, 0, 0)
             : null,
       }),
     );

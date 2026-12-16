@@ -128,6 +128,14 @@ export const imageGenModelDefinitions: Record<
     providers: [
       {
         id: ImageGenModelId.FLUX_PRO,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "blackforestlabs/flux-pro-1.1",
+        creditCostPerImage: 4, // updated: 2026-12-16 from aimlapi.com
+        supportedSizes: [],
+        supportedQualities: [],
+      },
+      {
+        id: ImageGenModelId.FLUX_PRO,
         apiProvider: ApiProvider.MODELSLAB,
         providerModel: "flux-pro-1.1",
         creditCostPerImage: 6, // updated: 2026-04-04 from modelslab.com
@@ -901,6 +909,25 @@ export const imageGenModelDefinitions: Record<
     inputs: ["text"], // updated: 2026-04-04 from image-gen-deterministic
     outputs: ["image"], // updated: 2026-04-04 from image-gen-deterministic
     providers: [
+      {
+        id: ImageGenModelId.FLUX_PRO_1_1_ULTRA,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "blackforestlabs/flux-pro-1.1-ultra",
+        creditCostPerImage: 6, // updated: 2026-12-16 from aimlapi.com
+        supportedAspectRatios: [
+          "21:9",
+          "16:9",
+          "4:3",
+          "3:2",
+          "1:1",
+          "2:3",
+          "3:4",
+          "9:16",
+          "9:21",
+        ],
+        supportedSizes: [],
+        supportedQualities: [],
+      },
       {
         id: ImageGenModelId.FLUX_PRO_1_1_ULTRA,
         apiProvider: ApiProvider.MODELSLAB,

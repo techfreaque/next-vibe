@@ -2,10 +2,15 @@ import { expect, spyOn, test } from "bun:test";
 import * as providers from "next-vibe/agent/env-availability";
 import { MediaHistoryRepository } from "next-vibe/agent/media-studio/history/repository";
 import {
+  getImageGenRoutes,
   ImageGenModelId,
   imageGenModelOptions,
 } from "next-vibe/agent/image-generation/models";
-import { isLegacyModel } from "next-vibe/agent/models/models";
+import {
+  ApiProvider,
+  calculateCreditCost,
+  isLegacyModel,
+} from "next-vibe/agent/models/models";
 import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
 import { ContentLevel } from "next-vibe/agent/skills/enum";
 import { musicGenModelOptions } from "next-vibe/agent/music-generation/models";
@@ -232,7 +237,7 @@ test("no studio tool offers a legacy model; legacy image ids open their successo
     roles: [UserPermissionRole.PUBLIC],
   };
   // The registries do carry legacy media models that the API still serves
-  expect(legacyMediaIds.has(ImageGenModelId.GPT_5_IMAGE_MINI)).toBe(true);
+  expect(legacyMediaIds.has(ImageGenModelId.FLUX_2_MAX)).toBe(true);
   expect(
     listUserMediaModels(user, availability).some((entry) =>
       legacyMediaIds.has(entry.id),
@@ -289,7 +294,7 @@ test("no studio tool offers a legacy model; legacy image ids open their successo
       }
       if (kind === "image") {
         expect(successors[ImageGenModelId.GPT_5_IMAGE_MINI]).toBe(
-          ImageGenModelId.GEMINI_NANO_BANANA_2_1,
+          ImageGenModelId.GPT_IMAGE_2_6_FLARE,
         );
       }
     }
@@ -300,5 +305,24 @@ test("no studio tool offers a legacy model; legacy image ids open their successo
     history.mockRestore();
     auth.mockRestore();
     availabilitySpy.mockRestore();
+  }
+});
+
+test("the Studio catalog quotes the available FLUX route without AI/ML API", () => {
+  const user: JWTPublicPayloadType = {
+    isPublic: true,
+    leadId: "00000000-0000-4000-8000-000000000000",
+    roles: [UserPermissionRole.PUBLIC],
+  };
+  const models = listUserMediaModels(user, { ...availability, aimlApi: false });
+  for (const id of [ImageGenModelId.FLUX_PRO, ImageGenModelId.FLUX_PRO_1_1_ULTRA]) {
+    const route = getImageGenRoutes(id).find(
+      (option) => option.apiProvider === ApiProvider.MODELSLAB,
+    );
+    if (!route) {
+      expect.unreachable("FLUX must have a ModelsLab route");
+    }
+    expect(models.find((entry) => entry.id === id)?.pricing.credits_per_image)
+      .toBe(calculateCreditCost(route, 0, 0));
   }
 });

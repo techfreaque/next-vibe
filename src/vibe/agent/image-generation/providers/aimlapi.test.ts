@@ -150,6 +150,40 @@ describe("generateWithAimlapi", () => {
     });
   });
 
+  test.each([
+    {
+      providerModel: "blackforestlabs/flux-pro-1.1",
+      size: { image_size: { width: 576, height: 1024 } },
+      submittedSize: "576x1024",
+    },
+    {
+      providerModel: "blackforestlabs/flux-pro-1.1-ultra",
+      size: { aspect_ratio: "9:16" },
+      submittedSize: "9:16",
+    },
+  ])("sends the documented portrait request for $providerModel", async ({ providerModel, size, submittedSize }) => {
+    const { fetchImpl, calls } = scriptedFetch([
+      json({ data: [{ url: "https://files.aimlapi.com/files/flux.png" }] }),
+    ]);
+    const result = await generateWithAimlapi({
+      providerModel,
+      prompt: "a red apple",
+      aspectRatio: "9:16",
+      logger,
+      locale: "en-GLOBAL",
+      safetyIdentifier,
+      fetchImpl,
+    });
+
+    expect(result.success && result.data.submittedSize).toBe(submittedSize);
+    expect(JSON.parse(calls[0]?.body ?? "{}")).toEqual({
+      model: providerModel,
+      prompt: "a red apple",
+      safety_identifier: safetyIdentifier,
+      ...size,
+    });
+  });
+
   test("an error reply keeps the provider's words for the refusal classifier", async () => {
     const { fetchImpl } = scriptedFetch([
       json({ error: { name: "ProviderError", message: "Content policy violation" } }, 400),
