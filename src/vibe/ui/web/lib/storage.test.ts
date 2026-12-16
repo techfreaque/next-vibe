@@ -997,6 +997,11 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
       expect(calls[0]?.message).toBe("[storage] indexedDB.set failed");
 
       // Quota error while hidden is reported immediately without deferral
+      expect(await store.getItem("incognito_messages", logger)).toBe("[v1]");
+      expect(calls[0]?.context).toMatchObject({
+        indexedDbRetainedForPage: true,
+        indexedDbForegroundWriteRetry: true,
+      });
       visibilityState = "hidden";
       backend.put = async () => ({
         ok: false,

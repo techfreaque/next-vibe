@@ -593,6 +593,7 @@ interface LargeStoreFailure {
     upgradeStarted: boolean;
   };
   retainedForPage?: true;
+  foregroundWriteRetry?: true;
   removeVerification?: "present" | "unavailable";
   transaction?: {
     requestSucceeded: boolean;
@@ -1107,6 +1108,9 @@ async function reportIdb(
         indexedDbRemoveVerification: failure.removeVerification,
       }),
       ...(failure.retainedForPage && { indexedDbRetainedForPage: true }),
+      ...(failure.foregroundWriteRetry && {
+        indexedDbForegroundWriteRetry: true,
+      }),
       fallbackValueFound: fallbackValueFound ?? null,
       ...(failure.transaction && {
         indexedDbRequestSucceeded: failure.transaction.requestSucceeded,
@@ -1172,6 +1176,9 @@ export function createLargeStorage(
         // for the next pass instead of joining this one.
         const snapshot = [...pendingHiddenWrites];
         for (const [key, pending] of snapshot) {
+          if (pendingHiddenWrites.get(key) !== pending) {
+            continue;
+          }
           if (writeVersions.get(key) !== pending.version) {
             pendingHiddenWrites.delete(key);
             continue;
@@ -1208,7 +1215,7 @@ export function createLargeStorage(
               backend,
               "set",
               key,
-              { ...retried, retainedForPage: true },
+              { ...retried, retainedForPage: true, foregroundWriteRetry: true },
               pending.logger,
               pending.value.length,
             );
@@ -1218,11 +1225,12 @@ export function createLargeStorage(
             break;
           } else {
             pendingHiddenWrites.delete(key);
+            retainedValues.set(key, pending.value);
             await reportIdb(
               backend,
               "set",
               key,
-              retried,
+              { ...retried, retainedForPage: true, foregroundWriteRetry: true },
               pending.logger,
               pending.value.length,
             );
