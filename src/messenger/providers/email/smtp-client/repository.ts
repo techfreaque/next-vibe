@@ -223,6 +223,28 @@ export class SmtpRepository {
         data.singleAttempt?.fromEmail,
       );
       if (!primaryAccount) {
+        if (
+          isMailSinkActive() &&
+          data.singleAttempt &&
+          !data.singleAttempt.captureSentCopy
+        ) {
+          // A local preview can keep the requested From header without
+          // provisioning a real SMTP account for that address.
+          const result = await createMailSinkTransport(logger).sendMail(
+            SmtpRepository.buildMailOptions(data, {
+              fromEmail: data.singleAttempt.fromEmail,
+              fromName: null,
+            }),
+          );
+          return success({
+            messageId: result.messageId,
+            accountId: "",
+            accountName: "Local mail sink",
+            accepted: result.accepted,
+            rejected: result.rejected,
+            response: result.response,
+          });
+        }
         const isLeadCampaign =
           data.selectionCriteria.campaignType === CampaignType.LEAD_CAMPAIGN;
 
