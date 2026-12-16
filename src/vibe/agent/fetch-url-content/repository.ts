@@ -2870,6 +2870,28 @@ export class FetchUrlContentRepository {
           detail: t("get.errors.scraperUnavailable"),
         });
       }
+      const directOutcome =
+        result.directOnlyReason === "instance-mode"
+          ? result.directLane?.outcome
+          : undefined;
+      if (
+        directOutcome === "robots-disallowed" ||
+        directOutcome === "unsupported-content-type"
+      ) {
+        return success(
+          {
+            message: t(
+              directOutcome === "robots-disallowed"
+                ? "get.errors.robotsDisallowed"
+                : "get.errors.directUnsupportedContent",
+            ),
+            content: "",
+            fetchedUrl: url,
+            timeElapsed: Date.now() - startedAt,
+          },
+          { isErrorResponse: true },
+        );
+      }
       const failure = supplierFailed
         ? fail({
             message: t("get.errors.scraperUnavailable"),

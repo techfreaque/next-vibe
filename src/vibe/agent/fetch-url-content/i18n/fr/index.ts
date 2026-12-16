@@ -119,6 +119,10 @@ export const translations: typeof enTranslations = {
         "La version hébergée se limite aux pages publiques. Si vous avez les droits nécessaires, ouvrez la page dans le navigateur de [votre propre instance]({{url}}).",
       hostedBrowserHint:
         "Essayez d’ouvrir la page dans le navigateur de [votre propre instance]({{url}}).",
+      robotsDisallowed:
+        "Le fichier robots.txt de ce site bloque l’accès automatisé à cette URL. Choisissez une autre source publique.",
+      directUnsupportedContent:
+        "Cette URL renvoie un fichier que le lecteur de pages ne peut pas traiter. Indiquez un chemin Cortex dans saveTo pour le télécharger.",
       scraperUnavailable:
         "Le service n’a pas pu charger cette page. Réessayez plus tard ou utilisez une autre source.",
       target: {

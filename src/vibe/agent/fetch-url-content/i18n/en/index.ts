@@ -116,6 +116,10 @@ export const translations = {
         "Hosted fetch is limited to public pages. For work you’re authorized to do, open the page in the browser on [your self-hosted instance]({{url}}).",
       hostedBrowserHint:
         "You can try opening the page in the browser on [your self-hosted instance]({{url}}).",
+      robotsDisallowed:
+        "This site's robots.txt blocks automated retrieval of this URL. Choose another public source.",
+      directUnsupportedContent:
+        "This URL returns a file the page reader cannot extract. Use saveTo with a Cortex path to download it.",
       scraperUnavailable:
         "The service could not fetch this page. Try again later or use another source.",
       target: {

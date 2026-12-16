@@ -116,6 +116,10 @@ export const translations: typeof enTranslations = {
         "Die gehostete Version ruft nur öffentliche Seiten ab. Wenn du dazu berechtigt bist, kannst du die Seite im Browser [deiner eigenen Instanz]({{url}}) öffnen.",
       hostedBrowserHint:
         "Versuch es mit dem Browser auf [deiner eigenen Instanz]({{url}}).",
+      robotsDisallowed:
+        "Die robots.txt dieser Website blockiert den automatisierten Abruf dieser URL. Wähle eine andere öffentliche Quelle.",
+      directUnsupportedContent:
+        "Diese URL liefert eine Datei, die der Seitenleser nicht auslesen kann. Gib einen Cortex-Pfad in saveTo an, um sie herunterzuladen.",
       scraperUnavailable:
         "Der Dienst konnte die Seite nicht laden. Versuch es später erneut oder nutze eine andere Quelle.",
       target: {

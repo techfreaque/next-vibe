@@ -119,6 +119,10 @@ export const translations: typeof enTranslations = {
         "La versión alojada solo abre páginas públicas. Si tienes permiso, abre la página con el navegador de [tu propia instancia]({{url}}).",
       hostedBrowserHint:
         "Prueba a abrir la página con el navegador de [tu propia instancia]({{url}}).",
+      robotsDisallowed:
+        "El archivo robots.txt de este sitio bloquea el acceso automatizado a esta URL. Elige otra fuente pública.",
+      directUnsupportedContent:
+        "Esta URL devuelve un archivo que el lector de páginas no puede procesar. Usa saveTo con una ruta de Cortex para descargarlo.",
       scraperUnavailable:
         "El servicio de consulta no pudo cargar esta página. Inténtalo más tarde o usa otra fuente.",
       target: {

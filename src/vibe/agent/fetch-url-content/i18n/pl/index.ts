@@ -116,6 +116,10 @@ export const translations: typeof enTranslations = {
         "W usłudze online można pobierać tylko publiczne strony. Jeśli masz uprawnienia, otwórz tę stronę w przeglądarce [własnej instancji]({{url}}).",
       hostedBrowserHint:
         "Spróbuj otworzyć tę stronę w przeglądarce [własnej instancji]({{url}}).",
+      robotsDisallowed:
+        "Plik robots.txt tej witryny blokuje automatyczne pobieranie tego adresu URL. Wybierz inne publiczne źródło.",
+      directUnsupportedContent:
+        "Ten URL zwraca plik, którego czytnik stron nie może przetworzyć. Aby go pobrać, podaj ścieżkę Cortexu w saveTo.",
       scraperUnavailable:
         "Nie udało się pobrać strony. Spróbuj później lub skorzystaj z innego źródła.",
       target: {

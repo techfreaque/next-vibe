@@ -117,6 +117,10 @@ export const translations: typeof enTranslations = {
         "Hostovaná služba otvára len verejné stránky. Ak na to máš povolenie, otvor stránku v prehliadači [vlastnej inštancie]({{url}}).",
       hostedBrowserHint:
         "Skús stránku otvoriť v prehliadači [vlastnej inštancie]({{url}}).",
+      robotsDisallowed:
+        "Súbor robots.txt tejto stránky blokuje automatické načítanie tejto adresy URL. Vyberte iný verejný zdroj.",
+      directUnsupportedContent:
+        "Táto adresa URL vracia súbor, ktorý čítačka stránok nevie spracovať. Ak ho chcete stiahnuť, zadajte cestu v Cortexe do poľa saveTo.",
       scraperUnavailable:
         "Službe sa nepodarilo načítať túto stránku. Skúste to neskôr alebo použite iný zdroj.",
       target: {

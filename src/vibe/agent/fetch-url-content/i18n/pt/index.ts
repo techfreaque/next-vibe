@@ -118,6 +118,10 @@ export const translations: typeof enTranslations = {
         "O serviço hospedado só abre páginas públicas. Se você tiver autorização, abra a página pelo navegador da [sua própria instância]({{url}}).",
       hostedBrowserHint:
         "Tente abrir a página pelo navegador da [sua própria instância]({{url}}).",
+      robotsDisallowed:
+        "O arquivo robots.txt deste site bloqueia o acesso automatizado a este URL. Escolha outra fonte pública.",
+      directUnsupportedContent:
+        "Este URL retorna um arquivo que o leitor de páginas não consegue processar. Use saveTo com um caminho do Cortex para baixá-lo.",
       scraperUnavailable:
         "O serviço não conseguiu consultar esta página. Tente mais tarde ou use outra fonte.",
       target: {

@@ -97,6 +97,82 @@ it.each([
   }
 });
 
+it.each([
+  {
+    blockedByRobots: true,
+    failureKind: "robots-disallowed",
+    messageKey: "get.errors.robotsDisallowed" as const,
+  },
+  {
+    blockedByRobots: false,
+    failureKind: "unsupported-content-type",
+    messageKey: "get.errors.directUnsupportedContent" as const,
+  },
+])("explains $failureKind from an instance using direct fetch", async ({
+  blockedByRobots,
+  failureKind,
+  messageKey,
+}) => {
+  coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.AGENT;
+  const service = FetchUrlContentRepository.getFetchUrlService();
+  const fetchUrl = service.fetchUrl.bind(service);
+  const calls: string[] = [];
+  const url = `https://example.test/${crypto.randomUUID()}`;
+  const fixture = Object.assign(
+    async (input: Parameters<typeof fetch>[0]) => {
+      calls.push(String(input));
+      if (String(input).endsWith("/robots.txt")) {
+        return new Response(
+          blockedByRobots ? "User-agent: *\nDisallow: /" : "User-agent: *\nAllow: /",
+          { headers: { "content-type": "text/plain" } },
+        );
+      }
+      return new Response("<kml/>", {
+        headers: { "content-type": "application/vnd.google-earth.kml+xml" },
+      });
+    },
+    { preconnect: fetch.preconnect },
+  );
+  const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+  const scrape = spyOn(service, "fetchUrl").mockImplementation((url) =>
+    fetchUrl(url, fixture),
+  );
+  const logger = createEndpointLogger(false, "en-US");
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const { t } = scopedTranslation.scopedT("en-US");
+  try {
+    const result = await FetchUrlContentRepository.fetchUrl(
+      url,
+      undefined,
+      logger,
+      t,
+      rootlessToolExecutionContext(),
+    );
+    expect(result).toMatchObject({
+      success: true,
+      isErrorResponse: true,
+      data: { message: t(messageKey), content: "", fetchedUrl: url },
+    });
+    expect(calls).toEqual(
+      blockedByRobots
+        ? ["https://example.test/robots.txt"]
+        : ["https://example.test/robots.txt", url],
+    );
+    expect(error).toHaveBeenCalledWith(
+      "Fetch URL error",
+      expect.objectContaining({
+        provider: "direct",
+        directOnlyReason: "instance-mode",
+        failureKind,
+        attemptCount: 0,
+      }),
+    );
+  } finally {
+    scrape.mockRestore();
+    list.mockRestore();
+  }
+});
+
 const rawDownloadCases: {
   primaryStatus: number;
   modes: ScrapeAttempt["mode"][];

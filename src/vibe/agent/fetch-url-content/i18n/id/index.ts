@@ -118,6 +118,10 @@ export const translations: typeof enTranslations = {
         "Layanan hos ini hanya membuka halaman publik. Jika Anda punya izin, buka halaman tersebut melalui browser di [instans yang Anda kelola sendiri]({{url}}).",
       hostedBrowserHint:
         "Coba buka halaman tersebut melalui browser di [instans yang Anda kelola sendiri]({{url}}).",
+      robotsDisallowed:
+        "File robots.txt situs ini memblokir pengambilan otomatis URL ini. Pilih sumber publik lain.",
+      directUnsupportedContent:
+        "URL ini mengembalikan file yang tidak dapat dibaca oleh pembaca halaman. Gunakan saveTo dengan jalur Cortex untuk mengunduhnya.",
       scraperUnavailable:
         "Layanan gagal mengambil halaman ini. Coba lagi nanti atau gunakan sumber lain.",
       target: {
