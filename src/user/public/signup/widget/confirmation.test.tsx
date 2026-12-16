@@ -4,13 +4,10 @@ import { Platform } from "next-vibe/platforms/platforms";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import definition from "../definition";
-import type {
-  normalizeConfirmationNewEmail,
-  SignupConfirmationStep,
-} from "./confirmation";
+import type { SignupConfirmationStep } from "./confirmation";
+import { normalizeConfirmationNewEmail } from "./confirmation-email";
 
 let ConfirmationStep: typeof SignupConfirmationStep;
-let normalizeNewEmail: typeof normalizeConfirmationNewEmail;
 
 beforeAll(async () => {
   const context = {
@@ -25,10 +22,8 @@ beforeAll(async () => {
     useWidgetUser: (): { isPublic: true } => ({ isPublic: true }),
     useWidgetPlatform: (): Platform => Platform.NEXT_PAGE,
   }));
-  ({
-    SignupConfirmationStep: ConfirmationStep,
-    normalizeConfirmationNewEmail: normalizeNewEmail,
-  } = await import("./confirmation"));
+  ({ SignupConfirmationStep: ConfirmationStep } =
+    await import("./confirmation"));
 });
 
 it("accepts code entry before a status poll answers and keeps address actions gated", () => {
@@ -50,9 +45,13 @@ it("keeps the link confirmation flow separate from code entry", () => {
 });
 
 it("rejects malformed email edits client-side and trims/lowercases valid ones before PATCH", () => {
-  expect(normalizeNewEmail("  User@Example.COM  ")).toBe("user@example.com");
-  expect(normalizeNewEmail("not-an-email-address-of-len-30")).toBeNull();
-  expect(normalizeNewEmail("user@domain")).toBeNull();
-  expect(normalizeNewEmail("user name@example.com")).toBeNull();
-  expect(normalizeNewEmail("   ")).toBeNull();
+  expect(normalizeConfirmationNewEmail("  User@Example.COM  ")).toBe(
+    "user@example.com",
+  );
+  expect(
+    normalizeConfirmationNewEmail("not-an-email-address-of-len-30"),
+  ).toBeNull();
+  expect(normalizeConfirmationNewEmail("user@domain")).toBeNull();
+  expect(normalizeConfirmationNewEmail("user name@example.com")).toBeNull();
+  expect(normalizeConfirmationNewEmail("   ")).toBeNull();
 });

@@ -48,6 +48,7 @@ import definition, {
 import { suggestSignupEmail } from "../email-suggestion";
 import { scopedTranslation } from "../i18n";
 import { isMicrosoftConsumerMail } from "../microsoft-mail";
+import { normalizeConfirmationNewEmail } from "./confirmation-email";
 
 function subscribeToConfirmationHash(notify: () => void): () => void {
   return addWindowListener("hashchange", notify);
@@ -75,17 +76,6 @@ function untilVisible(): Promise<boolean> {
     });
     const removePageHide = addWindowListener("pagehide", () => finish(false));
   });
-}
-
-export function normalizeConfirmationNewEmail(raw: string): string | null {
-  const trimmed = raw.trim();
-  if (!trimmed) {
-    return null;
-  }
-  const parsed = definition.PATCH.requestSchema.safeParse({
-    newEmail: trimmed,
-  });
-  return parsed.success ? (parsed.data.newEmail ?? null) : null;
 }
 
 export function SignupConfirmationWidget(): React.JSX.Element {
