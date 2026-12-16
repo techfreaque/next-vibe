@@ -8,6 +8,7 @@
 
 import "server-only";
 
+import { readEdgeRequestId } from "../../../realtime/core/proxy-timing";
 import {
   readRequestReceipt,
   recordRequestReceipt,
@@ -15,10 +16,13 @@ import {
 } from "../../../realtime/server/request-receipts";
 import type { LoggerMetadata } from "../../types";
 import type { ClientLogRequestOutput } from "./definition";
+import { appResponseReceipt } from "./edge-incomplete-response";
 
 function requestAttempts(metadata: ClientLogRequestOutput["metadata"]): {
   original: string | null;
   retry: string | null;
+  edge: string | null;
+  retryEdge: string | null;
 } {
   for (const entry of metadata ?? []) {
     if (
@@ -35,10 +39,12 @@ function requestAttempts(metadata: ClientLogRequestOutput["metadata"]): {
       return {
         original,
         retry: typeof retry === "string" && retry !== original ? retry : null,
+        edge: receiptId(entry["edgeRequestId"]),
+        retryEdge: receiptId(entry["retryEdgeRequestId"]),
       };
     }
   }
-  return { original: null, retry: null };
+  return { original: null, retry: null, edge: null, retryEdge: null };
 }
 
 async function attemptReceipt(
@@ -56,6 +62,17 @@ async function attemptReceipt(
         serverReceiptContentLength: receipt.contentLength,
         serverReceiptElapsedMs: receipt.elapsedMs,
         serverReceiptAgeMs: Math.max(0, Date.now() - receipt.at),
+        ...(receipt.outcome === "client-left-during-response" ||
+        receipt.outcome === "upstream-response-interrupted"
+          ? {
+              serverReceiptResponse: {
+                status: receipt.responseStatus ?? null,
+                bytes: receipt.responseBytes ?? null,
+                ttfbMs: receipt.ttfbMs ?? null,
+                appCompleted: receipt.appCompleted ?? null,
+              },
+            }
+          : {}),
         ...(receipt.ingressRequestId
           ? { serverReceiptIngressRequestId: receipt.ingressRequestId }
           : {}),
@@ -63,21 +80,39 @@ async function attemptReceipt(
     : { serverReceipt: "none-recorded" };
 }
 
+async function httpAttemptReceipt(
+  id: string,
+  responseEdgeId: string | null,
+  store?: RequestReceiptStore,
+): Promise<Record<string, LoggerMetadata>> {
+  if (!responseEdgeId || responseEdgeId === id) {
+    return await attemptReceipt(id, store);
+  }
+  const [request, response] = await Promise.all([
+    attemptReceipt(id, store),
+    appResponseReceipt(responseEdgeId, store),
+  ]);
+  return {
+    ...request,
+    responseServerReceipt: { edgeRequestId: responseEdgeId, ...response },
+  };
+}
+
 /** Evidence record, or null when the report carries no request id. */
 export async function requestReceiptEvidence(
   metadata: ClientLogRequestOutput["metadata"],
   store?: RequestReceiptStore,
 ): Promise<Record<string, LoggerMetadata> | null> {
-  const { original, retry } = requestAttempts(metadata);
+  const { original, retry, edge, retryEdge } = requestAttempts(metadata);
   if (original === null) {
     return null;
   }
   if (!retry) {
-    return await attemptReceipt(original, store);
+    return await httpAttemptReceipt(original, edge, store);
   }
   const [originalReceipt, retryReceipt] = await Promise.all([
-    attemptReceipt(original, store),
-    attemptReceipt(retry, store),
+    httpAttemptReceipt(original, edge, store),
+    httpAttemptReceipt(retry, retryEdge, store),
   ]);
   return {
     ...originalReceipt,
@@ -128,6 +163,10 @@ export async function websocketReceiptEvidence(
 }
 
 const EDGE_REQUEST_ID = /^[0-9a-f-]{36}$/i;
+
+function receiptId(value: LoggerMetadata | undefined): string | null {
+  return typeof value === "string" ? readEdgeRequestId(value) : null;
+}
 
 function receiptNumber(value: LoggerMetadata | undefined): number | null {
   return typeof value === "number" && Number.isFinite(value) && value >= 0

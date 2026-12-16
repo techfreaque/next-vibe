@@ -37,6 +37,31 @@ describe("requestReceiptEvidence", () => {
     expect(evidence?.["serverReceiptReceivedBytes"]).toBe(17_390_250);
   });
 
+  test("joins a response copy by its edge ID when the browser request has no upload receipt", async () => {
+    const evidence = await requestReceiptEvidence(
+      [{ requestId: ID, retryRequestId: RETRY_ID, retryEdgeRequestId: INGRESS_ID }],
+      storeWith({
+        [INGRESS_ID]: JSON.stringify({
+          outcome: "upstream-response-interrupted",
+          elapsedMs: 200,
+          responseStatus: 200,
+          responseBytes: 512,
+          at: Date.now(),
+        }),
+      }),
+    );
+    expect(evidence?.["responseServerReceipt"]).toBeUndefined();
+    expect(evidence?.["retryServerReceipt"]).toMatchObject({
+      serverReceipt: "none-recorded",
+      responseServerReceipt: {
+        edgeRequestId: INGRESS_ID,
+        appReceipt: "found",
+        appResponseStatus: 200,
+        appResponseBytes: 512,
+      },
+    });
+  });
+
   test("states absence and skips reports without a request id", async () => {
     expect(await requestReceiptEvidence([{ requestId: ID }], storeWith({}))).toEqual(
       { serverReceipt: "none-recorded" },
@@ -76,6 +101,7 @@ describe("requestReceiptEvidence", () => {
         serverReceipt: "found",
         serverReceiptRequestId: RETRY_ID,
         serverReceiptOutcome: "client-left-during-response",
+        serverReceiptResponse: { status: null, bytes: null, ttfbMs: null, appCompleted: null },
       });
     },
   );
