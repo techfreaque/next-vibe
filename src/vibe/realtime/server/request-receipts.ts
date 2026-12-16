@@ -22,6 +22,8 @@ import { realtimeEnv } from "./env";
 export type RequestReceiptOutcome =
   /** The browser closed the connection while the body was still arriving. */
   | "client-left-during-upload"
+  /** The proxy could not read or validate the body before dispatch. */
+  | "request-body-read-failed"
   /** The body arrived in full, the browser left before response headers. */
   | "client-left-before-response"
   /** The edge saw the upload end early; it may never have reached an app node. */
@@ -71,6 +73,7 @@ const REQUEST_ID_PATTERN = /^[0-9a-f-]{36}$/i;
 const receiptSchema = z.object({
   outcome: z.enum([
     "client-left-during-upload",
+    "request-body-read-failed",
     "client-left-before-response",
     "edge-upload-cut",
     "client-left-during-response",

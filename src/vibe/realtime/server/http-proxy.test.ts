@@ -793,6 +793,7 @@ it("keeps all v1 inference formats and image generation open for a silent provid
 }, 10_000);
 
 it("reports truncated buffered requests before opening the upstream connection", async () => {
+  const requestId = crypto.randomUUID();
   const error = mock<EndpointLogger["error"]>();
   const response = await handleHttpProxy(
     new Request("http://127.0.0.1:3000/api/en-US/upload", {
@@ -800,21 +801,26 @@ it("reports truncated buffered requests before opening the upstream connection",
       headers: {
         "content-type": "application/json",
         "content-length": "12",
-        "x-request-id": "fixture-short-upload",
+        "x-request-id": requestId,
       },
       body: "{}",
     }),
     { nextPort, logger: { ...logger, error }, isShuttingDown: () => false },
   );
   expect(response.status).toBe(400);
-  expect(response.headers.get("x-request-id")).toBe("fixture-short-upload");
+  expect(await readRequestReceipt(requestId)).toMatchObject({
+    outcome: "request-body-read-failed",
+    receivedBytes: 2,
+    contentLength: 12,
+  });
+  expect(response.headers.get("x-request-id")).toBe(requestId);
   expect(readProxyTimingHeader(response.headers.get("server-timing"))).toBe(
     "request-body-read-failed",
   );
   expect(error).toHaveBeenCalledWith(
     "[Proxy] Request body length differs from Content-Length",
     expect.objectContaining({
-      requestId: "fixture-short-upload",
+      requestId,
       advertisedLength: "12",
       receivedBytes: 2,
     }),
@@ -824,6 +830,7 @@ it("reports truncated buffered requests before opening the upstream connection",
 it.each([false, true])(
   "correlates a failed request body read before upstream dispatch (aborted=%s)",
   async (clientDisconnected) => {
+    const requestId = crypto.randomUUID();
     const error = mock<EndpointLogger["error"]>();
     const info = mock<EndpointLogger["info"]>();
     const firstChunk = new TextEncoder().encode("{");
@@ -851,7 +858,7 @@ it.each([false, true])(
         signal: abort.signal,
         headers: {
           "content-type": "application/json",
-          "x-request-id": "fixture-interrupted-upload",
+          "x-request-id": requestId,
         },
         body,
       }),
@@ -862,17 +869,24 @@ it.each([false, true])(
       },
     );
     expect(response.status).toBe(clientDisconnected ? 499 : 400);
+    expect(await readRequestReceipt(requestId)).toMatchObject({
+      outcome: clientDisconnected
+        ? "client-left-during-upload"
+        : "request-body-read-failed",
+      receivedBytes: firstChunk.byteLength,
+      contentLength: null,
+    });
     expect(await response.text()).toBe(
       clientDisconnected ? "" : "Request body read failed",
     );
     expect(response.headers.get("x-request-id")).toBe(
-      "fixture-interrupted-upload",
+      requestId,
     );
     expect(readProxyTimingHeader(response.headers.get("server-timing"))).toBe(
       "request-body-read-failed",
     );
     const expectedMetadata = expect.objectContaining({
-      requestId: "fixture-interrupted-upload",
+      requestId,
       clientDisconnected,
       refusalDetail: {
         receivedBytes: firstChunk.byteLength,

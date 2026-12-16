@@ -1491,14 +1491,33 @@ async function forwardHttpRequest(
     contentType.includes("multipart/form-data") ||
     contentType.includes("application/json");
   if (!isIdempotent && shouldBufferBody && req.body) {
-    const bodyReadFailed = (clientDisconnected: boolean): Response =>
-      new Response(clientDisconnected ? null : "Request body read failed", {
-        status: clientDisconnected ? 499 : 400,
-        headers: {
-          [REQUEST_ID_HEADER_NAME]: requestId,
-          "server-timing": proxyTimingHeader("request-body-read-failed"),
-        },
+    const bodyReadFailed = (
+      clientDisconnected: boolean,
+      receivedBytes: number,
+    ): Response => {
+      const failedAt = Date.now();
+      const advertisedLength = req.headers.get("content-length");
+      void recordRequestReceipt(requestId, {
+        outcome: clientDisconnected
+          ? "client-left-during-upload"
+          : "request-body-read-failed",
+        receivedBytes,
+        contentLength:
+          advertisedLength === null ? null : Number(advertisedLength),
+        elapsedMs: failedAt - proxyStartMs,
+        at: failedAt,
       });
+      return new Response(
+        clientDisconnected ? null : "Request body read failed",
+        {
+          status: clientDisconnected ? 499 : 400,
+          headers: {
+            [REQUEST_ID_HEADER_NAME]: requestId,
+            "server-timing": proxyTimingHeader("request-body-read-failed"),
+          },
+        },
+      );
+    };
     const bodyStartedAt = Date.now();
     let receivedBytes = 0;
     let firstChunkAt: number | undefined;
@@ -1545,13 +1564,6 @@ async function forwardHttpRequest(
         },
       };
       if (clientDisconnected) {
-        void recordRequestReceipt(requestId, {
-          outcome: "client-left-during-upload",
-          receivedBytes,
-          contentLength: Number(req.headers.get("content-length")) || null,
-          elapsedMs: failedAt - proxyStartMs,
-          at: failedAt,
-        });
         logger.info(
           OperationalOutcome.PROXY_CLIENT_DISCONNECTED_BODY,
           bodyMetadata,
@@ -1559,7 +1571,7 @@ async function forwardHttpRequest(
       } else {
         logger.error("[Proxy] Failed to read request body", bodyMetadata);
       }
-      return bodyReadFailed(clientDisconnected);
+      return bodyReadFailed(clientDisconnected, receivedBytes);
     } finally {
       endBodyUpload();
       resumeIdleTimeout?.();
@@ -1582,13 +1594,6 @@ async function forwardHttpRequest(
         elapsedMs: Date.now() - proxyStartMs,
       };
       if (clientDisconnected) {
-        void recordRequestReceipt(requestId, {
-          outcome: "client-left-during-upload",
-          receivedBytes: bufferedBody.length,
-          contentLength: Number(advertisedLength) || null,
-          elapsedMs: Date.now() - proxyStartMs,
-          at: Date.now(),
-        });
         logger.info(
           OperationalOutcome.PROXY_CLIENT_DISCONNECTED_BODY,
           mismatchMetadata,
@@ -1599,7 +1604,7 @@ async function forwardHttpRequest(
           mismatchMetadata,
         );
       }
-      return bodyReadFailed(clientDisconnected);
+      return bodyReadFailed(clientDisconnected, bufferedBody.length);
     }
     outHeaders["content-length"] = String(bufferedBody.length);
   }
