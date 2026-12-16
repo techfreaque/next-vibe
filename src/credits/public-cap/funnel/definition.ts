@@ -234,6 +234,13 @@ const { POST } = createEndpoint({
         description: "post.prompt.description",
         schema: z.enum(FUNNEL_PROMPTS),
       }),
+      clientEventId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "post.clientEventId",
+        hidden: true,
+        schema: z.uuid().optional(),
+      }),
       recorded: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "post.recorded",

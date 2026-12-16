@@ -40,6 +40,7 @@ export const translations = {
       label: "Prompt",
       description: "signup, newsletter, plan or slotFull",
     },
+    clientEventId: "Event ID",
     recorded: "Recorded",
     notifyAt: "Email goes out at",
     success: {

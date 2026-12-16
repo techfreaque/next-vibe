@@ -42,6 +42,7 @@ export const translations: typeof enTranslations = {
       label: "प्रॉम्प्ट",
       description: "signup, newsletter, plan या slotFull",
     },
+    clientEventId: "इवेंट आईडी",
     recorded: "रिकॉर्ड हो गया",
     notifyAt: "ईमेल इस समय जाएगा",
     success: {

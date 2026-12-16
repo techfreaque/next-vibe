@@ -42,6 +42,7 @@ export const translations: typeof enTranslations = {
       label: "Upozornenie",
       description: "signup, newsletter, plan alebo slotFull",
     },
+    clientEventId: "Identifikátor udalosti",
     recorded: "Zaznamenané",
     notifyAt: "E-mail odíde o",
     success: {

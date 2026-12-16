@@ -42,6 +42,7 @@ export const translations: typeof enTranslations = {
       label: "Pemberitahuan",
       description: "signup, newsletter, plan, atau slotFull",
     },
+    clientEventId: "ID peristiwa",
     recorded: "Tercatat",
     notifyAt: "Email dikirim pukul",
     success: {

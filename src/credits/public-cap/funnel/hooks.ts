@@ -16,6 +16,7 @@ import { isOnline } from "next-vibe/ui/lib/media";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { useCallback, useSyncExternalStore } from "react";
+import { v4 as uuidv4 } from "uuid";
 
 import type { FreeTierStage } from "../pacing";
 import type { FunnelClientMetric, FunnelPrompt } from "./constants";
@@ -87,8 +88,11 @@ export function useFreeTierFunnel(
       stage: FreeTierStage,
       prompt: FunnelPrompt,
     ): Promise<FreeTierFunnelPostResponseOutput | null> => {
+      // The same analytics event can reach the server again after a lost reply.
+      const clientEventId = metric === "notify" ? undefined : uuidv4();
       const result = await mutateAsync({
-        requestData: { metric, stage, prompt },
+        requestData: { metric, stage, prompt, clientEventId },
+        retryPreRequestTransport: clientEventId !== undefined,
       });
       return result.success ? result.data : null;
     },

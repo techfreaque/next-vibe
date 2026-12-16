@@ -1398,9 +1398,13 @@ function reportApiFailure(
       : {}),
     ...failureEvidence,
   };
-  // A confirmed retry can recover the event, but the original empty tracking
-  // response still has an unidentified source and keeps its error receipt.
-  if (diag.retryOutcome?.outcome === "succeeded" && !unconfirmedTracking) {
+  // An unidentified tracking response or a lost funnel write keeps its
+  // original transfer receipt alongside the successful retry.
+  if (
+    diag.retryOutcome?.outcome === "succeeded" &&
+    !unconfirmedTracking &&
+    funnelMetric === undefined
+  ) {
     logger.info(OperationalOutcome.HTTP_RETRY, context);
     return;
   }

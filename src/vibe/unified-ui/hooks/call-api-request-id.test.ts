@@ -4684,7 +4684,7 @@ describe("request id propagation", () => {
     }
   });
 
-  it("retries a visible leads/tracking POST only when ResourceTiming proves no-request-start", async () => {
+  it("retries tracking and keyed funnel POSTs with no observed request start", async () => {
     const originalIsBrowser = platform.isBrowser;
     platform.isBrowser = true;
     const documentDescriptor = Object.getOwnPropertyDescriptor(
@@ -4760,14 +4760,15 @@ describe("request id propagation", () => {
 
     let simulatedRequestStart = 0;
     const trackingUrl = `${coreClientEnv.NEXT_PUBLIC_APP_URL}/api/en-DE/leads/tracking`;
+    const funnelUrl = `${coreClientEnv.NEXT_PUBLIC_APP_URL}/api/en-DE/credits/public-cap/funnel`;
     const getEntriesByName = spyOn(
       performance,
       "getEntriesByName",
     ).mockImplementation((name) =>
-      name === trackingUrl
+      name === trackingUrl || name === funnelUrl
         ? [
             new FakeResourceTiming(
-              trackingUrl,
+              name,
               performance.now() + 1,
               simulatedRequestStart,
             ),
@@ -4863,6 +4864,50 @@ describe("request id propagation", () => {
           level: "error",
           message: "Endpoint transport failed: POST request",
         }),
+      );
+
+      queuedResponses.length = 0;
+      simulatedRequestStart = 0;
+      const funnelRows: LogRow[] = [];
+      const firstFunnelBody = sentBodies.length;
+      fetchFailures = 1;
+      queuedResponses.push(
+        Response.json({
+          success: true,
+          data: { recorded: true, notifyAt: null },
+        }),
+      );
+      const funnelBody = {
+        metric: "shown",
+        stage: "prompt",
+        prompt: "signup",
+        clientEventId: "00000000-0000-4000-8000-000000000004",
+      };
+      const funnel = await callApi<CreateApiEndpointAny>(
+        funnelDefinition.POST,
+        recordingLogger(funnelRows),
+        user,
+        "en-DE",
+        funnelBody,
+        undefined,
+        undefined,
+        { retryPreRequestTransport: true },
+      );
+      expect(funnel.success).toBe(true);
+      expect(sentBodies.slice(firstFunnelBody)).toEqual([
+        JSON.stringify(funnelBody),
+        JSON.stringify(funnelBody),
+      ]);
+      const originalFailure = funnelRows.find(
+        ({ message, level }) =>
+          message === "Endpoint transport failed: POST request" &&
+          level === "error",
+      );
+      expect(originalFailure?.metadata).toContainEqual(
+        expect.objectContaining({ funnelMetric: "shown", retryOutcome: "succeeded" }),
+      );
+      expect(JSON.stringify(originalFailure?.metadata)).not.toContain(
+        funnelBody.clientEventId,
       );
     } finally {
       getEntriesByName.mockRestore();

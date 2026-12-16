@@ -42,6 +42,7 @@ export const translations: typeof enTranslations = {
       label: "Encart",
       description: "signup, newsletter, plan ou slotFull",
     },
+    clientEventId: "Identifiant de l’événement",
     recorded: "Enregistré",
     notifyAt: "Envoi de l'e-mail à",
     success: {

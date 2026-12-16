@@ -24,6 +24,7 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { v5 as uuidv5 } from "uuid";
 
 import { isMicrosoftConsumerMail } from "@/user/public/signup/microsoft-mail";
 
@@ -173,6 +174,7 @@ export class FreeTierFunnelRepository {
       await FreeTierFunnelRepository.insert(
         funnelEventKind(data.metric, data.stage, data.prompt),
         user.leadId,
+        data.clientEventId,
       );
       logger.debug("[FreeTierFunnel] event", {
         metric: data.metric,
@@ -192,14 +194,30 @@ export class FreeTierFunnelRepository {
     }
   }
 
-  static async insert(kind: string, leadId: string): Promise<void> {
-    await db.insert(publicCapEvents).values({
-      kind,
-      leadId,
-      cost: 0,
-      spendToday: 0,
-      capAmount: 0,
-    });
+  static async insert(
+    kind: string,
+    leadId: string,
+    clientEventId?: string,
+  ): Promise<void> {
+    // Namespace event IDs by visitor and event kind so they cannot collide
+    // across visitors or across different events issued with the same ID.
+    const id = clientEventId
+      ? uuidv5(
+          JSON.stringify([leadId, kind, clientEventId.toLowerCase()]),
+          uuidv5.URL,
+        )
+      : undefined;
+    await db
+      .insert(publicCapEvents)
+      .values({
+        id,
+        kind,
+        leadId,
+        cost: 0,
+        spendToday: 0,
+        capAmount: 0,
+      })
+      .onConflictDoNothing({ target: publicCapEvents.id });
   }
 
   private static async tierOf(
