@@ -6,6 +6,7 @@
 import "server-only";
 
 import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { coreEnv } from "next-vibe/core/env";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -1303,10 +1304,26 @@ export class MessagesRepository {
             refusalDetail,
           });
         } else {
+          const request = caller?.request;
+          const referrer = URL.parse(request?.headers.get("referer") ?? "");
+          const sameOrigin =
+            referrer !== null &&
+            referrer.origin === URL.parse(coreEnv.NEXT_PUBLIC_APP_URL)?.origin;
+          const referringThread = sameOrigin
+            ? referrer.pathname.match(
+                /^\/(?:[a-z]{2}-(?:[A-Z]{2}|GLOBAL)\/)?threads\/[^/]+\/([0-9a-f-]{36})\/?$/i,
+              )?.[1]
+            : undefined;
           refusalLog("[Chat] Thread missing for message request", {
             operation: "list-messages",
             actor: user.isPublic ? "guest" : "authenticated",
-            refusalDetail,
+            refusalDetail: {
+              ...refusalDetail,
+              refererThreadMatch: referringThread
+                ? referringThread.toLowerCase() === data.threadId.toLowerCase()
+                : null,
+              refererPresent: request?.headers.has("referer") ?? false,
+            },
           });
         }
         const failure = withHttpFailureSource(

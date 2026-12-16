@@ -1,4 +1,5 @@
 import { expect, it, mock, spyOn } from "bun:test";
+import { coreEnv } from "next-vibe/core/env";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
@@ -409,14 +410,27 @@ it.each([
     const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
     const info = spyOn(logger, "info").mockImplementation(() => undefined);
     const { t } = scopedTranslation.scopedT(defaultLocale);
-    const request = new NextRequest("https://example.test/api/en-US/messages");
+    const threadId = crypto.randomUUID();
+    const referringThreadId =
+      state === "no-local-tombstone" ? threadId : crypto.randomUUID();
+    const request = new NextRequest(
+      new URL("/api/en-US/messages", coreEnv.NEXT_PUBLIC_APP_URL),
+      {
+        headers: {
+          referer: new URL(
+            `/en-US/threads/private/${referringThreadId}?secret=do-not-log`,
+            coreEnv.NEXT_PUBLIC_APP_URL,
+          ).href,
+        },
+      },
+    );
     setHttpSecurityContext(logger, request.headers, undefined, request);
     limit.mockResolvedValueOnce([]);
     mockTombstone();
     try {
       const result = await MessagesRepository.listMessages(
         {
-          threadId: crypto.randomUUID(),
+          threadId,
           rootFolderId: DefaultFolderId.PRIVATE,
         },
         user,
@@ -443,9 +457,14 @@ it.each([
         "[Chat] Thread missing for message request",
         expect.objectContaining({
           operation: "list-messages",
-          refusalDetail: expect.objectContaining(deletionEvidence),
+          refusalDetail: expect.objectContaining({
+            ...deletionEvidence,
+            refererThreadMatch: state === "no-local-tombstone",
+            refererPresent: true,
+          }),
         }),
       );
+      expect(JSON.stringify(warn.mock.calls)).not.toContain("do-not-log");
       // Not persisted yet (or unknown): the client keeps waiting for it.
       expect(result).not.toHaveProperty("gone");
       expect(info).not.toHaveBeenCalled();
