@@ -384,7 +384,15 @@ describe("STT upstream availability", () => {
     };
     expect(error).toHaveBeenCalledWith(
       "[STT] Transcription API error",
-      expect.objectContaining({ ...receipt, elapsedMs: expect.any(Number) }),
+      expect.objectContaining({
+        status: 502,
+        refusalDetail: {
+          providerRequestId: receipt.providerRequestId,
+          providerEdgeRay: receipt.providerEdgeRay,
+          providerErrorCode: receipt.providerErrorCode,
+          elapsedMs: expect.any(Number),
+        },
+      }),
     );
     expect(warn).toHaveBeenCalledWith(
       "[STT] Trying an alternate transcription route",

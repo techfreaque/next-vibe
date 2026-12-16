@@ -1272,7 +1272,7 @@ export class SpeechToTextRepository {
         target,
         status: response.status,
         model: providerModel,
-        ...receipt,
+        refusalDetail: receipt,
       };
       if (
         target === "nanoGPT" &&
