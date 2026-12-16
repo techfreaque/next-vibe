@@ -35,9 +35,8 @@ const thread = {
   moderationStatus: ThreadModerationStatus.VISIBLE,
   folderId: null,
 };
-const limit = mock(
-  (): Promise<(typeof thread | { deletedAt: Date })[]> =>
-    Promise.resolve([thread]),
+const limit = mock((): Promise<(typeof thread | { deletedAt: Date })[]> =>
+  Promise.resolve([thread]),
 );
 const where = mock((): { limit: typeof limit } => ({ limit }));
 const from = mock((): { where: typeof where } => ({ where }));
@@ -150,8 +149,9 @@ it("refuses a customer-supplied assistant role before reading the thread", async
       success: false,
       errorType: ErrorResponseTypes.FORBIDDEN,
     });
-    expect(denied.success ? undefined : httpFailureSource(denied)?.denialCode)
-      .toBe("assistant-role-requires-admin");
+    expect(
+      denied.success ? undefined : httpFailureSource(denied)?.denialCode,
+    ).toBe("assistant-role-requires-admin");
     expect(warn).toHaveBeenCalledWith(
       "Non-admin attempted to create ASSISTANT message",
       expect.objectContaining({
@@ -243,6 +243,9 @@ it("answers a tombstoned thread as gone and counts the owner's stale private rea
             threadId: params.threadId,
             platform: Platform.NEXT_API,
             reportedPageBuildId: null,
+            hasHttpRequest: true,
+            userAgentFamily: "none",
+            fetchSite: null,
             threadDeletion: "deleted-on-this-instance",
             deletionAgeMs: expect.any(Number),
           },
@@ -392,64 +395,69 @@ it.each([
     mockTombstone: () =>
       limit.mockRejectedValueOnce(new Error("Fixture lookup failure")),
   },
-])("keeps the message-list 404 when deletion evidence is $state", async ({
-  state,
-  mockTombstone,
-}) => {
-  const { MessagesRepository } = await import("./repository");
-  const user: JwtPrivatePayloadType = {
-    isPublic: false,
-    id: crypto.randomUUID(),
-    leadId: crypto.randomUUID(),
-    roles: [],
-  };
-  const logger = createEndpointLogger(false, defaultLocale);
-  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
-  const info = spyOn(logger, "info").mockImplementation(() => undefined);
-  const { t } = scopedTranslation.scopedT(defaultLocale);
-  const request = new NextRequest("https://example.test/api/en-US/messages");
-  setHttpSecurityContext(logger, request.headers, undefined, request);
-  limit.mockResolvedValueOnce([]);
-  mockTombstone();
-  try {
-    const result = await MessagesRepository.listMessages(
-      { threadId: crypto.randomUUID(), rootFolderId: DefaultFolderId.PRIVATE },
-      user,
-      t,
-      logger,
-      defaultLocale,
-      { platform: Platform.NEXT_API, request },
-    );
-    expect(result).toMatchObject({
-      success: false,
-      errorType: ErrorResponseTypes.NOT_FOUND,
-      message: t("get.errors.notFound.title"),
-    });
-    const deletionEvidence = {
-      threadDeletion: state,
-      deletionAgeMs: null,
+])(
+  "keeps the message-list 404 when deletion evidence is $state",
+  async ({ state, mockTombstone }) => {
+    const { MessagesRepository } = await import("./repository");
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [],
     };
-    expect(result.success ? null : httpFailureSource(result)).toEqual({
-      stage: "handler-result",
-      denialCode: "chat-list-thread-missing",
-      evidence: deletionEvidence,
-    });
-    expect(warn).toHaveBeenCalledWith(
-      "[Chat] Thread missing for message request",
-      expect.objectContaining({
-        operation: "list-messages",
-        refusalDetail: expect.objectContaining(deletionEvidence),
-      }),
-    );
-    // Not persisted yet (or unknown): the client keeps waiting for it.
-    expect(result).not.toHaveProperty("gone");
-    expect(info).not.toHaveBeenCalled();
-    expect(result.success ? null : hasReportedHttpRefusal(result)).toBe(false);
-  } finally {
-    warn.mockRestore();
-    info.mockRestore();
-  }
-});
+    const logger = createEndpointLogger(false, defaultLocale);
+    const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT(defaultLocale);
+    const request = new NextRequest("https://example.test/api/en-US/messages");
+    setHttpSecurityContext(logger, request.headers, undefined, request);
+    limit.mockResolvedValueOnce([]);
+    mockTombstone();
+    try {
+      const result = await MessagesRepository.listMessages(
+        {
+          threadId: crypto.randomUUID(),
+          rootFolderId: DefaultFolderId.PRIVATE,
+        },
+        user,
+        t,
+        logger,
+        defaultLocale,
+        { platform: Platform.NEXT_API, request },
+      );
+      expect(result).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.NOT_FOUND,
+        message: t("get.errors.notFound.title"),
+      });
+      const deletionEvidence = {
+        threadDeletion: state,
+        deletionAgeMs: null,
+      };
+      expect(result.success ? null : httpFailureSource(result)).toEqual({
+        stage: "handler-result",
+        denialCode: "chat-list-thread-missing",
+        evidence: deletionEvidence,
+      });
+      expect(warn).toHaveBeenCalledWith(
+        "[Chat] Thread missing for message request",
+        expect.objectContaining({
+          operation: "list-messages",
+          refusalDetail: expect.objectContaining(deletionEvidence),
+        }),
+      );
+      // Not persisted yet (or unknown): the client keeps waiting for it.
+      expect(result).not.toHaveProperty("gone");
+      expect(info).not.toHaveBeenCalled();
+      expect(result.success ? null : hasReportedHttpRefusal(result)).toBe(
+        false,
+      );
+    } finally {
+      warn.mockRestore();
+      info.mockRestore();
+    }
+  },
+);
 
 it("reports an incognito list received on the server before reading the database", async () => {
   const { MessagesRepository } = await import("./repository");
