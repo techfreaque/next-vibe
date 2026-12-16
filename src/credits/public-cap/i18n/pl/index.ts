@@ -237,7 +237,7 @@ export const translations: typeof enTranslations = {
     reservedByRunningReply:
       "Twoje darmowe kredyty pokrywają jeszcze trwającą odpowiedź. Poczekaj, aż się skończy, i wyślij ponownie.",
     heldByRunningReply:
-      "Inna odpowiedź wciąż korzysta z twoich kredytów. Poczekaj, aż się skończy, i wyślij ponownie.",
+      "Trwające żądania nadal blokują twoje kredyty. Poczekaj, aż się zakończą, i wyślij ponownie.",
     capUnavailable:
       "Darmowe kredyty są chwilowo niedostępne. Spróbuj ponownie później.",
     getCapFailed: "Nie udało się pobrać konfiguracji limitu darmowych kredytów",

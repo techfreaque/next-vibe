@@ -20,6 +20,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
+import { scopedTranslation as publicCapTranslation } from "@/credits/public-cap/i18n";
 import { CreditRepository } from "@/credits/repository";
 
 import { createMessagesEmitter } from "../../../chat/threads/[threadId]/messages/emitter";
@@ -908,7 +909,7 @@ describe("audio attachment listening choice", () => {
   function harness(
     stt: Awaited<ReturnType<typeof SpeechToTextRepository.transcribe>>,
     bridgeText: string | null,
-    hasBridgeCredits = true,
+    bridgeCredits: "available" | "reserved" | "insufficient" = "available",
   ): {
     run: (mode?: AudioAttachmentMode | null) => Promise<string | null>;
     meter: BridgeProviderTimeMeter;
@@ -921,6 +922,8 @@ describe("audio attachment listening choice", () => {
     restore: () => void;
   } {
     clearRouteStalls();
+    const hasBridgeCredits = bridgeCredits === "available";
+    const isFullyReserved = bridgeCredits === "reserved";
     const logs = loggerSpies();
     const toolExecutionContext = rootlessToolExecutionContext();
     const dbWriter = new MessageDbWriter(
@@ -952,11 +955,10 @@ describe("audio attachment listening choice", () => {
         holdId: hasBridgeCredits ? "bridge-hold" : null,
         available: hasBridgeCredits ? 100 : 0,
         granted: hasBridgeCredits ? 100 : 0,
-        spendable: hasBridgeCredits ? 100 : 11.8,
-        reserved: hasBridgeCredits ? 0 : 11.8,
-        ...(hasBridgeCredits
-          ? {}
-          : {
+        spendable: hasBridgeCredits ? 100 : isFullyReserved ? 11.8 : 0,
+        reserved: isFullyReserved ? 11.8 : 0,
+        ...(isFullyReserved
+          ? {
               activeHolderCount: 1,
               freshHolderCount: 1,
               freshHeldCredits: 11.8,
@@ -968,7 +970,8 @@ describe("audio attachment listening choice", () => {
                 lastRefreshAgeMs: 2000,
                 expiresInMs: 10000,
               }],
-            }),
+            }
+          : {}),
       }),
     );
     const release = spyOn(
@@ -1204,10 +1207,13 @@ describe("audio attachment listening choice", () => {
   });
 
   test("a fully reserved shared wallet stops before the fallback provider request", async () => {
-    const h = harness(success(transcript("  ")), "unused", false);
+    const h = harness(success(transcript("  ")), "unused", "reserved");
     try {
       const output = await h.run();
       expect(isBridgeFail(output)).toBe(true);
+      expect(output).toContain(
+        publicCapTranslation.scopedT(defaultLocale).t("repository.heldByRunningReply"),
+      );
       expect(h.bridgeCalls).toHaveLength(0);
       expect(h.completed).not.toHaveBeenCalled();
       expect(h.deduct).not.toHaveBeenCalled();
@@ -1230,6 +1236,19 @@ describe("audio attachment listening choice", () => {
           }],
         }),
       );
+    } finally {
+      h.restore();
+    }
+  });
+
+  test("an empty wallet still reports insufficient credits before provider dispatch", async () => {
+    const h = harness(success(transcript("  ")), "unused", "insufficient");
+    try {
+      const output = await h.run();
+      expect(isBridgeFail(output)).toBe(true);
+      expect(output).toContain("Insufficient credits.");
+      expect(h.bridgeCalls).toHaveLength(0);
+      expect(h.deduct).not.toHaveBeenCalled();
     } finally {
       h.restore();
     }

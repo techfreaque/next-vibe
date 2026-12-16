@@ -23,6 +23,7 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { CreditsT } from "@/credits/i18n";
+import { scopedTranslation as publicCapTranslation } from "@/credits/public-cap/i18n";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { fetchStorageFileAsBase64 } from "../../../chat/storage/url-utils";
@@ -539,8 +540,14 @@ async function reserveBridgeCredits(
         ),
       },
     );
+    const creditsAlreadyReserved =
+      reserved.data.spendable >= minimum && reserved.data.reserved > 0;
     return fail({
-      message: t("errors.insufficientCredits", { cost: minimum }),
+      message: creditsAlreadyReserved
+        ? publicCapTranslation
+            .scopedT(locale)
+            .t("repository.heldByRunningReply")
+        : t("errors.insufficientCredits", { cost: minimum }),
       errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
     });
   }

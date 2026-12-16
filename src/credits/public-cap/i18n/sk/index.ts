@@ -237,7 +237,7 @@ export const translations: typeof enTranslations = {
     reservedByRunningReply:
       "Tvoje bezplatné kredity ešte pokrývajú rozpracovanú odpoveď. Počkaj, kým skončí, a potom pošli znova.",
     heldByRunningReply:
-      "Iná odpoveď ešte využíva tvoje kredity. Počkaj, kým skončí, a potom pošli znova.",
+      "Prebiehajúce požiadavky stále blokujú tvoje kredity. Počkaj, kým sa dokončia, a potom správu pošli znova.",
     capUnavailable: "Bezplatné kredity sú dočasne nedostupné. Skús to neskôr.",
     getCapFailed:
       "Nepodarilo sa načítať nastavenie limitu bezplatných kreditov",

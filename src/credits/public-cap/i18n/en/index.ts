@@ -231,7 +231,7 @@ export const translations = {
     reservedByRunningReply:
       "Your free credits are still covering a reply in progress. Let it finish, then send again.",
     heldByRunningReply:
-      "Another reply is still using your credits. Let it finish, then send again.",
+      "Requests in progress are still holding your credits. Wait for them to finish, then send again.",
     capUnavailable:
       "Free credits are temporarily unavailable. Try again later.",
     getCapFailed: "Failed to retrieve free-tier cap configuration",

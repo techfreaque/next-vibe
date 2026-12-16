@@ -237,7 +237,7 @@ export const translations: typeof enTranslations = {
     reservedByRunningReply:
       "Vos crédits gratuits couvrent encore une réponse en cours. Attendez qu'elle se termine, puis renvoyez.",
     heldByRunningReply:
-      "Une autre réponse utilise encore vos crédits. Attendez qu'elle se termine, puis renvoyez.",
+      "Des requêtes en cours réservent encore vos crédits. Attendez qu'elles se terminent, puis renvoyez.",
     capUnavailable:
       "Les crédits gratuits sont temporairement indisponibles. Réessayez plus tard.",
     getCapFailed: "Impossible de récupérer la configuration du plafond gratuit",

@@ -235,7 +235,7 @@ export const translations: typeof enTranslations = {
     reservedByRunningReply:
       "Deine Gratis-Credits decken gerade noch eine laufende Antwort. Warte, bis sie fertig ist, und sende dann erneut.",
     heldByRunningReply:
-      "Eine andere Antwort belegt gerade noch deine Credits. Warte, bis sie fertig ist, und sende dann erneut.",
+      "Laufende Anfragen belegen noch deine Credits. Warte, bis sie abgeschlossen sind, und sende dann erneut.",
     capUnavailable:
       "Gratis-Credits sind gerade nicht verfügbar. Versuch es später erneut.",
     getCapFailed: "Gratis-Limit-Konfiguration konnte nicht abgerufen werden",

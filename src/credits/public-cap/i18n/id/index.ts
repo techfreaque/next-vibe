@@ -235,7 +235,7 @@ export const translations: typeof enTranslations = {
     reservedByRunningReply:
       "Kredit gratis Anda masih dipakai untuk balasan yang sedang berjalan. Tunggu hingga selesai, lalu kirim lagi.",
     heldByRunningReply:
-      "Balasan lain masih menggunakan kredit Anda. Tunggu hingga selesai, lalu kirim lagi.",
+      "Kredit Anda masih dicadangkan untuk permintaan yang sedang berjalan. Tunggu hingga selesai, lalu kirim lagi.",
     capUnavailable:
       "Kredit gratis sedang tidak tersedia untuk sementara. Coba lagi nanti.",
     getCapFailed: "Gagal mengambil konfigurasi batas paket gratis",
