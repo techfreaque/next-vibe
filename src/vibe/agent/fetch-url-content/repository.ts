@@ -2867,6 +2867,28 @@ export class FetchUrlContentRepository {
       if (lastCompletedLane || result.directLane) {
         recordLaneTiming(lastCompletedLane, undefined);
       }
+      const directOutcome = result.directOnlyReason
+        ? result.directLane?.outcome
+        : undefined;
+      const directMessage =
+        directOutcome === "robots-disallowed"
+          ? t("get.errors.robotsDisallowed")
+          : directOutcome === "robots-unavailable"
+            ? t("get.errors.robotsUnavailable")
+            : directOutcome === "unsupported-content-type"
+              ? t("get.errors.directUnsupportedContent")
+              : undefined;
+      if (directMessage) {
+        return success(
+          {
+            message: directMessage,
+            content: "",
+            fetchedUrl: url,
+            timeElapsed: Date.now() - startedAt,
+          },
+          { isErrorResponse: true },
+        );
+      }
       if (isHostedFetch() && supplierFailed) {
         return fetchSelfHostGuidance({
           url,
@@ -2876,28 +2898,6 @@ export class FetchUrlContentRepository {
           t,
           detail: t("get.errors.scraperUnavailable"),
         });
-      }
-      const directOutcome =
-        result.directOnlyReason === "instance-mode"
-          ? result.directLane?.outcome
-          : undefined;
-      if (
-        directOutcome === "robots-disallowed" ||
-        directOutcome === "unsupported-content-type"
-      ) {
-        return success(
-          {
-            message: t(
-              directOutcome === "robots-disallowed"
-                ? "get.errors.robotsDisallowed"
-                : "get.errors.directUnsupportedContent",
-            ),
-            content: "",
-            fetchedUrl: url,
-            timeElapsed: Date.now() - startedAt,
-          },
-          { isErrorResponse: true },
-        );
       }
       const failure = supplierFailed
         ? fail({

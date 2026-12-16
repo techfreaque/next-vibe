@@ -118,6 +118,8 @@ export const translations = {
         "You can try opening the page in the browser on [your self-hosted instance]({{url}}).",
       robotsDisallowed:
         "This site's robots.txt blocks automated retrieval of this URL. Choose another public source.",
+      robotsUnavailable:
+        "The site's robots.txt could not be read, so the page was not requested. Try again later or choose another public source.",
       directUnsupportedContent:
         "This URL returns a file the page reader cannot extract. Use saveTo with a Cortex path to download it.",
       scraperUnavailable:

@@ -118,6 +118,8 @@ export const translations: typeof enTranslations = {
         "Spróbuj otworzyć tę stronę w przeglądarce [własnej instancji]({{url}}).",
       robotsDisallowed:
         "Plik robots.txt tej witryny blokuje automatyczne pobieranie tego adresu URL. Wybierz inne publiczne źródło.",
+      robotsUnavailable:
+        "Nie udało się odczytać pliku robots.txt tej witryny, więc nie wysłano żądania pobrania strony. Spróbuj ponownie później lub wybierz inne publiczne źródło.",
       directUnsupportedContent:
         "Ten URL zwraca plik, którego czytnik stron nie może przetworzyć. Aby go pobrać, podaj ścieżkę Cortexu w saveTo.",
       scraperUnavailable:

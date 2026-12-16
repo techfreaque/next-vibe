@@ -119,6 +119,8 @@ export const translations: typeof enTranslations = {
         "Skús stránku otvoriť v prehliadači [vlastnej inštancie]({{url}}).",
       robotsDisallowed:
         "Súbor robots.txt tejto stránky blokuje automatické načítanie tejto adresy URL. Vyberte iný verejný zdroj.",
+      robotsUnavailable:
+        "Súbor robots.txt tejto stránky sa nepodarilo prečítať, preto sa stránka nevyžiadala. Skús to neskôr alebo si vyber iný verejný zdroj.",
       directUnsupportedContent:
         "Táto adresa URL vracia súbor, ktorý čítačka stránok nevie spracovať. Ak ho chcete stiahnuť, zadajte cestu v Cortexe do poľa saveTo.",
       scraperUnavailable:

@@ -118,6 +118,8 @@ export const translations: typeof enTranslations = {
         "Versuch es mit dem Browser auf [deiner eigenen Instanz]({{url}}).",
       robotsDisallowed:
         "Die robots.txt dieser Website blockiert den automatisierten Abruf dieser URL. Wähle eine andere öffentliche Quelle.",
+      robotsUnavailable:
+        "Die robots.txt der Website konnte nicht gelesen werden. Deshalb wurde die Seite nicht abgerufen. Versuche es später erneut oder nutze eine andere öffentliche Quelle.",
       directUnsupportedContent:
         "Diese URL liefert eine Datei, die der Seitenleser nicht auslesen kann. Gib einen Cortex-Pfad in saveTo an, um sie herunterzuladen.",
       scraperUnavailable:

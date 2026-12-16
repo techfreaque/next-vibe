@@ -117,6 +117,8 @@ export const translations: typeof enTranslations = {
         "[अपने सर्वर पर चल रहे इंस्टेंस]({{url}}) के ब्राउज़र में पेज खोलकर देखें।",
       robotsDisallowed:
         "इस साइट की robots.txt फ़ाइल इस URL को अपने आप खोलने से रोकती है। कोई दूसरा सार्वजनिक स्रोत चुनें।",
+      robotsUnavailable:
+        "साइट की robots.txt फ़ाइल पढ़ी नहीं जा सकी, इसलिए पेज का अनुरोध नहीं भेजा गया। बाद में फिर कोशिश करें या कोई दूसरा सार्वजनिक स्रोत चुनें।",
       directUnsupportedContent:
         "इस URL से ऐसी फ़ाइल मिलती है जिसे पेज रीडर नहीं पढ़ सकता। फ़ाइल डाउनलोड करने के लिए saveTo में Cortex पाथ दें।",
       scraperUnavailable:

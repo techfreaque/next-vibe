@@ -120,6 +120,8 @@ export const translations: typeof enTranslations = {
         "Coba buka halaman tersebut melalui browser di [instans yang Anda kelola sendiri]({{url}}).",
       robotsDisallowed:
         "File robots.txt situs ini memblokir pengambilan otomatis URL ini. Pilih sumber publik lain.",
+      robotsUnavailable:
+        "File robots.txt situs tidak dapat dibaca, jadi halaman tidak diminta. Coba lagi nanti atau pilih sumber publik lain.",
       directUnsupportedContent:
         "URL ini mengembalikan file yang tidak dapat dibaca oleh pembaca halaman. Gunakan saveTo dengan jalur Cortex untuk mengunduhnya.",
       scraperUnavailable:

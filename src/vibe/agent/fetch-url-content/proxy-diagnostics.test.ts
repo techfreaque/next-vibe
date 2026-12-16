@@ -100,21 +100,37 @@ it.each([
 
 it.each([
   {
-    blockedByRobots: true,
+    mode: VibeMode.AGENT,
+    robotsStatus: 200,
     failureKind: "robots-disallowed",
     messageKey: "get.errors.robotsDisallowed" as const,
   },
   {
-    blockedByRobots: false,
+    mode: VibeMode.AGENT,
+    robotsStatus: 521,
+    failureKind: "robots-unavailable",
+    messageKey: "get.errors.robotsUnavailable" as const,
+  },
+  {
+    mode: VibeMode.CLOUD,
+    robotsStatus: 521,
+    failureKind: "robots-unavailable",
+    messageKey: "get.errors.robotsUnavailable" as const,
+  },
+  {
+    mode: VibeMode.AGENT,
+    robotsStatus: 404,
     failureKind: "unsupported-content-type",
     messageKey: "get.errors.directUnsupportedContent" as const,
   },
-])("explains $failureKind from an instance using direct fetch", async ({
-  blockedByRobots,
+])("explains $failureKind from direct fetch in $mode mode", async ({
+  mode,
+  robotsStatus,
   failureKind,
   messageKey,
 }) => {
-  coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.AGENT;
+  coreEnv.NEXT_PUBLIC_VIBE_MODE = mode;
+  agentEnv.SCRAPPEY_API_KEY = undefined;
   const service = FetchUrlContentRepository.getFetchUrlService();
   const fetchUrl = service.fetchUrl.bind(service);
   const calls: string[] = [];
@@ -123,10 +139,10 @@ it.each([
     async (input: Parameters<typeof fetch>[0]) => {
       calls.push(String(input));
       if (String(input).endsWith("/robots.txt")) {
-        return new Response(
-          blockedByRobots ? "User-agent: *\nDisallow: /" : "User-agent: *\nAllow: /",
-          { headers: { "content-type": "text/plain" } },
-        );
+        return new Response("User-agent: *\nDisallow: /", {
+          headers: { "content-type": "text/plain" },
+          status: robotsStatus,
+        });
       }
       return new Response("<kml/>", {
         headers: { "content-type": "application/vnd.google-earth.kml+xml" },
@@ -155,7 +171,7 @@ it.each([
       data: { message: t(messageKey), content: "", fetchedUrl: url },
     });
     expect(calls).toEqual(
-      blockedByRobots
+      robotsStatus !== 404
         ? ["https://example.test/robots.txt"]
         : ["https://example.test/robots.txt", url],
     );
@@ -163,7 +179,9 @@ it.each([
       "Fetch URL error",
       expect.objectContaining({
         provider: "direct",
-        directOnlyReason: "instance-mode",
+        directOnlyReason:
+          mode === VibeMode.AGENT ? "instance-mode" : "no-render-provider",
+        directLane: expect.objectContaining({ robotsStatus }),
         failureKind,
         attemptCount: 0,
       }),
