@@ -180,6 +180,15 @@ export const translations: typeof enTranslations = {
         "Requiere revisión. El registro de origen por sí solo no acredita la liquidación en la divisa de la empresa ni el impuesto.",
     },
   },
+  openRouterReconciliation: {
+    window: "{{from}} – {{to}} UTC",
+    modelDay: "{{day}} · {{model}}",
+    title: "Conciliación de facturación de OpenRouter",
+    failed: "No se pudo conciliar la actividad.",
+    empty: "No hay actividad ni costes registrados en este período UTC.",
+    row: "OpenRouter {{provider}} USD · registro {{ledger}} USD · diferencia {{delta}} USD · {{requests}} solicitudes",
+    gap: "Diferencia de facturación de OpenRouter para {{model}} el {{day}} UTC. OpenRouter {{provider}} USD, registro {{ledger}} USD, diferencia {{delta}} USD.",
+  },
   openUncensoredReconciliation: {
     window: "OpenUncensored del {{day}} (UTC). {{outcome}}",
     balanceGap: "Falta una lectura del saldo a medianoche UTC.",

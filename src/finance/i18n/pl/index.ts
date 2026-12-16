@@ -173,6 +173,15 @@ export const translations: typeof enTranslations = {
         "Wymaga sprawdzenia. Zapis źródłowy nie wystarcza do potwierdzenia rozliczenia w walucie firmy ani podatku.",
     },
   },
+  openRouterReconciliation: {
+    window: "{{from}} – {{to}} UTC",
+    modelDay: "{{day}} · {{model}}",
+    title: "Uzgodnienie rozliczeń OpenRouter",
+    failed: "Nie udało się uzgodnić aktywności.",
+    empty: "Brak aktywności i zarejestrowanych kosztów w tym okresie UTC.",
+    row: "OpenRouter {{provider}} USD · rejestr {{ledger}} USD · różnica {{delta}} USD · {{requests}} żądań",
+    gap: "Rozbieżność OpenRouter dla {{model}} w dniu {{day}} UTC. OpenRouter {{provider}} USD, rejestr {{ledger}} USD, różnica {{delta}} USD.",
+  },
   openUncensoredReconciliation: {
     window: "OpenUncensored za {{day}} (UTC). {{outcome}}",
     balanceGap: "Brakuje jednego z odczytów salda o północy UTC.",

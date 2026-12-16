@@ -135,6 +135,56 @@ export function FinanceIngestContainer({
             </Div>
           </SectionGroup>
 
+          {result.openRouterActivity && (
+            <SectionGroup title={t("openRouterReconciliation.title")}>
+              {result.openRouterActivity.status === "failed" ? (
+                <Span className="text-sm text-destructive">
+                  {t("openRouterReconciliation.failed")}{" "}
+                  {result.openRouterActivity.httpStatus}
+                </Span>
+              ) : (
+                <Div className="flex flex-col gap-2 text-sm tabular-nums">
+                  <Span className="text-muted-foreground">
+                    {t("openRouterReconciliation.window", {
+                      from: result.openRouterActivity.from,
+                      to: result.openRouterActivity.to,
+                    })}
+                  </Span>
+                  {result.openRouterActivity.rows.length === 0 && (
+                    <Span>{t("openRouterReconciliation.empty")}</Span>
+                  )}
+                  {result.openRouterActivity.rows.map((row) => (
+                    <Div
+                      key={`${row.day}/${row.model}`}
+                      className="flex flex-col"
+                    >
+                      <Span className="font-medium">
+                        {t("openRouterReconciliation.modelDay", {
+                          day: row.day,
+                          model: row.model,
+                        })}
+                      </Span>
+                      <Span
+                        className={
+                          row.outsideTolerance
+                            ? "text-destructive"
+                            : "text-muted-foreground"
+                        }
+                      >
+                        {t("openRouterReconciliation.row", {
+                          provider: row.providerUsd.toFixed(4),
+                          ledger: row.ledgerUsd.toFixed(4),
+                          delta: row.deltaUsd.toFixed(4),
+                          requests: String(row.requests),
+                        })}
+                      </Span>
+                    </Div>
+                  ))}
+                </Div>
+              )}
+            </SectionGroup>
+          )}
+
           <SectionGroup title={t("ingest.widget.margin")}>
             <Div className="flex flex-col gap-1">
               {result.days.map((d) => (

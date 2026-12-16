@@ -171,6 +171,15 @@ export const translations = {
         "Needs review. A source record alone cannot establish domestic-currency settlement or tax.",
     },
   },
+  openRouterReconciliation: {
+    window: "{{from}} – {{to}} UTC",
+    modelDay: "{{day}} · {{model}}",
+    title: "OpenRouter billing reconciliation",
+    failed: "Activity could not be reconciled.",
+    empty: "No activity or recorded costs in this UTC window.",
+    row: "OpenRouter {{provider}} USD · ledger {{ledger}} USD · delta {{delta}} USD · {{requests}} requests",
+    gap: "OpenRouter billing gap for {{model}} on {{day}} UTC. OpenRouter {{provider}} USD, ledger {{ledger}} USD, delta {{delta}} USD.",
+  },
   openUncensoredReconciliation: {
     window: "OpenUncensored for {{day}} UTC. {{outcome}}",
     balanceGap: "A midnight balance reading is missing.",

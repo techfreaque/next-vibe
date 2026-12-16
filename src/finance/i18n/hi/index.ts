@@ -161,6 +161,15 @@ export const translations: typeof enTranslations = {
         "समीक्षा ज़रूरी। सिर्फ़ सोर्स रिकॉर्ड से घरेलू करेंसी में सेटलमेंट या टैक्स तय नहीं हो सकता।",
     },
   },
+  openRouterReconciliation: {
+    window: "{{from}} – {{to}} UTC",
+    modelDay: "{{day}} · {{model}}",
+    title: "OpenRouter बिलिंग मिलान",
+    failed: "गतिविधि का मिलान नहीं हो सका।",
+    empty: "इस UTC अवधि में कोई गतिविधि या दर्ज लागत नहीं है।",
+    row: "OpenRouter {{provider}} USD · खाता-बही {{ledger}} USD · अंतर {{delta}} USD · {{requests}} अनुरोध",
+    gap: "{{day}} UTC को {{model}} के लिए OpenRouter बिलिंग में अंतर। OpenRouter {{provider}} USD, खाता-बही {{ledger}} USD, अंतर {{delta}} USD।",
+  },
   openUncensoredReconciliation: {
     window: "{{day}} UTC का OpenUncensored हिसाब। {{outcome}}",
     balanceGap: "UTC की आधी रात का एक बैलेंस रिकॉर्ड मौजूद नहीं है।",

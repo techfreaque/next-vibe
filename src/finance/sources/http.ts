@@ -50,8 +50,7 @@ const jsonValueSchema: z.ZodType<JsonValue> = z.lazy(() =>
 
 /** Live implementation. Network errors surface as a rejected promise; callers catch per source. */
 export const liveHttp: FinanceHttp = async (request) => {
-  // Third-party provider API (our own account), not an own-endpoint call.
-  // oxlint-disable-next-line restricted/no-raw-fetch
+  // oxlint-disable-next-line restricted/no-raw-fetch -- external API
   const response = await fetch(request.url, {
     method: request.method,
     headers:

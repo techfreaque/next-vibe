@@ -19,6 +19,14 @@ export const {
   schema: financeEnvSchema,
   examples: financeEnvExamples,
 } = defineEnv({
+  OPENROUTER_PROVISIONING_API_KEY: {
+    schema: z.string().trim().min(1).optional(),
+    example: "your-openrouter-management-key",
+    comment:
+      "Optional OpenRouter management API key for daily billing reconciliation via /api/v1/activity.",
+    commented: true,
+    sensitive: true,
+  },
   LOW_BALANCE_ALERT_EXTRA_TO: {
     schema: z
       .string()

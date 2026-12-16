@@ -176,6 +176,15 @@ export const translations: typeof enTranslations = {
         "Perlu ditinjau. Catatan sumber saja belum cukup untuk memastikan penyelesaian pembayaran dalam mata uang domestik atau pajaknya.",
     },
   },
+  openRouterReconciliation: {
+    window: "{{from}} – {{to}} UTC",
+    modelDay: "{{day}} · {{model}}",
+    title: "Rekonsiliasi tagihan OpenRouter",
+    failed: "Aktivitas tidak dapat direkonsiliasi.",
+    empty: "Tidak ada aktivitas atau biaya tercatat dalam rentang UTC ini.",
+    row: "OpenRouter {{provider}} USD · buku besar {{ledger}} USD · selisih {{delta}} USD · {{requests}} permintaan",
+    gap: "Selisih tagihan OpenRouter untuk {{model}} pada {{day}} UTC. OpenRouter {{provider}} USD, buku besar {{ledger}} USD, selisih {{delta}} USD.",
+  },
   openUncensoredReconciliation: {
     window: "OpenUncensored pada {{day}} UTC. {{outcome}}",
     balanceGap: "Salah satu catatan saldo tengah malam UTC tidak tersedia.",

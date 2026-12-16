@@ -122,6 +122,11 @@ import {
   USD_BALANCE_FLOOR_SOURCES,
 } from "./logic";
 import {
+  loadOpenRouterLedgerCosts,
+  openRouterModelSlugs,
+} from "./openrouter-ledger";
+import { reconcileOpenRouterActivity } from "./openrouter-reconciliation";
+import {
   openUncensoredBalanceWindow,
   parseOpenUncensoredFundingEvidence,
   reconcileOpenUncensoredSpend,
@@ -182,6 +187,7 @@ export interface FinanceDeps {
   ownerSelfPurchaseExternalIds?(): Promise<ReadonlySet<string>>;
   /** Our own usage log, for estimating and reconciling provider spend. */
   usageLedger: UsageLedgerPort;
+  openRouterActivityKey?(): string | undefined;
   openUncensoredFundingEvidence?(): string | undefined;
   /** Standard finance-alert recipients on production. */
   recipients(): string[];
@@ -201,6 +207,7 @@ export const defaultFinanceDeps: FinanceDeps = {
   isProduction: isFinanceProductionInstance,
   http: liveHttp,
   now: () => new Date(),
+  openRouterActivityKey: () => financeEnv.OPENROUTER_PROVISIONING_API_KEY,
   openUncensoredFundingEvidence: () =>
     financeEnv.OPENUNCENSORED_FUNDING_EVIDENCE,
   dashboardCredentials(source) {
@@ -658,6 +665,22 @@ export class FinanceRepository {
         }
       }
 
+      const openRouterKey =
+        data.scope === IngestScope.ALL
+          ? deps.openRouterActivityKey?.()
+          : undefined;
+      const openRouterActivity = openRouterKey
+        ? await FinanceRepository.dailyOpenRouterReconciliation(
+            now,
+            data.windowDays ?? 1,
+            openRouterKey,
+            data.dryRun,
+            candidates,
+            logger,
+            t,
+          )
+        : undefined;
+
       if (data.scope !== IngestScope.BALANCES) {
         const windowDays = data.windowDays ?? FINANCE_CONFIG.revenueWindowDays;
         const since = new Date(
@@ -741,6 +764,7 @@ export class FinanceRepository {
         dryRunResult: data.dryRun,
         sources,
         days,
+        openRouterActivity,
         alertsRaised: raised.filter((a) => a.delivery !== "suppressed").length,
         alertsSuppressed: raised.filter((a) => a.delivery === "suppressed")
           .length,
@@ -753,6 +777,58 @@ export class FinanceRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+  }
+
+  private static async dailyOpenRouterReconciliation(
+    now: Date,
+    days: number,
+    apiKey: string,
+    dryRun: boolean,
+    candidates: AlertCandidate[],
+    logger: EndpointLogger,
+    t: FinanceT,
+  ): Promise<FinanceIngestResponseOutput["openRouterActivity"]> {
+    let result: Awaited<ReturnType<typeof reconcileOpenRouterActivity>>;
+    try {
+      result = await reconcileOpenRouterActivity(
+        FinanceRepository.deps.http,
+        apiKey,
+        now,
+        days,
+        loadOpenRouterLedgerCosts,
+        openRouterModelSlugs,
+      );
+    } catch {
+      // Keep authenticated request internals out of logs.
+      result = { status: "failed", httpStatus: null };
+    }
+    if (result.status === "failed") {
+      if (!dryRun) {
+        logger.error("[Finance] OpenRouter activity reconciliation failed", {
+          httpStatus: result.httpStatus,
+        });
+      }
+      return result;
+    }
+    for (const row of result.rows) {
+      if (row.outsideTolerance) {
+        candidates.push({
+          type: FinanceAlertType.BILLING_GAP,
+          severity: AlertSeverity.WARNING,
+          subject: `OpenRouter ${row.model}`,
+          dedupKey: `${FinanceAlertType.BILLING_GAP}:openrouter:${row.day}:${row.model}`,
+          message: t("openRouterReconciliation.gap", {
+            day: row.day,
+            model: row.model,
+            provider: row.providerUsd.toFixed(4),
+            ledger: row.ledgerUsd.toFixed(4),
+            delta: row.deltaUsd.toFixed(4),
+          }),
+          metadata: { ...row, provider: FinanceSource.OPENROUTER },
+        });
+      }
+    }
+    return result;
   }
 
   // ─── Provider balances ─────────────────────────────────────────────────────
@@ -2779,7 +2855,8 @@ export class FinanceRepository {
             ? { marginFacts: c.metadata }
             : {}),
           ...(c.type === FinanceAlertType.BILLING_GAP &&
-          c.subject === FinanceSource.OPEN_UNCENSORED
+          (c.subject === FinanceSource.OPEN_UNCENSORED ||
+            c.metadata.provider === FinanceSource.OPENROUTER)
             ? { reconciliation: c.metadata }
             : {}),
         },
@@ -2805,10 +2882,11 @@ export class FinanceRepository {
     for (const c of candidates) {
       if (
         c.type === FinanceAlertType.BILLING_GAP &&
-        c.subject === FinanceSource.OPEN_UNCENSORED
+        (c.subject === FinanceSource.OPEN_UNCENSORED ||
+          c.metadata.provider === FinanceSource.OPENROUTER)
       ) {
         out.push(
-          await FinanceRepository.raiseOpenUncensoredDriftAlert(
+          await FinanceRepository.raiseDailyReconciliationAlert(
             c,
             dryRun,
             now,
@@ -2870,7 +2948,7 @@ export class FinanceRepository {
     return out;
   }
 
-  private static async raiseOpenUncensoredDriftAlert(
+  private static async raiseDailyReconciliationAlert(
     candidate: AlertCandidate,
     dryRun: boolean,
     now: Date,

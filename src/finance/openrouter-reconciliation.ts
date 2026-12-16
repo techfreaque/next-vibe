@@ -1,0 +1,139 @@
+import { z } from "zod";
+
+import { FINANCE_CONFIG } from "./config";
+import { dayKey, startOfUtcDay } from "./logic";
+import type { FinanceHttp } from "./sources/http";
+
+const ACTIVITY_URL = "https://openrouter.ai/api/v1/activity";
+const MINIMUM_TOLERANCE_USD = 0.01;
+const RELATIVE_TOLERANCE = 0.05;
+
+const activitySchema = z.object({
+  data: z.array(
+    z.object({
+      date: z.iso.date(),
+      model: z.string().min(1),
+      model_permaslug: z.string().nullish(),
+      usage: z.number(),
+      requests: z.number().int().nonnegative(),
+    }),
+  ),
+});
+
+export interface OpenRouterLedgerCost {
+  day: string;
+  modelId: string | null;
+  ledgerUsd: number;
+}
+
+export const openRouterComparisonSchema = z.object({
+  day: z.string(),
+  model: z.string(),
+  providerUsd: z.number(),
+  ledgerUsd: z.number(),
+  deltaUsd: z.number(),
+  requests: z.number(),
+  outsideTolerance: z.boolean(),
+});
+
+type OpenRouterComparison = z.output<typeof openRouterComparisonSchema>;
+type OpenRouterTotals = Omit<
+  OpenRouterComparison,
+  "deltaUsd" | "outsideTolerance"
+>;
+
+export async function reconcileOpenRouterActivity(
+  http: FinanceHttp,
+  apiKey: string,
+  now: Date,
+  days: number,
+  loadLedger: (from: Date, to: Date) => Promise<OpenRouterLedgerCost[]>,
+  modelSlugs: ReadonlyMap<string, string>,
+): Promise<
+  | { status: "ok"; from: string; to: string; rows: OpenRouterComparison[] }
+  | { status: "failed"; httpStatus: number | null }
+> {
+  const end = startOfUtcDay(now);
+  const start = new Date(end.getTime() - days * FINANCE_CONFIG.dayMs);
+  const rows = new Map<string, OpenRouterTotals>();
+  const getRow = (day: string, model: string): OpenRouterTotals => {
+    const key = `${day}/${model}`;
+    const existing = rows.get(key);
+    if (existing) {
+      return existing;
+    }
+    const row = { day, model, providerUsd: 0, ledgerUsd: 0, requests: 0 };
+    rows.set(key, row);
+    return row;
+  };
+
+  const modelAliases = new Map<string, Set<string>>();
+  const modelKeys = new Set<string>();
+  for (
+    let time = start.getTime();
+    time < end.getTime();
+    time += FINANCE_CONFIG.dayMs
+  ) {
+    const day = dayKey(new Date(time));
+    const response = await http({
+      url: `${ACTIVITY_URL}?date=${day}`,
+      method: "GET",
+      headers: { Authorization: `Bearer ${apiKey}` },
+      rejectRedirects: true,
+    });
+    if (response.status !== 200) {
+      return { status: "failed", httpStatus: response.status };
+    }
+    const parsed = activitySchema.safeParse(response.json);
+    if (!parsed.success || parsed.data.data.some((item) => item.date !== day)) {
+      return { status: "failed", httpStatus: null };
+    }
+    for (const item of parsed.data.data) {
+      const row = getRow(day, item.model);
+      row.providerUsd += item.usage;
+      row.requests += item.requests;
+      modelKeys.add(`${day}/${item.model}`);
+      if (item.model_permaslug) {
+        const key = `${day}/${item.model_permaslug}`;
+        const aliases = modelAliases.get(key) ?? new Set<string>();
+        aliases.add(item.model);
+        modelAliases.set(key, aliases);
+      }
+    }
+  }
+
+  for (const row of await loadLedger(start, end)) {
+    const model = row.modelId
+      ? (modelSlugs.get(row.modelId) ?? row.modelId)
+      : "(unattributed)";
+    const key = `${row.day}/${model}`;
+    const aliases = modelAliases.get(key);
+    const canonical =
+      !modelKeys.has(key) && aliases?.size === 1
+        ? (aliases.values().next().value ?? model)
+        : model;
+    getRow(row.day, canonical).ledgerUsd += row.ledgerUsd;
+  }
+
+  return {
+    status: "ok",
+    from: dayKey(start),
+    to: dayKey(new Date(end.getTime() - FINANCE_CONFIG.dayMs)),
+    rows: [...rows.values()]
+      .toSorted(
+        (a, b) => a.day.localeCompare(b.day) || a.model.localeCompare(b.model),
+      )
+      .map((row) => {
+        const deltaUsd = row.providerUsd - row.ledgerUsd;
+        const tolerance = Math.max(
+          MINIMUM_TOLERANCE_USD,
+          Math.abs(row.providerUsd) * RELATIVE_TOLERANCE,
+        );
+        return {
+          ...row,
+          deltaUsd,
+          outsideTolerance: Math.abs(deltaUsd) > tolerance + Number.EPSILON,
+        };
+      }),
+  };
+}

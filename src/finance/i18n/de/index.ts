@@ -180,6 +180,15 @@ export const translations: typeof enTranslations = {
         "Prüfung erforderlich. Ein Quelldatensatz allein belegt weder den Ausgleich in Unternehmenswährung noch die Steuer.",
     },
   },
+  openRouterReconciliation: {
+    window: "{{from}} – {{to}} UTC",
+    modelDay: "{{day}} · {{model}}",
+    title: "OpenRouter-Abrechnungsabgleich",
+    failed: "Die Aktivität konnte nicht abgeglichen werden.",
+    empty: "Keine Aktivität oder erfassten Kosten in diesem UTC-Zeitraum.",
+    row: "OpenRouter {{provider}} USD · Buchungen {{ledger}} USD · Differenz {{delta}} USD · {{requests}} Anfragen",
+    gap: "OpenRouter-Abweichung für {{model}} am {{day}} (UTC). OpenRouter {{provider}} USD, Buchungen {{ledger}} USD, Differenz {{delta}} USD.",
+  },
   openUncensoredReconciliation: {
     window: "OpenUncensored am {{day}} (UTC). {{outcome}}",
     balanceGap: "Ein Guthabenstand zur UTC-Mitternacht fehlt.",

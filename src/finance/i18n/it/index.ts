@@ -181,6 +181,15 @@ export const translations: typeof enTranslations = {
         "Verifica necessaria. La fonte da sola non documenta il regolamento nella valuta della società né l’imposta.",
     },
   },
+  openRouterReconciliation: {
+    window: "{{from}} – {{to}} UTC",
+    modelDay: "{{day}} · {{model}}",
+    title: "Riconciliazione della fatturazione OpenRouter",
+    failed: "Impossibile riconciliare l’attività.",
+    empty: "Nessuna attività o costo registrato in questo periodo UTC.",
+    row: "OpenRouter {{provider}} USD · registro {{ledger}} USD · differenza {{delta}} USD · {{requests}} richieste",
+    gap: "Differenza di fatturazione OpenRouter per {{model}} il {{day}} UTC. OpenRouter {{provider}} USD, registro {{ledger}} USD, differenza {{delta}} USD.",
+  },
   openUncensoredReconciliation: {
     window: "OpenUncensored del {{day}} (UTC). {{outcome}}",
     balanceGap: "Manca una rilevazione del saldo a mezzanotte UTC.",

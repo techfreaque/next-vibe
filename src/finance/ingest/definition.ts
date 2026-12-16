@@ -33,6 +33,7 @@ import {
 } from "../enum";
 import { financeErrorTypes } from "../error-types";
 import { scopedTranslation } from "../i18n";
+import { openRouterComparisonSchema } from "../openrouter-reconciliation";
 
 const FinanceIngestContainer = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.FinanceIngestContainer })),
@@ -159,6 +160,24 @@ const { POST } = createEndpoint({
         type: WidgetType.TEXT,
         label: "ingest.response.days",
         schema: z.array(dayReportSchema),
+      }),
+      openRouterActivity: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "openRouterReconciliation.title",
+        schema: z
+          .discriminatedUnion("status", [
+            z.object({
+              status: z.literal("ok"),
+              from: z.string(),
+              to: z.string(),
+              rows: z.array(openRouterComparisonSchema),
+            }),
+            z.object({
+              status: z.literal("failed"),
+              httpStatus: z.number().nullable(),
+            }),
+          ])
+          .optional(),
       }),
       alertsRaised: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

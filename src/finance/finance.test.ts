@@ -36,6 +36,7 @@ import {
   type UsageProviderRequest,
 } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
+import { ChatModelId } from "@/vibe/agent/ai-stream/models-definitions";
 import { providerGenerationAttempts } from "@/vibe/agent/ai-stream/provider-costs/db";
 import {
   paymentRefunds,
@@ -107,6 +108,7 @@ import {
   type DashboardCredentials,
   UNCENSORED_CREDIT_UNIT,
 } from "./sources/dashboard";
+import openRouterActivity from "./sources/fixtures/openrouter-activity.json";
 import type { FinanceHttp, HttpRequest, HttpResult } from "./sources/http";
 import {
   classifyLedgerRefund,
@@ -1330,6 +1332,7 @@ const testDeps: FinanceDeps = {
   ...defaultFinanceDeps,
   isProduction: true,
   http: mockHttp,
+  openRouterActivityKey: () => undefined,
   now: () => observedAt,
   apiKey: (source) =>
     source === FinanceSource.OPENROUTER ||
@@ -1598,6 +1601,69 @@ describe("finance ingest (mocked externals)", () => {
       await db.insert(financeThresholds).values(savedThresholds);
     }
     FinanceRepository.deps = defaultFinanceDeps;
+  });
+
+  it("reconciles daily OpenRouter activity through the finance alerts and skips a missing key", async () => {
+    const day = "2031-03-03";
+    const model = "deepseek/deepseek-v4.1-flash";
+    const walletId = crypto.randomUUID();
+    await db.insert(creditWallets).values({ id: walletId });
+    try {
+      await db.insert(creditTransactions).values({
+        walletId,
+        type: CreditTransactionType.USAGE,
+        modelId: ChatModelId.DEEPSEEK_V4_1_FLASH,
+        amount: -10,
+        balanceAfter: 0,
+        metadata: { cost: 10, apiProvider: ApiProvider.OPENROUTER, upstreamCostUsd: 0.1 },
+        createdAt: new Date(day),
+      });
+      const missingKey = await ingest(IngestScope.ALL, true);
+      expect(missingKey.openRouterActivity).toBeUndefined();
+      expect(httpCalls.some((url) => url.includes("/api/v1/activity"))).toBe(false);
+
+      FinanceRepository.deps = {
+        ...testDeps,
+        openRouterActivityKey: () => "fixture-key",
+        http: async (request) => {
+          if (!request.url.includes("/api/v1/activity")) {
+            return await mockHttp(request);
+          }
+          expect(request.url).toBe(`https://openrouter.ai/api/v1/activity?date=${day}`);
+          expect(request.headers["Authorization"]).toBe("Bearer fixture-key");
+          return {
+            status: 200,
+            json: {
+              data: openRouterActivity.data.map((item) => ({
+                ...item,
+                date: day,
+                model,
+                model_permaslug: "deepseek/deepseek-v4.1-flash-1017",
+              })),
+            },
+          };
+        },
+      };
+      const findGap = (result: FinanceIngestResponseOutput) =>
+        result.alerts.find(({ subject }) => subject === `OpenRouter ${model}`);
+      const dryRun = await ingest(IngestScope.ALL, true);
+      expect(dryRun.openRouterActivity).toMatchObject({
+        status: "ok",
+        rows: [{ day, model, providerUsd: 0.015, ledgerUsd: 0.1, outsideTolerance: true }],
+      });
+      expect(findGap(dryRun)?.delivery).toBe("dry-run");
+      expect(mails).toHaveLength(0);
+
+      const first = await ingest(IngestScope.ALL);
+      expect(findGap(first)).toMatchObject({ severity: AlertSeverity.WARNING, delivery: "sent" });
+      expect(findGap(await ingest(IngestScope.ALL))?.delivery).toBe("suppressed");
+      const reconciliationMail = mails.filter(({ text }) => text.includes(`for ${model} on ${day}`));
+      expect(reconciliationMail).toHaveLength(1);
+      expect(reconciliationMail[0]?.text).toContain("-0.0850");
+    } finally {
+      await db.delete(creditTransactions).where(eq(creditTransactions.walletId, walletId));
+      await db.delete(creditWallets).where(eq(creditWallets.id, walletId));
+    }
   });
 
   it("prices API-less providers from the usage log and keeps going", async () => {

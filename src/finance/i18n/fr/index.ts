@@ -179,6 +179,15 @@ export const translations: typeof enTranslations = {
         "Contrôle requis. La source seule ne justifie ni le règlement dans la devise de la société ni la taxe.",
     },
   },
+  openRouterReconciliation: {
+    window: "{{from}} – {{to}} UTC",
+    modelDay: "{{day}} · {{model}}",
+    title: "Rapprochement de la facturation OpenRouter",
+    failed: "Le rapprochement de l’activité a échoué.",
+    empty: "Aucune activité ni aucun coût enregistré sur cette période UTC.",
+    row: "OpenRouter {{provider}} USD · registre {{ledger}} USD · écart {{delta}} USD · {{requests}} requêtes",
+    gap: "Écart OpenRouter pour {{model}} le {{day}} UTC. OpenRouter {{provider}} USD, registre {{ledger}} USD, écart {{delta}} USD.",
+  },
   openUncensoredReconciliation: {
     window: "OpenUncensored le {{day}} (UTC). {{outcome}}",
     balanceGap: "Il manque un relevé du solde à minuit UTC.",

@@ -177,6 +177,15 @@ export const translations: typeof enTranslations = {
         "Vyžaduje sa kontrola. Samotný zdrojový záznam nedokladá vyrovnanie v mene spoločnosti ani daň.",
     },
   },
+  openRouterReconciliation: {
+    window: "{{from}} – {{to}} UTC",
+    modelDay: "{{day}} · {{model}}",
+    title: "Porovnanie fakturácie OpenRouter",
+    failed: "Aktivitu sa nepodarilo porovnať.",
+    empty: "V tomto období UTC nie je žiadna aktivita ani evidovaný náklad.",
+    row: "OpenRouter {{provider}} USD · evidencia {{ledger}} USD · rozdiel {{delta}} USD · {{requests}} požiadaviek",
+    gap: "Rozdiel fakturácie OpenRouter pre {{model}} dňa {{day}} UTC. OpenRouter {{provider}} USD, evidencia {{ledger}} USD, rozdiel {{delta}} USD.",
+  },
   openUncensoredReconciliation: {
     window: "OpenUncensored za {{day}} (UTC). {{outcome}}",
     balanceGap: "Chýba jeden z odpočtov zostatku o polnoci UTC.",

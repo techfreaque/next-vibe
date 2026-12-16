@@ -179,6 +179,15 @@ export const translations: typeof enTranslations = {
         "Precisa de revisão. Só o documento de origem não comprova a liquidação em moeda nacional nem o tributo.",
     },
   },
+  openRouterReconciliation: {
+    window: "{{from}} – {{to}} UTC",
+    modelDay: "{{day}} · {{model}}",
+    title: "Conciliação da faturação OpenRouter",
+    failed: "Não foi possível conciliar a atividade.",
+    empty: "Não há atividade nem custos registados neste período UTC.",
+    row: "OpenRouter {{provider}} USD · registo {{ledger}} USD · diferença {{delta}} USD · {{requests}} pedidos",
+    gap: "Diferença de faturação OpenRouter para {{model}} em {{day}} UTC. OpenRouter {{provider}} USD, registo {{ledger}} USD, diferença {{delta}} USD.",
+  },
   openUncensoredReconciliation: {
     window: "OpenUncensored em {{day}} (UTC). {{outcome}}",
     balanceGap: "Falta uma leitura do saldo à meia-noite UTC.",
