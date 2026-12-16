@@ -3,6 +3,7 @@ import { coreEnv } from "next-vibe/core/env";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { VibeMode } from "next-vibe/env/env-util";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { UNKNOWN_HOST_REFUSAL } from "next-vibe/core/utils/ssrf-guard";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   setHttpSecurityContext,
@@ -164,6 +165,53 @@ it.each([
         provider: "direct",
         directOnlyReason: "instance-mode",
         failureKind,
+        attemptCount: 0,
+      }),
+    );
+  } finally {
+    scrape.mockRestore();
+    list.mockRestore();
+  }
+});
+
+it("reports an unresolvable direct fetch host while retaining the refusal error", async () => {
+  coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.AGENT;
+  const service = FetchUrlContentRepository.getFetchUrlService();
+  const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+  const scrape = spyOn(service, "fetchUrl").mockResolvedValue({
+    ok: false,
+    error: "Direct fetch could not read the page",
+    failureStage: "direct-fetch",
+    directOnlyReason: "instance-mode",
+    directLane: {
+      outcome: "ssrf-refused",
+      refusal: UNKNOWN_HOST_REFUSAL,
+      elapsedMs: 5,
+      deadlineMs: 25_000,
+    },
+  });
+  const logger = createEndpointLogger(false, "en-US");
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const { t } = scopedTranslation.scopedT("en-US");
+  try {
+    const url = "https://missing.example/page";
+    const result = await FetchUrlContentRepository.fetchUrl(
+      url,
+      undefined,
+      logger,
+      t,
+      rootlessToolExecutionContext(),
+    );
+    expect(result).toMatchObject({
+      success: true,
+      isErrorResponse: true,
+      data: { message: t("get.errors.target.network.dns"), content: "", fetchedUrl: url },
+    });
+    expect(error).toHaveBeenCalledWith(
+      "Fetch URL error",
+      expect.objectContaining({
+        provider: "direct",
+        failureKind: "ssrf-refused",
         attemptCount: 0,
       }),
     );

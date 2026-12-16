@@ -23,6 +23,7 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { UNKNOWN_HOST_REFUSAL } from "next-vibe/core/utils/ssrf-guard";
 import { isAgentAccessSuspended } from "next-vibe/identity/auth/account-access";
 import { scopedTranslation as authTranslation } from "next-vibe/identity/auth/i18n";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -2622,6 +2623,10 @@ export class FetchUrlContentRepository {
       // beside it could not load it either (prod 2026-12-15 rtsss.frsc.gov.ng,
       // CERT_HAS_EXPIRED on the direct lane, scraper HTTP 500/timeout).
       const directProvedTls = isTlsCertificateFailure(result.directLane);
+      const directProvedUnknownHost =
+        result.directOnlyReason === "instance-mode" &&
+        result.directLane?.outcome === "ssrf-refused" &&
+        result.directLane.refusal === UNKNOWN_HOST_REFUSAL;
       const networkFailure =
         result.failureStage === "target-network"
           ? result.targetNetworkFailure
@@ -2630,7 +2635,9 @@ export class FetchUrlContentRepository {
             ? firstAttempt.targetNetworkFailure
             : directProvedTls
               ? "tls"
-              : undefined;
+              : directProvedUnknownHost
+                ? "dns"
+                : undefined;
       // Every lane hit its deadline before scraper headers while this process
       // received headers for other fetches, right after the same host
       // answered a verified 403/429: the site is holding our exits.
