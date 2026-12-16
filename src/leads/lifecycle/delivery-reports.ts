@@ -28,6 +28,7 @@ export async function recordLifecycleDeliveryReport(
   if (originalSender && originalSender !== sender) {
     return 0;
   }
+  const processingStartedAt = Date.now();
   let marked = 0;
   const { envelopeMessageId, messageId, sentAt, subject } = report;
   for (const failure of report.failures) {
@@ -96,6 +97,8 @@ export async function recordLifecycleDeliveryReport(
           failure.temporary ||
           failure.reason === SignupBounceReason.MAILBOX_FULL,
         reportDelayMs: Math.max(0, receivedAt.getTime() - createdAt.getTime()),
+        mailboxWaitMs: Math.max(0, processingStartedAt - receivedAt.getTime()),
+        recordDelayMs: Date.now() - processingStartedAt,
       });
     }
     marked += updated.length;
