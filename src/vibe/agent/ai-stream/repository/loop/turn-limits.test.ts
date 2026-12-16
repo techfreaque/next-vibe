@@ -271,6 +271,7 @@ function makeToolLoop(params: {
           usage: {
             prompt_tokens: 200,
             completion_tokens: recorded?.completionTokens ?? 2_500,
+            total_tokens: 200 + (recorded?.completionTokens ?? 2_500),
           },
         },
       ];

@@ -154,6 +154,7 @@ export class FinanceMarginGuardRepository {
     const apiProvider = sql<string>`${creditTransactions.metadata}->>'apiProvider'`;
     const upstream = sql`(${creditTransactions.metadata}->>'upstreamCostUsd')::numeric`;
     const fallback = sql`(${creditTransactions.metadata}->>'fallbackCostUsd')::numeric`;
+    const absorbed = sql`coalesce((${creditTransactions.metadata}->>'absorbedCostUsd')::numeric, 0)`;
     const listedUsdPerCredit = listedCreditsToProviderCostUsd(1);
     const hour = sql<string>`to_char(date_trunc('hour', ${creditTransactions.createdAt}), 'YYYY-MM-DD"T"HH24')`;
     const rows = await db
@@ -165,7 +166,7 @@ export class FinanceMarginGuardRepository {
         costUsd: sql<string>`sum(case
           when ${apiProvider} = ${ApiProvider.VENICE_AI} and ${upstream} is null and ${fallback} is null
             then -${creditTransactions.amount} * ${listedUsdPerCredit}::numeric
-          else coalesce(${upstream}, 0) + coalesce(${fallback}, 0)
+          else coalesce(${upstream}, 0) + coalesce(${fallback}, 0) - ${absorbed}
         end)`,
         jobs: sql<string>`count(distinct coalesce(${creditTransactions.providerJobId}, ${creditTransactions.messageId}::text, ${creditTransactions.id}::text))`,
       })
@@ -437,7 +438,7 @@ export class FinanceMarginGuardRepository {
         .toSorted((a, b) => b.absorbedCostUsd - a.absorbedCostUsd)
         .map(
           (model) =>
-            `Absorbed ${model.modelId} (${model.apiProvider}): $${model.absorbedCostUsd.toFixed(4)} over ${model.absorbedAttempts} attempts charged to no user`,
+            `Absorbed ${model.modelId} (${model.apiProvider}): $${model.absorbedCostUsd.toFixed(4)} across ${model.absorbedAttempts} records`,
         );
       let alertsSent = 0;
       if (lines.length > 0 && !data.dryRun) {
@@ -454,7 +455,7 @@ export class FinanceMarginGuardRepository {
               ...reconcile,
               ...absorbedLines,
               "",
-              "Provider lines compare wallet debits with credits charged between the same balance readings. Top-up intervals without measured debits are excluded from both sides. Model lines compare costs and credits per model for the UTC day. Absorbed attempts are provider charges with no corresponding debit in the credit ledger.",
+              "Provider lines compare wallet debits with credits charged between the same balance readings. Top-up intervals without measured debits are excluded from both sides. Model lines compare costs and credits per model for the UTC day. Absorbed cost is provider spend that customer debits did not cover.",
               "Before repricing, rule out a provider refund or top-up inside the window and failed jobs the provider billed (error log). Price fixes go into the provider's factor in src/vibe/agent/models/models.ts, evidence into provider-margin.ts.",
             ].join("\n"),
           },

@@ -66,6 +66,13 @@ describe("absorbed provider cost", () => {
       ledgered: true,
       providerCostUsd: 1,
     });
+    await insert({
+      startedAt: DAY_1,
+      modelId: "kimi-k3",
+      ledgered: false,
+      providerCostUsd: 0.75,
+      absorptionReason: "wallet-shortfall",
+    });
     // Day 2, video model: failed job billed $0.30, a 404 never billed ($0),
     // one still waiting for the task, one whose lookup gave up (no cost).
     await insert({
@@ -103,8 +110,9 @@ describe("absorbed provider cost", () => {
         day: "2001-01-01",
         apiProvider: ApiProvider.OPENROUTER,
         modelId: "kimi-k3",
-        attempts: 1,
-        absorbedUsd: 0.2,
+        attempts: 2,
+        absorbedUsd: 0.95,
+        walletShortfallUsd: 0.75,
         attemptCostUsd: 1.2,
         unsettledAttempts: 0,
       },
@@ -114,6 +122,7 @@ describe("absorbed provider cost", () => {
         modelId: "grok-imagine-video-1.5-lite",
         attempts: 2,
         absorbedUsd: 0.3,
+        walletShortfallUsd: 0,
         attemptCostUsd: 0.3,
         unsettledAttempts: 1,
       },
@@ -124,7 +133,7 @@ describe("absorbed provider cost", () => {
         to: TO,
         apiProviders: [ApiProvider.OPENROUTER],
       }),
-    ).toBeCloseTo(0.5, 9);
+    ).toBeCloseTo(1.25, 9);
     expect(
       await absorbedCostUsd({
         from: FROM,
@@ -137,8 +146,8 @@ describe("absorbed provider cost", () => {
     expect(report).toMatchObject({
       windowFrom: "2001-01-01",
       windowTo: "2001-01-02",
-      totalAbsorbedUsd: 0.5,
-      totalAttempts: 3,
+      totalAbsorbedUsd: 1.25,
+      totalAttempts: 4,
       sharePct: 33.3,
       unsettledAttempts: 1,
     });
@@ -149,8 +158,8 @@ describe("absorbed provider cost", () => {
       ],
     );
     expect(report.models.map((m) => [m.modelId, m.absorbedUsd])).toEqual([
+      ["kimi-k3", 0.95],
       ["grok-imagine-video-1.5-lite", 0.3],
-      ["kimi-k3", 0.2],
     ]);
   });
 

@@ -1,10 +1,9 @@
 /**
  * Absorbed provider cost: recorded generation attempts the provider billed
- * that no ledger row charged to a user (provider_generation_attempts with
- * ledgered = false, set by the provider-cost-settle task). Stops before the
- * first chunk, guard resends, failed media jobs and uncharged embeddings
- * land here. Finance adds it to the ledger cost so a provider reconcile
- * explains its gap instead of showing unexplained drift.
+ * that customer debits did not cover (provider_generation_attempts with
+ * ledgered = false). Stops before the first chunk, guard resends, failed
+ * media jobs, uncharged embeddings and model wallet shortfalls land here.
+ * Finance adds this to the covered share of ledger costs.
  *
  * Attempts count on the UTC day they started. Attempts still waiting for
  * the task (ledger not checked yet) are reported apart as unsettled.
@@ -28,6 +27,8 @@ export interface AbsorbedCostGroup {
   attempts: number;
   /** Provider cost of those attempts, USD, no markup. */
   absorbedUsd: number;
+  /** Portion from settlement records rather than provider attempts. */
+  walletShortfallUsd: number;
   /** Provider cost of every settled attempt of the group, USD. */
   attemptCostUsd: number;
   /** Attempts with an id the task has not checked yet. */
@@ -57,7 +58,8 @@ export async function absorbedCostGroups(params: {
       modelId: table.modelId,
       attempts: sql<string>`count(*) filter (where ${absorbed})`,
       absorbedUsd: sql<string>`coalesce(sum(${table.providerCostUsd}) filter (where ${absorbed}), 0)`,
-      attemptCostUsd: sql<string>`coalesce(sum(${table.providerCostUsd}) filter (where ${table.ledgered} is not null), 0)`,
+      walletShortfallUsd: sql<string>`coalesce(sum(${table.providerCostUsd}) filter (where ${absorbed} and ${table.absorptionReason} = 'wallet-shortfall'), 0)`,
+      attemptCostUsd: sql<string>`coalesce(sum(${table.providerCostUsd}) filter (where ${table.ledgered} is not null and ${table.absorptionReason} is distinct from 'wallet-shortfall'), 0)`,
       unsettledAttempts: sql<string>`count(*) filter (where ${table.ledgered} is null and ${table.generationId} is not null)`,
     })
     .from(table)
@@ -78,6 +80,7 @@ export async function absorbedCostGroups(params: {
     modelId: row.modelId,
     attempts: Number(row.attempts),
     absorbedUsd: Number(row.absorbedUsd),
+    walletShortfallUsd: Number(row.walletShortfallUsd),
     attemptCostUsd: Number(row.attemptCostUsd),
     unsettledAttempts: Number(row.unsettledAttempts),
   }));

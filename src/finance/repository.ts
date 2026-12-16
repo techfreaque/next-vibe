@@ -299,6 +299,10 @@ export const defaultFinanceDeps: FinanceDeps = {
       const upstream = sql`(${creditTransactions.metadata}->>'upstreamCostUsd')::numeric`;
       const fallback = sql`(${creditTransactions.metadata}->>'fallbackCostUsd')::numeric`;
       const estimate = sql`(${creditTransactions.metadata}->>'estimatedUpstreamCostUsd')::numeric`;
+      const absorbed = sql`coalesce((${creditTransactions.metadata}->>'absorbedCostUsd')::numeric, 0)`;
+      const uncollectedFraction = sql`coalesce(
+        (${creditTransactions.metadata}->>'uncollectedCredits')::numeric /
+        nullif((${creditTransactions.metadata}->>'cost')::numeric, 0), 0)`;
       const fromBilledCredits = sql`-${creditTransactions.amount} * ${listedCreditsToProviderCostUsd(1)}::numeric`;
       const where = and(
         eq(creditTransactions.type, CreditTransactionType.USAGE),
@@ -322,12 +326,12 @@ export const defaultFinanceDeps: FinanceDeps = {
             ),
           upstreamCostUsd: sql<number>`coalesce(sum(case
             when ${upstream} is not null or ${fallback} is not null
-              then coalesce(${upstream}, 0) + coalesce(${fallback}, 0)
+              then coalesce(${upstream}, 0) + coalesce(${fallback}, 0) - ${absorbed}
             else ${fromBilledCredits}
           end), 0)`.mapWith(Number),
           estimatedUpstreamCostUsd: sql<number>`coalesce(sum(case
             when ${upstream} is not null or ${fallback} is not null
-              then coalesce(${estimate}, ${fallback}, 0)
+              then coalesce(${estimate}, ${fallback}, 0) * (1 - ${uncollectedFraction})
             else ${fromBilledCredits}
           end), 0)`.mapWith(Number),
         })
@@ -933,7 +937,7 @@ export class FinanceRepository {
           const estimate = spendAfterPossibleTopUp(
             previousBalanceUsd,
             balanceUsd,
-            ledgerUsage.upstreamCostUsd,
+            ledgerUsage.upstreamCostUsd + (ledgerUsage.absorbedCostUsd ?? 0),
           );
           if (estimate !== null) {
             delta = { ...delta, spendUsd: estimate };

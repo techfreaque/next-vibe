@@ -41,14 +41,17 @@ function providerLabel(apiProvider: string): string {
 
 const round4 = (value: number): number => Math.round(value * 1e4) / 1e4;
 
-function share(absorbedUsd: number, attemptCostUsd: number): number | null {
+function share(totals: Totals): number | null {
+  const { absorbedUsd, walletShortfallUsd, attemptCostUsd } = totals;
   return attemptCostUsd > 0
-    ? Math.round((absorbedUsd / attemptCostUsd) * 1000) / 10
+    ? Math.round(((absorbedUsd - walletShortfallUsd) / attemptCostUsd) * 1000) /
+        10
     : null;
 }
 
 interface Totals {
   absorbedUsd: number;
+  walletShortfallUsd: number;
   attempts: number;
   attemptCostUsd: number;
   unsettledAttempts: number;
@@ -56,6 +59,7 @@ interface Totals {
 
 function add(target: Totals, row: AbsorbedCostGroup): void {
   target.absorbedUsd += row.absorbedUsd;
+  target.walletShortfallUsd += row.walletShortfallUsd;
   target.attempts += row.attempts;
   target.attemptCostUsd += row.attemptCostUsd;
   target.unsettledAttempts += row.unsettledAttempts;
@@ -63,6 +67,7 @@ function add(target: Totals, row: AbsorbedCostGroup): void {
 
 const empty = (): Totals => ({
   absorbedUsd: 0,
+  walletShortfallUsd: 0,
   attempts: 0,
   attemptCostUsd: 0,
   unsettledAttempts: 0,
@@ -108,7 +113,7 @@ export function shapeAbsorbedCosts(
     windowTo: dayKey(new Date(range.to.getTime() - 1)),
     totalAbsorbedUsd: round4(total.absorbedUsd),
     totalAttempts: total.attempts,
-    sharePct: share(total.absorbedUsd, total.attemptCostUsd),
+    sharePct: share(total),
     unsettledAttempts: total.unsettledAttempts,
     daily: [...byDay.values()]
       // Days with only unchecked attempts are counted in unsettledAttempts.
@@ -122,7 +127,7 @@ export function shapeAbsorbedCosts(
         providerLabel: providerLabel(day.apiProvider),
         absorbedUsd: round4(day.absorbedUsd),
         attempts: day.attempts,
-        sharePct: share(day.absorbedUsd, day.attemptCostUsd),
+        sharePct: share(day),
         unsettledAttempts: day.unsettledAttempts,
       })),
     models: [...byModel.values()]
@@ -135,7 +140,7 @@ export function shapeAbsorbedCosts(
         modelId: model.modelId,
         absorbedUsd: round4(model.absorbedUsd),
         attempts: model.attempts,
-        sharePct: share(model.absorbedUsd, model.attemptCostUsd),
+        sharePct: share(model),
       })),
   };
 }

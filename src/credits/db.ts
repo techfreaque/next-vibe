@@ -240,6 +240,10 @@ export interface UsageCacheTokens {
 interface UsageChargeMetadata
   extends Partial<UsageUpstreamCost>, Partial<UsageCacheTokens> {
   cost: number;
+  /** Listed credits the pool could not cover, repeated on each row of the charge. */
+  uncollectedCredits?: number;
+  /** This row's share of the supplier cost absorbed by the platform. */
+  absorbedCostUsd?: number;
   /** Reported USD, or the full reported plus catalog-priced cost for Venice. */
   upstreamCostUsd?: number;
   /** Catalog-priced part of upstreamCostUsd, already included in that total. */

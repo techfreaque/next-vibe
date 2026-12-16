@@ -8,6 +8,9 @@
 
 import { afterAll, describe, expect, it, mock, spyOn } from "bun:test";
 import { eq, inArray } from "drizzle-orm";
+import { ChatModelId, getChatModelById } from "next-vibe/agent/ai-stream/models";
+import { providerGenerationAttempts } from "next-vibe/agent/ai-stream/provider-costs/db";
+import { requestHoldCredits } from "next-vibe/agent/ai-stream/repository/loop/credit-holds";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { getLanguageAndCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import { success } from "next-vibe/core/route/response.schema";
@@ -26,7 +29,7 @@ import {
 } from "@/products/constants";
 import * as models from "@/vibe/agent/models/models";
 
-import { creditTransactions, creditWallets } from "./db";
+import { creditTransactions, creditWallets, type UsageUpstreamCost } from "./db";
 import { CreditTransactionType } from "./enum";
 import { scopedTranslation } from "./i18n";
 import { scopedTranslation as publicCapTranslation } from "./public-cap/i18n";
@@ -36,11 +39,12 @@ import { CreditRepository } from "./repository";
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
 const createdLeadIds: string[] = [];
+const settlementIds: string[] = [];
 
 /** Paid prices 25% above the free tier's (a ramp step in the future). */
 const RAMPED_RATIO = 0.8;
 
-async function guestUser(): Promise<JwtPayloadType> {
+async function guestUser(): Promise<Extract<JwtPayloadType, { isPublic: true }>> {
   const { language, country } = getLanguageAndCountryFromLocale(defaultLocale);
   const [lead] = await db
     .insert(leads)
@@ -96,6 +100,11 @@ async function charge(
 
 afterAll(async () => {
   mock.restore();
+  if (settlementIds.length > 0) {
+    await db
+      .delete(providerGenerationAttempts)
+      .where(inArray(providerGenerationAttempts.id, settlementIds));
+  }
   if (createdLeadIds.length > 0) {
     await db
       .delete(creditWallets)
@@ -156,6 +165,86 @@ describe("free tier price ramp exemption", () => {
       ).toBe(true);
     } finally {
       ratio.mockRestore();
+    }
+  }, 30_000);
+
+  it("refuses an Opus request before send when the guest pool cannot fund the minimum hold", async () => {
+    const user = await guestUser();
+    const model = getChatModelById(ChatModelId.CLAUDE_OPUS_5_5);
+    await freeBalance(user);
+    await db
+      .update(creditWallets)
+      .set({ freeCreditsRemaining: 0.1 })
+      .where(eq(creditWallets.leadId, user.leadId));
+    const hold = requestHoldCredits({
+      model,
+      modelCost: 1,
+      inputTokens: 6_000,
+      cap: { kind: "uncapped" },
+    });
+    expect(hold.minimum).toBeGreaterThan(0.1);
+    const result = await CreditRepository.reserveModelRequest(
+      { user, model: model.id, ...hold },
+      logger,
+      t,
+      defaultLocale,
+    );
+    if (result.success && result.data.holdId) {
+      await CreditRepository.releaseCreditHolds([result.data.holdId], logger);
+    }
+    expect(result).toMatchObject({
+      success: true,
+      data: { holdId: null, available: 0.1 },
+    });
+  }, 30_000);
+
+  it("records the uncovered provider cost of partial and zero-credit settlements", async () => {
+    const user = await guestUser();
+    const model = ChatModelId.CLAUDE_OPUS_5_5;
+    const apiProvider = models.ApiProvider.NANO_GPT;
+    const ratio = models.getFreeTierCreditRatio(apiProvider);
+    const before = await freeBalance(user);
+    const amount = (before / ratio) * 2;
+    const providerCost: UsageUpstreamCost = {
+      upstreamCostUsd: 1.8,
+      fallbackCostUsd: 0.2,
+      upstreamProvider: null,
+      billingBasis: "mixed",
+    };
+    const settle = async (): Promise<string> => {
+      const result = await CreditRepository.deductCreditsForModelUsage(
+        user, amount, model, logger, t, defaultLocale, providerCost, apiProvider,
+      );
+      if (!result.success || !result.data.messageId) {
+        return expect.unreachable("Expected an audited settlement");
+      }
+      settlementIds.push(result.data.messageId);
+      expect(result.data.partialDeduction).toBe(true);
+      return result.data.messageId;
+    };
+
+    for (const { booked, absorbed } of [
+      { booked: before, absorbed: 1 },
+      { booked: 0, absorbed: 2 },
+    ]) {
+      const messageId = await settle();
+      const rows = await db.select().from(creditTransactions)
+        .where(eq(creditTransactions.messageId, messageId));
+      expect(rows.length).toBeGreaterThan(0);
+      expect(rows.reduce((sum, row) => sum - row.amount, 0)).toBeCloseTo(booked, 6);
+      expect(rows.reduce((sum, row) => sum + ("absorbedCostUsd" in row.metadata
+        ? row.metadata.absorbedCostUsd ?? 0 : 0), 0)).toBeCloseTo(absorbed, 6);
+      const attempts = await db.select().from(providerGenerationAttempts)
+        .where(eq(providerGenerationAttempts.id, messageId));
+      expect(attempts).toHaveLength(1);
+      expect(attempts[0]).toMatchObject({
+        apiProvider,
+        modelId: model,
+        ledgered: false,
+        lookupState: "settled",
+        absorptionReason: "wallet-shortfall",
+        providerCostUsd: expect.closeTo(absorbed, 6),
+      });
     }
   }, 30_000);
 });

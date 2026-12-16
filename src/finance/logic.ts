@@ -939,8 +939,8 @@ export function detectProviderAnomalies(input: {
         })
       : null;
   const ledgerCost = input.ledgerUsage?.upstreamCostUsd ?? null;
-  // Attempts the provider billed but no user was charged for are part of
-  // the wallet debits: the reconcile counts them next to the ledger.
+  // Provider cost the customer debit could not cover is part of the wallet
+  // spend. The reconcile counts it alongside the covered ledger cost.
   const absorbedCost = input.ledgerUsage?.absorbedCostUsd ?? 0;
   const explainedCost = ledgerCost === null ? null : ledgerCost + absorbedCost;
   const ledgerAboveProvider =
@@ -949,8 +949,7 @@ export function detectProviderAnomalies(input: {
       input.spendUsd * (1 + FINANCE_CONFIG.providerLedgerTolerance);
   const ledgerExplained =
     explainedCost !== null &&
-    ledgerCost !== null &&
-    ledgerCost > 0 &&
+    explainedCost > 0 &&
     explainedCost >=
       input.spendUsd * (1 - FINANCE_CONFIG.providerLedgerTolerance) &&
     !ledgerAboveProvider;

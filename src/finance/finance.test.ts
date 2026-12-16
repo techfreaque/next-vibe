@@ -36,6 +36,7 @@ import {
   type UsageProviderRequest,
 } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
+import { providerGenerationAttempts } from "@/vibe/agent/ai-stream/provider-costs/db";
 import {
   paymentRefunds,
   paymentTransactions,
@@ -2554,6 +2555,55 @@ describe("finance ingest (mocked externals)", () => {
     expect(
       stored.filter((a) => a.type === FinanceAlertType.SPEND_SPIKE),
     ).toHaveLength(1);
+  });
+
+  it("reconciles only the covered share of a partial debit against the provider wallet", async () => {
+    const walletId = crypto.randomUUID();
+    const messageId = crypto.randomUUID();
+    const at = new Date(Date.UTC(2041, 0, 1, 12));
+    const apiProvider = ApiProvider.NANO_GPT;
+    await db.insert(creditWallets).values({ id: walletId });
+    try {
+      await db.insert(creditTransactions).values({
+        walletId,
+        messageId,
+        amount: -25,
+        balanceAfter: 0,
+        type: CreditTransactionType.USAGE,
+        createdAt: at,
+        metadata: {
+          cost: 100,
+          apiProvider,
+          upstreamCostUsd: 1.5,
+          fallbackCostUsd: 0.5,
+          uncollectedCredits: 75,
+          absorbedCostUsd: 1.5,
+        },
+      });
+      await db.insert(providerGenerationAttempts).values({
+        id: messageId,
+        messageId,
+        apiProvider,
+        providerCostUsd: 1.5,
+        absorptionReason: "wallet-shortfall",
+        lookupState: "settled",
+        ledgered: false,
+        startedAt: at,
+        nextLookupAt: at,
+      });
+      const ledger = await defaultFinanceDeps.usageLedger.usageBreakdown(
+        [apiProvider], at, new Date(at.getTime() + 1000),
+      );
+      expect(ledger).toMatchObject({
+        billedCredits: 25,
+        upstreamCostUsd: 0.5,
+        absorbedCostUsd: 1.5,
+        estimatedUpstreamCostUsd: 0.125,
+      });
+    } finally {
+      await db.delete(providerGenerationAttempts).where(eq(providerGenerationAttempts.id, messageId));
+      await db.delete(creditWallets).where(eq(creditWallets.id, walletId));
+    }
   });
 
   it("reconciles OpenRouter against its ledger window and still sends a later unexplained drain", async () => {

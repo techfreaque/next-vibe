@@ -618,7 +618,7 @@ export class ProviderCostsRepository {
       .where(
         and(
           eq(creditTransactions.type, CreditTransactionType.USAGE),
-          sql`${creditTransactions.amount} < 0`,
+          sql`(${creditTransactions.amount} < 0 or ${creditTransactions.metadata} ? 'uncollectedCredits')`,
           inArray(creditTransactions.messageId, messageIds),
           sql`coalesce((${creditTransactions.metadata}->>'fallbackCostUsd')::numeric, 0) > 0`,
         ),
@@ -671,7 +671,7 @@ export class ProviderCostsRepository {
       .where(
         and(
           eq(creditTransactions.type, CreditTransactionType.USAGE),
-          sql`${creditTransactions.amount} < 0`,
+          sql`(${creditTransactions.amount} < 0 or ${creditTransactions.metadata} ? 'uncollectedCredits')`,
           gte(creditTransactions.createdAt, new Date(earliest)),
           lte(
             creditTransactions.createdAt,
@@ -728,7 +728,7 @@ export class ProviderCostsRepository {
       .where(
         and(
           eq(creditTransactions.type, CreditTransactionType.USAGE),
-          sql`${creditTransactions.amount} < 0`,
+          sql`(${creditTransactions.amount} < 0 or ${creditTransactions.metadata} ? 'uncollectedCredits')`,
           gte(
             creditTransactions.createdAt,
             new Date(earliest - LEDGER_LOOKBACK_MS),

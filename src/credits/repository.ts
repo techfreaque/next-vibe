@@ -87,6 +87,7 @@ import { subscriptions } from "@/subscription/db";
 import { SubscriptionStatus } from "@/subscription/enum";
 
 import { FREE_CREDIT_ALLOWANCE } from "../products/constants";
+import { CREDIT_VALUE_USD } from "../products/constants";
 import { ProductIds, productsRepository } from "../products/repository-client";
 import { payoutRequests, referralCodes } from "../referral/db";
 import { PayoutStatus } from "../referral/enum";
@@ -95,6 +96,7 @@ import {
   type ChatModelId,
   chatModelOptionsIndex,
 } from "../vibe/agent/ai-stream/models";
+import { providerGenerationAttempts } from "../vibe/agent/ai-stream/provider-costs/db";
 import type {
   AudioVisionModelId,
   ImageVisionModelId,
@@ -104,6 +106,7 @@ import { MEDIA_PROVIDER_REFUSAL_REASON } from "../vibe/agent/models/media-refusa
 import {
   ApiProvider,
   getFreeTierCreditRatio,
+  getProviderMarkupFactor,
 } from "../vibe/agent/models/models";
 import {
   type DbTransaction,
@@ -3925,6 +3928,8 @@ export class CreditRepository {
             estimatedUpstreamCostUsd,
           }
         : upstreamCost;
+    const modelCharge =
+      allowPartial && modelId !== undefined && feature === undefined;
 
     try {
       const spendingPool = await CreditRepository.resolveSpendingPool(
@@ -4230,7 +4235,7 @@ export class CreditRepository {
             },
           });
           pendingTokens = undefined;
-          if (ledgerCost) {
+          if (ledgerCost || modelCharge) {
             const [inserted] = await insert.returning({
               id: creditTransactions.id,
               amount: creditTransactions.amount,
@@ -4704,8 +4709,89 @@ export class CreditRepository {
         if (remaining > 0) {
           if (
             allowPartial &&
-            !(amount === remaining && (paidOnly || clusterLimited))
+            !(
+              amount === remaining &&
+              (paidOnly || clusterLimited) &&
+              !(modelCharge && settlingPreReserved)
+            )
           ) {
+            if (modelCharge) {
+              const providerCostUsd =
+                ledgerCost !== undefined
+                  ? ledgerCost.upstreamCostUsd + ledgerCost.fallbackCostUsd
+                  : apiProvider && apiProvider !== ApiProvider.GAB_AI
+                    ? (amount * CREDIT_VALUE_USD) /
+                      getProviderMarkupFactor(apiProvider)
+                    : 0;
+              const absorbedCostUsd = providerCostUsd * (remaining / amount);
+              if (invoiceRows.length > 0) {
+                await tx
+                  .update(creditTransactions)
+                  .set({
+                    metadata: sql`${creditTransactions.metadata} || jsonb_build_object(
+                      'uncollectedCredits', ${remaining}::numeric,
+                      'absorbedCostUsd', ${absorbedCostUsd}::numeric * (-${creditTransactions.amount} / ${invoicedCredits}::numeric)
+                    )`,
+                  })
+                  .where(inArray(creditTransactions.id, invoiceRows));
+              } else {
+                const wallet =
+                  pool.userWallet ??
+                  pool.leadWallets.find(
+                    (leadWallet) => leadWallet.leadId === currentLeadId,
+                  ) ??
+                  walletsForDeduction[0];
+                if (wallet) {
+                  const [current] = await tx
+                    .select({
+                      balance: creditWallets.balance,
+                      free: creditWallets.freeCreditsRemaining,
+                    })
+                    .from(creditWallets)
+                    .where(eq(creditWallets.id, wallet.id));
+                  if (current) {
+                    await insertUsage({
+                      walletId: wallet.id,
+                      amount: 0,
+                      balanceAfter: current.balance + current.free,
+                      type: CreditTransactionType.USAGE,
+                      modelId,
+                      messageId,
+                      metadata: {
+                        ...usageMetadata,
+                        uncollectedCredits: remaining,
+                        absorbedCostUsd,
+                        ...(currentLeadId
+                          ? { actorLeadId: currentLeadId }
+                          : {}),
+                      },
+                    });
+                  }
+                }
+              }
+              if (apiProvider && absorbedCostUsd > 0) {
+                // Use the charge ID and settlement time to match the debit,
+                // including a charge spanning several provider requests.
+                await tx.insert(providerGenerationAttempts).values({
+                  id: messageId,
+                  apiProvider,
+                  modelId,
+                  messageId,
+                  providerCostUsd: absorbedCostUsd,
+                  costSource:
+                    ledgerCost?.billingBasis === "upstream_cost"
+                      ? "provider-reported"
+                      : "estimate",
+                  absorptionReason: "wallet-shortfall",
+                  lookupState: "settled",
+                  ledgered: false,
+                  startedAt: sql`transaction_timestamp()`,
+                  endedAt: sql`transaction_timestamp()`,
+                  settledAt: sql`transaction_timestamp()`,
+                  nextLookupAt: sql`transaction_timestamp()`,
+                });
+              }
+            }
             // For model/TTS/STT: deduct what we can, commit the transaction
             logger.info("Partial credit deduction (graceful)", {
               requested: amount,
