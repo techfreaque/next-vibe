@@ -607,7 +607,7 @@ export class ImageGenerationRepository {
     let downloadMs: number | undefined;
     let imageProcessingMs: number | undefined;
     let storageMs: number | undefined;
-    let providerAttempt: MediaProviderAttempt | undefined;
+    const providerAttempts: MediaProviderAttempt[] = [];
 
     try {
       // One fixture-aware fetch per generation - carries the repeat counter for
@@ -767,11 +767,11 @@ export class ImageGenerationRepository {
       };
 
       const dispatchedAt = new Date();
-      const providerStartedAt = performance.now();
       const dispatchRoute = async (
         target: ModelOptionImageBased & { id: ImageGenModelId },
         targetAspectRatio: string | undefined,
         nextRouteAvailable: boolean,
+        recordProviderJobId: ProviderJobIdRecorder,
       ): Promise<ImageRouteResult> => {
         switch (target.apiProvider) {
           case ApiProvider.MODELSLAB:
@@ -780,7 +780,7 @@ export class ImageGenerationRepository {
               prompt: data.prompt,
               aspectRatio: targetAspectRatio,
               inputMediaUrl,
-              onProviderJobId,
+              onProviderJobId: recordProviderJobId,
               nextRouteAvailable,
               onSlowJob,
               logger,
@@ -797,7 +797,7 @@ export class ImageGenerationRepository {
               prompt: data.prompt,
               aspectRatio: targetAspectRatio,
               inputMediaUrl,
-              onProviderJobId,
+              onProviderJobId: recordProviderJobId,
               logger,
               locale,
               // Records each billed call (aspect-ratio retry included).
@@ -816,7 +816,7 @@ export class ImageGenerationRepository {
               safetyIdentifier: aimlapiSafetyIdentifier(user),
               aspectRatio: targetAspectRatio,
               inputMediaUrl,
-              onProviderJobId,
+              onProviderJobId: recordProviderJobId,
               logger,
               locale,
               fetchImpl,
@@ -828,7 +828,7 @@ export class ImageGenerationRepository {
               prompt: data.prompt,
               size,
               inputMediaUrl,
-              onProviderJobId,
+              onProviderJobId: recordProviderJobId,
               logger,
               locale,
               fetchImpl,
@@ -841,7 +841,7 @@ export class ImageGenerationRepository {
               size,
               quality: data.quality,
               inputMediaUrl,
-              onProviderJobId,
+              onProviderJobId: recordProviderJobId,
               logger,
               locale,
               fetchImpl,
@@ -853,7 +853,7 @@ export class ImageGenerationRepository {
               prompt: data.prompt,
               size,
               inputMediaUrl,
-              onProviderJobId,
+              onProviderJobId: recordProviderJobId,
               logger,
               locale,
               fetchImpl,
@@ -866,7 +866,7 @@ export class ImageGenerationRepository {
               size,
               aspectRatio: targetAspectRatio,
               inputMediaUrl,
-              onProviderJobId,
+              onProviderJobId: recordProviderJobId,
               logger,
               locale,
               fetchImpl,
@@ -907,6 +907,42 @@ export class ImageGenerationRepository {
         }
       };
 
+      const dispatchMeasuredRoute = async (
+        target: ModelOptionImageBased & { id: ImageGenModelId },
+        targetAspectRatio: string | undefined,
+        nextRouteAvailable: boolean,
+      ): Promise<ImageRouteResult> => {
+        const startedAt = performance.now();
+        let submittedJobId: string | undefined;
+        const result = await dispatchRoute(
+          target,
+          targetAspectRatio,
+          nextRouteAvailable,
+          (jobId) => {
+            submittedJobId = jobId;
+            onProviderJobId?.(jobId);
+          },
+        );
+        const response = result.success ? result.data : undefined;
+        const requestId = normalizeProviderJobId(
+          response?.providerJobId ?? submittedJobId,
+        )?.match(/^[a-z0-9_.:-]{1,160}$/i)?.[0];
+        providerAttempts.push({
+          provider: target.apiProvider,
+          model: target.providerModel,
+          elapsedMs: Math.round(performance.now() - startedAt),
+          requestId,
+          outcome:
+            response?.refusal?.kind === "contentPolicy"
+              ? "content-refusal"
+              : undefined,
+          responseHeadersMs: response?.responseHeadersMs,
+          firstBodyMs: response?.firstBodyMs,
+          jobTiming: response?.jobTiming,
+        });
+        return result;
+      };
+
       // Same-model route failover: when the provider of this route is DOWN
       // (5xx, timeout, model unavailable, overload) or failed a polled job on
       // its side, the same model runs on its next catalog route. Never on a
@@ -915,7 +951,7 @@ export class ImageGenerationRepository {
       // records the route that served it.
       let imageRoute = startRoute;
       let routeAspectRatio = startAspectRatio;
-      let generationResult = await dispatchRoute(
+      let generationResult = await dispatchMeasuredRoute(
         startRoute,
         startAspectRatio,
         failoverRoutes.length > 0,
@@ -941,8 +977,8 @@ export class ImageGenerationRepository {
                 )
               : undefined;
           const failedRoute = imageRoute;
-          const failoverStartedAt = performance.now();
-          generationResult = await dispatchRoute(
+          const failedRouteTiming = providerAttempts.at(-1);
+          generationResult = await dispatchMeasuredRoute(
             alternate,
             alternateAspectRatio,
             routeIndex + 1 < failoverRoutes.length,
@@ -957,16 +993,13 @@ export class ImageGenerationRepository {
               model: imageModel.id,
               failedProvider: failedRoute.apiProvider,
               failedProviderModel: failedRoute.providerModel,
+              failedProviderJobId: failedRouteTiming?.requestId,
               // Job id, stage, status and elapsed time of the failed job(s).
               failedJobs: failed.success
                 ? null
                 : (providerJobFailures(failed) ?? null),
-              failedRouteElapsedMs: Math.round(
-                failoverStartedAt - providerStartedAt,
-              ),
-              failoverElapsedMs: Math.round(
-                performance.now() - failoverStartedAt,
-              ),
+              failedRouteElapsedMs: failedRouteTiming?.elapsedMs,
+              failoverElapsedMs: providerAttempts.at(-1)?.elapsedMs,
               servingRoute: generationResult.success
                 ? `${alternate.apiProvider}:${alternate.providerModel}`
                 : null,
@@ -1009,26 +1042,6 @@ export class ImageGenerationRepository {
               data.quality,
               Boolean(data.inputMediaUrl),
             ).catalogProviderCredits;
-
-      providerAttempt = {
-        provider: imageRoute.apiProvider,
-        model: imageRoute.providerModel,
-        elapsedMs: Math.round(performance.now() - providerStartedAt),
-        requestId: generationResult.success
-          ? normalizeProviderJobId(generationResult.data.providerJobId)?.match(
-              /^[a-z0-9_.:-]{1,160}$/i,
-            )?.[0]
-          : undefined,
-        responseHeadersMs: generationResult.success
-          ? generationResult.data.responseHeadersMs
-          : undefined,
-        firstBodyMs: generationResult.success
-          ? generationResult.data.firstBodyMs
-          : undefined,
-        jobTiming: generationResult.success
-          ? generationResult.data.jobTiming
-          : undefined,
-      };
 
       if (!generationResult.success) {
         // Keep the accepted ModelsLab job's receipt when our request scope ends.
@@ -1098,9 +1111,6 @@ export class ImageGenerationRepository {
 
       const { refusal } = generationResult.data;
       if (refusal) {
-        if (refusal.kind === "contentPolicy") {
-          providerAttempt.outcome = "content-refusal";
-        }
         const reportedRefusalUsd = generationResult.data.upstreamCostUsd;
         if (
           !generationResult.data.providerChargedRefusal &&
@@ -1448,7 +1458,7 @@ export class ImageGenerationRepository {
         ...deliveredSize(dimensions),
       });
     } finally {
-      if (providerAttempt) {
+      if (providerAttempts.length > 0) {
         recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
           tool: "generate_image",
           referenceMs,
@@ -1456,7 +1466,7 @@ export class ImageGenerationRepository {
           downloadMs,
           imageProcessingMs,
           storageMs,
-          attempts: [providerAttempt],
+          attempts: providerAttempts,
         });
       }
       await releaseHold?.(holdSettled);

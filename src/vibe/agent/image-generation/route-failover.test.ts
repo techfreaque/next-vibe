@@ -30,6 +30,7 @@ import * as envAvailability from "../env-availability";
 import { ApiProvider, isModelOptionImageBased } from "../models/models";
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
 import * as media from "../shared/media-generation";
+import { takeMediaToolTiming } from "../shared/media-tool-timing";
 import definition from "./definition";
 import { ImageQuality, ImageSize } from "./enum";
 import { scopedTranslation } from "./i18n";
@@ -109,6 +110,7 @@ async function harness(): Promise<{
 async function generate(
   modelId: models.ImageGenModelId,
   logger: ReturnType<typeof createEndpointLogger>,
+  callerToolCallId?: string,
 ): ReturnType<typeof ImageGenerationRepository.generateImage> {
   const { t } = scopedTranslation.scopedT("en-US");
   return await ImageGenerationRepository.generateImage(
@@ -120,7 +122,7 @@ async function generate(
     "en-US",
     logger,
     t,
-    rootlessToolExecutionContext(),
+    { ...rootlessToolExecutionContext(), callerToolCallId },
     Platform.NEXT_API,
   );
 }
@@ -152,7 +154,10 @@ describe("same-model image route failover", () => {
     const modelsLab = spyOn(
       modelsLabProvider,
       "generateImageWithModelsLab",
-    ).mockImplementation(unavailable);
+    ).mockImplementation(({ onProviderJobId }) => {
+      onProviderJobId?.("modelslab-failed-job");
+      return unavailable();
+    });
     const aimlapi = spyOn(aimlapiProvider, "generateWithAimlapi").mockResolvedValue(
       success({
         imageUrl: "https://cdn.example.test/pro.png",
@@ -161,7 +166,7 @@ describe("same-model image route failover", () => {
       }),
     );
 
-    const result = await generate(nanoBananaPro, logger);
+    const result = await generate(nanoBananaPro, logger, "image-route-failover");
     expect(result.success, JSON.stringify(result)).toBe(true);
     expect(modelsLab).toHaveBeenCalledTimes(1);
     expect(aimlapi).toHaveBeenCalledTimes(1);
@@ -193,12 +198,20 @@ describe("same-model image route failover", () => {
       "[ImageGen] Provider route failed - same model retried on the next route",
       expect.objectContaining({
         failedProvider: ApiProvider.MODELSLAB,
+        failedProviderJobId: "modelslab-failed-job",
         failoverProvider: ApiProvider.AIMLAPI,
         recovered: true,
         failoverOutcome: "served",
         failureKind: "outage",
       }),
     );
+    expect(takeMediaToolTiming("image-route-failover")).toMatchObject({
+      tool: "generate_image",
+      attempts: [
+        { provider: ApiProvider.MODELSLAB, requestId: "modelslab-failed-job" },
+        { provider: ApiProvider.AIMLAPI, requestId: "aiml-job-1" },
+      ],
+    });
   });
 
   it("logs recovered false and returns the failure when the next route is down too", async () => {
@@ -255,21 +268,32 @@ describe("same-model image route failover", () => {
     expect(aimlapi).not.toHaveBeenCalled();
   });
 
-  it("leaves a single-route model unchanged", async () => {
-    const { logger } = await harness();
+  it("retains the failed job receipt for a single-route model without billing", async () => {
+    const { deduct, logger } = await harness();
     const single = models.ImageGenModelId.NANO_BANANA_3;
     expect(models.getImageGenRoutes(single)).toHaveLength(1);
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
-    const aimlapi = spyOn(aimlapiProvider, "generateWithAimlapi").mockResolvedValue(
-      fail({
-        message: tImage("post.errors.externalServiceError", {
-        message: "The provider completed without returning any image output (HTTP 500)",
-      }),
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-      }),
+    const aimlapi = spyOn(aimlapiProvider, "generateWithAimlapi").mockImplementation(
+      async ({ onProviderJobId }) => {
+        onProviderJobId?.("aiml-first-job");
+        onProviderJobId?.("aiml-retried-job");
+        return fail({
+          message: tImage("post.errors.externalServiceError", {
+            message: "The provider completed without returning any image output (HTTP 500)",
+          }),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        });
+      },
     );
     const modelsLab = spyOn(modelsLabProvider, "generateImageWithModelsLab");
-    expect((await generate(single, logger)).success).toBe(false);
+    expect((await generate(single, logger, "image-single-route")).success).toBe(
+      false,
+    );
+    expect(takeMediaToolTiming("image-single-route")).toMatchObject({
+      tool: "generate_image",
+      attempts: [{ provider: ApiProvider.AIMLAPI, requestId: "aiml-retried-job" }],
+    });
+    expect(deduct).not.toHaveBeenCalled();
     expect(aimlapi).toHaveBeenCalledTimes(1);
     expect(modelsLab).not.toHaveBeenCalled();
     expect(
