@@ -32,6 +32,9 @@ describe("classifyPeerPresence", () => {
     expect(classifyPeerPresence([], PEER, NOW)).toMatchObject({
       state: "unknown",
       reason: "no-presence-record",
+      recordedSockets: 0,
+      matchingSockets: 0,
+      unidentifiedLiveSockets: 0,
     });
     expect(
       classifyPeerPresence(
@@ -39,7 +42,13 @@ describe("classifyPeerPresence", () => {
         PEER,
         NOW,
       ),
-    ).toMatchObject({ state: "unknown", reason: "no-presence-record" });
+    ).toMatchObject({
+      state: "unknown",
+      reason: "no-presence-record",
+      recordedSockets: 1,
+      matchingSockets: 0,
+      unidentifiedLiveSockets: 0,
+    });
   });
 
   it("is offline only on positive evidence: this peer's socket closed or went silent", () => {
@@ -89,7 +98,13 @@ describe("classifyPeerPresence", () => {
         PEER,
         NOW,
       ),
-    ).toMatchObject({ state: "unknown", reason: "unidentified-connector" });
+    ).toMatchObject({
+      state: "unknown",
+      reason: "unidentified-connector",
+      recordedSockets: 1,
+      matchingSockets: 0,
+      unidentifiedLiveSockets: 1,
+    });
     // A connection row that never learned the peer's user id likewise.
     expect(
       classifyPeerPresence(

@@ -67,6 +67,10 @@ export type PeerPresence = {
   liveSockets: number;
   /** Age of the newest frame on this peer's socket(s); null when none. */
   lastSeenAgeMs: number | null;
+  /** Evidence for an unknown peer when the presence lookup succeeded. */
+  recordedSockets?: number;
+  matchingSockets?: number;
+  unidentifiedLiveSockets?: number;
 };
 
 export interface PeerSocketRow {
@@ -108,14 +112,22 @@ export function classifyPeerPresence(
     };
   }
   // An unidentified (older) connector may be this peer: never offline then.
-  const unidentified =
-    remoteUserId === null || live.some((socket) => socket.peerUserId === null);
+  const unidentifiedLiveSockets = live.filter(
+    (socket) => socket.peerUserId === null,
+  ).length;
+  const unidentified = remoteUserId === null || unidentifiedLiveSockets > 0;
+  const unknownEvidence = {
+    recordedSockets: sockets.length,
+    matchingSockets: matching.length,
+    unidentifiedLiveSockets,
+  };
   if (unidentified && (live.length > 0 || matching.length === 0)) {
     return {
       state: "unknown",
       reason: live.length > 0 ? "unidentified-connector" : "no-presence-record",
       liveSockets: live.length,
       lastSeenAgeMs: null,
+      ...unknownEvidence,
     };
   }
   if (matching.length === 0) {
@@ -124,6 +136,7 @@ export function classifyPeerPresence(
       reason: "no-presence-record",
       liveSockets: live.length,
       lastSeenAgeMs: null,
+      ...unknownEvidence,
     };
   }
   // Positive evidence: this peer's socket(s) closed or went silent.
