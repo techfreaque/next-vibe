@@ -1424,14 +1424,15 @@ function resourceRecovered(
   ) {
     return true;
   }
-  if (
-    target instanceof HTMLImageElement &&
-    src !== null &&
-    (target.currentSrc || target.src) === src &&
-    target.complete &&
-    target.naturalWidth > 0
-  ) {
-    return true;
+  if (target instanceof HTMLImageElement) {
+    // A preload, fetch or a different image can transfer the same URL while
+    // this element is still broken. Its own decode is the recovery signal.
+    return (
+      src !== null &&
+      (target.currentSrc || target.src) === src &&
+      target.complete &&
+      target.naturalWidth > 0
+    );
   }
   if (!src || failedAt === null) {
     return false;
@@ -2638,16 +2639,12 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           return;
         }
         const scriptEvidence = scriptLifecycleMetadata();
-        const recoveredLater = completed
-          ? image && (retriedImage || retryableBadgeBody)
-            ? (image.currentSrc || image.src) === src &&
-              image.complete &&
-              image.naturalWidth > 0
-            : applicationBundle && script
-              ? scriptEvidence.browserTransportDetail?.scriptLoadLifecycle
-                  .elementLoad?.element === "failed-element"
-              : resourceRecovered(retryTarget, src, failedAt)
-          : false;
+        const recoveredLater =
+          completed &&
+          (applicationBundle && script
+            ? scriptEvidence.browserTransportDetail?.scriptLoadLifecycle
+                .elementLoad?.element === "failed-element"
+            : resourceRecovered(retryTarget, src, failedAt));
         const webpackPagehide =
           !completed &&
           applicationBundle &&
