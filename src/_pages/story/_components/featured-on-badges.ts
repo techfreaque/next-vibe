@@ -91,6 +91,14 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     rel: "noopener noreferrer",
   },
   {
+    // Launched 2026-12-16; a followed link back earns the dofollow listing link.
+    kind: "text",
+    slug: "everyai",
+    name: "EveryAI",
+    href: "https://every-ai.com/tool/unbottled-ai-ye81b2go/",
+    rel: "noopener",
+  },
+  {
     kind: "text",
     slug: "alleki",
     name: "alleKI",
