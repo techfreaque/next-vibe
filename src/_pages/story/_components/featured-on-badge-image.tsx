@@ -43,6 +43,28 @@ export function FeaturedOnBadgeImage({
   // element with the copy before the effect records the fallback.
   const pendingFailures = useRef<{ event: Event; url: string | null }[]>([]);
 
+  const lightFallback = fallbackImg?.light;
+  useEffect(() => {
+    // The light embed can fail before React attaches the image error handler.
+    const image = getElementById(wrapperId)?.querySelector("img");
+    if (
+      lightFallback &&
+      lightFallback !== img &&
+      image?.getAttribute("src") === img &&
+      image.currentSrc &&
+      image.complete &&
+      image.naturalWidth === 0
+    ) {
+      void image.decode().catch(() => {
+        if (image.isConnected && image.getAttribute("src") === img) {
+          setFallenBack((current) =>
+            current.light ? current : { ...current, light: true },
+          );
+        }
+      });
+    }
+  }, [img, lightFallback, wrapperId]);
+
   useEffect(() => {
     // Runs after the swap rendered, so the wrapper shows the copy.
     if (
@@ -107,7 +129,9 @@ export function FeaturedOnBadgeImage({
         unoptimized
         loading={fallenBack.light ? "eager" : undefined}
         onErrorEvent={
-          fallbackImg && lightSrc === img ? onFailure("light") : undefined
+          fallbackImg && lightSrc === img && lightSrc !== fallbackFor("light")
+            ? onFailure("light")
+            : undefined
         }
         className={`${className} ${imgDark ? "block dark:hidden" : "block"}`}
       />
@@ -120,7 +144,11 @@ export function FeaturedOnBadgeImage({
           unoptimized
           loading={fallenBack.dark ? "eager" : undefined}
           onErrorEvent={
-            fallbackImg && darkSrc === imgDark ? onFailure("dark") : undefined
+            fallbackImg &&
+            darkSrc === imgDark &&
+            darkSrc !== fallbackFor("dark")
+              ? onFailure("dark")
+              : undefined
           }
           className={`${className} hidden dark:block`}
         />

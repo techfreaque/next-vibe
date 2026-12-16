@@ -738,10 +738,8 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     width: 200,
     height: 50,
   },
-  // Free Another Directory listing (sent via their API 2026-12-11, status
-  // awaiting_badge): goes live once this link is in the server HTML and
-  // followed. After deploy, POST {"badge_url"} to the verify_badge action
-  // (status URL in scratchpad/outreach/directory-listings.md).
+  // Keep the official light embed in the server HTML for badge verification.
+  // Dark mode uses the identical local SVG through theme resolution.
   {
     kind: "image",
     slug: "anotherdirectory",
@@ -749,7 +747,7 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     href: "https://another.directory/tools/unbottled-ai",
     rel: "noopener",
     img: "https://another.directory/badges/listed-light.svg",
-    imgDark: "https://another.directory/badges/listed-dark.svg",
+    imgDark: "/images/badges/anotherdirectory-dark.svg",
     fallbackImg: {
       light: "/images/badges/anotherdirectory-light.svg",
       dark: "/images/badges/anotherdirectory-dark.svg",
