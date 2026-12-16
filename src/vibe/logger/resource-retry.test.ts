@@ -8,9 +8,24 @@ import {
   recordExternalImageFallback,
 } from "./client-context";
 import {
+  isImageRetryAwaitingLoad,
   isRetryableUnansweredSameOriginMedia,
   reloadFailedResource,
 } from "./global-error-listeners";
+
+describe("image retry completion", () => {
+  it("waits while the same image is still loading", () => {
+    const url = "https://example.com/image.png";
+    const image = { isConnected: true, complete: false, currentSrc: "", src: url };
+    expect(isImageRetryAwaitingLoad(image, url)).toBe(true);
+    expect(isImageRetryAwaitingLoad({ ...image, currentSrc: url }, url)).toBe(true);
+    expect(isImageRetryAwaitingLoad({ ...image, complete: true }, url)).toBe(false);
+    expect(isImageRetryAwaitingLoad({ ...image, isConnected: false }, url)).toBe(false);
+    expect(
+      isImageRetryAwaitingLoad({ ...image, currentSrc: "https://example.com/other.png" }, url),
+    ).toBe(false);
+  });
+});
 
 describe("isRetryableUnansweredSameOriginMedia", () => {
   const base = {

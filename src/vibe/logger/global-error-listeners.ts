@@ -1392,6 +1392,20 @@ function ancestorChain(element: HTMLElement): string {
 /** Delay before re-checking a failed load the browser may have cancelled. */
 const RESOURCE_RECHECK_MS = 2000;
 
+export function isImageRetryAwaitingLoad(
+  image: Pick<
+    HTMLImageElement,
+    "isConnected" | "complete" | "currentSrc" | "src"
+  >,
+  failedSrc: string | null,
+): boolean {
+  return (
+    image.isConnected &&
+    !image.complete &&
+    (image.currentSrc || image.src) === failedSrc
+  );
+}
+
 /**
  * Whether a failed load succeeded later: an image that decoded, or a later
  * successful Resource Timing entry for the same URL.
@@ -2445,6 +2459,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       let chunkRetrySettledAt: number | null = null;
       let timer: ReturnType<typeof setTimeout> | null = null;
       let removeVisibilityRecheck: (() => void) | null = null;
+      let removeImageRetryListeners: (() => void) | null = null;
       const reportRecheck = (
         completed: boolean,
         pagehidePersisted?: boolean,
@@ -2485,11 +2500,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
                 return;
               }
               retryAfterFailure = "sent";
-              reloadFailedResource(retryTarget);
-              timer = setTimeout(
-                () => reportRecheck(true),
-                RESOURCE_RECHECK_MS,
-              );
+              retryResource(retryTarget);
             },
           );
           return;
@@ -2497,6 +2508,9 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         reported = true;
         cancelRetryWait?.();
         cancelRetryWait = null;
+        const retriedImage = removeImageRetryListeners !== null;
+        removeImageRetryListeners?.();
+        removeImageRetryListeners = null;
         // From here on a failure of this element is a new one.
         retriedResources.delete(target);
         retriedResources.delete(retryTarget);
@@ -2596,8 +2610,10 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             : null;
         const scriptEvidence = scriptLifecycleMetadata();
         const recoveredLater = completed
-          ? retryableBadgeBody
-            ? image?.src === src && image.complete && image.naturalWidth > 0
+          ? image && (retriedImage || retryableBadgeBody)
+            ? (image.currentSrc || image.src) === src &&
+              image.complete &&
+              image.naturalWidth > 0
             : applicationBundle && script
               ? scriptEvidence.browserTransportDetail?.scriptLoadLifecycle
                   .elementLoad?.element === "failed-element"
@@ -2635,19 +2651,22 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
               responseMediaType: details.responseMediaType,
               resourceFailureKind: details.resourceFailureKind,
             }));
-        const log = shouldLogResourceFailureAsInfo({
+        const logAsInfo = shouldLogResourceFailureAsInfo({
           observedRecovery,
           retryableBadgeBody,
           completed,
           hiddenAbortedEdgeImage,
-        })
+        });
+        const log = logAsInfo
           ? logger.info.bind(logger)
           : logger.warn.bind(logger);
         const outsideGateway = isGatewayOutsideOurEdges(details);
         log(
-          outsideGateway
-            ? `Resource failed to load: <${tag}> gateway outside our edges (no edge request id)`
-            : `Resource failed to load: <${tag}>`,
+          logAsInfo && retriedImage && recoveredLater
+            ? OperationalOutcome.IMAGE_RETRY_RECOVERED
+            : outsideGateway
+              ? `Resource failed to load: <${tag}> gateway outside our edges (no edge request id)`
+              : `Resource failed to load: <${tag}>`,
           {
             ...details,
             ...(outsideGateway ? { gatewayOutsideOurEdges: true } : {}),
@@ -2704,7 +2723,10 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             ...(completed
               ? {
                   recoveredLater,
-                  recheckAfterMs: RESOURCE_RECHECK_MS,
+                  recheckAfterMs:
+                    retriedImage && failedAt !== null
+                      ? Math.round(performance.now() - failedAt)
+                      : RESOURCE_RECHECK_MS,
                 }
               : { recheckInterruptedBy: "pagehide", pagehidePersisted }),
             ...(webpackPagehide && {
@@ -2722,6 +2744,43 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             ...(chunkRetrySettledAt !== null ? { chunkRetry: "failed" } : {}),
           },
         );
+      };
+      const retryResource = (element: HTMLElement): void => {
+        if (image && element === image) {
+          const settleImage = (imageEvent: Event): void => {
+            if (!imageEvent.isTrusted) {
+              return;
+            }
+            if (timer !== null) {
+              clearTimeout(timer);
+              timer = null;
+            }
+            if (imageEvent.type === "load") {
+              reportRecheck(true);
+            } else {
+              // Give the component its existing recheck window to render a fallback.
+              timer = setTimeout(
+                () => reportRecheck(true),
+                RESOURCE_RECHECK_MS,
+              );
+            }
+          };
+          image.addEventListener("load", settleImage);
+          image.addEventListener("error", settleImage);
+          removeImageRetryListeners = (): void => {
+            image.removeEventListener("load", settleImage);
+            image.removeEventListener("error", settleImage);
+          };
+        }
+        reloadFailedResource(element);
+        timer = setTimeout(() => {
+          timer = null;
+          // A slow image can still be downloading. Its load/error event will
+          // settle the retry, while pagehide still records an interruption.
+          if (!image || !isImageRetryAwaitingLoad(image, src)) {
+            reportRecheck(true);
+          }
+        }, RESOURCE_RECHECK_MS);
       };
       // chunk-load-retry downloads a chunk that got no answer once more. If
       // that load succeeds, every importer received the module and the page
@@ -2783,12 +2842,13 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
                 !resourceRecovered(target, src, failedAt)
               ) {
                 visibleRetryStartedAt = performance.now();
-                reloadFailedResource(image);
+                retryResource(image);
+              } else {
+                timer = setTimeout(
+                  () => reportRecheck(true),
+                  RESOURCE_RECHECK_MS,
+                );
               }
-              timer = setTimeout(
-                () => reportRecheck(true),
-                RESOURCE_RECHECK_MS,
-              );
             }
           },
         );

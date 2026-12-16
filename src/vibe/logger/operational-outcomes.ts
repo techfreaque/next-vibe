@@ -41,6 +41,7 @@ export const OperationalOutcome = {
   // page that translator rewrote; any leftover there is the translator's text.
   DOM_TRANSLATOR_DETACHED: "[dom-guard] Translator already removed the node",
   MARKDOWN_IMAGE_FALLBACK: "[Markdown] External image fallback rendered",
+  IMAGE_RETRY_RECOVERED: "[browser] Image decoded after retry",
   EXTERNAL_IMAGE_PREVIEW_FALLBACK:
     "[Studio] External reference image preview fallback rendered",
   CRAWLER_IMAGE_SKIPPED: "[browser] Automated crawler skipped image fetch",
@@ -460,6 +461,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.DOM_ADJUSTED,
   OperationalOutcome.DOM_TRANSLATOR_DETACHED,
   OperationalOutcome.MARKDOWN_IMAGE_FALLBACK,
+  OperationalOutcome.IMAGE_RETRY_RECOVERED,
   OperationalOutcome.EXTERNAL_IMAGE_PREVIEW_FALLBACK,
   OperationalOutcome.CRAWLER_IMAGE_SKIPPED,
   OperationalOutcome.FOREIGN_SCRIPT_LOAD_FAILED,
