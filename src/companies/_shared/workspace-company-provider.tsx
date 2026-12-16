@@ -9,7 +9,6 @@ import {
   type WorkspaceCompany,
   workspaceCompanyCookieName,
 } from "./workspace-company";
-
 import { WorkspaceCompanyContext } from "./workspace-company-context";
 
 export function WorkspaceCompanyProvider({
