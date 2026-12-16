@@ -12,146 +12,135 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     badge: "Kostenlos und Open Source",
-    title: "Dein KI-Abo.",
-    titleHighlight: "Dein eigener Chat.",
+    title: "Dein KI-Abo zahlst du sowieso.",
+    titleHighlight: "Nutz es im eigenen Chat.",
     subtitle:
-      "Betreibe deinen KI-Chat selbst und nutze unzensierte Modelle über dein {{appName}}-Konto. Mit Codex (ChatGPT), Claude Code (Claude) oder Gemini (Google) über dein bestehendes Konto laufen Chats, Subagenten und geplante Aufgaben ohne zusätzliche Tokenkosten für Abo-Aufrufe.",
+      "{{appName}} ist kostenlos, Open Source und läuft auf deinem Laptop oder Server. Chats, Agenten und geplante Aufgaben nutzen dein ChatGPT-, Claude- oder Google-Konto, für 0 $ pro Token. Unzensierte Modelle bekommst du mit einem {{appName}}-Konto.",
     ctaStart: "Installer herunterladen",
     ctaGithub: "Auf GitHub ansehen",
+    ctaMeta: "Windows, macOS und Linux. Version {{version}}.",
+    facts: {
+      free: "Installation kostenlos",
+      uncensored: "Unzensiert ab {{subPrice}} im Monat",
+      license: "MIT + GPL-3.0 (Framework-Kern)",
+      data: "Chats bleiben in deiner eigenen Datenbank",
+    },
+    receipt: {
+      caption:
+        "Die graue Zeile ist dein Beleg: 0 $ echte Kosten mit ChatGPT-Abo. Nur der Betreiber sieht sie.",
+      question:
+        "Mein Postgres-Container startet jede Nacht um 3:00 neu, im Log steht out of memory. Die Kiste hat 4 GB. Wo fange ich an?",
+      answer:
+        "3:00 spricht für einen geplanten Job, nicht für normalen Traffic. Prüf in dieser Reihenfolge:\n\n1. **Was um 3:00 läuft.** `crontab -l` und `systemctl list-timers`. Backups und `VACUUM`-Jobs sind die üblichen Verdächtigen.\n2. **Die Speichereinstellungen von Postgres.** Bei 4 GB `shared_buffers` bei etwa 1 GB halten und `maintenance_work_mem` auf höchstens 256 MB setzen.\n3. **Das Container-Limit.** Ohne `mem_limit` sucht sich der Kernel selbst ein Opfer. Setz eins, dann bricht der Job ab und nicht die Datenbank.\n\nSchick mir die crontab, dann finde ich den Job.",
+    },
   },
-  subscriptions: {
-    heroCta: "Modelle je Konto ansehen",
-    title: "Welches Konto hast du schon?",
+  power: {
+    ctaNote: "Erst installieren, dann die KI im Einrichtungsassistenten wählen",
+    eyebrow: "KI wählen",
+    title: "Nimm dein Abo mit. Ergänze, was ihm fehlt.",
     intro:
-      "Die App und das Kommandozeilenprogramm laufen auf deinem Rechner. Das Modell und das Kontingent kommen von dem Anbieter, bei dem du dich anmeldest.",
-    table: {
-      account: "Konto",
-      models: "Modell und CLI",
-      work: "Einsatz",
-      activities: "Chat, Subagenten, Programmieren, geplante Aufgaben",
+      "Jede Option funktioniert für sich. Kombinier sie auf einer Instanz und wähl das Modell pro Chat.",
+    plans: {
+      label: "Dein KI-Abo",
+      title: "ChatGPT, Claude oder Google",
+      body: "Die App startet die CLI des Anbieters auf deinem Rechner. Du meldest dich einmal an, die Modelle liefert die CLI.",
+      cli: "über {{cli}}",
+      modelCount: "{{count}} Modelle",
+      signIn: "Am Rechner anmelden",
       rows: {
-        chatgpt: {
-          account: "ChatGPT-Abo",
-          model: "GPT-6.2 Sol",
-          cli: "Codex CLI",
-        },
-        claude: {
-          account: "Claude-Abo",
-          model: "Claude Haiku 5.5",
-          cli: "Claude Code",
-        },
+        chatgpt: { account: "ChatGPT-Abo", cli: "Codex CLI" },
+        claude: { account: "Claude-Abo", cli: "Claude Code" },
         google: {
           account: "Google-Konto",
-          model: "Gemini 4 Neon",
           cli: "Antigravity",
+          note: "Über Antigravity laufen auch Claude-Modelle auf deinem Google-Kontingent.",
         },
       },
-    },
-    setup: {
-      title: "In drei Schritten chatten",
-      steps: {
-        login: {
-          title: "Am Rechner anmelden",
-          body: "Installiere die CLI und melde dich unter dem Systemkonto an, das die App ausführt. Für ChatGPT nutzt du `codex login`, für Claude die Anmeldung in Claude Code und für Google `agy acp --login`.",
-        },
-        wizard: {
-          title: "Einrichtung abschließen",
-          body: "Der Assistent prüft, ob Claude Code installiert ist. Ob du in einer CLI angemeldet bist, prüft er nicht. Für reine CLI-Nutzung kannst du die Abfrage nach Konto und API-Schlüsseln überspringen.",
-        },
-        pick: {
-          title: "Modell im Chat wählen",
-          body: "Öffne als Admin einen privaten Chat und wähle ein Modell von Codex, Claude Code oder Gemini in Antigravity.",
-        },
-      },
-      cta: "Installer laden und loslegen",
-    },
-    usage: {
-      title: "Verbrauch unter jeder Antwort",
-      body: "Unter der Antwort siehst du als Betreiber die Quelle, die Kosten des Aufrufs (0 $ beim Abo) und die gemessene Änderung beim Wochenkontingent, sofern sie sich ermitteln lässt.",
-      alt: "Unter der Chatantwort steht der Verbrauch über das Codex-Abo. Der Aufruf kostet 0 Dollar.",
-      caption:
-        "Screenshot aus Atlas. Zu sehen ist ein aufgezeichneter Codex-Aufruf, der im Chat wiedergegeben wurde.",
-      pacing:
-        "Lege für jedes Abo ein Verbrauchstempo und eine Reserve für dich fest. Was du heute übrig lässt, kannst du bis zum nächsten Reset nutzen.",
-    },
-    limits:
-      "Für diese Chatmodelle brauchst du ein Admin-Konto. Die Bedingungen und Kontingente des Anbieters gelten. Claude Code, Codex und Gemini in Antigravity haben wir live getestet. OpenCode und Claude in Antigravity haben wir mit Aufzeichnungen geprüft.",
-  },
-  subscriptionGuide: {
-    meta: {
-      title: "ChatGPT, Claude oder Gemini im eigenen Chat nutzen",
-      description:
-        "Nutze dein ChatGPT-, Claude- oder Google-Konto im eigenen KI-Chat. Hier stehen die CLI-Anmeldung, die Regeln fürs Kontingent und der Modellzugriff.",
-    },
-    title: "Dein KI-Abo im eigenen Chat",
-    intro:
-      "Du hast schon ein ChatGPT-, Claude- oder Google-Konto? Melde dich über die passende CLI an und wähle das Modell in deiner eigenen Instanz.",
-    link: "Anleitung fürs KI-Abo lesen",
-    cta: "Konten vergleichen und einrichten",
-    faqTitle: "So nutzt du dein Abo",
-    framework: "Agentenschleife ansehen",
-    faq: {
-      chatgpt: {
-        q: "Kann ich mein ChatGPT-Abo im eigenen Chat nutzen?",
-        a: "Ja. Installiere Codex CLI auf dem Rechner, auf dem die App läuft. Melde dich über `codex login` bei ChatGPT an und wähle als Admin ein Codex-Modell in einem privaten Chat.",
-      },
-      claude: {
-        q: "Wie nutze ich mein Claude-Abo?",
-        a: "Installiere Claude Code auf dem Rechner und melde dich dort an. Der Assistent prüft, ob Claude Code installiert ist. Danach wählst du in der Modellauswahl ein Claude-Code-Modell.",
-      },
-      gemini: {
-        q: "Wie nutze ich Gemini mit meinem Google-Konto?",
-        a: "Installiere die Antigravity-CLI auf dem Rechner und starte `agy acp --login`. Melde dich bei Google an und wähle anschließend Gemini in Antigravity aus.",
-      },
-      charges: {
-        q: "Zahle ich noch einmal für die Token?",
-        a: "Der Aufruf läuft über das Kontingent deines Anbieters. Vom lokalen Guthaben des Betreibers wird nichts abgezogen. Unter der Antwort stehen die Kosten von 0 Dollar und, sofern messbar, der Verbrauch beim Wochenkontingent.",
-      },
-      access: {
-        q: "Können andere Nutzer diese Modelle verwenden?",
-        a: "Modellauswahl und Chat-Aufruf setzen für diese Modelle ein Admin-Konto voraus. Die Verbrauchsregeln speichern Freigaben pro Nutzer. Auch mit einer Freigabe ist für diese Modelle ein Admin-Konto nötig.",
-      },
-      models: {
-        q: "Gibt es im selben Chat auch unzensierte Modelle?",
-        a: "Ja. Verbinde dein {{appName}}-Konto und wähle ein unzensiertes Modell aus dem Katalog. Für Codex, Claude und Gemini gelten jeweils das Modellverhalten und die Bedingungen ihres Anbieters.",
-      },
-    },
-  },
-  diagram: {
-    link: "Eine Anmeldung",
-    instance: {
-      label: "Läuft auf deinem Rechner",
-      title: "Deine Instanz",
-      points: {
-        chats: "Chats, Buchhaltung und Kunden in deinem eigenen Postgres",
-        files: "Uploads und generierte Medien auf deiner Platte",
-        tools: "Thea, Cronjobs und jedes KI-Tool",
-        admin: "Dein Admin, deine Regeln.",
-      },
+      cost: "0 $ pro Token bei diesen Aufrufen. Es zählt das Kontingent deines Abos.",
+      admin: "Nur mit Admin-Login. Es gelten die Bedingungen des Anbieters.",
     },
     account: {
-      label: "Läuft auf {{appName}}",
-      title: "Dein Konto",
+      badge: "Unzensiert",
+      title: "Ein {{appName}}-Konto",
+      body: "Einmal im Einrichtungsassistenten anmelden. Deine Instanz bekommt den ganzen Katalog, unzensierte Modelle inklusive. Modellaufrufe gehen von deinem Guthaben ab.",
       points: {
-        models: "{{modelCount}} Modelle, abgerechnet über dein Guthaben",
-        keys: "Kein einziger Anbieterschlüssel",
+        models: "{{modelCount}} Modelle: Mainstream, offen und unzensiert",
+        local:
+          "Threads bleiben in deiner Datenbank. Thread-Sync ist standardmäßig aus.",
+        sync: "Erinnerungen, Dokumente, Skills und Favoriten werden synchronisiert. Je ein Schalter.",
+        paid: "Freigeschaltet mit jedem Abo oder Guthabenpaket. Bis zu {{maxConnections}} Instanzen pro Konto.",
+      },
+      cta: "Unzensierte Modelle ab {{subPrice}}",
+    },
+    keys: {
+      title: "Eigene API-Schlüssel",
+      body: "Kein Konto bei uns. Schlüssel im Assistenten einfügen und direkt beim Anbieter zahlen.",
+      providers: {
+        openrouter: "OpenRouter",
+        venice: "Venice AI",
+        nanogpt: "NanoGPT",
+      },
+      cta: "OpenRouter-Schlüssel holen",
+    },
+  },
+  control: {
+    ctaNote: "Kostenlos installieren. Keine Kreditkarte nötig.",
+    eyebrow: "Alles im Griff",
+    title: "Grenzen einmal setzen. Die Kosten jeder Antwort sehen.",
+    intro:
+      "Arbeiten Agenten nachts, ist das Wochenkontingent schnell weg. So behältst du es im Griff.",
+    cards: {
+      receipt: {
+        title: "Jede Antwort zeigt ihre Kosten",
+        body: "Quelle, echte Kosten, Listenwert und der Anteil am Wochenkontingent, sofern die CLI ihn meldet.",
+      },
+      pace: {
+        title: "Nachtjobs fressen nicht das Kontingent von morgen",
+        body: "Leg pro Abo ein Verbrauchstempo fest. Was du nicht nutzt, bleibt im selben Zeitfenster verfügbar.",
+      },
+      reserve: {
+        title: "Für deine eigenen Chats bleibt immer Platz",
+        body: "Hintergrundjobs stoppen an deiner Reserve. Deine eigenen Chats dürfen sie weiter nutzen.",
+      },
+      override: {
+        title: "Heute mehr? Grenze aufheben.",
+        body: "Pausier eine Quelle, heb das Tempo bis Mitternacht auf oder brauch den Rest vor dem Reset auf.",
+      },
+    },
+    data: {
+      title: "Was deinen Rechner verlässt",
+      local: {
+        label: "Bleibt auf deinem Rechner",
+        points: {
+          chats: "Chats, Erinnerungen und Uploads",
+          books: "Buchhaltung, Kunden und Rechnungen",
+          logs: "Logs, Jobs und Einstellungen",
+        },
+      },
+      remote: {
+        label: "Geht raus",
+        points: {
+          calls: "Der Prompt jedes Modellaufrufs, an den Anbieter deiner Wahl",
+          sync: "Synchronisierte Daten, wenn du ein {{appName}}-Konto verbindest",
+        },
       },
     },
   },
   suite: {
     eyebrow: "Was du installierst",
-    title: "Weit mehr als eine Chat-App.",
+    title: "Chat, Agent und ERP in einer Installation.",
     intro:
-      "Eine Codebasis. Eine Datenbank. Ein Admin. Jedes Modul steckt in derselben Installation.",
+      "Eine Codebasis, eine Datenbank, ein Admin. Jedes Modul unten steckt schon im Download.",
     link: "Die ganze Unternehmenssoftware ansehen",
+    framework: "So funktioniert next-vibe",
     cards: {
       ai: {
         title: "KI-Chat",
         body: "{{modelCount}} Modelle, Gedächtnis, Websuche und Inkognito-Chats. Dazu Bild, Video, Musik und Sprache.",
       },
       agents: {
-        title: "Ein Agent, der arbeitet",
-        body: "Thea, der eingebaute Agent, erledigt Aufgaben nach Zeitplan und nutzt SSH, einen Browser und dein E-Mail-Postfach als Werkzeuge.",
+        title: "Thea, der eingebaute Agent",
+        body: "Erledigt Aufgaben nach Zeitplan und nutzt SSH, einen Browser und dein E-Mail-Postfach als Werkzeuge.",
       },
       books: {
         title: "Buchhaltung und ERP",
@@ -171,11 +160,14 @@ export const translations: typeof enTranslations = {
       },
     },
   },
+  downloadMobile:
+    "Der Installer ist eine Desktop-App. Öffne diese Seite am Computer, um zu installieren.",
   start: {
     eyebrow: "Für Entwickler",
-    title: "Lieber im Terminal?",
+    title: "Drei Befehle, dann der Browser.",
     intro:
-      "Klonen, installieren, starten. Drei Befehle, dann übernimmt der Browser. Keine Konfigurationsdatei anfassen.",
+      "Klonen, installieren, starten. Der Einrichtungsassistent öffnet sich von selbst, keine Konfigurationsdatei anfassen. Auf einem Server ersetzt ein Produktions-Build den letzten Befehl.",
+    local: "Auf deinem Laptop",
     terminal: {
       eyebrow: "Im Terminal",
       title: "Instanz starten",
@@ -186,11 +178,6 @@ export const translations: typeof enTranslations = {
         clone: "Code holen",
         install: "Im Terminal den Ordner next-vibe öffnen und installieren",
         dev: "Starten. Datenbank und Startdaten richten sich selbst ein.",
-      },
-      facts: {
-        docker: "Kein Docker",
-        postgres: "Keine Postgres-Installation",
-        config: "Kein .env-Gefrickel",
       },
     },
     prereqs: {
@@ -213,8 +200,8 @@ export const translations: typeof enTranslations = {
           body: "Deine E-Mail, dein Passwort. Ersetzt den eingebauten Standard. Sicherheitsschlüssel sind schon erzeugt.",
         },
         ai: {
-          title: "Vorhandenes KI-Konto nutzen",
-          body: "Für ein CLI-Abo meldest du dich am Rechner an und überspringst hier das Konto. Für den Modellkatalog meldest du dich mit deinem {{appName}}-Konto an.",
+          title: "KI verbinden",
+          body: "Du nutzt ein CLI-Abo? Melde dich am Rechner an und überspring diesen Schritt. Für unzensierte Modelle meldest du dich hier mit deinem {{appName}}-Konto an.",
         },
         extras: {
           title: "Extras, wenn du sie brauchst",
@@ -224,72 +211,8 @@ export const translations: typeof enTranslations = {
       done: "Einrichtung abschließen. Chat starten.",
     },
   },
-  ai: {
-    eyebrow: "KI verbinden",
-    title: "Weitere KI-Anbieter verbinden",
-    intro:
-      "Verbinde dein {{appName}}-Konto für den Modellkatalog samt unzensierten Modellen oder nutze einen eigenen API-Schlüssel.",
-    account: {
-      badge: "Empfohlen",
-      title: "Dein {{appName}}-Konto",
-      body: "Einmal im Einrichtungsassistenten anmelden. Jeder Chat läuft auf deiner Instanz, jeder Modellaufruf auf {{appName}} und wird über dein Guthaben abgerechnet.",
-      points: {
-        models: {
-          title: "{{modelCount}} Modelle",
-          body: "Mainstream, offen und unzensiert. Dieselbe Auswahl wie auf {{appName}}.",
-        },
-        local: {
-          title: "Der Verlauf bleibt lokal",
-          body: "Threads liegen in deiner Datenbank. Nur die Modellaufrufe laufen über {{appName}}. Sync ist aus, bis du ihn einschaltest.",
-        },
-        sync: {
-          title: "Dein Setup zieht mit",
-          body: "Erinnerungen, Dokumente, Skills und Favoriten synchronisieren standardmäßig. Je ein Schalter.",
-        },
-        paid: {
-          title: "Jeder Kauf schaltet frei",
-          body: "Ein Abo oder ein beliebiges Guthabenpaket. Bis zu drei Instanzen pro Konto.",
-        },
-      },
-      cta: "{{appName}}-Konto erstellen",
-      pricing: "Tarife ansehen",
-    },
-    keys: {
-      title: "Eigene Anbieterschlüssel",
-      body: "Kein {{appName}}-Konto. Schlüssel im selben Schritt einfügen und direkt beim Anbieter zahlen.",
-      providers: {
-        openrouter: "OpenRouter",
-        venice: "Venice AI",
-        nanogpt: "NanoGPT",
-      },
-      cta: "OpenRouter-Schlüssel holen",
-    },
-  },
-  own: {
-    eyebrow: "Dein Server, deine Regeln",
-    title: "Dein Stack. Dein Filter.",
-    subtitle:
-      "Dein Postgres, deine Dateien, deine Logs. Du wählst die Modelle und wie viel Filter zwischen dir und ihnen sitzt.",
-    cards: {
-      api: {
-        title: "Deine API gleich mit",
-        body: "Jedes Modul ist ein CLI-Befehl und ein MCP-Tool auf deiner Instanz. Skripte es oder lass deinen Agenten ran.",
-      },
-      filter: {
-        title: "Dein Filterniveau",
-        body: "Mainstream, offen oder unzensiert. Du entscheidest pro Skill und pro Thread. Keine Richtlinienabteilung dazwischen.",
-      },
-      code: {
-        title: "Offener Code, kein Lock-in",
-        body: "Dieselbe Codebasis wie {{appName}}, öffentlich auf GitHub. Lesen, ändern, forken.",
-      },
-    },
-  },
   server: {
-    eyebrow: "Live gehen",
-    title: "Ab auf den Server.",
-    intro:
-      "Gleiches Klonen und Installieren. Dann ein Produktions-Build statt Dev-Server.",
+    title: "Ab auf den Server",
     terminalTitle: "Auf deinem Server",
     rows: {
       start: "Erster Start: Produktions-Build",
@@ -303,14 +226,81 @@ export const translations: typeof enTranslations = {
       db: "Standardmäßig eingebettetes Postgres (PGlite). Für den Produktivbetrieb setzt du DATABASE_URL auf dein eigenes Postgres.",
     },
   },
-  developers: {
-    title: "Willst du darauf aufbauen?",
-    body: "Jedes Modul ist normales TypeScript im Repo. Forke es, erweitere es oder schreib dein eigenes.",
-    cta: "So funktioniert next-vibe",
+  faq: {
+    eyebrow: "Fragen",
+    title: "Vor der Installation",
+    items: {
+      free: {
+        q: "Ist das wirklich kostenlos?",
+        a: "Ja. Der Code liegt öffentlich auf GitHub: MIT, mit GPL-3.0 für den Framework-Kern. Du zahlst nur für die KI, die du nutzt: dein eigenes Abo, eigene API-Schlüssel oder {{appName}}-Guthaben.",
+      },
+      tokens: {
+        q: "Zahle ich mit meinem ChatGPT- oder Claude-Abo noch einmal für Token?",
+        a: "Nein. Ein Abo-Aufruf läuft über das Kontingent deines Abos und kostet 0 $. Der Beleg unter der Antwort zeigt den Anteil am Wochenkontingent, sofern die CLI ihn meldet.",
+      },
+      team: {
+        q: "Können andere Nutzer meiner Instanz mein Abo verwenden?",
+        a: "Im Chat nicht. Die Abo-Modelle setzen einen Admin-Login voraus. Andere Nutzer chatten mit {{appName}}-Modellen oder deinen API-Schlüsseln und zahlen mit Guthaben auf deiner Instanz.",
+      },
+      uncensored: {
+        q: "Wie komme ich an unzensierte Modelle?",
+        a: "Verbinde im Einrichtungsassistenten ein {{appName}}-Konto. Jedes Abo oder Guthabenpaket schaltet auf deiner Instanz den ganzen Katalog mit {{modelCount}} Modellen frei.",
+      },
+      requirements: {
+        q: "Was braucht mein Rechner?",
+        a: "Windows 10 oder 11, macOS oder Linux mit rund 5 GB freiem Speicher. Der Installer holt git, Bun und die App. Postgres ist eingebaut.",
+      },
+    },
+  },
+  final: {
+    title: "Ein Download, und der KI-Chat gehört dir.",
+    subtitle:
+      "Herunterladen, in der CLI anmelden, erste Frage stellen. Deine Chats bleiben in deiner eigenen Datenbank.",
   },
   help: {
     title: "Festgefahren? Oder fürs ganze Team?",
     description:
       "Hilfe beim Setup, Team-Installationen, eigene Integrationen. Jede Nachricht liest ein Mensch.",
+    cta: "Schreib uns",
+  },
+  subscriptionGuide: {
+    meta: {
+      title: "ChatGPT, Claude oder Gemini im eigenen Chat nutzen",
+      description:
+        "Nutze dein ChatGPT-, Claude- oder Google-Konto im eigenen KI-Chat. Hier stehen die CLI-Anmeldung, die Regeln fürs Kontingent und der Modellzugriff.",
+    },
+    title: "Dein KI-Abo im eigenen Chat",
+    intro:
+      "Du hast schon ein ChatGPT-, Claude- oder Google-Konto? Melde dich über die passende CLI an und wähle das Modell in deiner eigenen Instanz.",
+    link: "Anleitung fürs KI-Abo lesen",
+    cta: "Konten vergleichen und einrichten",
+    faqTitle: "So nutzt du dein Abo",
+    framework: "Agentenschleife ansehen",
+    faq: {
+      chatgpt: {
+        q: "Kann ich mein ChatGPT-Abo im eigenen Chat nutzen?",
+        a: "Ja. Installiere Codex CLI auf dem Rechner, auf dem die App läuft. Melde dich über `codex login` bei ChatGPT an und wähle als Admin in einem privaten Chat {{models}}.",
+      },
+      claude: {
+        q: "Wie nutze ich mein Claude-Abo?",
+        a: "Installiere Claude Code auf dem Rechner und melde dich dort an. Der Assistent prüft, ob Claude Code installiert ist. Danach wählst du in der Modellauswahl {{models}}.",
+      },
+      google: {
+        q: "Wie nutze ich mein Google-Konto mit Antigravity?",
+        a: "Installiere die Antigravity-CLI auf dem Rechner und starte `agy acp --login`. Melde dich bei Google an und wähle in der Modellauswahl {{models}}.",
+      },
+      charges: {
+        q: "Zahle ich noch einmal für die Token?",
+        a: "Der Aufruf läuft über das Kontingent deines Anbieters. Vom lokalen Guthaben des Betreibers wird nichts abgezogen. Unter der Antwort stehen die Kosten von 0 Dollar und, sofern messbar, der Verbrauch beim Wochenkontingent.",
+      },
+      access: {
+        q: "Können andere Nutzer diese Modelle verwenden?",
+        a: "Modellauswahl und Chat-Aufruf setzen für diese Modelle ein Admin-Konto voraus. Die Verbrauchsregeln speichern Freigaben pro Nutzer. Auch mit einer Freigabe ist für diese Modelle ein Admin-Konto nötig.",
+      },
+      models: {
+        q: "Gibt es im selben Chat auch unzensierte Modelle?",
+        a: "Ja. Verbinde dein {{appName}}-Konto und wähle ein unzensiertes Modell aus dem Katalog. Für Codex, Claude und Gemini gelten jeweils das Modellverhalten und die Bedingungen ihres Anbieters.",
+      },
+    },
   },
 };

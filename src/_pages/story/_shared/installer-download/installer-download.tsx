@@ -39,7 +39,7 @@ const OS_CARDS: ReadonlyArray<{ os: InstallerOs; icon: IconComponent }> = [
 
 const STEPS = ["open", "install", "start"] as const;
 
-function detectOs(userAgent: string): InstallerOs | null {
+export function detectOs(userAgent: string): InstallerOs | null {
   if (/Windows/i.test(userAgent)) {
     return "windows";
   }
@@ -55,7 +55,7 @@ function detectOs(userAgent: string): InstallerOs | null {
   return null;
 }
 
-function subscribeNever(): () => void {
+export function subscribeNever(): () => void {
   return () => undefined;
 }
 

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
 import { JsonLd } from "next-vibe/ui/components/json-ld";
@@ -12,6 +13,10 @@ import { configScopedTranslation } from "@/env/i18n";
 import { renderRich } from "../../../docs/api/_components/doc-blocks";
 import { CardLink, Cta, PageHero, PageSection } from "../../_shared/marketing";
 import { scopedTranslation } from "../i18n";
+import {
+  getSubscriptionModelNames,
+  SUBSCRIPTION_ACCOUNTS,
+} from "../subscription-models";
 import { AI_SUBSCRIPTION_GUIDE_PATH } from "../subscription-path";
 
 interface Props {
@@ -21,9 +26,7 @@ interface Props {
 export const revalidate = 3600;
 
 const FAQ_ITEMS = [
-  "chatgpt",
-  "claude",
-  "gemini",
+  ...SUBSCRIPTION_ACCOUNTS,
   "charges",
   "access",
   "models",
@@ -57,9 +60,18 @@ export function TanstackPage({
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
+  const modelList = new Intl.ListFormat(toIntlLocale(locale), {
+    type: "disjunction",
+  });
   const faq = FAQ_ITEMS.map((key) => ({
     question: t(`subscriptionGuide.faq.${key}.q`),
-    answer: t(`subscriptionGuide.faq.${key}.a`, { appName }),
+    answer: t(`subscriptionGuide.faq.${key}.a`, {
+      appName,
+      models:
+        key === "chatgpt" || key === "claude" || key === "google"
+          ? modelList.format(getSubscriptionModelNames(key))
+          : "",
+    }),
   }));
   const faqStructured = faq.map(({ question, answer }) => ({
     question,
