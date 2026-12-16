@@ -34,6 +34,12 @@ export function normalizeProviderJobId(
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
+/** Normalize the provider's HTTP Date without retaining the header text. */
+export function readProviderResponseDate(headers: Headers): string | null {
+  const value = Date.parse(headers.get("date") ?? "");
+  return Number.isFinite(value) ? new Date(value).toISOString() : null;
+}
+
 /** Read the first non-empty provider request/generation ID from response headers. */
 export function extractHeaderRequestId(
   headers: Headers | Readonly<Record<string, string>> | undefined,

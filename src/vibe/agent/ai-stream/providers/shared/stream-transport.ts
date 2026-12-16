@@ -3,7 +3,10 @@ import "server-only";
 import { z } from "zod";
 
 import { ApiProvider } from "../../../models/models";
-import { extractHeaderRequestId } from "../../../shared/provider-job-id";
+import {
+  extractHeaderRequestId,
+  readProviderResponseDate,
+} from "../../../shared/provider-job-id";
 import { wireToolValidationReceipts } from "../../repository/core/tool-validation-delivery";
 import type { TurnTiming } from "../../repository/core/turn-timing";
 
@@ -52,8 +55,31 @@ export type WirePreludeKind = "comment" | "control";
 export type ProviderResponseTiming = {
   edgeRequestId?: string;
   server?: string;
+  responseClock?: { receivedAt: string; responseDate: string };
   serverTiming?: Array<{ metric: string; duration: number }>;
 };
+
+function readNativeErrorCode(error: Error): string | null {
+  return "code" in error &&
+    typeof error.code === "string" &&
+    /^[A-Z][A-Z0-9_]{1,63}$/.test(error.code)
+    ? error.code
+    : null;
+}
+
+export function describeProviderTransportError(error: Error): {
+  nativeErrorCode: string | null;
+  nativeCauseCode: string | null;
+  nativeCauseName: string | null;
+} {
+  const cause = error.cause instanceof Error ? error.cause : null;
+  return {
+    nativeErrorCode: readNativeErrorCode(error),
+    nativeCauseCode: cause ? readNativeErrorCode(cause) : null,
+    nativeCauseName:
+      cause?.name.match(/^[a-z][a-z0-9_.-]{0,63}$/i)?.[0] ?? null,
+  };
+}
 
 const providerTimingMetrics = new Set([
   "queue",
@@ -71,6 +97,10 @@ function readProviderResponseTiming(
     "x-edge-request-id",
   ])?.match(/^[a-z0-9._:-]{1,128}$/i)?.[0];
   const server = headers.get("server")?.match(/^[a-z0-9_./-]{1,64}$/i)?.[0];
+  const responseDate = readProviderResponseDate(headers);
+  const responseClock = responseDate
+    ? { receivedAt: new Date().toISOString(), responseDate }
+    : undefined;
   const serverTiming: NonNullable<ProviderResponseTiming["serverTiming"]> = [];
   const entries =
     headers
@@ -98,10 +128,11 @@ function readProviderResponseTiming(
       break;
     }
   }
-  return edgeRequestId || server || serverTiming.length > 0
+  return edgeRequestId || server || responseClock || serverTiming.length > 0
     ? {
         ...(edgeRequestId && { edgeRequestId }),
         ...(server && { server }),
+        ...(responseClock && { responseClock }),
         ...(serverTiming.length > 0 && { serverTiming }),
       }
     : undefined;
@@ -290,7 +321,10 @@ export function waitForProviderStream(
           return observed;
         },
         (error: Error) => {
-          attempt.end("request-failed");
+          attempt.end("request-failed", {
+            ...describeProviderTransportError(error),
+            aborted: init.signal?.aborted ?? false,
+          });
           return Promise.reject(error);
         },
       );

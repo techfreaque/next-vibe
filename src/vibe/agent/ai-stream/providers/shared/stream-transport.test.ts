@@ -145,6 +145,7 @@ it("keeps the slow supplier attempt receipt out of the public timing snapshot", 
       ...sseHeaders,
       "x-request-id": "fixture-provider-request",
       "cf-ray": "1234567890abcdef-FRA",
+      date: "Wed, 01 Jan 2025 12:00:00 GMT",
       "server-timing": 'queue;desc="private, fixture; label";dur=103.5, inference;dur="7", other;dur=9, upstream;dur=-1',
       "x-unrelated": "private-fixture-header",
     },
@@ -178,6 +179,10 @@ it("keeps the slow supplier attempt receipt out of the public timing snapshot", 
           requestId: "fixture-provider-request",
           responseTiming: {
             edgeRequestId: "1234567890abcdef-FRA",
+            responseClock: {
+              receivedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+              responseDate: "2025-01-01T12:00:00.000Z",
+            },
             serverTiming: [
               { metric: "queue", duration: 103.5 },
               { metric: "inference", duration: 7 },
@@ -460,6 +465,57 @@ it("retains the slow failed gateway attempt with server header and status even w
         }),
       }),
     );
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+it("names transport failure details when a slow request fails before headers", async () => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    timing.startStep(0);
+    const cause = Object.assign(new Error("private diagnostic detail"), {
+      code: "ECONNRESET",
+    });
+    const error = new TypeError("fetch failed", { cause });
+    const fetcher = fixtureFetch(() => {
+      now = 27_900;
+      return Promise.reject(error);
+    });
+    const attempt = waitForProviderStream(fetcher, timing);
+    await expect(
+      attempt("https://example.nano-gpt.com/v1/chat/completions", {
+        method: "POST",
+        body: '{"stream":true,"model":"fixture"}',
+      }),
+    ).rejects.toBe(error);
+    timing.sdkStepEnded(0, 27_900, 27_900, {});
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log({ ...logger, warn }, ChatModelId.GLM_5_3_UNCENSORED, "nano-gpt", undefined);
+    expect(warn).toHaveBeenCalledWith(
+      "[AI Stream] Slow turn phase",
+      expect.objectContaining({
+        slowPhase: "provider-request-failed",
+        slowTurnTiming: expect.objectContaining({
+          providerAttempts: [{
+            index: 0,
+            requestId: undefined,
+            transportFailure: {
+              nativeErrorCode: null,
+              nativeCauseCode: "ECONNRESET",
+              nativeCauseName: "Error",
+              aborted: false,
+              apiProvider: "nano-gpt",
+              providerModel: "fixture",
+            },
+          }],
+        }),
+      }),
+    );
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("private diagnostic detail");
+    expect(JSON.stringify(timing.snapshot())).not.toContain("ECONNRESET");
   } finally {
     clock.mockRestore();
   }

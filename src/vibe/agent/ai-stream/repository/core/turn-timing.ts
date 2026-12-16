@@ -26,6 +26,7 @@ import {
 } from "../../../shared/media-tool-timing";
 import { ChatModelId } from "../../models";
 import type {
+  describeProviderTransportError,
   ProviderResponseTiming,
   WireOutputKind,
   WirePreludeKind,
@@ -46,6 +47,9 @@ type StreamOutputChars = {
   text: number;
   reasoning: number;
   toolInput: number;
+};
+type TransportFailure = ReturnType<typeof describeProviderTransportError> & {
+  aborted: boolean;
 };
 type WireOutputTiming = {
   first: { receivedAtMs: number; kind: WireOutputKind };
@@ -439,6 +443,10 @@ export class TurnTiming {
     Attempt,
     ProviderResponseTiming
   >();
+  private readonly providerTransportFailures = new WeakMap<
+    Attempt,
+    TransportFailure
+  >();
   private readonly providerWireOutput = new WeakMap<
     Attempt,
     WireOutputTiming
@@ -561,7 +569,10 @@ export class TurnTiming {
           startedAt: number,
           result: NonNullable<Attempt["longestBodyReadResult"]>,
         ) => void;
-        end: (reason: NonNullable<Attempt["endReason"]>) => void;
+        end: (
+          reason: NonNullable<Attempt["endReason"]>,
+          failure?: TransportFailure,
+        ) => void;
       }
     | undefined {
     const step = this.producerStep;
@@ -692,10 +703,13 @@ export class TurnTiming {
           attempt.lastByteAtMs = receivedAtMs;
         }
       },
-      end: (reason) => {
+      end: (reason, failure) => {
         if (attempt.endedAtMs === undefined) {
           attempt.endedAtMs = this.offset();
           attempt.endReason = reason;
+          if (failure) {
+            this.providerTransportFailures.set(attempt, failure);
+          }
         }
       },
     };
@@ -1784,6 +1798,7 @@ export class TurnTiming {
         (attempt, index) => {
           const requestId = this.providerRequestIds.get(attempt);
           const responseTiming = this.providerResponseTiming.get(attempt);
+          const transportFailure = this.providerTransportFailures.get(attempt);
           const wireOutput = this.providerWireOutput.get(attempt);
           const wirePrelude = this.providerWirePrelude.get(attempt);
           const servingHost = this.providerServingHosts.get(attempt);
@@ -1793,6 +1808,7 @@ export class TurnTiming {
               : undefined;
           return requestId ||
             responseTiming ||
+            transportFailure ||
             wireOutput ||
             wirePrelude ||
             servingHost ||
@@ -1806,6 +1822,13 @@ export class TurnTiming {
                     httpStatus: failedStatus,
                   }),
                   ...(responseTiming && { responseTiming }),
+                  ...(transportFailure && {
+                    transportFailure: {
+                      ...transportFailure,
+                      apiProvider: attempt.apiProvider,
+                      providerModel: attempt.providerModel,
+                    },
+                  }),
                   ...(wireOutput && { wireOutput }),
                   ...(wirePrelude && { wirePrelude }),
                 },
