@@ -785,7 +785,14 @@ describe("NanoGPT mid-stream route failover (busy on both attempts)", () => {
     );
     expect(rows).toHaveLength(2);
     for (const row of rows) {
-      expect(row).toMatchObject({ recovered: true });
+      expect(row).toMatchObject({
+        recovered: true,
+        streamFailureEvidence: {
+          bodyBytes: expect.any(Number),
+          msSincePreviousWireEvent: expect.any(Number),
+          msSinceLastOutput: expect.any(Number),
+        },
+      });
     }
     expect(rows[1]).toMatchObject({
       alreadyRetried: true,

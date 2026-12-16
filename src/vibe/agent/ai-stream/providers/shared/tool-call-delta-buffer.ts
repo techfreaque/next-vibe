@@ -723,6 +723,7 @@ export function bufferToolCallDeltas(
 
 function newReadProgress(): {
   lastEventAt: number | null;
+  lastOutputAt: number | null;
   bodyBytes: number;
   parsedEvents: number;
   finishBoundary: ReturnType<typeof finishBoundary> | null;
@@ -733,6 +734,7 @@ function newReadProgress(): {
 } {
   return {
     lastEventAt: null,
+    lastOutputAt: null,
     bodyBytes: 0,
     parsedEvents: 0,
     finishBoundary: null,
@@ -1472,7 +1474,9 @@ async function* transformEvents(
         }
         break;
       }
-      readProgress.lastEventAt = performance.now();
+      const previousWireEventAt = readProgress.lastEventAt;
+      const wireEventAt = performance.now();
+      readProgress.lastEventAt = wireEventAt;
       if (event.done) {
         yield* flush("done");
         responseCompleted = true;
@@ -1843,6 +1847,15 @@ async function* transformEvents(
               parsedEvents: readProgress.parsedEvents,
               usageEvents: readProgress.usageEvents,
               receiptOnErrorFrame: hasReceipt,
+              bodyBytes: readProgress.bodyBytes,
+              msSincePreviousWireEvent:
+                previousWireEventAt === null
+                  ? null
+                  : Math.round(wireEventAt - previousWireEventAt),
+              msSinceLastOutput:
+                readProgress.lastOutputAt === null
+                  ? null
+                  : Math.round(wireEventAt - readProgress.lastOutputAt),
               finishBoundary: readProgress.finishBoundary,
               answerChars: readProgress.answerChars,
               reasoningChars: readProgress.reasoningChars,
@@ -2043,12 +2056,16 @@ async function* transformEvents(
       if (toolDeltas.length > 0) {
         readProgress.toolInputEvents++;
       }
-      if (nonEmpty(choice?.delta?.content)) {
-        reportWireOutput(activeBody, "text");
-      } else if (nonEmpty(reasoningText)) {
-        reportWireOutput(activeBody, "reasoning");
-      } else if (toolDeltas.length > 0) {
-        reportWireOutput(activeBody, "tool-input");
+      const outputKind = nonEmpty(choice?.delta?.content)
+        ? "text"
+        : nonEmpty(reasoningText)
+          ? "reasoning"
+          : toolDeltas.length > 0
+            ? "tool-input"
+            : null;
+      if (outputKind) {
+        readProgress.lastOutputAt = wireEventAt;
+        reportWireOutput(activeBody, outputKind);
       } else if (!choice?.finish_reason) {
         reportWirePrelude(activeBody, "control");
       }
