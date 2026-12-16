@@ -160,6 +160,12 @@ const { GET } = createEndpoint({
         label: "get.response.window" as const,
         schema: analyticsWindowSchema,
       }),
+      sourceUsageAvailable: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.title",
+        hidden: true,
+        schema: z.boolean().optional(),
+      }),
       appliedFilters: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.appliedFilters" as const,

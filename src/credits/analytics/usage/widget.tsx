@@ -6,8 +6,6 @@
 
 import ownerUsage from "next-vibe/agent/usage-meter/summary/definition";
 import sourcePolicy from "next-vibe/agent/usage-policy/settings/definition";
-import { coreClientEnv } from "next-vibe/core/env-client";
-import { VibeMode } from "next-vibe/env/env-util";
 import {
   type AnalyticsFilterChip,
   AnalyticsSegmented,
@@ -114,10 +112,7 @@ export function CreditUsageReportWidget({
   const logger = useWidgetLogger();
   const platform = useWidgetPlatform();
   const user = useWidgetUser();
-  const showSourceUsage =
-    isInteractive &&
-    (coreClientEnv.NEXT_PUBLIC_VIBE_MODE === VibeMode.AGENT ||
-      coreClientEnv.NEXT_PUBLIC_VIBE_MODE === VibeMode.DEV);
+  const showSourceUsage = isInteractive && value?.sourceUsageAvailable === true;
   const navigate = useRelatedEntityNavigation();
   const isLoading = endpointMutations?.read?.isFetching ?? false;
 

@@ -92,7 +92,16 @@ const { GET } = createEndpoint({
       selectedModel: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         hidden: true,
-        schema: z.enum(ChatModelId).nullish(),
+        // A tab with an older catalog can use its local default for a newer ID.
+        schema: z
+          .union([
+            z.enum(ChatModelId),
+            z
+              .string()
+              .min(1)
+              .transform(() => null),
+          ])
+          .nullish(),
       }),
       selectedSkill: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

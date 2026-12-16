@@ -22,6 +22,7 @@
 import "server-only";
 
 import { type SQL, sql } from "drizzle-orm";
+import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -31,6 +32,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { VibeMode } from "next-vibe/env/env-util";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { BreakdownRow, Kpi } from "next-vibe/unified-ui/analytics/schema";
@@ -411,6 +413,7 @@ export class CreditUsageReportRepository {
       return success({
         ...report,
         featureLabels: await creditFeatureLabels(featureIds, locale),
+        sourceUsageAvailable: coreEnv.NEXT_PUBLIC_VIBE_MODE !== VibeMode.CLOUD,
       });
     } catch (error) {
       logger.error("Failed to build credit usage report", parseError(error));
