@@ -79,6 +79,7 @@ import {
   readEdgeRequestId,
   readEdgeRequestTimingHeader,
   readEdgeTimingHeader,
+  readLeadDatabasePhaseHeader,
   readLeadFailureTimingHeader,
   readProxyTimingHeader,
 } from "../../realtime/core/proxy-timing";
@@ -459,6 +460,7 @@ interface CallDiagnostics {
   via?: string | null;
   responseRequestId?: string | null;
   responseServerTiming?: string | null;
+  leadDatabasePhase?: string;
   malformedResponseShape?: {
     bodyKind: string;
     bodyFieldCount: number | null;
@@ -1412,6 +1414,9 @@ function reportApiFailure(
     proxyTimingStage: readProxyTimingHeader(responseServerTiming),
     edgeTimingNode: receiptEvidence.edgeTimingNode,
     edgeRequestId: receiptEvidence.edgeRequestId,
+    ...(diag.leadDatabasePhase === undefined
+      ? {}
+      : { leadDatabasePhase: diag.leadDatabasePhase }),
     ...(diag.leadLookupRetryAfterMs === undefined
       ? {}
       : {
@@ -2618,6 +2623,30 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     );
     diag.responseServerTiming = response.headers.get("server-timing");
     const retryAfter = response.headers.get("retry-after");
+    const leadFailurePhase = readLeadFailureTimingHeader(
+      diag.responseServerTiming,
+    );
+    if (
+      platform.isBrowser &&
+      urlOrigin === getCurrentOrigin() &&
+      !diag.redirected &&
+      response.status === 503 &&
+      diag.responseRequestId === diag.requestId &&
+      readEdgeTimingHeader(diag.responseServerTiming) &&
+      leadFailurePhase !== null
+    ) {
+      const [phase, databasePhase, extra] =
+        response.headers.get("x-ha-lead-failure")?.split(":", 3) ?? [];
+      if (
+        phase === leadFailurePhase &&
+        extra === undefined &&
+        !databasePhase?.includes(";")
+      ) {
+        diag.leadDatabasePhase = readLeadDatabasePhaseHeader(
+          databasePhase ?? null,
+        )?.phase;
+      }
+    }
     if (
       platform.isBrowser &&
       user.isPublic &&
@@ -2626,7 +2655,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       response.status === 503 &&
       diag.responseRequestId === diag.requestId &&
       readEdgeTimingHeader(diag.responseServerTiming) &&
-      readLeadFailureTimingHeader(diag.responseServerTiming) === "lookup" &&
+      leadFailurePhase === "lookup" &&
       retryAfter !== null &&
       /^\d+$/.test(retryAfter)
     ) {

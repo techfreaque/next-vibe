@@ -1155,6 +1155,7 @@ describe("request id propagation", () => {
                 {
                   status: 503,
                   headers: {
+                    "x-ha-lead-failure": "lookup:checkout",
                     "retry-after": "5",
                     "server-timing": `vibe-edge;desc="s2", ${leadFailureTimingHeader("lookup")}`,
                     [REQUEST_ID_HEADER_NAME]:
@@ -1210,6 +1211,12 @@ describe("request id propagation", () => {
               : "Endpoint call failed: leads/tracking/POST"),
         );
         expect(firstError?.level).toBe("error");
+        const databasePhase = expect.objectContaining({ leadDatabasePhase: "checkout" });
+        if (outcome === "wrong-request") {
+          expect(firstError?.metadata).not.toContainEqual(databasePhase);
+        } else {
+          expect(firstError?.metadata).toContainEqual(databasePhase);
+        }
         if (retrySent) {
           expect(firstError?.metadata).toContainEqual(
             expect.objectContaining({ endpointDispatched: false, retryAfterMs: 5_000 }),
