@@ -3,6 +3,7 @@
 import "server-only";
 
 import { AsyncLocalStorage } from "node:async_hooks";
+import { createHash } from "node:crypto";
 
 import type { FilePart, ImagePart, ModelMessage } from "ai";
 import {
@@ -626,6 +627,8 @@ async function reserveBridgeCredits(
         continue;
       }
     }
+    const creditsAlreadyReserved =
+      grant.spendable + 1e-9 >= minimum && grant.reserved > 0;
     logger.warn(
       "[GapFill] Bridge credit reservation refused before provider dispatch",
       {
@@ -647,10 +650,21 @@ async function reserveBridgeCredits(
             expiresInMs,
           }),
         ),
+        reservationEvidence: {
+          reason: creditsAlreadyReserved
+            ? "live-holds"
+            : "insufficient-balance",
+          siblingHoldsWaited: waited.size,
+          sampledHolds: grant.holders?.map(({ holdId }) => ({
+            holdTag: createHash("sha256")
+              .update(holdId)
+              .digest("hex")
+              .slice(0, 16),
+            fromThisBridgeBatch: batch?.settled.has(holdId) ?? false,
+          })),
+        },
       },
     );
-    const creditsAlreadyReserved =
-      grant.spendable + 1e-9 >= minimum && grant.reserved > 0;
     return fail({
       message: creditsAlreadyReserved
         ? publicCapTranslation

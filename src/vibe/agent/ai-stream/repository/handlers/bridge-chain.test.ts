@@ -1340,6 +1340,14 @@ describe("audio attachment listening choice", () => {
           activeHolderCount: 1,
           freshHolderCount: 1,
           freshHeldCredits: 11.8,
+          reservationEvidence: {
+            reason: "live-holds",
+            siblingHoldsWaited: 0,
+            sampledHolds: [{
+              holdTag: expect.stringMatching(/^[a-f0-9]{16}$/),
+              fromThisBridgeBatch: false,
+            }],
+          },
           holders: [{
             amount: 11.8,
             modelId: audioModel?.id ?? null,
