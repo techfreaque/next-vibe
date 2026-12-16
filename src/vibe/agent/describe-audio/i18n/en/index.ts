@@ -29,6 +29,8 @@ export const translations = {
       creditCost: "Credits used",
     },
     errors: {
+      authenticatedAudioLink:
+        "Upload the audio here, then use its upload link, or provide a direct audio link that opens without signing in.",
       validation_failed: {
         title: "Check the link",
         description: "Give a valid audio link",

@@ -31,6 +31,8 @@ export const translations: typeof enTranslations = {
       creditCost: "Kredit terpakai",
     },
     errors: {
+      authenticatedAudioLink:
+        "Unggah audio di sini dan gunakan tautan unggahannya, atau berikan tautan audio langsung yang dapat dibuka tanpa masuk.",
       validation_failed: {
         title: "Periksa tautan",
         description: "Berikan tautan audio yang valid",

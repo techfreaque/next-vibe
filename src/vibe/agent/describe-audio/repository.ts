@@ -154,11 +154,24 @@ export class DescribeAudioRepository {
         : undefined;
       downloadMs = Math.round(performance.now() - downloadStartedAt);
       if (downloaded && !downloaded.ok) {
+        const { evidence } = downloaded;
+        const ownPath = describeOwnMediaPath(remoteUrl);
         logger.warn("[DescribeAudio] Remote media could not be loaded", {
-          mediaDownload: downloaded.evidence,
-          ...describeOwnMediaPath(remoteUrl),
+          mediaDownload: evidence,
+          ...ownPath,
         });
-        return downloaded.evidence.disposition === "policy-refusal"
+        const rejectedApiLink =
+          evidence.disposition === "http-failure" &&
+          (evidence.status === 401 || evidence.status === 403) &&
+          (evidence.terminalOwnPathKind === "api" ||
+            (evidence.redirectHops === 0 && ownPath.ownPathKind === "api"));
+        if (rejectedApiLink) {
+          return fail({
+            message: t("post.errors.authenticatedAudioLink"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          });
+        }
+        return evidence.disposition === "policy-refusal"
           ? fail({
               message: t("post.errors.validation_failed.description"),
               errorType: ErrorResponseTypes.VALIDATION_ERROR,

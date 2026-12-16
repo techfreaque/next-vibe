@@ -32,6 +32,8 @@ export const translations: typeof enTranslations = {
       creditCost: "Verbrauchte Credits",
     },
     errors: {
+      authenticatedAudioLink:
+        "Lade die Audiodatei hier hoch und verwende den Upload-Link oder gib einen direkten Audio-Link an, der ohne Anmeldung funktioniert.",
       validation_failed: {
         title: "Link prüfen",
         description: "Gib einen gültigen Audiolink an",

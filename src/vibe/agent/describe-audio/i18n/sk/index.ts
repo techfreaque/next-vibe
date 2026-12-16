@@ -32,6 +32,8 @@ export const translations: typeof enTranslations = {
       creditCost: "Použité kredity",
     },
     errors: {
+      authenticatedAudioLink:
+        "Nahrajte zvuk sem a použite odkaz na nahratý súbor alebo zadajte priamy odkaz na zvuk, ktorý sa otvorí bez prihlásenia.",
       validation_failed: {
         title: "Skontroluj odkaz",
         description: "Zadaj platný odkaz na zvuk",

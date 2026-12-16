@@ -31,6 +31,8 @@ export const translations: typeof enTranslations = {
       creditCost: "लगे क्रेडिट",
     },
     errors: {
+      authenticatedAudioLink:
+        "ऑडियो यहाँ अपलोड करें और उसका लिंक इस्तेमाल करें, या ऐसा सीधा ऑडियो लिंक दें जिसे खोलने के लिए साइन इन न करना पड़े।",
       validation_failed: {
         title: "लिंक जाँचें",
         description: "सही ऑडियो लिंक दें",

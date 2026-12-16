@@ -1,0 +1,89 @@
+import { afterEach, expect, it, mock, spyOn } from "bun:test";
+import { coreEnv } from "next-vibe/core/env";
+import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
+import { ErrorResponseTypes, success } from "next-vibe/core/route/response.schema";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import * as inferenceState from "next-vibe/remote-connection/inference-state";
+
+import { CreditRepository } from "@/credits/repository";
+
+import { ProviderFactory } from "../ai-stream/repository/core/infra";
+import { ModalityResolver } from "../ai-stream/repository/core/modality-resolver";
+import { audioVisionModelOptions } from "../ai-stream/vision-models";
+import * as fixtureDownload from "../shared/fixture-download";
+import { scopedTranslation } from "./i18n";
+import { DescribeAudioRepository } from "./repository";
+
+afterEach(() => mock.restore());
+
+it.each([
+  { status: 401, redirectHops: 0, terminalOwnPathKind: undefined, guide: true },
+  { status: 403, redirectHops: 1, terminalOwnPathKind: "api", guide: true },
+  { status: 401, redirectHops: 1, terminalOwnPathKind: undefined, guide: false },
+  { status: 404, redirectHops: 0, terminalOwnPathKind: undefined, guide: false },
+] satisfies {
+  status: number;
+  redirectHops: number;
+  terminalOwnPathKind?: "api";
+  guide: boolean;
+}[])(
+  "returns audio upload guidance=$guide for HTTP $status with $redirectHops redirect hops",
+  async ({ status, redirectHops, terminalOwnPathKind, guide }) => {
+    const locale = "en-US";
+    const { t } = scopedTranslation.scopedT(locale);
+    const logger = createEndpointLogger(false, locale);
+    const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const dispatch = spyOn(ProviderFactory, "getProviderForModel");
+    spyOn(inferenceState, "getInstanceInferenceState").mockResolvedValue({
+      hasSystem: false,
+      forceSystem: false,
+    });
+    spyOn(ModalityResolver, "resolveAudioVisionModel").mockReturnValue(
+      audioVisionModelOptions[0] ?? null,
+    );
+    spyOn(CreditRepository, "getBalance").mockResolvedValue(
+      success({
+        total: 10,
+        free: 10,
+        permanent: 0,
+        expiring: 0,
+        earned: 0,
+        capacity: 10,
+        expiresAt: null,
+      }),
+    );
+    spyOn(fixtureDownload, "downloadVisionMedia").mockResolvedValue({
+      ok: false,
+      evidence: {
+        disposition: "http-failure",
+        status,
+        redirectHops,
+        terminalOwnPathKind,
+      },
+    });
+
+    const result = await DescribeAudioRepository.describeAudio(
+      { fileUrl: new URL("/api/example/download", coreEnv.NEXT_PUBLIC_APP_URL).href },
+      { isPublic: true, leadId: crypto.randomUUID(), roles: [UserPermissionRole.PUBLIC] },
+      locale,
+      logger,
+      t,
+      undefined,
+      rootlessToolExecutionContext(),
+    );
+
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+      message: guide
+        ? t("post.errors.authenticatedAudioLink")
+        : t("post.errors.not_found.description"),
+    });
+    expect(warn).toHaveBeenCalledWith(
+      "[DescribeAudio] Remote media could not be loaded",
+      expect.objectContaining({ mediaDownload: expect.objectContaining({ status }) }),
+    );
+    expect(dispatch).not.toHaveBeenCalled();
+  },
+);
