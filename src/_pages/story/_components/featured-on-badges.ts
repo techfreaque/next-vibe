@@ -82,6 +82,15 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     rel: "noopener",
   },
   {
+    // Approved 2026-12-16; goes live once their nightly check sees this
+    // followed, server-rendered link naming ShapelessAI on the homepage.
+    kind: "text",
+    slug: "shapelessai",
+    name: "ShapelessAI",
+    href: "https://shapelessai.com/ai-tools/unbottled-ai?utm_source=unbottled.ai",
+    rel: "noopener noreferrer",
+  },
+  {
     kind: "text",
     slug: "alleki",
     name: "alleKI",
