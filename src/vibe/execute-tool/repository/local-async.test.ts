@@ -4,15 +4,22 @@ import { eq, getTableColumns } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 
 import { makeHeadlessContext } from "../../core/execution-context";
-import { success } from "../../core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  fail,
+  success,
+} from "../../core/route/response.schema";
 import type { JwtPayloadType } from "../../identity/auth/types";
+import { UserPermissionRole } from "../../identity/roles/enum";
 import type { EndpointLogger } from "../../logger/types";
 import { scopedTranslation } from "../../platforms/ai/i18n";
 import { Platform } from "../../platforms/platforms";
 import { cronTaskExecutions, cronTasks } from "../../tasks/cron/db";
 import { CronTaskStatus } from "../../tasks/enum";
+import { scopedTranslation as awaitTaskTranslation } from "../await-task/i18n";
 import reportEndpoints from "../complete/definition";
 import { CallbackMode } from "../constants";
+import { PendingCalls } from "./pending-calls";
 
 const pg = new PGlite();
 const db = drizzle(pg);
@@ -220,3 +227,91 @@ it.each([CallbackMode.DETACH, CallbackMode.WAKE_UP])(
     }
   },
 );
+
+it("reports a detached provider failure through await-task, including older task rows", async () => {
+  const { AwaitTaskRepository } = await import("../await-task/repository");
+  const { TaskCompletion } = await import("./completion");
+  const { LocalExecutionAsync } = await import("./local-async");
+  const { t } = scopedTranslation.scopedT("en-US");
+  const { t: awaitT } = awaitTaskTranslation.scopedT("en-US");
+  const logger: EndpointLogger = {
+    isDebugEnabled: false,
+    error: mock<EndpointLogger["error"]>(),
+    debug: () => undefined,
+    info: () => undefined,
+    warn: () => undefined,
+    vibe: () => undefined,
+  };
+  const context = makeHeadlessContext(undefined, undefined, "UTC");
+  const user: JwtPayloadType = {
+    isPublic: false,
+    id: crypto.randomUUID(),
+    leadId: crypto.randomUUID(),
+    roles: [UserPermissionRole.CUSTOMER],
+  };
+  const taskId = `local-bg-fixture-${crypto.randomUUID()}`;
+  context.remoteDispatchCallId = taskId;
+  const parked = spyOn(
+    TaskCompletion,
+    "enableAndFireParkedResumeTask",
+  ).mockResolvedValue(false);
+  const result = fail({
+    message: awaitT("post.errors.internal.title"),
+    errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+  });
+  try {
+    const finished = PendingCalls.waitForTaskCompletion(taskId, 5_000);
+    const dispatched = await LocalExecutionAsync.convertInFlightToAsync({
+      ctx: {
+        toolName: "generate_video",
+        logger,
+        t,
+        locale: "en-US",
+        user,
+        toolExecutionContext: context,
+        platform: Platform.MCP,
+      },
+      input: {},
+      mode: CallbackMode.DETACH,
+      execPromise: Promise.resolve(result),
+      callId: undefined,
+    });
+    expect(dispatched.success).toBe(true);
+    await finished;
+    const [task] = await db
+      .select({ status: cronTasks.lastExecutionStatus })
+      .from(cronTasks)
+      .where(eq(cronTasks.id, taskId));
+    expect(task?.status).toBe(CronTaskStatus.FAILED);
+
+    await db
+      .update(cronTasks)
+      .set({ lastExecutionStatus: CronTaskStatus.COMPLETED })
+      .where(eq(cronTasks.id, taskId));
+    jest.useFakeTimers();
+    const awaited = await AwaitTaskRepository.awaitTask(
+      { taskId },
+      user,
+      logger,
+      awaitT,
+      context,
+      Platform.MCP,
+    );
+    expect(awaited).toMatchObject({
+      success: true,
+      data: {
+        status: CronTaskStatus.FAILED,
+        result: {
+          success: false,
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        },
+        waiting: false,
+      },
+    });
+    expect(logger.error).not.toHaveBeenCalled();
+  } finally {
+    jest.clearAllTimers();
+    jest.useRealTimers();
+    parked.mockRestore();
+  }
+});

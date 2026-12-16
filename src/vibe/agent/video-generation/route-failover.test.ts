@@ -22,6 +22,7 @@ import * as envAvailability from "../env-availability";
 import { ApiProvider } from "../models/models";
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
 import * as media from "../shared/media-generation";
+import { takeMediaToolTiming } from "../shared/media-tool-timing";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
 import * as models from "./models";
@@ -136,6 +137,7 @@ describe("same-model video route failover", () => {
       model: hailuo,
       prompt: "Ocean waves at dusk",
     });
+    const callerToolCallId = "video-route-failover";
     const result = await VideoGenerationRepository.generateVideo(
       request,
       {
@@ -147,7 +149,7 @@ describe("same-model video route failover", () => {
       "en-US",
       logger,
       scopedTranslation.scopedT("en-US").t,
-      rootlessToolExecutionContext(),
+      { ...rootlessToolExecutionContext(), callerToolCallId },
       Platform.NEXT_API,
     );
 
@@ -195,6 +197,17 @@ describe("same-model video route failover", () => {
       modelId: hailuo,
       apiProvider: ApiProvider.OPENROUTER,
       providerJobId: "or-video-1",
+    });
+    expect(takeMediaToolTiming(callerToolCallId)).toMatchObject({
+      tool: "generate_video",
+      attempts: [
+        {
+          provider: ApiProvider.MODELSLAB,
+          requestId: "7001",
+          jobTiming: { pollCount: 1, initialEtaSeconds: 80 },
+        },
+        { provider: ApiProvider.OPENROUTER, requestId: "or-video-1" },
+      ],
     });
   }, 30_000);
 });

@@ -415,7 +415,10 @@ export async function generateVideoWithModelsLab(params: {
   aspectRatio?: string;
   resolution?: string;
   inputImageUrl?: string;
-  onProviderJobId?: (providerJobId: string) => void;
+  onProviderJobId?: (
+    providerJobId: string,
+    jobTiming: NonNullable<MediaProviderAttempt["jobTiming"]>,
+  ) => void;
   /**
    * Another usable route serves this model on this instance: a job ModelsLab
    * failed on its side is handed back (marked retryable elsewhere) and logged
@@ -630,7 +633,7 @@ export async function generateVideoWithModelsLab(params: {
       submitResponse.headers,
     );
     if (providerJobId) {
-      onProviderJobId?.(providerJobId);
+      onProviderJobId?.(providerJobId, jobTiming);
     }
 
     const downloadEvidence: {
@@ -678,7 +681,7 @@ export async function generateVideoWithModelsLab(params: {
       result.fetch_result
     ) {
       const fetchUrl = result.fetch_result;
-      const futureUrl = result.future_links?.[0];
+      let futureUrl = result.future_links?.[0];
       logger.debug("[ModelsLab Video] Request queued, polling", {
         providerJobId: providerJobId ?? null,
         eta: result.eta,
@@ -694,7 +697,18 @@ export async function generateVideoWithModelsLab(params: {
       let lastResponse: Response = submitResponse;
       let finalJobId = providerJobId;
       let lastJobStatus: "processing" | "success" | null = result.status;
+      let lastEtaSeconds = result.eta ?? null;
       let pollHttpFailures = 0;
+      let processingPolls = 0;
+      const futureLinkProbes: {
+        attempts: number;
+        empty: number;
+        lastHttpStatus: number | null;
+      } = {
+        attempts: 0,
+        empty: 0,
+        lastHttpStatus: null,
+      };
       const pollStartedAt = Date.now();
       for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt++) {
         if (signal?.aborted) {
@@ -745,7 +759,7 @@ export async function generateVideoWithModelsLab(params: {
         );
         if (resolvedJobId && resolvedJobId !== finalJobId) {
           finalJobId = resolvedJobId;
-          onProviderJobId?.(finalJobId);
+          onProviderJobId?.(finalJobId, jobTiming);
         }
         if (pollResult.status === "error" || pollResult.status === "failed") {
           const failureKind = classifyImageProviderError(
@@ -820,6 +834,11 @@ export async function generateVideoWithModelsLab(params: {
           pollResult.status === "success" || pollResult.status === "processing"
             ? pollResult.status
             : null;
+        lastEtaSeconds = pollResult.eta ?? null;
+        if (lastJobStatus === "processing") {
+          processingPolls++;
+        }
+        futureUrl = pollResult.future_links?.[0] ?? futureUrl;
         const videoUrl =
           pollResult.status === "success"
             ? (pollResult.output?.[0] ?? pollResult.proxy_links?.[0])
@@ -837,19 +856,25 @@ export async function generateVideoWithModelsLab(params: {
         }
 
         if (futureUrl && futureUrl !== videoUrl && attempt + 1 >= etaAttempts) {
+          futureLinkProbes.attempts++;
           const head = await fetchImpl(futureUrl, {
             method: "HEAD",
             signal,
           }).catch(() => undefined);
-          if (head?.ok && head.headers.get("content-length") !== "0") {
-            const videoBuffer = await downloadVideo(futureUrl);
-            if (videoBuffer) {
-              return success({
-                videoUrl: futureUrl,
-                videoBuffer,
-                providerJobId: finalJobId,
-                jobTiming,
-              });
+          futureLinkProbes.lastHttpStatus = head?.status ?? null;
+          if (head?.ok) {
+            if (head.headers.get("content-length") === "0") {
+              futureLinkProbes.empty++;
+            } else {
+              const videoBuffer = await downloadVideo(futureUrl);
+              if (videoBuffer) {
+                return success({
+                  videoUrl: futureUrl,
+                  videoBuffer,
+                  providerJobId: finalJobId,
+                  jobTiming,
+                });
+              }
             }
           }
         }
@@ -885,8 +910,12 @@ export async function generateVideoWithModelsLab(params: {
           lastPollHttpStatus: lastResponse.status,
           pollAttempts: MAX_POLL_ATTEMPTS,
           pollHttpFailures,
+          processingPolls,
           elapsedMs: Date.now() - pollStartedAt,
+          initialEtaSeconds: jobTiming.initialEtaSeconds,
+          lastEtaSeconds,
           hasFutureUrl: futureUrl !== undefined,
+          futureLinkProbes,
         },
       });
       return fail({

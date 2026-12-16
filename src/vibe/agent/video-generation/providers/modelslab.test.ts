@@ -685,4 +685,61 @@ describe("generateVideoWithModelsLab init_image redirect probe", () => {
       logged.mockRestore();
     }
   });
+
+  test("uses the current future link and records empty CDN probes on poll exhaustion", async () => {
+    const calls: string[] = [];
+    const fetchUrl = `${V7}/fetch/123456789`;
+    const updatedVideo = "https://cdn.modelslab.example/updated.mp4";
+    const replayHeaders = { [FIXTURE_REPLAY_HEADER]: "true" };
+    const logger = createEndpointLogger(false, defaultLocale);
+    const logged = spyOn(logger, "error").mockImplementation(() => undefined);
+    const fetchImpl = fetchFrom((url) => {
+      if (url === updatedVideo) {
+        return new Response(null, { headers: { "content-length": "0" } });
+      }
+      if (url === fetchUrl) {
+        return Response.json(
+          { status: "processing", eta: 3, future_links: [updatedVideo] },
+          { headers: replayHeaders },
+        );
+      }
+      return Response.json(
+        { status: "processing", eta: 6, fetch_result: fetchUrl, future_links: [VIDEO] },
+        { headers: replayHeaders },
+      );
+    }, calls);
+    try {
+      const result = await generateVideoWithModelsLab({
+        providerModel: "kling-v2-5-turbo-t2v",
+        prompt: "waves",
+        durationSeconds: 5,
+        logger,
+        locale: defaultLocale,
+        fetchImpl,
+      });
+
+      expect(result.success).toBe(false);
+      expect(calls).not.toContain(VIDEO);
+      expect(logged).toHaveBeenCalledWith(
+        "[ModelsLab Video] Poll timed out without video bytes",
+        expect.objectContaining({
+          downloadEvidence: { attempts: 1, status: 200, failure: "empty" },
+          supplierPollEvidence: expect.objectContaining({
+            initialEtaSeconds: 6,
+            lastEtaSeconds: 3,
+            lastJobStatus: "processing",
+            pollHttpFailures: 0,
+            processingPolls: 300,
+            futureLinkProbes: {
+              attempts: 299,
+              empty: 299,
+              lastHttpStatus: 200,
+            },
+          }),
+        }),
+      );
+    } finally {
+      logged.mockRestore();
+    }
+  }, 30_000);
 });

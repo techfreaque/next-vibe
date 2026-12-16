@@ -33,6 +33,7 @@ import "server-only";
 
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 
+import { snapshotMediaToolTiming } from "../../agent/shared/media-tool-timing";
 import type { ResponseType } from "../../core/route/response.schema";
 import { ErrorResponseTypes, fail } from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
@@ -156,6 +157,7 @@ export class LocalControl {
     // ends while the tool finishes. If execPromise already settled, the race
     // resolved with action:null and we fall through to the normal inline return.
     if (controlAction === "detach" || controlAction === "wakeUp") {
+      snapshotMediaToolTiming(controlCallId);
       const { LocalExecutionAsync } = await import("./local-async");
       return await LocalExecutionAsync.convertInFlightToAsync({
         ctx,

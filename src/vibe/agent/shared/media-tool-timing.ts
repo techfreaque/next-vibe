@@ -104,14 +104,21 @@ export type MediaToolTiming =
       attempts: MediaProviderAttempt[];
     };
 
-const timings = new Map<string, MediaToolTiming>();
+const timings = new Map<
+  string,
+  MediaToolTiming | (() => MediaToolTiming) | { handoff: MediaToolTiming }
+>();
 const MAX_TIMINGS = 256;
 
 export function recordMediaToolTiming(
   toolCallId: string | undefined,
-  timing: MediaToolTiming,
+  timing: MediaToolTiming | (() => MediaToolTiming),
 ): void {
   if (!toolCallId) {
+    return;
+  }
+  const previous = timings.get(toolCallId);
+  if (previous && typeof previous !== "function" && "handoff" in previous) {
     return;
   }
   timings.delete(toolCallId);
@@ -124,10 +131,24 @@ export function recordMediaToolTiming(
   }
 }
 
+/** Freeze the provider wait at the point where an inline call goes to background. */
+export function snapshotMediaToolTiming(toolCallId: string | undefined): void {
+  if (!toolCallId) {
+    return;
+  }
+  const timing = timings.get(toolCallId);
+  if (typeof timing === "function") {
+    timings.set(toolCallId, { handoff: timing() });
+  }
+}
+
 export function takeMediaToolTiming(
   toolCallId: string,
 ): MediaToolTiming | undefined {
   const timing = timings.get(toolCallId);
   timings.delete(toolCallId);
-  return timing;
+  if (typeof timing === "function") {
+    return timing();
+  }
+  return timing && "handoff" in timing ? timing.handoff : timing;
 }

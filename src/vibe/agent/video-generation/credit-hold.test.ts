@@ -15,7 +15,10 @@ import * as fixtureFetch from "../ai-stream/testing/fetch-cache";
 import * as storageIndex from "../chat/storage/index";
 import { ApiProvider } from "../models/models";
 import * as media from "../shared/media-generation";
-import { takeMediaToolTiming } from "../shared/media-tool-timing";
+import {
+  snapshotMediaToolTiming,
+  takeMediaToolTiming,
+} from "../shared/media-tool-timing";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
 import * as models from "./models";
@@ -110,25 +113,38 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
         threadId: "t",
       },
     });
+    const backgroundCallId = "video-credit-hold-background";
     const provider = spyOn(modelsLabProvider, "generateVideoWithModelsLab")
-      .mockResolvedValueOnce(
-        success({
+      .mockImplementationOnce(async ({ onProviderJobId }) => {
+        const jobTiming = {
+          submitMs: 1,
+          pollDelayMs: 0,
+          pollRequestMs: 0,
+          pollCount: 0,
+          failedPollCount: 0,
+          initialEtaSeconds: 30,
+          providerGenerationTime: null,
+        };
+        onProviderJobId?.("195872463", jobTiming);
+        snapshotMediaToolTiming(backgroundCallId);
+        jobTiming.pollCount = 8;
+        return success({
           videoUrl: "https://modelslab.example.test/clip.mp4",
           videoBuffer: Buffer.from([0x00, 0x00, 0x00, 0x18]),
           providerJobId: "195872463",
-          jobTiming: {
-            submitMs: 1,
-            pollDelayMs: 0,
-            pollRequestMs: 0,
-            pollCount: 0,
-            failedPollCount: 0,
-            initialEtaSeconds: null,
-            providerGenerationTime: null,
-          },
-        }),
-      )
+          jobTiming,
+        });
+      })
       .mockImplementationOnce(({ onProviderJobId }) => {
-        onProviderJobId?.("provider-failed-job");
+        onProviderJobId?.("provider-failed-job", {
+          submitMs: 1,
+          pollDelayMs: 0,
+          pollRequestMs: 0,
+          pollCount: 0,
+          failedPollCount: 0,
+          initialEtaSeconds: null,
+          providerGenerationTime: null,
+        });
         return Promise.resolve(
           fail({
             message: t("post.errors.generationFailedUnknown"),
@@ -148,7 +164,7 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
       "en-US",
       logger,
       t,
-      rootlessToolExecutionContext(),
+      { ...rootlessToolExecutionContext(), callerToolCallId: backgroundCallId },
       Platform.NEXT_API,
     );
     expect(ok.success).toBe(true);
@@ -156,6 +172,16 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
     expect(deduct).toHaveBeenCalledTimes(1);
     expect(deduct.mock.calls[0]?.[8]).toEqual(["hold-kling-1"]);
     expect(releaseCalls).toEqual([true]);
+    const handoff = takeMediaToolTiming(backgroundCallId);
+    expect(handoff).toMatchObject({
+      tool: "generate_video",
+      deliveryMs: 0,
+      attempts: [{
+        requestId: "195872463",
+        provider: ApiProvider.MODELSLAB,
+        jobTiming: { pollCount: 0, initialEtaSeconds: 30 },
+      }],
+    });
 
     const callerToolCallId = "failed-video-credit-hold";
     const recordJob = mock(() => undefined);

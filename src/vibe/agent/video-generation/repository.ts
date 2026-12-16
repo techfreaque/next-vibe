@@ -613,6 +613,7 @@ export class VideoGenerationRepository {
     let downloadMs: number | undefined;
     let storageMs: number | undefined;
     let providerAttempt: MediaProviderAttempt | undefined;
+    const failedProviderAttempts: MediaProviderAttempt[] = [];
 
     try {
       // One fixture-aware fetch per generation - carries the repeat counter for
@@ -803,31 +804,47 @@ export class VideoGenerationRepository {
 
       let generationResult: ResponseType<GeneratedVideo>;
       await onProgress?.("running");
-      const providerStartedAt = performance.now();
-      let routeStartedAt = providerStartedAt;
+      let routeStartedAt = performance.now();
       let routeProviderJobId: string | undefined;
-      const recordProviderJobId: ProviderJobIdRecorder = (jobId) => {
-        routeProviderJobId = jobId;
-        onProviderJobId?.(jobId);
-      };
+      let routeJobTiming: MediaProviderAttempt["jobTiming"];
       const buildAttempt = (
         requestId: string | null | undefined,
         extra?: Partial<MediaProviderAttempt>,
       ): MediaProviderAttempt => ({
         provider: videoModel.apiProvider,
         model: videoModel.providerModel,
-        elapsedMs: Math.round(performance.now() - providerStartedAt),
+        elapsedMs: Math.round(performance.now() - routeStartedAt),
         requestId: normalizeProviderJobId(requestId ?? undefined)?.match(
           /^[a-z0-9_.:-]{1,160}$/i,
         )?.[0],
         ...extra,
       });
+      const recordProviderJobId = (
+        jobId: string,
+        jobTiming?: MediaProviderAttempt["jobTiming"],
+      ): void => {
+        routeProviderJobId = jobId;
+        routeJobTiming = jobTiming;
+        recordMediaToolTiming(toolExecutionContext.callerToolCallId, () => ({
+          tool: "generate_video",
+          referenceMs,
+          deliveryMs: 0,
+          attempts: [
+            ...failedProviderAttempts,
+            buildAttempt(jobId, {
+              jobTiming: jobTiming ? { ...jobTiming } : undefined,
+            }),
+          ],
+        }));
+        onProviderJobId?.(jobId);
+      };
       // Same-model route failover: a route whose provider is down or failed
       // the polled job on its side hands the request to the next usable
       // route (see failoverRoutes). The user pays the quoted price; the
       // ledger records the route that served the clip.
       for (;;) {
         routeProviderJobId = undefined;
+        routeJobTiming = undefined;
         switch (videoModel.apiProvider) {
           case ApiProvider.MODELSLAB: {
             const result = await generateVideoWithModelsLab({
@@ -1080,6 +1097,15 @@ export class VideoGenerationRepository {
         failoverIndex++;
         const failedRoute = videoModel;
         const failoverStartedAt = performance.now();
+        failedProviderAttempts.push(
+          buildAttempt(routeProviderJobId, { jobTiming: routeJobTiming }),
+        );
+        recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
+          tool: "generate_video",
+          referenceMs,
+          deliveryMs: 0,
+          attempts: [...failedProviderAttempts],
+        });
         // The failed route stays an error naming its vendor, recovered or not
         // (provider failures stay errors after a recovery, 2026-12-11).
         logger.error(
@@ -1127,9 +1153,15 @@ export class VideoGenerationRepository {
         {
           jobTiming: generationResult.success
             ? generationResult.data.jobTiming
-            : undefined,
+            : routeJobTiming,
         },
       );
+      recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
+        tool: "generate_video",
+        referenceMs,
+        deliveryMs: 0,
+        attempts: [...failedProviderAttempts, providerAttempt],
+      });
 
       if (!generationResult.success) {
         if (videoModel.apiProvider === ApiProvider.UNBOTTLED) {
@@ -1458,7 +1490,7 @@ export class VideoGenerationRepository {
           deliveryMs,
           downloadMs,
           storageMs,
-          attempts: [providerAttempt],
+          attempts: [...failedProviderAttempts, providerAttempt],
         });
       }
       await releaseHold?.(holdSettled);

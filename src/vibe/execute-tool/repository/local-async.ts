@@ -331,7 +331,7 @@ export class LocalExecutionAsync {
               // deadline claim and still rely on this worker's delivery.
               deliverOutcome = claimed || cancelReason !== null;
             } else {
-              await LocalExecutionAsync.markTaskCompleted(taskId);
+              await LocalExecutionAsync.markTaskSettled(taskId, finalStatus);
             }
 
             // If await-task parked a revival (WAIT/WAKE_UP), merge the result into
@@ -540,7 +540,7 @@ export class LocalExecutionAsync {
         });
       } finally {
         try {
-          await LocalExecutionAsync.markTaskCompleted(taskId);
+          await LocalExecutionAsync.markTaskSettled(taskId, finalStatus);
           const revived = await TaskCompletion.enableAndFireParkedResumeTask({
             taskId,
             status:
@@ -934,15 +934,24 @@ export class LocalExecutionAsync {
     }
   }
 
-  private static async markTaskCompleted(taskId: string): Promise<void> {
+  private static async markTaskSettled(
+    taskId: string,
+    status: (typeof CronTaskStatusDB)[number],
+  ): Promise<void> {
+    const settledAt = new Date();
     await db
       .update(cronTasks)
       .set({
-        lastExecutionStatus: CronTaskStatus.COMPLETED,
-        lastExecutedAt: new Date(),
-        updatedAt: new Date(),
+        lastExecutionStatus: status,
+        lastExecutedAt: settledAt,
+        updatedAt: settledAt,
       })
-      .where(eq(cronTasks.id, taskId));
+      .where(
+        and(
+          eq(cronTasks.id, taskId),
+          eq(cronTasks.lastExecutionStatus, CronTaskStatus.RUNNING),
+        ),
+      );
   }
 
   /**
