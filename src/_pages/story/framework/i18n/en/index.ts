@@ -16,7 +16,6 @@ export const translations = {
       "A feature usually means an API route, a form, CLI flags, an MCP schema and an AI tool spec. In next-vibe it is one typed file. The framework builds the rest, and {{appName}} runs on it in production.",
     stats: {
       endpoints: "typed endpoints in the repo",
-      surfaces: "surfaces from one definition",
       languages: "languages built in",
       models: "chat models, one API key",
     },
@@ -222,10 +221,10 @@ export const translations = {
         title: "Call it from anywhere",
         body: "`vibe gen` registers it. Same handler, same validation, same roles on every surface.",
       },
-    },
-    folder: {
-      title: "A feature is a folder.",
-      body: "Add one, run `vibe gen`, and it shows up on every surface. Delete it, and it disappears from all of them at once.",
+      add: {
+        title: "Add your own",
+        body: "A feature is a folder. Add one, run `vibe gen`, and it shows up on every surface. Delete it, and it is gone from all of them.",
+      },
     },
     webLive: {
       badge: "Live",

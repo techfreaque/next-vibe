@@ -18,7 +18,6 @@ export const translations: typeof enTranslations = {
       "Di solito una funzionalità vuol dire una route API, un form, i flag della CLI, uno schema MCP e la specifica di uno strumento IA. In next-vibe è un solo file tipizzato. Il resto lo genera il framework, e {{appName}} ci gira sopra in produzione.",
     stats: {
       endpoints: "endpoint tipizzati nel repo",
-      surfaces: "interfacce da una definizione",
       languages: "lingue integrate",
       models: "modelli di chat, una chiave API",
     },
@@ -224,10 +223,10 @@ export const translations: typeof enTranslations = {
         title: "Chiamalo da qualsiasi parte",
         body: "`vibe gen` lo registra. Stesso handler, stessa validazione, stessi ruoli su ogni interfaccia.",
       },
-    },
-    folder: {
-      title: "Una funzionalità è una cartella.",
-      body: "Aggiungine una, lancia `vibe gen` e compare su ogni interfaccia. Cancellala e sparisce da tutte in un colpo.",
+      add: {
+        title: "Aggiungi la tua",
+        body: "Una funzionalità è una cartella. Creane una, lancia `vibe gen` e compare su ogni interfaccia. Cancellala e sparisce da tutte in un colpo.",
+      },
     },
     webLive: {
       badge: "Live",

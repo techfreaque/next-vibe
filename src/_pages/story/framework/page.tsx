@@ -44,7 +44,6 @@ import { Shield } from "next-vibe/ui/components/icons/Shield";
 import { ShieldOff } from "next-vibe/ui/components/icons/ShieldOff";
 import { ShoppingCart } from "next-vibe/ui/components/icons/ShoppingCart";
 import { Smartphone } from "next-vibe/ui/components/icons/Smartphone";
-import { Sparkles } from "next-vibe/ui/components/icons/Sparkles";
 import { Terminal } from "next-vibe/ui/components/icons/Terminal";
 import { Users } from "next-vibe/ui/components/icons/Users";
 import { Wallet } from "next-vibe/ui/components/icons/Wallet";
@@ -108,6 +107,7 @@ import {
   CONTACT_ROUTE,
   CONTACT_SOURCE_PATH,
   FEATURE_TREE,
+  FEATURE_TREE_NARROW,
   HERO_DEFINITION,
   HERO_GEN_COMMAND,
   HERO_SURFACE_CALLS,
@@ -368,13 +368,18 @@ const NAMED_CODING_TOOLS = CODING_TOOL_IDS.filter(
 function MobileReveal({
   label,
   children,
+  fill = false,
 }: {
   label: string;
   children: ReactNode;
+  /** Stretch to the row height on desktop (next to a taller sibling). */
+  fill?: boolean;
 }): JSX.Element {
   return (
     <>
-      <Div className="hidden min-w-0 md:block">{children}</Div>
+      <Div className={`hidden min-w-0 md:block ${fill ? "lg:h-full" : ""}`}>
+        {children}
+      </Div>
       <Details className="group min-w-0 rounded-xl border border-border bg-card shadow-xs md:hidden [&_summary::-webkit-details-marker]:hidden">
         <Summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-sm font-medium text-foreground select-none">
           <Span className="flex min-w-0 items-center gap-2">
@@ -690,13 +695,12 @@ export function TanstackPage({
             />
           </Div>
           <StatGrid
-            className="hidden md:grid"
+            className="hidden md:grid md:grid-cols-3"
             items={[
               {
                 value: `${Math.floor(endpointCount / 50) * 50}+`,
                 label: t("hero.stats.endpoints"),
               },
-              { value: surfaceCount, label: t("hero.stats.surfaces") },
               { value: modelCount, label: t("hero.stats.models") },
               { value: LanguagesArr.length, label: t("hero.stats.languages") },
             ]}
@@ -721,22 +725,29 @@ export function TanstackPage({
             title={t("framework.steps.define.title")}
             body={renderRich(t("framework.steps.define.body"))}
           >
-            <CodeTabs
-              wrapByDefault={false}
-              {...copy}
-              tabs={[
-                {
-                  label: "src/contact/",
-                  language: "text",
-                  code: FEATURE_TREE,
-                },
-                {
-                  label: "definition.ts",
-                  language: "typescript",
-                  code: CONTACT_DEFINITION,
-                },
-              ]}
-            />
+            {[
+              { tree: FEATURE_TREE, className: "hidden sm:block" },
+              { tree: FEATURE_TREE_NARROW, className: "sm:hidden" },
+            ].map(({ tree, className }) => (
+              <CodeTabs
+                key={className}
+                className={className}
+                wrapByDefault={false}
+                {...copy}
+                tabs={[
+                  {
+                    label: "src/contact/",
+                    language: "text",
+                    code: tree,
+                  },
+                  {
+                    label: "definition.ts",
+                    language: "typescript",
+                    code: CONTACT_DEFINITION,
+                  },
+                ]}
+              />
+            ))}
           </StepRow>
           <StepRow
             n={2}
@@ -769,7 +780,7 @@ export function TanstackPage({
             body={renderRich(t("framework.steps.call.body"))}
           >
             <Div className="flex min-w-0 flex-col gap-4">
-              <Div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
+              <Div className="grid min-w-0 items-start gap-4 lg:grid-cols-2 lg:items-stretch">
                 <Div
                   id="contact"
                   className="scroll-mt-24 overflow-hidden rounded-xl border border-border bg-card shadow-xs"
@@ -796,8 +807,11 @@ export function TanstackPage({
                     />
                   </Div>
                 </Div>
-                <Div className="flex min-w-0 flex-col gap-4">
-                  <MobileReveal label={t("code.show", { name: "CLI + MCP" })}>
+                <MobileReveal
+                  label={t("code.show", { name: "CLI, MCP, AI" })}
+                  fill
+                >
+                  <Div className="flex min-w-0 flex-col gap-4 lg:h-full">
                     <CodeTabs
                       {...copy}
                       wrapByDefault
@@ -813,45 +827,25 @@ export function TanstackPage({
                           code: SURFACE_MCP_CALL,
                         },
                         {
-                          label: t("framework.call.ai"),
-                          language: "text",
-                          code: SURFACE_AI,
-                        },
-                        {
                           label: t("framework.call.cron"),
                           language: "typescript",
                           code: SURFACE_CRON,
                         },
                       ]}
                     />
-                  </MobileReveal>
-                  <Div className="hidden rounded-xl border border-primary/25 bg-primary/5 p-5 md:block">
-                    <Div className="flex min-w-0 gap-3">
-                      <Sparkles className="mt-0.5 size-5 shrink-0 text-primary" />
-                      <Div className="min-w-0">
-                        <H3 className="text-base font-semibold tracking-tight md:text-lg">
-                          {t("framework.folder.title")}
-                        </H3>
-                        <P className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                          {renderRich(t("framework.folder.body"))}
-                        </P>
-                      </Div>
-                    </Div>
-                    <Div className="mt-4 hidden min-w-0 md:block">
-                      <CodeTabs
-                        {...copy}
-                        wrapByDefault={false}
-                        tabs={[
-                          {
-                            label: "bash",
-                            language: "bash",
-                            code: SURFACE_ADD,
-                          },
-                        ]}
-                      />
-                    </Div>
+                    <CodeTabs
+                      {...copy}
+                      className="lg:flex-1"
+                      tabs={[
+                        {
+                          label: t("framework.call.ai"),
+                          language: "text",
+                          code: SURFACE_AI,
+                        },
+                      ]}
+                    />
                   </Div>
-                </Div>
+                </MobileReveal>
               </Div>
               <Div className="flex flex-wrap gap-x-6">
                 <CardLink
@@ -861,6 +855,25 @@ export function TanstackPage({
                 />
               </Div>
             </Div>
+          </StepRow>
+          <StepRow
+            n={4}
+            title={t("framework.steps.add.title")}
+            body={renderRich(t("framework.steps.add.body"))}
+          >
+            <MobileReveal label={t("code.show", { name: "bash" })}>
+              <CodeTabs
+                {...copy}
+                wrapByDefault={false}
+                tabs={[
+                  {
+                    label: "bash",
+                    language: "bash",
+                    code: SURFACE_ADD,
+                  },
+                ]}
+              />
+            </MobileReveal>
           </StepRow>
         </Div>
       </PageSection>
@@ -979,7 +992,7 @@ export function TanstackPage({
             </P>
           </Div>
           <Div className="flex min-w-0 flex-col gap-4">
-            <Div className="hidden rounded-xl border border-border bg-card p-5 shadow-xs md:block">
+            <Div className="hidden md:block lg:pt-1">
               <CardLabel>{quickstartT("browser.title")}</CardLabel>
               {browserSteps}
             </Div>
@@ -1033,12 +1046,14 @@ export function TanstackPage({
 
         <Div
           id="agent-subscriptions"
-          className="mt-12 flex scroll-mt-24 flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-xs md:flex-row md:items-center md:justify-between md:gap-8 md:p-6"
+          className="mt-12 flex scroll-mt-24 flex-col gap-3 border-t border-border pt-8 md:mt-16 md:flex-row md:items-center md:justify-between md:gap-8 md:pt-10"
         >
           <Div className="flex min-w-0 gap-3">
-            <Bot className="mt-0.5 size-5 shrink-0 text-primary" />
+            <Span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 text-primary">
+              <Bot className="size-4" />
+            </Span>
             <Div className="min-w-0">
-              <Span className="block text-base font-semibold text-foreground">
+              <Span className="block text-base font-semibold text-foreground md:text-lg">
                 {t("agentSubscriptions.title")}
               </Span>
               <P className="mt-1 text-sm leading-relaxed text-muted-foreground">
@@ -1184,7 +1199,7 @@ export function TanstackPage({
                 <Terminal className="size-4 text-primary" />
                 {t("quickstart.agents.title")}
               </Span>
-              <Div className="mt-3 hidden flex-wrap gap-1.5 md:flex">
+              <Div className="mt-3 flex flex-wrap gap-1.5">
                 {NAMED_CODING_TOOLS.map((id) => (
                   <Span
                     key={id}

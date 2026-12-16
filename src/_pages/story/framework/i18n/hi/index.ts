@@ -18,7 +18,6 @@ export const translations: typeof enTranslations = {
       "आम तौर पर एक फ़ीचर का मतलब है API route, फ़ॉर्म, CLI flags, MCP schema और AI टूल spec। next-vibe में यह सब एक टाइप्ड फ़ाइल है। बाकी फ़्रेमवर्क बनाता है, और {{appName}} प्रोडक्शन में इसी पर चलता है।",
     stats: {
       endpoints: "repo में टाइप्ड endpoints",
-      surfaces: "एक definition से सरफ़ेस",
       languages: "भाषाएँ पहले से शामिल",
       models: "चैट मॉडल, एक API key",
     },
@@ -223,10 +222,10 @@ export const translations: typeof enTranslations = {
         title: "कहीं से भी कॉल करें",
         body: "`vibe gen` इसे रजिस्टर करता है। हर सरफ़ेस पर वही handler, वही वैलिडेशन, वही रोल।",
       },
-    },
-    folder: {
-      title: "एक फ़ीचर मतलब एक फ़ोल्डर।",
-      body: "फ़ोल्डर जोड़िए, `vibe gen` चलाइए, और फ़ीचर हर सरफ़ेस पर दिखने लगता है। फ़ोल्डर हटाइए, और वो सब जगह से एक साथ गायब।",
+      add: {
+        title: "अपना फ़ीचर जोड़ें",
+        body: "एक फ़ीचर मतलब एक फ़ोल्डर। फ़ोल्डर जोड़िए, `vibe gen` चलाइए, और फ़ीचर हर सरफ़ेस पर दिखने लगता है। फ़ोल्डर हटाइए, और वो सब जगह से एक साथ गायब।",
+      },
     },
     webLive: {
       badge: "लाइव",

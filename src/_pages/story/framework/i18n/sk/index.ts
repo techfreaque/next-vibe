@@ -19,7 +19,6 @@ export const translations: typeof enTranslations = {
       "Jedna funkcia zvyčajne znamená trasu API, formulár, prepínače CLI, schému MCP a špecifikáciu nástroja pre AI. V next-vibe je to jeden typový súbor. Zvyšok vytvorí framework a {{appName}} na ňom beží v produkcii.",
     stats: {
       endpoints: "typové koncové body v repozitári",
-      surfaces: "rozhrania z jednej definície",
       languages: "dostupné jazyky",
       models: "četovacie modely na jeden kľúč API",
     },
@@ -225,10 +224,10 @@ export const translations: typeof enTranslations = {
         title: "Volaj odkiaľkoľvek",
         body: "`vibe gen` ho zaregistruje. Rovnaká obsluha, rovnaká kontrola údajov a rovnaké roly na každom rozhraní.",
       },
-    },
-    folder: {
-      title: "Funkcia je priečinok.",
-      body: "Pridaj ho, spusti `vibe gen` a funkcia sa objaví na každom rozhraní. Zmaž ho a zmizne zo všetkých naraz.",
+      add: {
+        title: "Pridaj vlastnú",
+        body: "Funkcia je priečinok. Pridaj ho, spusti `vibe gen` a funkcia sa objaví na každom rozhraní. Zmaž ho a zmizne zo všetkých naraz.",
+      },
     },
     webLive: {
       badge: "Naživo",

@@ -18,7 +18,6 @@ export const translations: typeof enTranslations = {
       "Ein Feature heißt sonst: API-Route, Formular, CLI-Flags, MCP-Schema und KI-Tool-Definition. In next-vibe ist es eine typisierte Datei. Den Rest baut das Framework, und {{appName}} läuft damit in Produktion.",
     stats: {
       endpoints: "typisierte Endpoints im Repo",
-      surfaces: "Oberflächen aus einer Definition",
       languages: "Sprachen eingebaut",
       models: "Chat-Modelle, ein API-Schlüssel",
     },
@@ -223,10 +222,10 @@ export const translations: typeof enTranslations = {
         title: "Von überall aufrufen",
         body: "`vibe gen` registriert den Endpoint. Gleicher Handler, gleiche Validierung, gleiche Rollen auf jeder Oberfläche.",
       },
-    },
-    folder: {
-      title: "Ein Feature ist ein Ordner.",
-      body: "Ordner anlegen, `vibe gen` ausführen, und das Feature steht auf jeder Oberfläche. Ordner löschen, und es verschwindet überall auf einen Schlag.",
+      add: {
+        title: "Eigene Features bauen",
+        body: "Ein Feature ist ein Ordner. Ordner anlegen, `vibe gen` ausführen, und es steht auf jeder Oberfläche. Ordner löschen, und es verschwindet überall auf einen Schlag.",
+      },
     },
     webLive: {
       badge: "Live",

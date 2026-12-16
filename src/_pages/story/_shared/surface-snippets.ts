@@ -138,12 +138,12 @@ export const SURFACE_MCP_CALL = `{
 }`;
 
 export const SURFACE_AI = `// Same definition, offered to the model as a tool.
-// Schema and description come from the fields. No wrapper.
+// Schema and description come from the fields.
 
 user:  "Ask the team if they do on-prem installs."
-model: contact-form({ name: "Ada", message: "Do you do on-prem?" })
-       -> requiresConfirmation: the user approves before it sends
-tool:  { success: "Thank you for contacting us! ...", messageId: "..." }`;
+model: contact-form({ name: "Ada", message: "On-prem?" })
+       -> requiresConfirmation: the user approves first
+tool:  { success: "Thank you for contacting us! ..." }`;
 
 export const SURFACE_CRON = `// src/credits/expire/task.ts (trimmed)
 // any endpoint, on a schedule
@@ -170,6 +170,17 @@ export const FEATURE_TREE = `src/contact/          (trimmed)
 ├── db.ts           # Drizzle table
 ├── i18n/           # one folder per locale
 └── ...             # enums, SMS, tests`;
+
+/** The same tree with short comments, for phone widths (~38 columns). */
+export const FEATURE_TREE_NARROW = `src/contact/     (trimmed)
+├── definition.ts  # fields, roles
+├── repository.ts  # logic
+├── route.ts       # wiring
+├── widget.tsx     # UI
+├── email.tsx      # emails
+├── db.ts          # Drizzle table
+├── i18n/          # per locale
+└── ...            # enums, tests`;
 
 export const SURFACE_ADD = `# a folder with definition.ts, repository.ts, route.ts
 mkdir -p src/my-feature

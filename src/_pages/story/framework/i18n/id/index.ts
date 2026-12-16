@@ -18,7 +18,6 @@ export const translations: typeof enTranslations = {
       "Biasanya satu fitur berarti route API, formulir, flag CLI, schema MCP, dan spesifikasi tool AI. Di next-vibe, semuanya cukup satu file bertipe. Framework membuat sisanya, dan {{appName}} berjalan di atasnya di produksi.",
     stats: {
       endpoints: "endpoint bertipe di repo",
-      surfaces: "tampilan dari satu definisi",
       languages: "bahasa bawaan",
       models: "model chat, satu API key",
     },
@@ -224,10 +223,10 @@ export const translations: typeof enTranslations = {
         title: "Panggil dari mana saja",
         body: "`vibe gen` mendaftarkannya. Handler, validasi, dan role yang sama di semua tampilan.",
       },
-    },
-    folder: {
-      title: "Satu fitur, satu folder.",
-      body: "Tambahkan folder, jalankan `vibe gen`, dan fiturnya muncul di semua tampilan. Hapus foldernya, dan fitur itu hilang dari semuanya sekaligus.",
+      add: {
+        title: "Tambahkan fitur sendiri",
+        body: "Satu fitur, satu folder. Tambahkan folder, jalankan `vibe gen`, dan fiturnya muncul di semua tampilan. Hapus foldernya, dan fitur itu hilang dari semuanya sekaligus.",
+      },
     },
     webLive: {
       badge: "Live",

@@ -18,7 +18,6 @@ export const translations: typeof enTranslations = {
       "Normalmente, una función implica una ruta de API, un formulario, flags de CLI, un esquema MCP y la especificación de una herramienta de IA. En next-vibe es un solo archivo tipado. El framework genera el resto, y {{appName}} corre sobre él en producción.",
     stats: {
       endpoints: "endpoints tipados en el repo",
-      surfaces: "interfaces desde una definición",
       languages: "idiomas incluidos",
       models: "modelos de chat, una sola clave",
     },
@@ -224,10 +223,10 @@ export const translations: typeof enTranslations = {
         title: "Llámalo desde donde quieras",
         body: "`vibe gen` lo registra. El mismo handler, la misma validación y los mismos roles en todas las interfaces.",
       },
-    },
-    folder: {
-      title: "Una función es una carpeta.",
-      body: "Añade una, ejecuta `vibe gen` y aparece en todas las interfaces. Bórrala y desaparece de todas a la vez.",
+      add: {
+        title: "Añade la tuya",
+        body: "Una función es una carpeta. Crea una, ejecuta `vibe gen` y aparece en todas las interfaces. Bórrala y desaparece de todas a la vez.",
+      },
     },
     webLive: {
       badge: "En vivo",

@@ -18,7 +18,6 @@ export const translations: typeof enTranslations = {
       "Zwykle jedna funkcja to trasa API, formularz, flagi CLI, schemat MCP i specyfikacja narzędzia AI. W next-vibe to jeden typowany plik. Resztę buduje framework, a {{appName}} działa na nim na produkcji.",
     stats: {
       endpoints: "typowanych endpointów w repozytorium",
-      surfaces: "platform z jednej definicji",
       languages: "wbudowanych języków",
       models: "modeli czatu, jeden klucz API",
     },
@@ -224,10 +223,10 @@ export const translations: typeof enTranslations = {
         title: "Wywołuj skądkolwiek",
         body: "`vibe gen` rejestruje endpoint. Ten sam handler, ta sama walidacja i te same role na każdej platformie.",
       },
-    },
-    folder: {
-      title: "Funkcja to folder.",
-      body: "Dodaj folder, uruchom `vibe gen`, a funkcja pojawi się na każdej platformie. Usuń go, a zniknie ze wszystkich naraz.",
+      add: {
+        title: "Dodaj własną funkcję",
+        body: "Funkcja to folder. Dodaj folder, uruchom `vibe gen`, a funkcja pojawi się na każdej platformie. Usuń go, a zniknie ze wszystkich naraz.",
+      },
     },
     webLive: {
       badge: "Na żywo",

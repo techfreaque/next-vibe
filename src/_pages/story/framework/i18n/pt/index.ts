@@ -18,7 +18,6 @@ export const translations: typeof enTranslations = {
       "Um recurso costuma exigir rota de API, formulário, flags de CLI, schema MCP e spec de ferramenta de IA. No next-vibe, é um arquivo tipado. O framework gera o resto, e o {{appName}} roda nele em produção.",
     stats: {
       endpoints: "endpoints tipados no repositório",
-      surfaces: "superfícies a partir de uma definição",
       languages: "idiomas integrados",
       models: "modelos de chat, uma chave de API",
     },
@@ -224,10 +223,10 @@ export const translations: typeof enTranslations = {
         title: "Chame de qualquer lugar",
         body: "O `vibe gen` registra o endpoint. Mesmo handler, mesma validação, mesmos papéis em todas as superfícies.",
       },
-    },
-    folder: {
-      title: "Um recurso é uma pasta.",
-      body: "Crie uma, rode `vibe gen` e o recurso aparece em todas as superfícies. Apague a pasta e ele some de todas de uma vez.",
+      add: {
+        title: "Crie o seu",
+        body: "Um recurso é uma pasta. Crie uma, rode `vibe gen` e o recurso aparece em todas as superfícies. Apague a pasta e ele some de todas de uma vez.",
+      },
     },
     webLive: {
       badge: "Ao vivo",
