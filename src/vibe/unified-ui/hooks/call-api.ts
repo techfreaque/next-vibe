@@ -906,9 +906,27 @@ export function describePreRequestFailure(
     : "single-no-request-start";
 }
 
-/** True when ResourceTiming proves the browser never started sending HTTP bytes. */
+function fetchResourceTiming(
+  diag: CallDiagnostics,
+): ReturnType<typeof resourceTiming> {
+  return resourceTiming(
+    diag.fetchUrl,
+    diag.fetchStartedAtMonotonic,
+    undefined,
+    undefined,
+    {
+      edgeRequestId: diag.redirected
+        ? null
+        : readEdgeRequestTimingHeader(diag.responseServerTiming ?? null),
+      overlapping:
+        diag.fetchDispatchEvidence?.overlappingSameResourceFetch ?? false,
+    },
+  );
+}
+
+/** Whether timing for this fetch reports no request start. */
 function isNoRequestStartTiming(diag: CallDiagnostics): boolean {
-  const timing = resourceTiming(diag.fetchUrl, diag.fetchStartedAtMonotonic);
+  const timing = fetchResourceTiming(diag);
   return (
     timing.responseStatus === 0 &&
     timing.resourceTimingPhase === "no-request-start"
@@ -929,7 +947,7 @@ function networkFailureContext(
     sincePrevious <= 2000
       ? previous
       : undefined;
-  const timing = resourceTiming(diag.fetchUrl, diag.fetchStartedAtMonotonic);
+  const timing = fetchResourceTiming(diag);
   const noRequestStart =
     timing.responseStatus === 0 &&
     timing.resourceTimingPhase === "no-request-start";
@@ -2584,7 +2602,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       const nonJsonDetails = {
         ...requestProgress(diag),
         fetchTimingCandidate: {
-          ...resourceTiming(diag.fetchUrl, diag.fetchStartedAtMonotonic),
+          ...fetchResourceTiming(diag),
         },
         endpoint: `${endpoint.path.join("/")}/${endpoint.method}`,
         status: response.status,
@@ -2827,7 +2845,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     // A JSON 2xx can come from the API, middleware, or a browser intermediary.
     // Keep bounded contract and transport evidence without the body or URLs.
     const body = isJsonObject(json) ? json : null;
-    const timing = resourceTiming(diag.fetchUrl, diag.fetchStartedAtMonotonic);
+    const timing = fetchResourceTiming(diag);
     const declaredLength = response.headers.get("content-length");
     diag.malformedResponseShape = {
       bodyKind:
@@ -2884,10 +2902,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       const length = readingJsonResponse.headers.get("content-length");
       const bytes = length && /^\d{1,15}$/.test(length) ? Number(length) : null;
       const encoding = readingJsonResponse.headers.get("content-encoding");
-      const timing = resourceTiming(
-        diag.fetchUrl,
-        diag.fetchStartedAtMonotonic,
-      );
+      const timing = fetchResourceTiming(diag);
       diag.bodyReadEvidence = {
         declaredLengthBytes: bytes,
         hasContentEncoding: Boolean(encoding && encoding !== "identity"),
@@ -2904,6 +2919,9 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
           lastPagehide.at >= diag.headersReceivedAt,
         visibilityAtReadFailure: currentVisibility(),
         timingCandidateCount: timing.resourceTimingCandidateCount,
+        ...(timing.fetchTimingCorrelation
+          ? { timingCorrelation: timing.fetchTimingCorrelation }
+          : {}),
         timingPhase: timing.resourceTimingPhase,
         encodedBodySize: timing.encodedBodySize,
         decodedBodySize: timing.decodedBodySize,

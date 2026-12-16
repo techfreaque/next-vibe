@@ -285,6 +285,10 @@ type ResourceTimingEvidence = {
   resourceStartedAtMs: number | null;
   resourceReportedAtMs: number;
   resourceTimingCandidateCount: number | null;
+  fetchTimingCorrelation?:
+    | "edge-request-id"
+    | "unmatched-edge-request-id"
+    | "overlapping-fetches";
   otherResourceTimingsPresent?: boolean;
   resourceTimingAgeMs: number | null;
   nearbyAssetResponses?: number;
@@ -562,6 +566,7 @@ export function resourceTiming(
   // Used on a delayed element report, after timing may have been published.
   resourceFailedAtMonotonic?: number,
   onUniqueEntry?: (entry: PerformanceResourceTiming) => void,
+  fetchCorrelation?: { edgeRequestId: string | null; overlapping: boolean },
 ): ResourceTimingEvidence {
   const empty: ResourceTimingEvidence = {
     responseStatus: null,
@@ -615,15 +620,30 @@ export function resourceTiming(
             candidate.responseEnd >= resourceFailedAtMonotonic - 1_000 &&
             candidate.responseEnd <= resourceFailedAtMonotonic + 2_000)),
     );
-    // An earlier request for the same endpoint or concurrent fetches cannot
-    // identify this attempt. Leave its timing unavailable in that case.
-    const entry =
+    // Time bounds discard earlier transfers. An overlapping fetch can still
+    // contribute the only published timing, so require a matching edge ID.
+    let entry =
       (fetchStartedAtMonotonic === undefined &&
         resourceFailedAtMonotonic === undefined) ||
       candidates.length === 1
         ? candidates.at(-1)
         : undefined;
     empty.resourceTimingCandidateCount = candidates.length;
+    if (sameOrigin && fetchCorrelation?.edgeRequestId) {
+      const expectedId = fetchCorrelation.edgeRequestId;
+      const matches = candidates.filter(
+        (candidate) =>
+          candidate instanceof PerformanceResourceTiming &&
+          resourceEdgeRequestId(candidate) === expectedId,
+      );
+      entry = matches.length === 1 ? matches[0] : undefined;
+      empty.fetchTimingCorrelation = entry
+        ? "edge-request-id"
+        : "unmatched-edge-request-id";
+    } else if (fetchCorrelation?.overlapping) {
+      entry = undefined;
+      empty.fetchTimingCorrelation = "overlapping-fetches";
+    }
     if (
       !entry &&
       candidates.length === 0 &&
@@ -666,6 +686,9 @@ export function resourceTiming(
         ? nearbyAssetEvidence(entry, resource.origin)
         : {}),
       resourceTimingCandidateCount: empty.resourceTimingCandidateCount,
+      ...(empty.fetchTimingCorrelation
+        ? { fetchTimingCorrelation: empty.fetchTimingCorrelation }
+        : {}),
       resourceTimingAgeMs: empty.resourceTimingAgeMs,
       resourceTimingInitiator: empty.resourceTimingInitiator,
       resourceOrigin: empty.resourceOrigin,
@@ -714,13 +737,7 @@ export function resourceTiming(
               ?.description,
           )
         : null,
-      edgeRequestId: sameOrigin
-        ? readEdgeRequestId(
-            entry.serverTiming?.find(
-              ({ name }) => name === EDGE_REQUEST_TIMING_METRIC,
-            )?.description,
-          )
-        : null,
+      edgeRequestId: sameOrigin ? resourceEdgeRequestId(entry) : null,
       responseSource: null,
     };
     evidence.responseSource = classifyResponseSource(evidence);
@@ -731,6 +748,15 @@ export function resourceTiming(
   } catch {
     return empty;
   }
+}
+
+function resourceEdgeRequestId(
+  entry: PerformanceResourceTiming,
+): string | null {
+  return readEdgeRequestId(
+    entry.serverTiming?.find(({ name }) => name === EDGE_REQUEST_TIMING_METRIC)
+      ?.description,
+  );
 }
 
 /** Match the failed chunk to a unique script or preload in the new document.

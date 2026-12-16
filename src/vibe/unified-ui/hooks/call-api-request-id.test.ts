@@ -4909,6 +4909,72 @@ describe("request id propagation", () => {
       expect(JSON.stringify(originalFailure?.metadata)).not.toContain(
         funnelBody.clientEventId,
       );
+
+      // Only one of the concurrent fetches published a timing entry. It
+      // cannot prove that the other POST was never sent.
+      const firstSent = Promise.withResolvers<void>();
+      const secondSent = Promise.withResolvers<void>();
+      const firstResponse = Promise.withResolvers<Response>();
+      const secondResponse = Promise.withResolvers<Response>();
+      const transport = spyOn(globalThis, "fetch")
+        .mockImplementationOnce(
+          Object.assign(
+            () => {
+              firstSent.resolve();
+              return firstResponse.promise;
+            },
+            { preconnect: globalThis.fetch.preconnect },
+          ),
+        )
+        .mockImplementationOnce(
+          Object.assign(
+            () => {
+              secondSent.resolve();
+              return secondResponse.promise;
+            },
+            { preconnect: globalThis.fetch.preconnect },
+          ),
+        );
+      const overlapRows: LogRow[] = [];
+      const sendTracking = (): ReturnType<typeof callApi<CreateApiEndpointAny>> =>
+        callApi<CreateApiEndpointAny>(
+          trackingDefinition.POST,
+          recordingLogger(overlapRows),
+          user,
+          "en-DE",
+          body,
+          undefined,
+        );
+      try {
+        const first = sendTracking();
+        await firstSent.promise;
+        const second = sendTracking();
+        await secondSent.promise;
+        firstResponse.reject(new TypeError("Failed to fetch"));
+        expect((await first).success).toBe(false);
+        secondResponse.reject(new TypeError("Failed to fetch"));
+        expect((await second).success).toBe(false);
+        expect(transport).toHaveBeenCalledTimes(2);
+        const failures = overlapRows.filter(
+          ({ message }) => message === "Endpoint transport failed: POST request",
+        );
+        expect(failures).toHaveLength(2);
+        for (const failure of failures) {
+          expect(failure.metadata).toContainEqual(
+            expect.objectContaining({
+              fetchTimingCandidate: expect.objectContaining({
+                resourceTimingCandidateCount: 1,
+                resourceTimingPhase: "unavailable",
+                fetchTimingCorrelation: "overlapping-fetches",
+              }),
+            }),
+          );
+        }
+      } finally {
+        firstResponse.resolve(recordedResponse());
+        secondResponse.resolve(recordedResponse());
+        transport.mockRestore();
+      }
     } finally {
       getEntriesByName.mockRestore();
       platform.isBrowser = originalIsBrowser;
