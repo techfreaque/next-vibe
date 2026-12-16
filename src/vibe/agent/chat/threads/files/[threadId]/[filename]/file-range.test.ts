@@ -430,6 +430,35 @@ test("allows a signed-in user to read a guest-uploaded file whose leadId is link
         }),
       }),
     );
+    for (const headers of [
+      new Headers({ referer: `http://localhost/en-US/threads/incognito/${otherAccountId}` }),
+      new Headers(),
+    ]) {
+      error.mockClear();
+      const requestWithoutMatchingReferrer = new NextRequest(
+        `http://localhost${storedFileUrl}`,
+        { headers },
+      );
+      const deniedWithoutMatchingReferrer =
+        await ChatFileRepository.getFileResponse(
+          { threadId, filename: storedFilename },
+          signedInUser,
+          logger,
+          scopedTranslation.scopedT(defaultLocale).t,
+          defaultLocale,
+          requestWithoutMatchingReferrer,
+        );
+      expect(deniedWithoutMatchingReferrer).toMatchObject({ success: false });
+      expect(error).toHaveBeenCalledWith(
+        "Chat file owner mismatch without a server thread",
+        expect.objectContaining({
+          refusalDetail: expect.objectContaining({
+            refererThreadMatchesAttachment: headers.has("referer") ? false : null,
+            fileLeadAccountState: "converted-to-other",
+          }),
+        }),
+      );
+    }
     expect(JSON.stringify(error.mock.calls)).not.toContain(threadId);
     expect(JSON.stringify(error.mock.calls)).not.toContain("private-query");
     expect(JSON.stringify(error.mock.calls)).not.toContain(otherAccountId);

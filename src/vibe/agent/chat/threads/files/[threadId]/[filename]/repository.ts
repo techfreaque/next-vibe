@@ -603,11 +603,16 @@ export class ChatFileRepository {
             request,
             data.threadId,
           );
+          // A restored incognito preview can refer to an attachment from a
+          // different thread, and some image requests omit both navigation
+          // headers. Record the lead state for those signed-in denials too.
           const fileLeadAccountState =
             !user.isPublic &&
             linkedLeadMatchesFile === false &&
-            requestEvidence.refererIsIncognito === true &&
-            requestEvidence.refererThreadMatchesAttachment === true
+            (requestEvidence.refererIsIncognito === true ||
+              (request !== undefined &&
+                requestEvidence.refererPage === null &&
+                requestEvidence.fetchSite === null))
               ? await ChatFileRepository.describeFileLeadAccountState(
                   fileMetadata.leadId,
                   user.id,
