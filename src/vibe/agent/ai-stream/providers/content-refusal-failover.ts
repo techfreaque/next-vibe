@@ -370,7 +370,7 @@ function observeReplacementOutput(
         return;
       }
       if (value.type === "response-metadata") {
-        responseId = value.id?.match(/^[a-z0-9_.:-]{1,128}$/i)?.[0] ?? null;
+        responseId ??= value.id?.match(/^[a-z0-9_.:-]{1,128}$/i)?.[0] ?? null;
       } else if (value.type === "reasoning-delta") {
         reasoningChars += value.delta.length;
       } else if (value.type === "text-delta") {

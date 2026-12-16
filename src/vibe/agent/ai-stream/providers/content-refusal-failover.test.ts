@@ -297,7 +297,18 @@ describe("in-stream route refusal failover", () => {
     });
     const next = partsModel("aiml", [
       { type: "stream-start", warnings: [] },
-      { type: "response-metadata", id: "fixture-alternate", timestamp: undefined, modelId: undefined },
+      {
+        type: "response-metadata",
+        id: "fixture-alternate",
+        timestamp: undefined,
+        modelId: undefined,
+      },
+      {
+        type: "response-metadata",
+        id: undefined,
+        timestamp: undefined,
+        modelId: "fixture-model",
+      },
       { type: "reasoning-delta", id: "r", delta: "Thinking" },
       { ...finish, finishReason: { unified: "stop", raw: "stop" } },
     ]);
@@ -310,6 +321,7 @@ describe("in-stream route refusal failover", () => {
 
     expect((await readParts(model)).map((part) => part.type)).toEqual([
       "stream-start",
+      "response-metadata",
       "response-metadata",
       "reasoning-delta",
       "finish",
