@@ -19,7 +19,6 @@ import { clientFileLog } from "../../file";
 import {
   boundedOutcomeCount,
   isClientOperationalOutcome,
-  OperationalOutcome,
   OUTCOME_REPORT_PREFIX,
 } from "../../operational-outcomes";
 import { securityClientIp } from "../../security-event";
@@ -31,7 +30,7 @@ import type {
 } from "./definition";
 import {
   EDGE_INCOMPLETE_RESPONSE_PREFIX,
-  edgeIncompleteResponseVerdict,
+  edgeIncompleteResponseEvidence,
 } from "./edge-incomplete-response";
 import {
   CLIENT_LOG_FINGERPRINT_IGNORE_KEYS,
@@ -135,20 +134,12 @@ export class ClientLogRepository {
       await edgeUploadReceipt(data.metadata);
       return success({ ok: true });
     }
-    // The edge's report that a browser left mid-write, joined to the app's
-    // own receipt of whether the response was finished by then.
+    // Join the edge's response-copy failure with the renderer-side receipt.
     const incompleteResponse = data.message.startsWith(
       EDGE_INCOMPLETE_RESPONSE_PREFIX,
     )
-      ? await edgeIncompleteResponseVerdict(data.metadata)
+      ? await edgeIncompleteResponseEvidence(data.metadata)
       : null;
-    if (incompleteResponse?.verdict === "app-completed") {
-      await recordOperationalOutcome(
-        OperationalOutcome.EDGE_CLIENT_LEFT_AFTER_APP_COMPLETED,
-        boundedOutcomeCount(findOccurrences(data.metadata) ?? 1),
-      );
-      return success({ ok: true });
-    }
     const message = `[client] ${data.message}`;
     // A lost request from a client that routes every call through another
     // network (rotating proxy automation) explains itself here: the browser
@@ -176,7 +167,7 @@ export class ClientLogRepository {
       },
       ...(leadNetwork ? [leadNetwork] : []),
       ...(requestReceipt ? [requestReceipt] : []),
-      ...(incompleteResponse ? [incompleteResponse.evidence] : []),
+      ...(incompleteResponse ? [incompleteResponse] : []),
     ];
 
     // DB gets locale in metadata, file does not

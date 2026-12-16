@@ -35,6 +35,7 @@ import {
   summarizeNativeBodyReads,
   summarizeRecentRequests,
 } from "./http-proxy";
+import { readRequestReceipt } from "./request-receipts";
 
 const logger = createEndpointLogger(false, defaultLocale);
 
@@ -1230,6 +1231,7 @@ it("keeps short pending body reads that overlap the stall sample", async () => {
 });
 
 it("reports an incomplete upstream response body once with its request ID", async () => {
+  const edgeRequestId = crypto.randomUUID();
   const upstreamSocket = Promise.withResolvers<Socket>();
   const server = createServer((socket) => {
     upstreamSocket.resolve(socket);
@@ -1247,7 +1249,10 @@ it("reports an incomplete upstream response body once with its request ID", asyn
   try {
     const response = await handleHttpProxy(
       new Request("http://localhost/api/en-US/partial-response", {
-        headers: { "x-request-id": "fixture-partial-response" },
+        headers: {
+          "x-request-id": "fixture-partial-response",
+          "x-vibe-edge-request-id": edgeRequestId,
+        },
       }),
       {
         nextPort: address && typeof address !== "string" ? address.port : 0,
@@ -1263,10 +1268,61 @@ it("reports an incomplete upstream response body once with its request ID", asyn
       "[Proxy] Upstream response failed mid-body",
       expect.objectContaining({
         requestId: "fixture-partial-response",
+        edgeRequestId,
         status: 200,
       }),
     );
+    expect(await readRequestReceipt(edgeRequestId)).toMatchObject({
+      outcome: "upstream-response-interrupted",
+      responseStatus: 200,
+      appCompleted: null,
+    });
   } finally {
+    server.close();
+  }
+});
+
+it("joins a cancelled large response without claiming the renderer finished", async () => {
+  const edgeRequestId = crypto.randomUUID();
+  const abort = new AbortController();
+  const upstreamSocket = Promise.withResolvers<Socket>();
+  const server = createServer((socket) => {
+    upstreamSocket.resolve(socket);
+    socket.once("data", () => {
+      socket.write(
+        "HTTP/1.1 206 Partial Content\r\nContent-Length: 1048576\r\nConnection: close\r\n\r\nstart",
+      );
+    });
+  });
+  await new Promise<void>((resolve) => {
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const address = server.address();
+  try {
+    const response = await handleHttpProxy(
+      new Request("http://localhost/api/en-US/large-response", {
+        headers: { "x-vibe-edge-request-id": edgeRequestId },
+        signal: abort.signal,
+      }),
+      {
+        nextPort: address && typeof address !== "string" ? address.port : 0,
+        logger,
+        isShuttingDown: () => false,
+      },
+    );
+    expect(response.status).toBe(206);
+    expect(response.headers.get("content-length")).toBe("1048576");
+    expect(await readRequestReceipt(edgeRequestId)).toBeNull();
+    abort.abort();
+    expect(await readRequestReceipt(edgeRequestId)).toMatchObject({
+      outcome: "client-left-during-response",
+      responseStatus: 206,
+      responseBytes: null,
+      appCompleted: null,
+    });
+  } finally {
+    abort.abort();
+    void upstreamSocket.promise.then((socket) => socket.destroy());
     server.close();
   }
 });

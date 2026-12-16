@@ -7,9 +7,8 @@
  * report, so every transport row says whether the request reached this node
  * and how far it got.
  *
- * Receipts are written only for abnormal ends (client left mid-upload, client
- * left before headers). A report without a receipt means "no abort was seen
- * by any app node": the request either completed here or never arrived.
+ * Receipts are written for interrupted uploads and responses. A missing
+ * receipt means only that the store has no evidence for that request.
  *
  * Shared across HA nodes through Redis when the realtime layer runs on it,
  * with a bounded process-local copy as the fallback. Never throws.
@@ -28,7 +27,9 @@ export type RequestReceiptOutcome =
   /** The edge saw the upload end early; it may never have reached an app node. */
   | "edge-upload-cut"
   /** The browser left while the response body was still being written. */
-  | "client-left-during-response";
+  | "client-left-during-response"
+  /** The proxy failed to read the renderer's response body. */
+  | "upstream-response-interrupted";
 
 export interface RequestReceipt {
   outcome: RequestReceiptOutcome;
@@ -73,6 +74,7 @@ const receiptSchema = z.object({
     "client-left-before-response",
     "edge-upload-cut",
     "client-left-during-response",
+    "upstream-response-interrupted",
   ]),
   receivedBytes: z.number().nullish(),
   contentLength: z.number().nullish(),

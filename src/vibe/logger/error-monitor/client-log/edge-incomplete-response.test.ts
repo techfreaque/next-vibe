@@ -2,9 +2,10 @@ import { describe, expect, it } from "bun:test";
 
 import {
   recordRequestReceipt,
+  type RequestReceiptOutcome,
   type RequestReceiptStore,
 } from "../../../realtime/server/request-receipts";
-import { edgeIncompleteResponseVerdict } from "./edge-incomplete-response";
+import { edgeIncompleteResponseEvidence } from "./edge-incomplete-response";
 
 function memoryStore(): RequestReceiptStore {
   const entries = new Map<string, string>();
@@ -21,17 +22,16 @@ const report = [{ hostRuntimeReceipt: { edgeRequestId: ID } }];
 
 describe("edge incomplete-response verdict", () => {
   it("is null when the report names no request id", async () => {
-    expect(await edgeIncompleteResponseVerdict([{ occurrences: 1 }])).toBeNull();
+    expect(await edgeIncompleteResponseEvidence([{ occurrences: 1 }])).toBeNull();
   });
 
   it("says no receipt was recorded when no app node saw the cancel", async () => {
-    expect(await edgeIncompleteResponseVerdict(report, memoryStore())).toEqual({
-      verdict: "no-receipt",
-      evidence: { appReceipt: "none-recorded" },
+    expect(await edgeIncompleteResponseEvidence(report, memoryStore())).toEqual({
+      appReceipt: "none-recorded",
     });
   });
 
-  it("counts a response the renderer had finished as the client's departure", async () => {
+  it("keeps a completed renderer response as evidence of only the app hop", async () => {
     const store = memoryStore();
     await recordRequestReceipt(
       ID,
@@ -48,8 +48,14 @@ describe("edge incomplete-response verdict", () => {
       },
       store,
     );
-    expect(await edgeIncompleteResponseVerdict(report, store)).toEqual({
-      verdict: "app-completed",
+    expect(await edgeIncompleteResponseEvidence(report, store)).toEqual({
+      appReceipt: "found",
+      appResponseOutcome: "client-left-during-response",
+      appCompleted: true,
+      appResponseStatus: 200,
+      appResponseBytes: 4096,
+      appTtfbMs: 40,
+      appElapsedMs: 80,
     });
   });
 
@@ -70,18 +76,41 @@ describe("edge incomplete-response verdict", () => {
       },
       store,
     );
-    expect(await edgeIncompleteResponseVerdict(report, store)).toEqual({
-      verdict: "app-incomplete",
-      evidence: {
-        appReceipt: "found",
-        appCompleted: false,
-        appResponseStatus: 200,
-        appResponseBytes: 512,
-        appTtfbMs: 2900,
-        appElapsedMs: 3100,
-      },
+    expect(await edgeIncompleteResponseEvidence(report, store)).toEqual({
+      appReceipt: "found",
+      appResponseOutcome: "client-left-during-response",
+      appCompleted: false,
+      appResponseStatus: 200,
+      appResponseBytes: 512,
+      appTtfbMs: 2900,
+      appElapsedMs: 3100,
     });
   });
+
+  it.each(["client-left-during-response", "upstream-response-interrupted"] satisfies readonly RequestReceiptOutcome[])(
+    "stores %s even when response completion is unknown",
+    async (outcome) => {
+      const store = memoryStore();
+      await recordRequestReceipt(
+        ID,
+        {
+          outcome,
+          receivedBytes: null,
+          contentLength: null,
+          elapsedMs: 250,
+          at: Date.now(),
+          responseStatus: 206,
+        },
+        store,
+      );
+      expect(await edgeIncompleteResponseEvidence(report, store)).toMatchObject({
+        appReceipt: "found",
+        appResponseOutcome: outcome,
+        appCompleted: null,
+        appResponseStatus: 206,
+      });
+    },
+  );
 
   it("ignores a receipt of another outcome under the same id", async () => {
     const store = memoryStore();
@@ -96,8 +125,8 @@ describe("edge incomplete-response verdict", () => {
       },
       store,
     );
-    expect((await edgeIncompleteResponseVerdict(report, store))?.verdict).toBe(
-      "no-receipt",
-    );
+    expect(await edgeIncompleteResponseEvidence(report, store)).toEqual({
+      appReceipt: "none-recorded",
+    });
   });
 });
