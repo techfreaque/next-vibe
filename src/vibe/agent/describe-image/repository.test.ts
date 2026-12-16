@@ -187,14 +187,14 @@ it.each([
     status: 404,
     handled: false,
     location: undefined,
-    terminal: undefined,
+    terminal: "api",
   },
   {
     path: "/en-US/example",
     status: 502,
     handled: false,
     location: undefined,
-    terminal: undefined,
+    terminal: "app-page",
   },
   {
     path: "/example",
@@ -359,10 +359,12 @@ it.each([
       policyReason: "URL host does not resolve",
     },
     guidance: "Upload the image",
+    appApiLink: false,
   },
   {
     failure: { disposition: "http-failure", status: 400 },
     guidance: "Upload the image",
+    appApiLink: false,
   },
   {
     failure: {
@@ -370,11 +372,21 @@ it.each([
       policyReason: "URL must not point to a private or loopback address",
     },
     guidance: "publicly accessible image",
+    appApiLink: false,
+  },
+  {
+    failure: { disposition: "http-failure", status: 401 },
+    guidance: "publicly accessible image",
+    appApiLink: true,
   },
 ] as const)("keeps the warning and returns actionable image guidance for $failure", async ({
   failure,
   guidance,
+  appApiLink,
 }) => {
+  const fileUrl = appApiLink
+    ? new URL("/api/en-US/agent/protected/image/fixture", coreEnv.NEXT_PUBLIC_APP_URL)
+    : new URL("https://storage.example.com/missing.png");
   const logger = createEndpointLogger(false, "en-US");
   const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
   const dispatch = spyOn(ProviderFactory, "getProviderForModel");
@@ -400,14 +412,14 @@ it.each([
   spyOn(fixtureDownload, "downloadVisionMedia").mockResolvedValue({
     ok: false,
     evidence: {
-      host: "storage.example.com",
+      host: fileUrl.hostname,
       elapsedMs: 5,
       redirectHops: 0,
       ...failure,
     },
   });
   const result = await DescribeImageRepository.describeImage(
-    { fileUrl: "https://storage.example.com/missing.png" },
+    { fileUrl: fileUrl.href },
     {
       isPublic: true,
       leadId: crypto.randomUUID(),
@@ -434,7 +446,7 @@ it.each([
   expect(warn).toHaveBeenCalledWith(
     "[DescribeImage] Remote media could not be loaded",
     expect.objectContaining({
-      placeholderHost: true,
+      ...(appApiLink ? { ownPathKind: "api" } : { placeholderHost: true }),
       mediaDownload: expect.objectContaining(failure),
     }),
   );

@@ -182,6 +182,7 @@ export class DescribeImageRepository {
         const { evidence } = downloaded;
         const ownPath = describeOwnMediaPath(remoteUrl);
         const redirectedAppPage =
+          (evidence.redirectHops ?? 0) > 0 &&
           ownPath.ownPathKind === "app-page" &&
           evidence.terminalOwnPathKind === "app-page";
         const directPublicLink =
@@ -247,7 +248,12 @@ export class DescribeImageRepository {
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
           });
         }
-        return evidence.disposition === "policy-refusal"
+        const rejectedApiLink =
+          evidence.disposition === "http-failure" &&
+          (evidence.status === 401 || evidence.status === 403) &&
+          (evidence.terminalOwnPathKind === "api" ||
+            (evidence.redirectHops === 0 && ownPath.ownPathKind === "api"));
+        return evidence.disposition === "policy-refusal" || rejectedApiLink
           ? fail({
               message: t("post.errors.validation_failed.description"),
               errorType: ErrorResponseTypes.VALIDATION_ERROR,
