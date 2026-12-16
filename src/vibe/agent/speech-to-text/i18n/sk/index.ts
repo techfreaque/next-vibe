@@ -268,6 +268,11 @@ export const translations: typeof enTranslations = {
         "Qwen3 ASR prepisuje reč v 30 jazykoch a 22 čínskych nárečiach.",
       parakeetV3:
         "Prepisuje reč v 25 európskych jazykoch. Jazyk rozpozná a interpunkciu doplní automaticky.",
+      cohereTranscribe2Nano:
+        "Kompaktný model Cohere prepisuje nahrávky v 14 jazykoch.",
+      cohereTranscribe2: "Väčší model Cohere prepisuje nahrávky v 14 jazykoch.",
+      geminiTranscribe1:
+        "Prepisujte hlasové nahrávky až v 93 jazykoch pomocou Google Gemini.",
       nemotron35Transcribe:
         "NVIDIA Nemotron prepíše až hodinu zvuku v 40 jazykoch.",
       openaiWhisper:

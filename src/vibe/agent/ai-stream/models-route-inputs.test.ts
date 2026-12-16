@@ -134,19 +134,24 @@ describe("route-level input modalities", () => {
     }
   });
 
-  it("the default vision bridge skips the cheaper text-only routes", () => {
+  it("the default vision bridge prefers the uncensored 1214 release", () => {
     const vision = getBestImageVisionModel(
       DEFAULT_IMAGE_VISION_MODEL_SELECTION,
       publicUser,
       allUncensoredRoutes,
     );
-    expect(vision).not.toBeNull();
-    expect(vision?.id).toBe(
-      ImageVisionModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+    expect(vision?.id).toBe(ImageVisionModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED);
+    expect(vision?.inputs).toContain("image");
+  });
+
+  it("the default vision bridge keeps an image route on Venice-only instances", () => {
+    const vision = getBestImageVisionModel(
+      DEFAULT_IMAGE_VISION_MODEL_SELECTION,
+      publicUser,
+      { ...directOnly, nanoGPT: false, openRouter: false },
     );
-    expect(
-      TEXT_ONLY_ROUTES.has(vision?.apiProvider ?? ApiProvider.OPENROUTER),
-    ).toBe(false);
+    expect(vision?.id).toBe(ImageVisionModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED);
+    expect(vision?.apiProvider).toBe(ApiProvider.VENICE_AI);
     expect(vision?.inputs).toContain("image");
   });
 });

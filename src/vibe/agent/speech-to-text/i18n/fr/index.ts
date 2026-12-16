@@ -266,6 +266,12 @@ export const translations: typeof enTranslations = {
         "Transcrivez la parole en 30 langues et 22 dialectes chinois avec Qwen3 ASR.",
       parakeetV3:
         "Transcrivez 25 langues européennes avec détection automatique de la langue et ponctuation.",
+      cohereTranscribe2Nano:
+        "Le modèle vocal compact de Cohere transcrit les enregistrements dans 14 langues.",
+      cohereTranscribe2:
+        "Le plus grand des deux modèles vocaux de Cohere transcrit les enregistrements dans 14 langues.",
+      geminiTranscribe1:
+        "Transcrivez vos enregistrements vocaux dans jusqu’à 93 langues avec Google Gemini.",
       nemotron35Transcribe:
         "Transcrivez jusqu’à une heure d’audio en 40 langues avec NVIDIA Nemotron.",
       openaiWhisper:

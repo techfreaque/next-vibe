@@ -22,6 +22,37 @@ const modelBody = z.object({ model: z.string() });
 
 const chatRoutes: readonly (readonly [ChatModelId, ApiProvider, string])[] = [
   [ChatModelId.GPT_6_3_ASTRA, ApiProvider.VENICE_AI, "openai-gpt-63-astra"],
+  [ChatModelId.GPT_6_3_ASTRA, ApiProvider.NANO_GPT, "openai/gpt-6.3-astra"],
+  [
+    ChatModelId.DEEPSEEK_V4_1_FLASH_1214,
+    ApiProvider.OPENROUTER,
+    "deepseek/deepseek-v4.1-flash-1214",
+  ],
+  [
+    ChatModelId.DEEPSEEK_V4_1_FLASH_1214,
+    ApiProvider.VENICE_AI,
+    "deepseek-v4-1-flash-1214",
+  ],
+  [
+    ChatModelId.DEEPSEEK_V4_1_FLASH_1214,
+    ApiProvider.NANO_GPT,
+    "deepseek/deepseek-v4.1-flash-1214",
+  ],
+  [
+    ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+    ApiProvider.NANO_GPT,
+    "openuncensored/deepseek-v4.1-flash-1214-uncensored",
+  ],
+  [
+    ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+    ApiProvider.NANO_GPT,
+    "deepseek/deepseek-v4.1-flash-1214-uncensored",
+  ],
+  [
+    ChatModelId.INKLING_2_MINI_ORCA,
+    ApiProvider.NANO_GPT,
+    "orca/orcacyber-inkling-2-mini",
+  ],
   [
     ChatModelId.QWEN4_DEALIGNAI,
     ApiProvider.NANO_GPT,
@@ -56,6 +87,16 @@ const chatRoutes: readonly (readonly [ChatModelId, ApiProvider, string])[] = [
     ChatModelId.INKLING_2_SMALL,
     ApiProvider.NANO_GPT,
     "thinkingmachines/inkling-2-small",
+  ],
+  [
+    ChatModelId.KIMI_K3_1_PRO_OBLITERATUS,
+    ApiProvider.VENICE_AI,
+    "obliteratus-kimi-k3-1-pro",
+  ],
+  [
+    ChatModelId.KIMI_K3_1_PRO_OBLITERATUS,
+    ApiProvider.NANO_GPT,
+    "obliteratus/kimi-k3.1-pro-obliterated",
   ],
   [ChatModelId.QWEN_FLASH, ApiProvider.NANO_GPT, "alibaba/qwen-flash"],
 ];
@@ -109,7 +150,10 @@ describe("December model catalog routes", () => {
       agentEnv.OPENROUTER_API_KEY = "local-provider-fixture";
       agentEnv.VENICE_AI_API_KEY = "local-provider-fixture";
       const option = chatModelOptionsPool.find(
-        (route) => route.id === modelId && route.apiProvider === apiProvider,
+        (route) =>
+          route.id === modelId &&
+          route.apiProvider === apiProvider &&
+          route.providerModel === upstreamModel,
       );
       if (!option) {
         return expect.unreachable("The chat route must be sellable");

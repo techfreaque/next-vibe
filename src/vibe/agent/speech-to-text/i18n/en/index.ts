@@ -264,6 +264,12 @@ export const translations = {
         "Transcribe speech in 30 languages and 22 Chinese dialects with Qwen3 ASR.",
       parakeetV3:
         "Transcribe 25 European languages with automatic language detection and punctuation.",
+      cohereTranscribe2Nano:
+        "Cohere’s compact speech model transcribes recordings in 14 languages.",
+      cohereTranscribe2:
+        "Cohere’s larger speech model transcribes recordings in 14 languages.",
+      geminiTranscribe1:
+        "Transcribe recorded speech in up to 93 languages with Google Gemini.",
       nemotron35Transcribe:
         "Transcribe up to an hour of audio in 40 languages with NVIDIA Nemotron.",
       openaiWhisper:

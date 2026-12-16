@@ -336,6 +336,19 @@ const imageVisionModelOptionsIndex: Record<
   [ImageVisionModelId.QWEN4_UNCENSORED_TEE]: makeImageVisionOption(
     ImageVisionModelId.QWEN4_UNCENSORED_TEE,
   ),
+  [ImageVisionModelId.DEEPSEEK_V4_1_FLASH_1214]: makeImageVisionOption(
+    ImageVisionModelId.DEEPSEEK_V4_1_FLASH_1214,
+  ),
+  [ImageVisionModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED]:
+    makeImageVisionOption(
+      ImageVisionModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+    ),
+  [ImageVisionModelId.INKLING_2_MINI_ORCA]: makeImageVisionOption(
+    ImageVisionModelId.INKLING_2_MINI_ORCA,
+  ),
+  [ImageVisionModelId.KIMI_K3_1_PRO_OBLITERATUS]: makeImageVisionOption(
+    ImageVisionModelId.KIMI_K3_1_PRO_OBLITERATUS,
+  ),
   [ImageVisionModelId.INKLING_2_SMALL]: makeImageVisionOption(
     ImageVisionModelId.INKLING_2_SMALL,
   ),

@@ -888,6 +888,7 @@ export const modelProviders: Record<string, ModelProvider> = {
   tencent: { name: "Tencent", icon: "brain" },
   inclusionAI: { name: "inclusionAI", icon: "brain" },
   thinkingMachines: { name: "Thinking Machines Lab", icon: "brain" },
+  cohere: { name: "Cohere", icon: "mic" },
   stepfun: {
     // eslint-disable-next-line i18next/no-literal-string -- Provider name is technical identifier
     name: "StepFun",

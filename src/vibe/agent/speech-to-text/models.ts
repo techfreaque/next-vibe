@@ -44,6 +44,9 @@ export enum SttModelId {
   QWEN3_ASR_0_6B = "qwen3-asr-0.6b",
   PARAKEET_TDT_V3 = "parakeet-tdt-v3",
   NEMOTRON_3_5_TRANSCRIBE = "nemotron-3.5-transcribe",
+  COHERE_TRANSCRIBE_2 = "cohere-transcribe-2",
+  COHERE_TRANSCRIBE_2_NANO = "cohere-transcribe-2-nano",
+  GEMINI_TRANSCRIBE_1 = "gemini-transcribe-1",
 }
 
 export const sttModelDefinitions: Record<SttModelId, ModelDefinition> = {
@@ -398,6 +401,91 @@ export const sttModelDefinitions: Record<SttModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "nvidia/nemotron-3.5-transcribe",
         creditCostPerSecond: 0.00333, // updated: 2026-11-24 from openrouter-audio-api (up to $0.001998/min)
+      },
+    ],
+  },
+  [SttModelId.COHERE_TRANSCRIBE_2]: {
+    name: "Cohere Transcribe 2",
+    commercialUse: commercialUse.allowed(CommercialUseReason.OPEN_LICENSE),
+    by: "cohere",
+    description: "speechToText.models.descriptions.cohereTranscribe2",
+    contextWindow: 0,
+    parameterCount: 2,
+    icon: "mic",
+    inputs: ["audio"],
+    outputs: ["text"],
+    utilities: [ModelUtility.STT],
+    supportsTools: false,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.OPEN,
+    features: {
+      ...defaultFeatures,
+      streaming: false,
+      toolCalling: false,
+    },
+    providers: [
+      {
+        id: SttModelId.COHERE_TRANSCRIBE_2,
+        apiProvider: ApiProvider.OPENROUTER,
+        providerModel: "cohere/transcribe-2",
+        creditCostPerSecond: 0.0025, // updated: 2026-12-16 from openrouter-audio-api
+      },
+    ],
+  },
+  [SttModelId.COHERE_TRANSCRIBE_2_NANO]: {
+    name: "Cohere Transcribe 2 Nano",
+    commercialUse: commercialUse.allowed(CommercialUseReason.OPEN_LICENSE),
+    by: "cohere",
+    description: "speechToText.models.descriptions.cohereTranscribe2Nano",
+    contextWindow: 0,
+    parameterCount: 0.45,
+    icon: "mic",
+    inputs: ["audio"],
+    outputs: ["text"],
+    utilities: [ModelUtility.STT, ModelUtility.FAST],
+    supportsTools: false,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.OPEN,
+    features: {
+      ...defaultFeatures,
+      streaming: false,
+      toolCalling: false,
+    },
+    providers: [
+      {
+        id: SttModelId.COHERE_TRANSCRIBE_2_NANO,
+        apiProvider: ApiProvider.OPENROUTER,
+        providerModel: "cohere/transcribe-2-nano",
+        creditCostPerSecond: 0.000833, // updated: 2026-12-16 from openrouter-audio-api
+      },
+    ],
+  },
+  [SttModelId.GEMINI_TRANSCRIBE_1]: {
+    name: "Gemini Transcribe 1",
+    commercialUse: commercialUse.allowed(CommercialUseReason.PROVIDER_TERMS),
+    by: "google",
+    description: "speechToText.models.descriptions.geminiTranscribe1",
+    contextWindow: 0,
+    parameterCount: undefined,
+    icon: "mic",
+    inputs: ["audio"],
+    outputs: ["text"],
+    utilities: [ModelUtility.STT],
+    supportsTools: false,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.MAINSTREAM,
+    features: {
+      ...defaultFeatures,
+      streaming: false,
+      toolCalling: false,
+    },
+    providers: [
+      {
+        id: SttModelId.GEMINI_TRANSCRIBE_1,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "gemini-transcribe-1",
+        creditCostPerSecond: 0.005333333333333333, // updated: 2026-12-16 from nano-gpt-api ($0.0032/min estimate)
+        variablePrice: true,
       },
     ],
   },

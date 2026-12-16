@@ -1864,6 +1864,14 @@ export const translations: typeof enTranslations = {
           "Tekstowa wersja Gemmy od RouterHub do kreatywnego pisania i opowieści, które rozwijają się przez wiele scen.",
         qwen4Roleplay:
           "Wariant Qwen od RouterHub do dłuższych sesji z odgrywaniem ról i dialogów postaci. Obsługuje narzędzia, a rozumowanie jest opcjonalne.",
+        deepseekV41Flash1214:
+          "Wydanie DeepSeek z 14 grudnia analizuje tekst i obrazy, rozumuje i wywołuje narzędzia.",
+        deepseekV41Flash1214Uncensored:
+          "DeepSeek z 14 grudnia bez cenzury sprawdzi się w pisaniu fikcji, analizie i pracy z obrazami.",
+        inkling2MiniOrca:
+          "Inkling 2 Mini w wersji Orca bez cenzury analizuje obrazy, wywołuje narzędzia i szybko rozumuje.",
+        kimiK31ProObliteratus:
+          "Kimi K3.1 Pro bez cenzury w wersji Obliteratus programuje z użyciem narzędzi i rozumuje na podstawie tekstu i obrazów.",
         inkling2Small:
           "Model o otwartych wagach od Thinking Machines Lab. Programuje z użyciem narzędzi i rozwiązuje zadania na podstawie obrazów i tekstu.",
         qwenFlash:
@@ -2543,6 +2551,12 @@ export const translations: typeof enTranslations = {
           "Qwen3 ASR transkrybuje mowę w 30 językach i 22 chińskich dialektach.",
         parakeetV3:
           "Transkrybuj mowę w 25 językach europejskich z automatycznym rozpoznawaniem języka i interpunkcją.",
+        cohereTranscribe2Nano:
+          "Kompaktowy model Cohere zapisuje treść nagrań w 14 językach.",
+        cohereTranscribe2:
+          "Większy model Cohere zapisuje treść nagrań w 14 językach.",
+        geminiTranscribe1:
+          "Zapisuj treść nagrań w maksymalnie 93 językach z Google Gemini.",
         nemotron35Transcribe:
           "NVIDIA Nemotron transkrybuje nagrania do godziny w 40 językach.",
         nemotronAsr:

@@ -1864,6 +1864,14 @@ export const translations: typeof enTranslations = {
           "RouterHub का टेक्स्ट मॉडल Gemma रचनात्मक लेखन और ऐसी कहानियों के लिए है जो कई दृश्यों में आगे बढ़ती हैं।",
         qwen4Roleplay:
           "RouterHub का Qwen संस्करण लंबे रोलप्ले और पात्रों के संवाद के लिए है। इसमें टूल और वैकल्पिक गहन सोच का मोड है।",
+        deepseekV41Flash1214:
+          "14 दिसंबर का DeepSeek संस्करण टेक्स्ट और तस्वीरें समझता है, तर्क करता है और टूल इस्तेमाल करता है।",
+        deepseekV41Flash1214Uncensored:
+          "14 दिसंबर का सेंसरशिप-मुक्त DeepSeek संस्करण कहानियाँ लिखने, विश्लेषण करने और तस्वीरों के साथ काम करने के लिए है।",
+        inkling2MiniOrca:
+          "Orca का सेंसरशिप-मुक्त Inkling 2 Mini तस्वीरें समझता है, टूल चलाता है और तेज़ी से तर्क करता है।",
+        kimiK31ProObliteratus:
+          "Obliteratus का सेंसरशिप-मुक्त Kimi K3.1 Pro टूल की मदद से कोड लिखता है और टेक्स्ट व तस्वीरों पर तर्क करता है।",
         inkling2Small:
           "Thinking Machines Lab का ओपन-वेट मॉडल टूल की मदद से कोड लिखता है और तस्वीरों व टेक्स्ट के आधार पर सवाल हल करता है।",
         qwenFlash:
@@ -2534,6 +2542,12 @@ export const translations: typeof enTranslations = {
         qwen3Asr: "Qwen3 ASR से 30 भाषाओं और 22 चीनी बोलियों में बोली ट्रांसक्राइब करें।",
         parakeetV3:
           "ऑटोमैटिक भाषा पहचान और विराम चिह्नों के साथ 25 यूरोपीय भाषाएँ ट्रांसक्राइब करें।",
+        cohereTranscribe2Nano:
+          "Cohere का छोटा मॉडल 14 भाषाओं में रिकॉर्डिंग को लिखित रूप देता है।",
+        cohereTranscribe2:
+          "Cohere का बड़ा मॉडल 14 भाषाओं में रिकॉर्डिंग को लिखित रूप देता है।",
+        geminiTranscribe1:
+          "Google Gemini से 93 तक भाषाओं की रिकॉर्डिंग को लिखित रूप दें।",
         nemotron35Transcribe:
           "NVIDIA Nemotron से 40 भाषाओं में एक घंटे तक का ऑडियो ट्रांसक्राइब करें।",
         nemotronAsr:

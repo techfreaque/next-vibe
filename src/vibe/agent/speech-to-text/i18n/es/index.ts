@@ -268,6 +268,12 @@ export const translations: typeof enTranslations = {
         "Transcribe audio en 30 idiomas y 22 dialectos chinos con Qwen3 ASR.",
       parakeetV3:
         "Transcribe 25 idiomas europeos con detección automática del idioma y puntuación.",
+      cohereTranscribe2Nano:
+        "El modelo compacto de Cohere transcribe grabaciones en 14 idiomas.",
+      cohereTranscribe2:
+        "El modelo de mayor tamaño de Cohere transcribe grabaciones en 14 idiomas.",
+      geminiTranscribe1:
+        "Transcribe grabaciones en hasta 93 idiomas con Google Gemini.",
       nemotron35Transcribe:
         "Transcribe hasta una hora de audio en 40 idiomas con NVIDIA Nemotron.",
       openaiWhisper:

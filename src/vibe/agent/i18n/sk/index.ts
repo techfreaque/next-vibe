@@ -1891,6 +1891,14 @@ export const translations: typeof enTranslations = {
           "Textová Gemma od RouterHubu sa hodí na tvorivé písanie aj príbehy, ktoré sa rozvíjajú počas viacerých scén.",
         qwen4Roleplay:
           "Qwen od RouterHubu je určený na dlhšie hranie rolí a dialógy postáv. Podporuje nástroje aj voliteľné uvažovanie.",
+        deepseekV41Flash1214:
+          "Vydanie DeepSeek zo 14. decembra vyhodnocuje text aj obrázky, uvažuje a dokáže použiť nástroje.",
+        deepseekV41Flash1214Uncensored:
+          "Necenzurované vydanie DeepSeek zo 14. decembra na písanie príbehov, analýzu a prácu s obrázkami.",
+        inkling2MiniOrca:
+          "Necenzurovaný Inkling 2 Mini od Orcy rozumie obrázkom, používa nástroje a rýchlo uvažuje.",
+        kimiK31ProObliteratus:
+          "Kimi K3.1 Pro v necenzurovanej verzii od Obliteratus pri programovaní používa nástroje a vyhodnocuje text aj obrázky.",
         inkling2Small:
           "Model s otvorenými váhami od Thinking Machines Lab. Pri programovaní používa nástroje a dokáže uvažovať na základe obrázkov aj textu.",
         qwenFlash:
@@ -2572,6 +2580,12 @@ export const translations: typeof enTranslations = {
           "Prepíšte reč v 30 jazykoch a 22 čínskych dialektoch pomocou Qwen3 ASR.",
         parakeetV3:
           "Prepíšte reč v 25 európskych jazykoch s automatickým rozpoznaním jazyka a doplnením interpunkcie.",
+        cohereTranscribe2Nano:
+          "Kompaktný model Cohere prepisuje nahrávky v 14 jazykoch.",
+        cohereTranscribe2:
+          "Väčší model Cohere prepisuje nahrávky v 14 jazykoch.",
+        geminiTranscribe1:
+          "Prepisujte hlasové nahrávky až v 93 jazykoch pomocou Google Gemini.",
         nemotron35Transcribe:
           "Prepíšte až hodinu zvuku v 40 jazykoch pomocou NVIDIA Nemotron.",
         nemotronAsr:

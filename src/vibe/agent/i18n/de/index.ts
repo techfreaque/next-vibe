@@ -1880,6 +1880,14 @@ export const translations: typeof enTranslations = {
           "RouterHubs Gemma verarbeitet Texte und eignet sich für kreatives Schreiben und Geschichten, die Platz zur Entfaltung brauchen.",
         qwen4Roleplay:
           "RouterHubs Qwen-Variante für längere Rollenspiele und lebendige Figurendialoge. Der Denkmodus ist optional, Werkzeugaufrufe sind möglich.",
+        deepseekV41Flash1214:
+          "DeepSeeks Version vom 14. Dezember verarbeitet Text und Bilder, nutzt Werkzeuge und zieht Schlüsse.",
+        deepseekV41Flash1214Uncensored:
+          "Die unzensierte DeepSeek-Version vom 14. Dezember für Geschichten, Analysen und Aufgaben mit Bildern.",
+        inkling2MiniOrca:
+          "Orcas unzensiertes Inkling 2 Mini wertet Bilder aus, ruft Werkzeuge auf und zieht schnell Schlüsse.",
+        kimiK31ProObliteratus:
+          "Obliteratus’ unzensiertes Kimi K3.1 Pro hilft beim Programmieren mit Werkzeugen und zieht Schlüsse aus Texten und Bildern.",
         inkling2Small:
           "Das Modell von Thinking Machines Lab hat offene Gewichte. Es kann beim Programmieren Werkzeuge aufrufen und Aufgaben mit Bildern oder Text lösen.",
         qwenFlash:
@@ -2567,6 +2575,12 @@ export const translations: typeof enTranslations = {
           "Qwen3 ASR transkribiert 30 Sprachen und 22 chinesische Dialekte.",
         parakeetV3:
           "Transkribiere 25 europäische Sprachen mit automatischer Spracherkennung und Zeichensetzung.",
+        cohereTranscribe2Nano:
+          "Coheres kompaktes Sprachmodell verschriftlicht Aufnahmen in 14 Sprachen.",
+        cohereTranscribe2:
+          "Coheres größeres Sprachmodell verschriftlicht Aufnahmen in 14 Sprachen.",
+        geminiTranscribe1:
+          "Google Gemini verschriftlicht Sprachaufnahmen in bis zu 93 Sprachen.",
         nemotron35Transcribe:
           "NVIDIA Nemotron transkribiert bis zu eine Stunde Audio in 40 Sprachen.",
         nemotronAsr:

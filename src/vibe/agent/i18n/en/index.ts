@@ -1884,6 +1884,14 @@ export const translations = {
           "RouterHub’s text-only Gemma for creative writing and stories that need room to develop.",
         qwen4Roleplay:
           "RouterHub’s Qwen variant for sustained roleplay and character dialogue, with optional reasoning and tool calls.",
+        deepseekV41Flash1214:
+          "The December 14 DeepSeek release handles text and images, with tool calling and reasoning.",
+        deepseekV41Flash1214Uncensored:
+          "The abliterated December 14 DeepSeek release for fiction, analysis and work with images.",
+        inkling2MiniOrca:
+          "Orca’s uncensored Inkling 2 Mini handles images, tool calls and quick reasoning.",
+        kimiK31ProObliteratus:
+          "Obliteratus’s uncensored Kimi K3.1 Pro for coding with tools and reasoning from text and images.",
         inkling2Small:
           "Thinking Machines Lab’s open-weight model for coding with tools and reasoning from images as well as text.",
         qwenFlash:
@@ -2562,6 +2570,12 @@ export const translations = {
           "Transcribe speech in 30 languages and 22 Chinese dialects with Qwen3 ASR.",
         parakeetV3:
           "Transcribe 25 European languages with automatic language detection and punctuation.",
+        cohereTranscribe2Nano:
+          "Cohere’s compact speech model transcribes recordings in 14 languages.",
+        cohereTranscribe2:
+          "Cohere’s larger speech model transcribes recordings in 14 languages.",
+        geminiTranscribe1:
+          "Transcribe recorded speech in up to 93 languages with Google Gemini.",
         nemotron35Transcribe:
           "Transcribe up to an hour of audio in 40 languages with NVIDIA Nemotron.",
         nemotronAsr:

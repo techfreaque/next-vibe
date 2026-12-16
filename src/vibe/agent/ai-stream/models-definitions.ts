@@ -145,6 +145,8 @@ export enum ChatModelId {
   GROK_4_7 = "grok-4.7",
   KIMI_K3_1_PRO = "kimi-k3.1-pro",
   DEEPSEEK_V4_1_FLASH = "deepseek-v4.1-flash",
+  DEEPSEEK_V4_1_FLASH_1214 = "deepseek-v4.1-flash-1214",
+  DEEPSEEK_V4_1_FLASH_1214_UNCENSORED = "deepseek-v4.1-flash-1214-uncensored",
   QWEN_3_8_FLASH = "qwen-3.8-flash",
   GLM_5_3 = "glm-5.3",
   GLM_5_3_FLASH = "glm-5.3-flash",
@@ -175,6 +177,8 @@ export enum ChatModelId {
   GEMMA_4_ROUTERHUB = "gemma-4-26b-routerhub",
   QWEN4_ROLEPLAY = "qwen4-35b-a3b-roleplay",
   INKLING_2_SMALL = "inkling-2-small",
+  INKLING_2_MINI_ORCA = "inkling-2-mini-orca",
+  KIMI_K3_1_PRO_OBLITERATUS = "kimi-k3.1-pro-obliteratus",
   QWEN_FLASH = "qwen-flash",
   SUPERGEMMA_4_26B = "supergemma4-26b-uncensored",
   DEEPSEEK_V4_1_FLASH_CSF = "deepseek-v4.1-flash-1017-abliterated-csf",
@@ -7166,7 +7170,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
   },
 
   [ChatModelId.DEEPSEEK_V4_1_FLASH]: {
-    name: "DeepSeek V4.1 Flash",
+    name: "DeepSeek V4.1 Flash 1017",
     by: "deepSeek",
     description: "chat.models.descriptions.deepseekV41Flash",
     parameterCount: undefined,
@@ -7178,12 +7182,6 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       {
         id: ChatModelId.DEEPSEEK_V4_1_FLASH,
         apiProvider: ApiProvider.OPENROUTER,
-        // The 2026-10-17 snapshot is what DeepSeek serves as deepseek-flash
-        // (also behind ~deepseek/deepseek-flash-latest), so pin the snapshot.
-        // 2026-11-16: OpenRouter raised the snapshot to 0.30 / 1.20 while the
-        // older undated alias dropped to 0.14 / 0.42 (the two prices swapped).
-        // 2026-12-01: the cheapest live endpoint (Sail Research, fp4) lists
-        // 0.02 / 0.20; OpenRouter bills the endpoint that served the call.
         providerModel: "deepseek/deepseek-v4.1-flash-1017",
         creditCost: calculateCreditCost,
         inputTokenCost: 0.026, // updated: 2026-12-11 from openrouter-api
@@ -7202,6 +7200,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
     ],
     utilities: [
+      ModelUtility.LEGACY,
       ModelUtility.FAST,
       ModelUtility.CODING,
       ModelUtility.ANALYSIS,
@@ -7853,6 +7852,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
     ],
     utilities: [
+      ModelUtility.LEGACY,
       ModelUtility.UNCENSORED,
       ModelUtility.CODING,
       ModelUtility.ANALYSIS,
@@ -8963,8 +8963,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     by: "openAI",
     description: "chat.models.descriptions.gpt63Astra",
     parameterCount: undefined,
-    contextWindow: 1050000, // updated: 2026-12-12 from openrouter-api
-    contextWindowProvider: ApiProvider.OPENROUTER,
+    contextWindow: 922000, // updated: 2026-12-16 from nano-gpt-api
+    contextWindowProvider: ApiProvider.NANO_GPT,
     icon: "si-openai",
     inputs: ["text", "image"],
     outputs: ["text"],
@@ -8989,6 +8989,27 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         ],
         maxInputTokenCost: 16,
         maxOutputTokens: 128000, // updated: 2026-12-12 from venice-api
+      },
+      {
+        id: ChatModelId.GPT_6_3_ASTRA,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "openai/gpt-6.3-astra",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 8, // updated: 2026-12-16 from nano-gpt-api
+        outputTokenCost: 40, // updated: 2026-12-16 from nano-gpt-api
+        cacheReadTokenCost: 0.4, // updated: 2026-12-16 from nano-gpt-api
+        cacheWriteTokenCost: 10, // updated: 2026-12-16 from nano-gpt-api
+        pricingTiers: [
+          {
+            minPromptTokens: 272000,
+            inputTokenCost: 16,
+            outputTokenCost: 60,
+            cacheReadTokenCost: 0.8,
+            cacheWriteTokenCost: 20,
+          },
+        ],
+        maxInputTokenCost: 16,
+        maxOutputTokens: 128000, // updated: 2026-12-16 from nano-gpt-api
       },
       {
         id: ChatModelId.GPT_6_3_ASTRA,
@@ -9369,6 +9390,227 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     content: ContentLevel.MAINSTREAM,
     features: { ...defaultFeatures, toolCalling: true },
   },
+  [ChatModelId.DEEPSEEK_V4_1_FLASH_1214]: {
+    name: "DeepSeek V4.1 Flash 1214",
+    by: "deepSeek",
+    description: "chat.models.descriptions.deepseekV41Flash1214",
+    parameterCount: undefined,
+    contextWindow: 1000000,
+    icon: "si-deepseek",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.DEEPSEEK_V4_1_FLASH_1214,
+        apiProvider: ApiProvider.OPENROUTER,
+        providerModel: "deepseek/deepseek-v4.1-flash-1214",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.036, // updated: 2026-12-16 from openrouter-endpoints
+        outputTokenCost: 0.5, // updated: 2026-12-16 from openrouter-endpoints
+        cacheReadTokenCost: 0.01, // updated: 2026-12-16 from openrouter-endpoints
+        maxOutputTokens: 393216, // updated: 2026-12-16 from openrouter-endpoints
+      },
+      {
+        id: ChatModelId.DEEPSEEK_V4_1_FLASH_1214,
+        apiProvider: ApiProvider.VENICE_AI,
+        providerModel: "deepseek-v4-1-flash-1214",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.15, // updated: 2026-12-16 from venice-api
+        outputTokenCost: 0.6, // updated: 2026-12-16 from venice-api
+        cacheReadTokenCost: 0.0075, // updated: 2026-12-16 from venice-api
+        maxOutputTokens: 262144, // updated: 2026-12-16 from venice-api
+      },
+      {
+        id: ChatModelId.DEEPSEEK_V4_1_FLASH_1214,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "deepseek/deepseek-v4.1-flash-1214",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.3, // updated: 2026-12-16 from nano-gpt-api
+        outputTokenCost: 1.2, // updated: 2026-12-16 from nano-gpt-api
+        cacheReadTokenCost: 0.006, // updated: 2026-12-16 from nano-gpt-api
+        maxOutputTokens: 393216, // updated: 2026-12-16 from nano-gpt-api
+      },
+    ],
+    utilities: [
+      ModelUtility.FAST,
+      ModelUtility.CODING,
+      ModelUtility.ANALYSIS,
+      ModelUtility.VISION,
+      ModelUtility.REASONING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.OPEN,
+    features: { ...defaultFeatures, toolCalling: true },
+  },
+  [ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED]: {
+    name: "DeepSeek V4.1 Flash 1214 Uncensored",
+    by: "deepSeek",
+    description: "chat.models.descriptions.deepseekV41Flash1214Uncensored",
+    parameterCount: undefined,
+    contextWindow: 1000000,
+    // OpenUncensored does not publish an output limit. Use the same build
+    // on NanoGPT as the conservative catalog fallback.
+    maxOutputTokens: 131072,
+    icon: "si-deepseek",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "openuncensored/deepseek-v4.1-flash-1214-uncensored",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.12, // updated: 2026-12-16 from nano-gpt-api
+        outputTokenCost: 0.45, // updated: 2026-12-16 from nano-gpt-api
+        cacheReadTokenCost: 0.019, // updated: 2026-12-16 from nano-gpt-api
+        maxOutputTokens: 131072, // updated: 2026-12-16 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "deepseek/deepseek-v4.1-flash-1214-uncensored",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.15, // updated: 2026-12-16 from nano-gpt-api
+        outputTokenCost: 0.6, // updated: 2026-12-16 from nano-gpt-api
+        cacheReadTokenCost: 0.01, // updated: 2026-12-16 from nano-gpt-api
+        cacheWriteTokenCost: 0.15, // updated: 2026-12-16 from nano-gpt-api
+        maxOutputTokens: 256000, // updated: 2026-12-16 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "lyber/deepseek-v4.1-flash-1214-abliterated",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.3, // updated: 2026-12-16 from nano-gpt-api
+        outputTokenCost: 1.2, // updated: 2026-12-16 from nano-gpt-api
+        cacheReadTokenCost: 0.02, // updated: 2026-12-16 from nano-gpt-api
+        maxOutputTokens: 262144, // updated: 2026-12-16 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "deepseek/deepseek-v4.1-flash-1214-abliterated",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.3, // updated: 2026-12-16 from nano-gpt-api
+        outputTokenCost: 1.25, // updated: 2026-12-16 from nano-gpt-api
+        cacheReadTokenCost: 0.055, // updated: 2026-12-16 from nano-gpt-api
+        maxOutputTokens: 131072, // updated: 2026-12-16 from nano-gpt-api
+      },
+      // Ceiling across serving hosts because the router can fail over within this model.
+      {
+        id: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+        apiProvider: ApiProvider.OPENUNCENSORED,
+        providerModel: "deepseek-v4.1-flash-1214-uncensored",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.4, // updated: 2026-12-16 from openuncensored-api
+        outputTokenCost: 1.4, // updated: 2026-12-16 from openuncensored-api
+        cacheReadTokenCost: 0.04, // updated: 2026-12-16 from openuncensored-api
+      },
+      {
+        id: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+        apiProvider: ApiProvider.UNCENSORED_AI,
+        providerModel: "deepseek-v4-1-flash-1214-uncensored",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.45, // updated: 2026-12-16 from uncensored-ai-api
+        outputTokenCost: 1.8, // updated: 2026-12-16 from uncensored-ai-api
+        cacheReadTokenCost: 0.03, // updated: 2026-12-16 from uncensored-ai-api
+        cacheWriteTokenCost: 0.45, // updated: 2026-12-16 from uncensored-ai-api
+        maxOutputTokens: 262144, // updated: 2026-12-16 from uncensored-ai-api
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CODING,
+      ModelUtility.ANALYSIS,
+      ModelUtility.CREATIVE,
+      ModelUtility.VISION,
+      ModelUtility.REASONING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "abliterated",
+    features: { ...defaultFeatures, toolCalling: true },
+  },
+  [ChatModelId.INKLING_2_MINI_ORCA]: {
+    name: "Inkling 2 Mini Uncensored (Orca)",
+    by: "thinkingMachines",
+    description: "chat.models.descriptions.inkling2MiniOrca",
+    parameterCount: 26.4,
+    contextWindow: 1048064,
+    icon: "brain",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.INKLING_2_MINI_ORCA,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "orca/orcacyber-inkling-2-mini",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.2, // updated: 2026-12-16 from nano-gpt-api
+        outputTokenCost: 0.5, // updated: 2026-12-16 from nano-gpt-api
+        cacheReadTokenCost: 0.05, // updated: 2026-12-16 from nano-gpt-api
+        maxOutputTokens: 65536, // updated: 2026-12-16 from nano-gpt-api
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CHAT,
+      ModelUtility.CREATIVE,
+      ModelUtility.VISION,
+      ModelUtility.REASONING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "abliterated",
+    features: { ...defaultFeatures, toolCalling: true },
+  },
+  [ChatModelId.KIMI_K3_1_PRO_OBLITERATUS]: {
+    name: "Kimi K3.1 Pro Uncensored (Obliteratus)",
+    by: "moonshotAI",
+    description: "chat.models.descriptions.kimiK31ProObliteratus",
+    parameterCount: undefined,
+    contextWindow: 1000000, // updated: 2026-12-16 from venice-api
+    icon: "si-kimi",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.KIMI_K3_1_PRO_OBLITERATUS,
+        apiProvider: ApiProvider.VENICE_AI,
+        providerModel: "obliteratus-kimi-k3-1-pro",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 1, // updated: 2026-12-16 from venice-api
+        outputTokenCost: 5, // updated: 2026-12-16 from venice-api
+        cacheReadTokenCost: 0.1, // updated: 2026-12-16 from venice-api
+        maxOutputTokens: 131072, // updated: 2026-12-16 from venice-api
+      },
+      {
+        id: ChatModelId.KIMI_K3_1_PRO_OBLITERATUS,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "obliteratus/kimi-k3.1-pro-obliterated",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 2, // updated: 2026-12-16 from nano-gpt-api
+        outputTokenCost: 10, // updated: 2026-12-16 from nano-gpt-api
+        cacheReadTokenCost: 0.2, // updated: 2026-12-16 from nano-gpt-api
+        maxOutputTokens: 131072, // updated: 2026-12-16 from nano-gpt-api
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CODING,
+      ModelUtility.ANALYSIS,
+      ModelUtility.VISION,
+      ModelUtility.REASONING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.BRILLIANT,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "abliterated",
+    features: { ...defaultFeatures, toolCalling: true },
+  },
 };
 
 /**
@@ -9447,6 +9689,9 @@ export const chatModelSuccessors: Partial<Record<ChatModelId, ChatModelId>> = {
   [ChatModelId.KIMI_K2_5]: ChatModelId.KIMI_K3,
   [ChatModelId.KIMI_K2_6]: ChatModelId.KIMI_K3,
   [ChatModelId.KIMI_K2_THINKING]: ChatModelId.KIMI_K3,
+  [ChatModelId.DEEPSEEK_V4_1_FLASH]: ChatModelId.DEEPSEEK_V4_1_FLASH_1214,
+  [ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED]:
+    ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
   [ChatModelId.DEEPSEEK_V31]: ChatModelId.DEEPSEEK_V4_1_FLASH,
   [ChatModelId.DEEPSEEK_V32]: ChatModelId.DEEPSEEK_V4_1_FLASH,
   [ChatModelId.DEEPSEEK_V4_FLASH]: ChatModelId.DEEPSEEK_V4_1_FLASH,

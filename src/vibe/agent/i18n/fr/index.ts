@@ -1895,6 +1895,14 @@ export const translations: typeof enTranslations = {
           "Le Gemma de RouterHub fonctionne en mode texte et convient à l’écriture créative et aux récits qui se développent sur plusieurs scènes.",
         qwen4Roleplay:
           "Le Qwen de RouterHub est conçu pour les jeux de rôle au long cours et les dialogues de personnages. Il propose des outils et un raisonnement facultatif.",
+        deepseekV41Flash1214:
+          "La version de DeepSeek du 14 décembre raisonne sur le texte et les images et sait appeler des outils.",
+        deepseekV41Flash1214Uncensored:
+          "La version non censurée de DeepSeek du 14 décembre permet d’écrire de la fiction, d’analyser et de travailler sur des images.",
+        inkling2MiniOrca:
+          "Inkling 2 Mini dans la version non censurée d’Orca analyse les images, appelle des outils et raisonne rapidement.",
+        kimiK31ProObliteratus:
+          "Kimi K3.1 Pro dans la version non censurée d’Obliteratus écrit du code avec des outils et raisonne sur le texte et les images.",
         inkling2Small:
           "Le modèle à poids ouverts de Thinking Machines Lab sait coder avec des outils et raisonner à partir d’images ou de texte.",
         qwenFlash:
@@ -2575,6 +2583,12 @@ export const translations: typeof enTranslations = {
           "Transcrivez la parole en 30 langues et 22 dialectes chinois avec Qwen3 ASR.",
         parakeetV3:
           "Transcrivez 25 langues européennes avec détection automatique de la langue et ponctuation.",
+        cohereTranscribe2Nano:
+          "Le modèle vocal compact de Cohere transcrit les enregistrements dans 14 langues.",
+        cohereTranscribe2:
+          "Le plus grand des deux modèles vocaux de Cohere transcrit les enregistrements dans 14 langues.",
+        geminiTranscribe1:
+          "Transcrivez vos enregistrements vocaux dans jusqu’à 93 langues avec Google Gemini.",
         nemotron35Transcribe:
           "Transcrivez jusqu’à une heure d’audio en 40 langues avec NVIDIA Nemotron.",
         nemotronAsr:

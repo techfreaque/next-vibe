@@ -89,7 +89,7 @@ export const legalAssistantSkill: Skill = {
       weakness: "skills.legalAssistant.variantInfo.budget.weakness" as const,
       modelSelection: {
         selectionType: ModelSelectionType.MANUAL,
-        manualModelId: ChatModelId.DEEPSEEK_V4_1_FLASH,
+        manualModelId: ChatModelId.DEEPSEEK_V4_1_FLASH_1214,
         intelligenceRange: {
           min: IntelligenceLevel.SMART,
           max: IntelligenceLevel.SMART,

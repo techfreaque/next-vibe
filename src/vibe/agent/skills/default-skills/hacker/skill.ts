@@ -126,7 +126,7 @@ export const hackerSkill: Skill = {
       weakness: "skills.hacker.variantInfo.deepseekFlash.weakness" as const,
       modelSelection: {
         selectionType: ModelSelectionType.MANUAL,
-        manualModelId: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+        manualModelId: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
         intelligenceRange: {
           min: IntelligenceLevel.SMART,
           max: IntelligenceLevel.SMART,

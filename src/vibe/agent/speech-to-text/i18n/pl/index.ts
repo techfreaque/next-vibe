@@ -269,6 +269,12 @@ export const translations: typeof enTranslations = {
         "Qwen3 ASR transkrybuje mowę w 30 językach i 22 chińskich dialektach.",
       parakeetV3:
         "Transkrybuj mowę w 25 językach europejskich z automatycznym rozpoznawaniem języka i interpunkcją.",
+      cohereTranscribe2Nano:
+        "Kompaktowy model Cohere zapisuje treść nagrań w 14 językach.",
+      cohereTranscribe2:
+        "Większy model Cohere zapisuje treść nagrań w 14 językach.",
+      geminiTranscribe1:
+        "Zapisuj treść nagrań w maksymalnie 93 językach z Google Gemini.",
       nemotron35Transcribe:
         "NVIDIA Nemotron transkrybuje nagrania do godziny w 40 językach.",
       openaiWhisper:

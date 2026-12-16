@@ -39,8 +39,8 @@ export const DEFAULT_CHAT_MODEL_SELECTION: ChatModelSelection = {
  * Default image vision model selection - for bridging image attachments to text.
  * Uncensored on purpose: a mainstream vision model refuses (or silently
  * sanitizes) images the user's chosen model would happily discuss. DeepSeek
- * V4.1 Flash Uncensored: native image input, 4 provider routes (NanoGPT +
- * Venice), ~$0.001-0.002 per description (smoke-tested 2026-11-17).
+ * V4.1 Flash resolves to the 1214 release first. The historical ID allows
+ * Venice-only instances to use the previous release as a fallback.
  */
 export const DEFAULT_IMAGE_VISION_MODEL_SELECTION: ImageVisionModelSelection = {
   selectionType: ModelSelectionType.MANUAL,

@@ -55,15 +55,14 @@ export const FEATURED_MODELS = {
   ],
   open: [
     chatModelDefinitions[ChatModelId.KIMI_K3_1_PRO].name,
-    chatModelDefinitions[ChatModelId.DEEPSEEK_V4_1_FLASH].name,
+    chatModelDefinitions[ChatModelId.DEEPSEEK_V4_1_FLASH_1214].name,
     chatModelDefinitions[ChatModelId.GLM_5_3].name,
   ],
   // Enabled + servable only (Venice / NanoGPT), strongest abliterated first.
   uncensored: [
     chatModelDefinitions[ChatModelId.KIMI_K3_1_PRO_UNCENSORED].name,
     chatModelDefinitions[ChatModelId.GLM_5_3_UNCENSORED].name,
-    chatModelDefinitions[ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED]
-      .name,
+    chatModelDefinitions[ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED].name,
     chatModelDefinitions[ChatModelId.UNCENSORED_LM_V1_2].name,
     chatModelDefinitions[ChatModelId.VENICE_UNCENSORED].name,
   ],

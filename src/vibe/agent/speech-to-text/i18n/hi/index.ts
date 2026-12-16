@@ -261,6 +261,12 @@ export const translations: typeof enTranslations = {
       qwen3Asr: "Qwen3 ASR से 30 भाषाओं और 22 चीनी बोलियों की स्पीच ट्रांसक्राइब करें।",
       parakeetV3:
         "ऑटोमैटिक भाषा पहचान और विराम चिह्नों के साथ 25 यूरोपीय भाषाएँ ट्रांसक्राइब करें।",
+      cohereTranscribe2Nano:
+        "Cohere का छोटा मॉडल 14 भाषाओं में रिकॉर्डिंग को लिखित रूप देता है।",
+      cohereTranscribe2:
+        "Cohere का बड़ा मॉडल 14 भाषाओं में रिकॉर्डिंग को लिखित रूप देता है।",
+      geminiTranscribe1:
+        "Google Gemini से 93 तक भाषाओं की रिकॉर्डिंग को लिखित रूप दें।",
       nemotron35Transcribe:
         "NVIDIA Nemotron से 40 भाषाओं में एक घंटे तक का ऑडियो ट्रांसक्राइब करें।",
       openaiWhisper: "OpenAI Whisper: 99 भाषाओं के लिए बेहतरीन स्पीच रिकग्निशन",

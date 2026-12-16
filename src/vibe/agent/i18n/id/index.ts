@@ -1899,6 +1899,14 @@ export const translations: typeof enTranslations = {
           "Gemma versi RouterHub khusus untuk teks, cocok untuk tulisan kreatif dan cerita yang berkembang lewat banyak adegan.",
         qwen4Roleplay:
           "Varian Qwen dari RouterHub untuk sesi bermain peran yang panjang dan dialog antartokoh. Mendukung alat dan penalaran opsional.",
+        deepseekV41Flash1214:
+          "DeepSeek edisi 14 Desember memahami teks dan gambar, bernalar, serta dapat memanggil alat.",
+        deepseekV41Flash1214Uncensored:
+          "DeepSeek edisi 14 Desember tanpa sensor untuk menulis fiksi, menganalisis, dan mengolah gambar.",
+        inkling2MiniOrca:
+          "Inkling 2 Mini versi Orca tanpa sensor bisa membaca gambar, memanggil alat, dan bernalar cepat.",
+        kimiK31ProObliteratus:
+          "Kimi K3.1 Pro versi Obliteratus tanpa sensor bisa memakai alat untuk menulis kode dan bernalar dari teks maupun gambar.",
         inkling2Small:
           "Model berbobot terbuka dari Thinking Machines Lab ini bisa menulis kode dengan alat dan menalar dari gambar serta teks.",
         qwenFlash:
@@ -2577,6 +2585,12 @@ export const translations: typeof enTranslations = {
           "Transkripsikan ucapan dalam 30 bahasa dan 22 dialek Tionghoa dengan Qwen3 ASR.",
         parakeetV3:
           "Transkripsikan ucapan dalam 25 bahasa Eropa, dengan deteksi bahasa dan tanda baca otomatis.",
+        cohereTranscribe2Nano:
+          "Model pengenal suara ringkas dari Cohere mentranskripsikan rekaman dalam 14 bahasa.",
+        cohereTranscribe2:
+          "Model pengenal suara Cohere yang lebih besar mentranskripsikan rekaman dalam 14 bahasa.",
+        geminiTranscribe1:
+          "Transkripsikan rekaman suara dalam hingga 93 bahasa dengan Google Gemini.",
         nemotron35Transcribe:
           "Transkripsikan audio hingga satu jam dalam 40 bahasa dengan NVIDIA Nemotron.",
         nemotronAsr:

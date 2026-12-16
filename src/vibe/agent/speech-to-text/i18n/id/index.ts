@@ -269,6 +269,12 @@ export const translations: typeof enTranslations = {
         "Transkripsikan ucapan dalam 30 bahasa dan 22 dialek Tionghoa dengan Qwen3 ASR.",
       parakeetV3:
         "Transkripsikan 25 bahasa Eropa dengan deteksi bahasa dan tanda baca otomatis.",
+      cohereTranscribe2Nano:
+        "Model pengenal suara ringkas dari Cohere mentranskripsikan rekaman dalam 14 bahasa.",
+      cohereTranscribe2:
+        "Model pengenal suara Cohere yang lebih besar mentranskripsikan rekaman dalam 14 bahasa.",
+      geminiTranscribe1:
+        "Transkripsikan rekaman suara dalam hingga 93 bahasa dengan Google Gemini.",
       nemotron35Transcribe:
         "Transkripsikan audio hingga satu jam dalam 40 bahasa dengan NVIDIA Nemotron.",
       openaiWhisper: "OpenAI Whisper mengenali ucapan dalam 99 bahasa.",
