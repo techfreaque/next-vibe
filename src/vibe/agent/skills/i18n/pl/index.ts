@@ -1113,6 +1113,7 @@ export const translations: typeof enTranslations = {
         openSmart: "Otwarty i Sprytny",
         brilliant: "Brilliant",
         uncensored: "Bez cenzury",
+        hackerCheap: "Haker Lite",
         hacker: "Haker",
         oracle: "Klasyk",
         elonTusk: "Elon Tusk",
@@ -1130,6 +1131,12 @@ export const translations: typeof enTranslations = {
             "Model na co dzień. Bystre odpowiedzi, długa pamięć, widzi obrazy i wideo.",
           strength: "Najwyższa klasa, pamięta bardzo długie rozmowy",
           weakness: "Ten model unika polityki",
+        },
+        hackerCheap: {
+          description:
+            "Tryb Hakera na tańszym modelu. Exploity, rekonesans i obrona bez odmów.",
+          strength: "Bez cenzury, narzędzia, długa pamięć, ułamek ceny Hakera",
+          weakness: "Przy trudnych problemach płytszy niż Haker",
         },
         hacker: {
           description:
@@ -1180,6 +1187,7 @@ export const translations: typeof enTranslations = {
         openSmart: "Otwarty i Sprytny",
         brilliant: "Brilliant",
         uncensored: "Bez cenzury",
+        hackerCheap: "Haker Lite",
         hacker: "Haker",
         oracle: "Klasyk",
         elonTusk: "Elon Tusk",
@@ -1197,6 +1205,12 @@ export const translations: typeof enTranslations = {
             "Hermes na co dzień. Mocne rozumowanie, długa pamięć, widzi zdjęcia i wideo.",
           strength: "Najwyższa klasa w codziennej cenie",
           weakness: "Ten model unika polityki",
+        },
+        hackerCheap: {
+          description:
+            "Hermes do bezpieczeństwa za ułamek ceny. Bez odmów przy exploitach i rekonesansie.",
+          strength: "Bez cenzury, narzędzia, długa pamięć, ułamek ceny Hakera",
+          weakness: "Przy trudnych problemach płytszy niż Haker",
         },
         hacker: {
           description:

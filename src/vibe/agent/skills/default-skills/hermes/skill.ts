@@ -65,6 +65,30 @@ export const HERMES_VARIANTS: SkillVariant[] = [
     audioVisionModelSelection: AUDIO_VISION.cheap,
   },
   {
+    // The Hacker mode on a cheaper uncensored model with reliable tool calls.
+    id: "hacker-cheap",
+    variantName: "skills.hermes.variants.hackerCheap" as const,
+    description: "skills.hermes.variantInfo.hackerCheap.description" as const,
+    strength: "skills.hermes.variantInfo.hackerCheap.strength" as const,
+    weakness: "skills.hermes.variantInfo.hackerCheap.weakness" as const,
+    modelSelection: {
+      selectionType: ModelSelectionType.MANUAL,
+      manualModelId: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+      contentRange: {
+        min: ContentLevel.UNCENSORED,
+        max: ContentLevel.UNCENSORED,
+      },
+      sortBy: ModelSortField.INTELLIGENCE,
+      sortDirection: ModelSortDirection.DESC,
+    },
+    imageGenModelSelection: IMAGE_GEN.mainstreamCheap,
+    musicGenModelSelection: MUSIC_GEN.mainstreamCheap,
+    videoGenModelSelection: VIDEO_GEN.cheap,
+    voiceModelSelection: VOICE.maleDeep,
+    sttModelSelection: STT.cheap,
+    audioVisionModelSelection: AUDIO_VISION.cheap,
+  },
+  {
     id: "hacker",
     variantName: "skills.hermes.variants.hacker" as const,
     description: "skills.hermes.variantInfo.hacker.description" as const,

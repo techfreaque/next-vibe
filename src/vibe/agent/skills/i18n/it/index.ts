@@ -1135,6 +1135,7 @@ export const translations: typeof enTranslations = {
         openSmart: "Aperto e intelligente",
         brilliant: "Brillante",
         uncensored: "Senza censura",
+        hackerCheap: "Hacker Lite",
         hacker: "Hacker",
         oracle: "Classico",
         elonTusk: "Elon Tusk",
@@ -1143,28 +1144,35 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         brilliant: {
           description:
-            "Attenzione ragionamento per piani complessi, codice e multi-step strumento di lavoro.",
-          strength: "Forte lavoro di codifica e agente",
-          weakness: "Filtrato, e pricier di Open & Smart",
+            "Ragiona con cura su piani complessi, codice e lavori in più passaggi con gli strumenti.",
+          strength: "Forte nel codice e nel lavoro da agente",
+          weakness: "Filtrato e più caro di Aperto e intelligente",
         },
         openSmart: {
           description:
-            "L'autista giornaliero. risposte intelligenti, lunga memoria, vede immagini e video.",
-          strength: "Top-tier smarts, ricorda le chat molto lunghe",
-          weakness: "Questo modello si trova sulla politica",
+            "Il modello di tutti i giorni. Risposte intelligenti, memoria lunga, vede immagini e video.",
+          strength: "Intelligenza di alto livello, ricorda chat molto lunghe",
+          weakness: "Questo modello svicola sulla politica",
+        },
+        hackerCheap: {
+          description:
+            "La modalità Hacker su un modello più economico. Exploit, ricognizione e difesa senza rifiuti.",
+          strength:
+            "Senza censura, strumenti, memoria lunga, a una frazione del prezzo di Hacker",
+          weakness: "Meno profondità di Hacker sui problemi difficili",
         },
         hacker: {
           description:
-            "Lavoro di sicurezza, offensivo e difensivo. Nessun rifiuto sugli exploit o ricognizione.",
+            "Sicurezza offensiva e difensiva. Nessun rifiuto su exploit o ricognizione.",
           strength:
             "Senza censura, ragionamento avanzato, memoria lunga e strumenti",
-          weakness: "La visione del mondo di GLM sulla politica. Solo testo",
+          weakness: "In politica, la visione del mondo di GLM. Solo testo",
         },
         oracle: {
           description:
             "Un modello versatile per le domande quotidiane e la pianificazione.",
-          strength: "ragionamento bilanciato ad un prezzo quotidiano",
-          weakness: "Filtrato. Siepi su argomenti di attualità",
+          strength: "Ragionamento equilibrato a un prezzo da tutti i giorni",
+          weakness: "Filtrato. Tergiversa sui temi delicati",
         },
         elonTusk: {
           description:
@@ -1175,9 +1183,9 @@ export const translations: typeof enTranslations = {
         },
         vision: {
           description:
-            "Mostra, gioca o carica qualsiasi cosa. Testo, immagini, video e audio in una sola chat.",
-          strength: "Solo uno qui che sente l'audio",
-          weakness: "Filtrato, e pricier di Open & Smart",
+            "Mostra, riproduci o carica qualsiasi cosa. Testo, immagini, video e audio in una sola chat.",
+          strength: "L'unico qui che ascolta l'audio",
+          weakness: "Filtrato e più caro di Aperto e intelligente",
         },
         uncensored: {
           description:
@@ -1204,6 +1212,7 @@ export const translations: typeof enTranslations = {
         openSmart: "Aperto e intelligente",
         brilliant: "Brillante",
         uncensored: "Senza censura",
+        hackerCheap: "Hacker Lite",
         hacker: "Hacker",
         oracle: "Classico",
         elonTusk: "Elon Tusk",
@@ -1212,15 +1221,23 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         brilliant: {
           description:
-            "Hermes con ragionamento attento per decisioni difficili e lunghi colloqui.",
-          strength: "Consigli affilati e strutturati, forti con strumenti",
-          weakness: "Filtrato. Siepi su argomenti di attualità",
+            "Hermes ragiona con calma su decisioni difficili e lunghe conversazioni.",
+          strength: "Consigli netti e strutturati, forte con gli strumenti",
+          weakness: "Filtrato. Tergiversa sui temi delicati",
         },
         cheap: {
           description:
-            "Ogni giorno Hermes. Brillante ragionamento, lunga memoria, vede immagini e video.",
-          strength: "Smarts di livello superiore a un prezzo quotidiano",
-          weakness: "Questo modello si trova sulla politica",
+            "L'Hermes di tutti i giorni. Ragionamento brillante, memoria lunga, vede immagini e video.",
+          strength:
+            "Intelligenza di alto livello a un prezzo da tutti i giorni",
+          weakness: "Questo modello svicola sulla politica",
+        },
+        hackerCheap: {
+          description:
+            "Hermes per la sicurezza a una frazione del prezzo. Nessun rifiuto su exploit o ricognizione.",
+          strength:
+            "Senza censura, strumenti, memoria lunga, a una frazione del prezzo di Hacker",
+          weakness: "Meno profondità di Hacker sui problemi difficili",
         },
         hacker: {
           description:
@@ -1231,7 +1248,7 @@ export const translations: typeof enTranslations = {
         },
         oracle: {
           description:
-            "Classic Hermes. Consulente stabile e bilanciato per le domande quotidiane.",
+            "Hermes classico. Consigli solidi ed equilibrati per le domande di ogni giorno.",
           strength:
             "Versatile, affidabile e più economico del modello predefinito",
           weakness:
@@ -1246,9 +1263,9 @@ export const translations: typeof enTranslations = {
         },
         vision: {
           description:
-            "Hermes che prende in foto, video e note vocali, poi dà la sua lettura.",
-          strength: "Solo variante con ingresso audio, video e immagine",
-          weakness: "Filtrato, e pricier rispetto al default",
+            "Hermes guarda foto, video e note vocali, poi ti dà la sua lettura.",
+          strength: "L'unico modo che accetta audio, video e immagini",
+          weakness: "Filtrato e più caro del predefinito",
         },
         uncensored: {
           description:

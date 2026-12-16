@@ -1138,6 +1138,7 @@ export const translations: typeof enTranslations = {
         openSmart: "Open & Smart",
         brilliant: "Brilliant",
         uncensored: "Uncensored",
+        hackerCheap: "Hacker Lite",
         hacker: "Hacker",
         oracle: "Classic",
         elonTusk: "Elon Tusk",
@@ -1155,6 +1156,14 @@ export const translations: typeof enTranslations = {
             "Le choix du quotidien. Réponses malines, longue mémoire, voit images et vidéo.",
           strength: "Haut de gamme, retient les très longues conversations",
           weakness: "Ce modèle esquive la politique",
+        },
+        hackerCheap: {
+          description:
+            "Le mode Hacker sur un modèle moins cher. Exploits, recon et défense, sans refus.",
+          strength:
+            "Non censuré, outils, longue mémoire, pour une fraction du prix de Hacker",
+          weakness:
+            "Moins de profondeur que Hacker sur les problèmes difficiles",
         },
         hacker: {
           description:
@@ -1206,6 +1215,7 @@ export const translations: typeof enTranslations = {
         openSmart: "Open & Smart",
         brilliant: "Brilliant",
         uncensored: "Uncensored",
+        hackerCheap: "Hacker Lite",
         hacker: "Hacker",
         oracle: "Classic",
         elonTusk: "Elon Tusk",
@@ -1224,6 +1234,14 @@ export const translations: typeof enTranslations = {
           strength:
             "Une intelligence haut de gamme à un prix de tous les jours",
           weakness: "Ce modèle esquive la politique",
+        },
+        hackerCheap: {
+          description:
+            "Hermes pour la sécurité, pour une fraction du prix. Aucun refus sur les exploits ou la recon.",
+          strength:
+            "Non censuré, outils, longue mémoire, pour une fraction du prix de Hacker",
+          weakness:
+            "Moins de profondeur que Hacker sur les problèmes difficiles",
         },
         hacker: {
           description:

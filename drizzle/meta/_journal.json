@@ -2410,6 +2410,13 @@
       "when": 1797459850433,
       "tag": "20261216222410_studio_generation_model_backfill",
       "breakpoints": true
+    },
+    {
+      "idx": 344,
+      "version": "7",
+      "when": 1797461398262,
+      "tag": "20261216224958_add_cheap_hacker_mode",
+      "breakpoints": true
     }
   ]
 }

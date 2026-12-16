@@ -1121,6 +1121,7 @@ export const translations: typeof enTranslations = {
         openSmart: "Offen & Smart",
         brilliant: "Brilliant",
         uncensored: "Unzensiert",
+        hackerCheap: "Hacker Lite",
         hacker: "Hacker",
         oracle: "Klassiker",
         elonTusk: "Elon Tusk",
@@ -1138,6 +1139,13 @@ export const translations: typeof enTranslations = {
             "Das Alltagsmodell. Kluge Antworten, langes Gedächtnis, sieht Bilder und Videos.",
           strength: "Spitzenklasse, merkt sich sehr lange Chats",
           weakness: "Dieses Modell weicht bei Politik aus",
+        },
+        hackerCheap: {
+          description:
+            "Der Hacker-Modus auf einem günstigeren Modell. Exploits, Recon und Abwehr ohne Verweigerung.",
+          strength:
+            "Unzensiert, Tools, langes Gedächtnis, kostet nur einen Bruchteil von Hacker",
+          weakness: "Bei harten Problemen weniger Tiefgang als Hacker",
         },
         hacker: {
           description:
@@ -1189,6 +1197,7 @@ export const translations: typeof enTranslations = {
         openSmart: "Offen & Smart",
         brilliant: "Brilliant",
         uncensored: "Unzensiert",
+        hackerCheap: "Hacker Lite",
         hacker: "Hacker",
         oracle: "Klassiker",
         elonTusk: "Elon Tusk",
@@ -1206,6 +1215,13 @@ export const translations: typeof enTranslations = {
             "Hermes für jeden Tag. Klares Denken, langes Gedächtnis, sieht Bild und Video.",
           strength: "Spitzenintelligenz zum Alltagspreis",
           weakness: "Dieses Modell weicht bei Politik aus",
+        },
+        hackerCheap: {
+          description:
+            "Hermes für Security zum Bruchteil des Preises. Exploits und Recon ohne Verweigerung.",
+          strength:
+            "Unzensiert, Tools, langes Gedächtnis, kostet nur einen Bruchteil von Hacker",
+          weakness: "Bei harten Problemen weniger Tiefgang als Hacker",
         },
         hacker: {
           description:

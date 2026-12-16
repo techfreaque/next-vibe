@@ -1114,6 +1114,7 @@ export const translations = {
         openSmart: "Open & Smart",
         brilliant: "Brilliant",
         uncensored: "Uncensored",
+        hackerCheap: "Hacker Lite",
         hacker: "Hacker",
         oracle: "Classic",
         elonTusk: "Elon Tusk",
@@ -1131,6 +1132,13 @@ export const translations = {
             "The daily driver. Smart answers, long memory, sees images and video.",
           strength: "Top-tier smarts, remembers very long chats",
           weakness: "This model hedges on politics",
+        },
+        hackerCheap: {
+          description:
+            "Hacker mode on a cheaper model. Exploits, recon and defense without refusals.",
+          strength:
+            "Uncensored, tools, long memory, a fraction of Hacker's price",
+          weakness: "Less depth than Hacker on hard problems",
         },
         hacker: {
           description:
@@ -1180,6 +1188,7 @@ export const translations = {
         openSmart: "Open & Smart",
         brilliant: "Brilliant",
         uncensored: "Uncensored",
+        hackerCheap: "Hacker Lite",
         hacker: "Hacker",
         oracle: "Classic",
         elonTusk: "Elon Tusk",
@@ -1197,6 +1206,13 @@ export const translations = {
             "Everyday Hermes. Brilliant reasoning, long memory, sees images and video.",
           strength: "Top-tier smarts at an everyday price",
           weakness: "This model hedges on politics",
+        },
+        hackerCheap: {
+          description:
+            "Hermes on security at a fraction of the price. No refusals on exploits or recon.",
+          strength:
+            "Uncensored, tools, long memory, a fraction of Hacker's price",
+          weakness: "Less depth than Hacker on hard problems",
         },
         hacker: {
           description:

@@ -64,6 +64,30 @@ export const THEA_VARIANTS: SkillVariant[] = [
     audioVisionModelSelection: AUDIO_VISION.cheap,
   },
   {
+    // The Hacker mode on a cheaper uncensored model with reliable tool calls.
+    id: "hacker-cheap",
+    variantName: "skills.thea.variants.hackerCheap" as const,
+    description: "skills.thea.variantInfo.hackerCheap.description" as const,
+    strength: "skills.thea.variantInfo.hackerCheap.strength" as const,
+    weakness: "skills.thea.variantInfo.hackerCheap.weakness" as const,
+    modelSelection: {
+      selectionType: ModelSelectionType.MANUAL,
+      manualModelId: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+      contentRange: {
+        min: ContentLevel.UNCENSORED,
+        max: ContentLevel.UNCENSORED,
+      },
+      sortBy: ModelSortField.INTELLIGENCE,
+      sortDirection: ModelSortDirection.DESC,
+    },
+    imageGenModelSelection: IMAGE_GEN.mainstreamCheap,
+    musicGenModelSelection: MUSIC_GEN.mainstreamCheap,
+    videoGenModelSelection: VIDEO_GEN.cheap,
+    voiceModelSelection: VOICE.femaleWarm,
+    sttModelSelection: STT.cheap,
+    audioVisionModelSelection: AUDIO_VISION.cheap,
+  },
+  {
     id: "hacker",
     variantName: "skills.thea.variants.hacker" as const,
     description: "skills.thea.variantInfo.hacker.description" as const,

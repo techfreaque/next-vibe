@@ -1147,6 +1147,7 @@ export const translations: typeof enTranslations = {
         openSmart: "Terbuka dan cerdas",
         brilliant: "Cemerlang",
         uncensored: "Tanpa sensor",
+        hackerCheap: "Peretas Hemat",
         hacker: "Peretas",
         oracle: "Klasik",
         elonTusk: "Elon Tusk",
@@ -1166,6 +1167,14 @@ export const translations: typeof enTranslations = {
           strength:
             "Penalaran unggul dan bisa mengingat percakapan yang sangat panjang.",
           weakness: "Berhati-hati saat membahas politik.",
+        },
+        hackerCheap: {
+          description:
+            "Mode Peretas dengan model yang lebih murah. Tetap menjawab soal eksploitasi, pengintaian, dan pertahanan.",
+          strength:
+            "Tanpa sensor, mendukung alat, ingatan panjang, dan jauh lebih murah dari Peretas.",
+          weakness:
+            "Kurang mendalam dibanding Peretas untuk masalah yang sulit.",
         },
         hacker: {
           description:
@@ -1221,6 +1230,7 @@ export const translations: typeof enTranslations = {
         openSmart: "Terbuka dan cerdas",
         brilliant: "Cemerlang",
         uncensored: "Tanpa sensor",
+        hackerCheap: "Peretas Hemat",
         hacker: "Peretas",
         oracle: "Klasik",
         elonTusk: "Elon Tusk",
@@ -1241,6 +1251,14 @@ export const translations: typeof enTranslations = {
           strength:
             "Penalaran unggul dengan tarif yang cocok untuk pemakaian harian.",
           weakness: "Berhati-hati saat membahas politik.",
+        },
+        hackerCheap: {
+          description:
+            "Hermes membahas keamanan dengan biaya jauh lebih kecil. Tetap menjawab soal eksploitasi dan pengintaian.",
+          strength:
+            "Tanpa sensor, mendukung alat, ingatan panjang, dan jauh lebih murah dari Peretas.",
+          weakness:
+            "Kurang mendalam dibanding Peretas untuk masalah yang sulit.",
         },
         hacker: {
           description:

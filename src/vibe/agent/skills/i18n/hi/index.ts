@@ -1101,6 +1101,7 @@ export const translations: typeof enTranslations = {
         openSmart: "ओपन और स्मार्ट",
         brilliant: "बेहतरीन",
         uncensored: "अनसेंसर्ड",
+        hackerCheap: "हैकर लाइट",
         hacker: "हैकर",
         oracle: "क्लासिक",
         elonTusk: "Elon Tusk",
@@ -1118,6 +1119,12 @@ export const translations: typeof enTranslations = {
             "रोज़ का साथी। समझदार जवाब, लंबी याददाश्त, इमेज और वीडियो देखता है।",
           strength: "टॉप-क्लास समझ, बहुत लंबी चैट याद रखता है",
           weakness: "यह मॉडल राजनीति पर घुमा देता है",
+        },
+        hackerCheap: {
+          description:
+            "सस्ते मॉडल पर हैकर मोड। एक्सप्लॉइट, रिकॉन और बचाव, बिना इनकार के।",
+          strength: "अनसेंसर्ड, टूल, लंबी याददाश्त, हैकर से कहीं सस्ता",
+          weakness: "मुश्किल सवालों पर हैकर जितनी गहराई नहीं",
         },
         hacker: {
           description:
@@ -1166,6 +1173,7 @@ export const translations: typeof enTranslations = {
         openSmart: "ओपन और स्मार्ट",
         brilliant: "बेहतरीन",
         uncensored: "अनसेंसर्ड",
+        hackerCheap: "हैकर लाइट",
         hacker: "हैकर",
         oracle: "क्लासिक",
         elonTusk: "Elon Tusk",
@@ -1183,6 +1191,12 @@ export const translations: typeof enTranslations = {
             "रोज़ का Hermes। शानदार रीज़निंग, लंबी याददाश्त, इमेज और वीडियो देखता है।",
           strength: "रोज़ाना की कीमत पर टॉप-क्लास समझ",
           weakness: "यह मॉडल राजनीति पर घुमा देता है",
+        },
+        hackerCheap: {
+          description:
+            "कम कीमत में सिक्योरिटी पर Hermes। एक्सप्लॉइट या रिकॉन पर कोई इनकार नहीं।",
+          strength: "अनसेंसर्ड, टूल, लंबी याददाश्त, हैकर से कहीं सस्ता",
+          weakness: "मुश्किल सवालों पर हैकर जितनी गहराई नहीं",
         },
         hacker: {
           description:

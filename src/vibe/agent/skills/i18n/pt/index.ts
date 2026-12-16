@@ -1147,6 +1147,7 @@ export const translations: typeof enTranslations = {
         openSmart: "Aberto e inteligente",
         brilliant: "Brilhante",
         uncensored: "Sem censura",
+        hackerCheap: "Hacker Lite",
         hacker: "Hacker",
         oracle: "Clássico",
         elonTusk: "Elon Tusk",
@@ -1165,6 +1166,13 @@ export const translations: typeof enTranslations = {
             "A escolha para o dia a dia. Responde bem, guarda conversas longas e analisa imagens e vídeos.",
           strength: "Raciocínio de ponta e memória para conversas bem longas",
           weakness: "Este modelo evita se comprometer em questões políticas.",
+        },
+        hackerCheap: {
+          description:
+            "O modo Hacker em um modelo mais barato. Exploits, reconhecimento e defesa sem recusas.",
+          strength:
+            "Sem censura, com ferramentas, memória longa e uma fração do preço do Hacker",
+          weakness: "Menos profundidade que o Hacker em problemas difíceis",
         },
         hacker: {
           description:
@@ -1220,6 +1228,7 @@ export const translations: typeof enTranslations = {
         openSmart: "Aberto e inteligente",
         brilliant: "Brilhante",
         uncensored: "Sem censura",
+        hackerCheap: "Hacker Lite",
         hacker: "Hacker",
         oracle: "Clássico",
         elonTusk: "Elon Tusk",
@@ -1239,6 +1248,13 @@ export const translations: typeof enTranslations = {
             "Hermes para o dia a dia. Raciocínio de ponta, memória longa e análise de imagens e vídeos.",
           strength: "Raciocínio de ponta a um preço que cabe no uso diário",
           weakness: "Este modelo evita se comprometer em questões políticas.",
+        },
+        hackerCheap: {
+          description:
+            "Hermes para segurança por uma fração do preço. Responde sem recusar sobre exploits e reconhecimento.",
+          strength:
+            "Sem censura, com ferramentas, memória longa e uma fração do preço do Hacker",
+          weakness: "Menos profundidade que o Hacker em problemas difíceis",
         },
         hacker: {
           description:

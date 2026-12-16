@@ -1137,6 +1137,7 @@ export const translations: typeof enTranslations = {
         openSmart: "Otvorený a inteligentný",
         brilliant: "Pokročilý",
         uncensored: "Bez cenzúry",
+        hackerCheap: "Hacker Lite",
         hacker: "Hacker",
         oracle: "Klasický",
         elonTusk: "Elon Tusk",
@@ -1154,6 +1155,13 @@ export const translations: typeof enTranslations = {
             "Na každý deň. Premyslené odpovede, dlhý kontext a analýza obrázkov aj videa.",
           strength: "Špičkové schopnosti, udrží kontext aj vo veľmi dlhom čete",
           weakness: "Pri politických témach volí opatrné formulácie.",
+        },
+        hackerCheap: {
+          description:
+            "Režim Hacker na lacnejšom modeli. Exploity, prieskum aj obrana bez odmietania.",
+          strength:
+            "Bez cenzúry, nástroje, dlhý kontext, za zlomok ceny režimu Hacker",
+          weakness: "Pri ťažkých problémoch ide menej do hĺbky ako Hacker",
         },
         hacker: {
           description:
@@ -1206,6 +1214,7 @@ export const translations: typeof enTranslations = {
         openSmart: "Otvorený a inteligentný",
         brilliant: "Pokročilý",
         uncensored: "Bez cenzúry",
+        hackerCheap: "Hacker Lite",
         hacker: "Hacker",
         oracle: "Klasický",
         elonTusk: "Elon Tusk",
@@ -1225,6 +1234,13 @@ export const translations: typeof enTranslations = {
           strength:
             "Špičkové schopnosti za cenu vhodnú na každodenné používanie",
           weakness: "Pri politických témach volí opatrné formulácie.",
+        },
+        hackerCheap: {
+          description:
+            "Hermes pre kybernetickú bezpečnosť za zlomok ceny. Neodmieta otázky o exploitoch ani prieskume.",
+          strength:
+            "Bez cenzúry, nástroje, dlhý kontext, za zlomok ceny režimu Hacker",
+          weakness: "Pri ťažkých problémoch ide menej do hĺbky ako Hacker",
         },
         hacker: {
           description:
