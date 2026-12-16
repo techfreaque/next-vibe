@@ -117,7 +117,6 @@ export const translations: typeof enTranslations = {
     consent:
       "API keys पेज पर एक बार 18+ कन्फ़र्म करें। तब तक अनसेंसर्ड मॉडल 403 `uncensored_consent_required` लौटाते हैं, और कुछ भी चार्ज नहीं होता।",
     allModels: "सभी अनसेंसर्ड मॉडल",
-    catalog: "मॉडल कैटलॉग देखें",
     titleOne: "उसी key पर अनसेंसर्ड मॉडल।",
     introOne:
       "वही key, वही endpoints। हर request में model ID से uncensored मॉडल चुनिए।",

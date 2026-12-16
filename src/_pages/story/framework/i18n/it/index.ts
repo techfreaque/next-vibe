@@ -118,7 +118,6 @@ export const translations: typeof enTranslations = {
     consent:
       "Conferma una volta di avere 18 anni o più nella pagina delle chiavi API. Fino ad allora i modelli senza censura rispondono 403 `uncensored_consent_required` e non viene addebitato nulla.",
     allModels: "Tutti i modelli senza censura",
-    catalog: "Sfoglia il catalogo dei modelli",
     titleOne: "Modelli senza censura con la stessa chiave.",
     introOne:
       "Stessa chiave, stessi endpoint. Scegli il modello senza censura a ogni richiesta con il suo ID.",

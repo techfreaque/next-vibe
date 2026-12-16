@@ -50,7 +50,13 @@ export function EndpointFanout({
             {filename}
           </Span>
         </Div>
-        <StaticCode code={code} language="typescript" />
+        <Div className="relative">
+          <StaticCode code={code} language="typescript" />
+          <Span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l from-slate-950 to-transparent sm:hidden dark:from-[#0a1020]"
+          />
+        </Div>
         <Div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-slate-800 bg-slate-900/80 px-4 py-2.5 font-mono text-xs">
           <Span className="text-emerald-400">{genLabel}</Span>
           <Span className="text-slate-400">{genNote}</Span>

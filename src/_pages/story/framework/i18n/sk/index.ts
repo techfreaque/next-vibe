@@ -119,7 +119,6 @@ export const translations: typeof enTranslations = {
     consent:
       "Na stránke kľúčov API raz potvrď, že máš aspoň 18 rokov. Dovtedy volania modelov bez cenzúry vrátia 403 `uncensored_consent_required` a kredity sa neodpočítajú.",
     allModels: "Všetky modely bez cenzúry",
-    catalog: "Prehliadať katalóg modelov",
     titleOne: "Necenzurované modely na tom istom kľúči.",
     introOne:
       "Rovnaký kľúč, rovnaké koncové body. Necenzurovaný model si vyberieš pri každej požiadavke podľa jeho ID.",

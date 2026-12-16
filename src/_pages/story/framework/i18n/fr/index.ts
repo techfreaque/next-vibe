@@ -120,7 +120,6 @@ export const translations: typeof enTranslations = {
     consent:
       "Confirmez une fois sur la page des clés d'API que vous avez 18 ans ou plus. D'ici là, les modèles non censurés répondent 403 `uncensored_consent_required`, et rien n'est facturé.",
     allModels: "Tous les modèles non censurés",
-    catalog: "Parcourir le catalogue de modèles",
     titleOne: "Des modèles non censurés avec la même clé.",
     introOne:
       "Même clé, mêmes endpoints. Vous choisissez le modèle non censuré à chaque requête, par son ID.",

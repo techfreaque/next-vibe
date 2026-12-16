@@ -118,7 +118,6 @@ export const translations: typeof enTranslations = {
     consent:
       "Konfirmasi usia 18+ sekali di halaman API keys. Sebelum itu, model tanpa sensor menjawab 403 `uncensored_consent_required`, dan tidak ada biaya.",
     allModels: "Semua model tanpa sensor",
-    catalog: "Jelajahi katalog model",
     titleOne: "Model tanpa sensor dengan key yang sama.",
     introOne:
       "Key yang sama, endpoint yang sama. Pilih model tanpa sensor per request lewat ID modelnya.",

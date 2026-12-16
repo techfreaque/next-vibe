@@ -117,7 +117,6 @@ export const translations: typeof enTranslations = {
     consent:
       "18+ einmal auf der API-Schlüssel-Seite bestätigen. Bis dahin antworten unzensierte Modelle mit 403 `uncensored_consent_required`, und nichts wird berechnet.",
     allModels: "Alle unzensierten Modelle",
-    catalog: "Zum Modellkatalog",
     titleOne: "Unzensierte Modelle mit demselben Schlüssel.",
     introOne:
       "Gleicher Key, gleiche Endpoints. Das unzensierte Modell wählst du pro Request über die Modell-ID.",

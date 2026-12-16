@@ -116,7 +116,6 @@ export const translations = {
     consent:
       "Confirm 18+ once on the API keys page. Until then uncensored models answer 403 `uncensored_consent_required`, and nothing is charged.",
     allModels: "All uncensored models",
-    catalog: "Browse the model catalog",
     titleOne: "Uncensored models on the same key.",
     introOne:
       "Same key, same endpoints. Pick an uncensored model per request with its model id.",

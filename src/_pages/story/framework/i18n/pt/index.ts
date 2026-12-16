@@ -118,7 +118,6 @@ export const translations: typeof enTranslations = {
     consent:
       "Confirme 18+ uma vez na página de chaves de API. Até lá, os modelos sem censura respondem 403 `uncensored_consent_required` e nada é cobrado.",
     allModels: "Todos os modelos sem censura",
-    catalog: "Ver o catálogo de modelos",
     titleOne: "Modelos sem censura com a mesma chave.",
     introOne:
       "Mesma chave, mesmos endpoints. Você escolhe o modelo sem censura em cada requisição pelo ID.",

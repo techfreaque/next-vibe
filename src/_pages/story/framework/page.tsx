@@ -620,6 +620,37 @@ export function TanstackPage({
     </Div>
   );
 
+  const abliteratedChips = (
+    <Div className="mt-auto flex flex-wrap items-center gap-1.5 pt-5 md:pt-4">
+      {shownAbliterated.map((model, index) => (
+        <ModelChip
+          key={model.id}
+          locale={locale}
+          model={model}
+          desktopOnly={index >= ABLITERATED_SHOWN_PHONE}
+        />
+      ))}
+      {abliterated.length > ABLITERATED_SHOWN_PHONE && (
+        <Link
+          href={`/${locale}${TOPIC_HUB_PATHS.uncensored}`}
+          className="inline-flex min-h-8 items-center px-1.5 text-xs font-medium text-primary hover:underline sm:hidden"
+        >
+          {t("uncensored.more", {
+            count: abliterated.length - ABLITERATED_SHOWN_PHONE,
+          })}
+        </Link>
+      )}
+      {hiddenAbliterated > 0 && (
+        <Link
+          href={`/${locale}${TOPIC_HUB_PATHS.uncensored}`}
+          className="hidden min-h-8 items-center px-1.5 text-xs font-medium text-primary hover:underline sm:inline-flex"
+        >
+          {t("uncensored.more", { count: hiddenAbliterated })}
+        </Link>
+      )}
+    </Div>
+  );
+
   const faq = FAQ_KEYS.map((key) => ({
     question: t(`faq.${key}.q`),
     answer: t(`faq.${key}.a`, { subPrice: prices.subPrice, appName }),
@@ -795,7 +826,7 @@ export function TanstackPage({
             body={renderRich(t("framework.steps.call.body"))}
           >
             <Div className="flex min-w-0 flex-col gap-4">
-              <Div className="grid min-w-0 items-start gap-4 lg:grid-cols-2 lg:items-stretch">
+              <Div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-stretch">
                 <Div
                   id="contact"
                   className="scroll-mt-24 overflow-hidden rounded-xl border border-border bg-card shadow-xs"
@@ -896,7 +927,7 @@ export function TanstackPage({
       {/* ── What already runs on it: one dark band, real endpoint counts ── */}
       <Section
         id="modules"
-        className="scroll-mt-20 border-y border-transparent bg-slate-950 py-10 text-slate-100 md:py-24 dark:border-sky-500/20 dark:bg-slate-900"
+        className="scroll-mt-20 border-y border-transparent bg-slate-950 py-10 text-slate-100 md:py-24 dark:border-sky-400/30 dark:bg-linear-to-b dark:from-sky-950/70 dark:to-slate-900"
       >
         <Div className={CONTAINER}>
           <Div className="grid items-start gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16">
@@ -967,7 +998,7 @@ export function TanstackPage({
             {MATURITY.map(({ key, dot }) => (
               <Div
                 key={key}
-                className="bg-slate-950 px-4 py-3 md:p-5 dark:bg-slate-900"
+                className="bg-slate-950 px-4 py-3 md:p-5 dark:bg-slate-900/90"
               >
                 <Div className="flex items-center gap-2">
                   <Span className={`size-2 shrink-0 rounded-full ${dot}`} />
@@ -1254,80 +1285,53 @@ export function TanstackPage({
             )}
             bodyOnPhone={false}
           />
-          <Div className="grid gap-4 md:grid-cols-2 md:gap-6">
-            <Div
-              className={`flex min-w-0 flex-col rounded-xl border border-border bg-card p-5 shadow-xs md:p-6 ${worldview === null ? "md:col-span-2" : ""}`}
-            >
-              <CardLabel>{t("uncensored.abliterated.label")}</CardLabel>
-              <H3 className="mt-2 text-lg font-semibold leading-snug tracking-tight">
-                {t("uncensored.abliterated.title")}
-              </H3>
-              <P className="mt-2 text-sm leading-relaxed text-muted-foreground md:text-[15px]">
-                {t("uncensored.abliterated.body")}
-              </P>
-              <Div className="mt-auto flex flex-wrap items-center gap-1.5 pt-5">
-                {shownAbliterated.map((model, index) => (
-                  <ModelChip
-                    key={model.id}
-                    locale={locale}
-                    model={model}
-                    desktopOnly={index >= ABLITERATED_SHOWN_PHONE}
-                  />
-                ))}
-                {abliterated.length > ABLITERATED_SHOWN_PHONE && (
-                  <Link
-                    href={`/${locale}${TOPIC_HUB_PATHS.uncensored}`}
-                    className="inline-flex min-h-8 items-center px-1.5 text-xs font-medium text-primary hover:underline sm:hidden"
-                  >
-                    {t("uncensored.more", {
-                      count: abliterated.length - ABLITERATED_SHOWN_PHONE,
-                    })}
-                  </Link>
-                )}
-                {hiddenAbliterated > 0 && (
-                  <Link
-                    href={`/${locale}${TOPIC_HUB_PATHS.uncensored}`}
-                    className="hidden min-h-8 items-center px-1.5 text-xs font-medium text-primary hover:underline sm:inline-flex"
-                  >
-                    {t("uncensored.more", { count: hiddenAbliterated })}
-                  </Link>
-                )}
-              </Div>
-            </Div>
-            {worldview !== null && (
-              <Div className="flex min-w-0 flex-col rounded-xl border border-primary/30 bg-primary/5 p-5 shadow-xs md:p-6">
-                <Div className="flex items-center gap-2">
-                  <Flame className="size-4 text-primary" />
-                  <CardLabel>{t("uncensored.worldview.label")}</CardLabel>
-                </Div>
+          <Div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+            <Div className="grid divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0">
+              <Div className="flex min-w-0 flex-col p-5 md:p-6">
+                <CardLabel>{t("uncensored.abliterated.label")}</CardLabel>
                 <H3 className="mt-2 text-lg font-semibold leading-snug tracking-tight">
-                  {t("uncensored.worldview.title")}
+                  {t("uncensored.abliterated.title")}
                 </H3>
                 <P className="mt-2 text-sm leading-relaxed text-muted-foreground md:text-[15px]">
-                  {t("uncensored.worldview.body", { model: worldview.name })}
+                  {t("uncensored.abliterated.body")}
                 </P>
-                <Div className="mt-auto flex flex-wrap gap-1.5 pt-5">
-                  <ModelChip locale={locale} model={worldview} />
+                {worldview !== null && abliteratedChips}
+              </Div>
+              {worldview === null ? (
+                <Div className="flex min-w-0 flex-col justify-center p-5 md:p-6">
+                  {abliteratedChips}
+                </Div>
+              ) : (
+                <Div className="flex min-w-0 flex-col bg-primary/5 p-5 md:p-6">
+                  <Div className="flex items-center gap-2">
+                    <Flame className="size-4 text-primary" />
+                    <CardLabel>{t("uncensored.worldview.label")}</CardLabel>
+                  </Div>
+                  <H3 className="mt-2 text-lg font-semibold leading-snug tracking-tight">
+                    {t("uncensored.worldview.title")}
+                  </H3>
+                  <P className="mt-2 text-sm leading-relaxed text-muted-foreground md:text-[15px]">
+                    {t("uncensored.worldview.body", { model: worldview.name })}
+                  </P>
+                  <Div className="mt-auto flex flex-wrap gap-1.5 pt-5">
+                    <ModelChip locale={locale} model={worldview} />
+                  </Div>
+                </Div>
+              )}
+            </Div>
+            <Div className="flex flex-col gap-3 border-t border-border bg-muted/40 px-5 py-4 text-sm leading-relaxed text-foreground md:flex-row md:items-center md:justify-between md:px-6">
+              <Div className="flex min-w-0 gap-3">
+                <Lock className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                <Div className="min-w-0 [overflow-wrap:anywhere]">
+                  {renderRich(t("uncensored.consent"))}
                 </Div>
               </Div>
-            )}
-          </Div>
-          <Div className="mt-4 flex flex-col gap-3 rounded-xl border border-border bg-card/60 p-4 text-sm leading-relaxed text-foreground md:flex-row md:items-center md:justify-between md:p-5">
-            <Div className="flex min-w-0 gap-3">
-              <Lock className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-              <Div className="min-w-0 [overflow-wrap:anywhere]">
-                {renderRich(t("uncensored.consent"))}
+              <Div className="shrink-0">
+                <CardLink
+                  href={`/${locale}${TOPIC_HUB_PATHS.uncensored}`}
+                  label={t("uncensored.allModels")}
+                />
               </Div>
-            </Div>
-            <Div className="flex shrink-0 flex-wrap gap-x-6">
-              <CardLink
-                href={`/${locale}${TOPIC_HUB_PATHS.uncensored}`}
-                label={t("uncensored.allModels")}
-              />
-              <CardLink
-                href={`/${locale}/models`}
-                label={t("uncensored.catalog")}
-              />
             </Div>
           </Div>
         </Div>
