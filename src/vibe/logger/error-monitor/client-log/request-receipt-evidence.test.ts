@@ -29,12 +29,22 @@ describe("requestReceiptEvidence", () => {
           contentLength: 17_681_374,
           elapsedMs: 20_774,
           at: Date.now(),
+          upload: {
+            failure: "stream-error",
+            firstChunkAfterMs: 5,
+            lastChunkBeforeFailureMs: 10,
+          },
         }),
       }),
     );
     expect(evidence?.["serverReceipt"]).toBe("found");
     expect(evidence?.["serverReceiptOutcome"]).toBe("client-left-during-upload");
     expect(evidence?.["serverReceiptReceivedBytes"]).toBe(17_390_250);
+    expect(evidence?.["serverReceiptUpload"]).toEqual({
+      failure: "stream-error",
+      firstChunkAfterMs: 5,
+      lastChunkBeforeFailureMs: 10,
+    });
   });
 
   test("joins a response copy by its edge ID when the browser request has no upload receipt", async () => {

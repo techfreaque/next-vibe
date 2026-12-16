@@ -59,6 +59,12 @@ export interface RequestReceipt {
   ttfbMs?: number | null;
   /** WebSocket ingress ID, when the forwarded handshake carried one. */
   ingressRequestId?: string;
+  /** Progress of a buffered upload that failed before renderer dispatch. */
+  upload?: {
+    failure: "stream-error" | "length-mismatch";
+    firstChunkAfterMs: number | null;
+    lastChunkBeforeFailureMs: number | null;
+  };
 }
 
 /**
@@ -93,6 +99,13 @@ const receiptSchema = z.object({
   responseBytes: z.number().nullish(),
   ttfbMs: z.number().nullish(),
   ingressRequestId: z.string().regex(REQUEST_ID_PATTERN).optional(),
+  upload: z
+    .object({
+      failure: z.enum(["stream-error", "length-mismatch"]),
+      firstChunkAfterMs: z.number().nullable(),
+      lastChunkBeforeFailureMs: z.number().nullable(),
+    })
+    .optional(),
 });
 
 /** Where receipts live; swapped in tests. */
@@ -233,6 +246,7 @@ export async function readRequestReceipt(
       ...(parsed.ingressRequestId
         ? { ingressRequestId: parsed.ingressRequestId }
         : {}),
+      ...(parsed.upload ? { upload: parsed.upload } : {}),
     };
   } catch {
     return null;

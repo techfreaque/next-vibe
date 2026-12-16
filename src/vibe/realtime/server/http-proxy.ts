@@ -1461,12 +1461,12 @@ async function forwardHttpRequest(
     });
   };
   const clientClosed = (): Response => {
+    const advertisedLength = req.headers.get("content-length");
     void recordRequestReceipt(requestId, {
       outcome: "client-left-before-response",
       receivedBytes: recentEntry.requestBodyBytes ?? null,
-      contentLength: Number.isFinite(Number(req.headers.get("content-length")))
-        ? Number(req.headers.get("content-length"))
-        : null,
+      contentLength:
+        advertisedLength === null ? null : Number(advertisedLength),
       elapsedMs: Date.now() - proxyStartMs,
       at: Date.now(),
     });
@@ -1499,9 +1499,13 @@ async function forwardHttpRequest(
     contentType.includes("multipart/form-data") ||
     contentType.includes("application/json");
   if (!isIdempotent && shouldBufferBody && req.body) {
+    const bodyStartedAt = Date.now();
+    let receivedBytes = 0;
+    let firstChunkAt: number | undefined;
+    let lastChunkAt: number | undefined;
     const bodyReadFailed = (
       clientDisconnected: boolean,
-      receivedBytes: number,
+      failure: "stream-error" | "length-mismatch",
     ): Response => {
       const failedAt = Date.now();
       const advertisedLength = req.headers.get("content-length");
@@ -1514,6 +1518,13 @@ async function forwardHttpRequest(
           advertisedLength === null ? null : Number(advertisedLength),
         elapsedMs: failedAt - proxyStartMs,
         at: failedAt,
+        upload: {
+          failure,
+          firstChunkAfterMs:
+            firstChunkAt === undefined ? null : firstChunkAt - bodyStartedAt,
+          lastChunkBeforeFailureMs:
+            lastChunkAt === undefined ? null : failedAt - lastChunkAt,
+        },
       });
       return new Response(
         clientDisconnected ? null : "Request body read failed",
@@ -1526,10 +1537,6 @@ async function forwardHttpRequest(
         },
       );
     };
-    const bodyStartedAt = Date.now();
-    let receivedBytes = 0;
-    let firstChunkAt: number | undefined;
-    let lastChunkAt: number | undefined;
     const countedBody = req.body.pipeThrough(
       new TransformStream<Uint8Array, Uint8Array>({
         transform(chunk, controller): void {
@@ -1579,7 +1586,7 @@ async function forwardHttpRequest(
       } else {
         logger.error("[Proxy] Failed to read request body", bodyMetadata);
       }
-      return bodyReadFailed(clientDisconnected, receivedBytes);
+      return bodyReadFailed(clientDisconnected, "stream-error");
     } finally {
       endBodyUpload();
       resumeIdleTimeout?.();
@@ -1612,7 +1619,7 @@ async function forwardHttpRequest(
           mismatchMetadata,
         );
       }
-      return bodyReadFailed(clientDisconnected, bufferedBody.length);
+      return bodyReadFailed(clientDisconnected, "length-mismatch");
     }
     outHeaders["content-length"] = String(bufferedBody.length);
   }

@@ -813,6 +813,11 @@ it("reports truncated buffered requests before opening the upstream connection",
     outcome: "request-body-read-failed",
     receivedBytes: 2,
     contentLength: 12,
+    upload: {
+      failure: "length-mismatch",
+      firstChunkAfterMs: expect.any(Number),
+      lastChunkBeforeFailureMs: expect.any(Number),
+    },
   });
   expect(response.headers.get("x-request-id")).toBe(requestId);
   expect(readProxyTimingHeader(response.headers.get("server-timing"))).toBe(
@@ -876,6 +881,11 @@ it.each([false, true])(
         : "request-body-read-failed",
       receivedBytes: firstChunk.byteLength,
       contentLength: null,
+      upload: {
+        failure: "stream-error",
+        firstChunkAfterMs: expect.any(Number),
+        lastChunkBeforeFailureMs: expect.any(Number),
+      },
     });
     expect(await response.text()).toBe(
       clientDisconnected ? "" : "Request body read failed",
