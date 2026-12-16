@@ -95,6 +95,7 @@ interface RecentRequest {
   /** Request body buffered in this process (bytes) and the time it took. */
   requestBodyBytes?: number;
   requestBodyReadMs?: number;
+  nativeFetchPhase?: "response-headers" | "response-body";
   /** Start of an outstanding read from Bun's native response stream. */
   nativeReadStartedAt?: number;
   /**
@@ -299,8 +300,24 @@ const inFlightRequests = new Map<symbol, RecentRequest>();
 export function summarizeInFlightRequests(): string {
   const shown: string[] = [];
   const now = Date.now();
-  for (const { method, path, ts } of inFlightRequests.values()) {
-    shown.push(`${method} ${sanitizeRoutePath(path)} (${String(now - ts)}ms)`);
+  for (const {
+    method,
+    path,
+    ts,
+    nativeFetchPhase,
+    requestBodyBytes,
+  } of inFlightRequests.values()) {
+    const nativeFetch =
+      nativeFetchPhase === undefined
+        ? ""
+        : `, native fetch ${nativeFetchPhase}`;
+    const requestBody =
+      requestBodyBytes === undefined
+        ? ""
+        : `, ${String(requestBodyBytes)} request bytes`;
+    shown.push(
+      `${method} ${sanitizeRoutePath(path)} (${String(now - ts)}ms${nativeFetch}${requestBody})`,
+    );
     if (shown.length === 8) {
       break;
     }
@@ -910,6 +927,8 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
     method: req.method,
     path: url.pathname,
     ts: Date.now(),
+    nativeFetchPhase: "response-headers",
+    requestBodyBytes: a.body?.length,
   });
   // GET/HEAD forward no body: drop a stray content-length.
   // Buffered writes preserve content-length set from bufferedBody.length.
@@ -1015,6 +1034,7 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
   }
   const declaredLength = Number(upstream.headers.get("content-length"));
   if (tracked) {
+    tracked.nativeFetchPhase = "response-body";
     tracked.bytes = 0;
     tracked.contentLength =
       Number.isSafeInteger(declaredLength) && declaredLength > 0

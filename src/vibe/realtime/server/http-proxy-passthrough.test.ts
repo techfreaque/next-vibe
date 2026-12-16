@@ -14,7 +14,11 @@ import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { defaultLocale } from "../../core/i18n/core/config";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
-import { handleHttpProxy, summarizeLargeResponses } from "./http-proxy";
+import {
+  handleHttpProxy,
+  summarizeInFlightRequests,
+  summarizeLargeResponses,
+} from "./http-proxy";
 
 const logger = createEndpointLogger(false, defaultLocale);
 
@@ -260,6 +264,9 @@ describe("cancellation", () => {
     const res = await proxy("/api/endless", undefined, {
       logger: { ...logger, error },
     });
+    expect(summarizeInFlightRequests()).toMatch(
+      /GET \/api\/endless \(\d+ms, native fetch response-body\)/,
+    );
     const reader = res.body?.getReader();
     await reader?.read();
     const pendingRead = reader?.read();
@@ -484,8 +491,14 @@ describe("error cases", () => {
         signal: controller.signal,
       }, { nextPort: address.port });
       await requestReceived.promise;
+      expect(summarizeInFlightRequests()).toContain(
+        `native fetch response-headers, ${String(body.length)} request bytes`,
+      );
       controller.abort();
       expect((await pending).status).toBe(499);
+      expect(summarizeInFlightRequests()).not.toContain(
+        "POST /api/en-US/vibe/agent/ai-stream/stream",
+      );
       await rendererClosed.promise;
     } finally {
       controller.abort();
