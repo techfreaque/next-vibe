@@ -153,6 +153,42 @@ describe("fetchDirect SSRF guard", () => {
 });
 
 describe("direct fetch deadline evidence", () => {
+  it("counts completed target hops before a connection reset", async () => {
+    const { fetchDirect, fetchDirectFile } = await loadDirect();
+    answers = { "public.example.com": ["93.184.215.14"] };
+    const reset = Object.assign(new TypeError("fetch failed"), {
+      code: "ECONNRESET",
+    });
+    const fetchImpl = Object.assign(
+      (input: string | URL | Request): Promise<Response> => {
+        const path = new URL(String(input)).pathname;
+        if (path === "/robots.txt") {
+          return Promise.resolve(new Response("User-agent: *"));
+        }
+        if (path === "/start") {
+          return Promise.resolve(Response.redirect("https://public.example.com/end"));
+        }
+        return Promise.reject(reset);
+      },
+      { preconnect: globalThis.fetch.preconnect },
+    );
+    for (const fetchResource of [fetchDirect, fetchDirectFile]) {
+      expect(
+        await fetchResource("https://public.example.com/start", fetchImpl, 5_000),
+      ).toMatchObject({
+        ok: false,
+        evidence: {
+          outcome: "transport-error",
+          phase: "target-request",
+          targetRequestsStarted: 2,
+          targetHeadersReceived: 1,
+          targetLastRequestMs: expect.any(Number),
+          transportError: { code: "ECONNRESET" },
+        },
+      });
+    }
+  });
+
   it("distinguishes a stalled robots response from a stalled target request", async () => {
     const { fetchDirect, fetchDirectFile } = await loadDirect();
     answers = { "public.example.com": ["93.184.215.14"] };

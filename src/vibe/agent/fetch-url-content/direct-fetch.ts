@@ -134,6 +134,9 @@ export interface DirectLaneEvidence {
   robotsRequestsStarted?: number;
   robotsHeadersReceived?: number;
   robotsLastRequestMs?: number;
+  targetRequestsStarted?: number;
+  targetHeadersReceived?: number;
+  targetLastRequestMs?: number;
   status?: number;
   redirectHops?: number;
   bodyBytes?: number;
@@ -347,7 +350,7 @@ export async function fetchDirect(
     let restricted = false;
     const response = await fetchPublicUrl(
       url,
-      fetchImpl,
+      withTargetRequestEvidence(fetchImpl, evidence),
       init,
       (outcome) => {
         hops = outcome.redirectHops;
@@ -507,6 +510,35 @@ async function checkRobots(
   return null;
 }
 
+function withTargetRequestEvidence(
+  fetchImpl: typeof globalThis.fetch,
+  evidence: DirectLaneEvidence,
+): typeof globalThis.fetch {
+  evidence.targetRequestsStarted = 0;
+  evidence.targetHeadersReceived = 0;
+  return Object.assign(
+    async (
+      input: string | URL | Request,
+      init?: RequestInit,
+    ): Promise<Response> => {
+      const requestStartedAt = performance.now();
+      evidence.targetRequestsStarted =
+        (evidence.targetRequestsStarted ?? 0) + 1;
+      try {
+        const response = await fetchImpl(input, init);
+        evidence.targetHeadersReceived =
+          (evidence.targetHeadersReceived ?? 0) + 1;
+        return response;
+      } finally {
+        evidence.targetLastRequestMs = Math.round(
+          performance.now() - requestStartedAt,
+        );
+      }
+    },
+    { preconnect: fetchImpl.preconnect },
+  );
+}
+
 /** Largest file the save-as-file mode downloads. */
 export const DIRECT_FILE_MAX_BYTES = 50 * 1024 * 1024;
 
@@ -590,7 +622,7 @@ export async function fetchDirectFile(
     let restricted = false;
     const response = await fetchPublicUrl(
       url,
-      fetchImpl,
+      withTargetRequestEvidence(fetchImpl, evidence),
       init,
       (outcome) => {
         hops = outcome.redirectHops;
