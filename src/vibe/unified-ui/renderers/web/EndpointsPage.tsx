@@ -39,7 +39,7 @@ import {
 import { endpointToUrlSegment } from "../../../core/core-utils/path";
 import type { NavigationStackEntry } from "../../../core/definition/endpoint";
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
-import { Methods } from "../../../core/definition/enums";
+import { ALL_METHODS, Methods } from "../../../core/definition/enums";
 import { resolveResourceView } from "../../../core/definition/resource-view-resolver";
 import type { UiKind } from "../../../core/definition/ui-metadata";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
@@ -512,6 +512,21 @@ type EndpointsPagePropsInternal<
 };
 
 function EndpointsPageInternal<
+  T extends {
+    GET?: CreateApiEndpointAny;
+    POST?: CreateApiEndpointAny;
+    PUT?: CreateApiEndpointAny;
+    PATCH?: CreateApiEndpointAny;
+    DELETE?: CreateApiEndpointAny;
+  },
+>(props: EndpointsPagePropsInternal<T>): React.JSX.Element {
+  // useEndpoint mounts different hooks for each available operation. Start a
+  // fresh form and subscription when that set changes under the same page.
+  const methods = ALL_METHODS.filter((method) => props.endpoint[method]);
+  return <EndpointsPageBody key={methods.join(",")} {...props} />;
+}
+
+function EndpointsPageBody<
   T extends {
     GET?: CreateApiEndpointAny;
     POST?: CreateApiEndpointAny;

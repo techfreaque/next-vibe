@@ -26,6 +26,7 @@ const eventHandlers: EventHandler[] = [];
 const resyncHandlers: Array<(request: ChannelResyncRequest) => void> = [];
 
 void mock.module("../../realtime/client/client", () => ({
+  registerWsTicketProvider: (): (() => void) => (): void => undefined,
   subscribeToChannel: (
     _channel: string,
     _event: string,

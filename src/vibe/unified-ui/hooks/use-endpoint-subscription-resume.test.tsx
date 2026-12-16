@@ -21,6 +21,7 @@ const subscribes: Array<{ channel: string; resumeFromSeq: number | undefined }> 
 const cursors = new Map<string, number>();
 
 void mock.module("../../realtime/client/client", () => ({
+  registerWsTicketProvider: (): (() => void) => (): void => undefined,
   subscribeToChannel: (
     channel: string,
     _event: string,
