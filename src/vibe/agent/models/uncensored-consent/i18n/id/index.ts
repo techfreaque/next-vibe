@@ -95,9 +95,16 @@ export const translations: typeof enTranslations = {
 
   gate: {
     required:
-      "{{model}} adalah model tanpa sensor. Konfirmasi sekali bahwa Anda berusia 18+ dan menerima bahwa model tanpa sensor bisa menghasilkan konten yang menyinggung, palsu, berbahaya, melanggar hukum, atau bermuatan jahat. Anda sendiri yang harus mengonfirmasi di chat atau menjalankan: vibe uncensored-consent-agree --confirm=true",
+      "{{model}} tidak disensor dan memerlukan persetujuan satu kali dari pengguna yang berusia minimal 18 tahun. Di chat, arahkan pengguna untuk mengetuk «Tinjau persetujuan 18+» di bawah panggilan alat, lalu menyetujui di dialog yang muncul. Jangan pernah meminta pengguna mengetik konfirmasi. Tunggu pesan berikutnya sebelum mencoba lagi. Pengguna CLI atau MCP dapat menjalankan {{command}} sendiri.",
     apiRequired:
       "{{model}} adalah model tanpa sensor. Akun ini belum mengonfirmasi bahwa penggunanya berusia 18+ dan menerima keluaran tanpa sensor. Centang pilihan model tanpa sensor sekali di halaman kunci API, lalu coba lagi.",
+  },
+
+  tool: {
+    body: "Untuk menggunakan alat ini, kamu perlu menyetujui dan mengonfirmasi bahwa usiamu minimal 18 tahun. Cukup sekali.",
+    review: "Tinjau persetujuan 18+",
+    cancel: "Batal",
+    saved: "Persetujuan tersimpan. Kirim pesan untuk meminta AI mencoba lagi.",
   },
 
   dialog: {

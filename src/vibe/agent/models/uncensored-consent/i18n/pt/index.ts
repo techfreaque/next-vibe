@@ -95,9 +95,17 @@ export const translations: typeof enTranslations = {
 
   gate: {
     required:
-      "O modelo {{model}} é sem censura. Confirme uma vez que você tem 18 anos ou mais e aceita que modelos sem censura podem gerar conteúdo ofensivo, falso, perigoso, ilegal ou malicioso. Uma pessoa confirma isso no chat ou executa: vibe uncensored-consent-agree --confirm=true",
+      "{{model}} funciona sem censura e exige o consentimento de uma pessoa com pelo menos 18 anos, dado uma única vez. No chat, oriente a pessoa a tocar em «Revisar o consentimento 18+» abaixo da chamada da ferramenta e aceitar na janela. Nunca peça uma confirmação por mensagem. Aguarde a próxima mensagem antes de tentar novamente. Quem usa a CLI ou MCP pode executar {{command}} por conta própria.",
     apiRequired:
       "O modelo {{model}} é sem censura. Esta conta ainda não confirmou ter 18 anos ou mais, nem aceitou receber respostas sem censura. Marque uma vez a opção de modelos sem censura na página de chaves de API e tente novamente.",
+  },
+
+  tool: {
+    body: "Para usar esta ferramenta, você precisa dar seu consentimento e confirmar que tem pelo menos 18 anos. Basta fazer isso uma vez.",
+    review: "Revisar o consentimento 18+",
+    cancel: "Cancelar",
+    saved:
+      "Consentimento salvo. Envie uma mensagem pedindo à IA que tente novamente.",
   },
 
   dialog: {

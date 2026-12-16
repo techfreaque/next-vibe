@@ -93,9 +93,17 @@ export const translations: typeof enTranslations = {
 
   gate: {
     required:
-      "{{model}} działa bez cenzury. Potrzebne jednorazowe potwierdzenie: masz 18+ i akceptujesz, że modele bez cenzury mogą generować obraźliwe, fałszywe, niebezpieczne, nielegalne lub złośliwe treści. Człowiek potwierdza to w czacie albo uruchamia: vibe uncensored-consent-agree --confirm=true",
+      "{{model}} działa bez cenzury i wymaga jednorazowej zgody osoby pełnoletniej. W czacie wskaż użytkownikowi przycisk „Sprawdź zgodę 18+” pod wywołaniem narzędzia. Zgodę trzeba wyrazić w oknie dialogowym. Nigdy nie proś o wpisanie potwierdzenia. Zaczekaj na kolejną wiadomość przed ponowieniem próby. Użytkownicy CLI lub MCP mogą samodzielnie uruchomić {{command}}.",
     apiRequired:
       "{{model}} działa bez cenzury. To konto nie potwierdziło pełnoletności ani zgody na niecenzurowane odpowiedzi. Zaznacz raz pole modeli bez cenzury na stronie kluczy API i spróbuj ponownie.",
+  },
+
+  tool: {
+    body: "To narzędzie wymaga jednorazowej zgody osoby pełnoletniej.",
+    review: "Sprawdź zgodę 18+",
+    cancel: "Anuluj",
+    saved:
+      "Zgoda zapisana. Wyślij wiadomość z prośbą, aby AI spróbowała ponownie.",
   },
 
   dialog: {

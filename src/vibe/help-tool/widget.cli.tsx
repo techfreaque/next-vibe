@@ -35,7 +35,7 @@ import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
 
 import type { CreateApiEndpointAny } from "../core/definition/endpoint-base";
 import type { ResponseType } from "../core/route/response.schema";
-import type { WidgetData } from "../core/utils/json";
+import type { JsonValue, WidgetData } from "../core/utils/json";
 import type { JwtPayloadType } from "../identity/auth/types";
 import { UserRole } from "../identity/roles/enum";
 import { scopedTranslation as cliScopedTranslation } from "../platforms/cli/i18n";
@@ -92,8 +92,8 @@ interface JsonSchemaProperty {
   description?: string;
   properties?: Record<string, JsonSchemaProperty>;
   required?: string[];
-  enum?: string[];
-  const?: string;
+  enum?: JsonValue[];
+  const?: JsonValue;
   anyOf?: JsonSchemaProperty[];
   oneOf?: JsonSchemaProperty[];
   items?: JsonSchemaProperty;
@@ -152,7 +152,7 @@ function flattenValue(
   // MCP keeps full key so AI can pass exact values
   const display =
     typeof value === "string" && value.startsWith("enums.")
-      ? stripEnumPrefix(value, isMcp)
+      ? formatSchemaChoice(value, isMcp)
       : value;
   const formatted =
     typeof display === "string" ? `"${display}"` : String(display);
@@ -265,11 +265,11 @@ function isNullable(prop: JsonSchemaProperty): boolean {
  * MCP mode: keep full key so AI can copy-paste exact values
  * CLI mode: strip for human readability
  */
-function stripEnumPrefix(v: string, isMcp = false): string {
-  if (isMcp) {
-    return v;
+function formatSchemaChoice(value: JsonValue, isMcp: boolean): string {
+  if (typeof value !== "string") {
+    return JSON.stringify(value);
   }
-  return v.split(".").pop() ?? v;
+  return isMcp ? value : (value.split(".").pop() ?? value);
 }
 
 /** Inline object shape: {key1,key2,...} - max 5 keys to stay readable */
@@ -288,7 +288,11 @@ function typeLabel(prop: JsonSchemaProperty, isMcp = false): string {
 
   // Single const value (literal)
   if (resolved.const !== undefined) {
-    return `"${stripEnumPrefix(resolved.const, isMcp)}"${nullable}`;
+    const label = formatSchemaChoice(resolved.const, isMcp);
+    return (
+      (typeof resolved.const === "string" ? JSON.stringify(label) : label) +
+      nullable
+    );
   }
 
   if (resolved.enum && resolved.enum.length > 0) {
@@ -297,7 +301,8 @@ function typeLabel(prop: JsonSchemaProperty, isMcp = false): string {
       return `string${nullable}`;
     }
     return (
-      resolved.enum.map((v) => stripEnumPrefix(v, isMcp)).join("|") + nullable
+      resolved.enum.map((v) => formatSchemaChoice(v, isMcp)).join("|") +
+      nullable
     );
   }
 
@@ -318,7 +323,7 @@ function typeLabel(prop: JsonSchemaProperty, isMcp = false): string {
         if (itemResolved.enum.length > 10) {
           return `string[]${nullable}`;
         }
-        return `(${itemResolved.enum.map((v) => stripEnumPrefix(v, isMcp)).join("|")})[]${nullable}`;
+        return `(${itemResolved.enum.map((v) => formatSchemaChoice(v, isMcp)).join("|")})[]${nullable}`;
       }
       const itemType = Array.isArray(itemResolved.type)
         ? itemResolved.type.filter((x) => x !== "null").join("|")

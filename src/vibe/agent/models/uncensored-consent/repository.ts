@@ -31,6 +31,7 @@ import type { ModelUtilityValue } from "../enum";
 import {
   isConsentCurrent,
   requiresModelConsent,
+  UNCENSORED_CONSENT_AGREE_ALIAS,
   UNCENSORED_CONSENT_VERSION,
 } from "./constants";
 import type { UncensoredConsentStatus } from "./definition";
@@ -292,9 +293,13 @@ export class UncensoredConsentRepository {
       );
     }
     return fail({
-      message: t(surface === "api" ? "gate.apiRequired" : "gate.required", {
-        model: modelName,
-      }),
+      message:
+        surface === "api"
+          ? t("gate.apiRequired", { model: modelName })
+          : t("gate.required", {
+              model: modelName,
+              command: `vibe ${UNCENSORED_CONSENT_AGREE_ALIAS} --confirm=true`,
+            }),
       errorType: ErrorResponseTypes.CONSENT_REQUIRED,
       expected: true,
     });

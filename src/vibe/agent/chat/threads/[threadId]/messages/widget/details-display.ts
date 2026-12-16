@@ -27,6 +27,7 @@ import {
   normalizeDetailsDisplay,
 } from "../../../../settings/enum";
 import type { CollapseStateStore } from "../hooks/use-collapse-state";
+import { toolNeedsUncensoredConsent } from "./tool-consent";
 
 declare global {
   var __vibeDetailsDisplayContext:
@@ -293,7 +294,7 @@ export type TurnSegment<M extends StepMessage> =
     }
   /** Visible answer text (reasoning removed) plus generated media and attachments. */
   | { kind: "content"; key: string; message: M; text: string }
-  /** A tool waiting for the user's decision: never folded away. */
+  /** A tool that needs the user's confirmation or consent. */
   | { kind: "pendingTool"; key: string; message: M; toolCall: ToolCall }
   | { kind: "error"; key: string; message: M }
   | { kind: "compacting"; key: string; message: M };
@@ -338,7 +339,7 @@ function toAtoms<M extends StepMessage>(messages: readonly M[]): Atom<M>[] {
         continue;
       }
       atoms.push(
-        toolCall.waitingForConfirmation
+        toolCall.waitingForConfirmation || toolNeedsUncensoredConsent(toolCall)
           ? { kind: "pendingTool", key: message.id, message, toolCall }
           : { kind: "tool", key: message.id, message, toolCall },
       );

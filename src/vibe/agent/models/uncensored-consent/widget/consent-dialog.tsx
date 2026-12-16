@@ -1,8 +1,7 @@
 "use client";
 
 /**
- * The one-time 18+ / unfiltered-output dialog. Two ways out: agree, or pick
- * another model. Presentational: the caller owns open state and the actions.
+ * The one-time 18+ consent dialog. The caller owns open state and actions.
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -32,6 +31,7 @@ export interface UncensoredConsentDialogProps {
   error: string | null;
   onAgree: () => void;
   onPickAnother: () => void;
+  cancelLabel?: string;
   /** Escape / backdrop / close button */
   onDismiss: () => void;
 }
@@ -44,6 +44,7 @@ export function UncensoredConsentDialog({
   error,
   onAgree,
   onPickAnother,
+  cancelLabel,
   onDismiss,
 }: UncensoredConsentDialogProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
@@ -120,7 +121,7 @@ export function UncensoredConsentDialog({
               onClick={onPickAnother}
               data-testid="uncensored-consent-pick-another"
             >
-              {t("dialog.pickAnother")}
+              {cancelLabel ?? t("dialog.pickAnother")}
             </Button>
           </Div>
 

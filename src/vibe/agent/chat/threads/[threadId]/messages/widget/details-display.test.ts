@@ -360,6 +360,29 @@ describe("buildTurnSegments", () => {
     ]);
   });
 
+  it("keeps consent failures visible, including wrapped tool results", () => {
+    const refusal = {
+      success: false,
+      message: "Consent required",
+      errorType: ErrorResponseTypes.CONSENT_REQUIRED,
+    };
+    const segments = buildTurnSegments([
+      tool("t1", { result: refusal }),
+      tool("t2", { result: { result: { result: refusal } } }),
+      tool("t3", {
+        result: {
+          ...refusal,
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        },
+      }),
+    ]);
+    expect(segments.map((segment) => segment.kind)).toEqual([
+      "pendingTool",
+      "pendingTool",
+      "steps",
+    ]);
+  });
+
   it("drops synthetic *_gen tool messages and empty assistant steps", () => {
     const segments = buildTurnSegments([
       assistant("a1", "", 0, { generatedMedia: {

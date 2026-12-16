@@ -97,9 +97,17 @@ export const translations: typeof enTranslations = {
 
   gate: {
     required:
-      "{{model}} est non censuré. Une confirmation unique est nécessaire : vous avez 18 ans ou plus et acceptez que les modèles non censurés puissent produire des contenus offensants, faux, dangereux, illégaux ou malveillants. Un humain le confirme dans le chat, ou exécute : vibe uncensored-consent-agree --confirm=true",
+      "{{model}} fonctionne sans censure et nécessite le consentement d’une personne majeure, à donner une seule fois. Dans le chat, invite la personne à cliquer sur « Consulter le consentement 18+ » sous l’appel de l’outil et à accepter dans la fenêtre. Ne lui demande jamais de saisir une confirmation. Attends son prochain message avant de réessayer. Avec la CLI ou MCP, la personne peut exécuter elle-même {{command}}.",
     apiRequired:
       "{{model}} est non censuré. Ce compte n'a pas confirmé avoir 18 ans ou plus ni accepté les réponses non censurées. Cochez une fois la case des modèles non censurés sur la page des clés API, puis réessayez.",
+  },
+
+  tool: {
+    body: "Cet outil nécessite ton consentement et une confirmation que tu as au moins 18 ans. Cela ne se fait qu’une fois.",
+    review: "Consulter le consentement 18+",
+    cancel: "Annuler",
+    saved:
+      "Ton consentement a été enregistré. Envoie un message pour demander à l’IA de réessayer.",
   },
 
   dialog: {

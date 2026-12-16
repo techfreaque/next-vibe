@@ -1,0 +1,16 @@
+{
+  "type": "json",
+  "url": "https://api.venice.ai/api/v1/images/generations",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "created": 1,
+    "data": [
+      {
+        "b64_json": "UklGRqgBAABXRUJQVlA4IJwBAACQDACdASpAAEAAPm0slEakIiIhLBqqaIANiWYAd7n3f8QKln5fZwHiAdIDzAfoB1APQA/1X8A6wD0APK9/ar4Uv1m9JksYnlT5glQD9RuoB6AB6ONTnMeLTLko+eP8IeC/F1z/ieU2VCt2KjkgAP78qAls9TQmtkHVNCVwG6hfYvTy5+HT+/vx1DYlUBcE5/M8bNLb/JEndvmDd8O0JzH8UH/6hfgq7porzg9XF49///4mP5c1pxTZtDD8LPCDWn8LKH4eZr/48wy2CaGv3dVs/HiHOHsAvsRCx2XNcdsY957G41WGA8x9NzV8kW8gbwWDgTx2Rjt47Qt/UWgR29vZT/i4eyKnp8T+FrDniCrEjcQL6Lr2+EpKpQf3rbUYYzh4mXfOnuEP6VSAto1z9i9K3WR0eFpu1BGNhHI38LlBAeHeuekm9lP90GnPPp16wxVsV+jivkw9o6qy+nJzT+fMW9ImbWsjIPogV4n5EU+46oT4nkFPvEg4pW2DBZCoZoxeS2f9pTMrg+z9SKDQNqf6j390jaqFySAAAAAA"
+      }
+    ]
+  }
+}

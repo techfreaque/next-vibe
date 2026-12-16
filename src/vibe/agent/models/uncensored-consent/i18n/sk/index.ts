@@ -94,9 +94,17 @@ export const translations: typeof enTranslations = {
 
   gate: {
     required:
-      "Model {{model}} odpovedá bez cenzúry. Raz potvrďte, že máte aspoň 18 rokov a beriete na vedomie, že modely bez cenzúry môžu vytvárať urážlivý, nepravdivý, nebezpečný, nezákonný alebo škodlivý obsah. Potvrďte to osobne v chate alebo príkazom vibe uncensored-consent-agree --confirm=true",
+      "{{model}} funguje bez cenzúry a vyžaduje jednorazový súhlas osoby vo veku aspoň 18 rokov. V chate používateľa nasmeruj na tlačidlo „Prečítať podmienky súhlasu 18+“ pod volaním nástroja. Súhlas musí udeliť v dialógovom okne. Nikdy ho nežiadaj o potvrdenie správou. Pred ďalším pokusom počkaj na jeho ďalšiu správu. Pri použití CLI alebo MCP môže používateľ sám spustiť {{command}}.",
     apiRequired:
       "Model {{model}} odpovedá bez cenzúry. Pri tomto účte ešte nebol potvrdený vek aspoň 18 rokov a súhlas s obsahom bez cenzúry. Na stránke kľúčov API raz začiarknite súhlas s modelmi bez cenzúry a skúste znova.",
+  },
+
+  tool: {
+    body: "Tento nástroj vyžaduje jednorazový súhlas a potvrdenie, že máš aspoň 18 rokov.",
+    review: "Prečítať podmienky súhlasu 18+",
+    cancel: "Zrušiť",
+    saved:
+      "Súhlas je uložený. Pošli správu a požiadaj AI, aby to skúsila znova.",
   },
 
   dialog: {

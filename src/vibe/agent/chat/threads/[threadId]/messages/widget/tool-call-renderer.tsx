@@ -17,6 +17,7 @@
  */
 
 "use client";
+import { ToolConsentAction } from "next-vibe/agent/models/uncensored-consent/widget/tool-consent-action";
 import { VIDEO_GEN_ALIAS } from "next-vibe/agent/video-generation/constants";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import { Methods } from "next-vibe/core/definition/enums";
@@ -85,6 +86,7 @@ import { scopedTranslation as chatTranslation } from "../../../../i18n";
 import { isDeletedMediaResult } from "../../../../storage/deleted-media";
 import { DeletedMediaPlaceholder } from "../../../../storage/deleted-media-placeholder";
 import { ToolCallErrorKeyContext } from "./tool-call-outcome-context";
+import { toolNeedsUncensoredConsent } from "./tool-consent";
 import { getDefinitionOpenState } from "./tool-open-state";
 
 const NATIVE_CLI_LABELS: Record<NativeCli, string> = {
@@ -581,6 +583,7 @@ export function ToolCallRenderer({
 
   const isPartial = Boolean(toolCall.isPartial);
   const hasResult = Boolean(toolCall.result);
+  const needsUncensoredConsent = toolNeedsUncensoredConsent(toolCall);
   // Detect error: toolCall.error should be an ErrorResponseType (object with success=false).
   // Also detect when toolCall.result is an ErrorResponseType (tool returned fail() without throwing).
   const resultIsError =
@@ -592,7 +595,11 @@ export function ToolCallRenderer({
     toolCall.result.success === false;
   // status="failed" counts as an error even with no result (e.g. remote task failed with no output)
   const statusIsError = toolCall.status === "failed";
-  const hasError = Boolean(toolCall.error) || resultIsError || statusIsError;
+  const hasError =
+    Boolean(toolCall.error) ||
+    resultIsError ||
+    statusIsError ||
+    needsUncensoredConsent;
   // status="completed" or "failed" means the tool finished - don't show loading even if result is null
   // (remote async tasks may complete with no result payload)
   const isTerminalStatus =
@@ -1283,6 +1290,10 @@ export function ToolCallRenderer({
           </Div>
         </CollapsibleTrigger>
 
+        {needsUncensoredConsent && (
+          <ToolConsentAction locale={locale} user={user} logger={logger} />
+        )}
+
         {/* Content */}
         <CollapsibleContent>
           <ToolCallErrorKeyContext.Provider
@@ -1333,6 +1344,7 @@ export function ToolCallRenderer({
 
               {/* Error State - Check if it's a declined tool (has args) or a real error */}
               {hasError &&
+                !needsUncensoredConsent &&
                 (!toolCall.args ||
                   typeof toolCall.args !== "object" ||
                   Array.isArray(toolCall.args)) && (
@@ -1508,7 +1520,7 @@ export function ToolCallRenderer({
                         )}
 
                       {/* Show error banner when tool was declined */}
-                      {isDeclined && (
+                      {isDeclined && !needsUncensoredConsent && (
                         <Div className="rounded-md bg-destructive/10 border border-destructive/20 p-3">
                           <Span className="text-destructive text-sm font-medium">
                             {getErrorMessage()}

@@ -95,9 +95,17 @@ export const translations: typeof enTranslations = {
 
   gate: {
     required:
-      "{{model}} ist unzensiert. Einmalige Bestätigung nötig: Du bist 18+ und akzeptierst, dass unzensierte Modelle beleidigende, falsche, gefährliche, illegale oder bösartige Inhalte erzeugen können. Ein Mensch bestätigt das im Chat oder führt aus: vibe uncensored-consent-agree --confirm=true",
+      "{{model}} ist unzensiert und erfordert eine einmalige Einwilligung ab 18 Jahren. Weise im Chat auf die Schaltfläche „Einwilligung ab 18 prüfen“ unter dem Tool-Aufruf hin. Die Person muss im Dialog zustimmen. Bitte sie nie um eine Bestätigung per Chatnachricht. Warte vor dem nächsten Versuch auf ihre nächste Nachricht. Wer CLI oder MCP nutzt, kann selbst {{command}} ausführen.",
     apiRequired:
       "{{model}} ist unzensiert. Dieses Konto hat nicht bestätigt, volljährig zu sein und unzensierte Ausgaben zu akzeptieren. Setz einmal den Haken für unzensierte Modelle auf der API-Key-Seite und versuch es erneut.",
+  },
+
+  tool: {
+    body: "Für dieses Tool musst du einmalig bestätigen, dass du mindestens 18 Jahre alt bist, und einwilligen.",
+    review: "Einwilligung ab 18 prüfen",
+    cancel: "Abbrechen",
+    saved:
+      "Deine Einwilligung wurde gespeichert. Bitte die KI in einer Nachricht, es erneut zu versuchen.",
   },
 
   dialog: {

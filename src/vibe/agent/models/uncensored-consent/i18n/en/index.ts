@@ -91,9 +91,16 @@ export const translations = {
 
   gate: {
     required:
-      "{{model}} is uncensored. One-time confirmation needed: you are 18+ and accept that uncensored models can produce offensive, false, dangerous, illegal or malicious content. A human confirms this in the chat, or runs: vibe uncensored-consent-agree --confirm=true",
+      "{{model}} is uncensored and requires one-time 18+ consent. In chat, tell the user to tap Review 18+ consent below the tool call and agree in the dialog. Never ask them to type a confirmation. Wait for their next message before retrying. CLI or MCP users can run {{command}} themselves.",
     apiRequired:
       "{{model}} is uncensored. This account has not confirmed it is 18+ and accepts uncensored output. Tick the uncensored-models box on the API keys page once, then retry.",
+  },
+
+  tool: {
+    body: "This tool needs your one-time 18+ consent.",
+    review: "Review 18+ consent",
+    cancel: "Cancel",
+    saved: "Consent saved. Send a message to ask the AI to retry.",
   },
 
   dialog: {

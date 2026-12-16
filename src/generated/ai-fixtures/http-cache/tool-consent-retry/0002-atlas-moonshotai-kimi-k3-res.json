@@ -1,0 +1,13 @@
+{
+  "type": "sse",
+  "url": "https://openrouter.ai/api/v1/chat/completions",
+  "status": 200,
+  "headers": {
+    "content-type": "text/event-stream"
+  },
+  "events": [
+    "data: {\"id\":\"tool-consent-turn-2\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"moonshotai/kimi-k3\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"Tap Review 18+ consent below the image tool, then ask me to retry.\"},\"finish_reason\":null}]}",
+    "data: {\"id\":\"tool-consent-turn-2\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"moonshotai/kimi-k3\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":200,\"completion_tokens\":20,\"total_tokens\":220,\"cost\":0.0004}}",
+    "data: [DONE]"
+  ]
+}
