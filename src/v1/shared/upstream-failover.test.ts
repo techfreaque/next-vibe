@@ -24,6 +24,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { scopedTranslation } from "../i18n";
+import { extractUpstreamRateLimit } from "./errors";
 import type { V1Call, V1StreamEncoder } from "./execution";
 import type {
   InferenceResult,
@@ -75,6 +76,18 @@ const payer: JwtPrivatePayloadType = {
 
 const MODEL_ID = "venice-deepseek-v4.1-flash-uncensored";
 const UNAVAILABLE = "The router is briefly unavailable. Retry shortly.";
+
+function nanoGptRateLimit(code: string): APICallError {
+  const message = "Model is temporarily overloaded.";
+  return new APICallError({
+    message,
+    url: "https://upstream.example.com/v1/chat/completions",
+    requestBodyValues: {},
+    statusCode: 429,
+    responseHeaders: { "retry-after": "5" },
+    responseBody: JSON.stringify({ error: { code, message } }),
+  });
+}
 
 afterEach(() => {
   clearRouteStalls();
@@ -364,4 +377,131 @@ it("serves a non-streaming call on the next route after a 503", async () => {
       servingProvider: ApiProvider.NANO_GPT,
     }),
   );
+});
+
+it.each([
+  ["model_overloaded", true],
+  ["rate_limit_exceeded", false],
+  ["api_key_usd_limit", false],
+] satisfies [string, boolean][])(
+  "handles a non-streaming 429 with code %s",
+  async (code, shouldFailOver) => {
+    const { runV1Generate } = await import("./execution");
+    const { t } = scopedTranslation.scopedT(defaultLocale);
+    const { logger } = fixtureLogger();
+    const serving = fixtureCall(route(ApiProvider.OPENUNCENSORED), logger, undefined);
+    const nextRoute = mock(() => Promise.resolve(serving));
+    const failing = fixtureCall(route(ApiProvider.NANO_GPT), logger, nextRoute);
+    const runner: InferenceRunner = {
+      stream: () => expect.unreachable("unused"),
+      generate: (request) =>
+        request.model.apiProvider === ApiProvider.NANO_GPT
+          ? Promise.reject(nanoGptRateLimit(code))
+          : Promise.resolve({
+              text: "Served",
+              parts: [{ type: "text", text: "Served" }],
+              toolCalls: [],
+              finishReason: "stop",
+              usage: {
+                inputTokens: 10,
+                outputTokens: 2,
+                cachedInputTokens: 0,
+                reasoningTokens: 0,
+              },
+            }),
+    };
+
+    const run = await runV1Generate(failing, runner, t);
+
+    expect(nextRoute).toHaveBeenCalledTimes(shouldFailOver ? 1 : 0);
+    expect(failing.bill).not.toHaveBeenCalled();
+    expect(serving.bill).toHaveBeenCalledTimes(shouldFailOver ? 1 : 0);
+    if (shouldFailOver) {
+      expect(run.ok && run.result.text).toBe("Served");
+    } else {
+      expect(run.ok || run.error.status).toBe(code === "api_key_usd_limit" ? 503 : 429);
+      expect(run.ok || run.error.headers["Retry-After"]).toBe("5");
+    }
+  },
+);
+
+it.each([true, false])(
+  "moves a stream to the next provider on an explicit opening overload (error event: %s)",
+  async (asEvent) => {
+    const { runV1Stream } = await import("./execution");
+    const { t } = scopedTranslation.scopedT(defaultLocale);
+    const { logger } = fixtureLogger();
+    const serving = fixtureCall(route(ApiProvider.OPENUNCENSORED), logger, undefined);
+    const nextRoute = mock(() => Promise.resolve(serving));
+    const failing = fixtureCall(route(ApiProvider.NANO_GPT), logger, nextRoute);
+    const rejection = nanoGptRateLimit("model_overloaded");
+    const rateLimit = extractUpstreamRateLimit(rejection);
+    if (!rateLimit) {
+      return expect.unreachable("missing overload rate limit");
+    }
+    const runner: InferenceRunner = {
+      generate: () => expect.unreachable("unused"),
+      stream: (request) => ({
+        async *[Symbol.asyncIterator](): AsyncGenerator<InferenceStreamEvent> {
+          if (request.model.apiProvider !== ApiProvider.NANO_GPT) {
+            yield* answer;
+          } else if (asEvent) {
+            yield {
+              type: "error",
+              message: rateLimit.message,
+              errorClass: "upstream_http_429",
+              upstreamRateLimit: rateLimit,
+            };
+          } else {
+            await Promise.reject(rejection);
+          }
+        },
+      }),
+    };
+    const onDone = mock(() => undefined);
+
+    const output = await runV1Stream(failing, runner, encoder, {
+      renderError: openAiErrorResponse,
+      t,
+      onDone,
+    });
+
+    expect(await output.response.text()).toBe("Served|done");
+    expect(nextRoute).toHaveBeenCalledTimes(1);
+    expect(failing.bill).not.toHaveBeenCalled();
+    expect(serving.bill).toHaveBeenCalledTimes(1);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  },
+);
+
+it("keeps the overload Retry-After when no alternate stream route is available", async () => {
+  const { runV1Stream } = await import("./execution");
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const { logger } = fixtureLogger();
+  const nextRoute = mock(() => Promise.resolve(undefined));
+  const failing = fixtureCall(route(ApiProvider.NANO_GPT), logger, nextRoute);
+  const rateLimit = extractUpstreamRateLimit(nanoGptRateLimit("model_overloaded"));
+  if (!rateLimit) {
+    return expect.unreachable("missing overload rate limit");
+  }
+  const runner = streamRunner(() => [
+    {
+      type: "error",
+      message: rateLimit.message,
+      upstreamRateLimit: rateLimit,
+    },
+  ]);
+  const onDone = mock(() => undefined);
+
+  const output = await runV1Stream(failing, runner, encoder, {
+    renderError: openAiErrorResponse,
+    t,
+    onDone,
+  });
+
+  expect(output.response.status).toBe(429);
+  expect(output.response.headers.get("Retry-After")).toBe("5");
+  expect(nextRoute).toHaveBeenCalledTimes(1);
+  expect(failing.bill).not.toHaveBeenCalled();
+  expect(onDone).toHaveBeenCalledTimes(1);
 });

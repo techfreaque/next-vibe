@@ -984,6 +984,7 @@ function logUpstreamRateLimit(
     rateLimitPhase,
     refusalDetail: {
       providerBudgetExhausted: rateLimit.providerBudgetExhausted,
+      modelOverloaded: rateLimit.modelOverloaded,
     },
   };
   if (providerAccountHeld) {
@@ -995,6 +996,17 @@ function logUpstreamRateLimit(
     call.logger.warn(`[${call.logTag}] Upstream rate limited`, meta);
   }
   return providerAccountHeld;
+}
+
+function canFailOverRateLimit(
+  rateLimit: UpstreamRateLimit,
+  aborted: boolean,
+): boolean {
+  return (
+    !aborted &&
+    rateLimit.modelOverloaded === true &&
+    rateLimit.providerBudgetExhausted !== true
+  );
 }
 
 /**
@@ -1145,6 +1157,16 @@ export async function runV1Generate(
       await call.bill(undefined, 0, undefined);
     }
     if (rateLimit) {
+      if (canFailOverRateLimit(rateLimit, aborted || callerHungUp)) {
+        const next = await failoverCall(
+          call,
+          "upstream_model_overloaded",
+          "completion",
+        );
+        if (next) {
+          return await runV1Generate(next, runner, t);
+        }
+      }
       const providerAccountHeld = logUpstreamRateLimit(
         call,
         call.inference.model.apiProvider,
@@ -1309,32 +1331,16 @@ export async function runV1Stream(
   let firstDone = false;
   let initialFailure: string | undefined;
   let initialFailureClass: string | undefined;
+  let openingRateLimit: UpstreamRateLimit | undefined;
+  let rateLimitPhase: "first-stream-event" | "opening-stream" =
+    "first-stream-event";
 
   try {
     const first = await iterator.next();
     if (first.done) {
       firstDone = true;
     } else if (first.value.type === "error" && first.value.upstreamRateLimit) {
-      const providerAccountHeld = logUpstreamRateLimit(
-        call,
-        run.model.apiProvider,
-        first.value.upstreamRateLimit,
-        "first-stream-event",
-      );
-      void iterator.return?.().catch(() => undefined);
-      if (call.model.apiProvider === ApiProvider.OPENUNCENSORED) {
-        await call.bill(undefined, 0, undefined);
-      }
-      complete();
-      const rateLimitError = upstreamRateLimitError(
-        first.value.upstreamRateLimit,
-        options.t,
-        providerAccountHeld,
-      );
-      call.outcome?.settle(
-        rateLimitVerdict(first.value.upstreamRateLimit, rateLimitError.status),
-      );
-      return options.renderError(rateLimitError);
+      openingRateLimit = first.value.upstreamRateLimit;
     } else if (
       first.value.type === "error" &&
       HELD_ACCOUNT_FAILURE_CLASSES.has(first.value.errorClass ?? "") &&
@@ -1352,47 +1358,57 @@ export async function runV1Stream(
       firstEvent = first.value;
     }
   } catch (error) {
-    const openingFailureClass = upstreamErrorClass(
-      error instanceof Error ? error : undefined,
-    );
+    const errorInstance = error instanceof Error ? error : undefined;
+    const openingFailureClass = upstreamErrorClass(errorInstance);
+    openingRateLimit = extractUpstreamRateLimit(errorInstance);
+    rateLimitPhase = "opening-stream";
     const openingHeldRefusal =
       !abort.signal.aborted &&
       HELD_ACCOUNT_FAILURE_CLASSES.has(openingFailureClass) &&
-      extractUpstreamRateLimit(error instanceof Error ? error : undefined)
-        ?.providerBudgetExhausted !== true
+      openingRateLimit?.providerBudgetExhausted !== true
         ? providerAccountHoldRefusal(call, options.t)
         : undefined;
     if (openingHeldRefusal) {
       complete();
       return options.renderError(openingHeldRefusal);
     }
-    const rateLimit = extractUpstreamRateLimit(
-      error instanceof Error ? error : undefined,
-    );
-    if (rateLimit) {
-      const providerAccountHeld = logUpstreamRateLimit(
+    initialFailure = parseError(error).message;
+    initialFailureClass = openingFailureClass;
+    firstDone = true;
+  }
+
+  if (openingRateLimit) {
+    void iterator.return?.().catch(() => undefined);
+    if (call.model.apiProvider === ApiProvider.OPENUNCENSORED) {
+      await call.bill(undefined, 0, undefined);
+    }
+    if (canFailOverRateLimit(openingRateLimit, abort.signal.aborted)) {
+      const next = await failoverCall(
         call,
-        run.model.apiProvider,
-        rateLimit,
+        "upstream_model_overloaded",
         "opening-stream",
       );
-      if (call.model.apiProvider === ApiProvider.OPENUNCENSORED) {
-        await call.bill(undefined, 0, undefined);
+      if (next) {
+        requestSignal?.removeEventListener("abort", onRequestAbort);
+        return await runV1Stream(next, runner, encoder, options);
       }
-      complete();
-      const rateLimitError = upstreamRateLimitError(
-        rateLimit,
-        options.t,
-        providerAccountHeld,
-      );
-      call.outcome?.settle(rateLimitVerdict(rateLimit, rateLimitError.status));
-      return options.renderError(rateLimitError);
     }
-    initialFailure = parseError(error).message;
-    initialFailureClass = upstreamErrorClass(
-      error instanceof Error ? error : undefined,
+    const providerAccountHeld = logUpstreamRateLimit(
+      call,
+      run.model.apiProvider,
+      openingRateLimit,
+      rateLimitPhase,
     );
-    firstDone = true;
+    complete();
+    const rateLimitError = upstreamRateLimitError(
+      openingRateLimit,
+      options.t,
+      providerAccountHeld,
+    );
+    call.outcome?.settle(
+      rateLimitVerdict(openingRateLimit, rateLimitError.status),
+    );
+    return options.renderError(rateLimitError);
   }
 
   // Nothing reached the caller yet: an availability failure of this route

@@ -5,6 +5,7 @@
  */
 
 import { APICallError, RetryError, StreamProviderError } from "ai";
+import { upstreamHttpAttempt } from "next-vibe/agent/ai-stream/repository/errors/error-utils";
 import {
   explicitUpstreamHttpStatus,
   providerErrorTranslationKey,
@@ -64,6 +65,7 @@ export interface UpstreamRateLimit {
    * `api_key_usd_limit`), not a per-caller rate limit.
    */
   providerBudgetExhausted?: boolean;
+  modelOverloaded?: boolean;
 }
 
 const PROVIDER_BUDGET_CODE = "api_key_usd_limit";
@@ -145,6 +147,9 @@ export function extractUpstreamRateLimit(
     retryAfter: extractRetryAfterHeader(apiError.responseHeaders),
     message: apiError.message,
     ...(providerBudgetExhausted ? { providerBudgetExhausted } : {}),
+    ...(upstreamHttpAttempt(apiError).code === "model_overloaded"
+      ? { modelOverloaded: true }
+      : {}),
   };
 }
 
