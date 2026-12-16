@@ -46,6 +46,11 @@ export function sendFormBlockBeacon(params: {
   logger: EndpointLogger;
 }): void {
   const { event, user, locale, logger } = params;
+  // Crawler documents can render the form without a persisted guest lead.
+  // Its validation still runs locally, but there is no lead to record.
+  if (!user.leadId) {
+    return;
+  }
   void (async (): Promise<void> => {
     const result = await apiClient.mutate(
       trackingEndpoints.POST,

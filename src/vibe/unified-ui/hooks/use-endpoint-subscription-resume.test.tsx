@@ -19,9 +19,10 @@ const USER_CHANNEL = "user/u1/ws-path-channel";
 const subscribes: Array<{ channel: string; resumeFromSeq: number | undefined }> =
   [];
 const cursors = new Map<string, number>();
+const registerWsTicketProvider = mock((): (() => void) => () => undefined);
 
 void mock.module("../../realtime/client/client", () => ({
-  registerWsTicketProvider: (): (() => void) => (): void => undefined,
+  registerWsTicketProvider,
   subscribeToChannel: (
     channel: string,
     _event: string,
@@ -76,7 +77,9 @@ const logger: EndpointLogger = {
 };
 const CACHE_KEY = "messages-thread-a";
 
-async function mountSubscription(): Promise<() => Promise<void>> {
+async function mountSubscription(
+  visitor: JwtPayloadType = user,
+): Promise<() => Promise<void>> {
   const { act } = await import("react");
   const { createRoot } = await import("react-dom/client");
   const { useEndpointSubscription } = await import(
@@ -93,7 +96,7 @@ async function mountSubscription(): Promise<() => Promise<void>> {
       { rootFolderId: "private" },
       logger,
       CACHE_KEY,
-      user,
+      visitor,
       "en-US",
     );
     return null;
@@ -117,6 +120,19 @@ function lastSubscribes(): Record<string, number | undefined> {
 }
 
 describe("useEndpointSubscription resume after unmount", () => {
+  it("keeps a leadless document off the socket and ticket endpoint", async () => {
+    const before = subscribes.length;
+    const registeredBefore = registerWsTicketProvider.mock.calls.length;
+    const unmount = await mountSubscription({
+      isPublic: true,
+      leadId: "",
+      roles: [],
+    });
+    expect(subscribes).toHaveLength(before);
+    expect(registerWsTicketProvider).toHaveBeenCalledTimes(registeredBefore);
+    await unmount();
+  });
+
   it("resumes a reopened channel from the cursor the cache reached", async () => {
     const { queryClient } = await import("./store");
     queryClient.setQueryData([CACHE_KEY], { success: true, data: {} });

@@ -331,21 +331,22 @@ export function useEndpointSubscription(
   // Stable user id key - avoid re-subscribing when the user object is recreated.
   const userId = user ? (user.isPublic ? user.leadId : user.id) : undefined;
   const isGuest = user?.isPublic === true;
+  const isLeadlessGuest = isGuest && !userId;
 
   // The socket asks this provider for an upgrade ticket when the browser's
   // upgrade requests reach the server without cookies.
   useEffect((): (() => void) | undefined => {
-    if (!user) {
+    if (!user || isLeadlessGuest) {
       return undefined;
     }
     return registerWsTicketProvider(
       createWsTicketProvider(user, locale, logger),
     );
-  }, [user, locale, logger]);
+  }, [user, isLeadlessGuest, locale, logger]);
 
   useEffect((): (() => void) | undefined => {
     const parsedEvents = runtimeEventsMapSchema.safeParse(endpoint?.events);
-    if (!enabled || !endpoint || !parsedEvents.success) {
+    if (!enabled || isLeadlessGuest || !endpoint || !parsedEvents.success) {
       return undefined;
     }
     const endpointEvents = parsedEvents.data;
@@ -877,6 +878,7 @@ export function useEndpointSubscription(
     cacheKey,
     userId,
     isGuest,
+    isLeadlessGuest,
     locale,
     subscriptionSource,
   ]);
