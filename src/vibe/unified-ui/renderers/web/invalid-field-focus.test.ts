@@ -139,8 +139,6 @@ describe("listUntouchedInvalidFields", () => {
   });
 
   it("returns an empty string when every invalid field was touched", () => {
-    expect(listUntouchedInvalidFields(["query"], { query: true }, {})).toBe(
-      "",
-    );
+    expect(listUntouchedInvalidFields(["query"], { query: true }, {})).toBe("");
   });
 });
