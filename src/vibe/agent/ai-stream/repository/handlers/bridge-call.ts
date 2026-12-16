@@ -525,6 +525,18 @@ async function reserveBridgeCredits(
         availableCredits: reserved.data.available,
         spendableCredits: reserved.data.spendable,
         reservedCredits: reserved.data.reserved,
+        activeHolderCount: reserved.data.activeHolderCount,
+        freshHolderCount: reserved.data.freshHolderCount,
+        freshHeldCredits: reserved.data.freshHeldCredits,
+        holders: reserved.data.holders?.map(
+          ({ amount, modelId, ageMs, lastRefreshAgeMs, expiresInMs }) => ({
+            amount,
+            modelId,
+            ageMs,
+            lastRefreshAgeMs,
+            expiresInMs,
+          }),
+        ),
       },
     );
     return fail({

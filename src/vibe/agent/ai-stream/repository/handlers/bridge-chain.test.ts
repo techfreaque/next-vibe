@@ -952,8 +952,23 @@ describe("audio attachment listening choice", () => {
         holdId: hasBridgeCredits ? "bridge-hold" : null,
         available: hasBridgeCredits ? 100 : 0,
         granted: hasBridgeCredits ? 100 : 0,
-        spendable: hasBridgeCredits ? 100 : 0,
-        reserved: 0,
+        spendable: hasBridgeCredits ? 100 : 11.8,
+        reserved: hasBridgeCredits ? 0 : 11.8,
+        ...(hasBridgeCredits
+          ? {}
+          : {
+              activeHolderCount: 1,
+              freshHolderCount: 1,
+              freshHeldCredits: 11.8,
+              holders: [{
+                holdId: "fixture-private-hold",
+                amount: 11.8,
+                modelId: audioModel?.id ?? null,
+                ageMs: 2000,
+                lastRefreshAgeMs: 2000,
+                expiresInMs: 10000,
+              }],
+            }),
       }),
     );
     const release = spyOn(
@@ -1188,7 +1203,7 @@ describe("audio attachment listening choice", () => {
     }
   });
 
-  test("an exhausted shared wallet stops before the fallback provider request", async () => {
+  test("a fully reserved shared wallet stops before the fallback provider request", async () => {
     const h = harness(success(transcript("  ")), "unused", false);
     try {
       const output = await h.run();
@@ -1199,7 +1214,21 @@ describe("audio attachment listening choice", () => {
       expect(h.release).not.toHaveBeenCalled();
       expect(h.logs.warn).toHaveBeenCalledWith(
         "[GapFill] Bridge credit reservation refused before provider dispatch",
-        expect.objectContaining({ availableCredits: 0, spendableCredits: 0 }),
+        expect.objectContaining({
+          availableCredits: 0,
+          spendableCredits: 11.8,
+          reservedCredits: 11.8,
+          activeHolderCount: 1,
+          freshHolderCount: 1,
+          freshHeldCredits: 11.8,
+          holders: [{
+            amount: 11.8,
+            modelId: audioModel?.id ?? null,
+            ageMs: 2000,
+            lastRefreshAgeMs: 2000,
+            expiresInMs: 10000,
+          }],
+        }),
       );
     } finally {
       h.restore();
