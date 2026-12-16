@@ -27,6 +27,7 @@ import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data
 import { formatNumber } from "@/_pages/models/_shared/model-format";
 import { configScopedTranslation } from "@/env/i18n";
 
+import { scopedTranslation as skillPageScopedTranslation } from "../../../skill/[skillId]/i18n";
 import {
   ArticleBody,
   ArticleEnd,
@@ -37,7 +38,6 @@ import {
   ArticleP,
   ArticleSection,
 } from "../../_shared/article";
-import { scopedTranslation as skillPageScopedTranslation } from "../../../skill/[skillId]/i18n";
 import { ArticleCode } from "../../_shared/article-code";
 import {
   Callout,

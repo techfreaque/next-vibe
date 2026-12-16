@@ -31,7 +31,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/blog/abliterated-vs-uncensored-models": "8224429b",
   "/story/blog/ai-agent-runs-a-startup": "0fcb4a83",
   "/story/blog/ai-chat-no-sign-up": "a38136cf",
-  "/story/blog/ai-fanfiction-writing-workflow": "e2d9ceec",
+  "/story/blog/ai-fanfiction-writing-workflow": "17dd80de",
   "/story/blog/ai-music-and-voice-generators": "54b340d7",
   "/story/blog/ai-ops-agent-tudo-sobre-ia": "574c7db5",
   "/story/blog/ai-roleplay-without-filter": "c87abfc6",
