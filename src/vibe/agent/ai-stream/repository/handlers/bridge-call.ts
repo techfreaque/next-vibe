@@ -2,6 +2,8 @@
 
 import "server-only";
 
+import { AsyncLocalStorage } from "node:async_hooks";
+
 import type { FilePart, ImagePart, ModelMessage } from "ai";
 import {
   APICallError,
@@ -24,6 +26,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { CreditsT } from "@/credits/i18n";
 import { scopedTranslation as publicCapTranslation } from "@/credits/public-cap/i18n";
+import type { CreditHoldGrant } from "@/credits/repository";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { fetchStorageFileAsBase64 } from "../../../chat/storage/url-utils";
@@ -321,6 +324,18 @@ interface BridgeWallet {
   t: CreditsT;
 }
 
+interface BridgeCreditBatch {
+  admission: Promise<void>;
+  settled: Map<string, Promise<void>>;
+  aborted: Promise<void>;
+}
+
+type BridgeCreditAdmission =
+  | { kind: "done"; result: ResponseType<BridgeCreditHold | undefined> }
+  | { kind: "refused"; grant: CreditHoldGrant };
+
+const bridgeCreditBatch = new AsyncLocalStorage<BridgeCreditBatch>();
+
 /**
  * Why one attempt ended. refusal-reply / content-filter / empty-output /
  * provider-moderation are content refusals (deterministic, never re-sent to
@@ -512,6 +527,7 @@ async function reserveBridgeCredits(
   model: BridgeModelOption,
   inputTokens: number,
   maxOutputTokens: number | undefined,
+  abortSignal: AbortSignal,
   logger: EndpointLogger,
 ): Promise<ResponseType<BridgeCreditHold | undefined>> {
   // Attachment bridges can run in parallel before the chat model's first
@@ -530,30 +546,99 @@ async function reserveBridgeCredits(
   }
   const { CREDIT_HOLD_KEEPALIVE_MS, CreditRepository } =
     await import("@/credits/repository");
-  const reserved = await CreditRepository.reserveModelRequest(
-    { user, model: model.id, desired, minimum },
-    logger,
-    t,
-    locale,
-  );
-  if (!reserved.success) {
-    return reserved;
-  }
-  const id = reserved.data.holdId;
-  if (id === null) {
+  const batch = bridgeCreditBatch.getStore();
+  const waited = new Set<string>();
+  const reserve = async (): Promise<BridgeCreditAdmission> => {
+    if (abortSignal.aborted) {
+      return { kind: "done", result: success(undefined) };
+    }
+    const reserved = await CreditRepository.reserveModelRequest(
+      { user, model: model.id, desired, minimum },
+      logger,
+      t,
+      locale,
+    );
+    if (!reserved.success) {
+      return { kind: "done", result: reserved };
+    }
+    const id = reserved.data.holdId;
+    if (id !== null) {
+      const { promise, resolve } = Promise.withResolvers<void>();
+      batch?.settled.set(id, promise);
+      const timer = setInterval(() => {
+        void CreditRepository.extendCreditHolds([id], logger);
+      }, CREDIT_HOLD_KEEPALIVE_MS);
+      unrefTimer(timer);
+      return {
+        kind: "done",
+        result: success({
+          id,
+          release: async (settled = false) => {
+            clearInterval(timer);
+            try {
+              if (!settled) {
+                await CreditRepository.releaseCreditHolds([id], logger);
+              }
+            } finally {
+              resolve();
+            }
+          },
+        }),
+      };
+    }
+    return { kind: "refused", grant: reserved.data };
+  };
+
+  for (;;) {
+    // Queue only the reservation so each local hold is registered before
+    // another bridge sees it in the wallet. Provider calls can still overlap.
+    const admission = batch ? batch.admission.then(reserve) : reserve();
+    if (batch) {
+      batch.admission = admission.then(
+        () => undefined,
+        () => undefined,
+      );
+    }
+    const outcome = await admission;
+    if (outcome.kind === "done") {
+      return outcome.result;
+    }
+    if (abortSignal.aborted) {
+      return success(undefined);
+    }
+    const grant = outcome.grant;
+    if (batch && grant.spendable + 1e-9 >= minimum) {
+      const siblingHolds = (grant.holders ?? []).flatMap(({ holdId }) => {
+        const settled = batch.settled.get(holdId);
+        return settled && !waited.has(holdId) ? [{ holdId, settled }] : [];
+      });
+      if (siblingHolds.length > 0) {
+        const released = await Promise.race([
+          batch.aborted.then(() => null),
+          ...siblingHolds.map(({ holdId, settled }) =>
+            settled.then(() => holdId),
+          ),
+        ]);
+        if (released === null) {
+          return success(undefined);
+        }
+        waited.add(released);
+        continue;
+      }
+    }
     logger.warn(
       "[GapFill] Bridge credit reservation refused before provider dispatch",
       {
         modelId: model.id,
         apiProvider: model.apiProvider,
         minimumCredits: minimum,
-        availableCredits: reserved.data.available,
-        spendableCredits: reserved.data.spendable,
-        reservedCredits: reserved.data.reserved,
-        activeHolderCount: reserved.data.activeHolderCount,
-        freshHolderCount: reserved.data.freshHolderCount,
-        freshHeldCredits: reserved.data.freshHeldCredits,
-        holders: reserved.data.holders?.map(
+        availableCredits: grant.available,
+        spendableCredits: grant.spendable,
+        reservedCredits: grant.reserved,
+        activeHolderCount: grant.activeHolderCount,
+        freshHolderCount: grant.freshHolderCount,
+        freshHeldCredits: grant.freshHeldCredits,
+        holders: grant.holders?.map(
           ({ amount, modelId, ageMs, lastRefreshAgeMs, expiresInMs }) => ({
             amount,
             modelId,
@@ -565,7 +650,7 @@ async function reserveBridgeCredits(
       },
     );
     const creditsAlreadyReserved =
-      reserved.data.spendable >= minimum && reserved.data.reserved > 0;
+      grant.spendable + 1e-9 >= minimum && grant.reserved > 0;
     return fail({
       message: creditsAlreadyReserved
         ? publicCapTranslation
@@ -575,19 +660,6 @@ async function reserveBridgeCredits(
       errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
     });
   }
-  const timer = setInterval(() => {
-    void CreditRepository.extendCreditHolds([id], logger);
-  }, CREDIT_HOLD_KEEPALIVE_MS);
-  unrefTimer(timer);
-  return success({
-    id,
-    release: async (settled = false) => {
-      clearInterval(timer);
-      if (!settled) {
-        await CreditRepository.releaseCreditHolds([id], logger);
-      }
-    },
-  });
 }
 
 /**
@@ -671,6 +743,7 @@ export async function attemptBridgeModel(params: {
           model,
           inputTokens,
           maxOutputTokens,
+          abortSignal,
           logger,
         )
       : success(undefined);
@@ -1650,6 +1723,27 @@ async function transcribeAudioAttachment(params: {
 }
 
 export class BridgeCall {
+  static async withSharedCreditHolds<T>(
+    signal: AbortSignal,
+    call: () => Promise<T>,
+  ): Promise<T> {
+    const { promise: aborted, resolve } = Promise.withResolvers<void>();
+    const abort = (): void => resolve();
+    if (signal.aborted) {
+      abort();
+    } else {
+      signal.addEventListener("abort", abort, { once: true });
+    }
+    try {
+      return await bridgeCreditBatch.run(
+        { admission: Promise.resolve(), settled: new Map(), aborted },
+        call,
+      );
+    } finally {
+      signal.removeEventListener("abort", abort);
+    }
+  }
+
   static async bridgeAttachment(params: {
     part: ImagePart | FilePart;
     chatMessageId: string | null;

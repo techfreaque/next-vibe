@@ -66,7 +66,7 @@ type BridgeTracker = (
  * All bridge calls run in parallel.
  */
 export class GapFillExecutor {
-  static async runGapFill(params: {
+  static runGapFill(params: {
     messages: ModelMessage[];
     /** Raw ChatMessage history (needed for attachment data + variant cache) */
     chatHistory: ChatMessage[];
@@ -85,6 +85,14 @@ export class GapFillExecutor {
     /** Receives each bridge call's duration and outcome (turn timing). */
     recordBridgeCall?: (sample: AttachmentBridgeCall) => void;
   }): Promise<ModelMessage[]> {
+    return BridgeCall.withSharedCreditHolds(params.abortSignal, () =>
+      GapFillExecutor.runGapFillWithSharedHolds(params),
+    );
+  }
+
+  private static async runGapFillWithSharedHolds(
+    params: Parameters<typeof GapFillExecutor.runGapFill>[0],
+  ): Promise<ModelMessage[]> {
     const {
       messages,
       chatHistory,

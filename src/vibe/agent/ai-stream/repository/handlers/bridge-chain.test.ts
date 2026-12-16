@@ -1,4 +1,4 @@
-import { describe, expect, spyOn, test } from "bun:test";
+import { describe, expect, type Mock, spyOn, test } from "bun:test";
 import type { LanguageModelV4CallOptions } from "@ai-sdk/provider";
 import type { generateText } from "ai";
 import { APICallError, JSONParseError } from "ai";
@@ -975,11 +975,12 @@ describe("audio attachment listening choice", () => {
     bridgeText: string | null,
     bridgeCredits: "available" | "reserved" | "insufficient" = "available",
   ): {
-    run: (mode?: AudioAttachmentMode | null) => Promise<string | null>;
+    run: (mode?: AudioAttachmentMode | null, abortSignal?: AbortSignal) => Promise<string | null>;
     meter: BridgeProviderTimeMeter;
     transcribe: ReturnType<typeof spyOn>;
     completed: ReturnType<typeof spyOn>;
     deduct: ReturnType<typeof spyOn>;
+    reserve: Mock<typeof CreditRepository.reserveModelRequest>;
     release: ReturnType<typeof spyOn>;
     bridgeCalls: LanguageModelV4CallOptions[];
     logs: ReturnType<typeof loggerSpies>;
@@ -1095,6 +1096,7 @@ describe("audio attachment listening choice", () => {
       meter,
       run: async (
         mode: AudioAttachmentMode | null = AudioAttachmentMode.WORDS,
+        abortSignal = new AbortController().signal,
       ) => {
         const availability = {
           ...(await getEnvAvailability()),
@@ -1118,7 +1120,7 @@ describe("audio attachment listening choice", () => {
             chatMessageId: "00000000-0000-4000-8000-000000000009",
             bridgeContext: { skill: null, favorite: null },
             dbWriter,
-            abortSignal: new AbortController().signal,
+            abortSignal,
             logger: logs.logger,
             user,
             toolExecutionContext,
@@ -1130,6 +1132,7 @@ describe("audio attachment listening choice", () => {
       transcribe,
       completed,
       deduct,
+      reserve,
       release,
       bridgeCalls,
       logs,
@@ -1304,6 +1307,70 @@ describe("audio attachment listening choice", () => {
       h.restore();
     }
   });
+
+  test.each([false, true])(
+    "a sibling bridge waits for its own batch's hold (aborted: %s)",
+    async (abort) => {
+      const h = harness(success(transcript("  ")), "Audio description.");
+      const controller = new AbortController();
+      const { promise: debitMayFinish, resolve: finishDebit } =
+        Promise.withResolvers<void>();
+      const { promise: siblingRefused, resolve: refuseSibling } =
+        Promise.withResolvers<void>();
+      const firstHold = "first-bridge-hold";
+      const grant = (holdId: string) =>
+        success({ holdId, granted: 100, available: 100, spendable: 100, reserved: 0 });
+      h.deduct.mockImplementationOnce(async () => {
+        await debitMayFinish;
+      });
+      h.reserve
+        .mockResolvedValueOnce(grant(firstHold))
+        .mockImplementationOnce(async () => {
+          refuseSibling();
+          return success({
+            holdId: null,
+            granted: 0,
+            available: 0,
+            spendable: 100,
+            reserved: 100,
+            holders: [{
+              holdId: firstHold,
+              amount: 100,
+              modelId: audioModel?.id ?? null,
+              ageMs: 40,
+              lastRefreshAgeMs: 40,
+              expiresInMs: 10000,
+            }],
+          });
+        })
+        .mockResolvedValueOnce(grant("second-bridge-hold"));
+
+      const run = () => h.run(AudioAttachmentMode.WORDS, controller.signal);
+      const batch = BridgeCall.withSharedCreditHolds(controller.signal, async () => {
+        await Promise.all([run(), run()]);
+      });
+      try {
+        await siblingRefused;
+        expect(h.reserve).toHaveBeenCalledTimes(2);
+        if (abort) {
+          controller.abort();
+        }
+        finishDebit();
+        await batch;
+        expect(h.reserve).toHaveBeenCalledTimes(abort ? 2 : 3);
+        expect(h.bridgeCalls).toHaveLength(abort ? 1 : 2);
+        expect(h.deduct).toHaveBeenCalledTimes(abort ? 1 : 2);
+        expect(h.logs.warn).not.toHaveBeenCalledWith(
+          "[GapFill] Bridge credit reservation refused before provider dispatch",
+          expect.anything(),
+        );
+      } finally {
+        finishDebit();
+        await batch;
+        h.restore();
+      }
+    },
+  );
 
   test("an empty wallet still reports insufficient credits before provider dispatch", async () => {
     const h = harness(success(transcript("  ")), "unused", "insufficient");
