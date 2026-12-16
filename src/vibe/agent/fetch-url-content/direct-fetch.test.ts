@@ -240,6 +240,40 @@ describe("direct fetch deadline evidence", () => {
   });
 });
 
+it("keeps the byte count when the target disconnects after sending headers", async () => {
+  const { fetchDirect } = await loadDirect();
+  answers = { "reader.example.com": ["93.184.216.34"] };
+  let first = true;
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (first) {
+        first = false;
+        controller.enqueue(Uint8Array.of(60, 112));
+      } else {
+        controller.error(Object.assign(new Error("reset"), { code: "ECONNRESET" }));
+      }
+    },
+  });
+  const result = await fetchDirect(
+    "https://reader.example.com/page",
+    recordingFetch([], (url) =>
+      url.endsWith("/robots.txt")
+        ? new Response("", { status: 404 })
+        : new Response(body, { headers: { "content-type": "text/html" } }),
+    ),
+    5_000,
+  );
+  expect(result).toMatchObject({
+    ok: false,
+    evidence: {
+      outcome: "transport-error",
+      phase: "target-body",
+      bodyBytesRead: 2,
+      transportError: { code: "ECONNRESET" },
+    },
+  });
+});
+
 it("reports the matched challenge marker without retaining the page", async () => {
   const { fetchDirect } = await loadDirect();
   answers = { "public.example.com": ["93.184.215.14"] };

@@ -134,12 +134,14 @@ export interface DirectLaneEvidence {
   robotsRequestsStarted?: number;
   robotsHeadersReceived?: number;
   robotsLastRequestMs?: number;
+  robotsBodyBytesRead?: number;
   targetRequestsStarted?: number;
   targetHeadersReceived?: number;
   targetLastRequestMs?: number;
   status?: number;
   redirectHops?: number;
   bodyBytes?: number;
+  bodyBytesRead?: number;
   bodyDeclaredBytes?: number;
   contentType?: string;
   challengeMarker?: BotChallengeMarker;
@@ -247,16 +249,19 @@ export function robotsAllows(
 export async function readBoundedResponse(
   response: Response,
   maxBytes: number,
+  onBytesRead?: (bytes: number) => void,
 ): Promise<
   { tooLarge: true; bytes: number } | { tooLarge: false; data: Uint8Array }
 > {
   const declared = Number(response.headers.get("content-length"));
   if (Number.isFinite(declared) && declared > maxBytes) {
+    onBytesRead?.(0);
     await response.body?.cancel().catch(() => undefined);
     return { tooLarge: true, bytes: declared };
   }
   const reader = response.body?.getReader();
   if (!reader) {
+    onBytesRead?.(0);
     return { tooLarge: false, data: new Uint8Array(0) };
   }
   const chunks: Uint8Array[] = [];
@@ -276,6 +281,7 @@ export async function readBoundedResponse(
     }
   } finally {
     reader.releaseLock();
+    onBytesRead?.(bytes);
   }
   const data = new Uint8Array(bytes);
   let offset = 0;
@@ -384,7 +390,13 @@ export async function fetchDirect(
       await response.body?.cancel().catch(() => undefined);
       return finish("unsupported-content-type");
     }
-    const body = await readBoundedResponse(response, DIRECT_FETCH_MAX_BYTES);
+    const body = await readBoundedResponse(
+      response,
+      DIRECT_FETCH_MAX_BYTES,
+      (bytes) => {
+        evidence.bodyBytesRead = bytes;
+      },
+    );
     if (body.tooLarge) {
       evidence.bodyBytes = body.bytes;
       return finish("too-large");
@@ -487,7 +499,13 @@ async function checkRobots(
     return "robots-unavailable";
   }
   if (robots.status >= 200 && robots.status < 300) {
-    const body = await readBoundedResponse(robots, ROBOTS_MAX_BYTES);
+    const body = await readBoundedResponse(
+      robots,
+      ROBOTS_MAX_BYTES,
+      (bytes) => {
+        evidence.robotsBodyBytesRead = bytes;
+      },
+    );
     // Past the parse limit RFC 9309 lets us use what was read; a bounded
     // reader drops it, so an oversized file counts as unavailable.
     if (body.tooLarge) {
@@ -642,7 +660,9 @@ export async function fetchDirectFile(
       await response.body?.cancel().catch(() => undefined);
       return finish("http-status");
     }
-    const body = await readBoundedResponse(response, maxBytes);
+    const body = await readBoundedResponse(response, maxBytes, (bytes) => {
+      evidence.bodyBytesRead = bytes;
+    });
     if (body.tooLarge) {
       evidence.bodyBytes = body.bytes;
       return finish("too-large");
