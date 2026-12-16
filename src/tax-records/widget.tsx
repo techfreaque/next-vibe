@@ -25,9 +25,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { formatCollectionAmount } from "next-vibe/unified-ui/templates/collection/format-collection-amount";
-import {
-  CollectionWorkspace,
-} from "next-vibe/unified-ui/templates/collection/workspace";
+import { CollectionWorkspace } from "next-vibe/unified-ui/templates/collection/workspace";
 import {
   AdminForm,
   AdminFormSection,

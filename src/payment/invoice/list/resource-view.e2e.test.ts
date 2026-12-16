@@ -9,7 +9,7 @@ import { db } from "next-vibe/database";
 import { indexCatalogSearchMetadata } from "next-vibe/help-tool/repository/catalog-search";
 import { waitForToolsShell } from "next-vibe/help-tool/shell/test-helpers";
 import { E2E_LOCALE } from "next-vibe/tooling/testing/e2e/config";
-import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import { useE2E as createE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import { scopedTranslation as collectionCopy } from "next-vibe/unified-ui/templates/collection/i18n";
@@ -33,10 +33,12 @@ import customerDetail from "@/users/user/[id]/definition";
 
 import invoiceActivity from "../[invoiceId]/deliver/definition";
 import invoiceDetail from "../[invoiceId]/get/definition";
+import { scopedTranslation as invoiceDetailCopy } from "../[invoiceId]/get/i18n";
 import invoiceList from "./definition";
 import { InvoiceDisplayStatus } from "./display-status";
+import { scopedTranslation as invoiceListCopy } from "./i18n";
 
-const e2e = useE2E("definition-collection-pilots");
+const e2e = createE2E("definition-collection-pilots");
 
 describe("Definition-driven collection pilots", () => {
   e2e.it(
@@ -54,7 +56,7 @@ describe("Definition-driven collection pilots", () => {
           .delete(paymentInvoices)
           .where(eq(paymentInvoices.companyId, companyId));
       });
-      const invoices = Array.from({ length: 45 }, (_, index) => {
+      const invoices = Array.from(Array<void>(45).keys(), (index) => {
         const id = crypto.randomUUID();
         return {
           id,
@@ -130,10 +132,8 @@ describe("Definition-driven collection pilots", () => {
 
       const { t } = collectionCopy.scopedT(E2E_LOCALE);
       const { t: panelT } = controlPanelCopy.scopedT(E2E_LOCALE);
-      const { t: invoiceT } =
-        invoiceList.GET.scopedTranslation.scopedT(E2E_LOCALE);
-      const { t: detailT } =
-        invoiceDetail.GET.scopedTranslation.scopedT(E2E_LOCALE);
+      const { t: invoiceT } = invoiceListCopy.scopedT(E2E_LOCALE);
+      const { t: detailT } = invoiceDetailCopy.scopedT(E2E_LOCALE);
       const { t: documentT } = documentCopy.scopedT(E2E_LOCALE);
       const list = page.getByRole("button", {
         name: t("listView"),
@@ -361,7 +361,9 @@ describe("Definition-driven collection pilots", () => {
         .waitFor();
       await page.keyboard.press("Escape");
       const customerRead = await capture(customer, () =>
-        selection.getByRole("button", { name: customerTitle, exact: true }).click(),
+        selection
+          .getByRole("button", { name: customerTitle, exact: true })
+          .click(),
       );
       expect(customerRead.response).toMatchObject({
         success: true,

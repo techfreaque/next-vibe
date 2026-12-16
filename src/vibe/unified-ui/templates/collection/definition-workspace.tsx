@@ -55,7 +55,6 @@ import {
 } from "../control-panel/search";
 import type { ResourceBulkResult } from "./bulk-actions";
 import { ResourceBulkEditDialog } from "./bulk-edit";
-import { useBulkEditEndpoint } from "./use-bulk-edit-endpoint";
 import { useCollectionCreateAction } from "./create-action";
 import {
   CustomColumnCell,
@@ -68,6 +67,7 @@ import {
   readCustomValue,
   toCustomFilterList,
 } from "./custom-columns";
+import { formatCollectionAmount } from "./format-collection-amount";
 import { scopedTranslation } from "./i18n";
 import { KanbanColumnRows } from "./kanban-column";
 import { groupFilterValue } from "./kanban-column-request";
@@ -112,7 +112,7 @@ import {
   type ResourceRowAction,
 } from "./row-actions";
 import { useCollectionSlots } from "./slots";
-import { formatCollectionAmount } from "./format-collection-amount";
+import { useBulkEditEndpoint } from "./use-bulk-edit-endpoint";
 
 export interface DefinitionWorkspaceProps {
   endpoint: CreateApiEndpointAny;

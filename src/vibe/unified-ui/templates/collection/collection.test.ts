@@ -1,40 +1,41 @@
-import { permissionsRegistry } from "next-vibe/core/permissions/registry";
+import { resourceActionApplies } from "next-vibe/core/definition/resource-view";
+import {
+  bindResourceViewRef,
+  resolveResourceView,
+} from "next-vibe/core/definition/resource-view-resolver";
 import type {
   UiActionEvaluation,
   UiActionRequest,
 } from "next-vibe/core/definition/ui-action-result";
-import { resourceActionApplies } from "next-vibe/core/definition/resource-view";
+import { permissionsRegistry } from "next-vibe/core/permissions/registry";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { Platform } from "next-vibe/platforms/platforms";
 import type { CacheKeyRequestData } from "next-vibe/unified-ui/hooks/query-key-builder";
 import { describe, expect, it } from "vitest";
 
-import { billCollectionDestination } from "@/payment/bill/list/collection";
-import billList from "@/payment/bill/list/definition";
-import billRecord from "@/payment/bill/[billId]/get/definition";
-import { PaymentProvider, PaymentStatus, CheckoutMode } from "@/payment/enum";
-import {
-  paymentCollectionDestination,
-  paymentCollectionScope,
-} from "@/payment/processor/collection-model";
+import { OpportunityStatus } from "@/crm/enum";
 import opportunityGet from "@/crm/opportunity/[opportunityId]/get/definition";
 import opportunityLost from "@/crm/opportunity/[opportunityId]/lost/definition";
 import opportunityReopen from "@/crm/opportunity/[opportunityId]/reopen/definition";
 import opportunityWon from "@/crm/opportunity/[opportunityId]/won/definition";
 import opportunityList from "@/crm/opportunity/list/definition";
-import { OpportunityStatus } from "@/crm/enum";
-import {
-  bindResourceViewRef,
-  resolveResourceView,
-} from "next-vibe/core/definition/resource-view-resolver";
+import billRecord from "@/payment/bill/[billId]/get/definition";
+import { billCollectionDestination } from "@/payment/bill/list/collection";
+import billList from "@/payment/bill/list/definition";
+import { CheckoutMode, PaymentProvider, PaymentStatus } from "@/payment/enum";
 import invoiceList from "@/payment/invoice/list/definition";
+import {
+  paymentCollectionDestination,
+  paymentCollectionScope,
+} from "@/payment/processor/collection-model";
 import processor from "@/payment/processor/definition";
 import { canStartStripeRefund } from "@/payment/refund/eligibility";
 import { userCollectionDestination } from "@/users/list/collection";
 import users from "@/users/list/definition";
 import { GET as userRecord } from "@/users/view/definition";
 
+import { formatCollectionAmount } from "./format-collection-amount";
 import {
   collectionAmounts,
   collectionExport,
@@ -49,7 +50,6 @@ import {
   expandResourcePreset,
 } from "./resource-request";
 import { resourceActionMode } from "./row-actions";
-import { formatCollectionAmount } from "./format-collection-amount";
 
 const personA = "22cca261-5789-4d02-aa9c-26d1b6b986af";
 const personB = "9dcfcdaa-6f32-4ea7-8180-4d662aaef27f";
@@ -318,6 +318,11 @@ describe("collection deep links", () => {
 
 describe("collection row actions", () => {
   const view = opportunityList.GET.ui?.view;
+  const shown = (status: string): (string | undefined)[] =>
+    (view?.actions ?? [])
+      .filter(({ when }) => resourceActionApplies(when, status))
+      .map(({ path }) => path.at(-1));
+
   const row = { id: "2b1c0737-83b2-4736-9ee7-887433a64da2", title: "Deal" };
 
   it("decides how an action runs from its method and asked fields", () => {
@@ -348,11 +353,10 @@ describe("collection row actions", () => {
       opportunityReopen.POST,
     ];
     const resolved = resolveResourceView(opportunityList.GET, view, (ref) =>
-      targets.find(
-        (target) =>
-          target.method === ref.method &&
-          target.path.join("/") === ref.path.join("/"),
-      ),
+      targets.find((target) => {
+        const method: string = target.method;
+        return method === ref.method && target.path.join("/") === ref.path.join("/");
+      }),
     );
     expect(resolved.ok ? [] : resolved.issues).toEqual([]);
   });
@@ -370,25 +374,23 @@ describe("collection row actions", () => {
     // Without `ask` the required reason is missing, so the row cannot run it.
     const { ask, ...plain } = lost;
     expect(ask).toEqual(["lostReason"]);
-    expect(
-      bindResourceViewRef(plain, opportunityLost.POST, row, {}).ok,
-    ).toBe(false);
+    expect(bindResourceViewRef(plain, opportunityLost.POST, row, {}).ok).toBe(
+      false,
+    );
   });
 
   it("shows an action only on the rows its condition names", () => {
-    const shown = (status: string): (string | undefined)[] =>
-      (view?.actions ?? [])
-        .filter(({ when }) => resourceActionApplies(when, status))
-        .map(({ path }) => path.at(-1));
     expect(shown(OpportunityStatus.OPEN)).toEqual(["won", "lost"]);
     expect(shown(OpportunityStatus.WON)).toEqual(["reopen"]);
     expect(shown(OpportunityStatus.LOST)).toEqual(["reopen"]);
     expect(resourceActionApplies(undefined, "anything")).toBe(true);
     // A missing value counts as null.
-    expect(resourceActionApplies({ field: "status", in: [null] }, undefined)).toBe(
-      true,
+    expect(
+      resourceActionApplies({ field: "status", in: [null] }, undefined),
+    ).toBe(true);
+    expect(resourceActionApplies({ field: "status", in: [1] }, "1")).toBe(
+      false,
     );
-    expect(resourceActionApplies({ field: "status", in: [1] }, "1")).toBe(false);
   });
 
   it("rejects a condition on a field the rows do not have", () => {
@@ -399,12 +401,14 @@ describe("collection row actions", () => {
     const broken = {
       ...view,
       actions: view.actions?.map((action, index) =>
-        index === 0 ? { ...action, when: { field: "nope", in: ["x"] } } : action,
+        index === 0
+          ? { ...action, when: { field: "nope", in: ["x"] } }
+          : action,
       ),
     };
     const resolved = resolveResourceView(opportunityList.GET, broken);
-    expect(resolved.ok ? [] : resolved.issues.map(({ path }) => path)).toContain(
-      "actions.0.when",
-    );
+    expect(
+      resolved.ok ? [] : resolved.issues.map(({ path }) => path),
+    ).toContain("actions.0.when");
   });
 });
