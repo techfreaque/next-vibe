@@ -1,4 +1,4 @@
-import type { generateText } from "ai";
+import { APICallError, type generateText } from "ai";
 import { describe, expect, mock, test } from "bun:test";
 import { toolCancelledError } from "next-vibe/execute-tool/tool-cancel";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
@@ -81,7 +81,16 @@ describe("describeWithVisionFallback", () => {
       resolveFallback: () => fallback!,
       run: async (model) => {
         if (model.id === primary!.id) {
-          return Promise.reject(new Error("PROHIBITED_CONTENT"));
+          return Promise.reject(
+            new APICallError({
+              message: "PROHIBITED_CONTENT: private attachment context",
+              url: "https://provider.example.test/vision",
+              requestBodyValues: {},
+              statusCode: 400,
+              responseHeaders: { "x-generation-id": "gen-refused" },
+              isRetryable: false,
+            }),
+          );
         }
         return fakeResult("", "content-filter");
       },
@@ -92,10 +101,12 @@ describe("describeWithVisionFallback", () => {
       "[Test] Vision model refused by provider moderation",
       expect.objectContaining({
         mediaSource: "remote-url",
+        error: "blocked by provider content filter",
         visionAttempt: expect.objectContaining({
           apiProvider: primary!.apiProvider,
           providerModel: primary!.providerModel,
           isFallback: false,
+          requestId: "gen-refused",
           mediaDownload: {
             disposition: "downloaded",
             status: 200,
@@ -115,9 +126,10 @@ describe("describeWithVisionFallback", () => {
               providerModel: primary!.providerModel,
               isFallback: false,
               outcome: "moderation",
-              upstreamStatus: undefined,
-              upstreamRetryable: undefined,
-              errorName: "Error",
+              requestId: "gen-refused",
+              upstreamStatus: 400,
+              upstreamRetryable: false,
+              errorName: "AI_APICallError",
             },
             {
               apiProvider: fallback!.apiProvider,
@@ -133,7 +145,8 @@ describe("describeWithVisionFallback", () => {
     );
     expect(outcome.ok).toBe(false);
     if (!outcome.ok) {
-      expect(outcome.reason).toContain("PROHIBITED_CONTENT");
+      expect(outcome.reason).toContain("blocked by provider content filter");
+      expect(outcome.reason).not.toContain("private attachment context");
       expect(outcome.reason).toContain(fallback!.id);
     }
   });

@@ -26,7 +26,10 @@ import {
   type ModelOptionTokenBased,
 } from "../../../models/models";
 import type { FixtureDownloadEvidence } from "../../../shared/fixture-download";
-import { extractLanguageModelRequestId } from "../../../shared/provider-job-id";
+import {
+  extractHeaderRequestId,
+  extractLanguageModelRequestId,
+} from "../../../shared/provider-job-id";
 import {
   activeProviderAccountHold,
   isRouteStalled,
@@ -317,8 +320,15 @@ export async function describeWithVisionFallback<
           : parseError(error).message;
       const upstreamError = APICallError.isInstance(error) ? error : undefined;
       const moderation = isModerationError(reason);
+      if (moderation) {
+        reason = "blocked by provider content filter";
+      }
+      const requestId = extractHeaderRequestId(
+        upstreamError?.responseHeaders,
+      )?.match(/^[a-z0-9_.:-]{1,160}$/i)?.[0];
       const failedAttempt = {
         ...attemptRoute,
+        ...(requestId ? { requestId } : {}),
         upstreamStatus: upstreamError?.statusCode,
         upstreamRetryable: upstreamError?.isRetryable,
         errorName:
