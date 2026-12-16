@@ -7,9 +7,9 @@ export const translations: typeof enTranslations = {
   breadcrumb: "मदद",
   meta: {
     contact: {
-      title: "अनसेंसर्ड AI सहायता: क्रेडिट, मॉडल और API | {{appName}}",
+      title: "{{appName}} सहायता: क्रेडिट, चैट और API",
       description:
-        "{{appName}} अनसेंसर्ड AI सहायता: abliterated मॉडल, फ़्री क्रेडिट, प्लान, प्राइवेसी, API कुंजी, सेल्फ़-होस्टिंग और सीधे सपोर्ट पर स्पष्ट उत्तर।",
+        "जानें क्रेडिट कहाँ खर्च करें, बिना सेंसर वाली चैट कैसे शुरू करें और API कुंजी कहाँ मिलेगी। सवाल बाकी है? सहायता टीम से संपर्क करें।",
       category: "सपोर्ट",
       imageAlt: "{{appName}} हेल्प सेंटर",
       keywords:

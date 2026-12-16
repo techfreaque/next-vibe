@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Bestes unzensiertes LLM (2026): Top-Modelle & Preise",
+    title: "Welches unzensierte LLM passt zu Code oder Roman?",
     description:
-      "Vergleiche die besten unzensierten LLMs für Code, Analyse, Rollenspiel und Chat: GLM 5.3, Kimi K3.1 Pro, DeepSeek V4.1 Flash und UncensoredLM. Gratis testen.",
+      "Vergleiche GLM, DeepSeek und weitere unzensierte LLMs nach Aufgabe. Prüfe Kontextfenster und Kosten pro Nachricht vor dem ersten Test im Browser.",
     category: "Modell-Guide",
     imageAlt: "Die besten unzensierten LLMs, sortiert nach Aufgabe",
     keywords:

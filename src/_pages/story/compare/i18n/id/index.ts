@@ -1075,9 +1075,9 @@ export const translations: typeof enTranslations = {
     },
     gabAi: {
       meta: {
-        title: "Alternatif Gab AI: {{appName}} vs Gab AI (2026)",
+        title: "unbottled.ai atau Gab AI: Arya, privasi, dan aturan",
         description:
-          "{{appName}} vs Gab AI: Arya, 214 model, larangan konten seksual, privasi, kredit, dan API berdampingan. Kami membeli dari Gab dan jujur soal kelebihannya.",
+          "Arya bisa diajak membahas politik di kedua aplikasi. Bandingkan chat tanpa sensor, aturan fiksi dewasa, privasi, kredit, dan akses API.",
         keywords:
           "alternatif Gab AI, Gab AI vs, ulasan Gab AI, harga Gab AI, Gab AI Plus, Arya AI, Gab Arya, apakah Gab AI tanpa sensor, Gab AI NSFW, Gab AI API, chatbot AI konservatif, AI sayap kanan, chat AI tanpa sensor, {{appName}} vs Gab AI",
       },
@@ -1152,9 +1152,9 @@ export const translations: typeof enTranslations = {
     },
     uncensoredAi: {
       meta: {
-        title: "Alternatif uncensored.ai: {{appName}} vs uncensored.ai",
+        title: "unbottled.ai atau uncensored.ai: pilih chat yang mana?",
         description:
-          "{{appName}} vs uncensored.ai: model UncensoredLM yang sama, aplikasi berbeda. Batas gratis, harga Pro, API, privasi, dan media berdampingan, dengan sumber.",
+          "Keduanya menyediakan UncensoredLM. Bandingkan batas gratis, paket, dan API. Cek di mana Anda bisa memakai model tambahan serta membuat gambar atau video.",
         keywords:
           "alternatif uncensored.ai, uncensored.ai vs, ulasan uncensored.ai, harga uncensored.ai, uncensored.ai Pro, UncensoredLM, UncensoredAI v1.2, uncensored.ai API, apakah uncensored.ai gratis, chat AI tanpa sensor, {{appName}} vs uncensored.ai",
       },

@@ -1081,9 +1081,9 @@ export const translations: typeof enTranslations = {
     },
     gabAi: {
       meta: {
-        title: "Alternative à Gab AI : {{appName}} vs Gab AI (2026)",
+        title: "unbottled.ai ou Gab AI : Arya, règles et vie privée",
         description:
-          "{{appName}} vs Gab AI : Arya, 214 modèles, interdiction du contenu sexuel, vie privée, crédits et API. Clients de Gab, nous disons où chacun gagne.",
+          "Arya répond aux questions politiques sur les deux sites. Comparez les règles du chat sans censure, la fiction adulte, les crédits, l’API et la vie privée.",
         keywords:
           "alternative à Gab AI, Gab AI alternative, Gab AI vs, Gab AI avis, Gab AI prix, Gab AI Plus, Arya AI, Gab Arya, Gab AI sans censure, is Gab AI uncensored, Gab AI NSFW, Gab AI API, chatbot IA conservateur, IA de droite, IA sans censure, chat IA non censuré, {{appName}} vs Gab AI",
       },
@@ -1160,9 +1160,9 @@ export const translations: typeof enTranslations = {
     },
     uncensoredAi: {
       meta: {
-        title: "Alternative à uncensored.ai : {{appName}} vs uncensored.ai",
+        title: "unbottled.ai ou uncensored.ai : quel chat choisir ?",
         description:
-          "{{appName}} vs uncensored.ai : le même UncensoredLM, une autre appli. Limites gratuites, prix de Pro, API, confidentialité et médias, sources citées.",
+          "UncensoredLM est disponible sur les deux sites. Comparez les limites gratuites, les abonnements, l’API et les outils pour les images ou la vidéo.",
         keywords:
           "alternative à uncensored.ai, uncensored.ai alternative, uncensored.ai vs, uncensored.ai avis, uncensored.ai prix, uncensored.ai Pro, UncensoredLM, UncensoredAI v1.2, uncensored.ai API, uncensored.ai gratuit, chat IA sans censure, IA non censurée, uncensored AI chat, {{appName}} vs uncensored.ai",
       },

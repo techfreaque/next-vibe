@@ -2,13 +2,16 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Abliterovaný AI čet zadarmo online, priamo v prehliadači",
-  metaTitle: "Abliterovaný AI čet zadarmo online | {{appName}}",
+  heroTitle: "Abliterovaná AI zadarmo priamo v prehliadači",
+  metaTitle: "Čet s abliterovanou AI zadarmo a bez registrácie",
   description:
     "Abliterovaný AI čet zadarmo online: píš si s abliterovanými modelmi v prehliadači, bez GPU a registrácie. Porovnaj ceny a začni s kreditmi zadarmo.",
+  metaDescription:
+    "Vyskúšaj abliterovanú AI bez cenzúry v prehliadači s {{guestCredits}} kreditmi mesačne zadarmo. Pred výberom modelu si pozri cenu za správu.",
   keywords:
     "abliterovaný AI čet zadarmo, abliterovaná AI online zadarmo, abliterated AI chat, abliterované modely online, abliterovaná AI, abliterovaný LLM, modely bez cenzúry, abliterácia, abliterated models, otvorené modely AI",
   intro:
-    "Tu si zadarmo online píšeš s abliterovanými AI modelmi ({{count}} na výber), priamo v prehliadači na {{appName}}: bez GPU, bez registrácie. Hostia majú {{guestCredits}} kreditov zadarmo mesačne, platené plány začínajú od {{subPrice}} mesačne. Dva druhy AI bez cenzúry: bežné modely s vystrihnutým odmietaním a UncensoredLM, trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete.",
+    "Ako hosť máš {{guestCredits}} kreditov na mesiac zadarmo. Stačí otvoriť čet v prehliadači, bez účtu a sťahovania. Porovnaj cenu za správu a vyber si model, ktorý menej často odmieta odpovedať. Dva druhy AI bez cenzúry: bežné modely s vystrihnutým odmietaním a UncensoredLM, trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete.",
   introFallback:
     "Tu si zadarmo online píšeš s abliterovanými AI modelmi, priamo v prehliadači na {{appName}}: bez GPU, bez registrácie. Hostia majú {{guestCredits}} kreditov zadarmo mesačne, platené plány začínajú od {{subPrice}} mesačne. Dva druhy AI bez cenzúry: bežné modely s vystrihnutým odmietaním a UncensoredLM, trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete.",
   compareTableCta: "Porovnať modely a ceny",

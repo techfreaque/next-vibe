@@ -7,9 +7,9 @@ export const translations: typeof enTranslations = {
   breadcrumb: "Aiuto",
   meta: {
     contact: {
-      title: "Aiuto IA senza censura: crediti, modelli, API | {{appName}}",
+      title: "Aiuto {{appName}}: crediti, chat e API",
       description:
-        "Aiuto IA senza censura su {{appName}}: risposte rapide su modelli abliterati, crediti gratis, piani, privacy, chiavi API, self-hosting e supporto.",
+        "Scopri come usare i crediti, avviare una chat senza censura e trovare la chiave API. Se hai ancora dubbi, contatta l’assistenza.",
       category: "Supporto",
       imageAlt: "Centro assistenza {{appName}}",
       keywords:

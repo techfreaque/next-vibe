@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
       "Methode in Name oder Karte: „abliterated“, „heretic“ oder der Name eines Fine-Tunes. „Uncensored“ allein sagt nichts über das Wie.",
     checkHost:
       "Gehostete Modelle: Die Modellseite des Anbieters sollte die offenen Gewichte verlinken. Ohne Link kannst du den Build nicht prüfen.",
-    explainerLink: "Abliterierte vs. unzensierte Modelle erklärt",
+    explainerLink: "Was heißt abliteriert?",
   },
   choices: {
     title: "{{count}} unzensierte Gemma-Builds auf {{appName}}",

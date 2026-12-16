@@ -67,7 +67,7 @@ export const translations = {
       'Method in the name or card: abliterated, heretic or a fine-tune name. "Uncensored" alone tells you nothing about how.',
     checkHost:
       "Hosted models: the provider's model page should link the open weights. If it links none, you cannot check the build.",
-    explainerLink: "Abliterated vs uncensored models, explained",
+    explainerLink: "What does abliterated mean?",
   },
   choices: {
     title: "{{count}} uncensored Gemma builds on {{appName}}",

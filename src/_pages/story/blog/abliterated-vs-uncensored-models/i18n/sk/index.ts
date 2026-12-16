@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Abliterované vs. necenzurované modely: čo sa naozaj mení",
+    title: "Čo znamená abliterovaný? LLM bez cenzúry",
     description:
-      "Rozdiel medzi abliterovaným a necenzurovaným LLM: čo abliterácia odstráni, ako drží kvalita a ako si takýto model vyskúšať zadarmo priamo v prehliadači.",
+      "Zisti, čo abliterácia mení a ako sa líši od dolaďovania bez cenzúry. Vyskúšaj abliterovaný model za {{guestCredits}} kreditov zadarmo.",
     category: "Sprievodca modelmi",
     imageAlt: "Vysvetlenie troch druhov modelov AI bez cenzúry",
     keywords:
@@ -14,17 +14,17 @@ export const translations: typeof enTranslations = {
     backToBlog: "Späť na blog",
     category: "Sprievodca modelmi",
     readTime: "8 min čítania",
-    title: "Abliterované LLM a modely bez cenzúry: čo abliterácia zmení",
+    title: "Čo je abliterovaný model AI?",
     subtitle:
       "Čo zmena váh urobí s odmietaním odpovedí, štýlom písania a presnosťou? Porovnaj abliteráciu, doladenie a prístup modelu {{ownName}}.",
   },
   intro: {
-    lead: "Abliterovaný LLM je bežný jazykový model, ktorému upravili váhy tak, aby z nich zmizol smer spúšťajúci odmietanie. Odpovie na to, čomu sa originál vyhýba, a znalosti aj štýl písania si ponechá. Abliterácia je jeden zo spôsobov, ako dostať model bez cenzúry. „Bez cenzúry“ je širší pojem: patria sem aj doladené modely trénované na voľné odpovede a modely trénované na inom materiáli.",
+    lead: "Pri abliterácii sa upravujú váhy, aby model menej často odmietal odpovedať. Je to jeden druh AI bez cenzúry. Dolaďovanie môže zmeniť aj štýl a iné tréningové dáta môžu ovplyvniť, čo model vie.",
     p2: "Tretím druhom je {{ownName}}. UncensoredLM je trénovaný na knihách a dokumentoch zakázaných v hlavnom prúde internetu, a preto má protichodné politické názory.",
   },
   online: {
     title: "Vyskúšaj abliterovaný model online",
-    directoryLink: "Abliterovaný AI čet zadarmo online: všetky modely s cenami",
+    directoryLink: "Abliterovaná AI zadarmo",
     guideLink: "Pozrieť si čet a modely bez cenzúry",
     compare:
       "Na stránke modelu v {{appName}} nájdeš veľkosť kontextu, funkcie a odhad ceny ešte pred otvorením četu. Ak sú dostupné obe verzie, porovnaj abliterovanú so základnou.",
@@ -161,7 +161,7 @@ export const translations: typeof enTranslations = {
   faq: {
     title: "Časté otázky",
     whatIs: {
-      q: "Čo je abliterovaný model?",
+      q: "Čo znamená abliterovaný?",
       a: "Je to existujúci jazykový model s upravenými váhami, aby odmietal menej zadaní.",
     },
     abliteration: {

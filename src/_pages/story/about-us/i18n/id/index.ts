@@ -2,10 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "AI Tanpa Sensor & Open Source: Tentang {{appName}}",
+    title: "Siapa di balik {{appName}}? AI tanpa sensor",
     category: "Tentang",
     description:
-      "AI tanpa sensor yang dibangun terbuka: kenali tim {{appName}}, cara kerja filter pilihan Anda, kode publik di GitHub, dan standar privasi kami.",
+      "Kenali tim {{appName}}, lihat kodenya di GitHub, dan cari tahu siapa yang menentukan aturan chat tanpa sensor serta cara kerja mode samaran.",
     imageAlt: "Tentang {{appName}}",
     keywords: "tentang {{appName}}, AI tanpa sensor, misi AI, nilai AI",
     ogTitle: "AI Tanpa Sensor & Open Source: Tentang {{appName}}",

@@ -1058,9 +1058,9 @@ export const translations: typeof enTranslations = {
     },
     gabAi: {
       meta: {
-        title: "Gab AI का विकल्प: {{appName}} vs Gab AI (2026)",
+        title: "unbottled.ai या Gab AI: Arya, निजता और नियम",
         description:
-          "{{appName}} vs Gab AI: Arya, 214 मॉडल, यौन सामग्री पर बैन, प्राइवेसी, क्रेडिट और API आमने-सामने। हम Gab से खरीदते हैं, इसलिए बताते हैं कि कौन कहाँ जीतता है।",
+          "दोनों पर Arya से राजनीति पर बात कर सकते हैं। बिना सेंसर वाली चैट, वयस्क कहानियों के नियम, निजता, क्रेडिट और API की तुलना करें।",
         keywords:
           "Gab AI alternative, Gab AI vs, Gab AI review, Gab AI pricing, Gab AI Plus, Arya AI, Gab Arya, is Gab AI uncensored, Gab AI NSFW, Gab AI API, conservative AI chatbot, right-wing AI, अनसेंसर्ड AI चैट, Gab AI का विकल्प, {{appName}} vs Gab AI",
       },
@@ -1135,9 +1135,9 @@ export const translations: typeof enTranslations = {
     },
     uncensoredAi: {
       meta: {
-        title: "uncensored.ai का विकल्प: {{appName}} vs uncensored.ai",
+        title: "unbottled.ai या uncensored.ai: कौन-सी चैट चुनें?",
         description:
-          "{{appName}} vs uncensored.ai: वही UncensoredLM मॉडल, अलग ऐप। फ़्री लिमिट, Pro कीमत, API, प्राइवेसी और मीडिया आमने-सामने, सोर्स के साथ।",
+          "दोनों पर UncensoredLM है। मुफ़्त इस्तेमाल की सीमा, प्लान और API की तुलना करें। देखें कि अतिरिक्त मॉडल और इमेज या वीडियो के टूल कहाँ मिलते हैं।",
         keywords:
           "uncensored.ai alternative, uncensored.ai vs, uncensored.ai review, uncensored.ai pricing, uncensored.ai Pro, UncensoredLM, UncensoredAI v1.2, uncensored.ai API, is uncensored.ai free, अनसेंसर्ड AI चैट, uncensored.ai का विकल्प, {{appName}} vs uncensored.ai",
       },

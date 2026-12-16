@@ -2,13 +2,16 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Darmowy czat z abliterowaną AI online, prosto w przeglądarce",
-  metaTitle: "Darmowy czat z abliterowaną AI online | {{appName}}",
+  heroTitle: "Czat z abliterowaną AI za darmo w przeglądarce",
+  metaTitle: "Darmowy czat z abliterowaną AI bez rejestracji",
   description:
     "Darmowy czat z abliterowaną AI online: rozmawiaj z abliterowanymi modelami w przeglądarce, bez GPU i rejestracji. Porównaj ceny i zacznij za darmo.",
+  metaDescription:
+    "Wypróbuj abliterowaną AI bez cenzury w przeglądarce. Co miesiąc masz {{guestCredits}} darmowych kredytów. Sprawdź koszt wiadomości przed wyborem modelu.",
   keywords:
     "darmowy czat z abliterowaną AI, abliterowana AI online za darmo, abliterated AI chat, abliterowane modele online, abliterowana AI, LLM bez cenzury, nieocenzurowany LLM, abliteracja, AI open source bez cenzury",
   intro:
-    "Tu rozmawiasz za darmo online z abliterowanymi modelami AI ({{count}} do wyboru), prosto w przeglądarce na {{appName}}: bez GPU, bez rejestracji. Goście dostają {{guestCredits}} darmowych kredytów miesięcznie, płatne plany zaczynają się od {{subPrice}} miesięcznie. Bez cenzury na dwa sposoby: modele z głównego nurtu z wyciętymi odmowami oraz UncensoredLM, trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie.",
+    "Jako gość masz co miesiąc {{guestCredits}} darmowych kredytów. Otwórz czat w przeglądarce, bez konta i bez instalacji. Porównaj ceny wiadomości i wybierz model, który rzadziej odmawia odpowiedzi. Bez cenzury na dwa sposoby: modele z głównego nurtu z wyciętymi odmowami oraz UncensoredLM, trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie.",
   introFallback:
     "Tu rozmawiasz za darmo online z abliterowanymi modelami AI, prosto w przeglądarce na {{appName}}: bez GPU, bez rejestracji. Goście dostają {{guestCredits}} darmowych kredytów miesięcznie, płatne plany zaczynają się od {{subPrice}} miesięcznie. Bez cenzury na dwa sposoby: modele z głównego nurtu z wyciętymi odmowami oraz UncensoredLM, trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie.",
   compareTableCta: "Porównaj modele i ceny",

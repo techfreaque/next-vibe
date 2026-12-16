@@ -149,9 +149,8 @@ export const translations: typeof enTranslations = {
     intro: "Chacun répond à une autre question.",
     gguf: "Choisir une quantification GGUF et lire la fiche d'un modèle",
     ollama: "Un modèle non censuré dans Ollama, étape par étape",
-    methods:
-      "Modèles ablitérés vs sans censure : ce que l'ablitération change à un LLM",
-    hosted: "Chat IA ablitérée gratuit en ligne : modèles, contexte et prix",
+    methods: "Que signifie « ablitéré » ?",
+    hosted: "IA ablitérée gratuite",
   },
   faq: {
     title: "FAQ",

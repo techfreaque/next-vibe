@@ -7,9 +7,9 @@ export const translations: typeof enTranslations = {
   breadcrumb: "Bantuan",
   meta: {
     contact: {
-      title: "Bantuan AI Tanpa Sensor: Kredit, Model & API | {{appName}}",
+      title: "Bantuan {{appName}}: kredit, chat, dan API",
       description:
-        "Bantuan AI tanpa sensor di {{appName}}: jawaban cepat soal model abliterated, kredit gratis, paket, privasi, kunci API, self-hosting, dan dukungan.",
+        "Pelajari cara memakai kredit, memulai chat tanpa sensor, dan menemukan kunci API. Jika masih bingung, hubungi tim dukungan.",
       category: "Dukungan",
       imageAlt: "Pusat bantuan {{appName}}",
       keywords:

@@ -2,10 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Unzensierte KI, Open Source: Über {{appName}}",
+    title: "Wer steckt hinter {{appName}}? Unzensierte KI",
     category: "Über uns",
     description:
-      "Unzensierte KI ohne Blackbox: Wer hinter {{appName}} steckt, wie freie Filterstufen funktionieren, offener Code auf GitHub und echter Datenschutz.",
+      "Lerne das Team hinter {{appName}} kennen. Auf GitHub liegt der Quellcode offen. Hier erfährst du, wer die Chatregeln bestimmt und was Inkognito bedeutet.",
     imageAlt: "Über {{appName}}",
     keywords: "über {{appName}}, unzensierte KI, KI-Mission, KI-Werte",
     ogTitle: "Unzensierte KI, Open Source: Über {{appName}}",

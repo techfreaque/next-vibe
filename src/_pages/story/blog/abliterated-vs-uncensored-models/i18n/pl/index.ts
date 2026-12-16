@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Modele abliterowane a bez cenzury: co zmienia abliteracja",
+    title: "Co znaczy „abliterowany”? Modele AI bez cenzury",
     description:
-      "Abliteracja w LLM wyjaśniona na konkretach: co usuwa, czy spada jakość, jak wypada na tle modeli trenowanych bez cenzury i jak przetestować ją za darmo.",
+      "Zobacz, czym abliteracja różni się od dostrajania modelu bez cenzury. Wypróbuj abliterowany model za {{guestCredits}} darmowych kredytów.",
     category: "Przewodnik po modelach",
     imageAlt: "Trzy rodzaje modeli AI bez cenzury, wyjaśnione",
     keywords:
@@ -14,18 +14,17 @@ export const translations: typeof enTranslations = {
     backToBlog: "Wróć do bloga",
     category: "Przewodnik po modelach",
     readTime: "8 min czytania",
-    title: "Abliterowane LLM a modele bez cenzury: co zmienia abliteracja",
+    title: "Co to znaczy, że model AI jest abliterowany?",
     subtitle:
       "Sprawdź, jak zmiana wag wpływa na odmowy, styl i trafność odpowiedzi. Porównaj abliterację, dostrajanie i metodę użytą w modelu {{ownName}}.",
   },
   intro: {
-    lead: "Abliterowany LLM to popularny model językowy, któremu tak zmieniono wagi, żeby zniknął z nich kierunek odpowiedzialny za odmowy. Odpowiada na to, czego oryginał unika, a wiedza i styl pisania zostają te same. Abliteracja to jeden ze sposobów na model bez cenzury. „Bez cenzury” to pojęcie szersze: obejmuje też fine-tune’y wytrenowane do swobodnych odpowiedzi i modele trenowane na innym materiale.",
+    lead: "W modelu abliterowanym zmieniono wagi, żeby rzadziej odmawiał odpowiedzi. To jeden z rodzajów AI bez cenzury. Dostrajanie może też zmienić styl, a inny materiał treningowy może wpłynąć na wiedzę modelu.",
     p2: "Ten trzeci rodzaj to {{ownName}}. UncensoredLM jest trenowany na książkach i dokumentach zakazanych w głównym nurcie internetu, dlatego ma przeciwne poglądy polityczne.",
   },
   online: {
     title: "Wypróbuj abliterowany model online",
-    directoryLink:
-      "Darmowy czat z abliterowaną AI online: wszystkie modele z cenami",
+    directoryLink: "Darmowa abliterowana AI",
     guideLink: "Poznaj czat AI i modele bez cenzury",
     compare:
       "W {{appName}} otwórz stronę modelu. Przed rozpoczęciem rozmowy sprawdzisz tam okno kontekstu, funkcje i szacowany koszt. Jeśli obie wersje są dostępne, porównaj model abliterowany z bazowym.",
@@ -163,7 +162,7 @@ export const translations: typeof enTranslations = {
   faq: {
     title: "FAQ",
     whatIs: {
-      q: "Co to jest model abliterowany?",
+      q: "Co znaczy „abliterowany”?",
       a: "Model abliterowany to istniejący model językowy, którego wagi zmieniono, by rzadziej odmawiał odpowiedzi.",
     },
     abliteration: {

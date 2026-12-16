@@ -183,7 +183,9 @@ export async function generateMetadata({
   return metadataGenerator(locale, {
     path: "story/abliterated-ai-chat",
     title: t("metaTitle", { appName: configT("appName") }),
-    description: t("description"),
+    description: t("metaDescription", {
+      guestCredits: formatNumber(FREE_CREDIT_ALLOWANCE.guest, locale),
+    }),
     category: t("title"),
     imageAlt: t("title"),
     keywords: [t("keywords")],
@@ -268,14 +270,11 @@ export function TanstackPage({
       />
       <PageHero
         breadcrumbs={buildBreadcrumbTrail(locale, crumbs)}
-        title={t("title")}
+        title={t("heroTitle")}
         subtitle={
           models.length > 0
             ? t("intro", {
-                appName,
-                count: models.length,
                 guestCredits,
-                subPrice,
               })
             : t("introFallback", {
                 appName,

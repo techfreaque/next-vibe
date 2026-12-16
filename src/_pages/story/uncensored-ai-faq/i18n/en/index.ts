@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Uncensored AI FAQ: Models, Free Limits & API | {{appName}}",
+    title: "Uncensored AI FAQ: What’s Free and What Gets Stored?",
     description:
-      "Uncensored AI answered plainly: top models, abliterated vs fine-tuned weights, free credits, live prices, privacy, API keys and self-hosting.",
+      "Find out what free credits cover, where incognito chats stay, when you need an API key and how to choose an uncensored model.",
     category: "FAQ",
     imageAlt: "Uncensored AI questions, answered",
     keywords:

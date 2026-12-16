@@ -2,13 +2,16 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Chat IA ablitérée gratuit en ligne, dans votre navigateur",
-  metaTitle: "Chat IA ablitérée gratuit en ligne | {{appName}}",
+  heroTitle: "Discutez gratuitement avec une IA ablitérée",
+  metaTitle: "IA ablitérée gratuite dans le navigateur, sans compte",
   description:
     "Chat IA ablitérée gratuit en ligne : parlez à des modèles ablitérés dans votre navigateur, sans GPU ni inscription. Comparez les prix, testez gratuitement.",
+  metaDescription:
+    "Essayez une IA ablitérée sans censure avec {{guestCredits}} crédits gratuits par mois. Comparez le prix par message avant de choisir un modèle.",
   keywords:
     "chat IA ablitérée gratuit, IA ablitérée en ligne gratuite, abliterated AI chat, modèles ablitérés en ligne, modèles abliterated en ligne, IA ablitérée, LLM non censuré, LLM sans censure, ablitération, IA open source sans censure",
   intro:
-    "Discutez gratuitement en ligne avec {{count}} modèles d'IA ablitérés, dans votre navigateur, sur {{appName}} : sans GPU, sans inscription. Les invités ont {{guestCredits}} crédits gratuits par mois, les forfaits payants démarrent à {{subPrice}} par mois. Deux sortes d'IA non censurée : des modèles grand public dont on a retiré les refus, et UncensoredLM, entraîné sur des livres et des documents bannis de l'internet grand public.",
+    "Vous disposez de {{guestCredits}} crédits gratuits par mois en mode invité. Lancez le chat dans le navigateur, sans inscription ni téléchargement. Comparez le prix par message des modèles conçus pour moins refuser. Deux sortes d'IA non censurée : des modèles grand public dont on a retiré les refus, et UncensoredLM, entraîné sur des livres et des documents bannis de l'internet grand public.",
   introFallback:
     "Discutez gratuitement en ligne avec des modèles d'IA ablitérés, dans votre navigateur, sur {{appName}} : sans GPU, sans inscription. Les invités ont {{guestCredits}} crédits gratuits par mois, les forfaits payants démarrent à {{subPrice}} par mois. Deux sortes d'IA non censurée : des modèles grand public dont on a retiré les refus, et UncensoredLM, entraîné sur des livres et des documents bannis de l'internet grand public.",
   compareTableCta: "Comparer modèles et tarifs",

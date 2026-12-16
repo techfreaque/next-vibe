@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "FAQ AI bez cenzúry: modely, ceny a API | {{appName}}",
+    title: "AI bez cenzúry: čo je zadarmo a čo sa ukladá?",
     description:
-      "AI bez cenzúry priamo k veci: najlepšie modely, abliterácia vs fine-tuning, kredity zadarmo bez registrácie, reálne ceny, súkromie, API a vlastný hosting.",
+      "Zisti, na čo stačia kredity zadarmo, kde sa ukladá čet v režime inkognito a kedy potrebuješ kľúč API. Vyber si model bez cenzúry.",
     category: "Časté otázky",
     imageAlt: "Otázky o AI bez cenzúry s priamymi odpoveďami",
     keywords:

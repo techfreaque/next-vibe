@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Unzensierte KI FAQ: Modelle, Preise & API | {{appName}}",
+    title: "Unzensierte KI: Was ist gratis, was wird gespeichert?",
     description:
-      "Unzensierte KI klar erklärt: beste Modelle, abliteriert vs. feingetunt, Gratis-Credits ohne Anmeldung, echte Preise, Privatsphäre, API und Self-Hosting.",
+      "Was kannst du mit Gratis-Credits machen? Wo bleiben Inkognito-Chats? Wann brauchst du einen API-Schlüssel? Antworten rund um unzensierte KI.",
     category: "FAQ",
     imageAlt: "Fragen zu unzensierter KI, klar beantwortet",
     keywords:

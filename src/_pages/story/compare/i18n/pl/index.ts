@@ -1077,9 +1077,9 @@ export const translations: typeof enTranslations = {
     },
     gabAi: {
       meta: {
-        title: "Alternatywa dla Gab AI: {{appName}} vs Gab AI (2026)",
+        title: "unbottled.ai czy Gab AI: Arya, prywatność i zasady",
         description:
-          "{{appName}} vs Gab AI: Arya, 214 modeli, zakaz treści seksualnych, prywatność, kredyty i API obok siebie. Kupujemy od Gab, więc mówimy, kto gdzie wygrywa.",
+          "Na obu platformach porozmawiasz z Aryą o polityce. Zobacz, jak działają czaty bez cenzury, zasady treści dla dorosłych, prywatność, kredyty i API.",
         keywords:
           "Gab AI alternatywa, Gab AI opinie, Gab AI cena, Gab AI bez cenzury, czy Gab AI jest bez cenzury, Arya AI, Gab Arya, konserwatywny chatbot AI, prawicowe AI, czat AI bez cenzury, AI bez cenzury, Gab AI alternative, Gab AI vs, Gab AI review, Gab AI pricing, Gab AI Plus, is Gab AI uncensored, Gab AI NSFW, Gab AI API, conservative AI chatbot, right-wing AI, uncensored AI chat, {{appName}} vs Gab AI",
       },
@@ -1154,9 +1154,9 @@ export const translations: typeof enTranslations = {
     },
     uncensoredAi: {
       meta: {
-        title: "Alternatywa dla uncensored.ai: {{appName}} vs uncensored.ai",
+        title: "unbottled.ai czy uncensored.ai: który czat wybrać?",
         description:
-          "{{appName}} vs uncensored.ai: ten sam model UncensoredLM, inna aplikacja. Darmowe limity, cena Pro, API, prywatność i media obok siebie, ze źródłami.",
+          "Na obu platformach jest UncensoredLM. Porównaj darmowe limity, abonamenty i API. Sprawdź, gdzie znajdziesz więcej modeli oraz narzędzia do obrazów i wideo.",
         keywords:
           "uncensored.ai alternatywa, uncensored.ai opinie, uncensored.ai cena, czy uncensored.ai jest darmowe, UncensoredLM, UncensoredAI v1.2, uncensored.ai API, czat AI bez cenzury, AI bez cenzury, uncensored.ai alternative, uncensored.ai vs, uncensored.ai review, uncensored.ai pricing, uncensored.ai Pro, is uncensored.ai free, uncensored AI chat, {{appName}} vs uncensored.ai",
       },

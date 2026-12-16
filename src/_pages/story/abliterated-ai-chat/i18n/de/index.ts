@@ -2,13 +2,16 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Abliterierte KI gratis online chatten, direkt im Browser",
-  metaTitle: "Abliterierte KI gratis online chatten | {{appName}}",
+  heroTitle: "Gratis mit abliterierter KI chatten",
+  metaTitle: "Abliterierte KI gratis testen, ohne Anmeldung",
   description:
     "Abliterierte KI gratis online chatten: abliterierte LLMs direkt im Browser, ohne GPU und ohne Anmeldung. Preise pro Runde vergleichen, gratis starten.",
+  metaDescription:
+    "Teste unzensierte, abliterierte KI im Browser mit {{guestCredits}} Gratis-Credits im Monat. Vergleiche die Kosten pro Nachricht vor dem ersten Chat.",
   keywords:
     "abliterierte KI gratis, abliterierter KI-Chat online, abliterated AI chat, abliterierte Modelle online, abliterierte KI, LLM ohne Zensur, unzensiertes LLM, Abliteration, Open-Source-KI ohne Zensur",
   intro:
-    "Hier chattest du gratis online mit {{count}} abliterierten KI-Modellen, direkt im Browser auf {{appName}}: keine GPU, keine Anmeldung. Gäste bekommen {{guestCredits}} Gratis-Credits im Monat, bezahlte Pläne gibt es ab {{subPrice}} im Monat. Unzensiert gibt es hier in zwei Formen: Mainstream-Modelle, denen die Verweigerungen herausgeschnitten wurden, und UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.",
+    "Du bekommst jeden Monat {{guestCredits}} Gratis-Credits als Gast. Starte direkt im Browser, ohne Download oder Konto. Unten siehst du die Kosten pro Nachricht für Modelle, die seltener ablehnen. Unzensiert gibt es hier in zwei Formen: Mainstream-Modelle, denen die Verweigerungen herausgeschnitten wurden, und UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.",
   introFallback:
     "Hier chattest du gratis online mit abliterierten KI-Modellen, direkt im Browser auf {{appName}}: keine GPU, keine Anmeldung. Gäste bekommen {{guestCredits}} Gratis-Credits im Monat, bezahlte Pläne gibt es ab {{subPrice}} im Monat. Unzensiert gibt es hier in zwei Formen: Mainstream-Modelle, denen die Verweigerungen herausgeschnitten wurden, und UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.",
   compareTableCta: "Modelle und Preise vergleichen",

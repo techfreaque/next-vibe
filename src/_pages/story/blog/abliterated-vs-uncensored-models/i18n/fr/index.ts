@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Modèles ablitérés vs sans censure : ce que ça change",
+    title: "LLM ablitéré : que veut dire « sans censure » ?",
     description:
-      "Modèles ablitérés contre IA sans censure : ce que retire l'ablitération, l'impact sur la qualité, les limites réelles et comment tester gratuitement en ligne.",
+      "Voyez ce que l’ablitération change dans un modèle et ce qui la distingue d’un affinage sans censure. Essayez un modèle ablitéré avec {{guestCredits}} crédits gratuits.",
     category: "Guide des modèles",
     imageAlt: "Les trois types de modèles d'IA non censurés, expliqués",
     keywords:
@@ -14,18 +14,17 @@ export const translations: typeof enTranslations = {
     backToBlog: "Retour au blog",
     category: "Guide des modèles",
     readTime: "8 min de lecture",
-    title: "Modèles ablitérés vs sans censure : ce que change l'ablitération",
+    title: "Qu’est-ce qu’un modèle d’IA ablitéré ?",
     subtitle:
       "Voyez comment la modification des poids peut agir sur les refus, le style et la précision. Comparez l’ablitération, le fine-tuning et l’approche suivie pour {{ownName}}.",
   },
   intro: {
-    lead: "Un LLM ablitéré (abliterated) est un modèle de langage grand public dont on a modifié les poids pour supprimer la direction qui déclenche les refus : il répond à ce que l'original esquive, avec les mêmes connaissances et le même style. L'ablitération n'est qu'une façon d'obtenir un modèle sans censure. Sans censure est le terme générique : il couvre aussi les modèles affinés pour répondre librement et ceux entraînés sur d'autres contenus.",
+    lead: "On modifie les poids d’un modèle ablitéré pour qu’il refuse moins souvent de répondre. C’est une forme d’IA sans censure. L’affinage peut aussi toucher au style, tandis qu’un autre corpus peut modifier ses connaissances.",
     p2: "Cette troisième sorte, c’est {{ownName}}. UncensoredLM est entraîné sur des livres et des documents bannis de l’internet grand public, ce qui en fait un modèle aux opinions politiques à contre-courant.",
   },
   online: {
     title: "Essayer un modèle ablitéré en ligne",
-    directoryLink:
-      "Chat IA ablitérée gratuit en ligne : tous les modèles et leurs prix",
+    directoryLink: "IA ablitérée gratuite",
     guideLink: "Découvrir le chat IA et les modèles non censurés",
     compare:
       "Sur {{appName}}, la fiche de chaque modèle indique sa fenêtre de contexte, ses fonctions et le coût estimé avant de lancer le chat. Si le modèle d’origine est disponible, comparez les deux versions.",
@@ -164,7 +163,7 @@ export const translations: typeof enTranslations = {
   faq: {
     title: "FAQ",
     whatIs: {
-      q: "Qu'est-ce qu'un modèle ablitéré ?",
+      q: "Que signifie « ablitéré » ?",
       a: "Un modèle ablitéré est un modèle de langage existant dont les poids ont été modifiés pour réduire les refus.",
     },
     abliteration: {

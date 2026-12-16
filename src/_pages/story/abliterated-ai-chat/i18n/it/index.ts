@@ -2,13 +2,16 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Chat IA abliterata gratis online, direttamente nel browser",
-  metaTitle: "Chat IA abliterata gratis online | {{appName}}",
+  heroTitle: "Chat gratis con l’IA abliterata nel browser",
+  metaTitle: "Prova l’IA abliterata gratis senza registrarti",
   description:
     "Chat IA abliterata gratis online: parla con modelli abliterati nel browser, senza GPU né registrazione. Confronta i prezzi e parti con i crediti gratuiti.",
+  metaDescription:
+    "Prova l’IA abliterata senza censura nel browser con {{guestCredits}} crediti gratis al mese. Guarda il costo per messaggio prima di scegliere.",
   keywords:
     "chat IA abliterata gratis, IA abliterata online gratis, abliterated AI chat, modelli abliterati online, modelli abliterated, AI abliterata, LLM senza censura, abliterazione, IA open source senza censura",
   intro:
-    "Chatta gratis online con {{count}} modelli IA abliterati dal tuo browser su {{appName}}: niente GPU, niente registrazione. Gli ospiti hanno {{guestCredits}} crediti gratuiti al mese, i piani a pagamento partono da {{subPrice}} al mese. Due tipi di IA senza censura: modelli mainstream a cui sono stati tolti i rifiuti, e UncensoredLM, addestrato su libri e documenti banditi dall'internet mainstream.",
+    "Come ospite hai {{guestCredits}} crediti gratis al mese. Apri la chat nel browser, senza registrarti né scaricare nulla. Guarda quanto costa un messaggio e scegli un modello che rifiuta meno richieste. Due tipi di IA senza censura: modelli mainstream a cui sono stati tolti i rifiuti, e UncensoredLM, addestrato su libri e documenti banditi dall'internet mainstream.",
   introFallback:
     "Chatta gratis online con modelli IA abliterati dal tuo browser su {{appName}}: niente GPU, niente registrazione. Gli ospiti hanno {{guestCredits}} crediti gratuiti al mese, i piani a pagamento partono da {{subPrice}} al mese. Due tipi di IA senza censura: modelli mainstream a cui sono stati tolti i rifiuti, e UncensoredLM, addestrato su libri e documenti banditi dall'internet mainstream.",
   compareTableCta: "Confronta modelli e prezzi",

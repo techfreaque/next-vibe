@@ -2,10 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "IA sans censure et open source : à propos de {{appName}}",
+    title: "Qui est derrière {{appName}} et son IA sans censure ?",
     category: "À propos",
     description:
-      "IA sans censure à code ouvert : découvrez l'équipe {{appName}}, nos filtres réglables par l'utilisateur, le dépôt GitHub et notre confidentialité.",
+      "Découvrez l’équipe de {{appName}}, le code publié sur GitHub et ce qui se passe quand vous lancez un chat sans censure en mode incognito.",
     imageAlt: "À propos de {{appName}}",
     keywords:
       "à propos de {{appName}}, IA non censurée, mission IA, valeurs IA",

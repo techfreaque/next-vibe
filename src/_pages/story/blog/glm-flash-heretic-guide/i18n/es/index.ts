@@ -148,10 +148,8 @@ export const translations: typeof enTranslations = {
     intro: "Cada una responde a una pregunta distinta.",
     gguf: "Elegir una cuantización GGUF y revisar la ficha de un modelo",
     ollama: "Un modelo sin censura en Ollama, paso a paso",
-    methods:
-      "Modelos abliterados vs sin censura: qué cambia la abliteración en un LLM",
-    hosted:
-      "Chat de IA abliterada gratis online: modelos con contexto y precio",
+    methods: "¿Qué significa abliterado?",
+    hosted: "IA abliterada gratis",
   },
   faq: {
     title: "Preguntas frecuentes",

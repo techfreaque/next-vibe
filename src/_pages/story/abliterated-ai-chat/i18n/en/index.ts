@@ -1,12 +1,15 @@
 export const translations = {
   title: "Free abliterated AI chat online, right in your browser",
-  metaTitle: "Free Abliterated AI Chat Online, No Sign-Up | {{appName}}",
+  heroTitle: "Free abliterated AI chat in your browser",
+  metaTitle: "Free Abliterated AI Chat With No Sign-Up",
   description:
     "Free abliterated AI chat online: talk to abliterated LLMs in your browser, no GPU and no sign-up. Compare price per turn, then start on free credits.",
+  metaDescription:
+    "Try uncensored, abliterated AI in your browser with {{guestCredits}} free credits a month. Check the price per message before you pick a model.",
   keywords:
     "free abliterated AI chat, abliterated AI chat online, abliterated AI free, abliterated models online, abliterated AI, abliterated LLM, uncensored LLM, AI model without refusals, abliteration, open-source AI without censorship",
   intro:
-    "Chat with {{count}} abliterated AI models online for free, right here in your browser on {{appName}}: no GPU, no sign-up. Guests get {{guestCredits}} free credits a month, paid plans start at {{subPrice}} a month. Two kinds of uncensored: mainstream models with the refusals cut out, and UncensoredLM, trained on books and documents banned from the mainstream internet.",
+    "Start with {{guestCredits}} free credits each month as a guest. There’s no download or account to set up. Check the price per message and choose a model with fewer refusals from the catalog below. Two kinds of uncensored: mainstream models with the refusals cut out, and UncensoredLM, trained on books and documents banned from the mainstream internet.",
   introFallback:
     "Chat with abliterated AI models online for free, right here in your browser on {{appName}}: no GPU, no sign-up. Guests get {{guestCredits}} free credits a month, paid plans start at {{subPrice}} a month. Two kinds of uncensored: mainstream models with the refusals cut out, and UncensoredLM, trained on books and documents banned from the mainstream internet.",
   compareTableCta: "Compare models and prices",

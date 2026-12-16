@@ -1076,9 +1076,9 @@ export const translations: typeof enTranslations = {
     },
     gabAi: {
       meta: {
-        title: "Alternatíva k Gab AI | {{appName}} a Gab AI (2026)",
+        title: "unbottled.ai alebo Gab AI: Arya, súkromie a pravidlá",
         description:
-          "{{appName}} a Gab AI vedľa seba: Arya, 214 modelov, zákaz sexuálneho obsahu, súkromie, kredity a API. Od Gab nakupujeme a uvádzame, kde ktorá platforma vyniká.",
+          "V oboch službách sa môžeš s Aryou rozprávať o politike. Porovnaj čet bez cenzúry, pravidlá tvorby pre dospelých, súkromie, kredity a API.",
         keywords:
           "alternatíva k Gab AI, porovnanie Gab AI, recenzia Gab AI, ceny Gab AI, Gab AI Plus, Arya AI, Gab Arya, Gab AI bez cenzúry, Gab AI NSFW, Gab AI API, konzervatívny četbot AI, pravicová AI, AI čet bez cenzúry, {{appName}} a Gab AI",
       },
@@ -1153,9 +1153,9 @@ export const translations: typeof enTranslations = {
     },
     uncensoredAi: {
       meta: {
-        title: "Alternatíva k uncensored.ai | {{appName}} a uncensored.ai",
+        title: "unbottled.ai alebo uncensored.ai: ktorý čet vybrať?",
         description:
-          "{{appName}} a uncensored.ai vedľa seba. Rovnaký model UncensoredLM, iná aplikácia. Limity zdarma, cena Pro, API, súkromie a médiá so zdrojmi.",
+          "Obe služby ponúkajú UncensoredLM. Porovnaj bezplatné limity, predplatné a API. Zisti, kde nájdeš ďalšie modely a nástroje na obrázky alebo video.",
         keywords:
           "alternatíva k uncensored.ai, porovnanie uncensored.ai, recenzia uncensored.ai, ceny uncensored.ai, uncensored.ai Pro, UncensoredLM, UncensoredAI v1.2, uncensored.ai API, uncensored.ai zdarma, AI čet bez cenzúry, {{appName}} a uncensored.ai",
       },

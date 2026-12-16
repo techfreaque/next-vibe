@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
       "Metoda w nazwie lub karcie: „abliterated”, „heretic” albo nazwa fine-tunu. Samo „uncensored” nic nie mówi o tym, jak.",
     checkHost:
       "Modele w chmurze: strona modelu u dostawcy powinna linkować otwarte wagi. Bez linku nie sprawdzisz buildu.",
-    explainerLink: "Modele abliterowane a nieocenzurowane: wyjaśnienie",
+    explainerLink: "Co znaczy „abliterowany”?",
   },
   choices: {
     title: "Nieocenzurowane buildy Gemmy w {{appName}}: {{count}}",

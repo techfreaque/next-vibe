@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
       "Metóda v názve alebo karte: „abliterated“, „heretic“ alebo názov fine-tunu. Samotné „uncensored“ o spôsobe nič nehovorí.",
     checkHost:
       "Hostované modely: stránka modelu u poskytovateľa by mala odkazovať na otvorené váhy. Bez odkazu build neoveríš.",
-    explainerLink: "Abliterované a necenzurované modely: rozdiel",
+    explainerLink: "Čo znamená abliterovaný?",
   },
   choices: {
     title: "Necenzurované buildy Gemmy na {{appName}}: {{count}}",

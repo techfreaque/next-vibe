@@ -2,13 +2,16 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Chat de IA abliterada gratis online, en tu navegador",
-  metaTitle: "Chat de IA abliterada gratis online | {{appName}}",
+  heroTitle: "Chat gratis con IA abliterada",
+  metaTitle: "Prueba IA abliterada gratis, sin crear una cuenta",
   description:
     "Chat de IA abliterada gratis y online: habla con modelos abliterados en tu navegador, sin GPU ni registro. Compara precios y empieza con créditos gratis.",
+  metaDescription:
+    "Prueba IA abliterada sin censura en el navegador con {{guestCredits}} créditos gratis al mes. Consulta el precio por mensaje antes de elegir modelo.",
   keywords:
     "chat IA abliterada gratis, IA abliterada online gratis, abliterados IA, abliterated AI chat, modelos abliterados online, IA abliterada, LLM sin censura, ablación de rechazos, IA de código abierto sin censura",
   intro:
-    "Chatea gratis online con {{count}} modelos de IA abliterados desde tu navegador en {{appName}}: sin GPU, sin registro. Los invitados reciben {{guestCredits}} créditos gratis al mes y los planes de pago empiezan en {{subPrice}} al mes. Dos formas de IA sin censura: modelos convencionales a los que se les quitaron los rechazos, y UncensoredLM, entrenado con libros y documentos prohibidos en el internet convencional.",
+    "Tienes {{guestCredits}} créditos gratis al mes como invitado. Abre el chat en el navegador, sin descargar nada ni registrarte. Compara el precio por mensaje y elige un modelo que rechace menos peticiones. Dos formas de IA sin censura: modelos convencionales a los que se les quitaron los rechazos, y UncensoredLM, entrenado con libros y documentos prohibidos en el internet convencional.",
   introFallback:
     "Chatea gratis online con modelos de IA abliterados desde tu navegador en {{appName}}: sin GPU, sin registro. Los invitados reciben {{guestCredits}} créditos gratis al mes y los planes de pago empiezan en {{subPrice}} al mes. Dos formas de IA sin censura: modelos convencionales a los que se les quitaron los rechazos, y UncensoredLM, entrenado con libros y documentos prohibidos en el internet convencional.",
   compareTableCta: "Comparar modelos y precios",

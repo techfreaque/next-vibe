@@ -1,9 +1,9 @@
 export const translations = {
   meta: {
-    title: "Uncensored AI, Open Source: About {{appName}}",
+    title: "Who Runs {{appName}}? Uncensored AI in the Open",
     category: "About",
     description:
-      "Uncensored AI built in the open: see who runs {{appName}}, how user-set filters work, why our code lives on GitHub and how we guard your privacy.",
+      "Meet the team behind {{appName}}. See who sets the rules for uncensored chats, inspect the source on GitHub and read how incognito chats work.",
     imageAlt: "About {{appName}}",
     keywords: "about {{appName}}, uncensored AI, AI mission, AI values",
     ogTitle: "Uncensored AI, Open Source: About {{appName}}",

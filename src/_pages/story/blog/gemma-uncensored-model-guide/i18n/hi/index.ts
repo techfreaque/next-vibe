@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
       'नाम या कार्ड में तरीका: abliterated, heretic या किसी fine-tune का नाम। सिर्फ़ "uncensored" से यह पता नहीं चलता कि कैसे।',
     checkHost:
       "होस्टेड मॉडल: प्रोवाइडर के मॉडल पेज को ओपन weights से लिंक करना चाहिए। कोई लिंक नहीं, तो आप बिल्ड जाँच नहीं सकते।",
-    explainerLink: "Abliterated बनाम अनसेंसर्ड मॉडल, आसान भाषा में",
+    explainerLink: "अब्लिटरेटेड का क्या मतलब है?",
   },
   choices: {
     title: "{{appName}} पर {{count}} अनसेंसर्ड Gemma बिल्ड",

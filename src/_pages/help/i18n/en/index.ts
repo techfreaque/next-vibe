@@ -5,9 +5,9 @@ export const translations = {
   breadcrumb: "Help",
   meta: {
     contact: {
-      title: "Uncensored AI Help: Credits, Models & API | {{appName}}",
+      title: "Need Help With {{appName}}? Credits, Chat & API",
       description:
-        "Uncensored AI help on {{appName}}: fast answers on abliterated models, free credits, plans, privacy, API keys and self-hosting, plus direct support.",
+        "Check what credits cover, how to start an uncensored chat or where to find your API key. Still stuck? Contact {{appName}} support.",
       category: "Support",
       imageAlt: "{{appName}} help center",
       keywords:

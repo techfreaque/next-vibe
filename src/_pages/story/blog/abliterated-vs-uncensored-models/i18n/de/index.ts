@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Abliteriert vs. unzensiert: Was Abliteration bei KI ändert",
+    title: "Was heißt abliteriert? Unzensierte LLMs erklärt",
     description:
-      "Was heißt abliteriert bei KI? Wie Abliteration Ablehnungen kappt, was an Qualität bleibt und wie du abliterierte Modelle direkt gratis im Browser testest.",
+      "Was ändert Abliteration am Modell? So unterscheidet sie sich von unzensiertem Fine-Tuning. Teste ein abliteriertes Modell mit {{guestCredits}} Gratis-Credits.",
     category: "Modell-Ratgeber",
     imageAlt: "Drei Arten unzensierter KI-Modelle, erklärt",
     keywords:
@@ -14,18 +14,17 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Modell-Ratgeber",
     readTime: "8 Min. Lesezeit",
-    title: "Abliterierte LLMs vs. unzensierte Modelle: Was Abliteration ändert",
+    title: "Abliteriert: Was heißt das bei KI?",
     subtitle:
       "Wie wirken sich geänderte Modellgewichte auf Ablehnungen, Schreibstil und Genauigkeit aus? Vergleiche Abliteration, Fine-Tuning und den Ansatz hinter {{ownName}}.",
   },
   intro: {
-    lead: "Ein abliteriertes LLM ist ein Mainstream-Sprachmodell, aus dessen Gewichten die Richtung herausgerechnet wurde, die Verweigerungen auslöst. Es beantwortet, was das Original abblockt, und behält dabei Wissen und Schreibstil. Abliteration ist also ein Weg zum unzensierten Modell. „Unzensiert“ ist der Oberbegriff: Er umfasst auch Fine-Tunes, die auf freie Antworten trainiert sind, und Modelle, die mit anderem Material trainiert wurden.",
+    lead: "Bei einem abliterierten Modell wurden die Gewichte so verändert, dass es seltener ablehnt. Das ist eine Form unzensierter KI. Fine-Tuning kann auch den Stil verändern, anderes Trainingsmaterial dagegen das Wissen des Modells.",
     p2: "Diese dritte Art ist {{ownName}}. UncensoredLM ist mit Büchern und Dokumenten trainiert, die aus dem Mainstream-Internet verbannt wurden, und vertritt deshalb politische Gegenpositionen.",
   },
   online: {
     title: "Ein abliteriertes Modell online testen",
-    directoryLink:
-      "Abliterierte KI gratis online chatten: alle Modelle mit Preis",
+    directoryLink: "Abliterierte KI gratis testen",
     guideLink: "Unzensierten KI-Chat und Modelle entdecken",
     compare:
       "Öffne auf {{appName}} die Modellseite. Dort findest du Kontextfenster, Funktionen und geschätzte Kosten, bevor du einen Chat startest. Wenn beide Varianten verfügbar sind, vergleiche den abliterierten Build mit seinem Basismodell.",
@@ -163,7 +162,7 @@ export const translations: typeof enTranslations = {
   faq: {
     title: "FAQ",
     whatIs: {
-      q: "Was ist ein abliteriertes Modell?",
+      q: "Was heißt abliteriert?",
       a: "Ein abliteriertes Modell ist ein bestehendes Sprachmodell mit veränderten Gewichten. Dadurch lehnt es Anfragen seltener ab.",
     },
     abliteration: {

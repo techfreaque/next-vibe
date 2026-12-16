@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Model Abliterated vs Tanpa Sensor: Apa Bedanya?",
+    title: "Apa itu LLM abliterasi? Mengenal AI tanpa sensor",
     description:
-      "Bedanya LLM abliterated dan model tanpa sensor: apa yang dipotong abliteration, dampaknya ke kualitas, dan cara mencobanya gratis di browser tanpa akun.",
+      "Pelajari apa yang diubah oleh abliterasi dan bedanya dengan fine-tuning tanpa sensor. Coba model abliterasi dengan {{guestCredits}} kredit gratis.",
     category: "Panduan model",
     imageAlt: "Tiga jenis model AI tanpa sensor, dijelaskan",
     keywords:
@@ -14,19 +14,17 @@ export const translations: typeof enTranslations = {
     backToBlog: "Kembali ke blog",
     category: "Panduan model",
     readTime: "8 menit baca",
-    title:
-      "LLM abliterated vs model tanpa sensor: apa yang diubah abliteration",
+    title: "Apa maksudnya model AI yang diabliterasi?",
     subtitle:
       "Lihat apa yang terjadi pada penolakan, gaya tulisan, dan akurasi saat bobot model diubah. Bandingkan abliteration, fine-tuning, dan pendekatan di balik {{ownName}}.",
   },
   intro: {
-    lead: "LLM abliterated adalah model bahasa mainstream yang bobotnya diedit untuk menghapus arah pemicu penolakan: model ini menjawab hal yang dihindari versi aslinya, dengan pengetahuan dan gaya tulisan yang sama. Abliteration adalah salah satu cara membuat model tanpa sensor. Tanpa sensor adalah istilah payungnya: termasuk juga fine-tune yang dilatih untuk menjawab bebas dan model yang dilatih dengan materi berbeda.",
+    lead: "Bobot model abliterasi diubah agar model lebih jarang menolak permintaan. Ini salah satu jenis AI tanpa sensor. Fine-tuning juga bisa mengubah gaya, sedangkan data latih yang berbeda bisa mengubah pengetahuan model.",
     p2: "Jenis ketiga itu adalah {{ownName}}. UncensoredLM dilatih dengan buku dan dokumen yang dilarang di internet mainstream, sehingga menghasilkan model dengan opini politik yang berlawanan.",
   },
   online: {
     title: "Coba model abliterated secara online",
-    directoryLink:
-      "Chat AI abliterated gratis online: semua model beserta harga",
+    directoryLink: "AI abliterasi gratis",
     guideLink: "Jelajahi chat dan model AI tanpa sensor",
     compare:
       "Di {{appName}}, buka halaman model untuk melihat context window, fitur, dan perkiraan biayanya sebelum mulai chat. Bandingkan model abliterated dengan versi dasarnya jika keduanya tersedia.",
@@ -164,7 +162,7 @@ export const translations: typeof enTranslations = {
   faq: {
     title: "FAQ",
     whatIs: {
-      q: "Apa itu model abliterated?",
+      q: "Apa arti abliterasi?",
       a: "Model abliterated adalah model bahasa yang sudah ada lalu diedit agar lebih jarang menolak prompt. Perubahannya menyasar bobot model.",
     },
     abliteration: {

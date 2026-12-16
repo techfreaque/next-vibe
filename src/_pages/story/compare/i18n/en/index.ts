@@ -1067,9 +1067,9 @@ export const translations = {
     },
     gabAi: {
       meta: {
-        title: "Gab AI Alternative: {{appName}} vs Gab AI (2026)",
+        title: "unbottled.ai vs Gab AI: Arya, Privacy and Rules",
         description:
-          "{{appName}} vs Gab AI: Arya, 214 models, the ban on sexual content, privacy, credits and API side by side. We buy from Gab, so we say where each one wins.",
+          "Both offer Arya for political questions. See how each app handles uncensored chat, adult fiction, privacy, credits and API access.",
         keywords:
           "Gab AI alternative, Gab AI vs, Gab AI review, Gab AI pricing, Gab AI Plus, Arya AI, Gab Arya, is Gab AI uncensored, Gab AI NSFW, Gab AI API, conservative AI chatbot, right-wing AI, uncensored AI chat, {{appName}} vs Gab AI",
       },
@@ -1144,9 +1144,9 @@ export const translations = {
     },
     uncensoredAi: {
       meta: {
-        title: "uncensored.ai Alternative: {{appName}} vs uncensored.ai",
+        title: "unbottled.ai vs uncensored.ai: Which Chat Fits?",
         description:
-          "{{appName}} vs uncensored.ai: same UncensoredLM model, different app. Free limits, Pro price, API, privacy and media side by side, with sources.",
+          "Both offer UncensoredLM. Compare the free allowance, paid plans and API, then see where extra models and image or video tools matter.",
         keywords:
           "uncensored.ai alternative, uncensored.ai vs, uncensored.ai review, uncensored.ai pricing, uncensored.ai Pro, UncensoredLM, UncensoredAI v1.2, uncensored.ai API, is uncensored.ai free, uncensored AI chat, {{appName}} vs uncensored.ai",
       },

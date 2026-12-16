@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
       "Metodo nel nome o nella scheda: «abliterated», «heretic» o il nome di un fine-tune. «Uncensored» da solo non dice come.",
     checkHost:
       "Modelli in hosting: la pagina del modello del provider dovrebbe rimandare ai pesi aperti. Senza link non puoi verificare la build.",
-    explainerLink: "Modelli abliterati e senza censura: la differenza",
+    explainerLink: "Cosa significa «abliterato»?",
   },
   choices: {
     title: "{{count}} build di Gemma senza censura su {{appName}}",

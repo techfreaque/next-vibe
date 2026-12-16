@@ -237,7 +237,11 @@ export const generateMetadata = async ({
     path: `story/blog/${SLUG}`,
     title: t("meta.title", { appName }),
     category: t("meta.category"),
-    description: t("meta.description", { appName }),
+    description: t("meta.description", {
+      guestCredits: new Intl.NumberFormat(locale).format(
+        FREE_CREDIT_ALLOWANCE.guest,
+      ),
+    }),
     imageAlt: t("meta.imageAlt", { appName }),
     keywords: [t("meta.keywords", { appName })],
   });

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Modelli abliterati vs senza censura: cosa cambia davvero",
+    title: "Che cos’è un LLM abliterato? IA senza censura",
     description:
-      "Modelli abliterati e IA senza censura a confronto: cosa rimuove l'abliterazione, se cala la qualità e come provarli gratis nel browser senza registrarti.",
+      "Scopri cosa cambia con l’abliterazione e quando si parla invece di fine-tuning senza censura. Prova un modello abliterato con {{guestCredits}} crediti gratis.",
     category: "Guida ai modelli",
     imageAlt: "Tre tipi di modelli IA senza censura a confronto",
     keywords:
@@ -14,18 +14,17 @@ export const translations: typeof enTranslations = {
     backToBlog: "Torna al blog",
     category: "Guida ai modelli",
     readTime: "8 min di lettura",
-    title: "Modelli abliterati vs senza censura: cosa cambia l'abliterazione",
+    title: "Cosa significa «abliterato» per un modello di IA?",
     subtitle:
       "Scopri come la modifica dei pesi può influire sui rifiuti, sullo stile e sulla precisione. Confronta l’abliterazione, il fine-tuning e l’approccio di {{ownName}}.",
   },
   intro: {
-    lead: "Un LLM abliterato è un modello linguistico mainstream a cui sono stati modificati i pesi per togliere la direzione che fa scattare i rifiuti: risponde a ciò che l'originale evita e mantiene conoscenze e stile. L'abliterazione è uno dei modi per avere un modello senza censura. Senza censura è il termine ombrello: comprende anche i modelli con fine-tuning per rispondere liberamente e quelli addestrati su materiale diverso.",
+    lead: "In un modello abliterato si modificano i pesi per ridurre i rifiuti. È un tipo di IA senza censura. Il fine-tuning può intervenire anche sullo stile, mentre dati di addestramento diversi possono cambiare ciò che il modello conosce.",
     p2: "Quel terzo tipo è {{ownName}}. UncensoredLM è addestrato su libri e documenti banditi dall’internet mainstream, e il risultato è un modello con opinioni politiche controcorrente.",
   },
   online: {
     title: "Prova un modello abliterato online",
-    directoryLink:
-      "Chat IA abliterata gratis online: tutti i modelli con i prezzi",
+    directoryLink: "IA abliterata gratis",
     guideLink: "Scopri la chat IA e i modelli senza censura",
     compare:
       "Su {{appName}}, apri la scheda del modello per vedere la finestra di contesto, le funzionalità e il costo stimato prima di iniziare una chat. Se trovi entrambe le varianti, confronta la versione abliterata con il modello di base.",
@@ -164,7 +163,7 @@ export const translations: typeof enTranslations = {
   faq: {
     title: "Domande frequenti",
     whatIs: {
-      q: "Cos’è un modello abliterato?",
+      q: "Cosa significa «abliterato»?",
       a: "Un modello abliterato è un modello linguistico esistente i cui pesi sono stati modificati per ridurre i rifiuti.",
     },
     abliteration: {

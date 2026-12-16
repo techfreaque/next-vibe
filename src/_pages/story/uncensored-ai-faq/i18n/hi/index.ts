@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "अनसेंसर्ड AI FAQ: मॉडल, फ़्री लिमिट और API | {{appName}}",
+    title: "बिना सेंसर वाली AI: क्या मुफ़्त है और क्या सेव होता है?",
     description:
-      "अनसेंसर्ड AI पर सीधे जवाब: बेस्ट मॉडल, abliterated बनाम फ़ाइन-ट्यून, फ़्री गेस्ट क्रेडिट, असली कीमतें, प्राइवेसी, API कुंजी और सेल्फ़-होस्टिंग।",
+      "जानें मुफ़्त क्रेडिट कहाँ खर्च होते हैं, इन्कॉग्निटो चैट कहाँ रहती है, API कुंजी कब चाहिए और बिना सेंसर वाला मॉडल कैसे चुनें।",
     category: "FAQ",
     imageAlt: "अनसेंसर्ड AI के सवाल, सीधे जवाब",
     keywords:

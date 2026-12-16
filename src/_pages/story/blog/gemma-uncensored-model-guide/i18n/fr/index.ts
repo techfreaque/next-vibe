@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
       "Méthode dans le nom ou la fiche : « abliterated », « heretic » ou le nom d'un fine-tune. « Uncensored » seul ne dit rien du comment.",
     checkHost:
       "Modèles hébergés : la page du modèle chez l'hébergeur devrait renvoyer vers les poids ouverts. Sans lien, impossible de vérifier la version.",
-    explainerLink: "Modèles ablitérés ou non censurés : l'explication",
+    explainerLink: "Que signifie « ablitéré » ?",
   },
   choices: {
     title: "{{count}} versions de Gemma non censurées sur {{appName}}",

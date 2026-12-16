@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
       'Metode di nama atau card: abliterated, heretic, atau nama fine-tune. "Uncensored" saja tidak menjelaskan caranya.',
     checkHost:
       "Model yang di-host: halaman model milik penyedia seharusnya menautkan bobot terbukanya. Kalau tidak ada tautan, build itu tidak bisa dicek.",
-    explainerLink: "Model abliterated vs tanpa sensor, dijelaskan",
+    explainerLink: "Apa arti abliterasi?",
   },
   choices: {
     title: "{{count}} build Gemma tanpa sensor di {{appName}}",

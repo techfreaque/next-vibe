@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Abliterated vs Uncensored Models: What Abliteration Does",
+    title: "What Does Abliterated Mean? Uncensored LLMs Explained",
     description:
-      "Abliterated vs uncensored LLMs explained: what abliteration cuts out, how quality holds up, where worldview stays intact and how to test one free in browser.",
+      "See what abliteration changes in an AI model and how it differs from uncensored fine-tuning. Try an abliterated model with {{guestCredits}} free credits.",
     category: "Model Guide",
     imageAlt: "Three kinds of uncensored AI model, explained",
     keywords:
@@ -12,17 +12,17 @@ export const translations = {
     backToBlog: "Back to Blog",
     category: "Model Guide",
     readTime: "8 min read",
-    title: "Abliterated LLMs vs uncensored models: what abliteration changes",
+    title: "What is an abliterated AI model?",
     subtitle:
       "See what happens to refusals, writing style, and accuracy when model weights change. Compare abliteration, fine-tuning, and the approach behind {{ownName}}.",
   },
   intro: {
-    lead: "An abliterated LLM is a mainstream language model whose weights were edited to remove the direction that triggers refusals, so it answers prompts the original dodges while its knowledge and writing style stay familiar. Abliteration is one way to make a model uncensored: the umbrella term also covers fine-tunes trained to answer freely and models trained on different material.",
+    lead: "An abliterated model has had its weights edited to make refusals less likely. It’s one kind of uncensored AI. A fine-tune can also change the model’s style, while training on different material can change what it knows.",
     p2: "That third kind is {{ownName}}. UncensoredLM is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
   },
   online: {
     title: "Try an abliterated model online",
-    directoryLink: "Free abliterated AI chat online: all models with prices",
+    directoryLink: "Free abliterated AI chat",
     guideLink: "Explore uncensored AI chat and models",
     compare:
       "On {{appName}}, open a model page to check its context window, features, and estimated cost before you start a chat. Compare an abliterated model with its base version if both are available.",
@@ -160,7 +160,7 @@ export const translations = {
   faq: {
     title: "FAQ",
     whatIs: {
-      q: "What is an abliterated model?",
+      q: "What does abliterated mean?",
       a: "An abliterated model is an existing language model edited to refuse fewer prompts. The change targets the model’s weights.",
     },
     abliteration: {

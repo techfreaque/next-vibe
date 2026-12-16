@@ -2,13 +2,16 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Chat AI abliterated gratis online, langsung di browser",
-  metaTitle: "Chat AI Abliterated Gratis Online | {{appName}}",
+  heroTitle: "Chat gratis dengan AI abliterasi di browser",
+  metaTitle: "Chat AI abliterasi gratis, tanpa daftar",
   description:
     "Chat AI abliterated gratis online: ngobrol dengan model abliterated di browser, tanpa GPU, tanpa daftar. Bandingkan harga, lalu mulai dengan kredit gratis.",
+  metaDescription:
+    "Coba AI abliterasi tanpa sensor di browser dengan {{guestCredits}} kredit gratis per bulan. Cek biaya per pesan sebelum memilih model.",
   keywords:
     "chat AI abliterated gratis, AI abliterated online gratis, abliterated AI chat, abliterated models online, model abliterated online, AI abliterated, LLM abliterated, LLM tanpa sensor, model AI tanpa penolakan, abliteration, AI open source tanpa sensor",
   intro:
-    "Chat gratis secara online dengan {{count}} model AI abliterated langsung di browser lewat {{appName}}: tanpa GPU, tanpa daftar. Tamu dapat {{guestCredits}} kredit gratis per bulan, paket berbayar mulai {{subPrice}} per bulan. Ada dua jenis tanpa sensor: model mainstream yang penolakannya dipangkas, dan UncensoredLM, yang dilatih dengan buku dan dokumen yang dilarang di internet mainstream.",
+    "Sebagai tamu, Anda mendapat {{guestCredits}} kredit gratis setiap bulan. Buka chat langsung di browser, tanpa unduhan atau akun. Bandingkan biaya per pesan, lalu pilih model yang lebih jarang menolak permintaan. Ada dua jenis tanpa sensor: model mainstream yang penolakannya dipangkas, dan UncensoredLM, yang dilatih dengan buku dan dokumen yang dilarang di internet mainstream.",
   introFallback:
     "Chat gratis secara online dengan model AI abliterated langsung di browser lewat {{appName}}: tanpa GPU, tanpa daftar. Tamu dapat {{guestCredits}} kredit gratis per bulan, paket berbayar mulai {{subPrice}} per bulan. Ada dua jenis tanpa sensor: model mainstream yang penolakannya dipangkas, dan UncensoredLM, yang dilatih dengan buku dan dokumen yang dilarang di internet mainstream.",
   compareTableCta: "Bandingkan model dan harga",

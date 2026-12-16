@@ -6,6 +6,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
 import { FEEDBACK_REWARD_CREDITS } from "@/credits/constants";
 import { configScopedTranslation } from "@/env/i18n";
+import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 
 import { scopedTranslation as createT } from "../create/i18n";
 import { scopedTranslation as docsApiT } from "../docs/api/i18n";
@@ -153,6 +154,7 @@ function pageMetaSamples(
     uplinePct: "10%",
     maxTotalPct: "20%",
     credits: 20,
+    guestCredits: FREE_CREDIT_ALLOWANCE.guest,
     freeCredits: 20,
     subPrice: "$8",
     subCredits: "2,000",
@@ -325,7 +327,7 @@ function pageMetaSamples(
     },
     abliteratedAiChat: {
       title: abliteratedT.scopedT(locale).t("metaTitle", stats),
-      description: abliteratedT.scopedT(locale).t("description"),
+      description: abliteratedT.scopedT(locale).t("metaDescription", stats),
     },
     uncensoredAi: {
       title: uncensoredAiT.scopedT(locale).t("metaTitle", stats),

@@ -145,9 +145,8 @@ export const translations: typeof enTranslations = {
     intro: "Masing-masing menjawab pertanyaan yang berbeda.",
     gguf: "Memilih kuantisasi GGUF dan mengecek model card",
     ollama: "Menjalankan model tanpa sensor di Ollama, langkah demi langkah",
-    methods:
-      "Model abliterated vs tanpa sensor: apa yang diubah abliteration pada LLM",
-    hosted: "Chat AI abliterated gratis online: model dengan konteks dan harga",
+    methods: "Apa arti abliterasi?",
+    hosted: "AI abliterasi gratis",
   },
   faq: {
     title: "FAQ",
