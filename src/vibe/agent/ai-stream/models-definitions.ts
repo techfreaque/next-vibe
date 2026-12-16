@@ -6158,6 +6158,18 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
       {
         id: ChatModelId.CLAUDE_OPUS_5_5,
+        apiProvider: ApiProvider.VENICE_AI,
+        providerModel: "claude-opus-5-5",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 4, // updated: 2026-12-16 from venice-api
+        outputTokenCost: 20, // updated: 2026-12-16 from venice-api
+        cacheReadTokenCost: 0.2, // updated: 2026-12-16 from venice-api
+        cacheWriteTokenCost: 5, // updated: 2026-12-16 from venice-api
+        cacheWrite1hTokenCost: 8, // updated: 2026-12-16 from venice-api
+        maxOutputTokens: 128000, // updated: 2026-12-16 from venice-api
+      },
+      {
+        id: ChatModelId.CLAUDE_OPUS_5_5,
         apiProvider: ApiProvider.AIMLAPI,
         providerModel: "anthropic/claude-opus-5.5",
         creditCost: calculateCreditCost,
@@ -6245,6 +6257,18 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheWriteTokenCost: 2.5, // updated: 2026-12-08 from nano-gpt-api
         cacheWrite1hTokenCost: 4, // updated: 2026-12-08 from nano-gpt-api
         maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.CLAUDE_SONNET_5_5,
+        apiProvider: ApiProvider.VENICE_AI,
+        providerModel: "claude-sonnet-5-5",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 2, // updated: 2026-12-16 from venice-api
+        outputTokenCost: 10, // updated: 2026-12-16 from venice-api
+        cacheReadTokenCost: 0.1, // updated: 2026-12-16 from venice-api
+        cacheWriteTokenCost: 2.5, // updated: 2026-12-16 from venice-api
+        cacheWrite1hTokenCost: 4, // updated: 2026-12-16 from venice-api
+        maxOutputTokens: 128000, // updated: 2026-12-16 from venice-api
       },
       {
         id: ChatModelId.CLAUDE_SONNET_5_5,

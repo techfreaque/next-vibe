@@ -40,6 +40,7 @@ import {
   isQuotaRouteShort,
 } from "../../providers/quota-routes";
 import { isRouteStalled } from "../../providers/route-stall-breaker";
+import { isNanoGptClaude55 } from "../../providers/shared/claude-55-reasoning";
 import { type AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
 import { hasActiveFixtureReplay } from "../../testing/fetch-cache";
@@ -402,7 +403,13 @@ export async function runModelCreditPhase(params: {
     modelConfig.apiProvider === ApiProvider.OPENUNCENSORED
       ? [ApiProvider.NANO_GPT]
       : modelConfig.apiProvider === ApiProvider.NANO_GPT
-        ? [ApiProvider.OPENUNCENSORED, ApiProvider.AIMLAPI]
+        ? [
+            ApiProvider.OPENUNCENSORED,
+            ApiProvider.AIMLAPI,
+            ...(isNanoGptClaude55(modelConfig.providerModel)
+              ? [ApiProvider.VENICE_AI]
+              : []),
+          ]
         : [];
   const nextRoute =
     failoverProviders.length > 0

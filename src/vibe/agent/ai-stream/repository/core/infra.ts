@@ -45,6 +45,7 @@ import {
 } from "../../providers/openrouter/routing";
 import { createOpenUncensored } from "../../providers/openuncensored";
 import { bindRouteStallRequester } from "../../providers/route-stall-breaker";
+import { isVeniceClaude55 } from "../../providers/shared/claude-55-reasoning";
 import { withContextOverflowRetry } from "../../providers/shared/context-overflow-retry";
 import { logProviderRequest } from "../../providers/shared/debug-file-logger";
 import type { ClientPromptCache } from "../../providers/shared/prompt-cache";
@@ -191,42 +192,42 @@ export class ProviderFactory {
           }),
         );
 
-      case ApiProvider.NANO_GPT:
+      case ApiProvider.NANO_GPT: {
+        const send =
+          failoverRoute?.apiProvider === ApiProvider.OPENUNCENSORED
+            ? createOpenUncensored(
+                logger,
+                fetchImpl,
+                undefined,
+                failoverRoute,
+                rawFetchImpl,
+              ).chatCompletionRequest
+            : failoverRoute?.apiProvider === ApiProvider.AIMLAPI
+              ? createAimlApi(
+                  logger,
+                  fetchImpl,
+                  recordAbsorbedCharge,
+                  failoverRoute.id,
+                ).chatCompletionRequest
+              : failoverRoute?.apiProvider === ApiProvider.VENICE_AI &&
+                  isVeniceClaude55(failoverRoute.providerModel)
+                ? createVeniceAI(logger, fetchImpl).chatCompletionRequest
+                : undefined;
         return createNanoGPT(
           logger,
           fetchImpl,
           clientCache,
           modelOption.id,
-          // Only OpenUncensored and AI/ML API routes take the same
-          // OpenAI-style request with native tool calls; other providers
-          // prompt-engineer tools.
-          failoverRoute?.apiProvider === ApiProvider.OPENUNCENSORED
+          failoverRoute && send
             ? {
                 providerModel: modelOption.providerModel,
                 route: failoverRoute,
-                send: createOpenUncensored(
-                  logger,
-                  fetchImpl,
-                  undefined,
-                  failoverRoute,
-                  rawFetchImpl,
-                ).chatCompletionRequest,
+                send,
                 recordAbsorbedCharge,
               }
-            : failoverRoute?.apiProvider === ApiProvider.AIMLAPI
-              ? {
-                  providerModel: modelOption.providerModel,
-                  route: failoverRoute,
-                  send: createAimlApi(
-                    logger,
-                    fetchImpl,
-                    recordAbsorbedCharge,
-                    failoverRoute.id,
-                  ).chatCompletionRequest,
-                  recordAbsorbedCharge,
-                }
-              : undefined,
+            : undefined,
         );
+      }
 
       case ApiProvider.OPENUNCENSORED:
         return createOpenUncensored(

@@ -16,7 +16,10 @@ import "server-only";
 import { AsyncLocalStorage } from "node:async_hooks";
 
 import { OpenAIChatLanguageModel } from "@ai-sdk/openai/internal";
-import { OpenAICompatibleChatLanguageModel } from "@ai-sdk/openai-compatible";
+import {
+  type MetadataExtractor,
+  OpenAICompatibleChatLanguageModel,
+} from "@ai-sdk/openai-compatible";
 import { parseJsonData } from "next-vibe/core/utils/json";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -28,6 +31,7 @@ import {
   type UnreportedChatAttemptRecorder,
 } from "../../provider-costs/estimated-attempts";
 import { applyClientCache } from "../openrouter/routing";
+import type { RouteChatRequest } from "../route-failover";
 import { logProviderRequest } from "./debug-file-logger";
 import type { ClientPromptCache } from "./prompt-cache";
 import { surfaceRefusalField } from "./refusal-field";
@@ -42,9 +46,7 @@ import {
   convertDeveloperToSystemMessages,
   convertToolMessagesToUserMessages,
   injectToolInstructions,
-  type OpenAIMessage,
   openAiRequestBodySchema,
-  type OpenAITool,
 } from "./tool-calling-prompt-engineering";
 import { readVeniceCostUsd, upstreamCostMetadata } from "./upstream-cost";
 import {
@@ -60,15 +62,7 @@ export type JSONValue =
   | JSONValue[]
   | { [key: string]: JSONValue };
 
-export interface OpenAIRequestBody {
-  model: string;
-  messages: OpenAIMessage[];
-  tools?: OpenAITool[];
-  tool_choice?: string | JSONValue;
-  temperature?: number;
-  max_tokens?: number;
-  stream?: boolean;
-}
+type OpenAIRequestBody = z.infer<typeof openAiRequestBodySchema>;
 
 export interface PromptEngineeredProviderConfig {
   clientCache?: ClientPromptCache;
@@ -91,6 +85,10 @@ export interface PromptEngineeredProviderConfig {
   extraBodyFields?: (
     parsedBody: OpenAIRequestBody,
   ) => Record<string, JSONValue>;
+  nativeTools?: {
+    supports: (modelId: string) => boolean;
+    metadataExtractor: MetadataExtractor;
+  };
   /**
    * Set when the provider reports the real cost of each call (Venice
    * `cost.usd`): the cost is attached to the call's provider metadata under
@@ -303,6 +301,7 @@ export function createPromptEngineeredProvider(
 ): {
   chat: (modelId: string) => OpenAIChatLanguageModel;
   compatibleChat: (modelId: string) => OpenAICompatibleChatLanguageModel;
+  chatCompletionRequest: RouteChatRequest;
 } {
   const customFetch = async (
     input: RequestInfo | URL,
@@ -357,9 +356,11 @@ export function createPromptEngineeredProvider(
       });
     }
     const parsedBody = parsedRequest.data;
+    const nativeTools = config.nativeTools?.supports(parsedBody.model) === true;
     // Strip tools/tool_choice — these models don't support native tool calling.
     const { tools, tool_choice, messages, ...restBody } = parsedBody;
     const allowTools =
+      !nativeTools &&
       !costCapture?.toolsDisabled &&
       tool_choice !== "none" &&
       Boolean(tools && tools.length > 0);
@@ -377,8 +378,9 @@ export function createPromptEngineeredProvider(
     }
 
     const requestBody = {
-      ...restBody,
-      messages: modifiedMessages,
+      ...(nativeTools
+        ? rawJson.data
+        : { ...restBody, messages: modifiedMessages }),
       ...(config.extraBodyFields?.(parsedBody) ?? {}),
     };
 
@@ -471,6 +473,10 @@ export function createPromptEngineeredProvider(
       return upstreamErrorResponse(response, upstreamError);
     }
 
+    if (nativeTools && parsedBody.stream !== true) {
+      return response;
+    }
+
     if (parsedBody.stream !== true) {
       // Non-streaming: pass the JSON body through unchanged.
       const rawText = await response.text();
@@ -518,6 +524,10 @@ export function createPromptEngineeredProvider(
           )
         : response;
 
+    if (nativeTools) {
+      return observedResponse;
+    }
+
     return processStreamingResponseWithToolCalls(
       observedResponse,
       logger,
@@ -542,13 +552,14 @@ export function createPromptEngineeredProvider(
     );
   };
 
+  const headers = (): Record<string, string> => ({
+    "Content-Type": "application/json",
+    // eslint-disable-next-line i18next/no-literal-string
+    Authorization: `Bearer ${config.apiKey}`,
+  });
   const chatConfig: ChatConfig = {
     provider: config.provider,
-    headers: (): Record<string, string> => ({
-      "Content-Type": "application/json",
-      // eslint-disable-next-line i18next/no-literal-string
-      Authorization: `Bearer ${config.apiKey}`,
-    }),
+    headers,
     url: config.url,
     fetch: Object.assign(customFetch, { preconnect: fetchImpl.preconnect }),
   };
@@ -563,9 +574,21 @@ export function createPromptEngineeredProvider(
   return {
     chat: (modelId: string): OpenAIChatLanguageModel =>
       new OpenAIChatLanguageModel(modelId, chatConfig),
+    chatCompletionRequest: (...[, body, signal]) =>
+      customFetch(config.url({ path: "/chat/completions" }), {
+        method: "POST",
+        headers: headers(),
+        body,
+        signal,
+      }),
     compatibleChat: (modelId: string): OpenAICompatibleChatLanguageModel =>
-      costProvider
-        ? new UpstreamCostChatModel(modelId, compatibleConfig, costProvider)
-        : new OpenAICompatibleChatLanguageModel(modelId, compatibleConfig),
+      config.nativeTools?.supports(modelId)
+        ? new OpenAICompatibleChatLanguageModel(modelId, {
+            ...compatibleConfig,
+            metadataExtractor: config.nativeTools.metadataExtractor,
+          })
+        : costProvider
+          ? new UpstreamCostChatModel(modelId, compatibleConfig, costProvider)
+          : new OpenAICompatibleChatLanguageModel(modelId, compatibleConfig),
   };
 }

@@ -273,21 +273,33 @@ export function readAimlApiCostUsd(
  * real charge of the call (`meta.usage.usd_spent`), from the response body or
  * the last stream chunk carrying it. None reported = listed token price.
  */
-export const aimlApiCostExtractor: MetadataExtractor = {
-  extractMetadata: ({ parsedBody }) =>
-    Promise.resolve(
-      upstreamCostMetadata(ApiProvider.AIMLAPI, readAimlApiCostUsd(parsedBody)),
-    ),
-  createStreamExtractor: () => {
-    let costUsd: number | null = null;
-    return {
-      processChunk: (parsedChunk): void => {
-        costUsd = readAimlApiCostUsd(parsedChunk) ?? costUsd;
-      },
-      buildMetadata: () => upstreamCostMetadata(ApiProvider.AIMLAPI, costUsd),
-    };
-  },
-};
+function costExtractor(
+  provider: ApiProvider.AIMLAPI | ApiProvider.VENICE_AI,
+  readCost: typeof readAimlApiCostUsd,
+): MetadataExtractor {
+  return {
+    extractMetadata: ({ parsedBody }) =>
+      Promise.resolve(upstreamCostMetadata(provider, readCost(parsedBody))),
+    createStreamExtractor: () => {
+      let costUsd: number | null = null;
+      return {
+        processChunk: (parsedChunk): void => {
+          costUsd = readCost(parsedChunk) ?? costUsd;
+        },
+        buildMetadata: () => upstreamCostMetadata(provider, costUsd),
+      };
+    },
+  };
+}
+
+export const aimlApiCostExtractor = costExtractor(
+  ApiProvider.AIMLAPI,
+  readAimlApiCostUsd,
+);
+export const veniceCostExtractor = costExtractor(
+  ApiProvider.VENICE_AI,
+  readVeniceCostUsd,
+);
 
 /** Provider metadata carrying a real upstream cost (undefined when none). */
 export function upstreamCostMetadata(

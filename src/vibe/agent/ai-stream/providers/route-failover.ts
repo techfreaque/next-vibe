@@ -49,6 +49,7 @@ import {
   readNanoGptCostUsd,
   readNanoGptStreamReceiptId,
   readOpenUncensoredCostUsd,
+  readVeniceCostUsd,
 } from "./shared/upstream-cost";
 
 /** One charge row for a request the next route served. */
@@ -204,9 +205,11 @@ function observeChunk(
   attempt.costUsd =
     (apiProvider === ApiProvider.OPENUNCENSORED
       ? readOpenUncensoredCostUsd(chunk)
-      : apiProvider === ApiProvider.AIMLAPI
-        ? readAimlApiCostUsd(chunk)
-        : readNanoGptCostUsd(chunk)) ?? attempt.costUsd;
+      : apiProvider === ApiProvider.VENICE_AI
+        ? readVeniceCostUsd(chunk)
+        : apiProvider === ApiProvider.AIMLAPI
+          ? readAimlApiCostUsd(chunk)
+          : readNanoGptCostUsd(chunk)) ?? attempt.costUsd;
   if (!isJsonRecord(chunk) || !isJsonRecord(chunk.usage)) {
     return;
   }

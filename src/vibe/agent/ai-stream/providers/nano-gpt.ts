@@ -69,6 +69,10 @@ import {
   ROUTE_STALL_HOLD_MS,
   routeStallRequester,
 } from "./route-stall-breaker";
+import {
+  claude55ReasoningFields,
+  isNanoGptClaude55,
+} from "./shared/claude-55-reasoning";
 import { logProviderRequest } from "./shared/debug-file-logger";
 import { fileToolRepetitionPrompt } from "./shared/file-tool-repetition";
 import type { ClientPromptCache } from "./shared/prompt-cache";
@@ -796,9 +800,11 @@ export function createNanoGPT(
       const retryingAfterEmptyResponse = heldFailures.some(
         ({ summary }) => summary.upstreamErrorCode === "empty_response",
       );
+      const claude55 = isNanoGptClaude55(requestModel);
       if (
         typeof init?.body === "string" &&
         (clientCache !== undefined ||
+          claude55 ||
           requestModel === NANO_GPT_TERRA_PROVIDER_MODEL)
       ) {
         const parsed = await safeParseJSON({
@@ -807,6 +813,15 @@ export function createNanoGPT(
         });
         if (parsed.success && isJsonRecord(parsed.value)) {
           let bodyChanged = false;
+          if (claude55) {
+            const { reasoning_effort: effort } = claude55ReasoningFields(
+              parsed.value,
+            );
+            if (effort !== undefined) {
+              parsed.value["reasoning_effort"] = effort;
+              bodyChanged = true;
+            }
+          }
           if (clientCache) {
             applyClientCache(parsed.value, clientCache);
             bodyChanged = true;

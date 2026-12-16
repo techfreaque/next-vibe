@@ -14,11 +14,17 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { agentEnv } from "../../env";
 import { ApiProvider } from "../../models/models";
 import type { UnreportedChatAttemptRecorder } from "../provider-costs/estimated-attempts";
+import type { RouteChatRequest } from "./route-failover";
+import {
+  claude55ReasoningFields,
+  isVeniceClaude55,
+} from "./shared/claude-55-reasoning";
 import {
   createPromptEngineeredProvider,
   type JSONValue,
 } from "./shared/openai-compatible-provider";
 import type { ClientPromptCache } from "./shared/prompt-cache";
+import { veniceCostExtractor } from "./shared/upstream-cost";
 
 /**
  * Create a Venice.ai provider compatible with AI SDK V2
@@ -32,6 +38,7 @@ export function createVeniceAI(
   recordUnreportedAttempt?: UnreportedChatAttemptRecorder,
 ): {
   chat: (modelId: string) => OpenAICompatibleChatLanguageModel;
+  chatCompletionRequest: RouteChatRequest;
 } {
   const provider = createPromptEngineeredProvider(logger, fetchImpl, {
     label: "Venice.ai",
@@ -45,7 +52,14 @@ export function createVeniceAI(
     upstreamCostProvider: ApiProvider.VENICE_AI,
     // A stream that ends without that cost (stopped, cut) is still billed.
     recordUnreportedAttempt,
+    nativeTools: {
+      supports: isVeniceClaude55,
+      metadataExtractor: veniceCostExtractor,
+    },
     extraBodyFields: (parsedBody): Record<string, JSONValue> => ({
+      ...(isVeniceClaude55(parsedBody.model)
+        ? claude55ReasoningFields(parsedBody)
+        : {}),
       // Request usage data in streaming responses (omit the key otherwise, to
       // match the prior wire format where `undefined` was dropped by stringify).
       ...(parsedBody.stream ? { stream_options: { include_usage: true } } : {}),
@@ -56,5 +70,8 @@ export function createVeniceAI(
       },
     }),
   });
-  return { chat: provider.compatibleChat };
+  return {
+    chat: provider.compatibleChat,
+    chatCompletionRequest: provider.chatCompletionRequest,
+  };
 }

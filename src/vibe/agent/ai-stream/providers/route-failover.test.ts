@@ -33,6 +33,7 @@ import { createOpenUncensored, takeOpenUncensoredCharge } from "./openuncensored
 import type { AbsorbedChargeRecorder } from "../provider-costs/recorder";
 import { RouteFailoverAttempts } from "./route-failover";
 import { clearRouteStalls, isRouteStalled } from "./route-stall-breaker";
+import { createVeniceAI } from "./venice-ai";
 
 const OU_ROUTE = chatModelOptionsPool.find(
   (option) =>
@@ -811,6 +812,89 @@ describe("NanoGPT mid-stream route failover (busy on both attempts)", () => {
       },
     });
   });
+});
+
+describe("NanoGPT failover to Venice Claude 5.5", () => {
+  for (const [id, requestedEffort] of [
+    [ChatModelId.CLAUDE_SONNET_5_5, undefined],
+    [ChatModelId.CLAUDE_OPUS_5_5, "high"],
+  ] satisfies ReadonlyArray<readonly [ChatModelId, string | undefined]>) {
+    it(`${id} preserves reasoning effort and native tools on the failover request`, async () => {
+      const nano = chatModelOptionsPool.find(
+        (option) => option.id === id && option.apiProvider === ApiProvider.NANO_GPT,
+      );
+      const venice = chatModelOptionsPool.find(
+        (option) => option.id === id && option.apiProvider === ApiProvider.VENICE_AI,
+      );
+      if (!nano || !venice) {
+        expect.unreachable("Claude 5.5 needs NanoGPT and Venice routes");
+      }
+      const logger = createEndpointLogger(false, defaultLocale);
+      spyOn(logger, "warn").mockImplementation(() => undefined);
+      spyOn(logger, "error").mockImplementation(() => undefined);
+      const requests: { model: string; body: string }[] = [];
+      const reportedCost = 0.0031;
+      const intercept = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+        const body = typeof init?.body === "string" ? init.body : "{}";
+        const model = String(input).includes("api.venice.ai") ? venice.providerModel : nano.providerModel;
+        requests.push({ model, body });
+        return Promise.resolve(new Response(
+          model === venice.providerModel
+            ? `${sse(
+                REASONING,
+                { choices: [{ index: 0, delta: { content: "Recovered answer" } }] },
+                { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] },
+                {
+                  choices: [],
+                  usage: { prompt_tokens: 50, completion_tokens: 9 },
+                  cost: { usd: reportedCost },
+                },
+              )}data: [DONE]\n\n`
+            : sse({ error: {
+                message: "Service temporarily unavailable. Please try again later.",
+                code: "stream_truncated", status: 502,
+              } }),
+          { headers: { "content-type": "text/event-stream" } },
+        ));
+      };
+      const fetchImpl = Object.assign(intercept, { preconnect: fetch.preconnect });
+      const model = createNanoGPT(logger, fetchImpl, undefined, nano.id, {
+        providerModel: nano.providerModel,
+        route: venice,
+        send: createVeniceAI(logger, fetchImpl).chatCompletionRequest,
+      }).chat(nano.providerModel);
+      const result = streamText({
+        model,
+        prompt: "Fixture",
+        tools: { check: tool({ inputSchema: z.object({}) }) },
+        providerOptions: requestedEffort
+          ? { [ApiProvider.NANO_GPT]: { reasoningEffort: requestedEffort } }
+          : undefined,
+        maxRetries: 0,
+        includeRawChunks: true,
+        headers: { [GARBLED_REPLACE_HEADER]: "1" },
+      });
+      expect(await result.text).toBe("Recovered answer");
+      expect(await result.reasoningText).toBe("Thinking it through");
+      expect(requests.map(({ model: providerModel }) => providerModel)).toEqual([
+        nano.providerModel, nano.providerModel, venice.providerModel,
+      ]);
+      for (const request of requests) {
+        expect(JSON.parse(request.body)).toMatchObject({
+          model: request.model,
+          reasoning_effort: requestedEffort ?? "medium",
+          tools: [{ type: "function", function: { name: "check" } }],
+        });
+      }
+      expect(takeNanoGptRouteFailoverCharges(model, "chat-turn")).toMatchObject([
+        {
+          apiProvider: ApiProvider.VENICE_AI,
+          credits: upstreamCostToCredits(reportedCost, venice),
+          upstreamCost: { upstreamCostUsd: reportedCost, billingBasis: "upstream_cost" },
+        },
+      ]);
+    });
+  }
 });
 
 describe("RouteFailoverAttempts receipts", () => {

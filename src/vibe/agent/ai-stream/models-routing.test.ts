@@ -308,6 +308,54 @@ describe("frontier models off OpenRouter", () => {
   });
 });
 
+describe("Venice Claude 5.5 failover", () => {
+  for (const id of [ChatModelId.CLAUDE_SONNET_5_5, ChatModelId.CLAUDE_OPUS_5_5]) {
+    it(`${id} lists NanoGPT first and serves Venice if NanoGPT is unavailable`, () => {
+      const routes = chatModelOptionsPool.filter(
+        (option) => option.id === id &&
+          (option.apiProvider === ApiProvider.NANO_GPT || option.apiProvider === ApiProvider.VENICE_AI),
+      );
+      expect(routes.map((option) => option.apiProvider)).toEqual([
+        ApiProvider.NANO_GPT,
+        ApiProvider.VENICE_AI,
+      ]);
+      const def = chatModelDefinitions[id];
+      const tariffs = def.providers
+        .filter((provider) => provider.apiProvider === ApiProvider.NANO_GPT ||
+          provider.apiProvider === ApiProvider.VENICE_AI)
+        .map(getProviderPrice);
+      expect(tariffs[1]).toBe(tariffs[0]);
+      expect(chatModelOptionsIndex[id]?.apiProvider).toBe(ApiProvider.NANO_GPT);
+      expect(getChatModelForUser(id, publicUser, directOnly).apiProvider).toBe(
+        ApiProvider.NANO_GPT,
+      );
+      expect(
+        getChatModelForUser(id, publicUser, { ...directOnly, nanoGPT: false })
+          .apiProvider,
+      ).toBe(ApiProvider.VENICE_AI);
+    });
+
+    it(`${id} selects Venice when NanoGPT stalls and the Venice key is configured`, () => {
+      const nano = getChatModelForUser(id, publicUser, directOnly);
+      recordRouteStall(nano.apiProvider, nano.providerModel, {
+        kind: "busy-on-retry",
+      });
+      try {
+        expect(
+          getChatModelForUser(id, publicUser, directOnly, isRouteStalled)
+            .apiProvider,
+        ).toBe(ApiProvider.VENICE_AI);
+        expect(
+          getChatModelForUser(id, publicUser, { ...directOnly, veniceAI: false }, isRouteStalled)
+            .apiProvider,
+        ).toBe(ApiProvider.NANO_GPT);
+      } finally {
+        clearRouteStalls();
+      }
+    });
+  }
+});
+
 // Gab Plus plan credits expire unused every month (scratchpad report
 // freedomgpt-gab-quota-1209): Gab serves the frontier models it carries
 // first while the plan is above the reserve, else it is NanoGPT's failover.
