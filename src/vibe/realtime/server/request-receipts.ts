@@ -28,6 +28,8 @@ export type RequestReceiptOutcome =
   | "client-left-before-response"
   /** The upgrade reached the WebSocket listener and ended while auth was pending. */
   | "websocket-auth-aborted"
+  /** The WebSocket listener returned an HTTP refusal for the upgrade. */
+  | "websocket-upgrade-refused"
   /** The edge saw the upload end early; it may never have reached an app node. */
   | "edge-upload-cut"
   /** The browser left while the response body was still being written. */
@@ -86,6 +88,7 @@ const receiptSchema = z.object({
     "request-body-read-failed",
     "client-left-before-response",
     "websocket-auth-aborted",
+    "websocket-upgrade-refused",
     "edge-upload-cut",
     "client-left-during-response",
     "upstream-response-interrupted",

@@ -64,7 +64,8 @@ async function attemptReceipt(
         serverReceiptAgeMs: Math.max(0, Date.now() - receipt.at),
         ...(receipt.upload ? { serverReceiptUpload: receipt.upload } : {}),
         ...(receipt.outcome === "client-left-during-response" ||
-        receipt.outcome === "upstream-response-interrupted"
+        receipt.outcome === "upstream-response-interrupted" ||
+        receipt.outcome === "websocket-upgrade-refused"
           ? {
               serverReceiptResponse: {
                 status: receipt.responseStatus ?? null,

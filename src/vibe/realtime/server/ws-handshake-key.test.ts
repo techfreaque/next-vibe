@@ -7,18 +7,23 @@ import { LEAD_ID_COOKIE_NAME } from "@/env/constants";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
+import { readRequestReceipt } from "./request-receipts";
 import { startWebSocketServer } from "./server";
 
 const edgeRequestId = "28c75502-d8b5-48ed-82c7-41e02e55f6d5";
 const legacyRequestId = "c1c902f7-7210-4623-b7cd-398c51297ceb";
 
 /** First response line of a raw HTTP/1.1 upgrade request. */
-function sendUpgrade(port: number, key: string): Promise<string> {
+function sendUpgrade(
+  port: number,
+  key: string,
+  requestId: string,
+): Promise<string> {
   const { promise, resolve } = Promise.withResolvers<string>();
   const socket = connect(port, "127.0.0.1", () => {
     socket.write(
       [
-        "GET /ws HTTP/1.1",
+        `GET /ws?requestId=${requestId} HTTP/1.1`,
         `Host: 127.0.0.1:${String(port)}`,
         `Origin: http://127.0.0.1:${String(port)}`,
         `Cookie: ${LEAD_ID_COOKIE_NAME}=6c4d6f2e-1b7a-4c1e-9a55-2d1f6f0b9a11`,
@@ -69,9 +74,16 @@ it("answers a handshake with a wrong-length key before auth and counts it", asyn
   try {
     // Prod lP2VJzevz2LFq1KB: Bun refuses to upgrade any key that is not 24
     // characters, which used to surface as "[WS] Authenticated upgrade failed".
-    expect(await sendUpgrade(port, "c2hvcnQta2V5")).toBe(
+    const refusedId = crypto.randomUUID();
+    expect(await sendUpgrade(port, "c2hvcnQta2V5", refusedId)).toBe(
       "HTTP/1.1 400 Bad Request",
     );
+    const receipt = await readRequestReceipt(refusedId, undefined, "websocket");
+    expect(receipt).toMatchObject({
+      outcome: "websocket-upgrade-refused",
+      ingressRequestId: edgeRequestId,
+      responseStatus: 400,
+    });
     expect(info).toHaveBeenCalledWith(
       OperationalOutcome.WS_MALFORMED_HANDSHAKE_KEY,
       expect.objectContaining({
@@ -82,9 +94,13 @@ it("answers a handshake with a wrong-length key before auth and counts it", asyn
       }),
     );
     // A valid RFC 6455 key from the same client still upgrades.
-    expect(await sendUpgrade(port, "dGhlIHNhbXBsZSBub25jZQ==")).toBe(
-      "HTTP/1.1 101 Switching Protocols",
-    );
+    const acceptedId = crypto.randomUUID();
+    expect(
+      await sendUpgrade(port, "dGhlIHNhbXBsZSBub25jZQ==", acceptedId),
+    ).toBe("HTTP/1.1 101 Switching Protocols");
+    expect(
+      await readRequestReceipt(acceptedId, undefined, "websocket"),
+    ).toBeNull();
     expect(
       warn.mock.calls.filter(
         ([message]) => message === "[WS] Authenticated upgrade failed",

@@ -159,10 +159,11 @@ describe("websocketReceiptEvidence", () => {
         at: Date.now(),
       }),
       [`ws:${RETRY_ID}`]: JSON.stringify({
-        outcome: "websocket-auth-aborted",
+        outcome: "websocket-upgrade-refused",
         ingressRequestId: INGRESS_ID,
         elapsedMs: 500,
         at: Date.now(),
+        responseStatus: 426,
       }),
     });
     const evidence = await websocketReceiptEvidence(
@@ -181,7 +182,8 @@ describe("websocketReceiptEvidence", () => {
         serverReceipt: "found",
         serverReceiptRequestId: RETRY_ID,
         serverReceiptIngressRequestId: INGRESS_ID,
-        serverReceiptOutcome: "websocket-auth-aborted",
+        serverReceiptOutcome: "websocket-upgrade-refused",
+        serverReceiptResponse: { status: 426, bytes: null, ttfbMs: null, appCompleted: null },
       }),
     ]);
   });

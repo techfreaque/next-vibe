@@ -846,6 +846,25 @@ export function startWebSocketServer(
           transportPeer?.address,
         );
         const handshakeStartedAt = performance.now();
+        const recordUpgradeRefusal = (status: number): void => {
+          if (!browserHandshake || !requestId || req.signal.aborted) {
+            return;
+          }
+          void recordRequestReceipt(
+            requestId,
+            {
+              outcome: "websocket-upgrade-refused",
+              receivedBytes: null,
+              contentLength: null,
+              elapsedMs: Math.round(performance.now() - handshakeStartedAt),
+              at: Date.now(),
+              responseStatus: status,
+              ...(ingressRequestId ? { ingressRequestId } : {}),
+            },
+            undefined,
+            "websocket",
+          );
+        };
         const abortedBeforeAuth = req.signal.aborted;
         const clientRetry = url.searchParams.get("retry") === "1";
         const suppliedDropId = url.searchParams.get("firstDropRequestId");
@@ -886,6 +905,7 @@ export function startWebSocketServer(
             requestId,
             isHttpsRequest(req, url),
           );
+          recordUpgradeRefusal(400);
           return new Response("Malformed WebSocket handshake", {
             status: 400,
             headers: refusalCookie ? { "Set-Cookie": refusalCookie } : {},
@@ -1064,6 +1084,7 @@ export function startWebSocketServer(
           } else {
             logger.warn(refusalMessage, refusalMeta);
           }
+          recordUpgradeRefusal(401);
           return new Response("Missing lead id", { status: 401 });
         }
         const { user, source: socketAuthSource } = auth;
@@ -1207,6 +1228,7 @@ export function startWebSocketServer(
           return new Response("WebSocket upgrade failed", { status: 426 });
         }
         if (!upgraded) {
+          recordUpgradeRefusal(426);
           logger.warn("[WS] Authenticated upgrade failed", {
             requestId,
             firstDropRequestId,
