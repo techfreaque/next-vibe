@@ -1,6 +1,6 @@
 import { describe, expect, it, mock } from "bun:test";
 
-import { createTabRefreshScheduler } from "./tab-identity-sync";
+import { createTabRefreshScheduler } from "./tab-refresh-scheduler";
 
 function createVisibilityHarness(initialVisible: boolean): {
   visible: boolean;
