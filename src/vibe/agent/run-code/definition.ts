@@ -89,7 +89,10 @@ export const { POST } = createEndpoint({
         description: "post.fields.code.description" as const,
         placeholder: "post.fields.code.placeholder" as const,
         columns: 12,
-        schema: z.string().min(1).max(RUN_CODE_LIMITS.codeChars),
+        schema: z
+          .string({ error: "post.errors.validation.description" })
+          .min(1, { error: "post.errors.validation.description" })
+          .max(RUN_CODE_LIMITS.codeChars),
       }),
       files: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
