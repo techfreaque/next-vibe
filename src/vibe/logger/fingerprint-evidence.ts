@@ -1455,7 +1455,8 @@ function foreignSourceEvidence(
     errorSource === "third-party-script" &&
     (translationFailure === "startup" ||
       translationFailure === "rejection" ||
-      translationFailure === "recursion")
+      translationFailure === "recursion" ||
+      translationFailure === "translate-html-request")
   ) {
     return ["browser-translator", "google", "chrome-ios", translationFailure];
   }

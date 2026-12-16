@@ -135,6 +135,7 @@ export interface ErrorSourceInput {
   iosBrave?: boolean;
   iosGlassiu?: boolean;
   xIosEmbeddedBrowser?: boolean;
+  iosChrome?: boolean;
   chromeIosGoogleTranslateFrame?: "present" | "seen-on-document";
 }
 
@@ -158,6 +159,8 @@ export interface ErrorSourceResult {
   topFrameUrl: string | null;
   /** Confirmed Chrome iOS page translator script signature. */
   chromeIosTranslationFailure?: ChromeIosTranslationFailure;
+  /** Document frames matched the Google Translate HTML request rejection. */
+  chromeIosTranslateHtmlRejected?: true;
   /** Whether the translator frame is still present in this document. */
   chromeIosGoogleTranslateFrame?: ErrorSourceInput["chromeIosGoogleTranslateFrame"];
 }
@@ -190,6 +193,11 @@ const CHROME_IOS_TRANSLATOR_REJECTION =
 const CHROME_IOS_TRANSLATOR_NESTED_REJECTION =
   /^(?:@\r?\nEi@\r?\n@\r?\n@\r?\nPromise@\[native code\]\r?\nHi@\r?\n){3}Nx@(?:\r?\n@){4}\s*$/;
 const CHROME_IOS_TRANSLATOR_SHORT_REJECTION = /^@\r?\nEi@\r?\n@\s*$/;
+// Google Translate element TE_20261214 returns Error("Ma") when its
+// translateHtml request fails. The localized module can shift the first
+// frame's line, but both generator frames and the call column stay fixed.
+const CHROME_IOS_TRANSLATE_HTML_REJECTION =
+  /^@(https?:\/\/[^\s]+):\d+:352\r?\nEi@\1:203:221\r?\n@\1:204:338\s*$/;
 const CHROME_IOS_TRANSLATOR_RECURSION =
   /^@(?:\r?\n@){2,3}(?:\r?\nDk@\r?\nBk@){4,}(?:\r?\nDk@)?\s*$/;
 const TRANSLATOR_PROPERTY_ERROR =
@@ -323,6 +331,25 @@ export function classifyErrorSource(
         : "event-filename",
       extensionName,
     };
+  }
+
+  if (
+    input.iosChrome &&
+    (input.message === "Ma" || input.message === "Error: Ma")
+  ) {
+    const frame = CHROME_IOS_TRANSLATE_HTML_REJECTION.exec(stack)?.[1];
+    const documentUrl = frame ? parseUrl(frame, input.pageOrigin) : null;
+    if (
+      documentUrl?.origin === input.pageOrigin &&
+      !SCRIPT_PATH.test(documentUrl.pathname) &&
+      stripHash(documentUrl.href) === stripHash(input.pageUrl ?? "")
+    ) {
+      return {
+        ...base,
+        errorSource: "third-party-script",
+        chromeIosTranslateHtmlRejected: true,
+      };
+    }
   }
 
   const translationFailure = chromeIosTranslationFailure(
@@ -505,7 +532,8 @@ export function errorSourceTag(result: ErrorSourceResult): string | null {
     case "opaque-cross-origin":
       return "[opaque-cross-origin]";
     case "third-party-script":
-      return result.chromeIosTranslationFailure
+      return result.chromeIosTranslationFailure ||
+        result.chromeIosTranslateHtmlRejected
         ? "[third-party-script: Google Translate for Chrome iOS]"
         : null;
     case "our-bundle":

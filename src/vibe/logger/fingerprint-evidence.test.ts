@@ -934,6 +934,16 @@ it("keeps Chrome iOS translator stages attributable at the recorded severity", (
   expect(fingerprintFromEvidence("error", "Error", message, [
     { errorSource: "third-party-script" },
   ])).not.toBe(key);
+  const htmlRejection = {
+    ...translation,
+    chromeIosTranslationFailure: "translate-html-request",
+  };
+  const htmlKey = fingerprintFromEvidence("error", "Error", message, [htmlRejection]);
+  expect(htmlKey).toBeDefined();
+  expect(htmlKey).not.toBe(key);
+  expect(fingerprintFromEvidence("error", "Error", message, [
+    { ...htmlRejection, route: "/en-US/story" },
+  ])).toBe(htmlKey);
 });
 
 it("groups the injected translator stylesheet independently of app styles", () => {

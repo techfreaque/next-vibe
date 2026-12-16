@@ -53,6 +53,7 @@ function classify(
     | "lineno"
     | "stack"
     | "iosBrave"
+    | "iosChrome"
     | "iosGlassiu"
     | "xIosEmbeddedBrowser"
     | "chromeIosGoogleTranslateFrame"
@@ -62,6 +63,34 @@ function classify(
 }
 
 describe("classifyErrorSource", () => {
+  it("attributes a Chrome iOS HTML translation rejection without a DOM marker", () => {
+    const stack = `@${pageUrl}:520:352\nEi@${pageUrl}:203:221\n@${pageUrl}:204:338`;
+    const props = { stack, iosChrome: true };
+    const report = classify("Error: Ma", props);
+    expect(report.chromeIosTranslateHtmlRejected).toBe(true);
+    expect(report.chromeIosTranslationFailure).toBeUndefined();
+    expect(classify("Ma", props).chromeIosTranslateHtmlRejected).toBe(true);
+    expect(errorSourceTag(report)).toContain("Google Translate for Chrome iOS");
+    expect(classify("Error: Ma", { stack }).errorSource).toBe("inline-or-unknown");
+    expect(classify("Error: Na", props).errorSource).toBe("inline-or-unknown");
+    expect(
+      classify("Error: Ma", { ...props, stack: stack.replace(":203:221", ":203:222") })
+        .errorSource,
+    ).toBe("inline-or-unknown");
+    expect(
+      classify("Error: Ma", {
+        ...props,
+        stack: `${stack}\nrender@${pageOrigin}/_next/static/chunks/app.js:1:19`,
+      }).chromeIosTranslateHtmlRejected,
+    ).toBeUndefined();
+    expect(
+      classify("Error: Ma", {
+        ...props,
+        stack: stack.replaceAll(pageUrl, `${pageOrigin}/en-US/story`),
+      }).chromeIosTranslateHtmlRejected,
+    ).toBeUndefined();
+  });
+
   it("attributes the menu timeout only with the Glassiu host and document-only stack", () => {
     const message = "sparkGM timeout: GM.registerMenuCommand";
     const stack = `@${pageUrl}:18:27`;

@@ -323,13 +323,8 @@ let chromeIosTranslateFrameSeen = false;
 
 function chromeIosGoogleTranslateFrame(
   message: string,
-  userAgent: string,
 ): ErrorSourceInput["chromeIosGoogleTranslateFrame"] {
-  if (
-    !isChromeIosTranslationMessage(message) ||
-    !/\bCriOS\//i.test(userAgent) ||
-    !/\b(?:iPhone|iPad|iPod)\b/i.test(userAgent)
-  ) {
+  if (!isChromeIosTranslationMessage(message)) {
     return undefined;
   }
   if (
@@ -355,6 +350,8 @@ function attributeErrorSource(input: {
   stack?: string;
 }): ErrorSourceResult {
   const userAgent = getUserAgent();
+  const iosChrome =
+    /\bCriOS\//i.test(userAgent) && /\b(?:iPhone|iPad|iPod)\b/i.test(userAgent);
   return classifyErrorSource({
     ...input,
     pageOrigin: getCurrentOrigin(),
@@ -364,10 +361,10 @@ function attributeErrorSource(input: {
       /\bGlassiu\/\d/i.test(userAgent) &&
       /\b(?:iPhone|iPad|iPod)\b/i.test(userAgent),
     xIosEmbeddedBrowser: /\bTwitter for iPhone\//i.test(userAgent),
-    chromeIosGoogleTranslateFrame: chromeIosGoogleTranslateFrame(
-      input.message,
-      userAgent,
-    ),
+    iosChrome,
+    chromeIosGoogleTranslateFrame: iosChrome
+      ? chromeIosGoogleTranslateFrame(input.message)
+      : undefined,
   });
 }
 
@@ -1323,6 +1320,9 @@ function sourceReport(
         ? { embeddedBrowser: "x-ios" }
         : {}),
       ...(scriptProxy ? { scriptProxy } : {}),
+      ...(source.chromeIosTranslateHtmlRejected
+        ? { chromeIosTranslationFailure: "translate-html-request" }
+        : {}),
       ...(source.chromeIosTranslationFailure
         ? {
             chromeIosTranslationFailure: source.chromeIosTranslationFailure,
@@ -4184,6 +4184,7 @@ function handleUnhandledRejection(
     const dom = getDomEnvironmentHints();
     if (
       !attributed.chromeIosTranslationFailure &&
+      !attributed.chromeIosTranslateHtmlRejected &&
       isTranslatorInjectedRejection({
         stack: details.reasonStack,
         translatedClass: dom.translatedClass,
