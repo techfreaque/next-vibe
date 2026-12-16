@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
     badge: "Darmowe i open source",
     title: "Twój własny czat AI.",
     titleHighlight: "Na abonamencie AI, za który już płacisz.",
-    subtitle: "Klucze API liczą za każdy token, choć już płacisz abonament. Tu czaty, agenci i nocne zadania działają na twoim abonamencie ChatGPT, Claude lub Google za 0 USD za token, na laptopie albo serwerze.",
+    subtitle:
+      "Czaty, agenci i nocne zadania działają na twoim abonamencie ChatGPT, Claude lub Google za 0 USD za token, na laptopie albo serwerze. Modele bez cenzury od {{subPrice}} miesięcznie.",
     ctaStart: "Pobierz instalator",
     ctaGithub: "Zobacz na GitHubie",
     copyLink: "Skopiuj link na komputer",
@@ -22,7 +23,7 @@ export const translations: typeof enTranslations = {
     ctaMeta: "Windows, macOS i Linux. Wersja {{version}}.",
     facts: {
       free: "Instalacja za darmo",
-      uncensored: "Bez cenzury od {{subPrice}} miesięcznie",
+      noKey: "Bez klucza API",
       license: "MIT + GPL-3.0 (rdzeń frameworka)",
       data: "Czaty zostają w twojej bazie danych",
     },
@@ -41,12 +42,12 @@ export const translations: typeof enTranslations = {
     license: "MIT + GPL-3.0 (rdzeń frameworka)",
   },
   power: {
+    ctaNote: "Najpierw instalacja, potem wybór AI w kreatorze",
     eyebrow: "Wybierz AI",
     title: "Weź abonament, który masz. Dołóż to, czego mu brakuje.",
     intro:
       "Każda opcja działa samodzielnie. Połącz je na jednej instancji i wybieraj model w każdym czacie.",
     plans: {
-      label: "Twój abonament AI",
       title: "ChatGPT, Claude lub Google",
       body: "Aplikacja uruchamia CLI dostawcy na twoim komputerze. Logujesz się raz, a modele dostarcza CLI.",
       cli: "przez {{cli}}",

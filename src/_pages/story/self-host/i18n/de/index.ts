@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
     badge: "Kostenlos und Open Source",
     title: "Dein eigener KI-Chat.",
     titleHighlight: "Mit dem KI-Abo, das du schon bezahlst.",
-    subtitle: "API-Schlüssel kosten pro Token extra, obwohl du schon ein Abo zahlst. Hier laufen Chats, Agenten und Nachtjobs über dein ChatGPT-, Claude- oder Google-Abo, für 0 $ pro Token, auf deinem Laptop oder Server.",
+    subtitle:
+      "Chats, Agenten und Nachtjobs laufen über dein ChatGPT-, Claude- oder Google-Abo, für 0 $ pro Token, auf deinem Laptop oder Server. Unzensierte Modelle ab {{subPrice}} im Monat.",
     ctaStart: "Installer herunterladen",
     ctaGithub: "GitHub",
     copyLink: "Link für den Computer kopieren",
@@ -22,7 +23,7 @@ export const translations: typeof enTranslations = {
     ctaMeta: "Windows, macOS und Linux. Version {{version}}.",
     facts: {
       free: "Installation kostenlos",
-      uncensored: "Unzensiert ab {{subPrice}} im Monat",
+      noKey: "Kein API-Schlüssel nötig",
       license: "MIT + GPL-3.0 (Framework-Kern)",
       data: "Chats bleiben in deiner eigenen Datenbank",
     },
@@ -41,12 +42,12 @@ export const translations: typeof enTranslations = {
     license: "MIT + GPL-3.0 (Framework-Kern)",
   },
   power: {
+    ctaNote: "Erst installieren, dann die KI im Einrichtungsassistenten wählen",
     eyebrow: "KI wählen",
     title: "Nimm dein Abo mit. Ergänze, was ihm fehlt.",
     intro:
       "Jede Option funktioniert für sich. Kombinier sie auf einer Instanz und wähl das Modell pro Chat.",
     plans: {
-      label: "Dein KI-Abo",
       title: "ChatGPT, Claude oder Google",
       body: "Die App startet die CLI des Anbieters auf deinem Rechner. Du meldest dich einmal an, die Modelle liefert die CLI.",
       cli: "über {{cli}}",

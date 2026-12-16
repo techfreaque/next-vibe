@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
     badge: "Gratis y de código abierto",
     title: "Tu propio chat de IA.",
     titleHighlight: "Con el plan de IA que ya pagas.",
-    subtitle: "Las claves de API cobran por token aunque ya pagas un plan. Aquí chats, agentes y tareas nocturnas usan tu plan de ChatGPT, Claude o Google a 0 USD por token, en tu portátil o tu servidor.",
+    subtitle:
+      "Chats, agentes y tareas nocturnas usan tu plan de ChatGPT, Claude o Google a 0 USD por token, en tu portátil o tu servidor. Modelos sin censura desde {{subPrice}} al mes.",
     ctaStart: "Descarga el instalador",
     ctaGithub: "Ver en GitHub",
     copyLink: "Copiar el enlace para tu ordenador",
@@ -22,7 +23,7 @@ export const translations: typeof enTranslations = {
     ctaMeta: "Windows, macOS y Linux. Versión {{version}}.",
     facts: {
       free: "Instalación gratuita",
-      uncensored: "Sin censura desde {{subPrice}} al mes",
+      noKey: "Sin clave de API",
       license: "MIT + GPL-3.0 (núcleo del framework)",
       data: "Tus chats se quedan en tu base de datos",
     },
@@ -41,12 +42,12 @@ export const translations: typeof enTranslations = {
     license: "MIT + GPL-3.0 (núcleo del framework)",
   },
   power: {
+    ctaNote: "Primero instala, luego elige tu IA en el asistente",
     eyebrow: "Elige tu IA",
     title: "Trae el plan que ya tienes. Añade lo que le falta.",
     intro:
       "Cada opción funciona por sí sola. Combínalas en una instancia y elige el modelo en cada chat.",
     plans: {
-      label: "Tu plan de IA",
       title: "ChatGPT, Claude o Google",
       body: "La app arranca en tu máquina la CLI del propio proveedor. Inicias sesión una vez y la CLI pone los modelos.",
       cli: "con {{cli}}",

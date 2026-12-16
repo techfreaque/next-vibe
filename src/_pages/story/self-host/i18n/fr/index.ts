@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
     badge: "Gratuit et open source",
     title: "Votre propre chat IA.",
     titleHighlight: "Avec l'abonnement IA que vous payez déjà.",
-    subtitle: "Les clés API facturent chaque jeton, alors que vous payez déjà un abonnement. Ici, chats, agents et tâches de nuit tournent sur votre abonnement ChatGPT, Claude ou Google, à 0 USD le jeton, sur votre portable ou votre serveur.",
+    subtitle:
+      "Chats, agents et tâches de nuit tournent sur votre abonnement ChatGPT, Claude ou Google, à 0 USD le jeton, sur votre portable ou votre serveur. Modèles non censurés dès {{subPrice}} par mois.",
     ctaStart: "Télécharger l'installateur",
     ctaGithub: "Voir sur GitHub",
     copyLink: "Copier le lien pour votre ordinateur",
@@ -22,7 +23,7 @@ export const translations: typeof enTranslations = {
     ctaMeta: "Windows, macOS et Linux. Version {{version}}.",
     facts: {
       free: "Installation gratuite",
-      uncensored: "Non censuré dès {{subPrice}} par mois",
+      noKey: "Aucune clé API requise",
       license: "MIT + GPL-3.0 (cœur du framework)",
       data: "Vos chats restent dans votre base de données",
     },
@@ -41,12 +42,12 @@ export const translations: typeof enTranslations = {
     license: "MIT + GPL-3.0 (cœur du framework)",
   },
   power: {
+    ctaNote: "Installez d'abord, choisissez votre IA dans l'assistant",
     eyebrow: "Choisissez votre IA",
     title: "Gardez votre abonnement. Ajoutez ce qui lui manque.",
     intro:
       "Chaque option fonctionne seule. Combinez-les sur une même instance et choisissez le modèle dans chaque conversation.",
     plans: {
-      label: "Votre abonnement IA",
       title: "ChatGPT, Claude ou Google",
       body: "L'application lance sur votre machine la CLI du fournisseur. Vous vous connectez une fois, la CLI apporte les modèles.",
       cli: "via {{cli}}",

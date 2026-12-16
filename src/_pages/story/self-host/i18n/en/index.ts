@@ -12,7 +12,8 @@ export const translations = {
     badge: "Free and open source",
     title: "Your own AI chat.",
     titleHighlight: "On the AI plan you already pay for.",
-    subtitle: "API keys bill you per token on top of the plan you already pay for. Here chats, agents and night jobs run on your ChatGPT, Claude or Google plan at $0 per token, on your laptop or server.",
+    subtitle:
+      "Chats, agents and night jobs run on your ChatGPT, Claude or Google plan at $0 per token, on your laptop or server. Uncensored models from {{subPrice}} a month.",
     ctaStart: "Download the installer",
     ctaGithub: "View on GitHub",
     copyLink: "Copy the link for your computer",
@@ -20,7 +21,7 @@ export const translations = {
     ctaMeta: "Windows, macOS and Linux. Version {{version}}.",
     facts: {
       free: "Free to install",
-      uncensored: "Uncensored from {{subPrice}} a month",
+      noKey: "No API key needed",
       license: "MIT + GPL-3.0 (framework core)",
       data: "Chats stay in your own database",
     },
@@ -39,12 +40,12 @@ export const translations = {
     license: "MIT + GPL-3.0 (framework core)",
   },
   power: {
+    ctaNote: "Install first, pick your AI in the setup wizard",
     eyebrow: "Pick your AI",
     title: "Bring the plan you have. Add what it lacks.",
     intro:
       "Each option works alone. Mix them on one instance and pick the model per chat.",
     plans: {
-      label: "Your AI plan",
       title: "ChatGPT, Claude or Google",
       body: "The app starts the provider's own CLI on your machine. You sign in once, the CLI brings the models.",
       cli: "via {{cli}}",

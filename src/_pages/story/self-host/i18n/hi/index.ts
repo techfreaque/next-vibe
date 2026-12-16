@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
     badge: "फ़्री और ओपन सोर्स",
     title: "आपका अपना AI चैट।",
     titleHighlight: "उसी AI प्लान पर, जिसका पैसा आप पहले से देते हैं।",
-    subtitle: "API key हर टोकन का अलग पैसा लेती हैं, जबकि आप प्लान का पैसा पहले से देते हैं। यहाँ चैट, एजेंट और रात के जॉब आपके ChatGPT, Claude या Google प्लान पर चलते हैं, प्रति टोकन 0 डॉलर, आपके लैपटॉप या सर्वर पर।",
+    subtitle:
+      "चैट, एजेंट और रात के जॉब आपके ChatGPT, Claude या Google प्लान पर चलते हैं, प्रति टोकन 0 डॉलर, आपके लैपटॉप या सर्वर पर। बिना सेंसर वाले मॉडल {{subPrice}} महीने से।",
     ctaStart: "इंस्टॉलर डाउनलोड करें",
     ctaGithub: "GitHub पर देखें",
     copyLink: "कंप्यूटर के लिए लिंक कॉपी करें",
@@ -22,7 +23,7 @@ export const translations: typeof enTranslations = {
     ctaMeta: "Windows, macOS और Linux। वर्ज़न {{version}}।",
     facts: {
       free: "इंस्टॉल करना फ़्री",
-      uncensored: "बिना सेंसर, {{subPrice}} महीने से",
+      noKey: "API key की ज़रूरत नहीं",
       license: "MIT + GPL-3.0 (फ़्रेमवर्क कोर)",
       data: "चैट आपके अपने डेटाबेस में रहती हैं",
     },
@@ -41,12 +42,12 @@ export const translations: typeof enTranslations = {
     license: "MIT + GPL-3.0 (फ्रेमवर्क कोर)",
   },
   power: {
+    ctaNote: "पहले इंस्टॉल करें, फिर सेटअप विज़र्ड में अपना AI चुनें",
     eyebrow: "अपना AI चुनें",
     title: "जो प्लान है, वही लगाइए। जो कमी है, जोड़ लीजिए।",
     intro:
       "हर विकल्प अकेले भी चलता है। एक ही इंस्टेंस पर इन्हें मिलाएँ और हर चैट में मॉडल चुनें।",
     plans: {
-      label: "आपका AI प्लान",
       title: "ChatGPT, Claude या Google",
       body: "ऐप आपकी मशीन पर उसी कंपनी का CLI चलाता है। आप एक बार साइन इन करते हैं, मॉडल CLI से आते हैं।",
       cli: "{{cli}} से",

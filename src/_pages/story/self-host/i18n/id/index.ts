@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
     badge: "Gratis dan open source",
     title: "Chat AI milik Anda sendiri.",
     titleHighlight: "Dengan paket AI yang sudah Anda bayar.",
-    subtitle: "Kunci API menagih per token, padahal Anda sudah membayar paket. Di sini chat, agen, dan tugas malam berjalan di paket ChatGPT, Claude, atau Google Anda tanpa biaya per token, di laptop atau server Anda.",
+    subtitle:
+      "Chat, agen, dan tugas malam berjalan di paket ChatGPT, Claude, atau Google Anda tanpa biaya per token, di laptop atau server Anda. Model tanpa sensor mulai {{subPrice}} per bulan.",
     ctaStart: "Unduh installer",
     ctaGithub: "Lihat di GitHub",
     copyLink: "Salin tautan untuk komputer",
@@ -22,7 +23,7 @@ export const translations: typeof enTranslations = {
     ctaMeta: "Windows, macOS, dan Linux. Versi {{version}}.",
     facts: {
       free: "Gratis dipasang",
-      uncensored: "Tanpa sensor mulai {{subPrice}} per bulan",
+      noKey: "Tanpa kunci API",
       license: "MIT + GPL-3.0 (inti framework)",
       data: "Chat tersimpan di database Anda sendiri",
     },
@@ -41,12 +42,12 @@ export const translations: typeof enTranslations = {
     license: "MIT + GPL-3.0 (inti framework)",
   },
   power: {
+    ctaNote: "Pasang dulu, pilih AI di wizard penyiapan",
     eyebrow: "Pilih AI Anda",
     title: "Pakai paket yang sudah ada. Tambah yang belum ada.",
     intro:
       "Tiap opsi bisa dipakai sendiri. Gabungkan di satu instance dan pilih modelnya per chat.",
     plans: {
-      label: "Paket AI Anda",
       title: "ChatGPT, Claude, atau Google",
       body: "Aplikasi menjalankan CLI resmi dari penyedianya di komputer Anda. Cukup masuk sekali, modelnya datang dari CLI itu.",
       cli: "lewat {{cli}}",

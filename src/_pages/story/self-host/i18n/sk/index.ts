@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
     badge: "Zadarmo a s otvoreným kódom",
     title: "Tvoj vlastný AI chat.",
     titleHighlight: "Na AI predplatnom, ktoré už platíš.",
-    subtitle: "API kľúče účtujú každý token, hoci už platíš predplatné. Tu čety, agenti aj nočné úlohy bežia na tvojom predplatnom ChatGPT, Claude alebo Google za 0 USD za token, na notebooku alebo serveri.",
+    subtitle:
+      "Čety, agenti aj nočné úlohy bežia na tvojom predplatnom ChatGPT, Claude alebo Google za 0 USD za token, na notebooku alebo serveri. Modely bez cenzúry od {{subPrice}} mesačne.",
     ctaStart: "Stiahnuť inštalátor",
     ctaGithub: "Zobraziť na GitHube",
     copyLink: "Skopírovať odkaz pre počítač",
@@ -22,7 +23,7 @@ export const translations: typeof enTranslations = {
     ctaMeta: "Windows, macOS a Linux. Verzia {{version}}.",
     facts: {
       free: "Inštalácia zadarmo",
-      uncensored: "Bez cenzúry od {{subPrice}} mesačne",
+      noKey: "Bez API kľúča",
       license: "MIT + GPL-3.0 (jadro frameworku)",
       data: "Čety ostávajú v tvojej databáze",
     },
@@ -41,12 +42,12 @@ export const translations: typeof enTranslations = {
     license: "MIT + GPL-3.0 (jadro frameworku)",
   },
   power: {
+    ctaNote: "Najprv inštalácia, potom výber AI v sprievodcovi",
     eyebrow: "Vyber si AI",
     title: "Použi predplatné, ktoré máš. Doplň, čo mu chýba.",
     intro:
       "Každá možnosť funguje samostatne. Skombinuj ich v jednej inštancii a model vyberaj v každom čete.",
     plans: {
-      label: "Tvoje predplatné AI",
       title: "ChatGPT, Claude alebo Google",
       body: "Aplikácia spustí na tvojom počítači CLI od poskytovateľa. Prihlásiš sa raz a modely prinesie CLI.",
       cli: "cez {{cli}}",

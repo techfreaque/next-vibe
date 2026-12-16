@@ -150,7 +150,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-
 /** Shell prompt shown before each sign-in command. */
 const SHELL_PROMPT = "$";
 
@@ -172,7 +171,7 @@ const PLAN_ROWS: Record<
   google: { icon: "si-google", signIn: "agy acp --login" },
 };
 
-const HERO_FACTS = ["free", "uncensored", "license", "data"] as const;
+const HERO_FACTS = ["free", "noKey", "license", "data"] as const;
 const ACCOUNT_POINTS = ["models", "local", "sync", "paid"] as const;
 const KEY_PROVIDERS = ["openrouter", "venice", "nanogpt"] as const;
 const CONTROL_CARDS = [
@@ -224,13 +223,11 @@ function IconTile({
 
 function Hero({
   locale,
-  appName,
   downloads,
   subPrice,
   receiptValueUsd,
 }: {
   locale: CountryLanguage;
-  appName: string;
   downloads: InstallerDownloads;
   subPrice: string;
   receiptValueUsd: number;
@@ -251,7 +248,7 @@ function Hero({
             <Span className="text-primary">{t("hero.titleHighlight")}</Span>
           </H1>
           <P className="mt-5 max-w-xl text-lg leading-relaxed text-pretty text-muted-foreground">
-            {t("hero.subtitle", { appName })}
+            {t("hero.subtitle", { subPrice })}
           </P>
           <CtaRow className="mt-8">
             <HeroDownload
@@ -289,7 +286,7 @@ function Hero({
                 )}
               >
                 <Check className="h-4 w-4 shrink-0 text-primary" />
-                {t(`hero.facts.${key}`, { subPrice })}
+                {t(`hero.facts.${key}`)}
               </Span>
             ))}
           </Div>
@@ -424,6 +421,7 @@ function PowerSection({
   maxConnections,
   subPrice,
   subscriptionModels,
+  downloads,
 }: {
   locale: CountryLanguage;
   appName: string;
@@ -431,6 +429,7 @@ function PowerSection({
   maxConnections: number;
   subPrice: string;
   subscriptionModels: Record<SubscriptionAccount, SubscriptionModel[]>;
+  downloads: InstallerDownloads;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const vars = { appName, modelCount, maxConnections };
@@ -444,10 +443,7 @@ function PowerSection({
       <Div className="rounded-2xl border border-border bg-muted/30 p-4 sm:p-6">
         <Div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
           <Div className="max-w-2xl">
-            <Span className="block text-xs font-semibold uppercase tracking-[0.14em] text-primary">
-              {t("power.plans.label")}
-            </Span>
-            <H3 className="mt-1 text-2xl font-semibold tracking-tight">
+            <H3 className="text-2xl font-semibold tracking-tight">
               {t("power.plans.title")}
             </H3>
             <P className="mt-2 text-sm leading-relaxed text-muted-foreground md:text-base">
@@ -498,10 +494,12 @@ function PowerSection({
             <P className="mt-2 text-base leading-relaxed text-muted-foreground">
               {t("power.account.body", vars)}
             </P>
-            <Div className="mt-5">
-              <CardLink
+            <Div className="mt-6">
+              <Cta
                 href={`/${locale}/subscription/overview`}
                 label={t("power.account.cta", { subPrice })}
+                variant="secondary"
+                arrow
               />
             </Div>
           </Div>
@@ -541,6 +539,16 @@ function PowerSection({
           ))}
         </Div>
       </Div>
+      <Div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
+        <HeroDownload
+          locale={locale}
+          downloads={downloads}
+          fallbackLabel={t("hero.ctaStart")}
+          copyLabel={t("hero.copyLink")}
+          copiedLabel={t("hero.copied")}
+        />
+        <P className="text-sm text-muted-foreground">{t("power.ctaNote")}</P>
+      </Div>
     </PageSection>
   );
 }
@@ -560,7 +568,7 @@ function ControlSection({
       title={t("control.title")}
       intro={t("control.intro")}
     >
-      <Div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <Div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Div className="grid gap-4 sm:auto-rows-fr sm:grid-cols-2">
           {CONTROL_CARDS.map(({ key, icon }) => (
             <Div
@@ -826,7 +834,6 @@ export function TanstackPage({
     <Div className="min-h-screen bg-background">
       <Hero
         locale={locale}
-        appName={appName}
         downloads={downloads}
         subPrice={subPrice}
         receiptValueUsd={receiptValueUsd}
@@ -839,6 +846,7 @@ export function TanstackPage({
         maxConnections={maxConnections}
         subPrice={subPrice}
         subscriptionModels={subscriptionModels}
+        downloads={downloads}
       />
 
       <PageSection

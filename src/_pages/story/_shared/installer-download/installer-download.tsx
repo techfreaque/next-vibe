@@ -194,10 +194,7 @@ export function InstallerDownload({
               </Div>
 
               <Div
-                className={cn(
-                  "grid gap-2",
-                  assets.length > 1 && "grid-cols-2",
-                )}
+                className={cn("grid gap-2", assets.length > 1 && "grid-cols-2")}
               >
                 {assets.length === 0 ? (
                   <Button
@@ -267,12 +264,7 @@ export function InstallerDownload({
 
       <P className="text-sm leading-relaxed text-muted-foreground">
         {t("footnote")}
-        {downloads.assets.linux.length > 0 && (
-          <>
-            {" "}
-            {t("linuxHint")}
-          </>
-        )}
+        {downloads.assets.linux.length > 0 && <> {t("linuxHint")}</>}
         {downloads.version !== null && (
           <>
             {" "}
