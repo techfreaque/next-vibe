@@ -78,4 +78,10 @@ it("shows a measured weekly account change without summing overlapping observati
   });
   expect(usageFooterSources([message(a, b)])[0]?.weeklyPercent).toBeNull();
   expect(usageFooterSources([{ metadata: null }])).toEqual([]);
+  const unmeasured: UsageMeterEntry = {
+    ...measured,
+    id: crypto.randomUUID(),
+    evidence: { ...measured.evidence, quotaShare: null },
+  };
+  expect(usageFooterSources([message(unmeasured)])[0]?.observations).toBe(0);
 });

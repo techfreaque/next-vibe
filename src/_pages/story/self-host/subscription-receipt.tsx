@@ -78,15 +78,10 @@ export function SubscriptionReceipt({
               providerRequestIds: [],
               attempts: [],
               nativeReportedUsd: null,
-              // Recorded Codex receipts measure the account's weekly window in
-              // whole percent (before/after snapshots); a turn this size reads 0.
-              quotaShare: {
-                kind: "account-window-change",
-                weeklyPercent: 0,
-                fiveHourPercent: 0,
-                before: null,
-                after: null,
-              },
+              // Recorded Codex receipts measure the weekly window in whole
+              // percent, so one turn reads 0%. The demo shows no quota line
+              // rather than a share that looks like test data.
+              quotaShare: null,
             },
           },
         },

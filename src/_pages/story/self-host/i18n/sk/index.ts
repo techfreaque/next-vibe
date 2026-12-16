@@ -15,12 +15,12 @@ export const translations: typeof enTranslations = {
     title: "Tvoj vlastný AI chat.",
     titleHighlight: "Na AI predplatnom, ktoré už platíš.",
     subtitle:
-      "Čety, agenti aj nočné úlohy bežia na tvojom predplatnom ChatGPT, Claude alebo Google za 0 USD za token, na notebooku alebo serveri. Modely bez cenzúry od {{subPrice}} mesačne.",
+      "Čety, agenti aj naplánované úlohy bežia na tvojom predplatnom ChatGPT, Claude alebo Google bez poplatkov za tokeny, na notebooku alebo serveri. Modely bez cenzúry od {{subPrice}} mesačne.",
     ctaStart: "Stiahnuť inštalátor",
     ctaGithub: "Zobraziť na GitHube",
     copyLink: "Skopírovať odkaz pre počítač",
     copied: "Skopírované. Otvor ho na počítači.",
-    ctaMeta: "Windows, macOS a Linux. Verzia {{version}}.",
+    ctaMeta: "Windows, macOS a Linux. Pripravené za 5 až 15 minút, asi 5 GB.",
     facts: {
       free: "Inštalácia zadarmo",
       noKey: "Bez API kľúča",
@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     },
     receipt: {
       caption:
-        "Sivý riadok je tvoj účet: 0 USD skutočných nákladov pri predplatnom ChatGPT. Vidí ho len vlastník.",
+        "Sivý riadok je účet, ktorý vidíš len ty: 0 USD zaplatené z predplatného ChatGPT, {{value}} v cenách API.",
       question:
         "Môj kontajner s Postgresom sa každú noc o 3:00 reštartuje a v logu je out of memory. Server má 4 GB. Kde mám začať?",
       answer:
@@ -62,19 +62,20 @@ export const translations: typeof enTranslations = {
           note: "Antigravity spúšťa aj modely Claude v rámci tvojej kvóty Google.",
         },
       },
-      cost: "0 USD za token pri týchto behoch. Platí kvóta tvojho predplatného.",
-      admin: "Vyžaduje prihlásenie správcu. Platia podmienky poskytovateľa.",
+      cost: "Žiadne poplatky za tokeny pri týchto behoch. Platí kvóta tvojho predplatného.",
+      admin:
+        "Tieto predplatné využíva len tvoje admin prihlásenie. Platia podmienky poskytovateľa.",
     },
     account: {
       badge: "Bez cenzúry",
       title: "Účet {{appName}}",
       body: "Jedno prihlásenie v sprievodcovi nastavením. Tvoja inštancia dostane celý katalóg vrátane modelov bez cenzúry. Volania modelov sa odpočítavajú z tvojich kreditov.",
       points: {
-        models: "Počet modelov: {{modelCount}}. Bežné, otvorené aj bez cenzúry",
+        models: "Bežné, otvorené aj necenzurované modely v jednom katalógu",
         local:
-          "Konverzácie ostávajú v tvojej databáze. Ich synchronizácia je predvolene vypnutá.",
+          "Čety ostávajú v tvojej databáze. Ich synchronizácia je predvolene vypnutá.",
         sync: "Spomienky, dokumenty, zručnosti a obľúbené položky sa synchronizujú. Každá skupina má vlastný prepínač.",
-        paid: "Odomkne ho akékoľvek predplatné alebo balík kreditov. Najviac {{maxConnections}} inštancií na účet.",
+        paid: "Odomkne ho akékoľvek predplatné {{appName}} alebo balík kreditov. Najviac {{maxConnections}} inštancií na účet.",
       },
       cta: "Modely bez cenzúry od {{subPrice}}",
     },
@@ -92,7 +93,7 @@ export const translations: typeof enTranslations = {
     eyebrow: "Všetko pod kontrolou",
     title: "Limity nastavíš raz. Cenu vidíš pri každej odpovedi.",
     intro:
-      "Keď agenti pracujú v noci, týždenná kvóta sa minie rýchlo. Takto ju udržíš pod kontrolou.",
+      "Keď agenti pracujú v noci, týždenná kvóta sa minie rýchlo. Štyri nastavenia ju udržia pod kontrolou.",
     cards: {
       receipt: {
         title: "Každá odpoveď ukáže, koľko stála",
@@ -133,19 +134,49 @@ export const translations: typeof enTranslations = {
   },
   suite: {
     eyebrow: "Čo nainštaluješ",
-    title: "Čet, agent a ERP v jednej inštalácii.",
+    title: "Čet, agent a firemná agenda v jednej inštalácii.",
     intro:
-      "Jeden zdrojový kód, jedna databáza, jedna správa. Všetky moduly nižšie sú súčasťou sťahovania.",
+      "Jeden kód, jedna databáza, jedno admin prihlásenie. Všetko nižšie je súčasťou sťahovania.",
     link: "Zobraziť všetky firemné moduly",
+    chat: {
+      title: "AI čet",
+      stat: "modelov v jednom výbere",
+      body: "Bežné, otvorené aj necenzurované. Model meníš v každom čete, konverzácia ostáva.",
+      rows: {
+        memory: {
+          label: "Pamäť",
+          text: "Pamätá si, čo mu povieš, naprieč četmi",
+        },
+        search: {
+          label: "Vyhľadávanie",
+          text: "Odpovedá z aktuálnych zdrojov",
+        },
+        media: {
+          label: "Médiá",
+          text: "Obrázky, video a hudba v tom istom čete",
+        },
+      },
+    },
+    agent: {
+      title: "Thea, vstavaný agent",
+      body: "Daj Thei úlohu a čas. Thea pracuje so SSH, prehliadačom a tvojím e-mailom a výsledok ti pošle do četu.",
+      jobs: {
+        inbox: {
+          when: "Denne 07:00",
+          task: "Roztriediť poštu, pripraviť odpovede",
+        },
+        server: {
+          when: "V noci 03:30",
+          task: "Skontrolovať disk a zálohy cez SSH",
+        },
+        prices: {
+          when: "Po 09:00",
+          task: "Porovnať ceny konkurencie v prehliadači",
+        },
+      },
+      note: "Sú to príklady. Úlohu napíšeš vlastnými slovami a vyberieš čas.",
+    },
     cards: {
-      ai: {
-        title: "Čet s AI",
-        body: "Počet modelov: {{modelCount}}. Pamäť, vyhľadávanie na webe, režim inkognito aj tvorba obrázkov, videa, hudby a reči.",
-      },
-      agents: {
-        title: "Thea, zabudovaný agent",
-        body: "Plní úlohy podľa harmonogramu. Ako nástroje používa SSH, prehliadač a tvoj e-mail.",
-      },
       books: {
         title: "Účtovníctvo a ERP",
         body: "Podvojné účtovníctvo, vystavené a prijaté faktúry, nákup, sklad a pokladničný predaj.",
@@ -156,7 +187,7 @@ export const translations: typeof enTranslations = {
       },
       payments: {
         title: "Platby",
-        body: "Predplatné s platbami cez Stripe alebo v kryptomene, webhookmi a vrátením platieb.",
+        body: "Platby cez Stripe a v kryptomene za to, čo predávaš, s webhookmi a vrátením platieb.",
       },
       build: {
         title: "Tvoje vlastné funkcie",
@@ -236,7 +267,7 @@ export const translations: typeof enTranslations = {
     items: {
       free: {
         q: "Je to naozaj zadarmo?",
-        a: "Áno. Kód je verejne na GitHube: MIT, jadro frameworku pod GPL-3.0. Platíš len za AI, ktorú používaš: vlastné predplatné, vlastné kľúče API alebo kredity {{appName}}.",
+        a: "Áno. Kód je verejne na GitHube: MIT, jadro frameworku pod GPL-3.0. Platíš len za AI, ktorú používaš: tvoj plán ChatGPT, Claude alebo Google, vlastné kľúče API alebo kredity {{appName}}.",
       },
       tokens: {
         q: "Platím pri predplatnom ChatGPT alebo Claude za tokeny ešte raz?",
@@ -248,7 +279,7 @@ export const translations: typeof enTranslations = {
       },
       uncensored: {
         q: "Ako získam modely bez cenzúry?",
-        a: "V sprievodcovi nastavením pripoj účet {{appName}}. Akékoľvek predplatné alebo balík kreditov odomkne v tvojej inštancii celý katalóg, spolu {{modelCount}} modelov.",
+        a: "V sprievodcovi nastavením pripoj účet {{appName}}. Akékoľvek predplatné {{appName}} alebo balík kreditov odomkne v tvojej inštancii celý katalóg, spolu {{modelCount}} modelov.",
       },
       requirements: {
         q: "Čo potrebuje môj počítač?",

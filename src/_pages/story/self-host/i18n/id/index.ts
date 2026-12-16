@@ -15,12 +15,13 @@ export const translations: typeof enTranslations = {
     title: "Chat AI milik Anda sendiri.",
     titleHighlight: "Dengan paket AI yang sudah Anda bayar.",
     subtitle:
-      "Chat, agen, dan tugas malam berjalan di paket ChatGPT, Claude, atau Google Anda tanpa biaya per token, di laptop atau server Anda. Model tanpa sensor mulai {{subPrice}} per bulan.",
+      "Chat, agen, dan tugas terjadwal berjalan di paket ChatGPT, Claude, atau Google Anda tanpa biaya per token, di laptop atau server Anda. Model tanpa sensor mulai {{subPrice}} per bulan.",
     ctaStart: "Unduh installer",
     ctaGithub: "Lihat di GitHub",
     copyLink: "Salin tautan untuk komputer",
     copied: "Tersalin. Buka di komputer Anda.",
-    ctaMeta: "Windows, macOS, dan Linux. Versi {{version}}.",
+    ctaMeta:
+      "Windows, macOS, dan Linux. Siap dalam 5 sampai 15 menit, sekitar 5 GB.",
     facts: {
       free: "Gratis dipasang",
       noKey: "Tanpa kunci API",
@@ -29,7 +30,7 @@ export const translations: typeof enTranslations = {
     },
     receipt: {
       caption:
-        "Baris abu-abu itu struk Anda: 0 dolar AS tunai, memakai paket ChatGPT. Hanya pemilik yang bisa melihatnya.",
+        "Baris abu-abu itu struk yang hanya Anda lihat: 0 dolar AS dibayar lewat paket ChatGPT, {{value}} dengan harga API.",
       question:
         "Container Postgres saya restart tiap malam jam 3:00 dan lognya bilang kehabisan memori. Servernya cuma 4 GB. Mulai cek dari mana ya?",
       answer:
@@ -62,19 +63,20 @@ export const translations: typeof enTranslations = {
           note: "Antigravity juga bisa menjalankan model Claude dengan kuota Google Anda.",
         },
       },
-      cost: "0 dolar AS per token untuk pemakaian ini. Kuota paket Anda tetap berlaku.",
-      admin: "Wajib login admin. Ketentuan penyedia berlaku.",
+      cost: "Tanpa biaya per token untuk pemakaian ini. Kuota paket Anda tetap berlaku.",
+      admin:
+        "Paket ini hanya dipakai lewat login admin Anda. Ketentuan penyedia berlaku.",
     },
     account: {
       badge: "Tanpa sensor",
       title: "Akun {{appName}}",
       body: "Cukup masuk sekali di wizard penyiapan, dan instance Anda dapat seluruh katalog, termasuk model tanpa sensor. Panggilan model memotong kredit Anda.",
       points: {
-        models: "{{modelCount}} model: populer, terbuka, dan tanpa sensor",
+        models: "Model populer, terbuka, dan tanpa sensor dalam satu katalog",
         local:
-          "Thread tetap di database Anda. Sinkronisasi thread mati secara default.",
+          "Chat tetap di database Anda. Sinkronisasi chat mati secara default.",
         sync: "Memori, dokumen, skill, dan favorit ikut tersinkron. Masing-masing punya tombol sendiri.",
-        paid: "Aktif dengan paket atau paket kredit apa pun. Maksimal {{maxConnections}} instance per akun.",
+        paid: "Aktif dengan langganan {{appName}} atau paket kredit apa pun. Maksimal {{maxConnections}} instance per akun.",
       },
       cta: "Dapatkan model tanpa sensor mulai {{subPrice}}",
     },
@@ -92,7 +94,7 @@ export const translations: typeof enTranslations = {
     eyebrow: "Tetap pegang kendali",
     title: "Atur batasnya sekali. Lihat biaya tiap jawaban.",
     intro:
-      "Kalau agen kerja semalaman, kuota mingguan cepat habis. Fitur-fitur ini yang menjaganya.",
+      "Kalau agen kerja semalaman, kuota mingguan cepat habis. Empat pengaturan ini yang menjaganya.",
     cards: {
       receipt: {
         title: "Setiap jawaban menunjukkan biayanya",
@@ -132,19 +134,49 @@ export const translations: typeof enTranslations = {
   },
   suite: {
     eyebrow: "Yang Anda instal",
-    title: "Chat, agen, dan ERP dalam satu instalasi.",
+    title: "Chat, agen, dan urusan kantor dalam satu instalasi.",
     intro:
-      "Satu codebase, satu database, satu admin. Semua modul di bawah ini sudah ikut di unduhan.",
+      "Satu codebase, satu database, satu login admin. Semua di bawah ini sudah ikut di unduhan.",
     link: "Lihat paket bisnis lengkapnya",
+    chat: {
+      title: "Chat AI",
+      stat: "model dalam satu pemilih",
+      body: "Mainstream, terbuka, dan tanpa sensor. Ganti model di tiap chat, percakapannya tetap.",
+      rows: {
+        memory: {
+          label: "Memori",
+          text: "Ingat apa yang Anda ceritakan, lintas chat",
+        },
+        search: {
+          label: "Pencarian web",
+          text: "Menjawab dengan sumber terbaru",
+        },
+        media: {
+          label: "Media",
+          text: "Gambar, video, dan musik di chat yang sama",
+        },
+      },
+    },
+    agent: {
+      title: "Thea, agen bawaan",
+      body: "Beri Thea tugas dan jadwal. Thea bekerja dengan SSH, browser, dan email Anda, lalu melapor di chat.",
+      jobs: {
+        inbox: {
+          when: "Tiap hari 07:00",
+          task: "Rapikan inbox, siapkan draf balasan",
+        },
+        server: {
+          when: "Tiap malam 03:30",
+          task: "Cek ruang disk dan backup lewat SSH",
+        },
+        prices: {
+          when: "Sen 09:00",
+          task: "Bandingkan harga pesaing di browser",
+        },
+      },
+      note: "Hanya contoh. Tulis tugasnya dengan kata-kata biasa dan pilih jamnya.",
+    },
     cards: {
-      ai: {
-        title: "Chat AI",
-        body: "{{modelCount}} model, memori, pencarian web, dan chat incognito. Gambar, video, musik, dan suara.",
-      },
-      agents: {
-        title: "Thea, agen bawaan",
-        body: "Menjalankan tugas sesuai jadwal dan memakai SSH, browser, dan email Anda sebagai tool.",
-      },
       books: {
         title: "Akuntansi dan ERP",
         body: "Buku besar berpasangan, faktur, tagihan, pembelian, inventaris, dan point of sale.",
@@ -155,7 +187,7 @@ export const translations: typeof enTranslations = {
       },
       payments: {
         title: "Pembayaran",
-        body: "Checkout Stripe dan kripto untuk paket langganan, dengan webhook dan refund.",
+        body: "Checkout Stripe dan kripto untuk apa pun yang Anda jual, dengan webhook dan refund.",
       },
       build: {
         title: "Fitur Anda sendiri",
@@ -235,7 +267,7 @@ export const translations: typeof enTranslations = {
     items: {
       free: {
         q: "Beneran gratis?",
-        a: "Ya. Kodenya terbuka di GitHub: MIT, dengan GPL-3.0 untuk inti framework. Anda hanya membayar AI yang dipakai: paket sendiri, kunci API sendiri, atau kredit {{appName}}.",
+        a: "Ya. Kodenya terbuka di GitHub: MIT, dengan GPL-3.0 untuk inti framework. Anda hanya membayar AI yang dipakai: paket ChatGPT, Claude, atau Google Anda, kunci API sendiri, atau kredit {{appName}}.",
       },
       tokens: {
         q: "Apakah saya bayar token lagi di paket ChatGPT atau Claude?",
@@ -247,7 +279,7 @@ export const translations: typeof enTranslations = {
       },
       uncensored: {
         q: "Bagaimana cara mendapat model tanpa sensor?",
-        a: "Hubungkan akun {{appName}} di wizard penyiapan. Paket atau paket kredit apa pun membuka seluruh katalog {{modelCount}} model di instance Anda.",
+        a: "Hubungkan akun {{appName}} di wizard penyiapan. Langganan {{appName}} atau paket kredit apa pun membuka seluruh katalog {{modelCount}} model di instance Anda.",
       },
       requirements: {
         q: "Apa saja yang dibutuhkan?",

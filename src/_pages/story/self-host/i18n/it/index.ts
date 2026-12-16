@@ -15,12 +15,12 @@ export const translations: typeof enTranslations = {
     title: "La tua chat IA.",
     titleHighlight: "Con il piano IA che paghi già.",
     subtitle:
-      "Chat, agenti e job notturni girano sul tuo piano ChatGPT, Claude o Google a 0 USD per token, sul portatile o sul server. Modelli senza censura da {{subPrice}} al mese.",
+      "Chat, agenti e job programmati girano sul tuo piano ChatGPT, Claude o Google senza costi per token, sul portatile o sul server. Modelli senza censura da {{subPrice}} al mese.",
     ctaStart: "Scarica l'installer",
     ctaGithub: "Vedi su GitHub",
     copyLink: "Copia il link per il computer",
     copied: "Copiato. Aprilo sul computer.",
-    ctaMeta: "Windows, macOS e Linux. Versione {{version}}.",
+    ctaMeta: "Windows, macOS e Linux. Pronto in 5-15 minuti, circa 5 GB.",
     facts: {
       free: "Installazione gratuita",
       noKey: "Nessuna chiave API",
@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     },
     receipt: {
       caption:
-        "La riga grigia è la tua ricevuta: 0 USD spesi con un piano ChatGPT. La vede solo il titolare.",
+        "La riga grigia è la ricevuta che vedi solo tu: 0 USD pagati con il tuo piano ChatGPT, {{value}} a prezzi API.",
       question:
         "Il mio container Postgres si riavvia ogni notte alle 3:00 e nel log c'è out of memory. La macchina ha 4 GB. Da dove comincio?",
       answer:
@@ -62,20 +62,20 @@ export const translations: typeof enTranslations = {
           note: "Antigravity fa girare anche i modelli Claude sulla tua quota Google.",
         },
       },
-      cost: "0 USD per token su queste esecuzioni. Vale la quota del tuo piano.",
+      cost: "Nessun costo per token su queste esecuzioni. Vale la quota del tuo piano.",
       admin:
-        "Serve l'accesso da amministratore. Valgono le condizioni del fornitore.",
+        "Questi piani li usa solo il tuo accesso admin. Valgono le condizioni del fornitore.",
     },
     account: {
       badge: "Senza censura",
       title: "Un account {{appName}}",
       body: "Un solo accesso nella procedura guidata e la tua istanza riceve l'intero catalogo, modelli senza censura compresi. Ogni chiamata ai modelli scala i tuoi crediti.",
       points: {
-        models: "{{modelCount}} modelli: mainstream, open e senza censura",
+        models: "Modelli mainstream, open e senza censura in un unico catalogo",
         local:
-          "I thread restano nel tuo database. La loro sincronizzazione è spenta di default.",
+          "Le chat restano nel tuo database. La loro sincronizzazione è spenta di default.",
         sync: "Memorie, documenti, skill e preferiti si sincronizzano. Un interruttore ciascuno.",
-        paid: "Si attiva con qualsiasi piano o pacchetto di crediti. Fino a {{maxConnections}} istanze per account.",
+        paid: "Si attiva con qualsiasi abbonamento {{appName}} o pacchetto di crediti. Fino a {{maxConnections}} istanze per account.",
       },
       cta: "Modelli senza censura da {{subPrice}}",
     },
@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
     eyebrow: "Il controllo resta a te",
     title: "Imposta i limiti una volta. Vedi quanto costa ogni risposta.",
     intro:
-      "Se gli agenti lavorano di notte, la quota settimanale di un piano finisce in fretta. Ecco cosa la tiene sotto controllo.",
+      "Se gli agenti lavorano di notte, la quota settimanale di un piano finisce in fretta. Quattro controlli la tengono a bada.",
     cards: {
       receipt: {
         title: "Ogni risposta mostra quanto costa",
@@ -134,19 +134,46 @@ export const translations: typeof enTranslations = {
   },
   suite: {
     eyebrow: "Cosa installi",
-    title: "Chat, agente ed ERP in un'unica installazione.",
+    title: "Chat, agente e gestionale in un'unica installazione.",
     intro:
-      "Un codice, un database, un pannello. Tutti i moduli qui sotto sono già nel download.",
+      "Un codice, un database, un accesso admin. Tutto quello che vedi qui sotto è già nel download.",
     link: "Scopri tutto il gestionale",
+    chat: {
+      title: "Chat IA",
+      stat: "modelli in un solo menu",
+      body: "Mainstream, aperti e senza censura. Cambi modello in ogni chat, la conversazione resta.",
+      rows: {
+        memory: {
+          label: "Memoria",
+          text: "Ricorda quello che gli dici, da una chat all'altra",
+        },
+        search: { label: "Ricerca web", text: "Risponde con fonti aggiornate" },
+        media: {
+          label: "Media",
+          text: "Immagini, video e musica nella stessa chat",
+        },
+      },
+    },
+    agent: {
+      title: "Thea, l'agente integrato",
+      body: "Dai a Thea un compito e un orario. Thea lavora con SSH, un browser e la tua email, poi ti aggiorna in chat.",
+      jobs: {
+        inbox: {
+          when: "Ogni giorno 07:00",
+          task: "Riordinare la posta, preparare le risposte",
+        },
+        server: {
+          when: "Ogni notte 03:30",
+          task: "Controllare disco e backup via SSH",
+        },
+        prices: {
+          when: "Lun 09:00",
+          task: "Confrontare i prezzi dei concorrenti nel browser",
+        },
+      },
+      note: "Sono esempi. Scrivi il compito a parole tue e scegli l'orario.",
+    },
     cards: {
-      ai: {
-        title: "Chat AI",
-        body: "{{modelCount}} modelli, memoria, ricerca web e chat in incognito. Più immagini, video, musica e voce.",
-      },
-      agents: {
-        title: "Thea, l'agente integrato",
-        body: "Esegue attività programmate e usa SSH, un browser e la tua email come strumenti.",
-      },
       books: {
         title: "Contabilità ed ERP",
         body: "Libro mastro in partita doppia, fatture attive e passive, acquisti, magazzino e cassa.",
@@ -157,7 +184,7 @@ export const translations: typeof enTranslations = {
       },
       payments: {
         title: "Pagamenti",
-        body: "Checkout con Stripe e cripto per piani in abbonamento, con webhook e rimborsi.",
+        body: "Checkout con Stripe e cripto per ciò che vendi, con webhook e rimborsi.",
       },
       build: {
         title: "Funzioni tue",
@@ -237,7 +264,7 @@ export const translations: typeof enTranslations = {
     items: {
       free: {
         q: "È davvero gratis?",
-        a: "Sì. Il codice è pubblico su GitHub: MIT, con GPL-3.0 per il core del framework. Paghi solo l'IA che usi: il tuo piano, le tue chiavi API o i crediti {{appName}}.",
+        a: "Sì. Il codice è pubblico su GitHub: MIT, con GPL-3.0 per il core del framework. Paghi solo l'IA che usi: il tuo piano ChatGPT, Claude o Google, le tue chiavi API o i crediti {{appName}}.",
       },
       tokens: {
         q: "Se ho già un piano ChatGPT o Claude, pago di nuovo i token?",
@@ -249,7 +276,7 @@ export const translations: typeof enTranslations = {
       },
       uncensored: {
         q: "Come ottengo i modelli senza censura?",
-        a: "Collega un account {{appName}} nella procedura guidata. Qualsiasi piano o pacchetto di crediti attiva sulla tua istanza l'intero catalogo di {{modelCount}} modelli.",
+        a: "Collega un account {{appName}} nella procedura guidata. Qualsiasi abbonamento {{appName}} o pacchetto di crediti attiva sulla tua istanza l'intero catalogo di {{modelCount}} modelli.",
       },
       requirements: {
         q: "Cosa serve per farlo girare?",

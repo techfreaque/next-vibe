@@ -89,14 +89,11 @@ function DownloadButton({
   label,
   size,
   primary,
-  compact,
 }: {
   asset: InstallerAsset;
   label: string;
   size: string;
   primary: boolean;
-  /** Two builds side by side (macOS chips): smaller type, no icon gap. */
-  compact: boolean;
 }): JSX.Element {
   return (
     <Button
@@ -104,22 +101,18 @@ function DownloadButton({
       size="lg"
       variant={primary ? "default" : "outline"}
       className={cn(
-        "h-12 w-full font-medium",
-        compact
-          ? "flex-col justify-center gap-0 px-3 text-sm leading-tight"
-          : "justify-between gap-3 px-5 text-base",
+        "mt-auto h-12 w-full justify-between gap-3 px-5 text-base font-medium",
         !primary && "bg-card",
       )}
     >
       <ExternalLink href={asset.url} rel="noopener">
         <Span className="flex items-center gap-2">
-          {!compact && <Download className="h-4 w-4" />}
+          <Download className="h-4 w-4" />
           {label}
         </Span>
         <Span
           className={cn(
-            "font-normal",
-            compact ? "text-xs" : "text-sm",
+            "text-sm font-normal",
             primary ? "text-primary-foreground/80" : "text-muted-foreground",
           )}
         >
@@ -128,6 +121,22 @@ function DownloadButton({
       </ExternalLink>
     </Button>
   );
+}
+
+/**
+ * The card's main build and the alternates offered as a quiet link: macOS
+ * leads with Apple silicon, so every card has one full-width button.
+ */
+function splitAssets(
+  os: InstallerOs,
+  assets: InstallerAsset[],
+): {
+  main: InstallerAsset | undefined;
+  alternates: InstallerAsset[];
+} {
+  const preferred = os === "macos" ? "arm64" : "x64";
+  const main = assets.find((asset) => asset.arch === preferred) ?? assets[0];
+  return { main, alternates: assets.filter((asset) => asset !== main) };
 }
 
 export function InstallerDownload({
@@ -152,10 +161,11 @@ export function InstallerDownload({
 
   return (
     <Div className="flex flex-col gap-8">
-      <Div className="grid gap-4 md:grid-cols-3">
+      {/* Phones get the page's own "open it on your computer" note instead. */}
+      <Div className="hidden gap-4 sm:grid md:grid-cols-3">
         {OS_CARDS.map(({ os, icon: Icon }) => {
           const isDetected = detected === os;
-          const assets = downloads.assets[os];
+          const { main, alternates } = splitAssets(os, downloads.assets[os]);
           const name = t(`os.${os}.name`);
           return (
             <Div
@@ -184,6 +194,16 @@ export function InstallerDownload({
                   </H3>
                   <P className="mt-0.5 text-sm text-muted-foreground">
                     {t(`os.${os}.meta`)}
+                    {alternates.map((asset) => (
+                      <ExternalLink
+                        key={asset.url}
+                        href={asset.url}
+                        rel="noopener"
+                        className="font-medium before:mx-1.5 before:inline-block before:text-muted-foreground before:content-['·'] text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
+                      >
+                        {t("altBuild", { arch: t(`arch.${asset.arch}`) })}
+                      </ExternalLink>
+                    ))}
                   </P>
                 </Div>
                 {isDetected && (
@@ -193,38 +213,24 @@ export function InstallerDownload({
                 )}
               </Div>
 
-              <Div
-                className={cn("grid gap-2", assets.length > 1 && "grid-cols-2")}
-              >
-                {assets.length === 0 ? (
-                  <Button
-                    size="lg"
-                    variant="outline"
-                    disabled
-                    className="h-12 w-full gap-2 bg-card text-base font-medium"
-                  >
-                    <Download className="h-4 w-4" />
-                    {t("comingSoon")}
-                  </Button>
-                ) : (
-                  assets.map((asset, index) => (
-                    <DownloadButton
-                      key={asset.url}
-                      asset={asset}
-                      compact={assets.length > 1}
-                      primary={isDetected && index === 0}
-                      size={t("size", { size: asset.sizeMb })}
-                      label={
-                        os === "macos"
-                          ? asset.arch === "arm64"
-                            ? t("appleSilicon")
-                            : t("intel")
-                          : t("download", { os: name })
-                      }
-                    />
-                  ))
-                )}
-              </Div>
+              {main === undefined ? (
+                <Button
+                  size="lg"
+                  variant="outline"
+                  disabled
+                  className="mt-auto h-12 w-full gap-2 bg-card text-base font-medium"
+                >
+                  <Download className="h-4 w-4" />
+                  {t("comingSoon")}
+                </Button>
+              ) : (
+                <DownloadButton
+                  asset={main}
+                  primary={isDetected}
+                  size={t("size", { size: main.sizeMb })}
+                  label={t("downloadButton")}
+                />
+              )}
             </Div>
           );
         })}

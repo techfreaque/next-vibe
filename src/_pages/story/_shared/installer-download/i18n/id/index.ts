@@ -8,12 +8,13 @@ export const translations: typeof enTranslations = {
   detected: "Sistem Anda",
   os: {
     windows: { name: "Windows", meta: "Windows 10 dan 11, 64-bit" },
-    macos: { name: "macOS", meta: "Apple silicon dan Intel" },
+    macos: { name: "macOS", meta: "Apple silicon" },
     linux: { name: "Linux", meta: "AppImage, x86-64" },
   },
   download: "Unduh untuk {{os}}",
-  appleSilicon: "Apple silicon",
-  intel: "Intel",
+  downloadButton: "Unduh",
+  altBuild: "Versi {{arch}}",
+  arch: { x64: "Intel", arm64: "ARM" },
   size: "{{size}} MB",
   comingSoon: "Segera hadir",
   linuxHint:

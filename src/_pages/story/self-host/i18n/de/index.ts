@@ -15,12 +15,13 @@ export const translations: typeof enTranslations = {
     title: "Dein eigener KI-Chat.",
     titleHighlight: "Mit dem KI-Abo, das du schon bezahlst.",
     subtitle:
-      "Chats, Agenten und Nachtjobs laufen über dein ChatGPT-, Claude- oder Google-Abo, für 0 $ pro Token, auf deinem Laptop oder Server. Unzensierte Modelle ab {{subPrice}} im Monat.",
+      "Chats, Agenten und geplante Jobs laufen über dein ChatGPT-, Claude- oder Google-Abo, ohne Kosten pro Token, auf deinem Laptop oder Server. Unzensierte Modelle ab {{subPrice}} im Monat.",
     ctaStart: "Installer herunterladen",
     ctaGithub: "GitHub",
     copyLink: "Link für den Computer kopieren",
     copied: "Kopiert. Öffne ihn auf deinem Computer.",
-    ctaMeta: "Windows, macOS und Linux. Version {{version}}.",
+    ctaMeta:
+      "Windows, macOS und Linux. In 5 bis 15 Minuten startklar, rund 5 GB.",
     facts: {
       free: "Installation kostenlos",
       noKey: "Kein API-Schlüssel nötig",
@@ -29,7 +30,7 @@ export const translations: typeof enTranslations = {
     },
     receipt: {
       caption:
-        "Die graue Zeile ist dein Beleg: 0 $ echte Kosten mit ChatGPT-Abo. Nur der Betreiber sieht sie.",
+        "Die graue Zeile ist dein Beleg, nur du siehst ihn: 0 $ bezahlt über dein ChatGPT-Abo, {{value}} zu API-Preisen.",
       question:
         "Mein Postgres-Container startet jede Nacht um 3:00 neu, im Log steht out of memory. Die Kiste hat 4 GB. Wo fange ich an?",
       answer:
@@ -62,19 +63,20 @@ export const translations: typeof enTranslations = {
           note: "Über Antigravity laufen auch Claude-Modelle auf deinem Google-Kontingent.",
         },
       },
-      cost: "0 $ pro Token bei diesen Aufrufen. Es zählt das Kontingent deines Abos.",
-      admin: "Nur mit Admin-Login. Es gelten die Bedingungen des Anbieters.",
+      cost: "Keine Kosten pro Token bei diesen Aufrufen. Es zählt das Kontingent deines Abos.",
+      admin:
+        "Diese Abos nutzt nur dein Admin-Login. Es gelten die Bedingungen des Anbieters.",
     },
     account: {
       badge: "Unzensiert",
       title: "Ein {{appName}}-Konto",
       body: "Einmal im Einrichtungsassistenten anmelden. Deine Instanz bekommt den ganzen Katalog, unzensierte Modelle inklusive. Modellaufrufe gehen von deinem Guthaben ab.",
       points: {
-        models: "{{modelCount}} Modelle: Mainstream, offen und unzensiert",
+        models: "Mainstream, offene und unzensierte Modelle in einem Katalog",
         local:
-          "Threads bleiben in deiner Datenbank. Thread-Sync ist standardmäßig aus.",
+          "Chats bleiben in deiner Datenbank. Chat-Sync ist standardmäßig aus.",
         sync: "Erinnerungen, Dokumente, Skills und Favoriten werden synchronisiert. Je ein Schalter.",
-        paid: "Freigeschaltet mit jedem Abo oder Guthabenpaket. Bis zu {{maxConnections}} Instanzen pro Konto.",
+        paid: "Freigeschaltet mit jedem {{appName}}-Abo oder Guthabenpaket. Bis zu {{maxConnections}} Instanzen pro Konto.",
       },
       cta: "Unzensierte Modelle ab {{subPrice}}",
     },
@@ -92,7 +94,7 @@ export const translations: typeof enTranslations = {
     eyebrow: "Alles im Griff",
     title: "Grenzen einmal setzen. Die Kosten jeder Antwort sehen.",
     intro:
-      "Arbeiten Agenten nachts, ist das Wochenkontingent schnell weg. So behältst du es im Griff.",
+      "Arbeiten Agenten nachts, ist das Wochenkontingent schnell weg. Vier Regler halten es im Griff.",
     cards: {
       receipt: {
         title: "Jede Antwort zeigt ihre Kosten",
@@ -132,19 +134,46 @@ export const translations: typeof enTranslations = {
   },
   suite: {
     eyebrow: "Was du installierst",
-    title: "Chat, Agent und ERP in einer Installation.",
+    title: "Chat, Agent und Backoffice in einer Installation.",
     intro:
-      "Eine Codebasis, eine Datenbank, ein Admin. Jedes Modul unten steckt schon im Download.",
+      "Eine Codebasis, eine Datenbank, ein Admin-Login. Alles hier unten steckt schon im Download.",
     link: "Die ganze Unternehmenssoftware ansehen",
+    chat: {
+      title: "KI-Chat",
+      stat: "Modelle in einer Auswahl",
+      body: "Mainstream, offen und unzensiert. Modell pro Chat wechseln, der Verlauf bleibt.",
+      rows: {
+        memory: {
+          label: "Gedächtnis",
+          text: "Merkt sich, was du ihm sagst, über Chats hinweg",
+        },
+        search: { label: "Websuche", text: "Antworten mit aktuellen Quellen" },
+        media: {
+          label: "Medien",
+          text: "Bilder, Video und Musik im selben Chat",
+        },
+      },
+    },
+    agent: {
+      title: "Thea, der eingebaute Agent",
+      body: "Gib Thea eine Aufgabe und einen Zeitplan. Thea arbeitet mit SSH, einem Browser und deinen E-Mails und meldet sich danach im Chat.",
+      jobs: {
+        inbox: {
+          when: "Täglich 07:00",
+          task: "Posteingang sortieren, Antworten vorschreiben",
+        },
+        server: {
+          when: "Nachts 03:30",
+          task: "Speicherplatz und Backups per SSH prüfen",
+        },
+        prices: {
+          when: "Mo 09:00",
+          task: "Konkurrenzpreise im Browser vergleichen",
+        },
+      },
+      note: "Beispiele. Die Aufgabe schreibst du in normalen Worten, die Uhrzeit wählst du.",
+    },
     cards: {
-      ai: {
-        title: "KI-Chat",
-        body: "{{modelCount}} Modelle, Gedächtnis, Websuche und Inkognito-Chats. Dazu Bild, Video, Musik und Sprache.",
-      },
-      agents: {
-        title: "Thea, der eingebaute Agent",
-        body: "Erledigt Aufgaben nach Zeitplan und nutzt SSH, einen Browser und dein E-Mail-Postfach als Werkzeuge.",
-      },
       books: {
         title: "Buchhaltung und ERP",
         body: "Doppelte Buchführung, Rechnungen, Eingangsrechnungen, Einkauf, Lager und Kasse.",
@@ -155,7 +184,7 @@ export const translations: typeof enTranslations = {
       },
       payments: {
         title: "Zahlungen",
-        body: "Checkout über Stripe und Krypto für Abo-Tarife, mit Webhooks und Erstattungen.",
+        body: "Checkout über Stripe und Krypto für alles, was du verkaufst, mit Webhooks und Erstattungen.",
       },
       build: {
         title: "Eigene Funktionen",
@@ -235,7 +264,7 @@ export const translations: typeof enTranslations = {
     items: {
       free: {
         q: "Ist das wirklich kostenlos?",
-        a: "Ja. Der Code liegt öffentlich auf GitHub: MIT, mit GPL-3.0 für den Framework-Kern. Du zahlst nur für die KI, die du nutzt: dein eigenes Abo, eigene API-Schlüssel oder {{appName}}-Guthaben.",
+        a: "Ja. Der Code liegt öffentlich auf GitHub: MIT, mit GPL-3.0 für den Framework-Kern. Du zahlst nur für die KI, die du nutzt: dein ChatGPT-, Claude- oder Google-Abo, eigene API-Schlüssel oder {{appName}}-Guthaben.",
       },
       tokens: {
         q: "Zahle ich mit meinem ChatGPT- oder Claude-Abo noch einmal für Token?",
@@ -247,7 +276,7 @@ export const translations: typeof enTranslations = {
       },
       uncensored: {
         q: "Wie komme ich an unzensierte Modelle?",
-        a: "Verbinde im Einrichtungsassistenten ein {{appName}}-Konto. Jedes Abo oder Guthabenpaket schaltet auf deiner Instanz den ganzen Katalog mit {{modelCount}} Modellen frei.",
+        a: "Verbinde im Einrichtungsassistenten ein {{appName}}-Konto. Jedes {{appName}}-Abo oder Guthabenpaket schaltet auf deiner Instanz den ganzen Katalog mit {{modelCount}} Modellen frei.",
       },
       requirements: {
         q: "Was braucht mein Rechner?",

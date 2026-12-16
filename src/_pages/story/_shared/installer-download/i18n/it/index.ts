@@ -8,12 +8,13 @@ export const translations: typeof enTranslations = {
   detected: "Il tuo sistema",
   os: {
     windows: { name: "Windows", meta: "Windows 10 e 11, 64 bit" },
-    macos: { name: "macOS", meta: "Apple silicon e Intel" },
+    macos: { name: "macOS", meta: "Apple silicon" },
     linux: { name: "Linux", meta: "AppImage, x86-64" },
   },
   download: "Scarica per {{os}}",
-  appleSilicon: "Apple silicon",
-  intel: "Intel",
+  downloadButton: "Scarica",
+  altBuild: "Versione {{arch}}",
+  arch: { x64: "Intel", arm64: "ARM" },
   size: "{{size}} MB",
   comingSoon: "In arrivo",
   linuxHint:

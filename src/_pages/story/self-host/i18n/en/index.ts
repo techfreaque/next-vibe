@@ -13,12 +13,12 @@ export const translations = {
     title: "Your own AI chat.",
     titleHighlight: "On the AI plan you already pay for.",
     subtitle:
-      "Chats, agents and night jobs run on your ChatGPT, Claude or Google plan at $0 per token, on your laptop or server. Uncensored models from {{subPrice}} a month.",
+      "Chats, agents and scheduled jobs run on your ChatGPT, Claude or Google plan at $0 per token, on your laptop or server. Uncensored models from {{subPrice}} a month.",
     ctaStart: "Download the installer",
     ctaGithub: "View on GitHub",
     copyLink: "Copy the link for your computer",
     copied: "Copied. Open it on your computer.",
-    ctaMeta: "Windows, macOS and Linux. Version {{version}}.",
+    ctaMeta: "Windows, macOS and Linux. Ready in 5 to 15 minutes, about 5 GB.",
     facts: {
       free: "Free to install",
       noKey: "No API key needed",
@@ -27,7 +27,7 @@ export const translations = {
     },
     receipt: {
       caption:
-        "The grey line is your receipt: $0 cash on a ChatGPT plan. Only the owner sees it.",
+        "The grey line is the receipt only you see: $0 paid on your ChatGPT plan, {{value}} at API prices.",
       question:
         "My Postgres container restarts every night at 3:00 and the log says out of memory. The box has 4 GB. Where do I start?",
       answer:
@@ -61,17 +61,18 @@ export const translations = {
         },
       },
       cost: "$0 per token on these runs. Your plan's quota applies.",
-      admin: "Admin login required. The provider's terms apply.",
+      admin:
+        "Only your admin login can use these plans. The provider's terms apply.",
     },
     account: {
       badge: "Uncensored",
       title: "An {{appName}} account",
       body: "One sign-in in the setup wizard. Your instance gets the full catalog, uncensored models included. Model calls bill your credits.",
       points: {
-        models: "{{modelCount}} models: mainstream, open and uncensored",
-        local: "Threads stay in your database. Thread sync is off by default.",
+        models: "Mainstream, open and uncensored models in one catalog",
+        local: "Chats stay in your database. Chat sync is off by default.",
         sync: "Memories, documents, skills and favorites sync. One switch each.",
-        paid: "Unlocks with any plan or credit pack. Up to {{maxConnections}} instances per account.",
+        paid: "Unlocks with any {{appName}} subscription or credit pack. Up to {{maxConnections}} instances per account.",
       },
       cta: "Get uncensored models from {{subPrice}}",
     },
@@ -89,7 +90,7 @@ export const translations = {
     eyebrow: "Stay in control",
     title: "Set the limits once. See the cost of every answer.",
     intro:
-      "A plan's weekly quota runs out fast when agents work at night. This is what keeps it in check.",
+      "A plan's weekly quota runs out fast when agents work at night. Four controls keep it in check.",
     cards: {
       receipt: {
         title: "Every answer shows its cost",
@@ -129,19 +130,46 @@ export const translations = {
   },
   suite: {
     eyebrow: "What you install",
-    title: "Chat, agent and ERP in one install.",
+    title: "A chat, an agent and the back office in one install.",
     intro:
-      "One codebase, one database, one admin. Every module below ships with the download.",
+      "One codebase, one database, one admin login. Everything below ships with the download.",
     link: "See the full business suite",
+    chat: {
+      title: "AI chat",
+      stat: "models in one picker",
+      body: "Mainstream, open and uncensored. Switch models mid-chat, the conversation stays.",
+      rows: {
+        memory: {
+          label: "Memory",
+          text: "Remembers what you told it, across chats",
+        },
+        search: { label: "Web search", text: "Answers with current sources" },
+        media: {
+          label: "Media",
+          text: "Images, video and music in the same chat",
+        },
+      },
+    },
+    agent: {
+      title: "Thea, the built-in agent",
+      body: "Give Thea a task and a schedule. Thea works with SSH, a browser and your email, then reports back in the chat.",
+      jobs: {
+        inbox: {
+          when: "Daily 07:00",
+          task: "Sort the inbox, draft the replies",
+        },
+        server: {
+          when: "Nightly 03:30",
+          task: "Check disk space and backups over SSH",
+        },
+        prices: {
+          when: "Mon 09:00",
+          task: "Compare competitor prices in the browser",
+        },
+      },
+      note: "Examples. You write the task in plain words and pick the time.",
+    },
     cards: {
-      ai: {
-        title: "AI chat",
-        body: "{{modelCount}} models, memory, web search and incognito chats. Images, video, music and speech.",
-      },
-      agents: {
-        title: "Thea, the built-in agent",
-        body: "Runs tasks on a schedule and uses SSH, a browser and your email as tools.",
-      },
       books: {
         title: "Accounting and ERP",
         body: "Double-entry ledger, invoices, bills, purchasing, inventory and point of sale.",
@@ -152,7 +180,7 @@ export const translations = {
       },
       payments: {
         title: "Payments",
-        body: "Stripe and crypto checkout for subscription plans, with webhooks and refunds.",
+        body: "Stripe and crypto checkout for what you sell, with webhooks and refunds.",
       },
       build: {
         title: "Your own features",
@@ -231,7 +259,7 @@ export const translations = {
     items: {
       free: {
         q: "Is it really free?",
-        a: "Yes. The code is public on GitHub: MIT, with GPL-3.0 for the framework core. You pay only for the AI you use: your own plan, your own API keys or {{appName}} credits.",
+        a: "Yes. The code is public on GitHub: MIT, with GPL-3.0 for the framework core. You pay only for the AI you use: your ChatGPT, Claude or Google plan, your own API keys or {{appName}} credits.",
       },
       tokens: {
         q: "Do I pay again for tokens on my ChatGPT or Claude plan?",
@@ -243,7 +271,7 @@ export const translations = {
       },
       uncensored: {
         q: "How do I get uncensored models?",
-        a: "Connect an {{appName}} account in the setup wizard. Any plan or credit pack unlocks the full catalog of {{modelCount}} models on your instance.",
+        a: "Connect an {{appName}} account in the setup wizard. Any {{appName}} subscription or credit pack unlocks the full catalog of {{modelCount}} models on your instance.",
       },
       requirements: {
         q: "What does it need to run?",

@@ -70,12 +70,14 @@ export function usageFooterSources(
         row.valueUsd += entry.listValue.usd;
         row.valueEstimated ||= entry.listValue.basis === "estimated-usage";
       }
-      if (source.kind === "subscription") {
+      const share = entry.evidence.quotaShare;
+      // A receipt without a quota measurement (null) has nothing to report on
+      // the week; "unavailable" is a measurement that failed and says so.
+      if (source.kind === "subscription" && share !== null) {
         // Observations may cover overlapping account windows. Only one measurement is unambiguous here.
         row.observations++;
-        const share = entry.evidence.quotaShare;
         row.weeklyPercent =
-          row.observations === 1 && share?.kind === "account-window-change"
+          row.observations === 1 && share.kind === "account-window-change"
             ? share.weeklyPercent
             : null;
       }

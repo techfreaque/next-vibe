@@ -18,6 +18,7 @@ import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { REMOTE_CUSTOMER_LIMITS } from "next-vibe/remote-connection/customer-access/access";
 import { Details } from "next-vibe/ui/components/details";
@@ -192,10 +193,12 @@ const FAQ_ITEMS = [
   "requirements",
 ] as const;
 
-/** What one install brings; the business modules link deeper below the grid. */
-const SUITE = [
-  { key: "ai", icon: MessageSquare },
-  { key: "agents", icon: Bot },
+/** Chat features listed on the chat card, mirroring the agent card's rows. */
+const CHAT_ROWS = ["memory", "search", "media"] as const;
+/** Example jobs on the agent card: each uses one of Thea's real tools. */
+const AGENT_JOBS = ["inbox", "server", "prices"] as const;
+/** The business modules below the two lead cards. */
+const SUITE_MODULES = [
   { key: "books", icon: BookOpen },
   { key: "customers", icon: Users },
   { key: "payments", icon: CreditCard },
@@ -219,6 +222,37 @@ function IconTile({
       <TileIcon className="h-5 w-5" />
     </Span>
   );
+}
+
+/**
+ * Phones show the same answer as an outline: each numbered step keeps its
+ * bold heading and ends in an ellipsis, so the trim is visible and the
+ * receipt line stays near the fold.
+ */
+function trimForPhones(answer: string): string {
+  return answer
+    .split("\n\n")
+    .map((part) =>
+      part.startsWith("1.")
+        ? part
+            .split("\n")
+            .map((line) => {
+              const end = line.indexOf("**", line.indexOf("**") + 2);
+              return end === -1 ? line : `${line.slice(0, end + 2)} …`;
+            })
+            .join("\n")
+        : part,
+    )
+    .join("\n\n");
+}
+
+/** The demo's list value, formatted like the receipt line prints it. */
+function formatReceiptValue(locale: CountryLanguage, usd: number): string {
+  return new Intl.NumberFormat(toIntlLocale(locale), {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 6,
+  }).format(usd);
 }
 
 function Hero({
@@ -266,11 +300,9 @@ function Hero({
               external
             />
           </CtaRow>
-          {downloads.version !== null && (
-            <P className="mt-3 hidden text-sm text-muted-foreground sm:block">
-              {t("hero.ctaMeta", { version: downloads.version })}
-            </P>
-          )}
+          <P className="mt-3 hidden text-sm text-muted-foreground sm:block">
+            {t("hero.ctaMeta")}
+          </P>
           <P className="mt-3 text-sm text-muted-foreground sm:hidden">
             {t("downloadMobile")}
           </P>
@@ -305,16 +337,29 @@ function Hero({
                 {LOCAL_URL}
               </Span>
             </Div>
-            <SubscriptionReceipt
-              locale={locale}
-              question={t("hero.receipt.question")}
-              answer={t("hero.receipt.answer")}
-              listValueUsd={receiptValueUsd}
-            />
+            {/* Read-only demo: the message action rows are hidden. */}
+            <Div className="hidden pb-4 sm:block [&_div:has(>div>button)]:hidden">
+              <SubscriptionReceipt
+                locale={locale}
+                question={t("hero.receipt.question")}
+                answer={t("hero.receipt.answer")}
+                listValueUsd={receiptValueUsd}
+              />
+            </Div>
+            <Div className="pb-4 sm:hidden [&_div:has(>div>button)]:hidden">
+              <SubscriptionReceipt
+                locale={locale}
+                question={t("hero.receipt.question")}
+                answer={trimForPhones(t("hero.receipt.answer"))}
+                listValueUsd={receiptValueUsd}
+              />
+            </Div>
           </Div>
           <P className="mt-3 flex items-start gap-2 px-1 text-sm leading-relaxed text-muted-foreground">
             <Receipt className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-            {t("hero.receipt.caption")}
+            {t("hero.receipt.caption", {
+              value: formatReceiptValue(locale, receiptValueUsd),
+            })}
           </P>
         </Div>
       </Div>
@@ -384,7 +429,7 @@ function PlanRow({
         <P className="text-xs text-muted-foreground">
           {t("power.plans.signIn")}
         </P>
-        <Div className="mt-1 flex items-center gap-2 rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono text-xs text-zinc-100 dark:border-zinc-700 dark:bg-zinc-900">
+        <Div className="mt-1 flex items-center gap-2 rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono text-xs text-zinc-100 dark:border-zinc-600 dark:bg-black">
           <Span className="select-none text-zinc-500">{SHELL_PROMPT}</Span>
           {row.signIn}
         </Div>
@@ -499,6 +544,7 @@ function PowerSection({
                 href={`/${locale}/subscription/overview`}
                 label={t("power.account.cta", { subPrice })}
                 variant="secondary"
+                className="border-primary/30 bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary dark:bg-primary/20 dark:text-foreground"
                 arrow
               />
             </Div>
@@ -553,6 +599,117 @@ function PowerSection({
   );
 }
 
+function SuiteSection({
+  locale,
+  appName,
+  modelCount,
+}: {
+  locale: CountryLanguage;
+  appName: string;
+  modelCount: number;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  const vars = { appName, modelCount };
+  return (
+    <PageSection
+      id="suite"
+      tone="muted"
+      label={t("suite.eyebrow")}
+      title={t("suite.title")}
+      intro={t("suite.intro")}
+    >
+      <Div className="grid gap-4 lg:grid-cols-2">
+        <Div className="flex min-w-0 flex-col rounded-2xl border border-border bg-card p-6 shadow-xs md:p-7">
+          <Div className="flex items-center gap-3">
+            <IconTile icon={MessageSquare} />
+            <H3 className="text-lg font-semibold tracking-tight">
+              {t("suite.chat.title")}
+            </H3>
+          </Div>
+          <Div className="mt-5 flex items-baseline gap-3">
+            <Span className="text-5xl font-semibold tracking-tight text-foreground tabular-nums">
+              {modelCount}
+            </Span>
+            <Span className="text-base font-medium text-foreground">
+              {t("suite.chat.stat")}
+            </Span>
+          </Div>
+          <P className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            {t("suite.chat.body", vars)}
+          </P>
+          <Div className="mt-5 flex flex-col divide-y divide-border overflow-hidden rounded-xl border border-border">
+            {CHAT_ROWS.map((key) => (
+              <Div
+                key={key}
+                className="flex flex-col gap-1 bg-muted/30 px-4 py-3 sm:flex-row sm:items-center sm:gap-3"
+              >
+                <Span className="flex min-w-36 shrink-0 items-center gap-2 text-xs font-semibold text-foreground">
+                  <Check className="h-4 w-4 shrink-0 text-primary" />
+                  {t(`suite.chat.rows.${key}.label`)}
+                </Span>
+                <Span className="min-w-0 text-sm text-muted-foreground">
+                  {t(`suite.chat.rows.${key}.text`)}
+                </Span>
+              </Div>
+            ))}
+          </Div>
+        </Div>
+
+        <Div className="flex min-w-0 flex-col rounded-2xl border border-border bg-card p-6 shadow-xs md:p-7">
+          <Div className="flex items-center gap-3">
+            <IconTile icon={Bot} />
+            <H3 className="text-lg font-semibold tracking-tight">
+              {t("suite.agent.title")}
+            </H3>
+          </Div>
+          <P className="mt-4 text-sm leading-relaxed text-muted-foreground">
+            {t("suite.agent.body")}
+          </P>
+          <Div className="mt-5 flex flex-col divide-y divide-border overflow-hidden rounded-xl border border-border">
+            {AGENT_JOBS.map((key) => (
+              <Div
+                key={key}
+                className="flex flex-col gap-1 bg-muted/30 px-4 py-3 sm:flex-row sm:items-center sm:gap-3"
+              >
+                <Span className="flex min-w-36 shrink-0 items-center gap-2 whitespace-nowrap font-mono text-xs text-muted-foreground">
+                  <Clock className="h-4 w-4 shrink-0 text-primary" />
+                  {t(`suite.agent.jobs.${key}.when`)}
+                </Span>
+                <Span className="min-w-0 text-sm text-foreground">
+                  {t(`suite.agent.jobs.${key}.task`)}
+                </Span>
+              </Div>
+            ))}
+          </Div>
+          <P className="mt-auto pt-4 text-xs leading-relaxed text-muted-foreground">
+            {t("suite.agent.note")}
+          </P>
+        </Div>
+      </Div>
+
+      <Div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {SUITE_MODULES.map(({ key, icon }) => (
+          <Div
+            key={key}
+            className="rounded-xl border border-border bg-card p-5 shadow-xs"
+          >
+            <IconTile icon={icon} muted />
+            <H3 className="mt-4 text-base font-semibold tracking-tight">
+              {t(`suite.cards.${key}.title`)}
+            </H3>
+            <P className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              {t(`suite.cards.${key}.body`, vars)}
+            </P>
+          </Div>
+        ))}
+      </Div>
+      <Div className="mt-8">
+        <CardLink href={`/${locale}/story/business`} label={t("suite.link")} />
+      </Div>
+    </PageSection>
+  );
+}
+
 function ControlSection({
   locale,
   appName,
@@ -568,29 +725,32 @@ function ControlSection({
       title={t("control.title")}
       intro={t("control.intro")}
     >
-      <Div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <Div className="grid gap-4 sm:auto-rows-fr sm:grid-cols-2">
-          {CONTROL_CARDS.map(({ key, icon }) => (
-            <Div
-              key={key}
-              className="rounded-xl border border-border bg-card p-5 shadow-xs"
-            >
-              <IconTile icon={icon} />
-              <H3 className="mt-4 text-base font-semibold tracking-tight">
-                {t(`control.cards.${key}.title`)}
-              </H3>
-              <P className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                {t(`control.cards.${key}.body`)}
-              </P>
-            </Div>
-          ))}
-        </Div>
+      <Div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {CONTROL_CARDS.map(({ key, icon }) => (
+          <Div
+            key={key}
+            className="rounded-xl border border-border bg-card p-5 shadow-xs"
+          >
+            <IconTile icon={icon} />
+            <H3 className="mt-4 text-base font-semibold tracking-tight">
+              {t(`control.cards.${key}.title`)}
+            </H3>
+            <P className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+              {t(`control.cards.${key}.body`)}
+            </P>
+          </Div>
+        ))}
+      </Div>
 
-        <Div className="flex flex-col rounded-xl border border-border bg-card p-5 shadow-xs md:p-6">
-          <H3 className="text-lg font-semibold tracking-tight">
+      <Div className="mt-4 grid gap-6 rounded-xl border border-border bg-card p-5 shadow-xs md:grid-cols-2 md:p-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1fr)] lg:gap-10">
+        <Div className="flex items-start gap-3">
+          <IconTile icon={Shield} />
+          <H3 className="pt-2 text-lg font-semibold leading-tight tracking-tight">
             {t("control.data.title")}
           </H3>
-          <Div className="mt-5 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-primary">
+        </Div>
+        <Div className="min-w-0">
+          <Div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-primary">
             <Laptop className="h-4 w-4" />
             {t("control.data.local.label")}
           </Div>
@@ -604,7 +764,9 @@ function ControlSection({
               </Div>
             ))}
           </Div>
-          <Div className="mt-6 flex items-center gap-2 border-t border-border pt-5 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+        </Div>
+        <Div className="min-w-0 md:col-start-2 lg:col-start-auto">
+          <Div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
             <Upload className="h-4 w-4" />
             {t("control.data.remote.label")}
           </Div>
@@ -636,12 +798,11 @@ function StartSection({
   return (
     <PageSection
       id="start"
-      tone="muted"
       label={t("start.eyebrow")}
       title={t("start.title")}
       intro={t("start.intro")}
     >
-      <Div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12">
+      <Div className="grid items-stretch gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12">
         <Div className="flex min-w-0 flex-col gap-4">
           <TerminalCard
             title={t("start.terminal.title")}
@@ -654,7 +815,7 @@ function StartSection({
             copyAllLabel={t("start.terminal.copyAll")}
             copyAll={false}
           />
-          <Details className="group mt-2 rounded-xl border border-border bg-card shadow-xs">
+          <Details className="group rounded-xl border border-border bg-card shadow-xs">
             <Summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-foreground [&::-webkit-details-marker]:hidden">
               <Span className="flex min-w-0 items-center gap-2">
                 <Terminal className="h-4 w-4 shrink-0 text-primary" />
@@ -672,9 +833,20 @@ function StartSection({
               </P>
             </Div>
           </Details>
+          <TerminalCard
+            title={t("server.terminalTitle")}
+            rows={SERVER_COMMANDS.map(({ key, command }) => ({
+              comment: t(`server.rows.${key}`),
+              command,
+            }))}
+            copyAll={false}
+            copyLabel={t("start.terminal.copy")}
+            copiedLabel={t("start.terminal.copied")}
+            copyAllLabel={t("start.terminal.copyAll")}
+          />
         </Div>
 
-        <Div className="min-w-0 rounded-xl border border-border bg-card p-5 shadow-xs md:p-6">
+        <Div className="flex h-full min-w-0 flex-col rounded-xl border border-border bg-card p-5 shadow-xs md:p-6">
           <Div className="mb-5 flex items-center gap-3">
             <IconTile icon={Monitor} />
             <Div className="min-w-0">
@@ -686,7 +858,7 @@ function StartSection({
               </H3>
             </Div>
           </Div>
-          <Div className="flex flex-col">
+          <Div className="mb-5 flex flex-col">
             {BROWSER_STEPS.map((key, index) => {
               const isAi = key === "ai";
               return (
@@ -726,7 +898,7 @@ function StartSection({
               );
             })}
           </Div>
-          <Div className="mt-5 flex items-center gap-2 rounded-lg bg-primary/5 px-3 py-2.5 text-sm font-medium text-foreground">
+          <Div className="mt-auto flex items-center gap-2 rounded-lg bg-primary/5 px-3 py-2.5 text-sm font-medium text-foreground">
             <Rocket className="h-4 w-4 shrink-0 text-primary" />
             {t("start.browser.done")}
           </Div>
@@ -735,25 +907,12 @@ function StartSection({
 
       <Div
         id="server"
-        className="mt-10 grid scroll-mt-24 items-center gap-6 rounded-xl border border-border bg-card p-5 shadow-xs md:p-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-10"
+        className="mt-10 scroll-mt-24 rounded-xl border border-border bg-card p-5 shadow-xs md:p-6"
       >
-        <Div className="flex min-w-0 flex-col gap-4">
-          <H3 className="text-lg font-semibold tracking-tight">
-            {t("server.title")}
-          </H3>
-          <TerminalCard
-            title={t("server.terminalTitle")}
-            rows={SERVER_COMMANDS.map(({ key, command }) => ({
-              comment: t(`server.rows.${key}`),
-              command,
-            }))}
-            copyAll={false}
-            copyLabel={t("start.terminal.copy")}
-            copiedLabel={t("start.terminal.copied")}
-            copyAllLabel={t("start.terminal.copyAll")}
-          />
-        </Div>
-        <Div className="flex min-w-0 flex-col gap-4">
+        <H3 className="text-lg font-semibold tracking-tight">
+          {t("server.title")}
+        </H3>
+        <Div className="mt-4 grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
           {SERVER_POINTS.map((key) => (
             <Div key={key} className="flex gap-3">
               <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
@@ -828,7 +987,6 @@ export function TanstackPage({
   const { t: downloadT } = downloadScopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
-  const vars = { appName, modelCount };
 
   return (
     <Div className="min-h-screen bg-background">
@@ -849,50 +1007,30 @@ export function TanstackPage({
         downloads={downloads}
       />
 
-      <PageSection
-        id="suite"
-        tone="muted"
-        label={t("suite.eyebrow")}
-        title={t("suite.title")}
-        intro={t("suite.intro")}
-      >
-        <Div className="grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
-          {SUITE.map(({ key, icon }) => (
-            <Div key={key} className="flex gap-4">
-              <IconTile icon={icon} />
-              <Div className="min-w-0">
-                <H3 className="text-base font-semibold tracking-tight">
-                  {t(`suite.cards.${key}.title`)}
-                </H3>
-                <P className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                  {t(`suite.cards.${key}.body`, vars)}
-                </P>
-              </Div>
-            </Div>
-          ))}
-        </Div>
-        <Div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-2">
-          <CardLink
-            href={`/${locale}/story/business`}
-            label={t("suite.link")}
-          />
-        </Div>
-      </PageSection>
+      <SuiteSection locale={locale} appName={appName} modelCount={modelCount} />
 
       <ControlSection locale={locale} appName={appName} />
 
-      <FaqSection locale={locale} appName={appName} modelCount={modelCount} />
-
       <PageSection
         id="download"
+        tone="muted"
         label={downloadT("eyebrow")}
         title={downloadT("title")}
         intro={downloadT("intro")}
       >
         <ProofRow locale={locale} appName={appName} className="-mt-4 mb-8" />
-        <P className="-mt-2 mb-6 rounded-lg border border-border bg-card px-4 py-3 text-sm text-muted-foreground sm:hidden">
-          {t("downloadMobile")}
-        </P>
+        <Div className="-mt-2 mb-6 flex flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-xs sm:hidden">
+          <P className="text-sm leading-relaxed text-muted-foreground">
+            {t("downloadMobile")}
+          </P>
+          <HeroDownload
+            locale={locale}
+            downloads={downloads}
+            fallbackLabel={t("hero.ctaStart")}
+            copyLabel={t("hero.copyLink")}
+            copiedLabel={t("hero.copied")}
+          />
+        </Div>
         <InstallerDownload
           locale={locale}
           downloads={downloads}
@@ -902,6 +1040,8 @@ export function TanstackPage({
       </PageSection>
 
       <StartSection locale={locale} appName={appName} />
+
+      <FaqSection locale={locale} appName={appName} modelCount={modelCount} />
 
       <CtaBand
         title={t("final.title")}
