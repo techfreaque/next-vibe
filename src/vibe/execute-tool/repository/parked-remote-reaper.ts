@@ -50,7 +50,9 @@ import {
 import { cronTasks, dbUserIdToOwner } from "../../tasks/cron/db";
 import { CronTasksRepository } from "../../tasks/cron/repository";
 import { resolveTaskOwnerUser } from "../../tasks/cron/resolve-task-user";
+import { pendingCallResults } from "../db";
 import { PARKED_RESUME_TASK_PREFIX, TaskCompletion } from "./completion";
+import { pendingResultKey } from "./inbound-guards";
 import { RemoteDispatch } from "./remote";
 import { logRemotePeerLost } from "./remote-peer-lost";
 import { settleRemoteCallResult } from "./result-handler";
@@ -211,6 +213,42 @@ export class ParkedRemoteCallReaper {
       if (!peerLost && !expired) {
         continue;
       }
+      const timely = waitedMs <= deadlineMs + timelyWindowMs;
+      if (timely) {
+        // The result receiver can commit the cross-process handoff before
+        // it enables the parked task. If it exits in that gap, let the
+        // original result finish the park instead of synthesizing a failure.
+        const [received] = await db
+          .select({
+            status: pendingCallResults.status,
+            output: pendingCallResults.output,
+          })
+          .from(pendingCallResults)
+          .where(
+            eq(pendingCallResults.callId, pendingResultKey(userId, callId)),
+          )
+          .limit(1);
+        if (received) {
+          if (!dryRun) {
+            const owner = await resolveTaskOwnerUser(
+              dbUserIdToOwner(userId),
+              locale,
+              logger,
+            );
+            if (owner) {
+              await settleRemoteCallResult({
+                callId,
+                ...received,
+                user: owner.user,
+                locale: owner.locale,
+                logger,
+              });
+              result.revived++;
+            }
+          }
+          continue;
+        }
+      }
       if (dryRun) {
         result[peerLost ? "peerLost" : "expired"]++;
         continue;
@@ -242,7 +280,6 @@ export class ParkedRemoteCallReaper {
       // backlog from before this sweep existed (or a long outage); answering
       // them now would start turns in conversations left days ago, so they
       // are settled failed without firing.
-      const timely = waitedMs <= deadlineMs + timelyWindowMs;
       const output = TaskCompletion.failedOutputFromMessage(
         message,
         ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,

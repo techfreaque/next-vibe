@@ -26,7 +26,9 @@ import { cronTasks } from "../../tasks/cron/db";
 import { CronTaskStatus } from "../../tasks/enum";
 import { resolveTestAdminUser } from "../../tooling/testing/testing-suite/resolve-test-user";
 import { CallbackMode } from "../constants";
+import { pendingCallResults } from "../db";
 import { PARKED_RESUME_TASK_PREFIX, TaskCompletion } from "./completion";
+import { pendingResultKey } from "./inbound-guards";
 import {
   connectionForCallId,
   ParkedRemoteCallReaper,
@@ -48,6 +50,7 @@ const calls = {
   offlineBacklog: callIdFor(offlinePeer, "backlog"),
   racedBacklog: callIdFor(offlinePeer, "raced-backlog"),
   liveExpired: callIdFor(livePeer, "expired"),
+  resultBeforeRevival: callIdFor(livePeer, "received"),
   liveFresh: callIdFor(livePeer, "fresh"),
   settledOld: callIdFor(livePeer, "settled"),
 };
@@ -117,6 +120,12 @@ describe("parked remote-call reaper", () => {
     await park(calls.offlineBacklog, 3 * 24 * 60);
     await park(calls.racedBacklog, 3 * 24 * 60);
     await park(calls.liveExpired, 18);
+    await park(calls.resultBeforeRevival, 18);
+    await db.insert(pendingCallResults).values({
+      callId: pendingResultKey(admin.id, calls.resultBeforeRevival),
+      status: "completed",
+      output: { result: { recovered: true } },
+    });
     await park(calls.liveFresh, 2);
     await park(calls.settledOld, 3 * 24 * 60);
     await db
@@ -134,6 +143,9 @@ describe("parked remote-call reaper", () => {
   });
 
   afterAll(async () => {
+    await db.delete(pendingCallResults).where(
+      eq(pendingCallResults.callId, pendingResultKey(admin.id, calls.resultBeforeRevival)),
+    );
     await db
       .delete(cronTasks)
       .where(like(cronTasks.id, `${PARKED_RESUME_TASK_PREFIX}%${tag}`));
@@ -228,6 +240,17 @@ describe("parked remote-call reaper", () => {
           toolName: "execute-tool",
         }),
       });
+      expect(settledCalls.get(calls.resultBeforeRevival)).toMatchObject({
+        status: "completed",
+        output: { result: { recovered: true } },
+        user: { id: admin.id },
+      });
+      expect(error.mock.calls).not.toContainEqual([
+        REMOTE_CALL_EXPIRED_MESSAGE,
+        expect.objectContaining({
+          refusalDetail: expect.objectContaining({ callId: calls.resultBeforeRevival }),
+        }),
+      ]);
       // Still legitimately pending: untouched.
       expect(settledCalls.has(calls.liveFresh)).toBe(false);
       // Backlog: settled failed without starting a turn.
