@@ -1295,6 +1295,25 @@ function reportApiFailure(
     isJsonObject(requestData)
       ? requestData["metric"]
       : undefined;
+  const retryEvidence = diag.retryOutcome
+    ? {
+        retryRequestId: diag.retryOutcome.requestId,
+        retryOutcome: diag.retryOutcome.outcome,
+        retryStatus: diag.retryOutcome.status,
+        retryEdgeTimingNode: readEdgeTimingHeader(
+          diag.retryOutcome.serverTiming,
+        ),
+        retryEdgeRequestId: readEdgeRequestTimingHeader(
+          diag.retryOutcome.serverTiming,
+        ),
+        ...(diag.retryOutcome.pendingProgress
+          ? { retryPendingProgress: diag.retryOutcome.pendingProgress }
+          : {}),
+        ...(diag.retryOutcome.failureProgress
+          ? { retryFailureProgress: diag.retryOutcome.failureProgress }
+          : {}),
+      }
+    : {};
   const context = {
     endpoint: `${endpointPath}/${endpoint.method}`,
     alias: endpoint.aliases?.[0] ?? null,
@@ -1374,25 +1393,7 @@ function reportApiFailure(
         }
       : {}),
     retryOfRequestId: diag.retryOf ?? null,
-    ...(diag.retryOutcome
-      ? {
-          retryRequestId: diag.retryOutcome.requestId,
-          retryOutcome: diag.retryOutcome.outcome,
-          retryStatus: diag.retryOutcome.status,
-          retryEdgeTimingNode: readEdgeTimingHeader(
-            diag.retryOutcome.serverTiming,
-          ),
-          retryEdgeRequestId: readEdgeRequestTimingHeader(
-            diag.retryOutcome.serverTiming,
-          ),
-          ...(diag.retryOutcome.pendingProgress
-            ? { retryPendingProgress: diag.retryOutcome.pendingProgress }
-            : {}),
-          ...(diag.retryOutcome.failureProgress
-            ? { retryFailureProgress: diag.retryOutcome.failureProgress }
-            : {}),
-        }
-      : {}),
+    ...retryEvidence,
     csrfHeaderSent: diag.csrfHeaderSent ?? null,
     ...(diag.csrfRejection
       ? {
@@ -1446,13 +1447,7 @@ function reportApiFailure(
   if (diag.deferredNonJsonDetails !== undefined) {
     logger.error("callApi: non-JSON response", {
       ...diag.deferredNonJsonDetails,
-      ...(diag.retryOutcome
-        ? {
-            retryOutcome: diag.retryOutcome.outcome,
-            retryRequestId: diag.retryOutcome.requestId,
-            retryStatus: diag.retryOutcome.status,
-          }
-        : {}),
+      ...retryEvidence,
     });
     onTransportFailureReported?.(diag.requestId);
     return;
@@ -2600,6 +2595,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       const hasVibeCors = h.has("access-control-allow-credentials");
       const responseRequestId = diag.responseRequestId ?? null;
       const nonJsonDetails = {
+        requestId: diag.requestId,
         ...requestProgress(diag),
         fetchTimingCandidate: {
           ...fetchResourceTiming(diag),

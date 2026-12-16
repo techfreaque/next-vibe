@@ -5497,7 +5497,7 @@ describe("request id propagation", () => {
     );
   });
 
-  it("defers callApi: non-JSON response on a retryable GET 504 so a recovered retry counts as HTTP_RETRY (prod nunLuzzjIudEUUL0)", async () => {
+  it.each([true, false])("preserves the GET 504 retry outcome (recovered: %s)", async (recovered) => {
     const documentDescriptor = Object.getOwnPropertyDescriptor(
       globalThis,
       "document",
@@ -5521,15 +5521,24 @@ describe("request id propagation", () => {
       );
       const rows: LogRow[] = [];
       const beforeCalls = sentHeaders.length;
+      const retryEdgeRequestId = "00000000-0000-4000-8000-000000000033";
       queuedResponses.push(
         new Response("<html><title>504 Gateway Timeout</title></html>", {
           status: 504,
           headers: { "content-type": "text/html" },
         }),
-        Response.json({
-          success: true,
-          data: creditsDefinition.GET.examples.responses?.default,
-        }),
+        recovered
+          ? Response.json({
+              success: true,
+              data: creditsDefinition.GET.examples.responses?.default,
+            })
+          : new Response("<html><title>504 Gateway Timeout</title></html>", {
+              status: 504,
+              headers: {
+                "content-type": "text/html",
+                "server-timing": `vibe-edge;desc="s2", vibe-edge-request;desc="${retryEdgeRequestId}"`,
+              },
+            }),
       );
 
       const result = await callApi<CreateApiEndpointAny>(
@@ -5544,17 +5553,54 @@ describe("request id propagation", () => {
         undefined,
         undefined,
       );
-      expect(result.success).toBe(true);
+      expect(result.success).toBe(recovered);
       expect(sentHeaders.length - beforeCalls).toBe(2);
-      expect(
-        rows.filter((row) => row.message === "callApi: non-JSON response"),
-      ).toHaveLength(0);
-      expect(rows).toContainEqual(
-        expect.objectContaining({
-          level: "info",
-          message: OperationalOutcome.HTTP_RETRY,
-        }),
+      const errors = rows.filter(
+        (row) => row.message === "callApi: non-JSON response",
       );
+      if (recovered) {
+        expect(errors).toHaveLength(0);
+        expect(rows).toContainEqual(
+          expect.objectContaining({
+            level: "info",
+            message: OperationalOutcome.HTTP_RETRY,
+          }),
+        );
+      } else {
+        const requestId = sentHeaders[beforeCalls]?.[REQUEST_ID_HEADER_NAME];
+        const retryRequestId = sentHeaders[beforeCalls + 1]?.[REQUEST_ID_HEADER_NAME];
+        expect(requestId).toBeString();
+        expect(retryRequestId).toBeString();
+        expect(retryRequestId).not.toBe(requestId);
+        expect(errors).toEqual([
+          expect.objectContaining({
+            level: "error",
+            metadata: expect.arrayContaining([
+              expect.objectContaining({
+                requestId,
+                retryRequestId,
+                retryStatus: 504,
+                retryOutcome: "failed",
+                retryEdgeTimingNode: "s2",
+                retryEdgeRequestId,
+                retryFailureProgress: expect.objectContaining({
+                  phase: "response-body",
+                }),
+              }),
+            ]),
+          }),
+          expect.objectContaining({
+            level: "error",
+            metadata: expect.arrayContaining([
+              expect.objectContaining({
+                requestId: retryRequestId,
+                retryOfRequestId: requestId,
+                edgeRequestId: retryEdgeRequestId,
+              }),
+            ]),
+          }),
+        ]);
+      }
     } finally {
       queuedResponses.length = 0;
       if (documentDescriptor) {
