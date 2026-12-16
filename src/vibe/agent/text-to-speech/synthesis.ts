@@ -1064,6 +1064,7 @@ export class TtsSynthesis {
           providerRequestId,
           providerEdgeRay,
           inputChars: text.length,
+          ...fetchResult.httpFailure,
         },
       });
       return formatTtsProviderFailure({

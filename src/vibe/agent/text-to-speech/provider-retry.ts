@@ -258,11 +258,25 @@ export async function formatTtsProviderFailure(params: {
   });
 }
 
+type TtsHttpRetryEnd =
+  | "caller-cancelled"
+  | "non-retryable"
+  | "attempt-limit"
+  | "time-budget"
+  | "provider-quota";
+
 export type TtsRetryFetchResult =
   | {
       ok: true;
       response: Response;
       attempts: number;
+      httpFailure?: {
+        requestStartedAt: string;
+        headersMs: number;
+        elapsedMs: number;
+        retryAfterMs: number | null;
+        retryEnd: TtsHttpRetryEnd;
+      };
     }
   | {
       ok: false;
@@ -340,6 +354,7 @@ export async function fetchTtsWithRetry(
     if (signal?.aborted) {
       return cancelled(attempt - 1);
     }
+    const attemptStartedAt = now();
     try {
       const response = await params.fetchImpl(params.url, params.init);
       if (response.ok) {
@@ -356,8 +371,32 @@ export async function fetchTtsWithRetry(
         attempt < maxAttempts &&
         elapsedMs + delayMs < maxRetryWindowMs;
 
+      const finishHttpFailure = (
+        retryEnd: TtsHttpRetryEnd,
+      ): TtsRetryFetchResult =>
+        finish({
+          ok: true,
+          response,
+          attempts: attempt,
+          httpFailure: {
+            requestStartedAt: new Date(attemptStartedAt).toISOString(),
+            headersMs: receivedAt - attemptStartedAt,
+            elapsedMs,
+            retryAfterMs,
+            retryEnd,
+          },
+        });
+
       if (!canRetry) {
-        return finish({ ok: true, response, attempts: attempt });
+        return finishHttpFailure(
+          signal?.aborted
+            ? "caller-cancelled"
+            : !isRetryableTtsStatus(response.status)
+              ? "non-retryable"
+              : attempt === maxAttempts
+                ? "attempt-limit"
+                : "time-budget",
+        );
       }
 
       const nanoQuotaCheck =
@@ -374,7 +413,7 @@ export async function fetchTtsWithRetry(
         rejection.providerErrorCode === "api_key_usd_limit"
       ) {
         // The caller needs the original reply to fail over immediately.
-        return finish({ ok: true, response, attempts: attempt });
+        return finishHttpFailure("provider-quota");
       }
       const upstream = summarizeUpstreamError(
         params.providerLabel,

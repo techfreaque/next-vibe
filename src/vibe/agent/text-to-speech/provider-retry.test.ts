@@ -297,6 +297,34 @@ describe("TTS provider transient retry", () => {
     expect(callCount).toBe(1);
   });
 
+  it("records final HTTP rejection timing and why it was not retried", async () => {
+    const startedAt = Date.parse("2026-01-01T00:00:00Z");
+    let time = startedAt;
+    const result = await fetchTtsWithRetry({
+      fetchImpl: async () => {
+        time += 230;
+        return new Response("Unsupported voice", { status: 400 });
+      },
+      url: "https://example.test/tts",
+      init: { method: "POST" },
+      logger: createSilentLogger(),
+      providerLabel: "NanoGPT",
+      now: () => time,
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      attempts: 1,
+      httpFailure: {
+        requestStartedAt: "2026-01-01T00:00:00.000Z",
+        headersMs: 230,
+        elapsedMs: 230,
+        retryAfterMs: null,
+        retryEnd: "non-retryable",
+      },
+    });
+  });
+
   it("retries transient connect timeout errors and recovers", async () => {
     let callCount = 0;
     const fetchImpl: TtsFetchImpl = async () => {
