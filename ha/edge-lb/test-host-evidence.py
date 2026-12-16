@@ -240,6 +240,95 @@ class Evidence(unittest.TestCase):
                     )
                 )
 
+    def test_archives_browser_transport_logs_with_exact_request_ids(self):
+        request_id = "9f6b5a32-3637-4d51-ba3f-2c63c2a9496b"
+        upload_id = "11111111-1111-4111-8111-111111111111"
+        timestamp = "2026-12-16T06:51:49Z"
+        private_fields = {
+            "request": {"uri": "/api/private-thread?token=sample"},
+            "resp_headers": {"Set-Cookie": ["private-cookie"]},
+            "api_path": "/api/private-thread",
+            "ws_transport_peer_port": "54321",
+        }
+        write = {
+            "logger": host.API_WRITE_LOGGER,
+            "msg": "handled request",
+            "api_request_id": upload_id,
+            "status": 200,
+            "bytes_read": 2506742,
+            "request_content_length": "2506742",
+            "duration": 44.241,
+            "api_http_protocol": "HTTP/2.0",
+            "edge_phase": "local-first-selection",
+        }
+        events = [
+            {"logger": host.WS_ACCESS_LOGGER, "ws_request_id": request_id, "status": 403},
+            {
+                "logger": host.WS_CLOSE_LOGGER,
+                "ws_request_id": request_id,
+                "hop": "peer-relay",
+                "side": "upstream",
+                "operation": "read",
+                "result": "reset",
+                "route_phase": "unexpected/private-label",
+            },
+            write,
+            {
+                **write,
+                "status": 503,
+                "bytes_read": 1600,
+                "request_content_length": "",
+                "upstream_error_class": "upstream-body-write",
+            },
+            {**write, "api_request_id": "unvalidated-id"},
+        ]
+        proc = MagicMock()
+        proc.stdout = io.StringIO(
+            "".join(
+                f"{timestamp} {json.dumps({**event, **private_fields, 'level': 'info'})}\n"
+                for event in events
+            )
+        )
+        proc.stderr = io.StringIO()
+        proc.wait.return_value = 0
+        with closing(sqlite3.connect(":memory:")) as db, patch.object(
+            host.subprocess, "Popen", return_value=proc
+        ):
+            edge.spool(db)
+            db.execute("CREATE TABLE lines(day,source,line)")
+            host.collect_logs(
+                db, "caddy", 1, 2, "caddy", {"node": "s2", "domain": "example.test"}
+            )
+            lines = db.execute(
+                "SELECT line FROM lines WHERE day=? AND source=? ORDER BY rowid",
+                ("2026-12-16", "caddy"),
+            ).fetchall()
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM reports").fetchone()[0], 0)
+        records = [json.loads(row[0]) for row in lines]
+        self.assertEqual(records, [
+            {
+                "logger": host.WS_ACCESS_LOGGER, "timestamp": timestamp,
+                "ws_request_id": request_id, "status": 403,
+            },
+            {
+                "logger": host.WS_CLOSE_LOGGER, "timestamp": timestamp,
+                "ws_request_id": request_id, "hop": "peer-relay",
+                "side": "upstream", "operation": "read", "result": "reset",
+            },
+            {
+                "logger": host.API_WRITE_LOGGER, "timestamp": timestamp,
+                "api_request_id": upload_id, "status": 200, "elapsed_ms": 44241,
+                "bytes_read": 2506742, "request_content_length": 2506742,
+                "api_http_protocol": "HTTP/2.0", "edge_phase": "local-first-selection",
+            },
+            {
+                "logger": host.API_WRITE_LOGGER, "timestamp": timestamp,
+                "api_request_id": upload_id, "status": 503, "elapsed_ms": 44241,
+                "bytes_read": 1600, "upstream_error_class": "upstream-body-write",
+                "api_http_protocol": "HTTP/2.0", "edge_phase": "local-first-selection",
+            },
+        ])
+
     def test_postgres_log_prefix_records_sqlstate_without_verbose_logging(self):
         examples = (
             ("42703", "column private_column does not exist", "undefined column"),

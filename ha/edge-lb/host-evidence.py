@@ -541,6 +541,89 @@ def incomplete_response_request_id(event):
 
 EDGE_UPLOAD_RECEIPT_MESSAGE = "Edge upload receipt"  # same string in request-receipts.ts
 API_WRITE_LOGGER = "http.log.access.unbottled_api_write"
+WS_ACCESS_LOGGER = "http.log.access.unbottled_websocket"
+WS_CLOSE_LOGGER = "http.handlers.reverse_proxy.ws_close"
+CLIENT_TRANSPORT_LOGGERS = (API_WRITE_LOGGER, WS_ACCESS_LOGGER, WS_CLOSE_LOGGER)
+HTTP_PROTOCOLS = ("HTTP/1.0", "HTTP/1.1", "HTTP/2.0", "HTTP/3.0")
+TRANSPORT_ROUTE_PHASES = (
+    "ingress", "drained-peer-admission", "peer-relay", "readiness",
+    "handoff-local", "handoff-peer", "drain-peer", "peer-first-selection",
+    "local-first-selection",
+)
+PROXY_ERROR_CLASSES = (
+    "client-body-aborted", "client-body-read", "upstream-body-write",
+    "upstream-connection-break", "upstream-dial", "upstream-timeout",
+    "relay-tls", "body-copy-other", "upstream-other",
+)
+
+
+def client_transport_archive(line, timestamp):
+    """Keep exact request IDs and transport outcomes in the private archive."""
+    try:
+        event = json.loads(line)
+    except ValueError:
+        return None
+    if not isinstance(event, dict):
+        return None
+    logger = event.get("logger")
+    if logger not in CLIENT_TRANSPORT_LOGGERS:
+        return None
+    id_key = "api_request_id" if logger == API_WRITE_LOGGER else "ws_request_id"
+    request_id = request_uuid(event.get(id_key))
+    if not request_id:
+        return None
+    receipt = {"logger": logger, "timestamp": timestamp, id_key: request_id}
+    if logger == WS_CLOSE_LOGGER:
+        labels = {
+            "hop": ("public-edge", "relayed-edge", "peer-relay", "origin"),
+            "route_phase": TRANSPORT_ROUTE_PHASES,
+            "http_protocol": HTTP_PROTOCOLS,
+            "side": ("downstream", "upstream", "proxy"),
+            "operation": (
+                "read", "write", "upgrade-flush", "upgrade-hijack",
+                "request-context", "graceful-close", "stream-timeout",
+            ),
+            "result": (
+                "eof", "reset", "broken-pipe", "cancelled", "connection-closed",
+                "timeout", "io-error", "shutdown-or-reload",
+            ),
+        }
+    else:
+        status = event.get("status")
+        if type(status) is not int or (status != 0 and not 100 <= status <= 599):
+            return None
+        receipt["status"] = status
+        duration = event.get("duration")
+        if type(duration) in (int, float) and 0 <= duration <= 2**43:
+            receipt["elapsed_ms"] = int(duration * 1000)
+        for key in ("edge_ingress_request_id", "edge_request_id"):
+            edge_id = request_uuid(event.get(key))
+            if edge_id:
+                receipt[key] = edge_id
+        labels = {
+            "edge_phase": TRANSPORT_ROUTE_PHASES,
+            "edge_error_class": PROXY_ERROR_CLASSES,
+            "upstream_error_class": PROXY_ERROR_CLASSES,
+            "api_http_protocol": HTTP_PROTOCOLS,
+            "ws_http_protocol": HTTP_PROTOCOLS,
+        }
+        if logger == API_WRITE_LOGGER:
+            length = event.get("request_content_length")
+            if isinstance(length, str) and re.fullmatch(r"[0-9]{1,16}", length):
+                length = int(length)
+            for key, value in (
+                ("bytes_read", event.get("bytes_read")),
+                ("request_content_length", length),
+            ):
+                if type(value) is int and 0 <= value <= 2**53 - 1:
+                    receipt[key] = value
+        elif event.get("ws_connect") is True or event.get("ws_connect") == "true":
+            receipt["ws_connect"] = True
+    for key, values in labels.items():
+        value = event.get(key)
+        if value in values:
+            receipt[key] = value
+    return receipt
 
 
 def edge_upload_receipt(event):
@@ -1074,8 +1157,7 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
                     or role in STDOUT_DIAGNOSTIC_ROLES
                     or (
                         role == "caddy"
-                        and API_WRITE_LOGGER in line
-                        and ('"status":0,' in line or '"status":499,' in line)
+                        and any(logger in line for logger in CLIENT_TRANSPORT_LOGGERS)
                     )
                     or "⚠" in line
                     or LEVEL.search(ANSI.sub("", line))
@@ -1103,6 +1185,15 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
         if LOG_TIMESTAMP.match(line):
             timestamp, _, content = line.rstrip().partition(" ")
             clean_content = ANSI.sub("", content)
+            if role == "caddy" and cfg and not archive_only and any(
+                logger in clean_content for logger in CLIENT_TRANSPORT_LOGGERS
+            ):
+                transport = client_transport_archive(clean_content, timestamp)
+                if transport:
+                    db.execute(
+                        "INSERT INTO lines(day,source,line) VALUES (?,?,?)",
+                        (timestamp[:10], name, json.dumps(transport)),
+                    )
             receipt = (
                 runtime_diagnostic_receipt(role, clean_content, cfg["domain"])
                 if cfg and not archive_only
