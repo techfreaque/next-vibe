@@ -42,7 +42,10 @@ const forwardedCalls = new WeakMap<BrowserContext, Set<Promise<void>>>();
 export async function drainForwardedEndpointCalls(
   context: BrowserContext,
 ): Promise<void> {
-  await Promise.allSettled(forwardedCalls.get(context) ?? []);
+  const pending = forwardedCalls.get(context);
+  if (pending?.size) {
+    await Promise.allSettled(pending);
+  }
 }
 
 export type E2EFormData<TEndpoint extends CreateApiEndpointAny> = Partial<
@@ -239,12 +242,13 @@ class CallRecorder<TEndpoint extends CreateApiEndpointAny> {
   async attach(page: Page): Promise<void> {
     const context = page.context();
     const pending = forwardedCalls.get(context) ?? new Set<Promise<void>>();
+    const expectedMethod: string = this.endpoint.method;
     forwardedCalls.set(context, pending);
     await page.route(
       (url) => this.pattern.test(url.pathname),
       async (route) => {
         const request = route.request();
-        if (request.method() !== this.endpoint.method) {
+        if (request.method() !== expectedMethod) {
           await route.fallback();
           return;
         }

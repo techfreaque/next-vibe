@@ -20,7 +20,6 @@ import { useCallback, useContext, useMemo, useRef, useState } from "react";
 import type {
   DefaultValues,
   FieldError,
-  FieldValues,
   UseFormProps,
   UseFormReturn,
 } from "react-hook-form";
