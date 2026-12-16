@@ -34,20 +34,38 @@ const BLOCKING_OUTCOMES: ReadonlySet<DirectLaneOutcome> = new Set([
   "robots-disallowed",
 ]);
 
-const CHALLENGE_MARKERS =
-  /just a moment|cf-chl|cf_chl|attention required|captcha|access denied|enable javascript and cookies|verify you are (?:a )?human/i;
+export type BotChallengeMarker =
+  | "cloudflare-challenge"
+  | "human-verification"
+  | "javascript-and-cookies"
+  | "interstitial-title"
+  | "access-denied";
 
 /**
  * A challenge interstitial is a small HTML page. Larger pages and non-HTML
  * bodies (a README that mentions captchas) are content.
  */
-export function looksLikeBotChallenge(body: string): boolean {
-  if (body.length > 60_000) {
-    return false;
+export function botChallengeMarker(body: string): BotChallengeMarker | null {
+  if (body.length > 60_000 || !/<html[\s>]/i.test(body.slice(0, 1024))) {
+    return null;
   }
-  return (
-    /<html[\s>]/i.test(body.slice(0, 1024)) && CHALLENGE_MARKERS.test(body)
-  );
+  if (/cf[-_]chl/i.test(body)) {
+    return "cloudflare-challenge";
+  }
+  if (/captcha|verify you are (?:a )?human/i.test(body)) {
+    return "human-verification";
+  }
+  if (/enable javascript and cookies/i.test(body)) {
+    return "javascript-and-cookies";
+  }
+  if (/just a moment|attention required/i.test(body)) {
+    return "interstitial-title";
+  }
+  return /access denied/i.test(body) ? "access-denied" : null;
+}
+
+export function looksLikeBotChallenge(body: string): boolean {
+  return botChallengeMarker(body) !== null;
 }
 
 /** The host answered with a block, so it must not stay direct-first. */

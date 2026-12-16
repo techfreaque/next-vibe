@@ -19,7 +19,7 @@ import { isIP } from "node:net";
 
 import { fetchPublicUrl } from "next-vibe/core/utils/ssrf-guard";
 
-import { looksLikeBotChallenge } from "./direct-first";
+import { type BotChallengeMarker, botChallengeMarker } from "./direct-first";
 import { hostedFetchBlock } from "./hosted-policy";
 
 /** Product token sites can address in robots.txt. */
@@ -73,6 +73,7 @@ const ROBOTS_MAX_BYTES = 500 * 1024;
 const READABLE_CONTENT_TYPES = new Set([
   "text/html",
   "application/xhtml+xml",
+  "application/json",
   "text/plain",
   "text/markdown",
   "text/xml",
@@ -130,11 +131,15 @@ export interface DirectLaneEvidence {
   /** Phase reached before the request finished or failed. */
   phase?: "robots-request" | "robots-body" | "target-request" | "target-body";
   robotsStatus?: number | null;
+  robotsRequestsStarted?: number;
+  robotsHeadersReceived?: number;
+  robotsLastRequestMs?: number;
   status?: number;
   redirectHops?: number;
   bodyBytes?: number;
   bodyDeclaredBytes?: number;
   contentType?: string;
+  challengeMarker?: BotChallengeMarker;
   refusal?: string;
   /**
    * Why our own fetch threw: error name and system code only (prod
@@ -324,7 +329,7 @@ export async function fetchDirect(
     headers: {
       "User-Agent": DIRECT_FETCH_USER_AGENT,
       Accept:
-        "text/html,application/xhtml+xml,text/plain;q=0.9,application/xml;q=0.8",
+        "text/html,application/xhtml+xml,text/plain;q=0.9,application/json;q=0.9,application/xml;q=0.8",
     },
   };
   const recordRefusal = ({ refusal }: { refusal: string | null }): void => {
@@ -386,7 +391,12 @@ export async function fetchDirect(
     if (html.trim() === "") {
       return finish("empty");
     }
-    if (looksLikeBotChallenge(html)) {
+    const challengeMarker =
+      mime === "application/json" && !html.trimStart().startsWith("<")
+        ? null
+        : botChallengeMarker(html);
+    if (challengeMarker) {
+      evidence.challengeMarker = challengeMarker;
       return finish("bot-challenge");
     }
     evidence.outcome = "recovered";
@@ -430,10 +440,33 @@ async function checkRobots(
   evidence: DirectLaneEvidence,
 ): Promise<"ssrf-refused" | "robots-unavailable" | "robots-disallowed" | null> {
   evidence.phase = "robots-request";
+  evidence.robotsRequestsStarted = 0;
+  evidence.robotsHeadersReceived = 0;
+  const fetchWithTiming = Object.assign(
+    async (
+      input: string | URL | Request,
+      requestInit?: RequestInit,
+    ): Promise<Response> => {
+      const requestStartedAt = performance.now();
+      evidence.robotsRequestsStarted =
+        (evidence.robotsRequestsStarted ?? 0) + 1;
+      try {
+        const response = await fetchImpl(input, requestInit);
+        evidence.robotsHeadersReceived =
+          (evidence.robotsHeadersReceived ?? 0) + 1;
+        return response;
+      } finally {
+        evidence.robotsLastRequestMs = Math.round(
+          performance.now() - requestStartedAt,
+        );
+      }
+    },
+    { preconnect: fetchImpl.preconnect },
+  );
   // oxlint-disable-next-line restricted/no-raw-fetch -- external API: the target site's robots.txt (SSRF-guarded)
   const robots = await fetchPublicUrl(
     new URL("/robots.txt", target.origin).toString(),
-    fetchImpl,
+    fetchWithTiming,
     init,
     ({ refusal }) => {
       evidence.refusal = refusal ?? undefined;

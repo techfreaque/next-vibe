@@ -89,7 +89,11 @@ describe("fetchDirect SSRF guard", () => {
     );
     expect(result).toMatchObject({
       ok: false,
-      evidence: { outcome: "ssrf-refused" },
+      evidence: {
+        outcome: "ssrf-refused",
+        robotsRequestsStarted: 0,
+        robotsHeadersReceived: 0,
+      },
     });
     expect(calls).toEqual([]);
   });
@@ -156,6 +160,21 @@ describe("direct fetch deadline evidence", () => {
     const timeout = new DOMException("request timed out", "TimeoutError");
 
     for (const fetchDirectResource of [fetchDirect, fetchDirectFile]) {
+      const robotsRequestTimeout = Object.assign(
+        (): Promise<Response> => Promise.reject(timeout),
+        { preconnect: globalThis.fetch.preconnect },
+      );
+      expect(await fetchDirectResource(url, robotsRequestTimeout, 5_000)).toMatchObject({
+        ok: false,
+        evidence: {
+          outcome: "deadline",
+          phase: "robots-request",
+          robotsRequestsStarted: 1,
+          robotsHeadersReceived: 0,
+          robotsLastRequestMs: expect.any(Number),
+        },
+      });
+
       const robotsBodyTimeout = recordingFetch([], () =>
         new Response(
           new ReadableStream({
@@ -183,6 +202,27 @@ describe("direct fetch deadline evidence", () => {
       });
     }
   });
+});
+
+it("reports the matched challenge marker without retaining the page", async () => {
+  const { fetchDirect } = await loadDirect();
+  answers = { "public.example.com": ["93.184.215.14"] };
+  const result = await fetchDirect(
+    "https://public.example.com/page",
+    recordingFetch([], (url) =>
+      url.endsWith("/robots.txt")
+        ? new Response(null, { status: 404 })
+        : new Response("<html>cf-chl fixture-only body</html>", {
+            headers: { "content-type": "text/html" },
+          }),
+    ),
+    5_000,
+  );
+  expect(result).toMatchObject({
+    ok: false,
+    evidence: { outcome: "bot-challenge", challengeMarker: "cloudflare-challenge" },
+  });
+  expect(JSON.stringify(result)).not.toContain("fixture-only body");
 });
 
 it("names a thrown transport error by name and system code only", async () => {
