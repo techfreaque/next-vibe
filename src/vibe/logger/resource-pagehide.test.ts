@@ -20,6 +20,7 @@ import {
   braveWalletInjectionMismatches,
   isBraveWalletInjectionException,
   isInjectedSnippetHelperException,
+  isCrossRealmMaskedExtensionRejection,
   isMaskedExtensionApiRejection,
   recordChromeIosTranslatorFailure,
   isCrawlerSkippedImageResource,
@@ -28,6 +29,7 @@ import {
   isGatewayOutsideOurEdges,
   isForeignProxyRateLimitedResource,
   isForeignSourcelessImage,
+  isForeignSourcelessMedia,
   isGoogleTranslateOpaqueScriptError,
   isHandledLocalMediaFormatFailure,
   isHandledExternalImagePreviewFallback,
@@ -1255,6 +1257,65 @@ describe("isForeignSourcelessImage", () => {
   });
 });
 
+describe("isForeignSourcelessMedia", () => {
+  // Prod Fa0WS7-2tahAki-N (2026-12-15): an extension's body > audio.audio-for-speech
+  // with empty src, no selected source, NETWORK_NO_SOURCE, MEDIA_ERR_SRC_NOT_SUPPORTED.
+  const injectedAudio = {
+    tag: "audio",
+    applicationBundle: false,
+    foreignElement: true,
+    resourceSourceKind: "empty",
+    mediaSelectedSource: false,
+    mediaNetworkState: 3,
+    mediaErrorCode: 4,
+    resourceTimingCandidateCount: 0,
+  };
+
+  it("counts an injected sourceless audio or video element with no network attempt", () => {
+    expect(isForeignSourcelessMedia(injectedAudio)).toBe(true);
+    expect(
+      isForeignSourcelessMedia({
+        ...injectedAudio,
+        tag: "video",
+        resourceSourceKind: "missing",
+      }),
+    ).toBe(true);
+    expect(
+      isClientOperationalOutcome(OperationalOutcome.FOREIGN_SOURCELESS_MEDIA),
+    ).toBe(true);
+  });
+
+  it("keeps React-rendered media, sourced media, and network failures at warning", () => {
+    expect(
+      isForeignSourcelessMedia({ ...injectedAudio, foreignElement: false }),
+    ).toBe(false);
+    expect(
+      isForeignSourcelessMedia({
+        ...injectedAudio,
+        resourceSourceKind: "root-relative",
+      }),
+    ).toBe(false);
+    expect(
+      isForeignSourcelessMedia({ ...injectedAudio, mediaSelectedSource: true }),
+    ).toBe(false);
+    expect(
+      isForeignSourcelessMedia({ ...injectedAudio, mediaNetworkState: 2 }),
+    ).toBe(false);
+    expect(
+      isForeignSourcelessMedia({ ...injectedAudio, mediaErrorCode: 2 }),
+    ).toBe(false);
+    expect(
+      isForeignSourcelessMedia({
+        ...injectedAudio,
+        resourceTimingCandidateCount: 1,
+      }),
+    ).toBe(false);
+    expect(isForeignSourcelessMedia({ ...injectedAudio, tag: "img" })).toBe(
+      false,
+    );
+  });
+});
+
 describe("429 from a proxy outside our edge", () => {
   it("counts a same-origin asset 429 without our edge Server-Timing", () => {
     const envoyBadge: Parameters<typeof isForeignProxyRateLimitedResource>[0] =
@@ -1794,6 +1855,55 @@ describe("isMaskedExtensionApiRejection", () => {
     expect(isMaskedExtensionApiRejection("Failed to fetch", stack)).toBe(false);
     expect(
       isMaskedExtensionApiRejection("Invalid call to menus.update().", null),
+    ).toBe(false);
+  });
+});
+
+describe("isCrossRealmMaskedExtensionRejection", () => {
+  // Prod ByZpizHdwZ6qLt8n (2026-12-16): iOS Safari isolated-world extension
+  // TypeError (not instanceof page Error, reasonClass === "Error") with every
+  // frame masked as webkit-masked-url://hidden/.
+  const maskedStack = [
+    "rJXHz@webkit-masked-url://hidden/:21577:37",
+    "OqXog@webkit-masked-url://hidden/:21769:56",
+    "@webkit-masked-url://hidden/:21936:57",
+    "hJYpd@webkit-masked-url://hidden/:21499:33",
+    "@webkit-masked-url://hidden/:21532:40",
+  ].join("\n");
+
+  it("matches a cross-realm Error whose every frame is webkit-masked-url://hidden/", () => {
+    expect(
+      isCrossRealmMaskedExtensionRejection({
+        reasonClass: "Error",
+        reasonStack: maskedStack,
+      }),
+    ).toBe(true);
+  });
+
+  it("rejects non-Error objects, missing stacks, and any non-masked frame", () => {
+    expect(
+      isCrossRealmMaskedExtensionRejection({
+        reasonClass: "Object",
+        reasonStack: maskedStack,
+      }),
+    ).toBe(false);
+    expect(
+      isCrossRealmMaskedExtensionRejection({
+        reasonClass: "Error",
+        reasonStack: null,
+      }),
+    ).toBe(false);
+    expect(
+      isCrossRealmMaskedExtensionRejection({
+        reasonClass: "Error",
+        reasonStack: `${maskedStack}\nfn@https://unbottled.ai/_next/static/chunks/app.js:1:2`,
+      }),
+    ).toBe(false);
+    expect(
+      isCrossRealmMaskedExtensionRejection({
+        reasonClass: "Error",
+        reasonStack: "rJXHz@webkit-masked-url://other/:1:2",
+      }),
     ).toBe(false);
   });
 });

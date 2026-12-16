@@ -40,6 +40,7 @@ import {
 } from "./browser-exception-stack";
 import {
   isResizeObserverLoopMessage,
+  isResizingResizeObserverRepeat,
   isSettledResizeObserverDelivery,
   isStableResizeObserverRepeat,
   observeResizeObserverDelivery,
@@ -1624,6 +1625,8 @@ export function isGatewayOutsideOurEdges(details: {
 
 /** HTMLMediaElement MEDIA_ERR_SRC_NOT_SUPPORTED. */
 const MEDIA_SRC_NOT_SUPPORTED = 4;
+/** HTMLMediaElement NETWORK_NO_SOURCE. */
+const MEDIA_NETWORK_NO_SOURCE = 3;
 
 /**
  * A local file the user picked (blob:) that this browser cannot decode
@@ -1665,6 +1668,38 @@ export function isForeignSourcelessImage(details: {
     details.foreignElement &&
     (details.resourceSourceKind === "empty" ||
       details.resourceSourceKind === "missing")
+  );
+}
+
+/**
+ * An `<audio>` or `<video>` our app never rendered (not React-created, not a
+ * bundle asset) with an empty or missing src, no selected `<source>` child,
+ * NETWORK_NO_SOURCE (3), MEDIA_ERR_SRC_NOT_SUPPORTED (4), and zero network
+ * requests (prod Fa0WS7-2tahAki-N 2026-12-15: an extension's
+ * `body > audio.audio-for-speech` with `src=""`). Any React-rendered media
+ * element or any media element with a real source or network transfer keeps
+ * the warning.
+ */
+export function isForeignSourcelessMedia(details: {
+  tag: string;
+  applicationBundle: boolean;
+  foreignElement: boolean;
+  resourceSourceKind: string;
+  mediaSelectedSource: boolean | null;
+  mediaNetworkState: number | null;
+  mediaErrorCode: number | null;
+  resourceTimingCandidateCount: number | null;
+}): boolean {
+  return (
+    (details.tag === "audio" || details.tag === "video") &&
+    !details.applicationBundle &&
+    details.foreignElement &&
+    (details.resourceSourceKind === "empty" ||
+      details.resourceSourceKind === "missing") &&
+    details.mediaSelectedSource === false &&
+    details.mediaNetworkState === MEDIA_NETWORK_NO_SOURCE &&
+    details.mediaErrorCode === MEDIA_SRC_NOT_SUPPORTED &&
+    details.resourceTimingCandidateCount === 0
   );
 }
 
@@ -2225,6 +2260,27 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         })
       ) {
         logger.info(OperationalOutcome.FOREIGN_SOURCELESS_IMAGE, {
+          element: details.element,
+          ancestors: details.ancestors,
+        });
+        return;
+      }
+      if (
+        event.isTrusted &&
+        mediaDiagnostics &&
+        isForeignSourcelessMedia({
+          tag,
+          applicationBundle,
+          foreignElement: details.foreignElement,
+          resourceSourceKind: details.resourceSourceKind,
+          mediaSelectedSource: mediaDiagnostics.mediaSelectedSource,
+          mediaNetworkState: mediaDiagnostics.mediaNetworkState,
+          mediaErrorCode: mediaDiagnostics.mediaErrorCode,
+          resourceTimingCandidateCount: details.resourceTimingCandidateCount,
+        })
+      ) {
+        logger.info(OperationalOutcome.FOREIGN_SOURCELESS_MEDIA, {
+          tag,
           element: details.element,
           ancestors: details.ancestors,
         });
@@ -3221,13 +3277,15 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         });
         return;
       }
-      // A second notice arrived before two frames with every surface stable
-      // (prod f6a23b43): that notice is sampled next and its own sample
-      // decides. A loop that never settles still ends in a pagehide or
-      // deadline sample and is reported.
+      // A second notice arrived before two frames while every surface was
+      // stable or still resizing inside the shared 250 ms episode window
+      // (prod f6a23b43, glK5KrM7A7NGZsFT): the next notice continues the same
+      // deadline and decides. A loop that never settles still hits pagehide
+      // or the shared 250 ms deadline and is reported.
       if (
         event.isTrusted &&
-        isStableResizeObserverRepeat(resizeObserverDelivery)
+        (isStableResizeObserverRepeat(resizeObserverDelivery) ||
+          isResizingResizeObserverRepeat(resizeObserverDelivery))
       ) {
         return;
       }
@@ -3796,6 +3854,37 @@ export function isMaskedExtensionApiRejection(
   );
 }
 
+/**
+ * A rejection that is NOT an `instanceof window.Error` in the page realm, yet
+ * has `reasonClass === "Error"` (a genuine Error constructed in a foreign JS
+ * realm, such as a Safari Web Extension's isolated content-script world) and
+ * whose every stack frame is WebKit's `webkit-masked-url://hidden/` (zero app,
+ * document, or same-origin frames; prod ByZpizHdwZ6qLt8n: iOS Safari
+ * obfuscated extension TypeError).
+ */
+export function isCrossRealmMaskedExtensionRejection(details: {
+  reasonClass: string | null;
+  reasonStack: string | null | undefined;
+}): boolean {
+  if (details.reasonClass !== "Error" || !details.reasonStack) {
+    return false;
+  }
+  const lines = details.reasonStack
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+  if (lines.length === 0) {
+    return false;
+  }
+  const shape = exceptionStackShape(details.reasonStack, "");
+  return (
+    !shape.sampleCapped &&
+    shape.frameCount > 0 &&
+    shape.frameCount === shape.frameKinds["browser-masked"] &&
+    lines.every((line) => line.includes("webkit-masked-url://hidden/"))
+  );
+}
+
 const NETWORK_FETCH_FAILURE =
   /^(?:TypeError: )?(?:Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.?)$/;
 const EXTENSION_FRAME =
@@ -3861,6 +3950,23 @@ function recordMaskedExtensionApiRejection(
     extensionName: null,
     extensionScheme: null,
     extensionFailureKind: "extension-api-invalid-call",
+  });
+  return true;
+}
+
+function recordCrossRealmMaskedExtensionRejection(
+  logger: EndpointLogger,
+  details: NonErrorRejectionDetails,
+): boolean {
+  if (!isCrossRealmMaskedExtensionRejection(details)) {
+    return false;
+  }
+  logger.info(OperationalOutcome.EXTENSION_EXCEPTION, {
+    source: "unhandledrejection",
+    extensionName: null,
+    extensionScheme: null,
+    extensionFailureKind: "cross-realm-masked-error",
+    errorName: details.reasonName ?? details.reasonClass,
   });
   return true;
 }
@@ -3983,7 +4089,8 @@ function handleUnhandledRejection(
         logger,
         details.summary,
         details.reasonStack,
-      )
+      ) ||
+      recordCrossRealmMaskedExtensionRejection(logger, details)
     ) {
       return;
     }

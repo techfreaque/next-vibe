@@ -23,18 +23,34 @@ type ObservationEnd =
   | "deadline"
   | "pagehide";
 type ModelPickerSize = { width: number; height: number; scrollHeight: number };
+type DialogPopperLayout = {
+  width: number;
+  height: number;
+  scrollHeight: number;
+  side: string | null;
+};
 type TooltipLayout = { width: number; height: number; side: string | null };
 const CHAT_TOOLTIP_CONTROLS = [
   "call-mode-button",
   "speech-input",
   "sidebar-toggle",
 ];
+/** Static lowercase kebab-case test/tour slug only; excludes UUIDs and text. */
+const STATIC_SLUG_PATTERN = /^[a-z][a-z0-9-]{1,48}$/;
+const UUID_FRAGMENT_PATTERN = /[0-9a-f]{8}-[0-9a-f]{4}/i;
 export type ResizeObserverDeliveryEvidence = {
   observation: ObservationEnd | "hidden" | "untrusted";
   elapsedMs?: number;
+  episodeElapsedMs?: number;
+  repeatCount?: number;
   animationFrames?: number;
   surfaceChanges?: Partial<Record<Surface, SurfaceChange>>;
   modelPicker?: { before: ModelPickerSize; after: ModelPickerSize | null };
+  dialogPopper?: {
+    before: DialogPopperLayout;
+    after: DialogPopperLayout | null;
+    owner: string | null;
+  };
   tooltip?: {
     before: TooltipLayout;
     after: TooltipLayout | null;
@@ -43,6 +59,8 @@ export type ResizeObserverDeliveryEvidence = {
 };
 
 let finishPending: ((end: ObservationEnd) => void) | null = null;
+let episodeStartMs: number | null = null;
+let episodeRepeatCount = 0;
 
 export function isResizeObserverLoopMessage(message: string): boolean {
   return /^ResizeObserver loop (?:limit exceeded|completed with undelivered notifications)\.?$/.test(
@@ -94,6 +112,76 @@ export function isStableResizeObserverRepeat(
   }
   const changes = Object.values(evidence.surfaceChanges);
   return changes.length > 0 && changes.every((change) => change === "stable");
+}
+
+/**
+ * The sample ended because the next loop notice arrived while a surface was
+ * still resizing (prod glK5KrM7A7NGZsFT: Radix dialog popper resizing across
+ * frames). The next notice continues the same episode under the original
+ * 250 ms deadline and decides whether the resize settled or hit the deadline.
+ */
+export function isResizingResizeObserverRepeat(
+  evidence: ResizeObserverDeliveryEvidence,
+): boolean {
+  if (evidence.observation !== "repeat" || !evidence.surfaceChanges) {
+    return false;
+  }
+  const episodeMs = evidence.episodeElapsedMs ?? evidence.elapsedMs ?? 0;
+  if (episodeMs >= DELIVERY_WINDOW_MS) {
+    return false;
+  }
+  const changes = Object.values(evidence.surfaceChanges);
+  return (
+    changes.length > 0 &&
+    changes.includes("resized") &&
+    changes.every((change) => change === "stable" || change === "resized")
+  );
+}
+
+function safeStaticSlug(value: string | null | undefined): string | null {
+  if (
+    !value ||
+    !STATIC_SLUG_PATTERN.test(value) ||
+    UUID_FRAGMENT_PATTERN.test(value)
+  ) {
+    return null;
+  }
+  return value;
+}
+
+function dialogPopperLayout(): {
+  element: HTMLElement;
+  layout: DialogPopperLayout;
+  owner: string | null;
+} | null {
+  const dialog = querySelector(
+    '[data-radix-popper-content-wrapper] [role="dialog"]',
+  );
+  if (!(dialog instanceof HTMLElement)) {
+    return null;
+  }
+  const sideHolder = dialog.closest("[data-side]");
+  const side = sideHolder?.getAttribute("data-side") ?? null;
+  const { width, height } = dialog.getBoundingClientRect();
+  let owner = safeStaticSlug(dialog.getAttribute("data-testid"));
+  if (!owner && dialog.id) {
+    const trigger = querySelector('[aria-expanded="true"][aria-controls]');
+    if (trigger?.getAttribute("aria-controls") === dialog.id) {
+      owner =
+        safeStaticSlug(trigger.getAttribute("data-testid")) ??
+        safeStaticSlug(trigger.getAttribute("data-tour"));
+    }
+  }
+  return {
+    element: dialog,
+    layout: {
+      width: Math.round(width),
+      height: Math.round(height),
+      scrollHeight: dialog.scrollHeight,
+      side: side && /^(?:top|right|bottom|left)$/.test(side) ? side : null,
+    },
+    owner,
+  };
 }
 
 function surfaceBox(selector: string): SurfaceBox | null {
@@ -184,18 +272,33 @@ export function observeResizeObserverDelivery(
     report({ observation: "untrusted" });
     return;
   }
+  const continuingEpisode = finishPending !== null;
   finishPending?.("repeat");
   if (getVisibilityState() !== "visible") {
+    episodeStartMs = null;
+    episodeRepeatCount = 0;
     report({ observation: "hidden" });
     return;
   }
   const start = performance.now();
+  if (continuingEpisode && episodeStartMs !== null) {
+    episodeRepeatCount++;
+  } else {
+    episodeStartMs = start;
+    episodeRepeatCount = 0;
+  }
+  const currentEpisodeStart = episodeStartMs;
+  const remainingWindowMs = Math.max(
+    0,
+    DELIVERY_WINDOW_MS - (start - currentEpisodeStart),
+  );
   const before = SAMPLED_SURFACES.map(([key, selector]) => ({
     key,
     selector,
     box: surfaceBox(selector),
   }));
   const modelPickerBefore = modelPickerSize();
+  const dialogPopperBefore = dialogPopperLayout();
   const tooltipBefore = tooltipLayout();
   let animationFrames = 0;
   let animation: number;
@@ -207,6 +310,13 @@ export function observeResizeObserverDelivery(
     clearTimeout(deadline);
     cancelAnimationFrame(animation);
     removePagehide();
+    const now = performance.now();
+    const episodeElapsedMs = Math.round(now - currentEpisodeStart);
+    const repeatCount = episodeRepeatCount;
+    if (observation !== "repeat") {
+      episodeStartMs = null;
+      episodeRepeatCount = 0;
+    }
     const surfaceChanges: Partial<Record<Surface, SurfaceChange>> = {};
     for (const { key, selector, box } of before) {
       const change = surfaceChange(box, surfaceBox(selector));
@@ -214,10 +324,12 @@ export function observeResizeObserverDelivery(
         surfaceChanges[key] = change;
       }
     }
+    const dialogPopperAfter = dialogPopperBefore ? dialogPopperLayout() : null;
     const tooltipAfter = tooltipBefore ? tooltipLayout() : null;
     report({
       observation,
-      elapsedMs: Math.round(performance.now() - start),
+      elapsedMs: Math.round(now - start),
+      ...(repeatCount > 0 ? { episodeElapsedMs, repeatCount } : {}),
       animationFrames,
       surfaceChanges,
       ...(modelPickerBefore
@@ -225,6 +337,18 @@ export function observeResizeObserverDelivery(
             modelPicker: {
               before: modelPickerBefore,
               after: modelPickerSize(),
+            },
+          }
+        : {}),
+      ...(dialogPopperBefore
+        ? {
+            dialogPopper: {
+              before: dialogPopperBefore.layout,
+              after:
+                dialogPopperAfter?.element === dialogPopperBefore.element
+                  ? dialogPopperAfter.layout
+                  : null,
+              owner: dialogPopperBefore.owner,
             },
           }
         : {}),
@@ -281,7 +405,7 @@ export function observeResizeObserverDelivery(
     }
     animation = requestAnimationFrame(sampleFrame);
   };
-  const deadline = setTimeout(() => finish("deadline"), DELIVERY_WINDOW_MS);
+  const deadline = setTimeout(() => finish("deadline"), remainingWindowMs);
   const removePagehide = addWindowListener("pagehide", () =>
     finish("pagehide"),
   );

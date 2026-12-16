@@ -5,6 +5,7 @@ import { JSDOM } from "jsdom";
 
 import {
   isResizeObserverLoopMessage,
+  isResizingResizeObserverRepeat,
   isSettledResizeObserverDelivery,
   isStableResizeObserverRepeat,
   observeResizeObserverDelivery,
@@ -148,8 +149,17 @@ describe("ResizeObserver delivery diagnostics", () => {
     popper.setAttribute("data-radix-popper-content-wrapper", "");
     dom.window.document.body.append(popper);
     let height = 100;
-    popper.getBoundingClientRect = (): DOMRect =>
-      ({ width: 200, height }) as DOMRect;
+    popper.getBoundingClientRect = (): DOMRect => ({
+      width: 200,
+      height,
+      top: 0,
+      left: 0,
+      right: 200,
+      bottom: height,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
     const reports: Delivery[] = [];
     observeResizeObserverDelivery(true, (sample) => {
       reports.push(sample);
@@ -315,6 +325,100 @@ describe("ResizeObserver delivery diagnostics", () => {
     ).toBe(false);
     expect(
       isStableResizeObserverRepeat({ observation: "repeat", surfaceChanges: {} }),
+    ).toBe(false);
+  });
+
+  it("records allowlisted dialog popper owner and layout without logging private ids", () => {
+    const { document } = dom.window;
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<button data-testid="skill-selector-trigger" aria-expanded="true" aria-controls="radix-private-123"></button><div data-radix-popper-content-wrapper><div data-side="bottom"><div id="radix-private-123" role="dialog">Private content</div></div></div>',
+    );
+    const dialog = document.getElementById("radix-private-123");
+    if (dialog) {
+      Object.defineProperty(dialog, "scrollHeight", { value: 240 });
+    }
+    const reports: Delivery[] = [];
+    observeResizeObserverDelivery(true, (sample) => {
+      reports.push(sample);
+    });
+    renderFrame();
+    renderFrame();
+    expect(reports[0]?.dialogPopper).toEqual({
+      before: { width: 0, height: 0, scrollHeight: 240, side: "bottom" },
+      after: { width: 0, height: 0, scrollHeight: 240, side: "bottom" },
+      owner: "skill-selector-trigger",
+    });
+    expect(JSON.stringify(reports)).not.toContain("radix-private-123");
+    expect(JSON.stringify(reports)).not.toContain("Private content");
+  });
+
+  it("defers a resizing repeat inside the 250 ms episode window until the next notice settles", () => {
+    const popper = dom.window.document.createElement("div");
+    popper.setAttribute("data-radix-popper-content-wrapper", "");
+    dom.window.document.body.append(popper);
+    let height = 100;
+    popper.getBoundingClientRect = (): DOMRect => ({
+      width: 200,
+      height,
+      top: 0,
+      left: 0,
+      right: 200,
+      bottom: height,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    const reports: Delivery[] = [];
+    const report = (sample: Delivery): void => {
+      reports.push(sample);
+    };
+    observeResizeObserverDelivery(true, report);
+    height = 120;
+    renderFrame();
+    observeResizeObserverDelivery(true, report);
+    height = 140;
+    renderFrame();
+    height = 160;
+    renderFrame();
+    renderFrame();
+    expect(reports).toHaveLength(2);
+    expect(reports[0]).toMatchObject({
+      observation: "repeat",
+      surfaceChanges: { popper: "resized" },
+    });
+    expect(
+      reports[0] ? isResizingResizeObserverRepeat(reports[0]) : false,
+    ).toBe(true);
+    expect(reports[1]).toMatchObject({
+      observation: "settled",
+      repeatCount: 1,
+      animationFrames: 3,
+      surfaceChanges: { popper: "resized" },
+    });
+    expect(
+      reports[1] ? isSettledResizeObserverDelivery(reports[1]) : false,
+    ).toBe(true);
+  });
+
+  it("does not defer a resizing repeat once the 250 ms episode deadline is reached", () => {
+    expect(
+      isResizingResizeObserverRepeat({
+        observation: "repeat",
+        elapsedMs: 19,
+        episodeElapsedMs: 250,
+        repeatCount: 12,
+        animationFrames: 1,
+        surfaceChanges: { document: "stable", popper: "resized" },
+      }),
+    ).toBe(false);
+    expect(
+      isResizingResizeObserverRepeat({
+        observation: "repeat",
+        elapsedMs: 19,
+        animationFrames: 1,
+        surfaceChanges: { document: "stable", popper: "replaced" },
+      }),
     ).toBe(false);
   });
 });
