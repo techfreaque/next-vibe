@@ -102,8 +102,7 @@ export async function getGeneratedWsEndpoints(): Promise<WsChannelEntry[]> {
   ]);
   await waitForImmediate();
 
-  const vibe_tooling_check_POSTDef =
-    await import("@/vibe/tooling/check/definition");
+  const vibe_tooling_check_POSTDef = await import("@/vibe/tooling/check/definition");
 
   return [
     {
