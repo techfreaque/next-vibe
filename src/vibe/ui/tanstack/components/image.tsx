@@ -11,6 +11,7 @@ import {
 export type ImageProps = {
   src: string;
   fetchPriority?: "high" | "low" | "auto";
+  loading?: "eager" | "lazy";
   priority?: boolean;
   alt: string;
   width?: number;
@@ -49,6 +50,7 @@ const OPTIMIZE = process.env.NODE_ENV === "production";
 export function Image({
   src,
   alt,
+  loading = "lazy",
   width,
   height,
   fill,
@@ -67,7 +69,7 @@ export function Image({
     alt,
     width: fill ? undefined : width,
     height: fill ? undefined : height,
-    loading: "lazy",
+    loading,
     decoding: "async",
     "data-nimg": fill ? "fill" : "1",
     className,

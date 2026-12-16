@@ -30,6 +30,7 @@ import { useWatch } from "react-hook-form";
 
 import { formatCreditAmount } from "@/products/credit-money";
 
+import { ImageResultPreview } from "../chat/storage/image-result-preview";
 import { resolveMediaSrc } from "../chat/storage/media-src";
 import { mediaUrlSchema } from "../chat/storage/storage-url";
 import type definition from "./definition";
@@ -105,20 +106,13 @@ export function UpscaleResult({
   const src = resolveMediaSrc(url);
   return (
     <Div className="flex flex-col gap-3">
-      <ExternalLink
-        href={src}
+      <ImageResultPreview
+        key={src}
+        src={src}
+        alt={t("post.response.imageUrl")}
         title={t("widget.open")}
-        className="block overflow-hidden rounded-lg bg-muted"
-      >
-        <Image
-          src={src}
-          alt={t("post.response.imageUrl")}
-          width={768}
-          height={768}
-          unoptimized
-          className="max-h-[28rem] w-full object-contain"
-        />
-      </ExternalLink>
+        locale={locale}
+      />
       <Div className="flex flex-wrap items-center gap-2">
         {width !== undefined && height !== undefined && (
           <Badge variant="secondary" className="text-xs tabular-nums">

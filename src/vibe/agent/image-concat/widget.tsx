@@ -5,7 +5,6 @@ import { Div } from "next-vibe/ui/components/div";
 import { Columns3 } from "next-vibe/ui/components/icons/Columns3";
 import { Download } from "next-vibe/ui/components/icons/Download";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
-import { Image } from "next-vibe/ui/components/image";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { H2 } from "next-vibe/ui/components/typography";
@@ -25,6 +24,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 import { useWatch } from "react-hook-form";
 
+import { ImageResultPreview } from "../chat/storage/image-result-preview";
 import { resolveMediaSrc } from "../chat/storage/media-src";
 import type definition from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -104,20 +104,13 @@ export function ImageConcatContainer({
 
         {!isSubmitting && src && result && (
           <Div className="flex flex-col gap-3">
-            <ExternalLink
-              href={src}
+            <ImageResultPreview
+              key={src}
+              src={src}
+              alt={t("post.response.imageUrl")}
               title={t("widget.open")}
-              className="block overflow-hidden rounded-lg bg-muted"
-            >
-              <Image
-                src={src}
-                alt={t("post.response.imageUrl")}
-                width={768}
-                height={768}
-                unoptimized
-                className="max-h-[28rem] w-full object-contain"
-              />
-            </ExternalLink>
+              locale={locale}
+            />
             <Div className="flex flex-wrap items-center gap-2">
               <Badge variant="secondary" className="text-xs tabular-nums">
                 {t("widget.size", {
