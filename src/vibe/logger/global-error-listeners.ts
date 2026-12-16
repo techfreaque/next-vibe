@@ -2603,12 +2603,17 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           logger.info(OperationalOutcome.FOREIGN_PROXY_RATE_LIMITED, details);
           return;
         }
-        // Timing can be published after the element event. Exclude an old
-        // load of this URL and any retry started after the failure.
+        // Timing can be published after the element error and before pagehide.
+        // Use the original URL and timestamp even if an image was replaced.
         const failedTransferAtRecheck =
-          completed && scriptOrLink && failedAt !== null
+          ((completed && scriptOrLink) || image !== null) && failedAt !== null
             ? resourceTiming(src, undefined, failedAt)
             : null;
+        const lateImageHttpError =
+          image !== null &&
+          (failedTransferAtRecheck?.resourceTimingInitiator === "img" ||
+            failedTransferAtRecheck?.resourceTimingInitiator === "link") &&
+          (failedTransferAtRecheck.responseStatus ?? 0) >= 400;
         const scriptEvidence = scriptLifecycleMetadata();
         const recoveredLater = completed
           ? image && (retriedImage || retryableBadgeBody)
@@ -2653,7 +2658,10 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
               resourceFailureKind: details.resourceFailureKind,
             }));
         const logAsInfo = shouldLogResourceFailureAsInfo({
-          observedRecovery,
+          // A matched HTTP error is still a failure when navigation cuts
+          // the recheck short.
+          observedRecovery:
+            observedRecovery && (completed || !lateImageHttpError),
           retryableBadgeBody,
           completed,
           hiddenAbortedEdgeImage,
@@ -2699,6 +2707,15 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
                 ? { assetStaysConnected: target.isConnected }
                 : {}),
               ...(script ? { scriptSourceChanged: script.src !== src } : {}),
+              ...(image && !completed
+                ? {
+                    imageConnectedAtPagehide: image.isConnected,
+                    imageSourceChangedAtPagehide:
+                      (image.currentSrc || image.src) !== src,
+                    imageDecodedAtPagehide:
+                      image.complete && image.naturalWidth > 0,
+                  }
+                : {}),
               documentReadyStateAtRecheck: getReadyState(),
               visibilityAtRecheck: getVisibilityState(),
               failedTransferAtRecheck: failedTransferAtRecheck
