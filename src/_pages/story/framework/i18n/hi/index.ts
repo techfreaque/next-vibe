@@ -11,47 +11,32 @@ export const translations: typeof enTranslations = {
       "अनसेंसर्ड AI API, uncensored AI API, OpenAI compatible API, Anthropic compatible API, abliterated model API, UncensoredLM API, MCP सर्वर, सेल्फ़-होस्टेड AI, next-vibe",
   },
   hero: {
-    eyebrow: "डेवलपर्स के लिए",
+    eyebrow: "next-vibe, 2023 से ओपन सोर्स",
     title: "एक definition.ts।",
     titleAccent: "हर सरफ़ेस।",
     subtitle:
-      "next-vibe वो ओपन-सोर्स TypeScript फ़्रेमवर्क है जिस पर {{appName}} चलता है। AI चैट, अकाउंटिंग, POS, इन्वेंटरी और CRM इसी पर चलते हैं। एक endpoint बन जाता है वेब UI, CLI कमांड, MCP टूल और AI टूल। कोई जोड़-तोड़ कोड नहीं।",
-    ctaFramework: "सोर्स कोड देखें",
-    ctaKeys: "API इस्तेमाल करें",
+      "आम तौर पर एक फ़ीचर का मतलब है API route, फ़ॉर्म, CLI flags, MCP schema और AI टूल spec। next-vibe में यह सब एक टाइप्ड फ़ाइल है। बाकी फ़्रेमवर्क बनाता है, और {{appName}} प्रोडक्शन में इसी पर चलता है।",
     stats: {
       endpoints: "repo में टाइप्ड endpoints",
       surfaces: "एक definition से सरफ़ेस",
       languages: "भाषाएँ पहले से शामिल",
       models: "चैट मॉडल, एक API key",
     },
-  },
-  paths: {
-    api: {
-      label: "API कॉल करें",
-      title: "एक key से {{modelCount}} मॉडल कॉल करें",
-      body: "आपका OpenAI या Anthropic कोड, हमारा base URL। मेनस्ट्रीम और अनसेंसर्ड मॉडल एक ही key पर।",
-      link: "क्विकस्टार्ट",
-    },
-    selfHost: {
-      label: "सेल्फ़-होस्ट",
-      title: "पूरा प्लेटफ़ॉर्म खुद चलाएँ",
-      body: "चैट, अकाउंटिंग, POS, इन्वेंटरी, CRM। Clone, install, run।",
-      link: "इंस्टॉल करें",
-    },
-    framework: {
-      label: "इस पर बनाएँ",
-      title: "एक definition, हर सरफ़ेस",
-      body: "endpoint एक बार लिखें। पाएँ वेब UI, CLI कमांड, MCP टूल, AI टूल और भी बहुत कुछ।",
-      link: "पैटर्न देखें",
+    ctaGithub: "GitHub से clone करें",
+    ctaApi: "होस्टेड API इस्तेमाल करें",
+    meta: "MIT + फ़्रेमवर्क कोर के लिए GPL-3.0। TypeScript, Bun, Drizzle, Zod।",
+    fanout: {
+      gen: "इसे {{count}} सरफ़ेस पर रजिस्टर करता है",
+      web: "फ़ॉर्म, वैलिडेशन, अलर्ट",
+      native: "Expo स्क्रीन, beta",
     },
   },
   modules: {
-    eyebrow: "repo में",
+    eyebrow: "इसी पर बना",
     title: "पूरे प्रोडक्ट, एक ही पैटर्न।",
     intro:
       "अकाउंटिंग, इनवॉइसिंग, CRM और मैसेजिंग उसी पैटर्न पर चलते हैं जिस पर ऊपर वाला कॉन्टैक्ट फ़ॉर्म। हर endpoint एक CLI कमांड, MCP टूल और AI टूल है, जब तक उसकी definition मना न करे। कोई भी फ़ोल्डर खोलिए: definition, repository, route।",
     endpoints: "{{count}} endpoints",
-    business: "अपनी कंपनी इसी पर चलाएँ",
     source: "GitHub पर मॉड्यूल देखें",
     tryLine: "वही पैटर्न, असली कमांड",
     items: {
@@ -66,10 +51,10 @@ export const translations: typeof enTranslations = {
     },
   },
   quickstart: {
-    eyebrow: "क्विकस्टार्ट",
-    title: "तीन कदम में पहला जवाब।",
+    eyebrow: "होस्टेड API",
+    title: "कोई सेटअप नहीं। {{modelCount}} मॉडल, एक key।",
     intro:
-      "API, OpenAI Chat Completions और Responses, और Anthropic Messages बोलता है। तीन बदलाव और आपका कोड यहाँ चलने लगता है: base URL, key और `GET /v1/models` से एक model id।",
+      "मेनस्ट्रीम और अनसेंसर्ड मॉडल, एक ही API पर। यह OpenAI Chat Completions और Responses, और Anthropic Messages बोलता है। आपके कोड में बस तीन बदलाव: base URL, key और एक model id।",
     step1: {
       title: "प्लान लें और key बनाएँ",
       description:
@@ -92,27 +77,20 @@ export const translations: typeof enTranslations = {
       title: "रिक्वेस्ट भेजें",
       description:
         "अपनी key डालें और चलाएँ। `{{model}}` एक model id है। `GET /v1/models` वो हर id दिखाता है जिसे आपकी key कॉल कर सकती है।",
-      response: "उदाहरण जवाब",
     },
     agents: {
       title: "कोडिंग एजेंट सीधे काम करते हैं",
-      body: "टेस्ट किए हुए सेटअप, बस कॉपी-पेस्ट करें:",
       link: "कोडिंग एजेंट सेटअप",
     },
     reference: "पूरा API रेफ़रेंस",
   },
   pricing: {
-    eyebrow: "कीमतें",
-    title: "API के लिए प्लान चाहिए। हर कॉल का भुगतान क्रेडिट में।",
-    intro: "चैट ऐप जैसे ही रेट। न API सरचार्ज, न सीट फ़ीस, एक ही बैलेंस।",
-    unlockTitle: "इससे API एक्सेस मिलता है",
-    unlockPlan: "कोई भी प्लान, {{subPrice}} महीने से",
-    unlockGrant: "हमारी टीम के दिए क्रेडिट, जैसे टेस्टर क्रेडिट",
-    neverTitle: "इससे API एक्सेस कभी नहीं मिलता",
+    title: "खर्च कितना है",
+    unlockPlan: "किसी भी प्लान के साथ मिलता है, {{subPrice}} महीने से",
+    unlockGrant: "या हमारी टीम के दिए क्रेडिट से",
     never:
-      "फ़्री टियर: मंथली अलाउंस, साइन अप और न्यूज़लेटर बोनस, रेफ़रल कमाई। प्लान या दिए गए क्रेडिट के बिना हर `/v1` कॉल का जवाब 402 `paid_plan_required` होता है।",
-    billTitle: "एक कॉल का बिल कैसे बनता है",
-    bill: "प्रोवाइडर की लागत और हमारा मार्जिन, क्रेडिट में। `GET /v1/models` हर मॉडल के प्रति मिलियन इनपुट और आउटपुट token के क्रेडिट दिखाता है। हर जवाब `usage.credits_charged` बताता है; स्ट्रीम `stream_options.include_usage` के साथ बताती हैं।",
+      "फ़्री टियर से नहीं। प्लान या दिए गए क्रेडिट के बिना `/v1` का जवाब 402 `paid_plan_required` होता है।",
+    bill: "प्रोवाइडर की लागत और हमारा मार्जिन, हर कॉल पर क्रेडिट में। `GET /v1/models` हर मॉडल की कीमत दिखाता है।",
     topup:
       "और चाहिए? सब्सक्राइबर {{packPrice}} से शुरू क्रेडिट पैक से टॉप-अप करते हैं। पैक के क्रेडिट कभी एक्सपायर नहीं होते।",
     facts: {
@@ -121,11 +99,8 @@ export const translations: typeof enTranslations = {
       keys: "हर अकाउंट पर {{maxKeys}} keys तक",
       preflight: "क्रेडिट कम: कुछ भी चलने से पहले 402",
     },
-    modelsTitle: "हर कीमत सीधे API से आती है",
-    modelsResponse: "उदाहरण जवाब",
   },
   uncensored: {
-    eyebrow: "अनसेंसर्ड मॉडल",
     title: "अनसेंसर्ड के दो रूप। दोनों API पर।",
     intro:
       "ज़्यादातर अनसेंसर्ड AI असल में मेनस्ट्रीम मॉडल होते हैं जिनसे इनकार काट दिए गए या ट्रेनिंग से हटा दिए गए। वो भी हम चलाते हैं, और एक ऐसा मॉडल भी जो शुरू से अलग ट्रेन हुआ। model id से हर रिक्वेस्ट पर चुनें।",
@@ -144,30 +119,16 @@ export const translations: typeof enTranslations = {
       "API keys पेज पर एक बार 18+ कन्फ़र्म करें। तब तक अनसेंसर्ड मॉडल 403 `uncensored_consent_required` लौटाते हैं, और कुछ भी चार्ज नहीं होता।",
     allModels: "सभी अनसेंसर्ड मॉडल",
     catalog: "मॉडल कैटलॉग देखें",
+    titleOne: "उसी key पर अनसेंसर्ड मॉडल।",
   },
   agentSubscriptions: {
     title: "अपने प्लान पर एजेंट चलाएँ",
     intro:
       "अपने सर्वर पर next-vibe का एजेंट लूप आपके खातों से Claude Code, Codex CLI और Antigravity में Gemini का इस्तेमाल करके चैट और सब-एजेंट चलाता है।",
-    features: {
-      sessions: {
-        title: "बैकग्राउंड में चल रहे काम ढूँढें",
-        body: "मुख्य चैट के बैकग्राउंड फ़ोल्डर से सब-एजेंट का काम खोलें। सेशन को नाम दें, ताकि बाद में `ai-run` से वहीं से शुरू कर सकें।",
-      },
-      callbacks: {
-        title: "तय करें मुख्य एजेंट कब आगे बढ़े",
-        body: "`WAIT` में मुख्य एजेंट नतीजे का इंतज़ार करता है। `DETACH` से सब-एजेंट अलग अपना काम जारी रखता है। `WAKE_UP` नतीजा मिलते ही मुख्य एजेंट को फिर चलाता है।",
-      },
-      metering: {
-        title: "मालिक का इस्तेमाल दर्ज करें",
-        body: "प्लान से चलाए गए काम के लिए सेवा का नाम और 0 डॉलर खर्च दर्ज होता है। कोटे में बदलाव मापा जा सके तो वह भी दर्ज होता है। हर प्लान के लिए इस्तेमाल की रफ़्तार और रिज़र्व तय करें।",
-      },
-    },
     cta: "अपने सर्वर पर प्लान सेट करें",
   },
   mcp: {
-    eyebrow: "MCP और CLI",
-    title: "आपका एजेंट आपके ऐप को पहले से जानता है।",
+    title: "हर endpoint आपके कोडिंग एजेंट के लिए एक टूल है।",
     intro:
       "`bun i` Claude Code, Cursor, VS Code, OpenCode और Codex के लिए MCP कॉन्फ़िग लिख देता है। repo को अपने एजेंट में खोलिए, टूल वहीं मिलेंगे।",
     points: {
@@ -182,23 +143,20 @@ export const translations: typeof enTranslations = {
       "`bun i` जो `atlas` एंट्री लिखता है, छोटा करके। असली फ़ाइल में एक `hermes` सर्वर भी है और उसमें आपके clone का path होता है।",
   },
   selfHost: {
-    eyebrow: "सेल्फ़-होस्ट",
-    title: "सब कुछ खुद चलाएँ।",
+    eyebrow: "खुद चलाएँ",
+    title: "तीन कमांड। Docker की ज़रूरत नहीं।",
     intro:
-      "{{appName}} के पीछे का प्लेटफ़ॉर्म ओपन सोर्स है। इंस्टॉलर डाउनलोड करें, या clone, install, run करें। न Docker, न कॉन्फ़िग फ़ाइलें।",
+      "{{appName}} के पीछे का पूरा प्लेटफ़ॉर्म, आपकी मशीन पर। Clone, install, start। सेटअप ब्राउज़र में पूरा होता है।",
     terminal: "टर्मिनल",
     db: "डिफ़ॉल्ट रूप से एम्बेडेड Postgres (PGlite)। जब छोटा पड़ने लगे, `DATABASE_URL` को अपने Postgres की तरफ़ पॉइंट करें।",
-    guide: "सेल्फ़-होस्टिंग गाइड",
-    github: "GitHub पर कोड",
+    guide: "पूरी सेल्फ़-होस्टिंग गाइड",
   },
   framework: {
-    eyebrow: "फ़्रेमवर्क",
+    eyebrow: "यह कैसे काम करता है",
     title: "एक endpoint के पीछे चलिए।",
     intro:
-      "इसी repo का कॉन्टैक्ट फ़ॉर्म, छोटा किया हुआ पर असली। एक definition बन जाती है वेब UI, CLI कमांड, MCP टूल, नेटिव स्क्रीन, AI टूल और cron job।",
-    tabAdd: "अपना जोड़ें",
+      "{{appName}} का कॉन्टैक्ट फ़ॉर्म, छोटा किया हुआ पर असली। तीन फ़ाइलें, और यह हर सरफ़ेस पर चलने लगता है।",
     call: {
-      title: "इसे कॉल करें",
       cli: "CLI",
       mcp: "MCP",
       ai: "AI टूल",
@@ -207,10 +165,6 @@ export const translations: typeof enTranslations = {
     becomes: "कॉन्टैक्ट फ़ॉर्म बन जाता है",
     more: "साथ में {{count}} और सरफ़ेस",
     source: "पूरा सोर्स GitHub पर",
-    live: "पेज के आखिर में लाइव",
-    docs: "पैटर्न डॉक्स GitHub पर",
-    deleteLine:
-      "एक फ़ीचर मतलब एक फ़ोल्डर। उसे हटाइए, `vibe gen` चलाइए, और वो हर सरफ़ेस से एक साथ गायब।",
     moreSurfaces: {
       webApi: "REST API",
       websocket: "WebSocket इवेंट",
@@ -256,10 +210,29 @@ export const translations: typeof enTranslations = {
         title: "बदलाव होते रहेंगे",
         body: "एक टीम, तेज़ रफ़्तार। अभी semver नहीं, और डॉक्स कोड से पीछे चलते हैं। किसी commit को pin करें या fork कर लें।",
       },
+      title: "क्या पक्का है, क्या अभी नहीं",
+    },
+    steps: {
+      define: {
+        title: "एक बार define करें",
+        body: "फ़ील्ड, Zod schema, रोल, एरर और उदाहरण `definition.ts` में रहते हैं। हर सरफ़ेस यही फ़ाइल पढ़ता है।",
+      },
+      implement: {
+        title: "लॉजिक लिखें",
+        body: "repository `success` या `fail` लौटाती है, कभी throw नहीं करती। उसके टाइप definition से आते हैं। `route.ts` दोनों को जोड़ता है।",
+      },
+      call: {
+        title: "कहीं से भी कॉल करें",
+        body: "`vibe gen` इसे रजिस्टर करता है। हर सरफ़ेस पर वही handler, वही वैलिडेशन, वही रोल।",
+      },
+    },
+    folder: {
+      title: "एक फ़ीचर मतलब एक फ़ोल्डर।",
+      body: "फ़ोल्डर जोड़िए, `vibe gen` चलाइए, और फ़ीचर हर सरफ़ेस पर दिखने लगता है। फ़ोल्डर हटाइए, और वो सब जगह से एक साथ गायब।",
     },
   },
   faq: {
-    title: "डेवलपर्स के सवाल",
+    title: "आम सवाल",
     free: {
       q: "क्या कोई फ़्री API टियर है?",
       a: "नहीं। API किसी भी प्लान से अनलॉक होता है, {{subPrice}} महीने से, या हमारी टीम के दिए क्रेडिट से। फ़्री चैट अलाउंस इसे अनलॉक नहीं करता।",
@@ -278,16 +251,17 @@ export const translations: typeof enTranslations = {
     },
     limits: {
       q: "रेट लिमिट क्या हैं?",
-      a: "कोई तय रेट लिमिट नहीं। इस्तेमाल का बिल हर रिक्वेस्ट पर आपके क्रेडिट से कटता है, और खुली छूट वाली दुरुपयोग सुरक्षा लागू है (अचानक भारी बर्स्ट और एक साथ कई स्ट्रीम पर गार्ड)। ऊपर के प्रोवाइडर के 429 `Retry-After` header के साथ आप तक पहुँचते हैं। बहुत ज़्यादा वॉल्यूम का प्लान है? नीचे दिया कॉन्टैक्ट फ़ॉर्म इस्तेमाल करें।",
+      a: "कोई तय रेट लिमिट नहीं। हर रिक्वेस्ट का बिल आपके क्रेडिट से कटता है। बर्स्ट और एक साथ चलने वाली स्ट्रीम पर लगे गार्ड दुरुपयोग रोकते हैं। ऊपर के प्रोवाइडर के 429 `Retry-After` header के साथ आप तक पहुँचते हैं। बहुत ज़्यादा वॉल्यूम का प्लान है? नीचे दिया कॉन्टैक्ट फ़ॉर्म इस्तेमाल करें।",
     },
     selfHost: {
       q: "क्या सेल्फ़-होस्टिंग फ़्री है?",
-      a: "हाँ। कोड ओपन सोर्स है: ऐप के लिए MIT, फ़्रेमवर्क के लिए GPL v3। अपनी प्रोवाइडर keys लाएँ, या इंस्टॉल को अपने {{appName}} अकाउंट से जोड़ें और जितना इस्तेमाल करें उतना भरें।",
+      a: "हाँ। कोड ओपन सोर्स है: MIT, और फ़्रेमवर्क कोर के लिए GPL-3.0। अपनी प्रोवाइडर keys लाएँ, या इंस्टॉल को अपने {{appName}} अकाउंट से जोड़ें और जितना इस्तेमाल करें उतना भरें।",
     },
+    eyebrow: "अक्सर पूछे जाने वाले सवाल",
   },
   contact: {
-    eyebrow: "endpoint, लाइव",
-    title: "सवाल है, या कुछ बड़ा बना रहे हैं?",
+    eyebrow: "संपर्क",
+    title: "कुछ बड़ा बना रहे हैं? उन्हीं से पूछिए जिन्होंने इसे लिखा है।",
     description:
       "सेटअप, कस्टम इंटीग्रेशन, आर्किटेक्चर रिव्यू। जवाब वही टीम देती है जिसने इसे बनाया। यह फ़ॉर्म फ़्रेमवर्क सेक्शन वाला कॉन्टैक्ट endpoint ही है।",
   },
@@ -296,5 +270,10 @@ export const translations: typeof enTranslations = {
     copied: "कॉपी हो गया",
     wrap: "लाइनें रैप करें",
     anthropic: "Anthropic",
+  },
+  finalCta: {
+    title: "एक endpoint से शुरू कीजिए।",
+    subtitle:
+      "Repo क्लोन कीजिए, एक फ़ोल्डर जोड़िए, `vibe gen` चलाइए। या सेटअप छोड़िए और API से {{modelCount}} मॉडल कॉल कीजिए।",
   },
 };

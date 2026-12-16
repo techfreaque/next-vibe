@@ -11,47 +11,32 @@ export const translations: typeof enTranslations = {
       "unzensierte KI-API, OpenAI-kompatible API, Anthropic-kompatible API, abliterierte Modelle API, UncensoredLM API, MCP-Server, selbst gehostete KI, next-vibe",
   },
   hero: {
-    eyebrow: "Für Entwickler",
+    eyebrow: "next-vibe, Open Source seit 2023",
     title: "Eine definition.ts.",
     titleAccent: "Jede Oberfläche.",
     subtitle:
-      "next-vibe ist das Open-Source-Framework in TypeScript hinter {{appName}}. KI-Chat, Buchhaltung, Kasse, Lager und CRM laufen darauf. Ein Endpoint wird zu Web-UI, CLI-Befehl, MCP-Tool und KI-Tool. Kein Glue-Code.",
-    ctaFramework: "Code ansehen",
-    ctaKeys: "API nutzen",
+      "Ein Feature heißt sonst: API-Route, Formular, CLI-Flags, MCP-Schema und KI-Tool-Definition. In next-vibe ist es eine typisierte Datei. Den Rest baut das Framework, und {{appName}} läuft damit in Produktion.",
     stats: {
       endpoints: "typisierte Endpoints im Repo",
       surfaces: "Oberflächen aus einer Definition",
       languages: "Sprachen eingebaut",
       models: "Chat-Modelle, ein API-Schlüssel",
     },
-  },
-  paths: {
-    api: {
-      label: "API nutzen",
-      title: "{{modelCount}} Modelle, ein Schlüssel",
-      body: "Dein OpenAI- oder Anthropic-Code, unsere Base-URL. Mainstream und unzensiert über denselben Schlüssel.",
-      link: "Schnellstart",
-    },
-    selfHost: {
-      label: "Selbst hosten",
-      title: "Die ganze Plattform betreiben",
-      body: "Chat, Buchhaltung, Kasse, Lager, CRM. Klonen, installieren, starten.",
-      link: "Installieren",
-    },
-    framework: {
-      label: "Darauf bauen",
-      title: "Eine Definition, jede Oberfläche",
-      body: "Einen Endpoint einmal schreiben. Daraus werden Web-UI, CLI-Befehl, MCP-Tool, KI-Tool und mehr.",
-      link: "Code ansehen",
+    ctaGithub: "Auf GitHub klonen",
+    ctaApi: "Gehostete API nutzen",
+    meta: "MIT + GPL-3.0 für den Framework-Kern. TypeScript, Bun, Drizzle, Zod.",
+    fanout: {
+      gen: "registriert es auf {{count}} Oberflächen",
+      web: "Formular, Validierung, Hinweise",
+      native: "Expo-Screen, Beta",
     },
   },
   modules: {
-    eyebrow: "Im Repo",
+    eyebrow: "Darauf gebaut",
     title: "Ganze Produkte, gleiches Muster.",
     intro:
       "Buchhaltung, Rechnungen, CRM und Nachrichten folgen demselben Muster wie das Kontaktformular oben. Jeder Endpoint ist CLI-Befehl, MCP-Tool und KI-Tool, außer seine Definition schaltet das ab. Öffne einen beliebigen Ordner: definition, repository, route.",
     endpoints: "{{count}} Endpoints",
-    business: "Führ deine Firma damit",
     source: "Module auf GitHub ansehen",
     tryLine: "Gleiches Muster, echte Befehle",
     items: {
@@ -66,10 +51,10 @@ export const translations: typeof enTranslations = {
     },
   },
   quickstart: {
-    eyebrow: "Schnellstart",
-    title: "Erste Antwort in drei Schritten.",
+    eyebrow: "Gehostete API",
+    title: "Kein Setup. {{modelCount}} Modelle, ein Schlüssel.",
     intro:
-      "Die API spricht OpenAI Chat Completions und Responses sowie Anthropic Messages. Dein Code läuft hier nach drei Änderungen: Base-URL, Schlüssel und eine Modell-ID aus `GET /v1/models`.",
+      "Mainstream- und unzensierte Modelle über eine API. Sie spricht OpenAI Chat Completions und Responses sowie Anthropic Messages. Dein Code braucht drei Änderungen: Base-URL, Schlüssel und Modell-ID.",
     step1: {
       title: "Plan buchen, Schlüssel erstellen",
       description:
@@ -92,29 +77,20 @@ export const translations: typeof enTranslations = {
       title: "Anfrage senden",
       description:
         "Schlüssel eintragen und ausführen. `{{model}}` ist eine Modell-ID. `GET /v1/models` listet jede ID, die dein Schlüssel aufrufen darf.",
-      response: "Beispielantwort",
     },
     agents: {
       title: "Coding-Agenten laufen sofort",
-      body: "Getestete Setups zum Kopieren:",
       link: "Agent-Setups",
     },
     reference: "Vollständige API-Referenz",
   },
   pricing: {
-    eyebrow: "Preise",
-    title:
-      "Die API braucht einen Plan. Abgerechnet wird pro Aufruf, in Credits.",
-    intro:
-      "Dieselben Preise wie in der Chat-App. Kein API-Aufschlag, keine Gebühren pro Nutzer, ein Guthaben.",
-    unlockTitle: "Damit bekommst du API-Zugang",
-    unlockPlan: "Jeder Plan, ab {{subPrice}} im Monat",
-    unlockGrant: "Von unserem Team vergebene Credits, etwa Tester-Credits",
-    neverTitle: "Bringt nie API-Zugang",
+    title: "Was es kostet",
+    unlockPlan: "Freigeschaltet mit jedem Plan, ab {{subPrice}} im Monat",
+    unlockGrant: "Oder mit Credits, die unser Team vergibt",
     never:
-      "Der Gratis-Tarif: Monatskontingent, Boni für Registrierung und Newsletter, Empfehlungsguthaben. Ohne Plan oder vergebene Credits antwortet jeder `/v1`-Aufruf mit 402 `paid_plan_required`.",
-    billTitle: "So wird ein Aufruf abgerechnet",
-    bill: "Anbieterkosten plus unsere Marge, in Credits. `GET /v1/models` nennt für jedes Modell die Credits pro Million Ein- und Ausgabetokens. Jede Antwort meldet `usage.credits_charged`, Streams mit `stream_options.include_usage`.",
+      "Nicht der Gratis-Tarif. Ohne Plan oder vergebene Credits antwortet `/v1` mit 402 `paid_plan_required`.",
+    bill: "Provider-Kosten plus unser Aufschlag, abgerechnet in Credits pro Aufruf. `GET /v1/models` listet den Preis jedes Modells.",
     topup:
       "Brauchst du mehr? Abonnenten laden mit Credit-Paketen ab {{packPrice}} nach. Paket-Credits verfallen nie.",
     facts: {
@@ -123,11 +99,8 @@ export const translations: typeof enTranslations = {
       keys: "Bis zu {{maxKeys}} Schlüssel pro Konto",
       preflight: "Zu wenig Credits: 402, bevor etwas läuft",
     },
-    modelsTitle: "Jeder Preis kommt direkt aus der API",
-    modelsResponse: "Beispielantwort",
   },
   uncensored: {
-    eyebrow: "Unzensierte Modelle",
     title: "Zwei Arten unzensiert. Beide über die API.",
     intro:
       "Fast jede unzensierte KI ist ein Mainstream-Modell, dem die Verweigerungen herausgeschnitten oder abtrainiert wurden. Die betreiben wir, dazu eines, das von Anfang an anders trainiert wurde. Die Modell-ID entscheidet pro Anfrage.",
@@ -146,30 +119,16 @@ export const translations: typeof enTranslations = {
       "18+ einmal auf der API-Schlüssel-Seite bestätigen. Bis dahin antworten unzensierte Modelle mit 403 `uncensored_consent_required`, und nichts wird berechnet.",
     allModels: "Alle unzensierten Modelle",
     catalog: "Zum Modellkatalog",
+    titleOne: "Unzensierte Modelle mit demselben Schlüssel.",
   },
   agentSubscriptions: {
     title: "Agenten mit deinem KI-Abo",
     intro:
       "Auf deiner eigenen Instanz nutzt die Agentenschleife von next-vibe Claude Code, Codex CLI und Gemini in Antigravity für Chats und Subagenten über deine Konten.",
-    features: {
-      sessions: {
-        title: "Subagenten im Hintergrund finden",
-        body: "Den Lauf eines Subagenten öffnest du im Hintergrundordner seines Ursprungschats. Vergib einen Sitzungsnamen, um später mit `ai-run` weiterzumachen.",
-      },
-      callbacks: {
-        title: "Entscheide, wann es weitergeht",
-        body: "Mit `WAIT` wartet der übergeordnete Agent auf das Ergebnis. Mit `DETACH` arbeitet der Subagent eigenständig weiter. Bei `WAKE_UP` setzt der übergeordnete Agent seine Arbeit fort, sobald das Ergebnis da ist.",
-      },
-      metering: {
-        title: "Verbrauch der Betreiberläufe erfassen",
-        body: "Das Protokoll erfasst, aus welchem Abo der Aufruf kommt, dass er 0 Dollar kostet und wie sich das Kontingent verändert, wenn das messbar ist. Verbrauchstempo und Reserve stellst du je Abo ein.",
-      },
-    },
     cta: "KI-Abo für deine Instanz einrichten",
   },
   mcp: {
-    eyebrow: "MCP und CLI",
-    title: "Dein Agent kennt deine App schon.",
+    title: "Jeder Endpoint ist ein Tool für deinen Coding-Agent.",
     intro:
       "`bun i` schreibt die MCP-Konfiguration für Claude Code, Cursor, VS Code, OpenCode und Codex. Öffne das Repo in deinem Agenten, und die Tools sind da.",
     points: {
@@ -184,23 +143,20 @@ export const translations: typeof enTranslations = {
       "Der `atlas`-Eintrag, den `bun i` schreibt, gekürzt. Die echte Datei enthält auch einen `hermes`-Server und nutzt den Pfad deines Klons.",
   },
   selfHost: {
-    eyebrow: "Selbst hosten",
-    title: "Alles selbst betreiben.",
+    eyebrow: "Selbst betreiben",
+    title: "Drei Befehle. Kein Docker.",
     intro:
-      "Die Plattform hinter {{appName}} ist Open Source. Installer herunterladen, oder klonen, installieren, starten. Kein Docker, keine Konfigurationsdateien.",
+      "Die komplette Plattform hinter {{appName}} auf deinem Rechner. Klonen, installieren, starten. Den Rest richtest du im Browser ein.",
     terminal: "Terminal",
     db: "Standardmäßig eingebettetes Postgres (PGlite). Reicht es nicht mehr, setz `DATABASE_URL` auf dein eigenes Postgres.",
-    guide: "Anleitung zum Selbsthosten",
-    github: "Code auf GitHub",
+    guide: "Komplette Self-Hosting-Anleitung",
   },
   framework: {
-    eyebrow: "Das Framework",
+    eyebrow: "So funktioniert es",
     title: "Ein Endpoint von Anfang bis Ende.",
     intro:
-      "Das Kontaktformular aus diesem Repo, gekürzt, aber echt. Aus einer Definition werden Web-UI, CLI-Befehl, MCP-Tool, nativer Screen, KI-Tool und Cron-Job.",
-    tabAdd: "Eigenes Feature",
+      "Das Kontaktformular von {{appName}}, gekürzt, aber echt. Drei Dateien, danach läuft es auf jeder Oberfläche.",
     call: {
-      title: "So rufst du es auf",
       cli: "CLI",
       mcp: "MCP",
       ai: "KI-Tool",
@@ -209,10 +165,6 @@ export const translations: typeof enTranslations = {
     becomes: "Aus dem Kontaktformular wird",
     more: "Dazu {{count}} weitere Oberflächen",
     source: "Kompletter Quellcode auf GitHub",
-    live: "Live am Ende der Seite",
-    docs: "Doku zu den Mustern auf GitHub",
-    deleteLine:
-      "Ein Feature ist ein Ordner. Löschen, `vibe gen` ausführen, und es verschwindet auf einen Schlag von jeder Oberfläche.",
     moreSurfaces: {
       webApi: "REST-API",
       websocket: "WebSocket-Events",
@@ -258,10 +210,29 @@ export const translations: typeof enTranslations = {
         title: "Rechne mit Umbauten",
         body: "Ein Team, hohes Tempo. Noch kein Semver, und die Doku hinkt dem Code hinterher. Einen Commit pinnen oder forken.",
       },
+      title: "Was stabil ist und was nicht",
+    },
+    steps: {
+      define: {
+        title: "Einmal definieren",
+        body: "Felder, Zod-Schemas, Rollen, Fehler und Beispiele stehen in `definition.ts`. Jede Oberfläche liest genau diese Datei.",
+      },
+      implement: {
+        title: "Logik schreiben",
+        body: "Das Repository gibt `success` oder `fail` zurück und wirft nie. Die Typen kommen aus der Definition. `route.ts` verbindet beides.",
+      },
+      call: {
+        title: "Von überall aufrufen",
+        body: "`vibe gen` registriert den Endpoint. Gleicher Handler, gleiche Validierung, gleiche Rollen auf jeder Oberfläche.",
+      },
+    },
+    folder: {
+      title: "Ein Feature ist ein Ordner.",
+      body: "Ordner anlegen, `vibe gen` ausführen, und das Feature steht auf jeder Oberfläche. Ordner löschen, und es verschwindet überall auf einen Schlag.",
     },
   },
   faq: {
-    title: "Was Entwickler fragen",
+    title: "Häufige Fragen",
     free: {
       q: "Gibt es einen Gratis-Tarif für die API?",
       a: "Nein. Die API schaltet sich mit jedem Plan ab {{subPrice}} im Monat frei, oder mit Credits, die unser Team vergibt. Das kostenlose Chat-Kontingent schaltet sie nicht frei.",
@@ -280,16 +251,17 @@ export const translations: typeof enTranslations = {
     },
     limits: {
       q: "Welche Rate-Limits gelten?",
-      a: "Kein festes Ratenlimit. Die Nutzung wird pro Anfrage aus deinem Guthaben abgerechnet; es gilt ein großzügiger Missbrauchsschutz (hohe Burst- und Stream-Obergrenzen). HTTP 429 von Modellanbietern wird mit `Retry-After`-Header durchgereicht. Sehr hohes Volumen geplant? Nutze das Kontaktformular unten.",
+      a: "Kein festes Rate-Limit. Jede Anfrage wird mit deinen Credits abgerechnet. Schutz gegen Bursts und zu viele parallele Streams hält Missbrauch fern. 429-Antworten der Provider reichen wir mit `Retry-After`-Header durch. Du planst sehr viel Volumen? Schreib uns über das Formular unten.",
     },
     selfHost: {
       q: "Ist Selbsthosten kostenlos?",
-      a: "Ja. Der Code ist Open Source: MIT für die App, GPL v3 für das Framework. Eigene Anbieterschlüssel mitbringen, oder die Installation mit deinem {{appName}}-Konto verbinden und nach Verbrauch zahlen.",
+      a: "Ja. Der Code ist Open Source: MIT, der Framework-Kern unter GPL-3.0. Nutze eigene Provider-Schlüssel oder verbinde die Installation mit deinem {{appName}}-Konto und zahle nur, was du nutzt.",
     },
+    eyebrow: "FAQ",
   },
   contact: {
-    eyebrow: "Der Endpoint, live",
-    title: "Fragen oder etwas Großes geplant?",
+    eyebrow: "Kontakt",
+    title: "Du baust etwas Großes? Frag die Leute, die es gebaut haben.",
     description:
       "Setup, eigene Integrationen, Architektur-Review. Es antwortet das Team, das es gebaut hat. Dieses Formular ist der Kontakt-Endpoint aus dem Framework-Abschnitt.",
   },
@@ -298,5 +270,10 @@ export const translations: typeof enTranslations = {
     copied: "Kopiert",
     wrap: "Umbrechen",
     anthropic: "Anthropic",
+  },
+  finalCta: {
+    title: "Fang mit einem Endpoint an.",
+    subtitle:
+      "Repo klonen, Ordner anlegen, `vibe gen` ausführen. Oder das Setup überspringen und {{modelCount}} Modelle direkt über die API aufrufen.",
   },
 };

@@ -15,27 +15,20 @@ const { POST } = createEndpoint({
   aliases: ["contact-form"],
   // AI callers must ask the user first
   requiresConfirmation: true,
-  allowedRoles: [UserRole.PUBLIC, UserRole.CUSTOMER, UserRole.ADMIN /* , ... */],
+  allowedRoles: [UserRole.PUBLIC, UserRole.CUSTOMER, UserRole.ADMIN], // + partner roles
   // title, description, category, icon, tags: required too
 
   fields: customWidgetObject({
     render: ContactFormWidget, // one widget, every surface
     usage: { request: "data", response: true } as const,
     children: {
-      name: requestField(scopedTranslation, {
-        schema: z.string().min(2),
-        type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
-        label: "form.fields.name.label",
-      }),
       message: requestField(scopedTranslation, {
-        // real file: superRefine, lets "" through to the repository check
-        schema: z.string().min(10),
+        schema: z.string().min(10), // real file: superRefine
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXTAREA,
         label: "form.fields.message.label",
       }),
-      // email, subject, priority: same pattern
+      // name, email, subject, priority: same pattern
       success: responseField(scopedTranslation, {
         schema: translatedValueSchema,
         type: WidgetType.ALERT,
@@ -66,20 +59,12 @@ export class ContactRepository {
       .insert(contacts) // Drizzle table from ./db.ts
       .values({
         name: data.name,
-        email: data.email ?? null,
-        subject: data.subject,
         message: data.message,
         status: ContactStatus.NEW,
+        // email, subject, priority, locale, ...
       })
       .returning();
-    if (!contact) {
-      return fail({
-        message: t("errors.repositoryCreateFailedForEmail", {
-          email: data.email ?? "unknown",
-        }),
-        errorType: ErrorResponseTypes.DATABASE_ERROR,
-      });
-    }
+    // no row: fail({ errorType: DATABASE_ERROR, ... })
     return success({
       success: t("response.success"),
       messageId: contact.id,
@@ -170,17 +155,45 @@ export const FEATURE_TREE = `src/contact/          (trimmed)
 ├── widget.tsx      # UI for every surface
 ├── email.tsx       # confirmation emails
 ├── db.ts           # Drizzle table
-├── i18n/           # en, de, pl, fr, es, it
+├── i18n/           # one folder per locale
 └── ...             # enums, SMS, tests`;
 
-export const SURFACE_ADD = `mkdir -p src/my-feature
-# add definition.ts, repository.ts, route.ts
+export const SURFACE_ADD = `# a folder with definition.ts, repository.ts, route.ts
+mkdir -p src/my-feature
 
-# register every surface
+# register it on every surface, then check it
 vibe gen
-
-# 0 errors or not done
 vibe check src/my-feature
 
 # live in the CLI
 vibe my-feature --help`;
+
+/** The hero excerpt: the smallest real slice of src/contact/definition.ts. */
+export const HERO_DEFINITION = `const { POST } = createEndpoint({
+  method: Methods.POST,
+  path: ["contact"],
+  aliases: ["contact-form"],
+  requiresConfirmation: true,
+  allowedRoles: [UserRole.PUBLIC, UserRole.CUSTOMER],
+  fields: customWidgetObject({
+    render: ContactFormWidget,
+    children: {
+      name: requestField(scopedTranslation, {
+        schema: z.string().min(2),
+        type: WidgetType.FORM_FIELD,
+      }),
+      // email, subject, message, priority
+    },
+  }),
+});`;
+
+/** One real call per code surface for the hero fan-out (never translated). */
+export const HERO_SURFACE_CALLS = {
+  cli: "vibe contact-form",
+  mcp: "toolName: contact-form",
+  ai: "contact-form({ … })",
+  cron: "createCronTask(…)",
+} as const;
+
+/** The command under the hero file. */
+export const HERO_GEN_COMMAND = `$ vibe gen`;

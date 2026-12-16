@@ -11,47 +11,32 @@ export const translations: typeof enTranslations = {
       "API AI tanpa sensor, API kompatibel OpenAI, API kompatibel Anthropic, API model abliterated, API UncensoredLM, server MCP, AI self-hosted, next-vibe",
   },
   hero: {
-    eyebrow: "Untuk developer",
+    eyebrow: "next-vibe, open source sejak 2023",
     title: "Satu definition.ts.",
     titleAccent: "Semua tampilan.",
     subtitle:
-      "next-vibe adalah framework TypeScript open source di balik {{appName}}. Chat AI, akuntansi, POS, inventaris, dan CRM berjalan di atasnya. Satu endpoint menjadi UI web, perintah CLI, tool MCP, dan tool AI. Tanpa kode perekat.",
-    ctaFramework: "Lihat kode sumber",
-    ctaKeys: "Pakai API-nya",
+      "Biasanya satu fitur berarti route API, formulir, flag CLI, schema MCP, dan spesifikasi tool AI. Di next-vibe, semuanya cukup satu file bertipe. Framework membuat sisanya, dan {{appName}} berjalan di atasnya di produksi.",
     stats: {
       endpoints: "endpoint bertipe di repo",
       surfaces: "tampilan dari satu definisi",
       languages: "bahasa bawaan",
       models: "model chat, satu API key",
     },
-  },
-  paths: {
-    api: {
-      label: "Panggil API",
-      title: "Panggil {{modelCount}} model dengan satu key",
-      body: "Kode OpenAI atau Anthropic Anda, base URL kami. Model mainstream dan tanpa sensor dalam satu key.",
-      link: "Mulai cepat",
-    },
-    selfHost: {
-      label: "Self-host",
-      title: "Jalankan seluruh platform",
-      body: "Chat, akuntansi, POS, inventaris, CRM. Clone, install, jalankan.",
-      link: "Install sekarang",
-    },
-    framework: {
-      label: "Bangun di atasnya",
-      title: "Satu definisi, semua tampilan",
-      body: "Tulis endpoint sekali. Dapatkan UI web, perintah CLI, tool MCP, tool AI, dan lainnya.",
-      link: "Lihat polanya",
+    ctaGithub: "Clone di GitHub",
+    ctaApi: "Pakai API hosted kami",
+    meta: "MIT + GPL-3.0 untuk inti framework. TypeScript, Bun, Drizzle, Zod.",
+    fanout: {
+      gen: "mendaftarkannya di {{count}} tampilan",
+      web: "Formulir, validasi, notifikasi",
+      native: "Layar Expo, beta",
     },
   },
   modules: {
-    eyebrow: "Di dalam repo",
+    eyebrow: "Dibangun di atasnya",
     title: "Produk utuh, pola yang sama.",
     intro:
       "Akuntansi, faktur, CRM, dan pesan mengikuti pola yang sama dengan formulir kontak di atas. Setiap endpoint menjadi perintah CLI, tool MCP, dan tool AI, kecuali definisinya menonaktifkannya. Buka folder mana saja: definition, repository, route.",
     endpoints: "{{count}} endpoint",
-    business: "Jalankan bisnis Anda di atasnya",
     source: "Jelajahi modulnya di GitHub",
     tryLine: "Pola yang sama, perintah nyata",
     items: {
@@ -66,10 +51,10 @@ export const translations: typeof enTranslations = {
     },
   },
   quickstart: {
-    eyebrow: "Mulai cepat",
-    title: "Respons pertama dalam tiga langkah.",
+    eyebrow: "API hosted",
+    title: "Tanpa setup. {{modelCount}} model, satu key.",
     intro:
-      "API ini mendukung OpenAI Chat Completions dan Responses, serta Anthropic Messages. Kode Anda jalan di sini cukup dengan tiga perubahan: base URL, key, dan model id dari `GET /v1/models`.",
+      "Model mainstream dan tanpa sensor lewat satu API. API ini mendukung OpenAI Chat Completions dan Responses, serta Anthropic Messages. Kode Anda cukup diubah di tiga tempat: base URL, key, dan model id.",
     step1: {
       title: "Pilih paket dan buat key",
       description:
@@ -92,28 +77,20 @@ export const translations: typeof enTranslations = {
       title: "Kirim request",
       description:
         "Masukkan key Anda dan jalankan. `{{model}}` adalah satu model id. `GET /v1/models` menampilkan semua id yang bisa dipanggil key Anda.",
-      response: "Contoh respons",
     },
     agents: {
       title: "Coding agent langsung jalan",
-      body: "Setup yang sudah diuji, tinggal salin dan tempel:",
       link: "Setup coding agent",
     },
     reference: "Referensi API lengkap",
   },
   pricing: {
-    eyebrow: "Harga",
-    title: "API butuh paket. Anda bayar per panggilan, dalam kredit.",
-    intro:
-      "Tarif sama dengan aplikasi chat. Tanpa biaya tambahan API, tanpa biaya per kursi, satu saldo.",
-    unlockTitle: "Membuka akses API",
-    unlockPlan: "Paket apa pun, mulai {{subPrice}} per bulan",
-    unlockGrant: "Kredit yang diberikan tim kami, misalnya kredit tester",
-    neverTitle: "Tidak pernah membuka akses API",
+    title: "Berapa biayanya",
+    unlockPlan: "Terbuka dengan paket apa pun, mulai {{subPrice}} per bulan",
+    unlockGrant: "Atau dengan kredit dari tim kami",
     never:
-      "Tier gratis: jatah bulanan, bonus daftar dan newsletter, penghasilan referal. Tanpa paket atau kredit dari tim, setiap panggilan `/v1` dijawab 402 `paid_plan_required`.",
-    billTitle: "Cara panggilan ditagih",
-    bill: "Biaya provider ditambah markup kami, dalam kredit. `GET /v1/models` menampilkan kredit per sejuta token input dan output untuk tiap model. Setiap respons melaporkan `usage.credits_charged`; stream juga, dengan `stream_options.include_usage`.",
+      "Bukan tier gratis. Tanpa paket atau kredit dari tim, `/v1` menjawab 402 `paid_plan_required`.",
+    bill: "Biaya provider ditambah markup kami, ditagih dalam kredit per panggilan. `GET /v1/models` menampilkan harga setiap model.",
     topup:
       "Butuh lebih? Pelanggan bisa isi ulang dengan paket kredit mulai {{packPrice}}. Kredit paket tidak pernah kedaluwarsa.",
     facts: {
@@ -122,11 +99,8 @@ export const translations: typeof enTranslations = {
       keys: "Hingga {{maxKeys}} key per akun",
       preflight: "Kredit kurang: 402 sebelum apa pun dijalankan",
     },
-    modelsTitle: "Setiap harga datang langsung dari API",
-    modelsResponse: "Contoh respons",
   },
   uncensored: {
-    eyebrow: "Model tanpa sensor",
     title: "Dua jenis tanpa sensor. Keduanya ada di API.",
     intro:
       "Kebanyakan AI tanpa sensor adalah model mainstream yang penolakannya dipotong atau dilatih ulang. Kami menjalankannya, plus satu model yang sejak awal dilatih dengan cara berbeda. Pilih per request lewat model id.",
@@ -145,30 +119,16 @@ export const translations: typeof enTranslations = {
       "Konfirmasi usia 18+ sekali di halaman API keys. Sebelum itu, model tanpa sensor menjawab 403 `uncensored_consent_required`, dan tidak ada biaya.",
     allModels: "Semua model tanpa sensor",
     catalog: "Jelajahi katalog model",
+    titleOne: "Model tanpa sensor dengan key yang sama.",
   },
   agentSubscriptions: {
     title: "Jalankan agen dengan langganan Anda",
     intro:
       "Di server sendiri, loop agen next-vibe menjalankan Claude Code, Codex CLI, dan Gemini di Antigravity untuk chat dan subagen lewat akun Anda.",
-    features: {
-      sessions: {
-        title: "Temukan tugas di folder latar belakang",
-        body: "Buka tugas subagen dari folder latar belakang percakapan yang memanggilnya. Beri nama sesi agar bisa dilanjutkan nanti dengan `ai-run`.",
-      },
-      callbacks: {
-        title: "Tentukan kapan agen utama lanjut",
-        body: "Dengan `WAIT`, agen utama menunggu hasil. `DETACH` membiarkan subagen berjalan sendiri. `WAKE_UP` menjalankan kembali agen utama saat hasil tiba.",
-      },
-      metering: {
-        title: "Catat pemakaian pemilik",
-        body: "Catat sumber, biaya 0 dolar AS untuk pemakaian langganan, dan perubahan kuota jika bisa diukur. Tetapkan laju pemakaian dan cadangan untuk tiap langganan.",
-      },
-    },
     cta: "Siapkan langganan di server Anda",
   },
   mcp: {
-    eyebrow: "MCP dan CLI",
-    title: "Agent Anda sudah mengenal aplikasi Anda.",
+    title: "Setiap endpoint jadi tool untuk coding agent Anda.",
     intro:
       "`bun i` menulis konfigurasi MCP untuk Claude Code, Cursor, VS Code, OpenCode, dan Codex. Buka repo di agent Anda, tool-nya sudah tersedia.",
     points: {
@@ -183,23 +143,20 @@ export const translations: typeof enTranslations = {
       "Entri `atlas` yang ditulis `bun i`, versi ringkas. File aslinya juga punya server `hermes` dan memakai path clone Anda.",
   },
   selfHost: {
-    eyebrow: "Self-host",
-    title: "Jalankan semuanya sendiri.",
+    eyebrow: "Jalankan sendiri",
+    title: "Tiga perintah. Tanpa Docker.",
     intro:
-      "Platform di balik {{appName}} adalah open source. Unduh installer-nya, atau clone, install, jalankan. Tanpa Docker, tanpa file konfigurasi.",
+      "Seluruh platform di balik {{appName}}, di mesin Anda. Clone, install, start. Setup selesai di browser.",
     terminal: "Terminal",
     db: "Postgres tertanam (PGlite) secara default. Arahkan `DATABASE_URL` ke Postgres Anda sendiri saat kebutuhan bertambah.",
-    guide: "Panduan self-hosting",
-    github: "Kode di GitHub",
+    guide: "Panduan lengkap self-hosting",
   },
   framework: {
-    eyebrow: "Framework-nya",
+    eyebrow: "Cara kerjanya",
     title: "Ikuti satu endpoint.",
     intro:
-      "Formulir kontak dari repo ini, diringkas tapi asli. Satu definisi menjadi UI web, perintah CLI, tool MCP, layar native, tool AI, dan cron job.",
-    tabAdd: "Tambahkan milik Anda",
+      "Formulir kontak {{appName}}, diringkas tapi asli. Tiga file, lalu langsung jalan di semua tampilan.",
     call: {
-      title: "Panggil",
       cli: "CLI",
       mcp: "MCP",
       ai: "Tool AI",
@@ -208,10 +165,6 @@ export const translations: typeof enTranslations = {
     becomes: "Formulir kontak menjadi",
     more: "Plus {{count}} tampilan lain",
     source: "Kode sumber lengkap di GitHub",
-    live: "Langsung aktif di akhir halaman",
-    docs: "Dokumentasi pola di GitHub",
-    deleteLine:
-      "Satu fitur adalah satu folder. Hapus foldernya, jalankan `vibe gen`, dan fitur itu hilang dari semua tampilan sekaligus.",
     moreSurfaces: {
       webApi: "REST API",
       websocket: "Event WebSocket",
@@ -257,10 +210,29 @@ export const translations: typeof enTranslations = {
         title: "Masih sering berubah",
         body: "Satu tim, bergerak cepat. Belum ada semver, dan dokumentasi tertinggal dari kode. Pin satu commit atau fork.",
       },
+      title: "Mana yang stabil, mana yang belum",
+    },
+    steps: {
+      define: {
+        title: "Definisikan sekali",
+        body: "Field, schema Zod, role, error, dan contoh ada di `definition.ts`. Semua tampilan membaca file ini.",
+      },
+      implement: {
+        title: "Tulis logikanya",
+        body: "Repository mengembalikan `success` atau `fail` dan tidak pernah throw. Tipenya diambil dari definisi. `route.ts` menghubungkan keduanya.",
+      },
+      call: {
+        title: "Panggil dari mana saja",
+        body: "`vibe gen` mendaftarkannya. Handler, validasi, dan role yang sama di semua tampilan.",
+      },
+    },
+    folder: {
+      title: "Satu fitur, satu folder.",
+      body: "Tambahkan folder, jalankan `vibe gen`, dan fiturnya muncul di semua tampilan. Hapus foldernya, dan fitur itu hilang dari semuanya sekaligus.",
     },
   },
   faq: {
-    title: "Pertanyaan dari developer",
+    title: "Pertanyaan umum",
     free: {
       q: "Apakah ada tier API gratis?",
       a: "Tidak. API terbuka dengan paket apa pun, mulai {{subPrice}} per bulan, atau dengan kredit yang diberikan tim kami. Jatah chat gratis tidak membukanya.",
@@ -279,16 +251,17 @@ export const translations: typeof enTranslations = {
     },
     limits: {
       q: "Berapa batas rate-nya?",
-      a: "Tidak ada batas rate tetap. Pemakaian ditagih per request dari kredit Anda, dengan perlindungan penyalahgunaan yang longgar (penjaga lonjakan tinggi dan stream bersamaan). Error 429 dari provider upstream diteruskan dengan header `Retry-After`. Berencana pakai volume sangat besar? Gunakan formulir kontak di bawah.",
+      a: "Tidak ada rate limit tetap. Setiap request ditagih dari kredit Anda. Pembatas burst dan stream paralel mencegah penyalahgunaan. Error 429 dari provider diteruskan ke Anda dengan header `Retry-After`. Berencana memakai volume sangat besar? Gunakan formulir kontak di bawah.",
     },
     selfHost: {
       q: "Apakah self-hosting gratis?",
-      a: "Ya. Kodenya open source: MIT untuk aplikasi, GPL v3 untuk framework. Bawa key provider Anda sendiri, atau hubungkan instalasi ke akun {{appName}} Anda dan bayar sesuai pemakaian.",
+      a: "Ya. Kodenya open source: MIT, dengan GPL-3.0 untuk inti framework. Bawa key provider Anda sendiri, atau hubungkan instalasi ke akun {{appName}} Anda dan bayar sesuai pemakaian.",
     },
+    eyebrow: "FAQ",
   },
   contact: {
-    eyebrow: "Endpoint-nya, langsung aktif",
-    title: "Ada pertanyaan, atau membangun sesuatu yang besar?",
+    eyebrow: "Kontak",
+    title: "Membangun sesuatu yang besar? Tanya langsung pembuatnya.",
     description:
       "Setup, integrasi khusus, review arsitektur. Tim yang membangunnya yang menjawab. Formulir ini adalah endpoint kontak dari bagian framework.",
   },
@@ -297,5 +270,10 @@ export const translations: typeof enTranslations = {
     copied: "Tersalin",
     wrap: "Bungkus baris",
     anthropic: "Anthropic",
+  },
+  finalCta: {
+    title: "Mulai dari satu endpoint.",
+    subtitle:
+      "Clone repo, tambahkan satu folder, jalankan `vibe gen`. Atau lewati setup dan panggil {{modelCount}} model lewat API.",
   },
 };

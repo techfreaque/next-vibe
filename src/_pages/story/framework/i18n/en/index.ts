@@ -9,47 +9,32 @@ export const translations = {
       "uncensored AI API, OpenAI compatible API, Anthropic compatible API, abliterated model API, UncensoredLM API, MCP server, self-hosted AI, next-vibe",
   },
   hero: {
-    eyebrow: "For developers",
+    eyebrow: "next-vibe, open source since 2023",
     title: "One definition.ts.",
     titleAccent: "Every surface.",
     subtitle:
-      "next-vibe is the open-source TypeScript framework behind {{appName}}. AI chat, accounting, POS, inventory and CRM run on it. One endpoint becomes a web UI, CLI command, MCP tool and AI tool. No glue code.",
-    ctaFramework: "See the source code",
-    ctaKeys: "Use the API",
+      "A feature usually means an API route, a form, CLI flags, an MCP schema and an AI tool spec. In next-vibe it is one typed file. The framework builds the rest, and {{appName}} runs on it in production.",
     stats: {
       endpoints: "typed endpoints in the repo",
       surfaces: "surfaces from one definition",
       languages: "languages built in",
       models: "chat models, one API key",
     },
-  },
-  paths: {
-    api: {
-      label: "Call the API",
-      title: "Call {{modelCount}} models with one key",
-      body: "Your OpenAI or Anthropic code, our base URL. Mainstream and uncensored models on one key.",
-      link: "Quickstart",
-    },
-    selfHost: {
-      label: "Self-host",
-      title: "Run the whole platform",
-      body: "Chat, accounting, POS, inventory, CRM. Clone, install, run.",
-      link: "Install it",
-    },
-    framework: {
-      label: "Build on it",
-      title: "One definition, every surface",
-      body: "Write an endpoint once. Get a web UI, CLI command, MCP tool, AI tool and more.",
-      link: "See the pattern",
+    ctaGithub: "Clone on GitHub",
+    ctaApi: "Use the hosted API",
+    meta: "MIT + GPL-3.0 for the framework core. TypeScript, Bun, Drizzle, Zod.",
+    fanout: {
+      gen: "registers it on {{count}} surfaces",
+      web: "Form, validation, alerts",
+      native: "Expo screen, beta",
     },
   },
   modules: {
-    eyebrow: "In the repo",
+    eyebrow: "Built on it",
     title: "Whole products, same pattern.",
     intro:
       "Accounting, invoicing, CRM and messaging follow the same pattern as the contact form above. Each endpoint is a CLI command, MCP tool and AI tool unless its definition opts out. Open any folder: definition, repository, route.",
     endpoints: "{{count}} endpoints",
-    business: "Run your company on it",
     source: "Browse the modules on GitHub",
     tryLine: "Same pattern, real commands",
     items: {
@@ -64,10 +49,10 @@ export const translations = {
     },
   },
   quickstart: {
-    eyebrow: "Quickstart",
-    title: "First response in three steps.",
+    eyebrow: "Hosted API",
+    title: "No setup. {{modelCount}} models, one key.",
     intro:
-      "The API speaks OpenAI Chat Completions and Responses, and Anthropic Messages. Your code runs here after three changes: the base URL, the key and a model id from `GET /v1/models`.",
+      "Mainstream and uncensored models over one API. It speaks OpenAI Chat Completions and Responses, and Anthropic Messages. Your code needs three changes: the base URL, the key and a model id.",
     step1: {
       title: "Get a plan and create a key",
       description:
@@ -90,28 +75,20 @@ export const translations = {
       title: "Send a request",
       description:
         "Put your key in and run it. `{{model}}` is one model id. `GET /v1/models` lists every id your key can call.",
-      response: "Example response",
     },
     agents: {
       title: "Coding agents work out of the box",
-      body: "Tested setups, copy and paste:",
       link: "Coding agent setups",
     },
     reference: "Full API reference",
   },
   pricing: {
-    eyebrow: "Pricing",
-    title: "The API needs a plan. You pay per call, in credits.",
-    intro:
-      "Same rates as the chat app. No API surcharge, no seat fees, one balance.",
-    unlockTitle: "Gives you API access",
-    unlockPlan: "Any plan, from {{subPrice}} a month",
-    unlockGrant: "Credits granted by our team, such as tester credits",
-    neverTitle: "Never gives API access",
+    title: "What it costs",
+    unlockPlan: "Unlocked by any plan, from {{subPrice}} a month",
+    unlockGrant: "Or with credits granted by our team",
     never:
-      "The free tier: monthly allowance, signup and newsletter bonuses, referral earnings. Without a plan or granted credits, every `/v1` call answers 402 `paid_plan_required`.",
-    billTitle: "How a call is billed",
-    bill: "Provider cost plus our markup, in credits. `GET /v1/models` lists each model's credits per million input and output tokens. Every response reports `usage.credits_charged`; streams do with `stream_options.include_usage`.",
+      "Not the free tier. Without a plan or granted credits, `/v1` answers 402 `paid_plan_required`.",
+    bill: "Provider cost plus our markup, billed in credits per call. `GET /v1/models` lists every model's price.",
     topup:
       "Need more? Subscribers top up with credit packs from {{packPrice}}. Pack credits never expire.",
     facts: {
@@ -120,11 +97,8 @@ export const translations = {
       keys: "Up to {{maxKeys}} keys per account",
       preflight: "Short on credits: 402 before anything runs",
     },
-    modelsTitle: "Every price comes from the API itself",
-    modelsResponse: "Example response",
   },
   uncensored: {
-    eyebrow: "Uncensored models",
     title: "Two kinds of uncensored. Both on the API.",
     intro:
       "Most uncensored AI is a mainstream model with the refusals cut or trained out. We run those, and one trained differently from the start. Pick per request with the model id.",
@@ -143,30 +117,16 @@ export const translations = {
       "Confirm 18+ once on the API keys page. Until then uncensored models answer 403 `uncensored_consent_required`, and nothing is charged.",
     allModels: "All uncensored models",
     catalog: "Browse the model catalog",
+    titleOne: "Uncensored models on the same key.",
   },
   agentSubscriptions: {
     title: "Run agents on your subscriptions",
     intro:
       "On a self-hosted instance, the next-vibe agent loop drives Claude Code, Codex CLI and Antigravity Gemini for chat and sub-agent runs under your own accounts.",
-    features: {
-      sessions: {
-        title: "Find runs in Background",
-        body: "Open a child run from its parent’s Background folder. Give a session a name to resume it later with `ai-run`.",
-      },
-      callbacks: {
-        title: "Choose when the parent resumes",
-        body: "With `WAIT`, the parent waits for the result. `DETACH` lets the child keep running on its own. `WAKE_UP` starts the parent again when the result arrives.",
-      },
-      metering: {
-        title: "Meter the owner’s runs",
-        body: "Record the source and $0 in cash cost for subscription runs, along with quota change when measurable. Set a pace and a reserve for each subscription.",
-      },
-    },
     cta: "Set up your subscription for self-hosting",
   },
   mcp: {
-    eyebrow: "MCP and CLI",
-    title: "Your agent already knows your app.",
+    title: "Every endpoint is a tool for your coding agent.",
     intro:
       "`bun i` writes the MCP config for Claude Code, Cursor, VS Code, OpenCode and Codex. Open the repo in your agent and the tools are there.",
     points: {
@@ -181,23 +141,20 @@ export const translations = {
       "The `atlas` entry `bun i` writes, trimmed. The real file also has a `hermes` server and uses your clone's path.",
   },
   selfHost: {
-    eyebrow: "Self-host",
-    title: "Run all of it yourself.",
+    eyebrow: "Run it",
+    title: "Three commands. No Docker.",
     intro:
-      "The platform behind {{appName}} is open source. Download the installer, or clone, install, run. No Docker, no config files.",
+      "The whole platform behind {{appName}}, on your machine. Clone, install, start. Setup finishes in the browser.",
     terminal: "Terminal",
     db: "Embedded Postgres (PGlite) by default. Point `DATABASE_URL` at your own Postgres when you outgrow it.",
-    guide: "Self-hosting guide",
-    github: "Code on GitHub",
+    guide: "Full self-hosting guide",
   },
   framework: {
-    eyebrow: "The framework",
+    eyebrow: "How it works",
     title: "Follow one endpoint.",
     intro:
-      "The contact form from this repo, trimmed but real. One definition becomes a web UI, CLI command, MCP tool, native screen, AI tool and cron job.",
-    tabAdd: "Add yours",
+      "The contact form of {{appName}}, trimmed but real. Three files, then it runs on every surface.",
     call: {
-      title: "Call it",
       cli: "CLI",
       mcp: "MCP",
       ai: "AI tool",
@@ -206,10 +163,6 @@ export const translations = {
     becomes: "The contact form becomes",
     more: "Plus {{count}} more surfaces",
     source: "Full source on GitHub",
-    live: "Live at the end of the page",
-    docs: "Pattern docs on GitHub",
-    deleteLine:
-      "A feature is a folder. Delete it, run `vibe gen`, and it disappears from every surface at once.",
     moreSurfaces: {
       webApi: "REST API",
       websocket: "WebSocket events",
@@ -255,10 +208,29 @@ export const translations = {
         title: "Expect churn",
         body: "One team, moving fast. No semver yet, and the docs trail the code. Pin a commit or fork it.",
       },
+      title: "What is stable, what is not",
+    },
+    steps: {
+      define: {
+        title: "Define it once",
+        body: "Fields, Zod schemas, roles, errors and examples live in `definition.ts`. Every surface reads this file.",
+      },
+      implement: {
+        title: "Write the logic",
+        body: "The repository returns `success` or `fail` and never throws. Its types come from the definition. `route.ts` wires the two.",
+      },
+      call: {
+        title: "Call it from anywhere",
+        body: "`vibe gen` registers it. Same handler, same validation, same roles on every surface.",
+      },
+    },
+    folder: {
+      title: "A feature is a folder.",
+      body: "Add one, run `vibe gen`, and it shows up on every surface. Delete it, and it disappears from all of them at once.",
     },
   },
   faq: {
-    title: "Questions developers ask",
+    title: "Common questions",
     free: {
       q: "Is there a free API tier?",
       a: "No. The API unlocks with any plan, from {{subPrice}} a month, or with credits granted by our team. The free chat allowance does not unlock it.",
@@ -277,16 +249,17 @@ export const translations = {
     },
     limits: {
       q: "What are the rate limits?",
-      a: "No fixed rate limit. Usage is billed per request from your credits, and generous abuse protection applies (high burst and concurrent stream guards). Upstream provider 429s pass through with a `Retry-After` header. Planning very high volume? Use the contact form below.",
+      a: "No fixed rate limit. Each request is billed from your credits. Burst and concurrent-stream guards stop abuse. Upstream provider 429s pass through with a `Retry-After` header. Planning very high volume? Use the contact form below.",
     },
     selfHost: {
       q: "Is self-hosting free?",
-      a: "Yes. The code is open source: MIT for the app, GPL v3 for the framework. Bring your own provider keys, or connect the install to your {{appName}} account and pay for what you use.",
+      a: "Yes. The code is open source: MIT, with GPL-3.0 for the framework core. Bring your own provider keys, or connect the install to your {{appName}} account and pay for what you use.",
     },
+    eyebrow: "FAQ",
   },
   contact: {
-    eyebrow: "The endpoint, live",
-    title: "Questions, or building something big?",
+    eyebrow: "Contact",
+    title: "Building something big? Ask the people who wrote it.",
     description:
       "Setup, custom integrations, architecture review. The team that built it answers. This form is the contact endpoint from the framework section.",
   },
@@ -295,5 +268,10 @@ export const translations = {
     copied: "Copied",
     wrap: "Wrap lines",
     anthropic: "Anthropic",
+  },
+  finalCta: {
+    title: "Start with one endpoint.",
+    subtitle:
+      "Clone the repo, add a folder, run `vibe gen`. Or skip the setup and call {{modelCount}} models over the API.",
   },
 };
