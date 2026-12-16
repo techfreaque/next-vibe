@@ -2126,6 +2126,17 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           : null;
       const scriptOrLink = script !== null || link !== null;
       const resourceFailedAt = Date.now();
+      const failedInitiators = script
+        ? ["script", "link"]
+        : image
+          ? ["img", "link"]
+          : link
+            ? ["link", "css"]
+            : null;
+      const failedElementAttempt =
+        failedAt !== null && failedInitiators
+          ? { settledAt: failedAt, initiators: failedInitiators }
+          : undefined;
       const visibilityAtFailure = getVisibilityState();
       const resourceContext = scriptOrLink
         ? {
@@ -2248,7 +2259,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           : {}),
         ...mediaDiagnostics,
         ...navigationTimingEvidence(),
-        ...resourceTiming(src),
+        ...resourceTiming(src, undefined, failedElementAttempt),
         // Next's loader also creates app asset elements outside React.
         foreignElement,
         ancestors: ancestorChain(target),
@@ -2529,10 +2540,9 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         removePageHide();
         // The failing transfer may be published after the element event.
         // Capture it before handing off to the chunk-reload reporter.
-        const failedTransferAtRecheck =
-          (scriptOrLink || image !== null) && failedAt !== null
-            ? resourceTiming(src, undefined, failedAt)
-            : null;
+        const failedTransferAtRecheck = failedElementAttempt
+          ? resourceTiming(src, undefined, failedElementAttempt)
+          : null;
         const lateHttpError =
           (failedTransferAtRecheck?.responseStatus ?? 0) >= 400 &&
           (failedTransferAtRecheck?.resourceTimingInitiator === "link" ||
@@ -2744,7 +2754,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
                     ...resourceTiming(src, undefined, {
                       startedAt: imageRetryStartedAt,
                       settledAt: imageRetrySettlement?.at ?? performance.now(),
-                      initiator: "img",
+                      initiators: ["img"],
                     }),
                   },
                 },

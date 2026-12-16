@@ -469,7 +469,6 @@ describe("handleChunkLoadFailure", () => {
     );
     class Sample extends StubResourceTiming {
       override readonly entryType = "resource";
-      override readonly initiatorType = "script";
       override readonly decodedBodySize = 0;
       override readonly duration = 100;
       override readonly responseEnd: number;
@@ -477,6 +476,7 @@ describe("handleChunkLoadFailure", () => {
         override readonly name: string,
         override readonly startTime: number,
         override readonly responseStatus: number,
+        override readonly initiatorType = "script",
       ) {
         super();
         this.responseEnd = startTime + this.duration;
@@ -487,6 +487,7 @@ describe("handleChunkLoadFailure", () => {
     const failed = new Sample(src, 19_950, 503);
     const older = new Sample(src, 1_000, 200);
     const retry = new Sample(src, 20_050, 200);
+    const fetch = new Sample(src, 19_900, 200, "fetch");
     Object.defineProperty(globalThis, "PerformanceResourceTiming", {
       configurable: true,
       value: Sample,
@@ -504,6 +505,19 @@ describe("handleChunkLoadFailure", () => {
       expect(resourceTiming(src, undefined, 20_000)).toMatchObject({
         responseStatus: 503,
         resourceTimingCandidateCount: 1,
+      });
+      byName.mockImplementation((name) =>
+        name === src ? [older, fetch, failed, retry] : [],
+      );
+      expect(
+        resourceTiming(src, undefined, {
+          settledAt: 20_000,
+          initiators: ["script", "link"],
+        }),
+      ).toMatchObject({
+        responseStatus: 503,
+        resourceTimingCandidateCount: 1,
+        resourceTimingInitiator: "script",
       });
       expect(retriedChunkResourceTiming(path).assetMatch).toBe("ambiguous");
       byName.mockImplementation((name) => (name === src ? [retry] : []));

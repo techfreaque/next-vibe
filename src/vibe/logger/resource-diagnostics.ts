@@ -566,7 +566,7 @@ export function resourceTiming(
   // Used on a delayed element report, after timing may have been published.
   elementAttempt?:
     | number
-    | { startedAt: number; settledAt: number; initiator: "img" },
+    | { settledAt: number; initiators: readonly string[]; startedAt?: number },
   onUniqueEntry?: (entry: PerformanceResourceTiming) => void,
   fetchCorrelation?: {
     edgeRequestId: string | null;
@@ -632,9 +632,10 @@ export function resourceTiming(
             candidate.responseEnd >= elementSettledAt - 1_000 &&
             candidate.responseEnd <= elementSettledAt + 2_000 &&
             (typeof elementAttempt !== "object" ||
-              (candidate.startTime >= elementAttempt.startedAt &&
-                candidate.responseEnd <= elementAttempt.settledAt &&
-                candidate.initiatorType === elementAttempt.initiator)))),
+              (elementAttempt.initiators.includes(candidate.initiatorType) &&
+                (elementAttempt.startedAt === undefined ||
+                  (candidate.startTime >= elementAttempt.startedAt &&
+                    candidate.responseEnd <= elementAttempt.settledAt)))))),
     );
     // Time bounds discard earlier transfers. An overlapping fetch can still
     // contribute the only published timing, so require a matching edge ID.
