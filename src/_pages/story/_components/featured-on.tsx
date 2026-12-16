@@ -57,6 +57,34 @@ function FeaturedOnItem({ badge }: { badge: FeaturedOnBadge }): JSX.Element {
   const linkClass =
     "inline-flex items-center rounded-md opacity-75 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
+  if (badge.kind === "topaitools4u") {
+    return (
+      <ExternalLink
+        href={badge.href}
+        rel={badge.rel}
+        target="_blank"
+        ariaLabel={badge.accessibleLabel}
+        dataAttributes={{ "data-topaitools4u-badge": "verified-listing" }}
+        className="inline-flex items-center gap-2.5 rounded-xl border border-[#d9d9d9] bg-white px-3.5 py-2.5 text-[#111111] no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <FeaturedOnBadgeImage
+          img={badge.img}
+          fallbackImg={badge.fallbackImg}
+          alt={badge.name}
+          width={32}
+          height={32}
+          className="size-8 rounded-[9px]"
+        />
+        <Span className="flex flex-col leading-[1.15]">
+          <Span className="text-[10px] tracking-[.08em] text-[#6b7280] uppercase">
+            {badge.caption}
+          </Span>
+          <Span className="text-[15px] font-bold">{badge.name}</Span>
+        </Span>
+      </ExternalLink>
+    );
+  }
+
   if (badge.kind === "text") {
     return (
       <ExternalLink

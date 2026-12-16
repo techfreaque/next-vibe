@@ -61,6 +61,8 @@ Link.displayName = "Link";
 export interface ExternalLinkProps {
   children?: React.ReactNode;
   href: string;
+  ariaLabel?: string;
+  dataAttributes?: Record<`data-${string}`, string>;
   target?: "_blank" | "_self" | "_parent" | "_top";
   rel?: string;
   onClick?: () => void;
@@ -83,6 +85,8 @@ export interface ExternalLinkProps {
  * Uses a plain <a> tag since external URLs don't go through Next.js router
  */
 export function ExternalLink({
+  ariaLabel,
+  dataAttributes,
   className,
   children,
   href,
@@ -94,6 +98,8 @@ export function ExternalLink({
 }: ExternalLinkProps): React.JSX.Element {
   return (
     <a
+      {...dataAttributes}
+      aria-label={ariaLabel}
       className={className}
       href={href}
       target={target}

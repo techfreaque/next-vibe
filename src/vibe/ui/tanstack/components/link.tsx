@@ -68,6 +68,8 @@ Link.displayName = "Link";
 export interface ExternalLinkProps {
   children?: ReactNode;
   href: string;
+  ariaLabel?: string;
+  dataAttributes?: Record<`data-${string}`, string>;
   target?: "_blank" | "_self" | "_parent" | "_top";
   rel?: string;
   onClick?: () => void;
@@ -80,6 +82,8 @@ export interface ExternalLinkProps {
  * ExternalLink for TanStack - uses plain <a> for external URLs
  */
 export function ExternalLink({
+  ariaLabel,
+  dataAttributes,
   className,
   children,
   href,
@@ -91,6 +95,8 @@ export function ExternalLink({
 }: ExternalLinkProps): JSX.Element {
   return (
     <a
+      {...dataAttributes}
+      aria-label={ariaLabel}
       className={className}
       href={href}
       target={target}

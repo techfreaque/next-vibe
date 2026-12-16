@@ -44,7 +44,18 @@ interface FeaturedOnTextLink extends FeaturedOnBase {
   kind: "text";
 }
 
-export type FeaturedOnBadge = FeaturedOnImageBadge | FeaturedOnTextLink;
+interface TopAiToolsBadge extends FeaturedOnBase {
+  kind: "topaitools4u";
+  img: string;
+  fallbackImg: { light: string };
+  accessibleLabel: string;
+  caption: string;
+}
+
+export type FeaturedOnBadge =
+  | FeaturedOnImageBadge
+  | FeaturedOnTextLink
+  | TopAiToolsBadge;
 
 /**
  * Images are self-hosted under /public/badges (copies of each directory's
@@ -106,6 +117,32 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     rel: "noopener",
   },
   // Free listing requires the badge or a followed link
+  {
+    kind: "text",
+    slug: "opensourcealternative-dev",
+    name: "Open Source Alternative",
+    href: "https://opensourcealternative.dev/",
+    rel: "noopener",
+  },
+  {
+    kind: "text",
+    slug: "thankjohn",
+    name: "Thank John",
+    href: "https://www.thankjohn.com/",
+    rel: "noopener",
+  },
+  {
+    kind: "topaitools4u",
+    slug: "topaitools4u",
+    name: "TopAITools4U",
+    href: "https://www.topaitools4u.site",
+    rel: "noopener",
+    img: "https://www.topaitools4u.site/logo.svg",
+    fallbackImg: { light: "/images/badges/topaitools4u.svg" },
+    // Text from the publisher's official badge embed.
+    accessibleLabel: "Listed on TopAITools4U",
+    caption: "Listed on",
+  },
   {
     kind: "image",
     slug: "opensourcealternatives",
