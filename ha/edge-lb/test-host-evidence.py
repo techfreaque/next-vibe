@@ -329,6 +329,67 @@ class Evidence(unittest.TestCase):
             },
         ])
 
+    def test_archives_both_hops_of_an_interrupted_navigation(self):
+        edge_id = "11111111-1111-4111-8111-111111111111"
+        timestamp = "2026-12-16T07:44:16Z"
+        public = {
+            "logger": "http.handlers.reverse_proxy",
+            "level": "warn",
+            "msg": "aborting with incomplete response",
+            "error": "writing: stream closed",
+            "upstream": "127.0.0.1:19381",
+            "request": {
+                "remote_ip": "203.0.113.10",
+                "proto": "HTTP/2.0",
+                "host": "example.test",
+                "method": "GET",
+                "uri": "/en-US/threads/private/example-thread?token=sample",
+                "headers": {
+                    "X-Vibe-Edge-Request-Id": [edge_id],
+                    "Sec-Fetch-Dest": ["document"],
+                    "Sec-Fetch-Mode": ["navigate"],
+                    "Sec-Fetch-User": ["?1"],
+                    "Cookie": ["private-cookie"],
+                },
+            },
+        }
+        origin = {
+            **public,
+            "error": "reading: context canceled",
+            "upstream": "203.0.113.20:3000",
+            "request": {**public["request"], "remote_ip": "127.0.0.1"},
+        }
+        proc = MagicMock()
+        proc.stdout = io.StringIO(
+            "".join(f"{timestamp} {json.dumps(event)}\n" for event in (public, origin))
+        )
+        proc.stderr = io.StringIO()
+        proc.wait.return_value = 0
+        with closing(sqlite3.connect(":memory:")) as db, patch.object(
+            host.subprocess, "Popen", return_value=proc
+        ):
+            edge.spool(db)
+            db.execute("CREATE TABLE lines(day,source,line)")
+            host.collect_logs(db, "caddy", 1, 2, "caddy", {"node": "s2", "domain": "example.test"})
+            lines = db.execute("SELECT line FROM lines ORDER BY rowid").fetchall()
+            reports = db.execute("SELECT payload FROM reports").fetchall()
+        self.assertEqual(len(lines), 2)
+        self.assertEqual(len(reports), 2)
+        records = [json.loads(row[0])["hostRuntimeReceipt"] for row in lines]
+        self.assertEqual(
+            [(r["edgeRequestId"], r["edgeHop"], r["responsePhase"], r["targetClass"]) for r in records],
+            [
+                (edge_id, "public-edge", "writing", "origin-loopback"),
+                (edge_id, "internal-loopback", "reading", "app-origin"),
+            ],
+        )
+        for record in records:
+            self.assertEqual(record["requestTrigger"], "user-activated-navigation")
+        for report in reports:
+            self.assertEqual(json.loads(report[0])["level"], "warn")
+        for private in ("example-thread", "private-cookie", "203.0.113.", "token=sample"):
+            self.assertNotIn(private, json.dumps([records, reports]))
+
     def test_postgres_log_prefix_records_sqlstate_without_verbose_logging(self):
         examples = (
             ("42703", "column private_column does not exist", "undefined column"),

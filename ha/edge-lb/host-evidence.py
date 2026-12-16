@@ -487,6 +487,15 @@ def incomplete_response_details(event, error_lower):
     else:
         req_class = "other"
     details["requestClass"] = req_class
+    if (
+        method == "GET"
+        and dest == "document"
+        and hdrs.get("sec-fetch-mode") == ["navigate"]
+        and hdrs.get("sec-fetch-user") == ["?1"]
+    ):
+        # This describes the start of the request. The abort can still be a
+        # network failure, so this signal has no effect on severity.
+        details["requestTrigger"] = "user-activated-navigation"
     agent = next(
         (v.lower() for v in (hdrs.get("user-agent") or []) if isinstance(v, str)), ""
     )
