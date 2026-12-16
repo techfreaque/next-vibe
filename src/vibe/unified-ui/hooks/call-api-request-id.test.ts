@@ -4889,12 +4889,18 @@ describe("request id propagation", () => {
       readonly responseStart = 0;
       readonly responseStatus = 0;
       readonly secureConnectionStart = 0;
-      readonly serverTiming: ReadonlyArray<PerformanceServerTiming> = [];
+      readonly serverTiming: ReadonlyArray<PerformanceServerTiming>;
       readonly startTime: number;
       readonly transferSize = 0;
       readonly workerStart = 0;
-      constructor(url: string, startTime: number, requestStart: number) {
+      constructor(
+        url: string,
+        startTime: number,
+        requestStart: number,
+        serverTiming: ReadonlyArray<PerformanceServerTiming> = [],
+      ) {
         this.name = url;
+        this.serverTiming = serverTiming;
         this.startTime = startTime;
         this.fetchStart = startTime;
         this.requestStart = requestStart;
@@ -5059,6 +5065,13 @@ describe("request id propagation", () => {
 
       // The write confirmation waits long enough for Resource Timing to
       // publish. An unrelated later fetch for the same URL also publishes.
+      const transferId = "00000000-0000-4000-8000-000000000018";
+      const serverTiming = [{
+        name: "vibe-edge-request",
+        description: transferId,
+        duration: 0,
+        toJSON: () => ({}),
+      }];
       let failedStart: number | undefined;
       let visibleTiming: "none" | "later-only" | "both" = "none";
       getEntriesByName.mockImplementation((name) => {
@@ -5067,7 +5080,7 @@ describe("request id propagation", () => {
         }
         const later = new FakeResourceTiming(name, performance.now() + 1, 200);
         return visibleTiming === "both"
-          ? [new FakeResourceTiming(name, failedStart, 0), later]
+          ? [new FakeResourceTiming(name, failedStart, 0, serverTiming), later]
           : [later];
       });
       for (const timing of ["later-only", "both"] as const) {
@@ -5104,6 +5117,7 @@ describe("request id propagation", () => {
           );
           expect(row?.metadata).toContainEqual(
             expect.objectContaining({
+              edgeRequestId: timing === "both" ? transferId : null,
               transportAttempt: expect.objectContaining({ timingPhase: "unavailable" }),
               lateFetchTiming:
                 timing === "both"

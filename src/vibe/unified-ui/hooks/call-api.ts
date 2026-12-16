@@ -499,12 +499,14 @@ interface CallDiagnostics {
   /** Failure-time context captured before a retry can change the page state. */
   deferredFailureContext?: Record<string, LoggerMetadata>;
   transportAttempt?: Record<string, LoggerMetadata>;
+  transportTiming?: ReturnType<typeof resourceTiming>;
   /** Includes successful retries that do not produce a report themselves. */
   retryOutcome?: {
     requestId: string;
     outcome: "succeeded" | "failed" | "pending" | "caller-aborted";
     status: number | null;
     serverTiming: string | null;
+    resourceTiming?: ReturnType<typeof resourceTiming>;
     pendingProgress?: Record<string, LoggerMetadata>;
     failureProgress?: Record<string, LoggerMetadata>;
     transportAttempt?: Record<string, LoggerMetadata>;
@@ -936,6 +938,7 @@ function captureTransportAttempt(
   failedAt: number,
 ): Record<string, LoggerMetadata> {
   const timing = fetchResourceTiming(diag, true);
+  diag.transportTiming = timing;
   return {
     phase: diag.phase ?? null,
     status: diag.status ?? null,
@@ -1339,17 +1342,25 @@ function reportApiFailure(
     isJsonObject(requestData)
       ? requestData["metric"]
       : undefined;
+  const lateTiming = lateFetchTiming(diag);
+  const failedTransferTiming = lateTiming ?? diag.transportTiming;
+  const retryTransferTiming = diag.retryOutcome?.resourceTiming;
   const retryEvidence = diag.retryOutcome
     ? {
         retryRequestId: diag.retryOutcome.requestId,
         retryOutcome: diag.retryOutcome.outcome,
         retryStatus: diag.retryOutcome.status,
-        retryEdgeTimingNode: readEdgeTimingHeader(
-          diag.retryOutcome.serverTiming,
-        ),
-        retryEdgeRequestId: readEdgeRequestTimingHeader(
-          diag.retryOutcome.serverTiming,
-        ),
+        retryEdgeTimingNode:
+          readEdgeTimingHeader(diag.retryOutcome.serverTiming) ??
+          retryTransferTiming?.edgeTimingNode ??
+          null,
+        retryEdgeRequestId:
+          readEdgeRequestTimingHeader(diag.retryOutcome.serverTiming) ??
+          retryTransferTiming?.edgeRequestId ??
+          null,
+        ...(retryTransferTiming
+          ? { retryFetchTiming: retryTransferTiming }
+          : {}),
         ...(diag.retryOutcome.pendingProgress
           ? { retryPendingProgress: diag.retryOutcome.pendingProgress }
           : {}),
@@ -1412,8 +1423,14 @@ function reportApiFailure(
         }
       : {}),
     proxyTimingStage: readProxyTimingHeader(responseServerTiming),
-    edgeTimingNode: receiptEvidence.edgeTimingNode,
-    edgeRequestId: receiptEvidence.edgeRequestId,
+    edgeTimingNode:
+      receiptEvidence.edgeTimingNode ??
+      failedTransferTiming?.edgeTimingNode ??
+      null,
+    edgeRequestId:
+      receiptEvidence.edgeRequestId ??
+      failedTransferTiming?.edgeRequestId ??
+      null,
     ...(diag.leadDatabasePhase === undefined
       ? {}
       : { leadDatabasePhase: diag.leadDatabasePhase }),
@@ -1468,7 +1485,7 @@ function reportApiFailure(
     ...(diag.transportAttempt
       ? { transportAttempt: diag.transportAttempt }
       : {}),
-    lateFetchTiming: lateFetchTiming(diag),
+    lateFetchTiming: lateTiming,
     ...failureEvidence,
   };
   // An unidentified tracking response or a lost funnel write keeps its
@@ -1735,6 +1752,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
         outcome,
         status: diag.status ?? null,
         serverTiming: diag.responseServerTiming ?? null,
+        resourceTiming: lateFetchTiming(diag) ?? diag.transportTiming,
         ...(outcome === "pending"
           ? {
               pendingProgress: {
