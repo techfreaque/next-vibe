@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
+import { mkdtemp, rmdir, unlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 
 import { defaultSourcePacing } from "../../usage-policy/pacing";
 import type { UsageResponse } from "../usage/definition";
+import { probeAgyQuota } from "../usage/probes";
 import {
   attachPoliciesToUsageEntries,
   currentQuotaWindows,
@@ -25,6 +29,43 @@ import {
 } from "../usage/snapshots";
 
 const now = Date.parse("2026-12-02T10:00:00Z") / 1000;
+
+test("Antigravity distinguishes an invalid executable override from command and report failures", async () => {
+  const savedOverride = process.env.PCV_AGY_BIN;
+  const dir = await mkdtemp(join(tmpdir(), "vibe-agy-quota-test-"));
+  const binary = join(dir, "agy-fixture");
+  const signal = new AbortController().signal;
+  try {
+    process.env.PCV_AGY_BIN = binary;
+    assert.deepEqual(await probeAgyQuota(signal), {
+      probeFailure: "binary-override-invalid",
+    });
+
+    await writeFile(binary, "#!/bin/sh\nexit 12\n", { mode: 0o755 });
+    assert.deepEqual(await probeAgyQuota(signal), {
+      probeFailure: "command-failed",
+      commandCode: 12,
+    });
+
+    await writeFile(binary, "#!/bin/sh\nexit 0\n");
+    assert.deepEqual(await probeAgyQuota(signal), {
+      probeFailure: "report-empty",
+    });
+
+    await writeFile(binary, "#!/bin/sh\nprintf 'not a quota report'\n");
+    assert.deepEqual(await probeAgyQuota(signal), {
+      probeFailure: "report-unusable",
+    });
+  } finally {
+    if (savedOverride === undefined) {
+      delete process.env.PCV_AGY_BIN;
+    } else {
+      process.env.PCV_AGY_BIN = savedOverride;
+    }
+    await unlink(binary).catch(() => undefined);
+    await rmdir(dir);
+  }
+});
 
 test("Claude statusline preserves snapshots with only a weekly window", () => {
   const snapshot = parseSnapshot(

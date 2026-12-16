@@ -28,7 +28,12 @@ import { readWeeklySubscriptionValue } from "../../usage-policy/reservations";
 import { readQuotaSnapshot, saveQuotaSnapshot } from "../runtime/journal";
 import { stateDir } from "../runtime/paths";
 import type { UsageRequest, UsageResponse } from "./definition";
-import { probeAgyQuota, probeClaudeQuota, probeCodexQuota } from "./probes";
+import {
+  probeAgyQuota,
+  probeClaudeQuota,
+  probeCodexQuota,
+  type QuotaProbeFailure,
+} from "./probes";
 import { type ProviderPolicySummary, QuotaProvider } from "./schema";
 import {
   AGY_REFUSAL_QUOTA_KEY,
@@ -121,7 +126,9 @@ function refreshUsage(
   key: string,
   saved: Snapshot | undefined,
   signal: AbortSignal | undefined,
-  probe: (signal: AbortSignal) => Promise<Snapshot | undefined>,
+  probe: (
+    signal: AbortSignal,
+  ) => Promise<Snapshot | QuotaProbeFailure | undefined>,
 ): Promise<Snapshot | undefined> {
   if (!signal || signal.aborted) {
     return Promise.resolve(saved);
@@ -132,7 +139,9 @@ function refreshUsage(
       return running;
     }
     const task = probe(signal)
-      .then((live) => {
+      .then((result) => {
+        const failure = result && "probeFailure" in result ? result : undefined;
+        const live = result && !("probeFailure" in result) ? result : undefined;
         if (
           live &&
           !isStaleSnapshot(snapshotAgeHours(live, Date.now() / 1000))
@@ -143,6 +152,7 @@ function refreshUsage(
         if (!signal.aborted) {
           usageLogger.warn("Coding agent live quota read returned nothing", {
             provider: key,
+            ...failure,
           });
         }
         return undefined;

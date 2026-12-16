@@ -23,6 +23,18 @@ const codexThreadStarted = z.object({
   thread_id: z.uuid(),
 });
 
+export interface QuotaProbeFailure {
+  probeFailure:
+    | "binary-unavailable"
+    | "binary-override-invalid"
+    | "command-aborted"
+    | "command-timed-out"
+    | "command-failed"
+    | "report-empty"
+    | "report-unusable";
+  commandCode?: number | string;
+}
+
 export async function probeCodexQuota(
   home: string,
   signal: AbortSignal,
@@ -79,13 +91,26 @@ function runQuotaCommand(
   args: string[],
   signal: AbortSignal,
   options: { env?: NodeJS.ProcessEnv; cwd?: string } = {},
-): Promise<string | undefined> {
+): Promise<{ stdout: string } | QuotaProbeFailure> {
   return new Promise((resolve) => {
     execFile(
       binary,
       args,
       { ...options, signal, timeout: PROBE_TIMEOUT_MS, killSignal: "SIGKILL" },
-      (error, stdout) => resolve(error ? undefined : stdout),
+      (error, stdout) => {
+        if (!error) {
+          resolve({ stdout });
+          return;
+        }
+        resolve({
+          probeFailure: signal.aborted
+            ? "command-aborted"
+            : error.killed
+              ? "command-timed-out"
+              : "command-failed",
+          ...(error.code === undefined ? {} : { commandCode: error.code }),
+        });
+      },
     );
   });
 }
@@ -130,7 +155,9 @@ export async function probeClaudeQuota(
       signal,
       { env, cwd },
     );
-    return report ? parseClaudeUsage(report, Date.now() / 1000) : undefined;
+    return "stdout" in report
+      ? parseClaudeUsage(report.stdout, Date.now() / 1000)
+      : undefined;
   } finally {
     await rmdir(cwd);
   }
@@ -138,10 +165,14 @@ export async function probeClaudeQuota(
 
 export async function probeAgyQuota(
   signal: AbortSignal,
-): Promise<Snapshot | undefined> {
+): Promise<Snapshot | QuotaProbeFailure> {
   const binary = resolveAgyBinary();
   if (typeof binary !== "string") {
-    return undefined;
+    return {
+      probeFailure: process.env.PCV_AGY_BIN
+        ? "binary-override-invalid"
+        : "binary-unavailable",
+    };
   }
   const report = await runQuotaCommand(
     binary,
@@ -155,5 +186,15 @@ export async function probeAgyQuota(
     ],
     signal,
   );
-  return report ? parseAgyUsage(report, Date.now() / 1000) : undefined;
+  if ("probeFailure" in report) {
+    return report;
+  }
+  if (!report.stdout.trim()) {
+    return { probeFailure: "report-empty" };
+  }
+  return (
+    parseAgyUsage(report.stdout, Date.now() / 1000) ?? {
+      probeFailure: "report-unusable",
+    }
+  );
 }
