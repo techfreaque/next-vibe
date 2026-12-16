@@ -544,17 +544,18 @@ export class ChatFileRepository {
                 ?.replace(/[^a-z0-9._:/ -]/gi, "")
                 .trim()
                 .slice(0, 64) || null;
-            // Which kind of page asked: a stored record (Studio result, /v1
-            // job, voice clip, saved media) that still points at a vanished
-            // file is a data-loss bug on our side; no record means a browser
-            // holding a link from local-only state (incognito thread).
-            const referencedByStoredRecord = isThreadNamespaceCandidate(
+            // This supplementary query checks namespace references, not
+            // whether a stored record names this exact filename. A lookup
+            // failure must preserve the attachment's missing-file diagnosis.
+            const namespaceReferences = isThreadNamespaceCandidate(
               data.threadId,
             )
-              ? (await findReferencedNamespaces([data.threadId])).has(
-                  data.threadId.toLowerCase(),
+              ? await findReferencedNamespaces([data.threadId]).catch(
+                  () => null,
                 )
-              : null;
+              : undefined;
+            const referencedByStoredRecord =
+              namespaceReferences?.has(data.threadId.toLowerCase()) ?? null;
             logger.error(
               "Chat file not found: no thread row and no file metadata",
               {
@@ -570,6 +571,12 @@ export class ChatFileRepository {
                     targetUrl,
                   ),
                   threadIdIsUuid: isThreadNamespaceCandidate(data.threadId),
+                  namespaceReferenceLookup:
+                    namespaceReferences === undefined
+                      ? "not-applicable"
+                      : namespaceReferences === null
+                        ? "failed"
+                        : "completed",
                   ...(request ? {} : { inProcessCaller: boundedCaller }),
                   fileExtension:
                     /^\.(?:png|jpe?g|webp|gif|svg|mp4|webm|mp3|wav|pcm)$/i

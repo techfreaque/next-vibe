@@ -521,6 +521,7 @@ test.each([
         transport: "in-process",
         inProcessCaller: "resolve-media-reference",
         threadIdIsUuid: true,
+        namespaceReferenceLookup: "completed",
         attachmentTargetTag: expect.stringMatching(/^[A-Za-z0-9_-]{12}$/),
         fileExtension: ".png",
       },
