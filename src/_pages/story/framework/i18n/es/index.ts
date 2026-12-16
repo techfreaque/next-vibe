@@ -29,6 +29,7 @@ export const translations: typeof enTranslations = {
       gen: "lo registra en {{count}} interfaces",
       web: "Formulario, validación, avisos",
       native: "Pantalla Expo, beta",
+      more: "Además:",
     },
   },
   modules: {
@@ -36,9 +37,7 @@ export const translations: typeof enTranslations = {
     title: "Productos enteros, el mismo patrón.",
     intro:
       "Contabilidad, facturación, CRM y mensajería siguen el mismo patrón que el formulario de contacto de arriba. Cada endpoint es un comando de CLI, una herramienta MCP y una herramienta de IA, salvo que su definición lo desactive. Abre cualquier carpeta: definition, repository, route.",
-    endpoints: "{{count}} endpoints",
     source: "Explora los módulos en GitHub",
-    tryLine: "El mismo patrón, comandos reales",
     items: {
       accounting: "Contabilidad de partida doble",
       documents: "Facturas, compras, presupuestos",
@@ -49,6 +48,7 @@ export const translations: typeof enTranslations = {
       newsletter: "Newsletter",
       messaging: "Bandeja y mensajería",
     },
+    total: "endpoints en estos {{count}} módulos",
   },
   quickstart: {
     eyebrow: "API alojada",
@@ -230,6 +230,10 @@ export const translations: typeof enTranslations = {
       title: "Una función es una carpeta.",
       body: "Añade una, ejecuta `vibe gen` y aparece en todas las interfaces. Bórrala y desaparece de todas a la vez.",
     },
+    webLive: {
+      badge: "En vivo",
+      body: "Renderizado desde la definición. Envíalo y llega a nuestro equipo.",
+    },
   },
   faq: {
     title: "Preguntas frecuentes",
@@ -259,17 +263,12 @@ export const translations: typeof enTranslations = {
     },
     eyebrow: "Preguntas frecuentes",
   },
-  contact: {
-    eyebrow: "Contacto",
-    title: "¿Construyes algo grande? Pregunta a quienes lo escribieron.",
-    description:
-      "Instalación, integraciones a medida, revisión de arquitectura. Responde el equipo que lo construyó. Este formulario es el endpoint de contacto de la sección del framework.",
-  },
   code: {
     copy: "Copiar",
     copied: "Copiado",
     wrap: "Ajustar",
     anthropic: "Anthropic",
+    show: "Ver código: {{name}}",
   },
   finalCta: {
     title: "Empieza con un endpoint.",

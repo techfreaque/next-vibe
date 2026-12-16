@@ -29,6 +29,7 @@ export const translations: typeof enTranslations = {
       gen: "lo registra su {{count}} interfacce",
       web: "Form, validazione, avvisi",
       native: "Schermata Expo, beta",
+      more: "In più:",
     },
   },
   modules: {
@@ -36,9 +37,7 @@ export const translations: typeof enTranslations = {
     title: "Prodotti interi, stesso pattern.",
     intro:
       "Contabilità, fatturazione, CRM e messaggi seguono lo stesso pattern del modulo di contatto qui sopra. Ogni endpoint è un comando CLI, uno strumento MCP e uno strumento AI, a meno che la sua definizione lo disattivi. Apri una cartella qualsiasi: definition, repository, route.",
-    endpoints: "{{count}} endpoint",
     source: "Sfoglia i moduli su GitHub",
-    tryLine: "Stesso pattern, comandi veri",
     items: {
       accounting: "Contabilità in partita doppia",
       documents: "Fatture, acquisti, preventivi",
@@ -49,6 +48,7 @@ export const translations: typeof enTranslations = {
       newsletter: "Newsletter",
       messaging: "Posta e messaggi",
     },
+    total: "endpoint in questi {{count}} moduli",
   },
   quickstart: {
     eyebrow: "API in hosting",
@@ -230,6 +230,10 @@ export const translations: typeof enTranslations = {
       title: "Una funzionalità è una cartella.",
       body: "Aggiungine una, lancia `vibe gen` e compare su ogni interfaccia. Cancellala e sparisce da tutte in un colpo.",
     },
+    webLive: {
+      badge: "Live",
+      body: "Generato dalla definizione. Invialo e arriva al nostro team.",
+    },
   },
   faq: {
     title: "Domande frequenti",
@@ -259,17 +263,12 @@ export const translations: typeof enTranslations = {
     },
     eyebrow: "FAQ",
   },
-  contact: {
-    eyebrow: "Contatti",
-    title: "Stai costruendo qualcosa di grosso? Chiedi a chi l'ha scritto.",
-    description:
-      "Configurazione, integrazioni su misura, revisione dell'architettura. Ti risponde il team che l'ha costruito. Questo modulo è l'endpoint di contatto della sezione sul framework.",
-  },
   code: {
     copy: "Copia",
     copied: "Copiato",
     wrap: "A capo",
     anthropic: "Anthropic",
+    show: "Mostra il codice: {{name}}",
   },
   finalCta: {
     title: "Parti da un endpoint.",

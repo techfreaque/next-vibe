@@ -26,7 +26,9 @@ export function EndpointFanout({
   genLabel,
   genNote,
   surfaces,
+  more,
 }: {
+  more: { label: string; items: readonly string[] };
   code: string;
   filename: string;
   genLabel: string;
@@ -37,9 +39,9 @@ export function EndpointFanout({
     <Div className="relative min-w-0">
       <Div
         aria-hidden
-        className="pointer-events-none absolute -inset-x-8 -top-10 bottom-0 rounded-full bg-primary/15 blur-3xl dark:bg-primary/10"
+        className="pointer-events-none absolute -inset-x-8 -top-10 bottom-0 rounded-full bg-primary/15 blur-3xl dark:bg-primary/25"
       />
-      <Div className="vibe-static-code relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 shadow-2xl shadow-primary/10">
+      <Div className="vibe-static-code relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 shadow-2xl ring-1 shadow-primary/10 ring-white/5 dark:border-primary/40 dark:bg-[#0a1020] dark:shadow-primary/30 dark:ring-primary/20">
         <Div className="flex items-center gap-2 border-b border-slate-800 bg-slate-900/80 px-4 py-2.5">
           <Span className="size-2.5 rounded-full bg-slate-700" />
           <Span className="size-2.5 rounded-full bg-slate-700" />
@@ -76,6 +78,19 @@ export function EndpointFanout({
               {detail}
             </Span>
           </Div>
+        ))}
+      </Div>
+      <Div className="relative mt-2.5 flex flex-wrap items-center gap-1.5">
+        <Span className="mr-0.5 text-xs font-medium text-muted-foreground">
+          {more.label}
+        </Span>
+        {more.items.map((item) => (
+          <Span
+            key={item}
+            className="rounded-md border border-border bg-card/95 px-2 py-0.5 text-xs text-foreground/80"
+          >
+            {item}
+          </Span>
         ))}
       </Div>
     </Div>

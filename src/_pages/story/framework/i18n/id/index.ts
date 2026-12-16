@@ -29,6 +29,7 @@ export const translations: typeof enTranslations = {
       gen: "mendaftarkannya di {{count}} tampilan",
       web: "Formulir, validasi, notifikasi",
       native: "Layar Expo, beta",
+      more: "Plus:",
     },
   },
   modules: {
@@ -36,9 +37,7 @@ export const translations: typeof enTranslations = {
     title: "Produk utuh, pola yang sama.",
     intro:
       "Akuntansi, faktur, CRM, dan pesan mengikuti pola yang sama dengan formulir kontak di atas. Setiap endpoint menjadi perintah CLI, tool MCP, dan tool AI, kecuali definisinya menonaktifkannya. Buka folder mana saja: definition, repository, route.",
-    endpoints: "{{count}} endpoint",
     source: "Jelajahi modulnya di GitHub",
-    tryLine: "Pola yang sama, perintah nyata",
     items: {
       accounting: "Akuntansi berpasangan",
       documents: "Faktur, tagihan, penawaran",
@@ -49,6 +48,7 @@ export const translations: typeof enTranslations = {
       newsletter: "Newsletter",
       messaging: "Kotak masuk dan pesan",
     },
+    total: "endpoint di {{count}} modul ini",
   },
   quickstart: {
     eyebrow: "API hosted",
@@ -230,6 +230,10 @@ export const translations: typeof enTranslations = {
       title: "Satu fitur, satu folder.",
       body: "Tambahkan folder, jalankan `vibe gen`, dan fiturnya muncul di semua tampilan. Hapus foldernya, dan fitur itu hilang dari semuanya sekaligus.",
     },
+    webLive: {
+      badge: "Live",
+      body: "Dirender langsung dari definisi. Kirim, dan pesannya sampai ke tim kami.",
+    },
   },
   faq: {
     title: "Pertanyaan umum",
@@ -259,17 +263,12 @@ export const translations: typeof enTranslations = {
     },
     eyebrow: "FAQ",
   },
-  contact: {
-    eyebrow: "Kontak",
-    title: "Membangun sesuatu yang besar? Tanya langsung pembuatnya.",
-    description:
-      "Setup, integrasi khusus, review arsitektur. Tim yang membangunnya yang menjawab. Formulir ini adalah endpoint kontak dari bagian framework.",
-  },
   code: {
     copy: "Salin",
     copied: "Tersalin",
     wrap: "Bungkus baris",
     anthropic: "Anthropic",
+    show: "Lihat kode: {{name}}",
   },
   finalCta: {
     title: "Mulai dari satu endpoint.",

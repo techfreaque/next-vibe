@@ -29,6 +29,7 @@ export const translations: typeof enTranslations = {
       gen: "इसे {{count}} सरफ़ेस पर रजिस्टर करता है",
       web: "फ़ॉर्म, वैलिडेशन, अलर्ट",
       native: "Expo स्क्रीन, beta",
+      more: "साथ में:",
     },
   },
   modules: {
@@ -36,9 +37,7 @@ export const translations: typeof enTranslations = {
     title: "पूरे प्रोडक्ट, एक ही पैटर्न।",
     intro:
       "अकाउंटिंग, इनवॉइसिंग, CRM और मैसेजिंग उसी पैटर्न पर चलते हैं जिस पर ऊपर वाला कॉन्टैक्ट फ़ॉर्म। हर endpoint एक CLI कमांड, MCP टूल और AI टूल है, जब तक उसकी definition मना न करे। कोई भी फ़ोल्डर खोलिए: definition, repository, route।",
-    endpoints: "{{count}} endpoints",
     source: "GitHub पर मॉड्यूल देखें",
-    tryLine: "वही पैटर्न, असली कमांड",
     items: {
       accounting: "डबल-एंट्री अकाउंटिंग",
       documents: "इनवॉइस, बिल, कोटेशन",
@@ -49,6 +48,7 @@ export const translations: typeof enTranslations = {
       newsletter: "न्यूज़लेटर",
       messaging: "इनबॉक्स और मैसेजिंग",
     },
+    total: "endpoint, इन {{count}} मॉड्यूल में",
   },
   quickstart: {
     eyebrow: "होस्टेड API",
@@ -230,6 +230,10 @@ export const translations: typeof enTranslations = {
       title: "एक फ़ीचर मतलब एक फ़ोल्डर।",
       body: "फ़ोल्डर जोड़िए, `vibe gen` चलाइए, और फ़ीचर हर सरफ़ेस पर दिखने लगता है। फ़ोल्डर हटाइए, और वो सब जगह से एक साथ गायब।",
     },
+    webLive: {
+      badge: "लाइव",
+      body: "सीधे definition से रेंडर हुआ। भेजिए, मैसेज हमारी टीम तक पहुँचेगा।",
+    },
   },
   faq: {
     title: "आम सवाल",
@@ -259,17 +263,12 @@ export const translations: typeof enTranslations = {
     },
     eyebrow: "अक्सर पूछे जाने वाले सवाल",
   },
-  contact: {
-    eyebrow: "संपर्क",
-    title: "कुछ बड़ा बना रहे हैं? उन्हीं से पूछिए जिन्होंने इसे लिखा है।",
-    description:
-      "सेटअप, कस्टम इंटीग्रेशन, आर्किटेक्चर रिव्यू। जवाब वही टीम देती है जिसने इसे बनाया। यह फ़ॉर्म फ़्रेमवर्क सेक्शन वाला कॉन्टैक्ट endpoint ही है।",
-  },
   code: {
     copy: "कॉपी करें",
     copied: "कॉपी हो गया",
     wrap: "लाइनें रैप करें",
     anthropic: "Anthropic",
+    show: "कोड दिखाइए: {{name}}",
   },
   finalCta: {
     title: "एक endpoint से शुरू कीजिए।",

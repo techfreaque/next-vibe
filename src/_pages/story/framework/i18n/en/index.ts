@@ -27,6 +27,7 @@ export const translations = {
       gen: "registers it on {{count}} surfaces",
       web: "Form, validation, alerts",
       native: "Expo screen, beta",
+      more: "Also:",
     },
   },
   modules: {
@@ -34,9 +35,7 @@ export const translations = {
     title: "Whole products, same pattern.",
     intro:
       "Accounting, invoicing, CRM and messaging follow the same pattern as the contact form above. Each endpoint is a CLI command, MCP tool and AI tool unless its definition opts out. Open any folder: definition, repository, route.",
-    endpoints: "{{count}} endpoints",
     source: "Browse the modules on GitHub",
-    tryLine: "Same pattern, real commands",
     items: {
       accounting: "Double-entry accounting",
       documents: "Invoices, bills, quotes",
@@ -47,6 +46,7 @@ export const translations = {
       newsletter: "Newsletter",
       messaging: "Inbox and messaging",
     },
+    total: "endpoints in these {{count}} modules",
   },
   quickstart: {
     eyebrow: "Hosted API",
@@ -228,6 +228,10 @@ export const translations = {
       title: "A feature is a folder.",
       body: "Add one, run `vibe gen`, and it shows up on every surface. Delete it, and it disappears from all of them at once.",
     },
+    webLive: {
+      badge: "Live",
+      body: "Rendered from the definition. Send it and it reaches our team.",
+    },
   },
   faq: {
     title: "Common questions",
@@ -257,17 +261,12 @@ export const translations = {
     },
     eyebrow: "FAQ",
   },
-  contact: {
-    eyebrow: "Contact",
-    title: "Building something big? Ask the people who wrote it.",
-    description:
-      "Setup, custom integrations, architecture review. The team that built it answers. This form is the contact endpoint from the framework section.",
-  },
   code: {
     copy: "Copy",
     copied: "Copied",
     wrap: "Wrap lines",
     anthropic: "Anthropic",
+    show: "Show code: {{name}}",
   },
   finalCta: {
     title: "Start with one endpoint.",

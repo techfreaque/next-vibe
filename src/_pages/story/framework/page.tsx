@@ -20,11 +20,15 @@ import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Platform } from "next-vibe/platforms/platforms";
+import { Details } from "next-vibe/ui/components/details";
 import { Div } from "next-vibe/ui/components/div";
+import { ArrowRight } from "next-vibe/ui/components/icons/ArrowRight";
 import { BookOpen } from "next-vibe/ui/components/icons/BookOpen";
 import { Bot } from "next-vibe/ui/components/icons/Bot";
 import { Check } from "next-vibe/ui/components/icons/Check";
+import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { Clock } from "next-vibe/ui/components/icons/Clock";
+import { Code } from "next-vibe/ui/components/icons/Code";
 import { Coins } from "next-vibe/ui/components/icons/Coins";
 import { Flame } from "next-vibe/ui/components/icons/Flame";
 import { Github } from "next-vibe/ui/components/icons/Github";
@@ -48,8 +52,10 @@ import { X } from "next-vibe/ui/components/icons/X";
 import { Zap } from "next-vibe/ui/components/icons/Zap";
 import { JsonLd } from "next-vibe/ui/components/json-ld";
 import { ExternalLink, Link } from "next-vibe/ui/components/link";
+import { Section } from "next-vibe/ui/components/section";
 import { Span } from "next-vibe/ui/components/span";
-import { H1, H3, P } from "next-vibe/ui/components/typography";
+import { Summary } from "next-vibe/ui/components/summary";
+import { H1, H2, H3, P } from "next-vibe/ui/components/typography";
 import type { IconComponent } from "next-vibe/ui/lib/helper";
 import type { JSX, ReactNode } from "react";
 
@@ -190,10 +196,6 @@ const MODULES = [
   },
 ] as const;
 
-/** Real aliases from the business modules, shown under the grid. */
-const MODULE_COMMANDS = `vibe payment-invoice-list --help
-vibe pos-dashboard`;
-
 function countModuleEndpoints(
   paths: ReadonlyArray<readonly string[]>,
   prefixes: readonly string[],
@@ -329,7 +331,7 @@ const MORE_SURFACES = [
 const MATURITY = [
   { key: "stable", dot: "bg-success" },
   { key: "beta", dot: "bg-warning" },
-  { key: "churn", dot: "bg-muted-foreground" },
+  { key: "churn", dot: "bg-slate-400" },
 ] as const;
 
 const MCP_POINTS = ["stdio", "roles", "connect", "help"] as const;
@@ -345,18 +347,78 @@ const PRICING_FACTS = [
 ] as const;
 
 const FAQ_KEYS = [
-  "free",
   "sdks",
   "uncensored",
   "media",
   "limits",
   "selfHost",
+  "free",
 ] as const;
 
 /** Coding tools named on the page (generic entries left out). */
 const NAMED_CODING_TOOLS = CODING_TOOL_IDS.filter(
   (id) => id !== "openaiCompatible" && id !== "curl",
 );
+
+/**
+ * Code that stays open on desktop and folds into a toggle on phones, so the
+ * mobile page stays short without dropping the sample.
+ */
+function MobileReveal({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}): JSX.Element {
+  return (
+    <>
+      <Div className="hidden min-w-0 md:block">{children}</Div>
+      <Details className="group min-w-0 rounded-xl border border-border bg-card shadow-xs md:hidden [&_summary::-webkit-details-marker]:hidden">
+        <Summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-sm font-medium text-foreground select-none">
+          <Span className="flex min-w-0 items-center gap-2">
+            <Code className="size-4 shrink-0 text-primary" />
+            <Span className="truncate">{label}</Span>
+          </Span>
+          <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+        </Summary>
+        <Div className="min-w-0 border-t border-border p-2">{children}</Div>
+      </Details>
+    </>
+  );
+}
+
+/** Bar widths in 5% steps, spelled out so Tailwind sees every class. */
+const BAR_WIDTHS = [
+  "w-[5%]",
+  "w-[10%]",
+  "w-[15%]",
+  "w-[20%]",
+  "w-[25%]",
+  "w-[30%]",
+  "w-[35%]",
+  "w-[40%]",
+  "w-[45%]",
+  "w-[50%]",
+  "w-[55%]",
+  "w-[60%]",
+  "w-[65%]",
+  "w-[70%]",
+  "w-[75%]",
+  "w-[80%]",
+  "w-[85%]",
+  "w-[90%]",
+  "w-[95%]",
+  "w-full",
+] as const;
+
+function barWidthClass(share: number): string {
+  const step = Math.min(
+    BAR_WIDTHS.length,
+    Math.max(1, Math.round(share * BAR_WIDTHS.length)),
+  );
+  return BAR_WIDTHS[step - 1] ?? "w-full";
+}
 
 /** Small uppercase label used above card titles. */
 function CardLabel({ children }: { children: ReactNode }): JSX.Element {
@@ -401,11 +463,14 @@ function BlockHeading({
   title,
   body,
   id,
+  bodyOnPhone = true,
 }: {
   icon: IconComponent;
   title: string;
   body?: ReactNode;
   id?: string;
+  /** False hides the body below md to keep the phone page short. */
+  bodyOnPhone?: boolean;
 }): JSX.Element {
   return (
     <Div id={id} className="mb-6 max-w-2xl scroll-mt-24">
@@ -418,7 +483,9 @@ function BlockHeading({
         </H3>
       </Div>
       {body !== undefined && (
-        <P className="mt-3 text-base leading-relaxed text-muted-foreground">
+        <P
+          className={`mt-3 text-base leading-relaxed text-muted-foreground ${bodyOnPhone ? "" : "hidden md:block"}`}
+        >
           {body}
         </P>
       )}
@@ -501,6 +568,8 @@ export function TanstackPage({
   const shownAbliterated = abliterated.slice(0, ABLITERATED_SHOWN);
   const hiddenAbliterated = abliterated.length - shownAbliterated.length;
   const surfaceCount = SURFACES.length + MORE_SURFACES.length;
+  const moduleTotal = moduleCounts.reduce((sum, count) => sum + count, 0);
+  const moduleMax = Math.max(1, ...moduleCounts);
 
   const faq = FAQ_KEYS.map((key) => ({
     question: t(`faq.${key}.q`),
@@ -568,7 +637,7 @@ export function TanstackPage({
                   arrow={false}
                 />
               </CtaRow>
-              <P className="mt-5 text-sm text-muted-foreground">
+              <P className="hidden md:block mt-5 text-sm text-muted-foreground">
                 {t("hero.meta")}
               </P>
             </Div>
@@ -578,9 +647,16 @@ export function TanstackPage({
               genLabel={HERO_GEN_COMMAND}
               genNote={t("hero.fanout.gen", { count: surfaceCount })}
               surfaces={fanoutSurfaces}
+              more={{
+                label: t("hero.fanout.more"),
+                items: MORE_SURFACES.map((key) =>
+                  t(`framework.moreSurfaces.${key}`),
+                ),
+              }}
             />
           </Div>
           <StatGrid
+            className="hidden md:grid"
             items={[
               {
                 value: `${Math.floor(endpointCount / 50) * 50}+`,
@@ -596,6 +672,7 @@ export function TanstackPage({
 
       {/* ── How one endpoint works ── */}
       <PageSection
+        className="py-10 md:py-24"
         id="framework"
         label={t("framework.eyebrow")}
         title={t("framework.title")}
@@ -632,55 +709,87 @@ export function TanstackPage({
             title={t("framework.steps.implement.title")}
             body={renderRich(t("framework.steps.implement.body"))}
           >
-            <CodeTabs
-              wrapByDefault={false}
-              {...copy}
-              tabs={[
-                {
-                  label: "repository.ts",
-                  language: "typescript",
-                  code: CONTACT_REPOSITORY,
-                },
-                {
-                  label: "route.ts",
-                  language: "typescript",
-                  code: CONTACT_ROUTE,
-                },
-              ]}
-            />
+            <MobileReveal label={t("code.show", { name: "repository.ts" })}>
+              <CodeTabs
+                wrapByDefault={false}
+                {...copy}
+                tabs={[
+                  {
+                    label: "repository.ts",
+                    language: "typescript",
+                    code: CONTACT_REPOSITORY,
+                  },
+                  {
+                    label: "route.ts",
+                    language: "typescript",
+                    code: CONTACT_ROUTE,
+                  },
+                ]}
+              />
+            </MobileReveal>
           </StepRow>
           <StepRow
             n={3}
             title={t("framework.steps.call.title")}
             body={renderRich(t("framework.steps.call.body"))}
           >
-            <Div className="flex min-w-0 flex-col gap-2">
-              <CodeTabs
-                {...copy}
-                wrapByDefault={false}
-                tabs={[
-                  {
-                    label: t("framework.call.cli"),
-                    language: "bash",
-                    code: SURFACE_CLI,
-                  },
-                  {
-                    label: t("framework.call.mcp"),
-                    language: "json",
-                    code: SURFACE_MCP_CALL,
-                  },
-                  {
-                    label: t("framework.call.ai"),
-                    language: "text",
-                    code: SURFACE_AI,
-                  },
-                  {
-                    label: t("framework.call.cron"),
-                    language: "typescript",
-                    code: SURFACE_CRON,
-                  },
-                ]}
-              />
+            <Div className="flex min-w-0 flex-col gap-3">
+              <Div
+                id="contact"
+                className="scroll-mt-24 overflow-hidden rounded-xl border border-border bg-card shadow-xs"
+              >
+                <Div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-muted/50 px-4 py-2.5">
+                  <Globe className="size-4 text-primary" />
+                  <Span className="text-sm font-semibold text-foreground">
+                    {t("framework.surfaces.web.title")}
+                  </Span>
+                  <Span className="inline-flex items-center gap-1.5 rounded-full bg-success/15 px-2 py-0.5 text-xs font-medium text-success">
+                    <Span className="size-1.5 rounded-full bg-success" />
+                    {t("framework.webLive.badge")}
+                  </Span>
+                  <Span className="basis-full text-xs text-muted-foreground sm:basis-auto">
+                    {t("framework.webLive.body")}
+                  </Span>
+                </Div>
+                <Div className="p-4 md:p-5">
+                  <ContactFormSection
+                    locale={locale}
+                    user={publicUser}
+                    platform={platform}
+                    embedded
+                  />
+                </Div>
+              </Div>
+              <MobileReveal
+                label={t("code.show", { name: "CLI, MCP, AI tool, Cron" })}
+              >
+                <CodeTabs
+                  {...copy}
+                  wrapByDefault
+                  tabs={[
+                    {
+                      label: t("framework.call.cli"),
+                      language: "text",
+                      code: SURFACE_CLI,
+                    },
+                    {
+                      label: t("framework.call.mcp"),
+                      language: "json",
+                      code: SURFACE_MCP_CALL,
+                    },
+                    {
+                      label: t("framework.call.ai"),
+                      language: "text",
+                      code: SURFACE_AI,
+                    },
+                    {
+                      label: t("framework.call.cron"),
+                      language: "typescript",
+                      code: SURFACE_CRON,
+                    },
+                  ]}
+                />
+              </MobileReveal>
               <Div className="mt-2 flex flex-wrap items-center gap-1.5">
                 <Span className="mr-1 basis-full text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground sm:basis-auto">
                   {t("framework.more", { count: MORE_SURFACES.length })}
@@ -716,88 +825,100 @@ export function TanstackPage({
               </P>
             </Div>
           </Div>
-          <CodeTabs
-            {...copy}
-            wrapByDefault={false}
-            tabs={[{ label: "bash", language: "bash", code: SURFACE_ADD }]}
-          />
-        </Div>
-      </PageSection>
-
-      {/* ── What already runs on it ── */}
-      <PageSection
-        id="modules"
-        tone="muted"
-        label={t("modules.eyebrow")}
-        title={t("modules.title")}
-        intro={t("modules.intro")}
-      >
-        <Div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
-          {MODULES.map(({ key, icon: Icon, folder }, index) => (
-            <ExternalLink
-              key={key}
-              href={`${GITHUB_REPO_URL}/tree/dev/${folder}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group flex min-w-0 flex-col rounded-xl border border-border bg-card p-3.5 shadow-xs transition-colors hover:border-primary/40 sm:p-4 md:p-5"
-            >
-              <Div className="flex flex-wrap items-center justify-between gap-2">
-                <Span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-                  <Icon className="size-4" />
-                </Span>
-                <Span className="text-xs font-medium tabular-nums text-muted-foreground">
-                  {t("modules.endpoints", { count: moduleCounts[index] ?? 0 })}
-                </Span>
-              </Div>
-              <H3 className="mt-3 text-sm font-semibold leading-snug tracking-tight md:text-base">
-                {t(`modules.items.${key}`)}
-              </H3>
-              <Span className="mt-1 hidden truncate font-mono text-xs text-muted-foreground group-hover:text-primary sm:block">
-                {folder}
-              </Span>
-            </ExternalLink>
-          ))}
-        </Div>
-        <Div className="mt-4 grid items-center gap-x-6 gap-y-2 md:grid-cols-[minmax(0,1fr)_auto]">
-          <CodeTabs
-            {...copy}
-            title={t("modules.tryLine")}
-            wrapByDefault={false}
-            tabs={[{ label: "bash", language: "bash", code: MODULE_COMMANDS }]}
-          />
-          <Div className="flex flex-wrap gap-x-6 md:flex-col md:gap-x-0">
-            <CardLink
-              href={`${GITHUB_REPO_URL}/tree/dev/src`}
-              label={t("modules.source")}
-              external
+          <Div className="hidden min-w-0 md:block">
+            <CodeTabs
+              {...copy}
+              wrapByDefault={false}
+              tabs={[{ label: "bash", language: "bash", code: SURFACE_ADD }]}
             />
           </Div>
         </Div>
-        <Div className="mt-10">
-          <CardLabel>{t("framework.maturity.title")}</CardLabel>
-          <Div className="mt-4 grid gap-3 md:grid-cols-3 md:gap-4">
-            {MATURITY.map(({ key, dot }) => (
-              <Div
-                key={key}
-                className="rounded-xl border border-border bg-card p-4 shadow-xs md:p-5"
+      </PageSection>
+
+      {/* ── What already runs on it: one dark band, real endpoint counts ── */}
+      <Section
+        id="modules"
+        className="scroll-mt-20 bg-slate-950 py-12 text-slate-100 md:py-24"
+      >
+        <Div className={CONTAINER}>
+          <Div className="grid items-start gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16">
+            <Div className="min-w-0">
+              <Span className="mb-3 block text-xs font-semibold uppercase tracking-[0.14em] text-sky-400">
+                {t("modules.eyebrow")}
+              </Span>
+              <H2 className="border-none pb-0 text-3xl font-semibold tracking-tight text-balance text-white md:text-4xl">
+                {t("modules.title")}
+              </H2>
+              <P className="mt-4 text-base leading-relaxed text-slate-300 md:text-lg">
+                {t("modules.intro")}
+              </P>
+              <Div className="mt-8 flex items-baseline gap-3">
+                <Span className="text-5xl font-semibold tracking-tight text-white tabular-nums md:text-6xl">
+                  {moduleTotal}
+                </Span>
+                <Span className="text-sm text-slate-400">
+                  {t("modules.total", { count: MODULES.length })}
+                </Span>
+              </Div>
+              <ExternalLink
+                href={`${GITHUB_REPO_URL}/tree/dev/src`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-6 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-sky-400 underline-offset-4 hover:underline"
               >
+                {t("modules.source")}
+                <ArrowRight className="size-4" />
+              </ExternalLink>
+            </Div>
+            <Div className="flex min-w-0 flex-col gap-2.5">
+              {MODULES.map(({ key, icon: Icon, folder }, index) => {
+                const count = moduleCounts[index] ?? 0;
+                return (
+                  <ExternalLink
+                    key={key}
+                    href={`${GITHUB_REPO_URL}/tree/dev/${folder}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group grid min-h-11 grid-cols-[1.25rem_minmax(0,1fr)_2.5rem] items-center gap-x-3 gap-y-1.5 rounded-lg px-2 py-1.5 transition-colors hover:bg-white/5 sm:grid-cols-[1.25rem_minmax(0,11rem)_minmax(0,1fr)_2.5rem]"
+                  >
+                    <Icon className="size-4 text-sky-400" />
+                    <Span className="text-sm font-medium text-slate-100 sm:truncate">
+                      {t(`modules.items.${key}`)}
+                    </Span>
+                    <Span className="order-last col-span-3 h-2 overflow-hidden rounded-full bg-white/10 sm:order-none sm:col-span-1">
+                      <Span
+                        className={`block h-full rounded-full bg-linear-to-r from-sky-500 to-primary group-hover:from-sky-400 ${barWidthClass(count / moduleMax)}`}
+                      />
+                    </Span>
+                    <Span className="text-right text-sm font-medium text-slate-300 tabular-nums">
+                      {count}
+                    </Span>
+                  </ExternalLink>
+                );
+              })}
+            </Div>
+          </Div>
+          <Div className="mt-12 hidden gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10 md:grid md:grid-cols-3">
+            {MATURITY.map(({ key, dot }) => (
+              <Div key={key} className="bg-slate-950 p-4 md:p-5">
                 <Div className="flex items-center gap-2">
                   <Span className={`size-2 shrink-0 rounded-full ${dot}`} />
-                  <H3 className="text-sm font-semibold tracking-tight md:text-base">
+                  <H3 className="text-sm font-semibold tracking-tight text-white md:text-base">
                     {t(`framework.maturity.${key}.title`)}
                   </H3>
                 </Div>
-                <P className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                <P className="mt-1.5 text-sm leading-relaxed text-slate-400">
                   {t(`framework.maturity.${key}.body`, { appName })}
                 </P>
               </Div>
             ))}
           </Div>
         </Div>
-      </PageSection>
+      </Section>
 
       {/* ── Run it yourself: 3 commands, MCP, agent subscriptions ── */}
       <PageSection
+        className="py-10 md:py-24"
         id="self-host"
         label={t("selfHost.eyebrow")}
         title={t("selfHost.title")}
@@ -816,12 +937,12 @@ export function TanstackPage({
               copyAllLabel={quickstartT("terminal.copyAll")}
               copyAll={false}
             />
-            <P className="text-sm leading-relaxed text-muted-foreground">
+            <P className="hidden md:block text-sm leading-relaxed text-muted-foreground">
               {renderRich(t("selfHost.db"))}
             </P>
           </Div>
           <Div className="flex min-w-0 flex-col gap-4">
-            <Div className="rounded-xl border border-border bg-card p-5 shadow-xs">
+            <Div className="hidden rounded-xl border border-border bg-card p-5 shadow-xs md:block">
               <CardLabel>{quickstartT("browser.title")}</CardLabel>
               <Div className="mt-3 flex flex-col gap-3">
                 {SELF_HOST_STEPS.map((key, index) => (
@@ -864,18 +985,20 @@ export function TanstackPage({
               ))}
             </Div>
           </Div>
-          <Div className="flex min-w-0 flex-col gap-2">
-            <CodeTabs
-              {...copy}
-              wrapByDefault={false}
-              tabs={[
-                { label: ".mcp.json", language: "json", code: SURFACE_MCP },
-              ]}
-            />
-            <P className="text-sm leading-relaxed text-muted-foreground">
-              {renderRich(t("mcp.configNote"))}
-            </P>
-          </Div>
+          <MobileReveal label={t("code.show", { name: ".mcp.json" })}>
+            <Div className="flex min-w-0 flex-col gap-2">
+              <CodeTabs
+                {...copy}
+                wrapByDefault={false}
+                tabs={[
+                  { label: ".mcp.json", language: "json", code: SURFACE_MCP },
+                ]}
+              />
+              <P className="text-sm leading-relaxed text-muted-foreground">
+                {renderRich(t("mcp.configNote"))}
+              </P>
+            </Div>
+          </MobileReveal>
         </Div>
 
         <Div
@@ -888,7 +1011,7 @@ export function TanstackPage({
               <Span className="block text-base font-semibold text-foreground">
                 {t("agentSubscriptions.title")}
               </Span>
-              <P className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              <P className="hidden md:block mt-1 text-sm leading-relaxed text-muted-foreground">
                 {t("agentSubscriptions.intro")}
               </P>
             </Div>
@@ -904,6 +1027,7 @@ export function TanstackPage({
 
       {/* ── Hosted API: quickstart, pricing, uncensored models ── */}
       <PageSection
+        className="py-10 md:py-24"
         tone="muted"
         id="api"
         label={t("quickstart.eyebrow")}
@@ -963,28 +1087,32 @@ export function TanstackPage({
               })}
               last
             >
-              <CodeTabs
-                {...copy}
-                wrapByDefault={false}
-                tabs={[
-                  { label: "curl", language: "bash", code: snippets.chat },
-                  {
-                    label: "Python",
-                    language: "python",
-                    code: snippets.python,
-                  },
-                  {
-                    label: "JavaScript",
-                    language: "typescript",
-                    code: snippets.node,
-                  },
-                  {
-                    label: t("code.anthropic"),
-                    language: "bash",
-                    code: snippets.messages,
-                  },
-                ]}
-              />
+              <MobileReveal
+                label={t("code.show", { name: "curl, Python, JavaScript" })}
+              >
+                <CodeTabs
+                  {...copy}
+                  wrapByDefault={false}
+                  tabs={[
+                    { label: "curl", language: "bash", code: snippets.chat },
+                    {
+                      label: "Python",
+                      language: "python",
+                      code: snippets.python,
+                    },
+                    {
+                      label: "JavaScript",
+                      language: "typescript",
+                      code: snippets.node,
+                    },
+                    {
+                      label: t("code.anthropic"),
+                      language: "bash",
+                      code: snippets.messages,
+                    },
+                  ]}
+                />
+              </MobileReveal>
             </QuickStep>
           </Div>
 
@@ -1000,10 +1128,10 @@ export function TanstackPage({
                   {renderRich(t("pricing.never"))}
                 </IconRow>
               </Div>
-              <P className="mt-4 border-t border-border pt-4 text-sm leading-relaxed text-foreground/90">
+              <P className="hidden md:block mt-4 border-t border-border pt-4 text-sm leading-relaxed text-foreground/90">
                 {renderRich(t("pricing.bill"))}
               </P>
-              <P className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              <P className="hidden md:block mt-2 text-sm leading-relaxed text-muted-foreground">
                 {t("pricing.topup", { packPrice: prices.packPrice })}
               </P>
               <Div className="mt-4 flex flex-col gap-2 border-t border-border pt-4">
@@ -1028,7 +1156,7 @@ export function TanstackPage({
                 <Terminal className="size-4 text-primary" />
                 {t("quickstart.agents.title")}
               </Span>
-              <Div className="mt-3 flex flex-wrap gap-1.5">
+              <Div className="mt-3 hidden flex-wrap gap-1.5 md:flex">
                 {NAMED_CODING_TOOLS.map((id) => (
                   <Span
                     key={id}
@@ -1059,6 +1187,7 @@ export function TanstackPage({
                 : t("uncensored.title")
             }
             body={renderRich(t("uncensored.intro"))}
+            bodyOnPhone={false}
           />
           <Div className="grid gap-4 md:grid-cols-2 md:gap-6">
             <Div
@@ -1125,37 +1254,27 @@ export function TanstackPage({
       </PageSection>
 
       {/* ── FAQ ── */}
-      <PageSection id="faq" label={t("faq.eyebrow")} title={t("faq.title")}>
+      <PageSection
+        className="pt-10 pb-2 md:pt-24 md:pb-4"
+        id="faq"
+        label={t("faq.eyebrow")}
+        title={t("faq.title")}
+      >
         <Div className="grid gap-x-12 border-t border-border lg:grid-cols-2">
           {faq.map(({ question, answer }) => (
-            <Div key={question} className="border-b border-border py-5">
-              <H3 className="text-base font-semibold tracking-tight md:text-lg">
+            <Details
+              key={question}
+              className="group border-b border-border [&_summary::-webkit-details-marker]:hidden"
+            >
+              <Summary className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-4 py-4 text-base font-semibold tracking-tight text-foreground select-none">
                 {question}
-              </H3>
-              <P className="mt-2 text-sm leading-relaxed text-muted-foreground md:text-base">
+                <ChevronDown className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+              </Summary>
+              <P className="-mt-1 pb-5 text-sm leading-relaxed text-muted-foreground md:text-base">
                 {renderRich(answer)}
               </P>
-            </Div>
+            </Details>
           ))}
-        </Div>
-      </PageSection>
-
-      {/* ── Contact: the endpoint from the framework section, live ── */}
-      <PageSection
-        id="contact"
-        tone="muted"
-        label={t("contact.eyebrow")}
-        title={t("contact.title")}
-        intro={renderRich(t("contact.description"))}
-        centeredHeader
-      >
-        <Div className="mx-auto max-w-2xl rounded-2xl border border-border bg-card p-5 shadow-xs md:p-8">
-          <ContactFormSection
-            locale={locale}
-            user={publicUser}
-            platform={platform}
-            embedded
-          />
         </Div>
       </PageSection>
 

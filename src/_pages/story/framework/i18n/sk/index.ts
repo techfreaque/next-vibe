@@ -30,6 +30,7 @@ export const translations: typeof enTranslations = {
       gen: "ho zaregistruje na {{count}} rozhraniach",
       web: "Formulár, kontrola údajov, hlásenia",
       native: "Obrazovka Expo, beta",
+      more: "K tomu:",
     },
   },
   modules: {
@@ -37,9 +38,7 @@ export const translations: typeof enTranslations = {
     title: "Celé produkty podľa rovnakého vzoru.",
     intro:
       "Účtovníctvo, fakturácia, CRM a správy fungujú rovnako ako kontaktný formulár vyššie. Každý koncový bod je dostupný ako príkaz CLI, nástroj MCP a nástroj pre AI, pokiaľ to jeho definícia výslovne nevypne. V priečinkoch nájdeš súbory definition, repository a route.",
-    endpoints: "Počet koncových bodov: {{count}}",
     source: "Prehliadať moduly na GitHube",
-    tryLine: "Rovnaký postup, skutočné príkazy",
     items: {
       accounting: "Podvojné účtovníctvo",
       documents: "Vystavené a prijaté faktúry, cenové ponuky",
@@ -50,6 +49,7 @@ export const translations: typeof enTranslations = {
       newsletter: "Odber noviniek",
       messaging: "Doručená pošta a správy",
     },
+    total: "koncových bodov v týchto {{count}} moduloch",
   },
   quickstart: {
     eyebrow: "Hostované API",
@@ -231,6 +231,10 @@ export const translations: typeof enTranslations = {
       title: "Funkcia je priečinok.",
       body: "Pridaj ho, spusti `vibe gen` a funkcia sa objaví na každom rozhraní. Zmaž ho a zmizne zo všetkých naraz.",
     },
+    webLive: {
+      badge: "Naživo",
+      body: "Vykreslený priamo z definície. Odošli ho a správa príde nášmu tímu.",
+    },
   },
   faq: {
     title: "Časté otázky",
@@ -260,17 +264,12 @@ export const translations: typeof enTranslations = {
     },
     eyebrow: "Časté otázky",
   },
-  contact: {
-    eyebrow: "Kontakt",
-    title: "Staviaš niečo veľké? Spýtaj sa ľudí, ktorí to napísali.",
-    description:
-      "Pomôžeme s nastavením, vlastnými integráciami aj posúdením architektúry. Odpovie tím, ktorý platformu postavil. Formulár používa kontaktný koncový bod z časti o frameworku.",
-  },
   code: {
     copy: "Kopírovať",
     copied: "Skopírované",
     wrap: "Zalomiť riadky",
     anthropic: "Anthropic",
+    show: "Ukázať kód: {{name}}",
   },
   finalCta: {
     title: "Začni jedným koncovým bodom.",

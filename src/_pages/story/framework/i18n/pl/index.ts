@@ -29,6 +29,7 @@ export const translations: typeof enTranslations = {
       gen: "rejestruje go na {{count}} platformach",
       web: "Formularz, walidacja, komunikaty",
       native: "Ekran Expo, beta",
+      more: "Do tego:",
     },
   },
   modules: {
@@ -36,9 +37,7 @@ export const translations: typeof enTranslations = {
     title: "Całe produkty, ten sam wzorzec.",
     intro:
       "Księgowość, faktury, CRM i wiadomości działają według tego samego wzorca co formularz kontaktowy powyżej. Każdy endpoint to polecenie CLI, narzędzie MCP i narzędzie AI, chyba że jego definicja to wyłącza. Otwórz dowolny folder: definition, repository, route.",
-    endpoints: "Endpointy: {{count}}",
     source: "Przeglądaj moduły na GitHubie",
-    tryLine: "Ten sam wzorzec, prawdziwe polecenia",
     items: {
       accounting: "Pełna księgowość",
       documents: "Faktury, rachunki, oferty",
@@ -49,6 +48,7 @@ export const translations: typeof enTranslations = {
       newsletter: "Newsletter",
       messaging: "Skrzynka i wiadomości",
     },
+    total: "endpointów w tych {{count}} modułach",
   },
   quickstart: {
     eyebrow: "Hostowane API",
@@ -230,6 +230,10 @@ export const translations: typeof enTranslations = {
       title: "Funkcja to folder.",
       body: "Dodaj folder, uruchom `vibe gen`, a funkcja pojawi się na każdej platformie. Usuń go, a zniknie ze wszystkich naraz.",
     },
+    webLive: {
+      badge: "Na żywo",
+      body: "Wyrenderowany prosto z definicji. Wyślij, a wiadomość trafi do naszego zespołu.",
+    },
   },
   faq: {
     title: "Częste pytania",
@@ -259,17 +263,12 @@ export const translations: typeof enTranslations = {
     },
     eyebrow: "FAQ",
   },
-  contact: {
-    eyebrow: "Kontakt",
-    title: "Budujesz coś dużego? Zapytaj ludzi, którzy to napisali.",
-    description:
-      "Konfiguracja, integracje szyte na miarę, przegląd architektury. Odpowiada zespół, który to zbudował. Ten formularz to endpoint kontaktowy z sekcji o frameworku.",
-  },
   code: {
     copy: "Kopiuj",
     copied: "Skopiowano",
     wrap: "Zawijaj",
     anthropic: "Anthropic",
+    show: "Pokaż kod: {{name}}",
   },
   finalCta: {
     title: "Zacznij od jednego endpointu.",

@@ -29,6 +29,7 @@ export const translations: typeof enTranslations = {
       gen: "registriert es auf {{count}} Oberflächen",
       web: "Formular, Validierung, Hinweise",
       native: "Expo-Screen, Beta",
+      more: "Dazu:",
     },
   },
   modules: {
@@ -36,9 +37,7 @@ export const translations: typeof enTranslations = {
     title: "Ganze Produkte, gleiches Muster.",
     intro:
       "Buchhaltung, Rechnungen, CRM und Nachrichten folgen demselben Muster wie das Kontaktformular oben. Jeder Endpoint ist CLI-Befehl, MCP-Tool und KI-Tool, außer seine Definition schaltet das ab. Öffne einen beliebigen Ordner: definition, repository, route.",
-    endpoints: "{{count}} Endpoints",
     source: "Module auf GitHub ansehen",
-    tryLine: "Gleiches Muster, echte Befehle",
     items: {
       accounting: "Doppelte Buchführung",
       documents: "Rechnungen, Eingangsrechnungen, Angebote",
@@ -49,10 +48,11 @@ export const translations: typeof enTranslations = {
       newsletter: "Newsletter",
       messaging: "Posteingang und Nachrichten",
     },
+    total: "Endpoints in diesen {{count}} Modulen",
   },
   quickstart: {
     eyebrow: "Gehostete API",
-    title: "Kein Setup. {{modelCount}} Modelle, ein Schlüssel.",
+    title: "Nichts einzurichten. {{modelCount}} Modelle, ein Schlüssel.",
     intro:
       "Mainstream- und unzensierte Modelle über eine API. Sie spricht OpenAI Chat Completions und Responses sowie Anthropic Messages. Dein Code braucht drei Änderungen: Base-URL, Schlüssel und Modell-ID.",
     step1: {
@@ -230,6 +230,10 @@ export const translations: typeof enTranslations = {
       title: "Ein Feature ist ein Ordner.",
       body: "Ordner anlegen, `vibe gen` ausführen, und das Feature steht auf jeder Oberfläche. Ordner löschen, und es verschwindet überall auf einen Schlag.",
     },
+    webLive: {
+      badge: "Live",
+      body: "Direkt aus der Definition gerendert. Abschicken, und die Nachricht landet bei unserem Team.",
+    },
   },
   faq: {
     title: "Häufige Fragen",
@@ -259,17 +263,12 @@ export const translations: typeof enTranslations = {
     },
     eyebrow: "FAQ",
   },
-  contact: {
-    eyebrow: "Kontakt",
-    title: "Du baust etwas Großes? Frag die Leute, die es gebaut haben.",
-    description:
-      "Setup, eigene Integrationen, Architektur-Review. Es antwortet das Team, das es gebaut hat. Dieses Formular ist der Kontakt-Endpoint aus dem Framework-Abschnitt.",
-  },
   code: {
     copy: "Kopieren",
     copied: "Kopiert",
     wrap: "Umbrechen",
     anthropic: "Anthropic",
+    show: "Code zeigen: {{name}}",
   },
   finalCta: {
     title: "Fang mit einem Endpoint an.",
