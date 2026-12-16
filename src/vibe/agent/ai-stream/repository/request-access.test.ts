@@ -67,23 +67,22 @@ it("counts a guest root refusal for curl and warns for our clients", () => {
   );
 });
 
-it("keeps guest public-root refusals forbidden and records the access decision", () => {
+it.each([
+  DefaultFolderId.PRIVATE,
+  DefaultFolderId.PUBLIC,
+  DefaultFolderId.SHARED,
+])("refuses guest access to %s and explains how to continue", (rootFolderId) => {
   const { logger, warn, info } = loggerFor("other-client");
-  const refusal = checkStreamRootAccess(
-    true,
-    DefaultFolderId.PUBLIC,
-    "send",
-    logger,
-    t,
-  );
+  const refusal = checkStreamRootAccess(true, rootFolderId, "send", logger, t);
   expect(refusal).toMatchObject({
     success: false,
     errorType: ErrorResponseTypes.FORBIDDEN,
+    message: t("route.errors.authenticationRequired"),
   });
   expect(warn).toHaveBeenCalledWith(
     "[AiStream] Guest stream root refused",
     expect.objectContaining({
-      rootFolderId: DefaultFolderId.PUBLIC,
+      rootFolderId,
       refusalDetail: { decision: "guest-persistent-root", authenticationRequired: true },
     }),
   );

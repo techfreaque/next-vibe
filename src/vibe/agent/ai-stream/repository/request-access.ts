@@ -59,7 +59,7 @@ export function checkStreamRootAccess(
     },
   });
   return fail({
-    message: t("route.errors.threadPostForbidden"),
+    message: t("route.errors.authenticationRequired"),
     errorType: ErrorResponseTypes.FORBIDDEN,
   });
 }
