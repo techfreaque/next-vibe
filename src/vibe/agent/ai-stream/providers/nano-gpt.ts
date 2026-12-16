@@ -691,8 +691,8 @@ export function createNanoGPT(
     const fetchAttempt = async (
       input: RequestInfo | URL,
       init?: RequestInit,
+      startedAt = new Date(),
     ): Promise<Response> => {
-      const startedAt = new Date();
       const response = await fetchImpl(input, init);
       const receiptId = readNanoGptRequestId(
         response.headers.get("x-request-id"),
@@ -899,7 +899,8 @@ export function createNanoGPT(
       // The SDK's retry of a held failure has started.
       clearTimeout(retryArrivalTimer);
       const attemptStartedAt = performance.now();
-      const pending = fetchAttempt(input, init);
+      const requestStartedAt = new Date();
+      const pending = fetchAttempt(input, init, requestStartedAt);
       // A transport failure still rejects to the SDK and the loop; the
       // earlier HTTP failure of this request is logged here.
       pending.catch(() => {
@@ -913,6 +914,13 @@ export function createNanoGPT(
         const attemptElapsedMs = Math.round(
           performance.now() - attemptStartedAt,
         );
+        const responseDate = Date.parse(response.headers.get("date") ?? "");
+        const gatewayTiming = {
+          requestStartedAt: requestStartedAt.toISOString(),
+          responseDate: Number.isFinite(responseDate)
+            ? new Date(responseDate).toISOString()
+            : null,
+        };
         const upstreamError = summarizeUpstreamError(
           "NanoGPT",
           response.status,
@@ -1329,6 +1337,7 @@ export function createNanoGPT(
               retryAfter: response.headers.get("retry-after"),
               ...(gatewayFailure && {
                 gatewayEvidence: {
+                  ...gatewayTiming,
                   bodyPresent: !emptyGateway,
                   server: response.headers
                     .get("server")

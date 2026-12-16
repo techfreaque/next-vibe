@@ -779,7 +779,11 @@ describe("NanoGPT upstream errors", () => {
     const error = spyOn(reporter, "error").mockImplementation(() => undefined);
     const request = mock(async () => new Response(null, {
       status,
-      headers: { "retry-after-ms": "120000", server: "fixture-gateway" },
+      headers: {
+        "retry-after-ms": "120000",
+        server: "fixture-gateway",
+        date: status === 502 ? "Wed, 01 Jan 2025 12:00:00 GMT" : "private-malformed-value",
+      },
     }));
     const model = createNanoGPT(reporter, Object.assign(request, {
       preconnect: fetch.preconnect,
@@ -795,6 +799,8 @@ describe("NanoGPT upstream errors", () => {
       recovered: false,
       upstreamResponseKind: "empty-gateway",
       gatewayEvidence: {
+        requestStartedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+        responseDate: status === 502 ? "2025-01-01T12:00:00.000Z" : null,
         bodyPresent: false,
         server: "fixture-gateway",
         viaHeaderPresent: false,
