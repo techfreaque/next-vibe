@@ -607,6 +607,88 @@ export class RemoteConnectionRepository {
     return conn?.capabilities ?? null;
   }
 
+  /** Read the searchable catalog without decoding every tool's schema. */
+  static async getCapabilityCatalog(
+    instanceId: string,
+    userId?: string,
+  ): Promise<{
+    connectionId: string;
+    canFetchSchemas: boolean;
+    tools: Array<Omit<RemoteToolCapability, "fields">> | null;
+  } | null> {
+    const [row] = await db
+      .select({
+        connectionId: remoteConnections.id,
+        canFetchSchemas: sql<boolean>`COALESCE(
+          ${remoteConnections.token} <> '' AND ${remoteConnections.remoteUrl} <> '',
+          false
+        )`,
+        tools: sql<Array<
+          Omit<RemoteToolCapability, "fields">
+        > | null>`/* remote-capability-catalog */ CASE
+          WHEN ${remoteConnections.capabilities} IS NULL THEN NULL
+          ELSE COALESCE((
+            SELECT jsonb_agg(entry - 'fields' ORDER BY position)
+            FROM jsonb_array_elements(${remoteConnections.capabilities})
+              WITH ORDINALITY AS catalog(entry, position)
+          ), '[]'::jsonb)
+        END`,
+      })
+      .from(remoteConnections)
+      .where(
+        and(
+          userId === undefined
+            ? undefined
+            : eq(remoteConnections.userId, userId),
+          eq(remoteConnections.isActive, true),
+          remoteConnectionOwnerActive,
+          eq(remoteConnections.instanceId, instanceId),
+        ),
+      )
+      .limit(1);
+
+    return row ?? null;
+  }
+
+  /** Fetch schema fields for the current page from the same authorized row. */
+  static async getCapabilityCatalogFields(
+    connectionId: string,
+    toolNames: readonly string[],
+  ): Promise<Array<Pick<RemoteToolCapability, "toolName" | "fields">> | null> {
+    if (toolNames.length === 0) {
+      return [];
+    }
+
+    const [row] = await db
+      .select({
+        tools: sql<Array<
+          Pick<RemoteToolCapability, "toolName" | "fields">
+        > | null>`/* remote-capability-page-fields */ CASE
+          WHEN ${remoteConnections.capabilities} IS NULL THEN NULL
+          ELSE COALESCE((
+            SELECT jsonb_agg(jsonb_build_object('toolName', entry->'toolName', 'fields', entry->'fields') ORDER BY position)
+            FROM jsonb_array_elements(${remoteConnections.capabilities})
+              WITH ORDINALITY AS catalog(entry, position)
+            WHERE entry->>'toolName' IN (${sql.join(
+              toolNames.map((name) => sql`${name}`),
+              sql`, `,
+            )})
+          ), '[]'::jsonb)
+        END`,
+      })
+      .from(remoteConnections)
+      .where(
+        and(
+          eq(remoteConnections.id, connectionId),
+          eq(remoteConnections.isActive, true),
+          remoteConnectionOwnerActive,
+        ),
+      )
+      .limit(1);
+
+    return row?.tools ?? null;
+  }
+
   /**
    * Fetch only the requested tool capability entries from a connection's
    * JSONB snapshot inside PostgreSQL so callers avoid transferring and

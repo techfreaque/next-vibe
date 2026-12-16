@@ -21,7 +21,6 @@ import {
 } from "../../identity/roles/enum";
 import type { EndpointLogger } from "../../logger/types";
 import { isCliPlatform, Platform } from "../../platforms/platforms";
-import type { RemoteToolCapability } from "../../remote-connection/db";
 import type {
   HelpGetRequestOutput,
   HelpGetResponseOutput,
@@ -342,7 +341,7 @@ async function fetchRemoteToolSchemas(params: {
   platform: Platform;
   schemaPlatform: Platform;
   abortSignal: AbortSignal | undefined;
-  capabilitiesByName: Map<string, RemoteToolCapability>;
+  fieldsByName: Map<string, WidgetData>;
 }): Promise<Map<string, HelpToolParameters | undefined>> {
   const {
     instanceId,
@@ -353,7 +352,7 @@ async function fetchRemoteToolSchemas(params: {
     platform,
     schemaPlatform,
     abortSignal,
-    capabilitiesByName,
+    fieldsByName,
   } = params;
   const result = new Map<string, HelpToolParameters | undefined>();
 
@@ -383,9 +382,9 @@ async function fetchRemoteToolSchemas(params: {
       continue;
     }
     // Fallback: extract from capability snapshot fields
-    const cap = capabilitiesByName.get(toolName);
-    const snapshotParameters = cap?.fields
-      ? extractParametersFromCapabilityFields(cap.fields, schemaPlatform)
+    const fields = fieldsByName.get(toolName);
+    const snapshotParameters = fields
+      ? extractParametersFromCapabilityFields(fields, schemaPlatform)
       : null;
     if (!remote.success || !Array.isArray(remote.data?.tools)) {
       logger.warn("[Tool Help] Remote schema lookup did not supply a result", {
@@ -439,20 +438,18 @@ export async function getToolsFromRemoteInstance(
       !data.viewAsRole);
   const ownConnection =
     mayDiscloseSnapshot && !user.isPublic
-      ? await RemoteConnectionRepository.getConnectionForInstance(
-          user.id,
+      ? await RemoteConnectionRepository.getCapabilityCatalog(
           instanceId,
+          user.id,
         )
       : null;
   const conn =
     ownConnection ??
     (isWeb
       ? null
-      : await RemoteConnectionRepository.getConnectionAnyUser(instanceId));
+      : await RemoteConnectionRepository.getCapabilityCatalog(instanceId));
 
-  const capabilities = conn?.capabilities ?? null;
-
-  if (!capabilities) {
+  if (!conn?.tools) {
     logger.error("Failed to get tools from remote", {
       instanceId,
       userId: user.id,
@@ -473,11 +470,7 @@ export async function getToolsFromRemoteInstance(
     });
   }
 
-  const capabilitiesByName = new Map<string, RemoteToolCapability>(
-    capabilities.map((cap) => [cap.toolName, cap]),
-  );
-
-  const allTools: HelpToolMetadataSerialized[] = capabilities.map((cap) => {
+  const allTools: HelpToolMetadataSerialized[] = conn.tools.map((cap) => {
     const prefixedId = `${instanceId}__${cap.toolName}`;
     return {
       name: prefixedId,
@@ -537,21 +530,27 @@ export async function getToolsFromRemoteInstance(
     matchedCount <= COMPACT_FULL_DETAIL_THRESHOLD
   ) {
     const schemaPlatform = isCompact ? Platform.AI : platform;
+    const pageToolNames = pageSlice.map((tool) =>
+      tool.name.slice(instanceId.length + 2),
+    );
+    const pageFields =
+      await RemoteConnectionRepository.getCapabilityCatalogFields(
+        conn.connectionId,
+        pageToolNames,
+      );
+    const fieldsByName = new Map(
+      pageFields?.map(({ toolName, fields }) => [toolName, fields]),
+    );
     // Synced capability snapshots already carry serialized `fields.children`
     // (descriptions, optional/default wrappers, enums, hiddenForPlatforms).
     // Serve those locally instead of blocking on a live peer RPC that hangs
     // for 90 s whenever a reverse-ws peer is offline. Only ask the remote peer
     // for legacy capabilities whose snapshot has no serialized fields tree.
-    const missingSchemaToolNames: string[] = [];
-    for (const tool of pageSlice) {
-      const bareName = tool.name.slice(instanceId.length + 2);
-      const cap = capabilitiesByName.get(bareName);
-      if (!hasSerializedCapabilityFields(cap?.fields)) {
-        missingSchemaToolNames.push(bareName);
-      }
-    }
+    const missingSchemaToolNames = pageToolNames.filter(
+      (toolName) => !hasSerializedCapabilityFields(fieldsByName.get(toolName)),
+    );
     const schemaMap =
-      missingSchemaToolNames.length > 0 && conn?.token && conn.remoteUrl
+      pageFields && missingSchemaToolNames.length > 0 && conn.canFetchSchemas
         ? await fetchRemoteToolSchemas({
             instanceId,
             user,
@@ -561,20 +560,18 @@ export async function getToolsFromRemoteInstance(
             platform,
             schemaPlatform,
             abortSignal,
-            capabilitiesByName,
+            fieldsByName,
           })
         : new Map<string, HelpToolParameters | undefined>();
 
     const tools: HelpToolMetadataSerialized[] = pageSlice.map((tool) => {
       const bareName = tool.name.slice(instanceId.length + 2);
-      const cap = capabilitiesByName.get(bareName);
+      const fields = fieldsByName.get(bareName);
       const parameters =
         schemaMap.get(bareName) ??
-        (cap?.fields
-          ? (extractParametersFromCapabilityFields(
-              cap.fields,
-              schemaPlatform,
-            ) ?? undefined)
+        (fields
+          ? (extractParametersFromCapabilityFields(fields, schemaPlatform) ??
+            undefined)
           : undefined);
       return {
         ...tool,
