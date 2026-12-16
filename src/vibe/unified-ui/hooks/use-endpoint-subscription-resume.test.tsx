@@ -1,8 +1,13 @@
+// oxlint-disable-next-line typescript/triple-slash-reference -- include the shared ambient jsdom types in scoped checks
+/// <reference path="./jsdom.d.ts" />
+
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { JSDOM } from "jsdom";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { JSX } from "react";
+
+import type { subscribeToChannel } from "../../realtime/client/client";
 
 /**
  * Prod report 2026-12-05: switching to another chat thread while an answer
@@ -13,9 +18,6 @@ import type { JSX } from "react";
  * resumes from the cursors of the one that closed, unless the cached data was
  * fetched again meanwhile.
  */
-
-import type { subscribeToChannel } from "../../realtime/client/client";
-
 const PATH_CHANNEL = "ws-path-channel";
 const USER_CHANNEL = "user/u1/ws-path-channel";
 const subscribes: Array<{
@@ -28,7 +30,9 @@ const registerWsTicketProvider = mock((): (() => void) => () => undefined);
 void mock.module("../../realtime/client/client", () => ({
   registerWsTicketProvider,
   subscribeToChannel: (
-    ...[channel, , , , , , , resumeFromSeq]: Parameters<typeof subscribeToChannel>
+    ...[channel, , , , , , , resumeFromSeq]: Parameters<
+      typeof subscribeToChannel
+    >
   ): (() => void) => {
     subscribes.push({ channel, resumeFromSeq });
     return (): void => undefined;
