@@ -11,6 +11,7 @@
 import { chatModelDefinitions } from "next-vibe/agent/ai-stream/models";
 import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
 import { imageGenModelDefinitions } from "next-vibe/agent/image-generation/models";
+import { getModelCatalogCounts } from "next-vibe/agent/models/all-models";
 import { ModelUtility } from "next-vibe/agent/models/enum";
 import {
   type AnyModelId,
@@ -191,12 +192,11 @@ export interface CatalogMediaModelCounts {
 export function getCatalogMediaModelCounts(
   availability: AgentEnvAvailability,
 ): CatalogMediaModelCounts {
-  const count = (type: CatalogType): number =>
-    listCatalogEntries(type, { availability }).length;
+  const { media } = getModelCatalogCounts(false, availability, "all");
   return {
-    image: count("image"),
-    video: count("video"),
-    music: count("audio"),
-    voice: count("tts") + count("stt"),
+    image: media.image,
+    video: media.video,
+    music: media.music,
+    voice: media.speech,
   };
 }

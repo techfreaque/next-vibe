@@ -22,9 +22,8 @@ import { Section } from "@react-email/section";
 import { Text } from "@react-email/text";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import {
-  getAvailableChatModelCount,
-  getCurrentChatModelCountsByContentLevel,
   getCurrentChatModelIds,
+  getModelCatalogCounts,
 } from "next-vibe/agent/models/all-models";
 import type { ModelChangelogContent } from "next-vibe/agent/models/model-changelog/types";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -76,12 +75,12 @@ export interface LifecycleModelCounts {
 
 export async function loadModelCounts(): Promise<LifecycleModelCounts> {
   const availability = await getEnvAvailability();
-  const byLevel = getCurrentChatModelCountsByContentLevel(false, availability);
+  const { chat } = getModelCatalogCounts(false, availability, "current");
   return {
-    modelCount: getAvailableChatModelCount(false, availability),
-    mainstreamCount: byLevel.mainstream,
-    openCount: byLevel.open,
-    uncensoredCount: byLevel.uncensored,
+    modelCount: chat.total,
+    mainstreamCount: chat.tiers.mainstream,
+    openCount: chat.tiers.open,
+    uncensoredCount: chat.tiers.uncensored,
   };
 }
 

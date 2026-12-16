@@ -61,9 +61,9 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: jede Art von Modell, ein Guthaben",
     intro:
-      "{{modelCount}} Modelle in einem Chat. Die Filterstufe wählst du pro Nachricht.",
+      "{{modelCount}} Chatmodelle in einem Chat. Die Filterstufe wählst du pro Nachricht.",
     models:
-      "Modelle: {{uncensored}} unzensierte neben {{mainstream}} Mainstream- und {{open}} offenen Modellen. {{ownModel}} ist mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit politischen Gegenpositionen.",
+      "{{totalModels}} aktuelle Katalogeinträge: {{modelCount}} für den Chat ({{uncensored}} unzensierte, {{mainstream}} Mainstream-Modelle und {{open}} offene) und {{mediaCount}} Optionen für Bilder, Video, Musik und Sprache. {{ownModel}} ist mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit politischen Gegenpositionen.",
     fit: "NanoGPT an Bord: {{nanoGptModels}} unserer Modelle laufen über NanoGPT, darunter {{nanoGptExamples}}. Dazu {{imageModels}} Bild-, {{videoModels}} Video- und {{musicModels}} Musikmodelle mit demselben Guthaben.",
     privacy:
       "Datenschutz: Inkognito-Chats bleiben im lokalen Speicher deines Browsers, kein Konto nötig.",

@@ -78,9 +78,9 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}} : les modèles sans censure, nommés et chiffrés",
     intro:
-      "{{modelCount}} modèles dans un seul chat avec un seul solde. Vous choisissez le modèle à chaque message, et chaque modèle a sa propre page.",
+      "{{modelCount}} modèles de chat dans un seul chat avec un seul solde. Vous choisissez le modèle à chaque message, et chaque modèle a sa propre page.",
     models:
-      "Modèles : {{uncensored}} sans censure à côté de {{mainstream}} modèles grand public et {{open}} modèles ouverts. {{ownModel}} est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui donne un modèle aux opinions politiques à contre-courant.",
+      "{{totalModels}} entrées au catalogue actuel : {{modelCount}} pour le chat ({{uncensored}} sans censure, {{mainstream}} grand public et {{open}} ouverts) et {{mediaCount}} options pour les images, la vidéo, la musique et la voix. {{ownModel}} est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui donne un modèle aux opinions politiques à contre-courant.",
     liberty:
       "Liberty, le modèle maison de FreedomGPT, est là aussi ({{freedomGptExamples}}), à côté de versions ablitérées de GLM, DeepSeek et Kimi. Comparez sa réponse avec un autre modèle dans le même fil.",
     libertyOff:

@@ -64,9 +64,9 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: alternatif SillyTavern online, model sudah termasuk",
     intro:
-      "Buka browser di perangkat apa pun, termasuk iPhone. {{modelCount}} model sudah tersambung, jadi tidak ada API key yang perlu ditempel.",
+      "Buka browser di perangkat apa pun, termasuk iPhone. {{modelCount}} model chat sudah tersambung, jadi tidak ada API key yang perlu ditempel.",
     models:
-      "Model: {{uncensored}} tanpa sensor di samping {{mainstream}} mainstream dan {{open}} terbuka. {{ownModel}} dilatih dengan buku dan dokumen yang dilarang di internet mainstream, sehingga menjadi model dengan opini politik yang berlawanan.",
+      "Katalog saat ini memuat {{totalModels}} pilihan: {{modelCount}} untuk chat ({{uncensored}} tanpa sensor, {{mainstream}} arus utama, dan {{open}} terbuka) serta {{mediaCount}} pilihan untuk gambar, video, musik, dan suara. {{ownModel}} dilatih dengan buku dan dokumen yang dilarang di internet mainstream, sehingga menjadi model dengan opini politik yang berlawanan.",
     fit: "Karakter: skill roleplay atau karakter Anda sendiri sebagai skill. Memori menyimpan fakta lintas chat, dan {{imageModels}} model gambar bisa mengilustrasikan adegan di thread yang sama.",
     privacy:
       "Privasi: chat incognito tersimpan di penyimpanan lokal browser Anda, tanpa akun.",

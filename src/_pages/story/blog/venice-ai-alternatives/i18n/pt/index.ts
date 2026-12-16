@@ -43,9 +43,9 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: um chat, todo tipo de modelo",
     intro:
-      "{{modelCount}} modelos num só chat e num só saldo. Você escolhe o nível de filtro a cada mensagem.",
+      "{{modelCount}} modelos de chat num só chat e num só saldo. Você escolhe o nível de filtro a cada mensagem.",
     models:
-      "Modelos: {{uncensored}} sem censura ao lado de {{mainstream}} populares e {{open}} abertos. Troque no meio da conversa. {{ownModel}} é treinado com livros e documentos banidos da internet mainstream, o que resulta em um modelo com opiniões políticas contrárias.",
+      "O catálogo atual tem {{totalModels}} opções: {{modelCount}} de chat ({{uncensored}} sem censura, {{mainstream}} convencionais e {{open}} abertos) e {{mediaCount}} opções para imagens, vídeo, música e voz. Troque no meio da conversa. {{ownModel}} é treinado com livros e documentos banidos da internet mainstream, o que resulta em um modelo com opiniões políticas contrárias.",
     venice:
       "Venice por dentro: {{veniceModels}} dos nossos modelos rodam pela Venice, incluindo {{veniceExamples}}. Os mesmos modelos, numa conta junto com o resto.",
     privacy:

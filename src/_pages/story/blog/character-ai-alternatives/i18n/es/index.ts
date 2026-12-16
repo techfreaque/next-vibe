@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Inicia una escena en el navegador o crea un personaje recurrente como habilidad.",
     models:
-      "Entre los {{modelCount}} modelos de chat hay {{uncensored}} sin censura, {{mainstream}} de uso general y {{open}} abiertos. Cambia de modelo en plena escena.",
+      "{{totalModels}} opciones en el catálogo actual: {{modelCount}} de chat ({{uncensored}} sin censura, {{mainstream}} convencionales y {{open}} abiertos) y {{mediaCount}} opciones para imágenes, video, música y voz. Cambia de modelo en plena escena.",
     characters:
       "La habilidad de rol ayuda al modelo a mantenerse en el personaje. Explora las habilidades publicadas o crea las tuyas con el editor o el Creador de Habilidades.",
     consent:

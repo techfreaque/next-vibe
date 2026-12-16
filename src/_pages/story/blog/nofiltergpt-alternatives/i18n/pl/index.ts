@@ -58,9 +58,9 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: każdy rodzaj modelu w jednym czacie",
     intro:
-      "{{modelCount}} modeli w jednym czacie i na jednym saldzie. Poziom filtra wybierasz przy każdej wiadomości.",
+      "{{modelCount}} modeli do czatu w jednym czacie i na jednym saldzie. Poziom filtra wybierasz przy każdej wiadomości.",
     models:
-      "Modele: {{uncensored}} bez cenzury obok {{mainstream}} mainstreamowych i {{open}} otwartych. {{ownModel}} jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie, dzięki czemu ma poglądy polityczne pod prąd.",
+      "W aktualnym katalogu jest {{totalModels}} pozycji: {{modelCount}} do czatu ({{uncensored}} bez cenzury, {{mainstream}} głównego nurtu i {{open}} otwartych) oraz {{mediaCount}} opcji do obrazów, wideo, muzyki i mowy. {{ownModel}} jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie, dzięki czemu ma poglądy polityczne pod prąd.",
     switch:
       "Zmieniaj model w trakcie rozmowy. Zapytaj model bez cenzury, a potem sprawdź odpowiedź w modelu mainstreamowym.",
     privacy:

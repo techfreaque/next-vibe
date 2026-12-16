@@ -78,9 +78,9 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}} : plusieurs visions du monde, un seul chat",
     intro:
-      "{{modelCount}} modèles dans un seul chat avec un seul solde. Vous choisissez le modèle à chaque message, donc vous mettez deux points de vue côte à côte.",
+      "{{modelCount}} modèles de chat dans un seul chat avec un seul solde. Vous choisissez le modèle à chaque message, donc vous mettez deux points de vue côte à côte.",
     models:
-      "Modèles : {{uncensored}} sans censure à côté de {{mainstream}} modèles grand public et {{open}} modèles ouverts. {{ownModel}} est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui donne un modèle aux opinions politiques à contre-courant.",
+      "{{totalModels}} entrées au catalogue actuel : {{modelCount}} pour le chat ({{uncensored}} sans censure, {{mainstream}} grand public et {{open}} ouverts) et {{mediaCount}} options pour les images, la vidéo, la musique et la voix. {{ownModel}} est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui donne un modèle aux opinions politiques à contre-courant.",
     arya: "Arya est là aussi ({{gabAiExamples}}). Posez la question à Arya, puis la même à UncensoredLM ou à une version ablitérée de GLM, dans le même fil.",
     aryaOff:
       "Des versions ablitérées de GLM, DeepSeek et Kimi à côté de Claude, GPT et Gemini. Posez deux fois la même question et comparez.",

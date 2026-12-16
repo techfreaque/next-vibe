@@ -58,9 +58,9 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: všetky typy modelov v jednom čete",
     intro:
-      "{{modelCount}} modelov v jednom čete so spoločným zostatkom. Úroveň filtrovania vyberáš pre každú správu.",
+      "{{modelCount}} četových modelov v jednom čete so spoločným zostatkom. Úroveň filtrovania vyberáš pre každú správu.",
     models:
-      "Modely: {{uncensored}} bez cenzúry, {{mainstream}} bežných a {{open}} otvorených. {{ownModel}} je trénovaný na knihách a dokumentoch zakázaných v hlavnom prúde internetu. Vyjadruje aj odlišné politické názory.",
+      "V aktuálnom katalógu je {{totalModels}} položiek: {{modelCount}} na čet ({{uncensored}} bez cenzúry, {{mainstream}} bežných a {{open}} otvorených) a {{mediaCount}} možností na obrázky, video, hudbu a reč. {{ownModel}} je trénovaný na knihách a dokumentoch zakázaných v hlavnom prúde internetu. Vyjadruje aj odlišné politické názory.",
     switch:
       "Model môžeš zmeniť uprostred četu. Opýtaj sa modelu bez cenzúry a potom si odpoveď porovnaj s bežným modelom.",
     privacy:

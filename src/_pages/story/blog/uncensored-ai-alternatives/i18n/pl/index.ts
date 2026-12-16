@@ -54,11 +54,11 @@ export const translations: typeof enTranslations = {
     title: "Wszystkie platformy obok siebie",
   },
   us: {
-    title: "{{appName}}: UncensoredLM i {{modelCount}} modeli w jednym czacie",
+    title: "{{appName}}: {{modelCount}} modeli do czatu, w tym UncensoredLM",
     intro:
       "Zachowaj UncensoredLM i dodaj modele abliterowane, czołowe modele mainstreamowe oraz narzędzia do obrazu, wideo i dźwięku z jednego salda.",
     models:
-      "Modele: {{uncensored}} modeli bez cenzury obok {{mainstream}} mainstreamowych i {{open}} otwartych. {{ownModel}} jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie, dlatego ma odmienne poglądy polityczne.",
+      "W aktualnym katalogu jest {{totalModels}} pozycji: {{modelCount}} do czatu ({{uncensored}} bez cenzury, {{mainstream}} głównego nurtu i {{open}} otwartych) oraz {{mediaCount}} opcji do obrazów, wideo, muzyki i mowy. {{ownModel}} jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie, dlatego ma odmienne poglądy polityczne.",
     switch:
       "Przełączaj modele w trakcie rozmowy: zapytaj {{ownModel}}, a potem zweryfikuj kod lub fakty w Claude, GPT, Gemini albo abliterowanym modelu 1M.",
     media:

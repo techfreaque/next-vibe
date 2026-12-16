@@ -43,9 +43,9 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: jeden čet pre všetky typy modelov",
     intro:
-      "{{modelCount}} modelov v jednom čete so spoločným zostatkom kreditov. Úroveň filtrovania si vyberáš pre každú správu.",
+      "{{modelCount}} četových modelov v jednom čete so spoločným zostatkom kreditov. Úroveň filtrovania si vyberáš pre každú správu.",
     models:
-      "Modely: Bez cenzúry: {{uncensored}}. Bežné: {{mainstream}}. Otvorené: {{open}}. Model môžeš zmeniť aj uprostred četu. {{ownModel}} sme trénovali na knihách a dokumentoch zakázaných v hlavnom prúde internetu. Preto vyjadruje aj odlišné politické názory.",
+      "V aktuálnom katalógu je {{totalModels}} položiek: {{modelCount}} na čet ({{uncensored}} bez cenzúry, {{mainstream}} bežných a {{open}} otvorených) a {{mediaCount}} možností na obrázky, video, hudbu a reč. Model môžeš zmeniť aj uprostred četu. {{ownModel}} sme trénovali na knihách a dokumentoch zakázaných v hlavnom prúde internetu. Preto vyjadruje aj odlišné politické názory.",
     venice:
       "Modely od Venice: Cez Venice sprístupňujeme {{veniceModels}} modelov vrátane {{veniceExamples}}. Tie isté modely používaš spolu s ostatnými cez jeden účet.",
     privacy:

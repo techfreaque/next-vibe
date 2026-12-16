@@ -59,9 +59,9 @@ export const translations = {
   us: {
     title: "{{appName}}: every kind of model, one balance",
     intro:
-      "{{modelCount}} models in one chat. You pick the filter level per message.",
+      "Choose from {{modelCount}} chat models in the same conversation. You pick the filter level per message.",
     models:
-      "Models: {{uncensored}} uncensored next to {{mainstream}} mainstream and {{open}} open ones. {{ownModel}} is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
+      "{{totalModels}} current catalog entries: {{modelCount}} for chat ({{uncensored}} uncensored, {{mainstream}} mainstream, {{open}} open) and {{mediaCount}} options for images, video, music and speech. {{ownModel}} is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
     fit: "NanoGPT inside: {{nanoGptModels}} of our models run through NanoGPT, including {{nanoGptExamples}}. Plus {{imageModels}} image, {{videoModels}} video and {{musicModels}} music models on the same balance.",
     privacy:
       "Privacy: incognito chats stay in your browser's local storage, no account needed.",

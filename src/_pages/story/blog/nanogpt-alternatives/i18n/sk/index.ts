@@ -62,9 +62,9 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: všetky typy modelov s jedným zostatkom",
     intro:
-      "{{modelCount}} modelov v jednom čete. Pre každú správu vyberáš úroveň filtrovania.",
+      "{{modelCount}} četových modelov v jednom čete. Pre každú správu vyberáš úroveň filtrovania.",
     models:
-      "Modely: {{uncensored}} bez cenzúry, {{mainstream}} bežných a {{open}} otvorených. {{ownModel}} je trénovaný na knihách a dokumentoch zakázaných v hlavnom prúde internetu. Vyjadruje aj odlišné politické názory.",
+      "V aktuálnom katalógu je {{totalModels}} položiek: {{modelCount}} na čet ({{uncensored}} bez cenzúry, {{mainstream}} bežných a {{open}} otvorených) a {{mediaCount}} možností na obrázky, video, hudbu a reč. {{ownModel}} je trénovaný na knihách a dokumentoch zakázaných v hlavnom prúde internetu. Vyjadruje aj odlišné politické názory.",
     fit: "Modely od NanoGPT: Cez NanoGPT beží {{nanoGptModels}} našich modelov vrátane {{nanoGptExamples}}. S rovnakým zostatkom máš {{imageModels}} modelov na obrázky, {{videoModels}} na video a {{musicModels}} na hudbu.",
     privacy:
       "Súkromie: Čety v anonymnom režime zostávajú v lokálnom úložisku prehliadača. Účet nepotrebuješ.",

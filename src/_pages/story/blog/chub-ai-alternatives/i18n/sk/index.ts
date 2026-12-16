@@ -61,9 +61,9 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: postavy na ľubovoľnom modeli",
     intro:
-      "Modely ({{modelCount}}) máš v jednom čete. Postava ostáva rovnaká, model môžeš meniť pri každej správe.",
+      "Četové modely ({{modelCount}}) máš v jednom čete. Postava ostáva rovnaká, model môžeš meniť pri každej správe.",
     models:
-      "Modely: {{uncensored}} bez cenzúry, {{mainstream}} bežných a {{open}} otvorených. {{ownModel}} sa trénoval na knihách a dokumentoch zakázaných na bežnom internete, preto zastáva odlišné politické názory.",
+      "V aktuálnom katalógu je {{totalModels}} položiek: {{modelCount}} na čet ({{uncensored}} bez cenzúry, {{mainstream}} bežných a {{open}} otvorených) a {{mediaCount}} možností na obrázky, video, hudbu a reč. {{ownModel}} sa trénoval na knihách a dokumentoch zakázaných na bežnom internete, preto zastáva odlišné politické názory.",
     fit: "Postavy: spusti zručnosť na hranie rolí alebo si vytvor zručnosť s vlastnou postavou. Môžeš ju zdieľať alebo si ju nechať súkromnú. Pamäť prenáša fakty medzi četmi.",
     privacy:
       "Súkromie: inkognito čety ostávajú v lokálnom úložisku tvojho prehliadača aj bez účtu.",

@@ -11,8 +11,7 @@ import type { Metadata } from "next";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import {
-  getAvailableChatModelCount,
-  getCurrentChatModelCountsByContentLevel,
+  getModelCatalogCounts,
   type ModelCountsByContentLevel,
 } from "next-vibe/agent/models/all-models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -197,10 +196,11 @@ export async function tanstackLoader({
       .filter((model) => !model.isLegacy)
       .map(({ id, slug, name }) => [id, { id, slug, name: name.trim() }]),
   );
+  const { chat } = getModelCatalogCounts(false, availability, "current");
   return {
     locale,
-    modelCount: getAvailableChatModelCount(false, availability),
-    tierCounts: getCurrentChatModelCountsByContentLevel(false, availability),
+    modelCount: chat.total,
+    tierCounts: chat.tiers,
     subPrice: formatCurrency(subscription.price, subscription.currency, locale),
     subCredits: subscription.credits,
     packPrice: formatCurrency(pack.price, pack.currency, locale),

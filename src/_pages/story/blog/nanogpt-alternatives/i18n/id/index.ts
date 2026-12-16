@@ -61,9 +61,9 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: semua jenis model, satu saldo",
     intro:
-      "{{modelCount}} model dalam satu chat. Anda pilih tingkat filter per pesan.",
+      "{{modelCount}} model chat dalam satu chat. Anda pilih tingkat filter per pesan.",
     models:
-      "Model: {{uncensored}} tanpa sensor di samping {{mainstream}} mainstream dan {{open}} terbuka. {{ownModel}} dilatih dengan buku dan dokumen yang dilarang di internet mainstream, sehingga menjadi model dengan opini politik yang berlawanan.",
+      "Katalog saat ini memuat {{totalModels}} pilihan: {{modelCount}} untuk chat ({{uncensored}} tanpa sensor, {{mainstream}} arus utama, dan {{open}} terbuka) serta {{mediaCount}} pilihan untuk gambar, video, musik, dan suara. {{ownModel}} dilatih dengan buku dan dokumen yang dilarang di internet mainstream, sehingga menjadi model dengan opini politik yang berlawanan.",
     fit: "NanoGPT di dalamnya: {{nanoGptModels}} model kami berjalan lewat NanoGPT, termasuk {{nanoGptExamples}}. Plus {{imageModels}} model gambar, {{videoModels}} video dan {{musicModels}} musik dengan saldo yang sama.",
     privacy:
       "Privasi: chat incognito tersimpan di penyimpanan lokal browser Anda, tanpa akun.",

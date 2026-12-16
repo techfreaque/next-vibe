@@ -58,9 +58,9 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: semua jenis model dalam satu chat",
     intro:
-      "{{modelCount}} model dalam satu chat dan satu saldo. Anda memilih tingkat filter per pesan.",
+      "{{modelCount}} model chat dalam satu chat dan satu saldo. Anda memilih tingkat filter per pesan.",
     models:
-      "Model: {{uncensored}} tanpa sensor di samping {{mainstream}} mainstream dan {{open}} open. {{ownModel}} dilatih dengan buku dan dokumen yang dilarang di internet mainstream, sehingga menjadi model dengan opini politik yang berlawanan.",
+      "Katalog saat ini memuat {{totalModels}} pilihan: {{modelCount}} untuk chat ({{uncensored}} tanpa sensor, {{mainstream}} arus utama, dan {{open}} terbuka) serta {{mediaCount}} pilihan untuk gambar, video, musik, dan suara. {{ownModel}} dilatih dengan buku dan dokumen yang dilarang di internet mainstream, sehingga menjadi model dengan opini politik yang berlawanan.",
     switch:
       "Ganti model di tengah chat. Tanya model tanpa sensor, lalu bandingkan jawabannya dengan model mainstream.",
     privacy:

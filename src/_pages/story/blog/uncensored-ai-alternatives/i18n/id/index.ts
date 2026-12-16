@@ -54,12 +54,11 @@ export const translations: typeof enTranslations = {
     title: "Semuanya, berdampingan",
   },
   us: {
-    title:
-      "{{appName}}: UncensoredLM plus {{modelCount}} model dalam satu chat",
+    title: "{{appName}}: {{modelCount}} model chat, termasuk UncensoredLM",
     intro:
       "Tetap pakai UncensoredLM, lalu tambahkan model abliterated, model frontier arus utama, dan alat media dalam satu saldo.",
     models:
-      "Model: {{uncensored}} model tanpa sensor di samping {{mainstream}} model arus utama dan {{open}} model terbuka. {{ownModel}} dilatih dengan buku dan dokumen yang dilarang di internet arus utama, sehingga menghasilkan model dengan pandangan politik yang berlawanan.",
+      "Katalog saat ini memuat {{totalModels}} pilihan: {{modelCount}} untuk chat ({{uncensored}} tanpa sensor, {{mainstream}} arus utama, dan {{open}} terbuka) serta {{mediaCount}} pilihan untuk gambar, video, musik, dan suara. {{ownModel}} dilatih dengan buku dan dokumen yang dilarang di internet arus utama, sehingga menghasilkan model dengan pandangan politik yang berlawanan.",
     switch:
       "Ganti model di tengah thread. Tanya {{ownModel}}, lalu verifikasi kode atau faktanya dengan Claude, GPT, Gemini, atau model abliterated berkonteks 1M.",
     media:

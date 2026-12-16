@@ -62,9 +62,9 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}} : vos personnages sur n'importe quel modèle",
     intro:
-      "{{modelCount}} modèles dans un seul chat. Votre personnage reste, le modèle derrière lui peut changer à chaque message.",
+      "{{modelCount}} modèles de chat dans un seul chat. Votre personnage reste, le modèle derrière lui peut changer à chaque message.",
     models:
-      "Modèles : {{uncensored}} non censurés à côté de {{mainstream}} grand public et {{open}} ouverts. {{ownModel}} est entraîné sur des livres et des documents bannis de l'internet grand public, avec pour résultat un modèle aux opinions politiques à contre-courant.",
+      "{{totalModels}} entrées au catalogue actuel : {{modelCount}} pour le chat ({{uncensored}} sans censure, {{mainstream}} grand public et {{open}} ouverts) et {{mediaCount}} options pour les images, la vidéo, la musique et la voix. {{ownModel}} est entraîné sur des livres et des documents bannis de l'internet grand public, avec pour résultat un modèle aux opinions politiques à contre-courant.",
     fit: "Personnages : lancez la compétence Jeu de rôle ou créez votre propre personnage sous forme de compétence, puis partagez-le ou gardez-le privé. La mémoire transporte les faits d'un chat à l'autre.",
     privacy:
       "Confidentialité : les chats incognito restent dans le stockage local de votre navigateur, sans compte.",

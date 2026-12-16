@@ -77,9 +77,9 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: kilka światopoglądów, jeden czat",
     intro:
-      "{{modelCount}} modeli w jednym czacie i na jednym saldzie. Model wybierasz przy każdej wiadomości, więc stawiasz dwa punkty widzenia obok siebie.",
+      "{{modelCount}} modeli do czatu w jednym czacie i na jednym saldzie. Model wybierasz przy każdej wiadomości, więc stawiasz dwa punkty widzenia obok siebie.",
     models:
-      "Modele: {{uncensored}} bez cenzury obok {{mainstream}} modeli głównego nurtu i {{open}} otwartych. {{ownModel}} jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie, co daje model o przeciwnych poglądach politycznych.",
+      "W aktualnym katalogu jest {{totalModels}} pozycji: {{modelCount}} do czatu ({{uncensored}} bez cenzury, {{mainstream}} głównego nurtu i {{open}} otwartych) oraz {{mediaCount}} opcji do obrazów, wideo, muzyki i mowy. {{ownModel}} jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie, co daje model o przeciwnych poglądach politycznych.",
     arya: "Arya też tu jest ({{gabAiExamples}}). Zapytaj Aryę, a potem zadaj to samo pytanie UncensoredLM albo abliterowanej wersji GLM w tym samym wątku.",
     aryaOff:
       "Abliterowane wersje GLM, DeepSeek i Kimi obok Claude, GPT i Gemini. Zadaj to samo pytanie dwa razy i porównaj.",

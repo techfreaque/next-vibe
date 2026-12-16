@@ -1,6 +1,5 @@
 /** Markdown files whose model count is kept in sync by `vibe gen`. */
 export const MODEL_COUNT_DOC_FILES: readonly string[] = [
-  "README.md",
   "docs/README.md",
   "docs/guides/quickstart.md",
   "docs/INVEST.md",

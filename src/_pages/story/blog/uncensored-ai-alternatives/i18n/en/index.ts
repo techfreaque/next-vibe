@@ -52,11 +52,11 @@ export const translations = {
     title: "All of them, side by side",
   },
   us: {
-    title: "{{appName}}: UncensoredLM plus {{modelCount}} models in one chat",
+    title: "{{appName}}: {{modelCount}} chat models, including UncensoredLM",
     intro:
       "Keep UncensoredLM and add abliterated models, mainstream frontier models and media tools under one balance.",
     models:
-      "Models: {{uncensored}} uncensored models next to {{mainstream}} mainstream and {{open}} open ones. {{ownModel}} is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
+      "{{totalModels}} current catalog entries: {{modelCount}} for chat ({{uncensored}} uncensored, {{mainstream}} mainstream, {{open}} open) and {{mediaCount}} options for images, video, music and speech. {{ownModel}} is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
     switch:
       "Switch models mid-thread. Ask {{ownModel}}, then verify the code or facts with Claude, GPT, Gemini or an abliterated 1M-context model.",
     media:

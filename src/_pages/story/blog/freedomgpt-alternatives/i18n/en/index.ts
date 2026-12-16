@@ -75,9 +75,9 @@ export const translations = {
   us: {
     title: "{{appName}}: the uncensored models, named and priced",
     intro:
-      "{{modelCount}} models in one chat and one balance. You pick the model per message, and every model has its own page.",
+      "Choose from {{modelCount}} chat models in the same conversation and one balance. You pick the model per message, and every model has its own page.",
     models:
-      "Models: {{uncensored}} uncensored next to {{mainstream}} mainstream and {{open}} open ones. {{ownModel}} is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
+      "{{totalModels}} current catalog entries: {{modelCount}} for chat ({{uncensored}} uncensored, {{mainstream}} mainstream, {{open}} open) and {{mediaCount}} options for images, video, music and speech. {{ownModel}} is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
     liberty:
       "FreedomGPT's own Liberty is here too ({{freedomGptExamples}}), next to abliterated GLM, DeepSeek and Kimi builds. Compare its answer with another model in the same thread.",
     libertyOff:

@@ -29,11 +29,9 @@ export async function loadKeyFacts(
     ...usParams(facts),
     // Whole prices read cleaner in a one-line fact ("$5", not "$5.00").
     packPrice: getApiAccessPrices(locale).packPrice,
-    mediaCount:
-      facts.imageModels +
-      facts.videoModels +
-      facts.musicModels +
-      facts.voiceModels,
+    modelCount: facts.catalogChatCount,
+    labCount: facts.catalogChatLabCount,
+    currentCount: facts.modelCount,
     creditValue: formatCurrency(
       pack.price / pack.credits,
       pack.currency,

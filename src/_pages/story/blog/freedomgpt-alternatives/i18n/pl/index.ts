@@ -77,9 +77,9 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: modele bez cenzury z nazwą i ceną",
     intro:
-      "{{modelCount}} modeli w jednym czacie i na jednym saldzie. Model wybierasz przy każdej wiadomości, a każdy ma własną stronę.",
+      "{{modelCount}} modeli do czatu w jednym czacie i na jednym saldzie. Model wybierasz przy każdej wiadomości, a każdy ma własną stronę.",
     models:
-      "Modele: {{uncensored}} bez cenzury obok {{mainstream}} modeli głównego nurtu i {{open}} otwartych. {{ownModel}} jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie, co daje model o przeciwnych poglądach politycznych.",
+      "W aktualnym katalogu jest {{totalModels}} pozycji: {{modelCount}} do czatu ({{uncensored}} bez cenzury, {{mainstream}} głównego nurtu i {{open}} otwartych) oraz {{mediaCount}} opcji do obrazów, wideo, muzyki i mowy. {{ownModel}} jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie, co daje model o przeciwnych poglądach politycznych.",
     liberty:
       "Liberty od FreedomGPT też tu jest ({{freedomGptExamples}}), obok abliterowanych wersji GLM, DeepSeek i Kimi. Porównaj jego odpowiedź z innym modelem w tym samym wątku.",
     libertyOff:

@@ -61,9 +61,9 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: Figuren auf jedem Modell",
     intro:
-      "{{modelCount}} Modelle in einem Chat. Deine Figur bleibt, das Modell dahinter kann pro Nachricht wechseln.",
+      "{{modelCount}} Chatmodelle in einem Chat. Deine Figur bleibt, das Modell dahinter kann pro Nachricht wechseln.",
     models:
-      "Modelle: {{uncensored}} unzensierte neben {{mainstream}} Mainstream- und {{open}} offenen Modellen. {{ownModel}} ist mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit politischen Gegenpositionen.",
+      "{{totalModels}} aktuelle Katalogeinträge: {{modelCount}} für den Chat ({{uncensored}} unzensierte, {{mainstream}} Mainstream-Modelle und {{open}} offene) und {{mediaCount}} Optionen für Bilder, Video, Musik und Sprache. {{ownModel}} ist mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit politischen Gegenpositionen.",
     fit: "Figuren: Starte den Rollenspiel-Skill oder bau deine eigene Figur als Skill, dann teil sie oder behalte sie für dich. Das Gedächtnis trägt Fakten über Chats hinweg.",
     privacy:
       "Datenschutz: Inkognito-Chats bleiben im lokalen Speicher deines Browsers, kein Konto nötig.",

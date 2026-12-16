@@ -58,9 +58,9 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}} : tous les types de modèles dans un seul chat",
     intro:
-      "{{modelCount}} modèles dans un seul chat, avec un seul solde. Vous choisissez le niveau de filtre à chaque message.",
+      "{{modelCount}} modèles de chat dans un seul chat, avec un seul solde. Vous choisissez le niveau de filtre à chaque message.",
     models:
-      "Modèles : {{uncensored}} non censurés, à côté de {{mainstream}} grand public et {{open}} ouverts. {{ownModel}} est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui donne un modèle aux opinions politiques à contre-courant.",
+      "{{totalModels}} entrées au catalogue actuel : {{modelCount}} pour le chat ({{uncensored}} sans censure, {{mainstream}} grand public et {{open}} ouverts) et {{mediaCount}} options pour les images, la vidéo, la musique et la voix. {{ownModel}} est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui donne un modèle aux opinions politiques à contre-courant.",
     switch:
       "Changez de modèle en pleine conversation. Interrogez un modèle non censuré, puis confrontez la réponse à un modèle grand public.",
     privacy:

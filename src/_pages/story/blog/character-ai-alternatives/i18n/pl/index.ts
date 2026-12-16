@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Zacznij scenę w przeglądarce albo zapisz bohatera jako umiejętność do wielokrotnego użycia.",
     models:
-      "Wśród {{modelCount}} modeli znajdziesz {{uncensored}} bez cenzury, {{mainstream}} modeli komercyjnych i {{open}} otwartych. Model można zmienić w trakcie sceny.",
+      "W aktualnym katalogu jest {{totalModels}} pozycji: {{modelCount}} do czatu ({{uncensored}} bez cenzury, {{mainstream}} głównego nurtu i {{open}} otwartych) oraz {{mediaCount}} opcji do obrazów, wideo, muzyki i mowy. Model można zmienić w trakcie sceny.",
     characters:
       "Umiejętność do odgrywania ról pomaga modelowi trzymać się postaci. Przeglądaj opublikowane umiejętności, użyj edytora lub stwórz postać z Kreatorem Umiejętności.",
     consent:

@@ -54,12 +54,11 @@ export const translations: typeof enTranslations = {
     title: "Toutes les plateformes côte à côte",
   },
   us: {
-    title:
-      "{{appName}} : UncensoredLM et {{modelCount}} modèles dans un seul chat",
+    title: "{{appName}} : {{modelCount}} modèles de chat, dont UncensoredLM",
     intro:
       "Gardez UncensoredLM et ajoutez des modèles ablitérés, les grands modèles classiques et les outils médias sur un seul solde.",
     models:
-      "Modèles : {{uncensored}} modèles sans censure à côté de {{mainstream}} modèles classiques et {{open}} ouverts. {{ownModel}} est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui produit un modèle aux opinions politiques contraires.",
+      "{{totalModels}} entrées au catalogue actuel : {{modelCount}} pour le chat ({{uncensored}} sans censure, {{mainstream}} grand public et {{open}} ouverts) et {{mediaCount}} options pour les images, la vidéo, la musique et la voix. {{ownModel}} est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui produit un modèle aux opinions politiques contraires.",
     switch:
       "Changez de modèle en pleine conversation : interrogez {{ownModel}}, puis vérifiez le code ou les faits avec Claude, GPT, Gemini ou un modèle ablitéré 1M.",
     media:

@@ -62,9 +62,9 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: Claude plus model tanpa aturannya",
     intro:
-      "{{modelCount}} model dalam satu chat, termasuk Claude. Ganti model per pesan, thread tetap sama.",
+      "{{modelCount}} model chat dalam satu chat, termasuk Claude. Ganti model per pesan, thread tetap sama.",
     models:
-      "Model: {{uncensored}} tanpa sensor di samping {{mainstream}} mainstream dan {{open}} terbuka. {{ownModel}} dilatih dengan buku dan dokumen yang dilarang di internet mainstream, sehingga menjadi model dengan opini politik yang berlawanan.",
+      "Katalog saat ini memuat {{totalModels}} pilihan: {{modelCount}} untuk chat ({{uncensored}} tanpa sensor, {{mainstream}} arus utama, dan {{open}} terbuka) serta {{mediaCount}} pilihan untuk gambar, video, musik, dan suara. {{ownModel}} dilatih dengan buku dan dokumen yang dilarang di internet mainstream, sehingga menjadi model dengan opini politik yang berlawanan.",
     fit: "Tanpa jendela 5 jam: Anda bayar per pesan dari satu saldo, jadi bisa terus jalan selama kredit masih ada. Gambar, video dan musik memakai saldo yang sama.",
     privacy:
       "Privasi: chat incognito tersimpan di penyimpanan lokal browser Anda, tanpa akun.",

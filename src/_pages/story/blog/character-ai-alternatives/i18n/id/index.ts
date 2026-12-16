@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Mulai adegan baru di browser atau bangun karakter tetap sebagai skill.",
     models:
-      "{{modelCount}} model chat mencakup {{uncensored}} tanpa sensor, {{mainstream}} arus utama, dan {{open}} model terbuka. Anda bisa ganti model di tengah adegan.",
+      "Katalog saat ini memuat {{totalModels}} pilihan: {{modelCount}} untuk chat ({{uncensored}} tanpa sensor, {{mainstream}} arus utama, dan {{open}} terbuka) serta {{mediaCount}} pilihan untuk gambar, video, musik, dan suara. Anda bisa ganti model di tengah adegan.",
     characters:
       "Skill Roleplay membantu model tetap dalam karakter. Jelajahi skill yang dipublikasikan, bangun karakter di editor, atau tulis dengan Skill Creator.",
     consent:

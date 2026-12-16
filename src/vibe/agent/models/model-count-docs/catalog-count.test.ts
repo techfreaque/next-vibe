@@ -2,10 +2,16 @@ import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { listModelFacts } from "@/_pages/models/_shared/model-facts";
+import { listMediaFacts } from "@/_pages/models/_shared/model-media-facts";
 import { getProjectRoot } from "@/env/paths";
 
+import { getModelCatalogCounts, type ModelCatalogScope } from "../all-models";
 import { formatModelCountClaim } from "../model-count-claim";
-import { getCatalogChatModelCount } from "./catalog-count";
+import {
+  getCatalogChatModelCount,
+  PRODUCTION_CATALOG_AVAILABILITY,
+} from "./catalog-count";
 import {
   applyModelCountClaim,
   MODEL_COUNT_DOC_FILES,
@@ -48,4 +54,43 @@ describe("model count claim", () => {
       }
     }
   });
+});
+
+describe("model catalog counts", () => {
+  const scopes: ModelCatalogScope[] = ["all", "current"];
+  for (const scope of scopes) {
+    it(`reconciles all model types and chat tiers in the ${scope} catalog`, () => {
+      const availability = PRODUCTION_CATALOG_AVAILABILITY;
+      const counts = getModelCatalogCounts(false, availability, scope);
+      const chat = listModelFacts(availability).filter(
+        (model) => scope === "all" || !model.isLegacy,
+      );
+      const media = listMediaFacts(availability).filter(
+        (model) => scope === "all" || !model.isLegacy,
+      );
+      const { mainstream, open, uncensored } = counts.chat.tiers;
+      expect(counts.chat.total).toBe(mainstream + open + uncensored);
+      expect(counts.chat.total).toBe(chat.length);
+      expect(counts.media.image).toBe(
+        media.filter((model) => model.type === "image").length,
+      );
+      expect(counts.media.video).toBe(
+        media.filter((model) => model.type === "video").length,
+      );
+      expect(counts.media.music).toBe(
+        media.filter((model) => model.type === "audio").length,
+      );
+      expect(counts.media.textToSpeech).toBe(
+        media.filter((model) => model.type === "tts").length,
+      );
+      expect(counts.media.speechToText).toBe(
+        media.filter((model) => model.type === "stt").length,
+      );
+      expect(counts.media.speech).toBe(
+        counts.media.textToSpeech + counts.media.speechToText,
+      );
+      expect(counts.media.total).toBe(media.length);
+      expect(counts.total).toBe(counts.chat.total + counts.media.total);
+    });
+  }
 });

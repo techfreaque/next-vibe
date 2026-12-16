@@ -79,9 +79,9 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: mehrere Weltbilder, ein Chat",
     intro:
-      "{{modelCount}} Modelle in einem Chat mit einem Guthaben. Das Modell wählst du pro Nachricht, also stellst du zwei Sichtweisen direkt nebeneinander.",
+      "{{modelCount}} Chatmodelle in einem Chat mit einem Guthaben. Das Modell wählst du pro Nachricht, also stellst du zwei Sichtweisen direkt nebeneinander.",
     models:
-      "Modelle: {{uncensored}} unzensierte neben {{mainstream}} Mainstream- und {{open}} offenen Modellen. {{ownModel}} ist mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit konträren politischen Ansichten.",
+      "{{totalModels}} aktuelle Katalogeinträge: {{modelCount}} für den Chat ({{uncensored}} unzensierte, {{mainstream}} Mainstream-Modelle und {{open}} offene) und {{mediaCount}} Optionen für Bilder, Video, Musik und Sprache. {{ownModel}} ist mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit konträren politischen Ansichten.",
     arya: "Arya gibt es hier auch ({{gabAiExamples}}). Frag Arya, dann stell UncensoredLM oder einem abliterierten GLM-Build dieselbe Frage im selben Chat.",
     aryaOff:
       "Abliterierte Builds von GLM, DeepSeek und Kimi neben Claude, GPT und Gemini. Stell dieselbe Frage zweimal und vergleiche.",

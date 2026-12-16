@@ -63,9 +63,9 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: gioco di ruolo per adulti sul modello che scegli",
     intro:
-      "{{modelCount}} modelli in una chat. Il personaggio resta, il modello dietro può cambiare a ogni messaggio.",
+      "{{modelCount}} modelli di chat in una chat. Il personaggio resta, il modello dietro può cambiare a ogni messaggio.",
     models:
-      "Modelli: {{uncensored}} senza censura accanto a {{mainstream}} mainstream e {{open}} aperti. {{ownModel}} è addestrato su libri e documenti banditi dall'internet mainstream, con il risultato di un modello con opinioni politiche controcorrente.",
+      "{{totalModels}} opzioni nel catalogo attuale: {{modelCount}} per la chat ({{uncensored}} senza censura, {{mainstream}} mainstream e {{open}} aperti) e {{mediaCount}} opzioni per immagini, video, musica e voce. {{ownModel}} è addestrato su libri e documenti banditi dall'internet mainstream, con il risultato di un modello con opinioni politiche controcorrente.",
     fit: "Personaggi: la skill di gioco di ruolo o il tuo personaggio come skill. I modelli senza censura si sbloccano dopo una conferma 18+ una tantum, senza caricare selfie o documenti. La memoria conserva i fatti tra una chat e l'altra.",
     privacy:
       "Privacy: le chat in incognito restano nella memoria locale del tuo browser, senza account. Le chat private si salvano solo nel tuo account.",

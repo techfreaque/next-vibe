@@ -54,12 +54,11 @@ export const translations: typeof enTranslations = {
     title: "Alle Plattformen im Direktvergleich",
   },
   us: {
-    title:
-      "{{appName}}: UncensoredLM plus {{modelCount}} Modelle in einem Chat",
+    title: "{{appName}}: {{modelCount}} Chatmodelle, darunter UncensoredLM",
     intro:
       "Behalte UncensoredLM und ergänze abliterierte Modelle, Mainstream-KI und Medientools über ein einziges Guthaben.",
     models:
-      "Modelle: {{uncensored}} unzensierte Modelle neben {{mainstream}} Mainstream- und {{open}} offenen Modellen. {{ownModel}} ist trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind, und vertritt daher gegensätzliche politische Ansichten.",
+      "{{totalModels}} aktuelle Katalogeinträge: {{modelCount}} für den Chat ({{uncensored}} unzensierte, {{mainstream}} Mainstream-Modelle und {{open}} offene) und {{mediaCount}} Optionen für Bilder, Video, Musik und Sprache. {{ownModel}} ist trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind, und vertritt daher gegensätzliche politische Ansichten.",
     switch:
       "Modellwechsel mitten im Chat: erst {{ownModel}} fragen, dann Code oder Fakten direkt mit Claude, GPT, Gemini oder einem abliterierten 1M-Kontext-Modell prüfen.",
     media:

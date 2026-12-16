@@ -59,9 +59,9 @@ export const translations = {
   us: {
     title: "{{appName}}: characters on any model",
     intro:
-      "{{modelCount}} models in one chat. Your character stays, the model behind it can change per message.",
+      "Choose from {{modelCount}} chat models in the same conversation. Your character stays, the model behind it can change per message.",
     models:
-      "Models: {{uncensored}} uncensored next to {{mainstream}} mainstream and {{open}} open ones. {{ownModel}} is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
+      "{{totalModels}} current catalog entries: {{modelCount}} for chat ({{uncensored}} uncensored, {{mainstream}} mainstream, {{open}} open) and {{mediaCount}} options for images, video, music and speech. {{ownModel}} is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
     fit: "Characters: start the roleplay skill or build your own character as a skill, then share it or keep it private. Memory carries facts across chats.",
     privacy:
       "Privacy: incognito chats stay in your browser's local storage, no account needed.",

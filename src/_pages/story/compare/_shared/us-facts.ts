@@ -7,11 +7,7 @@
  */
 
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
-import {
-  getAvailableChatModelCount,
-  getAvailableChatProviderCount,
-  getCurrentChatModelCountsByContentLevel,
-} from "next-vibe/agent/models/all-models";
+import { getModelCatalogCounts } from "next-vibe/agent/models/all-models";
 import {
   ApiProvider,
   apiProviderDisplayNames,
@@ -43,7 +39,6 @@ import {
   OWN_WORLDVIEW_UNCENSORED_MODEL_ID,
   toModelSlug,
 } from "../../../models/_shared/model-facts";
-import { listMediaFacts } from "../../../models/_shared/model-media-facts";
 import { paymentMethodsLabel } from "../../_shared/key-facts/payment-methods";
 
 /** Upstream providers we route to that are also platforms on these pages. */
@@ -69,9 +64,13 @@ export interface UpstreamUsage {
 
 export interface UsFacts {
   appName: string;
+  /** Current chat models, using the same scope as the tier breakdown. */
   modelCount: number;
-  currentCount: number;
   labCount: number;
+  catalogChatCount: number;
+  catalogChatLabCount: number;
+  totalModels: number;
+  mediaCount: number;
   mainstream: number;
   open: number;
   uncensored: number;
@@ -110,16 +109,10 @@ export async function loadUsFacts(locale: CountryLanguage): Promise<UsFacts> {
   const availability = await getEnvAvailability();
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const { t: productT } = productsScopedTranslation.scopedT(locale);
-  // modelCount is every offered chat model (the /models page figure, legacy
-  // included). Public tier counts use current (non-legacy) models only, the
-  // same rule as the live lineups on the uncensored hub and FAQ, so the tiers
-  // sum to currentCount.
-  const tiers = getCurrentChatModelCountsByContentLevel(false, availability);
-  const currentCount = tiers.mainstream + tiers.open + tiers.uncensored;
+  const catalog = getModelCatalogCounts(false, availability, "all");
+  const current = getModelCatalogCounts(false, availability, "current");
+  const { tiers } = current.chat;
   const models = listModelFacts(availability).filter((m) => !m.isLegacy);
-  const media = listMediaFacts(availability).filter((m) => !m.isLegacy);
-  const countMedia = (types: readonly string[]): number =>
-    media.filter((m) => types.includes(m.type)).length;
 
   const products = productsRepository.getProducts(locale);
   const pack = products[ProductIds.CREDIT_PACK];
@@ -152,19 +145,22 @@ export async function loadUsFacts(locale: CountryLanguage): Promise<UsFacts> {
 
   return {
     appName: configT("appName"),
-    modelCount: getAvailableChatModelCount(false, availability),
-    currentCount,
-    labCount: getAvailableChatProviderCount(false, availability),
+    modelCount: current.chat.total,
+    labCount: current.chat.labs,
+    catalogChatCount: catalog.chat.total,
+    catalogChatLabCount: catalog.chat.labs,
+    totalModels: current.total,
+    mediaCount: current.media.total,
     mainstream: tiers.mainstream,
     open: tiers.open,
     uncensored: tiers.uncensored,
     refusalsRemoved: Math.max(0, tiers.uncensored - (own ? 1 : 0)),
     ownModelName: own?.name.trim() ?? "",
     ownModelSlug: toModelSlug(OWN_WORLDVIEW_UNCENSORED_MODEL_ID),
-    imageModels: countMedia(["image"]),
-    videoModels: countMedia(["video"]),
-    musicModels: countMedia(["audio"]),
-    voiceModels: countMedia(["tts", "stt"]),
+    imageModels: current.media.image,
+    videoModels: current.media.video,
+    musicModels: current.media.music,
+    voiceModels: current.media.speech,
     guestCredits: FREE_CREDIT_ALLOWANCE.guest,
     freeCredits: FREE_CREDIT_SIGNED_IN_TOTAL,
     maxCredits: FREE_CREDIT_MAX_TOTAL,
@@ -190,7 +186,8 @@ export function usParams(facts: UsFacts): UsParams {
   const params: UsParams = {
     appName: facts.appName,
     modelCount: facts.modelCount,
-    currentCount: facts.currentCount,
+    totalModels: facts.totalModels,
+    mediaCount: facts.mediaCount,
     labCount: facts.labCount,
     mainstream: facts.mainstream,
     open: facts.open,

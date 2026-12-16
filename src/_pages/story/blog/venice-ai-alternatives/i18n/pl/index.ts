@@ -43,9 +43,9 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: jeden czat, każdy rodzaj modelu",
     intro:
-      "{{modelCount}} modeli w jednym czacie i na jednym saldzie. Poziom filtra wybierasz przy każdej wiadomości.",
+      "{{modelCount}} modeli do czatu w jednym czacie i na jednym saldzie. Poziom filtra wybierasz przy każdej wiadomości.",
     models:
-      "Modele: {{uncensored}} nieocenzurowanych obok {{mainstream}} z głównego nurtu i {{open}} otwartych. Zmiana w trakcie rozmowy. {{ownModel}} jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie. Efekt to model z przeciwnymi poglądami politycznymi.",
+      "W aktualnym katalogu jest {{totalModels}} pozycji: {{modelCount}} do czatu ({{uncensored}} bez cenzury, {{mainstream}} głównego nurtu i {{open}} otwartych) oraz {{mediaCount}} opcji do obrazów, wideo, muzyki i mowy. Zmiana w trakcie rozmowy. {{ownModel}} jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie. Efekt to model z przeciwnymi poglądami politycznymi.",
     venice:
       "Venice w środku: {{veniceModels}} naszych modeli działa przez Venice, w tym {{veniceExamples}}. Te same modele, jedno konto z całą resztą.",
     privacy:

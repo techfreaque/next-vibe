@@ -61,9 +61,9 @@ export const translations = {
   us: {
     title: "{{appName}}: a SillyTavern alternative online, models included",
     intro:
-      "Open a browser on any device, iPhone included. {{modelCount}} models are already connected, so there is no API key to paste.",
+      "Open a browser on any device, iPhone included. {{modelCount}} chat models are already connected, so there is no API key to paste.",
     models:
-      "Models: {{uncensored}} uncensored next to {{mainstream}} mainstream and {{open}} open ones. {{ownModel}} is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
+      "{{totalModels}} current catalog entries: {{modelCount}} for chat ({{uncensored}} uncensored, {{mainstream}} mainstream, {{open}} open) and {{mediaCount}} options for images, video, music and speech. {{ownModel}} is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
     fit: "Characters: the roleplay skill or your own character as a skill. Memory keeps facts across chats, and {{imageModels}} image models illustrate a scene in the same thread.",
     privacy:
       "Privacy: incognito chats stay in your browser's local storage, no account needed.",

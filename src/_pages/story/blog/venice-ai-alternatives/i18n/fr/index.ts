@@ -43,9 +43,9 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}} : un seul chat, tous les types de modèles",
     intro:
-      "{{modelCount}} modèles dans un seul chat avec un seul solde. Vous choisissez le niveau de filtre à chaque message.",
+      "{{modelCount}} modèles de chat dans un seul chat avec un seul solde. Vous choisissez le niveau de filtre à chaque message.",
     models:
-      "Modèles : {{uncensored}} non censurés à côté de {{mainstream}} grand public et {{open}} ouverts. Changez en pleine conversation. {{ownModel}} est entraîné sur des livres et des documents bannis de l'internet grand public, avec pour résultat un modèle aux opinions politiques à contre-courant.",
+      "{{totalModels}} entrées au catalogue actuel : {{modelCount}} pour le chat ({{uncensored}} sans censure, {{mainstream}} grand public et {{open}} ouverts) et {{mediaCount}} options pour les images, la vidéo, la musique et la voix. Changez en pleine conversation. {{ownModel}} est entraîné sur des livres et des documents bannis de l'internet grand public, avec pour résultat un modèle aux opinions politiques à contre-courant.",
     venice:
       "Venice à l'intérieur : {{veniceModels}} de nos modèles passent par Venice, dont {{veniceExamples}}. Les mêmes modèles, un seul compte avec tous les autres.",
     privacy:

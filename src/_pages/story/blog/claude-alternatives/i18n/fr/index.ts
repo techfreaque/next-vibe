@@ -63,9 +63,9 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}} : Claude, plus des modèles sans ses règles",
     intro:
-      "{{modelCount}} modèles dans un seul chat, Claude compris. Vous changez de modèle à chaque message et gardez le fil.",
+      "{{modelCount}} modèles de chat dans un seul chat, Claude compris. Vous changez de modèle à chaque message et gardez le fil.",
     models:
-      "Modèles : {{uncensored}} non censurés à côté de {{mainstream}} grand public et {{open}} ouverts. {{ownModel}} est entraîné sur des livres et des documents bannis de l'internet grand public, avec pour résultat un modèle aux opinions politiques à contre-courant.",
+      "{{totalModels}} entrées au catalogue actuel : {{modelCount}} pour le chat ({{uncensored}} sans censure, {{mainstream}} grand public et {{open}} ouverts) et {{mediaCount}} options pour les images, la vidéo, la musique et la voix. {{ownModel}} est entraîné sur des livres et des documents bannis de l'internet grand public, avec pour résultat un modèle aux opinions politiques à contre-courant.",
     fit: "Pas de fenêtre de 5 heures : vous payez au message sur un seul solde, donc vous continuez tant que vous avez des crédits. Images, vidéo et musique utilisent le même solde.",
     privacy:
       "Confidentialité : les chats incognito restent dans le stockage local de votre navigateur, sans compte.",

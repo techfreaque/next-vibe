@@ -263,17 +263,10 @@ export function getAvailableModelCountsByContentLevel(
 }
 
 // ============================================
-// PUBLIC CHAT-MODEL COUNTS (single source of truth)
+// USER-FACING CATALOG COUNTS
 // ============================================
-//
-// Every user-facing "N models" figure (pages, meta, emails, OG text, system
-// prompt) uses these helpers. One rule: a chat model counts when it is
-// enabled, and at least one of its providers is visible to the viewer
-// (not admin-only for non-admins), sellable (priced, never a 0-cost row) and
-// configured on this instance. Image/video/music/TTS/STT definitions never
-// count: they inflate the number past what a user can pick in a thread.
 
-function isChatModelOffered(
+function isModelOffered(
   def: ModelDefinition,
   isAdmin: boolean,
   availability: AgentEnvAvailability,
@@ -338,118 +331,141 @@ export const CHAT_MODEL_PAGE_ALIASES: ReadonlyMap<string, string> = (() => {
   return aliases;
 })();
 
-/**
- * Distinct offered chat models: route aliases are not counted, so every
- * public count equals the number of model pages in the /models directory.
- */
-function offeredChatModelDefinitions(
+/** Whether the displayed catalog includes the older models still on offer. */
+export type ModelCatalogScope = "all" | "current";
+
+function isInScope(def: ModelDefinition, scope: ModelCatalogScope): boolean {
+  return scope === "all" || !def.utilities.includes(ModelUtility.LEGACY);
+}
+
+function offeredChatModelEntries(
   isAdmin: boolean,
   availability: AgentEnvAvailability,
-): ModelDefinition[] {
-  return Object.entries(chatModelDefinitions)
-    .filter(
-      ([id, def]) =>
-        !CHAT_MODEL_PAGE_ALIASES.has(id) &&
-        isChatModelOffered(def, isAdmin, availability),
-    )
-    .map(([, def]) => def);
+  scope: ModelCatalogScope,
+): [string, ModelDefinition][] {
+  return Object.entries(chatModelDefinitions).filter(
+    ([id, def]) =>
+      !CHAT_MODEL_PAGE_ALIASES.has(id) &&
+      isInScope(def, scope) &&
+      isModelOffered(def, isAdmin, availability),
+  );
+}
+
+const COUNT_KEY_BY_CONTENT_LEVEL: Record<
+  ModelDefinition["content"],
+  keyof ModelCountsByContentLevel
+> = {
+  [ContentLevel.MAINSTREAM]: "mainstream",
+  [ContentLevel.OPEN]: "open",
+  [ContentLevel.UNCENSORED]: "uncensored",
+};
+
+function countOfferedChatModels(
+  isAdmin: boolean,
+  availability: AgentEnvAvailability,
+  scope: ModelCatalogScope,
+): {
+  total: number;
+  labs: number;
+  tiers: ModelCountsByContentLevel;
+} {
+  const tiers: ModelCountsByContentLevel = {
+    mainstream: 0,
+    open: 0,
+    uncensored: 0,
+  };
+  const labs = new Set<string>();
+  const entries = offeredChatModelEntries(isAdmin, availability, scope);
+  for (const [, def] of entries) {
+    tiers[COUNT_KEY_BY_CONTENT_LEVEL[def.content]]++;
+    labs.add(def.by);
+  }
+  return { total: entries.length, labs: labs.size, tiers };
 }
 
 /**
- * Honest, user-facing chat-model count: the chat models a user can actually
- * pick and pay for in a thread. Use this for every public "N models" figure.
+ * Count catalog entries with a sellable, configured route for this viewer.
+ * Text-to-speech counts selectable voices, the unit displayed in the catalog.
  */
+export function getModelCatalogCounts(
+  isAdmin: boolean,
+  availability: AgentEnvAvailability,
+  scope: ModelCatalogScope,
+): {
+  total: number;
+  chat: ReturnType<typeof countOfferedChatModels>;
+  media: {
+    total: number;
+    image: number;
+    video: number;
+    music: number;
+    speech: number;
+    textToSpeech: number;
+    speechToText: number;
+  };
+} {
+  const count = (definitions: Record<string, ModelDefinition>): number =>
+    Object.values(definitions).filter(
+      (def) =>
+        isInScope(def, scope) && isModelOffered(def, isAdmin, availability),
+    ).length;
+  const chat = countOfferedChatModels(isAdmin, availability, scope);
+  const image = count(imageGenModelDefinitions);
+  const video = count(videoGenModelDefinitions);
+  const music = count(musicGenModelDefinitions);
+  const textToSpeech = count(ttsModelDefinitions);
+  const speechToText = count(sttModelDefinitions);
+  const speech = textToSpeech + speechToText;
+  const media = {
+    total: image + video + music + speech,
+    image,
+    video,
+    music,
+    speech,
+    textToSpeech,
+    speechToText,
+  };
+  return { total: chat.total + media.total, chat, media };
+}
+
+/** Chat models in the full catalog, including legacy. */
 export function getAvailableChatModelCount(
   isAdmin: boolean,
   availability: AgentEnvAvailability,
 ): number {
-  return offeredChatModelDefinitions(isAdmin, availability).length;
+  return countOfferedChatModels(isAdmin, availability, "all").total;
 }
 
-/**
- * Number of distinct labs that publish at least one offered chat model
- * (honest "across N labs" figure, not the full multi-modal provider set).
- */
+/** Distinct labs represented in the full chat catalog. */
 export function getAvailableChatProviderCount(
   isAdmin: boolean,
   availability: AgentEnvAvailability,
 ): number {
-  return new Set(
-    offeredChatModelDefinitions(isAdmin, availability).map((def) => def.by),
-  ).size;
+  return countOfferedChatModels(isAdmin, availability, "all").labs;
 }
 
-/**
- * Per-tier counts of offered chat models. Sums to
- * {@link getAvailableChatModelCount}.
- */
+/** Tier split for the full chat catalog. */
 export function getAvailableChatModelCountsByContentLevel(
   isAdmin: boolean,
   availability: AgentEnvAvailability,
 ): ModelCountsByContentLevel {
-  const counts: ModelCountsByContentLevel = {
-    mainstream: 0,
-    open: 0,
-    uncensored: 0,
-  };
-  for (const def of offeredChatModelDefinitions(isAdmin, availability)) {
-    if (def.content === ContentLevel.MAINSTREAM) {
-      counts.mainstream++;
-    } else if (def.content === ContentLevel.OPEN) {
-      counts.open++;
-    } else if (def.content === ContentLevel.UNCENSORED) {
-      counts.uncensored++;
-    }
-  }
-  return counts;
+  return countOfferedChatModels(isAdmin, availability, "all").tiers;
 }
 
-/**
- * Per-tier counts of current (non-legacy) offered chat models. Matches the
- * live lists shown on /story/uncensored-ai, /story/uncensored-ai-faq and
- * /llms.txt.
- */
+/** Tier split for the current chat lineup shown on the uncensored hub and FAQ. */
 export function getCurrentChatModelCountsByContentLevel(
   isAdmin: boolean,
   availability: AgentEnvAvailability,
 ): ModelCountsByContentLevel {
-  const counts: ModelCountsByContentLevel = {
-    mainstream: 0,
-    open: 0,
-    uncensored: 0,
-  };
-  for (const def of offeredChatModelDefinitions(isAdmin, availability)) {
-    if (def.utilities.includes(ModelUtility.LEGACY)) {
-      continue;
-    }
-    if (def.content === ContentLevel.MAINSTREAM) {
-      counts.mainstream++;
-    } else if (def.content === ContentLevel.OPEN) {
-      counts.open++;
-    } else if (def.content === ContentLevel.UNCENSORED) {
-      counts.uncensored++;
-    }
-  }
-  return counts;
+  return countOfferedChatModels(isAdmin, availability, "current").tiers;
 }
 
-/**
- * Ids of the chat models a user can pick right now (same rule as
- * {@link getAvailableChatModelCount}), legacy models excluded. Used to filter
- * changelog "added" events down to models that are still current.
- */
+/** Current chat model IDs used to filter additions from the changelog. */
 export function getCurrentChatModelIds(
   isAdmin: boolean,
   availability: AgentEnvAvailability,
 ): Set<string> {
-  const ids = new Set<string>();
-  for (const [id, def] of Object.entries(chatModelDefinitions)) {
-    if (
-      isChatModelOffered(def, isAdmin, availability) &&
-      !def.utilities.includes(ModelUtility.LEGACY)
-    ) {
-      ids.add(id);
-    }
-  }
-  return ids;
+  return new Set(
+    offeredChatModelEntries(isAdmin, availability, "current").map(([id]) => id),
+  );
 }

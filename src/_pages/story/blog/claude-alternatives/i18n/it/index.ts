@@ -62,9 +62,9 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: Claude più modelli senza le sue regole",
     intro:
-      "{{modelCount}} modelli in una chat, Claude compreso. Cambi modello a ogni messaggio e tieni il thread.",
+      "{{modelCount}} modelli di chat in una chat, Claude compreso. Cambi modello a ogni messaggio e tieni il thread.",
     models:
-      "Modelli: {{uncensored}} senza censura accanto a {{mainstream}} mainstream e {{open}} aperti. {{ownModel}} è addestrato su libri e documenti banditi dall'internet mainstream, con il risultato di un modello con opinioni politiche controcorrente.",
+      "{{totalModels}} opzioni nel catalogo attuale: {{modelCount}} per la chat ({{uncensored}} senza censura, {{mainstream}} mainstream e {{open}} aperti) e {{mediaCount}} opzioni per immagini, video, musica e voce. {{ownModel}} è addestrato su libri e documenti banditi dall'internet mainstream, con il risultato di un modello con opinioni politiche controcorrente.",
     fit: "Nessuna finestra di 5 ore: paghi a messaggio da un solo saldo, quindi vai avanti finché hai crediti. Immagini, video e musica usano lo stesso saldo.",
     privacy:
       "Privacy: le chat in incognito restano nella memoria locale del tuo browser, senza account.",

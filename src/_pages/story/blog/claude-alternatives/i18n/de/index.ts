@@ -63,9 +63,9 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: Claude plus Modelle ohne seine Regeln",
     intro:
-      "{{modelCount}} Modelle in einem Chat, Claude inklusive. Du wechselst das Modell pro Nachricht und behältst den Thread.",
+      "{{modelCount}} Chatmodelle in einem Chat, Claude inklusive. Du wechselst das Modell pro Nachricht und behältst den Thread.",
     models:
-      "Modelle: {{uncensored}} unzensierte neben {{mainstream}} Mainstream- und {{open}} offenen Modellen. {{ownModel}} ist mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit politischen Gegenpositionen.",
+      "{{totalModels}} aktuelle Katalogeinträge: {{modelCount}} für den Chat ({{uncensored}} unzensierte, {{mainstream}} Mainstream-Modelle und {{open}} offene) und {{mediaCount}} Optionen für Bilder, Video, Musik und Sprache. {{ownModel}} ist mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit politischen Gegenpositionen.",
     fit: "Kein 5-Stunden-Fenster: Du zahlst pro Nachricht aus einem Guthaben und machst weiter, solange Credits da sind. Bilder, Video und Musik laufen über dasselbe Guthaben.",
     privacy:
       "Datenschutz: Inkognito-Chats bleiben im lokalen Speicher deines Browsers, kein Konto nötig.",

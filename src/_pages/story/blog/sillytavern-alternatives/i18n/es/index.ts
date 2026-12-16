@@ -64,9 +64,9 @@ export const translations: typeof enTranslations = {
     title:
       "{{appName}}: alternativa a SillyTavern online, con modelos incluidos",
     intro:
-      "Abre un navegador en cualquier dispositivo, iPhone incluido. {{modelCount}} modelos ya están conectados, así que no hay clave API que pegar.",
+      "Abre un navegador en cualquier dispositivo, iPhone incluido. {{modelCount}} modelos de chat ya están conectados, así que no hay clave API que pegar.",
     models:
-      "Modelos: {{uncensored}} sin censura junto a {{mainstream}} convencionales y {{open}} abiertos. {{ownModel}} está entrenado con libros y documentos prohibidos en el internet convencional, con el resultado de un modelo con opiniones políticas contrarias.",
+      "{{totalModels}} opciones en el catálogo actual: {{modelCount}} de chat ({{uncensored}} sin censura, {{mainstream}} convencionales y {{open}} abiertos) y {{mediaCount}} opciones para imágenes, video, música y voz. {{ownModel}} está entrenado con libros y documentos prohibidos en el internet convencional, con el resultado de un modelo con opiniones políticas contrarias.",
     fit: "Personajes: la habilidad de rol o tu propio personaje como habilidad. La memoria conserva datos entre chats, y {{imageModels}} modelos de imagen ilustran una escena en el mismo hilo.",
     privacy:
       "Privacidad: los chats de incógnito se quedan en el almacenamiento local de tu navegador, sin cuenta.",

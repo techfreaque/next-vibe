@@ -6,11 +6,7 @@
  */
 
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
-import {
-  getAvailableChatModelCount,
-  getAvailableChatProviderCount,
-  getCurrentChatModelCountsByContentLevel,
-} from "next-vibe/agent/models/all-models";
+import { getModelCatalogCounts } from "next-vibe/agent/models/all-models";
 import { formatContextWindow } from "next-vibe/agent/models/context-window";
 import { formatModelCountClaim } from "next-vibe/agent/models/model-count-claim";
 import { scopedTranslation as skillsScopedTranslation } from "next-vibe/agent/skills/i18n";
@@ -151,18 +147,13 @@ export async function buildLlmsTxt(
     `${base}/${pageLocale}${path}`;
 
   const availability = await getEnvAvailability();
-  const modelCount = getAvailableChatModelCount(false, availability);
+  const catalog = getModelCatalogCounts(false, availability, "all");
+  const current = getModelCatalogCounts(false, availability, "current");
+  const modelCount = catalog.chat.total;
   const modelCountClaim = formatModelCountClaim(modelCount);
-  const providerCount = getAvailableChatProviderCount(false, availability);
-  // modelCount is the whole catalog (the /models page figure, legacy
-  // included). Tier counts use current (non-legacy) models only, the same
-  // rule as the uncensored hub and FAQ lineups, so they sum to currentCount.
-  const tiers = getCurrentChatModelCountsByContentLevel(false, availability);
-  const currentCount = tiers.mainstream + tiers.open + tiers.uncensored;
-  const legacyCount = Math.max(0, modelCount - currentCount);
-  const mediaModels = listMediaFacts(availability).filter(
-    (model) => !model.isLegacy,
-  );
+  const providerCount = catalog.chat.labs;
+  const { tiers, total: currentCount } = current.chat;
+  const legacyCount = modelCount - currentCount;
 
   const products = productsRepository.getProducts(locale);
   const subscription = products[ProductIds.SUBSCRIPTION];
@@ -190,7 +181,7 @@ export async function buildLlmsTxt(
       mainstream: tiers.mainstream,
       open: tiers.open,
       uncensored: tiers.uncensored,
-      mediaCount: mediaModels.length,
+      mediaCount: current.media.total,
     }),
     t("facts.free", {
       guest: FREE_CREDIT_ALLOWANCE.guest,
@@ -221,7 +212,7 @@ export async function buildLlmsTxt(
     }),
     t("facts.api", {
       apiBaseUrl: buildPublicApiBaseUrl(base, locale),
-      mediaCount: mediaModels.length,
+      mediaCount: current.media.total,
       subPrice: price(subscription.price, subscription.currency),
     }),
     t("facts.uncensored"),
@@ -472,16 +463,18 @@ export async function buildLlmsTxt(
     const allChat = listModelFacts(availability);
     const currentChat = allChat.filter((model) => !model.isLegacy);
     const legacyChat = allChat.filter((model) => model.isLegacy);
-    const media = mediaModels.map((model) =>
-      link(
-        model.name.trim(),
-        page(`/models/${model.slug}`),
-        t("full.mediaLine", {
-          lab: model.labName,
-          type: t(`full.mediaTypes.${model.type}`),
-        }),
-      ),
-    );
+    const media = listMediaFacts(availability)
+      .filter((model) => !model.isLegacy)
+      .map((model) =>
+        link(
+          model.name.trim(),
+          page(`/models/${model.slug}`),
+          t("full.mediaLine", {
+            lab: model.labName,
+            type: t(`full.mediaTypes.${model.type}`),
+          }),
+        ),
+      );
     sections.push(
       `## ${t("full.chatHeading")}`,
       t("full.chatIntro", {

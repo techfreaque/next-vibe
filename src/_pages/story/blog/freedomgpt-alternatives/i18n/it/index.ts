@@ -78,9 +78,9 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: i modelli senza censura, con nome e prezzo",
     intro:
-      "{{modelCount}} modelli in una chat sola, con un solo saldo. Scegli il modello a ogni messaggio, e ogni modello ha la sua pagina.",
+      "{{modelCount}} modelli di chat in una chat sola, con un solo saldo. Scegli il modello a ogni messaggio, e ogni modello ha la sua pagina.",
     models:
-      "Modelli: {{uncensored}} senza censura accanto a {{mainstream}} mainstream e {{open}} aperti. {{ownModel}} è addestrato su libri e documenti banditi dall'internet mainstream, e ne esce un modello con opinioni politiche controcorrente.",
+      "{{totalModels}} opzioni nel catalogo attuale: {{modelCount}} per la chat ({{uncensored}} senza censura, {{mainstream}} mainstream e {{open}} aperti) e {{mediaCount}} opzioni per immagini, video, musica e voce. {{ownModel}} è addestrato su libri e documenti banditi dall'internet mainstream, e ne esce un modello con opinioni politiche controcorrente.",
     liberty:
       "Anche Liberty di FreedomGPT è qui ({{freedomGptExamples}}), accanto alle versioni abliterate di GLM, DeepSeek e Kimi. Confronta la sua risposta con un altro modello nello stesso thread.",
     libertyOff:

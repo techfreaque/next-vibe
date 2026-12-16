@@ -59,9 +59,9 @@ export const translations = {
   us: {
     title: "{{appName}}: Claude plus models without its rules",
     intro:
-      "{{modelCount}} models in one chat, Claude included. You switch model per message and keep the thread.",
+      "Choose from {{modelCount}} chat models in the same conversation, Claude included. You switch model per message and keep the thread.",
     models:
-      "Models: {{uncensored}} uncensored next to {{mainstream}} mainstream and {{open}} open ones. {{ownModel}} is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
+      "{{totalModels}} current catalog entries: {{modelCount}} for chat ({{uncensored}} uncensored, {{mainstream}} mainstream, {{open}} open) and {{mediaCount}} options for images, video, music and speech. {{ownModel}} is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
     fit: "No 5-hour window: you pay per message from one balance, so you keep going as long as you have credits. Images, video and music sit in the same balance.",
     privacy:
       "Privacy: incognito chats stay in your browser's local storage, no account needed.",

@@ -76,9 +76,9 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: unzensierte Modelle mit Namen und Preis",
     intro:
-      "{{modelCount}} Modelle in einem Chat mit einem Guthaben. Das Modell wählst du pro Nachricht, und jedes Modell hat seine eigene Seite.",
+      "{{modelCount}} Chatmodelle in einem Chat mit einem Guthaben. Das Modell wählst du pro Nachricht, und jedes Modell hat seine eigene Seite.",
     models:
-      "Modelle: {{uncensored}} unzensierte neben {{mainstream}} Mainstream- und {{open}} offenen Modellen. {{ownModel}} ist mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit konträren politischen Ansichten.",
+      "{{totalModels}} aktuelle Katalogeinträge: {{modelCount}} für den Chat ({{uncensored}} unzensierte, {{mainstream}} Mainstream-Modelle und {{open}} offene) und {{mediaCount}} Optionen für Bilder, Video, Musik und Sprache. {{ownModel}} ist mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit konträren politischen Ansichten.",
     liberty:
       "Liberty von FreedomGPT gibt es hier auch ({{freedomGptExamples}}), neben abliterierten Builds von GLM, DeepSeek und Kimi. Vergleich seine Antwort im selben Chat mit einem anderen Modell.",
     libertyOff:
