@@ -6,28 +6,20 @@ import { Div } from "next-vibe/ui/components/div";
 import { Span } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
 
 import { SITE_CONTAINER } from "../constants";
 import { scopedTranslation } from "./i18n";
-import type { ActiveSide } from "./split-hero";
+import type { ActiveSide, SideId } from "./split-hero";
 
-const TabNextVibe = lazy(async () => ({
-  default: (await import("./tab-nextvibe")).TabNextVibe,
-}));
 const TabPersonal = lazy(async () => ({
   default: (await import("./tab-personal")).TabPersonal,
-}));
-const TabReferral = lazy(async () => ({
-  default: (await import("./tab-referral")).TabReferral,
 }));
 const TabUnbottled = lazy(async () => ({
   default: (await import("./tab-unbottled")).TabUnbottled,
 }));
-
-type TabId = "unbottled" | "personal" | "nextvibe" | "referral";
 
 interface UniverseContentProps {
   locale: CountryLanguage;
@@ -36,18 +28,18 @@ interface UniverseContentProps {
   totalProviderCount: number;
   modelCountsByTier: ModelCountsByContentLevel;
   activeSide: ActiveSide;
-  onSideChange: (side: ActiveSide) => void;
+  onSideChange: (side: SideId) => void;
+  onContentReady: () => void;
   hasUser: boolean;
 }
 
 interface TabConfig {
-  id: TabId;
+  id: SideId;
   label: string;
   sublabel: string;
   dot: string;
   inactiveDot: string;
   inactiveLabel: string;
-  inactiveBar: string;
   activeBar: string;
   activeBg: string;
   activeLabel: string;
@@ -72,6 +64,7 @@ function TabPill({
     <Button
       variant="ghost"
       onClick={onClick}
+      aria-pressed={active}
       className={cn(
         "relative flex-none sm:flex-1 min-w-[100px] h-auto rounded-none px-4 py-2.5 border-0 transition-all duration-200 cursor-pointer flex-row items-center justify-center gap-2 whitespace-nowrap",
         active
@@ -117,6 +110,11 @@ function TabPill({
   );
 }
 
+function ScrollOnContentReady({ onReady }: { onReady: () => void }): null {
+  useEffect(onReady, [onReady]);
+  return null;
+}
+
 export function UniverseContent({
   locale,
   totalToolCount,
@@ -125,29 +123,12 @@ export function UniverseContent({
   modelCountsByTier,
   activeSide,
   onSideChange,
+  onContentReady,
   hasUser,
 }: UniverseContentProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
-  const [localActive, setLocalActive] = useState<TabId | null>(null);
-
-  const current: TabId | null =
-    activeSide === "nextvibe"
-      ? "nextvibe"
-      : activeSide === "personal"
-        ? "personal"
-        : activeSide === "referral"
-          ? "referral"
-          : activeSide === "unbottled"
-            ? "unbottled"
-            : localActive;
-
-  function handleSwitch(id: TabId): void {
-    setLocalActive(id);
-    onSideChange(id);
-  }
-
   const tabs: TabConfig[] = [
     {
       id: "unbottled",
@@ -156,7 +137,6 @@ export function UniverseContent({
       dot: "bg-violet-500 dark:bg-violet-400",
       inactiveDot: "bg-muted-foreground/30",
       inactiveLabel: "text-muted-foreground",
-      inactiveBar: "",
       activeBar: "bg-linear-to-r from-violet-500 to-fuchsia-500",
       activeBg: "bg-violet-50/60 dark:bg-violet-950/30",
       activeLabel: "text-violet-800 dark:text-violet-200",
@@ -174,7 +154,6 @@ export function UniverseContent({
       dot: "bg-emerald-500 dark:bg-emerald-400",
       inactiveDot: "bg-muted-foreground/30",
       inactiveLabel: "text-muted-foreground",
-      inactiveBar: "",
       activeBar: "bg-linear-to-r from-emerald-500 to-teal-500",
       activeBg: "bg-emerald-50/60 dark:bg-emerald-950/30",
       activeLabel: "text-emerald-800 dark:text-emerald-200",
@@ -185,48 +164,12 @@ export function UniverseContent({
       inactiveBadgeBorder: "border-border/50",
       inactiveBadgeText: "text-muted-foreground",
     },
-    {
-      id: "nextvibe",
-      label: t("home.splitHero.tab.nextvibe"),
-      sublabel: t("home.splitHero.tab.nextvibeSub"),
-      dot: "bg-cyan-500 dark:bg-cyan-400",
-      inactiveDot: "bg-muted-foreground/30",
-      inactiveLabel: "text-muted-foreground",
-      inactiveBar: "",
-      activeBar: "bg-linear-to-r from-cyan-500 to-blue-500",
-      activeBg: "bg-cyan-50/60 dark:bg-cyan-950/30",
-      activeLabel: "text-cyan-800 dark:text-cyan-200",
-      activeBadgeBg: "bg-cyan-100 dark:bg-cyan-500/20",
-      activeBadgeBorder: "border-cyan-400 dark:border-cyan-500/40",
-      activeBadgeText: "text-cyan-700 dark:text-cyan-300",
-      inactiveBadgeBg: "bg-muted/50",
-      inactiveBadgeBorder: "border-border/50",
-      inactiveBadgeText: "text-muted-foreground",
-    },
-    {
-      id: "referral",
-      label: t("home.splitHero.tab.referral"),
-      sublabel: t("home.splitHero.tab.referralSub"),
-      dot: "bg-rose-500 dark:bg-rose-400",
-      inactiveDot: "bg-muted-foreground/30",
-      inactiveLabel: "text-muted-foreground",
-      inactiveBar: "",
-      activeBar: "bg-linear-to-r from-rose-500 to-pink-500",
-      activeBg: "bg-rose-50/60 dark:bg-rose-950/30",
-      activeLabel: "text-rose-800 dark:text-rose-200",
-      activeBadgeBg: "bg-rose-100 dark:bg-rose-500/20",
-      activeBadgeBorder: "border-rose-400 dark:border-rose-500/40",
-      activeBadgeText: "text-rose-700 dark:text-rose-300",
-      inactiveBadgeBg: "bg-muted/50",
-      inactiveBadgeBorder: "border-border/50",
-      inactiveBadgeText: "text-muted-foreground",
-    },
   ];
 
   return (
     <Div id="universe-content" className="relative">
-      {current !== null && (
-        <Div className="sticky top-16 z-40 bg-background border-b border-border/40">
+      {activeSide !== null && (
+        <Div className="sticky top-(--story-navbar-height) z-40 bg-background border-b border-border/40">
           <Div
             className={cn(
               SITE_CONTAINER,
@@ -237,8 +180,8 @@ export function UniverseContent({
               <TabPill
                 key={tab.id}
                 tab={tab}
-                active={current === tab.id}
-                onClick={() => handleSwitch(tab.id)}
+                active={activeSide === tab.id}
+                onClick={() => onSideChange(tab.id)}
               />
             ))}
           </Div>
@@ -246,7 +189,7 @@ export function UniverseContent({
       )}
 
       <Suspense fallback={null}>
-        {current === "unbottled" && (
+        {activeSide === "unbottled" && (
           <TabUnbottled
             locale={locale}
             totalToolCount={totalToolCount}
@@ -256,18 +199,15 @@ export function UniverseContent({
             hasUser={hasUser}
           />
         )}
-        {current === "personal" && (
+        {activeSide === "personal" && (
           <TabPersonal
             locale={locale}
             totalToolCount={totalToolCount}
             hasUser={hasUser}
           />
         )}
-        {current === "nextvibe" && (
-          <TabNextVibe locale={locale} hasUser={hasUser} />
-        )}
-        {current === "referral" && (
-          <TabReferral locale={locale} hasUser={hasUser} />
+        {activeSide !== null && (
+          <ScrollOnContentReady key={activeSide} onReady={onContentReady} />
         )}
       </Suspense>
     </Div>

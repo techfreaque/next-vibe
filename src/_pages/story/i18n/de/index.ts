@@ -1,6 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  introGuide: "Zwei Wege. Such dir deinen aus:",
   meta: {
     title: "Unzensierter KI-Chat: Ohne Anmeldung, Gratis | {{appName}}",
     category: "KI-Chat-Plattform",

@@ -1,6 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  introGuide: "शुरुआत के दो रास्ते। अपना चुनें:",
   meta: {
     title: "अनसेंसर्ड AI चैट: बिना साइन-अप, फ़्री | {{appName}}",
     category: "AI चैट प्लेटफ़ॉर्म",

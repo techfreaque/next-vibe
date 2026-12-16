@@ -10,8 +10,7 @@ import type { JSX } from "react";
 import { useEffect, useState } from "react";
 
 import { SITE_FOOTER_ID } from "../constants";
-import type { ActiveSide } from "./split-hero";
-import { SplitHero } from "./split-hero";
+import { type ActiveSide, type SideId, SplitHero } from "./split-hero";
 import { UniverseContent } from "./universe-content";
 
 interface HomeClientProps {
@@ -23,11 +22,15 @@ interface HomeClientProps {
   hasUser: boolean;
 }
 
-const VALID_TABS = ["unbottled", "personal", "nextvibe", "referral"] as const;
-type TabId = (typeof VALID_TABS)[number];
+function isValidTab(value: string | null): value is SideId {
+  return value === "unbottled" || value === "personal";
+}
 
-function isValidTab(value: string | null): value is TabId {
-  return VALID_TABS.some((tab) => tab === value);
+function scrollToUniverse(): void {
+  getElementById("universe-content")?.scrollIntoView({
+    behavior: "smooth",
+    block: "start",
+  });
 }
 
 export function HomeClient({
@@ -68,15 +71,6 @@ export function HomeClient({
     }
   }
 
-  useEffect(() => {
-    if (isValidTab(tabParam)) {
-      setTimeout(() => {
-        const el = getElementById("universe-content");
-        el?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 150);
-    }
-  }, [tabParam]);
-
   function handleSideChange(side: ActiveSide): void {
     setActiveSide(side);
     if (side !== null) {
@@ -84,10 +78,9 @@ export function HomeClient({
       url.searchParams.set("tab", side);
       url.hash = "universe-content";
       silentReplaceState(url.toString());
-      setTimeout(() => {
-        const el = getElementById("universe-content");
-        el?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 100);
+      if (side === activeSide) {
+        scrollToUniverse();
+      }
     } else {
       const url = new URL(getCurrentUrl());
       url.searchParams.delete("tab");
@@ -100,7 +93,7 @@ export function HomeClient({
     <Main className="flex flex-col w-full">
       <SplitHero
         locale={locale}
-        totalToolCount={totalToolCount}
+        activeSide={activeSide}
         totalModelCount={totalModelCount}
         onSideChange={handleSideChange}
       />
@@ -112,6 +105,7 @@ export function HomeClient({
         modelCountsByTier={modelCountsByTier}
         activeSide={activeSide}
         onSideChange={handleSideChange}
+        onContentReady={scrollToUniverse}
         hasUser={hasUser}
       />
     </Main>

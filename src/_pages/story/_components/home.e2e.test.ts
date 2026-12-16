@@ -1,6 +1,6 @@
 /**
- * E2E: story home - intro hero, the four-way split (chat, self-host, build,
- * earn) and the universe tabs below it. Every section must actually render
+ * E2E: story home - intro hero, the two-way split (chat and self-host)
+ * and the universe tabs below it. Every section must actually render
  * (not stuck at opacity 0), the primary CTA goes into the product, phones get
  * no sideways scroll, and old ?tab= deep links open their tab in place.
  * Requires a server (Atlas dev by default): `vibe dev`.
@@ -19,7 +19,7 @@ const { t } = scopedTranslation.scopedT(defaultLocale);
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1440, height: 900 };
 
-/** The four split panels, each with the CTA heading of the tab it opens. */
+/** The two split panels and their tab content headings. */
 const SIDES = [
   {
     tab: "unbottled",
@@ -33,24 +33,28 @@ const SIDES = [
     explore: t("home.splitHero.personal.ctaGithub"),
     ctaTitle: t("home.ctaPersonal.title"),
   },
-  {
-    tab: "nextvibe",
-    title: t("home.splitHero.nextvibe.titleLine1"),
-    explore: t("home.splitHero.nextvibe.ctaExplore"),
-    ctaTitle: t("home.ctaNextvibe.title"),
-  },
-  {
-    tab: "referral",
-    title: t("home.splitHero.referral.titleLine1"),
-    explore: t("home.splitHero.referral.ctaExplore"),
-    ctaTitle: t("home.ctaReferral.title"),
-  },
 ] as const;
 
 async function horizontalOverflow(page: Page): Promise<number> {
   return page.evaluate<number>(
     "document.documentElement.scrollWidth - window.innerWidth",
   );
+}
+
+async function waitForTabAlignment(page: Page): Promise<void> {
+  await page.waitForFunction(() => {
+    const navbar = document.querySelector("div.sticky.top-0");
+    const content = document.querySelector("#universe-content");
+    const tabs = content?.querySelector(":scope > div.sticky");
+    if (!navbar || !content || !tabs) {
+      return false;
+    }
+    const navBottom = navbar.getBoundingClientRect().bottom;
+    return (
+      Math.abs(content.getBoundingClientRect().top - navBottom) <= 1 &&
+      Math.abs(tabs.getBoundingClientRect().top - navBottom) <= 1
+    );
+  });
 }
 
 /** The split hero renders each panel twice (phone stack + desktop grid); pick the visible one. */
@@ -183,6 +187,7 @@ describe("E2E: story home", () => {
       await explore.click();
       await page.waitForURL(/[?&]tab=unbottled/);
       await footer.waitFor({ state: "visible" });
+      await waitForTabAlignment(page);
 
       // The sticky tab bar sits flush under the navbar (no see-through gap),
       // is opaque and its tabs share the navbar's content edges.
@@ -192,7 +197,8 @@ describe("E2E: story home", () => {
       );
       await page.waitForTimeout(300);
       const geo = await page.evaluate(() => {
-        const navInner = document.querySelector("div.sticky.top-0 > div");
+        const navbar = document.querySelector("div.sticky.top-0");
+        const navInner = navbar?.firstElementChild;
         const bar = document.querySelector("#universe-content > div.sticky");
         const tabs = bar ? [...bar.querySelectorAll("button")] : [];
         const first = tabs[0]?.getBoundingClientRect();
@@ -202,7 +208,7 @@ describe("E2E: story home", () => {
           ? Number.parseFloat(getComputedStyle(navInner).paddingLeft)
           : 0;
         return {
-          navBottom: navBox?.bottom ?? -1,
+          navBottom: navbar?.getBoundingClientRect().bottom ?? -1,
           navLeft: (navBox?.left ?? 0) + pad,
           navRight: (navBox?.right ?? 0) - pad,
           barTop: bar?.getBoundingClientRect().top ?? -1,
@@ -211,12 +217,35 @@ describe("E2E: story home", () => {
           lastRight: last?.right ?? -1,
         };
       });
-      expect(geo.barTop).toBe(geo.navBottom);
+      expect(Math.abs(geo.barTop - geo.navBottom)).toBeLessThanOrEqual(1);
       expect(geo.barAlpha).not.toMatch(/\/\s*0?\.\d+\)$/);
       expect(Math.abs(geo.firstLeft - geo.navLeft)).toBeLessThanOrEqual(1);
       expect(Math.abs(geo.lastRight - geo.navRight)).toBeLessThanOrEqual(1);
     },
   );
+
+  e2e.it("aligns the tab bar when switching sides on a phone", async ({
+    page,
+    gotoReady,
+  }) => {
+    await page.setViewportSize(PHONE);
+    const tabs = page.locator("#universe-content > div.sticky").getByRole("button");
+    await gotoReady("/story?tab=unbottled", async () => {
+      await tabs.nth(1).waitFor();
+      await waitForTabAlignment(page);
+    });
+    expect(await tabs.count()).toBe(2);
+
+    await tabs.nth(1).click();
+    await page.waitForURL(/[?&]tab=personal/);
+    await page.getByRole("heading", { name: SIDES[1].ctaTitle }).waitFor();
+    await waitForTabAlignment(page);
+
+    await tabs.nth(0).click();
+    await page.waitForURL(/[?&]tab=unbottled/);
+    await page.getByRole("heading", { name: SIDES[0].ctaTitle }).waitFor();
+    await waitForTabAlignment(page);
+  });
 
   e2e.it(
     "demo tool calls render their real widget with results",
@@ -301,13 +330,12 @@ describe("E2E: story home", () => {
         ).toBeGreaterThanOrEqual(1);
       }
 
-      // Unknown tab: hero only, no tab content opened
-      await gotoReady("/story?tab=nope", async () => {
-        await heroHeading(page).waitFor();
-      });
-      expect(
-        await page.getByRole("heading", { name: SIDES[0].ctaTitle }).count(),
-      ).toBe(0);
+      for (const tab of ["nextvibe", "referral", "nope"]) {
+        await gotoReady(`/story?tab=${tab}`, async () => {
+          await heroHeading(page).waitFor();
+        });
+        expect(await page.locator("#universe-content > div.sticky").count()).toBe(0);
+      }
     },
   );
 });

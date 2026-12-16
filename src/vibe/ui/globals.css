@@ -605,6 +605,12 @@ html {
   }
 }
 
+/* The story navbar is 4rem tall plus its bottom border. */
+html:has(#universe-content) {
+  --story-navbar-height: calc(4rem + 1px);
+  scroll-padding-top: var(--story-navbar-height);
+}
+
 /* Additional typography improvements */
 .text-balance {
   text-wrap: balance;
