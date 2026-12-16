@@ -158,7 +158,7 @@ export function absorbProviderCutStep(
   const refused = step.cause === "content-filter";
   const emptyStop = step.cause === "empty-stop";
   logger.info(
-    refused
+    refused && modelConfig.apiProvider === ApiProvider.AIMLAPI
       ? "[AI Stream] Empty AI/ML API refusal charged to platform"
       : emptyStop
         ? "[AI Stream] Empty UncensoredAI response charged to platform"

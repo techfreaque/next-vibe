@@ -1539,6 +1539,70 @@ describe("provider-cut steps are absorbed, never billed", () => {
     expect(harness.absorbedCharges()).toEqual([]);
   });
 
+  it("keeps a NanoGPT refusal with a tool call off the turn debit", async () => {
+    const body = chunkStream({
+      finishReason: "content_filter",
+      usage: { prompt_tokens: 5857, completion_tokens: 132, total_tokens: 5989 },
+    });
+    const finishedToolStep = withId(TOOL_STEP, "req_finished_tool");
+    const control = setup(ChatModelId.GPT_6_1_TERRA, body);
+    onStepFinish(control.loop, finishedToolStep);
+    await complete(control.loop, control.run());
+
+    const turn = setup(ChatModelId.GPT_6_1_TERRA, body);
+    onStepFinish(turn.loop, finishedToolStep);
+    onStepFinish(
+      turn.loop,
+      withId(
+        {
+          ...TOOL_STEP,
+          finishReason: "content-filter",
+          usage: { inputTokens: 5857, outputTokens: 132, totalTokens: 5989 },
+        },
+        "billing-fixture",
+      ),
+    );
+    await complete(turn.loop, turn.run());
+
+    expect(control.billed()).toBeGreaterThan(0);
+    expect(turn.billed()).toBe(control.billed());
+    expect(turn.ctx.tokenStepCount).toBe(1);
+    expect(turn.ctx.providerCutSteps).toBe(1);
+    expect(turn.ctx.providerJobIds).toEqual(["req_finished_tool"]);
+    expect(turn.absorbedCharges()).toEqual([]);
+    expect(turn.warningCalls()).toContainEqual([
+      "[AI Stream] Provider content filter triggered",
+      expect.objectContaining({
+        terminalFilterEvidence: expect.objectContaining({
+          requestId: "billing-fixture",
+          customerBillable: false,
+        }),
+      }),
+    ]);
+  });
+
+  it("keeps a NanoGPT refusal with partial text off a tool-free debit", async () => {
+    const turn = setup(
+      ChatModelId.GPT_6_1_TERRA,
+      chunkStream(
+        { content: "Partial answer" },
+        {
+          finishReason: "content_filter",
+          usage: { prompt_tokens: 100, completion_tokens: 4, total_tokens: 104 },
+        },
+      ),
+    );
+    turn.ctx.turnHasAnswerText = true;
+    await complete(turn.loop, turn.run());
+
+    expect(turn.billed()).toBe(0);
+    expect(turn.ctx.providerJobIds).toEqual([]);
+    expect(turn.absorbedCharges()).toEqual([]);
+    expect(turn.errorContents()).toContain(
+      scopedTranslation.scopedT(defaultLocale).t("errors.contentFiltered"),
+    );
+  });
+
   it("a provider cut on a middle step bills the steps around it, not the cut one", async () => {
     const answer = {
       ...EMPTY_STEP,

@@ -972,6 +972,12 @@ export function onStepFinish(
     stepResult.finishReason === "content-filter" &&
     !billStep &&
     (inputTokens > 0 || outputTokens > 0 || upstream.costUsd !== null);
+  // NanoGPT can include a tool call alongside a terminal content filter.
+  // The tool-call part does not make the refused generation billable.
+  const nanoGptRefusal =
+    modelConfig.apiProvider === ApiProvider.NANO_GPT &&
+    stepResult.finishReason === "content-filter" &&
+    upstream.nanoGptRouteFailover === undefined;
   const meteredUncensoredEmptyStop = isFlatPricedUncensoredEmptyStop(
     modelConfig,
     stepResult.finishReason,
@@ -988,6 +994,7 @@ export function onStepFinish(
   if (
     (stepResult.finishReason === "error" ||
       meteredAimlRefusal ||
+      nanoGptRefusal ||
       meteredUncensoredEmptyStop) &&
     !state.p.nativeMeter
   ) {
@@ -1005,17 +1012,18 @@ export function onStepFinish(
     absorbProviderCutStep(
       modelConfig,
       {
-        cause: meteredAimlRefusal
-          ? "content-filter"
-          : meteredUncensoredEmptyStop
-            ? "empty-stop"
-            : "finish-error",
+        cause:
+          meteredAimlRefusal || nanoGptRefusal
+            ? "content-filter"
+            : meteredUncensoredEmptyStop
+              ? "empty-stop"
+              : "finish-error",
         inputTokens,
         outputTokens,
         reportedCostUsd: meteredUncensoredEmptyStop
           ? reportedUncensoredCost(upstream)
           : upstream.costUsd,
-        ...(meteredAimlRefusal
+        ...(meteredAimlRefusal || nanoGptRefusal
           ? { cachedInputTokens, cacheWriteTokens, hourWriteTokens }
           : {}),
         streamedOutputChars: Math.max(

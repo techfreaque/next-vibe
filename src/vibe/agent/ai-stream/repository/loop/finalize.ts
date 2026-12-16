@@ -570,6 +570,10 @@ export async function complete(
     ((usageData.inputTokens ?? 0) > 0 ||
       (usageData.outputTokens ?? 0) > 0 ||
       upstream.costUsd !== null);
+  const nanoGptRefusal =
+    modelConfig.apiProvider === ApiProvider.NANO_GPT &&
+    finishReason === "content-filter" &&
+    upstream.nanoGptRouteFailover === undefined;
   const meteredUncensoredEmptyStop = isFlatPricedUncensoredEmptyStop(
     modelConfig,
     finishReason,
@@ -589,6 +593,7 @@ export async function complete(
       finishReason !== "error" &&
       upstream.nanoGptRouteFailover === undefined &&
       !meteredAimlRefusal &&
+      !nanoGptRefusal &&
       !meteredUncensoredEmptyStop
       ? state.p.ctx.providerJobIds
       : undefined,
@@ -648,23 +653,25 @@ export async function complete(
     !stepTracked &&
     (finishReason === "error" ||
       meteredAimlRefusal ||
+      nanoGptRefusal ||
       meteredUncensoredEmptyStop) &&
     !state.p.nativeMeter;
   if (absorbedTurn && !aggregateFailedOver) {
     absorbProviderCutStep(
       modelConfig,
       {
-        cause: meteredAimlRefusal
-          ? "content-filter"
-          : meteredUncensoredEmptyStop
-            ? "empty-stop"
-            : "finish-error",
+        cause:
+          meteredAimlRefusal || nanoGptRefusal
+            ? "content-filter"
+            : meteredUncensoredEmptyStop
+              ? "empty-stop"
+              : "finish-error",
         inputTokens: usageData.inputTokens ?? 0,
         outputTokens: usageData.outputTokens ?? 0,
         reportedCostUsd: meteredUncensoredEmptyStop
           ? reportedUncensoredCost(upstream)
           : upstream.costUsd,
-        ...(meteredAimlRefusal
+        ...(meteredAimlRefusal || nanoGptRefusal
           ? {
               cachedInputTokens,
               cacheWriteTokens: providerCacheWriteTokens,
@@ -997,6 +1004,7 @@ export async function complete(
         : Promise.resolve(streamResult.finalStep).catch(() => null),
     ]);
     const filterUsage = filterStep?.usage;
+    const filterRequestId = aggregateProviderJobId ?? activeProviderRequestId;
     const servingProvider =
       filterStep?.providerMetadata?.[modelConfig.apiProvider]?.provider;
     const emptyStream = !(
@@ -1017,6 +1025,11 @@ export async function complete(
       state.p.ctx.tokenStepCount === 0 &&
       finalInputTokens === 0 &&
       finalOutputTokens === 0 &&
+      (!nanoGptRefusal ||
+        ((usageData.inputTokens ?? 0) === 0 &&
+          (usageData.outputTokens ?? 0) === 0 &&
+          upstream.costUsd === null &&
+          !filterStep?.content.some((part) => part.type === "tool-call"))) &&
       reasoningTokens === 0;
     const logContentFilter = unbilledRefusal
       ? logger.info.bind(logger)
@@ -1039,6 +1052,11 @@ export async function complete(
         providerRequestIds: state.p.ctx.providerJobIds.join(","),
         providerStepEvidence,
         terminalFilterEvidence: {
+          requestId:
+            filterRequestId && /^[a-z0-9_.:-]{1,128}$/i.test(filterRequestId)
+              ? filterRequestId
+              : null,
+          ...(nanoGptRefusal ? { customerBillable: false } : {}),
           resultPartTypes: filterStep
             ? [...new Set(filterStep.content.map((part) => part.type))]
             : null,
