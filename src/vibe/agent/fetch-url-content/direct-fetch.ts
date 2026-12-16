@@ -133,6 +133,7 @@ export interface DirectLaneEvidence {
   status?: number;
   redirectHops?: number;
   bodyBytes?: number;
+  bodyDeclaredBytes?: number;
   contentType?: string;
   refusal?: string;
   /**
@@ -363,6 +364,15 @@ export async function fetchDirect(
       return finish("http-status");
     }
     if (mime && !READABLE_CONTENT_TYPES.has(mime)) {
+      const lengthHeader = response.headers.get("content-length");
+      const declaredBytes = Number(lengthHeader);
+      if (
+        lengthHeader !== null &&
+        Number.isSafeInteger(declaredBytes) &&
+        declaredBytes >= 0
+      ) {
+        evidence.bodyDeclaredBytes = declaredBytes;
+      }
       await response.body?.cancel().catch(() => undefined);
       return finish("unsupported-content-type");
     }

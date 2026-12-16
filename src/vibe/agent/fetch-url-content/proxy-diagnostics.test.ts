@@ -13,6 +13,7 @@ import { NextRequest } from "next-vibe/ui/lib/request";
 
 import { getStorageAdapter } from "../chat/storage";
 import { agentEnv } from "../env";
+import { DIRECT_FILE_MAX_BYTES } from "./direct-fetch";
 import * as htmlConversion from "./html-conversion";
 import { scopedTranslation } from "./i18n";
 import {
@@ -121,12 +122,27 @@ it.each([
     mode: VibeMode.AGENT,
     robotsStatus: 404,
     failureKind: "unsupported-content-type",
+    contentLength: DIRECT_FILE_MAX_BYTES,
+    messageKey: "get.errors.directUnsupportedContent" as const,
+  },
+  {
+    mode: VibeMode.AGENT,
+    robotsStatus: 404,
+    failureKind: "unsupported-content-type",
+    contentLength: DIRECT_FILE_MAX_BYTES + 1,
+    messageKey: "get.errors.saveTo.tooLarge" as const,
+  },
+  {
+    mode: VibeMode.AGENT,
+    robotsStatus: 404,
+    failureKind: "unsupported-content-type",
     messageKey: "get.errors.directUnsupportedContent" as const,
   },
 ])("explains $failureKind from direct fetch in $mode mode", async ({
   mode,
   robotsStatus,
   failureKind,
+  contentLength,
   messageKey,
 }) => {
   coreEnv.NEXT_PUBLIC_VIBE_MODE = mode;
@@ -144,8 +160,13 @@ it.each([
           status: robotsStatus,
         });
       }
-      return new Response("<kml/>", {
-        headers: { "content-type": "application/vnd.google-earth.kml+xml" },
+      return new Response(null, {
+        headers: {
+          "content-type": "application/zip",
+          ...(contentLength === undefined
+            ? {}
+            : { "content-length": String(contentLength) }),
+        },
       });
     },
     { preconnect: fetch.preconnect },
@@ -168,7 +189,14 @@ it.each([
     expect(result).toMatchObject({
       success: true,
       isErrorResponse: true,
-      data: { message: t(messageKey), content: "", fetchedUrl: url },
+      data: {
+        message:
+          messageKey === "get.errors.saveTo.tooLarge"
+            ? t(messageKey, { limit: 50 })
+            : t(messageKey),
+        content: "",
+        fetchedUrl: url,
+      },
     });
     expect(calls).toEqual(
       robotsStatus !== 404
@@ -181,7 +209,10 @@ it.each([
         provider: "direct",
         directOnlyReason:
           mode === VibeMode.AGENT ? "instance-mode" : "no-render-provider",
-        directLane: expect.objectContaining({ robotsStatus }),
+        directLane: expect.objectContaining({
+          robotsStatus,
+          ...(contentLength === undefined ? {} : { bodyDeclaredBytes: contentLength }),
+        }),
         failureKind,
         attemptCount: 0,
       }),

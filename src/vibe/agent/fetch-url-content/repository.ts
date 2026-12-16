@@ -43,6 +43,7 @@ import { agentEnv } from "../env";
 import { selectFetchUrlContent } from "./content-preview";
 import type { FetchUrlContentGetResponseOutput } from "./definition";
 import {
+  DIRECT_FILE_MAX_BYTES,
   type DirectLaneEvidence,
   type DirectLaneResult,
   fetchDirect,
@@ -2876,7 +2877,12 @@ export class FetchUrlContentRepository {
           : directOutcome === "robots-unavailable"
             ? t("get.errors.robotsUnavailable")
             : directOutcome === "unsupported-content-type"
-              ? t("get.errors.directUnsupportedContent")
+              ? (result.directLane?.bodyDeclaredBytes ?? 0) >
+                DIRECT_FILE_MAX_BYTES
+                ? t("get.errors.saveTo.tooLarge", {
+                    limit: DIRECT_FILE_MAX_BYTES / (1024 * 1024),
+                  })
+                : t("get.errors.directUnsupportedContent")
               : undefined;
       if (directMessage) {
         return success(
