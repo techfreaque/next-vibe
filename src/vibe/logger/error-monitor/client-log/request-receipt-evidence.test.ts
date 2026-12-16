@@ -108,6 +108,39 @@ describe("requestReceiptEvidence", () => {
 });
 
 describe("websocketReceiptEvidence", () => {
+  test("finds ingress evidence for an earlier failed handshake", async () => {
+    const reads: string[] = [];
+    const store: RequestReceiptStore = {
+      put: async () => undefined,
+      get: async (key) => {
+        reads.push(key);
+        return key === `ws:${RETRY_ID}`
+          ? JSON.stringify({
+              outcome: "websocket-auth-aborted",
+              elapsedMs: 200,
+              at: Date.now(),
+            })
+          : null;
+      },
+    };
+    const evidence = await websocketReceiptEvidence(
+      [{
+        requestId: ID,
+        lastFailedHandshakeRequestId: INGRESS_ID,
+        firstFailedRetry: { requestId: RETRY_ID },
+        retryHandshakes: [null, { requestId: RETRY_ID }, { requestId: "invalid" }],
+      }],
+      store,
+    );
+    expect(reads).toEqual([`ws:${ID}`, `ws:${INGRESS_ID}`, `ws:${RETRY_ID}`]);
+    expect(evidence?.["websocketServerReceipts"]).toContainEqual(
+      expect.objectContaining({
+        serverReceiptRequestId: RETRY_ID,
+        serverReceiptOutcome: "websocket-auth-aborted",
+      }),
+    );
+  });
+
   test("joins only matching upgrade IDs and separates them from HTTP", async () => {
     const store = storeWith({
       [ID]: JSON.stringify({

@@ -140,12 +140,23 @@ export async function websocketReceiptEvidence(
     }
     const lastFailed = entry["lastFailedHandshakeRequestId"];
     const pending = entry["pendingHandshakeRequestId"];
+    const retries = entry["retryHandshakes"];
+    const retryIds = Array.isArray(retries)
+      ? retries.slice(-6).map(handshakeRequestId)
+      : [];
     const ids = [
       ...new Set(
-        [requestId, lastFailed, pending].filter(
-          (id): id is string =>
-            typeof id === "string" && EDGE_REQUEST_ID.test(id),
-        ),
+        [
+          requestId,
+          lastFailed,
+          pending,
+          handshakeRequestId(entry["firstFailedRetry"]),
+          handshakeRequestId(entry["slowestFailedHandshake"]),
+          ...retryIds,
+        ].flatMap((value) => {
+          const id = receiptId(value);
+          return id ? [id] : [];
+        }),
       ),
     ];
     if (ids.length > 0) {
@@ -160,6 +171,20 @@ export async function websocketReceiptEvidence(
     }
   }
   return null;
+}
+
+function handshakeRequestId(value: LoggerMetadata | undefined): string | null {
+  if (
+    value === null ||
+    typeof value !== "object" ||
+    Array.isArray(value) ||
+    value instanceof Date ||
+    !("requestId" in value) ||
+    typeof value.requestId !== "string"
+  ) {
+    return null;
+  }
+  return readEdgeRequestId(value.requestId);
 }
 
 const EDGE_REQUEST_ID = /^[0-9a-f-]{36}$/i;
