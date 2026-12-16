@@ -2522,14 +2522,33 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         removeVisibilityRecheck?.();
         removeVisibilityRecheck = null;
         removePageHide();
+        // The failing transfer may be published after the element event.
+        // Capture it before handing off to the chunk-reload reporter.
+        const failedTransferAtRecheck =
+          (scriptOrLink || image !== null) && failedAt !== null
+            ? resourceTiming(src, undefined, failedAt)
+            : null;
+        const lateHttpError =
+          (failedTransferAtRecheck?.responseStatus ?? 0) >= 400 &&
+          (failedTransferAtRecheck?.resourceTimingInitiator === "link" ||
+            (image !== null &&
+              failedTransferAtRecheck?.resourceTimingInitiator === "img") ||
+            (script !== null &&
+              failedTransferAtRecheck?.resourceTimingInitiator === "script") ||
+            (link !== null &&
+              failedTransferAtRecheck?.resourceTimingInitiator === "css"));
         if (
           script &&
           applicationBundle &&
           claimScriptFailureForPendingReload(logger, {
             resource,
             failedAtMs: chunkRetrySettledAt ?? resourceFailedAt,
-            responseStatus: details.responseStatus,
-            edgeRequestId: details.edgeRequestId,
+            responseStatus: lateHttpError
+              ? (failedTransferAtRecheck?.responseStatus ?? null)
+              : details.responseStatus,
+            edgeRequestId: lateHttpError
+              ? (failedTransferAtRecheck?.edgeRequestId ?? null)
+              : details.edgeRequestId,
           })
         ) {
           logger.debug(
@@ -2603,17 +2622,6 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           logger.info(OperationalOutcome.FOREIGN_PROXY_RATE_LIMITED, details);
           return;
         }
-        // Timing can be published after the element error and before pagehide.
-        // Use the original URL and timestamp even if an image was replaced.
-        const failedTransferAtRecheck =
-          ((completed && scriptOrLink) || image !== null) && failedAt !== null
-            ? resourceTiming(src, undefined, failedAt)
-            : null;
-        const lateImageHttpError =
-          image !== null &&
-          (failedTransferAtRecheck?.resourceTimingInitiator === "img" ||
-            failedTransferAtRecheck?.resourceTimingInitiator === "link") &&
-          (failedTransferAtRecheck.responseStatus ?? 0) >= 400;
         const scriptEvidence = scriptLifecycleMetadata();
         const recoveredLater = completed
           ? image && (retriedImage || retryableBadgeBody)
@@ -2660,8 +2668,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         const logAsInfo = shouldLogResourceFailureAsInfo({
           // A matched HTTP error is still a failure when navigation cuts
           // the recheck short.
-          observedRecovery:
-            observedRecovery && (completed || !lateImageHttpError),
+          observedRecovery: observedRecovery && (completed || !lateHttpError),
           retryableBadgeBody,
           completed,
           hiddenAbortedEdgeImage,
