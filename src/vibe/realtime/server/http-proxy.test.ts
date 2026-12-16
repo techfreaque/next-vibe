@@ -591,6 +591,20 @@ it("names the largest buffered request body in the recent-request summary", asyn
   );
 });
 
+it("keeps credential-bearing path segments out of the recent-request summary", async () => {
+  const url = "http://127.0.0.1:3000/en-US/verify-email/test-token";
+  const response = await handleHttpProxy(new Request(url), {
+    nextPort,
+    logger,
+    isShuttingDown: () => false,
+  });
+  await response.text();
+
+  const summary = summarizeRecentRequests();
+  expect(summary).toContain("GET /en-US/verify-email/:token");
+  expect(summary).not.toContain("test-token");
+});
+
 it("counts a request body still uploading until it completes or the client leaves", async () => {
   const { bodyUploadCount } = await import("../../platforms/web/body-uploads");
   const before = bodyUploadCount();

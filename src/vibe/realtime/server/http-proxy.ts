@@ -243,7 +243,8 @@ export function summarizeRecentRequests(): string {
   const shown = recentRequests.slice(-4);
   const older = recentRequests.length - shown.length;
   const parts = shown.map(
-    (r) => `${r.method} ${r.path} (${String(now - r.ts)}ms ago)`,
+    (r) =>
+      `${r.method} ${routeClass(r.path).slice(0, 200)} (${String(now - r.ts)}ms ago)`,
   );
   // A multi-MB request body is concatenated on the main thread. Name the
   // largest buffered body of the ring so a lag row shows whether one explains it.
@@ -255,7 +256,7 @@ export function summarizeRecentRequests(): string {
   const bodyNote =
     largest?.requestBodyBytes !== undefined &&
     largest.requestBodyBytes >= 262_144
-      ? `; largest buffered request body: ${largest.method} ${sanitizeRoutePath(largest.path)} ${(largest.requestBodyBytes / 1_048_576).toFixed(1)}MB read in ${String(largest.requestBodyReadMs ?? 0)}ms (${String(now - largest.ts)}ms ago)`
+      ? `; largest buffered request body: ${largest.method} ${routeClass(largest.path).slice(0, 200)} ${(largest.requestBodyBytes / 1_048_576).toFixed(1)}MB read in ${String(largest.requestBodyReadMs ?? 0)}ms (${String(now - largest.ts)}ms ago)`
       : "";
   // A burst of proxied requests starts native fetches back to back on this
   // thread; the count tells a lag row whether one occurred just before it.
