@@ -47,6 +47,7 @@ import {
   extractLanguageModelRequestId,
   mergeProviderJobIds,
 } from "../../../shared/provider-job-id";
+import { parseRetryAfterMs } from "../../../shared/retry-after";
 import { ContentLevel } from "../../../skills/enum";
 import {
   SpeechToTextRepository,
@@ -355,9 +356,11 @@ export interface BridgeAttemptRecord {
   upstreamStatus?: number;
   upstreamRetryable?: boolean;
   upstreamRequestId?: string;
+  upstreamRetryAfterMs?: number;
   upstreamProvider?: string;
   upstreamResponse?: ReturnType<typeof describeBridgeResponse>;
   sdkRetryCount?: number;
+  sdkEarlierFailures?: ReturnType<typeof bridgeHttpFailureReceipt>[];
   errorName?: string;
   localStackFrames?: string[];
   finishReason?: string;
@@ -376,6 +379,27 @@ export interface BridgeAttemptRecord {
 
 /** Who ended a failed bridge call. */
 export type BridgeAttemptEndedBy = "parent-stream" | "provider-or-sdk";
+
+function bridgeHttpFailureReceipt(error: APICallError): {
+  upstreamStatus?: number;
+  upstreamRequestId?: string;
+  upstreamRetryAfterMs?: number;
+} {
+  const headers = new Headers(error.responseHeaders);
+  const retryMsHeader = headers.get("retry-after-ms")?.trim();
+  const retryAfterMs =
+    retryMsHeader && /^\d{1,9}$/.test(retryMsHeader)
+      ? Number(retryMsHeader)
+      : parseRetryAfterMs(headers);
+  return {
+    upstreamStatus: error.statusCode,
+    upstreamRequestId: extractHeaderRequestId(error.responseHeaders)?.match(
+      /^[a-z0-9_.:-]{1,128}$/i,
+    )?.[0],
+    ...(retryAfterMs !== null &&
+      Number.isFinite(retryAfterMs) && { upstreamRetryAfterMs: retryAfterMs }),
+  };
+}
 
 /** Record the wire shape without retaining a provider body or header value. */
 export function describeBridgeResponse(error: APICallError): {
@@ -786,15 +810,17 @@ export async function attemptBridgeModel(params: {
         stage: "request-error",
         durationMs: Date.now() - requestStartedAt,
         endedBy,
-        upstreamStatus: apiError?.statusCode,
+        ...(apiError && bridgeHttpFailureReceipt(apiError)),
         upstreamRetryable: apiError?.isRetryable,
-        upstreamRequestId: extractHeaderRequestId(
-          apiError?.responseHeaders,
-        )?.match(/^[a-z0-9_.:-]{1,128}$/i)?.[0],
         upstreamResponse: apiError
           ? describeBridgeResponse(apiError)
           : undefined,
         sdkRetryCount: sdkRetryError?.errors.length,
+        sdkEarlierFailures: sdkRetryError?.errors
+          .slice(0, -1)
+          .slice(-3)
+          .filter((error) => APICallError.isInstance(error))
+          .map(bridgeHttpFailureReceipt),
         errorName: localError?.name ?? apiError?.name,
         localStackFrames,
         error: parsedAttemptErr.message,

@@ -734,6 +734,70 @@ describe("attemptBridgeModel (prod uNAuFp 12-15)", () => {
     mediaType: "audio/mpeg",
   };
 
+  test("records the receipts and retry delays when SDK rate-limit retries fail", async () => {
+    let wireRequests = 0;
+    const provider = spyOn(ProviderFactory, "getProviderForModel")
+      .mockImplementation(() => ({
+        chat: () =>
+          new MockLanguageModelV4({
+            doGenerate: () => {
+              wireRequests += 1;
+              return Promise.reject(
+                new APICallError({
+                  message: "Model overloaded",
+                  url: "https://example.test/",
+                  requestBodyValues: {},
+                  statusCode: 429,
+                  isRetryable: true,
+                  responseHeaders: {
+                    "retry-after": "5",
+                    "retry-after-ms": "1",
+                    "x-request-id": `rate-fixture-${wireRequests}`,
+                    "other-header": "private-provider-detail",
+                  },
+                }),
+              );
+            },
+          }),
+      }));
+    const attempts: BridgeAttemptRecord[] = [];
+    try {
+      const outcome = await attemptBridgeModel({
+        model: mimo,
+        toolExecutionContext: rootlessToolExecutionContext(),
+        contentPart: audioPart,
+        promptText: "Describe this audio.",
+        abortSignal: new AbortController().signal,
+        logger: createEndpointLogger(false, "en-US"),
+        errorLabel: "Audio-vision LLM",
+        attempts,
+        settleWireCharge: async () => undefined,
+      });
+      expect(outcome).toMatchObject({
+        kind: "fail",
+        failureClass: "provider-error",
+      });
+      expect(wireRequests).toBe(3);
+      expect(attempts).toEqual([
+        expect.objectContaining({
+          stage: "request-error",
+          upstreamStatus: 429,
+          upstreamRequestId: "rate-fixture-3",
+          upstreamRetryAfterMs: 1,
+          sdkRetryCount: 3,
+          sdkEarlierFailures: [1, 2].map((attempt) => ({
+            upstreamStatus: 429,
+            upstreamRequestId: `rate-fixture-${attempt}`,
+            upstreamRetryAfterMs: 1,
+          })),
+        }),
+      ]);
+      expect(JSON.stringify(attempts)).not.toContain("private-provider-detail");
+    } finally {
+      provider.mockRestore();
+    }
+  });
+
   test("normalizes inline images before sending them to the image bridge", async () => {
     const { default: sharp } = await import("sharp");
     const avif = await sharp({
