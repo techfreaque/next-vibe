@@ -692,6 +692,42 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     expect(data.has("incognito_folders")).toBe(false);
   });
 
+  it("keeps a removed draft hidden when the delete retry cannot reopen IndexedDB", async () => {
+    installLocalStorage(new FakeLocalStorage());
+    const { backend, data } = createMemoryBackend();
+    const key = "chat-draft:fixture-attachments";
+    data.set(key, "[old draft]");
+    let removes = 0;
+    backend.delete = async () => {
+      removes += 1;
+      return removes === 1
+        ? {
+            ok: false,
+            stage: "transaction-abort",
+            error: new DOMException("transaction aborted", "UnknownError"),
+          }
+        : {
+            ok: false,
+            stage: "open-request",
+            error: new DOMException(
+              "Unable to open database file on disk",
+              "UnknownError",
+            ),
+          };
+    };
+    const store = createLargeStorage(() => backend);
+    await store.removeItem(key, logger);
+
+    expect(removes).toBe(2);
+    expect(data.get(key)).toBe("[old draft]");
+    expect(await store.getItem(key, logger)).toBeNull();
+    expect(calls).toMatchObject([
+      { level: "warn", context: { indexedDbRetainedForPage: true } },
+    ]);
+    await store.setItem(key, "[new draft]", logger);
+    expect(await store.getItem(key, logger)).toBe("[new draft]");
+  });
+
   it("recovers an inactive read transaction without losing the stored value", async () => {
     installLocalStorage(new FakeLocalStorage());
     const { backend, data } = createMemoryBackend();

@@ -1560,7 +1560,21 @@ export function createLargeStorage(
           if (retried.ok) {
             logger.info(OperationalOutcome.INDEXED_DB_REMOVE_VERIFIED);
           } else {
-            await reportIdb(backend, "remove", key, retried, logger);
+            // If reopening failed, the old copy may become readable as soon
+            // as IndexedDB recovers. Keep this page's deletion in effect.
+            const retainedForPage =
+              isIndexedDbFileUnavailable(retried) &&
+              writeVersions.get(key) === version;
+            if (retainedForPage) {
+              retainedValues.set(key, null);
+            }
+            await reportIdb(
+              backend,
+              "remove",
+              key,
+              retainedForPage ? { ...retried, retainedForPage: true } : retried,
+              logger,
+            );
           }
         } else if (!removed.ok && isBackingStoreUnavailable(removed)) {
           // Nothing is stored in an IndexedDB that cannot open; the
