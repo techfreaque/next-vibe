@@ -245,6 +245,17 @@ const nextConfig: NextConfig = {
       config.parallelism = 2;
     }
 
+    if (!isServer) {
+      config.module.rules.push({
+        test: /[\\/]next[\\/]dist[\\/]client[\\/]react-client-callbacks[\\/]on-recoverable-error\.js$/,
+        enforce: "pre",
+        loader: path.join(
+          __dirname,
+          "src/vibe/logger/next-recoverable-error-loader.cjs",
+        ),
+      });
+    }
+
     // Keep the client and edge caches while avoiding Node compiler cache packs.
     if (
       !dev &&

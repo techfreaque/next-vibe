@@ -95,6 +95,7 @@ import {
   readHydrationClientEnvironment,
 } from "./hydration-mismatch-evidence";
 import { OperationalOutcome } from "./operational-outcomes";
+import { recoverableComponentStack } from "./react-recoverable-error";
 import {
   reactHeadRemovalMetadata,
   renderLoopMetadata,
@@ -3044,6 +3045,9 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     }
     const report = sourceReport("Uncaught error", error.message, attributed);
     const mismatchKind = hydrationMismatchKind(error.message);
+    const componentStack = mismatchKind
+      ? recoverableComponentStack(error)
+      : undefined;
     const foreignPage = foreignPageEvidence(
       attributed,
       null,
@@ -3060,6 +3064,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     logger.error(report.text, error, {
       ...context,
       ...report.meta,
+      ...(componentStack ? { componentStack } : {}),
       browserTransportDetail: {
         ...context.browserTransportDetail,
         exceptionStackShape: readExceptionStackShape(error.stack),
