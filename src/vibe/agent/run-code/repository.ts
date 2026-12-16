@@ -125,6 +125,8 @@ export class RunCodeRepository {
       );
     }
 
+    const sandboxStartedAt = performance.now();
+    let initialQueuePosition: number | null = null;
     const outcome = await runInSandbox(
       {
         code,
@@ -140,6 +142,7 @@ export class RunCodeRepository {
       },
       logger,
       (position) => {
+        initialQueuePosition ??= position;
         // Show "queued" on the tool card while earlier runs finish.
         logger.info("[RunCode] Run queued", { position });
         void toolExecutionContext.emitPartialToolResult?.({
@@ -164,6 +167,18 @@ export class RunCodeRepository {
         wallMs: outcome.wallMs,
         inputFiles: plan.files.length,
         inputBytes: plan.totalBytes,
+        refusalDetail: {
+          platform,
+          incognito,
+          cpuLimitSeconds: RUN_CODE_LIMITS.cpuSeconds,
+          memoryLimitMb: RUN_CODE_LIMITS.memoryMb,
+          wallLimitSeconds: RUN_CODE_LIMITS.wallSeconds,
+          httpAnswerLimitSeconds: toolExecutionContext.detachFromClient
+            ? RUN_CODE_LIMITS.httpAnswerSeconds
+            : null,
+          initialQueuePosition,
+          sandboxElapsedMs: Math.round(performance.now() - sandboxStartedAt),
+        },
       });
       if (outcome.kind === "cancelled") {
         // The caller left mid-run: the base price stays unpaid like every
