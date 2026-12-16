@@ -68,6 +68,15 @@ type WireOutputTiming = {
     controlFrames: number;
   };
 };
+type BetweenAttemptOutputGap = {
+  ms: number;
+  previousAttemptIndex: number;
+  nextAttemptIndex: number;
+  previousLastOutputAtMs: number;
+  previousEndedAtMs: number | undefined;
+  nextSentAtMs: number;
+  nextFirstOutputAtMs: number;
+};
 
 const MAX_TIMED_STEPS = 64;
 const MAX_TIMED_ATTEMPTS = 8;
@@ -1804,6 +1813,12 @@ export class TurnTiming {
         slowPhase.startsWith("provider-") && slowStepIndex !== undefined
           ? this.steps[slowStepIndex]
           : undefined;
+      // SDK output gaps can span a resend. Keep the two wire gaps separate
+      // so the SDK's single maximum can be tied to the right request(s).
+      const observedOutputGaps =
+        slowPhase === "provider-output-gap" && providerStep !== undefined
+          ? this.wireOutputGaps(providerStep)
+          : undefined;
       const providerAttempts = providerStep?.attempts.flatMap(
         (attempt, index) => {
           const requestId = this.providerRequestIds.get(attempt);
@@ -1880,6 +1895,7 @@ export class TurnTiming {
         providerOutputChars: providerStep
           ? this.stepOutputChars.get(providerStep)
           : undefined,
+        observedOutputGaps,
         toolMessageTag: toolMessageId
           ? createHash("sha256")
               .update(toolMessageId)
@@ -1934,5 +1950,48 @@ export class TurnTiming {
         });
       }
     }
+  }
+
+  private wireOutputGaps(step: Step): {
+    longestWithinAttemptMs: number | undefined;
+    longestBetweenAttempts: BetweenAttemptOutputGap | undefined;
+  } {
+    let longestWithinAttemptMs: number | undefined;
+    let longestBetweenAttempts: BetweenAttemptOutputGap | undefined;
+    let previous:
+      | { index: number; lastOutputAtMs: number; endedAtMs: number | undefined }
+      | undefined;
+    for (const [index, attempt] of step.attempts.entries()) {
+      const output = this.providerWireOutput.get(attempt);
+      if (!output) {
+        continue;
+      }
+      if (output.longestGap) {
+        longestWithinAttemptMs = Math.max(
+          longestWithinAttemptMs ?? 0,
+          output.longestGap.ms,
+        );
+      }
+      if (previous) {
+        const ms = output.first.receivedAtMs - previous.lastOutputAtMs;
+        if (ms > (longestBetweenAttempts?.ms ?? 0)) {
+          longestBetweenAttempts = {
+            ms,
+            previousAttemptIndex: previous.index,
+            nextAttemptIndex: index,
+            previousLastOutputAtMs: previous.lastOutputAtMs,
+            previousEndedAtMs: previous.endedAtMs,
+            nextSentAtMs: attempt.sentAtMs,
+            nextFirstOutputAtMs: output.first.receivedAtMs,
+          };
+        }
+      }
+      previous = {
+        index,
+        lastOutputAtMs: output.lastOutputAtMs,
+        endedAtMs: attempt.endedAtMs,
+      };
+    }
+    return { longestWithinAttemptMs, longestBetweenAttempts };
   }
 }

@@ -1249,6 +1249,68 @@ it("counts a quiet stretch that ended in flushed tool-call arguments as writing"
   );
 });
 
+it("reports the wire pause across a resend beside the SDK output gap", () => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    timing.startStep(0);
+    const first = timing.startAttempt();
+    now = 1_000;
+    first?.headers(200, "fixture-first");
+    first?.observeRead(500, now, "chunk");
+    first?.wireOutput("reasoning");
+    now = 2_000;
+    first?.wireOutput("reasoning");
+    now = 3_000;
+    first?.end("eof");
+    now = 10_000;
+    const second = timing.startAttempt();
+    now = 12_000;
+    second?.headers(200, "fixture-retry");
+    second?.observeRead(20, now, "chunk");
+    now = 53_000;
+    second?.wireOutput("text");
+    now = 70_000;
+    second?.end("eof");
+    timing.sdkStepEnded(0, now, now, {}, {
+      toolCalls: [],
+      content: [],
+      providerCompletion: {
+        finishReason: "stop",
+        outputTokens: 7_000,
+        hasText: true,
+        firstOutputMs: 1_000,
+        longestOutputGapMs: 51_000,
+      },
+    });
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log({ ...logger, warn }, ChatModelId.GLM_5_3_UNCENSORED, "nano-gpt", "run-fixture");
+    expect(warn).toHaveBeenCalledWith(
+      "[AI Stream] Slow upstream wait: nano-gpt",
+      expect.objectContaining({
+        slowPhase: "provider-output-gap",
+        slowTurnTiming: expect.objectContaining({
+          observedOutputGaps: {
+            longestWithinAttemptMs: 1_000,
+            longestBetweenAttempts: {
+              ms: 51_000,
+              previousAttemptIndex: 0,
+              nextAttemptIndex: 1,
+              previousLastOutputAtMs: 2_000,
+              previousEndedAtMs: 3_000,
+              nextSentAtMs: 10_000,
+              nextFirstOutputAtMs: 53_000,
+            },
+          },
+        }),
+      }),
+    );
+  } finally {
+    clock.mockRestore();
+  }
+});
+
 it("counts a body-read wait the flushed tool-call arguments explain as writing", () => {
   // Prod 2026-12-14 (ilJ01k7D): OpenUncensored GLM, one 36.8 s read wait,
   // then 11,898 tool-input chars in two events; 4,358 tokens in 37 s.
