@@ -4337,6 +4337,132 @@ describe("request id propagation", () => {
     }
   });
 
+  it("records a cancelled retry separately from the original transport failure", async () => {
+    const { callApi } = await import("./call-api");
+    const dom = await import("next-vibe/ui/lib/dom");
+    const visibility = spyOn(dom, "getVisibilityState").mockReturnValue(
+      "visible",
+    );
+    const online = spyOn(media, "isOnline").mockReturnValue(true);
+    const fetch = globalThis.fetch;
+    const controller = new AbortController();
+    const retryStarted = Promise.withResolvers<void>();
+    const rows: LogRow[] = [];
+    let attempts = 0;
+    globalThis.fetch = Object.assign(
+      (_input: string | URL | Request, init?: RequestInit): Promise<Response> => {
+        attempts += 1;
+        if (attempts === 1) {
+          return Promise.reject(new TypeError("Failed to fetch"));
+        }
+        return new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener(
+            "abort",
+            () => reject(new DOMException("Aborted", "AbortError")),
+            { once: true },
+          );
+          retryStarted.resolve();
+        });
+      },
+      { preconnect: fetch.preconnect },
+    );
+    try {
+      const request = callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        recordingLogger(rows),
+        { isPublic: true, leadId: crypto.randomUUID(), roles: [] },
+        "en-GLOBAL",
+        undefined,
+        undefined,
+        undefined,
+        { signal: controller.signal },
+      );
+      await retryStarted.promise;
+      controller.abort();
+      expect((await request).success).toBe(false);
+      expect(attempts).toBe(2);
+      expect(
+        rows.filter((row) => row.message === "Endpoint transport failed: GET request"),
+      ).toEqual([
+        expect.objectContaining({
+          level: "error",
+          metadata: expect.arrayContaining([
+            expect.objectContaining({
+              retryOutcome: "caller-aborted",
+              retryFailureProgress: expect.objectContaining({
+                callerAborted: true,
+              }),
+            }),
+          ]),
+        }),
+      ]);
+    } finally {
+      globalThis.fetch = fetch;
+      visibility.mockRestore();
+      online.mockRestore();
+    }
+  });
+
+  it("reports a completed transport failure when the caller cancels the visibility wait", async () => {
+    const { callApi } = await import("./call-api");
+    const dom = await import("next-vibe/ui/lib/dom");
+    const visibility = spyOn(dom, "getVisibilityState").mockReturnValue("hidden");
+    const originalDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+    const documentEvents = new EventTarget();
+    const waitStarted = Promise.withResolvers<void>();
+    const controller = new AbortController();
+    const rows: LogRow[] = [];
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: {
+        visibilityState: "hidden",
+        addEventListener(type: string, listener: EventListener): void {
+          documentEvents.addEventListener(type, listener);
+          if (type === "visibilitychange") {
+            waitStarted.resolve();
+          }
+        },
+        removeEventListener: documentEvents.removeEventListener.bind(documentEvents),
+      },
+    });
+    try {
+      fetchFailures = 1;
+      const request = callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        recordingLogger(rows),
+        { isPublic: true, leadId: crypto.randomUUID(), roles: [] },
+        "en-GLOBAL",
+        undefined,
+        undefined,
+        undefined,
+        { signal: controller.signal },
+      );
+      await waitStarted.promise;
+      controller.abort();
+      expect((await request).success).toBe(false);
+      expect(rows).toContainEqual(
+        expect.objectContaining({
+          level: "error",
+          message: "Endpoint transport failed: GET request",
+        }),
+      );
+      expect(rows).toContainEqual(
+        expect.objectContaining({
+          level: "debug",
+          message: "callApi: recovery wait aborted by caller",
+        }),
+      );
+    } finally {
+      fetchFailures = 0;
+      visibility.mockRestore();
+      if (originalDocument) {
+        Object.defineProperty(globalThis, "document", originalDocument);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+    }
+  });
+
   it("keeps waiting past 10 minutes for a hidden keepalive telemetry POST and recovers on visibility return (prod eXKyDMbZgcowkIs_)", async () => {
     const originalIsBrowser = platform.isBrowser;
     platform.isBrowser = true;

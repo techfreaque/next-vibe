@@ -498,7 +498,7 @@ interface CallDiagnostics {
   /** Includes successful retries that do not produce a report themselves. */
   retryOutcome?: {
     requestId: string;
-    outcome: "succeeded" | "failed" | "pending";
+    outcome: "succeeded" | "failed" | "pending" | "caller-aborted";
     status: number | null;
     serverTiming: string | null;
     pendingProgress?: Record<string, LoggerMetadata>;
@@ -1664,7 +1664,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     let reportedOnPagehide = false;
     let removePageHide: (() => void) | undefined;
     const reportPrevious = (
-      recovered: boolean | null,
+      outcome: NonNullable<CallDiagnostics["retryOutcome"]>["outcome"],
       pagehidePersisted?: boolean,
     ): void => {
       if (!previous || pendingReported) {
@@ -1675,11 +1675,10 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       removePageHide = undefined;
       previous.diag.retryOutcome = {
         requestId,
-        outcome:
-          recovered === null ? "pending" : recovered ? "succeeded" : "failed",
+        outcome,
         status: diag.status ?? null,
         serverTiming: diag.responseServerTiming ?? null,
-        ...(recovered === null
+        ...(outcome === "pending"
           ? {
               pendingProgress: {
                 ...requestProgress(diag),
@@ -1688,7 +1687,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
               },
             }
           : {}),
-        ...(recovered === false && {
+        ...((outcome === "failed" || outcome === "caller-aborted") && {
           failureProgress: {
             ...requestProgress(diag),
             phase: diag.phase ?? null,
@@ -1699,7 +1698,10 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       };
       if (previous.waitedForVisibleMs !== undefined) {
         previous.diag.hiddenRecovery = {
-          recovered,
+          recovered:
+            outcome === "pending" || outcome === "caller-aborted"
+              ? null
+              : outcome === "succeeded",
           recoveryRequestId: requestId,
           waitedForVisibleMs: previous.waitedForVisibleMs,
         };
@@ -1727,7 +1729,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
           previous.diag.unloadedReadTeardown = true;
         }
         reportedOnPagehide = true;
-        reportPrevious(null, event.persisted);
+        reportPrevious("pending", event.persisted);
       });
     }
     const result = await callApiInner(
@@ -1741,7 +1743,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       signal,
     );
     if (result.success) {
-      reportPrevious(true);
+      reportPrevious("succeeded");
       if (readKey !== null) {
         settleLostRead(readKey, { recovered: true, requestId });
       }
@@ -1766,7 +1768,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     const failedAt = Date.now();
     const durationMs = failedAt - diag.startedAt;
     if (diag.callerAborted) {
-      reportPrevious(false);
+      reportPrevious("caller-aborted");
       reportFailure(result, diag, durationMs);
       return result;
     }
@@ -1777,7 +1779,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       // The anonymous lookup failed before endpoint dispatch. Even a write
       // can be sent once after the server's delay. Keep the original error
       // even when the subsequent request completes successfully.
-      reportPrevious(false);
+      reportPrevious("failed");
       reportFailure(result, diag, durationMs);
       if (leadLookupRejectionId !== undefined) {
         return result;
@@ -1881,14 +1883,14 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       const waitResult = await waitForRequestRetry(diag.startedAt, signal);
       const waitedForVisibleMs = Date.now() - failedAt;
       if (waitResult.outcome === "aborted") {
-        removePageHide?.();
-        removePageHide = undefined;
-        if (previous) {
-          previous.diag.callerAborted = true;
-          reportPrevious(null);
+        reportPrevious("failed");
+        if (!reportedOnPagehide) {
+          reportFailure(result, diag, durationMs);
         }
-        diag.callerAborted = true;
-        reportFailure(result, diag, durationMs);
+        logger.debug("callApi: recovery wait aborted by caller", {
+          endpoint: `${endpointPath}/${endpoint.method}`,
+          requestId,
+        });
         return result;
       }
       if (waitResult.outcome === "retry") {
@@ -1935,7 +1937,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
         diag.unloadedReadTeardown = true;
         if (previous) {
           previous.diag.unloadedReadTeardown = true;
-          reportPrevious(null);
+          reportPrevious("pending");
         } else {
           reportFailure(result, diag, durationMs);
         }
@@ -1951,7 +1953,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
         })
       ) {
         diag.unloadedHiddenTelemetry = true;
-        reportPrevious(null);
+        reportPrevious("pending");
         reportFailure(result, diag, durationMs);
         return result;
       }
@@ -1968,7 +1970,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       })
     ) {
       diag.unloadedReadTeardown = true;
-      reportPrevious(null);
+      reportPrevious("pending");
       reportFailure(result, diag, durationMs);
       return result;
     }
@@ -1983,7 +1985,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       })
     ) {
       diag.unloadedHiddenTelemetry = true;
-      reportPrevious(null);
+      reportPrevious("pending");
       reportFailure(result, diag, durationMs);
       return result;
     }
@@ -2104,7 +2106,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
         diag.unloadedReadTeardown = true;
         if (previous) {
           previous.diag.unloadedReadTeardown = true;
-          reportPrevious(null);
+          reportPrevious("pending");
         } else {
           reportFailure(result, diag, durationMs);
         }
@@ -2153,7 +2155,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     ) {
       diag.lostResponseAdmitted = true;
     }
-    reportPrevious(false);
+    reportPrevious("failed");
     if (!reportedOnPagehide) {
       reportFailure(result, diag, durationMs);
     }
