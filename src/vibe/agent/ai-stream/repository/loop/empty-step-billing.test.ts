@@ -1748,6 +1748,36 @@ describe("provider-cut steps are absorbed, never billed", () => {
     });
   });
 
+  it("logs the terminal receipt of an empty reply after tool results", async () => {
+    const { loop, run, ctx, billed } = setup(
+      ChatModelId.KIMI_K3_1_PRO_OBLITERATUS,
+      chunkStream({ reasoning: "Consider the result.", finishReason: "stop" }),
+    );
+    const error = spyOn(loop.p.logger, "error").mockImplementation(() => undefined);
+    ctx.lastAssistantMessageId = crypto.randomUUID();
+    ctx.turnHasAnswerText = true;
+    onStepFinish(loop, withId({
+      ...EMPTY_STEP,
+      text: "Let me look that up.",
+      toolCallCount: 1,
+      finishReason: "tool-calls",
+    }, "fixture-earlier-tool-step"));
+    onStepFinish(loop, withId(EMPTY_STEP, "billing-fixture"));
+    expect(ctx.activeProviderRequestId).toBeNull();
+
+    await complete(loop, run());
+
+    expect(error).toHaveBeenCalledWith(
+      "[AI Stream] Final step after tool results returned no answer",
+      expect.objectContaining({
+        providerStepEvidence: expect.objectContaining({
+          terminalStep: expect.objectContaining({ requestId: "billing-fixture" }),
+        }),
+      }),
+    );
+    expect(billed()).toBeGreaterThan(0);
+  });
+
   it("records the exact cost of a completed empty step only once", async () => {
     const { loop, ctx, run, billed, absorbedCharges } = setup(
       ChatModelId.UNCENSORED_LM_V1_2,
