@@ -71,6 +71,7 @@ import React, {
 
 import { chatColors, chatTransitions } from "@/_pages/chat/lib/design-tokens";
 
+import { groupByTime } from "../../thread-time-group";
 import type { ChatThread } from "../../db";
 import { ThreadModerationStatus, ThreadStreamingState } from "../../enum";
 import type { FolderListResponseOutput } from "../../folders/[rootFolderId]/definition";
@@ -693,46 +694,6 @@ function useIsHydrating(): boolean {
     () => false,
     () => true,
   );
-}
-
-/**
- * Group threads by time bucket
- */
-export function groupByTime(
-  threads: ThreadFromResponse[],
-  useUtcBoundaries = false,
-  now: Date = new Date(),
-): {
-  today: ThreadFromResponse[];
-  lastWeek: ThreadFromResponse[];
-  lastMonth: ThreadFromResponse[];
-  older: ThreadFromResponse[];
-} {
-  const todayStartMs = useUtcBoundaries
-    ? Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
-    : new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const weekAgoMs = todayStartMs - 7 * 24 * 60 * 60 * 1000;
-  const monthAgoMs = todayStartMs - 30 * 24 * 60 * 60 * 1000;
-
-  const today: ThreadFromResponse[] = [];
-  const lastWeek: ThreadFromResponse[] = [];
-  const lastMonth: ThreadFromResponse[] = [];
-  const older: ThreadFromResponse[] = [];
-
-  for (const thread of threads) {
-    const updatedMs = new Date(thread.updatedAt).getTime();
-    if (updatedMs >= todayStartMs) {
-      today.push(thread);
-    } else if (updatedMs >= weekAgoMs) {
-      lastWeek.push(thread);
-    } else if (updatedMs >= monthAgoMs) {
-      lastMonth.push(thread);
-    } else {
-      older.push(thread);
-    }
-  }
-
-  return { today, lastWeek, lastMonth, older };
 }
 
 /**

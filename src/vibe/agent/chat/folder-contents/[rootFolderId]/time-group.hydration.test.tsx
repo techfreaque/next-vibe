@@ -4,8 +4,7 @@ import { describe, expect, it } from "bun:test";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 
 import { ThreadStatus, ThreadStreamingState } from "../../enum";
-import { groupByTime } from "../../threads/widget/widget";
-import { getTimeGroup } from "./widget";
+import { getTimeGroup, groupByTime } from "../../thread-time-group";
 
 describe("sidebar time-group UTC hydration boundaries", () => {
   it("keeps UTC day grouping independent of local timezone during hydration", () => {

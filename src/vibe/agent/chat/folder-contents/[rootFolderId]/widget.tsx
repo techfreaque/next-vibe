@@ -111,6 +111,7 @@ import {
   SendThreadToSupportDialog,
   ThreadExportMenuItems,
 } from "../../threads/[threadId]/export/widget";
+import { getTimeGroup } from "../../thread-time-group";
 import { ThreadShareDialog } from "../../threads/[threadId]/share-links/widget";
 import { handleThreadDeleteError } from "../../threads/[threadId]/stale-delete";
 import { scopedTranslation as threadsScopedTranslation } from "../../threads/i18n";
@@ -1899,31 +1900,6 @@ function FolderRow({
 // ---------------------------------------------------------------------------
 
 const ITEMS_PER_SECTION = 20;
-
-type TimeGroup = "pinned" | "today" | "lastWeek" | "lastMonth" | "older";
-
-export function getTimeGroup(
-  updatedAt: Date | string,
-  useUtcBoundaries = false,
-  now: Date = new Date(),
-): Exclude<TimeGroup, "pinned"> {
-  const todayStartMs = useUtcBoundaries
-    ? Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
-    : new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const weekAgoMs = todayStartMs - 7 * 24 * 60 * 60 * 1000;
-  const monthAgoMs = todayStartMs - 30 * 24 * 60 * 60 * 1000;
-  const updatedMs = new Date(updatedAt).getTime();
-  if (updatedMs >= todayStartMs) {
-    return "today";
-  }
-  if (updatedMs >= weekAgoMs) {
-    return "lastWeek";
-  }
-  if (updatedMs >= monthAgoMs) {
-    return "lastMonth";
-  }
-  return "older";
-}
 
 // ---------------------------------------------------------------------------
 // ItemSection - renders a labeled group of items with show-more support
