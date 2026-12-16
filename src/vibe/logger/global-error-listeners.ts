@@ -37,6 +37,7 @@ import {
   exceptionStackShape,
   isExtensionOnlyExceptionStack,
   isHostInjectedAnonymousExceptionStack,
+  isWebKitInlineMediaPlaybackRejection,
 } from "./browser-exception-stack";
 import {
   isResizeObserverLoopMessage,
@@ -3971,6 +3972,25 @@ function recordCrossRealmMaskedExtensionRejection(
   return true;
 }
 
+function inlineMediaPlaybackRejectionEvidence(
+  name: string | null,
+  stack: string | null | undefined,
+): {
+  webKitInlineMediaPlayback?: {
+    userActivation: ReturnType<typeof getUserActivation>;
+    lastTrustedInteraction: ReturnType<typeof readOpaqueInteraction>;
+  };
+} {
+  return isWebKitInlineMediaPlaybackRejection(name, stack)
+    ? {
+        webKitInlineMediaPlayback: {
+          userActivation: getUserActivation(),
+          lastTrustedInteraction: readOpaqueInteraction(),
+        },
+      }
+    : {};
+}
+
 function handleUnhandledRejection(
   logger: EndpointLogger,
   event: { readonly reason?: Error | NonErrorRejectionReason },
@@ -4054,6 +4074,7 @@ function handleUnhandledRejection(
         ...navigationTimingEvidence(),
         ...routeRenderTransportEvidence(Date.now()),
         exceptionStackShape: stackShape,
+        ...inlineMediaPlaybackRejectionEvidence(reason.name, reason.stack),
         ...(browserMasked
           ? {
               maskedRejection: {
@@ -4135,6 +4156,10 @@ function handleUnhandledRejection(
         ...routeRenderTransportEvidence(Date.now()),
         exceptionStackShape: readExceptionStackShape(details.reasonStack),
         rejectionCapturedBy: details.capturedBy,
+        ...inlineMediaPlaybackRejectionEvidence(
+          details.reasonName,
+          details.reasonStack,
+        ),
       },
       extensionOrigin: extensionOrigin(details.reasonStack),
       browserStackEvidence: browserStackEvidence(details.reasonStack),

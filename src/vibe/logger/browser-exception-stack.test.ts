@@ -4,6 +4,7 @@ import {
   exceptionStackShape,
   isExtensionOnlyExceptionStack,
   isHostInjectedAnonymousExceptionStack,
+  isWebKitInlineMediaPlaybackRejection,
 } from "./browser-exception-stack";
 import { classifyErrorSource } from "./error-source";
 import {
@@ -16,6 +17,39 @@ import {
 
 const origin = "https://app.example.test";
 const asset = "/_next/static/chunks/12345-e05d92542ca9524a.js";
+
+describe("isWebKitInlineMediaPlaybackRejection", () => {
+  it("recognizes the native iOS media tap and rejects an app caller or unrelated permission denial", () => {
+    const stack = [
+      "play@[native code]",
+      "iOSInlineMediaControlsRecognizedTapGesture@",
+      "_tapGestureRecognizerStateDidChange@",
+      "gestureRecognizerStateDidChange@",
+      "state@",
+      "enterRecognizedState@",
+      "touchesEnded@",
+      "handleEvent@",
+    ].join("\n");
+
+    expect(isWebKitInlineMediaPlaybackRejection("NotAllowedError", stack)).toBe(true);
+    expect(
+      isWebKitInlineMediaPlaybackRejection(
+        "NotAllowedError",
+        `NotAllowedError: Playback denied\r\n${stack.replaceAll("\n", "\r\n")}`,
+      ),
+    ).toBe(true);
+    expect(
+      isWebKitInlineMediaPlaybackRejection(
+        "NotAllowedError",
+        `${stack}\nhandleEvent@${origin}${asset}:1:2`,
+      ),
+    ).toBe(false);
+    expect(
+      isWebKitInlineMediaPlaybackRejection("NotAllowedError", "play@[native code]"),
+    ).toBe(false);
+    expect(isWebKitInlineMediaPlaybackRejection("AbortError", stack)).toBe(false);
+  });
+});
 
 describe("exceptionStackShape", () => {
   it("retains public same-origin positions past a truncated stack and drops private frame data", () => {

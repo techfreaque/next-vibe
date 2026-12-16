@@ -27,6 +27,33 @@ const V8_BUILTIN_FRAME = /^at [A-Za-z0-9_$.]+(?: \[as \w+\])? \(<anonymous>\)$/;
 
 const HASHED_CHUNK = /(?:^|[-./])[0-9a-f]{8,}(?:\.[\w-]+)?\.js$/i;
 
+/** WebKit rejected playback from its built-in iOS inline media controls. */
+export function isWebKitInlineMediaPlaybackRejection(
+  name: string | null,
+  stack: string | null | undefined,
+): boolean {
+  if (name !== "NotAllowedError" || !stack || stack.length > MAX_STACK_CHARS) {
+    return false;
+  }
+  const frames = stack.trim().split(/\r?\n/, MAX_STACK_LINES + 1);
+  if (/^NotAllowedError(?::.*)?$/.test(frames[0] ?? "")) {
+    frames.shift();
+  }
+  return (
+    frames.length >= 2 &&
+    frames.length < MAX_STACK_LINES &&
+    frames[0] === "play@[native code]" &&
+    frames[1] === "iOSInlineMediaControlsRecognizedTapGesture@" &&
+    frames
+      .slice(2)
+      .every((frame) =>
+        /^(?:_tapGestureRecognizerStateDidChange|gestureRecognizerStateDidChange|state|enterRecognizedState|touchesEnded|handleEvent)@$/.test(
+          frame,
+        ),
+      )
+  );
+}
+
 type FrameKind =
   | "application-bundle"
   | "document"
