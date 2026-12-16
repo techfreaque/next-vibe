@@ -42,6 +42,7 @@ import signupDefinition from "@/user/public/signup/definition";
 
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { coreClientEnv, platform } from "../../core/env-client";
+import helpDefinition from "../../help-tool/definition";
 import {
   browserRequestAbortEvidence,
   recordBrowserEdgeResponse,
@@ -5497,7 +5498,15 @@ describe("request id propagation", () => {
     );
   });
 
-  it.each([true, false])("preserves the GET 504 retry outcome (recovered: %s)", async (recovered) => {
+  it.each([
+    { scenario: "recovered", recovered: true, instanceId: undefined },
+    { scenario: "default instance", recovered: false, instanceId: undefined },
+    {
+      scenario: "explicit instance",
+      recovered: false,
+      instanceId: "private-fixture-selector",
+    },
+  ])("preserves the catalog GET 504 retry outcome ($scenario)", async ({ recovered, instanceId }) => {
     const documentDescriptor = Object.getOwnPropertyDescriptor(
       globalThis,
       "document",
@@ -5530,7 +5539,7 @@ describe("request id propagation", () => {
         recovered
           ? Response.json({
               success: true,
-              data: creditsDefinition.GET.examples.responses?.default,
+              data: helpDefinition.GET.examples.responses?.default,
             })
           : new Response("<html><title>504 Gateway Timeout</title></html>", {
               status: 504,
@@ -5542,7 +5551,7 @@ describe("request id propagation", () => {
       );
 
       const result = await callApi<CreateApiEndpointAny>(
-        creditsDefinition.GET,
+        helpDefinition.GET,
         recordingLogger(rows),
         {
           isPublic: true,
@@ -5550,7 +5559,7 @@ describe("request id propagation", () => {
           roles: [],
         },
         "en-GLOBAL",
-        undefined,
+        { instanceId },
         undefined,
       );
       expect(result.success).toBe(recovered);
@@ -5578,6 +5587,7 @@ describe("request id propagation", () => {
             metadata: expect.arrayContaining([
               expect.objectContaining({
                 requestId,
+                helpToolInstanceSelectorPresent: instanceId !== undefined,
                 retryRequestId,
                 retryStatus: 504,
                 retryOutcome: "failed",
@@ -5594,12 +5604,16 @@ describe("request id propagation", () => {
             metadata: expect.arrayContaining([
               expect.objectContaining({
                 requestId: retryRequestId,
+                helpToolInstanceSelectorPresent: instanceId !== undefined,
                 retryOfRequestId: requestId,
                 edgeRequestId: retryEdgeRequestId,
               }),
             ]),
           }),
         ]);
+        if (instanceId) {
+          expect(JSON.stringify(errors)).not.toContain(instanceId);
+        }
       }
     } finally {
       queuedResponses.length = 0;

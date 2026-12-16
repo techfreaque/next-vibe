@@ -580,6 +580,32 @@ describe("persistErrorLog", () => {
     );
   });
 
+  it("keeps a catalog gateway failure grouped when retry evidence is added", async () => {
+    const message = "[client] callApi: non-JSON response";
+    const context = { endpoint: "vibe/help-tool/GET", status: 504 };
+    const retryEvidence = {
+      helpToolInstanceSelectorPresent: true,
+      retryPendingProgress: { phase: "fetch", elapsedMs: 120 },
+      retryFailureProgress: { phase: "response-body", elapsedMs: 310 },
+    };
+    const options = { fingerprintIgnoreKeys: CLIENT_LOG_FINGERPRINT_IGNORE_KEYS };
+    persistErrorLog("error", message, undefined, [context], "en-US", options);
+    persistErrorLog(
+      "error",
+      message,
+      undefined,
+      [{ ...context, ...retryEvidence }],
+      "en-US",
+      options,
+    );
+
+    await settle(1300);
+    expect(fingerprintsFor(message).size).toBe(1);
+    expect(occurrencesFor(message)).toBe(2);
+    expect(upserts.filter((row) => row.message === message).at(-1)?.metadata)
+      .toContainEqual({ ...context, ...retryEvidence });
+  });
+
   it("keeps one refusal class in one row whatever its refusalDetail", async () => {
     const message = "[AiStream] Setup failed: refusal collapse";
     for (const [model, text] of [

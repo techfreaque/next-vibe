@@ -2594,6 +2594,9 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       const edgeRequestId = readEdgeRequestTimingHeader(h.get("server-timing"));
       const hasVibeCors = h.has("access-control-allow-credentials");
       const responseRequestId = diag.responseRequestId ?? null;
+      const helpToolRequest =
+        endpoint.method === Methods.GET &&
+        endpoint.path.join("/") === "vibe/help-tool";
       const nonJsonDetails = {
         requestId: diag.requestId,
         ...requestProgress(diag),
@@ -2601,6 +2604,12 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
           ...fetchResourceTiming(diag),
         },
         endpoint: `${endpoint.path.join("/")}/${endpoint.method}`,
+        ...(helpToolRequest && {
+          helpToolInstanceSelectorPresent:
+            isJsonObject(requestData) &&
+            typeof requestData["instanceId"] === "string" &&
+            requestData["instanceId"].length > 0,
+        }),
         status: response.status,
         requestBodyKind: diag.requestBody?.kind ?? null,
         requestBodySize: diag.requestBody?.size ?? null,
