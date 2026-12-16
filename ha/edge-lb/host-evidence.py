@@ -264,6 +264,13 @@ NODE_WARNING_KINDS = frozenset(
         "MaxListenersExceededWarning",
     }
 )
+PG_QUOTED_IDENTIFIER = r'"(?:[^"]|"")*"'
+PG_UNDEFINED_TARGET_COLUMN = re.compile(
+    rf"^column {PG_QUOTED_IDENTIFIER} of relation {PG_QUOTED_IDENTIFIER} does not exist(?:$|\s)"
+)
+PG_UNDEFINED_COLUMN_REFERENCE = re.compile(
+    r"^column (?P<reference>.+?) does not exist(?:$|\s)"
+)
 PG_CAUSES = (
     (r"^column .* does not exist", "undefined column"),
     (r"^relation .* does not exist", "undefined relation"),
@@ -702,6 +709,20 @@ def runtime_diagnostic_receipt(role, line, domain):
             details = {"postgresApplication": app_class}
             if sqlstate:
                 details["postgresSqlstate"] = sqlstate
+            if cause == "undefined column":
+                if PG_UNDEFINED_TARGET_COLUMN.match(message):
+                    details["postgresColumnContext"] = "relation-target"
+                else:
+                    reference = PG_UNDEFINED_COLUMN_REFERENCE.match(message)
+                    if reference:
+                        # PostgreSQL formats resolver misses as either a bare
+                        # column or a qualified reference. Record only the
+                        # shape, never any identifier or statement text.
+                        details["postgresColumnContext"] = (
+                            "reference"
+                            if "." not in re.sub(PG_QUOTED_IDENTIFIER, "", reference["reference"])
+                            else "qualified-reference"
+                        )
             for prefix, diagnostic in PG_DIAGNOSTIC_DETAILS:
                 if message.casefold().startswith(prefix):
                     details["postgresDiagnostic"] = diagnostic

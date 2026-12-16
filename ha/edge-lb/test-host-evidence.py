@@ -406,10 +406,31 @@ class Evidence(unittest.TestCase):
                     (
                         "error",
                         f"PostgreSQL ERROR: {expected}",
-                        {"postgresApplication": "psql", "postgresSqlstate": state},
+                        {
+                            "postgresApplication": "psql",
+                            "postgresSqlstate": state,
+                            **({"postgresColumnContext": "reference"} if state == "42703" else {}),
+                        },
                         None,
                     ),
                 )
+
+    def test_postgres_undefined_column_context_without_sqlstate(self):
+        for message, context in (
+            ('column "private.field" does not exist', "reference"),
+            ('column private_alias."private.field" does not exist', "qualified-reference"),
+            ('column "private_field" of relation "private_relation" does not exist', "relation-target"),
+        ):
+            with self.subTest(context=context):
+                line = f"2026-12-13 13:06:07.000 UTC [416] account@db/[local] app=psql ERROR: {message}"
+                level, summary, details, _ = host.runtime_diagnostic_receipt(
+                    "postgres", line, "example.test"
+                )
+                self.assertEqual((level, summary), ("error", "PostgreSQL ERROR: undefined column"))
+                self.assertEqual(
+                    details, {"postgresApplication": "psql", "postgresColumnContext": context}
+                )
+                self.assertNotIn("private", json.dumps(details))
 
     def test_generic_node_warning_receipts_keep_a_bounded_runtime_code(self):
         domain = "example.test"
