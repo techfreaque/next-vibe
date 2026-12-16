@@ -202,7 +202,7 @@ export class BraveSearchRepository {
   /**
    * Fetch results from Brave Search API
    */
-  private static async fetchResults(
+  static async fetchResults(
     query: string,
     config: BraveSearchConfig,
     apiKey: string,
@@ -258,7 +258,20 @@ export class BraveSearchRepository {
         await response.json(),
       );
       if (!parsedData.success) {
-        logger.error("Brave Search API invalid response", { query });
+        logger.error("Brave Search API invalid response", {
+          provider: SearchProvider.BRAVE,
+          phases: {
+            httpStatus: response.status,
+            supplierRequestId: response.headers
+              .get("x-request-id")
+              ?.slice(0, 128),
+            issueCount: parsedData.error.issues.length,
+            issues: parsedData.error.issues.slice(0, 5).map((issue) => ({
+              code: issue.code,
+              path: issue.path.map(String).join("."),
+            })),
+          },
+        });
         return fail({
           message: t("get.errors.searchFailed.title"),
           errorType: ErrorResponseTypes.INTERNAL_ERROR,
