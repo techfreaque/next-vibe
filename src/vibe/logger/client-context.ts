@@ -80,6 +80,7 @@ const markdownImageFallbacks = new WeakMap<Event, HTMLSpanElement>();
 interface ExternalImageFallback {
   element: HTMLElement;
   seenVisible: boolean;
+  replacementImage?: { element: HTMLImageElement; url: string };
 }
 
 const externalImageFallbacks = new WeakMap<Event, ExternalImageFallback>();
@@ -133,12 +134,32 @@ export function recordExternalImageFallback(
   fallback: HTMLElement,
   failedUrl: string | null = failedImageUrl(failure),
 ): void {
-  const receipt = {
-    element: fallback,
-    seenVisible: isVisibleFallbackElement(fallback),
-  };
-  externalImageFallbacks.set(failure, receipt);
   const target = failure.target;
+  // Badges replace the source in place and pass the wrapper as their
+  // fallback. The wrapper can be visible while the copy is still broken.
+  const replacementImage =
+    failedUrl !== null &&
+    typeof HTMLImageElement !== "undefined" &&
+    target instanceof HTMLImageElement &&
+    fallback.contains(target) &&
+    target.src !== failedUrl
+      ? { element: target, url: target.src }
+      : undefined;
+  const receipt: ExternalImageFallback = {
+    element: replacementImage?.element ?? fallback,
+    seenVisible: false,
+    replacementImage,
+  };
+  const recordVisibility = (): void => {
+    receipt.seenVisible = isVisibleExternalFallback(receipt);
+  };
+  recordVisibility();
+  if (replacementImage && !replacementImageIsDecoded(replacementImage)) {
+    replacementImage.element.addEventListener("load", recordVisibility, {
+      once: true,
+    });
+  }
+  externalImageFallbacks.set(failure, receipt);
   if (!target || !failedUrl) {
     return;
   }
@@ -147,6 +168,23 @@ export function recordExternalImageFallback(
     new Map<string, ExternalImageFallback>();
   receipts.set(failedUrl, receipt);
   externalImageFallbacksByElement.set(target, receipts);
+}
+
+function replacementImageIsDecoded(
+  replacement: NonNullable<ExternalImageFallback["replacementImage"]>,
+): boolean {
+  const { element, url } = replacement;
+  return (
+    element.currentSrc === url && element.complete && element.naturalWidth > 0
+  );
+}
+
+function isVisibleExternalFallback(receipt: ExternalImageFallback): boolean {
+  return (
+    isVisibleFallbackElement(receipt.element) &&
+    (!receipt.replacementImage ||
+      replacementImageIsDecoded(receipt.replacementImage))
+  );
 }
 
 /** `failedUrl`: the URL the window listener saw fail on `failure.target`. */
@@ -166,7 +204,7 @@ export function hasVisibleExternalImageFallback(
   // A connected fallback must still be visible. A navigation or re-render
   // can detach an already rendered fallback before we get to recheck it.
   return receipt.element.isConnected
-    ? isVisibleFallbackElement(receipt.element)
+    ? isVisibleExternalFallback(receipt)
     : receipt.seenVisible;
 }
 
@@ -196,6 +234,12 @@ export function describeExternalImageFallback(
     return receipt.seenVisible
       ? "fallback-detached-after-visible"
       : "fallback-detached";
+  }
+  if (
+    receipt.replacementImage &&
+    !replacementImageIsDecoded(receipt.replacementImage)
+  ) {
+    return "fallback-image-not-decoded";
   }
   if (fallback.getClientRects().length === 0) {
     return "fallback-without-layout-box";
