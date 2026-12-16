@@ -23,12 +23,6 @@ import type {
 } from "./definition";
 import type { IpMatchLinkingT } from "./i18n";
 
-function yieldEventLoopTurn(): Promise<void> {
-  return new Promise<void>((resolve) => {
-    setTimeout(resolve, 0);
-  });
-}
-
 export class IpMatchLinkingRepository {
   static async run(
     data: IpMatchLinkingPostRequestOutput,
@@ -45,50 +39,37 @@ export class IpMatchLinkingRepository {
       logger.info("Starting IP match linking", { windowDays, dryRun });
 
       // Find candidate pairs: anonymous leads sharing the same IP within the window
-      const pairs = await LeadsRepository.findLeadPairsByIp(windowDays, logger);
+      const candidates = await LeadsRepository.findLeadPairsByIp(
+        windowDays,
+        logger,
+        leadsT,
+      );
+      if (!candidates.success) {
+        return candidates;
+      }
+      const pairs = candidates.data;
 
       logger.info(`Found ${pairs.length} candidate pairs`);
 
-      if (dryRun) {
+      if (dryRun || pairs.length === 0 || abortSignal?.aborted) {
         return success({ pairsFound: pairs.length, pairsLinked: 0 });
       }
 
-      let pairsLinked = 0;
-      for (const [index, pair] of pairs.entries()) {
-        if (abortSignal?.aborted) {
-          break;
-        }
-        if (index > 0) {
-          await yieldEventLoopTurn();
-        }
-        const linkResult = await LeadsRepository.linkLeadToLead(
-          pair.leadId1,
-          pair.leadId2,
-          "ip_match",
-          logger,
-          leadsT,
-        );
-        if (linkResult.success) {
-          pairsLinked++;
-          logger.debug("Linked lead pair", {
-            leadId1: pair.leadId1,
-            leadId2: pair.leadId2,
-          });
-        } else {
-          logger.warn("Failed to link lead pair", {
-            leadId1: pair.leadId1,
-            leadId2: pair.leadId2,
-            message: linkResult.message,
-          });
-        }
+      const linked = await LeadsRepository.insertIpMatchLinks(
+        pairs,
+        logger,
+        leadsT,
+      );
+      if (!linked.success) {
+        return linked;
       }
 
       logger.info("IP match linking complete", {
         pairsFound: pairs.length,
-        pairsLinked,
+        pairsLinked: linked.data,
       });
 
-      return success({ pairsFound: pairs.length, pairsLinked });
+      return success({ pairsFound: pairs.length, pairsLinked: linked.data });
     } catch (error) {
       logger.error("IP match linking failed", parseError(error));
       return fail({

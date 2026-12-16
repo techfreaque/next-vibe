@@ -2578,7 +2578,8 @@ export class LeadsRepository {
   static async findLeadPairsByIp(
     windowDays: number,
     logger: EndpointLogger,
-  ): Promise<Array<{ leadId1: string; leadId2: string; ipAddress: string }>> {
+    t: LeadsT,
+  ): Promise<ResponseType<Array<{ leadId1: string; leadId2: string }>>> {
     try {
       const windowStart = new Date(
         Date.now() - windowDays * 24 * 60 * 60 * 1000,
@@ -2605,26 +2606,74 @@ export class LeadsRepository {
             AND l2.created_at > ${windowStart}
             AND COALESCE(l1.metadata->>${IP_LINK_EXEMPT_METADATA_KEY}, 'false') <> 'true'
             AND COALESCE(l2.metadata->>${IP_LINK_EXEMPT_METADATA_KEY}, 'false') <> 'true'
-            -- Exclude already linked pairs
+            -- Live provisioning may have written either orientation.
             AND NOT EXISTS (
               SELECT 1 FROM lead_lead_links lll
               WHERE lll.lead_id_1 = l1.id
                 AND lll.lead_id_2 = l2.id
             )
+            AND NOT EXISTS (
+              SELECT 1 FROM lead_lead_links lll
+              WHERE lll.lead_id_1 = l2.id
+                AND lll.lead_id_2 = l1.id
+            )
           LIMIT 1000
         `,
       );
 
-      return pairs.rows
-        .filter((row) => !isServerSideIp(row.ip_address))
-        .map((row) => ({
-          leadId1: row.lead_id1,
-          leadId2: row.lead_id2,
-          ipAddress: row.ip_address,
-        }));
+      return success(
+        pairs.rows
+          .filter((row) => !isServerSideIp(row.ip_address))
+          .map((row) => ({ leadId1: row.lead_id1, leadId2: row.lead_id2 })),
+      );
     } catch (error) {
       logger.error("Error finding IP-match lead pairs", parseError(error));
-      return [];
+      return fail({
+        message: t("errors.linkFailed"),
+        errorType: ErrorResponseTypes.DATABASE_ERROR,
+      });
+    }
+  }
+
+  static async insertIpMatchLinks(
+    pairs: ReadonlyArray<{ leadId1: string; leadId2: string }>,
+    logger: EndpointLogger,
+    t: LeadsT,
+  ): Promise<ResponseType<number>> {
+    try {
+      // One write for the batch. Resolve the foreign keys in the statement so
+      // a lead removed after discovery does not discard the other links.
+      const candidates = sql.join(
+        pairs.map(
+          ({ leadId1, leadId2 }) => sql`(${leadId1}::uuid, ${leadId2}::uuid)`,
+        ),
+        sql`, `,
+      );
+      const result = await db.execute(sql`
+        INSERT INTO ${leadLeadLinks} (lead_id_1, lead_id_2, link_reason)
+        SELECT l1.id, l2.id, 'ip_match'
+        FROM (VALUES ${candidates}) AS candidate(lead_id_1, lead_id_2)
+        JOIN ${leads} l1 ON l1.id = candidate.lead_id_1
+        JOIN ${leads} l2 ON l2.id = candidate.lead_id_2
+        WHERE l1.ip_address = l2.ip_address
+          AND l1.status = ${LeadStatus.WEBSITE_USER}
+          AND l2.status = ${LeadStatus.WEBSITE_USER}
+          AND COALESCE(l1.metadata->>${IP_LINK_EXEMPT_METADATA_KEY}, 'false') <> 'true'
+          AND COALESCE(l2.metadata->>${IP_LINK_EXEMPT_METADATA_KEY}, 'false') <> 'true'
+        ORDER BY l1.id, l2.id
+        ON CONFLICT (lead_id_1, lead_id_2) DO NOTHING
+        RETURNING 1
+      `);
+      return success(result.rows.length);
+    } catch (error) {
+      logger.error("Failed to insert IP-match lead links", {
+        pairCount: pairs.length,
+        ...databaseFailureDiagnostics(parseError(error)),
+      });
+      return fail({
+        message: t("errors.linkFailed"),
+        errorType: ErrorResponseTypes.DATABASE_ERROR,
+      });
     }
   }
 
