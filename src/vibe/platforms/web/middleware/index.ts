@@ -1644,6 +1644,22 @@ export async function middleware(
               : null,
           identityRequestContext,
           telemetryEndpoint,
+          // Record which signals reached middleware. Categorized values above
+          // deliberately map unsupported header values to null as well.
+          requestSignals: {
+            fetchSitePresent: fetchSite !== null,
+            fetchModePresent: fetchMode !== null,
+            fetchDestinationPresent: fetchDestination !== null,
+            pageBuildPresent: request.headers.has(PAGE_BUILD_HEADER_NAME),
+            documentReceiptPresent: request.headers.has(
+              DOCUMENT_EDGE_REQUEST_HEADER,
+            ),
+            applicationCookiesPresent:
+              request.cookies.has(AUTH_TOKEN_COOKIE_NAME) ||
+              request.cookies.has(LEAD_ID_COOKIE_NAME) ||
+              request.cookies.has(CSRF_TOKEN_COOKIE_NAME),
+            identifiedHttpTool: isThirdPartyHttpToolCaller(caller),
+          },
           // A join hint from the original HTML response. It is client-reported
           // and never participates in admission or fingerprinting.
           reportedDocumentEdgeRequestId:
