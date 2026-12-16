@@ -519,6 +519,17 @@ describe("handleChunkLoadFailure", () => {
         resourceTimingCandidateCount: 1,
         resourceTimingInitiator: "script",
       });
+      expect(
+        chunkLoadDiagnostics(
+          `Loading chunk 42 failed. (error: ${src})`,
+          undefined,
+          20_000,
+        ),
+      ).toMatchObject({
+        responseStatus: 503,
+        resourceTimingCandidateCount: 1,
+        resourceTimingInitiator: "script",
+      });
       expect(retriedChunkResourceTiming(path).assetMatch).toBe("ambiguous");
       byName.mockImplementation((name) => (name === src ? [retry] : []));
       byType.mockReturnValue([retry]);
@@ -920,6 +931,7 @@ describe("handleChunkLoadFailure", () => {
         readonly entryType = "resource";
         readonly initiatorType = "script";
         readonly duration = 10;
+        readonly responseEnd: number;
         readonly responseStatus = evidence === "edge-request-id" ? 200 : 0;
         readonly responseStart = evidence === "edge-request-id" ? 25 : 0;
         readonly requestStart = evidence === "edge-request-id" ? 22 : 0;
@@ -927,6 +939,7 @@ describe("handleChunkLoadFailure", () => {
         readonly serverTiming: PerformanceServerTiming[];
 
         constructor(readonly startTime: number, requestId: string) {
+          this.responseEnd = startTime + this.duration;
           this.serverTiming = evidence === "edge-request-id" ? [
             {
               name: "vibe-edge-request",

@@ -990,9 +990,13 @@ export function handleChunkLoadFailure(
   };
   const failedAtMonotonic =
     typeof performance === "undefined" ? undefined : performance.now();
-  const diagnostics = chunkLoadDiagnostics(error.message, (entry) => {
-    transfer.failedEntry = entry;
-  });
+  const diagnostics = chunkLoadDiagnostics(
+    error.message,
+    (entry) => {
+      transfer.failedEntry = entry;
+    },
+    failedAtMonotonic,
+  );
   const failedBrowserEntry =
     isApplicationBundlePath(diagnostics.chunkUrl ?? null) &&
     diagnostics.resourceOrigin === "same-origin" &&

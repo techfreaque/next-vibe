@@ -783,9 +783,9 @@ export function retriedChunkResourceTiming(path: string | null): {
   evidence: ResourceTimingEvidence;
   assetMatch: "exact" | "public-asset-path" | "ambiguous" | "unavailable";
 } {
-  const exact = resourceTiming(path);
+  const unavailable = resourceTiming(null);
   if (!isApplicationBundlePath(path) || typeof performance === "undefined") {
-    return { evidence: exact, assetMatch: "unavailable" };
+    return { evidence: unavailable, assetMatch: "unavailable" };
   }
   const origin = getCurrentOrigin();
   let match:
@@ -805,22 +805,22 @@ export function retriedChunkResourceTiming(path: string | null): {
         continue;
       }
       if (match !== undefined) {
-        return { evidence: exact, assetMatch: "ambiguous" };
+        return { evidence: unavailable, assetMatch: "ambiguous" };
       }
       match = { entry, versioned: url.search !== "" };
     }
   } catch {
-    return { evidence: exact, assetMatch: "unavailable" };
+    return { evidence: unavailable, assetMatch: "unavailable" };
   }
   if (!match || match.entry.responseEnd <= 0) {
-    return { evidence: exact, assetMatch: "unavailable" };
+    return { evidence: unavailable, assetMatch: "unavailable" };
   }
   return {
-    evidence: resourceTiming(
-      match.entry.name,
-      undefined,
-      match.entry.responseEnd,
-    ),
+    evidence: resourceTiming(match.entry.name, undefined, {
+      startedAt: match.entry.startTime,
+      settledAt: match.entry.responseEnd,
+      initiators: [match.entry.initiatorType],
+    }),
     assetMatch: match.versioned ? "public-asset-path" : "exact",
   };
 }
@@ -853,10 +853,20 @@ export function chunkLoadDiagnostics(
   }
   const rawUrl = match?.[3] ?? moduleUrl;
   const chunkUrl = describeUrl(rawUrl);
+  const settledAt =
+    failedAtMonotonic ??
+    (typeof performance === "undefined" ? undefined : performance.now());
   return {
     chunkId: match?.[1] ?? chunkUrl?.split("/").at(-1) ?? null,
     chunkFailKind: match?.[2],
     chunkUrl,
-    ...resourceTiming(rawUrl, undefined, failedAtMonotonic, onUniqueEntry),
+    ...resourceTiming(
+      rawUrl,
+      undefined,
+      settledAt === undefined
+        ? undefined
+        : { settledAt, initiators: ["script", "link", "css"] },
+      onUniqueEntry,
+    ),
   };
 }
