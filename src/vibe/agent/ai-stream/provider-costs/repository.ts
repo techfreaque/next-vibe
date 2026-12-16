@@ -301,6 +301,7 @@ export class ProviderCostsRepository {
         row: ProviderGenerationAttemptRow;
         failure: string;
         lookupAttempts: number;
+        matchedLedger: boolean;
       }[] = [];
 
       for (const row of rows) {
@@ -404,6 +405,7 @@ export class ProviderCostsRepository {
             row,
             failure: update.lastLookupFailure ?? "unknown",
             lookupAttempts: update.lookupAttempts ?? row.lookupAttempts,
+            matchedLedger: isLedgered,
           });
         } else if (finalState === "pending") {
           retrying += 1;
@@ -458,6 +460,17 @@ export class ProviderCostsRepository {
                 ...new Set(attempts.map(({ failure }) => failure)),
               ].join(","),
               failedRows: failedRows.join(","),
+              receiptEvidence: attempts
+                .slice(0, 10)
+                .map(({ row, failure, matchedLedger }) => ({
+                  generationId: row.generationId,
+                  providerModel: row.providerModel,
+                  requestStartedAt: row.startedAt.toISOString(),
+                  requestEndedAt: row.endedAt?.toISOString(),
+                  previousLookupFailure: row.lastLookupFailure,
+                  finalLookupFailure: failure,
+                  ledgered: matchedLedger,
+                })),
             },
           );
         }

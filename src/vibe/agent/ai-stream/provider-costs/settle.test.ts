@@ -410,6 +410,17 @@ describe("ProviderCostsRepository.settle", () => {
       expect(errors[0]).toContain(
         ` debited 0.69cr for its other steps):turnEnd:eof:resentTo:${ApiProvider.AIMLAPI}:lookupAttempts:1`,
       );
+      expect(errors[0]).toContain(
+        JSON.stringify({
+          generationId: ids.nanoUnbilled,
+          providerModel: "anthropic/claude-sonnet-5.5",
+          requestStartedAt: startedAt.toISOString(),
+          requestEndedAt: startedAt.toISOString(),
+          previousLookupFailure: null,
+          finalLookupFailure: "HTTP 404",
+          ledgered: false,
+        }),
+      );
     } finally {
       await deleteTestUser(user.id);
     }
