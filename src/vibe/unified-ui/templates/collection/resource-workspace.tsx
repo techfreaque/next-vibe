@@ -62,7 +62,7 @@ import {
   type ResourceSumValue,
 } from "./list-totals";
 import { type ResourceRowAction, ResourceRowActions } from "./row-actions";
-import { formatCollectionAmount } from "./workspace";
+import { formatCollectionAmount } from "./format-collection-amount";
 
 export interface ResourceColumnView {
   id: string;

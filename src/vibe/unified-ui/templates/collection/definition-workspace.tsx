@@ -54,7 +54,8 @@ import {
   type SearchOption,
 } from "../control-panel/search";
 import type { ResourceBulkResult } from "./bulk-actions";
-import { ResourceBulkEditDialog, useBulkEditEndpoint } from "./bulk-edit";
+import { ResourceBulkEditDialog } from "./bulk-edit";
+import { useBulkEditEndpoint } from "./use-bulk-edit-endpoint";
 import { useCollectionCreateAction } from "./create-action";
 import {
   CustomColumnCell,
@@ -111,7 +112,7 @@ import {
   type ResourceRowAction,
 } from "./row-actions";
 import { useCollectionSlots } from "./slots";
-import { formatCollectionAmount } from "./workspace";
+import { formatCollectionAmount } from "./format-collection-amount";
 
 export interface DefinitionWorkspaceProps {
   endpoint: CreateApiEndpointAny;

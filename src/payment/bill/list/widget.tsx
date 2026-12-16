@@ -36,9 +36,9 @@ import { useCollectionPage } from "next-vibe/unified-ui/templates/collection";
 import { scopedTranslation as collectionTranslation } from "next-vibe/unified-ui/templates/collection/i18n";
 import { currentCollectionExport } from "next-vibe/unified-ui/templates/collection/model";
 import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
+import { formatCollectionAmount } from "next-vibe/unified-ui/templates/collection/format-collection-amount";
 import {
   CollectionWorkspace,
-  formatCollectionAmount,
 } from "next-vibe/unified-ui/templates/collection/workspace";
 import { ControlPanelActionsMenu } from "next-vibe/unified-ui/templates/control-panel";
 import {

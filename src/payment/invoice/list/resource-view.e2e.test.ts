@@ -5,8 +5,6 @@ import {
   getPreferredName,
 } from "next-vibe/core/core-utils/path";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
-import { scopedTranslation as tableCopy } from "next-vibe/dataflow/views/table/i18n";
 import { db } from "next-vibe/database";
 import { indexCatalogSearchMetadata } from "next-vibe/help-tool/repository/catalog-search";
 import { waitForToolsShell } from "next-vibe/help-tool/shell/test-helpers";
@@ -15,7 +13,8 @@ import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import { scopedTranslation as collectionCopy } from "next-vibe/unified-ui/templates/collection/i18n";
-import { formatCollectionAmount } from "next-vibe/unified-ui/templates/collection/workspace";
+import { formatResourceSum } from "next-vibe/unified-ui/templates/collection/resource-workspace";
+import { scopedTranslation as controlPanelCopy } from "next-vibe/unified-ui/templates/control-panel/i18n";
 import type { Locator } from "playwright";
 import { describe, expect } from "vitest";
 
@@ -130,7 +129,7 @@ describe("Definition-driven collection pilots", () => {
       }
 
       const { t } = collectionCopy.scopedT(E2E_LOCALE);
-      const { t: tableT } = tableCopy.scopedT(E2E_LOCALE);
+      const { t: panelT } = controlPanelCopy.scopedT(E2E_LOCALE);
       const { t: invoiceT } =
         invoiceList.GET.scopedTranslation.scopedT(E2E_LOCALE);
       const { t: detailT } =
@@ -140,10 +139,16 @@ describe("Definition-driven collection pilots", () => {
         name: t("listView"),
         exact: true,
       });
-      const pageThree = page.getByText(
-        tableT("page", { page: "3", pages: "3" }),
-        { exact: true },
-      );
+      const pageRange = (number: number, total: number): Locator =>
+        page.getByText(
+          panelT("pager", {
+            from: String((number - 1) * 20 + 1),
+            to: String(Math.min(number * 20, total)),
+            total: String(total),
+          }),
+          { exact: true },
+        );
+      const pageThree = pageRange(3, 45);
       const openInvoice = (name: string): Locator =>
         page
           .getByRole("button", { name: t("openNamed", { name }), exact: true })
@@ -172,16 +177,18 @@ describe("Definition-driven collection pilots", () => {
         { currency: "EUR", amount: "210.21" },
         { currency: "USD", amount: "210.21" },
       ];
-      const listFormat = new Intl.ListFormat(toIntlLocale(E2E_LOCALE));
       const verifyDisplayedTotals = async (
         totals: typeof fullTotals,
       ): Promise<void> => {
-        const amounts = listFormat.format(
-          totals.map((entry) => formatCollectionAmount(entry, E2E_LOCALE)),
-        );
-        await page
-          .getByText(`${t("filteredTotal")} · ${amounts}`, { exact: true })
-          .waitFor();
+        const footer = page.locator("[data-resource-totals]:visible");
+        for (const amount of totals) {
+          await footer
+            .getByText(formatResourceSum(amount, E2E_LOCALE), {
+              exact: true,
+            })
+            .first()
+            .waitFor();
+        }
       };
       const initial = await capture(invoiceList.GET, () =>
         gotoReady(
@@ -221,10 +228,6 @@ describe("Definition-driven collection pilots", () => {
           })
           .count(),
       ).toBe(0);
-      await page
-        .getByText(t("recordTotal", { count: "45" }), { exact: true })
-        .first()
-        .waitFor();
       for (const [direction, number] of [
         ["previous", 2],
         ["previous", 1],
@@ -233,7 +236,7 @@ describe("Definition-driven collection pilots", () => {
       ] as const) {
         const result = await capture(invoiceList.GET, () =>
           page
-            .getByRole("button", { name: tableT(direction), exact: true })
+            .getByRole("button", { name: panelT(direction), exact: true })
             .click(),
         );
         expect(result.requestBody).toMatchObject({
@@ -253,11 +256,7 @@ describe("Definition-driven collection pilots", () => {
             invoices: pageRows.map(({ id }) => ({ id })),
           },
         });
-        await page
-          .getByText(tableT("page", { page: String(number), pages: "3" }), {
-            exact: true,
-          })
-          .waitFor();
+        await pageRange(number, 45).waitFor();
         await page.waitForURL(
           (url) =>
             url.searchParams.get("arg.companyId") === companyId &&
@@ -273,17 +272,22 @@ describe("Definition-driven collection pilots", () => {
           exact: true,
         })
         .waitFor();
+      const viewport = page.viewportSize();
       await saveAdminViewMatrix(page, "definition-pilots", "invoices", () =>
         verifyInvoices(pageThreeInvoices),
       );
+      if (viewport) {
+        await page.setViewportSize(viewport);
+      }
 
-      for (const mode of ["cardsView", "groupView", "calendarView"] as const) {
-        const button = page.getByRole("button", { name: t(mode), exact: true });
+      for (const mode of ["cards", "group", "calendar"] as const) {
+        const button = page.getByRole("button", {
+          name: panelT(`view.${mode}`),
+          exact: true,
+        });
         await button.click();
         expect(await button.getAttribute("aria-pressed")).toBe("true");
-        await verifyInvoices(pageThreeInvoices);
-        if (mode === "groupView") {
-          await page.getByText(t("groupsOnPage"), { exact: true }).waitFor();
+        if (mode === "group") {
           for (const [status, recordNumbers] of [
             [InvoiceStatus.PAID, ["PILOT-005"]],
             [InvoiceStatus.DRAFT, ["PILOT-004"]],
@@ -291,11 +295,9 @@ describe("Definition-driven collection pilots", () => {
             [InvoiceDisplayStatus.OVERDUE, ["PILOT-002", "PILOT-001"]],
           ] as const) {
             const label = invoiceT(status);
-            const section = page
-              .getByText(label, { exact: true })
-              .and(page.locator("span.font-semibold.shrink-0"))
-              .filter({ visible: true })
-              .locator("xpath=../../..");
+            const section = page.locator("[data-kanban-column]").filter({
+              has: page.getByText(label, { exact: true }),
+            });
             for (const name of recordNumbers) {
               await section
                 .getByRole("button", {
@@ -304,13 +306,10 @@ describe("Definition-driven collection pilots", () => {
                 })
                 .waitFor();
             }
-            expect(
-              await section
-                .getByText(label, { exact: true })
-                .filter({ visible: true })
-                .count(),
-            ).toBe(recordNumbers.length + 1);
           }
+          expect(await visibleInvoices.count()).toBe(pageThreeInvoices.length);
+        } else {
+          await verifyInvoices(pageThreeInvoices);
         }
       }
       await page.getByText(t("datesOnPage"), { exact: true }).waitFor();
@@ -334,11 +333,12 @@ describe("Definition-driven collection pilots", () => {
       }
 
       await page
-        .getByRole("button", {
-          name: t("peekNamed", { name: first.invoiceNumber }),
+        .getByRole("checkbox", {
+          name: panelT("selectRow", { name: first.invoiceNumber }),
           exact: true,
         })
-        .click();
+        .check();
+      const selection = page.locator("[data-control-panel-selection]");
       const { toolCopy } = indexCatalogSearchMetadata(
         CATEGORY_REGISTRY,
         E2E_LOCALE,
@@ -355,11 +355,13 @@ describe("Definition-driven collection pilots", () => {
         activity.scopedTranslation
           .scopedT(E2E_LOCALE)
           .t(activity.titleShort ?? activity.title);
+      await selection.locator("[data-control-panel-actions]").click();
       await page
-        .getByRole("button", { name: activityTitle, exact: true })
+        .getByRole("menuitem", { name: activityTitle, exact: true })
         .waitFor();
+      await page.keyboard.press("Escape");
       const customerRead = await capture(customer, () =>
-        page.getByRole("button", { name: customerTitle, exact: true }).click(),
+        selection.getByRole("button", { name: customerTitle, exact: true }).click(),
       );
       expect(customerRead.response).toMatchObject({
         success: true,
@@ -372,6 +374,16 @@ describe("Definition-driven collection pilots", () => {
       await pageThree.waitFor();
       await verifyInvoices(pageThreeInvoices);
 
+      const searchPanel = page.getByRole("button", {
+        name: panelT("toggleSearchPanel"),
+        exact: true,
+      });
+      const openSearchPanel = async (): Promise<void> => {
+        if ((await searchPanel.getAttribute("aria-expanded")) !== "true") {
+          await searchPanel.click();
+        }
+      };
+      await openSearchPanel();
       const overdue = await capture(invoiceList.GET, () =>
         page
           .getByRole("button", {
@@ -389,13 +401,9 @@ describe("Definition-driven collection pilots", () => {
         },
       });
       await verifyDisplayedTotals(overdueTotals);
-      await page
-        .getByText(tableT("page", { page: "1", pages: "3" }), { exact: true })
-        .waitFor();
+      await pageRange(1, 42).waitFor();
       await verifyInvoices(invoices.slice(-20).toReversed());
-      await page
-        .getByRole("button", { name: t("options"), exact: true })
-        .click();
+      await openSearchPanel();
       await page
         .getByRole("button", {
           name: documentT("documents.chooseCustomer"),
@@ -406,13 +414,17 @@ describe("Definition-driven collection pilots", () => {
         name: t("cardsView"),
         exact: true,
       });
+      await page.keyboard.press("Escape");
       await cards.click();
+      await openSearchPanel();
       await page
-        .getByRole("button", { name: t("saveView"), exact: true })
+        .getByRole("button", { name: panelT("saveSearch"), exact: true })
         .click();
+      await page.keyboard.press("Escape");
       await list.click();
+      await openSearchPanel();
       await page
-        .getByRole("button", { name: t("personalView"), exact: true })
+        .getByRole("button", { name: panelT("savedSearch"), exact: true })
         .click();
       expect(await cards.getAttribute("aria-pressed")).toBe("true");
     },

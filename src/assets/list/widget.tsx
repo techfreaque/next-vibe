@@ -22,10 +22,10 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useCollectionPage } from "next-vibe/unified-ui/templates/collection";
+import { formatCollectionAmount } from "next-vibe/unified-ui/templates/collection/format-collection-amount";
 import {
   type CollectionRow,
   CollectionWorkspace,
-  formatCollectionAmount,
 } from "next-vibe/unified-ui/templates/collection/workspace";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";

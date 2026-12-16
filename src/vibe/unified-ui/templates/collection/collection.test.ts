@@ -49,7 +49,7 @@ import {
   expandResourcePreset,
 } from "./resource-request";
 import { resourceActionMode } from "./row-actions";
-import { formatCollectionAmount } from "./workspace";
+import { formatCollectionAmount } from "./format-collection-amount";
 
 const personA = "22cca261-5789-4d02-aa9c-26d1b6b986af";
 const personB = "9dcfcdaa-6f32-4ea7-8180-4d662aaef27f";

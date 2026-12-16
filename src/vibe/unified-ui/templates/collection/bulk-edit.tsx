@@ -23,7 +23,7 @@ import {
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { Ul } from "next-vibe/ui/components/ul";
-import { type JSX, useEffect, useId, useState } from "react";
+import { type JSX, useId, useState } from "react";
 import { z } from "zod";
 
 import {
@@ -35,9 +35,7 @@ import { FieldDataType } from "../../../core/definition/enums";
 import type { ResourceBulkEdit } from "../../../core/definition/resource-view";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { toIntlLocale } from "../../../core/i18n/core/language-utils";
-import { permissionsRegistry } from "../../../core/permissions/registry";
 import type { WidgetData } from "../../../core/utils/json";
-import { parseError } from "../../../core/utils/parse-error";
 import { Platform } from "../../../platforms/platforms";
 import {
   extractAllFields,
@@ -46,60 +44,14 @@ import {
 } from "../../_shared/field-helpers";
 import {
   useWidgetLogger,
-  useWidgetPlatform,
   useWidgetUser,
 } from "../../_shared/use-widget-context";
-import { resolveEndpoint } from "../../hooks/resolve-endpoint";
 import { splitFormValues } from "../../hooks/split-form-values";
 import { apiClient } from "../../hooks/store";
 import { EndpointRenderer } from "../../renderers/web/EndpointRenderer";
 import { LazyWidgetRenderer } from "../../renderers/web/LazyWidgetRenderer";
 import { scopedTranslation } from "./i18n";
 import { readResourceField, readResourceRecord } from "./projection";
-
-/**
- * The bulk edit target of a list (`view.bulkEdit`), once loaded and only
- * when the viewer may call it.
- */
-export function useBulkEditEndpoint(
-  spec: ResourceBulkEdit | undefined,
-): CreateApiEndpointAny | undefined {
-  const logger = useWidgetLogger();
-  const platform = useWidgetPlatform();
-  const user = useWidgetUser();
-  const key = spec ? [...spec.path, spec.method].join("/") : undefined;
-  const [loaded, setLoaded] = useState<{
-    key: string;
-    endpoint: CreateApiEndpointAny | null;
-  }>();
-  useEffect(() => {
-    if (!key) {
-      return undefined;
-    }
-    let active = true;
-    void resolveEndpoint(key)
-      .then((endpoint) => {
-        if (active) {
-          setLoaded({ key, endpoint });
-        }
-        return undefined;
-      })
-      .catch((error) => {
-        logger.error(
-          "Failed to load the bulk edit endpoint",
-          parseError(error),
-        );
-      });
-    return (): void => {
-      active = false;
-    };
-  }, [key, logger]);
-  const endpoint = loaded?.key === key ? loaded?.endpoint : undefined;
-  return endpoint &&
-    permissionsRegistry.validateEndpointAccess(endpoint, user, platform).allowed
-    ? endpoint
-    : undefined;
-}
 
 function fieldLabel(field: ExtractedField<string>): string | undefined {
   if ("label" in field && typeof field.label === "string") {
