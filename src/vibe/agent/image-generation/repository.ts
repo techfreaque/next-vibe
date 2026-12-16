@@ -94,6 +94,7 @@ import {
 } from "../shared/media-tool-timing";
 import { normalizeProviderJobId } from "../shared/provider-job-id";
 import { NO_SKILL_ID } from "../skills/constants";
+import { ContentLevel } from "../skills/enum";
 import { buildFavoriteConfig } from "../skills/favorites/repository";
 import { labelAiGeneratedImage } from "./ai-label";
 import {
@@ -1056,6 +1057,24 @@ export class ImageGenerationRepository {
         ) {
           return generationResult;
         }
+        if (
+          imageRoute.content === ContentLevel.MAINSTREAM &&
+          classifyImageProviderError(generationResult.message) ===
+            ImageProviderFailureKind.CONTENT_POLICY
+        ) {
+          return success(
+            {
+              imageUrl: "",
+              modelUsed: imageRoute.id,
+              creditCost: 0,
+              refusal: {
+                kind: "contentPolicy",
+                message: generationResult.message,
+              },
+            },
+            { isErrorResponse: true },
+          );
+        }
         // The remote instance runs this same repository: its message is
         // already classified (refusal vs outage), never wrap it twice.
         if (
@@ -1182,6 +1201,7 @@ export class ImageGenerationRepository {
             {
               imageUrl: "",
               creditCost: refusalCredits,
+              modelUsed: imageRoute.id,
               refusal: {
                 ...refusal,
                 message: modelsScopedTranslation
@@ -1199,6 +1219,7 @@ export class ImageGenerationRepository {
           {
             imageUrl: "",
             creditCost: generationResult.data.creditCost ?? 0,
+            modelUsed: imageRoute.id,
             refusal,
           },
           { isErrorResponse: true },
@@ -1313,6 +1334,7 @@ export class ImageGenerationRepository {
             {
               imageUrl: "",
               creditCost: 0,
+              modelUsed: modelConfig.id,
               refusal: {
                 kind: "contentPolicy",
                 message: t("post.errors.providerPromptRejected"),
@@ -1461,6 +1483,7 @@ export class ImageGenerationRepository {
       return success({
         imageUrl,
         creditCost: finalCreditCost,
+        modelUsed: imageRoute.id,
         ...deliveredSize(dimensions),
       });
     } finally {
@@ -1727,23 +1750,18 @@ export class ImageGenerationRepository {
       // Use the typed finish so provider policy refusals follow the same
       // image result contract as direct provider calls.
       if (result.data.providerFailureFinishReason === "content-filter") {
-        if (result.data.totalCreditsDeducted === 0) {
-          return success(
-            {
-              imageUrl: "",
-              creditCost: 0,
-              refusal: {
-                kind: "contentPolicy",
-                message: t("post.errors.providerPromptRejected"),
-              },
+        return success(
+          {
+            imageUrl: "",
+            creditCost: result.data.totalCreditsDeducted ?? 0,
+            modelUsed: modelConfig.id,
+            refusal: {
+              kind: "contentPolicy",
+              message: t("post.errors.providerPromptRejected"),
             },
-            { isErrorResponse: true },
-          );
-        }
-        return fail({
-          message: aiStreamT("errors.contentFiltered"),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        });
+          },
+          { isErrorResponse: true },
+        );
       }
 
       // The headless sub-stream ran but produced no image. When it carries a
@@ -1859,7 +1877,12 @@ export class ImageGenerationRepository {
         providerStepEvidence: { model: modelConfig.providerModel },
       },
     );
-    return success({ imageUrl, creditCost, ...deliveredSize(dimensions) });
+    return success({
+      imageUrl,
+      creditCost,
+      modelUsed: modelConfig.id,
+      ...deliveredSize(dimensions),
+    });
   }
 
   /**

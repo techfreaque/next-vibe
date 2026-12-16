@@ -176,6 +176,11 @@ const { POST } = createEndpoint({
           })
           .optional(),
       }),
+      modelUsed: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.model.label",
+        schema: z.enum(ImageGenModelId).optional(),
+      }),
       imageUrl: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "post.response.imageUrl",

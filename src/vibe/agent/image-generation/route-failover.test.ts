@@ -249,7 +249,14 @@ describe("same-model image route failover", () => {
       }),
     );
     const aimlapi = spyOn(aimlapiProvider, "generateWithAimlapi");
-    expect((await generate(nanoBananaPro, logger)).success).toBe(false);
+    expect(await generate(nanoBananaPro, logger)).toMatchObject({
+      success: true,
+      isErrorResponse: true,
+      data: {
+        modelUsed: nanoBananaPro,
+        refusal: { kind: "contentPolicy", message: expect.stringContaining("NSFW") },
+      },
+    });
     expect(aimlapi).not.toHaveBeenCalled();
   });
 
@@ -531,7 +538,11 @@ describe("polled provider job failures", () => {
       ],
     );
     const aimlapi = spyOn(aimlapiProvider, "generateWithAimlapi");
-    expect((await generate(nanoBananaPro, logger)).success).toBe(false);
+    expect(await generate(nanoBananaPro, logger)).toMatchObject({
+      success: true,
+      isErrorResponse: true,
+      data: { refusal: { kind: "contentPolicy" } },
+    });
     expect(submitCount(urls)).toBe(1);
     expect(aimlapi).not.toHaveBeenCalled();
   });

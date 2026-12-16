@@ -14,8 +14,8 @@
  * This transform holds every `tool_calls` delta back and emits each call
  * ONCE, with its complete accumulated arguments, right before the chunk that
  * carries the finish reason (or at the end of the stream). Text, reasoning,
- * usage and finish chunks pass through unchanged. Nothing in the app streams
- * partial tool input, so holding the deltas costs no visible latency.
+ * usage and finish chunks pass through unchanged. Chat receives raw preview
+ * markers as soon as the call starts and whenever its function name changes.
  *
  * On the way it:
  *   - repairs a prematurely closed object (`{"a":1}, "b":2}`) and a repeated
@@ -257,6 +257,20 @@ const chunkSchema = z.looseObject({
 
 type Chunk = z.infer<typeof chunkSchema>;
 type ToolCallDelta = z.infer<typeof toolCallDeltaSchema>;
+
+const TOOL_INPUT_PREVIEW_KEY = "vibe_tool_input_preview";
+
+export const toolInputPreviewSchema = z
+  .object({
+    [TOOL_INPUT_PREVIEW_KEY]: z
+      .object({
+        index: z.number(),
+        id: z.string().nullable(),
+        name: z.string().nullable(),
+      })
+      .nullable(),
+  })
+  .transform((chunk) => chunk[TOOL_INPUT_PREVIEW_KEY]);
 
 interface PendingCall {
   index: number;
@@ -972,6 +986,9 @@ async function* transformEvents(
     // The next route's body replaces this one; nothing is re-sent to the
     // route that dropped the stream after this.
     retried = true;
+    if (pending.size > 0) {
+      yield* preview(null);
+    }
     pending = new Map();
     lastIndex = null;
     await source.return(undefined);
@@ -1030,9 +1047,13 @@ async function* transformEvents(
     }
     current.deltaCount += 1;
     current.id ??= nonEmpty(delta.id) ? (delta.id ?? null) : null;
-    current.name ??= nonEmpty(delta.function?.name)
-      ? (delta.function?.name ?? null)
-      : null;
+    const name = delta.function?.name;
+    if (nonEmpty(name) && name && name !== current.name) {
+      current.name =
+        current.name && !name.startsWith(current.name)
+          ? current.name + name
+          : name;
+    }
     current.arguments += delta.function?.arguments ?? "";
     if (
       current.firstParsableChars === null &&
@@ -1043,6 +1064,20 @@ async function* transformEvents(
     }
     pending.set(index, current);
     return current;
+  }
+
+  // Raw parts give chat a preview without feeding incomplete calls to the SDK.
+  function* preview(call: PendingCall | null): Generator<string> {
+    if (opts.retry?.replaceVisible) {
+      yield sseData({
+        choices: [],
+        [TOOL_INPUT_PREVIEW_KEY]: call && {
+          index: call.index,
+          id: call.id,
+          name: call.name,
+        },
+      });
+    }
   }
 
   function* flush(
@@ -1136,10 +1171,14 @@ async function* transformEvents(
         args = JSON.stringify(crypto.randomUUID());
         malformedInputs.set(args, text);
       }
+      if (!call.id) {
+        call.id = `call_${crypto.randomUUID()}`;
+        yield* preview(call);
+      }
       toolCalls.push({
         ...call.extra,
         index: toolCalls.length,
-        id: call.id ?? `call_${crypto.randomUUID()}`,
+        id: call.id,
         type: "function",
         function: { name: call.name, arguments: args },
       });
@@ -1350,6 +1389,9 @@ async function* transformEvents(
           }
           await Promise.reject(next);
           return;
+        }
+        if (pending.size > 0) {
+          yield* preview(null);
         }
         pending = new Map();
         lastIndex = null;
@@ -1859,6 +1901,9 @@ async function* transformEvents(
             return;
           }
           if (response instanceof Response && response.ok && response.body) {
+            if (pending.size > 0) {
+              yield* preview(null);
+            }
             pending = new Map();
             lastIndex = null;
             await source.return(undefined);
@@ -2024,7 +2069,13 @@ async function* transformEvents(
         continue;
       }
       for (const delta of toolDeltas) {
+        const previous = pending.get(delta.index ?? lastIndex ?? 0);
+        const previousId = previous?.id;
+        const previousName = previous?.name;
         const call = absorb(delta);
+        if (!previous || call.id !== previousId || call.name !== previousName) {
+          yield* preview(call);
+        }
         const userText = opts.fileToolRepetitionPrompt;
         if (
           userText === undefined ||

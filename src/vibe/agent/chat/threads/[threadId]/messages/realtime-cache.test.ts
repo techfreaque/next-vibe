@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { buildEventFieldSchema } from "next-vibe/realtime/core/event-field-schema";
-import { applyPartialToCache } from "next-vibe/unified-ui/hooks/cache-merger";
+import { applyPartialToCache, removeFromCache } from "next-vibe/unified-ui/hooks/cache-merger";
 
 import { ChatMessageRole } from "../../../enum";
 import definitions from "./definition";
@@ -28,8 +28,8 @@ const hydratedMessage = {
 };
 
 function parsePatch(
-  eventName: "message-created" | "error",
-  messages: { id: string; updatedAt: string }[],
+  eventName: "message-created" | "error" | "tool-input-preview",
+  messages: WidgetData[],
 ): WidgetData {
   const { GET } = definitions;
   const fields = GET.events?.[eventName].responseFields;
@@ -64,5 +64,37 @@ describe("chat message realtime cache", () => {
 
     expect(result).toEqual({ messages: [hydratedMessage] });
     expect(applyPartialToCache(result, patch)).toBe(result);
+  });
+});
+
+
+it("updates a preparing tool in place and drops previews that never complete", () => {
+  const preview = {
+    ...wireMessage,
+    role: ChatMessageRole.TOOL,
+    metadata: {
+      toolCall: { toolCallId: "call", toolName: "", args: {}, isInputStreaming: true },
+    },
+  };
+  const existing = applyPartialToCache(
+    { messages: [] },
+    parsePatch("tool-input-preview", [preview]),
+    true,
+  );
+  expect(removeFromCache(existing, { messages: [{ id: messageId }] })).toEqual({
+    messages: [],
+  });
+  const result = applyPartialToCache(
+    existing,
+    parsePatch("message-created", [{
+      ...preview,
+      metadata: {
+        toolCall: { ...preview.metadata.toolCall, toolName: "generate_image", isInputStreaming: false },
+      },
+    }]),
+    true,
+  );
+  expect(result).toMatchObject({
+    messages: [{ id: messageId, metadata: { toolCall: { toolName: "generate_image", isInputStreaming: false } } }],
   });
 });

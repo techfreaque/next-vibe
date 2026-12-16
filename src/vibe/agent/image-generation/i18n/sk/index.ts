@@ -9,6 +9,12 @@ export const translations: typeof enTranslations = {
     ai: "AI",
   },
   post: {
+    refusalRetry: {
+      action: "Skúsiť s necenzurovaným modelom",
+      running: "{{model}} vytvára obrázok...",
+      usedModel: "Použitý model: {{model}}",
+      cancel: "Zrušiť",
+    },
     title: "Vytvoriť obrázok",
     titleShort: "Vytvoriť obrázok",
     dynamicTitle: "Obrázok: {{prompt}}",

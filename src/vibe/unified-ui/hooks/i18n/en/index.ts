@@ -105,6 +105,7 @@ export const translations = {
         denied: "Denied",
         deniedWakeUp: "Denied (wake up)",
         error: "Error",
+        preparing: "Preparing...",
         executing: "Executing",
         pendingCancellation: "Pending cancellation",
         pendingConfirmation: "Pending confirmation",

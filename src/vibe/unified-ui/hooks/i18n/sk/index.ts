@@ -108,6 +108,7 @@ export const translations: typeof enTranslations = {
         denied: "Zamietnuté",
         deniedWakeUp: "Zamietnuté (prebudiť agenta)",
         error: "Chyba",
+        preparing: "Pripravuje sa...",
         executing: "Prebieha",
         pendingCancellation: "Čaká na zrušenie",
         pendingConfirmation: "Čaká na potvrdenie",

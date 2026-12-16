@@ -29,6 +29,7 @@ import {
   repairToolArguments,
   requestAnswersToolResults,
   takeToolCallWireEvidence,
+  toolInputPreviewSchema,
   withBufferedToolCalls,
 } from "./tool-call-delta-buffer";
 
@@ -1787,4 +1788,59 @@ describe("content-filter boundary, reasoning_details and NanoGPT malformed stall
     expect(body).toContain("call_1");
     expect(stalls).toEqual([{ kind: "malformed-before-output" }]);
   });
+});
+
+it("previews a tool name across partial chunks before releasing its arguments", async () => {
+  const { readable, writable } = new TransformStream<Uint8Array>();
+  const writer = writable.getWriter();
+  const response = withBufferedToolCalls(new Response(readable, {
+    headers: { "content-type": "text/event-stream" },
+  }), {
+    provider: "OpenRouter",
+    logger,
+    retry: {
+      replaceVisible: true,
+      resend: async () => new Response(null, { status: 503 }),
+    },
+  });
+  const reader = response.body?.pipeThrough(new TextDecoderStream()).getReader();
+  if (!reader) {
+    expect.unreachable("missing buffered stream");
+  }
+
+  const nextRawPreview = async (event: string): Promise<ReturnType<typeof toolInputPreviewSchema.parse>> => {
+    const written = writer.write(encoder.encode(event));
+    const { value } = await reader.read();
+    await written;
+    return toolInputPreviewSchema.parse(JSON.parse(value?.trim().slice(6) ?? ""));
+  };
+
+  try {
+    expect(await nextRawPreview(toolDelta(0, ""))).toEqual({
+      index: 0, id: null, name: null,
+    });
+    expect(await nextRawPreview(toolDelta(0, "", { id: "streamed-call", name: "generate_" }))).toEqual({
+      index: 0, id: "streamed-call", name: "generate_",
+    });
+    expect(await nextRawPreview(toolDelta(0, '{"prompt":"A', { id: "streamed-call", name: "image" }))).toEqual({
+      index: 0, id: "streamed-call", name: "generate_image",
+    });
+
+    const completion = (async (): Promise<string> => {
+      let text = "";
+      for (let part = await reader.read(); !part.done; part = await reader.read()) {
+        text += part.value;
+      }
+      return text;
+    })();
+    await writer.write(encoder.encode(toolDelta(0, ' tree"}')));
+    await writer.write(encoder.encode(finish("tool_calls")));
+    await writer.close();
+    expect(await completion).toContain(
+      '"function":{"name":"generate_image","arguments":"{\\"prompt\\":\\"A tree\\"}"}',
+    );
+  } finally {
+    await reader.cancel().catch(() => undefined);
+    await writer.abort().catch(() => undefined);
+  }
 });

@@ -109,6 +109,7 @@ export const translations: typeof enTranslations = {
         denied: "Rifiutato",
         deniedWakeUp: "Rifiutato, riprendi l’agente",
         error: "Errore",
+        preparing: "Preparazione...",
         executing: "In esecuzione",
         pendingCancellation: "In attesa di annullamento",
         pendingConfirmation: "In attesa di conferma",

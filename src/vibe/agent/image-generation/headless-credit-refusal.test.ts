@@ -156,7 +156,7 @@ it("preserves credit refusals, stops and policy decisions on the headless image 
     expect(stream).toHaveBeenCalledTimes(3);
 
     const filter = await submit();
-    expect(filter).toEqual(
+    expect(filter).toMatchObject(
       success(
         {
           imageUrl: "",
@@ -172,10 +172,18 @@ it("preserves credit refusals, stops and policy decisions on the headless image 
     expect(stream).toHaveBeenCalledTimes(4);
 
     expect(await submit()).toEqual(
-      fail({
-        message: aiStreamT("errors.contentFiltered"),
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-      }),
+      success(
+        {
+          imageUrl: "",
+          creditCost: 0.1,
+          modelUsed: ImageGenModelId.GPT_5_IMAGE_MINI,
+          refusal: {
+            kind: "contentPolicy",
+            message: t("post.errors.providerPromptRejected"),
+          },
+        },
+        { isErrorResponse: true },
+      ),
     );
     expect(stream).toHaveBeenCalledTimes(5);
     expect(stream).toHaveBeenLastCalledWith(

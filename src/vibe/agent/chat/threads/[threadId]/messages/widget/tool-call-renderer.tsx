@@ -17,6 +17,7 @@
  */
 
 "use client";
+import { ImageRefusalAction } from "next-vibe/agent/image-generation/refusal-action";
 import { ToolConsentAction } from "next-vibe/agent/models/uncensored-consent/widget/tool-consent-action";
 import { VIDEO_GEN_ALIAS } from "next-vibe/agent/video-generation/constants";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
@@ -85,6 +86,7 @@ import { useChatNavigationStore } from "../../../../hooks/use-chat-navigation-st
 import { scopedTranslation as chatTranslation } from "../../../../i18n";
 import { isDeletedMediaResult } from "../../../../storage/deleted-media";
 import { DeletedMediaPlaceholder } from "../../../../storage/deleted-media-placeholder";
+import { readImageToolRefusal } from "./image-tool-refusal";
 import { ToolCallErrorKeyContext } from "./tool-call-outcome-context";
 import { toolNeedsUncensoredConsent } from "./tool-consent";
 import { getDefinitionOpenState } from "./tool-open-state";
@@ -332,7 +334,12 @@ export function ToolCallRenderer({
   useEffect(() => {
     // Skip if definition is already loaded. Native agent built-in tools
     // (native:<cli>:<tool>) have no endpoint definition to load.
-    if (definition || isNativeTool) {
+    if (
+      definition ||
+      isNativeTool ||
+      !toolCall.toolName ||
+      toolCall.isInputStreaming
+    ) {
       return;
     }
 
@@ -369,6 +376,7 @@ export function ToolCallRenderer({
     void loadDef();
   }, [
     toolCall.toolName,
+    toolCall.isInputStreaming,
     toolCall.isPartial,
     toolCall.result,
     toolCall.error,
@@ -581,6 +589,8 @@ export function ToolCallRenderer({
     }
   }
 
+  const isPreparing = toolCall.isInputStreaming === true;
+  const imageRefusal = readImageToolRefusal(toolCall);
   const isPartial = Boolean(toolCall.isPartial);
   const hasResult = Boolean(toolCall.result);
   const needsUncensoredConsent = toolNeedsUncensoredConsent(toolCall);
@@ -599,6 +609,7 @@ export function ToolCallRenderer({
     Boolean(toolCall.error) ||
     resultIsError ||
     statusIsError ||
+    Boolean(imageRefusal) ||
     needsUncensoredConsent;
   // status="completed" or "failed" means the tool finished - don't show loading even if result is null
   // (remote async tasks may complete with no result payload)
@@ -1016,7 +1027,11 @@ export function ToolCallRenderer({
                 {icon && (
                   <Icon icon={icon} className="h-4 w-4 text-muted-foreground" />
                 )}
-                <Span className="font-medium text-sm">{displayName}</Span>
+                {displayName && (
+                  <Span className="font-medium text-sm break-all">
+                    {displayName}
+                  </Span>
+                )}
               </Div>
 
               {/* Loading Indicator */}
@@ -1083,6 +1098,16 @@ export function ToolCallRenderer({
                 )}
               {isLoading &&
                 (() => {
+                  if (isPreparing) {
+                    return (
+                      <Span
+                        aria-live="polite"
+                        className="text-xs text-muted-foreground"
+                      >
+                        {t("widgets.toolCall.status.preparing")}
+                      </Span>
+                    );
+                  }
                   const loadingBadge = definition?.statusBadge?.loading;
                   if (loadingBadge) {
                     const scopedT =
@@ -1104,7 +1129,7 @@ export function ToolCallRenderer({
               {/* Live in-flight controls: cancel / detach / resume-when-done.
                   Shown while a call is actively running so the user can steer it
                   (mirrors the AI-callable call-control tools). */}
-              {isLoading && controlCallId && (
+              {isLoading && !isPreparing && controlCallId && (
                 <>
                   {!isIncognito && (
                     <>
@@ -1294,6 +1319,16 @@ export function ToolCallRenderer({
           <ToolConsentAction locale={locale} user={user} logger={logger} />
         )}
 
+        {imageRefusal && (
+          <ImageRefusalAction
+            args={imageRefusal.args}
+            result={imageRefusal.result}
+            locale={locale}
+            logger={logger}
+            user={user}
+          />
+        )}
+
         {/* Content */}
         <CollapsibleContent>
           <ToolCallErrorKeyContext.Provider
@@ -1314,7 +1349,7 @@ export function ToolCallRenderer({
               )}
               {/* Loading State - show spinner, and endpoint with input data if available */}
               {/* When isPartial with result data, skip this - definition-driven rendering below handles it */}
-              {isLoading && !isPartial && (
+              {isLoading && !isPartial && !isPreparing && (
                 <>
                   <Div className="flex items-center gap-2 text-sm text-muted-foreground p-4">
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -1415,11 +1450,16 @@ export function ToolCallRenderer({
                 (() => {
                   const argsObj = toolArgs ?? {};
                   const storedResult = toolCall.result;
-                  const resultObj = readResourceRecord(
-                    typeof storedResult === "string"
-                      ? parseStoredToolResult(storedResult)
-                      : storedResult,
-                  );
+                  const resultObj = {
+                    ...readResourceRecord(
+                      typeof storedResult === "string"
+                        ? parseStoredToolResult(storedResult)
+                        : storedResult,
+                    ),
+                  };
+                  if (imageRefusal && resultObj?.refusal) {
+                    delete resultObj.refusal;
+                  }
                   const mergedData = { ...argsObj, ...resultObj };
 
                   // Determine state:
@@ -1520,13 +1560,15 @@ export function ToolCallRenderer({
                         )}
 
                       {/* Show error banner when tool was declined */}
-                      {isDeclined && !needsUncensoredConsent && (
-                        <Div className="rounded-md bg-destructive/10 border border-destructive/20 p-3">
-                          <Span className="text-destructive text-sm font-medium">
-                            {getErrorMessage()}
-                          </Span>
-                        </Div>
-                      )}
+                      {isDeclined &&
+                        !needsUncensoredConsent &&
+                        !imageRefusal && (
+                          <Div className="rounded-md bg-destructive/10 border border-destructive/20 p-3">
+                            <Span className="text-destructive text-sm font-medium">
+                              {getErrorMessage()}
+                            </Span>
+                          </Div>
+                        )}
 
                       {/* GET endpoints: use EndpointsPage so auto-fetch works.
                         Widget submit is also wired to handleConfirmFromForm via onSubmit override.

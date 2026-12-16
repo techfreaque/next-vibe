@@ -9,6 +9,12 @@ export const translations: typeof enTranslations = {
     ai: "IA",
   },
   post: {
+    refusalRetry: {
+      action: "Essayer avec un modèle non censuré",
+      running: "{{model}} génère l’image...",
+      usedModel: "Modèle utilisé : {{model}}",
+      cancel: "Annuler",
+    },
     title: "Générer une image",
     titleShort: "Générer une image",
     dynamicTitle: "Image : {{prompt}}",

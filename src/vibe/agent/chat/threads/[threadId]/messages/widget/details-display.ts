@@ -27,6 +27,7 @@ import {
   normalizeDetailsDisplay,
 } from "../../../../settings/enum";
 import type { CollapseStateStore } from "../hooks/use-collapse-state";
+import { readImageToolRefusal } from "./image-tool-refusal";
 import {
   toolNeedsUncensoredConsent,
   toolNeedsVoiceConsent,
@@ -342,7 +343,9 @@ function toAtoms<M extends StepMessage>(messages: readonly M[]): Atom<M>[] {
         continue;
       }
       atoms.push(
-        toolCall.waitingForConfirmation ||
+        toolCall.isInputStreaming ||
+          readImageToolRefusal(toolCall) ||
+          toolCall.waitingForConfirmation ||
           toolNeedsUncensoredConsent(toolCall) ||
           toolNeedsVoiceConsent(toolCall)
           ? { kind: "pendingTool", key: message.id, message, toolCall }

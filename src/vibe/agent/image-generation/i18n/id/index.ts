@@ -9,6 +9,12 @@ export const translations: typeof enTranslations = {
     ai: "AI",
   },
   post: {
+    refusalRetry: {
+      action: "Coba dengan model tanpa sensor",
+      running: "{{model}} sedang membuat gambar...",
+      usedModel: "Model yang digunakan: {{model}}",
+      cancel: "Batal",
+    },
     title: "Buat gambar",
     titleShort: "Buat gambar",
     dynamicTitle: "Gambar: {{prompt}}",

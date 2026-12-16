@@ -705,6 +705,7 @@ export async function onToolCall(
     type: "tool-call";
     toolCallId: string;
     toolName: string;
+    messageId?: string;
     input?: WidgetData;
     validationIssues?: string;
   },
@@ -776,6 +777,7 @@ export async function onToolCall(
   const toolCallData: ToolCall = {
     toolCallId,
     toolName: part.toolName,
+    ...(part.messageId ? { isInputStreaming: false } : {}),
     ...(nativeTool &&
       !nativeTool.tool.startsWith("mcp:") && { native: nativeTool }),
     args: toolCallArgs,
@@ -787,7 +789,7 @@ export async function onToolCall(
     ...(callbackModeArg ? { callbackMode: callbackModeArg } : {}),
   };
 
-  const toolMessageId = crypto.randomUUID();
+  const toolMessageId = part.messageId ?? crypto.randomUUID();
 
   // Emit MESSAGE_CREATED + TOOL_CALL SSE events + create DB row
   await dbWriter.emitToolCall({

@@ -8,6 +8,12 @@ export const translations = {
     ai: "AI",
   },
   post: {
+    refusalRetry: {
+      action: "Try with an uncensored model",
+      running: "Generating with {{model}}...",
+      usedModel: "Model used: {{model}}",
+      cancel: "Cancel",
+    },
     title: "Generate Image",
     titleShort: "Generate Image",
     dynamicTitle: "Image: {{prompt}}",

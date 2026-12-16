@@ -528,3 +528,23 @@ describe("getToolImageUrls", () => {
     expect(isImageInText("https://x/a.png", "no image here")).toBe(false);
   });
 });
+
+it("keeps the preparing box and a wrapped image refusal visible in Compact mode", () => {
+  const request = { prompt: "A red kite over a blue lake" };
+  const preparing = tool("preparing", {
+    toolName: "",
+    isInputStreaming: true,
+  });
+  const image = tool("image", {
+    toolName: "execute-tool",
+    args: { toolName: "generate_image", input: request },
+    result: { result: {
+      imageUrl: "",
+      refusal: { kind: "contentPolicy", message: "The provider declined the prompt." },
+    } },
+  });
+  expect(buildTurnSegments([preparing, image]).map((segment) => segment.kind)).toEqual([
+    "pendingTool",
+    "pendingTool",
+  ]);
+});
