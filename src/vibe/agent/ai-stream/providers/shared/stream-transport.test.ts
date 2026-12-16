@@ -8,6 +8,7 @@ import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { z } from "zod";
 
+import { ApiProvider } from "../../../models/models";
 import { ChatModelId } from "../../models";
 import { observeNanoGptBodyEnd } from "../../provider-costs/nano-gpt-receipts";
 import { toolValidationReceipt } from "../../repository/core/tool-validation-delivery";
@@ -79,6 +80,44 @@ it("keeps the transport open for a delayed streaming response and preserves canc
   expect(fetcher).toHaveBeenCalledTimes(1);
   headers.resolve(new Response());
   await expect(result).resolves.toBeInstanceOf(Response);
+});
+
+it.each([
+  ["fixture-proxy-request", "fixture-proxy-request"],
+  ["invalid trace value", "fixture-edge-fallback"],
+])("correlates UncensoredAI wire timing with its validated proxy receipt", async (proxyId, expectedId) => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    timing.startStep(0);
+    const fetcher = fixtureFetch(async () => {
+      now = 30_000;
+      return new Response(null, {
+        headers: {
+          "sb-request-id": proxyId,
+          "cf-ray": "fixture-edge-fallback",
+        },
+      });
+    });
+    await waitForProviderStream(fetcher, timing, ApiProvider.UNCENSORED_AI)(input, {
+      method: "POST",
+      body: '{"stream":true}',
+    });
+
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log({ ...logger, warn }, ChatModelId.UNCENSORED_LM_V1_2, ApiProvider.UNCENSORED_AI, undefined);
+    expect(warn).toHaveBeenCalledWith(
+      "[AI Stream] Slow upstream wait: uncensored-ai",
+      expect.objectContaining({
+        slowTurnTiming: expect.objectContaining({
+          providerAttempts: [expect.objectContaining({ requestId: expectedId })],
+        }),
+      }),
+    );
+  } finally {
+    clock.mockRestore();
+  }
 });
 
 it("records streaming headers, first bytes, and cancellation without reading ahead", async () => {

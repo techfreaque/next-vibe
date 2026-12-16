@@ -254,8 +254,9 @@ export function waitForProviderStream(
       } catch {
         return fetchImpl(input, init);
       }
+      const servingProvider = requestApiProvider(input, apiProvider);
       const attempt = timing?.startAttempt(receipts, {
-        apiProvider: requestApiProvider(input, apiProvider),
+        apiProvider: servingProvider,
         providerModel,
       });
       const response = fetchImpl(input, { ...init, timeout: false });
@@ -264,14 +265,21 @@ export function waitForProviderStream(
       }
       return response.then(
         (received) => {
+          const proxyRequestId =
+            servingProvider === ApiProvider.UNCENSORED_AI
+              ? received.headers
+                  .get("sb-request-id")
+                  ?.match(/^[a-z0-9_.:-]{1,128}$/i)?.[0]
+              : undefined;
           attempt.headers(
             received.status,
-            extractHeaderRequestId(received.headers, [
-              "x-request-id",
-              "x-generation-id",
-              "request-id",
-              "cf-ray",
-            ]),
+            proxyRequestId ??
+              extractHeaderRequestId(received.headers, [
+                "x-request-id",
+                "x-generation-id",
+                "request-id",
+                "cf-ray",
+              ]),
             readProviderResponseTiming(received.headers),
           );
           if (!received.body) {
