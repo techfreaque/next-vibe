@@ -12,7 +12,7 @@ import { scopedTranslation } from "./i18n";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
-const pairs = Array.from({ length: 1_000 }, (_, index) => ({
+const pairs = Array.from(Array<void>(1_000).keys(), (index) => ({
   leadId1: "lead-0",
   leadId2: `lead-${String(index + 1)}`,
 }));
@@ -24,11 +24,11 @@ const databaseFailure = fail({
 const findLeadPairsByIp = mock(async (): Promise<ResponseType<typeof pairs>> =>
   success(pairs),
 );
-const insertIpMatchLinks = mock(
-  async (_pairs: typeof pairs): Promise<ResponseType<number>> => success(998),
-);
+const insertIpMatchLinks = mock<
+  (links: typeof pairs) => Promise<ResponseType<number>>
+>(async () => success(998));
 
-mock.module("next-vibe/identity/lead/repository", () => ({
+void mock.module("next-vibe/identity/lead/repository", () => ({
   LeadsRepository: { findLeadPairsByIp, insertIpMatchLinks },
 }));
 
