@@ -436,6 +436,8 @@ export const translations: typeof enTranslations = {
       },
     },
     hints: {
+      remoteCatalogRoleRestricted:
+        "Otvorte lokálny katalóg nástrojov. Ak chcete prehliadať pripojenú inštanciu, prihláste sa ako správca a ukončite náhľad roly.",
       noCapabilitySnapshot:
         "Pre inštanciu „{{instanceId}}“ chýba zoznam dostupných funkcií. Pripojte ju a počkajte na ďalšiu synchronizáciu.",
       remoteFullSchema:

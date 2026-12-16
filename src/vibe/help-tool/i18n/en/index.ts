@@ -432,6 +432,8 @@ export const translations = {
       },
     },
     hints: {
+      remoteCatalogRoleRestricted:
+        "Open the local tool catalog. To browse a connected instance, sign in as an admin and exit role preview.",
       noCapabilitySnapshot:
         'No capability snapshot for instance "{{instanceId}}". Connect the instance and wait for a sync pulse.',
       remoteFullSchema:

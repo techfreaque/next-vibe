@@ -422,6 +422,8 @@ export const translations: typeof enTranslations = {
       },
     },
     hints: {
+      remoteCatalogRoleRestricted:
+        "स्थानीय टूल कैटलॉग खोलें। जुड़े हुए इंस्टेंस के टूल देखने के लिए एडमिन के रूप में साइन इन करें और भूमिका का पूर्वावलोकन बंद करें।",
       noCapabilitySnapshot:
         'इंस्टेंस "{{instanceId}}" के लिए कोई कैपेबिलिटी स्नैपशॉट नहीं। इंस्टेंस कनेक्ट करें और सिंक पल्स का इंतज़ार करें।',
       remoteFullSchema:

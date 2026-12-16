@@ -26,6 +26,44 @@ const fixtureUser: JwtPrivatePayloadType = {
   roles: [UserPermissionRole.CUSTOMER],
 };
 
+it("directs a role-filtered browser to the local catalog without reading the peer snapshot", async () => {
+  const instanceId = "fixture-peer";
+  const logger = createEndpointLogger(false, defaultLocale);
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const catalog = spyOn(RemoteConnectionRepository, "getCapabilityCatalog");
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+
+  try {
+    const result = await getToolsFromRemoteInstance(
+      instanceId,
+      helpDefinition.GET.requestSchema.parse({}),
+      fixtureUser,
+      defaultLocale,
+      Platform.NEXT_API,
+      logger,
+      false,
+    );
+
+    expect(result).toMatchObject({
+      success: true,
+      data: {
+        tools: [],
+        totalCount: 0,
+        matchedCount: 0,
+        hint: t("get.hints.remoteCatalogRoleRestricted"),
+      },
+    });
+    expect(catalog).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledWith(
+      "Failed to get tools from remote",
+      expect.objectContaining({ snapshotLookup: "role-filtered" }),
+    );
+  } finally {
+    error.mockRestore();
+    catalog.mockRestore();
+  }
+});
+
 it("serves remote tool schemas directly from synced capability fields without blocking on a peer RPC", async () => {
   const instanceId = `fixture-peer-${randomUUID().slice(0, 8)}`;
   const owner = await createE2ECreditUser("remote-help-catalog", 0);

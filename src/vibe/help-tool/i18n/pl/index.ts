@@ -435,6 +435,8 @@ export const translations: typeof enTranslations = {
       },
     },
     hints: {
+      remoteCatalogRoleRestricted:
+        "Otwórz lokalny katalog narzędzi. Aby przeglądać połączoną instancję, zaloguj się jako administrator i wyjdź z podglądu roli.",
       noCapabilitySnapshot:
         'Brak snapshotu możliwości dla instancji "{{instanceId}}". Połącz instancję i poczekaj na puls synchronizacji.',
       remoteFullSchema:

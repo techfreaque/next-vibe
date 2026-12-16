@@ -436,6 +436,8 @@ export const translations: typeof enTranslations = {
       },
     },
     hints: {
+      remoteCatalogRoleRestricted:
+        "Apri il catalogo locale degli strumenti. Per esplorare un’istanza connessa, accedi come amministratore ed esci dall’anteprima del ruolo.",
       noCapabilitySnapshot:
         'Nessuna snapshot di funzionalità per esempio " {{instanceId}} ". Collegare l\'istanza e attendere un impulso di sincronizzazione.',
       remoteFullSchema:

@@ -438,6 +438,8 @@ export const translations: typeof enTranslations = {
       },
     },
     hints: {
+      remoteCatalogRoleRestricted:
+        "Ouvrez le catalogue local des outils. Pour parcourir une instance connectée, connectez-vous en tant qu’administrateur et quittez l’aperçu des rôles.",
       noCapabilitySnapshot:
         "Aucun instantané des capacités pour l'instance \"{{instanceId}}\". Connectez l'instance et attendez une synchronisation.",
       remoteFullSchema:

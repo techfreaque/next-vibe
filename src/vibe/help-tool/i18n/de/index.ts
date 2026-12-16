@@ -442,6 +442,8 @@ export const translations: typeof enTranslations = {
       },
     },
     hints: {
+      remoteCatalogRoleRestricted:
+        "Öffne den lokalen Werkzeugkatalog. Um eine verbundene Instanz zu durchsuchen, melde dich als Admin an und verlasse die Rollenvorschau.",
       noCapabilitySnapshot:
         'Kein Capability-Snapshot für Instanz "{{instanceId}}". Verbindung herstellen und auf Sync-Puls warten.',
       remoteFullSchema:

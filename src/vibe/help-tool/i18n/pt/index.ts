@@ -450,6 +450,8 @@ export const translations: typeof enTranslations = {
       },
     },
     hints: {
+      remoteCatalogRoleRestricted:
+        "Abra o catálogo local de ferramentas. Para navegar em uma instância conectada, entre como administrador e saia da visualização de função.",
       noCapabilitySnapshot:
         'Nenhum snapshot de capacidades para a instância "{{instanceId}}". Conecte a instância e aguarde um pulso de sincronização.',
       remoteFullSchema:

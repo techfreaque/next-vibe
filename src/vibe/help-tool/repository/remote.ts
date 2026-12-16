@@ -465,7 +465,9 @@ export async function getToolsFromRemoteInstance(
       tools: [],
       totalCount: 0,
       matchedCount: 0,
-      hint: t("get.hints.noCapabilitySnapshot", { instanceId }),
+      hint: mayDiscloseSnapshot
+        ? t("get.hints.noCapabilitySnapshot", { instanceId })
+        : t("get.hints.remoteCatalogRoleRestricted"),
       ...(isWeb && { navigationScope: toolNavigationScope(data, user) }),
     });
   }

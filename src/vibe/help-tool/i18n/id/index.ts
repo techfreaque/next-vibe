@@ -437,6 +437,8 @@ export const translations: typeof enTranslations = {
       },
     },
     hints: {
+      remoteCatalogRoleRestricted:
+        "Buka katalog alat lokal. Untuk menelusuri instans yang terhubung, masuk sebagai admin dan keluar dari pratinjau peran.",
       noCapabilitySnapshot:
         'Belum ada snapshot kapabilitas untuk instans "{{instanceId}}". Hubungkan instans tersebut lalu tunggu sinkronisasi.',
       remoteFullSchema:
