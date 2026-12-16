@@ -27,6 +27,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
@@ -160,26 +161,27 @@ export class RunCodeRepository {
         outcome.kind === "cancelled"
           ? logger.info.bind(logger)
           : logger.warn.bind(logger);
-      log(`${LOG_TAG} Run stopped`, {
+      const resources = {
         kind: outcome.kind,
         cpuSeconds: outcome.cpuSeconds,
         peakMemoryMb: outcome.peakMemoryMb,
         wallMs: outcome.wallMs,
         inputFiles: plan.files.length,
         inputBytes: plan.totalBytes,
-        refusalDetail: {
-          platform,
-          incognito,
-          cpuLimitSeconds: RUN_CODE_LIMITS.cpuSeconds,
-          memoryLimitMb: RUN_CODE_LIMITS.memoryMb,
-          wallLimitSeconds: RUN_CODE_LIMITS.wallSeconds,
-          httpAnswerLimitSeconds: toolExecutionContext.detachFromClient
-            ? RUN_CODE_LIMITS.httpAnswerSeconds
-            : null,
-          initialQueuePosition,
-          sandboxElapsedMs: Math.round(performance.now() - sandboxStartedAt),
-        },
-      });
+      };
+      const budgets = {
+        platform,
+        incognito,
+        cpuLimitSeconds: RUN_CODE_LIMITS.cpuSeconds,
+        memoryLimitMb: RUN_CODE_LIMITS.memoryMb,
+        wallLimitSeconds: RUN_CODE_LIMITS.wallSeconds,
+        httpAnswerLimitSeconds: toolExecutionContext.detachFromClient
+          ? RUN_CODE_LIMITS.httpAnswerSeconds
+          : null,
+        initialQueuePosition,
+        sandboxElapsedMs: Math.round(performance.now() - sandboxStartedAt),
+      };
+      log(`${LOG_TAG} Run stopped`, { ...resources, refusalDetail: budgets });
       if (outcome.kind === "cancelled") {
         // The caller left mid-run: the base price stays unpaid like every
         // failed call, but CPU past the included seconds already ran.
@@ -192,17 +194,23 @@ export class RunCodeRepository {
         });
       }
       // Like every failed tool call, a stopped run costs no base price.
-      return fail({
-        message: RunCodeRepository.failureMessage(
-          outcome.kind,
-          t,
-          Math.round(outcome.wallMs / 1000),
-        ),
-        errorType:
-          outcome.kind === "unavailable"
-            ? ErrorResponseTypes.INTERNAL_ERROR
-            : ErrorResponseTypes.BAD_REQUEST,
-      });
+      return withHttpFailureSource(
+        logger,
+        fail({
+          message: RunCodeRepository.failureMessage(
+            outcome.kind,
+            t,
+            Math.round(outcome.wallMs / 1000),
+          ),
+          errorType:
+            outcome.kind === "unavailable"
+              ? ErrorResponseTypes.INTERNAL_ERROR
+              : ErrorResponseTypes.BAD_REQUEST,
+        }),
+        "handler-result",
+        undefined,
+        { ...resources, ...budgets },
+      );
     }
 
     const { result } = outcome;
