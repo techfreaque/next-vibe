@@ -10,6 +10,7 @@ import {
   ImageProviderFailureKind,
 } from "../../image-generation/provider-error";
 import { ApiProvider } from "../../models/models";
+import type { MediaProviderAttempt } from "../../shared/media-tool-timing";
 import { ContentLevel } from "../../skills/enum";
 import {
   VideoGenModelId,
@@ -148,23 +149,29 @@ describe("generateVideoWithAimlapi", () => {
   });
 
   test("submits audio off, polls queued/generating, returns url + real cost", async () => {
+    const completion = json({
+      id: "gen-1",
+      status: "completed",
+      video: { url: "https://cdn.aimlapi.com/clip.mp4" },
+      meta: { usage: { credits_used: 840001, usd_spent: 0.4200005 } },
+    });
+    completion.headers.set("x-request-id", "fixture-final-poll");
     const { fetchImpl, calls } = scriptedFetch([
       json({ id: "gen-1", status: "queued" }),
       json({ id: "gen-1", status: "queued" }),
       // Busy mid-job: keep polling, the job runs on upstream.
       json({ message: "Service Unavailable" }, 503),
       json({ id: "gen-1", status: "generating" }),
-      json({
-        id: "gen-1",
-        status: "completed",
-        video: { url: "https://cdn.aimlapi.com/clip.mp4" },
-        meta: { usage: { credits_used: 840001, usd_spent: 0.4200005 } },
-      }),
+      completion,
     ]);
-    const jobIds: string[] = [];
+    const acceptedJobs: string[] = [];
+    let acceptedTiming: MediaProviderAttempt["jobTiming"];
     const result = await generateVideoWithAimlapi({
       ...baseParams,
-      onProviderJobId: (id) => jobIds.push(id),
+      onProviderJobId: (id, timing) => {
+        acceptedJobs.push(id);
+        acceptedTiming = timing;
+      },
       logger,
       fetchImpl,
     });
@@ -182,11 +189,13 @@ describe("generateVideoWithAimlapi", () => {
         pollRequestMs: expect.any(Number),
         pollCount: 4,
         failedPollCount: 1,
+        lastPollRequestId: "fixture-final-poll",
         initialEtaSeconds: null,
         providerGenerationTime: null,
       },
     });
-    expect(jobIds).toEqual(["gen-1"]);
+    expect(acceptedJobs).toEqual(["gen-1"]);
+    expect(acceptedTiming).toBe(result.data.jobTiming);
     expect(calls[0]).toEqual({
       url: "https://api.aimlapi.com/v2/video/generations",
       method: "POST",

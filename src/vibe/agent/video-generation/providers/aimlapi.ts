@@ -14,7 +14,10 @@ import { z } from "zod";
 import { agentEnv } from "../../env";
 import type { MediaProviderAttempt } from "../../shared/media-tool-timing";
 import { pollDelay } from "../../shared/poll-delay";
-import { normalizeProviderJobId } from "../../shared/provider-job-id";
+import {
+  extractHeaderRequestId,
+  normalizeProviderJobId,
+} from "../../shared/provider-job-id";
 import { scopedTranslation, type VideoGenerationT } from "../i18n";
 
 /**
@@ -325,7 +328,10 @@ export async function generateVideoWithAimlapi(params: {
   aspectRatio?: string;
   /** Resolved frames (data URIs for own files); Google families only. */
   frameReferences?: readonly AimlapiVideoFrame[];
-  onProviderJobId?: (providerJobId: string) => void;
+  onProviderJobId?: (
+    providerJobId: string,
+    jobTiming: NonNullable<MediaProviderAttempt["jobTiming"]>,
+  ) => void;
   logger: EndpointLogger;
   locale: CountryLanguage;
   /** Fixture-aware fetch bound once per generation (see createFixtureFetch). */
@@ -484,7 +490,7 @@ export async function generateVideoWithAimlapi(params: {
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }
-    onProviderJobId?.(providerJobId);
+    onProviderJobId?.(providerJobId, jobTiming);
 
     logger.debug("[AIMLAPI Video] Job queued, polling", { providerJobId });
 
@@ -502,6 +508,11 @@ export async function generateVideoWithAimlapi(params: {
         { method: "GET", headers },
       );
       lastResponse = pollRes;
+      jobTiming.lastPollRequestId = extractHeaderRequestId(pollRes.headers, [
+        "x-request-id",
+        "request-id",
+        "cf-ray",
+      ])?.match(/^[a-z0-9._:-]{1,128}$/i)?.[0];
       const pollText = await pollRes.text();
       jobTiming.pollRequestMs += Math.round(performance.now() - pollStartedAt);
       const pollData = parseBody(pollText);
@@ -514,6 +525,7 @@ export async function generateVideoWithAimlapi(params: {
             attempt,
             status: pollRes.status,
             providerJobId,
+            pollRequestId: jobTiming.lastPollRequestId,
           });
           continue;
         }
@@ -530,6 +542,7 @@ export async function generateVideoWithAimlapi(params: {
         logger.warn("[AIMLAPI Video] Non-JSON poll response, retrying", {
           attempt,
           providerJobId,
+          pollRequestId: jobTiming.lastPollRequestId,
         });
         continue;
       }
