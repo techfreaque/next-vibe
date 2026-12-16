@@ -97,6 +97,7 @@ import {
 import {
   authenticateWsRequest,
   authorizeWsChannel,
+  canRegisterConnectorSocket,
   describeCookieNames,
   describeGuestLeadMismatch,
   describeSubscribeIdentity,
@@ -1032,6 +1033,17 @@ export function startWebSocketServer(
           return new Response("Missing lead id", { status: 401 });
         }
         const { user, source: socketAuthSource } = auth;
+        const connectorInstanceId =
+          url.searchParams.get("connectorInstanceId") ?? undefined;
+        if (connectorInstanceId && !canRegisterConnectorSocket(auth, selfHub)) {
+          logger.warn("[WS] Connector upgrade requires a peer session", {
+            requestId,
+            ingressRequestId,
+            socketAuthSource,
+            browserHandshake,
+          });
+          return new Response("Forbidden", { status: 403 });
+        }
 
         if (channel) {
           if (!upgradeLocale) {
@@ -1094,8 +1106,6 @@ export function startWebSocketServer(
             headers: { "Retry-After": "1" },
           });
         }
-        const connectorInstanceId =
-          url.searchParams.get("connectorInstanceId") ?? undefined;
         const connectorPeerUserId = connectorInstanceId
           ? (url.searchParams.get(WS_CONNECTOR_PEER_USER_PARAM) ?? undefined)
           : undefined;

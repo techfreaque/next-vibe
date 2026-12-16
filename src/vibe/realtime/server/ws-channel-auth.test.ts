@@ -38,6 +38,7 @@ import { buildUserWsChannel, buildWsChannel } from "../core/channel";
 import {
   authenticateWsRequest,
   authorizeWsChannel,
+  canRegisterConnectorSocket,
   describeCookieNames,
   describeGuestLeadMismatch,
   describeSubscribeIdentity,
@@ -82,6 +83,27 @@ const guest: JWTPublicPayloadType = {
   leadId: LEAD,
   roles: [UserPermissionRole.PUBLIC],
 };
+
+it("allows only session-backed peers to register as connectors", () => {
+  expect(
+    canRegisterConnectorSocket({ user: loggedIn, source: "query-token" }, false),
+  ).toBe(true);
+  expect(
+    canRegisterConnectorSocket({ user: loggedIn, source: "query-token" }, true),
+  ).toBe(false);
+  expect(
+    canRegisterConnectorSocket(
+      { user: loggedIn, source: "browser-session" },
+      false,
+    ),
+  ).toBe(false);
+  expect(canRegisterConnectorSocket({ user: guest, source: "guest" }, false)).toBe(
+    false,
+  );
+  expect(
+    canRegisterConnectorSocket({ user: guest, source: "rejected-query" }, false),
+  ).toBe(false);
+});
 
 describe("WebSocket upgrade origin evidence", () => {
   const backend = new URL("http://localhost:4000/ws");

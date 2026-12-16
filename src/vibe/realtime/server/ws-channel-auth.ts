@@ -426,6 +426,14 @@ export async function authenticateWsRequest(
   };
 }
 
+export function canRegisterConnectorSocket(
+  auth: NonNullable<Awaited<ReturnType<typeof authenticateWsRequest>>>,
+  selfHub: boolean,
+): boolean {
+  // Only a session-backed query token represents a remote connector.
+  return !selfHub && auth.source === "query-token" && !auth.user.isPublic;
+}
+
 // ─── Denial diagnostics ───────────────────────────────────────────────────────
 
 /**
