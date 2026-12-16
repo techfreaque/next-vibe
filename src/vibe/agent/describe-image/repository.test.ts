@@ -78,7 +78,14 @@ it("records the vision provider wait and request ID on the calling tool", async 
           cost: 0.0001,
         },
       },
-      { headers: { "x-request-id": "fixture-vision" } },
+      {
+        headers: {
+          "x-request-id": "fixture-vision",
+          "cf-ray": "fixture-edge",
+          date: "Wed, 01 Jan 2025 12:00:00 GMT",
+          "x-unrelated": "private-fixture-header",
+        },
+      },
     );
   });
   spyOn(ProviderFactory, "getProviderForModel").mockReturnValue(
@@ -116,6 +123,9 @@ it("records the vision provider wait and request ID on the calling tool", async 
         model: model.providerModel,
         elapsedMs: 30_000,
         requestId: "fixture-vision",
+        requestStartedAt: expect.any(String),
+        providerResponseDate: "2025-01-01T12:00:00.000Z",
+        edgeRequestId: "fixture-edge",
       },
     ],
   });

@@ -1,5 +1,10 @@
 import "server-only";
 
+import {
+  extractHeaderRequestId,
+  readProviderResponseDate,
+} from "./provider-job-id";
+
 export type MediaProviderAttempt = {
   provider: string;
   model: string;
@@ -7,6 +12,9 @@ export type MediaProviderAttempt = {
   outcome?: "content-refusal";
   requestId?: string;
   upstreamProvider?: string;
+  requestStartedAt?: string;
+  providerResponseDate?: string;
+  edgeRequestId?: string;
   requestCount?: number;
   responseHeadersMs?: number;
   firstBodyMs?: number;
@@ -25,6 +33,24 @@ export type MediaProviderAttempt = {
     deliveryRequestId?: string;
   };
 };
+
+export function mediaResponseReceipt(
+  responseHeaders: Readonly<Record<string, string>> | undefined,
+): Pick<MediaProviderAttempt, "providerResponseDate" | "edgeRequestId"> {
+  if (!responseHeaders) {
+    return {};
+  }
+  const headers = new Headers(responseHeaders);
+  const providerResponseDate = readProviderResponseDate(headers);
+  const edgeRequestId = extractHeaderRequestId(headers, [
+    "cf-ray",
+    "x-edge-request-id",
+  ])?.match(/^[a-z0-9._:-]{1,128}$/i)?.[0];
+  return {
+    ...(providerResponseDate && { providerResponseDate }),
+    ...(edgeRequestId && { edgeRequestId }),
+  };
+}
 
 export type MediaToolTiming =
   | {

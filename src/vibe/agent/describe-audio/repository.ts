@@ -44,6 +44,7 @@ import {
 } from "../shared/media-generation";
 import {
   type MediaProviderAttempt,
+  mediaResponseReceipt,
   recordMediaToolTiming,
 } from "../shared/media-tool-timing";
 import {
@@ -245,7 +246,9 @@ export class DescribeAudioRepository {
           wireBilling.charge = undefined;
           wireBilling.deduction = undefined;
           const inferenceStartedAt = performance.now();
+          const requestStartedAt = new Date().toISOString();
           let requestId: string | undefined;
+          let responseHeaders: Readonly<Record<string, string>> | undefined;
           try {
             const result = await aiGenerateText({
               model: languageModel,
@@ -269,6 +272,7 @@ export class DescribeAudioRepository {
                 },
               ],
             });
+            responseHeaders = result.response.headers;
             requestId = extractLanguageModelRequestId(
               result.response,
               result.providerMetadata,
@@ -280,6 +284,8 @@ export class DescribeAudioRepository {
               model: model.providerModel,
               elapsedMs: Math.round(performance.now() - inferenceStartedAt),
               requestId,
+              requestStartedAt,
+              ...mediaResponseReceipt(responseHeaders),
             });
             const charge = await takeOpenUncensoredCharge(
               languageModel,

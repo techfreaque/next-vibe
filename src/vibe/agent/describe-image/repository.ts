@@ -56,6 +56,7 @@ import {
 } from "../shared/media-generation";
 import {
   type MediaProviderAttempt,
+  mediaResponseReceipt,
   recordMediaToolTiming,
 } from "../shared/media-tool-timing";
 import {
@@ -380,7 +381,9 @@ export class DescribeImageRepository {
           wireBilling.charge = undefined;
           wireBilling.deduction = undefined;
           const inferenceStartedAt = performance.now();
+          const requestStartedAt = new Date().toISOString();
           let requestId: string | undefined;
+          let responseHeaders: Readonly<Record<string, string>> | undefined;
           try {
             // Prefer the validated public URL for large images on NanoGPT
             // (which supports remote image_url references) to avoid multi-MB
@@ -422,6 +425,7 @@ export class DescribeImageRepository {
                 },
               ],
             });
+            responseHeaders = result.response.headers;
             requestId = extractLanguageModelRequestId(
               result.response,
               result.providerMetadata,
@@ -433,6 +437,8 @@ export class DescribeImageRepository {
               model: model.providerModel,
               elapsedMs: Math.round(performance.now() - inferenceStartedAt),
               requestId,
+              requestStartedAt,
+              ...mediaResponseReceipt(responseHeaders),
             });
             const charge = await takeOpenUncensoredCharge(
               languageModel,
