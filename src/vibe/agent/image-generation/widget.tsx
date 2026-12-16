@@ -46,6 +46,7 @@ import { useContext, useMemo, useState } from "react";
 
 import creditsDefinitions from "@/credits/definition";
 
+import { DeletedMediaPlaceholder } from "../chat/storage/deleted-media-placeholder";
 import { resolveMediaSrc } from "../chat/storage/media-src";
 import { useProviderAvailability } from "../env-availability-store";
 import { mediaRefusalQuote } from "../models/media-refusal";
@@ -153,6 +154,7 @@ export function ImageGenerationContainer({
   const { t } = scopedTranslation.scopedT(locale);
   const { t: actionT } = actionTranslation.scopedT(locale);
   const [showModelSelector, setShowModelSelector] = useState(false);
+  const [unavailableImageUrl, setUnavailableImageUrl] = useState<string>();
   const [workingSelection, setWorkingSelection] = useState<
     AnyRoleModelSelection | undefined
   >(undefined);
@@ -210,6 +212,11 @@ export function ImageGenerationContainer({
     ]),
   );
   const resultTitle = actionT(previous ? "previousResult" : "latestResult");
+  const imageUrl = latest?.imageUrl
+    ? resolveMediaSrc(latest.imageUrl)
+    : undefined;
+  const imageUnavailable =
+    imageUrl !== undefined && imageUrl === unavailableImageUrl;
 
   const modelSelection: ImageGenModelSelection | undefined = currentModelId
     ? {
@@ -391,7 +398,9 @@ export function ImageGenerationContainer({
         split={fullPage}
         resultTitle={resultTitle}
         resultStatus={
-          !isSubmitting && result?.imageUrl ? actionT("resultReady") : undefined
+          !isSubmitting && result?.imageUrl && !imageUnavailable
+            ? actionT("resultReady")
+            : undefined
         }
         pendingLabel={
           isSubmitting
@@ -649,35 +658,44 @@ export function ImageGenerationContainer({
           </Div>
         }
         result={
-          latest?.imageUrl && (
+          latest &&
+          imageUrl && (
             <Div className="flex flex-col gap-3">
-              <Div className="overflow-hidden rounded-lg border bg-muted/20">
-                <Image
-                  src={resolveMediaSrc(latest.imageUrl)}
-                  alt={resultTitle}
-                  unoptimized
-                  width={realSize?.w ?? 1024}
-                  height={realSize?.h ?? 1024}
-                  className="w-full object-contain"
-                />
-              </Div>
+              {imageUnavailable ? (
+                <DeletedMediaPlaceholder locale={locale} unavailable />
+              ) : (
+                <Div className="overflow-hidden rounded-lg border bg-muted/20">
+                  <Image
+                    src={imageUrl}
+                    alt={resultTitle}
+                    unoptimized
+                    width={realSize?.w ?? 1024}
+                    height={realSize?.h ?? 1024}
+                    className="w-full object-contain"
+                    onError={() => setUnavailableImageUrl(imageUrl)}
+                    onLoad={() => setUnavailableImageUrl(undefined)}
+                  />
+                </Div>
+              )}
               <Div className="flex flex-wrap items-center gap-2">
-                <Button
-                  asChild
-                  size="sm"
-                  variant="outline"
-                  className="min-h-11"
-                >
-                  <ExternalLink
-                    href={resolveMediaSrc(latest.imageUrl)}
-                    download="generated-image.png"
-                    target="_blank"
-                    rel="noreferrer"
+                {!imageUnavailable && (
+                  <Button
+                    asChild
+                    size="sm"
+                    variant="outline"
+                    className="min-h-11"
                   >
-                    <Download className="size-4" aria-hidden="true" />
-                    {t("post.download")}
-                  </ExternalLink>
-                </Button>
+                    <ExternalLink
+                      href={imageUrl}
+                      download="generated-image.png"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <Download className="size-4" aria-hidden="true" />
+                      {t("post.download")}
+                    </ExternalLink>
+                  </Button>
+                )}
                 {resultSizeLabel && (
                   <Badge variant="outline">{resultSizeLabel}</Badge>
                 )}

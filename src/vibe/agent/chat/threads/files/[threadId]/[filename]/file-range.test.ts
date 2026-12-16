@@ -333,6 +333,8 @@ test("an owner mismatch records browser context without the referring URL", asyn
           transport: "http",
           requestIntent: "document-navigation",
           refererPage: "external",
+          refererIsIncognito: null,
+          refererThreadMatchesAttachment: null,
           destination: "document",
           fetchSite: "cross-site",
           hasCookieHeader: true,
@@ -366,7 +368,13 @@ test("allows a signed-in user to read a guest-uploaded file whose leadId is link
     leadId: "22222222-2222-4222-8222-222222222222",
     roles: [UserPermissionRole.CUSTOMER],
   };
-  const request = new NextRequest(`http://localhost${storedFileUrl}`);
+  const request = new NextRequest(`http://localhost${storedFileUrl}`, {
+    headers: {
+      referer: `http://localhost/en-US/threads/incognito/${threadId}?source=private-query`,
+      "sec-fetch-dest": "image",
+      "sec-fetch-site": "same-origin",
+    },
+  });
   try {
     linkedLeadResult = [{ leadId }];
     const allowed = await ChatFileRepository.getFileResponse(
@@ -401,11 +409,15 @@ test("allows a signed-in user to read a guest-uploaded file whose leadId is link
       expect.objectContaining({
         isPublic: false,
         refusalDetail: expect.objectContaining({
+          refererIsIncognito: true,
+          refererThreadMatchesAttachment: true,
           leadMatchesFile: false,
           linkedLeadMatchesFile: false,
         }),
       }),
     );
+    expect(JSON.stringify(error.mock.calls)).not.toContain(threadId);
+    expect(JSON.stringify(error.mock.calls)).not.toContain("private-query");
   } finally {
     linkedLeadResult = [];
     error.mockRestore();

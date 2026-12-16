@@ -87,6 +87,7 @@ function isPostTombstoneFile(uploadedAt: Date | string): boolean {
 
 function describeAttachmentRequest(
   request?: Request,
+  attachmentThreadId?: string,
 ): Record<string, string | boolean | null> {
   const requestUrl = request ? URL.parse(request.url) : null;
   const appOrigin = URL.parse(coreEnv.NEXT_PUBLIC_APP_URL)?.origin ?? null;
@@ -95,9 +96,16 @@ function describeAttachmentRequest(
     referer !== null &&
     (referer.origin === requestUrl?.origin ||
       (appOrigin !== null && referer.origin === appOrigin));
-  const refererPage = referer?.pathname.match(
-    /^\/(?:[a-z]{2}-(?:[A-Z]{2}|GLOBAL)\/)?(threads|create|skill|skills)(?:\/|$)/,
-  )?.[1];
+  const refererRoute = referer?.pathname.match(
+    /^\/(?:[a-z]{2}-(?:[A-Z]{2}|GLOBAL)\/)?(threads|create|skill|skills)(?:\/(.*)|$)/,
+  );
+  const refererPage = refererRoute?.[1];
+  const referringChat =
+    isSameOriginReferer && refererPage === "threads"
+      ? refererRoute?.[2]?.split("/").filter(Boolean)
+      : undefined;
+  const referringThreadId =
+    referringChat && referringChat.length > 1 ? referringChat.at(-1) : null;
   const destination = request?.headers.get("sec-fetch-dest");
   const fetchMode = request?.headers.get("sec-fetch-mode");
   const fetchUser = request?.headers.get("sec-fetch-user");
@@ -122,6 +130,15 @@ function describeAttachmentRequest(
         ? (refererPage ?? "other")
         : "external"
       : null,
+    refererIsIncognito: referringChat?.[0]
+      ? referringChat[0] === "incognito"
+      : null,
+    refererThreadMatchesAttachment:
+      attachmentThreadId &&
+      referringThreadId &&
+      isThreadNamespaceCandidate(referringThreadId)
+        ? referringThreadId.toLowerCase() === attachmentThreadId.toLowerCase()
+        : null,
     destination:
       ["audio", "document", "empty", "image", "video"].find(
         (value) => value === destination,
@@ -562,7 +579,7 @@ export class ChatFileRepository {
             fileMimeType: fileMetadata.mimeType,
             storageType: agentEnv.CHAT_STORAGE_TYPE,
             refusalDetail: {
-              ...describeAttachmentRequest(request),
+              ...describeAttachmentRequest(request, data.threadId),
               attachmentTargetTag: request
                 ? await attachmentTargetTag(request.url, request.url)
                 : null,
