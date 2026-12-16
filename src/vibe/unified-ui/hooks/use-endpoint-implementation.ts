@@ -220,14 +220,15 @@ export function useEndpoint<
   // to onEvent callbacks via requestDataRef - no re-subscription on form changes.
   //
   // CACHE-GATED: only subscribe when the endpoint's query is actually
-  // materialized (read.response present). With no cache entry there is nothing
-  // for an incoming event to merge into, and the next read refetches fresh — so a
-  // subscription would only cost a connection + auth round-trip for nothing. The
-  // fresh-thread flow pre-seeds the messages cache before subscribing, so its
-  // first stream events still land. `subscribeToEvents` remains the opt-in
-  // ceiling; cache presence refines it.
+  // materialized (read.response succeeded). With no successful cache entry
+  // there is nothing for an incoming event to merge into, and a failed read
+  // (e.g. 401/403/404 on a private thread owned by another account) must not
+  // follow up with a doomed WS subscribe that only triggers a server denial.
+  // The fresh-thread flow pre-seeds the messages cache with success(...) before
+  // subscribing, so its first stream events still land. `subscribeToEvents`
+  // remains the opt-in ceiling; cache presence refines it.
   const subscribeEnabled =
-    (options?.subscribeToEvents ?? false) && read?.response !== undefined;
+    (options?.subscribeToEvents ?? false) && read?.response?.success === true;
   const parsedReadValues = widgetDataRecordSchema.safeParse(
     read?.form.getValues(),
   );
