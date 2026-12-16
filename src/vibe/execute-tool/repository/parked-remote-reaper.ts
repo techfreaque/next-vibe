@@ -243,6 +243,22 @@ export class ParkedRemoteCallReaper {
       // them now would start turns in conversations left days ago, so they
       // are settled failed without firing.
       const timely = waitedMs <= deadlineMs + timelyWindowMs;
+      const output = TaskCompletion.failedOutputFromMessage(
+        message,
+        ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      );
+      if (!timely) {
+        // A peer result or another sweep can settle the anchor after the
+        // initial read. Count a backlog failure only if this sweep wrote it.
+        const settled = await CronTasksRepository.settleParkedWithoutFiring(
+          row.id,
+          { wakeUpStatus: "failed", wakeUpResult: output },
+          "wakeUpStatus",
+        );
+        if (!settled) {
+          continue;
+        }
+      }
       const evidence = {
         instanceId,
         toolName,
@@ -278,22 +294,15 @@ export class ParkedRemoteCallReaper {
             foundToolDefinition: toolDefinition !== null,
             hasConfiguredPeerIdentity: Boolean(connection?.remoteUserId),
             waitedMs,
+            deadlineOverdueMs: waitedMs - deadlineMs,
+            timelyWindowMs,
             revived: timely,
             peerPresence: presence,
           },
         });
       }
 
-      const output = TaskCompletion.failedOutputFromMessage(
-        message,
-        ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-      );
       if (!timely) {
-        await CronTasksRepository.settleParkedWithoutFiring(
-          row.id,
-          { wakeUpStatus: "failed", wakeUpResult: output },
-          "wakeUpStatus",
-        );
         continue;
       }
       await settleRemoteCallResult({

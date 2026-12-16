@@ -46,6 +46,7 @@ const callIdFor = (peer: string, name: string): string =>
 const calls = {
   offlineFresh: callIdFor(offlinePeer, "fresh"),
   offlineBacklog: callIdFor(offlinePeer, "backlog"),
+  racedBacklog: callIdFor(offlinePeer, "raced-backlog"),
   liveExpired: callIdFor(livePeer, "expired"),
   liveFresh: callIdFor(livePeer, "fresh"),
   settledOld: callIdFor(livePeer, "settled"),
@@ -114,6 +115,7 @@ describe("parked remote-call reaper", () => {
     }
     await park(calls.offlineFresh, 2);
     await park(calls.offlineBacklog, 3 * 24 * 60);
+    await park(calls.racedBacklog, 3 * 24 * 60);
     await park(calls.liveExpired, 18);
     await park(calls.liveFresh, 2);
     await park(calls.settledOld, 3 * 24 * 60);
@@ -168,12 +170,25 @@ describe("parked remote-call reaper", () => {
   });
 
   it("fails lost and expired parked calls, revives only timely ones, never fires twice", async () => {
+    let peerSettledBacklog = false;
     const presence = spyOn(
       PeerPresenceRepository,
       "resolve",
-    ).mockImplementation(async ({ remoteUserId }) =>
-      remoteUserId === offlinePeerUserId ? offline : live,
-    );
+    ).mockImplementation(async ({ remoteUserId }) => {
+      if (remoteUserId !== offlinePeerUserId) {
+        return live;
+      }
+      if (!peerSettledBacklog) {
+        peerSettledBacklog = true;
+        // The sweep already read the row. A peer can settle it while the
+        // sweep is checking presence.
+        await db.update(cronTasks).set({
+          taskInput: { wakeUpTaskId: calls.racedBacklog, wakeUpStatus: "completed" },
+          updatedAt: new Date(),
+        }).where(eq(cronTasks.id, parkedId(calls.racedBacklog)));
+      }
+      return offline;
+    });
     // The settle itself (revival of a real thread) is covered by the result
     // handler's own tests; here it must be reached with the right failure.
     const settle = spyOn(
@@ -217,6 +232,7 @@ describe("parked remote-call reaper", () => {
       expect(settledCalls.has(calls.liveFresh)).toBe(false);
       // Backlog: settled failed without starting a turn.
       expect(settledCalls.has(calls.offlineBacklog)).toBe(false);
+      expect(settledCalls.has(calls.racedBacklog)).toBe(false);
 
       const rows = await db
         .select({
@@ -237,6 +253,9 @@ describe("parked remote-call reaper", () => {
       expect(backlog?.enabled).toBe(false);
       expect(backlog?.lastExecutionStatus).toBe(CronTaskStatus.FAILED);
       expect(backlog?.wakeUpStatus).toMatchObject({ wakeUpStatus: "failed" });
+      expect(byId.get(parkedId(calls.racedBacklog))?.wakeUpStatus).toMatchObject({
+        wakeUpStatus: "completed",
+      });
       expect(
         byId.get(parkedId(calls.liveFresh))?.wakeUpStatus,
       ).not.toHaveProperty("wakeUpStatus");
@@ -259,6 +278,12 @@ describe("parked remote-call reaper", () => {
             callbackMode: CallbackMode.WAKE_UP,
             revived: true,
           }),
+        }),
+      ]);
+      expect(lost).not.toContainEqual([
+        REMOTE_PEER_LOST_MESSAGE,
+        expect.objectContaining({
+          refusalDetail: expect.objectContaining({ callId: calls.racedBacklog }),
         }),
       ]);
       expect(lost).toContainEqual([
