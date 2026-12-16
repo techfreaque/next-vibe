@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
     facts: {
       free: "Installazione gratuita",
       noKey: "Nessuna chiave API",
-      license: "MIT + GPL-3.0 (core del framework)",
+      uncensored: "Modelli senza censura con un solo accesso",
       data: "Le chat restano nel tuo database",
     },
     receipt: {
@@ -140,7 +140,7 @@ export const translations: typeof enTranslations = {
     link: "Scopri tutto il gestionale",
     chat: {
       title: "Chat IA",
-      stat: "modelli in un solo menu",
+      stat: "modelli con un account {{appName}}",
       body: "Mainstream, aperti e senza censura. Cambi modello in ogni chat, la conversazione resta.",
       rows: {
         memory: {
@@ -287,7 +287,7 @@ export const translations: typeof enTranslations = {
   final: {
     title: "La tua chat IA è a un download di distanza.",
     subtitle:
-      "Scarica, accedi alla tua CLI, fai la prima domanda. Le tue chat restano nel tuo database.",
+      "Scarica, collega la tua IA nella procedura guidata, fai la prima domanda. Le tue chat restano nel tuo database.",
   },
   help: {
     title: "Bloccato, o lo installi per un team?",

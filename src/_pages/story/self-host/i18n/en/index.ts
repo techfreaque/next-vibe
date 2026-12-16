@@ -22,7 +22,7 @@ export const translations = {
     facts: {
       free: "Free to install",
       noKey: "No API key needed",
-      license: "MIT + GPL-3.0 (framework core)",
+      uncensored: "Uncensored models, one sign-in away",
       data: "Chats stay in your own database",
     },
     receipt: {
@@ -136,7 +136,7 @@ export const translations = {
     link: "See the full business suite",
     chat: {
       title: "AI chat",
-      stat: "models in one picker",
+      stat: "models with an {{appName}} account",
       body: "Mainstream, open and uncensored. Switch models mid-chat, the conversation stays.",
       rows: {
         memory: {
@@ -282,7 +282,7 @@ export const translations = {
   final: {
     title: "Your own AI chat is one download away.",
     subtitle:
-      "Download, sign in to your CLI, ask your first question. Your chats stay in your own database.",
+      "Download, connect your AI in the setup wizard, ask your first question. Your chats stay in your own database.",
   },
   help: {
     title: "Stuck, or running it for a team?",

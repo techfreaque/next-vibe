@@ -2,7 +2,7 @@ export const translations = {
   eyebrow: "Download",
   title: "Install it like any other app.",
   intro:
-    "One download. A window walks you through the rest. No terminal, no system password.",
+    "One download. A window walks you through the rest. No Docker, no config files, no system password.",
   detected: "Your system",
   os: {
     windows: { name: "Windows", meta: "Windows 10 and 11, 64-bit" },

@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   eyebrow: "Unduh",
   title: "Instal seperti aplikasi biasa.",
   intro:
-    "Satu unduhan. Sebuah jendela memandu sisanya. Tanpa terminal, tanpa kata sandi sistem.",
+    "Satu unduhan. Sebuah jendela memandu sisanya. Tanpa Docker, tanpa file konfigurasi, tanpa kata sandi sistem.",
   detected: "Sistem Anda",
   os: {
     windows: { name: "Windows", meta: "Windows 10 dan 11, 64-bit" },

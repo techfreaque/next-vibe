@@ -199,7 +199,7 @@ export function InstallerDownload({
                         key={asset.url}
                         href={asset.url}
                         rel="noopener"
-                        className="font-medium before:mx-1.5 before:inline-block before:text-muted-foreground before:content-['·'] text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
+                        className="font-medium text-primary underline-offset-4 before:mx-1.5 before:inline-block before:text-muted-foreground before:content-['·'] hover:underline"
                       >
                         {t("altBuild", { arch: t(`arch.${asset.arch}`) })}
                       </ExternalLink>

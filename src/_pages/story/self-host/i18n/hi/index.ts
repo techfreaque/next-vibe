@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
     facts: {
       free: "इंस्टॉल करना फ़्री",
       noKey: "API key की ज़रूरत नहीं",
-      license: "MIT + GPL-3.0 (फ़्रेमवर्क कोर)",
+      uncensored: "बिना सेंसर वाले मॉडल, बस एक साइन-इन दूर",
       data: "चैट आपके अपने डेटाबेस में रहती हैं",
     },
     receipt: {
@@ -138,7 +138,7 @@ export const translations: typeof enTranslations = {
     link: "पूरा बिज़नेस सुइट देखें",
     chat: {
       title: "AI चैट",
-      stat: "मॉडल, एक ही पिकर में",
+      stat: "मॉडल, {{appName}} खाते के साथ",
       body: "मेनस्ट्रीम, ओपन और अनसेंसर्ड। हर चैट में मॉडल बदलें, बातचीत वहीं रहती है।",
       rows: {
         memory: { label: "मेमोरी", text: "आपकी बताई बातें हर चैट में याद रखता है" },
@@ -268,7 +268,7 @@ export const translations: typeof enTranslations = {
   final: {
     title: "आपकी अपनी AI चैट, बस एक डाउनलोड दूर।",
     subtitle:
-      "डाउनलोड करें, अपने CLI में साइन इन करें, पहला सवाल पूछें। आपकी चैट आपके अपने डेटाबेस में रहती हैं।",
+      "डाउनलोड करें, सेटअप विज़र्ड में अपना AI जोड़ें, पहला सवाल पूछें। आपकी चैट आपके अपने डेटाबेस में रहती हैं।",
   },
   help: {
     title: "अटक गए, या टीम के लिए चला रहे हैं?",

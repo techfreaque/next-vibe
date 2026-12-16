@@ -25,7 +25,7 @@ export const translations: typeof enTranslations = {
     facts: {
       free: "Gratis dipasang",
       noKey: "Tanpa kunci API",
-      license: "MIT + GPL-3.0 (inti framework)",
+      uncensored: "Model tanpa sensor, cukup sekali masuk",
       data: "Chat tersimpan di database Anda sendiri",
     },
     receipt: {
@@ -140,7 +140,7 @@ export const translations: typeof enTranslations = {
     link: "Lihat paket bisnis lengkapnya",
     chat: {
       title: "Chat AI",
-      stat: "model dalam satu pemilih",
+      stat: "model dengan akun {{appName}}",
       body: "Mainstream, terbuka, dan tanpa sensor. Ganti model di tiap chat, percakapannya tetap.",
       rows: {
         memory: {
@@ -290,7 +290,7 @@ export const translations: typeof enTranslations = {
   final: {
     title: "Chat AI milik sendiri, tinggal sekali unduh.",
     subtitle:
-      "Unduh, masuk ke CLI Anda, ajukan pertanyaan pertama. Chat Anda tetap di database Anda sendiri.",
+      "Unduh, hubungkan AI Anda di wizard penyiapan, ajukan pertanyaan pertama. Chat Anda tetap di database Anda sendiri.",
   },
   help: {
     title: "Buntu, atau menjalankannya untuk tim?",

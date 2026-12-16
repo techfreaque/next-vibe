@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   eyebrow: "Download",
   title: "Si installa come qualsiasi altra app.",
   intro:
-    "Un download. Una finestra ti guida nel resto. Niente terminale, niente password di sistema.",
+    "Un download. Una finestra ti guida nel resto. Niente Docker, niente file di configurazione, niente password di sistema.",
   detected: "Il tuo sistema",
   os: {
     windows: { name: "Windows", meta: "Windows 10 e 11, 64 bit" },

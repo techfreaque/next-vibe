@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   eyebrow: "Stiahnutie",
   title: "Inštaluje sa ako každá iná aplikácia.",
   intro:
-    "Jedno stiahnutie. Zvyškom ťa prevedie okno inštalátora. Žiadny terminál, žiadne systémové heslo.",
+    "Jedno stiahnutie. Zvyškom ťa prevedie okno inštalátora. Žiadny Docker, žiadne konfiguračné súbory, žiadne systémové heslo.",
   detected: "Tvoj systém",
   os: {
     windows: { name: "Windows", meta: "Windows 10 a 11, 64-bit" },

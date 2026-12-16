@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   eyebrow: "Pobierz",
   title: "Instalujesz jak każdą inną aplikację.",
   intro:
-    "Jedno pobranie. Resztę przeprowadzi cię okno instalatora. Bez terminala, bez hasła systemowego.",
+    "Jedno pobranie. Resztę przeprowadzi cię okno instalatora. Bez Dockera, bez plików konfiguracyjnych, bez hasła systemowego.",
   detected: "Twój system",
   os: {
     windows: { name: "Windows", meta: "Windows 10 i 11, 64-bit" },

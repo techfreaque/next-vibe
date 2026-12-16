@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
     facts: {
       free: "Instalacja za darmo",
       noKey: "Bez klucza API",
-      license: "MIT + GPL-3.0 (rdzeń frameworka)",
+      uncensored: "Modele bez cenzury po jednym logowaniu",
       data: "Czaty zostają w twojej bazie danych",
     },
     receipt: {
@@ -140,7 +140,7 @@ export const translations: typeof enTranslations = {
     link: "Zobacz cały pakiet dla firm",
     chat: {
       title: "Czat AI",
-      stat: "modeli w jednym miejscu",
+      stat: "modeli z kontem {{appName}}",
       body: "Popularne, otwarte i bez cenzury. Zmieniasz model w każdym czacie, rozmowa zostaje.",
       rows: {
         memory: {
@@ -289,7 +289,7 @@ export const translations: typeof enTranslations = {
   final: {
     title: "Od własnego czatu AI dzieli cię jedno pobranie.",
     subtitle:
-      "Pobierz, zaloguj się w CLI, zadaj pierwsze pytanie. Twoje czaty zostają w twojej własnej bazie danych.",
+      "Pobierz, połącz swoją AI w kreatorze, zadaj pierwsze pytanie. Twoje czaty zostają w twojej własnej bazie danych.",
   },
   help: {
     title: "Utknąłeś albo stawiasz to dla zespołu?",

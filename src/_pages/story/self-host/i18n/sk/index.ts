@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
     facts: {
       free: "Inštalácia zadarmo",
       noKey: "Bez API kľúča",
-      license: "MIT + GPL-3.0 (jadro frameworku)",
+      uncensored: "Modely bez cenzúry po jednom prihlásení",
       data: "Čety ostávajú v tvojej databáze",
     },
     receipt: {
@@ -140,7 +140,7 @@ export const translations: typeof enTranslations = {
     link: "Zobraziť všetky firemné moduly",
     chat: {
       title: "AI čet",
-      stat: "modelov v jednom výbere",
+      stat: "modelov s účtom {{appName}}",
       body: "Bežné, otvorené aj necenzurované. Model meníš v každom čete, konverzácia ostáva.",
       rows: {
         memory: {
@@ -290,7 +290,7 @@ export const translations: typeof enTranslations = {
   final: {
     title: "Od vlastného AI četu ťa delí jedno stiahnutie.",
     subtitle:
-      "Stiahni, prihlás sa v CLI, polož prvú otázku. Tvoje čety ostávajú v tvojej vlastnej databáze.",
+      "Stiahni, v sprievodcovi pripoj svoju AI, polož prvú otázku. Tvoje čety ostávajú v tvojej vlastnej databáze.",
   },
   help: {
     title: "Zasekol si sa alebo aplikáciu nasadzuješ pre tím?",

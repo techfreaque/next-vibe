@@ -25,7 +25,7 @@ export const translations: typeof enTranslations = {
     facts: {
       free: "Installation kostenlos",
       noKey: "Kein API-Schlüssel nötig",
-      license: "MIT + GPL-3.0 (Framework-Kern)",
+      uncensored: "Unzensierte Modelle mit einem Login",
       data: "Chats bleiben in deiner eigenen Datenbank",
     },
     receipt: {
@@ -140,12 +140,12 @@ export const translations: typeof enTranslations = {
     link: "Die ganze Unternehmenssoftware ansehen",
     chat: {
       title: "KI-Chat",
-      stat: "Modelle in einer Auswahl",
+      stat: "Modelle mit einem {{appName}}-Konto",
       body: "Mainstream, offen und unzensiert. Modell pro Chat wechseln, der Verlauf bleibt.",
       rows: {
         memory: {
           label: "Gedächtnis",
-          text: "Merkt sich, was du ihm sagst, über Chats hinweg",
+          text: "Merkt sich, was du sagst, in jedem Chat",
         },
         search: { label: "Websuche", text: "Antworten mit aktuellen Quellen" },
         media: {
@@ -287,7 +287,7 @@ export const translations: typeof enTranslations = {
   final: {
     title: "Ein Download, und der KI-Chat gehört dir.",
     subtitle:
-      "Herunterladen, in der CLI anmelden, erste Frage stellen. Deine Chats bleiben in deiner eigenen Datenbank.",
+      "Herunterladen, im Einrichtungsassistenten deine KI verbinden, erste Frage stellen. Deine Chats bleiben in deiner eigenen Datenbank.",
   },
   help: {
     title: "Festgefahren? Oder fürs ganze Team?",

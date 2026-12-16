@@ -172,7 +172,7 @@ const PLAN_ROWS: Record<
   google: { icon: "si-google", signIn: "agy acp --login" },
 };
 
-const HERO_FACTS = ["free", "noKey", "license", "data"] as const;
+const HERO_FACTS = ["free", "noKey", "uncensored", "data"] as const;
 const ACCOUNT_POINTS = ["models", "local", "sync", "paid"] as const;
 const KEY_PROVIDERS = ["openrouter", "venice", "nanogpt"] as const;
 const CONTROL_CARDS = [
@@ -225,9 +225,9 @@ function IconTile({
 }
 
 /**
- * Phones show the same answer as an outline: each numbered step keeps its
- * bold heading and ends in an ellipsis, so the trim is visible and the
- * receipt line stays near the fold.
+ * Phones show the same answer with the first step in full and the later
+ * steps cut to their bold heading plus an ellipsis, so the trim is visible
+ * and the receipt line stays near the fold.
  */
 function trimForPhones(answer: string): string {
   return answer
@@ -236,9 +236,11 @@ function trimForPhones(answer: string): string {
       part.startsWith("1.")
         ? part
             .split("\n")
-            .map((line) => {
+            .map((line, index) => {
               const end = line.indexOf("**", line.indexOf("**") + 2);
-              return end === -1 ? line : `${line.slice(0, end + 2)} …`;
+              return index === 0 || end === -1
+                ? line
+                : `${line.slice(0, end + 2)} …`;
             })
             .join("\n")
         : part,
@@ -429,7 +431,7 @@ function PlanRow({
         <P className="text-xs text-muted-foreground">
           {t("power.plans.signIn")}
         </P>
-        <Div className="mt-1 flex items-center gap-2 rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono text-xs text-zinc-100 dark:border-zinc-600 dark:bg-black">
+        <Div className="mt-1 flex items-center gap-2 rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono text-xs text-zinc-100 dark:border-zinc-500 dark:bg-black">
           <Span className="select-none text-zinc-500">{SHELL_PROMPT}</Span>
           {row.signIn}
         </Div>
@@ -485,10 +487,10 @@ function PowerSection({
       title={t("power.title")}
       intro={t("power.intro")}
     >
-      <Div className="rounded-2xl border border-border bg-muted/30 p-4 sm:p-6">
+      <Div>
         <Div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
           <Div className="max-w-2xl">
-            <H3 className="text-2xl font-semibold tracking-tight">
+            <H3 className="text-xl font-semibold tracking-tight">
               {t("power.plans.title")}
             </H3>
             <P className="mt-2 text-sm leading-relaxed text-muted-foreground md:text-base">
@@ -524,7 +526,7 @@ function PowerSection({
         </Div>
       </Div>
 
-      <Div className="mt-6 rounded-2xl border border-primary/40 bg-card p-6 shadow-xs ring-1 ring-primary/15 md:p-8">
+      <Div className="mt-10 rounded-2xl border border-primary/40 bg-card p-6 shadow-xs ring-1 ring-primary/15 md:p-8">
         <Div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12">
           <Div className="flex min-w-0 flex-col">
             <Div className="flex items-center gap-3">
@@ -544,7 +546,7 @@ function PowerSection({
                 href={`/${locale}/subscription/overview`}
                 label={t("power.account.cta", { subPrice })}
                 variant="secondary"
-                className="border-primary/30 bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary dark:bg-primary/20 dark:text-foreground"
+                className="border-primary/30 bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary dark:border-primary/60 dark:bg-primary/30 dark:text-white dark:hover:bg-primary/40"
                 arrow
               />
             </Div>
@@ -631,7 +633,7 @@ function SuiteSection({
               {modelCount}
             </Span>
             <Span className="text-base font-medium text-foreground">
-              {t("suite.chat.stat")}
+              {t("suite.chat.stat", vars)}
             </Span>
           </Div>
           <P className="mt-3 text-sm leading-relaxed text-muted-foreground">
@@ -681,7 +683,7 @@ function SuiteSection({
               </Div>
             ))}
           </Div>
-          <P className="mt-auto pt-4 text-xs leading-relaxed text-muted-foreground">
+          <P className="mt-4 text-xs leading-relaxed text-muted-foreground">
             {t("suite.agent.note")}
           </P>
         </Div>
@@ -725,60 +727,64 @@ function ControlSection({
       title={t("control.title")}
       intro={t("control.intro")}
     >
-      <Div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <Div className="grid gap-4 sm:auto-rows-fr sm:grid-cols-2">
         {CONTROL_CARDS.map(({ key, icon }) => (
           <Div
             key={key}
-            className="rounded-xl border border-border bg-card p-5 shadow-xs"
+            className="flex gap-4 rounded-xl border border-border bg-card p-5 shadow-xs"
           >
             <IconTile icon={icon} />
-            <H3 className="mt-4 text-base font-semibold tracking-tight">
-              {t(`control.cards.${key}.title`)}
-            </H3>
-            <P className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-              {t(`control.cards.${key}.body`)}
-            </P>
+            <Div className="min-w-0">
+              <H3 className="text-base font-semibold tracking-tight">
+                {t(`control.cards.${key}.title`)}
+              </H3>
+              <P className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                {t(`control.cards.${key}.body`)}
+              </P>
+            </Div>
           </Div>
         ))}
       </Div>
 
-      <Div className="mt-4 grid gap-6 rounded-xl border border-border bg-card p-5 shadow-xs md:grid-cols-2 md:p-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1fr)] lg:gap-10">
-        <Div className="flex items-start gap-3">
+      <Div className="mt-4 rounded-xl border border-border bg-card p-5 shadow-xs md:p-6">
+        <Div className="flex items-center gap-3">
           <IconTile icon={Shield} />
-          <H3 className="pt-2 text-lg font-semibold leading-tight tracking-tight">
+          <H3 className="text-lg font-semibold leading-tight tracking-tight">
             {t("control.data.title")}
           </H3>
         </Div>
-        <Div className="min-w-0">
-          <Div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-primary">
-            <Laptop className="h-4 w-4" />
-            {t("control.data.local.label")}
+        <Div className="mt-5 grid gap-6 md:grid-cols-2 md:gap-10">
+          <Div className="min-w-0">
+            <Div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-primary">
+              <Laptop className="h-4 w-4" />
+              {t("control.data.local.label")}
+            </Div>
+            <Div className="mt-3 flex flex-col gap-2.5">
+              {LOCAL_DATA.map((key) => (
+                <Div key={key} className="flex gap-2.5">
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <P className="text-sm leading-relaxed text-foreground/90">
+                    {t(`control.data.local.points.${key}`)}
+                  </P>
+                </Div>
+              ))}
+            </Div>
           </Div>
-          <Div className="mt-3 flex flex-col gap-2.5">
-            {LOCAL_DATA.map((key) => (
-              <Div key={key} className="flex gap-2.5">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                <P className="text-sm leading-relaxed text-foreground/90">
-                  {t(`control.data.local.points.${key}`)}
-                </P>
-              </Div>
-            ))}
-          </Div>
-        </Div>
-        <Div className="min-w-0 md:col-start-2 lg:col-start-auto">
-          <Div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-            <Upload className="h-4 w-4" />
-            {t("control.data.remote.label")}
-          </Div>
-          <Div className="mt-3 flex flex-col gap-2.5">
-            {REMOTE_DATA.map((key) => (
-              <Div key={key} className="flex gap-2.5">
-                <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                <P className="text-sm leading-relaxed text-muted-foreground">
-                  {t(`control.data.remote.points.${key}`, { appName })}
-                </P>
-              </Div>
-            ))}
+          <Div className="min-w-0">
+            <Div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+              <Upload className="h-4 w-4" />
+              {t("control.data.remote.label")}
+            </Div>
+            <Div className="mt-3 flex flex-col gap-2.5">
+              {REMOTE_DATA.map((key) => (
+                <Div key={key} className="flex gap-2.5">
+                  <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                  <P className="text-sm leading-relaxed text-muted-foreground">
+                    {t(`control.data.remote.points.${key}`, { appName })}
+                  </P>
+                </Div>
+              ))}
+            </Div>
           </Div>
         </Div>
       </Div>
@@ -959,7 +965,7 @@ function FaqSection({
       />
       <Div className="flex flex-col divide-y divide-border overflow-hidden rounded-xl border border-border bg-card shadow-xs">
         {faq.map(({ question, answer }, index) => (
-          <Details key={question} className="group" open={index === 0}>
+          <Details key={question} className="group" open={index === 1}>
             <Summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-base font-medium md:px-6 text-foreground [&::-webkit-details-marker]:hidden">
               {question}
               <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />

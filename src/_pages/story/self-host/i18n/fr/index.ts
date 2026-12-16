@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
     facts: {
       free: "Installation gratuite",
       noKey: "Aucune clé API requise",
-      license: "MIT + GPL-3.0 (cœur du framework)",
+      uncensored: "Modèles non censurés en une connexion",
       data: "Vos chats restent dans votre base de données",
     },
     receipt: {
@@ -141,7 +141,7 @@ export const translations: typeof enTranslations = {
     link: "Voir toute la suite de gestion",
     chat: {
       title: "Chat IA",
-      stat: "modèles dans un seul sélecteur",
+      stat: "modèles avec un compte {{appName}}",
       body: "Grand public, ouverts et non censurés. Changez de modèle à chaque chat, la conversation reste.",
       rows: {
         memory: {
@@ -291,7 +291,7 @@ export const translations: typeof enTranslations = {
   final: {
     title: "Votre propre chat IA n'est plus qu'à un téléchargement.",
     subtitle:
-      "Téléchargez, connectez votre CLI, posez votre première question. Vos chats restent dans votre propre base.",
+      "Téléchargez, connectez votre IA dans l'assistant, posez votre première question. Vos chats restent dans votre propre base.",
   },
   help: {
     title: "Bloqué, ou installation pour une équipe ?",

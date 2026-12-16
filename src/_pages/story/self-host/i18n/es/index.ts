@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
     facts: {
       free: "Instalación gratuita",
       noKey: "Sin clave de API",
-      license: "MIT + GPL-3.0 (núcleo del framework)",
+      uncensored: "Modelos sin censura con un solo inicio de sesión",
       data: "Tus chats se quedan en tu base de datos",
     },
     receipt: {
@@ -140,7 +140,7 @@ export const translations: typeof enTranslations = {
     link: "Ver toda la suite empresarial",
     chat: {
       title: "Chat con IA",
-      stat: "modelos en un solo selector",
+      stat: "modelos con una cuenta de {{appName}}",
       body: "Populares, abiertos y sin censura. Cambia de modelo en cada chat sin perder la conversación.",
       rows: {
         memory: {
@@ -290,7 +290,7 @@ export const translations: typeof enTranslations = {
   final: {
     title: "Tu propio chat de IA, a una descarga.",
     subtitle:
-      "Descarga, inicia sesión en tu CLI y haz tu primera pregunta. Tus chats se quedan en tu base de datos.",
+      "Descarga, conecta tu IA en el asistente y haz tu primera pregunta. Tus chats se quedan en tu base de datos.",
   },
   help: {
     title: "¿Atascado, o lo montas para un equipo?",
