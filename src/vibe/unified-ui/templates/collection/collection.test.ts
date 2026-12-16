@@ -355,7 +355,9 @@ describe("collection row actions", () => {
     const resolved = resolveResourceView(opportunityList.GET, view, (ref) =>
       targets.find((target) => {
         const method: string = target.method;
-        return method === ref.method && target.path.join("/") === ref.path.join("/");
+        return (
+          method === ref.method && target.path.join("/") === ref.path.join("/")
+        );
       }),
     );
     expect(resolved.ok ? [] : resolved.issues).toEqual([]);
