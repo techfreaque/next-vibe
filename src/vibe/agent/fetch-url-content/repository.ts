@@ -148,6 +148,8 @@ interface ScrapeResponseEvidence {
   supplierError?: ReturnType<typeof describeSupplierError>;
   supplierAccessRefusal?: ReturnType<typeof describeSupplierAccessRefusal>;
   supplierRedirected?: boolean;
+  supplierRequestId?: string;
+  supplierEdgeRay?: string;
   proxyReportedElapsedMs?: number;
   /** Anti-bot vendor the supplier detected in front of the target. */
   supplierAntibotProvider?: string;
@@ -274,6 +276,8 @@ export interface ScrapeAttempt extends ScrapeResponseEvidence {
     /** Scrappey exit country the request lane asked for (ccTLD host). */
     proxyCountry?: string;
     supplierRedirected?: boolean;
+    supplierRequestId?: string;
+    supplierEdgeRay?: string;
   };
   error?: string;
 }
@@ -2021,6 +2025,12 @@ class FetchUrlService {
             requestTypeField: mode === "request" ? "request" : "omitted",
             proxyCountry: this.requestLaneProxyCountry(url, mode),
             supplierRedirected: result.supplierRedirected,
+            ...(result.supplierRequestId && {
+              supplierRequestId: result.supplierRequestId,
+            }),
+            ...(result.supplierEdgeRay && {
+              supplierEdgeRay: result.supplierEdgeRay,
+            }),
           },
       failureStage: result.failureStage,
       headersMs: result.headersMs,
@@ -2113,6 +2123,13 @@ class FetchUrlService {
       evidence.headersMs = Math.round(headersAt - proxyStartedAt);
       evidence.upstreamStatus = response.status;
       evidence.supplierRedirected = response.redirected;
+      const receiptToken = /^[a-z0-9_.:-]{1,128}$/i;
+      evidence.supplierRequestId = response.headers
+        .get("x-request-id")
+        ?.match(receiptToken)?.[0];
+      evidence.supplierEdgeRay = response.headers
+        .get("cf-ray")
+        ?.match(receiptToken)?.[0];
 
       // Error bodies can contain target content, cookies and proxy details.
       // Keep only documented correlation and outcome fields.

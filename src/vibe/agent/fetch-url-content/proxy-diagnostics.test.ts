@@ -59,7 +59,7 @@ it.each([
   const service = FetchUrlContentRepository.getFetchUrlService();
   const fetchUrl = service.fetchUrl.bind(service);
   const fixture = Object.assign(
-    async (input: Parameters<typeof fetch>[0]) =>
+    async (input: RequestInfo | URL) =>
       String(input).endsWith("/robots.txt")
         ? new Response(null, { status: 404 })
         : new Response("<html><title>Just a moment...</title></html>", {
@@ -152,7 +152,7 @@ it.each([
   const calls: string[] = [];
   const url = `https://example.test/${crypto.randomUUID()}`;
   const fixture = Object.assign(
-    async (input: Parameters<typeof fetch>[0]) => {
+    async (input: RequestInfo | URL) => {
       calls.push(String(input));
       if (String(input).endsWith("/robots.txt")) {
         return new Response("User-agent: *\nDisallow: /", {
@@ -415,7 +415,10 @@ describe("Scrappey proxy failures", () => {
         const target = String(input);
         if (target.startsWith("https://publisher.scrappey.com/")) {
           scrappeyAttempts += 1;
-          return new Response(fixture.body, { status: 403, headers: fixture.headers });
+          return new Response(fixture.body, {
+            status: 403,
+            headers: { ...fixture.headers, "x-request-id": "fixture-supplier-request" },
+          });
         }
         return new Response("User-agent: *\nDisallow: /\n", {
           headers: { "content-type": "text/plain" },
@@ -436,6 +439,7 @@ describe("Scrappey proxy failures", () => {
         directLane: expect.objectContaining({ outcome: "robots-disallowed" }),
         scraperAttempts: [expect.objectContaining({
           providerStepEvidence: expect.objectContaining({
+            supplierRequestId: "fixture-supplier-request",
             supplierAccessRefusal: {
               bodyKind: fixture.bodyKind,
               reportedReason: fixture.reportedReason,
