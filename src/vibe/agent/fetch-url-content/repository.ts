@@ -1384,14 +1384,19 @@ class FetchUrlService {
     }
 
     const conversionStartedAt = performance.now();
-    const markdownResult = await convertHtmlInWorker(
-      scrappeyResponse.solution.response,
-      scrappeyResponse.solution.currentUrl,
-    );
+    // JSON is already text. HTML conversion can remove tags and change
+    // whitespace inside string values, corrupting structured data.
+    const markdownResult =
+      directLane?.contentType === "application/json"
+        ? null
+        : await convertHtmlInWorker(
+            scrappeyResponse.solution.response,
+            scrappeyResponse.solution.currentUrl,
+          );
     const htmlConversionMs = Math.round(
       performance.now() - conversionStartedAt,
     );
-    if (!markdownResult.ok) {
+    if (markdownResult && !markdownResult.ok) {
       return {
         ok: false,
         error: markdownResult.error,
@@ -1409,7 +1414,7 @@ class FetchUrlService {
       };
     }
 
-    const content = markdownResult.data;
+    const content = markdownResult?.data ?? scrappeyResponse.solution.response;
 
     const browserAttempt = firstAttempt;
     const requestAttempt = secondAttempt;
@@ -1461,7 +1466,7 @@ class FetchUrlService {
     return {
       ok: true,
       cacheLookup,
-      htmlConversionMs,
+      ...(markdownResult && { htmlConversionMs }),
       requestModePreference,
       scraperAttempts: scrappeyResult.scraperAttempts,
       laneMemory: scrappeyResult.laneMemory,
