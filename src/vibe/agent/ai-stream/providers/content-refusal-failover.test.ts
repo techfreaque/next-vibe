@@ -297,6 +297,7 @@ describe("in-stream route refusal failover", () => {
     });
     const next = partsModel("aiml", [
       { type: "stream-start", warnings: [] },
+      { type: "response-metadata", id: "fixture-alternate", timestamp: undefined, modelId: undefined },
       { type: "reasoning-delta", id: "r", delta: "Thinking" },
       { ...finish, finishReason: { unified: "stop", raw: "stop" } },
     ]);
@@ -309,6 +310,7 @@ describe("in-stream route refusal failover", () => {
 
     expect((await readParts(model)).map((part) => part.type)).toEqual([
       "stream-start",
+      "response-metadata",
       "reasoning-delta",
       "finish",
     ]);
@@ -319,14 +321,21 @@ describe("in-stream route refusal failover", () => {
         recovered: false,
         ending: "next-route-empty",
         nextError: null,
+        replacementStream: {
+          responseId: "fixture-alternate",
+          finishReason: "stop",
+          reasoningChars: 8,
+          textChars: 0,
+        },
       },
     ]);
   });
 
   it("preserves a replacement stream error after an in-stream refusal", async () => {
+    const replacementError = new Error("replacement unavailable");
     const nextFailure: LanguageModelV4StreamPart = {
       type: "error",
-      error: new Error("replacement unavailable"),
+      error: replacementError,
     };
     const outcomes: RouteRefusalOutcome[] = [];
     const model = withContentRefusalFailover(
@@ -341,6 +350,7 @@ describe("in-stream route refusal failover", () => {
     );
 
     expect(await readParts(model)).toEqual([nextFailure, finish]);
+    expect(outcomes[0]?.nextError).toBe(replacementError);
     expect(outcomes.map(({ recovered, ending }) => ({ recovered, ending }))).toEqual([
       { recovered: false, ending: "next-route-failed" },
     ]);

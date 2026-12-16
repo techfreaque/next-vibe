@@ -304,6 +304,12 @@ export interface RouteRefusalOutcome {
   readonly error: Error;
   /** The next route's error when it failed too. */
   readonly nextError: Error | null;
+  readonly replacementStream?: {
+    readonly responseId: string | null;
+    readonly finishReason: string | null;
+    readonly reasoningChars: number;
+    readonly textChars: number;
+  };
 }
 
 /** The route a refused request continues on, resolved on first refusal. */
@@ -315,15 +321,31 @@ export interface ContentRefusalFailoverTarget {
 
 function observeReplacementOutput(
   stream: ReadableStream<LanguageModelV4StreamPart>,
-  onEnding: (ending: RouteRefusalOutcome["ending"]) => void,
+  onEnding: (
+    ending: RouteRefusalOutcome["ending"],
+    nextError: Error | null,
+    evidence: NonNullable<RouteRefusalOutcome["replacementStream"]>,
+  ) => void,
 ): ReadableStream<LanguageModelV4StreamPart> {
   const reader = stream.getReader();
   let reported = false;
   let cancelled = false;
-  const report = (ending: RouteRefusalOutcome["ending"]): void => {
+  let responseId: string | null = null;
+  let finishReason: string | null = null;
+  let reasoningChars = 0;
+  let textChars = 0;
+  const report = (
+    ending: RouteRefusalOutcome["ending"],
+    nextError: Error | null = null,
+  ): void => {
     if (!reported) {
       reported = true;
-      onEnding(ending);
+      onEnding(ending, nextError, {
+        responseId,
+        finishReason,
+        reasoningChars,
+        textChars,
+      });
     }
   };
   return new ReadableStream({
@@ -333,7 +355,7 @@ function observeReplacementOutput(
         return;
       }
       if ("error" in read) {
-        report("next-route-failed");
+        report("next-route-failed", read.error);
         controller.error(read.error);
         return;
       }
@@ -347,6 +369,13 @@ function observeReplacementOutput(
       if (reported) {
         return;
       }
+      if (value.type === "response-metadata") {
+        responseId = value.id?.match(/^[a-z0-9_.:-]{1,128}$/i)?.[0] ?? null;
+      } else if (value.type === "reasoning-delta") {
+        reasoningChars += value.delta.length;
+      } else if (value.type === "text-delta") {
+        textChars += value.delta.length;
+      }
       if (
         (value.type === "text-delta" && value.delta.trim().length > 0) ||
         value.type === "tool-call" ||
@@ -355,9 +384,13 @@ function observeReplacementOutput(
       ) {
         report("recovered");
       } else if (value.type === "error") {
-        report("next-route-failed");
+        report(
+          "next-route-failed",
+          value.error instanceof Error ? value.error : streamPartError(value),
+        );
       } else if (value.type === "finish") {
         const reason = value.finishReason.unified;
+        finishReason = reason;
         report(
           reason === "error" ||
             reason === "content-filter" ||
@@ -481,13 +514,16 @@ export function withContentRefusalFailover(
     refusal: Pick<RouteRefusalOutcome, "kind" | "error">,
   ): ReadableStream<LanguageModelV4StreamPart> {
     return onOutcome
-      ? observeReplacementOutput(stream, (ending) =>
-          onOutcome({
-            ...refusal,
-            ending,
-            recovered: ending === "recovered",
-            nextError: null,
-          }),
+      ? observeReplacementOutput(
+          stream,
+          (ending, nextError, replacementStream) =>
+            onOutcome({
+              ...refusal,
+              ending,
+              recovered: ending === "recovered",
+              nextError,
+              replacementStream,
+            }),
         )
       : stream;
   }
