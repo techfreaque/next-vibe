@@ -116,9 +116,10 @@ export const translations: typeof enTranslations = {
       providerError:
         "La generazione musicale è fallita: {{error}}. Non ti è stato addebitato nulla.",
       contentRejected:
-        "Rifiutato dal filtro contenuti del fornitore di musica: {{error}}. È un rifiuto, non un guasto. Riformula il prompt o scegli un modello meno filtrato. Non ti è stato addebitato nulla.",
+        "Rifiutato dal filtro contenuti del fornitore di musica: {{error}}. Riformula il prompt o scegli un modello meno filtrato. Non ti è stato addebitato nulla.",
       providerOutage:
-        "Il fornitore di musica è fuori servizio o sovraccarico in questo momento: {{error}}. È un guasto, non un rifiuto. Riprova tra un minuto o scegli un altro modello. Non ti è stato addebitato nulla.",
+        "Un errore di servizio ha interrotto la generazione musicale: {{error}}. Non ti è stato addebitato nulla.",
+      moderationFlag: "Il fornitore ha segnalato il contenuto.",
       noAudioUrl: "Nessun audio URL restituito dal fornitore",
       creditsFailed:
         "Non è riuscito a dedurre i crediti per la generazione musicale",

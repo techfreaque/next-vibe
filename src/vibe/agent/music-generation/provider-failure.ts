@@ -14,20 +14,39 @@ import {
 import type { ApiProvider } from "../models/models";
 import type { MusicGenerationT } from "./i18n";
 
-/**
- * A provider failure the user can act on: the upstream reason is kept (it
- * used to be dropped, prod 12-15 6gnQ3cxLXUafJDwk read only "Music
- * generation failed"), a content-filter refusal reads differently from an
- * outage (same classifier as image/video generation), and the log names
- * model, provider and reason so the next occurrence explains itself.
- */
+export type MusicProviderFailureKind = "contentPolicy" | "outage" | "unknown";
+
+export function classifyMusicProviderFailure(
+  message: string,
+): MusicProviderFailureKind {
+  if (
+    classifyImageProviderError(message) ===
+      ImageProviderFailureKind.CONTENT_POLICY ||
+    /\bcontent (?:moderated|filtered|rejected)\b/iu.test(message)
+  ) {
+    return "contentPolicy";
+  }
+  if (
+    /\b(?:HTTP|status|code)[: =]+5\d\d\b|fetch failed|ECONNRESET|ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|socket hang up|connection (?:closed|reset|refused)/iu.test(
+      message,
+    )
+  ) {
+    return "outage";
+  }
+  return "unknown";
+}
+
 export function musicProviderFailure(
-  failure: { message: string; errorKey: string },
+  failure: {
+    message: string;
+    errorKey: string;
+    kind?: MusicProviderFailureKind;
+  },
   t: MusicGenerationT,
   logger: EndpointLogger,
   evidence: { model: string; apiProvider: ApiProvider; providerModel: string },
 ): ResponseType<never> {
-  const kind = classifyImageProviderError(failure.message);
+  const kind = failure.kind ?? classifyMusicProviderFailure(failure.message);
   const reason = failure.message.replace(/[.\s]+$/u, "");
   const logEvidence = {
     ...evidence,
@@ -35,7 +54,7 @@ export function musicProviderFailure(
     errorKey: failure.errorKey,
     reason,
   };
-  if (kind === ImageProviderFailureKind.CONTENT_POLICY) {
+  if (kind === "contentPolicy") {
     logger.warn(
       "[MusicGen] Provider refused the prompt - not billed",
       logEvidence,
@@ -48,7 +67,7 @@ export function musicProviderFailure(
   logger.error("[MusicGen] Provider failed - not billed", logEvidence);
   return fail({
     message:
-      kind === ImageProviderFailureKind.OUTAGE
+      kind === "outage"
         ? t("post.errors.providerOutage", { error: reason })
         : t("post.errors.providerError", { error: reason }),
     errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,

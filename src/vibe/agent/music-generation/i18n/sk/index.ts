@@ -114,7 +114,8 @@ export const translations: typeof enTranslations = {
       contentRejected:
         "Filter poskytovateľa hudby odmietol zadanie: {{error}}. Skús ho preformulovať alebo vyber model s miernejším filtrovaním. Kredity sa ti neodpočítali.",
       providerOutage:
-        "Poskytovateľ hudby má výpadok alebo je preťažený: {{error}}. Skús to znova o minútu alebo vyber iný model. Kredity sa ti neodpočítali.",
+        "Chyba služby prerušila vytváranie hudby: {{error}}. Kredity sa ti neodpočítali.",
+      moderationFlag: "Poskytovateľ označil obsah.",
       noAudioUrl: "Poskytovateľ nevrátil adresu zvukového súboru.",
       creditsFailed: "Kredity za vytvorenie hudby sa nepodarilo odpočítať.",
       apiKeyNotConfigured: "Nie je nastavený kľúč API.",

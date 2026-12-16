@@ -59,7 +59,10 @@ import {
   type MusicGenModelSelection,
 } from "./models";
 import { getMusicPromptLimit } from "./prompt-limits";
-import { musicProviderFailure } from "./provider-failure";
+import {
+  musicProviderFailure,
+  type MusicProviderFailureKind,
+} from "./provider-failure";
 import { generateMusicWithFalAi } from "./providers/fal-ai";
 import { generateMusicWithModelsLab } from "./providers/modelslab";
 import { generateMusicWithOpenRouter } from "./providers/openrouter";
@@ -252,7 +255,7 @@ export class MusicGenerationRepository {
         durationSeconds?: number;
         /** Provider request/job/generation ID for dashboard charge matching. */
         providerJobId?: string;
-      }>;
+      }> & { failureKind?: MusicProviderFailureKind };
       await onProgress?.("running");
       switch (audioModel.apiProvider) {
         case ApiProvider.REPLICATE:
@@ -363,6 +366,7 @@ export class MusicGenerationRepository {
           {
             message: generationResult.message,
             errorKey: generationResult.errorType.errorKey,
+            kind: generationResult.failureKind,
           },
           t,
           logger,

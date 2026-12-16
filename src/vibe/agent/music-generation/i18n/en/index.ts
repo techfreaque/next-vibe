@@ -110,9 +110,10 @@ export const translations = {
       providerError:
         "Music generation failed: {{error}}. You were not charged.",
       contentRejected:
-        "Refused by the music provider's content filter: {{error}}. This is a refusal, not an outage. Rephrase the prompt or pick a less filtered model. You were not charged.",
+        "Refused by the music provider's content filter: {{error}}. Rephrase the prompt or pick a less filtered model. You were not charged.",
       providerOutage:
-        "The music provider is down or overloaded right now: {{error}}. This is an outage, not a refusal. Try again in a minute or pick another model. You were not charged.",
+        "A service error interrupted music generation: {{error}}. You were not charged.",
+      moderationFlag: "The provider flagged the content.",
       noAudioUrl: "No audio URL returned from provider",
       creditsFailed: "Failed to deduct credits for music generation",
       apiKeyNotConfigured: "API key not configured",

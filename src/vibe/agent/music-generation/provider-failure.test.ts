@@ -42,7 +42,7 @@ describe("musicProviderFailure", () => {
         model: "music-gen",
         apiProvider: ApiProvider.MODELSLAB,
         providerModel: "music_gen",
-        failureKind: "other",
+        failureKind: "unknown",
         reason: "External service error: Invalid duration value",
       }),
     );
@@ -73,8 +73,27 @@ describe("musicProviderFailure", () => {
       evidence,
     );
     if (!down.success) {
-      expect(down.message).toContain("gestört oder überlastet");
+      expect(down.message).toContain("Dienstfehler hat die Musikgenerierung unterbrochen");
       expect(down.message).toContain("HTTP 503");
     }
+  });
+  it("keeps a timeout with no output in the unknown category", () => {
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT("en-US");
+    const result = musicProviderFailure(
+      { message: "Request timed out waiting for music generation", errorKey: "x" },
+      t,
+      logger,
+      evidence,
+    );
+    expect(result).toMatchObject({
+      success: false,
+      message: "Music generation failed: Request timed out waiting for music generation. You were not charged.",
+    });
+    expect(error).toHaveBeenCalledWith(
+      "[MusicGen] Provider failed - not billed",
+      expect.objectContaining({ failureKind: "unknown" }),
+    );
   });
 });

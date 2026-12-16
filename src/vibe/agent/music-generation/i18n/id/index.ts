@@ -113,7 +113,8 @@ export const translations: typeof enTranslations = {
       contentRejected:
         "Filter konten penyedia musik menolak permintaan: {{error}}. Ubah prompt atau pilih model dengan batasan konten yang lebih longgar. Kredit tidak dipotong.",
       providerOutage:
-        "Penyedia musik sedang mengalami gangguan atau kelebihan beban: {{error}}. Coba lagi dalam satu menit atau pilih model lain. Kredit tidak dipotong.",
+        "Kesalahan layanan menghentikan pembuatan musik: {{error}}. Kredit tidak dipotong.",
+      moderationFlag: "Penyedia menandai konten.",
       noAudioUrl: "Penyedia tidak mengembalikan URL audio",
       creditsFailed: "Kredit untuk pembuatan musik gagal dipotong",
       apiKeyNotConfigured: "Kunci API belum diatur",

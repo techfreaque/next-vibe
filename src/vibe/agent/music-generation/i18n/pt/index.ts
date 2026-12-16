@@ -115,7 +115,8 @@ export const translations: typeof enTranslations = {
       contentRejected:
         "O filtro de conteúdo do provedor de música recusou o pedido ({{error}}). Reformule o prompt ou escolha um modelo com menos restrições. Nenhum crédito foi cobrado.",
       providerOutage:
-        "O provedor de música está fora do ar ou sobrecarregado ({{error}}). Tente novamente em um minuto ou escolha outro modelo. Nenhum crédito foi cobrado.",
+        "Um erro de serviço interrompeu a geração de música ({{error}}). Nenhum crédito foi cobrado.",
+      moderationFlag: "O provedor sinalizou o conteúdo.",
       noAudioUrl: "O provedor não retornou uma URL de áudio",
       creditsFailed:
         "Não foi possível descontar os créditos da geração de música",

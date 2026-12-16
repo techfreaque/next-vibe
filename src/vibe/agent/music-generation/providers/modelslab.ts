@@ -15,37 +15,25 @@ import { agentEnv } from "../../env";
 import { pollDelay } from "../../shared/poll-delay";
 import { extractModelsLabJobId } from "../../shared/provider-job-id";
 import { scopedTranslation } from "../i18n";
+import {
+  classifyMusicProviderFailure,
+  type MusicProviderFailureKind,
+} from "../provider-failure";
 
-interface ModelsLabMusicResponse {
-  status: "success" | "processing" | "error";
-  id?: number;
-  output?: string[];
-  fetch_result?: string;
-  future_links?: string[];
-  eta?: number;
-  generationTime?: number;
-  message?: string;
-}
+const modelsLabMusicResponseSchema = z.object({
+  status: z.string().nullish(),
+  id: z.number().nullish(),
+  output: z.array(z.string()).nullish(),
+  fetch_result: z.string().nullish(),
+  eta: z.number().nullish(),
+  generationTime: z.number().nullish(),
+  message: z.string().nullish(),
+  code: z.string().nullish(),
+  nsfw: z.boolean().nullish(),
+  nsfw_content_detected: z.union([z.boolean(), z.array(z.boolean())]).nullish(),
+});
 
-const modelsLabMusicResponseSchema: z.ZodType<ModelsLabMusicResponse> =
-  z.object({
-    status: z.enum(["success", "processing", "error"]),
-    id: z.number().optional(),
-    output: z.array(z.string()).optional(),
-    fetch_result: z.string().optional(),
-    future_links: z.array(z.string()).optional(),
-    eta: z.number().optional(),
-    generationTime: z.number().optional(),
-    message: z.string().optional(),
-  });
-
-// Real interval ALWAYS — never a test-only shortcut. pollDelay() collapses to
-// 10ms on REPLAY (via the fixture-replay response header), so replays stay
-// fast; a RECORDING run must actually wait the real cadence or it times out
-// before the generation finishes and records a bogus future_links fallback.
-// 3s × 60 = 3 min budget — music gen routinely takes a couple of minutes.
 const POLL_INTERVAL_MS = 3000;
-const MAX_POLL_ATTEMPTS = 60;
 
 export async function generateMusicWithModelsLab(params: {
   providerModel: string;
@@ -58,7 +46,11 @@ export async function generateMusicWithModelsLab(params: {
   onProviderJobId?: (providerJobId: string) => void;
   /** Fixture-aware fetch bound once per generation (see createFixtureFetch). */
   fetchImpl: typeof globalThis.fetch;
-}): Promise<ResponseType<{ audioUrl: string; providerJobId?: string }>> {
+}): Promise<
+  ResponseType<{ audioUrl: string; providerJobId?: string }> & {
+    failureKind?: MusicProviderFailureKind;
+  }
+> {
   const {
     providerModel,
     prompt,
@@ -72,7 +64,8 @@ export async function generateMusicWithModelsLab(params: {
   } = params;
   const { t } = scopedTranslation.scopedT(locale);
 
-  if (!agentEnv.MODELSLAB_API_KEY) {
+  const key = agentEnv.MODELSLAB_API_KEY;
+  if (!key) {
     return fail({
       message: t("post.errors.apiKeyNotConfigured"),
       errorType: ErrorResponseTypes.BAD_REQUEST,
@@ -86,178 +79,169 @@ export async function generateMusicWithModelsLab(params: {
   });
 
   try {
-    const submitResponse = await fetchImpl(
+    const request = {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal,
+    };
+    let response = await fetchImpl(
       "https://modelslab.com/api/v7/voice/music-gen",
       {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+        ...request,
         body: JSON.stringify({
-          key: agentEnv.MODELSLAB_API_KEY,
-          // eslint-disable-next-line i18next/no-literal-string
+          key,
           model_id: providerModel,
           prompt,
-          duration: durationSeconds,
+          // Sonauto's fixed-length song API takes a prompt without a duration.
+          ...(providerModel === "sonauto_song"
+            ? {}
+            : { duration: durationSeconds }),
           ...(inputMediaUrl ? { init_audio: inputMediaUrl } : {}),
         }),
-        signal,
       },
     );
 
-    if (!submitResponse.ok) {
-      const errorText = await submitResponse.text();
-      logger.error("[ModelsLab Music] Failed to submit request", {
-        status: submitResponse.status,
-        error: errorText,
-      });
-      return fail({
-        message: t("post.errors.externalServiceError", { message: errorText }),
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-      });
-    }
+    let providerJobId: string | undefined;
+    let fetchUrl: string | undefined;
+    while (true) {
+      if (signal?.aborted) {
+        break;
+      }
+      const parsed = modelsLabMusicResponseSchema.safeParse(
+        await response
+          .clone()
+          .json()
+          .catch(() => undefined),
+      );
+      const result = parsed.success ? parsed.data : undefined;
+      const jobId = extractModelsLabJobId(
+        result?.id ?? undefined,
+        result?.fetch_result ?? undefined,
+        fetchUrl ? undefined : response.headers,
+      );
+      if (jobId && jobId !== providerJobId) {
+        providerJobId = jobId;
+        onProviderJobId?.(jobId);
+      }
 
-    const result = modelsLabMusicResponseSchema.parse(
-      await submitResponse.json(),
-    );
-    const providerJobId = extractModelsLabJobId(
-      result.id,
-      result.fetch_result,
-      submitResponse.headers,
-    );
-    if (providerJobId) {
-      onProviderJobId?.(providerJobId);
-    }
+      const nsfw = result?.nsfw_content_detected;
+      const moderated =
+        result?.nsfw === true ||
+        nsfw === true ||
+        (Array.isArray(nsfw) && nsfw.includes(true)) ||
+        classifyMusicProviderFailure(
+          result?.code?.replaceAll("_", " ") ?? "",
+        ) === "contentPolicy" ||
+        (result?.status !== "processing" &&
+          !result?.output?.[0] &&
+          classifyMusicProviderFailure(result?.message ?? "") ===
+            "contentPolicy");
 
-    // Immediate success
-    if (result.status === "success" && result.output?.[0]) {
-      logger.debug("[ModelsLab Music] Music generated immediately", {
-        providerJobId: providerJobId ?? null,
-      });
-      return success({ audioUrl: result.output[0], providerJobId });
-    }
-
-    // Async processing - poll fetch_result URL
-    if (result.status === "processing" && result.fetch_result) {
-      const fetchUrl = result.fetch_result;
-      const futureUrl = result.future_links?.[0];
-      logger.debug("[ModelsLab Music] Request queued, polling", {
-        fetchUrl,
-        futureUrl,
-        eta: result.eta,
-      });
-
-      let lastResponse: Response = submitResponse;
-      for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt++) {
-        if (signal?.aborted) {
-          return fail({
-            message: t("post.errors.requestAborted"),
-            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-          });
-        }
-        await pollDelay(POLL_INTERVAL_MS, lastResponse);
-
-        const pollResponse = await fetchImpl(fetchUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ key: agentEnv.MODELSLAB_API_KEY }),
+      if (
+        !moderated &&
+        response.ok &&
+        result?.status === "success" &&
+        result.output?.[0]
+      ) {
+        logger.debug("[ModelsLab Music] Music generated successfully", {
+          providerJobId: providerJobId ?? null,
+          generationTime: result.generationTime ?? null,
         });
-        lastResponse = pollResponse;
+        return success({ audioUrl: result.output[0], providerJobId });
+      }
 
-        if (!pollResponse.ok) {
-          logger.debug("[ModelsLab Music] Poll request failed, retrying", {
-            status: pollResponse.status,
-            attempt: attempt + 1,
-          });
-          continue;
-        }
-
-        const pollResult = modelsLabMusicResponseSchema.parse(
-          await pollResponse.json(),
+      fetchUrl = result?.fetch_result ?? fetchUrl;
+      if (
+        moderated ||
+        !response.ok ||
+        result?.status !== "processing" ||
+        !fetchUrl
+      ) {
+        const providerResponse = (await response.text()).replaceAll(
+          key,
+          "[redacted]",
         );
-
-        const audioUrl = pollResult.output?.[0] ?? pollResult.future_links?.[0];
-        if (pollResult.status === "success" && audioUrl) {
-          const finalJobId =
-            extractModelsLabJobId(pollResult.id, pollResult.fetch_result) ??
-            providerJobId;
-          if (finalJobId && finalJobId !== providerJobId) {
-            onProviderJobId?.(finalJobId);
-          }
-          logger.debug("[ModelsLab Music] Music generated successfully", {
-            providerJobId: finalJobId ?? null,
-          });
-          return success({ audioUrl, providerJobId: finalJobId });
-        }
-
-        if (pollResult.status === "error") {
-          return fail({
-            message: t("post.errors.externalServiceError", {
-              message: pollResult.message ?? "job ended with status error",
-            }),
-            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-          });
-        }
-
-        logger.debug("[ModelsLab Music] Still processing", {
-          attempt: attempt + 1,
-          eta: pollResult.eta,
-        });
-      }
-
-      // Timed out polling. ModelsLab gives a `future_links` URL where the file
-      // WILL be written once ready — but blindly returning success with it is a
-      // silent failure: if generation never finished, that URL 404s and the
-      // caller ships a dead audio link. Only accept it if the file is ACTUALLY
-      // there now (HEAD via the same fixture-aware fetch). Otherwise fail loudly.
-      if (futureUrl) {
-        let ready = false;
-        try {
-          const head = await fetchImpl(futureUrl, { method: "HEAD", signal });
-          ready = head.ok;
-          if (!ready) {
-            logger.error(
-              "[ModelsLab Music] Poll timed out; future_links URL not ready",
-              { futureUrl, status: head.status },
-            );
-          }
-        } catch (headErr) {
+        const evidence = {
+          providerModel,
+          providerJobId: providerJobId ?? null,
+          fetchUrl: fetchUrl ?? null,
+          httpStatus: response.status,
+          providerResponse,
+        };
+        if (moderated) {
+          logger.warn("[ModelsLab Music] Content rejected", evidence);
+        } else {
           logger.error(
-            "[ModelsLab Music] Poll timed out; future_links HEAD check failed",
-            { futureUrl, error: parseError(headErr).message },
+            "[ModelsLab Music] Generation response failed",
+            evidence,
           );
         }
-        if (ready) {
-          logger.debug(
-            "[ModelsLab Music] Poll timed out but future_links file is ready",
-            { futureUrl },
-          );
-          return success({ audioUrl: futureUrl, providerJobId });
-        }
-        return fail({
-          message: t("post.errors.requestTimedOut"),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        });
+        const reason = result?.message?.replaceAll(key, "[redacted]");
+        const failureKind = moderated
+          ? "contentPolicy"
+          : response.status >= 500
+            ? "outage"
+            : "unknown";
+        return {
+          ...fail({
+            message: reason
+              ? t("post.errors.externalServiceError", { message: reason })
+              : moderated
+                ? t("post.errors.moderationFlag")
+                : response.ok
+                  ? t("post.errors.noAudioUrl")
+                  : t("post.errors.requestFailed", {
+                      message: String(response.status),
+                    }),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          }),
+          failureKind,
+        };
       }
 
-      logger.error("[ModelsLab Music] Poll timed out, no future_links");
-      return fail({
-        message: t("post.errors.requestTimedOut"),
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      logger.debug("[ModelsLab Music] Processing", {
+        providerJobId: providerJobId ?? null,
+        fetchUrl,
+        eta: result.eta ?? null,
+      });
+      // Fetch replies can omit ETA even for healthy jobs. Keep the existing
+      // cadence in that case, and let fixture replay shorten the wait.
+      await pollDelay(
+        Math.max(POLL_INTERVAL_MS, (result.eta ?? 0) * 1000),
+        response,
+        signal,
+      );
+      if (signal?.aborted) {
+        break;
+      }
+      response = await fetchImpl(fetchUrl, {
+        ...request,
+        body: JSON.stringify({ key }),
       });
     }
 
-    // Error response
     return fail({
-      message: t("post.errors.externalServiceError", {
-        message: result.message ?? "Unknown error",
-      }),
+      message: t("post.errors.requestAborted"),
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
     });
   } catch (error) {
-    const errorMessage = parseError(error).message;
+    if (signal?.aborted) {
+      return fail({
+        message: t("post.errors.requestAborted"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
+    const errorMessage = parseError(error).message.replaceAll(
+      key,
+      "[redacted]",
+    );
     logger.error("[ModelsLab Music] Request failed", { error: errorMessage });
-    return fail({
-      message: t("post.errors.requestFailed", { message: errorMessage }),
-      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-    });
+    return {
+      ...fail({
+        message: t("post.errors.requestFailed", { message: errorMessage }),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      }),
+      failureKind: classifyMusicProviderFailure(errorMessage),
+    };
   }
 }
