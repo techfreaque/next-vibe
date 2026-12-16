@@ -75,7 +75,7 @@ export const translations: typeof enTranslations = {
   emails: {
     signupDay7: {
       subject: "Demande une réponse plus précise",
-      preview: "Reprends une conversation et pose une autre question.",
+      preview: "Reprends une conversation et creuse.",
       intro:
         "Rouvre une conversation et demande : « Qu’as-tu laissé de côté ? Qu’est-ce qui changerait ta réponse ? » Essaie avec un modèle sans censure.",
       cta: "Ouvrir mes chats",

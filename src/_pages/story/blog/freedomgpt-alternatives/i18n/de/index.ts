@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Vergleich",
     readTime: "9 Min. Lesezeit",
-    title: "Welche FreedomGPT-Alternative passt zu deiner Nutzung?",
+    title: "Welche FreedomGPT-Alternative passt zu dir?",
     subtitle:
       "{{count}} Alternativen und {{appName}}, verglichen mit dem, was ihre eigenen Preis-, Datenschutz- und Filterseiten sagen.",
   },
@@ -122,8 +122,8 @@ export const translations: typeof enTranslations = {
   },
   faq: {
     switching: {
-      q: "Was wähle ich, wenn ich FreedomGPT offline oder im Browser nutze?",
-      a: "Für die Offline-Nutzung teste LM Studio mit einem Modell, das dein Rechner schafft. Im Browser starte eine kurze Inkognito-Sitzung auf {{appName}} und prüfe den Modellpreis vor einem längeren Gespräch. Bei API-Nutzung prüfe vor dem Wechsel die genaue Modell-ID.",
+      q: "Ich nutze FreedomGPT offline oder im Browser. Was nehme ich stattdessen?",
+      a: "Für die Offline-Nutzung teste LM Studio mit einem Modell, das dein Rechner schafft. Im Browser starte eine kurze Inkognito-Sitzung auf {{appName}} und prüfe den Modellpreis vor einem längeren Gespräch. Nutzt du die API, prüf vor dem Wechsel die genaue Modell-ID.",
     },
     title: "FAQ",
     what: {

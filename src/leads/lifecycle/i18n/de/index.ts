@@ -75,23 +75,23 @@ export const translations: typeof enTranslations = {
   emails: {
     signupDay7: {
       subject: "Frag nach, bis es konkret wird",
-      preview: "Öffne einen Chat und hake nach.",
+      preview: "Die zweite Antwort ist oft die bessere.",
       intro:
-        "Öffne einen deiner Chats und frag: „Was hast du weggelassen? Was würde deine Antwort ändern?“ Probier es mit einem unzensierten Modell.",
+        "Öffne einen deiner Chats und frag: „Was hast du weggelassen? Was würde deine Antwort ändern?“ Am besten mit einem unzensierten Modell.",
       cta: "Meine Chats öffnen",
     },
     signupDay3: {
       subject: "Gleiche Frage, anderes Modell",
-      preview: "Vergleiche zwei Antworten im selben Chat.",
+      preview: "Zwei Modelle, eine Frage, ein Chat.",
       intro:
-        "Frag ein unzensiertes Modell: „Was ist das stärkste Argument gegen meine Idee?“ Wechsle im selben Chat das Modell und stell dieselbe Frage. Was fällt dem einen auf, dem anderen aber nicht?",
+        "Frag ein unzensiertes Modell: „Was spricht am stärksten gegen meine Idee?“ Dann wechsle im selben Chat das Modell und stell dieselbe Frage. Was sieht das eine, was das andere übersieht?",
       cta: "Modelle vergleichen",
     },
     signupDay1: {
       subject: "Frag unzensiert",
-      preview: "Stell eine Frage, die du sonst weglässt.",
+      preview: "Heute ohne Schere im Kopf. Ein unzensiertes Modell antwortet.",
       intro:
-        "Wähle im Chat ein unzensiertes Modell und stell die Frage, die du sonst weglässt. Dein Gratisguthaben ist schon auf deinem Konto.",
+        "Wähl im Chat ein unzensiertes Modell und stell die Frage, die du dir sonst verkneifst. Deine Gratis-Credits liegen schon auf deinem Konto.",
       cta: "Chat öffnen",
     },
     greeting: "Hallo,",

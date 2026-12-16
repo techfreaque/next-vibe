@@ -720,7 +720,7 @@ export const translations: typeof enTranslations = {
     faq: {
       choose: {
         q: "Jak wybrać model w {{appName}}?",
-        a: "W katalogu wyszukaj model lub dostawcę. Do długich dokumentów porównaj okna kontekstowe. Do pisania fikcji lub odgrywania ról zajrzyj na listę modeli bez cenzury. Przed rozpoczęciem czatu sprawdź cenę na stronie modelu.",
+        a: "W katalogu wyszukaj model lub dostawcę. Przy długich dokumentach liczy się okno kontekstowe. Do opowiadań i roleplayu zajrzyj na listę modeli bez cenzury. Przed rozpoczęciem czatu sprawdź cenę na stronie modelu.",
       },
       available: {
         q: "Jakie modele AI bez cenzury są dostępne?",

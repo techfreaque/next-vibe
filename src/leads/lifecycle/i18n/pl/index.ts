@@ -30,9 +30,9 @@ export const translations: typeof enTranslations = {
       sent: "Wysłano",
     },
     template: {
-      signupDay7: "Poproś o konkretniejszą odpowiedź",
+      signupDay7: "Dopytaj, aż dostaniesz konkret",
       signupDay3: "To samo pytanie, inny model",
-      signupDay1: "Zapytaj bez cenzury",
+      signupDay1: "Zapytaj o to, o co zwykle nie pytasz",
       firstChatPrompts: "Pierwszy czat: trzy prompty",
       firstChatSkills: "Pierwszy czat: zaczyna umiejętność",
       outOfCredits: "Brak kredytów: plany",
@@ -74,24 +74,24 @@ export const translations: typeof enTranslations = {
   },
   emails: {
     signupDay7: {
-      subject: "Poproś o konkretniejszą odpowiedź",
-      preview: "Wróć do rozmowy i dopytaj.",
+      subject: "Dopytaj, aż dostaniesz konkret",
+      preview: "Wróć do rozmowy i drąż temat.",
       intro:
-        "Otwórz rozpoczęty czat i zapytaj: „Co pomijasz? Co mogłoby zmienić twoją odpowiedź?”. Wypróbuj to z modelem bez cenzury.",
+        "Otwórz jeden ze swoich czatów i zapytaj: „Co pomijasz? Co mogłoby zmienić twoją odpowiedź?” Najlepiej z modelem bez cenzury.",
       cta: "Otwórz moje czaty",
     },
     signupDay3: {
       subject: "To samo pytanie, inny model",
       preview: "Porównaj dwie odpowiedzi w jednym czacie.",
       intro:
-        "Zapytaj model bez cenzury: „Jaki jest najmocniejszy argument przeciwko mojemu pomysłowi?”. Zmień model w tym samym czacie i powtórz pytanie. Sprawdź, co zauważy każdy z nich.",
+        "Zapytaj model bez cenzury: „Co najmocniej przemawia przeciwko mojemu pomysłowi?” Potem zmień model w tym samym czacie i powtórz pytanie. Zobacz, co wyłapie jeden, a co przeoczy drugi.",
       cta: "Porównaj modele",
     },
     signupDay1: {
-      subject: "Zapytaj bez cenzury",
-      preview: "Zadaj pytanie, które zwykle zostawiasz dla siebie.",
+      subject: "Zapytaj o to, o co zwykle nie pytasz",
+      preview: "Model bez cenzury odpowie wprost.",
       intro:
-        "Wybierz model bez cenzury i zadaj pytanie, które zwykle zostawiasz dla siebie. Darmowe kredyty są już na Twoim koncie.",
+        "Wybierz w czacie model bez cenzury i zadaj pytanie, które zwykle zostawiasz dla siebie. Darmowe kredyty już czekają na Twoim koncie.",
       cta: "Otwórz czat",
     },
     greeting: "Cześć,",

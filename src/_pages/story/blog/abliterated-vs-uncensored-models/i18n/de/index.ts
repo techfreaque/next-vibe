@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Abliteriert bei KI: Bedeutung, Beispiele und Grenzen",
+    title: "Abliterierte KI-Modelle: Bedeutung, Beispiele und Grenzen",
     description:
       "Was bedeutet abliteriert? Erfahre, warum diese Modelle seltener ablehnen, wie sie sich von unzensierten Fine-Tunes unterscheiden und wie du beide vergleichst.",
     category: "Modell-Ratgeber",
@@ -175,7 +175,7 @@ export const translations: typeof enTranslations = {
     },
     identify: {
       q: "Woran erkenne ich ein abliteriertes Modell?",
-      a: "Im Modellsteckbrief findest du das Basismodell und die Art der Änderung. „Unzensiert“ beschreibt das angestrebte Verhalten. Vergleiche das abliterierte Modell und das Original mit derselben Eingabe und Nachfrage, um den Unterschied für deine Aufgabe zu sehen.",
+      a: "Im Modellsteckbrief findest du das Basismodell und die Art der Änderung. Ein Etikett wie „unzensiert“ beschreibt das angestrebte Verhalten. Gib dem abliterierten Modell und dem Original denselben Prompt und dieselbe Nachfrage. Dann siehst du, was sich für deine Aufgabe ändert.",
     },
     worse: {
       q: "Kann Abliteration die Modellqualität verändern?",

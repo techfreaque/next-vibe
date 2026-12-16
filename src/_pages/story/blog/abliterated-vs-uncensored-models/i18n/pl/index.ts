@@ -175,7 +175,7 @@ export const translations: typeof enTranslations = {
     },
     identify: {
       q: "Jak rozpoznać model po abliteracji?",
-      a: "W karcie modelu sprawdź wersję bazową i sposób modyfikacji. Określenie „bez cenzury” opisuje zamierzone zachowanie. Porównaj zmodyfikowany model i jego wersję bazową, zadając im to samo pytanie i tę samą dogrywkę.",
+      a: "W karcie modelu sprawdź wersję bazową i sposób modyfikacji. Określenie „bez cenzury” opisuje zamierzone zachowanie. Zadaj zmodyfikowanemu modelowi i jego wersji bazowej to samo pytanie, a potem tak samo dopytaj. Wtedy zobaczysz różnicę w swoim zadaniu.",
     },
     worse: {
       q: "Czy abliteracja może zmienić jakość modelu?",

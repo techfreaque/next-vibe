@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     index: {
       title: "{{appName}}: KI-Modelle, Preise und Kontextfenster",
       description:
-        "Finde Modelle auf {{appName}} nach Name oder Anbieter. Vergleiche unzensierte und gängige Chatmodelle, prüfe Preis und Kontextfenster und teste sie im Browser.",
+        "Durchsuche alle Modelle auf {{appName}} nach Name oder Anbieter. Vergleiche unzensierte und gängige Chatmodelle, prüf Preis und Kontextfenster und teste sie direkt im Browser.",
       imageAlt: "KI-Modellverzeichnis auf {{appName}}",
       keywords:
         "KI-Modelle, LLM-Vergleich, unzensierte KI, Open-Source-KI, KI-Preise, {{appName}}",
@@ -720,7 +720,7 @@ export const translations: typeof enTranslations = {
     faq: {
       choose: {
         q: "Wie finde ich das passende Modell auf {{appName}}?",
-        a: "Suche im Katalog nach Modell oder Anbieter. Vergleiche für lange Dokumente das Kontextfenster. Für Geschichten oder Rollenspiele schau in die Liste unzensierter Modelle. Den Preis findest du auf der Modellseite, bevor du den Chat startest.",
+        a: "Such im Katalog nach Modell oder Anbieter. Für lange Dokumente zählt das Kontextfenster. Für Geschichten oder Rollenspiele schau in die Liste unzensierter Modelle. Den Preis siehst du auf der Modellseite, noch bevor du chattest.",
       },
       available: {
         q: "Welche unzensierten KI-Modelle sind verfügbar?",

@@ -42,19 +42,19 @@ export const translations: typeof enTranslations = {
     gpt5: {
       title: "{{lab}} {{model}}: specyfikacja i aktualny następca",
       description:
-        "Szukasz {{model}}? Zobacz pierwotną specyfikację i sprawdź, jak {{successor}} obsługuje dawne żądania w {{appName}}.",
+        "Szukasz {{model}}? Zobacz pierwotną specyfikację i sprawdź, jak {{successor}} obsługuje dawne zapytania w {{appName}}.",
       heading: "Co się stanie, gdy dziś wybierzesz GPT-5?",
       answer:
-        "Otwórz stronę następcy wskazanego tutaj, aby sprawdzić dostępny model. Dawne żądania GPT-5 w {{appName}} obsługuje następca, więc obowiązują jego cena, kontekst i obsługa narzędzi. Dane poniżej służą do porównania z oryginalnym GPT-5.",
+        "Dawne zapytania do GPT-5 obsługuje w {{appName}} wskazany tu następca, więc liczą się jego cena, kontekst i obsługa narzędzi. Otwórz jego stronę, żeby zobaczyć model dostępny dziś. Dane poniżej służą tylko do porównania z oryginalnym GPT-5.",
       link: "Zobacz dane GPT-5 i jego następcy",
     },
     lustify: {
       title: "Lustify v8 online: obrazy z tekstu bez cenzury",
       description:
-        "Wypróbuj Lustify v8 w przeglądarce. Sprawdź cenę za obraz i dowiedz się, jak ułożyć polecenie dla modelu bez cenzury.",
-      heading: "Jak napisać polecenie dla Lustify v8?",
+        "Wypróbuj Lustify v8 w przeglądarce. Sprawdź cenę za obraz i dowiedz się, jak napisać prompt dla modelu bez cenzury.",
+      heading: "Jak napisać prompt dla Lustify v8?",
       answer:
-        "Opisz temat, pozę, kadr, światło i styl. Wygeneruj obraz, a potem zmieniaj po jednym szczególe, żeby zobaczyć, na co reaguje model. Do istniejącego zdjęcia wybierz model do edycji obrazów.",
+        "Opisz motyw, pozę, kadr, światło i styl. Wygeneruj obraz, a potem zmieniaj po jednym szczególe, żeby zobaczyć, na co reaguje model. Jeśli chcesz przerobić istniejące zdjęcie, wybierz model do edycji obrazów.",
       link: "Zobacz model Lustify v8 i cenę",
     },
     venice: {
@@ -63,16 +63,16 @@ export const translations: typeof enTranslations = {
         "Wypróbuj Venice Uncensored 1.2 na czacie. Sprawdź cenę, okno kontekstowe i dokładny identyfikator API oraz porównaj wersję Role Play.",
       heading: "Jak wypróbować Venice Uncensored 1.2?",
       answer:
-        "Uruchom czat z tej strony modelu, aby pisać teksty lub zadawać pytania. Do dłuższych rozmów w roli wybierz osobną wersję Role Play. Aby użyć modelu w kodzie, skopiuj identyfikator API ze specyfikacji.",
+        "Zacznij czat prosto z tej strony, żeby pisać teksty albo zadawać ogólne pytania. Do dłuższego roleplayu z postacią wybierz osobną wersję Role Play. Aby użyć modelu w kodzie, skopiuj identyfikator API ze specyfikacji.",
       link: "Sprawdź parametry Venice Uncensored 1.2",
     },
     deepseek: {
       title: "DeepSeek R1 i V4 Pro: specyfikacja, następca i ceny",
       description:
-        "Porównaj DeepSeek R1 z V4 Pro. Sprawdź, który model obsługuje dawne żądania R1 i co zmienia wybór V4 Pro przy dłuższych danych wejściowych.",
+        "Porównaj DeepSeek R1 z V4 Pro. Sprawdź, który model obsługuje dawne zapytania R1 i co daje V4 Pro przy dłuższych danych wejściowych.",
       heading: "DeepSeek R1 dzisiaj: którego modelu użyć?",
       answer:
-        "Jeśli chcesz odtworzyć wynik R1, użyj oryginalnego modelu i ustawień tam, gdzie jest jeszcze dostępny. W {{appName}} dawne żądania R1 trafiają do V4.1 Flash. Do dłuższych danych porównaj okna kontekstowe i rozważ V4 Pro. Do czatu bez cenzury wybierz V4.1 Flash Uncensored.",
+        "Jeśli chcesz odtworzyć wynik R1, użyj oryginalnego modelu i ustawień tam, gdzie jest jeszcze dostępny. W {{appName}} dawne zapytania R1 trafiają do V4.1 Flash. Przy dłuższych danych porównaj okna kontekstowe i rozważ V4 Pro. Do czatu bez cenzury wybierz V4.1 Flash Uncensored.",
       link: "Porównaj DeepSeek R1 i V4 Pro",
     },
     wan30: {
@@ -144,7 +144,7 @@ export const translations: typeof enTranslations = {
         "Wypróbuj model Pro z rodziny DeepSeek V4. Sprawdź okno kontekstowe, cenę i identyfikator API. Zobacz, kiedy wybrać DeepSeek Flash do czatu bez cenzury.",
       heading: "Który model DeepSeek V4 wybrać?",
       answer:
-        "Użyj V4 Pro do długiego tekstu, większego projektu lub zadania z wywołaniem narzędzi. Na próbę uruchom czat z tym modelem i zadaj jedno konkretne pytanie. Do odpowiedzi bez cenzury wybierz DeepSeek V4.1 Flash Uncensored.",
+        "Użyj V4 Pro do długiego tekstu, dużej bazy kodu lub zadania z wywołaniem narzędzi. Na próbę uruchom czat z tym modelem i zadaj jedno konkretne pytanie. Do odpowiedzi bez cenzury wybierz DeepSeek V4.1 Flash Uncensored.",
       link: "DeepSeek V4 Pro: kontekst 1 mln i API",
     },
     deepseekFlashUncensored: {

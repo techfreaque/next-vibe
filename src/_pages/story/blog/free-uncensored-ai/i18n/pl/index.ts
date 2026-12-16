@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Wróć do bloga",
     category: "Poradnik",
     readTime: "8 min czytania",
-    title: "Którą darmową AI bez cenzury warto wypróbować najpierw?",
+    title: "Od której darmowej AI bez cenzury zacząć?",
     subtitle:
       "{{count}} darmowych opcji i {{appName}}, sprawdzonych na ich własnych stronach z cenami, filtrami i prywatnością. Ze wszystkimi limitami, o których strona główna milczy.",
   },

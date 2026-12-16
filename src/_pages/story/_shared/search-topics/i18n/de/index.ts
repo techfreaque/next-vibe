@@ -40,39 +40,39 @@ export const translations: typeof enTranslations = {
       link: "Unzensierte KI-Plattformen vergleichen",
     },
     gpt5: {
-      title: "{{lab}} {{model}}: Originaldaten und aktueller Nachfolger",
+      title: "{{lab}} {{model}}: Technische Daten und aktueller Nachfolger",
       description:
-        "Suchst du {{model}}? Vergleiche die Originaldaten und sieh, wie {{successor}} alte Anfragen auf {{appName}} übernimmt. Prüfe das aktive Modell vor dem Test.",
+        "Du suchst {{model}}? Hier findest du die ursprünglichen Daten und siehst, wie {{successor}} alte Anfragen auf {{appName}} übernimmt. Prüf vor dem Test, welches Modell gerade aktiv ist.",
       heading: "Was passiert, wenn du heute GPT-5 auswählst?",
       answer:
-        "Öffne den hier genannten Nachfolger, um das aktuelle Modell zu sehen. Alte GPT-5-Anfragen laufen auf {{appName}} über den Nachfolger. Sein Preis, sein Kontextfenster und seine Tool-Funktionen gelten. Die Daten unten dienen dem Vergleich mit dem ursprünglichen GPT-5.",
+        "Alte GPT-5-Anfragen laufen auf {{appName}} über den hier genannten Nachfolger. Damit gelten dessen Preis, Kontextfenster und Tool-Funktionen. Öffne ihn, um das Modell zu sehen, das du heute nutzt. Die Daten unten zeigen das ursprüngliche GPT-5 nur zum Vergleich.",
       link: "GPT-5 und seinen Nachfolger ansehen",
     },
     lustify: {
       title: "Lustify v8 online: Unzensierte Bilder aus Text",
       description:
-        "Teste Lustify v8 direkt im Browser. Sieh, was ein Bild kostet und wie du eine Eingabe für das unzensierte Bildmodell formulierst.",
+        "Teste Lustify v8 direkt im Browser, ohne Installation. Hier siehst du den Preis pro Bild und wie du Prompts für das unzensierte Bildmodell schreibst.",
       heading: "So formulierst du einen Prompt für Lustify v8",
       answer:
-        "Beschreibe Motiv, Pose, Bildausschnitt, Licht und Stil. Erzeuge ein Bild und ändere dann jeweils ein Detail, um zu sehen, worauf das Modell reagiert. Für ein vorhandenes Foto nimm ein Modell zur Bildbearbeitung.",
+        "Beschreibe Motiv, Pose, Bildausschnitt, Licht und Stil. Erzeuge ein Bild und ändere danach immer nur ein Detail. So siehst du, worauf das Modell reagiert. Ein vorhandenes Foto bearbeitest du besser mit einem Bildbearbeitungsmodell.",
       link: "Lustify v8 und den Bildpreis ansehen",
     },
     venice: {
       title: "Venice Uncensored 1.2 online: Chat, Preis und API-ID",
       description:
-        "Teste Venice Uncensored 1.2 im Chat. Prüfe Preis, Kontextfenster und genaue API-ID und vergleiche die separate Rollenspiel-Version.",
+        "Teste Venice Uncensored 1.2 im Chat. Preis, Kontextfenster und exakte API-ID auf einen Blick, dazu der Vergleich mit der eigenen Rollenspiel-Version.",
       heading: "Wie teste ich Venice Uncensored 1.2?",
       answer:
-        "Starte auf dieser Modellseite einen Chat für Texte oder allgemeine Fragen. Für längere Gespräche in einer Rolle nimm die eigene Rollenspiel-Version. Für Aufrufe aus deinem Code kopierst du die genaue API-ID aus den technischen Daten.",
+        "Starte auf dieser Modellseite einen Chat für Texte oder allgemeine Fragen. Für längere Rollenspiele mit einer Figur nimm die eigene Rollenspiel-Version. Für Aufrufe aus deinem Code kopierst du die genaue API-ID aus den technischen Daten.",
       link: "Modelldaten zu Venice Uncensored 1.2",
     },
     deepseek: {
       title: "DeepSeek R1 und V4 Pro: Daten, Nachfolger und Preise",
       description:
-        "Schlage DeepSeek R1 nach und vergleiche es mit V4 Pro. Sieh, welches Modell alte R1-Anfragen übernimmt und was V4 Pro bei langen Eingaben bietet.",
+        "DeepSeek R1 im Vergleich mit V4 Pro: welches Modell alte R1-Anfragen übernimmt und was sich mit V4 Pro bei langen Eingaben ändert.",
       heading: "DeepSeek R1 heute: Welches Modell passt?",
       answer:
-        "Wenn du ein R1-Ergebnis reproduzieren willst, nutze das Originalmodell mit denselben Einstellungen, wo es noch verfügbar ist. R1-Anfragen laufen auf {{appName}} inzwischen über V4.1 Flash. Vergleiche bei langen Eingaben die Kontextfenster und prüfe V4 Pro. Für einen unzensierten Chat wähle V4.1 Flash Uncensored.",
+        "Wenn du ein R1-Ergebnis reproduzieren willst, nutze das Originalmodell mit denselben Einstellungen, wo es noch verfügbar ist. R1-Anfragen laufen auf {{appName}} inzwischen über V4.1 Flash. Bei langen Eingaben vergleich die Kontextfenster und zieh V4 Pro in Betracht. Für einen unzensierten Chat wähle V4.1 Flash Uncensored.",
       link: "DeepSeek R1 mit V4 Pro vergleichen",
     },
     wan30: {

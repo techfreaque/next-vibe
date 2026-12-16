@@ -137,7 +137,7 @@ export const translations: typeof enTranslations = {
   faq: {
     startGuest: {
       q: "Jak zacząć czat w {{appName}} bez konta?",
-      a: "Otwórz nowy czat incognito, wybierz model i wyślij wiadomość. Jeśli wybierzesz model bez cenzury, na prośbę potwierdź ukończenie 18 lat. Historia incognito zostaje w używanej przeglądarce.",
+      a: "Otwórz nowy czat incognito, wybierz model i wyślij wiadomość. Jeśli wybierzesz model bez cenzury, potwierdź, że masz ukończone 18 lat, gdy aplikacja o to zapyta. Historia incognito zostaje w przeglądarce, z której korzystasz.",
     },
     title: "FAQ",
     exists: {

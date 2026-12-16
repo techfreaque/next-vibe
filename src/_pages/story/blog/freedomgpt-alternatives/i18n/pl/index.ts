@@ -124,7 +124,7 @@ export const translations: typeof enTranslations = {
   faq: {
     switching: {
       q: "Co wybrać zamiast FreedomGPT offline lub w przeglądarce?",
-      a: "Do pracy offline wypróbuj LM Studio z modelem, który uruchomi Twój komputer. W przeglądarce zacznij od krótkiego czatu incognito w {{appName}} i sprawdź cenę przed dłuższą rozmową. Jeśli używasz API, upewnij się, że znasz identyfikator modelu.",
+      a: "Do pracy offline wypróbuj LM Studio z modelem, który uruchomi Twój komputer. W przeglądarce zacznij od krótkiego czatu incognito w {{appName}} i sprawdź cenę przed dłuższą rozmową. Jeśli używasz API, przed zmianą sprawdź dokładny identyfikator modelu.",
     },
     title: "FAQ",
     what: {
