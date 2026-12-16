@@ -2397,6 +2397,40 @@ it("says why the last rejected rename never reached the model", async () => {
   });
 });
 
+it("names the repeated call that stopped delivery of the last validation error", async () => {
+  const timing = new TurnTiming(performance.now());
+  const invalidCall = { toolName: "cortex-read", input: {} };
+  const { loop, replay, warnings } = makeRenameReplay(
+    [
+      { answer: "Hello!", args: invalidCall },
+      { args: invalidCall },
+      { args: invalidCall },
+      { args: invalidCall },
+      { args: invalidCall },
+    ],
+    false,
+    undefined,
+    timing,
+  );
+
+  await loop.run();
+  timing.log(loop.p.logger, loop.p.model, "fixture", undefined);
+
+  expect(replay).toHaveBeenCalledTimes(4);
+  expect(warnings).toHaveBeenCalledWith(
+    "[AI Stream] Invalid model tool arguments",
+    expect.objectContaining({ targetToolName: "cortex-read" }),
+    {
+      undeliveredValidation: expect.objectContaining({
+        laterProviderRequests: 0,
+        turnEnd: expect.objectContaining({
+          repeatedToolCallEvidence: { toolName: "cortex-read", count: 4 },
+        }),
+      }),
+    },
+  );
+});
+
 it("asks for an answer once if the successful rename was preceded only by thinking", async () => {
   const { loop, replay, requestBodies } = makeRenameReplay([
     { answer: "<think>Pick a title.</think>", args: rename },

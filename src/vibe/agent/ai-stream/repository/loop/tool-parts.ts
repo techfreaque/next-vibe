@@ -611,6 +611,10 @@ function reportOnDelivery(
       turnCreditLimit: ctx.reachedTurnCreditLimit !== null,
       turnStepLimit: ctx.reachedTurnStepLimit,
       repeatedToolCall: ctx.reachedRepeatedToolCall !== null,
+      repeatedToolCallEvidence: ctx.reachedRepeatedToolCall && {
+        toolName: loggedToolName(ctx.reachedRepeatedToolCall.toolName),
+        count: ctx.reachedRepeatedToolCall.count,
+      },
       endLoop: ctx.shouldStopLoop,
       renameRepairsExhausted: ctx.renameRepairsExhausted,
       awaitingConfirmation: ctx.stepHasToolsAwaitingConfirmation,
