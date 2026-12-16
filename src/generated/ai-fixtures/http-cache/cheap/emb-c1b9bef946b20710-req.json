@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "The contact form was submitted after your approval in the confirmation dialog — support has your message as ticket **T-459**, and replies will appear on your support page and by email.\n\nSTEP_OK",
+    "encoding_format": "float"
+  }
+}

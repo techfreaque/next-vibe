@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "The attached image shows a solid red circle centered on a plain white background — a simple flat graphic with no text or other elements.\n\nSTEP_OK",
+    "encoding_format": "float"
+  }
+}

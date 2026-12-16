@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "/threads/private/multi-attachment-test--audio-stt-failed-UUID.md\n\n# Multi-attachment test: audio STT failed\nFolder: private\nDescription: The user attached an image (red circle on white) and an audio file; the image was described, but the audio transcription failed and was reported as FAILED.",
+    "encoding_format": "float"
+  }
+}

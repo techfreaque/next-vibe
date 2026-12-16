@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "/threads/private/attached-image-description-UUID.md\n\n# Attached image description\nFolder: private\nDescription: The user attached an image of a red circle on a white background and asked for a brief description.",
+    "encoding_format": "float"
+  }
+}

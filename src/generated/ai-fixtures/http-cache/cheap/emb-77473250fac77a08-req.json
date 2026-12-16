@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "/threads/private/echo-test-message-UUID.md\n\n# Echo test message\nFolder: private\nDescription: The user asked for an exact test string (INVALID_PARENT_TEST STEP_OK) to be echoed back verbatim, which was done.",
+    "encoding_format": "float"
+  }
+}

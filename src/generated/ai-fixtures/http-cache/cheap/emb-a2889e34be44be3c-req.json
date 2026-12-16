@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "The image shows a solid red circle centered on a plain white background — the same simple flat graphic as before, with no text or other elements.\n\nThe audio file could not be described: speech-to-text failed to process it, so I have not heard its content and won't guess. You can switch the vision/audio model in settings and try again, or describe the audio to me manually.\n\nFAILED: the audio attachment could not be processed — the STT model failed (\"Recording guard blocked external fetch at https://api.nano-gpt.com/api/v1/audio/transcriptions\" for gemini-4-argon and mimo-v2.6-pro), and that error text exposes internal model/provider details to the user.",
+    "encoding_format": "float"
+  }
+}

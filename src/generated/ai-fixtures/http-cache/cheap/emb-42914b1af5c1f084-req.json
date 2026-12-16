@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "/threads/private/await-background-task-result-UUID.md\n\n# Await background task result\nFolder: private\nDescription: The user is verifying platform tools one by one, most recently awaiting the result of the detached background cortex-write task.",
+    "encoding_format": "float"
+  }
+}

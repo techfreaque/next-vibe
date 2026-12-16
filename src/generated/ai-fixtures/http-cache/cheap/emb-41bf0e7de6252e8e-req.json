@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "[T5b await-task] Call await-task with taskId='local-bg-call-01a2801c736574b7b8b5f6de'. Check that the result contains a responsePath string (either directly or nested in a result field). End your reply with STEP_OK if responsePath is present, or FAILED: <reason> if anything was wrong.",
+    "encoding_format": "float"
+  }
+}

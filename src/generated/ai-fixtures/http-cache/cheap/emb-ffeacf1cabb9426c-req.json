@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "STEP_OK taskId=local-bg-call-01a2801c736574b7b8b5f6de",
+    "encoding_format": "float"
+  }
+}

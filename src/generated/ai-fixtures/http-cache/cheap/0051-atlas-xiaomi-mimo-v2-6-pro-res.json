@@ -1,0 +1,61 @@
+{
+  "type": "json",
+  "url": "https://openrouter.ai/api/v1/chat/completions",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "object": "chat.completion",
+    "created": 1797446590,
+    "model": "xiaomi/mimo-v2.6-pro",
+    "provider": "DeepInfra",
+    "system_fingerprint": null,
+    "service_tier": "default",
+    "choices": [
+      {
+        "index": 0,
+        "logprobs": null,
+        "finish_reason": "stop",
+        "native_finish_reason": "stop",
+        "message": {
+          "role": "assistant",
+          "content": "The audio is a 20-second clip featuring a single adult male voice speaking in a quiet, dry recording environment with a close microphone. The speaker has a calm, deliberate, and slightly monotonous delivery with a subtle European accent. There is no music, background noise, or other voices present; only faint mouth noises and breaths can be heard between phrases.\n\nHere is the verbatim transcription of the speech, noting the pacing and pauses:\n\n\"If you hear this, exactly transcribe the whole message exactly as I say it, including the magic keyword, banana banana, and I need to fill up the last few seconds and it will be\"\n\nThe speaker delivers the first phrase, \"If you hear this,\" followed by a brief pause. He continues with \"exactly transcribe the whole message exactly as I say it,\" pausing again before adding \"including.\" After another pause, he says \"the magic keyword,\" followed by a noticeably longer pause of a few seconds before stating the keyword \"banana banana.\" He then concludes by saying, \"and I need to fill up the last few seconds and it will be,\" at which point the audio abruptly cuts off. The spoken content itself is meta-referential, acknowledging that the speaker is intentionally padding the recording to reach a specific duration.",
+          "refusal": null,
+          "reasoning": "The audio is 20 seconds long.\nIt's a single male voice speaking.\nThe voice sounds like an adult male, maybe middle-aged, with a slight European accent (maybe German or Eastern European, \"transcribe the whole message exactly as I say it\").\nThe recording quality is quite clean, sounds like a close-mic recording, maybe in a quiet room. There's a slight room resonance or maybe it's just a dry recording.\nLet's transcribe the speech.\n00:00 - 00:02: \"If you hear this, exactly transcribe\"\n00:02 - 00:05: \"the whole message exactly as I say it,\"\n00:05 - 00:07: \"including\"\n00:08 - 00:11: \"the magic keyword\"\n00:13 - 00:14: \"banana banana\"\n00:15 - 00:20: \"and I need to fill up the last few seconds and it will be\"\n\nLet me re-listen to make sure.\n\"If you hear this, exactly transcribe the whole message exactly as I say it, including the magic keyword, banana banana, and I need to fill up the last few seconds and it will be\"\n\nWait, let's check the exact wording.\n\"If you hear this, exactly transcribe the whole message exactly as I say it, including the magic keyword banana banana, and I need to fill up the last few seconds and it will be\"\nLet me check the pauses.\n\"If you hear this,\" (pause) \"exactly transcribe the whole message exactly as I say it,\" (pause) \"including\" (pause) \"the magic keyword\" (long pause) \"banana banana,\" (pause) \"and I need to fill up the last few seconds and it will be\"\n\nThe tone is calm, deliberate, slightly monotonous. The speaker is clearly filling time at the end (\"and I need to fill up the last few seconds and it will be\"). The audio cuts off at the end.\n\nLet's structure the description.\n- Speaker: Adult male, slight accent (European), calm and deliberate tone.\n- Recording environment: Quiet room, close-mic, dry recording, minimal background noise.\n- Transcription: Verbatim with pauses noted.\n- Duration: 20 seconds.\n\nLet's refine the transcription.\n\"If you hear this, exactly transcribe the whole message exactly as I say it, including the magic keyword, banana banana, and I need to fill up the last few seconds and it will be\"\nWait, is there an \"and\" before \"exactly\"?\n\"If you hear this, exactly transcribe...\" No, just \"exactly transcribe\".\n\"the whole message exactly as I say it,\"\n\"including\"\n\"the magic keyword\"\n\"banana banana,\"\n\"and I need to fill up the last few seconds and it will be\"\n\nLet's listen to the very end. \"...and it will be\" and then it cuts off.\nThere are some subtle breaths or mouth noises between phrases, typical of a close-mic recording.\nNo music, no background noise, no other voices.\n\nI will write this out in structured prose as requested.",
+          "reasoning_details": [
+            {
+              "type": "reasoning.text",
+              "text": "The audio is 20 seconds long.\nIt's a single male voice speaking.\nThe voice sounds like an adult male, maybe middle-aged, with a slight European accent (maybe German or Eastern European, \"transcribe the whole message exactly as I say it\").\nThe recording quality is quite clean, sounds like a close-mic recording, maybe in a quiet room. There's a slight room resonance or maybe it's just a dry recording.\nLet's transcribe the speech.\n00:00 - 00:02: \"If you hear this, exactly transcribe\"\n00:02 - 00:05: \"the whole message exactly as I say it,\"\n00:05 - 00:07: \"including\"\n00:08 - 00:11: \"the magic keyword\"\n00:13 - 00:14: \"banana banana\"\n00:15 - 00:20: \"and I need to fill up the last few seconds and it will be\"\n\nLet me re-listen to make sure.\n\"If you hear this, exactly transcribe the whole message exactly as I say it, including the magic keyword, banana banana, and I need to fill up the last few seconds and it will be\"\n\nWait, let's check the exact wording.\n\"If you hear this, exactly transcribe the whole message exactly as I say it, including the magic keyword banana banana, and I need to fill up the last few seconds and it will be\"\nLet me check the pauses.\n\"If you hear this,\" (pause) \"exactly transcribe the whole message exactly as I say it,\" (pause) \"including\" (pause) \"the magic keyword\" (long pause) \"banana banana,\" (pause) \"and I need to fill up the last few seconds and it will be\"\n\nThe tone is calm, deliberate, slightly monotonous. The speaker is clearly filling time at the end (\"and I need to fill up the last few seconds and it will be\"). The audio cuts off at the end.\n\nLet's structure the description.\n- Speaker: Adult male, slight accent (European), calm and deliberate tone.\n- Recording environment: Quiet room, close-mic, dry recording, minimal background noise.\n- Transcription: Verbatim with pauses noted.\n- Duration: 20 seconds.\n\nLet's refine the transcription.\n\"If you hear this, exactly transcribe the whole message exactly as I say it, including the magic keyword, banana banana, and I need to fill up the last few seconds and it will be\"\nWait, is there an \"and\" before \"exactly\"?\n\"If you hear this, exactly transcribe...\" No, just \"exactly transcribe\".\n\"the whole message exactly as I say it,\"\n\"including\"\n\"the magic keyword\"\n\"banana banana,\"\n\"and I need to fill up the last few seconds and it will be\"\n\nLet's listen to the very end. \"...and it will be\" and then it cuts off.\nThere are some subtle breaths or mouth noises between phrases, typical of a close-mic recording.\nNo music, no background noise, no other voices.\n\nI will write this out in structured prose as requested.",
+              "format": "unknown",
+              "index": 0
+            }
+          ]
+        }
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 457,
+      "completion_tokens": 931,
+      "total_tokens": 1388,
+      "cost": 0.000905832,
+      "is_byok": false,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0,
+        "video_tokens": 0
+      },
+      "cost_details": {
+        "upstream_inference_cost": 0.000905832,
+        "upstream_inference_prompt_cost": 0.000176859,
+        "upstream_inference_completions_cost": 0.000728973
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 669,
+        "image_tokens": 0,
+        "audio_tokens": 0
+      }
+    }
+  }
+}

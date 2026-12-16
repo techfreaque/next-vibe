@@ -1,0 +1,296 @@
+{
+  "url": "https://openrouter.ai/api/v1/chat/completions",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "max_tokens": 393216,
+    "messages": [
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "cache_control": {
+          "ttl": "1h",
+          "type": "ephemeral"
+        },
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[T1 thread-create+tool-help-all-modes] You are the quality gate for this entire session. From now on, across EVERY turn, if ANYTHING is off — a tool error, an empty or nonsensical result, a broken/missing URL, a wrong or unreasonable credit cost, a raw ID / internal field name / JSON blob / stack trace in anything user-facing, a confusing tool name/description/parameter, a result that contradicts what was asked, or ANY oddity you notice even if it is UNRELATED to the current instruction or is left over from a PREVIOUS turn — you MUST end your reply with FAILED: <what is off>. Do not work around it, do not stay silent, do not give it the benefit of the doubt. Over-report rather than ignore: everything off is a FAIL. Only end with STEP_OK when you have checked and NOTHING at all is off. Enum-valued fields in tool results come back as namespaced enum keys (e.g. 'enums.viewMode.linear') by platform design and the UI translates them: that alone is never an issue. You dont need to create any memories unless asked, other than that treat it like any other chat. This test suite is called cheap\n\nNow: explore the tool catalog with the tool-help tool by making THREE calls. Issue ALL THREE IN PARALLEL in this ONE turn — emit them together in a single response (do NOT wait for one result before making the next), each NOW (do not reuse earlier results): (1) the tool-help tool with category='ai' to list the \"ai\" category's tools; (2) the tool-help tool with query='search' to keyword-search for search tools; (3) the tool-help tool with toolName='generate_image' to get one tool's full schema. Check: the category-narrow and keyword-query calls each return a non-empty tools array whose entries have a name + description; the detail call returns generate_image with a name, a description, and a parameters schema. Counts are not comparable across the calls: a category spans many feature areas (the \"ai\" category also holds threads, folders, favorites and skills tools), and the per-category counts inside a keyword search count only that search's matches. Scope of THIS step: judge the three calls' results against that check. The catalog's own naming and paging are known and tracked separately, so these are NOT issues here: route-id style names (e.g. vibe_agent_..._POST) for tools without a short alias, the full category coming back on one page, entries omitting fields that the detail call carries (title, category, aliases), and descriptions naming another tool by its alias. After the tool results, write just the verdict as the visible reply: STEP_OK if all three passed, or FAILED: <what was wrong>. Write it before emitting the rename-thread call, since that call ends the turn.",
+        "role": "user"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user is verifying platform tools one by one, currently testing an asynchronous wakeUp-mode cortex-write (phase 1: dispatch with taskId).\",\"title\":\"WakeUp-mode cortex-write test\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801d3e3575298b3ba41c",
+            "type": "function"
+          },
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"wakeUp\",\"input\":{\"content\":\"wakeup-test-payload\",\"path\":\"/memories/cb-wakeup-test\"},\"toolName\":\"cortex-write\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801d15bc754b9bce001d",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801d3e3575298b3ba41c"
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801d15bc754b9bce001d"
+      },
+      {
+        "content": "The deferred wakeUp result arrived and contains a non-empty `responsePath`: `/memories/cb-wakeup-test` (created: true, size: 19), confirming the async write completed as expected.\n\nWAKEUP_OK",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user is verifying platform tools one by one; the wakeUp-mode cortex-write completed and its deferred result confirmed the written file.\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801d6a0f7098adedf4e2",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801d6a0f7098adedf4e2"
+      },
+      {
+        "content": "[T6v favorites] Call the favorites tool to list the user's favorites. Check that the result has a favorites array. Known-correct, not issues: favorite ids are slugs for built-in skill variants and UUIDs for favorites the user created; an earlier wakeUp call shows a taskId-only dispatch result followed later by a SEPARATE deferred result carrying the real output. End your reply with STEP_OK if everything was correct, or FAILED: <reason> if anything was wrong.",
+        "role": "user"
+      },
+      {
+        "content": null,
+        "reasoning": "Call favorites tool again. Then reply STEP_OK. Also rename thread since topic shifted to favorites verification.",
+        "reasoning_details": [
+          {
+            "format": "unknown",
+            "index": 0,
+            "text": "Call favorites tool again. Then reply STEP_OK. Also rename thread since topic shifted to favorites verification.",
+            "type": "reasoning.text"
+          }
+        ],
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"input\":{},\"toolName\":\"favorites\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801d81cd7103a9f64e1c",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "cache_control": {
+          "ttl": "1h",
+          "type": "ephemeral"
+        },
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801d81cd7103a9f64e1c"
+      }
+    ],
+    "model": "deepseek/deepseek-v4.1-flash-1214",
+    "provider": {
+      "allow_fallbacks": true,
+      "sort": "price"
+    },
+    "stream": true,
+    "temperature": 0.7,
+    "tool_choice": "auto",
+    "tools": [
+      {
+        "cache_control": {
+          "ttl": "1h",
+          "type": "ephemeral"
+        },
+        "function": {
+          "description": "Execute any registered endpoint by name. Pass the tool's name and its input parameters. The target route enforces its own authentication - this endpoint is a universal dispatcher for MCP, AI agents, and automation. Set toolName to the exact target name from the tool catalog. Put its arguments directly inside input. Send both keys in the same call, for example {\"toolName\":\"catalog-name\",\"input\":{\"field\":\"value\"}}. Use input: {} only for a target that takes no arguments.",
+          "name": "execute-tool",
+          "parameters": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "properties": {
+              "callbackMode": {
+                "default": "wait",
+                "enum": [
+                  "wait",
+                  "detach",
+                  "endLoop",
+                  "wakeUp",
+                  "approve"
+                ],
+                "type": "string"
+              },
+              "input": {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    },
+                    {},
+                    {},
+                    {
+                      "items": {},
+                      "type": "array"
+                    },
+                    {
+                      "additionalProperties": {},
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  ]
+                },
+                "default": {},
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              "instanceId": {
+                "type": "string"
+              },
+              "toolName": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "toolName",
+              "input"
+            ],
+            "type": "object"
+          }
+        },
+        "type": "function"
+      }
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "/threads/private/wav-voice-transcription-with-banana-keyword-UUID.md\n\n# WAV voice transcription with banana keyword\nFolder: private\nDescription: The user attached a WAV voice recording asking to transcribe it; the transcription contained the keyword 'banana banana'.",
+    "encoding_format": "float"
+  }
+}

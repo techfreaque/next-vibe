@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "/threads/private/inline-wait-mode-write-test-UUID.md\n\n# Inline wait-mode write test\nFolder: private\nDescription: The user is verifying platform tools one by one, most recently a synchronous inline cortex-write with callbackMode wait.",
+    "encoding_format": "float"
+  }
+}

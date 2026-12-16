@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "Both calls ran as expected: tool-help listed 17 available tools with names and descriptions, and the approval-gated cortex-write did not run until the user confirmed in the dialog — its result notes the approval and shows the file written to `/memories/t7-approve-test` (size 13, content `T7_APPROVE_OK`).\n\nSTEP_OK",
+    "encoding_format": "float"
+  }
+}

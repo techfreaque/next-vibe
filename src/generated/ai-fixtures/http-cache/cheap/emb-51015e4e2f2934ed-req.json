@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "The video attachment came through as a vision description: a close-up, shallow-depth-of-field shot of two hands holding and turning a 3x3 Rubik's Cube with black borders and colorful stickers (one corner sticker showing a light blue stylized \"X\" logo), against a blurred background packed edge-to-edge with dozens of other Rubik's Cubes in red, orange, yellow, green, blue and white. The lighting is soft and even, the colors saturated, giving a focused, hobbyist/speedcubing feel.\n\nSTEP_OK",
+    "encoding_format": "float"
+  }
+}

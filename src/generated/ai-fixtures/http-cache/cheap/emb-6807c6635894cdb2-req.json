@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "/threads/private/wakeup-mode-cortex-write-test-UUID.md\n\n# WakeUp-mode cortex-write test\nFolder: private\nDescription: The user is verifying platform tools one by one, currently testing an asynchronous wakeUp-mode cortex-write (phase 1: dispatch with taskId).",
+    "encoding_format": "float"
+  }
+}

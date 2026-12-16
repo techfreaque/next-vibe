@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "/threads/private/contact-form-integration-test-UUID.md\n\n# Contact-form integration test\nFolder: private\nDescription: The user is verifying platform tools one by one; the contact-form test submitted a message and received support ticket T-459.",
+    "encoding_format": "float"
+  }
+}

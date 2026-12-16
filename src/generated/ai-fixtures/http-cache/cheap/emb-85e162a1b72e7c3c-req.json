@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "/threads/private/image-and-audio-attachment-description-UUID.md\n\n# Image and audio attachment description\nFolder: private\nDescription: The user attached a red-circle image and a 30-second upbeat instrumental music clip, and asked for descriptions of both.",
+    "encoding_format": "float"
+  }
+}

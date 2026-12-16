@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "/threads/private/single-word-reply-credit-test-UUID.md\n\n# Single-word reply credit test\nFolder: private\nDescription: The user asked for a single-word reply (OK) as a credit-deduction test; the exact word was returned.",
+    "encoding_format": "float"
+  }
+}

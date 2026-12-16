@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "/threads/private/parallel-tool-call-verification-tests-UUID.md\n\n# Parallel tool-call verification tests\nFolder: private\nDescription: The user is running a suite of platform tool verification tests, including parallel cortex-write and chat-settings calls.",
+    "encoding_format": "float"
+  }
+}

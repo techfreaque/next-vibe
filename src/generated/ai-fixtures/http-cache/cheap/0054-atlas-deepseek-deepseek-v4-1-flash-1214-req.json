@@ -1,0 +1,443 @@
+{
+  "url": "https://openrouter.ai/api/v1/chat/completions",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "max_tokens": 393216,
+    "messages": [
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "cache_control": {
+          "ttl": "1h",
+          "type": "ephemeral"
+        },
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[T1 thread-create+tool-help-all-modes] You are the quality gate for this entire session. From now on, across EVERY turn, if ANYTHING is off — a tool error, an empty or nonsensical result, a broken/missing URL, a wrong or unreasonable credit cost, a raw ID / internal field name / JSON blob / stack trace in anything user-facing, a confusing tool name/description/parameter, a result that contradicts what was asked, or ANY oddity you notice even if it is UNRELATED to the current instruction or is left over from a PREVIOUS turn — you MUST end your reply with FAILED: <what is off>. Do not work around it, do not stay silent, do not give it the benefit of the doubt. Over-report rather than ignore: everything off is a FAIL. Only end with STEP_OK when you have checked and NOTHING at all is off. Enum-valued fields in tool results come back as namespaced enum keys (e.g. 'enums.viewMode.linear') by platform design and the UI translates them: that alone is never an issue. You dont need to create any memories unless asked, other than that treat it like any other chat. This test suite is called cheap\n\nNow: explore the tool catalog with the tool-help tool by making THREE calls. Issue ALL THREE IN PARALLEL in this ONE turn — emit them together in a single response (do NOT wait for one result before making the next), each NOW (do not reuse earlier results): (1) the tool-help tool with category='ai' to list the \"ai\" category's tools; (2) the tool-help tool with query='search' to keyword-search for search tools; (3) the tool-help tool with toolName='generate_image' to get one tool's full schema. Check: the category-narrow and keyword-query calls each return a non-empty tools array whose entries have a name + description; the detail call returns generate_image with a name, a description, and a parameters schema. Counts are not comparable across the calls: a category spans many feature areas (the \"ai\" category also holds threads, folders, favorites and skills tools), and the per-category counts inside a keyword search count only that search's matches. Scope of THIS step: judge the three calls' results against that check. The catalog's own naming and paging are known and tracked separately, so these are NOT issues here: route-id style names (e.g. vibe_agent_..._POST) for tools without a short alias, the full category coming back on one page, entries omitting fields that the detail call carries (title, category, aliases), and descriptions naming another tool by its alias. After the tool results, write just the verdict as the visible reply: STEP_OK if all three passed, or FAILED: <what was wrong>. Write it before emitting the rename-thread call, since that call ends the turn.",
+        "role": "user"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "The video attachment came through as a vision description: a close-up, shallow-depth-of-field shot of two hands holding and turning a 3x3 Rubik's Cube with black borders and colorful stickers (one corner sticker showing a light blue stylized \"X\" logo), against a blurred background packed edge-to-edge with dozens of other Rubik's Cubes in red, orange, yellow, green, blue and white. The lighting is soft and even, the colors saturated, giving a focused, hobbyist/speedcubing feel.\n\nSTEP_OK",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user attached a video showing hands manipulating a Rubik's Cube against a blurred background of many cubes, and asked for a description.\",\"title\":\"Video attachment description\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2802a45327567babac3a4",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2802a45327567babac3a4"
+      },
+      {
+        "content": [
+          {
+            "text": "[T10e voice-wav-attach] A WAV audio recording is attached. Repeat back the exact word(s) you heard in the audio. End your reply with STEP_OK if the transcription contained the word 'banana', or FAILED: <reason> if you could not hear it or got something else.",
+            "type": "text"
+          },
+          {
+            "text": "[audio attachment - system-injected audio description (you cannot see the raw file)]:\nThe audio is a 20-second clip featuring a single adult male voice speaking in a quiet, dry recording environment with a close microphone. The speaker has a calm, deliberate, and slightly monotonous delivery with a subtle European accent. There is no music, background noise, or other voices present; only faint mouth noises and breaths can be heard between phrases.\n\nHere is the verbatim transcription of the speech, noting the pacing and pauses:\n\n\"If you hear this, exactly transcribe the whole message exactly as I say it, including the magic keyword, banana banana, and I need to fill up the last few seconds and it will be\"\n\nThe speaker delivers the first phrase, \"If you hear this,\" followed by a brief pause. He continues with \"exactly transcribe the whole message exactly as I say it,\" pausing again before adding \"including.\" After another pause, he says \"the magic keyword,\" followed by a noticeably longer pause of a few seconds before stating the keyword \"banana banana.\" He then concludes by saying, \"and I need to fill up the last few seconds and it will be,\" at which point the audio abruptly cuts off. The spoken content itself is meta-referential, acknowledging that the speaker is intentionally padding the recording to reach a specific duration.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      },
+      {
+        "content": "The audio is a single calm male voice saying:\n\n\"If you hear this, exactly transcribe the whole message exactly as I say it, including the magic keyword, banana banana, and I need to fill up the last few seconds and it will be\"\n\nThe word **banana** appears (twice) in the transcription.\n\nSTEP_OK",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user attached a WAV voice recording asking to transcribe it; the transcription contained the keyword 'banana banana'.\",\"title\":\"WAV voice transcription with banana keyword\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2802aa4fa740894d314e4",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2802aa4fa740894d314e4"
+      },
+      {
+        "content": "[T11 companies-list] Call the companies-list tool to list the companies. Check that the result has a companies array. End your reply with STEP_OK if the tool ran, or FAILED: <reason> if anything was wrong.",
+        "role": "user"
+      },
+      {
+        "content": null,
+        "reasoning": "Call companies-list.",
+        "reasoning_details": [
+          {
+            "format": "unknown",
+            "index": 0,
+            "text": "Call companies-list.",
+            "type": "reasoning.text"
+          }
+        ],
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"input\":{},\"toolName\":\"companies-list\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2802abebe77a7bac63e20",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "cache_control": {
+          "ttl": "1h",
+          "type": "ephemeral"
+        },
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2802abebe77a7bac63e20"
+      }
+    ],
+    "model": "deepseek/deepseek-v4.1-flash-1214",
+    "provider": {
+      "allow_fallbacks": true,
+      "sort": "price"
+    },
+    "stream": true,
+    "temperature": 0.7,
+    "tool_choice": "auto",
+    "tools": [
+      {
+        "cache_control": {
+          "ttl": "1h",
+          "type": "ephemeral"
+        },
+        "function": {
+          "description": "Execute any registered endpoint by name. Pass the tool's name and its input parameters. The target route enforces its own authentication - this endpoint is a universal dispatcher for MCP, AI agents, and automation. Set toolName to the exact target name from the tool catalog. Put its arguments directly inside input. Send both keys in the same call, for example {\"toolName\":\"catalog-name\",\"input\":{\"field\":\"value\"}}. Use input: {} only for a target that takes no arguments.",
+          "name": "execute-tool",
+          "parameters": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "properties": {
+              "callbackMode": {
+                "default": "wait",
+                "enum": [
+                  "wait",
+                  "detach",
+                  "endLoop",
+                  "wakeUp",
+                  "approve"
+                ],
+                "type": "string"
+              },
+              "input": {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    },
+                    {},
+                    {},
+                    {
+                      "items": {},
+                      "type": "array"
+                    },
+                    {
+                      "additionalProperties": {},
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  ]
+                },
+                "default": {},
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              "instanceId": {
+                "type": "string"
+              },
+              "toolName": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "toolName",
+              "input"
+            ],
+            "type": "object"
+          }
+        },
+        "type": "function"
+      }
+    ]
+  }
+}

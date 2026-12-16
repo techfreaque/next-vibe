@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "WAKEUP_OK — the deferred result from the wakeUp dispatch contains a non-empty `responsePath`: `/memories/cb-wakeup-repeat-test` (created: true, size: 26).",
+    "encoding_format": "float"
+  }
+}

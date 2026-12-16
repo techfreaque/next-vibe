@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "/uploads/audio/image-and-audio-attachment-description-UUID/test-music.mp3.md\n\n---\nfilename: \"test-music.mp3\"\nurl: \"/api/en-GLOBAL/vibe/agent/chat/threads/files/UUID/UUID.mp3\"\nmimeType: \"audio/mpeg\"\nsize: \"1.1 MB\"\nthreadId: \"UUID\"\nthreadTitle: \"Image and audio attachment description\"\nuploadedAt: \"2026-12-16T18:42:05.371Z\"\n---\n\n# test-music.mp3\n\n**Download:** [test-music.mp3](/api/en-GLOBAL/vibe/agent/chat/threads/files/UUID/UUID.mp3)\n\n| Field | Value |\n| --- | --- |\n| Type | `audio/mpeg` |\n| Size | 1.1 MB |\n| Thread | Image and audio attachment description |\n| Uploaded | 2026-12-16 |\n\n## Message Context\n\n[T10c_attach audio-attach] An audio file is attached. Describe or transcribe what you hear in it. End your reply with STEP_OK if you could process the audio, or FAILED: <reason> if you could not process it at all.",
+    "encoding_format": "float"
+  }
+}

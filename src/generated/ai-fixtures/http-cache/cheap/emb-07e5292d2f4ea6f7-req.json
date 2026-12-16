@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "The tool returned a `categories` array, but it was empty on both calls, so no categories were actually listed.\n\n1. **What you asked for:** list product categories via `products-category-list` and confirm a `categories` array comes back.\n2. **What happened:** the call succeeded but returned zero categories. I retried with explicit paging (`page: 1, pageSize: 20`) and got the same empty result. The schema shows no required parameters, so this isn't a missing-argument problem.\n3. **Exact result (both calls):** `{\"categories\":[],\"total\":0}`\n4. **Severity:** MAJOR — the endpoint responds, but it returns no data, so there is nothing to list or verify.\n\nFAILED: `products-category-list` returns an empty `categories` array with `total: 0` on two calls (with and without paging), so no categories are listed.",
+    "encoding_format": "float"
+  }
+}

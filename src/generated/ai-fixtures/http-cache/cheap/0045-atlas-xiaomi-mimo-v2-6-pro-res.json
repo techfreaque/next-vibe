@@ -1,0 +1,61 @@
+{
+  "type": "json",
+  "url": "https://openrouter.ai/api/v1/chat/completions",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "object": "chat.completion",
+    "created": 1797446527,
+    "model": "xiaomi/mimo-v2.6-pro",
+    "provider": "DeepInfra",
+    "system_fingerprint": null,
+    "service_tier": "default",
+    "choices": [
+      {
+        "index": 0,
+        "logprobs": null,
+        "finish_reason": "stop",
+        "native_finish_reason": "stop",
+        "message": {
+          "role": "assistant",
+          "content": "This 29-second audio clip consists of a short, playful instrumental musical loop followed by a brief period of silence. \n\n**Musical Elements and Style:**\nThe track is a cheerful, upbeat instrumental loop in the style of casual video game music, children's media, or a lighthearted mobile game soundtrack. It shares a similar aesthetic with bright, bouncy Nintendo game soundtracks (such as *Animal Crossing* or *Mario Party*). The tempo is moderate and bouncy, estimated at around 120 BPM, set in a standard 4/4 time signature and a bright major key. \n\n**Instrumentation and Arrangement:**\n*   **Melody:** The lead instrument is a bright, percussive, synthesized mallet sound—resembling a marimba, xylophone, or plucked synth—playing a fast, staccato, and highly rhythmic melodic phrase. \n*   **Bass:** A simple, rounded synth bassline provides a steady, rhythmic foundation, bouncing along with the kick drum.\n*   **Percussion:** A light, digital drum machine pattern drives the groove, featuring a steady kick drum, crisp hi-hats or shakers, and a snare or clap on the backbeats. \n*   **Vocals:** There are no vocals, lyrics, or spoken words present in the audio.\n\n**Structure and Mood:**\nThe track consists of a single musical phrase that loops continuously without any structural changes (no distinct verse, chorus, or bridge). The mood is consistently lighthearted, joyful, and cartoonish. The production is clean and digital, with a dry mix that emphasizes the bouncy, staccato articulation of the instruments.\n\n**Timeline and Audio Quality:**\n*   **00:00 - 00:25:** The playful instrumental loop plays continuously. The recording environment is a clean, direct digital feed with no background noise, room acoustics, or environmental ambiance. There are no notable non-musical sound effects.\n*   **00:25 - 00:29:** The music stops abruptly, and the remainder of the clip is complete silence. \n\n**Duration Impression:** \nOverall, this is a short, loopable audio clip, likely extracted from a larger track or intended to be used as a seamless background loop for a game or video.",
+          "refusal": null,
+          "reasoning": "The audio is 29 seconds long.\nFrom 00:00 to about 00:25, there is a short musical loop playing.\nLet's break down the music:\n- It sounds like a playful, upbeat, perhaps video game or children's music style loop.\n- Instrumentation:\n  - A bright, synthesized melody, sounds like a marimba, xylophone, or plucked synth (like a koto or pizzicato string, but more synthetic/video-gamey). It plays a bouncy, staccato melody.\n  - A simple, steady bassline (synthesized, maybe a synth bass or tuba-like sound).\n  - Percussion: a steady beat with a kick drum, some hi-hats or shakers, and maybe a snare or clap on the offbeats. It has a very light, rhythmic feel.\n- Tempo: moderate, maybe around 110-120 BPM.\n- Time signature: 4/4.\n- Key: sounds major, very cheerful. Let's guess G major or C major.\n- Structure: It's a continuous loop of a single musical phrase that repeats a few times.\n- Mood: cheerful, bouncy, lighthearted, playful.\n- The music stops abruptly at 00:25.\n- From 00:25 to 00:29 (the end), there is complete silence.\n\nLet me double-check the timestamps.\n00:00 - 00:25: Playful instrumental loop.\n00:25 - 00:29: Silence.\n\nLet's refine the description of the instruments.\n- Melody: A bright, percussive, synthesized mallet instrument (like a marimba or xylophone) playing a fast, staccato, arpeggiated or bouncy melodic line.\n- Bass: A simple, rhythmic synth bass providing the root notes.\n- Drums: A basic drum machine pattern with kick, snare/clap, and hi-hats.\n- The overall production is clean, digital, and slightly cartoonish or game-like.\n\nDuration impression: Short clip (29 seconds total, with the first 25 seconds being music and the last 4 seconds silence).\nSound quality: Clean, direct digital audio, no room noise or environmental ambiance.\n\nI will structure the response to cover all these points clearly.\n- Overall description\n- Musical elements (genre, tempo, instruments, structure, mood)\n- Timeline breakdown\n- Audio quality and environment\n- Silence note\n\nGenre: Video game music, children's music, casual game soundtrack. Reference: Something from a Nintendo game (like Animal Crossing or Mario Party) or a casual mobile game.\nTempo: ~120 BPM.\nKey: Major key.\nVocals: None.\nSound effects: None.\n\nLet's write it out in structured prose.",
+          "reasoning_details": [
+            {
+              "type": "reasoning.text",
+              "text": "The audio is 29 seconds long.\nFrom 00:00 to about 00:25, there is a short musical loop playing.\nLet's break down the music:\n- It sounds like a playful, upbeat, perhaps video game or children's music style loop.\n- Instrumentation:\n  - A bright, synthesized melody, sounds like a marimba, xylophone, or plucked synth (like a koto or pizzicato string, but more synthetic/video-gamey). It plays a bouncy, staccato melody.\n  - A simple, steady bassline (synthesized, maybe a synth bass or tuba-like sound).\n  - Percussion: a steady beat with a kick drum, some hi-hats or shakers, and maybe a snare or clap on the offbeats. It has a very light, rhythmic feel.\n- Tempo: moderate, maybe around 110-120 BPM.\n- Time signature: 4/4.\n- Key: sounds major, very cheerful. Let's guess G major or C major.\n- Structure: It's a continuous loop of a single musical phrase that repeats a few times.\n- Mood: cheerful, bouncy, lighthearted, playful.\n- The music stops abruptly at 00:25.\n- From 00:25 to 00:29 (the end), there is complete silence.\n\nLet me double-check the timestamps.\n00:00 - 00:25: Playful instrumental loop.\n00:25 - 00:29: Silence.\n\nLet's refine the description of the instruments.\n- Melody: A bright, percussive, synthesized mallet instrument (like a marimba or xylophone) playing a fast, staccato, arpeggiated or bouncy melodic line.\n- Bass: A simple, rhythmic synth bass providing the root notes.\n- Drums: A basic drum machine pattern with kick, snare/clap, and hi-hats.\n- The overall production is clean, digital, and slightly cartoonish or game-like.\n\nDuration impression: Short clip (29 seconds total, with the first 25 seconds being music and the last 4 seconds silence).\nSound quality: Clean, direct digital audio, no room noise or environmental ambiance.\n\nI will structure the response to cover all these points clearly.\n- Overall description\n- Musical elements (genre, tempo, instruments, structure, mood)\n- Timeline breakdown\n- Audio quality and environment\n- Silence note\n\nGenre: Video game music, children's music, casual game soundtrack. Reference: Something from a Nintendo game (like Animal Crossing or Mario Party) or a casual mobile game.\nTempo: ~120 BPM.\nKey: Major key.\nVocals: None.\nSound effects: None.\n\nLet's write it out in structured prose.",
+              "format": "unknown",
+              "index": 0
+            }
+          ]
+        }
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 519,
+      "completion_tokens": 1101,
+      "total_tokens": 1620,
+      "cost": 0.001062936,
+      "is_byok": false,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0,
+        "video_tokens": 0
+      },
+      "cost_details": {
+        "upstream_inference_cost": 0.001062936,
+        "upstream_inference_prompt_cost": 0.000200853,
+        "upstream_inference_completions_cost": 0.000862083
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 603,
+        "image_tokens": 0,
+        "audio_tokens": 0
+      }
+    }
+  }
+}

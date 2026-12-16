@@ -1,0 +1,441 @@
+{
+  "url": "https://openrouter.ai/api/v1/chat/completions",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "max_tokens": 393216,
+    "messages": [
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "cache_control": {
+          "ttl": "1h",
+          "type": "ephemeral"
+        },
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[T1 thread-create+tool-help-all-modes] You are the quality gate for this entire session. From now on, across EVERY turn, if ANYTHING is off — a tool error, an empty or nonsensical result, a broken/missing URL, a wrong or unreasonable credit cost, a raw ID / internal field name / JSON blob / stack trace in anything user-facing, a confusing tool name/description/parameter, a result that contradicts what was asked, or ANY oddity you notice even if it is UNRELATED to the current instruction or is left over from a PREVIOUS turn — you MUST end your reply with FAILED: <what is off>. Do not work around it, do not stay silent, do not give it the benefit of the doubt. Over-report rather than ignore: everything off is a FAIL. Only end with STEP_OK when you have checked and NOTHING at all is off. Enum-valued fields in tool results come back as namespaced enum keys (e.g. 'enums.viewMode.linear') by platform design and the UI translates them: that alone is never an issue. You dont need to create any memories unless asked, other than that treat it like any other chat. This test suite is called cheap\n\nNow: explore the tool catalog with the tool-help tool by making THREE calls. Issue ALL THREE IN PARALLEL in this ONE turn — emit them together in a single response (do NOT wait for one result before making the next), each NOW (do not reuse earlier results): (1) the tool-help tool with category='ai' to list the \"ai\" category's tools; (2) the tool-help tool with query='search' to keyword-search for search tools; (3) the tool-help tool with toolName='generate_image' to get one tool's full schema. Check: the category-narrow and keyword-query calls each return a non-empty tools array whose entries have a name + description; the detail call returns generate_image with a name, a description, and a parameters schema. Counts are not comparable across the calls: a category spans many feature areas (the \"ai\" category also holds threads, folders, favorites and skills tools), and the per-category counts inside a keyword search count only that search's matches. Scope of THIS step: judge the three calls' results against that check. The catalog's own naming and paging are known and tracked separately, so these are NOT issues here: route-id style names (e.g. vibe_agent_..._POST) for tools without a short alias, the full category coming back on one page, entries omitting fields that the detail call carries (title, category, aliases), and descriptions naming another tool by its alias. After the tool results, write just the verdict as the visible reply: STEP_OK if all three passed, or FAILED: <what was wrong>. Write it before emitting the rename-thread call, since that call ends the turn.",
+        "role": "user"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"input\":{},\"toolName\":\"companies-list\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2802abebe77a7bac63e20",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2802abebe77a7bac63e20"
+      },
+      {
+        "content": "- The user ran a quality-tester \"cheap\" test suite and set a standing quality-gate rule: across every turn, if anything was off — tool error, empty/nonsensical result, broken URL, wrong credit cost, raw ID/internal field/JSON/stack trace in user-facing output, confusing tool metadata, contradictory result, or any oddity even unrelated or from a previous turn — the reply must end with `FAILED: <what is off>`. Over-report rather than ignore; do not work around, stay silent, or give benefit of the doubt. End with `STEP_OK` only when checked and nothing at all is off. Enum-valued fields returning namespaced enum keys (e.g. `enums.viewMode.linear`) are platform design and never an issue. The user said no memories need to be created unless asked.\n- Thread ID was `UUID`; the assistant used `rename-thread` with `callbackMode: endLoop` after each completed step.\n- T1: three parallel `tool-help` calls passed — `category='ai'` returned 104 tools (totalCount 665, 2 pages); `query='search'` returned 16 tools; `toolName='generate_image'` returned name, description, and full parameters schema. Verdict `STEP_OK`; thread renamed \"Tool catalog check: ai category, search, schema\". Known-correct for T1: route-id style names, full category on one page, entries omitting fields the detail call carries, and descriptions naming another tool by alias.\n- T3b fork-branch: replied exactly `BRANCH_RESPONSE STEP_OK`.\n- T4a: `credits-balance` returned capacity 500, permanent 460, free 39.09, total `499.09000000000003`, freeStatus `enums.freeStatus.active`; numeric total confirmed, verdict `STEP_OK`; thread renamed \"Credits balance wallet check\".\n- T4b: `favorites` returned a `favorites` array with 9 entries (`quality-tester-budget`, `thea-cheap`, `thea-uncensored`, `thea-hacker`, `thea-brilliant`, `thea-oracle`, `thea-elon-tusk`, `thea-vision`, `quality-tester-native-image`); verdict `STEP_OK`; thread renamed \"Favorites list verification\".\n- T5 detach: `cortex-write` path `/memories/cb-await-task-test`, content `await-task-test-payload`, `callbackMode='detach'` returned taskId `local-bg-call-01a2801c736574b7b8b5f6de` and no responsePath; replied `STEP_OK taskId=local-bg-call-01a2801c736574b7b8b5f6de`; thread renamed \"Detached background write test\".\n- T5b: `await-task` with that taskId returned status `status.completed` and nested result with responsePath `/memories/cb-await-task-test`, size 23; verdict `STEP_OK`; thread renamed \"Await background task result\".\n- T5a: `self-instance-id` with `callbackMode='endLoop'` was called once and returned instanceId `atlas-ff6005e1`; no verdict required.\n- T5d: `cortex-write` path `/memories/cb-wait-inline-test`, content `wait-inline-test-payload`, `callbackMode='wait'` returned responsePath `/memories/cb-wait-inline-test`, size 24; verdict `STEP_OK`; thread renamed \"Inline wait-mode write test\".\n- T6a wakeUp: `cortex-write` path `/memories/cb-wakeup-test`, content `wakeup-test-payload`, `callbackMode='wakeUp'` completed with responsePath `/memories/cb-wakeup-test`, size 19; verdict `WAKEUP_OK`; thread renamed \"WakeUp-mode cortex-write test\". Phase 2 non-empty responsePath in a deferred result was expected and correct.\n- T6v: `favorites` again returned 9 entries; verdict `STEP_OK`; thread renamed \"Favorites list verification\". Known-correct: favorite ids are slugs for built-in skill variants and UUIDs for user-created favorites; an earlier wakeUp taskId-only dispatch followed later by a separate deferred result carrying real output.\n- T6c#2 wakeUp repeat: `cortex-write` path `/memories/cb-wakeup-repeat-test`, content `wakeup-repeat-test-payload` returned responsePath `/memories/cb-wakeup-repeat-test`, size 26; verdict `WAKEUP_OK`; thread renamed \"WakeUp repeat cortex-write test\".\n- T6c#3 wakeUp stress: `cortex-write` path `/memories/cb-wakeup-stress-test`, content `wakeup-stress-test-payload` returned responsePath `/memories/cb-wakeup-stress-test`, size 26; verdict `WAKEUP_OK`; thread renamed \"WakeUp stress-test cortex-write\".\n- T7a approval phase 1: in one response, `tool-help` listed 17 tools and `cortex-write` path `/memories/t7-approve-test`, content `T7_APPROVE_OK` was confirmation-gated. After user approval, result noted approval and returned responsePath `/memories/t7-approve-test`, size 13; verdict `STEP_OK`; thread renamed \"Approval-gated cortex-write test\".\n- CF1: `contact-form` was invoked directly with `name='Test User'`, `subject='subject.generalInquiry'`, `message='Automated integration test. Please ignore.'`; after user approval, result success was \"Support has your message as ticket T-459. Replies appear on your support page and by email.\" Verdict `STEP_OK`; thread renamed \"Contact-form integration test\".\n- T8 parallel-tools: in one response, `cortex-write` path `/memories/t8-parallel-test`, content `T8_PARALLEL_OK` returned responsePath `/memories/t8-parallel-test`, size 14, and `chat-settings` returned `selectedSkill: \"thea\"` (selectedModel `kimi-k3`, viewMode `enums.viewMode.linear`, detailsDisplay `enums.detailsDisplay.auto`, turnCreditLimit 50, turnStepLimit 50). Verdict `STEP_OK`; thread renamed \"Parallel tool-call verification tests\". Known-correct, not an issue: an earlier confirmation-required call ran only after user approval and its result notes that approval.\n- T9 setup: `products-category-list` returned `{\"categories\":[],\"total\":0}` on two calls (with and without explicit paging `page: 1, pageSize: 20`); `tool-help toolName='products-category-list'` showed the schema (optional `filters.companyId`, `page`, `pageSize`). Assistant reported `FAILED: products-category-list returns an empty categories array with total: 0 on two calls (with and without paging), so no categories are listed.`; thread renamed \"Product category list returns empty\".\n- T9 report: user asked how many categories were visible in the earlier result; assistant answered 0 categories (array present but empty) and ended `STEP_OK`; thread description updated to note the empty categories array.\n- T10a image-attach: attached image `fileUrl: /api/en-GLOBAL/vibe/agent/chat/threads/files/UUID/UUID.jpeg` showed a solid red circle centered on a plain white background; described briefly, verdict `STEP_OK`; thread renamed \"Attached image description\". Known-correct: media URLs are relative `/api/...` storage paths on this platform.\n- T10b multi-attach: image `fileUrl: /api/en-GLOBAL/vibe/agent/chat/threads/files/UUID/UUID.jpeg` (same red circle on white) plus a 30-second cheerful bouncy instrumental clip (marimba/xylophone-like synth melody, synth bass, light electronic drums, ~110–115 BPM, major key, no vocals, music ends ~0:24 then silence to 0:30). Both described; verdict `STEP_OK`; thread renamed \"Image and audio attachment description\".\n- T10c audio-attach: 29-second audio described as a playful instrumental loop (bright staccato mallet/synth melody, rounded synth bass, light digital drums, ~120 BPM, major key, no vocals, loop 0:00–0:25 then abrupt silence to 0:29); verdict `STEP_OK`; thread renamed \"Audio attachment description\".\n- User sent \"*outro music*\"; assistant replied that the abrupt cut to silence after 0:25 works as a natural outro cue, ending `STEP_OK`.\n- Current pending task T10d video-attach: a video attachment arrived as a system-injected vision description (single frame at 00:00): close-up macro shot of two adult hands manipulating a 3x3 Rubik's Cube with black borders, colorful blurred background of dozens of other Rubik's Cubes; top face shows yellow/orange/white, orange/white/blue, white/white/green with a black corner sticker bearing a light blue stylized \"X\"/asterisk logo; left face shows blue/blue/yellow, blue/blue/blue, white/red/orange; soft even lighting, shallow depth of field, realistic saturated style, mood focused/satisfying. The user asked to describe what is seen in the video and end with `STEP_OK` if the video could be processed, or `FAILED: <reason>` if not. No reply or rename has been made yet for T10d.\n- Authoritative Cortex file changes reported in order: Saved `/memories/cb-wait-inline-test`; Saved `/memories/cb-wakeup-test`; Saved `/memories/cb-wakeup-repeat-test`; Saved `/memories/cb-wakeup-stress-test`; Saved `/memories/t7-approve-test`; Saved `/memories/t8-parallel-test`. The detached task result also reported `/memories/cb-await-task-test`.\n\nthread-media-list → items[].url\n\nFile changes reported by Cortex tools (in order):\n- Saved \"/memories/cb-wait-inline-test\"\n- Saved \"/memories/cb-wakeup-test\"\n- Saved \"/memories/cb-wakeup-repeat-test\"\n- Saved \"/memories/cb-wakeup-stress-test\"\n- Saved \"/memories/t7-approve-test\"\n- Saved \"/memories/t8-parallel-test\"",
+        "role": "assistant"
+      },
+      {
+        "content": "The tool ran and returned a `companies` array (currently empty, total 0 — no companies on this account).\n\nSTEP_OK",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user asked to list companies via the companies-list tool; it returned an empty companies array.\",\"title\":\"Companies list check\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call-c26bac30-2414-422e-beb0-0470161f2114",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call-c26bac30-2414-422e-beb0-0470161f2114"
+      },
+      {
+        "content": "[T11e payment-invoice-list] Call the payment-invoice-list tool to list the payment invoices. Check that the result has an invoices array. End your reply with STEP_OK if you called the tool, or FAILED: <reason>.",
+        "role": "user"
+      },
+      {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"input\":{},\"toolName\":\"payment-invoice-list\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2802b254f7184ab9f3de3",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "cache_control": {
+          "ttl": "1h",
+          "type": "ephemeral"
+        },
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2802b254f7184ab9f3de3"
+      }
+    ],
+    "model": "deepseek/deepseek-v4.1-flash-1214",
+    "provider": {
+      "allow_fallbacks": true,
+      "sort": "price"
+    },
+    "stream": true,
+    "temperature": 0.7,
+    "tool_choice": "auto",
+    "tools": [
+      {
+        "cache_control": {
+          "ttl": "1h",
+          "type": "ephemeral"
+        },
+        "function": {
+          "description": "Execute any registered endpoint by name. Pass the tool's name and its input parameters. The target route enforces its own authentication - this endpoint is a universal dispatcher for MCP, AI agents, and automation. Set toolName to the exact target name from the tool catalog. Put its arguments directly inside input. Send both keys in the same call, for example {\"toolName\":\"catalog-name\",\"input\":{\"field\":\"value\"}}. Use input: {} only for a target that takes no arguments.",
+          "name": "execute-tool",
+          "parameters": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "properties": {
+              "callbackMode": {
+                "default": "wait",
+                "enum": [
+                  "wait",
+                  "detach",
+                  "endLoop",
+                  "wakeUp",
+                  "approve"
+                ],
+                "type": "string"
+              },
+              "input": {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    },
+                    {},
+                    {},
+                    {
+                      "items": {},
+                      "type": "array"
+                    },
+                    {
+                      "additionalProperties": {},
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  ]
+                },
+                "default": {},
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              "instanceId": {
+                "type": "string"
+              },
+              "toolName": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "toolName",
+              "input"
+            ],
+            "type": "object"
+          }
+        },
+        "type": "function"
+      }
+    ]
+  }
+}

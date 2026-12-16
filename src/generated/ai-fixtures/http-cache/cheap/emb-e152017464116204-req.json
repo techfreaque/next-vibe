@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "The `payment-invoice-list` tool ran successfully and returned a result containing an `invoices` array (currently empty, with `total: 0` — no invoices on this account).\n\nSTEP_OK",
+    "encoding_format": "float"
+  }
+}

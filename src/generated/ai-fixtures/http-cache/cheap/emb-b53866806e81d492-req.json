@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "Both calls ran in parallel and returned the expected shapes: the memory node was created at `/memories/t8-parallel-test`, and the chat settings came back with `selectedSkill` set to `thea`.\n\nSTEP_OK",
+    "encoding_format": "float"
+  }
+}

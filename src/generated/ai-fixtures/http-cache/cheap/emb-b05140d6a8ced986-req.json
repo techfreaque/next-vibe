@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "The favorites list returned successfully with 9 entries in the `favorites` array.\n\nSTEP_OK",
+    "encoding_format": "float"
+  }
+}

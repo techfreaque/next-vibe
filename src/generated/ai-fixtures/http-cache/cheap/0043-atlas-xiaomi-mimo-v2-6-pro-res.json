@@ -1,0 +1,61 @@
+{
+  "type": "json",
+  "url": "https://openrouter.ai/api/v1/chat/completions",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "object": "chat.completion",
+    "created": 1797446508,
+    "model": "xiaomi/mimo-v2.6-pro",
+    "provider": "DeepInfra",
+    "system_fingerprint": null,
+    "service_tier": "default",
+    "choices": [
+      {
+        "index": 0,
+        "logprobs": null,
+        "finish_reason": "stop",
+        "native_finish_reason": "stop",
+        "message": {
+          "role": "assistant",
+          "content": "The audio is a 30-second clip consisting of a cheerful, bouncy instrumental music track followed by a few seconds of silence. \n\n**Music Details:**\n*   **Genre and Vibe:** Playful, lighthearted background music. It sounds highly reminiscent of the soundtrack to a casual mobile game, a children's educational video, or a quirky vlog intro. \n*   **Tempo and Rhythm:** Moderate tempo, estimated at 110–115 BPM, played in a standard 4/4 time signature. The rhythm is bouncy and steady.\n*   **Instrumentation:** The main melody is carried by a bright, plucky, percussive synth that resembles a marimba, xylophone, or kalimba. It is supported by a simple, rounded synth bassline and a light electronic drum beat featuring a punchy kick, a crisp snare/clap on the backbeats, and ticking hi-hats.\n*   **Structure:** The track is built on a short, repeating melodic loop in a bright major key. It begins immediately at 0:00, repeats its core progression a few times with consistent energy, and wraps up with a final, resolving chord at 0:24.\n*   **Mood:** Innocent, energetic, and happy. \n*   **Production:** The mix is clean, dry, and straightforward. It lacks heavy reverb or complex effects, maintaining a tight, close sound typical of simple stock or game audio.\n\n**Vocals and Other Audio:**\nThere are no vocals, spoken words, ambient noises, or non-musical sound effects present at any point. \n\n**Ending:**\nFrom 0:25 to the end of the clip at 0:30, the audio is completely silent.",
+          "refusal": null,
+          "reasoning": "The user wants a detailed description of the audio.\n\n0:00 - 0:25: A cheerful, bouncy instrumental track plays. It features a plucky, xylophone-like or marimba-like synth melody, a simple bassline, and a light drum beat (kick, snare/clap, hi-hats). The mood is playful, like background music for a children's video or a casual mobile game. It loops a simple progression. The tempo is moderate, maybe around 110-120 BPM. It ends with a final resolving chord at 0:24.\n0:25 - 0:30: Silence.\n\nLet's break down the music:\n- Instruments: Plucky synth (marimba/xylophone timbre), synth bass, electronic drums (kick, snare, hi-hat).\n- Tempo: ~115 BPM.\n- Time signature: 4/4.\n- Key: G major or C major. Sounds like G major (G - C - D - G kind of vibe, or G - Am - D - G).\n- Structure: A short loop that repeats a few times. Intro, main loop, ending chord.\n- Mood: Playful, lighthearted, bouncy, innocent.\n\nLet's write the description.\n- Duration: 30 seconds total. 25 seconds of music, 5 seconds of silence.\n- Genre: Casual/Children's background music, chiptune-lite, acoustic-electronic hybrid (plucky synth).\n- No vocals, no sound effects.\n\nDrafting the response:\nThe audio is a 30-second clip consisting of a cheerful, bouncy instrumental music track followed by a few seconds of silence.\n\nMusic details:\n- Genre: Playful background music, reminiscent of casual mobile games, children's educational content, or lighthearted vlog intros.\n- Tempo: Moderate, approximately 110-115 BPM in a 4/4 time signature.\n- Key: Major key, giving it a bright and happy tonality.\n- Instrumentation: The primary melody is played by a plucky, percussive synth resembling a marimba, xylophone, or kalimba. Beneath it is a simple, rounded synth bassline and a steady electronic drum beat featuring a punchy kick, a crisp snare or clap on the backbeats, and ticking hi-hats.\n- Structure: The track consists of a short, repeating melodic loop. It starts immediately at 0:00, loops a few times with a consistent bouncy rhythm, and concludes with a final, resolving chord at 0:24.\n- Mood: Innocent, lighthearted, energetic, and playful.\n- Production: Clean, dry, and straightforward. It lacks heavy reverb or complex effects, maintaining a tight, close sound suitable for background use.\n\nThe final five seconds (0:25-0:30) are completely silent. There are no vocals, spoken words, ambient noises, or sound effects present in the recording.\n\nLooks good. I will format it clearly.",
+          "reasoning_details": [
+            {
+              "type": "reasoning.text",
+              "text": "The user wants a detailed description of the audio.\n\n0:00 - 0:25: A cheerful, bouncy instrumental track plays. It features a plucky, xylophone-like or marimba-like synth melody, a simple bassline, and a light drum beat (kick, snare/clap, hi-hats). The mood is playful, like background music for a children's video or a casual mobile game. It loops a simple progression. The tempo is moderate, maybe around 110-120 BPM. It ends with a final resolving chord at 0:24.\n0:25 - 0:30: Silence.\n\nLet's break down the music:\n- Instruments: Plucky synth (marimba/xylophone timbre), synth bass, electronic drums (kick, snare, hi-hat).\n- Tempo: ~115 BPM.\n- Time signature: 4/4.\n- Key: G major or C major. Sounds like G major (G - C - D - G kind of vibe, or G - Am - D - G).\n- Structure: A short loop that repeats a few times. Intro, main loop, ending chord.\n- Mood: Playful, lighthearted, bouncy, innocent.\n\nLet's write the description.\n- Duration: 30 seconds total. 25 seconds of music, 5 seconds of silence.\n- Genre: Casual/Children's background music, chiptune-lite, acoustic-electronic hybrid (plucky synth).\n- No vocals, no sound effects.\n\nDrafting the response:\nThe audio is a 30-second clip consisting of a cheerful, bouncy instrumental music track followed by a few seconds of silence.\n\nMusic details:\n- Genre: Playful background music, reminiscent of casual mobile games, children's educational content, or lighthearted vlog intros.\n- Tempo: Moderate, approximately 110-115 BPM in a 4/4 time signature.\n- Key: Major key, giving it a bright and happy tonality.\n- Instrumentation: The primary melody is played by a plucky, percussive synth resembling a marimba, xylophone, or kalimba. Beneath it is a simple, rounded synth bassline and a steady electronic drum beat featuring a punchy kick, a crisp snare or clap on the backbeats, and ticking hi-hats.\n- Structure: The track consists of a short, repeating melodic loop. It starts immediately at 0:00, loops a few times with a consistent bouncy rhythm, and concludes with a final, resolving chord at 0:24.\n- Mood: Innocent, lighthearted, energetic, and playful.\n- Production: Clean, dry, and straightforward. It lacks heavy reverb or complex effects, maintaining a tight, close sound suitable for background use.\n\nThe final five seconds (0:25-0:30) are completely silent. There are no vocals, spoken words, ambient noises, or sound effects present in the recording.\n\nLooks good. I will format it clearly.",
+              "format": "unknown",
+              "index": 0
+            }
+          ]
+        }
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 519,
+      "completion_tokens": 1028,
+      "total_tokens": 1547,
+      "cost": 0.001005777,
+      "is_byok": false,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0,
+        "video_tokens": 0
+      },
+      "cost_details": {
+        "upstream_inference_cost": 0.001005777,
+        "upstream_inference_prompt_cost": 0.000200853,
+        "upstream_inference_completions_cost": 0.000804924
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 649,
+        "image_tokens": 0,
+        "audio_tokens": 0
+      }
+    }
+  }
+}

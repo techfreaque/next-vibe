@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "/threads/private/wakeup-stress-test-cortex-write-UUID.md\n\n# WakeUp stress-test cortex-write\nFolder: private\nDescription: The user is verifying platform tools one by one; the wakeUp-mode cortex-write stress test completed and its deferred result confirmed the written file.",
+    "encoding_format": "float"
+  }
+}

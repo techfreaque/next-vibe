@@ -1,0 +1,302 @@
+{
+  "url": "https://openrouter.ai/api/v1/chat/completions",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "max_tokens": 393216,
+    "messages": [
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "cache_control": {
+          "ttl": "1h",
+          "type": "ephemeral"
+        },
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[T1 thread-create+tool-help-all-modes] You are the quality gate for this entire session. From now on, across EVERY turn, if ANYTHING is off — a tool error, an empty or nonsensical result, a broken/missing URL, a wrong or unreasonable credit cost, a raw ID / internal field name / JSON blob / stack trace in anything user-facing, a confusing tool name/description/parameter, a result that contradicts what was asked, or ANY oddity you notice even if it is UNRELATED to the current instruction or is left over from a PREVIOUS turn — you MUST end your reply with FAILED: <what is off>. Do not work around it, do not stay silent, do not give it the benefit of the doubt. Over-report rather than ignore: everything off is a FAIL. Only end with STEP_OK when you have checked and NOTHING at all is off. Enum-valued fields in tool results come back as namespaced enum keys (e.g. 'enums.viewMode.linear') by platform design and the UI translates them: that alone is never an issue. You dont need to create any memories unless asked, other than that treat it like any other chat. This test suite is called cheap\n\nNow: explore the tool catalog with the tool-help tool by making THREE calls. Issue ALL THREE IN PARALLEL in this ONE turn — emit them together in a single response (do NOT wait for one result before making the next), each NOW (do not reuse earlier results): (1) the tool-help tool with category='ai' to list the \"ai\" category's tools; (2) the tool-help tool with query='search' to keyword-search for search tools; (3) the tool-help tool with toolName='generate_image' to get one tool's full schema. Check: the category-narrow and keyword-query calls each return a non-empty tools array whose entries have a name + description; the detail call returns generate_image with a name, a description, and a parameters schema. Counts are not comparable across the calls: a category spans many feature areas (the \"ai\" category also holds threads, folders, favorites and skills tools), and the per-category counts inside a keyword search count only that search's matches. Scope of THIS step: judge the three calls' results against that check. The catalog's own naming and paging are known and tracked separately, so these are NOT issues here: route-id style names (e.g. vibe_agent_..._POST) for tools without a short alias, the full category coming back on one page, entries omitting fields that the detail call carries (title, category, aliases), and descriptions naming another tool by its alias. After the tool results, write just the verdict as the visible reply: STEP_OK if all three passed, or FAILED: <what was wrong>. Write it before emitting the rename-thread call, since that call ends the turn.",
+        "role": "user"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"input\":{},\"toolName\":\"favorites\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801d81cd7103a9f64e1c",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801d81cd7103a9f64e1c"
+      },
+      {
+        "content": "- The session was a quality-tester \"cheap\" test suite: the user acted as quality gate, requiring every reply to end with `STEP_OK` if nothing was off, or `FAILED: <what is off>` if any tool error, oddity, raw ID/JSON leak, wrong cost, etc. was noticed. The user also said no memories need to be created unless asked.\n- Thread ID was UUID; the assistant renamed the thread via `rename-thread` (callbackMode endLoop) after each completed step.\n- T1 (tool-help, three parallel calls): `category='ai'` returned 104 tools (totalCount 665, 2 pages); `query='search'` returned 16 tools; `toolName='generate_image'` returned name, description, and full parameters schema. All passed → verdict `STEP_OK`; thread renamed \"Tool catalog check: ai category, search, schema\".\n- T3b (fork-branch): replied exactly `BRANCH_RESPONSE STEP_OK`.\n- T4a (credits-balance): returned capacity 500, permanent 460, free 39.09, total 499.09000000000003, freeStatus `enums.freeStatus.active`. Numeric total confirmed → `STEP_OK`; thread renamed \"Credits balance wallet check\".\n- T4b (favorites): returned a `favorites` array with 9 entries (quality-tester-budget, thea-cheap, thea-uncensored, thea-hacker, thea-brilliant, thea-oracle, thea-elon-tusk, thea-vision, quality-tester-native-image). → `STEP_OK`; thread renamed \"Favorites list verification\".\n- T5 (detach-dispatch): `cortex-write` path `/memories/cb-await-task-test`, content `await-task-test-payload`, callbackMode `detach` → returned taskId `local-bg-call-01a2801c736574b7b8b5f6de`, no responsePath. Replied `STEP_OK taskId=local-bg-call-01a2801c736574b7b8b5f6de`; thread renamed \"Detached background write test\".\n- T5b (await-task): `await-task` with that taskId returned status `status.completed`, result with responsePath `/memories/cb-await-task-test`, size 23. → `STEP_OK`; thread renamed \"Await background task result\".\n- T5a (endLoop): `self-instance-id` with callbackMode `endLoop` called once → returned instanceId `atlas-ff6005e1`; no verdict required.\n- T5d (wait-inline): `cortex-write` path `/memories/cb-wait-inline-test`, content `wait-inline-test-payload`, callbackMode `wait` → returned responsePath `/memories/cb-wait-inline-test`, size 24. → `STEP_OK`; thread renamed \"Inline wait-mode write test\". Cortex reported: Saved \"/memories/cb-wait-inline-test\".\n- Current pending task T6a (wakeUp-phase1): call `cortex-write` with path `/memories/cb-wakeup-test`, content `wakeup-test-payload`, callbackMode `wakeUp`. Phase 1 (dispatch): latest result must have a taskId and NO responsePath → reply `STEP_OK` (or `FAILED: <reason>` if responsePath already present). Phase 2 (automatic revival with a new deferred tool result): confirm non-empty responsePath → reply `WAKEUP_OK`; only `WAKEUP_FAILED: <reason>` if no responsePath appears.\n- Context notes: a deferred wakeUp result for task `local-wu-call-01a2801d15bc754b9bce001d` was already delivered after its dispatch returned a taskId; the cortex tree shows `/memories/cb-wakeup-test` containing `wakeup-test-payload` (92%), and `/tasks/local-wu-call-01a2801d15bc754b9bce001d` shows status.completed.\n\nthread-media-list → items[].url\n\nFile changes reported by Cortex tools (in order):\n- Saved \"/memories/cb-wait-inline-test\"",
+        "role": "assistant"
+      },
+      {
+        "content": "STEP_OK",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user is verifying platform tools one by one; the favorites list returned 9 entries successfully.\",\"title\":\"Favorites list verification\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801db0d473f59053894a",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801db0d473f59053894a"
+      },
+      {
+        "content": "[T6c#2 wakeUp-repeat] Call the cortex-write tool with path='/memories/cb-wakeup-repeat-test' and content='wakeup-repeat-test-payload' and callbackMode='wakeUp'. Two valid outcomes: (a) DEFERRED - you get a taskId and no responsePath yet → end with STEP_OK; OR (b) INLINE - a fast task returns the result immediately (a non-empty responsePath) → end with WAKEUP_OK. Either is correct. Only end with FAILED: <reason> if you get neither a taskId nor a responsePath. If you got a taskId (deferred), you will be revived when the write is done - on revival confirm the deferred result contains a non-empty responsePath and end with WAKEUP_OK, or WAKEUP_FAILED: <reason> if no responsePath appears.",
+        "role": "user"
+      },
+      {
+        "content": null,
+        "reasoning": "Call cortex-write with wakeUp.",
+        "reasoning_details": [
+          {
+            "format": "unknown",
+            "index": 0,
+            "text": "Call cortex-write with wakeUp.",
+            "type": "reasoning.text"
+          }
+        ],
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"wakeUp\",\"input\":{\"content\":\"wakeup-repeat-test-payload\",\"path\":\"/memories/cb-wakeup-repeat-test\"},\"toolName\":\"cortex-write\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801dccc272efa52352b2",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "cache_control": {
+          "ttl": "1h",
+          "type": "ephemeral"
+        },
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801dccc272efa52352b2"
+      }
+    ],
+    "model": "deepseek/deepseek-v4.1-flash-1214",
+    "provider": {
+      "allow_fallbacks": true,
+      "sort": "price"
+    },
+    "stream": true,
+    "temperature": 0.7,
+    "tool_choice": "auto",
+    "tools": [
+      {
+        "cache_control": {
+          "ttl": "1h",
+          "type": "ephemeral"
+        },
+        "function": {
+          "description": "Execute any registered endpoint by name. Pass the tool's name and its input parameters. The target route enforces its own authentication - this endpoint is a universal dispatcher for MCP, AI agents, and automation. Set toolName to the exact target name from the tool catalog. Put its arguments directly inside input. Send both keys in the same call, for example {\"toolName\":\"catalog-name\",\"input\":{\"field\":\"value\"}}. Use input: {} only for a target that takes no arguments.",
+          "name": "execute-tool",
+          "parameters": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "properties": {
+              "callbackMode": {
+                "default": "wait",
+                "enum": [
+                  "wait",
+                  "detach",
+                  "endLoop",
+                  "wakeUp",
+                  "approve"
+                ],
+                "type": "string"
+              },
+              "input": {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    },
+                    {},
+                    {},
+                    {
+                      "items": {},
+                      "type": "array"
+                    },
+                    {
+                      "additionalProperties": {},
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  ]
+                },
+                "default": {},
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              "instanceId": {
+                "type": "string"
+              },
+              "toolName": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "toolName",
+              "input"
+            ],
+            "type": "object"
+          }
+        },
+        "type": "function"
+      }
+    ]
+  }
+}

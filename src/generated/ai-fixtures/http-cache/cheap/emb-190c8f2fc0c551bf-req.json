@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "/threads/private/audio-attachment-description-UUID.md\n\n# Audio attachment description\nFolder: private\nDescription: The user attached a 29-second upbeat instrumental music clip and asked for a description of what is heard.",
+    "encoding_format": "float"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "/threads/private/favorites-list-verification-UUID.md\n\n# Favorites list verification\nFolder: private\nDescription: The user is verifying platform tools one by one; the favorites list returned 9 entries successfully.",
+    "encoding_format": "float"
+  }
+}

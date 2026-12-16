@@ -1,0 +1,16 @@
+{
+  "type": "json",
+  "url": "https://api.nano-gpt.com/api/v1/chat/completions",
+  "status": 400,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "error": {
+      "message": "No permitted provider supports the requested 65536 output tokens for this model.",
+      "type": "invalid_request_error",
+      "code": "no_allowed_provider_for_model",
+      "param": "max_tokens"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "Sounds like a wrap — the clip's abrupt cut to silence after 0:25 works as a natural outro cue, so that fits.\n\nSTEP_OK",
+    "encoding_format": "float"
+  }
+}

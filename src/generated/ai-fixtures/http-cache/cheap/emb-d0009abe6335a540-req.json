@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "/threads/private/product-category-list-returns-empty-UUID.md\n\n# Product category list returns empty\nFolder: private\nDescription: The user asked to list product categories; products-category-list returned an empty categories array (total 0) on two calls, flagged as FAILED.",
+    "encoding_format": "float"
+  }
+}

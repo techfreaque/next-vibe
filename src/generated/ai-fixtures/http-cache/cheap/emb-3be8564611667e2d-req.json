@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "The image is the same simple graphic as before: a solid red circle centered on a plain white background, no text or other elements.\n\nThe audio attachment is a 30-second cheerful, bouncy instrumental clip — a bright plucky synth melody (marimba/xylophone-like) over a simple synth bass and light electronic drums at roughly 110–115 BPM, in a major key, with no vocals, wrapping up around 0:24 and followed by silence to 0:30. It reads as playful, casual-game or vlog-intro style stock music.\n\nBoth attachments were received: the image is visible and the audio produced a full description.\n\nSTEP_OK",
+    "encoding_format": "float"
+  }
+}

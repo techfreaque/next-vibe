@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "/threads/private/tool-catalog-check--ai-category--search--schema-UUID.md\n\n# Tool catalog check: ai category, search, schema\nFolder: private\nDescription: The user asked for three parallel tool-help calls to verify catalog listing, keyword search, and a single tool's schema.",
+    "encoding_format": "float"
+  }
+}

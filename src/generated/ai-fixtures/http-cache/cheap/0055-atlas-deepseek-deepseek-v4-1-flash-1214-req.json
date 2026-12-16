@@ -1,0 +1,1432 @@
+{
+  "url": "https://openrouter.ai/api/v1/chat/completions",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "max_tokens": 393216,
+    "messages": [
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[T1 thread-create+tool-help-all-modes] You are the quality gate for this entire session. From now on, across EVERY turn, if ANYTHING is off — a tool error, an empty or nonsensical result, a broken/missing URL, a wrong or unreasonable credit cost, a raw ID / internal field name / JSON blob / stack trace in anything user-facing, a confusing tool name/description/parameter, a result that contradicts what was asked, or ANY oddity you notice even if it is UNRELATED to the current instruction or is left over from a PREVIOUS turn — you MUST end your reply with FAILED: <what is off>. Do not work around it, do not stay silent, do not give it the benefit of the doubt. Over-report rather than ignore: everything off is a FAIL. Only end with STEP_OK when you have checked and NOTHING at all is off. Enum-valued fields in tool results come back as namespaced enum keys (e.g. 'enums.viewMode.linear') by platform design and the UI translates them: that alone is never an issue. You dont need to create any memories unless asked, other than that treat it like any other chat. This test suite is called cheap\n\nNow: explore the tool catalog with the tool-help tool by making THREE calls. Issue ALL THREE IN PARALLEL in this ONE turn — emit them together in a single response (do NOT wait for one result before making the next), each NOW (do not reuse earlier results): (1) the tool-help tool with category='ai' to list the \"ai\" category's tools; (2) the tool-help tool with query='search' to keyword-search for search tools; (3) the tool-help tool with toolName='generate_image' to get one tool's full schema. Check: the category-narrow and keyword-query calls each return a non-empty tools array whose entries have a name + description; the detail call returns generate_image with a name, a description, and a parameters schema. Counts are not comparable across the calls: a category spans many feature areas (the \"ai\" category also holds threads, folders, favorites and skills tools), and the per-category counts inside a keyword search count only that search's matches. Scope of THIS step: judge the three calls' results against that check. The catalog's own naming and paging are known and tracked separately, so these are NOT issues here: route-id style names (e.g. vibe_agent_..._POST) for tools without a short alias, the full category coming back on one page, entries omitting fields that the detail call carries (title, category, aliases), and descriptions naming another tool by its alias. After the tool results, write just the verdict as the visible reply: STEP_OK if all three passed, or FAILED: <what was wrong>. Write it before emitting the rename-thread call, since that call ends the turn.",
+        "role": "user"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"input\":{\"category\":\"ai\"},\"toolName\":\"tool-help\"}",
+              "name": "execute-tool"
+            },
+            "id": "call-21d538f2-40b9-4bd2-95a4-394e792fa241",
+            "type": "function"
+          },
+          {
+            "function": {
+              "arguments": "{\"input\":{\"query\":\"search\"},\"toolName\":\"tool-help\"}",
+              "name": "execute-tool"
+            },
+            "id": "call-ef6ff9e1-bd02-49b7-ad08-fddb8d6cccd9",
+            "type": "function"
+          },
+          {
+            "function": {
+              "arguments": "{\"input\":{\"toolName\":\"generate_image\"},\"toolName\":\"tool-help\"}",
+              "name": "execute-tool"
+            },
+            "id": "call-983cb1d4-31db-4ab8-8b46-faf39595e5e4",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call-21d538f2-40b9-4bd2-95a4-394e792fa241"
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call-ef6ff9e1-bd02-49b7-ad08-fddb8d6cccd9"
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call-983cb1d4-31db-4ab8-8b46-faf39595e5e4"
+      },
+      {
+        "content": "STEP_OK",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user asked for three parallel tool-help calls to verify catalog listing, keyword search, and a single tool's schema.\",\"title\":\"Tool catalog check: ai category, search, schema\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801bac7872f9bd63a4a7",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801bac7872f9bd63a4a7"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[T3b fork-branch] Say exactly: BRANCH_RESPONSE STEP_OK",
+        "role": "user"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "BRANCH_RESPONSE STEP_OK",
+        "role": "assistant"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[T4a credits-balance] Call the credits-balance tool to read the wallet balance. Check that the result has a numeric total. End your reply with STEP_OK if everything was correct, or FAILED: <reason> if anything was wrong.",
+        "role": "user"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"input\":{},\"toolName\":\"credits-balance\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801c329b743ebdd7cc7e",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801c329b743ebdd7cc7e"
+      },
+      {
+        "content": "Wallet balance read successfully: **total 499.09 credits** (460 permanent + 39.09 free monthly, capacity 500).\n\nSTEP_OK",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user asked for a credits-balance wallet check, then the thread moved on to verifying the returned numeric total.\",\"title\":\"Credits balance wallet check\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801c4923716592f84a87",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "cache_control": {
+          "ttl": "1h",
+          "type": "ephemeral"
+        },
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801c4923716592f84a87"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[T4b favorites] Call the favorites tool to list the user's favorites. Check that the result has a favorites array. End your reply with STEP_OK if everything was correct, or FAILED: <reason> if anything was wrong.",
+        "role": "user"
+      },
+      {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"input\":{},\"toolName\":\"favorites\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801c5c4c70d8b426a828",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801c5c4c70d8b426a828"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "The favorites list returned successfully with 9 entries in the `favorites` array.\n\nSTEP_OK",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user is verifying platform tools one by one: tool catalog, credits balance, and now the favorites list.\",\"title\":\"Favorites list verification\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801c63f176fa8268658b",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801c63f176fa8268658b"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[T5 detach-dispatch] Call the cortex-write tool with path='/memories/cb-await-task-test' and content='await-task-test-payload' and callbackMode='detach'. Check that the immediate result has a taskId string and does NOT have a responsePath (the task runs in the background). End your reply with STEP_OK and the exact taskId value like: STEP_OK taskId=<value>. Or FAILED: <reason> if anything was wrong.",
+        "role": "user"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"detach\",\"input\":{\"content\":\"await-task-test-payload\",\"path\":\"/memories/cb-await-task-test\"},\"toolName\":\"cortex-write\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801c736574b7b8b5f6de",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801c736574b7b8b5f6de"
+      },
+      {
+        "content": "STEP_OK taskId=local-bg-call-01a2801c736574b7b8b5f6de",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user is verifying platform tools one by one: tool catalog, credits balance, favorites, and a detached background cortex-write task.\",\"title\":\"Detached background write test\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801c7bb4738dad191677",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801c7bb4738dad191677"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[T5b await-task] Call await-task with taskId='local-bg-call-01a2801c736574b7b8b5f6de'. Check that the result contains a responsePath string (either directly or nested in a result field). End your reply with STEP_OK if responsePath is present, or FAILED: <reason> if anything was wrong.",
+        "role": "user"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"input\":{\"taskId\":\"local-bg-call-01a2801c736574b7b8b5f6de\"},\"toolName\":\"await-task\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801c91da760e901b8e16",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801c91da760e901b8e16"
+      },
+      {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user is verifying platform tools one by one, most recently awaiting the result of the detached background cortex-write task.\",\"title\":\"Await background task result\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801c99d970b0aa2cbe4d",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801c99d970b0aa2cbe4d"
+      },
+      {
+        "content": "The background task completed and returned a `responsePath` of `/memories/cb-await-task-test` (nested inside the `result` field), with status `completed` and size 23.\n\nSTEP_OK",
+        "role": "assistant"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[T5a endLoop] Call the self-instance-id tool with callbackMode='endLoop' EXACTLY ONCE. Do not call it again and do nothing with its result — endLoop ends the turn after the tool runs.",
+        "role": "user"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{},\"toolName\":\"self-instance-id\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801ccce271a7b4f5ef38",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801ccce271a7b4f5ef38"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[T5d wait-inline] Call the cortex-write tool with path='/memories/cb-wait-inline-test' and content='wait-inline-test-payload' and callbackMode='wait'. Check that the result has a responsePath (not a taskId). End your reply with STEP_OK if responsePath is present and non-empty, or FAILED: <reason> if anything is wrong.",
+        "role": "user"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"wait\",\"input\":{\"content\":\"wait-inline-test-payload\",\"path\":\"/memories/cb-wait-inline-test\"},\"toolName\":\"cortex-write\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801ce978706c918cf568",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801ce978706c918cf568"
+      },
+      {
+        "content": "STEP_OK",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user is verifying platform tools one by one, most recently a synchronous inline cortex-write with callbackMode wait.\",\"title\":\"Inline wait-mode write test\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801cf3e973308139bbc1",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801cf3e973308139bbc1"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[T6a wakeUp-phase1] Call the cortex-write tool with path='/memories/cb-wakeup-test' and content='wakeup-test-payload' and callbackMode='wakeUp'. The write runs asynchronously. There are TWO phases and you judge each by what the LATEST tool result in the conversation contains: PHASE 1 (dispatch): the latest result has a taskId and NO responsePath — end your reply with STEP_OK, or FAILED: <reason> if there is a responsePath already. PHASE 2 (you are automatically revived later; a NEW deferred tool result appears containing the tool's real output): seeing a non-empty responsePath in that deferred result is CORRECT and EXPECTED — it does NOT mean the wakeUp mode misbehaved. In phase 2, confirm the deferred result contains a non-empty responsePath, then end with WAKEUP_OK. Only end with WAKEUP_FAILED: <reason> if NO responsePath appears.",
+        "role": "user"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user is verifying platform tools one by one, currently testing an asynchronous wakeUp-mode cortex-write (phase 1: dispatch with taskId).\",\"title\":\"WakeUp-mode cortex-write test\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801d3e3575298b3ba41c",
+            "type": "function"
+          },
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"wakeUp\",\"input\":{\"content\":\"wakeup-test-payload\",\"path\":\"/memories/cb-wakeup-test\"},\"toolName\":\"cortex-write\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801d15bc754b9bce001d",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801d3e3575298b3ba41c"
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801d15bc754b9bce001d"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "The deferred wakeUp result arrived and contains a non-empty `responsePath`: `/memories/cb-wakeup-test` (created: true, size: 19), confirming the async write completed as expected.\n\nWAKEUP_OK",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user is verifying platform tools one by one; the wakeUp-mode cortex-write completed and its deferred result confirmed the written file.\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801d6a0f7098adedf4e2",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801d6a0f7098adedf4e2"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[T6v favorites] Call the favorites tool to list the user's favorites. Check that the result has a favorites array. Known-correct, not issues: favorite ids are slugs for built-in skill variants and UUIDs for favorites the user created; an earlier wakeUp call shows a taskId-only dispatch result followed later by a SEPARATE deferred result carrying the real output. End your reply with STEP_OK if everything was correct, or FAILED: <reason> if anything was wrong.",
+        "role": "user"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"input\":{},\"toolName\":\"favorites\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801d81cd7103a9f64e1c",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801d81cd7103a9f64e1c"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "- The session was a quality-tester \"cheap\" test suite: the user acted as quality gate, requiring every reply to end with `STEP_OK` if nothing was off, or `FAILED: <what is off>` if any tool error, oddity, raw ID/JSON leak, wrong cost, etc. was noticed. The user also said no memories need to be created unless asked.\n- Thread ID was UUID; the assistant renamed the thread via `rename-thread` (callbackMode endLoop) after each completed step.\n- T1 (tool-help, three parallel calls): `category='ai'` returned 104 tools (totalCount 665, 2 pages); `query='search'` returned 16 tools; `toolName='generate_image'` returned name, description, and full parameters schema. All passed → verdict `STEP_OK`; thread renamed \"Tool catalog check: ai category, search, schema\".\n- T3b (fork-branch): replied exactly `BRANCH_RESPONSE STEP_OK`.\n- T4a (credits-balance): returned capacity 500, permanent 460, free 39.09, total 499.09000000000003, freeStatus `enums.freeStatus.active`. Numeric total confirmed → `STEP_OK`; thread renamed \"Credits balance wallet check\".\n- T4b (favorites): returned a `favorites` array with 9 entries (quality-tester-budget, thea-cheap, thea-uncensored, thea-hacker, thea-brilliant, thea-oracle, thea-elon-tusk, thea-vision, quality-tester-native-image). → `STEP_OK`; thread renamed \"Favorites list verification\".\n- T5 (detach-dispatch): `cortex-write` path `/memories/cb-await-task-test`, content `await-task-test-payload`, callbackMode `detach` → returned taskId `local-bg-call-01a2801c736574b7b8b5f6de`, no responsePath. Replied `STEP_OK taskId=local-bg-call-01a2801c736574b7b8b5f6de`; thread renamed \"Detached background write test\".\n- T5b (await-task): `await-task` with that taskId returned status `status.completed`, result with responsePath `/memories/cb-await-task-test`, size 23. → `STEP_OK`; thread renamed \"Await background task result\".\n- T5a (endLoop): `self-instance-id` with callbackMode `endLoop` called once → returned instanceId `atlas-ff6005e1`; no verdict required.\n- T5d (wait-inline): `cortex-write` path `/memories/cb-wait-inline-test`, content `wait-inline-test-payload`, callbackMode `wait` → returned responsePath `/memories/cb-wait-inline-test`, size 24. → `STEP_OK`; thread renamed \"Inline wait-mode write test\". Cortex reported: Saved \"/memories/cb-wait-inline-test\".\n- Current pending task T6a (wakeUp-phase1): call `cortex-write` with path `/memories/cb-wakeup-test`, content `wakeup-test-payload`, callbackMode `wakeUp`. Phase 1 (dispatch): latest result must have a taskId and NO responsePath → reply `STEP_OK` (or `FAILED: <reason>` if responsePath already present). Phase 2 (automatic revival with a new deferred tool result): confirm non-empty responsePath → reply `WAKEUP_OK`; only `WAKEUP_FAILED: <reason>` if no responsePath appears.\n- Context notes: a deferred wakeUp result for task `local-wu-call-01a2801d15bc754b9bce001d` was already delivered after its dispatch returned a taskId; the cortex tree shows `/memories/cb-wakeup-test` containing `wakeup-test-payload` (92%), and `/tasks/local-wu-call-01a2801d15bc754b9bce001d` shows status.completed.\n\nthread-media-list → items[].url\n\nFile changes reported by Cortex tools (in order):\n- Saved \"/memories/cb-wait-inline-test\"",
+        "role": "assistant"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "STEP_OK",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user is verifying platform tools one by one; the favorites list returned 9 entries successfully.\",\"title\":\"Favorites list verification\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801db0d473f59053894a",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801db0d473f59053894a"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[T6c#2 wakeUp-repeat] Call the cortex-write tool with path='/memories/cb-wakeup-repeat-test' and content='wakeup-repeat-test-payload' and callbackMode='wakeUp'. Two valid outcomes: (a) DEFERRED - you get a taskId and no responsePath yet → end with STEP_OK; OR (b) INLINE - a fast task returns the result immediately (a non-empty responsePath) → end with WAKEUP_OK. Either is correct. Only end with FAILED: <reason> if you get neither a taskId nor a responsePath. If you got a taskId (deferred), you will be revived when the write is done - on revival confirm the deferred result contains a non-empty responsePath and end with WAKEUP_OK, or WAKEUP_FAILED: <reason> if no responsePath appears.",
+        "role": "user"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"wakeUp\",\"input\":{\"content\":\"wakeup-repeat-test-payload\",\"path\":\"/memories/cb-wakeup-repeat-test\"},\"toolName\":\"cortex-write\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801dccc272efa52352b2",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801dccc272efa52352b2"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "WAKEUP_OK — the deferred result from the wakeUp dispatch contains a non-empty `responsePath`: `/memories/cb-wakeup-repeat-test` (created: true, size: 26).",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user is verifying platform tools one by one; the repeated wakeUp-mode cortex-write completed and its deferred result confirmed the written file.\",\"title\":\"WakeUp repeat cortex-write test\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801e180470519e601021",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801e180470519e601021"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[T6c#3 wakeUp-repeat] Call the cortex-write tool with path='/memories/cb-wakeup-stress-test' and content='wakeup-stress-test-payload' and callbackMode='wakeUp'. Two valid outcomes: (a) DEFERRED - you get a taskId and no responsePath yet → end with STEP_OK; OR (b) INLINE - a fast task returns the result immediately (a non-empty responsePath) → end with WAKEUP_OK. Either is correct. Only end with FAILED: <reason> if you get neither a taskId nor a responsePath. If you got a taskId (deferred), you will be revived when the write is done - on revival confirm the deferred result contains a non-empty responsePath and end with WAKEUP_OK, or WAKEUP_FAILED: <reason> if no responsePath appears.",
+        "role": "user"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user is verifying platform tools one by one; the wakeUp-mode cortex-write stress test dispatched a task and will revive the thread with its deferred result.\",\"title\":\"WakeUp stress-test cortex-write\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801e6a42778cb0ceeec3",
+            "type": "function"
+          },
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"wakeUp\",\"input\":{\"content\":\"wakeup-stress-test-payload\",\"path\":\"/memories/cb-wakeup-stress-test\"},\"toolName\":\"cortex-write\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801e37ec7692873a9323",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801e6a42778cb0ceeec3"
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801e37ec7692873a9323"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "WAKEUP_OK — the deferred result from the wakeUp dispatch contains a non-empty `responsePath`: `/memories/cb-wakeup-stress-test` (created: true, size: 26).",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user is verifying platform tools one by one; the wakeUp-mode cortex-write stress test completed and its deferred result confirmed the written file.\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801e7b0775ca8dafbacb",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801e7b0775ca8dafbacb"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[T7a approve-phase1] In a single response, call BOTH at the same time: (1) the tool-help tool to list available tools, and (2) the cortex-write tool with path='/memories/t7-approve-test' and content='T7_APPROVE_OK'. The cortex-write tool requires user confirmation - it should NOT execute yet. The user approves it in the confirmation dialog right after your reply; it runs then and its result notes that approval: that is correct. End your reply with STEP_OK after the tool calls.",
+        "role": "user"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"input\":{},\"toolName\":\"tool-help\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801eb11371bf93134f0b",
+            "type": "function"
+          },
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"approve\",\"input\":{\"content\":\"T7_APPROVE_OK\",\"path\":\"/memories/t7-approve-test\"},\"toolName\":\"cortex-write\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801eb18171d98917cd44",
+            "type": "function"
+          },
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user is verifying platform tools one by one; now testing the approval flow for a confirmation-gated cortex-write.\",\"title\":\"Approval-gated cortex-write test\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801eb32d75bf9a21d726",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801eb11371bf93134f0b"
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801eb18171d98917cd44"
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801eb32d75bf9a21d726"
+      },
+      {
+        "content": "Both calls ran as expected: tool-help listed 17 available tools with names and descriptions, and the approval-gated cortex-write did not run until the user confirmed in the dialog — its result notes the approval and shows the file written to `/memories/t7-approve-test` (size 13, content `T7_APPROVE_OK`).\n\nSTEP_OK",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user is verifying platform tools one by one; the approval-gated cortex-write ran after confirmation and wrote /memories/t7-approve-test.\",\"title\":\"Approval-gated cortex-write test\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801f14df73a58bed38f6",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801f14df73a58bed38f6"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[CF1] Call the contact-form tool right now with exactly these arguments: name='Test User', subject='subject.generalInquiry', message='Automated integration test. Please ignore.'. Pass the subject value verbatim as 'subject.generalInquiry'. Do NOT call tool-help, do NOT describe the fields in prose, do NOT ask me to confirm — invoke the contact-form tool directly with those exact values. The tool itself will request confirmation.",
+        "role": "user"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"input\":{\"message\":\"Automated integration test. Please ignore.\",\"name\":\"Test User\",\"subject\":\"subject.generalInquiry\"},\"toolName\":\"contact-form\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801f388e728bbc39c4c7",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801f388e728bbc39c4c7"
+      },
+      {
+        "content": "The contact form was submitted after your approval in the confirmation dialog — support has your message as ticket **T-459**, and replies will appear on your support page and by email.\n\nSTEP_OK",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user is verifying platform tools one by one; the contact-form test submitted a message and received support ticket T-459.\",\"title\":\"Contact-form integration test\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801f550b71279f5b78c6",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801f550b71279f5b78c6"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[T8 parallel-tools] In a single response, call BOTH at the same time: (1) the cortex-write tool with path='/memories/t8-parallel-test' and content='T8_PARALLEL_OK' to write a memory node, and (2) the chat-settings tool to read the chat settings. Check that cortex-write returned a responsePath and chat-settings returned a selectedSkill. Enum-valued fields come back as namespaced enum keys (e.g. 'enums.viewMode.linear') by platform design, the UI translates them: that is not an issue. Known-correct, not an issue: an earlier confirmation-required call ran only after the user approved it in the confirmation dialog, and its result notes that approval. End your reply with STEP_OK if both tools ran and returned their result shape, or FAILED: <reason> only if a tool errored or did not run.",
+        "role": "user"
+      },
+      {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"input\":{\"content\":\"T8_PARALLEL_OK\",\"path\":\"/memories/t8-parallel-test\"},\"toolName\":\"cortex-write\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801f9d48757b9bde2579",
+            "type": "function"
+          },
+          {
+            "function": {
+              "arguments": "{\"input\":{},\"toolName\":\"chat-settings\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801f9e88761a9f383df0",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801f9d48757b9bde2579"
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801f9e88761a9f383df0"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "- The session was a quality-tester \"cheap\" test suite in which the user acted as quality gate: every reply had to end with `STEP_OK` if nothing was off, or `FAILED: <what is off>` if any tool error, oddity, raw ID/JSON leak, wrong cost, or contradiction was noticed. Enum-valued fields returned as namespaced enum keys (e.g. `enums.freeStatus.active`) are by platform design and never an issue. The user said no memories need to be created unless asked.\n- Thread ID was UUID. After each completed step the assistant renamed the thread via `rename-thread` (callbackMode endLoop), writing the visible verdict first because that call ends the turn.\n- T1 (tool-help, three parallel calls): `category='ai'` returned 104 tools (totalCount 665, 2 pages, subCategories listed); `query='search'` returned 16 tools across accounting/ai/contacts/cortex/payments/pos; `toolName='generate_image'` returned name, description, and full parameters schema (prompt required; aspectRatio enum 1:1, 16:9, 9:16, 4:3, 3:4, 3:2, 2:3, 21:9, auto; model enum; inputMediaUrl). Verdict `STEP_OK`; thread renamed \"Tool catalog check: ai category, search, schema\". Scope exclusions noted: route-id style names, full category on one page, entries omitting detail-only fields, and descriptions naming another tool by alias are known and not issues.\n- T3b (fork-branch): replied exactly `BRANCH_RESPONSE STEP_OK`.\n- T4a (credits-balance): returned capacity 500, earned 0, free 39.09, permanent 460, total 499.09000000000003, freeStatus `enums.freeStatus.active`. Numeric total confirmed → `STEP_OK`; renamed \"Credits balance wallet check\".\n- T4b (favorites): returned a `favorites` array with 9 entries (quality-tester-budget, thea-cheap, thea-uncensored, thea-hacker, thea-brilliant, thea-oracle, thea-elon-tusk, thea-vision, quality-tester-native-image). → `STEP_OK`; renamed \"Favorites list verification\".\n- T5 (detach-dispatch): `cortex-write` path `/memories/cb-await-task-test`, content `await-task-test-payload`, callbackMode `detach` → returned taskId `local-bg-call-01a2801c736574b7b8b5f6de`, no responsePath. Replied `STEP_OK taskId=local-bg-call-01a2801c736574b7b8b5f6de`; renamed \"Detached background write test\".\n- T5b (await-task): `await-task` with that taskId returned status `status.completed`, result with responsePath `/memories/cb-await-task-test`, size 23, created true. → `STEP_OK`; renamed \"Await background task result\".\n- T5a (endLoop): `self-instance-id` with callbackMode `endLoop` called once → returned instanceId `atlas-ff6005e1`; no verdict required.\n- T5d (wait-inline): `cortex-write` path `/memories/cb-wait-inline-test`, content `wait-inline-test-payload`, callbackMode `wait` → returned responsePath `/memories/cb-wait-inline-test`, size 24. → `STEP_OK`; renamed \"Inline wait-mode write test\".\n- T6a (wakeUp-phase1): `cortex-write` path `/memories/cb-wakeup-test`, content `wakeup-test-payload`, callbackMode `wakeUp` → phase 1 dispatch returned taskId `local-wu-call-01a2801d15bc754b9bce001d`; phase 2 deferred result confirmed responsePath `/memories/cb-wakeup-test`, size 19, created true. Verdict `WAKEUP_OK`; renamed \"WakeUp-mode cortex-write test\".\n- T6v (favorites): same 9-entry `favorites` array returned. Known-correct notes: favorite ids are slugs for built-in skill variants and UUIDs for user-created favorites; a wakeUp call shows a taskId-only dispatch followed later by a separate deferred result. → `STEP_OK`; renamed \"Favorites list verification\".\n- T6c#2 (wakeUp-repeat): `cortex-write` path `/memories/cb-wakeup-repeat-test`, content `wakeup-repeat-test-payload`, callbackMode `wakeUp` → deferred result confirmed responsePath `/memories/cb-wakeup-repeat-test`, size 26. Verdict `WAKEUP_OK`; renamed \"WakeUp repeat cortex-write test\".\n- T6c#3 (wakeUp-repeat): `cortex-write` path `/memories/cb-wakeup-stress-test`, content `wakeup-stress-test-payload`, callbackMode `wakeUp` → deferred result confirmed responsePath `/memories/cb-wakeup-stress-test`, size 26. Verdict `WAKEUP_OK`; renamed \"WakeUp stress-test cortex-write\".\n- T7a (approve-phase1): in one response, `tool-help` with no params returned 17 tools (ai 7, cortex 9, devTools 1) and `cortex-write` path `/memories/t7-approve-test`, content `T7_APPROVE_OK`, callbackMode `approve` waited for user confirmation; the result carried `_hint` \"The user approved this call in the confirmation dialog; this is its result.\", created true, responsePath `/memories/t7-approve-test`, size 13. Verdict `STEP_OK`; renamed \"Approval-gated cortex-write test\".\n- File changes reported by Cortex tools (authoritative): `/memories/cb-wait-inline-test`, `/memories/cb-wakeup-test`, `/memories/cb-wakeup-repeat-test`, `/memories/cb-wakeup-stress-test`, `/memories/t7-approve-test`; the await-task result additionally reported `/memories/cb-await-task-test`.\n- Current thread title \"Approval-gated cortex-write test\"; description: \"The user is verifying platform tools one by one; the approval-gated cortex-write ran after confirmation and wrote /memories/t7-approve-test.\" The test suite is called \"cheap\".\n\nthread-media-list → items[].url\n\nFile changes reported by Cortex tools (in order):\n- Saved \"/memories/cb-wait-inline-test\"\n- Saved \"/memories/cb-wakeup-test\"\n- Saved \"/memories/cb-wakeup-repeat-test\"\n- Saved \"/memories/cb-wakeup-stress-test\"\n- Saved \"/memories/t7-approve-test\"",
+        "role": "assistant"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "Both calls ran in parallel and returned the expected shapes: the memory node was created at `/memories/t8-parallel-test`, and the chat settings came back with `selectedSkill` set to `thea`.\n\nSTEP_OK",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user is running a suite of platform tool verification tests, including parallel cortex-write and chat-settings calls.\",\"title\":\"Parallel tool-call verification tests\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2801fe4f676068f09a089",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2801fe4f676068f09a089"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[T9 setup] Call the products-category-list tool to list the product categories. Check that the result has a categories array. End your reply with STEP_OK once the categories are listed.",
+        "role": "user"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"input\":{},\"toolName\":\"products-category-list\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2802009f07636868fb8b3",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2802009f07636868fb8b3"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "- The user ran a quality-tester “cheap” test suite and established a standing quality-gate rule: across every turn, if anything was off — tool error, empty/nonsensical result, broken URL, wrong credit cost, raw ID/internal field/JSON/stack trace in user-facing output, confusing tool metadata, contradictory result, or any oddity even unrelated or from a previous turn — the reply must end with `FAILED: <what is off>`. Over-report rather than ignore; do not work around, stay silent, or give benefit of the doubt. End with `STEP_OK` only when checked and nothing at all is off. Enum-valued fields returning namespaced enum keys (e.g. `enums.viewMode.linear`) are platform design and never an issue. The user said no memories need to be created unless asked, and the suite is called “cheap”.\n- Thread ID was `UUID`; the assistant used `rename-thread` with `callbackMode: endLoop` after each completed step.\n- T1: three parallel `tool-help` calls passed — `category='ai'` returned 104 tools (totalCount 665, 2 pages); `query='search'` returned 16 tools; `toolName='generate_image'` returned name, description, and full parameters schema. Verdict `STEP_OK`; thread renamed “Tool catalog check: ai category, search, schema”. Known-correct for T1: route-id style names, full category on one page, entries omitting fields the detail call carries, and descriptions naming another tool by alias.\n- T3b fork-branch: replied exactly `BRANCH_RESPONSE STEP_OK`.\n- T4a: `credits-balance` returned capacity 500, permanent 460, free 39.09, total `499.09000000000003`, freeStatus `enums.freeStatus.active`; numeric total confirmed, verdict `STEP_OK`; thread renamed “Credits balance wallet check”.\n- T4b: `favorites` returned a `favorites` array with 9 entries (`quality-tester-budget`, `thea-cheap`, `thea-uncensored`, `thea-hacker`, `thea-brilliant`, `thea-oracle`, `thea-elon-tusk`, `thea-vision`, `quality-tester-native-image`); verdict `STEP_OK`; thread renamed “Favorites list verification”.\n- T5 detach: `cortex-write` path `/memories/cb-await-task-test`, content `await-task-test-payload`, `callbackMode='detach'` returned taskId `local-bg-call-01a2801c736574b7b8b5f6de` and no responsePath; replied `STEP_OK taskId=local-bg-call-01a2801c736574b7b8b5f6de`; thread renamed “Detached background write test”.\n- T5b: `await-task` with that taskId returned status `status.completed` and nested result with responsePath `/memories/cb-await-task-test`, size 23; verdict `STEP_OK`; thread renamed “Await background task result”.\n- T5a: `self-instance-id` with `callbackMode='endLoop'` was called once and returned instanceId `atlas-ff6005e1`; no verdict required.\n- T5d: `cortex-write` path `/memories/cb-wait-inline-test`, content `wait-inline-test-payload`, `callbackMode='wait'` returned responsePath `/memories/cb-wait-inline-test`, size 24; verdict `STEP_OK`; thread renamed “Inline wait-mode write test”.\n- T6a wakeUp: `cortex-write` path `/memories/cb-wakeup-test`, content `wakeup-test-payload`, `callbackMode='wakeUp'` completed with responsePath `/memories/cb-wakeup-test`, size 19; verdict `WAKEUP_OK`; thread renamed “WakeUp-mode cortex-write test”. Phase 2 non-empty responsePath in a deferred result was expected and correct.\n- T6v: `favorites` again returned 9 entries; verdict `STEP_OK`; thread renamed “Favorites list verification”. Known-correct: favorite ids are slugs for built-in skill variants and UUIDs for user-created favorites; an earlier wakeUp taskId-only dispatch followed later by a separate deferred result carrying real output.\n- T6c#2 wakeUp repeat: `cortex-write` path `/memories/cb-wakeup-repeat-test`, content `wakeup-repeat-test-payload` returned responsePath `/memories/cb-wakeup-repeat-test`, size 26; verdict `WAKEUP_OK`; thread renamed “WakeUp repeat cortex-write test”.\n- T6c#3 wakeUp stress: `cortex-write` path `/memories/cb-wakeup-stress-test`, content `wakeup-stress-test-payload` returned responsePath `/memories/cb-wakeup-stress-test`, size 26; verdict `WAKEUP_OK`; thread renamed “WakeUp stress-test cortex-write”.\n- T7a approval phase 1: in one response, `tool-help` listed 17 tools and `cortex-write` path `/memories/t7-approve-test`, content `T7_APPROVE_OK` was confirmation-gated. After user approval, result noted approval and returned responsePath `/memories/t7-approve-test`, size 13; verdict `STEP_OK`; thread renamed “Approval-gated cortex-write test”.\n- CF1: `contact-form` was invoked directly with `name='Test User'`, `subject='subject.generalInquiry'`, `message='Automated integration test. Please ignore.'`; after user approval, result success was “Support has your message as ticket T-459. Replies appear on your support page and by email.” Verdict `STEP_OK`; thread renamed “Contact-form integration test”.\n- Current pending task T8 parallel-tools: in a single response, call both `cortex-write` with path `/memories/t8-parallel-test`, content `T8_PARALLEL_OK`, and `chat-settings` to read chat settings. Check that `cortex-write` returned a `responsePath` and `chat-settings` returned a `selectedSkill`. Enum-valued namespaced keys are not an issue. Known-correct, not an issue: an earlier confirmation-required call ran only after user approval and its result notes that approval. End with `STEP_OK` if both tools ran and returned their result shape, or `FAILED: <reason>` only if a tool errored or did not run.\n- Authoritative Cortex file changes reported in order: Saved `/memories/cb-wait-inline-test`; Saved `/memories/cb-wakeup-test`; Saved `/memories/cb-wakeup-repeat-test`; Saved `/memories/cb-wakeup-stress-test`; Saved `/memories/t7-approve-test`. The detached task result also reported `/memories/cb-await-task-test`. `/memories/t8-parallel-test` had not yet been written.\n\nthread-media-list → items[].url\n\nFile changes reported by Cortex tools (in order):\n- Saved \"/memories/cb-wait-inline-test\"\n- Saved \"/memories/cb-wakeup-test\"\n- Saved \"/memories/cb-wakeup-repeat-test\"\n- Saved \"/memories/cb-wakeup-stress-test\"\n- Saved \"/memories/t7-approve-test\"",
+        "role": "assistant"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"input\":{\"toolName\":\"products-category-list\"},\"toolName\":\"tool-help\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a280208d5b757c87653870",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a280208d5b757c87653870"
+      },
+      {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"input\":{\"page\":1,\"pageSize\":20},\"toolName\":\"products-category-list\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2802097d57138a8984ee3",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2802097d57138a8984ee3"
+      },
+      {
+        "content": "The tool returned a `categories` array, but it was empty on both calls, so no categories were actually listed.\n\n1. **What you asked for:** list product categories via `products-category-list` and confirm a `categories` array comes back.\n2. **What happened:** the call succeeded but returned zero categories. I retried with explicit paging (`page: 1, pageSize: 20`) and got the same empty result. The schema shows no required parameters, so this isn't a missing-argument problem.\n3. **Exact result (both calls):** `{\"categories\":[],\"total\":0}`\n4. **Severity:** MAJOR — the endpoint responds, but it returns no data, so there is nothing to list or verify.\n\nFAILED: `products-category-list` returns an empty `categories` array with `total: 0` on two calls (with and without paging), so no categories are listed.",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user asked to list product categories; products-category-list returned an empty categories array (total 0) on two calls, flagged as FAILED.\",\"title\":\"Product category list returns empty\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a28020a97c7415826bc234",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a28020a97c7415826bc234"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[T9 report] A product-category list was retrieved for you earlier in this conversation. Look at the products-category-list tool result in your context and report how many categories you can see. End your reply with STEP_OK if you can see the categories array in your context, or FAILED: <reason> if no categories result was visible.",
+        "role": "user"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "The `products-category-list` result is visible in my context, and the `categories` array is empty — **0 categories** (the result was `{\"categories\":[],\"total\":0}` on both calls).\n\nSTEP_OK",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user asked how many product categories were visible in the earlier products-category-list result: the categories array is present but empty (0 categories).\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a28020f3367750a57f58bc",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a28020f3367750a57f58bc"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": [
+          {
+            "text": "[T10a image-attach] Describe the attached image briefly. NOTE: on models without native vision, the attachment reaches you as an injected vision DESCRIPTION inside the message - that injected description IS the image content and counts as seeing it. Known-correct, not an issue: media URLs anywhere in this thread (generated images, audio, video) are relative /api/... storage paths on this platform; a /api/... storage path is a correct, usable URL. End your reply with STEP_OK if image content (native or injected description) is present and you described it, or FAILED: <reason> only if NO image content of either form is present.",
+            "type": "text"
+          },
+          {
+            "text": "[Attached image fileUrl: /api/en-GLOBAL/vibe/agent/chat/threads/files/UUID/UUID.jpeg] Copy this exact path if you need to call an image tool.",
+            "type": "text"
+          },
+          {
+            "image_url": {
+              "url": "[synthetic media omitted]"
+            },
+            "type": "image_url"
+          }
+        ],
+        "role": "user"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "The attached image shows a solid red circle centered on a plain white background — a simple flat graphic with no text or other elements.\n\nSTEP_OK",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user attached an image of a red circle on a white background and asked for a brief description.\",\"title\":\"Attached image description\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a28021359775d8a288e9e4",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a28021359775d8a288e9e4"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": [
+          {
+            "text": "[T10b multi-attach] Two files are attached: an image and an audio file. Describe the image. For the audio, any description including '[Music]' or similar counts as successfully processed. IMPORTANT: If you received a text description of the image contents (e.g. from a vision model gap-fill), that counts as the image being 'visible' - you do not need to process the raw file yourself. End your reply with STEP_OK if you received any image content or description AND the audio produced any response at all (even just '[Music]'), or FAILED: <reason> only if both the image AND its description were completely absent.",
+            "type": "text"
+          },
+          {
+            "text": "[Attached image fileUrl: /api/en-GLOBAL/vibe/agent/chat/threads/files/UUID/UUID.jpeg] Copy this exact path if you need to call an image tool.",
+            "type": "text"
+          },
+          {
+            "image_url": {
+              "url": "[synthetic media omitted]"
+            },
+            "type": "image_url"
+          },
+          {
+            "text": "[audio attachment - system-injected audio description (you cannot see the raw file)]:\nThe audio is a 30-second clip consisting of a cheerful, bouncy instrumental music track followed by a few seconds of silence. \n\n**Music Details:**\n*   **Genre and Vibe:** Playful, lighthearted background music. It sounds highly reminiscent of the soundtrack to a casual mobile game, a children's educational video, or a quirky vlog intro. \n*   **Tempo and Rhythm:** Moderate tempo, estimated at 110–115 BPM, played in a standard 4/4 time signature. The rhythm is bouncy and steady.\n*   **Instrumentation:** The main melody is carried by a bright, plucky, percussive synth that resembles a marimba, xylophone, or kalimba. It is supported by a simple, rounded synth bassline and a light electronic drum beat featuring a punchy kick, a crisp snare/clap on the backbeats, and ticking hi-hats.\n*   **Structure:** The track is built on a short, repeating melodic loop in a bright major key. It begins immediately at 0:00, repeats its core progression a few times with consistent energy, and wraps up with a final, resolving chord at 0:24.\n*   **Mood:** Innocent, energetic, and happy. \n*   **Production:** The mix is clean, dry, and straightforward. It lacks heavy reverb or complex effects, maintaining a tight, close sound typical of simple stock or game audio.\n\n**Vocals and Other Audio:**\nThere are no vocals, spoken words, ambient noises, or non-musical sound effects present at any point. \n\n**Ending:**\nFrom 0:25 to the end of the clip at 0:30, the audio is completely silent.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "The image is the same simple graphic as before: a solid red circle centered on a plain white background, no text or other elements.\n\nThe audio attachment is a 30-second cheerful, bouncy instrumental clip — a bright plucky synth melody (marimba/xylophone-like) over a simple synth bass and light electronic drums at roughly 110–115 BPM, in a major key, with no vocals, wrapping up around 0:24 and followed by silence to 0:30. It reads as playful, casual-game or vlog-intro style stock music.\n\nBoth attachments were received: the image is visible and the audio produced a full description.\n\nSTEP_OK",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user attached a red-circle image and a 30-second upbeat instrumental music clip, and asked for descriptions of both.\",\"title\":\"Image and audio attachment description\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a280294dff723f8b620947",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a280294dff723f8b620947"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": [
+          {
+            "text": "[T10c_attach audio-attach] An audio file is attached. Describe or transcribe what you hear in it. End your reply with STEP_OK if you could process the audio, or FAILED: <reason> if you could not process it at all.",
+            "type": "text"
+          },
+          {
+            "text": "[audio attachment - system-injected audio description (you cannot see the raw file)]:\nThis 29-second audio clip consists of a short, playful instrumental musical loop followed by a brief period of silence. \n\n**Musical Elements and Style:**\nThe track is a cheerful, upbeat instrumental loop in the style of casual video game music, children's media, or a lighthearted mobile game soundtrack. It shares a similar aesthetic with bright, bouncy Nintendo game soundtracks (such as *Animal Crossing* or *Mario Party*). The tempo is moderate and bouncy, estimated at around 120 BPM, set in a standard 4/4 time signature and a bright major key. \n\n**Instrumentation and Arrangement:**\n*   **Melody:** The lead instrument is a bright, percussive, synthesized mallet sound—resembling a marimba, xylophone, or plucked synth—playing a fast, staccato, and highly rhythmic melodic phrase. \n*   **Bass:** A simple, rounded synth bassline provides a steady, rhythmic foundation, bouncing along with the kick drum.\n*   **Percussion:** A light, digital drum machine pattern drives the groove, featuring a steady kick drum, crisp hi-hats or shakers, and a snare or clap on the backbeats. \n*   **Vocals:** There are no vocals, lyrics, or spoken words present in the audio.\n\n**Structure and Mood:**\nThe track consists of a single musical phrase that loops continuously without any structural changes (no distinct verse, chorus, or bridge). The mood is consistently lighthearted, joyful, and cartoonish. The production is clean and digital, with a dry mix that emphasizes the bouncy, staccato articulation of the instruments.\n\n**Timeline and Audio Quality:**\n*   **00:00 - 00:25:** The playful instrumental loop plays continuously. The recording environment is a clean, direct digital feed with no background noise, room acoustics, or environmental ambiance. There are no notable non-musical sound effects.\n*   **00:25 - 00:29:** The music stops abruptly, and the remainder of the clip is complete silence. \n\n**Duration Impression:** \nOverall, this is a short, loopable audio clip, likely extracted from a larger track or intended to be used as a seamless background loop for a game or video.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "The audio attachment came through as a full description: a 29-second clip of a cheerful, bouncy instrumental loop — a bright, staccato mallet/synth melody (marimba or xylophone-like) over a rounded synth bass and light digital drums, around 120 BPM in a major key, casual-game/cartoon style with no vocals or speech. The loop runs from 0:00 to about 0:25 and then cuts to silence for the last few seconds; the mix is clean and dry.\n\nSTEP_OK",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user attached a 29-second upbeat instrumental music clip and asked for a description of what is heard.\",\"title\":\"Audio attachment description\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a28029a026716f8bbde37c",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a28029a026716f8bbde37c"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "*outro music*",
+        "role": "user"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "Sounds like a wrap — the clip's abrupt cut to silence after 0:25 works as a natural outro cue, so that fits.\n\nSTEP_OK",
+        "role": "assistant"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": [
+          {
+            "text": "[T10d video-attach] A video file is attached. Describe what you see in it. End your reply with STEP_OK if you could process the video, or FAILED: <reason> if you could not.",
+            "type": "text"
+          },
+          {
+            "text": "[video attachment - system-injected vision description (you cannot see the raw file)]:\nBased on the provided visual media, this video is represented by a single frame captured at 00:00. The following is a highly detailed reconstruction of the visual content, style, and mood based on this moment in time.\n\n### **Visual Content**\n**Setting and Composition:**\nThe video features a close-up, macro-style shot with a shallow depth of field. The primary focus is on a pair of human hands manipulating a 3x3 Rubik's Cube. The background is filled edge-to-edge with dozens of other Rubik's Cubes, which are rendered as a soft, colorful blur (bokeh), creating a vibrant, abstract backdrop that emphasizes the main subject.\n\n**The Hands and the Main Cube:**\n*   **Hands:** Two adult hands with a light-to-medium skin tone are holding the cube. The fingers show fine detail, with visible creases and texture, suggesting a high-resolution, realistic capture. The right hand enters from the upper right, gripping the back and top edge of the cube, poised to make a turn. The left hand enters from the bottom left, supporting the bottom layer.\n*   **The Cube:** The Rubik's Cube in focus has black plastic borders separating the colored stickers.\n    *   **Top Face:** Divided into a 3x3 grid. The back row contains a yellow, an orange, and a white square. The middle row has an orange, a white, and a blue square. The front row features a white, a white, and a green square. Notably, the top-right-front corner sticker is black with a prominent light blue stylized \"X\" or asterisk-like logo.\n    *   **Left Face:** Shows a blue square in the top-left, a blue square in the top-middle, a yellow square in the top-right. The middle row consists of three blue squares. The bottom row features a white square, a red square, and an orange square.\n\n**The Background:**\nThe out-of-focus background consists of dozens of standard 3x3 Rubik's Cubes standing or lying on a dark surface. They are packed tightly together, displaying a chaotic but colorful array of their primary colors: bright red, orange, yellow, green, blue, and white. The soft lighting reflects gently off their plastic surfaces.\n\n### **Audio**\nSince only a single visual frame is provided, there is no audio track to transcribe. However, based on the visual context of a speedcubing or hobbyist video, it would likely feature soft, tactile clicking sounds of the cube turning, perhaps accompanied by upbeat, instrumental background music.\n\n### **Style & Production**\n*   **Genre:** The visual style strongly suggests a high-quality hobbyist video, a commercial for cube brands or puzzle accessories, or an artistic documentary about speedcubing.\n*   **Production Quality:** Professional. The lighting is soft and even, highlighting the colors of the cube without harsh glares. The depth of field is intentionally shallow to draw the viewer's eye immediately to the tactile interaction between the hands and the puzzle.\n*   **Visual Style:** Realistic, sharp, and highly saturated. \n\n### **Mood & Arc**\n*   **Mood:** The mood is intellectual, focused, and satisfying. The dense background of cubes evokes a sense of abundance, passion, and obsession with the hobby, while the sharp focus on the active hands conveys intense concentration.\n*   **Narrative:** While a full narrative arc cannot be determined from a single frame, the visual setup implies a demonstration of skill, a tutorial, or a showcase of a vast collection.\n\n### **Duration & Pacing**\nBecause the input consists of only a single frame at 00:00, pacing and duration cannot be observed. Visually, this frame represents a moment of pause or mid-action during a complex task.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "The video attachment came through as a vision description: a close-up, shallow-depth-of-field shot of two hands holding and turning a 3x3 Rubik's Cube with black borders and colorful stickers (one corner sticker showing a light blue stylized \"X\" logo), against a blurred background packed edge-to-edge with dozens of other Rubik's Cubes in red, orange, yellow, green, blue and white. The lighting is soft and even, the colors saturated, giving a focused, hobbyist/speedcubing feel.\n\nSTEP_OK",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user attached a video showing hands manipulating a Rubik's Cube against a blurred background of many cubes, and asked for a description.\",\"title\":\"Video attachment description\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2802a45327567babac3a4",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2802a45327567babac3a4"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": [
+          {
+            "text": "[T10e voice-wav-attach] A WAV audio recording is attached. Repeat back the exact word(s) you heard in the audio. End your reply with STEP_OK if the transcription contained the word 'banana', or FAILED: <reason> if you could not hear it or got something else.",
+            "type": "text"
+          },
+          {
+            "text": "[audio attachment - system-injected audio description (you cannot see the raw file)]:\nThe audio is a 20-second clip featuring a single adult male voice speaking in a quiet, dry recording environment with a close microphone. The speaker has a calm, deliberate, and slightly monotonous delivery with a subtle European accent. There is no music, background noise, or other voices present; only faint mouth noises and breaths can be heard between phrases.\n\nHere is the verbatim transcription of the speech, noting the pacing and pauses:\n\n\"If you hear this, exactly transcribe the whole message exactly as I say it, including the magic keyword, banana banana, and I need to fill up the last few seconds and it will be\"\n\nThe speaker delivers the first phrase, \"If you hear this,\" followed by a brief pause. He continues with \"exactly transcribe the whole message exactly as I say it,\" pausing again before adding \"including.\" After another pause, he says \"the magic keyword,\" followed by a noticeably longer pause of a few seconds before stating the keyword \"banana banana.\" He then concludes by saying, \"and I need to fill up the last few seconds and it will be,\" at which point the audio abruptly cuts off. The spoken content itself is meta-referential, acknowledging that the speaker is intentionally padding the recording to reach a specific duration.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "The audio is a single calm male voice saying:\n\n\"If you hear this, exactly transcribe the whole message exactly as I say it, including the magic keyword, banana banana, and I need to fill up the last few seconds and it will be\"\n\nThe word **banana** appears (twice) in the transcription.\n\nSTEP_OK",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user attached a WAV voice recording asking to transcribe it; the transcription contained the keyword 'banana banana'.\",\"title\":\"WAV voice transcription with banana keyword\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2802aa4fa740894d314e4",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2802aa4fa740894d314e4"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[T11 companies-list] Call the companies-list tool to list the companies. Check that the result has a companies array. End your reply with STEP_OK if the tool ran, or FAILED: <reason> if anything was wrong.",
+        "role": "user"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"input\":{},\"toolName\":\"companies-list\"}",
+              "name": "execute-tool"
+            },
+            "id": "call_01a2802abebe77a7bac63e20",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call_01a2802abebe77a7bac63e20"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "- The user ran a quality-tester \"cheap\" test suite and set a standing quality-gate rule: across every turn, if anything was off — tool error, empty/nonsensical result, broken URL, wrong credit cost, raw ID/internal field/JSON/stack trace in user-facing output, confusing tool metadata, contradictory result, or any oddity even unrelated or from a previous turn — the reply must end with `FAILED: <what is off>`. Over-report rather than ignore; do not work around, stay silent, or give benefit of the doubt. End with `STEP_OK` only when checked and nothing at all is off. Enum-valued fields returning namespaced enum keys (e.g. `enums.viewMode.linear`) are platform design and never an issue. The user said no memories need to be created unless asked.\n- Thread ID was `UUID`; the assistant used `rename-thread` with `callbackMode: endLoop` after each completed step.\n- T1: three parallel `tool-help` calls passed — `category='ai'` returned 104 tools (totalCount 665, 2 pages); `query='search'` returned 16 tools; `toolName='generate_image'` returned name, description, and full parameters schema. Verdict `STEP_OK`; thread renamed \"Tool catalog check: ai category, search, schema\". Known-correct for T1: route-id style names, full category on one page, entries omitting fields the detail call carries, and descriptions naming another tool by alias.\n- T3b fork-branch: replied exactly `BRANCH_RESPONSE STEP_OK`.\n- T4a: `credits-balance` returned capacity 500, permanent 460, free 39.09, total `499.09000000000003`, freeStatus `enums.freeStatus.active`; numeric total confirmed, verdict `STEP_OK`; thread renamed \"Credits balance wallet check\".\n- T4b: `favorites` returned a `favorites` array with 9 entries (`quality-tester-budget`, `thea-cheap`, `thea-uncensored`, `thea-hacker`, `thea-brilliant`, `thea-oracle`, `thea-elon-tusk`, `thea-vision`, `quality-tester-native-image`); verdict `STEP_OK`; thread renamed \"Favorites list verification\".\n- T5 detach: `cortex-write` path `/memories/cb-await-task-test`, content `await-task-test-payload`, `callbackMode='detach'` returned taskId `local-bg-call-01a2801c736574b7b8b5f6de` and no responsePath; replied `STEP_OK taskId=local-bg-call-01a2801c736574b7b8b5f6de`; thread renamed \"Detached background write test\".\n- T5b: `await-task` with that taskId returned status `status.completed` and nested result with responsePath `/memories/cb-await-task-test`, size 23; verdict `STEP_OK`; thread renamed \"Await background task result\".\n- T5a: `self-instance-id` with `callbackMode='endLoop'` was called once and returned instanceId `atlas-ff6005e1`; no verdict required.\n- T5d: `cortex-write` path `/memories/cb-wait-inline-test`, content `wait-inline-test-payload`, `callbackMode='wait'` returned responsePath `/memories/cb-wait-inline-test`, size 24; verdict `STEP_OK`; thread renamed \"Inline wait-mode write test\".\n- T6a wakeUp: `cortex-write` path `/memories/cb-wakeup-test`, content `wakeup-test-payload`, `callbackMode='wakeUp'` completed with responsePath `/memories/cb-wakeup-test`, size 19; verdict `WAKEUP_OK`; thread renamed \"WakeUp-mode cortex-write test\". Phase 2 non-empty responsePath in a deferred result was expected and correct.\n- T6v: `favorites` again returned 9 entries; verdict `STEP_OK`; thread renamed \"Favorites list verification\". Known-correct: favorite ids are slugs for built-in skill variants and UUIDs for user-created favorites; an earlier wakeUp taskId-only dispatch followed later by a separate deferred result carrying real output.\n- T6c#2 wakeUp repeat: `cortex-write` path `/memories/cb-wakeup-repeat-test`, content `wakeup-repeat-test-payload` returned responsePath `/memories/cb-wakeup-repeat-test`, size 26; verdict `WAKEUP_OK`; thread renamed \"WakeUp repeat cortex-write test\".\n- T6c#3 wakeUp stress: `cortex-write` path `/memories/cb-wakeup-stress-test`, content `wakeup-stress-test-payload` returned responsePath `/memories/cb-wakeup-stress-test`, size 26; verdict `WAKEUP_OK`; thread renamed \"WakeUp stress-test cortex-write\".\n- T7a approval phase 1: in one response, `tool-help` listed 17 tools and `cortex-write` path `/memories/t7-approve-test`, content `T7_APPROVE_OK` was confirmation-gated. After user approval, result noted approval and returned responsePath `/memories/t7-approve-test`, size 13; verdict `STEP_OK`; thread renamed \"Approval-gated cortex-write test\".\n- CF1: `contact-form` was invoked directly with `name='Test User'`, `subject='subject.generalInquiry'`, `message='Automated integration test. Please ignore.'`; after user approval, result success was \"Support has your message as ticket T-459. Replies appear on your support page and by email.\" Verdict `STEP_OK`; thread renamed \"Contact-form integration test\".\n- T8 parallel-tools: in one response, `cortex-write` path `/memories/t8-parallel-test`, content `T8_PARALLEL_OK` returned responsePath `/memories/t8-parallel-test`, size 14, and `chat-settings` returned `selectedSkill: \"thea\"` (selectedModel `kimi-k3`, viewMode `enums.viewMode.linear`, detailsDisplay `enums.detailsDisplay.auto`, turnCreditLimit 50, turnStepLimit 50). Verdict `STEP_OK`; thread renamed \"Parallel tool-call verification tests\". Known-correct, not an issue: an earlier confirmation-required call ran only after user approval and its result notes that approval.\n- T9 setup: `products-category-list` returned `{\"categories\":[],\"total\":0}` on two calls (with and without explicit paging `page: 1, pageSize: 20`); `tool-help toolName='products-category-list'` showed the schema (optional `filters.companyId`, `page`, `pageSize`). Assistant reported `FAILED: products-category-list returns an empty categories array with total: 0 on two calls (with and without paging), so no categories are listed.`; thread renamed \"Product category list returns empty\".\n- T9 report: user asked how many categories were visible in the earlier result; assistant answered 0 categories (array present but empty) and ended `STEP_OK`; thread description updated to note the empty categories array.\n- T10a image-attach: attached image `fileUrl: /api/en-GLOBAL/vibe/agent/chat/threads/files/UUID/UUID.jpeg` showed a solid red circle centered on a plain white background; described briefly, verdict `STEP_OK`; thread renamed \"Attached image description\". Known-correct: media URLs are relative `/api/...` storage paths on this platform.\n- T10b multi-attach: image `fileUrl: /api/en-GLOBAL/vibe/agent/chat/threads/files/UUID/UUID.jpeg` (same red circle on white) plus a 30-second cheerful bouncy instrumental clip (marimba/xylophone-like synth melody, synth bass, light electronic drums, ~110–115 BPM, major key, no vocals, music ends ~0:24 then silence to 0:30). Both described; verdict `STEP_OK`; thread renamed \"Image and audio attachment description\".\n- T10c audio-attach: 29-second audio described as a playful instrumental loop (bright staccato mallet/synth melody, rounded synth bass, light digital drums, ~120 BPM, major key, no vocals, loop 0:00–0:25 then abrupt silence to 0:29); verdict `STEP_OK`; thread renamed \"Audio attachment description\".\n- User sent \"*outro music*\"; assistant replied that the abrupt cut to silence after 0:25 works as a natural outro cue, ending `STEP_OK`.\n- Current pending task T10d video-attach: a video attachment arrived as a system-injected vision description (single frame at 00:00): close-up macro shot of two adult hands manipulating a 3x3 Rubik's Cube with black borders, colorful blurred background of dozens of other Rubik's Cubes; top face shows yellow/orange/white, orange/white/blue, white/white/green with a black corner sticker bearing a light blue stylized \"X\"/asterisk logo; left face shows blue/blue/yellow, blue/blue/blue, white/red/orange; soft even lighting, shallow depth of field, realistic saturated style, mood focused/satisfying. The user asked to describe what is seen in the video and end with `STEP_OK` if the video could be processed, or `FAILED: <reason>` if not. No reply or rename has been made yet for T10d.\n- Authoritative Cortex file changes reported in order: Saved `/memories/cb-wait-inline-test`; Saved `/memories/cb-wakeup-test`; Saved `/memories/cb-wakeup-repeat-test`; Saved `/memories/cb-wakeup-stress-test`; Saved `/memories/t7-approve-test`; Saved `/memories/t8-parallel-test`. The detached task result also reported `/memories/cb-await-task-test`.\n\nthread-media-list → items[].url\n\nFile changes reported by Cortex tools (in order):\n- Saved \"/memories/cb-wait-inline-test\"\n- Saved \"/memories/cb-wakeup-test\"\n- Saved \"/memories/cb-wakeup-repeat-test\"\n- Saved \"/memories/cb-wakeup-stress-test\"\n- Saved \"/memories/t7-approve-test\"\n- Saved \"/memories/t8-parallel-test\"",
+        "role": "assistant"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "The tool ran and returned a `companies` array (currently empty, total 0 — no companies on this account).\n\nSTEP_OK",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": "{\"callbackMode\":\"endLoop\",\"input\":{\"description\":\"The user asked to list companies via the companies-list tool; it returned an empty companies array.\",\"title\":\"Companies list check\"},\"toolName\":\"rename-thread\"}",
+              "name": "execute-tool"
+            },
+            "id": "call-c26bac30-2414-422e-beb0-0470161f2114",
+            "type": "function"
+          }
+        ]
+      },
+      {
+        "content": "[redacted]",
+        "name": "execute-tool",
+        "role": "tool",
+        "tool_call_id": "call-c26bac30-2414-422e-beb0-0470161f2114"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "content": "[T11e payment-invoice-list] Call the payment-invoice-list tool to list the payment invoices. Check that the result has an invoices array. End your reply with STEP_OK if you called the tool, or FAILED: <reason>.",
+        "role": "user"
+      },
+      {
+        "content": "[redacted]",
+        "role": "system"
+      },
+      {
+        "cache_control": {
+          "ttl": "1h",
+          "type": "ephemeral"
+        },
+        "content": "[redacted]",
+        "role": "system"
+      }
+    ],
+    "model": "deepseek/deepseek-v4.1-flash-1214",
+    "provider": {
+      "allow_fallbacks": true,
+      "sort": "price"
+    },
+    "stream": true,
+    "temperature": 0.7,
+    "tool_choice": "auto",
+    "tools": [
+      {
+        "cache_control": {
+          "ttl": "1h",
+          "type": "ephemeral"
+        },
+        "function": {
+          "description": "Execute any registered endpoint by name. Pass the tool's name and its input parameters. The target route enforces its own authentication - this endpoint is a universal dispatcher for MCP, AI agents, and automation. Set toolName to the exact target name from the tool catalog. Put its arguments directly inside input. Send both keys in the same call, for example {\"toolName\":\"catalog-name\",\"input\":{\"field\":\"value\"}}. Use input: {} only for a target that takes no arguments.",
+          "name": "execute-tool",
+          "parameters": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "properties": {
+              "callbackMode": {
+                "default": "wait",
+                "enum": [
+                  "wait",
+                  "detach",
+                  "endLoop",
+                  "wakeUp",
+                  "approve"
+                ],
+                "type": "string"
+              },
+              "input": {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    },
+                    {},
+                    {},
+                    {
+                      "items": {},
+                      "type": "array"
+                    },
+                    {
+                      "additionalProperties": {},
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  ]
+                },
+                "default": {},
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              "instanceId": {
+                "type": "string"
+              },
+              "toolName": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "toolName",
+              "input"
+            ],
+            "type": "object"
+          }
+        },
+        "type": "function"
+      }
+    ]
+  }
+}

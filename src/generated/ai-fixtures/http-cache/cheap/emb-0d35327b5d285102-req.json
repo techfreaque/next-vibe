@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "/threads/private/detached-background-write-test-UUID.md\n\n# Detached background write test\nFolder: private\nDescription: The user is verifying platform tools one by one: tool catalog, credits balance, favorites, and a detached background cortex-write task.",
+    "encoding_format": "float"
+  }
+}

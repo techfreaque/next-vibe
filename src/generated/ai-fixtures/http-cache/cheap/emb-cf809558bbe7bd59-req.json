@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "/threads/private/credits-balance-wallet-check-UUID.md\n\n# Credits balance wallet check\nFolder: private\nDescription: The user asked for a credits-balance wallet check, then the thread moved on to verifying the returned numeric total.",
+    "encoding_format": "float"
+  }
+}

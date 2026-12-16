@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "The `products-category-list` result is visible in my context, and the `categories` array is empty — **0 categories** (the result was `{\"categories\":[],\"total\":0}` on both calls).\n\nSTEP_OK",
+    "encoding_format": "float"
+  }
+}

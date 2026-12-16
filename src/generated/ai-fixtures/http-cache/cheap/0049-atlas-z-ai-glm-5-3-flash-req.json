@@ -1,0 +1,36 @@
+{
+  "url": "https://openrouter.ai/api/v1/chat/completions",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "max_tokens": 943718,
+    "messages": [
+      {
+        "cache_control": {
+          "ttl": "1h",
+          "type": "ephemeral"
+        },
+        "content": [
+          {
+            "type": "video_url",
+            "video_url": {
+              "url": "[synthetic media omitted]"
+            }
+          },
+          {
+            "text": "You are a video bridge. Your output will be the ONLY representation of this video that another AI model will ever receive - it cannot see or hear it.\n\nDescribe everything with maximum fidelity and detail:\n\n**Visual content (frame by frame if needed):**\n- What happens over time: describe the sequence of scenes, actions, or changes\n- Every significant person, object, animal, text, or UI element visible\n- Setting/environment: indoor/outdoor, location cues, time of day, era\n- Camera work: cuts, pans, zooms, angles, shot types (close-up, wide, POV)\n- Text on screen: transcribe ALL text exactly - titles, captions, subtitles, UI labels, watermarks\n\n**Audio (if present):**\n- Transcribe ALL speech verbatim, including who is speaking if identifiable\n- Background music: genre, tempo, mood, instruments\n- Sound effects, ambient audio, notable audio events\n\n**Style & production:**\n- Is it a movie, TV show, social media clip, screen recording, animation, news broadcast, tutorial?\n- Visual style: realistic, animated, stylized, filtered, documentary?\n- Production quality: professional, amateur, lo-fi?\n\n**Mood & arc:**\n- What is the emotional tone at the start vs end?\n- Is there a narrative, argument, or demonstration being made?\n\n**Duration & pacing:**\n- Approximate length, pacing (slow/fast cuts, talking speed)\n\nWrite in structured prose. Do not summarize. Do not omit. The receiving AI must be able to reconstruct a near-perfect mental model of this video from your description alone.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "z-ai/glm-5.3-flash",
+    "provider": {
+      "allow_fallbacks": true,
+      "sort": "price"
+    }
+  }
+}

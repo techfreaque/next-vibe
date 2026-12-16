@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "The background task completed and returned a `responsePath` of `/memories/cb-await-task-test` (nested inside the `result` field), with status `completed` and size 23.\n\nSTEP_OK",
+    "encoding_format": "float"
+  }
+}

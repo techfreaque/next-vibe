@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "/threads/private/approval-gated-cortex-write-test-UUID.md\n\n# Approval-gated cortex-write test\nFolder: private\nDescription: The user is verifying platform tools one by one; the approval-gated cortex-write ran after confirmation and wrote /memories/t7-approve-test.",
+    "encoding_format": "float"
+  }
+}

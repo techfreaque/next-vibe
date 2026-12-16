@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "/threads/private/payment-invoice-list-check-UUID.md\n\n# Payment invoice list check\nFolder: private\nDescription: The user asked to list payment invoices via payment-invoice-list; the result included an invoices array (empty, total 0).",
+    "encoding_format": "float"
+  }
+}

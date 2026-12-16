@@ -750,7 +750,7 @@ export async function runTestStream(
   // (continuing an existing thread), resolve the leaf from DB so the new user
   // message is chained correctly instead of creating a second root.
   let resolvedParentMessageId: string | null = explicitParentMessageId ?? null;
-  if (!resolvedParentMessageId && threadId && operation === "send") {
+  if (!isIncognito && !resolvedParentMessageId && threadId && operation === "send") {
     const existingMessages = await fetchThreadMessages(
       threadId,
       user,

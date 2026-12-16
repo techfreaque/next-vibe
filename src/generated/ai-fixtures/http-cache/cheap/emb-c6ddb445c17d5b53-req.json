@@ -1,0 +1,12 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "The audio attachment came through as a full description: a 29-second clip of a cheerful, bouncy instrumental loop — a bright, staccato mallet/synth melody (marimba or xylophone-like) over a rounded synth bass and light digital drums, around 120 BPM in a major key, casual-game/cartoon style with no vocals or speech. The loop runs from 0:00 to about 0:25 and then cuts to silence for the last few seconds; the mix is clean and dry.\n\nSTEP_OK",
+    "encoding_format": "float"
+  }
+}
