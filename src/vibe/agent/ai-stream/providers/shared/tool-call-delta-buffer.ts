@@ -74,6 +74,7 @@ import {
   TOOL_ARGUMENT_REPETITION_CHECK_CHARS,
 } from "./file-tool-repetition";
 import {
+  describeProviderTransportError,
   reportWireOutput,
   reportWirePrelude,
   reportWireServingHost,
@@ -766,7 +767,7 @@ async function* transformEvents(
       }
     | undefined;
   let firstBodyReadFailure:
-    | (ReturnType<typeof describeBodyReadCause> & {
+    | (ReturnType<typeof describeProviderTransportError> & {
         providerEdgeId: string | null;
       })
     | undefined;
@@ -1232,7 +1233,7 @@ async function* transformEvents(
             ? "signal_timeout"
             : null);
         const failedAt = performance.now();
-        const bodyReadCause = describeBodyReadCause(next);
+        const bodyReadCause = describeProviderTransportError(next);
         const retryBlockedBy =
           noRetryReason() ??
           (retry?.bodyReadBeforeFirstByteOnly && readProgress.bodyBytes > 0
@@ -1328,6 +1329,10 @@ async function* transformEvents(
               readProgress.lastEventAt === null
                 ? null
                 : Math.round(failedAt - readProgress.lastEventAt),
+            lastOutputAgeMs:
+              readProgress.lastOutputAt === null
+                ? null
+                : Math.round(failedAt - readProgress.lastOutputAt),
           },
         };
         if (upstreamFailure) {
@@ -2205,28 +2210,6 @@ function readResponseEdgeId(response: Response): string | undefined {
   return response.headers
     .get("cf-ray")
     ?.match(/^[0-9a-f]{16,32}-[a-z]{3}$/i)?.[0];
-}
-
-function readNativeErrorCode(error: Error): string | null {
-  return "code" in error &&
-    typeof error.code === "string" &&
-    /^[A-Z][A-Z0-9_]{1,63}$/.test(error.code)
-    ? error.code
-    : null;
-}
-
-function describeBodyReadCause(error: Error): {
-  nativeErrorCode: string | null;
-  nativeCauseCode: string | null;
-  nativeCauseName: string | null;
-} {
-  const cause = error.cause instanceof Error ? error.cause : null;
-  return {
-    nativeErrorCode: readNativeErrorCode(error),
-    nativeCauseCode: cause ? readNativeErrorCode(cause) : null,
-    nativeCauseName:
-      cause?.name.match(/^[a-z][a-z0-9_.-]{0,63}$/i)?.[0] ?? null,
-  };
 }
 
 /**

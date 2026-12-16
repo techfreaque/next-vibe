@@ -770,6 +770,7 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
           nativeErrorCode: null,
           nativeCauseCode: "UND_ERR_SOCKET",
           nativeCauseName: "Error",
+          lastOutputAgeMs: expect.any(Number),
           finishBoundary: null,
           answerChars: 6,
           reasoningChars: 5,
