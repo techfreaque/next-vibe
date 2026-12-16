@@ -2424,6 +2424,10 @@ describe("Scrappey proxy failures", () => {
       );
       const failedTiming = takeFetchUrlTurnTiming("no-recovery");
       expect(failedTiming?.winningLane).toBeUndefined();
+      expect(failedTiming?.directLane).toMatchObject({
+        outcome: "robots-disallowed",
+        robotsStatus: 200,
+      });
       expect(failedTiming?.fetchMs).toBeGreaterThanOrEqual(0);
     } finally {
       error.mockRestore();

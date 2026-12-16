@@ -2570,7 +2570,7 @@ export class FetchUrlContentRepository {
         winningLane,
         laneMemory: result.laneMemory,
         cacheLookupMs: result.cacheLookup?.elapsedMs ?? 0,
-        directLaneMs: result.directLane?.elapsedMs,
+        directLane: result.directLane,
         scrapingBeeMs: result.ok ? result.scrapingBeeMs : undefined,
         siteRefusalStatus,
       });

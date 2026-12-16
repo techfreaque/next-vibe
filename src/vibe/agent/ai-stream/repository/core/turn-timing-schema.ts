@@ -150,6 +150,33 @@ export const turnTimingSchema = z.object({
               supplierAntibotProvider: z.string().optional(),
               siteRefusalStatus: z.number().int().optional(),
               directLaneMs: optionalMs,
+              directLane: z
+                .object({
+                  outcome: z.string(),
+                  phase: z
+                    .enum([
+                      "robots-request",
+                      "robots-body",
+                      "target-request",
+                      "target-body",
+                    ])
+                    .optional(),
+                  deadlineMs: ms,
+                  status: z.number().int().optional(),
+                  robotsStatus: z.number().int().nullable().optional(),
+                  robotsRequestsStarted: z
+                    .number()
+                    .int()
+                    .nonnegative()
+                    .optional(),
+                  robotsHeadersReceived: z
+                    .number()
+                    .int()
+                    .nonnegative()
+                    .optional(),
+                  robotsLastRequestMs: optionalMs,
+                })
+                .optional(),
               scrapingBeeMs: optionalMs,
               otherLane: z
                 .object({

@@ -342,7 +342,7 @@ export class FetchUrlSaveRepository {
         winningLane,
         laneMemory,
         cacheLookupMs: 0,
-        directLaneMs: direct.evidence.elapsedMs,
+        directLane: direct.evidence,
         scrapingBeeMs,
         siteRefusalStatus,
       });

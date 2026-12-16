@@ -3,6 +3,7 @@
  * "Slow turn phase" warning. The tool result the model sees stays unchanged;
  * the turn timing reads this by the AI SDK tool call id once the step ends.
  */
+import type { DirectLaneEvidence } from "./direct-fetch";
 import type { FetchLaneMemory, ScrapeAttempt } from "./repository";
 
 export interface FetchUrlTurnTiming {
@@ -25,6 +26,17 @@ export interface FetchUrlTurnTiming {
   siteRefusalStatus?: number;
   /** Our server's direct fetch of the site after both scraper lanes failed. */
   directLaneMs?: number;
+  directLane?: Pick<
+    DirectLaneEvidence,
+    | "outcome"
+    | "phase"
+    | "deadlineMs"
+    | "status"
+    | "robotsStatus"
+    | "robotsRequestsStarted"
+    | "robotsHeadersReceived"
+    | "robotsLastRequestMs"
+  >;
   /** Time spent in the optional render provider. */
   scrapingBeeMs?: number;
   /** The lane that did not deliver the page, if one ran. */
@@ -82,7 +94,7 @@ export function recordFetchLaneTiming(params: {
   winningLane: FetchUrlTurnTiming["winningLane"];
   laneMemory: FetchLaneMemory | undefined;
   cacheLookupMs: number;
-  directLaneMs: number | undefined;
+  directLane: DirectLaneEvidence | undefined;
   scrapingBeeMs?: number;
   siteRefusalStatus?: number;
 }): void {
@@ -94,7 +106,7 @@ export function recordFetchLaneTiming(params: {
     winningLane,
     laneMemory,
     cacheLookupMs,
-    directLaneMs,
+    directLane,
     scrapingBeeMs = 0,
     siteRefusalStatus,
   } = params;
@@ -102,6 +114,17 @@ export function recordFetchLaneTiming(params: {
     return;
   }
   const fetchMs = Date.now() - startedAt;
+  const directLaneMs = directLane?.elapsedMs;
+  const directLaneTiming = directLane && {
+    outcome: directLane.outcome,
+    phase: directLane.phase,
+    deadlineMs: directLane.deadlineMs,
+    status: directLane.status,
+    robotsStatus: directLane.robotsStatus,
+    robotsRequestsStarted: directLane.robotsRequestsStarted,
+    robotsHeadersReceived: directLane.robotsHeadersReceived,
+    robotsLastRequestMs: directLane.robotsLastRequestMs,
+  };
   if (!lane) {
     // No scraper lane ran (cache, validation, direct lane only): still record
     // the fetch time, so a slow fetch-url turn shows whether the time was
@@ -115,6 +138,7 @@ export function recordFetchLaneTiming(params: {
       waitBeforeWinningLaneMs: 0,
       siteRefusalStatus,
       directLaneMs,
+      directLane: directLaneTiming,
       scrapingBeeMs,
     });
     return;
@@ -156,6 +180,7 @@ export function recordFetchLaneTiming(params: {
     supplierAntibotProvider: lane.supplierAntibotProvider,
     siteRefusalStatus,
     directLaneMs,
+    directLane: directLaneTiming,
     scrapingBeeMs,
     otherLane: loser && {
       mode: loser.mode,

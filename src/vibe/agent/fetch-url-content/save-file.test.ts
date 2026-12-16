@@ -136,7 +136,7 @@ it("records the fetch time when no scraper or direct lane ran", async () => {
     winningLane: undefined,
     laneMemory: undefined,
     cacheLookupMs: 3,
-    directLaneMs: undefined,
+    directLane: undefined,
   });
   const lanes = takeFetchUrlTurnTiming("call-no-lane");
   expect(lanes?.fetchMs).toBeGreaterThanOrEqual(40);
