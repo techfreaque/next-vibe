@@ -22,6 +22,7 @@ import type {
   SignupPatchRequestOutput,
   SignupPatchResponseOutput,
 } from "./definition";
+import { SignupBounceReason } from "./bounce-reason";
 import { SignupEventType } from "./event-type";
 import { scopedTranslation } from "./i18n";
 
@@ -61,7 +62,7 @@ it("claims an unowned visitor lead and creates a distinct lead when another sign
       email_verification_deferred_for text, marketing_consent bool
     );
     CREATE TABLE leads (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), business_name text, country text,
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), email text, business_name text, country text,
       language text, status text, source text, converted_user_id uuid REFERENCES users,
       converted_at timestamp, signed_up_at timestamp, updated_at timestamp,
       ip_address text, metadata jsonb
@@ -81,6 +82,16 @@ it("claims an unowned visitor lead and creates a distinct lead when another sign
     );
     CREATE TABLE signup_mail_attempts (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), scope text NOT NULL, sent_at timestamp NOT NULL
+    );
+    CREATE TABLE recipient_delivery_failures (email text PRIMARY KEY, first_failed_at timestamptz NOT NULL);
+    CREATE TABLE system_mailbox_suppression_rules (digest text PRIMARY KEY);
+    CREATE TABLE outreach_contacts (email text, status text);
+    CREATE TABLE account_email_challenges (email text, bounced bool, delivery_failed bool);
+    CREATE TABLE lifecycle_sends (email text, delivery_failed_at timestamptz);
+    CREATE TABLE newsletter_subscriptions (email text, status text);
+    CREATE TABLE emails (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), recipient_email text, sender_email text, subject text,
+      message_id text, channel text, uid int, sent_at timestamp, bounced_at timestamp, status text, error text
     );
     CREATE TABLE pending_signups (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), lead_id uuid REFERENCES leads, email text,
@@ -948,6 +959,7 @@ it("defers a due reminder without charging the budget and sends once when it cle
       { batchSize: 50, dryRun: false },
       logger,
       reminderTranslation.scopedT(defaultLocale).t,
+      async () => "reachable",
     );
   sendSignupReminder.mockClear();
 
@@ -991,6 +1003,84 @@ it("defers a due reminder without charging the budget and sends once when it cle
     data: { candidates: 0, sent: 0 },
   });
   expect(sendSignupReminder).toHaveBeenCalledTimes(1);
+});
+
+it("skips reminders for a prior delivery report or unreachable MX and still issues a requested code", async () => {
+  const { MessageChannel } = await import("@/messenger/accounts/enum");
+  const { isSmtpRecipientFailure } = await import("@/messenger/messages/recipient-delivery");
+  const { SignupReminderRepository } = await import("../../signup-reminder/repository");
+  const { scopedTranslation: reminderTranslation } = await import("../../signup-reminder/i18n");
+  const { recordOutgoingDeliveryFailures } = await import("./bounces/repository");
+  const { issueSignupChallenge } = await import("./pending");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const sendCode = mock(async () => "<new-code@example.com>");
+  const mailbox = "sender@example.com";
+  const delayedId = "<delivery-delayed@example.com>";
+  const delayedAddress = "delayed@example.com";
+  const unreachableAddress = "unreachable@example.com";
+  const sentAt = new Date(Date.now() - 55 * 60_000);
+  await pg.query(
+    "INSERT INTO emails (recipient_email, sender_email, message_id, channel, sent_at) VALUES ($1, $2, $3, $4, $5)",
+    [delayedAddress.toUpperCase(), mailbox.toUpperCase(), delayedId, MessageChannel.EMAIL, sentAt],
+  );
+  expect(await recordOutgoingDeliveryFailures(
+    {
+      envelopeMessageId: delayedId,
+      failures: [
+        { recipient: "unknown@example.com", reason: SignupBounceReason.MAILBOX_FULL, temporary: true, delayed: true },
+        { recipient: delayedAddress.toUpperCase(), reason: SignupBounceReason.MAILBOX_FULL, temporary: true, delayed: true },
+      ],
+    },
+    new Date(),
+    mailbox,
+    null,
+    defaultLocale,
+    t,
+    logger,
+  )).toBe(1);
+  expect((await pg.query("SELECT email FROM recipient_delivery_failures")).rows).toEqual([
+    { email: delayedAddress },
+  ]);
+
+  for (const email of [delayedAddress, unreachableAddress]) {
+    const leadId = randomUUID();
+    await pg.query("INSERT INTO leads (id) VALUES ($1)", [leadId]);
+    const issued = await issueSignupChallenge(
+      { leadId, email: email.toUpperCase(), passwordHash: "fixture", privateName: "Fixture", publicName: "Fixture", subscribeToNewsletter: false, locale: defaultLocale },
+      null, null, logger, t, sendCode,
+    );
+    expect(issued.success).toBe(true);
+    if (!issued.success) {
+      return;
+    }
+    await pg.query("UPDATE pending_signups SET sent_at = $1 WHERE id = $2", [sentAt, issued.data.id]);
+  }
+  expect(sendCode).toHaveBeenCalledTimes(2);
+  sendSignupReminder.mockClear();
+  const checkDomain = mock(async (): Promise<"unreachable"> => "unreachable");
+  const run = (dryRun: boolean) => SignupReminderRepository.sendDueReminders(
+    { batchSize: 50, dryRun }, logger, reminderTranslation.scopedT(defaultLocale).t, checkDomain,
+  );
+  for (const dryRun of [true, false]) {
+    expect(await run(dryRun)).toMatchObject({
+      success: true,
+      data: { candidates: 2, skipped: 2, sent: 0, failed: 0 },
+    });
+  }
+  expect(checkDomain.mock.calls).toHaveLength(2);
+  expect(checkDomain).toHaveBeenCalledWith(unreachableAddress.toUpperCase());
+  expect(sendSignupReminder).not.toHaveBeenCalled();
+  await pg.query("DELETE FROM pending_signups WHERE lower(email) IN ($1, $2)", [delayedAddress, unreachableAddress]);
+
+  for (const [command, responseCode, response, expected] of [
+    ["RCPT TO", 452, "452 4.2.2 Mailbox full", true],
+    ["RCPT TO", 550, "550 5.1.1 Mailbox missing", true],
+    ["RCPT TO", 450, "450 4.7.1 Sender temporarily blocked", false],
+    ["AUTH", 454, "454 Temporary authentication failure", false],
+  ] as const) {
+    expect(isSmtpRecipientFailure(Object.assign(new Error(response), { command, responseCode, response }))).toBe(expected);
+  }
 });
 
 it("reopens a delivered code after the resend cooldown for the same lead and address", async () => {

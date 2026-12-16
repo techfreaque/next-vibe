@@ -43,6 +43,10 @@ import {
 import { messengerEnv } from "@/messenger/env";
 import { emails } from "@/messenger/messages/db";
 import { MessageStatus } from "@/messenger/messages/enum";
+import {
+  normalizeRecipientAddress,
+  recordRecipientDeliveryFailure,
+} from "@/messenger/messages/recipient-delivery";
 import { imapClientEnv } from "@/messenger/providers/email/imap-client/env";
 import type { SystemMailboxConfig } from "@/messenger/system-mailbox/config";
 import { systemMailboxEnv } from "@/messenger/system-mailbox/env";
@@ -56,6 +60,7 @@ import { accountEmailChallenges } from "../../verify-email/db";
 import { scopedTranslation as verifyTranslation } from "../../verify-email/i18n";
 import { SignupBounceReason } from "../bounce-reason";
 import { pendingSignups, signupEvents } from "../db";
+import { caseFoldedEmailSql } from "../email-guard";
 import { SignupEventType } from "../event-type";
 import { bounceDedupeKey, recordExpiredSignups } from "../events";
 import { scopedTranslation, type SignupT } from "../i18n";
@@ -252,13 +257,17 @@ function isSignupChallengeSubject(
   locale: CountryLanguage,
 ): boolean {
   const { t } = scopedTranslation.scopedT(locale);
-  if (t("confirmation.link") === subject) {
+  const appName = configScopedTranslation.scopedT(locale).t("appName");
+  if (
+    t("confirmation.link") === subject ||
+    t("reminder.subject", { appName }) === subject
+  ) {
     return true;
   }
   const marker = "\u0000";
   const [prefix, suffix] = t("confirmation.subject", {
     code: marker,
-    appName: configScopedTranslation.scopedT(locale).t("appName"),
+    appName,
   }).split(marker);
   if (prefix === undefined || suffix === undefined) {
     return false;
@@ -277,22 +286,32 @@ export async function recordSignupDeliveryReport(
   mailboxAddress: string,
 ): Promise<number> {
   let marked = 0;
-  const { messageId, sentAt, sender, subject } = report;
+  const { sentAt, sender, subject } = report;
+  if (
+    sender &&
+    normalizeRecipientAddress(sender) !==
+      normalizeRecipientAddress(mailboxAddress)
+  ) {
+    return 0;
+  }
+  const messageId = report.messageId ?? report.envelopeMessageId;
   const accountSubjects = LanguagesArr.map((language) =>
     verifyTranslation.scopedT(`${language}-GLOBAL`).t("title"),
   );
-  for (const { recipient, reason, temporary, delayed } of report.failures) {
+  for (const failure of report.failures) {
+    const { reason, temporary, delayed } = failure;
+    const recipient = normalizeRecipientAddress(failure.recipient);
     if (delayed) {
       continue;
     }
     const soft = temporary || reason === SignupBounceReason.MAILBOX_FULL;
     const deliveryStatus = soft ? { deliveryFailed: true } : { bounced: true };
     const accountAddress = eq(
-      sql`lower(${accountEmailChallenges.email})`,
+      caseFoldedEmailSql(accountEmailChallenges.email),
       recipient,
     );
     const recipientAndTime = and(
-      eq(pendingSignups.email, recipient),
+      eq(caseFoldedEmailSql(pendingSignups.email), recipient),
       lte(pendingSignups.sentAt, new Date(receivedAt.getTime() + 999)),
     );
     const needsReason = or(
@@ -313,7 +332,7 @@ export async function recordSignupDeliveryReport(
               .where(
                 and(
                   inArray(emails.messageId, ids),
-                  eq(sql`lower(${emails.recipientEmail})`, recipient),
+                  eq(caseFoldedEmailSql(emails.recipientEmail), recipient),
                   inArray(emails.subject, accountSubjects),
                 ),
               ),
@@ -336,7 +355,7 @@ export async function recordSignupDeliveryReport(
       marked += bounced.length;
       const matched = await db
         .update(pendingSignups)
-        .set({ bounced: true, bounceReason: reason })
+        .set({ ...deliveryStatus, bounceReason: reason })
         .where(
           and(
             recipientAndTime,
@@ -348,6 +367,9 @@ export async function recordSignupDeliveryReport(
           ),
         )
         .returning(BOUNCED_ROW);
+      if (matched.length || bounced.length) {
+        await recordRecipientDeliveryFailure(recipient, receivedAt);
+      }
       await recordBounces(matched, receivedAt);
       marked += matched.length;
       continue;
@@ -381,6 +403,9 @@ export async function recordSignupDeliveryReport(
           ),
         )
         .returning({ id: accountEmailChallenges.userId });
+      if (bounced.length) {
+        await recordRecipientDeliveryFailure(recipient, receivedAt);
+      }
       marked += bounced.length;
     }
     // A returned original Date can identify a dispatch when the DSN omitted
@@ -410,7 +435,7 @@ export async function recordSignupDeliveryReport(
     }
     const updated = await db
       .update(pendingSignups)
-      .set({ bounced: true, bounceReason: reason })
+      .set({ ...deliveryStatus, bounceReason: reason })
       .where(
         and(
           eq(pendingSignups.id, match.id),
@@ -419,13 +444,16 @@ export async function recordSignupDeliveryReport(
         ),
       )
       .returning(BOUNCED_ROW);
+    if (updated.length) {
+      await recordRecipientDeliveryFailure(recipient, receivedAt);
+    }
     await recordBounces(updated, receivedAt);
     marked += updated.length;
   }
   return marked;
 }
 
-async function recordOutgoingDeliveryFailures(
+export async function recordOutgoingDeliveryFailures(
   report: DeliveryReport,
   receivedAt: Date,
   mailboxAddress: string,
@@ -434,43 +462,53 @@ async function recordOutgoingDeliveryFailures(
   t: SignupT,
   logger: EndpointLogger,
 ): Promise<number> {
+  const { messageId, envelopeMessageId, sentAt, subject, sender } = report;
+  const mailbox = normalizeRecipientAddress(mailboxAddress);
+  if (sender && normalizeRecipientAddress(sender) !== mailbox) {
+    return 0;
+  }
+  const ids = [messageId, envelopeMessageId].flatMap((id) =>
+    id ? [id, id.slice(1, -1)] : [],
+  );
   let marked = 0;
   for (const failure of report.failures) {
-    if (failure.temporary) {
-      continue;
-    }
-    const { messageId, sentAt, subject, sender } = report;
+    const recipient = normalizeRecipientAddress(failure.recipient);
     const match = and(
       eq(emails.channel, MessageChannel.EMAIL),
-      eq(sql`lower(${emails.senderEmail})`, mailboxAddress),
-      eq(sql`lower(${emails.recipientEmail})`, failure.recipient),
+      isNull(emails.uid),
+      eq(caseFoldedEmailSql(emails.senderEmail), mailbox),
+      eq(caseFoldedEmailSql(emails.recipientEmail), recipient),
       lte(emails.sentAt, new Date(receivedAt.getTime() + 999)),
     );
-    let identity;
-    if (messageId) {
-      identity = inArray(emails.messageId, [messageId, messageId.slice(1, -1)]);
-    } else {
-      if (!sentAt || !subject || sender !== mailboxAddress) {
-        continue;
-      }
-      const candidates = await db
-        .select({ id: emails.id })
-        .from(emails)
-        .where(
-          and(
-            match,
+    const identity = ids.length
+      ? inArray(emails.messageId, ids)
+      : sentAt && subject && sender
+        ? and(
             eq(emails.subject, subject),
             gte(emails.sentAt, new Date(sentAt.getTime() - 45_000)),
             lte(emails.sentAt, new Date(sentAt.getTime() + 999)),
-          ),
-        )
-        .limit(2);
-      if (candidates.length !== 1) {
-        continue;
-      }
-      identity = eq(emails.id, candidates[0].id);
+          )
+        : undefined;
+    if (!identity) {
+      continue;
     }
-
+    const outgoing = await db
+      .select({ id: emails.id })
+      .from(emails)
+      .where(and(match, identity))
+      .limit(ids.length ? 1 : 2);
+    const [outbound] = outgoing;
+    if (!outbound || outgoing.length !== 1) {
+      continue;
+    }
+    await recordRecipientDeliveryFailure(recipient, receivedAt);
+    if (
+      failure.temporary ||
+      failure.reason === SignupBounceReason.MAILBOX_FULL
+    ) {
+      marked++;
+      continue;
+    }
     const policy = deliveryPolicy(failure);
     const reason = policy
       ? `${policy.prefix}${policy.reason}`
@@ -484,8 +522,7 @@ async function recordOutgoingDeliveryFailures(
       })
       .where(
         and(
-          match,
-          identity,
+          eq(emails.id, outbound.id),
           sql`(${emails.bouncedAt} is null or ${emails.status} is distinct from ${MessageStatus.BOUNCED} or ${emails.error} is distinct from ${reason})`,
         ),
       )

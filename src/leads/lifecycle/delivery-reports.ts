@@ -1,13 +1,18 @@
 import "server-only";
 
-import { and, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lte } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { MessageChannel } from "@/messenger/accounts/enum";
 import { emails } from "@/messenger/messages/db";
+import {
+  normalizeRecipientAddress,
+  recordRecipientDeliveryFailure,
+} from "@/messenger/messages/recipient-delivery";
 import { SignupBounceReason } from "@/user/public/signup/bounce-reason";
 import type { DeliveryReport } from "@/user/public/signup/bounces/delivery-report";
+import { caseFoldedEmailSql } from "@/user/public/signup/email-guard";
 
 import { lifecycleSends } from "./db";
 
@@ -17,20 +22,24 @@ export async function recordLifecycleDeliveryReport(
   mailboxAddress: string,
   logger: EndpointLogger,
 ): Promise<number> {
-  if (report.sender && report.sender !== mailboxAddress) {
+  const sender = normalizeRecipientAddress(mailboxAddress);
+  const originalSender =
+    report.sender && normalizeRecipientAddress(report.sender);
+  if (originalSender && originalSender !== sender) {
     return 0;
   }
   let marked = 0;
-  const { lifecycleEnvelopeId, messageId, sentAt, subject } = report;
+  const { envelopeMessageId, messageId, sentAt, subject } = report;
   for (const failure of report.failures) {
-    const ids = [lifecycleEnvelopeId, messageId].flatMap((value) =>
+    const recipient = normalizeRecipientAddress(failure.recipient);
+    const ids = [envelopeMessageId, messageId].flatMap((value) =>
       value ? [value, value.slice(1, -1)] : [],
     );
     if (!ids.length) {
       if (
         !sentAt ||
         !subject ||
-        report.sender !== mailboxAddress ||
+        originalSender !== sender ||
         sentAt > receivedAt
       ) {
         continue;
@@ -43,8 +52,9 @@ export async function recordLifecycleDeliveryReport(
         .where(
           and(
             eq(emails.channel, MessageChannel.EMAIL),
-            eq(sql`lower(${emails.senderEmail})`, mailboxAddress),
-            eq(sql`lower(${emails.recipientEmail})`, failure.recipient),
+            isNull(emails.uid),
+            eq(caseFoldedEmailSql(emails.senderEmail), sender),
+            eq(caseFoldedEmailSql(emails.recipientEmail), recipient),
             eq(emails.subject, subject),
             gte(emails.sentAt, new Date(sentAt.getTime() - 45_000)),
             lte(emails.sentAt, new Date(sentAt.getTime() + 999)),
@@ -62,13 +72,16 @@ export async function recordLifecycleDeliveryReport(
       .set({ deliveryFailedAt: receivedAt })
       .where(
         and(
-          eq(lifecycleSends.email, failure.recipient),
+          eq(caseFoldedEmailSql(lifecycleSends.email), recipient),
           inArray(lifecycleSends.messageId, ids),
           lte(lifecycleSends.createdAt, new Date(receivedAt.getTime() + 999)),
           isNull(lifecycleSends.deliveryFailedAt),
         ),
       )
       .returning({ id: lifecycleSends.id });
+    if (updated.length) {
+      await recordRecipientDeliveryFailure(recipient, receivedAt);
+    }
     for (const { id } of updated) {
       logger.error("lifecycle.delivery.failed", {
         sendId: id,

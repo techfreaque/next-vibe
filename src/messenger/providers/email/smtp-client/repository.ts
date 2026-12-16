@@ -6,6 +6,8 @@
 
 import "server-only";
 
+import { randomUUID } from "node:crypto";
+
 import { and, asc, desc, eq, gte, sql } from "drizzle-orm";
 import type { Countries, Languages } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
@@ -42,6 +44,10 @@ import {
 } from "../../../accounts/enum";
 import { emails } from "../../../messages/db";
 import { MessageStatus, MessageType } from "../../../messages/enum";
+import {
+  isSmtpRecipientFailure,
+  recordRecipientDeliveryFailure,
+} from "../../../messages/recipient-delivery";
 import { EmailSecurityType } from "../enum";
 import { buildListUnsubscribeHeaders } from "../list-unsubscribe";
 import { createMailSinkTransport, isMailSinkActive } from "../mail-sink";
@@ -913,6 +919,13 @@ export class SmtpRepository {
     dsn?: { ret: "HDRS"; envid: string; notify: Array<"FAILURE" | "DELAY"> };
   } {
     const resolvedSenderName = account.fromName ?? params.senderName;
+    const deliveryReportMessageId =
+      params.deliveryReportMessageId ??
+      (params.selectionCriteria.campaignType === CampaignType.SYSTEM &&
+      !params.ccEmail &&
+      !params.accountOverride
+        ? `<delivery-${randomUUID()}@${account.fromEmail.split("@").at(-1)}>`
+        : undefined);
     const preparedLogo = prepareSmtpEmailLogo(params.html);
     const mergedAttachments = [
       ...(preparedLogo.attachments ?? []),
@@ -932,11 +945,11 @@ export class SmtpRepository {
       attachments: mergedAttachments.length > 0 ? mergedAttachments : undefined,
       text: resolvePlainText(params.html, params.text),
       headers: buildListUnsubscribeHeaders(params.to, params.unsubscribeUrl),
-      ...(params.deliveryReportMessageId && {
-        messageId: params.deliveryReportMessageId,
+      ...(deliveryReportMessageId && {
+        messageId: deliveryReportMessageId,
         dsn: {
           ret: "HDRS",
-          envid: params.deliveryReportMessageId.slice(1, -1),
+          envid: deliveryReportMessageId.slice(1, -1),
           notify: ["FAILURE", "DELAY"],
         },
       }),
@@ -1137,6 +1150,23 @@ export class SmtpRepository {
         ...(rawOptions && { sentCopy: rawOptions.raw }),
       });
     } catch (error) {
+      if (
+        stage === "smtp-send" &&
+        !params.ccEmail &&
+        (params.deliveryReportMessageId ||
+          params.selectionCriteria.campaignType === CampaignType.SYSTEM) &&
+        error instanceof Error &&
+        isSmtpRecipientFailure(error)
+      ) {
+        await recordRecipientDeliveryFailure(params.to, new Date()).catch(
+          (failure: Error) => {
+            logger.error(
+              "Could not record SMTP recipient failure",
+              parseError(failure),
+            );
+          },
+        );
+      }
       if (
         error instanceof Error &&
         SmtpRepository.isNonexistentMailbox(error)

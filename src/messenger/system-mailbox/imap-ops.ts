@@ -795,8 +795,8 @@ export function takeNewestUnseenMail(
   });
 }
 
-// Revisit recent reports that were checked before lifecycle failures were recorded.
-const DELIVERY_REPORT_CHECKED = "DeliveryReportRecordedV2";
+// Revisit recent reports that were checked before address-level failures were recorded.
+const DELIVERY_REPORT_CHECKED = "DeliveryReportRecordedV3";
 const DELIVERY_REPORT_LIMIT = 50;
 const DELIVERY_REPORT_MAX_BYTES = 5_000_000;
 const DELIVERY_REPORT_CONNECT_MS = 24_000;

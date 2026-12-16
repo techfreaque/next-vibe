@@ -28,6 +28,7 @@ import { leads } from "next-vibe/identity/lead/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { growthJourneys } from "@/leads/growth/db";
+import { loadAutomatedMailSuppression } from "@/messenger/system-mailbox/suppression/automated-mail";
 
 import { sendPaymentFailedNotices } from "./billing-notices";
 import type { LifecycleEnrollment, LifecycleSettings } from "./db";
@@ -60,7 +61,6 @@ import {
 import { firstStepDelayHours, LIFECYCLE_JOURNEYS } from "./journeys";
 import {
   listCandidateEmails,
-  loadLifecycleDoNotContact,
   loadSnapshots,
   normalizeEmail,
 } from "./snapshots";
@@ -192,7 +192,7 @@ export async function planContacts(opts: {
       );
   const snapshots = await loadSnapshots(emails);
 
-  const blocked = await loadLifecycleDoNotContact(emails);
+  const blocked = await loadAutomatedMailSuppression(emails);
 
   const existingRows =
     emails.length === 0 ? [] : await selectEnrollmentsByEmails(emails);
@@ -522,7 +522,7 @@ export async function advanceDue(opts: {
   const addresses = due.map((enrollment) => enrollment.email);
   const [snapshots, blocked] = await Promise.all([
     loadSnapshots(addresses),
-    loadLifecycleDoNotContact(addresses),
+    loadAutomatedMailSuppression(addresses),
   ]);
   // One email per contact per run, even if the cap were 0.
   const handledEmails = new Set<string>();
@@ -532,11 +532,12 @@ export async function advanceDue(opts: {
     if (attempts >= opts.settings.maxSendsPerRun) {
       break;
     }
-    if (handledEmails.has(enrollment.email)) {
+    const address = normalizeEmail(enrollment.email);
+    if (handledEmails.has(address)) {
       continue;
     }
-    handledEmails.add(enrollment.email);
-    const snapshot = snapshots.get(enrollment.email);
+    handledEmails.add(address);
+    const snapshot = snapshots.get(address);
     if (!snapshot) {
       await exitEnrollment(enrollment.id, LifecycleExitReason.INELIGIBLE);
       result.exited += 1;
@@ -545,7 +546,7 @@ export async function advanceDue(opts: {
     const outcome = await processEnrollment(
       enrollment,
       snapshot,
-      blocked.has(enrollment.email),
+      blocked.has(address),
       opts,
     );
     result[outcome] += 1;
@@ -558,9 +559,9 @@ async function signupExitReason(
 ): Promise<typeof LifecycleExitReasonValue | null> {
   const [snapshots, blocked] = await Promise.all([
     loadSnapshots([enrollment.email]),
-    loadLifecycleDoNotContact([enrollment.email]),
+    loadAutomatedMailSuppression([enrollment.email]),
   ]);
-  const snapshot = snapshots.get(enrollment.email);
+  const snapshot = snapshots.get(normalizeEmail(enrollment.email));
   if (!snapshot || snapshot.userId !== enrollment.userId) {
     return LifecycleExitReason.INELIGIBLE;
   }
@@ -568,7 +569,10 @@ async function signupExitReason(
     return LifecycleExitReason.UNSUBSCRIBED;
   }
   const classification = classifyUnpaidSignup(snapshot);
-  if (classification.held === "suppressed" || blocked.has(enrollment.email)) {
+  if (
+    classification.held === "suppressed" ||
+    blocked.has(normalizeEmail(enrollment.email))
+  ) {
     return LifecycleExitReason.SUPPRESSED;
   }
   if (snapshot.isPaid) {
@@ -708,8 +712,8 @@ async function processEnrollment(
     // A report for an earlier step can arrive while rendering this one.
     const reason = signup
       ? await signupExitReason(enrollment)
-      : (await loadLifecycleDoNotContact([enrollment.email])).has(
-            enrollment.email,
+      : (await loadAutomatedMailSuppression([enrollment.email])).has(
+            normalizeEmail(enrollment.email),
           )
         ? LifecycleExitReason.SUPPRESSED
         : null;

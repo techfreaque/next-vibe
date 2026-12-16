@@ -25,6 +25,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
+import { recipientDeliveryFailures } from "@/messenger/messages/db";
+import { recordRecipientDeliveryFailure } from "@/messenger/messages/recipient-delivery";
 import { systemMailboxSuppressionRules } from "@/messenger/system-mailbox/suppression/db";
 import { newsletterSubscriptions } from "@/newsletter/db";
 import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
@@ -88,6 +90,7 @@ const EXTRA = {
   signupMicrosoft: `lc-${RUN}@hotmail.co.uk`,
   signupFailed: addr("signup-failed"),
   signupBounced: addr("signup-bounced"),
+  signupPreviousMailFailed: addr("signup-previous-mail-failed"),
   signupComplained: addr("signup-complained"),
   signupDisposable: addr("signup-disposable"),
   signupUnreachable: addr("signup-unreachable"),
@@ -279,6 +282,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  await db.delete(recipientDeliveryFailures).where(inArray(recipientDeliveryFailures.email, Object.values(EXTRA)));
   const everyone = [...ALL, ...Object.values(EXTRA)];
   await db.delete(systemMailboxSuppressionRules).where(eq(systemMailboxSuppressionRules.digest, dncDigest));
   await db
@@ -747,12 +751,14 @@ describe("Unpaid signup series", () => {
     });
     await seedSignup(EXTRA.signupComplained);
     await makeNewsletter(EXTRA.signupComplained, NewsletterSubscriptionStatus.COMPLAINED, true);
+    await seedSignup(EXTRA.signupPreviousMailFailed);
+    await recordRecipientDeliveryFailure(EXTRA.signupPreviousMailFailed.toUpperCase(), day(0));
     await seedSignup(EXTRA.signupDisposable);
     await seedSignup(EXTRA.signupUnreachable);
     const mailer = recordingTransport();
     const options: Parameters<typeof runLifecycle>[0] = {
       now: day(1), settings: live, logger, signupOnly: true, dryRun: false,
-      onlyEmails: [EXTRA.signupBounced, EXTRA.signupComplained, EXTRA.signupDisposable, EXTRA.signupUnreachable],
+      onlyEmails: [EXTRA.signupBounced, EXTRA.signupComplained, EXTRA.signupPreviousMailFailed, EXTRA.signupDisposable, EXTRA.signupUnreachable],
       transport: mailer.transport,
       checkDomain: async (email) => {
         expect([EXTRA.signupDisposable, EXTRA.signupUnreachable]).toContain(email);
@@ -816,7 +822,7 @@ describe("Unpaid signup series", () => {
         "",
         "--report--",
       ].join("\r\n")));
-      expect(report?.lifecycleEnvelopeId).toBe(id);
+      expect(report?.envelopeMessageId).toBe(id);
       if (!report) {
         return;
       }

@@ -17,9 +17,6 @@ import { users } from "next-vibe/identity/user/db";
 import { creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
 import { growthJourneys } from "@/leads/growth/db";
-import { outreachContacts } from "@/leads/outreach/db";
-import { OutreachContactStatus } from "@/leads/outreach/enum";
-import { listSystemMailboxSuppressedEmails } from "@/messenger/system-mailbox/suppression/lookup";
 import { newsletterSubscriptions } from "@/newsletter/db";
 import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
 import { paymentRefunds, paymentTransactions } from "@/payment/db";
@@ -29,8 +26,6 @@ import {
   DISPUTE_CANCELLATION_TRIGGERS,
   SubscriptionStatus,
 } from "@/subscription/enum";
-import { pendingSignups } from "@/user/public/signup/db";
-import { accountEmailChallenges } from "@/user/public/verify-email/db";
 
 import { lifecycleSends } from "./db";
 import type { ContactSnapshot } from "./eligibility";
@@ -391,72 +386,6 @@ export async function loadSnapshots(
     }
   }
   return result;
-}
-
-/** Address-level signals from outside the lead and newsletter snapshots. */
-export async function loadLifecycleDoNotContact(
-  emails: readonly string[],
-): Promise<Set<string>> {
-  const blocked = new Set<string>();
-  for (const batch of chunk(emails)) {
-    const [shared, outreach, signup, challenges, lifecycle] = await Promise.all(
-      [
-        listSystemMailboxSuppressedEmails(batch),
-        db
-          .select({ email: outreachContacts.email })
-          .from(outreachContacts)
-          .where(
-            and(
-              inArray(outreachContacts.email, batch),
-              inArray(outreachContacts.status, [
-                OutreachContactStatus.OPT_OUT,
-                OutreachContactStatus.BOUNCED,
-              ]),
-            ),
-          ),
-        db
-          .select({ email: pendingSignups.email })
-          .from(pendingSignups)
-          .where(
-            and(
-              inArray(pendingSignups.email, batch),
-              or(
-                eq(pendingSignups.bounced, true),
-                eq(pendingSignups.deliveryFailed, true),
-              ),
-            ),
-          ),
-        db
-          .select({ email: accountEmailChallenges.email })
-          .from(accountEmailChallenges)
-          .where(
-            and(
-              inArray(sql`lower(${accountEmailChallenges.email})`, batch),
-              or(
-                eq(accountEmailChallenges.bounced, true),
-                eq(accountEmailChallenges.deliveryFailed, true),
-              ),
-            ),
-          ),
-        db
-          .select({ email: lifecycleSends.email })
-          .from(lifecycleSends)
-          .where(
-            and(
-              inArray(lifecycleSends.email, batch),
-              isNotNull(lifecycleSends.deliveryFailedAt),
-            ),
-          ),
-      ],
-    );
-    for (const email of shared) {
-      blocked.add(email);
-    }
-    for (const row of [...outreach, ...signup, ...challenges, ...lifecycle]) {
-      blocked.add(normalizeEmail(row.email));
-    }
-  }
-  return blocked;
 }
 
 interface PoolCredits {

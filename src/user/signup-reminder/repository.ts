@@ -27,6 +27,13 @@ import { users } from "next-vibe/identity/user/db";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import {
+  type CheckLifecycleDomain,
+  checkLifecycleDomain,
+} from "@/leads/lifecycle/deliverability";
+import { normalizeRecipientAddress } from "@/messenger/messages/recipient-delivery";
+import { loadAutomatedMailSuppression } from "@/messenger/system-mailbox/suppression/automated-mail";
+
 import { sendSignupReminder } from "../public/signup/confirmation-mail";
 import { pendingSignups, signupEvents } from "../public/signup/db";
 import { caseFoldedEmailSql } from "../public/signup/email-guard";
@@ -54,6 +61,7 @@ export class SignupReminderRepository {
     data: SignupReminderPostRequestOutput,
     logger: EndpointLogger,
     t: UserSignupReminderT,
+    checkDomain: CheckLifecycleDomain = checkLifecycleDomain,
   ): Promise<ResponseType<SignupReminderPostResponseOutput>> {
     try {
       const { sentAfter, sentBefore } = reminderDueRange(new Date());
@@ -89,11 +97,22 @@ export class SignupReminderRepository {
         )
         .limit(data.batchSize);
 
+      const blocked = await loadAutomatedMailSuppression(
+        due.map((row) => row.email),
+      );
+      const eligible = await Promise.all(
+        due.map(
+          async (row) =>
+            !blocked.has(normalizeRecipientAddress(row.email)) &&
+            (await checkDomain(row.email)) === "reachable",
+        ),
+      );
       if (data.dryRun || due.length === 0) {
+        const sendable = eligible.filter(Boolean).length;
         return success({
           candidates: due.length,
-          sent: data.dryRun ? due.length : 0,
-          skipped: 0,
+          sent: sendable,
+          skipped: due.length - sendable,
           failed: 0,
         });
       }
@@ -105,6 +124,16 @@ export class SignupReminderRepository {
         // Rendering can stay on the JS thread across resolved promises.
         if (index > 0) {
           await yieldToEventLoop();
+        }
+        // A delivery report can arrive while a different reminder is sent.
+        if (
+          !eligible[index] ||
+          (await loadAutomatedMailSuppression([row.email])).has(
+            normalizeRecipientAddress(row.email),
+          )
+        ) {
+          skipped++;
+          continue;
         }
         // Persist the claim before touching the mail provider. A delivery
         // attempt with an unknown outcome must remain claimed after a restart.

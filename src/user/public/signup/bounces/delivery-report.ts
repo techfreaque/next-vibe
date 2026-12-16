@@ -18,7 +18,7 @@ export interface FailedRecipient {
 export interface DeliveryReport {
   failures: FailedRecipient[];
   messageId?: string;
-  lifecycleEnvelopeId?: string;
+  envelopeMessageId?: string;
   sentAt?: Date;
   sender?: string;
   subject?: string;
@@ -227,18 +227,18 @@ export async function parseDeliveryReport(
   ]
     .map(originalMessageId)
     .find(Boolean);
-  const lifecycleEnvelopeId = status
+  const envelopeMessageId = status
     .map((part) =>
       readHeaders(part.split(/\r?\n[ \t]*\r?\n/, 1)[0]).get(
         "original-envelope-id",
       ),
     )
     .map(originalMessageId)
-    .find((id) => id?.startsWith("<lifecycle-"));
+    .find((id) => id && /^<(?:delivery|lifecycle)-/.test(id));
   return {
     failures,
     messageId,
-    ...(lifecycleEnvelopeId && { lifecycleEnvelopeId }),
+    ...(envelopeMessageId && { envelopeMessageId }),
     sentAt: original?.date,
     sender: original?.from?.value[0]?.address?.toLowerCase(),
     subject: original?.subject,

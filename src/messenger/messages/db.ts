@@ -87,6 +87,17 @@ export const messengerFolders = pgTable(
   }),
 );
 
+/** Delivery failures survive challenge rotation or deletion. Emails use a case-folded key. */
+export const recipientDeliveryFailures = pgTable(
+  "recipient_delivery_failures",
+  {
+    email: text("email").primaryKey(),
+    firstFailedAt: timestamp("first_failed_at", {
+      withTimezone: true,
+    }).notNull(),
+  },
+);
+
 /**
  * Messenger Messages Table
  * Unified table for all messages across all channels.
