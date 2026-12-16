@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
   },
   quickstart: {
     eyebrow: "API hospedada",
-    title: "Nada para configurar. {{modelCount}} modelos, uma chave.",
+    title: "Nada para configurar. {{modelCount}} modelos, uma chave.",
     intro:
       "Modelos mainstream e sem censura numa API só. Ela fala OpenAI Chat Completions e Responses, e Anthropic Messages. Seu código muda em três pontos: a URL base, a chave e um ID de modelo.",
     step1: {
@@ -162,8 +162,6 @@ export const translations: typeof enTranslations = {
       ai: "Ferramenta de IA",
       cron: "Cron",
     },
-    becomes: "O formulário de contato vira",
-    more: "Mais {{count}} superfícies",
     source: "Código completo no GitHub",
     moreSurfaces: {
       webApi: "API REST",

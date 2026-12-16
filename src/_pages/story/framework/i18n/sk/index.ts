@@ -53,7 +53,7 @@ export const translations: typeof enTranslations = {
   },
   quickstart: {
     eyebrow: "Hostované API",
-    title: "Nič neinštaluješ. {{modelCount}} modelov, jeden kľúč.",
+    title: "Nič neinštaluješ. {{modelCount}} modelov, jeden kľúč.",
     intro:
       "Bežné modely aj modely bez cenzúry cez jedno API. Podporuje OpenAI Chat Completions a Responses aj Anthropic Messages. V kóde zmeníš tri veci: základnú URL, kľúč a ID modelu.",
     step1: {
@@ -163,8 +163,6 @@ export const translations: typeof enTranslations = {
       ai: "Nástroj pre AI",
       cron: "Cron",
     },
-    becomes: "Kontaktný formulár slúži ako",
-    more: "Ďalšie rozhrania: {{count}}",
     source: "Úplný zdrojový kód na GitHube",
     moreSurfaces: {
       webApi: "REST API",

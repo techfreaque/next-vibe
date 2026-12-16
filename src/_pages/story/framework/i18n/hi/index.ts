@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
   },
   quickstart: {
     eyebrow: "होस्टेड API",
-    title: "कोई सेटअप नहीं। {{modelCount}} मॉडल, एक key।",
+    title: "कोई सेटअप नहीं। {{modelCount}} मॉडल, एक key।",
     intro:
       "मेनस्ट्रीम और अनसेंसर्ड मॉडल, एक ही API पर। यह OpenAI Chat Completions और Responses, और Anthropic Messages बोलता है। आपके कोड में बस तीन बदलाव: base URL, key और एक model id।",
     step1: {
@@ -162,8 +162,6 @@ export const translations: typeof enTranslations = {
       ai: "AI टूल",
       cron: "Cron",
     },
-    becomes: "कॉन्टैक्ट फ़ॉर्म बन जाता है",
-    more: "साथ में {{count}} और सरफ़ेस",
     source: "पूरा सोर्स GitHub पर",
     moreSurfaces: {
       webApi: "REST API",

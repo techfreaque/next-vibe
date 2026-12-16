@@ -85,7 +85,7 @@ export const { POST, tools } = endpointsHandler({
 /** Real `vibe contact-form --help` output (en), trimmed where marked. */
 export const SURFACE_CLI = `$ vibe contact-form --help
 contact-form
-Something isn't working, or you just want to talk to a real person. Tell our support team what happened.
+Something isn't working, or you just want to talk to a real …
 
 Category  messenger
 Method    POST
@@ -93,19 +93,15 @@ Confirm   Yes - requires confirmation
 Call as   vibe contact-form
 
 Parameters
-  * name                string - Full name of the person submitting the contact form.
-    email               string - Add an email address if you'd like a reply.
-    subject             string - Category of the inquiry - used to route the message to the correct team.
-  * message             string - Full text of the inquiry.
-    priority            low|medium|high|urgent - Urgency level for the inquiry.
-    ...                 (4 thread fields trimmed)
+  * name       string - Full name of the person submitting …
+    email      string - Add an email address if you'd like …
+    subject    string - Category of the inquiry …
+  * message    string - Full text of the inquiry.
+    priority   low|medium|high|urgent
+    ...        (4 thread fields trimmed)
 
 Examples
-  default:
-  vibe contact-form \\
-    --name="John Doe" \\
-    --message="I would like to learn more about your social media management services." \\
-    ...`;
+  vibe contact-form --name="John Doe" --message="…"`;
 
 /** What `bun i` writes to .mcp.json (Claude Code), shape from mcp.template.json. */
 export const SURFACE_MCP = `{

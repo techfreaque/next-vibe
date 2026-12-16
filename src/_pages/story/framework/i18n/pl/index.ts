@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
   },
   quickstart: {
     eyebrow: "Hostowane API",
-    title: "Zero konfiguracji. {{modelCount}} modeli, jeden klucz.",
+    title: "Zero konfiguracji. {{modelCount}} modeli, jeden klucz.",
     intro:
       "Modele mainstreamowe i bez cenzury przez jedno API. Obsługuje OpenAI Chat Completions i Responses oraz Anthropic Messages. W kodzie zmieniasz tylko trzy rzeczy: adres bazowy, klucz i ID modelu.",
     step1: {
@@ -162,8 +162,6 @@ export const translations: typeof enTranslations = {
       ai: "Narzędzie AI",
       cron: "Cron",
     },
-    becomes: "Formularz kontaktowy staje się",
-    more: "I {{count}} kolejnych platform",
     source: "Pełny kod na GitHubie",
     moreSurfaces: {
       webApi: "REST API",

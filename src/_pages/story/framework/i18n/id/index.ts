@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
   },
   quickstart: {
     eyebrow: "API hosted",
-    title: "Tanpa setup. {{modelCount}} model, satu key.",
+    title: "Tanpa setup. {{modelCount}} model, satu key.",
     intro:
       "Model mainstream dan tanpa sensor lewat satu API. API ini mendukung OpenAI Chat Completions dan Responses, serta Anthropic Messages. Kode Anda cukup diubah di tiga tempat: base URL, key, dan model id.",
     step1: {
@@ -162,8 +162,6 @@ export const translations: typeof enTranslations = {
       ai: "Tool AI",
       cron: "Cron",
     },
-    becomes: "Formulir kontak menjadi",
-    more: "Plus {{count}} tampilan lain",
     source: "Kode sumber lengkap di GitHub",
     moreSurfaces: {
       webApi: "REST API",

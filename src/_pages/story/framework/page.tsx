@@ -213,6 +213,7 @@ const HOSTED_API_ORIGIN = "https://unbottled.ai";
 
 /** Abliterated model ids shown before "+N more". */
 const ABLITERATED_SHOWN = 4;
+const ABLITERATED_SHOWN_PHONE = 2;
 
 /**
  * Well-known builds first (the names our messaging uses), the rest of the
@@ -499,15 +500,26 @@ function StepRow({
   title,
   body,
   children,
+  wide = false,
 }: {
   n: number;
   title: string;
   body: ReactNode;
   children: ReactNode;
+  /** Full-width content under the heading instead of the two-column row. */
+  wide?: boolean;
 }): JSX.Element {
   return (
-    <Div className="grid items-start gap-5 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.6fr)] lg:gap-10">
-      <Div className="min-w-0 lg:sticky lg:top-24">
+    <Div
+      className={
+        wide
+          ? "flex flex-col gap-5 lg:gap-6"
+          : "grid items-start gap-5 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.6fr)] lg:gap-10"
+      }
+    >
+      <Div
+        className={wide ? "min-w-0 max-w-2xl" : "min-w-0 lg:sticky lg:top-24"}
+      >
         <Div className="flex items-center gap-3">
           <Span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground shadow-sm">
             {n}
@@ -527,14 +539,17 @@ function StepRow({
 function ModelChip({
   locale,
   model,
+  desktopOnly = false,
 }: {
   locale: CountryLanguage;
   model: UncensoredModelChip;
+  /** Hidden on phones, where fewer chips fit. */
+  desktopOnly?: boolean;
 }): JSX.Element {
   return (
     <Link
       href={modelHref(locale, model.slug)}
-      className="inline-flex min-h-8 items-center rounded-md border border-border bg-background px-2 font-mono text-xs text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+      className={`${desktopOnly ? "hidden sm:inline-flex" : "inline-flex"} min-h-8 items-center rounded-md border border-border bg-background px-2 font-mono text-xs text-foreground transition-colors hover:border-primary/40 hover:text-primary`}
     >
       {model.id}
     </Link>
@@ -570,6 +585,25 @@ export function TanstackPage({
   const surfaceCount = SURFACES.length + MORE_SURFACES.length;
   const moduleTotal = moduleCounts.reduce((sum, count) => sum + count, 0);
   const moduleMax = Math.max(1, ...moduleCounts);
+  const browserSteps = (
+    <Div className="mt-3 flex flex-col gap-3">
+      {SELF_HOST_STEPS.map((key, index) => (
+        <Div key={key} className="flex items-start gap-3">
+          <Span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-primary/30 bg-primary/10 text-xs font-semibold text-primary">
+            {index + 1}
+          </Span>
+          <Div className="min-w-0 text-sm leading-relaxed md:text-[15px]">
+            <Span className="block font-medium text-foreground">
+              {quickstartT(`browser.${key}.title`)}
+            </Span>
+            <Span className="block text-muted-foreground">
+              {quickstartT(`browser.${key}.body`)}
+            </Span>
+          </Div>
+        </Div>
+      ))}
+    </Div>
+  );
 
   const faq = FAQ_KEYS.map((key) => ({
     question: t(`faq.${key}.q`),
@@ -611,8 +645,8 @@ export function TanstackPage({
 
       {/* ── Hero: what it is, with the real file and what it becomes ── */}
       <Div className="relative overflow-hidden border-b border-border bg-linear-to-b from-primary/[0.06] via-background to-background">
-        <Div className={`${CONTAINER} relative pt-12 pb-14 md:pt-20 md:pb-20`}>
-          <Div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14">
+        <Div className={`${CONTAINER} relative pt-8 pb-10 md:pt-20 md:pb-20`}>
+          <Div className="grid items-center gap-8 md:gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14">
             <Div className="min-w-0">
               <Eyebrow icon={Github}>{t("hero.eyebrow")}</Eyebrow>
               <H1 className="mt-5 text-4xl font-semibold tracking-tight text-balance text-foreground md:text-6xl md:leading-[1.05]">
@@ -730,78 +764,66 @@ export function TanstackPage({
           </StepRow>
           <StepRow
             n={3}
+            wide
             title={t("framework.steps.call.title")}
             body={renderRich(t("framework.steps.call.body"))}
           >
-            <Div className="flex min-w-0 flex-col gap-3">
-              <Div
-                id="contact"
-                className="scroll-mt-24 overflow-hidden rounded-xl border border-border bg-card shadow-xs"
-              >
-                <Div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-muted/50 px-4 py-2.5">
-                  <Globe className="size-4 text-primary" />
-                  <Span className="text-sm font-semibold text-foreground">
-                    {t("framework.surfaces.web.title")}
-                  </Span>
-                  <Span className="inline-flex items-center gap-1.5 rounded-full bg-success/15 px-2 py-0.5 text-xs font-medium text-success">
-                    <Span className="size-1.5 rounded-full bg-success" />
-                    {t("framework.webLive.badge")}
-                  </Span>
-                  <Span className="basis-full text-xs text-muted-foreground sm:basis-auto">
-                    {t("framework.webLive.body")}
-                  </Span>
+            <Div className="flex min-w-0 flex-col gap-4">
+              <Div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
+                <Div
+                  id="contact"
+                  className="scroll-mt-24 overflow-hidden rounded-xl border border-border bg-card shadow-xs"
+                >
+                  <Div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-muted/50 px-4 py-2.5">
+                    <Globe className="size-4 text-primary" />
+                    <Span className="text-sm font-semibold text-foreground">
+                      {t("framework.surfaces.web.title")}
+                    </Span>
+                    <Span className="inline-flex items-center gap-1.5 rounded-full bg-success/15 px-2 py-0.5 text-xs font-medium text-success">
+                      <Span className="size-1.5 rounded-full bg-success" />
+                      {t("framework.webLive.badge")}
+                    </Span>
+                    <Span className="basis-full text-xs text-muted-foreground sm:basis-auto">
+                      {t("framework.webLive.body")}
+                    </Span>
+                  </Div>
+                  <Div className="p-4 md:p-5">
+                    <ContactFormSection
+                      locale={locale}
+                      user={publicUser}
+                      platform={platform}
+                      embedded
+                    />
+                  </Div>
                 </Div>
-                <Div className="p-4 md:p-5">
-                  <ContactFormSection
-                    locale={locale}
-                    user={publicUser}
-                    platform={platform}
-                    embedded
+                <MobileReveal label={t("code.show", { name: "CLI + MCP" })}>
+                  <CodeTabs
+                    {...copy}
+                    wrapByDefault
+                    tabs={[
+                      {
+                        label: t("framework.call.cli"),
+                        language: "text",
+                        code: SURFACE_CLI,
+                      },
+                      {
+                        label: t("framework.call.mcp"),
+                        language: "json",
+                        code: SURFACE_MCP_CALL,
+                      },
+                      {
+                        label: t("framework.call.ai"),
+                        language: "text",
+                        code: SURFACE_AI,
+                      },
+                      {
+                        label: t("framework.call.cron"),
+                        language: "typescript",
+                        code: SURFACE_CRON,
+                      },
+                    ]}
                   />
-                </Div>
-              </Div>
-              <MobileReveal
-                label={t("code.show", { name: "CLI, MCP, AI tool, Cron" })}
-              >
-                <CodeTabs
-                  {...copy}
-                  wrapByDefault
-                  tabs={[
-                    {
-                      label: t("framework.call.cli"),
-                      language: "text",
-                      code: SURFACE_CLI,
-                    },
-                    {
-                      label: t("framework.call.mcp"),
-                      language: "json",
-                      code: SURFACE_MCP_CALL,
-                    },
-                    {
-                      label: t("framework.call.ai"),
-                      language: "text",
-                      code: SURFACE_AI,
-                    },
-                    {
-                      label: t("framework.call.cron"),
-                      language: "typescript",
-                      code: SURFACE_CRON,
-                    },
-                  ]}
-                />
-              </MobileReveal>
-              <Div className="mt-2 flex flex-wrap items-center gap-1.5">
-                <Span className="mr-1 basis-full text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground sm:basis-auto">
-                  {t("framework.more", { count: MORE_SURFACES.length })}
-                </Span>
-                {MORE_SURFACES.map((key) => (
-                  <Span
-                    key={key}
-                    className="rounded-md border border-border bg-muted/60 px-2 py-0.5 text-xs text-foreground/80"
-                  >
-                    {t(`framework.moreSurfaces.${key}`)}
-                  </Span>
-                ))}
+                </MobileReveal>
               </Div>
               <Div className="flex flex-wrap gap-x-6">
                 <CardLink
@@ -838,7 +860,7 @@ export function TanstackPage({
       {/* ── What already runs on it: one dark band, real endpoint counts ── */}
       <Section
         id="modules"
-        className="scroll-mt-20 bg-slate-950 py-12 text-slate-100 md:py-24"
+        className="scroll-mt-20 bg-slate-950 py-10 text-slate-100 md:py-24"
       >
         <Div className={CONTAINER}>
           <Div className="grid items-start gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16">
@@ -870,44 +892,48 @@ export function TanstackPage({
                 <ArrowRight className="size-4" />
               </ExternalLink>
             </Div>
-            <Div className="flex min-w-0 flex-col gap-2.5">
-              {MODULES.map(({ key, icon: Icon, folder }, index) => {
-                const count = moduleCounts[index] ?? 0;
-                return (
-                  <ExternalLink
-                    key={key}
-                    href={`${GITHUB_REPO_URL}/tree/dev/${folder}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group grid min-h-11 grid-cols-[1.25rem_minmax(0,1fr)_2.5rem] items-center gap-x-3 gap-y-1.5 rounded-lg px-2 py-1.5 transition-colors hover:bg-white/5 sm:grid-cols-[1.25rem_minmax(0,11rem)_minmax(0,1fr)_2.5rem]"
-                  >
-                    <Icon className="size-4 text-sky-400" />
-                    <Span className="text-sm font-medium text-slate-100 sm:truncate">
-                      {t(`modules.items.${key}`)}
-                    </Span>
-                    <Span className="order-last col-span-3 h-2 overflow-hidden rounded-full bg-white/10 sm:order-none sm:col-span-1">
-                      <Span
-                        className={`block h-full rounded-full bg-linear-to-r from-sky-500 to-primary group-hover:from-sky-400 ${barWidthClass(count / moduleMax)}`}
-                      />
-                    </Span>
-                    <Span className="text-right text-sm font-medium text-slate-300 tabular-nums">
-                      {count}
-                    </Span>
-                  </ExternalLink>
-                );
-              })}
+            <Div className="flex min-w-0 flex-col gap-1 sm:gap-2.5">
+              {MODULES.map((module, index) => ({
+                ...module,
+                count: moduleCounts[index] ?? 0,
+              }))
+                .toSorted((a, b) => b.count - a.count)
+                .map(({ key, icon: Icon, folder, count }) => {
+                  return (
+                    <ExternalLink
+                      key={key}
+                      href={`${GITHUB_REPO_URL}/tree/dev/${folder}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group grid min-h-11 grid-cols-[1.25rem_minmax(0,1fr)_2.5rem] items-center gap-x-3 gap-y-1.5 rounded-lg px-2 py-1.5 transition-colors hover:bg-white/5 sm:grid-cols-[1.25rem_minmax(0,11rem)_minmax(0,1fr)_2.5rem]"
+                    >
+                      <Icon className="size-4 text-sky-400" />
+                      <Span className="text-sm font-medium text-slate-100 sm:truncate">
+                        {t(`modules.items.${key}`)}
+                      </Span>
+                      <Span className="order-last col-span-3 h-2 overflow-hidden rounded-full bg-white/10 sm:order-none sm:col-span-1">
+                        <Span
+                          className={`block h-full rounded-full bg-linear-to-r from-sky-500 to-primary group-hover:from-sky-400 ${barWidthClass(count / moduleMax)}`}
+                        />
+                      </Span>
+                      <Span className="text-right text-sm font-medium text-slate-300 tabular-nums">
+                        {count}
+                      </Span>
+                    </ExternalLink>
+                  );
+                })}
             </Div>
           </Div>
-          <Div className="mt-12 hidden gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10 md:grid md:grid-cols-3">
+          <Div className="mt-8 grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10 md:mt-12">
             {MATURITY.map(({ key, dot }) => (
-              <Div key={key} className="bg-slate-950 p-4 md:p-5">
+              <Div key={key} className="bg-slate-950 px-3 py-3 md:p-5">
                 <Div className="flex items-center gap-2">
                   <Span className={`size-2 shrink-0 rounded-full ${dot}`} />
                   <H3 className="text-sm font-semibold tracking-tight text-white md:text-base">
                     {t(`framework.maturity.${key}.title`)}
                   </H3>
                 </Div>
-                <P className="mt-1.5 text-sm leading-relaxed text-slate-400">
+                <P className="mt-1.5 hidden text-sm leading-relaxed text-slate-400 md:block">
                   {t(`framework.maturity.${key}.body`, { appName })}
                 </P>
               </Div>
@@ -944,24 +970,17 @@ export function TanstackPage({
           <Div className="flex min-w-0 flex-col gap-4">
             <Div className="hidden rounded-xl border border-border bg-card p-5 shadow-xs md:block">
               <CardLabel>{quickstartT("browser.title")}</CardLabel>
-              <Div className="mt-3 flex flex-col gap-3">
-                {SELF_HOST_STEPS.map((key, index) => (
-                  <Div key={key} className="flex items-start gap-3">
-                    <Span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-primary/30 bg-primary/10 text-xs font-semibold text-primary">
-                      {index + 1}
-                    </Span>
-                    <Div className="min-w-0 text-sm leading-relaxed md:text-[15px]">
-                      <Span className="block font-medium text-foreground">
-                        {quickstartT(`browser.${key}.title`)}
-                      </Span>
-                      <Span className="block text-muted-foreground">
-                        {quickstartT(`browser.${key}.body`)}
-                      </Span>
-                    </Div>
-                  </Div>
-                ))}
-              </Div>
+              {browserSteps}
             </Div>
+            <Details className="group rounded-xl border border-border bg-card shadow-xs md:hidden [&_summary::-webkit-details-marker]:hidden">
+              <Summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-sm font-medium text-foreground select-none">
+                {quickstartT("browser.title")}
+                <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+              </Summary>
+              <Div className="border-t border-border px-4 pb-4">
+                {browserSteps}
+              </Div>
+            </Details>
             <CardLink
               href={`/${locale}/story/self-host`}
               label={t("selfHost.guide")}
@@ -1011,7 +1030,7 @@ export function TanstackPage({
               <Span className="block text-base font-semibold text-foreground">
                 {t("agentSubscriptions.title")}
               </Span>
-              <P className="hidden md:block mt-1 text-sm leading-relaxed text-muted-foreground">
+              <P className="mt-1 text-sm leading-relaxed text-muted-foreground">
                 {t("agentSubscriptions.intro")}
               </P>
             </Div>
@@ -1087,9 +1106,7 @@ export function TanstackPage({
               })}
               last
             >
-              <MobileReveal
-                label={t("code.show", { name: "curl, Python, JavaScript" })}
-              >
+              <MobileReveal label={t("code.show", { name: "curl" })}>
                 <CodeTabs
                   {...copy}
                   wrapByDefault={false}
@@ -1201,13 +1218,28 @@ export function TanstackPage({
                 {t("uncensored.abliterated.body")}
               </P>
               <Div className="mt-auto flex flex-wrap items-center gap-1.5 pt-5">
-                {shownAbliterated.map((model) => (
-                  <ModelChip key={model.id} locale={locale} model={model} />
+                {shownAbliterated.map((model, index) => (
+                  <ModelChip
+                    key={model.id}
+                    locale={locale}
+                    model={model}
+                    desktopOnly={index >= ABLITERATED_SHOWN_PHONE}
+                  />
                 ))}
+                {abliterated.length > ABLITERATED_SHOWN_PHONE && (
+                  <Link
+                    href={`/${locale}${TOPIC_HUB_PATHS.uncensored}`}
+                    className="inline-flex min-h-8 items-center px-1.5 text-xs font-medium text-primary hover:underline sm:hidden"
+                  >
+                    {t("uncensored.more", {
+                      count: abliterated.length - ABLITERATED_SHOWN_PHONE,
+                    })}
+                  </Link>
+                )}
                 {hiddenAbliterated > 0 && (
                   <Link
                     href={`/${locale}${TOPIC_HUB_PATHS.uncensored}`}
-                    className="inline-flex min-h-8 items-center px-1.5 text-xs font-medium text-primary hover:underline"
+                    className="hidden min-h-8 items-center px-1.5 text-xs font-medium text-primary hover:underline sm:inline-flex"
                   >
                     {t("uncensored.more", { count: hiddenAbliterated })}
                   </Link>

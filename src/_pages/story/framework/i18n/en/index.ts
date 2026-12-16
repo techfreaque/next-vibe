@@ -50,7 +50,7 @@ export const translations = {
   },
   quickstart: {
     eyebrow: "Hosted API",
-    title: "No setup. {{modelCount}} models, one key.",
+    title: "No setup. {{modelCount}} models, one key.",
     intro:
       "Mainstream and uncensored models over one API. It speaks OpenAI Chat Completions and Responses, and Anthropic Messages. Your code needs three changes: the base URL, the key and a model id.",
     step1: {
@@ -160,8 +160,6 @@ export const translations = {
       ai: "AI tool",
       cron: "Cron",
     },
-    becomes: "The contact form becomes",
-    more: "Plus {{count}} more surfaces",
     source: "Full source on GitHub",
     moreSurfaces: {
       webApi: "REST API",

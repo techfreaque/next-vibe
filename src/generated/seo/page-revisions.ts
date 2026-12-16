@@ -142,7 +142,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/compare/uncensored-ai-platforms": "7084f7a1",
   "/story/dpa": "c9c626af",
   "/story/earn": "ad346641",
-  "/story/framework": "afb10c95",
+  "/story/framework": "a1aa50d1",
   "/story/imprint": "4f73ef19",
   "/story/invest": "64de80e1",
   "/story/newsletter": "98407085",
