@@ -14,6 +14,8 @@ import "server-only";
  * needs it to fix its code, and the compute was used. Only a sandbox that
  * cannot start, or a limit that stopped the run, fails the call.
  */
+import { createHash } from "node:crypto";
+
 import {
   DefaultFolderId,
   type ToolExecutionContext,
@@ -126,6 +128,14 @@ export class RunCodeRepository {
       );
     }
 
+    const toolMessageId = toolExecutionContext.currentToolMessageId;
+    // Match the tag on the slow tool phase without logging the message ID.
+    const toolMessageTag = toolMessageId
+      ? createHash("sha256")
+          .update(toolMessageId)
+          .digest("base64url")
+          .slice(0, 12)
+      : undefined;
     const sandboxStartedAt = performance.now();
     let initialQueuePosition: number | null = null;
     const outcome = await runInSandbox(
@@ -155,6 +165,7 @@ export class RunCodeRepository {
       toolExecutionContext.abortSignal,
     );
 
+    const sandboxElapsedMs = Math.round(performance.now() - sandboxStartedAt);
     if (!outcome.ok) {
       // A caller that left is an outcome, not a sandbox problem.
       const log =
@@ -179,7 +190,8 @@ export class RunCodeRepository {
           ? RUN_CODE_LIMITS.httpAnswerSeconds
           : null,
         initialQueuePosition,
-        sandboxElapsedMs: Math.round(performance.now() - sandboxStartedAt),
+        sandboxElapsedMs,
+        toolMessageTag,
       };
       log(`${LOG_TAG} Run stopped`, { ...resources, refusalDetail: budgets });
       if (outcome.kind === "cancelled") {
@@ -272,6 +284,9 @@ export class RunCodeRepository {
       peakMemoryMb: outcome.peakMemoryMb,
       wallMs: outcome.wallMs,
       warmStart: outcome.warmStart,
+      sandboxElapsedMs,
+      initialQueuePosition,
+      toolMessageTag,
       inputFiles: plan.files.length,
       inputBytes: plan.totalBytes,
       outputFiles: persisted.saved.length,

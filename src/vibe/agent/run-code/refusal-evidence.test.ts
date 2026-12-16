@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { expect, it, spyOn } from "bun:test";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -25,6 +27,7 @@ it("keeps the active Python limit and observed runtime on the HTTP refusal", asy
     peakMemoryMb: 14,
     wallMs,
   });
+  const currentToolMessageId = "fixture-python-tool";
   const request = new NextRequest("https://example.test/api/en-US/vibe/agent/run-code");
   setHttpSecurityContext(logger, request.headers, undefined, request);
   try {
@@ -41,7 +44,10 @@ it("keeps the active Python limit and observed runtime on the HTTP refusal", asy
       logger,
       t: scopedTranslation.scopedT(defaultLocale).t,
       platform: Platform.NEXT_API,
-      toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+      toolExecutionContext: {
+        ...makeHeadlessContext(undefined, undefined, "UTC"),
+        currentToolMessageId,
+      },
     });
     expect(result).toMatchObject({
       success: false,
@@ -60,7 +66,15 @@ it("keeps the active Python limit and observed runtime on the HTTP refusal", asy
     }
     expect(warn).toHaveBeenCalledWith(
       "[RunCode] Run stopped",
-      expect.objectContaining({ kind: "wall-limit" }),
+      expect.objectContaining({
+        kind: "wall-limit",
+        refusalDetail: expect.objectContaining({
+          toolMessageTag: createHash("sha256")
+            .update(currentToolMessageId)
+            .digest("base64url")
+            .slice(0, 12),
+        }),
+      }),
     );
   } finally {
     stopped.mockRestore();
