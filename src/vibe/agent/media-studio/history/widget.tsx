@@ -273,9 +273,11 @@ function Preview({ item }: { item: MediaHistoryItem }): JSX.Element {
             />
           ))}
         </Div>
-        <Span className="hidden text-xs text-muted-foreground @xl:block">
-          {t("widget.pendingHint")}
-        </Span>
+        {(item.kind === "video" || item.kind === "music") && (
+          <Span className="hidden text-xs text-muted-foreground @xl:block">
+            {t("widget.pendingHint")}
+          </Span>
+        )}
       </Div>
     );
   }
@@ -736,11 +738,8 @@ export function MediaHistoryWidget(): JSX.Element {
   const running = firstPage.some(
     (item) => item.status !== "completed" && item.status !== "failed",
   );
-  // Polling, not data loading: async jobs (video, music, sound) report
-  // progress only through the stored row, so the list re-reads until they
-  // settle. The next read starts only after the last one answered: a fixed
-  // interval cancelled every in-flight read once the server took longer
-  // than POLL_MS, so a finished card stayed "Generating" until reload.
+  // Async jobs report progress through the stored row. Wait for each read
+  // before scheduling the next so slow responses can still update the card.
   useEffect(() => {
     if (!running || !refetch) {
       return undefined;

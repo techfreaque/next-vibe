@@ -53,6 +53,7 @@ import { StudioDefaultsRepository } from "../media-studio/defaults/repository";
 import {
   MediaStudioRepository,
   type ProviderJobIdRecorder,
+  type StudioProgress,
 } from "../media-studio/repository";
 import { toStudioSettings } from "../media-studio/settings";
 import { scopedTranslation as modelsScopedTranslation } from "../models/i18n";
@@ -373,7 +374,7 @@ export class ImageGenerationRepository {
       user,
       locale,
       logger,
-      generate: ({ recordProviderJobId }) =>
+      generate: ({ progress, recordProviderJobId }) =>
         ImageGenerationRepository.generateImage(
           { ...data, saveToStudio: undefined },
           user,
@@ -383,6 +384,7 @@ export class ImageGenerationRepository {
           toolExecutionContext,
           platform,
           recordProviderJobId,
+          progress,
         ),
     });
   }
@@ -396,6 +398,7 @@ export class ImageGenerationRepository {
     toolExecutionContext: ToolExecutionContext,
     platform: Platform,
     onProviderJobId?: ProviderJobIdRecorder,
+    onProgress?: StudioProgress,
   ): Promise<ResponseType<ImageGenerationPostResponseOutput>> {
     // "auto" = no ratio: nothing below (providers, remote instances) sees it.
     if (data.aspectRatio === ASPECT_RATIO_AUTO) {
@@ -408,6 +411,7 @@ export class ImageGenerationRepository {
         toolExecutionContext,
         platform,
         onProviderJobId,
+        onProgress,
       );
     }
     // Model defaults normally come from the selected favorite or skill.
@@ -951,6 +955,7 @@ export class ImageGenerationRepository {
       // records the route that served it.
       let imageRoute = startRoute;
       let routeAspectRatio = startAspectRatio;
+      await onProgress?.("running");
       let generationResult = await dispatchMeasuredRoute(
         startRoute,
         startAspectRatio,
@@ -1200,6 +1205,7 @@ export class ImageGenerationRepository {
         );
       }
 
+      await onProgress?.("saving");
       let { imageUrl } = generationResult.data;
 
       // Fetch image bytes and upload to storage. Incognito threads have no
