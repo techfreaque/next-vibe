@@ -25,6 +25,9 @@ interface WsActivityWindow {
   redisMaxFrameChars: number;
   redisParseMs: number;
   redisSlowestParseMs: number;
+  redisDeliveries: number;
+  redisDeliveryMs: number;
+  redisSlowestDeliveryMs: number;
 }
 
 function emptyWindow(): WsActivityWindow {
@@ -42,6 +45,9 @@ function emptyWindow(): WsActivityWindow {
     redisMaxFrameChars: 0,
     redisParseMs: 0,
     redisSlowestParseMs: 0,
+    redisDeliveries: 0,
+    redisDeliveryMs: 0,
+    redisSlowestDeliveryMs: 0,
   };
 }
 
@@ -59,12 +65,16 @@ function kb(bytes: number): string {
 }
 
 /**
- * Channel names carry user ids (`user/{uid}/ws-...`): drop them so one
- * channel kind groups across users, and cap the length for the log row.
+ * The method ends the static endpoint key. The user prefix and the rest of
+ * the channel carry identities, path parameters or request data.
  */
 function shortChannel(channel: string): string {
   const generic = channel.replace(/^(batch:)?user\/[^/]+\//, "$1user/*/");
-  return generic.length > 80 ? `${generic.slice(0, 77)}...` : generic;
+  const endpoint =
+    /^(?:(?:batch:)?user\/\*\/)?ws-[a-zA-Z0-9_[\]-]+?-(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)(?=$|[-/])/.exec(
+      generic,
+    )?.[0] ?? "unclassified channel";
+  return endpoint.length > 80 ? `${endpoint.slice(0, 77)}...` : endpoint;
 }
 
 /** One serialise + fan-out of a payload (single event or batch frame). */
@@ -108,6 +118,14 @@ export function recordWsRedisFrame(chars: number, parseMs: number): void {
   w.redisSlowestParseMs = Math.max(w.redisSlowestParseMs, parseMs);
 }
 
+/** Time spent delivering a decoded Redis event to its local subscriber. */
+export function recordWsRedisDelivery(elapsedMs: number): void {
+  const w = current();
+  w.redisDeliveries++;
+  w.redisDeliveryMs += elapsedMs;
+  w.redisSlowestDeliveryMs = Math.max(w.redisSlowestDeliveryMs, elapsedMs);
+}
+
 /**
  * Compact summary of the window, then reset it. Undefined when the hub was
  * idle, so idle rows stay short.
@@ -137,6 +155,9 @@ export function takeWsActivitySummary(): string | undefined {
     w.subscribes > 0 ? `${String(w.subscribes)} subscribes` : "",
     w.redisFrames > 0
       ? `${String(w.redisFrames)} Redis frames, max ${String(w.redisMaxFrameChars)} chars, ${String(Math.round(w.redisParseMs))}ms parsing, slowest ${String(Math.round(w.redisSlowestParseMs))}ms`
+      : "",
+    w.redisDeliveries > 0
+      ? `${String(w.redisDeliveries)} Redis deliveries, ${String(Math.round(w.redisDeliveryMs))}ms handling, slowest ${String(Math.round(w.redisSlowestDeliveryMs))}ms`
       : "",
   ];
   return parts.filter(Boolean).join(", ");

@@ -32,7 +32,7 @@ import { defaultLocale } from "../../../core/i18n/core/config";
 import { OperationalOutcome } from "../../../logger/operational-outcomes";
 import { createEndpointLogger } from "../../../logger/server";
 import type { AnyEndpointEventEnvelope } from "../../core/structured-events";
-import { recordWsRedisFrame } from "../activity";
+import { recordWsRedisDelivery, recordWsRedisFrame } from "../activity";
 import {
   DEFAULT_REPLAY_LIMITS,
   type ReplayBufferLimits,
@@ -340,7 +340,12 @@ export class RedisPubSubAdapter implements PubSubAdapter {
         if (!parsed) {
           return; // Malformed message - skip
         }
-        handler(parsed.event, parsed.data, parsed.seq ?? 0);
+        const deliveryStartedAt = performance.now();
+        try {
+          handler(parsed.event, parsed.data, parsed.seq ?? 0);
+        } finally {
+          recordWsRedisDelivery(performance.now() - deliveryStartedAt);
+        }
       });
       // autoResubscribe restores channels that were active at the drop; this
       // also restores any SUBSCRIBE that was rejected while the link was down.
