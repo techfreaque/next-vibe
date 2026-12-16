@@ -112,12 +112,119 @@ function isSuperseded(attempt: TrackedAttempt): boolean {
   );
 }
 
-function requestModel(body: RequestInit["body"]): string | null {
+function skipJsonString(text: string, startQuote: number): number {
+  let i = startQuote + 1;
+  while (i < text.length) {
+    const quote = text.indexOf('"', i);
+    if (quote === -1) {
+      return -1;
+    }
+    let backslashes = 0;
+    let j = quote - 1;
+    while (j >= i && text.charCodeAt(j) === 92) {
+      backslashes++;
+      j--;
+    }
+    if ((backslashes & 1) === 0) {
+      return quote + 1;
+    }
+    i = quote + 1;
+  }
+  return -1;
+}
+
+/**
+ * Extract a top-level string field from a serialized JSON object without
+ * allocating a full parsed tree (prod J7KEREngvI0OlaQF: parsing large chat
+ * request bodies on response arrival showed up in event-loop lag profiles).
+ */
+function extractTopLevelStringField(
+  body: string,
+  fieldName: string,
+): string | null {
+  const n = body.length;
+  let i = 0;
+  while (i < n && body.charCodeAt(i) <= 32) {
+    i++;
+  }
+  if (i >= n || body.charCodeAt(i) !== 123) {
+    return null;
+  }
+  i++;
+  let depth = 1;
+  let expectingKey = true;
+  while (i < n) {
+    const ch = body.charCodeAt(i);
+    if (ch <= 32) {
+      i++;
+      continue;
+    }
+    if (ch === 34) {
+      const end = skipJsonString(body, i);
+      if (end === -1) {
+        return null;
+      }
+      if (depth === 1 && expectingKey) {
+        const isTarget =
+          end - i - 2 === fieldName.length && body.startsWith(fieldName, i + 1);
+        i = end;
+        while (i < n && body.charCodeAt(i) <= 32) {
+          i++;
+        }
+        if (i >= n || body.charCodeAt(i) !== 58) {
+          return null;
+        }
+        i++;
+        while (i < n && body.charCodeAt(i) <= 32) {
+          i++;
+        }
+        if (isTarget) {
+          if (i >= n || body.charCodeAt(i) !== 34) {
+            return null;
+          }
+          const valueEnd = skipJsonString(body, i);
+          if (valueEnd === -1) {
+            return null;
+          }
+          const raw = body.slice(i, valueEnd);
+          if (!raw.includes("\\")) {
+            return raw.slice(1, -1);
+          }
+          const unescaped = parseJsonValue(raw);
+          return typeof unescaped === "string" ? unescaped : null;
+        }
+        expectingKey = false;
+        continue;
+      }
+      i = end;
+      continue;
+    }
+    if (ch === 123 || ch === 91) {
+      depth++;
+      i++;
+    } else if (ch === 125 || ch === 93) {
+      depth--;
+      i++;
+      if (depth === 0) {
+        return null;
+      }
+    } else if (ch === 44) {
+      if (depth === 1) {
+        expectingKey = true;
+      }
+      i++;
+    } else {
+      i++;
+    }
+  }
+  return null;
+}
+
+export function requestModel(body: RequestInit["body"]): string | null {
   if (typeof body !== "string") {
     return null;
   }
-  const parsed = parseJsonValue(body);
-  return isJsonRecord(parsed) ? boundedName(parsed["model"]) : null;
+  return boundedName(extractTopLevelStringField(body, "model") ?? undefined);
 }
 
 function requestUrl(input: RequestInfo | URL): string {

@@ -28,6 +28,7 @@ import {
   type GenerationAttemptRecord,
   type GenerationAttemptRecorder,
   OpenRouterGenerationAttempts,
+  requestModel,
 } from "./generation-attempts";
 import { isJsonRecord, type JsonRecord, parseJsonValue } from "./routing";
 
@@ -922,5 +923,37 @@ describe("OpenRouterGenerationAttempts for media and embeddings", () => {
       endedBy: "body",
       reportedCostUsd: 6.3e-7,
     });
+  });
+});
+
+describe("requestModel", () => {
+  it("extracts top-level model without full JSON parsing", () => {
+    expect(requestModel('{"model":"deepseek/deepseek-v4.1-flash"}')).toBe(
+      "deepseek/deepseek-v4.1-flash",
+    );
+    expect(
+      requestModel(
+        JSON.stringify({
+          messages: [
+            {
+              role: "user",
+              content: '{"model":"fake/nested"} and \\"quotes\\"\\\\',
+              nested: { model: "fake/object" },
+            },
+          ],
+          model: "anthropic/claude-sonnet-5.5",
+          stream: true,
+        }),
+      ),
+    ).toBe("anthropic/claude-sonnet-5.5");
+    expect(requestModel('{"model":"anthropic\\/claude-sonnet-5.5"}')).toBe(
+      "anthropic/claude-sonnet-5.5",
+    );
+    expect(requestModel('{"messages":[],"model":123}')).toBeNull();
+    expect(requestModel('{"messages":[]}')).toBeNull();
+    expect(requestModel('[{"model":"deepseek/deepseek-v4.1-flash"}]')).toBeNull();
+    expect(requestModel("not-json")).toBeNull();
+    expect(requestModel(null)).toBeNull();
+    expect(requestModel(undefined)).toBeNull();
   });
 });
