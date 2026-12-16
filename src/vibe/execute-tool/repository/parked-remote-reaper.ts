@@ -269,6 +269,14 @@ export class ParkedRemoteCallReaper {
             callbackMode: row.callbackMode,
             callId,
             deadlineMs,
+            deadlineSource:
+              toolDefinition?.timeoutMs === 0
+                ? "extended-tool-deadline"
+                : "default",
+            hasToolMessageAnchor: row.toolMessageId !== null,
+            foundToolMessage: toolMessage !== undefined,
+            foundToolDefinition: toolDefinition !== null,
+            hasConfiguredPeerIdentity: Boolean(connection?.remoteUserId),
             waitedMs,
             revived: timely,
             peerPresence: presence,

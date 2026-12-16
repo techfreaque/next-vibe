@@ -275,6 +275,11 @@ describe("parked remote-call reaper", () => {
         expect.objectContaining({
           refusalDetail: expect.objectContaining({
             callId: calls.liveExpired,
+            deadlineSource: "default",
+            hasToolMessageAnchor: false,
+            foundToolMessage: false,
+            foundToolDefinition: false,
+            hasConfiguredPeerIdentity: true,
           }),
         }),
       );
