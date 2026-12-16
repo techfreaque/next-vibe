@@ -1128,10 +1128,9 @@ async function reportIdb(
 export function createLargeStorage(
   getBackend: () => LargeStoreBackend | null,
 ): Storage {
-  // WebKit can fail to open its database file before starting a transaction.
-  // Keep the latest value or removal readable in this document, without
-  // writing it later over data another tab may have stored in the meantime.
-  const failedOpenValues = new Map<string, string | null>();
+  // Keep a failed write or removal readable in this document. The next
+  // explicit save controls persistence so another tab's writes stay intact.
+  const retainedValues = new Map<string, string | null>();
   const pendingHiddenWrites = new Map<
     string,
     { value: string; logger: EndpointLogger; version: number }
@@ -1195,7 +1194,7 @@ export function createLargeStorage(
           }
           if (retried.ok) {
             pendingHiddenWrites.delete(key);
-            failedOpenValues.delete(key);
+            retainedValues.delete(key);
             removeLocalItem(key, pending.logger);
             pending.logger.info(
               OperationalOutcome.INDEXED_DB_HIDDEN_WRITE_RECOVERED,
@@ -1276,7 +1275,7 @@ export function createLargeStorage(
       if (pending !== undefined) {
         return pending.value;
       }
-      const retained = failedOpenValues.get(key);
+      const retained = retainedValues.get(key);
       if (retained !== undefined) {
         return retained;
       }
@@ -1402,7 +1401,7 @@ export function createLargeStorage(
       const version = bumpVersion(key);
       const backend = getBackend();
       if (!backend) {
-        failedOpenValues.delete(key);
+        retainedValues.delete(key);
         pendingHiddenWrites.delete(key);
         if (pendingHiddenWrites.size === 0) {
           detachResumeListeners();
@@ -1413,7 +1412,7 @@ export function createLargeStorage(
       const written = await backend.put(key, value);
       if (written.ok) {
         if (writeVersions.get(key) === version) {
-          failedOpenValues.delete(key);
+          retainedValues.delete(key);
           pendingHiddenWrites.delete(key);
           if (pendingHiddenWrites.size === 0) {
             detachResumeListeners();
@@ -1457,8 +1456,20 @@ export function createLargeStorage(
           detachResumeListeners();
         }
       }
-      if (currentWrite && isIndexedDbFileUnavailable(written)) {
-        failedOpenValues.set(key, value);
+      // WebKit can abort the commit after a successful put request even on
+      // a visible page. The stored value remains older until another save.
+      const visibleCommitAborted =
+        written.stage === "transaction-abort" &&
+        written.transaction?.pageVisibility === "visible" &&
+        written.transaction.requestSucceeded &&
+        (typeof written.error === "string"
+          ? written.error
+          : written.error.message) === "transaction aborted";
+      if (
+        currentWrite &&
+        (visibleCommitAborted || isIndexedDbFileUnavailable(written))
+      ) {
+        retainedValues.set(key, value);
         await reportIdb(
           backend,
           "set",
@@ -1489,7 +1500,7 @@ export function createLargeStorage(
 
     removeItem: async (key, logger) => {
       const version = bumpVersion(key);
-      failedOpenValues.delete(key);
+      retainedValues.delete(key);
       pendingHiddenWrites.delete(key);
       if (pendingHiddenWrites.size === 0) {
         detachResumeListeners();
@@ -1554,7 +1565,7 @@ export function createLargeStorage(
           isIndexedDbFileUnavailable(removed) &&
           writeVersions.get(key) === version
         ) {
-          failedOpenValues.set(key, null);
+          retainedValues.set(key, null);
           await reportIdb(
             backend,
             "remove",

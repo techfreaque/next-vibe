@@ -1027,6 +1027,48 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     }
   });
 
+  it("keeps a visible write readable when IndexedDB aborts after request success", async () => {
+    installLocalStorage(new FakeLocalStorage());
+    const { backend, data } = createMemoryBackend();
+    const key = "incognito_messages:00000000-0000-4000-8000-000000000001";
+    const uncommitted = "x".repeat(65_536);
+    data.set(key, "committed");
+    const realPut = backend.put;
+    backend.put = async () => ({
+      ok: false,
+      error: "transaction aborted",
+      stage: "transaction-abort",
+      transaction: {
+        requestSucceeded: true,
+        elapsedMs: 120,
+        durability: "default",
+        connectionAgeMs: 5_000,
+        connectionState: "open",
+        databaseVersion: 1,
+        pageVisibility: "visible",
+      },
+    });
+    const store = createLargeStorage(() => backend);
+
+    await store.setItem(key, uncommitted, logger);
+    expect(await store.getItem(key, logger)).toBe(uncommitted);
+    expect(data.get(key)).toBe("committed");
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({
+      level: "error",
+      message: "[storage] indexedDB.set failed",
+      context: {
+        indexedDbRequestSucceeded: true,
+        indexedDbRetainedForPage: true,
+      },
+    });
+
+    backend.put = realPut;
+    await store.setItem(key, "new commit", logger);
+    expect(await store.getItem(key, logger)).toBe("new commit");
+    expect(data.get(key)).toBe("new commit");
+  });
+
   it("drops a queued hidden write if removeItem supersedes it before resume", async () => {
     installLocalStorage(new FakeLocalStorage());
     const docTarget = new EventTarget();
