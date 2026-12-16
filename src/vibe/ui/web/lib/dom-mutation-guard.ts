@@ -100,7 +100,10 @@ function observeTextReplacements(): TextReplacementObserver {
   const replacements = new WeakMap<Node, { parent: Node; replacement: Node }>();
   const removals = new WeakMap<Node, { parent: Node; shape: string }>();
   const pendingInsertions = new WeakMap<Node, MutationRecord>();
-  const pendingRemovals = new WeakMap<Node, MutationRecord>();
+  const pendingRemovals = new WeakMap<
+    Node,
+    { record: MutationRecord; interveningMutation: boolean }
+  >();
   const removalSlots = new WeakMap<Node, MutationRecord>();
   const observedRoots = new WeakSet<Node>();
 
@@ -138,6 +141,25 @@ function observeTextReplacements(): TextReplacementObserver {
       const removal = pendingRemovals.get(target);
       pendingInsertions.delete(target);
       pendingRemovals.delete(target);
+      if (
+        removal &&
+        !(
+          removal.record.previousSibling === mutation.previousSibling &&
+          removal.record.nextSibling === mutation.nextSibling
+        ) &&
+        ![...mutation.removedNodes].some(
+          (node) =>
+            node === removal.record.previousSibling ||
+            node === removal.record.nextSibling,
+        )
+      ) {
+        // A mutation elsewhere under this parent leaves the original slot
+        // open. An update at the slot or removal of a boundary closes it.
+        pendingRemovals.set(target, {
+          record: removal.record,
+          interveningMutation: true,
+        });
+      }
       let removalShape: string | undefined;
       for (const removed of mutation.removedNodes) {
         replacements.delete(removed);
@@ -185,7 +207,10 @@ function observeTextReplacements(): TextReplacementObserver {
           ) {
             replacements.set(text, { parent: target, replacement: earlier });
           } else {
-            pendingRemovals.set(target, mutation);
+            pendingRemovals.set(target, {
+              record: mutation,
+              interveningMutation: false,
+            });
             if (text.nodeType === Node.TEXT_NODE) {
               removalSlots.set(text, mutation);
             }
@@ -196,12 +221,13 @@ function observeTextReplacements(): TextReplacementObserver {
         mutation.addedNodes.length === 1 &&
         isTextReplacementNode(inserted)
       ) {
-        const earlierText = removal?.removedNodes[0];
+        const earlierText = removal?.record.removedNodes[0];
         if (
           removal &&
           earlierText &&
-          removal.previousSibling === mutation.previousSibling &&
-          removal.nextSibling === mutation.nextSibling
+          (!removal.interveningMutation || isTranslatorFont(inserted)) &&
+          removal.record.previousSibling === mutation.previousSibling &&
+          removal.record.nextSibling === mutation.nextSibling
         ) {
           replacements.set(earlierText, {
             parent: target,

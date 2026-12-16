@@ -473,6 +473,22 @@ it("keeps uncertain summary details and repairs a verified replacement across ob
       uncertainCount: 1,
     });
 
+    const splitTranslation = document.createElement("div");
+    const original = document.createTextNode("Before translation");
+    const tail = document.createElement("span");
+    const translatedWord = document.createElement("font");
+    translatedWord.style.verticalAlign = "inherit";
+    splitTranslation.append(original, tail);
+    document.body.append(splitTranslation);
+    splitTranslation.removeChild(original);
+    await Promise.resolve();
+    const extra = document.createElement("span");
+    splitTranslation.append(extra);
+    await Promise.resolve();
+    splitTranslation.insertBefore(translatedWord, tail);
+    splitTranslation.removeChild(original);
+    expect([...splitTranslation.childNodes]).toEqual([tail, extra]);
+
     const changedButton = document.createElement("button");
     const changedLabel = document.createTextNode("Old");
     const changedSibling = document.createElement("span");
