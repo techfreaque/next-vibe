@@ -554,6 +554,23 @@ export class TokenAccumulator {
     ) {
       return undefined;
     }
+    if (usesInvoice && upstream.nanoGptRouteFailover !== undefined) {
+      // The next route delivered this step. NanoGPT's attempt receipt, even
+      // if it reported usage before the cut, settles as absorbed cost.
+      ctx.upstreamCostSteps += 1;
+      logger.info(OperationalOutcome.ROUTE_FAILOVER_STEP_BILLED_ON_WIRE, {
+        model: modelConfig.id,
+        apiProvider: modelConfig.apiProvider,
+        providerModel: modelConfig.providerModel,
+        routeFailover: upstream.nanoGptRouteFailover,
+        failedAttemptCostUsd: upstream.costUsd,
+        nanoGptCostEvidence: upstream.nanoGptCostEvidence,
+        ...step,
+        finishReason: completedStep?.finishReason ?? null,
+        providerRequestId: completedStep?.providerRequestId ?? null,
+      });
+      return 0;
+    }
     if (usesInvoice && upstream.costUsd !== null) {
       ctx.upstreamCostUsd += upstream.costUsd;
       ctx.upstreamCostSteps += 1;
@@ -561,24 +578,6 @@ export class TokenAccumulator {
         ctx.upstreamProvider = upstream.provider;
       }
       return upstreamCostToCredits(upstream.costUsd, modelConfig);
-    }
-    if (usesInvoice && upstream.nanoGptRouteFailover !== undefined) {
-      // NanoGPT reported no charge for its failed attempt; the step's output
-      // came from the next route, whose request is settled as its own charge
-      // row with that route's provider. Pricing these tokens at NanoGPT's
-      // tariff would bill the same output twice.
-      ctx.upstreamCostSteps += 1;
-      logger.info(OperationalOutcome.ROUTE_FAILOVER_STEP_BILLED_ON_WIRE, {
-        model: modelConfig.id,
-        apiProvider: modelConfig.apiProvider,
-        providerModel: modelConfig.providerModel,
-        routeFailover: upstream.nanoGptRouteFailover,
-        nanoGptCostEvidence: upstream.nanoGptCostEvidence,
-        ...step,
-        finishReason: completedStep?.finishReason ?? null,
-        providerRequestId: completedStep?.providerRequestId ?? null,
-      });
-      return 0;
     }
     const usage = isJsonRecord(upstream.reportedUsage)
       ? upstream.reportedUsage

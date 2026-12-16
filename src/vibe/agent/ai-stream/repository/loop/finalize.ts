@@ -587,6 +587,7 @@ export async function complete(
       state.p.ctx.emptyModelSteps === 0 &&
       state.p.ctx.providerCutSteps === 0 &&
       finishReason !== "error" &&
+      upstream.nanoGptRouteFailover === undefined &&
       !meteredAimlRefusal &&
       !meteredUncensoredEmptyStop
       ? state.p.ctx.providerJobIds

@@ -509,7 +509,7 @@ describe("turn completion (models without tools)", () => {
     });
   });
 
-  it("counts a failed-over NanoGPT step's tokens only on the failover row", async () => {
+  it("keeps a failed-over NanoGPT step's usage and receipt off the NanoGPT debit", async () => {
     const { loop, ctx, run } = setup(
       ChatModelId.GLM_5_3_UNCENSORED,
       chunkStream({ content: "Answer", finishReason: "stop" }),
@@ -524,7 +524,12 @@ describe("turn completion (models without tools)", () => {
       text: "Looked it up.",
       toolCallCount: 1,
       finishReason: "tool-calls",
-      providerMetadata: { [ApiProvider.NANO_GPT]: { usage: { cost: 0.001 } } },
+      providerMetadata: {
+        [ApiProvider.NANO_GPT]: {
+          requestId: "req_nano_delivered",
+          usage: { cost: 0.001 },
+        },
+      },
     });
     // Step 2: failed over; the usage is the next route's.
     onStepFinish(loop, {
@@ -533,6 +538,7 @@ describe("turn completion (models without tools)", () => {
       usage: { inputTokens: 4000, outputTokens: 900, totalTokens: 4900 },
       providerMetadata: {
         [ApiProvider.NANO_GPT]: {
+          requestId: "req_nano_cut",
           routeFailover: "openuncensored:glm-5.3-uncensored",
           usage: { cost: 0.0004 },
         },
@@ -541,14 +547,47 @@ describe("turn completion (models without tools)", () => {
     expect(ctx.tokenStepCount).toBe(2);
     expect(ctx.tokenOutput).toBe(200);
     expect(ctx.tokenUncachedInput).toBe(500);
+    expect(ctx.providerJobIds).toEqual(["req_nano_delivered"]);
 
     await complete(loop, run());
 
     expect(deduct.mock.calls[0]?.[0]).toMatchObject({
       apiProvider: loop.p.modelConfig.apiProvider,
       turnBudget: { totalInputTokens: 500, totalOutputTokens: 200 },
-      upstreamCost: { upstreamCostUsd: 0.0014 },
+      upstreamCost: { upstreamCostUsd: 0.001 },
+      providerJob: { providerJobId: "req_nano_delivered" },
     });
+  });
+
+  it("keeps the failed NanoGPT attempt off a single-step turn debit", async () => {
+    const partial = chunkStream({
+      usage: { prompt_tokens: 40, completion_tokens: 12, cost: 0.0004 },
+    }).replace("data: [DONE]\n\n", "");
+    const handoff = {
+      choices: [],
+      nano_gpt_route_failover: "openuncensored:glm-5.3-uncensored",
+    };
+    const answer = chunkStream({
+      content: "Answer from the next route",
+      finishReason: "stop",
+    });
+    const { loop, ctx, run, billed } = setup(
+      ChatModelId.GLM_5_3_UNCENSORED,
+      `${partial}data: ${JSON.stringify(handoff)}\n\n${answer}`,
+    );
+    ctx.turnHasAnswerText = true;
+    const streamResult = run();
+    expect(await streamResult.providerMetadata).toMatchObject({
+      [ApiProvider.NANO_GPT]: {
+        routeFailover: "openuncensored:glm-5.3-uncensored",
+        usage: { cost: 0.0004 },
+      },
+    });
+
+    await complete(loop, streamResult);
+
+    expect(ctx.providerJobIds).toEqual([]);
+    expect(billed() ?? 0).toBe(0);
   });
 
   it("bills nothing for an empty stream that still reported usage", async () => {

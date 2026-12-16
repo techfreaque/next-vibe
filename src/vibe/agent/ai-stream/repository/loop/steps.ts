@@ -1038,7 +1038,9 @@ export function onStepFinish(
   const stepProviderJobId = recordBilledProviderRequestIds(
     state.p.provider,
     withNanoGptReceiptId(stepResult.response, stepResult.providerMetadata),
-    billStep ? ctx.providerJobIds : undefined,
+    billStep && upstream.nanoGptRouteFailover === undefined
+      ? ctx.providerJobIds
+      : undefined,
   );
   if (!billStep) {
     ctx.emptyModelSteps += 1;
