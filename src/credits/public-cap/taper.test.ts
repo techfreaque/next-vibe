@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  TAPER_MIN_REQUEST_CREDITS,
-  TAPER_START_SHARE,
-  taperRequestCeiling,
-} from "./taper";
+import { DEFAULT_PACING, TAPER_MIN_REQUEST_CREDITS, TAPER_START_SHARE } from "./constants";
+import { taperRequestCeiling as computeTaperCeiling } from "./taper";
+
+function taperRequestCeiling(cap: number, spent: number): number | null {
+  return computeTaperCeiling(cap, spent, DEFAULT_PACING);
+}
 
 describe("taperRequestCeiling", () => {
   it("leaves requests alone until the start share of the pool is spent", () => {
@@ -27,4 +28,11 @@ describe("taperRequestCeiling", () => {
   it("does nothing without a cap", () => {
     expect(taperRequestCeiling(0, 0)).toBeNull();
   });
+});
+
+it("uses the configured taper start, request share and minimum", () => {
+  const settings = { taperStartPercent: 50, taperRequestPercent: 5, taperMinCredits: 3 };
+  expect(computeTaperCeiling(1000, 499, settings)).toBeNull();
+  expect(computeTaperCeiling(1000, 500, settings)).toBe(25);
+  expect(computeTaperCeiling(1000, 990, settings)).toBe(3);
 });

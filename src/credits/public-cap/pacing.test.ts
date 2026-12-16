@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  DEFAULT_PACING,
   HOURLY_SLOTS,
   STAGE_LIMIT_SHARE,
   STAGE_PROMPT_SHARE,
   TIER_DAILY_LIMIT,
 } from "./constants";
 import {
-  hourlySlot,
+  hourlySlot as computeHourlySlot,
   nextTierLimit,
   poolExhausted,
   stageRank,
@@ -18,6 +19,10 @@ import {
 const CAP = 24_000;
 const at = (hour: number, minute = 30): Date =>
   new Date(Date.UTC(2026, 11, 14, hour, minute));
+
+function hourlySlot(params: Omit<Parameters<typeof computeHourlySlot>[0], "settings">) {
+  return computeHourlySlot({ ...params, settings: DEFAULT_PACING });
+}
 
 describe("hourly slot budget", () => {
   it("splits the daily cap into equal hourly slots", () => {
@@ -81,8 +86,8 @@ describe("hourly slot budget", () => {
   });
 
   it("reports the daily pool as exhausted before any slot stage", () => {
-    expect(poolExhausted(22_000, 21_997.62)).toBe(true);
-    expect(poolExhausted(22_000, 21_970)).toBe(false);
+    expect(poolExhausted(22_000, 21_997.62, DEFAULT_PACING.exhaustedPercent)).toBe(true);
+    expect(poolExhausted(22_000, 21_970, DEFAULT_PACING.exhaustedPercent)).toBe(false);
     expect(
       hourlySlot({
         capAmount: 22_000,
@@ -108,17 +113,74 @@ describe("tier daily limit", () => {
       account: 20,
       accountNewsletter: 40,
     });
-    expect(tierCreditsLeft("guest", 4)).toBe(6);
-    expect(tierCreditsLeft("account", 25)).toBe(0);
-    expect(tierCreditsLeft("accountNewsletter", -3)).toBe(40);
+    expect(tierCreditsLeft("guest", 4, TIER_DAILY_LIMIT)).toBe(6);
+    expect(tierCreditsLeft("account", 25, TIER_DAILY_LIMIT)).toBe(0);
+    expect(tierCreditsLeft("accountNewsletter", -3, TIER_DAILY_LIMIT)).toBe(40);
   });
 
   it("names the next tier and its higher limit", () => {
-    expect(nextTierLimit("guest")).toEqual({ tier: "account", limit: 20 });
-    expect(nextTierLimit("account")).toEqual({
+    expect(nextTierLimit("guest", TIER_DAILY_LIMIT)).toEqual({ tier: "account", limit: 20 });
+    expect(nextTierLimit("account", TIER_DAILY_LIMIT)).toEqual({
       tier: "accountNewsletter",
       limit: 40,
     });
-    expect(nextTierLimit("accountNewsletter")).toBeNull();
+    expect(nextTierLimit("accountNewsletter", TIER_DAILY_LIMIT)).toBeNull();
+  });
+});
+
+describe("configured hourly pacing", () => {
+  const settings = {
+    ...DEFAULT_PACING,
+    hourlyWeights: [5, 15, 30, ...Array.from({ length: 21 }, () => 0)],
+    promptPercent: 20,
+    limitedPercent: 40,
+    slotFullPercent: 75,
+    guestDailyLimit: 3,
+    exhaustedPercent: 2,
+  };
+
+  it("normalizes unequal weights and carries only unused earlier budget", () => {
+    const slot = computeHourlySlot({
+      capAmount: 1000,
+      spendToday: 150,
+      slotSpend: 70,
+      now: at(1),
+      settings,
+    });
+    expect(slot).toMatchObject({ slotBudget: 300, carryOver: 20, available: 320, stage: "prompt" });
+    expect(slot.tierDailyLimits.guest).toBe(3);
+  });
+
+  it("uses configured stage thresholds and remaining pool share", () => {
+    const slotAt = (spend: number) => computeHourlySlot({
+      capAmount: 1000,
+      spendToday: spend,
+      slotSpend: spend,
+      now: at(0),
+      settings,
+    }).stage;
+    expect(slotAt(19)).toBe("normal");
+    expect(slotAt(20)).toBe("prompt");
+    expect(slotAt(40)).toBe("limited");
+    expect(slotAt(75)).toBe("slotFull");
+    expect(slotAt(981)).toBe("exhausted");
+  });
+
+  it("allows a zero-weight hour to use only earlier carry-over", () => {
+    const slot = computeHourlySlot({
+      capAmount: 1000,
+      spendToday: 100,
+      slotSpend: 0,
+      now: at(3),
+      settings,
+    });
+    expect(slot).toMatchObject({ slotBudget: 0, carryOver: 900, available: 900 });
+    expect(computeHourlySlot({
+      capAmount: 1000,
+      spendToday: 0,
+      slotSpend: 0,
+      now: at(0),
+      settings: { ...settings, hourlyWeights: [0, ...settings.hourlyWeights.slice(1)] },
+    }).stage).toBe("slotFull");
   });
 });

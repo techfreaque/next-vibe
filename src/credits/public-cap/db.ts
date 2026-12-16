@@ -7,6 +7,7 @@ import {
   customType,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -17,8 +18,15 @@ import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import type { z } from "zod";
 
 import {
+  DEFAULT_ALERTS,
+  DEFAULT_CAP_AMOUNT,
+  DEFAULT_PACING,
+  DEFAULT_PER_IP_CAP,
+  DEFAULT_PER_LEAD_CAP,
   PUBLIC_CAP_CREDIT_PRECISION,
   PUBLIC_CAP_CREDIT_SCALE,
+  type PublicCapAlerts,
+  type PublicCapPacing,
 } from "./constants";
 
 /**
@@ -60,11 +68,23 @@ export const publicFreeTierDailyCap = pgTable("public_free_tier_daily_cap", {
   spendToday: numericNumber("spend_today").notNull().default(0),
 
   // Configurable daily limit (updated via POST endpoint)
-  capAmount: numericNumber("cap_amount").notNull().default(500),
+  capAmount: numericNumber("cap_amount").notNull().default(DEFAULT_CAP_AMOUNT),
+
+  pacing: jsonb("pacing")
+    .$type<PublicCapPacing>()
+    .notNull()
+    .default(DEFAULT_PACING),
+
+  alerts: jsonb("alerts")
+    .$type<PublicCapAlerts>()
+    .notNull()
+    .default(DEFAULT_ALERTS),
 
   // Per-lead / per-IP daily sub-caps (credits) - stop one abuser eating the pool
-  perLeadCap: numericNumber("per_lead_cap").notNull().default(70),
-  perIpCap: numericNumber("per_ip_cap").notNull().default(130),
+  perLeadCap: numericNumber("per_lead_cap")
+    .notNull()
+    .default(DEFAULT_PER_LEAD_CAP),
+  perIpCap: numericNumber("per_ip_cap").notNull().default(DEFAULT_PER_IP_CAP),
 
   // When spendToday was last zeroed (midnight server time)
   lastResetAt: timestamp("last_reset_at").defaultNow().notNull(),

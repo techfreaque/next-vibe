@@ -36,12 +36,7 @@ import {
 import { scopedTranslation as creditsScopedTranslation } from "../../i18n";
 import { CreditRepository } from "../../repository";
 import { publicCapEvents } from "../db";
-import {
-  type FreeTierLimitTier,
-  nextTierLimit,
-  stageRank,
-  tierDailyLimit,
-} from "../pacing";
+import { type FreeTierLimitTier, nextTierLimit, stageRank } from "../pacing";
 import { PublicCapRepository } from "../repository";
 import { FUNNEL_EVENT_PREFIX, funnelEventKind } from "./constants";
 import type {
@@ -105,7 +100,7 @@ export class FreeTierFunnelRepository {
               : halfUsed
                 ? ("halfUsed" as const)
                 : null;
-      const next = nextTierLimit(tier);
+      const next = nextTierLimit(tier, slot.tierDailyLimits);
       return success({
         stage: slot.stage,
         nextSlotAt: slot.nextSlotAt,
@@ -114,7 +109,7 @@ export class FreeTierFunnelRepository {
         promptReason,
         freeAllowance,
         freeLeft: Math.max(0, free),
-        dailyLimit: tierDailyLimit(tier),
+        dailyLimit: slot.tierDailyLimits[tier],
         nextDailyLimit: next?.limit ?? null,
         notifyAvailable: await FreeTierFunnelRepository.notifyAvailable(user),
       });

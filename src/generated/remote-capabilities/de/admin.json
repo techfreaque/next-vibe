@@ -190007,6 +190007,217 @@
           },
           "schemaType": "primitive"
         },
+        "pacing": {
+          "type": "text",
+          "label": "Budgetverteilung",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "hourlyWeights": {
+                  "def": {
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "number",
+                        "checks": [{}, {}]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "checks": [{}]
+                  },
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "number",
+                      "checks": [{}, {}]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                },
+                "promptPercent": {
+                  "def": {
+                    "type": "number",
+                    "checks": [{}, {}]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "limitedPercent": {
+                  "def": {
+                    "type": "number",
+                    "checks": [{}, {}]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "slotFullPercent": {
+                  "def": {
+                    "type": "number",
+                    "checks": [{}, {}]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "guestDailyLimit": {
+                  "def": {
+                    "type": "number",
+                    "checks": [{}, {}]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "accountDailyLimit": {
+                  "def": {
+                    "type": "number",
+                    "checks": [{}, {}]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "newsletterDailyLimit": {
+                  "def": {
+                    "type": "number",
+                    "checks": [{}, {}]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "exhaustedPercent": {
+                  "def": {
+                    "type": "number",
+                    "checks": [{}, {}]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "taperStartPercent": {
+                  "def": {
+                    "type": "number",
+                    "checks": [{}, {}]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "taperRequestPercent": {
+                  "def": {
+                    "type": "number",
+                    "checks": [{}, {}]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "taperMinCredits": {
+                  "def": {
+                    "type": "number",
+                    "checks": [{}, {}]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "alerts": {
+          "type": "text",
+          "label": "E-Mail-Warnungen",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "dailyThresholds": {
+                  "def": {
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          {},
+                          {}
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "checks": [{}]
+                  },
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        {},
+                        {}
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                },
+                "hourlyAlertEnabled": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "hourlyDigestHours": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {},
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "stageThresholds": {
           "type": "text",
           "label": "Schwellen der Stufen",
@@ -1071553,6 +1071764,26 @@
                                           },
                                           "type": "optional"
                                         },
+                                        "nextDailyLimit": {
+                                          "def": {
+                                            "type": "optional",
+                                            "innerType": {
+                                              "def": {
+                                                "type": "nullable",
+                                                "innerType": {
+                                                  "def": {
+                                                    "type": "number",
+                                                    "checks": []
+                                                  },
+                                                  "type": "number",
+                                                  "isFinite": true
+                                                }
+                                              },
+                                              "type": "nullable"
+                                            }
+                                          },
+                                          "type": "optional"
+                                        },
                                         "freeTier": {
                                           "def": {
                                             "type": "optional",
@@ -1072071,6 +1072302,26 @@
                                             },
                                             "type": "number",
                                             "isFinite": true
+                                          }
+                                        },
+                                        "type": "optional"
+                                      },
+                                      "nextDailyLimit": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "nullable",
+                                              "innerType": {
+                                                "def": {
+                                                  "type": "number",
+                                                  "checks": []
+                                                },
+                                                "type": "number",
+                                                "isFinite": true
+                                              }
+                                            },
+                                            "type": "nullable"
                                           }
                                         },
                                         "type": "optional"

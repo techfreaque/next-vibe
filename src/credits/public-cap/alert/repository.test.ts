@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { render } from "@react-email/render";
 import { PGlite } from "@electric-sql/pglite";
 import {
   afterAll,
@@ -21,6 +22,8 @@ import {
   CREDIT_VALUE_USD,
   FREE_TIER_STANDARD_MARKUP_PERCENTAGE,
 } from "@/products/constants";
+
+import { BurstAlertMail } from "@/credits/anti-farming/burst-alert-mail";
 
 import { CreditTransactionType } from "../../enum";
 import { scopedTranslation as capScopedTranslation } from "../i18n";
@@ -57,6 +60,9 @@ const migrateAlertStateSql = readFileSync(
   "utf8",
 );
 
+const settingsMigrationSql = readFileSync("drizzle/20261216131604_black_starhawk.sql", "utf8")
+  .replaceAll("--> statement-breakpoint", "");
+
 beforeAll(async () => {
   ({ PublicCapAlertRepository } = await import("./repository"));
   ({ PublicCapRepository } = await import("../repository"));
@@ -72,6 +78,7 @@ beforeAll(async () => {
     created_at timestamp NOT NULL DEFAULT now(),
     updated_at timestamp NOT NULL DEFAULT now()
   );
+  ${settingsMigrationSql}
   ${initialAlertStateSql}
   INSERT INTO public_cap_alert_state (threshold, utc_day) VALUES (80, '2026-12-01');
   ${migrateAlertStateSql.replaceAll("--> statement-breakpoint", "")}
@@ -106,7 +113,7 @@ beforeEach(async () => {
   enabled.mockReturnValue(true);
   send.mockClear();
   await pg.exec(`
-    TRUNCATE public_free_tier_daily_cap, public_cap_alert_state,
+    TRUNCATE public_free_tier_daily_cap, public_cap_alert_state, public_cap_hourly_alert_state,
       credit_transactions, public_cap_spenders, public_cap_events;
     INSERT INTO public_free_tier_daily_cap (cap_amount, spend_today, last_reset_at)
       VALUES (5000, 0, '2026-12-02 00:01');
@@ -274,6 +281,7 @@ it("triggers mail and keeps the info log on incrementSpend crossings across a mi
   const todayReset = new Date().toISOString();
   await setCap(6000);
   await spend(4700, todayReset);
+  await PublicCapRepository.updateCap(undefined, logger, capT, { hourlyAlertEnabled: false });
   const info = spyOn(logger, "info").mockImplementation(() => undefined);
   // Hourly stage entries log at info too: count only the pool thresholds.
   const thresholdLogs = (): unknown[] =>
@@ -413,4 +421,81 @@ it("reports provider prices and ranks cap spenders without including IP or paid 
   expect(body).toContain("lead-1: 400 credits");
   expect(body).toContain("Free limit for today reached");
   expect(body).not.toMatch(/prior-pool|private-ip-hash/);
+});
+
+it("claims one hourly alert under concurrent checks, digests new hours after the interval, and starts fresh at midnight", async () => {
+  await spend(800);
+  await pg.exec(`
+    INSERT INTO public_cap_events (kind, hits, created_at) VALUES
+      ('stage-slot-full', 1, '2026-12-02 18:07:21'),
+      ('slot-full', 2, '2026-12-02 18:15:00'),
+      ('slot-full', 3, '2026-12-02 18:21:00'),
+      ('stage-slot-full', 1, '2026-12-02 19:11:00'),
+      ('slot-full', 9, '2026-12-02 19:20:00'),
+      ('slot-full', 1, '2026-12-03 00:01:00')
+  `);
+  const check = (at: Date) => PublicCapAlertRepository.check(logger, t, at);
+  await Promise.all([check(now), check(now)]);
+  expect(send).toHaveBeenCalledTimes(1);
+  const first = send.mock.calls[0]?.[0];
+  expect(first?.subject).toBe("[unbottled] Free-tier hourly slots full");
+  expect(first?.text).toContain("18:00 — full after 7 min, 5 refusals");
+  expect(first?.text).toContain("800 of 5,000 shared daily credits used");
+  expect(first?.text).not.toContain("19:00");
+  if (!first?.text) {
+    return expect.unreachable("Expected an hourly alert body");
+  }
+  const html = await render(BurstAlertMail({ subject: first.subject, body: first.text }));
+  expect(html).toContain("5 refusals");
+  expect(html).toContain("800 of 5,000 shared daily credits used");
+
+  await check(new Date("2026-12-02T21:24:59.000Z"));
+  expect(send).toHaveBeenCalledTimes(1);
+  const digestAt = new Date("2026-12-02T21:25:00.000Z");
+  await Promise.all([check(digestAt), check(digestAt)]);
+  expect(send).toHaveBeenCalledTimes(2);
+  expect(send.mock.calls[1]?.[0].text).toContain("19:00 — full after 11 min, 9 refusals");
+  expect(send.mock.calls[1]?.[0].text).toContain("18:00");
+  await check(new Date("2026-12-02T23:59:00.000Z"));
+  expect(send).toHaveBeenCalledTimes(2);
+
+  await spend(20, "2026-12-03 00:01");
+  await Promise.all([check(nextDay), check(nextDay)]);
+  expect(send).toHaveBeenCalledTimes(3);
+  expect(send.mock.calls[2]?.[0].text).toContain("00:00 — first refusal after 1 min, 1 refusal");
+  expect(send.mock.calls[2]?.[0].text).not.toContain("18:00");
+});
+
+it("uses configured daily alerts independently of the hourly switch", async () => {
+  const updated = await PublicCapRepository.updateCap(undefined, logger, capT, {
+    dailyThresholds: [40],
+    hourlyAlertEnabled: false,
+    hourlyDigestHours: 2,
+  });
+  expect(updated.success).toBe(true);
+  await spend(2000);
+  await pg.exec(`INSERT INTO public_cap_events (kind, created_at)
+    VALUES ('stage-slot-full', '2026-12-02 18:07:21')`);
+  await PublicCapAlertRepository.check(logger, t, now);
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(send.mock.calls[0]?.[0].subject).toContain("40%");
+});
+
+it("preserves settings on a cap-only update and rejects invalid stage patches atomically", async () => {
+  const hourlyWeights = [25, ...Array.from({ length: 23 }, () => 1)];
+  const first = await PublicCapRepository.updateCap(undefined, logger, capT, {
+    hourlyWeights,
+    promptPercent: 15,
+    guestDailyLimit: 7,
+    taperStartPercent: 60,
+  });
+  expect(first.success).toBe(true);
+  expect((await PublicCapRepository.updateCap(6000, logger, capT)).success).toBe(true);
+  const invalid = await PublicCapRepository.updateCap(7000, logger, capT, { slotFullPercent: 30 });
+  expect(invalid).toMatchObject({ success: false, message: capT("settings.stageError") });
+  const result = await pg.query("SELECT cap_amount, pacing FROM public_free_tier_daily_cap");
+  expect(result.rows[0]).toMatchObject({
+    cap_amount: "6000.000000",
+    pacing: { hourlyWeights, promptPercent: 15, guestDailyLimit: 7, taperStartPercent: 60 },
+  });
 });

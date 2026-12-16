@@ -423,6 +423,8 @@ export const allowanceRefusalSchema = z.object({
   poolExhausted: z.boolean().optional(),
   /** `highDemand`: the caller's daily limit at this stage (by free tier). */
   dailyLimit: z.number().optional(),
+  /** Daily limit after upgrading to the next free tier, at refusal time. */
+  nextDailyLimit: z.number().nullable().optional(),
   /** `highDemand`: the caller's free tier; the next tier raises the limit. */
   freeTier: z.enum(["guest", "account", "accountNewsletter"]).optional(),
   /** ISO time the allowance resets. */

@@ -1080,6 +1080,7 @@ describe("PublicCapRepository", () => {
       scope: "highDemand",
       remaining: 0,
       dailyLimit: TIER_DAILY_LIMIT.guest,
+      nextDailyLimit: TIER_DAILY_LIMIT.account,
       freeTier: "guest",
       resetsAt: expect.any(String),
     });
@@ -1101,6 +1102,7 @@ describe("PublicCapRepository", () => {
       remaining: 5,
       requestedCredits: 6,
       dailyLimit: TIER_DAILY_LIMIT.guest,
+      nextDailyLimit: TIER_DAILY_LIMIT.account,
       freeTier: "guest",
       resetsAt: expect.any(String),
     });
@@ -1150,6 +1152,7 @@ describe("PublicCapRepository", () => {
       scope: "highDemand",
       remaining: 5,
       dailyLimit: TIER_DAILY_LIMIT.account,
+      nextDailyLimit: TIER_DAILY_LIMIT.accountNewsletter,
       freeTier: "account",
     });
 
@@ -1234,6 +1237,7 @@ describe("PublicCapRepository", () => {
       remaining: 4,
       requestedCredits: 5,
       dailyLimit: TIER_DAILY_LIMIT.guest,
+      nextDailyLimit: TIER_DAILY_LIMIT.account,
       freeTier: "guest",
       resetsAt: expect.any(String),
     });
@@ -1322,6 +1326,7 @@ describe("PublicCapRepository", () => {
       remaining: 3,
       requestedCredits: 4,
       dailyLimit: TIER_DAILY_LIMIT.guest,
+      nextDailyLimit: TIER_DAILY_LIMIT.account,
       freeTier: "guest",
       resetsAt: expect.any(String),
     });

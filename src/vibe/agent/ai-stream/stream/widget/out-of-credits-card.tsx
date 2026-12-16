@@ -33,9 +33,12 @@ import type { CreditPolicyReason } from "@/credits/anti-farming/reason";
 import { FreeCreditsStatus } from "@/credits/enum";
 import { useCreditsTotal, useFreeCreditsStatus } from "@/credits/hooks";
 import { scopedTranslation as creditMessages } from "@/credits/i18n";
-import { TIER_DAILY_LIMIT } from "@/credits/public-cap/constants";
+import {
+  DEFAULT_PACING,
+  TIER_DAILY_LIMIT,
+} from "@/credits/public-cap/constants";
 import { useFreeTierFunnel } from "@/credits/public-cap/funnel/hooks";
-import { nextTierLimit } from "@/credits/public-cap/pacing";
+import { nextTierLimit, tierDailyLimits } from "@/credits/public-cap/pacing";
 import { NewsletterCreditOffer } from "@/newsletter/credit-bonus/enum";
 import { useNewsletterCreditBonus } from "@/newsletter/credit-bonus/hooks";
 import { formatCreditAmount } from "@/products/credit-money";
@@ -266,14 +269,24 @@ function DailyLimitBody({
     allowance.dailyLimit ?? TIER_DAILY_LIMIT.account,
     locale,
   );
-  const raise = allowance.freeTier ? nextTierLimit(allowance.freeTier) : null;
+  const nextLimit =
+    allowance.nextDailyLimit === undefined && allowance.freeTier
+      ? nextTierLimit(allowance.freeTier, tierDailyLimits(DEFAULT_PACING))
+          ?.limit
+      : allowance.nextDailyLimit;
+  const raise =
+    nextLimit !== null &&
+    nextLimit !== undefined &&
+    nextLimit > (allowance.dailyLimit ?? 0)
+      ? nextLimit
+      : null;
   const raiseLine =
-    isHighDemand && raise && allowance.freeTier !== undefined
+    isHighDemand && raise !== null && allowance.freeTier !== undefined
       ? t(
           allowance.freeTier === "guest"
             ? "outOfCredits.dailyLimit.raiseGuest"
             : "outOfCredits.dailyLimit.raiseAccount",
-          { next: formatCreditAmount(raise.limit, locale) },
+          { next: formatCreditAmount(raise, locale) },
         )
       : null;
   const poolExhausted = allowance.poolExhausted === true;
@@ -330,7 +343,7 @@ function DailyLimitBody({
           </P>
         </Div>
       )}
-      {raise && allowance.freeTier === "account" && (
+      {raise !== null && allowance.freeTier === "account" && (
         <NewsletterBonus locale={locale} />
       )}
       {lighterAction && (

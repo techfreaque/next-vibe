@@ -23,11 +23,10 @@ import { z } from "zod";
 
 import {
   CREDITS_PUBLIC_CAP_ALIAS,
+  DEFAULT_ALERTS,
+  DEFAULT_PACING,
+  HOURLY_SLOTS,
   PUBLIC_CAP_CREDIT_UPPER_BOUND,
-  STAGE_LIMIT_SHARE,
-  STAGE_PROMPT_SHARE,
-  STAGE_SLOT_FULL_SHARE,
-  TIER_DAILY_LIMIT,
 } from "./constants";
 import { scopedTranslation } from "./i18n";
 import { FREE_TIER_STAGES } from "./pacing";
@@ -38,6 +37,27 @@ const PublicCapContainer = lazyWidget(() =>
 const PublicCapUpdateContainer = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PublicCapUpdateContainer })),
 );
+
+const percentSchema = z.number().min(0).max(100);
+const tierLimitSchema = z.number().min(0).lt(PUBLIC_CAP_CREDIT_UPPER_BOUND);
+const pacingSchemas = {
+  hourlyWeights: z.array(percentSchema).length(HOURLY_SLOTS),
+  promptPercent: percentSchema,
+  limitedPercent: percentSchema,
+  slotFullPercent: percentSchema,
+  guestDailyLimit: tierLimitSchema,
+  accountDailyLimit: tierLimitSchema,
+  newsletterDailyLimit: tierLimitSchema,
+  exhaustedPercent: percentSchema,
+  taperStartPercent: percentSchema,
+  taperRequestPercent: percentSchema,
+  taperMinCredits: tierLimitSchema,
+};
+const alertSchemas = {
+  dailyThresholds: z.array(z.number().int().min(1).max(100)).max(100),
+  hourlyAlertEnabled: z.boolean(),
+  hourlyDigestHours: z.number().int().min(1).max(24),
+};
 
 // ── GET ───────────────────────────────────────────────────────────────────
 
@@ -144,6 +164,16 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "get.stageSwitchedAt.content" as const,
         schema: dateSchema.nullable(),
+      }),
+      pacing: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "settings.pacing" as const,
+        schema: z.object(pacingSchemas),
+      }),
+      alerts: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "settings.alerts" as const,
+        schema: z.object(alertSchemas),
       }),
       stageThresholds: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -270,11 +300,17 @@ const { GET } = createEndpoint({
         nextSlotAt: "2026-03-07T11:00:00.000Z",
         stageSwitchedAt: "2026-03-07T10:41:00.000Z",
         stageThresholds: {
-          prompt: STAGE_PROMPT_SHARE,
-          limited: STAGE_LIMIT_SHARE,
-          slotFull: STAGE_SLOT_FULL_SHARE,
+          prompt: DEFAULT_PACING.promptPercent / 100,
+          limited: DEFAULT_PACING.limitedPercent / 100,
+          slotFull: DEFAULT_PACING.slotFullPercent / 100,
         },
-        tierDailyLimits: { ...TIER_DAILY_LIMIT },
+        tierDailyLimits: {
+          guest: DEFAULT_PACING.guestDailyLimit,
+          account: DEFAULT_PACING.accountDailyLimit,
+          accountNewsletter: DEFAULT_PACING.newsletterDailyLimit,
+        },
+        pacing: DEFAULT_PACING,
+        alerts: DEFAULT_ALERTS,
         funnel: [
           {
             stage: "prompt",
@@ -336,7 +372,7 @@ const { POST } = createEndpoint({
         label: "post.capAmount.label" as const,
         description: "post.capAmount.description" as const,
         placeholder: "post.capAmount.placeholder" as const,
-        schema: capAmountSchema,
+        schema: capAmountSchema.optional(),
         columns: 12,
       }),
       perLeadCap: requestField(scopedTranslation, {
@@ -356,6 +392,90 @@ const { POST } = createEndpoint({
         placeholder: "post.perIpCap.placeholder" as const,
         schema: capAmountSchema.optional(),
         columns: 6,
+      }),
+      hourlyWeights: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.JSON,
+        label: "settings.hourlyWeights" as const,
+        schema: pacingSchemas.hourlyWeights.optional(),
+      }),
+      promptPercent: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "settings.promptPercent" as const,
+        schema: pacingSchemas.promptPercent.optional(),
+      }),
+      limitedPercent: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "settings.limitedPercent" as const,
+        schema: pacingSchemas.limitedPercent.optional(),
+      }),
+      slotFullPercent: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "settings.slotFullPercent" as const,
+        schema: pacingSchemas.slotFullPercent.optional(),
+      }),
+      guestDailyLimit: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "settings.guestDailyLimit" as const,
+        schema: pacingSchemas.guestDailyLimit.optional(),
+      }),
+      accountDailyLimit: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "settings.accountDailyLimit" as const,
+        schema: pacingSchemas.accountDailyLimit.optional(),
+      }),
+      newsletterDailyLimit: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "settings.newsletterDailyLimit" as const,
+        schema: pacingSchemas.newsletterDailyLimit.optional(),
+      }),
+      exhaustedPercent: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "settings.exhaustedPercent" as const,
+        schema: pacingSchemas.exhaustedPercent.optional(),
+      }),
+      taperStartPercent: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "settings.taperStartPercent" as const,
+        schema: pacingSchemas.taperStartPercent.optional(),
+      }),
+      taperRequestPercent: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "settings.taperRequestPercent" as const,
+        schema: pacingSchemas.taperRequestPercent.optional(),
+      }),
+      taperMinCredits: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "settings.taperMinCredits" as const,
+        schema: pacingSchemas.taperMinCredits.optional(),
+      }),
+      dailyThresholds: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.JSON,
+        label: "settings.dailyThresholds" as const,
+        schema: alertSchemas.dailyThresholds.optional(),
+      }),
+      hourlyAlertEnabled: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "settings.hourlyAlertEnabled" as const,
+        schema: alertSchemas.hourlyAlertEnabled.optional(),
+      }),
+      hourlyDigestHours: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "settings.hourlyDigestHours" as const,
+        schema: alertSchemas.hourlyDigestHours.optional(),
       }),
       message: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

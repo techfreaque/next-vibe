@@ -43,12 +43,7 @@ import { poolHasConfirmedNewsletter } from "../free-allowance";
 import { notSignupCarryover } from "../usage-filter";
 import { scopedTranslation as alertScopedTranslation } from "./alert/i18n";
 import { PublicCapAlertRepository } from "./alert/repository";
-import {
-  STAGE_LIMIT_SHARE,
-  STAGE_PROMPT_SHARE,
-  STAGE_SLOT_FULL_SHARE,
-  TIER_DAILY_LIMIT,
-} from "./constants";
+import { DEFAULT_CAP_AMOUNT, DEFAULT_PACING } from "./constants";
 import {
   publicCapEvents,
   publicCapReservations,
@@ -57,6 +52,7 @@ import {
 } from "./db";
 import type {
   PublicCapGetResponseOutput,
+  PublicCapPostRequestOutput,
   PublicCapPostResponseOutput,
 } from "./definition";
 import { FUNNEL_EVENT_PREFIX } from "./funnel/constants";
@@ -68,6 +64,7 @@ import {
   type FreeTierStage,
   type HourlySlot,
   hourlySlot,
+  nextTierLimit,
   poolExhausted,
   stageRank,
   tierCreditsLeft,
@@ -313,6 +310,7 @@ export class PublicCapRepository {
       evidence?: PublicCapRefusalEvidence;
       /** Hourly slot at the decision (stage, budget, carry-over, pressure). */
       slot?: HourlySlot;
+      occurredAt?: Date;
     },
     logger: EndpointLogger,
   ): Promise<void> {
@@ -409,13 +407,12 @@ export class PublicCapRepository {
         cost: event.cost,
         spendToday: event.spendToday,
         capAmount: event.capAmount,
+        createdAt: event.occurredAt,
       });
     } catch (error) {
       logger.error("[PublicCap] failed to record event", parseError(error));
     }
   }
-  /** Default daily cap if env var is not set */
-  private static readonly DEFAULT_CAP = 500;
   private static todayString(now: Date = new Date()): string {
     return now.toISOString().slice(0, 10);
   }
@@ -478,7 +475,7 @@ export class PublicCapRepository {
         // First ever call - seed the row
         const [created] = await db
           .insert(publicFreeTierDailyCap)
-          .values({ capAmount: PublicCapRepository.DEFAULT_CAP, spendToday: 0 })
+          .values({ capAmount: DEFAULT_CAP_AMOUNT, spendToday: 0 })
           .returning();
         if (!created) {
           return fail({
@@ -569,6 +566,7 @@ export class PublicCapRepository {
       spendToday: row.spendToday,
       slotSpend: hourRow?.spend ?? 0,
       now,
+      settings: row.pacing,
     });
     const topRows = await db
       .select()
@@ -618,11 +616,13 @@ export class PublicCapRepository {
       nextSlotAt: slot.nextSlotAt,
       stageSwitchedAt: switchEvent?.createdAt ?? null,
       stageThresholds: {
-        prompt: STAGE_PROMPT_SHARE,
-        limited: STAGE_LIMIT_SHARE,
-        slotFull: STAGE_SLOT_FULL_SHARE,
+        prompt: row.pacing.promptPercent / 100,
+        limited: row.pacing.limitedPercent / 100,
+        slotFull: row.pacing.slotFullPercent / 100,
       },
-      tierDailyLimits: { ...TIER_DAILY_LIMIT },
+      tierDailyLimits: slot.tierDailyLimits,
+      pacing: row.pacing,
+      alerts: row.alerts,
       funnel,
       topSpenders: topRows.map((r) => ({
         kind: r.kind,
@@ -657,10 +657,11 @@ export class PublicCapRepository {
         capAmount: publicFreeTierDailyCap.capAmount,
         spendToday: publicFreeTierDailyCap.spendToday,
         lastResetAt: publicFreeTierDailyCap.lastResetAt,
+        pacing: publicFreeTierDailyCap.pacing,
       })
       .from(publicFreeTierDailyCap)
       .limit(1);
-    const capAmount = row?.capAmount ?? PublicCapRepository.DEFAULT_CAP;
+    const capAmount = row?.capAmount ?? DEFAULT_CAP_AMOUNT;
     const spendToday =
       row && row.lastResetAt >= PublicCapRepository.startOfToday(now)
         ? row.spendToday
@@ -681,17 +682,18 @@ export class PublicCapRepository {
       spendToday,
       slotSpend: hourRow?.spend ?? 0,
       now,
+      settings: row?.pacing ?? DEFAULT_PACING,
     });
   }
 
   /**
-   * POST handler - update the cap amount.
+   * Update the supplied settings and validate the resulting configuration.
    */
   static async updateCap(
-    capAmount: number,
+    capAmount: number | undefined,
     logger: EndpointLogger,
     t: PublicCapT,
-    subCaps?: { perLeadCap?: number; perIpCap?: number },
+    patch: Omit<PublicCapPostRequestOutput, "capAmount"> = {},
   ): Promise<ResponseType<PublicCapPostResponseOutput>> {
     try {
       const rowResult = await this.getOrCreateRow(logger, t);
@@ -699,24 +701,90 @@ export class PublicCapRepository {
         return rowResult;
       }
 
-      await db
-        .update(publicFreeTierDailyCap)
-        .set({
-          capAmount,
-          ...(subCaps?.perLeadCap !== undefined
-            ? { perLeadCap: subCaps.perLeadCap }
-            : {}),
-          ...(subCaps?.perIpCap !== undefined
-            ? { perIpCap: subCaps.perIpCap }
-            : {}),
-          updatedAt: new Date(),
-        })
-        .where(eq(publicFreeTierDailyCap.id, rowResult.data.id));
+      const updated = await db.transaction(async (tx) => {
+        const [row] = await tx
+          .select()
+          .from(publicFreeTierDailyCap)
+          .where(eq(publicFreeTierDailyCap.id, rowResult.data.id))
+          .for("update");
+        if (!row) {
+          return fail({
+            message: t("repository.updateCapFailed"),
+            errorType: ErrorResponseTypes.INTERNAL_ERROR,
+          });
+        }
+        const pacing = {
+          hourlyWeights: patch.hourlyWeights ?? row.pacing.hourlyWeights,
+          promptPercent: patch.promptPercent ?? row.pacing.promptPercent,
+          limitedPercent: patch.limitedPercent ?? row.pacing.limitedPercent,
+          slotFullPercent: patch.slotFullPercent ?? row.pacing.slotFullPercent,
+          guestDailyLimit: patch.guestDailyLimit ?? row.pacing.guestDailyLimit,
+          accountDailyLimit:
+            patch.accountDailyLimit ?? row.pacing.accountDailyLimit,
+          newsletterDailyLimit:
+            patch.newsletterDailyLimit ?? row.pacing.newsletterDailyLimit,
+          exhaustedPercent:
+            patch.exhaustedPercent ?? row.pacing.exhaustedPercent,
+          taperStartPercent:
+            patch.taperStartPercent ?? row.pacing.taperStartPercent,
+          taperRequestPercent:
+            patch.taperRequestPercent ?? row.pacing.taperRequestPercent,
+          taperMinCredits: patch.taperMinCredits ?? row.pacing.taperMinCredits,
+        };
+        if (!pacing.hourlyWeights.some((weight) => weight > 0)) {
+          return fail({
+            message: t("settings.weightsError"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+        if (
+          pacing.promptPercent >= pacing.limitedPercent ||
+          pacing.limitedPercent > pacing.slotFullPercent
+        ) {
+          return fail({
+            message: t("settings.stageError"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+        const alerts = {
+          dailyThresholds:
+            patch.dailyThresholds === undefined
+              ? row.alerts.dailyThresholds
+              : [...new Set(patch.dailyThresholds)].toSorted((a, b) => a - b),
+          hourlyAlertEnabled:
+            patch.hourlyAlertEnabled ?? row.alerts.hourlyAlertEnabled,
+          hourlyDigestHours:
+            patch.hourlyDigestHours ?? row.alerts.hourlyDigestHours,
+        };
+        const [saved] = await tx
+          .update(publicFreeTierDailyCap)
+          .set({
+            capAmount: capAmount ?? row.capAmount,
+            perLeadCap: patch.perLeadCap ?? row.perLeadCap,
+            perIpCap: patch.perIpCap ?? row.perIpCap,
+            pacing,
+            alerts,
+            updatedAt: new Date(),
+          })
+          .where(eq(publicFreeTierDailyCap.id, row.id))
+          .returning();
+        return saved
+          ? success(saved)
+          : fail({
+              message: t("repository.updateCapFailed"),
+              errorType: ErrorResponseTypes.INTERNAL_ERROR,
+            });
+      });
+      if (!updated.success) {
+        return updated;
+      }
 
       const spendMicro = PublicCapRepository.toMicrocredits(
-        rowResult.data.spendToday,
+        updated.data.spendToday,
       );
-      const capMicro = PublicCapRepository.toMicrocredits(capAmount);
+      const capMicro = PublicCapRepository.toMicrocredits(
+        updated.data.capAmount,
+      );
       if (capMicro > BigInt(0)) {
         await PublicCapRepository.resolveClearedPoolAlertLogs(
           {
@@ -727,7 +795,11 @@ export class PublicCapRepository {
         );
       }
       return success({
-        message: t("repository.capUpdated", { capAmount }),
+        message:
+          capAmount !== undefined &&
+          Object.values(patch).every((value) => value === undefined)
+            ? t("repository.capUpdated", { capAmount })
+            : t("settings.saved"),
       });
     } catch (error) {
       const parsed = parseError(error);
@@ -769,11 +841,13 @@ export class PublicCapRepository {
           spendToday: publicFreeTierDailyCap.spendToday,
           capAmount: publicFreeTierDailyCap.capAmount,
           lastResetAt: publicFreeTierDailyCap.lastResetAt,
+          pacing: publicFreeTierDailyCap.pacing,
+          alerts: publicFreeTierDailyCap.alerts,
         });
 
       if (!row) {
         await db.insert(publicFreeTierDailyCap).values({
-          capAmount: PublicCapRepository.DEFAULT_CAP,
+          capAmount: DEFAULT_CAP_AMOUNT,
           spendToday: amount,
         });
         return;
@@ -837,12 +911,14 @@ export class PublicCapRepository {
         spendToday: row.spendToday,
         slotSpend: slotSpendAfter,
         now,
+        settings: row.pacing,
       });
       const slotBefore = hourlySlot({
         capAmount: row.capAmount,
         spendToday: row.spendToday - amount,
         slotSpend: slotSpendAfter - amount,
         now,
+        settings: row.pacing,
       });
       if (slotAfter.stage !== "exhausted") {
         for (const [stage, kind] of STAGE_EVENT_KINDS) {
@@ -858,6 +934,7 @@ export class PublicCapRepository {
                 spendToday: row.spendToday,
                 capAmount: row.capAmount,
                 slot: slotAfter,
+                occurredAt: now,
               },
               logger,
             );
@@ -865,7 +942,14 @@ export class PublicCapRepository {
         }
       }
 
-      let crossedAlertThreshold = false;
+      let crossedAlertThreshold = row.alerts.dailyThresholds.some(
+        (threshold) => {
+          const target = capMicro * BigInt(threshold);
+          return (
+            beforeMicro * hundred < target && afterMicro * hundred >= target
+          );
+        },
+      );
       if (capMicro > zeroMicro) {
         for (const [pct, kind] of [
           [BigInt(80), "threshold-80"],
@@ -875,7 +959,6 @@ export class PublicCapRepository {
             beforeMicro * hundred < capMicro * pct &&
             afterMicro * hundred >= capMicro * pct
           ) {
-            crossedAlertThreshold = true;
             await PublicCapRepository.recordEvent(
               {
                 kind,
@@ -894,12 +977,25 @@ export class PublicCapRepository {
       // the cap: the pool counts as used up once the leftover is negligible.
       if (
         !crossedAlertThreshold &&
-        poolExhausted(row.capAmount, row.spendToday) &&
-        !poolExhausted(row.capAmount, row.spendToday - amount)
+        poolExhausted(
+          row.capAmount,
+          row.spendToday,
+          row.pacing.exhaustedPercent,
+        ) &&
+        !poolExhausted(
+          row.capAmount,
+          row.spendToday - amount,
+          row.pacing.exhaustedPercent,
+        )
       ) {
         crossedAlertThreshold = true;
       }
-      if (crossedAlertThreshold) {
+      if (
+        crossedAlertThreshold ||
+        (row.alerts.hourlyAlertEnabled &&
+          slotAfter.stage === "slotFull" &&
+          slotBefore.stage !== "slotFull")
+      ) {
         const { t: alertT } = alertScopedTranslation.scopedT(defaultLocale);
         await PublicCapAlertRepository.check(logger, alertT, now);
       }
@@ -1087,7 +1183,11 @@ export class PublicCapRepository {
           reservation?.spendable === undefined
             ? undefined
             : reservation.spendable - reserved.pool;
-        const taperCeiling = taperRequestCeiling(row.capAmount, spendToday);
+        const taperCeiling = taperRequestCeiling(
+          row.capAmount,
+          spendToday,
+          row.pacing,
+        );
         // Live reservations belong to requests running now: they count in
         // this slot as well as in today's pool.
         const slot = hourlySlot({
@@ -1095,6 +1195,7 @@ export class PublicCapRepository {
           spendToday,
           slotSpend: slotSettled + reserved.all,
           now,
+          settings: row.pacing,
         });
         // Limit stage of the hourly slot: every free visitor (including
         // linked IP and related-account pools) may use at most their tier's
@@ -1124,7 +1225,7 @@ export class PublicCapRepository {
         const highDemandLeft =
           highDemandUsed === undefined
             ? undefined
-            : tierCreditsLeft(tier, highDemandUsed);
+            : tierCreditsLeft(tier, highDemandUsed, slot.tierDailyLimits);
         // A suggested replacement must fit every limit checked here, even
         // when a different limit was the first to refuse the request.
         const retryBudget = Math.max(
@@ -1172,7 +1273,7 @@ export class PublicCapRepository {
 
         if (
           spendToday >= row.capAmount ||
-          poolExhausted(row.capAmount, spendToday)
+          poolExhausted(row.capAmount, spendToday, row.pacing.exhaustedPercent)
         ) {
           return {
             ok: false as const,
@@ -1210,13 +1311,16 @@ export class PublicCapRepository {
           return {
             ok: false as const,
             refusal: "tierLimit" as const,
+            dailyLimit: slot.tierDailyLimits[tier],
+            nextDailyLimit:
+              nextTierLimit(tier, slot.tierDailyLimits)?.limit ?? null,
             scope: "highDemand" as const,
             left: retryBudget,
             event: {
               kind: "tier-limit" as const,
               ...base,
               subCapSpend: highDemandUsed,
-              subCap: TIER_DAILY_LIMIT[tier],
+              subCap: slot.tierDailyLimits[tier],
             },
           };
         }
@@ -1315,6 +1419,7 @@ export class PublicCapRepository {
               ? capRemaining
               : Math.min(capRemaining, walletLeft),
           limitedBy,
+          dailyLimit: slot.tierDailyLimits[tier],
         };
       });
 
@@ -1336,7 +1441,7 @@ export class PublicCapRepository {
         }
         const message =
           outcome.refusal === "tierLimit"
-            ? t("repository.tierLimit", { limit: TIER_DAILY_LIMIT[tier] })
+            ? t("repository.tierLimit", { limit: outcome.dailyLimit })
             : t(`repository.${outcome.refusal}`);
         return fail({
           message,
@@ -1359,8 +1464,12 @@ export class PublicCapRepository {
                 outcome.event?.kind === "single-request"
                   ? { poolExhausted: true }
                   : {}),
-                ...(outcome.event?.kind === "tier-limit"
-                  ? { dailyLimit: TIER_DAILY_LIMIT[tier], freeTier: tier }
+                ...(outcome.refusal === "tierLimit"
+                  ? {
+                      dailyLimit: outcome.dailyLimit,
+                      nextDailyLimit: outcome.nextDailyLimit,
+                      freeTier: tier,
+                    }
                   : {}),
                 resetsAt: (
                   ("resetsAt" in outcome ? outcome.resetsAt : undefined) ??
@@ -1377,7 +1486,7 @@ export class PublicCapRepository {
           outcome.limitedBy === "pool"
             ? t("repository.capExceeded")
             : outcome.limitedBy === "highDemand"
-              ? t("repository.tierLimit", { limit: TIER_DAILY_LIMIT[tier] })
+              ? t("repository.tierLimit", { limit: outcome.dailyLimit })
               : t("repository.leadCapExceeded"),
       });
     } catch (error) {

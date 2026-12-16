@@ -17,10 +17,7 @@ export const { GET, POST, tools } = endpointsHandler({
     handler: async ({ logger, t }) => PublicCapRepository.getStatus(logger, t),
   },
   [Methods.POST]: {
-    handler: async ({ data, logger, t }) =>
-      PublicCapRepository.updateCap(data.capAmount, logger, t, {
-        perLeadCap: data.perLeadCap,
-        perIpCap: data.perIpCap,
-      }),
+    handler: async ({ data: { capAmount, ...settings }, logger, t }) =>
+      PublicCapRepository.updateCap(capAmount, logger, t, settings),
   },
 });

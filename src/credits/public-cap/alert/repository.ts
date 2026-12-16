@@ -1,6 +1,6 @@
 import "server-only";
 
-import { eq, sql } from "drizzle-orm";
+import { and, eq, lt, lte, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -25,15 +25,18 @@ import {
 import { creditTransactions } from "../../db";
 import { CreditTransactionType } from "../../enum";
 import { notSignupCarryover } from "../../usage-filter";
-import { publicCapSpenders, publicFreeTierDailyCap } from "../db";
+import {
+  publicCapEvents,
+  publicCapSpenders,
+  publicFreeTierDailyCap,
+} from "../db";
 import { poolExhausted } from "../pacing";
-import { publicCapAlertState } from "./db";
+import { publicCapAlertState, publicCapHourlyAlertState } from "./db";
 import type { PublicCapAlertResponse } from "./definition";
 import { isTheaQuotaAlertEnabled } from "./environment";
 import type { PublicCapAlertT } from "./i18n";
 
 export class PublicCapAlertRepository {
-  private static readonly thresholds = [80, 100];
   private static readonly opsLocale: CountryLanguage = "en-GLOBAL";
   private static readonly creditFormat = new Intl.NumberFormat("en-US", {
     maximumFractionDigits: 6,
@@ -186,6 +189,102 @@ export class PublicCapAlertRepository {
     return lines.join("\n");
   }
 
+  private static async sendHourlyAlert(
+    cap: { amount: number; spend: number },
+    utcDay: string,
+    start: Date,
+    now: Date,
+    digestHours: number,
+    logger: EndpointLogger,
+  ): Promise<"sent" | "skipped" | "failed"> {
+    const { rows } = await db.execute(sql`
+      SELECT
+        extract(hour FROM created_at) AS utc_hour,
+        floor(extract(epoch FROM coalesce(
+          min(created_at) FILTER (WHERE kind = 'stage-slot-full'),
+          min(created_at)
+        ) - date_trunc('hour', min(created_at))) / 60) AS minute,
+        bool_or(kind = 'stage-slot-full') AS recorded_crossing,
+        coalesce(sum(hits) FILTER (WHERE kind = 'slot-full'), 0) AS refusals
+      FROM ${publicCapEvents}
+      WHERE created_at >= ${start.toISOString()}
+        AND created_at <= ${now.toISOString()}
+        AND kind IN ('stage-slot-full', 'slot-full')
+      GROUP BY 1
+      ORDER BY 1
+    `);
+    const hours = z
+      .array(
+        z.object({
+          utc_hour: z.coerce.number(),
+          minute: z.coerce.number(),
+          refusals: z.coerce.number(),
+          recorded_crossing: z.boolean(),
+        }),
+      )
+      .parse(rows);
+    const latest = hours.at(-1);
+    if (!latest) {
+      return "skipped";
+    }
+
+    const cutoff = new Date(now.getTime() - digestHours * 3_600_000);
+    // Claim before mail delivery, as with daily alerts. The conflict predicate
+    // uses the winning row, so concurrent cron and spend checks share one claim.
+    const [claim] = await db
+      .insert(publicCapHourlyAlertState)
+      .values({ utcDay, lastAlertAt: now, lastHour: latest.utc_hour })
+      .onConflictDoUpdate({
+        target: publicCapHourlyAlertState.utcDay,
+        set: { lastAlertAt: now, lastHour: latest.utc_hour },
+        setWhere: and(
+          lte(publicCapHourlyAlertState.lastAlertAt, cutoff),
+          lt(publicCapHourlyAlertState.lastHour, latest.utc_hour),
+        ),
+      })
+      .returning({ utcDay: publicCapHourlyAlertState.utcDay });
+    if (!claim) {
+      return "skipped";
+    }
+
+    const format = (amount: number): string => this.creditFormat.format(amount);
+    const text = [
+      `UTC day: ${utcDay}`,
+      `${format(cap.spend)} of ${format(cap.amount)} shared daily credits used.`,
+      "",
+      "Full hours so far (UTC)",
+      ...hours.map(
+        ({
+          utc_hour: hour,
+          minute,
+          refusals,
+          recorded_crossing: recordedCrossing,
+        }) => {
+          const timing = recordedCrossing ? "full" : "first refusal";
+          return `${String(hour).padStart(2, "0")}:00 — ${timing} after ${minute} min, ${format(refusals)} ${refusals === 1 ? "refusal" : "refusals"}`;
+        },
+      ),
+    ].join("\n");
+    const sent = await sendViaPlatformMailer(
+      {
+        to: PLATFORM_SENDER,
+        ccEmail: "thea@unbottled.ai",
+        subject: "[unbottled] Free-tier hourly slots full",
+        text,
+      },
+      logger,
+      this.opsLocale,
+    );
+    if (!sent.ok) {
+      logger.error("Free-tier hourly alert mail failed", {
+        utcDay,
+        hour: latest.utc_hour,
+      });
+      return "failed";
+    }
+    return "sent";
+  }
+
   static async check(
     logger: EndpointLogger,
     t: PublicCapAlertT,
@@ -202,6 +301,8 @@ export class PublicCapAlertRepository {
           amount: publicFreeTierDailyCap.capAmount,
           spend: publicFreeTierDailyCap.spendToday,
           resetAt: publicFreeTierDailyCap.lastResetAt,
+          alerts: publicFreeTierDailyCap.alerts,
+          pacing: publicFreeTierDailyCap.pacing,
         })
         .from(publicFreeTierDailyCap)
         .limit(1);
@@ -214,6 +315,17 @@ export class PublicCapAlertRepository {
         return success({ alertsSent: 0 });
       }
 
+      const hourly = cap.alerts.hourlyAlertEnabled
+        ? await this.sendHourlyAlert(
+            cap,
+            utcDay,
+            start,
+            now,
+            cap.alerts.hourlyDigestHours,
+            logger,
+          )
+        : "skipped";
+
       // The counters have six decimal places. Compare in whole microcredits
       // so an exact crossing of a fractional cap cannot round off the threshold.
       const spend = this.toMicrocredits(cap.spend);
@@ -223,20 +335,20 @@ export class PublicCapAlertRepository {
       // lack of pool (prod 2026-12-14: 2.38 of 22,000 left, spend never
       // reached the cap, so the 100% mail never fired).
       const exhausted =
-        options.poolRefusing === true || poolExhausted(cap.amount, cap.spend);
-      const reached = this.thresholds.filter(
+        options.poolRefusing === true ||
+        poolExhausted(cap.amount, cap.spend, cap.pacing.exhaustedPercent);
+      const reached = cap.alerts.dailyThresholds.filter(
         (threshold) =>
           spend * BigInt(100) >= limit * BigInt(threshold) ||
           (threshold === 100 && exhausted),
       );
-      if (reached.length === 0) {
-        return success({ alertsSent: 0 });
-      }
-
-      const matchingClaims = await db
-        .select()
-        .from(publicCapAlertState)
-        .where(eq(publicCapAlertState.utcDay, utcDay));
+      const matchingClaims =
+        reached.length === 0
+          ? []
+          : await db
+              .select()
+              .from(publicCapAlertState)
+              .where(eq(publicCapAlertState.utcDay, utcDay));
       const unclaimed = reached.filter(
         (threshold) =>
           !matchingClaims.some(
@@ -245,15 +357,19 @@ export class PublicCapAlertRepository {
               this.toMicrocredits(claim.capAmount) === limit,
           ),
       );
-      if (unclaimed.length === 0) {
-        return success({ alertsSent: 0 });
-      }
-
-      const details = await this.loadDetails(utcDay, start, now);
-      const body = this.buildBody(cap.spend, cap.amount, start, now, details);
+      const body =
+        unclaimed.length === 0
+          ? ""
+          : this.buildBody(
+              cap.spend,
+              cap.amount,
+              start,
+              now,
+              await this.loadDetails(utcDay, start, now),
+            );
       const capLabel = this.creditFormat.format(cap.amount);
-      let alertsSent = 0;
-      let failed = false;
+      let alertsSent = hourly === "sent" ? 1 : 0;
+      let failed = hourly === "failed";
       for (const threshold of unclaimed) {
         // Commit the claim before SMTP. Ambiguous sends must not be repeated
         // after a restart or by the other production node.
