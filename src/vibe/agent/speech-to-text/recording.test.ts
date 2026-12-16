@@ -1,5 +1,6 @@
 import { expect, it, mock } from "bun:test";
 
+import { MIN_STT_AUDIO_DURATION_MS } from "./audio-container";
 import {
   classifyShortRecording,
   finishDirectRecording,
@@ -40,9 +41,24 @@ it("keeps the original file at the server upload threshold", () => {
     type: "audio/webm",
   });
   const reportTooShort = mock(() => undefined);
-  const result = finishDirectRecording(file, reportTooShort);
+  const result = finishDirectRecording(
+    file,
+    reportTooShort,
+    MIN_STT_AUDIO_DURATION_MS,
+  );
   expect(result.status === "ready" && result.file).toBe(file);
   expect(reportTooShort).not.toHaveBeenCalled();
+});
+
+it("discards a short WebM recording even when it clears the byte threshold", () => {
+  const file = new File([new Uint8Array(1127)], "recording.webm", {
+    type: "audio/webm",
+  });
+  const reportTooShort = mock(() => undefined);
+  expect(
+    finishDirectRecording(file, reportTooShort, MIN_STT_AUDIO_DURATION_MS - 1),
+  ).toEqual({ status: "too-short" });
+  expect(reportTooShort).toHaveBeenCalledTimes(1);
 });
 
 it("seals low-bitrate mobile Opus chunks above the server upload threshold", () => {

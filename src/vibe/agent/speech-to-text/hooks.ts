@@ -31,6 +31,7 @@ import {
   classifyShortRecording,
   type DirectRecordingResult,
   finishDirectRecording,
+  isBelowMinimumRecordingDuration,
   MIN_STT_AUDIO_BYTES,
   preferredRecordingMimeType,
   sealRecordedChunk,
@@ -459,6 +460,7 @@ export function useEdenAISpeech({
   const activeRecordingRef = useRef<boolean>(false);
   /** When the current recording started, to tell a mic tap from a silent device. */
   const recordingStartedAtRef = useRef<number | null>(null);
+  const recordingStoppedAtRef = useRef<number | null>(null);
   // Saved chunks retained on failure so the user can retry without re-recording
   const savedAudioFilesRef = useRef<File[] | null>(null);
 
@@ -668,9 +670,10 @@ export function useEdenAISpeech({
   /** Read before the microphone tracks are stopped. */
   const readShortRecordingEvidence = useCallback((): ShortRecordingEvidence => {
     const startedAt = recordingStartedAtRef.current;
+    const stoppedAt = recordingStoppedAtRef.current ?? Date.now();
     const track = streamRef.current?.getAudioTracks()[0] ?? null;
     return {
-      recordingDurationMs: startedAt === null ? null : Date.now() - startedAt,
+      recordingDurationMs: startedAt === null ? null : stoppedAt - startedAt,
       trackReadyState: track?.readyState ?? null,
       trackMuted: track?.muted ?? null,
     };
@@ -726,7 +729,12 @@ export function useEdenAISpeech({
       // analyser before uploading, including when transcription fails.
       cleanup();
 
-      if (allChunks.every((f) => f.size < MIN_STT_AUDIO_BYTES)) {
+      if (
+        isBelowMinimumRecordingDuration(
+          shortRecordingEvidence.recordingDurationMs,
+        ) ||
+        allChunks.every((f) => f.size < MIN_STT_AUDIO_BYTES)
+      ) {
         const errorMsg = reportShortRecording(shortRecordingEvidence, {
           operation: "processRecording",
           chunkCount: allChunks.length,
@@ -999,6 +1007,7 @@ export function useEdenAISpeech({
       };
 
       activeRecordingRef.current = true;
+      recordingStoppedAtRef.current = null;
       recordingStartedAtRef.current = Date.now();
       startChunkRecorder();
       setIsRecording(true);
@@ -1084,6 +1093,7 @@ export function useEdenAISpeech({
     if (mediaRecorderRef.current && isRecording) {
       // Signal final stop before calling stop() so onstop routes to processRecording
       activeRecordingRef.current = false;
+      recordingStoppedAtRef.current = Date.now();
       mediaRecorderRef.current.stop();
       setIsProcessing(true);
       setIsRecording(false);
@@ -1148,24 +1158,29 @@ export function useEdenAISpeech({
           // Note: Don't restore handler since we nullified mediaRecorderRef
 
           resolve(
-            finishDirectRecording(audioFile, () => {
-              const message = reportShortRecording(shortRecordingEvidence, {
-                operation: "stopRecordingAndGetBlob",
-                chunkCount: 1,
-                totalBytes: audioFile.size,
-                mimeType,
-                refusalDetail: {
-                  recorderChunkCount,
-                  recorderBytes: audioFile.size,
-                },
-              });
-              setError(message);
-              onError?.(message, { errorName: null, alreadyLogged: true });
-            }),
+            finishDirectRecording(
+              audioFile,
+              () => {
+                const message = reportShortRecording(shortRecordingEvidence, {
+                  operation: "stopRecordingAndGetBlob",
+                  chunkCount: 1,
+                  totalBytes: audioFile.size,
+                  mimeType,
+                  refusalDetail: {
+                    recorderChunkCount,
+                    recorderBytes: audioFile.size,
+                  },
+                });
+                setError(message);
+                onError?.(message, { errorName: null, alreadyLogged: true });
+              },
+              shortRecordingEvidence.recordingDurationMs,
+            ),
           );
         };
 
         // Stop recording to trigger onstop
+        recordingStoppedAtRef.current = Date.now();
         mediaRecorder.stop();
       });
     }, [

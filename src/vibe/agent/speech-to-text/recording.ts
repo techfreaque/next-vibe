@@ -1,5 +1,17 @@
+import { MIN_STT_AUDIO_DURATION_MS } from "./audio-container";
+
 /** A short recording can contain container headers without any usable audio. */
 export const MIN_STT_AUDIO_BYTES = 1024;
+
+export function isBelowMinimumRecordingDuration(
+  recordingDurationMs: number | null,
+): boolean {
+  return (
+    recordingDurationMs !== null &&
+    recordingDurationMs >= 0 &&
+    recordingDurationMs < MIN_STT_AUDIO_DURATION_MS
+  );
+}
 
 export function preferredRecordingMimeType(
   isSupported: (mimeType: string) => boolean,
@@ -46,8 +58,12 @@ export type DirectRecordingResult =
 export function finishDirectRecording(
   file: File,
   reportTooShort: () => void,
+  recordingDurationMs: number | null = null,
 ): DirectRecordingResult {
-  if (file.size < MIN_STT_AUDIO_BYTES) {
+  if (
+    file.size < MIN_STT_AUDIO_BYTES ||
+    isBelowMinimumRecordingDuration(recordingDurationMs)
+  ) {
     reportTooShort();
     return { status: "too-short" };
   }
