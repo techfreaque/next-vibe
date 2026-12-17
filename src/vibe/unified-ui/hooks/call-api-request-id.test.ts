@@ -1969,7 +1969,7 @@ describe("request id propagation", () => {
     [200, false, true],
     [200, true, undefined],
     [403, false, undefined],
-  ])(
+  ] as const)(
     "marks a lost write body for caller recovery only when it is an unconfirmed success (%s, %s)",
     async (status, admitted, recoverable) => {
       const { callApi } = await import("./call-api");
@@ -1983,7 +1983,7 @@ describe("request id propagation", () => {
           { status, headers: { "content-type": "application/json" } },
         ),
       );
-      const result = await callApi(
+      const result = await callApi<CreateApiEndpointAny>(
         funnelDefinition.POST,
         recordingLogger([]),
         {
