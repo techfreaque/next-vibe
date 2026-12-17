@@ -1718,7 +1718,7 @@ describe("request id propagation", () => {
     }
   });
 
-  it("records the shape of an unrecognized JSON 200 without its values", async () => {
+  it.each([200, 403])("records the shape of an unrecognized JSON %i without its values", async (status) => {
     const { callApi } = await import("./call-api");
     const rows: LogRow[] = [];
     queuedResponses.push(
@@ -1726,7 +1726,7 @@ describe("request id propagation", () => {
         success: "fixture-private-value",
         message: "fixture-private-message",
         data: { privateField: "fixture-private-data" },
-      }),
+      }, { status }),
     );
     const result = await callApi<CreateApiEndpointAny>(
       webVitalsDefinition.POST,
@@ -1747,7 +1747,7 @@ describe("request id propagation", () => {
         message: "Endpoint call failed: analytics/web-vitals/POST",
         metadata: [
           expect.objectContaining({
-            status: 200,
+            status,
             malformedResponseShape: {
               bodyKind: "object",
               bodyFieldCount: 3,

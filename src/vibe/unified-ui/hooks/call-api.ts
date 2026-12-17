@@ -416,6 +416,49 @@ function describeResponseUrl(
     : "different-path";
 }
 
+function recordMalformedJsonResponse(
+  diag: CallDiagnostics,
+  response: Response,
+  json: WidgetData,
+  url: string,
+): void {
+  // An unexpected JSON reply can come from the API, middleware, or an intermediary.
+  // Keep bounded contract and transport evidence without the body or URLs.
+  const body = isJsonObject(json) ? json : null;
+  const timing = fetchResourceTiming(diag);
+  const declaredLength = response.headers.get("content-length");
+  diag.malformedResponseShape = {
+    bodyKind:
+      json === null ? "null" : Array.isArray(json) ? "array" : typeof json,
+    bodyFieldCount: body ? Math.min(Object.keys(body).length, 16) : null,
+    successField:
+      body?.["success"] === true
+        ? "true"
+        : body?.["success"] === false
+          ? "false"
+          : body && Object.hasOwn(body, "success")
+            ? "non-boolean"
+            : "missing",
+    hasData: body ? Object.hasOwn(body, "data") : false,
+    hasError: body ? Object.hasOwn(body, "error") : false,
+    hasErrorType: body ? Object.hasOwn(body, "errorType") : false,
+    hasMessage: body ? Object.hasOwn(body, "message") : false,
+    hasAppCors: response.headers.has("access-control-allow-credentials"),
+    hasHaUpstream: response.headers.has("x-ha-upstream"),
+    responseHeaderCount: [...response.headers.keys()].length,
+    declaredLengthBytes:
+      declaredLength && /^\d{1,15}$/.test(declaredLength)
+        ? Number(declaredLength)
+        : null,
+    responseType: response.type,
+    responseUrl: describeResponseUrl(url, response.url),
+    timingPhase: timing.resourceTimingPhase,
+    timingStatus: timing.responseStatus,
+    timingSource: timing.responseSource,
+    workerStartObserved: timing.workerStartObserved,
+  };
+}
+
 /**
  * What happened on the wire, filled in by callApiInner so the central failure
  * report can say more than the ErrorResponseType carries.
@@ -3094,6 +3137,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         }
         return parsedError.data;
       }
+      recordMalformedJsonResponse(diag, response, json, url);
       return fail({
         message: hooksTranslation
           .scopedT(locale)
@@ -3176,41 +3220,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       return parsedError.data;
     }
 
-    // A JSON 2xx can come from the API, middleware, or a browser intermediary.
-    // Keep bounded contract and transport evidence without the body or URLs.
-    const body = isJsonObject(json) ? json : null;
-    const timing = fetchResourceTiming(diag);
-    const declaredLength = response.headers.get("content-length");
-    diag.malformedResponseShape = {
-      bodyKind:
-        json === null ? "null" : Array.isArray(json) ? "array" : typeof json,
-      bodyFieldCount: body ? Math.min(Object.keys(body).length, 16) : null,
-      successField:
-        body?.["success"] === true
-          ? "true"
-          : body?.["success"] === false
-            ? "false"
-            : body && Object.hasOwn(body, "success")
-              ? "non-boolean"
-              : "missing",
-      hasData: body ? Object.hasOwn(body, "data") : false,
-      hasError: body ? Object.hasOwn(body, "error") : false,
-      hasErrorType: body ? Object.hasOwn(body, "errorType") : false,
-      hasMessage: body ? Object.hasOwn(body, "message") : false,
-      hasAppCors: response.headers.has("access-control-allow-credentials"),
-      hasHaUpstream: response.headers.has("x-ha-upstream"),
-      responseHeaderCount: [...response.headers.keys()].length,
-      declaredLengthBytes:
-        declaredLength && /^\d{1,15}$/.test(declaredLength)
-          ? Number(declaredLength)
-          : null,
-      responseType: response.type,
-      responseUrl: describeResponseUrl(url, response.url),
-      timingPhase: timing.resourceTimingPhase,
-      timingStatus: timing.responseStatus,
-      timingSource: timing.responseSource,
-      workerStartObserved: timing.workerStartObserved,
-    };
+    recordMalformedJsonResponse(diag, response, json, url);
     return fail({
       message: hooksTranslation
         .scopedT(locale)
