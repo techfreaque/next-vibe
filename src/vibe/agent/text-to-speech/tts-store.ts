@@ -84,8 +84,8 @@ export interface TtsRefs {
   primeErrorName: string | null;
   /** Epoch ms when playAudio started, to measure gesture-to-play latency. */
   playRequestedAt: number | null;
-  /** Chunk index retained in audioQueue after an autoplay-policy rejection. */
-  autoplayBlockedChunkIndex: number | null;
+  /** Chunk index retained in audioQueue after a retryable play rejection. */
+  retryChunkIndex: number | null;
 }
 
 const refsMap = new Map<string, TtsRefs>();
@@ -104,7 +104,7 @@ export function getTtsRefs(messageId: string): TtsRefs {
       primeOutcome: "skipped",
       primeErrorName: null,
       playRequestedAt: null,
-      autoplayBlockedChunkIndex: null,
+      retryChunkIndex: null,
     });
   }
   return refsMap.get(messageId)!;

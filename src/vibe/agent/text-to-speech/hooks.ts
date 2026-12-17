@@ -43,13 +43,13 @@ import { fetchReadAloudVoiceId } from "./voices/hooks";
 
 /**
  * Returns the cached chunk index ready for immediate synchronous gesture
- * playback after an earlier autoplay-policy block, or null if a fresh fetch is
- * needed. Keeps already-billed audio from being re-fetched on retry.
+ * playback after an earlier playback interruption, or null if a fresh fetch
+ * is needed. Keeps already-billed audio from being re-fetched on retry.
  */
-export function canResumeAutoplayBlockedChunk(
-  refs: Pick<TtsRefs, "autoplayBlockedChunkIndex" | "audioQueue" | "chunks">,
+export function getCachedRetryChunk(
+  refs: Pick<TtsRefs, "retryChunkIndex" | "audioQueue" | "chunks">,
 ): number | null {
-  const idx = refs.autoplayBlockedChunkIndex;
+  const idx = refs.retryChunkIndex;
   if (idx === null || idx < 0 || idx >= refs.chunks.length) {
     return null;
   }
@@ -175,7 +175,7 @@ export function useTTSAudio({
     logger.debug("TTS: Stopping audio");
 
     const refs = getTtsRefs(messageId);
-    refs.autoplayBlockedChunkIndex = null;
+    refs.retryChunkIndex = null;
     const currentAudio = refs.player;
     if (currentAudio) {
       currentAudio.pause();
@@ -552,6 +552,9 @@ export function useTTSAudio({
           const errMsg = err instanceof Error ? err.message : String(err);
           const failureKind = classifyPlayRejection(err);
           const isAutoplayBlocked = failureKind === "autoplay-policy";
+          const canRetryCachedChunk =
+            !playbackReplaced &&
+            (isAutoplayBlocked || failureKind === "interrupted");
           const fetchToPlayMs =
             refs.playRequestedAt !== null
               ? Date.now() - refs.playRequestedAt
@@ -561,6 +564,7 @@ export function useTTSAudio({
             ...describeAudioElement(audio),
             error: errMsg,
             playbackReplaced,
+            canRetryCachedChunk,
             playerPaused: audio.paused,
             failureKind,
             errorName: err instanceof Error ? err.name : null,
@@ -594,12 +598,12 @@ export function useTTSAudio({
           });
 
           const refs2 = getTtsRefs(messageId);
-          if (isAutoplayBlocked) {
+          if (canRetryCachedChunk) {
             // Retain the already-fetched chunk so the user's next tap plays it
             // synchronously inside the click gesture without re-fetching/re-billing.
             refs2.audioQueue[nextIndex] = audioUrl;
             refs2.currentPlayingIndex = nextIndex;
-            refs2.autoplayBlockedChunkIndex = nextIndex;
+            refs2.retryChunkIndex = nextIndex;
           }
           refs2.isProcessing = false;
         });
@@ -616,11 +620,10 @@ export function useTTSAudio({
       return;
     }
 
-    // If a previous attempt was blocked by autoplay policy after fetching audio,
-    // play the cached chunk synchronously inside this click gesture (no re-fetch).
-    const resumeIndex = canResumeAutoplayBlockedChunk(refs);
+    // Retry an interrupted chunk with the audio already fetched for it.
+    const resumeIndex = getCachedRetryChunk(refs);
     if (resumeIndex !== null) {
-      refs.autoplayBlockedChunkIndex = null;
+      refs.retryChunkIndex = null;
       refs.currentPlayingIndex = resumeIndex;
       refs.isProcessing = true;
       refs.playRequestedAt = Date.now();
@@ -644,7 +647,7 @@ export function useTTSAudio({
       return;
     }
 
-    refs.autoplayBlockedChunkIndex = null;
+    refs.retryChunkIndex = null;
     refs.playRequestedAt = Date.now();
     refs.primeOutcome = typeof Audio !== "undefined" ? "pending" : "skipped";
     refs.primeErrorName = null;
