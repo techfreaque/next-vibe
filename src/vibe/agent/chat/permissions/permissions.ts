@@ -1042,8 +1042,7 @@ export async function canWriteMessage(
  * Check if user can delete a message
  * Uses thread's rolesAdmin permission (with inheritance)
  * - Author can delete their own messages
- * - Admin can delete any message
- * - Check rolesAdmin (with inheritance) for role-based access
+ * - A viewer who can delete the thread can delete its messages
  */
 export async function canDeleteMessage(
   user: JwtPayloadType,
@@ -1061,22 +1060,7 @@ export async function canDeleteMessage(
     return true;
   }
 
-  // Admin can delete any message
-  if (userId && (await isAdmin(userId, logger, locale))) {
-    return true;
-  }
-
-  return (
-    (await getPermissionDenial(
-      user,
-      thread,
-      "rolesAdmin",
-      logger,
-      locale,
-      allFolders,
-      folder,
-    )) === null
-  );
+  return canDeleteThread(user, thread, logger, locale, folder, allFolders);
 }
 
 /**

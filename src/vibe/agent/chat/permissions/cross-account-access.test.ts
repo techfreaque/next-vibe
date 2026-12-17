@@ -31,7 +31,7 @@ import {
 } from "../testing/e2e-seed";
 import voteEndpoints from "../threads/[threadId]/messages/[messageId]/vote/definition";
 import { ThreadsRepository } from "../threads/repository";
-import { canPostInThread, canViewThread } from "./permissions";
+import { canDeleteMessage, canDeleteThread, canPostInThread, canViewThread } from "./permissions";
 
 const logger = createEndpointLogger(false, defaultLocale);
 
@@ -138,6 +138,28 @@ describe("cross-account chat access", () => {
     expect(
       await canPostInThread(owner.user, thread, null, logger, defaultLocale),
     ).toBe(true);
+  });
+
+  it("honors the thread owner's delete permission on replies by another author", async () => {
+    const threadId = await seedThread(owner, {
+      rootFolderId: DefaultFolderId.PUBLIC,
+      title: "Public thread with a reply",
+    });
+    const messageId = await seedMessage(stranger, threadId, "Reply");
+    const [[thread], [message]] = await Promise.all([
+      db.select().from(chatThreads).where(eq(chatThreads.id, threadId)),
+      db.select().from(chatMessages).where(eq(chatMessages.id, messageId)),
+    ]);
+    if (!thread || !message) {
+      expect({ thread, message }).toEqual({
+        thread: expect.anything(),
+        message: expect.anything(),
+      });
+      return;
+    }
+    expect(await canDeleteThread(owner.user, thread, logger, defaultLocale)).toBe(true);
+    expect(await canDeleteMessage(owner.user, message, thread, null, logger, defaultLocale)).toBe(true);
+    expect(await canDeleteMessage(stranger.user, message, thread, null, logger, defaultLocale)).toBe(true);
   });
 
   it("gates AI stream requests on existing threads and taken message ids", async () => {
