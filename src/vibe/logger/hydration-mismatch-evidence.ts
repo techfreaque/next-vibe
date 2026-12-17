@@ -207,9 +207,9 @@ function labelScriptChange(
   return undefined;
 }
 
-function elementPath(node: Node, root: Element): string {
+function elementPath(element: Element | null, root: Element): string {
   const parts: string[] = [];
-  let current: Element | null = node.parentElement;
+  let current = element;
   while (current && current !== root && parts.length < MAX_PATH_DEPTH) {
     const { tagName } = current;
     const siblings = current.parentElement
@@ -222,6 +222,39 @@ function elementPath(node: Node, root: Element): string {
     current = current.parentElement;
   }
   return parts.toReversed().join(">");
+}
+
+const TEXTAREA_SIBLING_TAGS = new Set([
+  "button",
+  "div",
+  "grammarly-desktop-integration",
+  "grammarly-extension",
+  "span",
+  "textarea",
+]);
+
+/** Report composer structure without field attributes, contents, or class names. */
+export function hydrationTextareaStructure(doc: Document): {
+  count: number;
+  fields: { path: string; siblings: string[]; grammarlyMarked: boolean }[];
+} {
+  const fields = [...doc.body.querySelectorAll("textarea")].filter(
+    (field) => !isNextStreamingFlightTemplate(field),
+  );
+  return {
+    count: fields.length,
+    fields: fields.slice(0, MAX_REPORTED).map((field) => ({
+      path: elementPath(field, doc.body),
+      siblings: [...(field.parentElement?.children ?? [])]
+        .slice(0, 8)
+        .map(({ localName }) =>
+          TEXTAREA_SIBLING_TAGS.has(localName) ? localName : "other",
+        ),
+      grammarlyMarked:
+        field.hasAttribute("data-gramm") ||
+        field.hasAttribute("data-gramm_editor"),
+    })),
+  };
 }
 
 function isNextStreamingFlightTemplate(element: Element): boolean {
@@ -310,7 +343,7 @@ function collectText(root: Element, doc: Document): Map<string, string> {
       !SKIPPED_TAGS.has(parent.tagName) &&
       !isNextStreamingFlightTemplate(parent)
     ) {
-      const path = elementPath(node, root);
+      const path = elementPath(node.parentElement, root);
       const ordinal = ordinals.get(path) ?? 0;
       ordinals.set(path, ordinal + 1);
       result.set(`${path}#${ordinal}`, text);
@@ -452,6 +485,7 @@ export async function locateHydrationMismatch(
         swapsApplied: number;
         hiddenSegmentsLeft: number;
         bailoutTemplates: number;
+        textareaStructure: ReturnType<typeof hydrationTextareaStructure>;
       };
       /** Translator evidence on the live document. */
       clientDocument: {
@@ -459,6 +493,7 @@ export async function locateHydrationMismatch(
         translateAttr: string | null;
         fontWrapperPresent: boolean;
         htmlLang: string | null;
+        textareaStructure: ReturnType<typeof hydrationTextareaStructure>;
       };
     },
   ) => void,
@@ -485,6 +520,7 @@ export async function locateHydrationMismatch(
       translateAttr: root?.getAttribute("translate") ?? null,
       fontWrapperPresent: querySelector("font") !== null,
       htmlLang: clientLang,
+      textareaStructure: hydrationTextareaStructure(document),
     };
     // oxlint-disable-next-line restricted/no-raw-fetch -- own HTML document, not an endpoint
     const response = await fetch(url, {
@@ -515,6 +551,7 @@ export async function locateHydrationMismatch(
         comparisonEdgeRequestId: readEdgeRequestTimingHeader(timing),
         serverDocument: {
           htmlLength: html.length,
+          textareaStructure: hydrationTextareaStructure(server),
           bodyChildren: server.body.childElementCount,
           textNodesBeforeSwaps,
           swapsMatched: swaps.matched,

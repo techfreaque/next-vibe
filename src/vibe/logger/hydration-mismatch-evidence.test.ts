@@ -8,6 +8,7 @@ import {
   hasInPlaceChromeScriptTranslation,
   hasTranslatedScriptChanges,
   hydrationMismatchKind,
+  hydrationTextareaStructure,
   isHydrationTextMismatch,
   locateHydrationMismatch,
   readHydrationClientEnvironment,
@@ -88,6 +89,22 @@ describe("compareHydratedText", () => {
     expect(result.differences.slice(1).map((d) => d.kind)).toEqual(
       Array.from({ length: 4 }, () => "server-only"),
     );
+  });
+});
+
+describe("hydrationTextareaStructure", () => {
+  it("reports injected siblings without retaining draft text or unrelated attributes", () => {
+    const evidence = hydrationTextareaStructure(page(
+      '<form><div><textarea data-gramm="private" id="private-id">draft text</textarea>' +
+      '<grammarly-extension></grammarly-extension><custom-private-tag></custom-private-tag>' +
+      '</div></form><div hidden id="S:0"><textarea></textarea></div>',
+    ));
+    expect(evidence).toEqual({
+      count: 1,
+      fields: [{ path: "form>div>textarea", siblings: ["textarea", "grammarly-extension", "other"], grammarlyMarked: true }],
+    });
+    expect(JSON.stringify(evidence)).not.toContain("private");
+    expect(JSON.stringify(evidence)).not.toContain("draft text");
   });
 });
 
@@ -172,12 +189,14 @@ describe("locateHydrationMismatch", () => {
               swapsApplied: 0,
               hiddenSegmentsLeft: 0,
               bailoutTemplates: 0,
+              textareaStructure: { count: 0, fields: [] },
             },
             clientDocument: {
               htmlClass: "",
               translateAttr: null,
               fontWrapperPresent: false,
               htmlLang: "fr",
+              textareaStructure: { count: 0, fields: [] },
             },
           },
         ],
