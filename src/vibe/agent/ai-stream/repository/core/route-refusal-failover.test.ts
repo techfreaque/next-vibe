@@ -40,6 +40,7 @@ import {
   clearRouteStalls,
   isRouteStalled,
 } from "../../providers/route-stall-breaker";
+import { createVeniceAI } from "../../providers/venice-ai";
 import { scopedTranslation as aiStreamScopedTranslation } from "../../stream/i18n";
 import { runCompactingLLM } from "../compacting/core";
 import { ProviderFactory } from "./infra";
@@ -178,6 +179,72 @@ afterAll(() => {
   reserveHold.mockRestore();
   releaseHolds.mockRestore();
   providerFactory.mockRestore();
+});
+
+describe("Venice model overload", () => {
+  it.each([false, true])("uses a compatible alternate for a prompt with an image: %s", async (withImage) => {
+    availability.mockResolvedValue({
+      ...withGab,
+      veniceAI: true,
+      openUncensored: true,
+    });
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const primary = chatModelOptionsPool.find(
+      (option) =>
+        option.id === ChatModelId.GEMMA_4_UNCENSORED &&
+        option.apiProvider === ApiProvider.VENICE_AI,
+    );
+    if (!primary) {
+      return expect.unreachable("Venice Gemma route is required");
+    }
+    const request = fetchOf(() => Response.json({
+      error: "The model is currently overloaded. Please try again later.",
+      venice_request_id: "00000000-0000-4000-8000-000000000002",
+    }, { status: 429 }));
+    providerFactory.mockReturnValue(
+      createNanoGPT(logger, fetchOf(() => sseCompletion("Alternate answer"))),
+    );
+    const served: ApiProvider[] = [];
+    const model = withRouteRefusalFailover(
+      createVeniceAI(logger, request).chat(primary.providerModel),
+      primary,
+      {
+        user,
+        logger,
+        toolExecutionContext: rootlessToolExecutionContext(),
+        threadId: null,
+        source: "chat",
+      },
+      (next) => served.push(next.apiProvider),
+    );
+    const result = await model.doStream({
+      prompt: [{
+        role: "user",
+        content: withImage
+          ? [{ type: "file", data: { type: "data", data: new Uint8Array([0]) }, mediaType: "image/png" }]
+          : [{ type: "text", text: "Offline fixture" }],
+      }],
+    }).then((value) => ({ value }), (cause: Error) => ({ cause }));
+    if (withImage) {
+      expect(result).toHaveProperty("cause.statusCode", 429);
+      expect(served).toEqual([]);
+    } else {
+      if (!("value" in result)) {
+        return expect.unreachable(result.cause.message);
+      }
+      const parts = await Array.fromAsync(result.value.stream);
+      expect(parts).toContainEqual(expect.objectContaining({
+        type: "text-delta", delta: "Alternate answer",
+      }));
+      expect(served).toEqual([ApiProvider.OPENUNCENSORED]);
+    }
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(
+      "[Venice.ai] API Error",
+      expect.objectContaining({ status: 429 }),
+    );
+  });
 });
 
 describe("NanoGPT paused model family", () => {

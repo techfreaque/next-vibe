@@ -155,6 +155,9 @@ export function classifyRouteRefusal(
     return "model-family-restricted";
   }
   if (error.statusCode === 429) {
+    if (overloadedErrorSchema.safeParse(error.data).success) {
+      return "upstream-overloaded";
+    }
     try {
       return overloadedErrorSchema.safeParse(JSON.parse(error.responseBody))
         .success
@@ -419,13 +422,14 @@ function observeReplacementOutput(
 
 /**
  * Wrap a route's model: a route refusal before any output sends the same
- * request to `resolveNext(kind)` (undefined = no other route: the refusal
+ * request to `resolveNext` (undefined = no other route: the refusal
  * stands).
  */
 export function withContentRefusalFailover(
   primary: LanguageModelV4,
   resolveNext: (
     kind: RouteRefusalKind,
+    options: LanguageModelV4CallOptions,
   ) => Promise<ContentRefusalFailoverTarget | undefined>,
   onOutcome?: (outcome: RouteRefusalOutcome) => void,
   /** Which errors are route refusals (provider error codes by default). */
@@ -443,6 +447,7 @@ export function withContentRefusalFailover(
   let failedOver = false;
 
   const run = async <T>(
+    options: LanguageModelV4CallOptions,
     call: (model: LanguageModelV4) => PromiseLike<T>,
     /** A resolved answer that is itself a refusal (generate only). */
     classifyValue?: (value: T) => RouteRefusalKind | null,
@@ -474,12 +479,12 @@ export function withContentRefusalFailover(
     const kind =
       refusedValue ??
       (failedOver || model !== primary ? null : classify(outcome.error));
-    if (kind === null) {
+    if (kind === null || options.abortSignal?.aborted) {
       return Promise.reject(outcome.error);
     }
     failedOver = true;
-    const next = await resolveNext(kind);
-    if (!next) {
+    const next = await resolveNext(kind, options);
+    if (!next || options.abortSignal?.aborted) {
       onOutcome?.({
         kind,
         recovered: false,
@@ -546,12 +551,14 @@ export function withContentRefusalFailover(
     },
     doGenerate: (options: LanguageModelV4CallOptions) =>
       run(
+        options,
         (model) => model.doGenerate(options),
         // Where first-event refusals fail over, a refused answer does too.
         classifyPart ? classifyRouteRefusalResult : undefined,
       ),
     doStream: async (options: LanguageModelV4CallOptions) => {
       const result = await run(
+        options,
         (model) => model.doStream(options),
         undefined,
         (value, refusal) => ({
@@ -621,8 +628,10 @@ export function withContentRefusalFailover(
           }
           failedOver = true;
           const error = streamPartError(part);
-          const next = await resolveNext(kind);
-          if (!next) {
+          const next = options.abortSignal?.aborted
+            ? undefined
+            : await resolveNext(kind, options);
+          if (!next || options.abortSignal?.aborted) {
             onOutcome?.({
               kind,
               recovered: false,

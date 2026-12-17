@@ -13,7 +13,11 @@
 
 import "server-only";
 
-import { APICallError, type LanguageModelV4 } from "@ai-sdk/provider";
+import {
+  APICallError,
+  type LanguageModelV4,
+  type LanguageModelV4CallOptions,
+} from "@ai-sdk/provider";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -72,7 +76,12 @@ export async function nextRouteAfter(
   failed: ChatModelOption,
   user: JwtPayloadType,
   threadId: string | null,
+  needsImageInput = false,
 ): Promise<ChatModelOption | undefined> {
+  const isUnsuitable = (option: ChatModelOption): boolean =>
+    (needsImageInput && !option.inputs.includes("image")) ||
+    isRouteStalled(option, undefined, threadId ?? undefined) ||
+    isQuotaRouteShort(option, null);
   const next = getChatModelForUser(
     failed.id,
     user,
@@ -80,13 +89,10 @@ export async function nextRouteAfter(
     (option) =>
       (option.apiProvider === failed.apiProvider &&
         option.providerModel === failed.providerModel) ||
-      isRouteStalled(option, undefined, threadId ?? undefined) ||
-      isQuotaRouteShort(option, null),
+      isUnsuitable(option),
   );
   // The availability filter already left out routes without a key here.
-  return next.apiProvider === failed.apiProvider ||
-    isRouteStalled(next, undefined, threadId ?? undefined) ||
-    isQuotaRouteShort(next, null)
+  return next.apiProvider === failed.apiProvider || isUnsuitable(next)
     ? undefined
     : next;
 }
@@ -101,9 +107,18 @@ export async function resolveRouteRefusalFailover(
   kind: RouteRefusalKind,
   context: RouteRefusalContext,
   onServing: (next: ChatModelOption, provider: RouteProvider) => void,
+  options?: LanguageModelV4CallOptions,
 ): Promise<ContentRefusalFailoverTarget | undefined> {
   const { user, logger, threadId, source } = context;
-  const next = await nextRouteAfter(refused, user, threadId);
+  const needsImageInput = options?.prompt.some(
+    ({ content }) =>
+      Array.isArray(content) &&
+      content.some(
+        (part) =>
+          part.type === "file" && /^image(?:\/|$)/i.test(part.mediaType),
+      ),
+  );
+  const next = await nextRouteAfter(refused, user, threadId, needsImageInput);
   if (!next) {
     logger.info("[AI Stream] Route refusal: no other route", {
       kind,
@@ -230,7 +245,7 @@ export function logRouteRefusalOutcome(
 }
 
 /**
- * Wrap a NanoGPT, Gab AI or AI/ML API route model with the shared refusal
+ * Wrap NanoGPT, Gab AI, Venice and AI/ML API with the shared refusal
  * failover; any other route is returned unchanged. AI/ML API fails over by
  * HTTP status (402, 429, 5xx), a network failure or a model refusal before
  * any output (the `refusal` field, surfaced as a content-filter finish).
@@ -244,6 +259,7 @@ export function withRouteRefusalFailover(
   if (
     refused.apiProvider !== ApiProvider.NANO_GPT &&
     refused.apiProvider !== ApiProvider.GAB_AI &&
+    refused.apiProvider !== ApiProvider.VENICE_AI &&
     refused.apiProvider !== ApiProvider.AIMLAPI
   ) {
     return routeModel;
@@ -251,11 +267,17 @@ export function withRouteRefusalFailover(
   let nextRoute: ChatModelOption | undefined;
   return withContentRefusalFailover(
     routeModel,
-    (kind) =>
-      resolveRouteRefusalFailover(refused, kind, context, (next, provider) => {
-        nextRoute = next;
-        onServing(next, provider);
-      }),
+    (kind, options) =>
+      resolveRouteRefusalFailover(
+        refused,
+        kind,
+        context,
+        (next, provider) => {
+          nextRoute = next;
+          onServing(next, provider);
+        },
+        options,
+      ),
     (outcome) => logRouteRefusalOutcome(refused, outcome, context, nextRoute),
     refused.apiProvider === ApiProvider.AIMLAPI
       ? classifyAimlApiRouteRefusal
