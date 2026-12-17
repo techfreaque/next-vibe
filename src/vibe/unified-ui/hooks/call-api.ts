@@ -1992,20 +1992,20 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
         diag.thrown !== undefined &&
         diag.thrown.name !== "AbortError" &&
         isBrowserNetworkLossMessage(diag.thrown.message));
-    // The browser can cut a GET's body during suspension after handing us
-    // its headers. A caller abort, deadline or page exit must still end it.
+    const unloadedBeforeFailure =
+      lastPagehide !== null &&
+      !lastPagehide.persisted &&
+      lastPagehide.at >= diag.startedAt;
+    // A cached document can still read again after its body transfer aborts
+    // during pagehide. A discarded document or caller abort ends the read.
     const abortedReadBody =
       endpoint.method === Methods.GET &&
       diag.phase === "response-body" &&
       diag.thrown?.name === "AbortError" &&
       !signal?.aborted &&
+      !unloadedBeforeFailure &&
       diag.bodyReadEvidence?.["appDeadline"] === null &&
-      diag.bodyReadEvidence["pagehideDuringRead"] === false &&
       diag.bodyReadEvidence["responseBodyPresent"] === true;
-    const unloadedBeforeFailure =
-      lastPagehide !== null &&
-      !lastPagehide.persisted &&
-      lastPagehide.at >= diag.startedAt;
     const retryableKeepaliveLoss =
       retryOf === undefined &&
       diag.keepalive === true &&
