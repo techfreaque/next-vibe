@@ -53,6 +53,7 @@ import { resolveTaskOwnerUser } from "../../tasks/cron/resolve-task-user";
 import { CronTaskStatus } from "../../tasks/enum";
 import { pendingCallResults } from "../db";
 import { PARKED_RESUME_TASK_PREFIX, TaskCompletion } from "./completion";
+import { splitToolTarget } from "./envelope";
 import { pendingResultKey } from "./inbound-guards";
 import { PendingCalls } from "./pending-calls";
 import { RemoteDispatch } from "./remote";
@@ -224,7 +225,9 @@ export class ParkedRemoteCallReaper {
         !(toolArgs instanceof Date)
           ? stringField(toolArgs["toolName"])
           : null;
-      const toolDefinition = toolName ? await getEndpoint(toolName) : null;
+      const toolDefinition = toolName
+        ? await getEndpoint(splitToolTarget(toolName).toolName)
+        : null;
       const deadlineMs = RemoteDispatch.pendingDeadlineMs(
         toolDefinition?.timeoutMs,
       );

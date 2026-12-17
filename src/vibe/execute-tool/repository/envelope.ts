@@ -31,6 +31,19 @@ export interface ParsedEnvelope {
   input: RouteExecuteRequestOutput["input"];
 }
 
+export function splitToolTarget(toolName: string): {
+  toolName: string;
+  instanceId?: string;
+} {
+  const separator = toolName.indexOf("__");
+  return separator === -1
+    ? { toolName }
+    : {
+        instanceId: toolName.slice(0, separator),
+        toolName: toolName.slice(separator + 2),
+      };
+}
+
 /**
  * Normalize the incoming envelope: public-caller forcing, instance-prefix split,
  * and the misplaced-callbackMode hoist. Ordering between the three is
@@ -55,13 +68,9 @@ export function parseDispatchEnvelope(params: {
 
   // Split prefixed tool ID: "hermes__ssh_exec_POST" → instanceId="hermes", toolName="ssh_exec_POST"
   // Prefixed form takes precedence over explicit instanceId prop
-  let toolName = data.toolName;
-  let instanceId = data.instanceId;
-  const separatorIdx = toolName.indexOf("__");
-  if (separatorIdx !== -1) {
-    instanceId = toolName.slice(0, separatorIdx);
-    toolName = toolName.slice(separatorIdx + 2);
-  }
+  const target = splitToolTarget(data.toolName);
+  const { toolName } = target;
+  const instanceId = target.instanceId ?? data.instanceId;
 
   let { input } = data;
 

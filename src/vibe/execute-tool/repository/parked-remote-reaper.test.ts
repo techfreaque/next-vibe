@@ -12,6 +12,9 @@
 import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test";
 import { eq, inArray, like } from "drizzle-orm";
 
+import { chatMessages, chatThreads } from "../../agent/chat/db";
+import { ChatMessageRole } from "../../agent/chat/enum";
+import { DefaultFolderId } from "../../core/execution-context";
 import { defaultLocale } from "../../core/i18n/core/config";
 import { db } from "../../database";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
@@ -43,6 +46,8 @@ const offlinePeer = `reaper-off-${tag}`;
 const livePeer = `reaper-live-${tag}`;
 const offlinePeerUserId = crypto.randomUUID();
 const livePeerUserId = crypto.randomUUID();
+const remoteRunThreadId = crypto.randomUUID();
+const remoteRunToolMessageId = crypto.randomUUID();
 const callIdFor = (peer: string, name: string): string =>
   `remote-ws-${peer}-call-${name}-${tag}`;
 const calls = {
@@ -50,6 +55,7 @@ const calls = {
   offlineBacklog: callIdFor(offlinePeer, "backlog"),
   racedBacklog: callIdFor(offlinePeer, "raced-backlog"),
   liveExpired: callIdFor(livePeer, "expired"),
+  liveUnbounded: callIdFor(livePeer, "unbounded"),
   resultBeforeRevival: callIdFor(livePeer, "received"),
   receivedBacklog: callIdFor(livePeer, "received-backlog"),
   liveFresh: callIdFor(livePeer, "fresh"),
@@ -75,12 +81,16 @@ describe("parked remote-call reaper", () => {
   let admin: JwtPrivatePayloadType;
   const logger = createEndpointLogger(false, defaultLocale);
 
-  async function park(callId: string, ageMinutes: number): Promise<void> {
+  async function park(
+    callId: string,
+    ageMinutes: number,
+    toolMessageId: string | null = null,
+  ): Promise<void> {
     await TaskCompletion.parkResumeStreamTask({
       taskId: callId,
       callbackMode: CallbackMode.WAKE_UP,
       threadId: crypto.randomUUID(),
-      toolMessageId: null,
+      toolMessageId,
       leafMessageId: null,
       modelId: null,
       skillId: null,
@@ -121,6 +131,25 @@ describe("parked remote-call reaper", () => {
     await park(calls.offlineBacklog, 3 * 24 * 60);
     await park(calls.racedBacklog, 3 * 24 * 60);
     await park(calls.liveExpired, 18);
+    await db.insert(chatThreads).values({
+      id: remoteRunThreadId,
+      userId: admin.id,
+      rootFolderId: DefaultFolderId.PRIVATE,
+      title: "Parked remote run fixture",
+    });
+    await db.insert(chatMessages).values({
+      id: remoteRunToolMessageId,
+      threadId: remoteRunThreadId,
+      role: ChatMessageRole.TOOL,
+      metadata: {
+        toolCall: {
+          toolCallId: calls.liveUnbounded,
+          toolName: "execute-tool",
+          args: { toolName: `${livePeer}__ai-run` },
+        },
+      },
+    });
+    await park(calls.liveUnbounded, 18, remoteRunToolMessageId);
     // The peer committed its result but did not revive the park. The sweep
     // should use the result immediately while the peer and call are still live.
     await park(calls.resultBeforeRevival, 2);
@@ -149,6 +178,7 @@ describe("parked remote-call reaper", () => {
   });
 
   afterAll(async () => {
+    await db.delete(chatThreads).where(eq(chatThreads.id, remoteRunThreadId));
     await db.delete(pendingCallResults).where(
       inArray(pendingCallResults.callId, [
         pendingResultKey(admin.id, calls.resultBeforeRevival),
@@ -262,6 +292,7 @@ describe("parked remote-call reaper", () => {
       ]);
       // Still legitimately pending: untouched.
       expect(settledCalls.has(calls.liveFresh)).toBe(false);
+      expect(settledCalls.has(calls.liveUnbounded)).toBe(false);
       // Backlog: settled failed without starting a turn.
       expect(settledCalls.has(calls.offlineBacklog)).toBe(false);
       expect(settledCalls.has(calls.racedBacklog)).toBe(false);
