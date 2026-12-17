@@ -50,6 +50,7 @@ const offlinePeerUserId = crypto.randomUUID();
 const livePeerUserId = crypto.randomUUID();
 const remoteRunThreadId = crypto.randomUUID();
 const remoteRunToolMessageId = crypto.randomUUID();
+const directRemoteToolMessageId = crypto.randomUUID();
 const callIdFor = (peer: string, name: string): string =>
   `remote-ws-${peer}-call-${name}-${tag}`;
 const calls = {
@@ -58,6 +59,7 @@ const calls = {
   racedBacklog: callIdFor(offlinePeer, "raced-backlog"),
   liveExpired: callIdFor(livePeer, "expired"),
   liveUnbounded: callIdFor(livePeer, "unbounded"),
+  liveUnboundedDirect: callIdFor(livePeer, "unbounded-direct"),
   resultBeforeRevival: callIdFor(livePeer, "received"),
   receivedBacklog: callIdFor(livePeer, "received-backlog"),
   liveFresh: callIdFor(livePeer, "fresh"),
@@ -152,6 +154,19 @@ describe("parked remote-call reaper", () => {
       },
     });
     await park(calls.liveUnbounded, 18, remoteRunToolMessageId);
+    await db.insert(chatMessages).values({
+      id: directRemoteToolMessageId,
+      threadId: remoteRunThreadId,
+      role: ChatMessageRole.TOOL,
+      metadata: {
+        toolCall: {
+          toolCallId: calls.liveUnboundedDirect,
+          toolName: `${livePeer}__ai-run`,
+          args: {},
+        },
+      },
+    });
+    await park(calls.liveUnboundedDirect, 18, directRemoteToolMessageId);
     // The peer committed its result but did not revive the park. The sweep
     // should use the result immediately while the peer and call are still live.
     await park(calls.resultBeforeRevival, 2);
@@ -333,6 +348,7 @@ describe("parked remote-call reaper", () => {
       // Still legitimately pending: untouched.
       expect(settledCalls.has(calls.liveFresh)).toBe(false);
       expect(settledCalls.has(calls.liveUnbounded)).toBe(false);
+      expect(settledCalls.has(calls.liveUnboundedDirect)).toBe(false);
       // Backlog: settled failed without starting a turn.
       expect(settledCalls.has(calls.offlineBacklog)).toBe(false);
       expect(settledCalls.has(calls.racedBacklog)).toBe(false);

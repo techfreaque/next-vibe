@@ -38,7 +38,6 @@ import { getEndpoint } from "@/generated/endpoints/endpoint";
 import { chatMessages } from "../../agent/chat/db";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import { ErrorResponseTypes } from "../../core/route/response.schema";
-import type { WidgetData } from "../../core/utils/json";
 import { db } from "../../database";
 import type { EndpointLogger } from "../../logger/types";
 import { scopedTranslation } from "../../platforms/ai/i18n";
@@ -51,6 +50,7 @@ import { cronTasks, dbUserIdToOwner } from "../../tasks/cron/db";
 import { CronTasksRepository } from "../../tasks/cron/repository";
 import { resolveTaskOwnerUser } from "../../tasks/cron/resolve-task-user";
 import { CronTaskStatus } from "../../tasks/enum";
+import { EXECUTE_TOOL_ALIAS } from "../constants";
 import { pendingCallResults } from "../db";
 import { PARKED_RESUME_TASK_PREFIX, TaskCompletion } from "./completion";
 import { splitToolTarget } from "./envelope";
@@ -103,10 +103,6 @@ export function connectionForCallId(
     }
   }
   return best;
-}
-
-function stringField(value: WidgetData | undefined): string | null {
-  return typeof value === "string" ? value : null;
 }
 
 export class ParkedRemoteCallReaper {
@@ -217,14 +213,15 @@ export class ParkedRemoteCallReaper {
             .where(eq(chatMessages.id, row.toolMessageId))
             .limit(1)
         : [];
-      const toolArgs = toolMessage?.metadata?.toolCall?.args;
-      const toolName =
-        toolArgs &&
-        typeof toolArgs === "object" &&
-        !Array.isArray(toolArgs) &&
-        !(toolArgs instanceof Date)
-          ? stringField(toolArgs["toolName"])
+      const toolCall = toolMessage?.metadata?.toolCall;
+      const wrappedName =
+        toolCall?.toolName === EXECUTE_TOOL_ALIAS
+          ? PendingCalls.toOutputObject(toolCall.args)?.["toolName"]
           : null;
+      const toolName =
+        typeof wrappedName === "string"
+          ? wrappedName
+          : (toolCall?.toolName ?? null);
       const toolDefinition = toolName
         ? await getEndpoint(splitToolTarget(toolName).toolName)
         : null;
@@ -301,7 +298,7 @@ export class ParkedRemoteCallReaper {
         continue;
       }
       const { t } = scopedTranslation.scopedT(owner.locale);
-      const shownToolName = toolName ?? "execute-tool";
+      const shownToolName = toolName ?? EXECUTE_TOOL_ALIAS;
       const message = peerLost
         ? t("executeTool.post.errors.peerLost.detail", {
             instanceId,
