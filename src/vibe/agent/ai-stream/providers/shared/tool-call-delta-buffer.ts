@@ -910,16 +910,29 @@ async function* transformEvents(
     });
   }
 
-  const noRetryReason = (): string | null =>
-    !opts.retry
-      ? "no-retry-transport"
-      : opts.retry.signal?.aborted
-        ? "request-aborted"
-        : retried
-          ? "attempt-already-retried"
-          : visibleForwarded && !opts.retry.replaceVisible
-            ? "cannot-replace-forwarded-output"
-            : null;
+  function noRetryReason(): string | null {
+    if (!opts.retry) {
+      return "no-retry-transport";
+    }
+    if (opts.retry.signal?.aborted || signal.aborted) {
+      return "request-aborted";
+    }
+    if (toolCallsForwarded) {
+      return "tool-call-forwarded";
+    }
+    if (readProgress.finishBoundary !== null) {
+      return "terminal-event-forwarded";
+    }
+    if (reportedError) {
+      return "error-event-forwarded";
+    }
+    if (retried) {
+      return "attempt-already-retried";
+    }
+    return visibleForwarded && !opts.retry.replaceVisible
+      ? "cannot-replace-forwarded-output"
+      : null;
+  }
 
   /**
    * `answerReplaceable`: the failure is one the retry would also replace
@@ -1294,7 +1307,10 @@ async function* transformEvents(
           (retry?.bodyReadBeforeFirstByteOnly && readProgress.bodyBytes > 0
             ? "response-bytes-received"
             : null);
-        const canRetry = retry !== undefined && retryBlockedBy === null;
+        const canRetry =
+          retry !== undefined &&
+          retryBlockedBy === null &&
+          next.name !== "AbortError";
         const userCancelled =
           upstreamAborted &&
           next.name === "AbortError" &&
@@ -1778,12 +1794,7 @@ async function* transformEvents(
             },
           );
         }
-        const retryBlockedBy =
-          readProgress.finishBoundary !== null
-            ? "terminal-event-forwarded"
-            : reportedError
-              ? "error-event-forwarded"
-              : noRetryReason();
+        const retryBlockedBy = noRetryReason();
         const canRetry =
           (malformed || busy || hostOverflow || interrupted) &&
           retryBlockedBy === null;

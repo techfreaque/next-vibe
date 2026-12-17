@@ -1940,3 +1940,37 @@ it("previews a tool name across partial chunks before releasing its arguments", 
     await writer.abort().catch(() => undefined);
   }
 });
+
+it("does not resend a step when the socket resets after its tool call and finish", async () => {
+  const request = new Response(
+    new ReadableStream<Uint8Array>({
+      start(controller): void {
+        controller.enqueue(
+          encoder.encode(
+            toolDelta(0, '{"q":"test"}', { id: "call_once", name: "search" }) +
+              data({
+                choices: [{ index: 0, delta: {}, finish_reason: "tool_calls" }],
+              }),
+          ),
+        );
+      },
+      pull(controller): void {
+        controller.error(new TypeError("Socket reset"));
+      },
+    }),
+    { headers: { "content-type": "text/event-stream" } },
+  );
+  const error = mock<typeof logger.error>(() => undefined);
+  const resend = mock(async () => sse([text("Unexpected retry."), finish("stop")]));
+  const wrapped = withBufferedToolCalls(request, {
+    provider: "NanoGPT",
+    logger: { ...logger, error },
+    retry: { resend, replaceVisible: true },
+  });
+  await expect(wrapped.text()).rejects.toThrow("Socket reset");
+  expect(resend).not.toHaveBeenCalled();
+  expect(error).toHaveBeenCalledWith(
+    "[NanoGPT] Upstream response body read failed",
+    expect.objectContaining({ retryBlockedBy: "tool-call-forwarded" }),
+  );
+});
