@@ -474,6 +474,29 @@ describe("processStreamingResponseWithToolCalls", () => {
     );
   });
 
+  it("reports Gab's terminal credit authorization refusal after partial output", async () => {
+    const error = mock(() => undefined);
+    const response = new Response(
+      'data: {"choices":[{"index":0,"delta":{"content":"Partial"}}]}\n\n' +
+      'data: {"error":{"code":"insufficient_credit_authorization","message":"Account authorization refused."}}\n\n',
+    );
+    const processed = await processStreamingResponseWithToolCalls(
+      response,
+      { ...logger, error },
+      "GabAI",
+      false,
+    );
+    const wire = await processed.text();
+    expect(wire).toContain('"content":"Partial"');
+    expect(wire).toContain('"code":"insufficient_credit_authorization"');
+    expect(wire).not.toContain("upstream_incomplete_stream");
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(
+      "[GabAI] Upstream refused the stream credit authorization",
+      expect.objectContaining({ upstreamErrorCode: "insufficient_credit_authorization" }),
+    );
+  });
+
   it("does not execute held tool markup when DONE omits the finish reason", async () => {
     const content =
       '<tool_calls>[{"name":"lookup","arguments":{}}]</tool_calls>';

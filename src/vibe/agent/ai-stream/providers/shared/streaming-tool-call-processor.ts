@@ -1314,7 +1314,10 @@ export async function processStreamingResponseWithToolCalls(
                 canRetryEmpty ? true : undefined,
               );
               logger.error(
-                `[${providerName}] Upstream stream ended before the completion event`,
+                providerName === "GabAI" &&
+                  upstreamErrorCode === "insufficient_credit_authorization"
+                  ? "[GabAI] Upstream refused the stream credit authorization"
+                  : `[${providerName}] Upstream stream ended before the completion event`,
                 evidence,
               );
               if (recoveredTextOnly) {
