@@ -1229,81 +1229,93 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
   it.each(["aborted commit", "read-only open"] as const)(
     "keeps the edit readable and persists it on resume after a %s",
     async (failure) => {
-    const docTarget = new EventTarget();
-    Object.defineProperty(docTarget, "visibilityState", { value: "visible" });
-    const originalDoc = Object.getOwnPropertyDescriptor(globalThis, "document");
-    Object.defineProperty(globalThis, "document", {
-      value: docTarget,
-      configurable: true,
-    });
-    try {
-      installLocalStorage(new FakeLocalStorage());
-      const { backend, data } = createMemoryBackend();
-      const key = "incognito_messages:00000000-0000-4000-8000-000000000001";
-      const uncommitted = "x".repeat(65_536);
-      data.set(key, "committed");
-      const realPut = backend.put;
-      backend.put = async () => failure === "read-only open" ? ({
-        ok: false,
-        error: new DOMException(
-          "A mutation operation was attempted on a database that did not allow mutations.",
-          "InvalidStateError",
-        ),
-        stage: "open-request",
-        openRequest: { elapsedMs: 0, upgradeStarted: false },
-      }) : ({
-        ok: false,
-        error: "transaction aborted",
-        stage: "transaction-abort",
-        transaction: {
-          requestSucceeded: true,
-          elapsedMs: 120,
-          durability: "default",
-          connectionAgeMs: 5_000,
-          connectionState: "open",
-          databaseVersion: 1,
-          pageVisibility: "visible",
-        },
+      const docTarget = new EventTarget();
+      Object.defineProperty(docTarget, "visibilityState", { value: "visible" });
+      const originalDoc = Object.getOwnPropertyDescriptor(
+        globalThis,
+        "document",
+      );
+      Object.defineProperty(globalThis, "document", {
+        value: docTarget,
+        configurable: true,
       });
-      const store = createLargeStorage(() => backend);
+      try {
+        installLocalStorage(new FakeLocalStorage());
+        const { backend, data } = createMemoryBackend();
+        const key = "incognito_messages:00000000-0000-4000-8000-000000000001";
+        const uncommitted = "x".repeat(65_536);
+        data.set(key, "committed");
+        const realPut = backend.put;
+        backend.put = async () =>
+          failure === "read-only open"
+            ? {
+                ok: false,
+                error: new DOMException(
+                  "A mutation operation was attempted on a database that did not allow mutations.",
+                  "InvalidStateError",
+                ),
+                stage: "open-request",
+                openRequest: { elapsedMs: 0, upgradeStarted: false },
+              }
+            : {
+                ok: false,
+                error: "transaction aborted",
+                stage: "transaction-abort",
+                transaction: {
+                  requestSucceeded: true,
+                  elapsedMs: 120,
+                  durability: "default",
+                  connectionAgeMs: 5_000,
+                  connectionState: "open",
+                  databaseVersion: 1,
+                  pageVisibility: "visible",
+                },
+              };
+        const store = createLargeStorage(() => backend);
 
-      await store.setItem(key, uncommitted, logger);
-      expect(await store.getItem(key, logger)).toBe(uncommitted);
-      expect(data.get(key)).toBe("committed");
-      expect(calls).toHaveLength(1);
-      expect(calls[0]).toMatchObject({
-        level: "error",
-        message: "[storage] indexedDB.set failed",
-        context: {
-          indexedDbStage: failure === "read-only open" ? "open-request" : "transaction-abort",
-          ...(failure === "aborted commit" && { indexedDbRequestSucceeded: true }),
-          indexedDbRetainedForPage: true,
-        },
-      });
+        await store.setItem(key, uncommitted, logger);
+        expect(await store.getItem(key, logger)).toBe(uncommitted);
+        expect(data.get(key)).toBe("committed");
+        expect(calls).toHaveLength(1);
+        expect(calls[0]).toMatchObject({
+          level: "error",
+          message: "[storage] indexedDB.set failed",
+          context: {
+            indexedDbStage:
+              failure === "read-only open"
+                ? "open-request"
+                : "transaction-abort",
+            ...(failure === "aborted commit" && {
+              indexedDbRequestSucceeded: true,
+            }),
+            indexedDbRetainedForPage: true,
+          },
+        });
 
-      if (failure === "read-only open") {
+        if (failure === "read-only open") {
+          docTarget.dispatchEvent(new Event("visibilitychange"));
+          for (let tick = 0; tick < 10; tick++) {
+            await Promise.resolve();
+          }
+          expect(await store.getItem(key, logger)).toBe(uncommitted);
+          expect(data.get(key)).toBe("committed");
+        }
+        backend.put = realPut;
         docTarget.dispatchEvent(new Event("visibilitychange"));
         for (let tick = 0; tick < 10; tick++) {
           await Promise.resolve();
         }
         expect(await store.getItem(key, logger)).toBe(uncommitted);
-        expect(data.get(key)).toBe("committed");
+        expect(data.get(key)).toBe(uncommitted);
+      } finally {
+        if (originalDoc) {
+          Object.defineProperty(globalThis, "document", originalDoc);
+        } else {
+          Reflect.deleteProperty(globalThis, "document");
+        }
       }
-      backend.put = realPut;
-      docTarget.dispatchEvent(new Event("visibilitychange"));
-      for (let tick = 0; tick < 10; tick++) {
-        await Promise.resolve();
-      }
-      expect(await store.getItem(key, logger)).toBe(uncommitted);
-      expect(data.get(key)).toBe(uncommitted);
-    } finally {
-      if (originalDoc) {
-        Object.defineProperty(globalThis, "document", originalDoc);
-      } else {
-        Reflect.deleteProperty(globalThis, "document");
-      }
-    }
-  });
+    },
+  );
 
   it("drops a queued hidden write if removeItem supersedes it before resume", async () => {
     installLocalStorage(new FakeLocalStorage());
@@ -1603,7 +1615,10 @@ describe("hidden-tab IndexedDB open AbortError recovery (prod Sm4R8jqe_DSwzOl4)"
         get: () => visibilityState,
         configurable: true,
       });
-      const originalDoc = Object.getOwnPropertyDescriptor(globalThis, "document");
+      const originalDoc = Object.getOwnPropertyDescriptor(
+        globalThis,
+        "document",
+      );
       const originalWin = Object.getOwnPropertyDescriptor(globalThis, "window");
       Object.defineProperty(globalThis, "document", {
         value: docTarget,
@@ -1623,7 +1638,10 @@ describe("hidden-tab IndexedDB open AbortError recovery (prod Sm4R8jqe_DSwzOl4)"
           if (reads === 1) {
             return {
               ok: false,
-              error: new DOMException("The operation was aborted.", "AbortError"),
+              error: new DOMException(
+                "The operation was aborted.",
+                "AbortError",
+              ),
               stage: "open-request",
               openRequest: { elapsedMs: 557, upgradeStarted: true },
             };
