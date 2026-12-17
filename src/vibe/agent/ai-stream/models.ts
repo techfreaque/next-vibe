@@ -694,8 +694,15 @@ export function filterChatModels(
         (m) => m.apiProvider === ApiProvider.UNBOTTLED,
       )
     : chatModelOptionsPool;
-  // Native agents run tools on the host: only an explicit pick selects one,
-  // never a filter or the fallback of an unavailable manual pick.
+  // Native agents run tools on the host: only an explicit pick or its
+  // catalog successor can choose one, never an automatic fallback.
+  const manualId =
+    selection.selectionType === ModelSelectionType.MANUAL
+      ? selection.manualModelId
+      : undefined;
+  const successorId = manualId
+    ? resolveChatModelSuccessor(manualId)
+    : undefined;
   return filterRoleModelsWithSuccessor(
     pool,
     selection,
@@ -704,8 +711,8 @@ export function filterChatModels(
   ).filter(
     (model) =>
       model.apiProvider !== ApiProvider.NATIVE_AGENT ||
-      (selection.selectionType === ModelSelectionType.MANUAL &&
-        model.id === selection.manualModelId),
+      model.id === manualId ||
+      model.id === successorId,
   );
 }
 

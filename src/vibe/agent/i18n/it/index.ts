@@ -1987,6 +1987,8 @@ export const translations: typeof enTranslations = {
           "L’ammiraglia di Mistral AI, da un laboratorio europeo. Brava nel codice e nell’analisi, legge immagini, usa strumenti, contesto da 1M, a un prezzo moderato. Filtri mainstream. Non è al vertice: DeepSeek V4 Pro costa poco di più e ragiona più a fondo.",
         gemini4Hydrogen:
           "Il Gemini 4 veloce di Google. Pensato per cicli da agente, codice e analisi rapide, nei benchmark arriva ai vertici pur girando circa 2,5 volte più veloce di Gemini 3.8 Flash. Accetta testo, immagini, video e audio, usa strumenti, contesto da 1M. Filtri mainstream. Le lunghe catene di ragionamento lasciale a Gemini 4 Carbon o Argon. Costa un quarto in meno di Argon e quasi il doppio di Gemini 3.8 Flash.",
+        agyOrchestrator:
+          "Modalità di coordinamento di Antigravity basata su Gemini 4 Carbon. Funziona tramite la CLI Antigravity locale.",
         gemini4NeonNative:
           "Gemini 4 Neon usa la CLI Antigravity locale. Legge e modifica i file nella cartella di lavoro della conversazione e gestisce fino a 512.000 token di contesto.",
         gemini4Neon:

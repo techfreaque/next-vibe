@@ -1972,6 +1972,8 @@ export const translations: typeof enTranslations = {
           "Vlajkový model Mistral AI z európskeho laboratória dobre programuje a analyzuje. Prijíma obrázky, volá nástroje a za strednú cenu ponúka kontext 1 milión tokenov. Používa bežné filtre. DeepSeek V4 Pro stojí o niečo viac a uvažuje dôkladnejšie.",
         gemini4Hydrogen:
           "Rýchly Gemini 4 od Googlu je určený na prácu s agentmi, programovanie a rýchlu analýzu. V testoch dosahuje špičkové výsledky a je asi 2,5-krát rýchlejší ako Gemini 3.8 Flash. Prijíma text, obrázky, video a zvuk, volá nástroje a má kontext 1 milión tokenov. Používa bežné filtre. Dlhé a dôkladné uvažovanie lepšie zvládnu Gemini 4 Carbon alebo Argon. Je o štvrtinu lacnejší ako Argon a stojí takmer dvojnásobok ceny Gemini 3.8 Flash.",
+        agyOrchestrator:
+          "Režim koordinácie úloh v Antigravity využíva Gemini 4 Carbon. Beží v lokálnom rozhraní príkazového riadka Antigravity.",
         gemini4NeonNative:
           "Gemini 4 Neon beží cez lokálne rozhranie Antigravity CLI. Číta a upravuje súbory v pracovnom priečinku konverzácie. Kontext má kapacitu až 512 000 tokenov.",
         gemini4Neon:

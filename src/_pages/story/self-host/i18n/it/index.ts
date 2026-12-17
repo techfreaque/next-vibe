@@ -122,7 +122,7 @@ export const translations: typeof enTranslations = {
       },
     },
     data: {
-      title: "Dal tuo computer esce solo il prompt.",
+      title: "I tuoi dati risiedono nella tua istanza.",
       body: "La tua istanza tiene i dati nel proprio database, sul tuo disco o sul tuo server.",
       local: {
         label: "Resta sulla tua macchina",
@@ -136,8 +136,8 @@ export const translations: typeof enTranslations = {
         label: "Esce",
         points: {
           calls:
-            "Il prompt di ogni chiamata al modello, verso il fornitore che hai scelto",
-          sync: "Gli elementi sincronizzati, se colleghi un account {{appName}}",
+            "Istruzioni e allegati che invii al fornitore del modello che scegli",
+          sync: "Dati che decidi di sincronizzare con un’altra istanza {{appName}}",
         },
       },
     },
@@ -155,10 +155,13 @@ export const translations: typeof enTranslations = {
       body: "Mainstream, aperti e senza censura. Cambi modello in ogni chat, la conversazione resta.",
       rows: {
         memory: {
-          label: "Memoria",
-          text: "Ricorda quello che gli dici, da una chat all'altra",
+          label: "Memoria e file",
+          text: "Ricorda le conversazioni precedenti e può leggere, creare e modificare i tuoi file.",
         },
-        search: { label: "Ricerca web", text: "Risponde con fonti aggiornate" },
+        browserDesktop: {
+          label: "Browser e desktop",
+          text: "Cerca sul web, usa un browser tutto suo e controlla il desktop su Windows o Linux con KDE Wayland.",
+        },
         media: {
           label: "Media",
           text: "Immagini, video e musica nella stessa chat",
@@ -167,7 +170,7 @@ export const translations: typeof enTranslations = {
     },
     agent: {
       title: "Thea, l'agente integrato",
-      body: "Dai a Thea un compito e un orario. Thea lavora con SSH, un browser e la tua email, poi ti aggiorna in chat.",
+      body: "Descrivi a parole tue le attività da ripetere. Thea usa la tua posta, lavora via SSH e avvia agenti che modificano il codice ed eseguono i test.",
       jobs: {
         inbox: {
           when: "Ogni giorno 07:00",
@@ -182,7 +185,7 @@ export const translations: typeof enTranslations = {
           task: "Confrontare i prezzi dei concorrenti nel browser",
         },
       },
-      note: "Sono esempi. Scrivi il compito a parole tue e scegli l'orario.",
+      note: "Il lavoro può partire qui o su un’altra istanza che hai collegato. Thea ti dà il risultato in chat.",
     },
     cards: {
       books: {

@@ -186,6 +186,7 @@ export function isValidCliModelId(
 }
 
 const CODEX_ULTRA_MODELS = new Set([
+  "gpt-6.3-astra",
   "gpt-6.2-sol",
   "gpt-6.2-astra",
   "gpt-6.1-terra",

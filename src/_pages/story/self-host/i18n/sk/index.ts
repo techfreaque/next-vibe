@@ -120,7 +120,7 @@ export const translations: typeof enTranslations = {
       },
     },
     data: {
-      title: "Z tvojho počítača odchádza len prompt.",
+      title: "Tvoje údaje sú na tvojej inštancii.",
       body: "Tvoja inštancia drží dáta vo vlastnej databáze, na tvojom disku alebo serveri.",
       local: {
         label: "Ostáva u teba",
@@ -134,8 +134,8 @@ export const translations: typeof enTranslations = {
         label: "Odchádza von",
         points: {
           calls:
-            "Prompt každého volania modelu, k poskytovateľovi, ktorého si vyberieš",
-          sync: "Synchronizované položky, ak pripojíš účet {{appName}}",
+            "Pokyny a prílohy, ktoré posielaš vybranému poskytovateľovi modelu",
+          sync: "Údaje, ktoré sa rozhodneš synchronizovať s inou inštanciou {{appName}}",
         },
       },
     },
@@ -155,12 +155,12 @@ export const translations: typeof enTranslations = {
       body: "Bežné, otvorené aj necenzurované. Model meníš v každom čete, konverzácia ostáva.",
       rows: {
         memory: {
-          label: "Pamäť",
-          text: "Pamätá si, čo mu povieš, naprieč četmi",
+          label: "Pamäť a súbory",
+          text: "Pamätá si informácie z predošlých rozhovorov a môže čítať, vytvárať a upravovať tvoje súbory.",
         },
-        search: {
-          label: "Vyhľadávanie",
-          text: "Odpovedá z aktuálnych zdrojov",
+        browserDesktop: {
+          label: "Prehliadač a pracovná plocha",
+          text: "Vyhľadáva na webe, ovláda vlastný prehliadač aj tvoju pracovnú plochu vo Windowse alebo v Linuxe s KDE Wayland.",
         },
         media: {
           label: "Médiá",
@@ -170,7 +170,7 @@ export const translations: typeof enTranslations = {
     },
     agent: {
       title: "Thea, vstavaný agent",
-      body: "Daj Thei úlohu a čas. Thea pracuje so SSH, prehliadačom a tvojím e-mailom a výsledok ti pošle do četu.",
+      body: "Opíš vlastnými slovami, čo sa má pravidelne opakovať. Thea pracuje s tvojou poštou, používa SSH a spúšťa agentov, ktorí upravujú kód a spúšťajú testy.",
       jobs: {
         inbox: {
           when: "Denne 07:00",
@@ -185,7 +185,7 @@ export const translations: typeof enTranslations = {
           task: "Porovnať ceny konkurencie v prehliadači",
         },
       },
-      note: "Sú to príklady. Úlohu napíšeš vlastnými slovami a vyberieš čas.",
+      note: "Naplánovaná úloha môže bežať tu alebo na inej pripojenej inštancii. Thea oznámi výsledok v chate.",
     },
     cards: {
       books: {

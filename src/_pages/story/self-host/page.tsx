@@ -192,7 +192,7 @@ const FAQ_ITEMS = [
 ] as const;
 
 /** Chat features listed on the chat card, mirroring the agent card's rows. */
-const CHAT_ROWS = ["memory", "search", "media"] as const;
+const CHAT_ROWS = ["memory", "browserDesktop", "media"] as const;
 /** Example jobs on the agent card: each uses one of Thea's real tools. */
 const AGENT_JOBS = ["inbox", "server", "prices"] as const;
 /** The business modules below the two lead cards. */

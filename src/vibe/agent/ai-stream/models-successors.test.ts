@@ -112,6 +112,24 @@ const retiredModels = [
 ] as const;
 
 describe("chat model successor map", () => {
+  it("upgrades an explicit native Astra pick while keeping it on Codex", () => {
+    expect(isLegacyChatModel(ChatModelId.NATIVE_CODEX_ASTRA)).toBe(true);
+    expect(
+      resolveChatModelForUser(
+        ChatModelId.NATIVE_CODEX_ASTRA,
+        adminUser,
+        noProviders,
+      ),
+    ).toBe(ChatModelId.NATIVE_CODEX_ASTRA_63);
+    expect(
+      resolveChatModelForUser(
+        ChatModelId.NATIVE_CODEX_ASTRA,
+        publicUser,
+        noProviders,
+      ),
+    ).toBe(ChatModelId.NATIVE_CODEX_ASTRA);
+  });
+
   it("keeps retired models readable and resolves old picks without listing their routes", () => {
     for (const [retired, successor] of retiredModels) {
       expect(isLegacyChatModel(retired)).toBe(true);

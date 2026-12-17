@@ -122,7 +122,7 @@ export const translations: typeof enTranslations = {
       },
     },
     data: {
-      title: "Z twojego komputera wychodzi tylko prompt.",
+      title: "Twoje dane są na twojej instancji.",
       body: "Instancja trzyma dane we własnej bazie, na twoim dysku albo serwerze.",
       local: {
         label: "Zostaje u ciebie",
@@ -135,9 +135,8 @@ export const translations: typeof enTranslations = {
       remote: {
         label: "Wychodzi na zewnątrz",
         points: {
-          calls:
-            "Prompt każdego wywołania modelu, do wybranego przez ciebie dostawcy",
-          sync: "Synchronizowane elementy, jeśli połączysz konto {{appName}}",
+          calls: "Polecenia i załączniki wysyłane do wybranego dostawcy modelu",
+          sync: "Dane, które synchronizujesz z inną instancją {{appName}}",
         },
       },
     },
@@ -155,12 +154,12 @@ export const translations: typeof enTranslations = {
       body: "Popularne, otwarte i bez cenzury. Zmieniasz model w każdym czacie, rozmowa zostaje.",
       rows: {
         memory: {
-          label: "Pamięć",
-          text: "Pamięta, co mu powiesz, we wszystkich czatach",
+          label: "Pamięć i pliki",
+          text: "Pamięta informacje z innych rozmów oraz odczytuje, tworzy i edytuje pliki.",
         },
-        search: {
-          label: "Wyszukiwanie",
-          text: "Odpowiada na podstawie aktualnych źródeł",
+        browserDesktop: {
+          label: "Przeglądarka i pulpit",
+          text: "Przeszukuje internet, obsługuje własną przeglądarkę i steruje pulpitem w Windowsie lub Linuksie z KDE Wayland.",
         },
         media: {
           label: "Media",
@@ -170,7 +169,7 @@ export const translations: typeof enTranslations = {
     },
     agent: {
       title: "Thea, wbudowany agent",
-      body: "Daj Thei zadanie i harmonogram. Thea korzysta z SSH, przeglądarki i twojej poczty, a potem zdaje relację w czacie.",
+      body: "Opisz własnymi słowami zadanie, które ma się powtarzać. Thea korzysta z poczty i SSH oraz uruchamia agentów, którzy zmieniają kod i wykonują testy.",
       jobs: {
         inbox: {
           when: "Codziennie 07:00",
@@ -185,7 +184,7 @@ export const translations: typeof enTranslations = {
           task: "Porównaj ceny konkurencji w przeglądarce",
         },
       },
-      note: "To przykłady. Zadanie piszesz zwykłymi słowami i wybierasz godzinę.",
+      note: "Zadanie może działać na tej instancji lub innej, którą połączysz. Thea podaje wynik w czacie.",
     },
     cards: {
       books: {

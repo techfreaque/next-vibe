@@ -122,7 +122,7 @@ export const translations: typeof enTranslations = {
       },
     },
     data: {
-      title: "Hanya prompt yang keluar dari mesin Anda.",
+      title: "Datamu tersimpan di instans sendiri.",
       body: "Instans Anda menyimpan datanya di database sendiri, di disk atau server Anda.",
       local: {
         label: "Tetap di komputer Anda",
@@ -135,8 +135,9 @@ export const translations: typeof enTranslations = {
       remote: {
         label: "Keluar",
         points: {
-          calls: "Prompt tiap panggilan model, ke penyedia yang Anda pilih",
-          sync: "Item yang disinkronkan, kalau Anda menghubungkan akun {{appName}}",
+          calls:
+            "Instruksi dan lampiran yang kamu kirim ke penyedia model pilihanmu",
+          sync: "Data yang kamu pilih untuk disinkronkan dengan instans {{appName}} lain",
         },
       },
     },
@@ -156,12 +157,12 @@ export const translations: typeof enTranslations = {
       body: "Mainstream, terbuka, dan tanpa sensor. Ganti model di tiap chat, percakapannya tetap.",
       rows: {
         memory: {
-          label: "Memori",
-          text: "Ingat apa yang Anda ceritakan, lintas chat",
+          label: "Ingatan dan berkas",
+          text: "Mengingat percakapan sebelumnya serta bisa membaca, membuat, dan mengedit berkasmu.",
         },
-        search: {
-          label: "Pencarian web",
-          text: "Menjawab dengan sumber terbaru",
+        browserDesktop: {
+          label: "Browser dan desktop",
+          text: "Mencari di web, mengoperasikan browser sendiri, dan mengendalikan desktop kamu di Windows atau Linux dengan KDE Wayland.",
         },
         media: {
           label: "Media",
@@ -171,7 +172,7 @@ export const translations: typeof enTranslations = {
     },
     agent: {
       title: "Thea, agen bawaan",
-      body: "Beri Thea tugas dan jadwal. Thea bekerja dengan SSH, browser, dan email Anda, lalu melapor di chat.",
+      body: "Jadwalkan tugas berulang dengan bahasamu sendiri. Thea bisa mengakses email, bekerja lewat SSH, dan menjalankan agen untuk mengubah kode dan menjalankan pengujian.",
       jobs: {
         inbox: {
           when: "Tiap hari 07:00",
@@ -186,7 +187,7 @@ export const translations: typeof enTranslations = {
           task: "Bandingkan harga pesaing di browser",
         },
       },
-      note: "Hanya contoh. Tulis tugasnya dengan kata-kata biasa dan pilih jamnya.",
+      note: "Tugas terjadwal bisa berjalan di sini atau di instans lain yang kamu hubungkan. Thea melaporkan hasilnya di chat.",
     },
     cards: {
       books: {

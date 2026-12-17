@@ -122,7 +122,7 @@ export const translations: typeof enTranslations = {
       },
     },
     data: {
-      title: "Seul le prompt quitte votre machine.",
+      title: "Vos données résident sur votre instance.",
       body: "Votre instance garde ses données dans sa propre base, sur votre disque ou votre serveur.",
       local: {
         label: "Reste chez vous",
@@ -136,8 +136,8 @@ export const translations: typeof enTranslations = {
         label: "Sort",
         points: {
           calls:
-            "Le prompt de chaque appel de modèle, vers le fournisseur choisi",
-          sync: "Les éléments synchronisés, si vous reliez un compte {{appName}}",
+            "Instructions et pièces jointes envoyées au fournisseur de modèle de votre choix",
+          sync: "Données que vous choisissez de synchroniser avec une autre instance {{appName}}",
         },
       },
     },
@@ -155,12 +155,12 @@ export const translations: typeof enTranslations = {
       body: "Grand public, ouverts et non censurés. Changez de modèle à chaque chat, la conversation reste.",
       rows: {
         memory: {
-          label: "Mémoire",
-          text: "Retient ce que vous lui dites, d'un chat à l'autre",
+          label: "Mémoire et fichiers",
+          text: "Se souvient des échanges précédents et peut lire, créer et modifier vos fichiers.",
         },
-        search: {
-          label: "Recherche web",
-          text: "Répond avec des sources à jour",
+        browserDesktop: {
+          label: "Navigateur et bureau",
+          text: "Effectue des recherches sur le Web, pilote son propre navigateur et contrôle votre bureau sous Windows ou Linux avec KDE Wayland.",
         },
         media: {
           label: "Médias",
@@ -170,7 +170,7 @@ export const translations: typeof enTranslations = {
     },
     agent: {
       title: "Thea, l'agent intégré",
-      body: "Donnez à Thea une tâche et un horaire. Thea travaille avec SSH, un navigateur et vos e-mails, puis rend compte dans le chat.",
+      body: "Décrivez les tâches à planifier avec vos propres mots. Thea peut utiliser votre messagerie, intervenir via SSH et lancer des agents qui modifient le code et exécutent les tests.",
       jobs: {
         inbox: {
           when: "Chaque jour 07:00",
@@ -185,7 +185,7 @@ export const translations: typeof enTranslations = {
           task: "Comparer les prix des concurrents dans le navigateur",
         },
       },
-      note: "Ce sont des exemples. Vous décrivez la tâche avec vos mots et choisissez l'heure.",
+      note: "La tâche peut s’exécuter ici ou sur une autre instance que vous avez connectée. Thea vous donne le résultat dans le chat.",
     },
     cards: {
       books: {

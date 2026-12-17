@@ -1,6 +1,7 @@
 import {
   ChatModelId,
   chatModelOptionsPool,
+  chatModelSuccessors,
   isLegacyChatModel,
 } from "next-vibe/agent/ai-stream/models";
 import { ApiProvider, getModelPrice } from "next-vibe/agent/models/models";
@@ -41,6 +42,7 @@ export function getSubscriptionModels(
     .filter(
       ({ id, apiProvider, providerModel }) =>
         !isLegacyChatModel(id) &&
+        !chatModelSuccessors[id] &&
         ((account === "claude" && apiProvider === ApiProvider.CLAUDE_CODE) ||
           (apiProvider === ApiProvider.NATIVE_AGENT &&
             NATIVE_PREFIXES[account].some((prefix) =>

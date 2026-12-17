@@ -122,7 +122,7 @@ export const translations: typeof enTranslations = {
       },
     },
     data: {
-      title: "Nur der Prompt verlässt deinen Rechner.",
+      title: "Deine Daten liegen auf deiner Instanz.",
       body: "Deine Instanz speichert alles in ihrer eigenen Datenbank, auf deiner Festplatte oder deinem Server.",
       local: {
         label: "Bleibt auf deinem Rechner",
@@ -135,8 +135,9 @@ export const translations: typeof enTranslations = {
       remote: {
         label: "Geht raus",
         points: {
-          calls: "Der Prompt jedes Modellaufrufs, an den Anbieter deiner Wahl",
-          sync: "Synchronisierte Daten, wenn du ein {{appName}}-Konto verbindest",
+          calls:
+            "Prompts und Anhänge, die du an den gewählten Modellanbieter sendest",
+          sync: "Daten, die du mit einer anderen {{appName}}-Instanz synchronisierst",
         },
       },
     },
@@ -154,10 +155,13 @@ export const translations: typeof enTranslations = {
       body: "Mainstream, offen und unzensiert. Modell pro Chat wechseln, der Verlauf bleibt.",
       rows: {
         memory: {
-          label: "Gedächtnis",
-          text: "Merkt sich, was du sagst, in jedem Chat",
+          label: "Gedächtnis und Dateien",
+          text: "Merkt sich Informationen über mehrere Chats hinweg und kann deine Dateien lesen, erstellen und bearbeiten.",
         },
-        search: { label: "Websuche", text: "Antworten mit aktuellen Quellen" },
+        browserDesktop: {
+          label: "Browser und Desktop",
+          text: "Durchsucht das Web, bedient einen eigenen Browser und steuert deinen Desktop unter Windows oder Linux mit KDE Wayland.",
+        },
         media: {
           label: "Medien",
           text: "Bilder, Video und Musik im selben Chat",
@@ -166,7 +170,7 @@ export const translations: typeof enTranslations = {
     },
     agent: {
       title: "Thea, der eingebaute Agent",
-      body: "Gib Thea eine Aufgabe und einen Zeitplan. Thea arbeitet mit SSH, einem Browser und deinen E-Mails und meldet sich danach im Chat.",
+      body: "Beschreibe wiederkehrende Aufgaben in deinen eigenen Worten. Thea greift auf dein Postfach zu, arbeitet per SSH und startet Coding-Agenten, die Code ändern und Tests ausführen.",
       jobs: {
         inbox: {
           when: "Täglich 07:00",
@@ -181,7 +185,7 @@ export const translations: typeof enTranslations = {
           task: "Konkurrenzpreise im Browser vergleichen",
         },
       },
-      note: "Beispiele. Die Aufgabe schreibst du in normalen Worten, die Uhrzeit wählst du.",
+      note: "Geplante Aufgaben laufen hier oder auf einer anderen verbundenen Instanz. Thea meldet das Ergebnis im Chat.",
     },
     cards: {
       books: {

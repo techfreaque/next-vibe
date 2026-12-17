@@ -121,7 +121,7 @@ export const translations: typeof enTranslations = {
       },
     },
     data: {
-      title: "Solo el prompt sale de tu equipo.",
+      title: "Tus datos residen en tu instancia.",
       body: "Tu instancia guarda sus datos en su propia base de datos, en tu disco o en tu servidor.",
       local: {
         label: "Se queda en tu máquina",
@@ -135,8 +135,8 @@ export const translations: typeof enTranslations = {
         label: "Sale",
         points: {
           calls:
-            "El prompt de cada llamada al modelo, hacia el proveedor que elegiste",
-          sync: "Lo que sincronices, si conectas una cuenta de {{appName}}",
+            "Instrucciones y adjuntos que envías al proveedor del modelo que elijas",
+          sync: "Datos que decides sincronizar con otra instancia de {{appName}}",
         },
       },
     },
@@ -156,12 +156,12 @@ export const translations: typeof enTranslations = {
       body: "Populares, abiertos y sin censura. Cambia de modelo en cada chat sin perder la conversación.",
       rows: {
         memory: {
-          label: "Memoria",
-          text: "Recuerda lo que le cuentas, de un chat a otro",
+          label: "Memoria y archivos",
+          text: "Recuerda lo que le cuentas en otros chats y puede leer, crear y editar tus archivos.",
         },
-        search: {
-          label: "Búsqueda web",
-          text: "Responde con fuentes actuales",
+        browserDesktop: {
+          label: "Navegador y escritorio",
+          text: "Busca en la web, maneja su propio navegador y controla tu escritorio en Windows o Linux con KDE Wayland.",
         },
         media: {
           label: "Multimedia",
@@ -171,7 +171,7 @@ export const translations: typeof enTranslations = {
     },
     agent: {
       title: "Thea, el agente integrado",
-      body: "Dale a Thea una tarea y un horario. Thea trabaja con SSH, un navegador y tu correo, y te informa en el chat.",
+      body: "Describe con tus propias palabras las tareas que quieres repetir. Thea accede a tu correo, trabaja por SSH y pone en marcha agentes que modifican código y ejecutan pruebas.",
       jobs: {
         inbox: {
           when: "A diario 07:00",
@@ -186,7 +186,7 @@ export const translations: typeof enTranslations = {
           task: "Comparar precios de la competencia en el navegador",
         },
       },
-      note: "Son ejemplos. Escribes la tarea con tus palabras y eliges la hora.",
+      note: "Elige si la tarea se ejecuta en esta instancia o en otra que hayas conectado. Thea te cuenta el resultado en el chat.",
     },
     cards: {
       books: {

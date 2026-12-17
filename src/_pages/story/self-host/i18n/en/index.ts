@@ -119,7 +119,7 @@ export const translations = {
       },
     },
     data: {
-      title: "Only the prompt leaves your machine.",
+      title: "Your data lives on your instance.",
       body: "Your instance keeps its data in its own database, on your disk or your server.",
       local: {
         label: "Stays on your machine",
@@ -132,8 +132,9 @@ export const translations = {
       remote: {
         label: "Goes out",
         points: {
-          calls: "The prompt of each model call, to the provider you picked",
-          sync: "Synced items, if you connect an {{appName}} account",
+          calls:
+            "Prompts and attachments you send to the model provider you choose",
+          sync: "Items you choose to sync with another {{appName}} instance",
         },
       },
     },
@@ -151,10 +152,13 @@ export const translations = {
       body: "Mainstream, open and uncensored. Switch models mid-chat, the conversation stays.",
       rows: {
         memory: {
-          label: "Memory",
-          text: "Remembers what you told it, across chats",
+          label: "Memory and files",
+          text: "Remembers across chats and can read, create and edit your files.",
         },
-        search: { label: "Web search", text: "Answers with current sources" },
+        browserDesktop: {
+          label: "Browser and desktop",
+          text: "Searches the web, drives its own browser and controls your desktop on Windows or Linux with KDE Wayland.",
+        },
         media: {
           label: "Media",
           text: "Images, video and music in the same chat",
@@ -163,7 +167,7 @@ export const translations = {
     },
     agent: {
       title: "Thea, the built-in agent",
-      body: "Give Thea a task and a schedule. Thea works with SSH, a browser and your email, then reports back in the chat.",
+      body: "Schedule recurring tasks in plain language. Thea can use your email, work over SSH and launch coding agents to edit code and run tests.",
       jobs: {
         inbox: {
           when: "Daily 07:00",
@@ -178,7 +182,7 @@ export const translations = {
           task: "Compare competitor prices in the browser",
         },
       },
-      note: "Examples. You write the task in plain words and pick the time.",
+      note: "Run a scheduled task here or on another instance you’ve connected. Thea reports back in chat.",
     },
     cards: {
       books: {
