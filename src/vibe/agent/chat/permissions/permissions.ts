@@ -336,6 +336,7 @@ export async function canViewFolder(
     user,
     logger,
     locale,
+    folder.userId,
   );
   if (!publicAccess.success) {
     return false;
@@ -466,6 +467,7 @@ export async function canManageFolder(
     user,
     logger,
     locale,
+    folder?.userId,
   );
   if (!publicAccess.success) {
     return false;
@@ -519,6 +521,7 @@ export async function canCreateThreadInFolder(
     user,
     logger,
     locale,
+    folder?.userId,
   );
   if (!publicAccess.success) {
     return false;
@@ -576,6 +579,7 @@ export async function canDeleteFolder(
     user,
     logger,
     locale,
+    folder.userId,
   );
   if (!publicAccess.success) {
     return false;
@@ -624,6 +628,7 @@ export async function canHideFolder(
     user,
     logger,
     locale,
+    folder.userId,
   );
   if (!publicAccess.success) {
     return false;
@@ -671,6 +676,7 @@ export async function canManageFolderPermissions(
     user,
     logger,
     locale,
+    folder.userId,
   );
   if (!publicAccess.success) {
     return false;
@@ -731,6 +737,7 @@ export async function canViewThread(
     user,
     logger,
     locale,
+    thread.userId,
   );
   if (!publicAccess.success) {
     return false;
@@ -850,6 +857,7 @@ export async function canEditThread(
     user,
     logger,
     locale,
+    thread.userId,
   );
   if (!publicAccess.success) {
     return false;
@@ -917,6 +925,7 @@ export async function canPostInThread(
     user,
     logger,
     locale,
+    thread.userId,
   );
   if (!publicAccess.success) {
     return false;
@@ -974,6 +983,7 @@ export async function canDeleteThread(
     user,
     logger,
     locale,
+    thread.userId,
   );
   if (!publicAccess.success) {
     return false;
@@ -1024,6 +1034,7 @@ export async function canHideThread(
     user,
     logger,
     locale,
+    thread.userId,
   );
   if (!publicAccess.success) {
     return false;
@@ -1106,6 +1117,7 @@ export async function canManageThreadPermissions(
     user,
     logger,
     locale,
+    thread.userId,
   );
   if (!publicAccess.success) {
     return false;
@@ -1206,6 +1218,7 @@ export async function getPublicMessageModerationRole(
     user,
     logger,
     locale,
+    thread.userId,
   );
   if (!publicAccess.success) {
     return null;

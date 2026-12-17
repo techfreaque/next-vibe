@@ -382393,6 +382393,52 @@
           },
           "schemaType": "primitive"
         },
+        "publicBanReason": {
+          "type": "text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "enums.reason.csam": "enums.reason.csam",
+                        "enums.reason.illegalContent": "enums.reason.illegalContent",
+                        "enums.reason.harassment": "enums.reason.harassment",
+                        "enums.reason.spam": "enums.reason.spam",
+                        "enums.reason.other": "enums.reason.other"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "enums.reason.csam": "enums.reason.csam",
+                      "enums.reason.illegalContent": "enums.reason.illegalContent",
+                      "enums.reason.harassment": "enums.reason.harassment",
+                      "enums.reason.spam": "enums.reason.spam",
+                      "enums.reason.other": "enums.reason.other"
+                    },
+                    "options": [
+                      "enums.reason.csam",
+                      "enums.reason.illegalContent",
+                      "enums.reason.harassment",
+                      "enums.reason.spam",
+                      "enums.reason.other"
+                    ]
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "publicRulesAcceptedAt": {
           "type": "text",
           "schema": {

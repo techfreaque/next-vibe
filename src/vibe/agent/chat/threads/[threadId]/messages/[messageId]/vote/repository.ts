@@ -86,6 +86,7 @@ export class voteRepository {
         user,
         logger,
         locale,
+        thread.userId,
       );
       if (!publicAccess.success) {
         return publicAccess;

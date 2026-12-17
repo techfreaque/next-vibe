@@ -1,0 +1,56 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  historyTitle: "História moderovania",
+  title: "Prístup k verejným priečinkom",
+  ban: "Zablokovať prístup k verejným priečinkom",
+  lift: "Zrušiť zákaz prístupu k verejným priečinkom",
+  historyDescription: "Zobrazte históriu zákazov tohto účtu.",
+  banDescription:
+    "Zakážte tomuto účtu prístup k verejným priečinkom a zdieľaným konverzáciám iných ľudí.",
+  liftDescription: "Zrušte tento zákaz pre všetky účty, na ktoré sa vzťahuje.",
+  accountId: "ID účtu",
+  reason: "Dôvod zákazu",
+  note: "Poznámka moderátora",
+  until: "Platí do",
+  linked: "Zahrnúť prepojené účty",
+  banId: "ID zákazu",
+  active: "Aktívny",
+  expired: "Vypršal",
+  lifted: "Zrušený",
+  empty: "Nie sú zaznamenané žiadne zákazy prístupu k verejným priečinkom.",
+  notice: "Pre porušenie pravidiel už nemôžete používať verejné priečinky.",
+  denied: "{{notice}} {{label}} · {{reason}}",
+  noticeDetail: "{{label}} · {{reason}}",
+  noticeReason: "Dôvod",
+  privateChats: "Prejsť na súkromné konverzácie",
+  enums: {
+    reason: {
+      csam: "Materiály zobrazujúce sexuálne zneužívanie detí (CSAM)",
+      illegalContent: "Nezákonný obsah",
+      harassment: "Obťažovanie",
+      spam: "Spam",
+      other: "Iný dôvod",
+    },
+    actor: {
+      admin: "Správca",
+      aiModerator: "Moderátor AI",
+    },
+  },
+  historyLoaded: "História moderovania sa načítala.",
+  banRecorded: "Zákaz prístupu k verejným priečinkom bol uložený.",
+  banLifted: "Zákaz prístupu k verejným priečinkom bol zrušený.",
+  errors: {
+    validation: "Neplatná požiadavka na moderovanie.",
+    unauthorized: "Prihláste sa a pokračujte.",
+    forbidden:
+      "Nemáte oprávnenie spravovať zákazy prístupu k verejným priečinkom.",
+    notFound: "Účet alebo zákaz sa nenašiel.",
+    server: "Požiadavku na moderovanie sa nepodarilo vybaviť.",
+    conflict: "Zákaz už bol zrušený.",
+  },
+  accounts: "Dotknuté účty",
+  bannedBy: "Zákaz uložil",
+  liftedBy: "Zákaz zrušil",
+  bannedAt: "Dátum uloženia zákazu",
+};

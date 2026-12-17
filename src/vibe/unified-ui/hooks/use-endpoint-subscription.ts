@@ -648,7 +648,7 @@ export function useEndpointSubscription(
           handleEvent,
           locale,
           logger,
-          undefined,
+          endpoint.channel?.scope === "resolved" ? descriptor : undefined,
           isGuest,
           resumeFrom.get(userChannel),
           canReadServerSnapshot,

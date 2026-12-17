@@ -26,6 +26,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { PublicBanReasonDB } from "../../chat/moderation/public-ban/enum";
 import {
   PUBLIC_RULES_VERSION,
   UNCENSORED_CONSENT_AGREE_ALIAS,
@@ -106,6 +107,10 @@ const STATUS_FIELDS = {
     type: WidgetType.TEXT,
     label: "get.response.consentedAt",
     schema: dateSchema.nullable(),
+  }),
+  publicBanReason: responseField(scopedTranslation, {
+    type: WidgetType.TEXT,
+    schema: z.enum(PublicBanReasonDB).nullable().optional(),
   }),
   publicRulesAcceptedAt: responseField(scopedTranslation, {
     type: WidgetType.TEXT,

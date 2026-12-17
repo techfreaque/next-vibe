@@ -6,6 +6,7 @@
 
 export const dynamic = "force-dynamic";
 
+import { requirePublicFolderConsent } from "next-vibe/agent/chat/permissions/public-access";
 import { scopedTranslation as shareLinksScopedTranslation } from "next-vibe/agent/chat/threads/[threadId]/share-links/i18n";
 import { ShareLinksRepository } from "next-vibe/agent/chat/threads/[threadId]/share-links/repository";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -94,6 +95,24 @@ export async function tanstackLoader({
   }
 
   const { thread, shareLink } = shareLinkResponse.data;
+
+  const access = await requirePublicFolderConsent(
+    thread.rootFolderId,
+    user,
+    logger,
+    locale,
+    thread.userId,
+  );
+  if (!access.success) {
+    return {
+      locale,
+      state: {
+        kind: "shareLinkError",
+        errorTitle: t("error.title"),
+        errorMessage: access.message,
+      },
+    };
+  }
 
   // Check if authentication is required but user is not authenticated
   if (shareLink.requireAuth && user.isPublic) {

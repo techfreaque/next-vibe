@@ -7,6 +7,7 @@
 
 "use client";
 
+import { PublicBanPanel } from "next-vibe/agent/chat/moderation/public-ban/widget";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { LeadStatus } from "next-vibe/identity/lead/enum";
@@ -981,7 +982,10 @@ export function UserViewContainer({
         </Div>
         <TabsContent value={activeTab} className="mt-4 min-w-0">
           {activeTab === "overview" && (
-            <OverviewTab data={data} t={t} locale={locale} />
+            <Div className="flex flex-col gap-4">
+              <OverviewTab data={data} t={t} locale={locale} />
+              {interactive && userId && <PublicBanPanel accountId={userId} />}
+            </Div>
           )}
 
           {activeTab === "billing" && (

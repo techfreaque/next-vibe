@@ -52,6 +52,7 @@ export type ChannelKind = "user" | "resource" | "deny";
 /** A channel decision. A discriminated object so future kinds can carry data. */
 export interface ChannelDecision {
   readonly kind: ChannelKind;
+  readonly publicFolderRestricted?: true;
   /**
    * Deny only: the subscriber is a guest and the resource exists only for a
    * signed-in account. The socket server answers a page that still replays

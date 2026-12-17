@@ -24,6 +24,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { type JSX, type ReactNode, useId, useState } from "react";
 
+import { scopedTranslation as banTranslation } from "../../../chat/moderation/public-ban/i18n";
 import { ADULT_MINIMUM_AGE, PUBLIC_RULES_VERSION } from "../constants";
 import { useUncensoredConsent } from "../hooks";
 import { scopedTranslation } from "../i18n";
@@ -87,7 +88,41 @@ export function PublicFolderGate({
   const needsAge = consent.consented !== true;
   const needsRules = !consent.publicRulesAccepted;
 
-  if (!needsAge && !needsRules) {
+  if (consent.publicBanReason) {
+    const { t: banT } = banTranslation.scopedT(locale);
+    return (
+      <ScrollArea className="h-full min-h-0 flex-1 bg-background">
+        <Div className="flex min-h-full flex-col px-4 py-6 sm:px-8 sm:py-10">
+          <Div className="mx-auto my-auto flex w-full max-w-[36rem] flex-col gap-5 rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-sm sm:p-8">
+            <Span className="flex h-10 w-10 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
+              <Shield className="h-5 w-5" />
+            </Span>
+            <H1 className="m-0 text-2xl font-semibold tracking-tight sm:text-3xl">
+              {banT("notice")}
+            </H1>
+            <P className="m-0 text-sm leading-relaxed text-muted-foreground">
+              {banT("noticeDetail", {
+                label: banT("noticeReason"),
+                reason: banT(consent.publicBanReason),
+              })}
+            </P>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 self-start"
+              onClick={() =>
+                router.push(`/${locale}/threads/${DefaultFolderId.PRIVATE}/new`)
+              }
+            >
+              {banT("privateChats")}
+            </Button>
+          </Div>
+        </Div>
+      </ScrollArea>
+    );
+  }
+
+  if (!needsAge && !needsRules && !consent.statusError) {
     return <>{children}</>;
   }
 

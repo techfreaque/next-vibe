@@ -9,8 +9,13 @@ import { UncensoredConsentRepository } from "./repository";
 export const { GET, POST, DELETE, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
-    handler: ({ user, logger, t }) =>
-      UncensoredConsentRepository.getStatus(user, logger, t),
+    handler: ({ user, logger, t, locale }) =>
+      UncensoredConsentRepository.getPublicFolderStatus(
+        user,
+        logger,
+        t,
+        locale,
+      ),
   },
   [Methods.POST]: {
     // The schema only accepts confirm: true - reaching here IS the confirmation.

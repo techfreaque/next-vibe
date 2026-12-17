@@ -129,6 +129,7 @@ export class ThreadByIdRepository {
         user,
         logger,
         locale,
+        thread.userId,
       );
       if (!publicAccess.success) {
         return publicAccess;
@@ -237,6 +238,7 @@ export class ThreadByIdRepository {
         user,
         logger,
         locale,
+        existingThread.userId,
       );
       if (!publicAccess.success) {
         return publicAccess;
@@ -439,6 +441,7 @@ export class ThreadByIdRepository {
         user,
         logger,
         locale,
+        existingThread.userId,
       );
       if (!publicAccess.success) {
         return publicAccess;

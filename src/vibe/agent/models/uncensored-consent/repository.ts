@@ -26,6 +26,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { recordServerConsentEvent } from "@/leads/tracking/wall-events";
 
+import { scopedTranslation as banTranslation } from "../../chat/moderation/public-ban/i18n";
 import type { ContentLevelValue } from "../../skills/enum";
 import type { ModelUtilityValue } from "../enum";
 import {
@@ -191,6 +192,28 @@ export class UncensoredConsentRepository {
         errorType: ErrorResponseTypes.DATABASE_ERROR,
       });
     }
+  }
+
+  static async getPublicFolderStatus(
+    user: JwtPayloadType,
+    logger: EndpointLogger,
+    t: UncensoredConsentT,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<UncensoredConsentStatus>> {
+    const status = await this.getStatus(user, logger, t);
+    if (!status.success || user.isPublic) {
+      return status;
+    }
+    const { PublicBanRepository } =
+      await import("../../chat/moderation/public-ban/repository");
+    const ban = await PublicBanRepository.activeReason(
+      user.id,
+      logger,
+      banTranslation.scopedT(locale).t,
+    );
+    return ban.success
+      ? success({ ...status.data, publicBanReason: ban.data })
+      : ban;
   }
 
   /** POST: save the adult confirmation with the current consent version. */

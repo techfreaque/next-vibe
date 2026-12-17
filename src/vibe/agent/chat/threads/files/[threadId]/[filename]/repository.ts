@@ -701,6 +701,7 @@ export class ChatFileRepository {
           user,
           logger,
           locale,
+          thread.userId,
         );
         if (!publicAccess.success) {
           return {

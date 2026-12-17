@@ -137,6 +137,7 @@ export class ThreadRenameRepository {
         user,
         logger,
         locale,
+        existingThread.userId,
       );
       if (!publicAccess.success) {
         return publicAccess;

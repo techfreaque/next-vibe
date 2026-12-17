@@ -47,6 +47,7 @@ export class ThreadVoteRepository {
         user,
         logger,
         locale,
+        thread.userId,
       );
       if (!consent.success) {
         return consent;

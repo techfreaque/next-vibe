@@ -96,6 +96,7 @@ export class ThreadReportRepository {
         user,
         logger,
         locale,
+        thread.userId,
       );
       if (!publicAccess.success) {
         return publicAccess;

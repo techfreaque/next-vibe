@@ -86,6 +86,7 @@ export interface UseUncensoredConsentReturn {
   isOutdated: boolean;
   isSaving: boolean;
   publicRulesAccepted: boolean;
+  publicBanReason: UncensoredConsentStatus["publicBanReason"];
   statusError: string | undefined;
   refresh: () => void;
   agree: (
@@ -220,6 +221,7 @@ export function useUncensoredConsent(
         status?.publicRulesAcceptedAt,
         status?.publicRulesVersion,
       ),
+      publicBanReason: status?.publicBanReason,
       statusError: query.error?.message,
       refresh: query.refetch,
       agree,

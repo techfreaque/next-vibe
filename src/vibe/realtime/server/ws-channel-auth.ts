@@ -29,7 +29,7 @@ import type { JwtPayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
-import { buildWsChannel } from "../core/channel";
+import { buildUserWsChannel, buildWsChannel } from "../core/channel";
 import type { WsChannelDescriptor } from "../core/types";
 import type { WsChannelEntry } from "./ws-channel-registry";
 
@@ -627,7 +627,7 @@ export async function describeGuestLeadMismatch(
 // ─── Channel authorization ────────────────────────────────────────────────────
 
 type WsChannelAccess =
-  | { allowed: true }
+  | { allowed: true; publicFolderRestricted?: true }
   | {
       allowed: false;
       reason:
@@ -677,19 +677,33 @@ export async function authorizeWsChannel(
 ): Promise<WsChannelAccess> {
   const userId = user.isPublic ? user.leadId : user.id;
 
-  if (channel.startsWith("user/")) {
-    // User-scoped endpoint channels: `user/{uid}/ws-…`. Identity is the
-    // boundary — only the owner may join their own prefix. Everything the
-    // emitter delivers under that prefix is the owner's own data by
-    // construction, so no per-endpoint resolver runs here. (A reverse-ws
-    // connector authenticates as the peer-account user and joins the bridge
-    // endpoint's user-scoped channel exactly this way.)
-    return channel.startsWith(`user/${userId}/`)
-      ? { allowed: true }
-      : { allowed: false, reason: "identity-mismatch" };
-  }
-
-  if (!channel.startsWith("ws-")) {
+  const userChannel = channel.startsWith("user/");
+  if (userChannel) {
+    if (!channel.startsWith(`user/${userId}/`)) {
+      return { allowed: false, reason: "identity-mismatch" };
+    }
+    const entries = await getEndpointChannels();
+    const requiresChatResolver = entries.some(({ entry }) => {
+      const path = entry.endpoint.path.join("/");
+      if (
+        path !== "vibe/agent/chat/threads/[threadId]/messages" &&
+        path !== "vibe/agent/chat/folder-contents/[rootFolderId]"
+      ) {
+        return false;
+      }
+      const base = buildUserWsChannel(
+        entry.endpoint,
+        userId,
+        {},
+        undefined,
+        logger,
+      );
+      return channel === base || channel.startsWith(`${base}-`);
+    });
+    if (!requiresChatResolver) {
+      return { allowed: true };
+    }
+  } else if (!channel.startsWith("ws-")) {
     return { allowed: false, reason: "channel-format" };
   }
 
@@ -735,20 +749,26 @@ export async function authorizeWsChannel(
   // Re-derive the canonical channel server-side from the descriptor. A client
   // that lies about the channel string is caught here: if the rebuilt channel
   // doesn't equal what they asked to join, deny.
-  const canonical = buildWsChannel(
-    entry.endpoint,
+  const buildChannel = (
+    urlPathParams: typeof descriptor.urlPathParams,
+    requestData: typeof descriptor.requestData,
+  ): string =>
+    userChannel
+      ? buildUserWsChannel(
+          entry.endpoint,
+          userId,
+          urlPathParams,
+          requestData,
+          logger,
+        )
+      : buildWsChannel(entry.endpoint, urlPathParams, requestData, logger);
+  const canonical = buildChannel(
     descriptor.urlPathParams,
     descriptor.requestData,
-    logger,
   );
   if (canonical !== channel) {
-    const base = buildWsChannel(entry.endpoint, {}, undefined, logger);
-    const pathKey = buildWsChannel(
-      entry.endpoint,
-      descriptor.urlPathParams,
-      undefined,
-      logger,
-    );
+    const base = buildChannel({}, undefined);
+    const pathKey = buildChannel(descriptor.urlPathParams, undefined);
     const hasKey = (keyPart: string): boolean =>
       channel === keyPart || channel.startsWith(`${keyPart}-`);
     return {
@@ -811,7 +831,10 @@ export async function authorizeWsChannel(
     locale,
   });
   if (decision.kind !== "deny") {
-    return { allowed: true };
+    return {
+      allowed: true,
+      ...(decision.publicFolderRestricted && { publicFolderRestricted: true }),
+    };
   }
   return {
     allowed: false,

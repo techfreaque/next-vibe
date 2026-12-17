@@ -791,3 +791,24 @@ export async function readRelatedFreePoolKeys(
     );
   return rows.map((row) => row.key);
 }
+
+/** Read confirmed account links without creating or changing any credit pools. */
+export async function readLinkedPoolAccountIds(
+  userId: string,
+  reader: Reader = db,
+): Promise<string[]> {
+  const member = `user:${userId}`;
+  const period = monthPeriod(new Date());
+  const anchor = await findLink(reader, period, member);
+  // Hosting providers and shared mail infrastructure group unrelated people.
+  if (!anchor?.startsWith("user:")) {
+    return [];
+  }
+  const peers = await readRelatedFreePoolKeys(
+    { anchor, member, period },
+    reader,
+  );
+  return peers.flatMap((key) =>
+    key.startsWith("USER_POOL:") ? [key.slice("USER_POOL:".length)] : [],
+  );
+}

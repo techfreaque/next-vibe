@@ -31,6 +31,11 @@ import { z } from "zod";
 import { REQUEST_ID_HEADER_NAME } from "@/env/constants";
 import { hostingAsnFromCache } from "@/leads/geo/asn/lookup";
 
+import {
+  PUBLIC_BAN_REVOCATION_CHANNEL,
+  PUBLIC_BAN_REVOCATION_EVENT,
+  publicBanRevocationSchema,
+} from "../../agent/chat/moderation/public-ban/revocation";
 import { coreEnv } from "../../core/env";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import { CountryLanguageValues } from "../../core/i18n/core/config";
@@ -150,6 +155,9 @@ const connectorSockets = new Map<string, ServerWebSocket<WsConnectionData>>();
  * misses sockets that have not subscribed yet.
  */
 const wsClients = new Set<ServerWebSocket<WsConnectionData>>();
+const publicFolderChannels = new WeakMap<WsConnectionData, Set<string>>();
+const publicFolderRevocations = new WeakMap<WsConnectionData, number>();
+
 const WS_REQUEST_ID = /^[a-z0-9-]{8,64}$/;
 const wsLocaleSchema = z.enum(CountryLanguageValues);
 
@@ -616,6 +624,7 @@ function unsubscribeFromChannel(
     }
   }
   ws.data.channels.delete(channel);
+  publicFolderChannels.get(ws.data)?.delete(channel);
   ws.data.replayQueues?.delete(channel);
 }
 
@@ -1544,6 +1553,7 @@ export function startWebSocketServer(
           if (msg.type === "subscribe") {
             recordWsSubscribe();
             const frameReceivedAt = Date.now();
+            const revocation = publicFolderRevocations.get(ws.data);
             const access = await authorizeWsChannel(
               ws.data.user,
               msg.channel,
@@ -1701,6 +1711,19 @@ export function startWebSocketServer(
               );
               return;
             }
+            if (ws.readyState !== 1) {
+              return;
+            }
+            if (access.publicFolderRestricted) {
+              if (revocation !== publicFolderRevocations.get(ws.data)) {
+                ws.close(1012, "Public-folder access changed");
+                return;
+              }
+              const restricted =
+                publicFolderChannels.get(ws.data) ?? new Set<string>();
+              restricted.add(msg.channel);
+              publicFolderChannels.set(ws.data, restricted);
+            }
             subscribeToChannel(ws, msg.channel);
             if (msg.replay) {
               await syncSubscription(ws, msg.channel, msg.since, logger, {
@@ -1842,6 +1865,38 @@ export function startWebSocketServer(
     closeConnectorSocket,
   });
 
+  const adapter = getPubSubAdapter();
+  adapter.subscribe(PUBLIC_BAN_REVOCATION_CHANNEL, (event, data) => {
+    if (event !== PUBLIC_BAN_REVOCATION_EVENT) {
+      return;
+    }
+    const revocation = publicBanRevocationSchema.safeParse(data.payload);
+    if (!revocation.success) {
+      logger.error(
+        "Invalid public-folder revocation event",
+        parseError(revocation.error),
+      );
+      return;
+    }
+    const ids = new Set(revocation.data.accountIds);
+    for (const ws of wsClients) {
+      if (ws.data.user.isPublic || !ids.has(ws.data.user.id)) {
+        continue;
+      }
+      publicFolderRevocations.set(
+        ws.data,
+        (publicFolderRevocations.get(ws.data) ?? 0) + 1,
+      );
+      const restricted = publicFolderChannels.get(ws.data);
+      if (restricted?.size) {
+        for (const channel of restricted) {
+          unsubscribeFromChannel(ws, channel);
+        }
+        ws.close(1012, "Public-folder access changed");
+      }
+    }
+  });
+
   // Replay state of channels that still have subscribers must not expire
   // (Redis TTL / in-memory sweep); the last unsubscribe touches it once more.
   const replayTouchTimer = setInterval(() => {
@@ -1918,6 +1973,7 @@ export function startWebSocketServer(
       shuttingDown = true;
       clearInterval(replayTouchTimer);
       clearInterval(heartbeatTimer);
+      adapter.unsubscribe(PUBLIC_BAN_REVOCATION_CHANNEL);
       clearLocalBroadcast();
       // Close every client socket with 1012 "Service Restart" + a reason
       // first, so the browser's "[WS Client] Connection lost" row says the

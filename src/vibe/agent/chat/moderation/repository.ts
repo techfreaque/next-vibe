@@ -184,6 +184,7 @@ export class ChatModerationRepository {
         user,
         logger,
         locale,
+        thread.userId,
       );
       if (!publicAccess.success) {
         return publicAccess;

@@ -1,0 +1,56 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  historyTitle: "Histórico de moderação",
+  title: "Acesso às pastas públicas",
+  ban: "Bloquear acesso às pastas públicas",
+  lift: "Suspender o bloqueio das pastas públicas",
+  historyDescription: "Consulte o histórico de bloqueios desta conta.",
+  banDescription:
+    "Bloqueie o acesso desta conta às pastas públicas e às conversas compartilhadas por outras pessoas.",
+  liftDescription: "Suspenda este bloqueio para todas as contas abrangidas.",
+  accountId: "ID da conta",
+  reason: "Motivo do bloqueio",
+  note: "Nota da moderação",
+  until: "Expira em",
+  linked: "Incluir contas vinculadas",
+  banId: "ID do bloqueio",
+  active: "Ativo",
+  expired: "Expirado",
+  lifted: "Suspenso",
+  empty: "Nenhum bloqueio de pastas públicas registrado.",
+  notice: "Você não pode mais usar as pastas públicas porque violou as regras.",
+  denied: "{{notice}} {{label}} · {{reason}}",
+  noticeDetail: "{{label}} · {{reason}}",
+  noticeReason: "Motivo",
+  privateChats: "Ir para as conversas privadas",
+  enums: {
+    reason: {
+      csam: "Material de abuso sexual infantil (CSAM)",
+      illegalContent: "Conteúdo ilegal",
+      harassment: "Assédio",
+      spam: "Spam",
+      other: "Outro",
+    },
+    actor: {
+      admin: "Administração",
+      aiModerator: "Moderação por IA",
+    },
+  },
+  historyLoaded: "Histórico de moderação carregado.",
+  banRecorded: "Bloqueio das pastas públicas registrado.",
+  banLifted: "Bloqueio das pastas públicas suspenso.",
+  errors: {
+    validation: "Solicitação de moderação inválida.",
+    unauthorized: "Entre na sua conta para continuar.",
+    forbidden:
+      "Você não tem permissão para gerenciar bloqueios das pastas públicas.",
+    notFound: "A conta ou o bloqueio não foi encontrado.",
+    server: "Não foi possível concluir a solicitação de moderação.",
+    conflict: "O bloqueio já foi suspenso.",
+  },
+  accounts: "Contas afetadas",
+  bannedBy: "Bloqueado por",
+  liftedBy: "Bloqueio suspenso por",
+  bannedAt: "Data do bloqueio",
+};

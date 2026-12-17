@@ -86,6 +86,7 @@ export class FolderRepository {
         user,
         logger,
         locale,
+        folder.userId,
       );
       if (!publicAccess.success) {
         return publicAccess;

@@ -90,12 +90,13 @@ export async function findUserByEmail(
 export async function findAliasAccounts(
   email: string,
   excludeUserId: string | null,
+  reader: Pick<typeof db, "select"> = db,
 ): Promise<Array<{ id: string; createdAt: Date }>> {
   const match = and(
     inboxDomainFilter(email),
     eq(normalizedEmailSql(), normalizeEmailForUniqueness(email)),
   );
-  return await db
+  return await reader
     .select({ id: users.id, createdAt: users.createdAt })
     .from(users)
     .where(excludeUserId ? and(match, not(eq(users.id, excludeUserId))) : match)

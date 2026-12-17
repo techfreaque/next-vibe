@@ -62,6 +62,7 @@ export class ThreadPermissionsRepository {
         user,
         logger,
         locale,
+        thread.userId,
       );
       if (!publicAccess.success) {
         return publicAccess;
@@ -146,6 +147,7 @@ export class ThreadPermissionsRepository {
         user,
         logger,
         locale,
+        existingThread.userId,
       );
       if (!publicAccess.success) {
         return publicAccess;

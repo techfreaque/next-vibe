@@ -364,6 +364,7 @@ export class MessagesRepository {
       ctx.user,
       ctx.logger,
       ctx.locale,
+      thread.userId,
     );
     if (!publicAccess.success) {
       return { kind: "deny" };
@@ -371,7 +372,12 @@ export class MessagesRepository {
 
     // Owner → their own channel.
     if (!ctx.user.isPublic && ctx.user.id && thread.userId === ctx.user.id) {
-      return { kind: "user" };
+      return {
+        kind: "user",
+        ...(thread.rootFolderId === DefaultFolderId.PUBLIC && {
+          publicFolderRestricted: true,
+        }),
+      };
     }
 
     const folder = thread.folderId
@@ -394,7 +400,13 @@ export class MessagesRepository {
       "subscribe-messages",
     );
     if (canView) {
-      return { kind: "resource" };
+      return {
+        kind: "resource",
+        ...((thread.rootFolderId === DefaultFolderId.PUBLIC ||
+          thread.rootFolderId === DefaultFolderId.SHARED) && {
+          publicFolderRestricted: true,
+        }),
+      };
     }
     // A guest socket asking for an account's private thread: the page was
     // rendered for its signed-in owner and the session has since ended (prod
@@ -1409,6 +1421,7 @@ export class MessagesRepository {
         user,
         logger,
         locale,
+        thread.userId,
       );
       if (!publicAccess.success) {
         return publicAccess;
@@ -1699,6 +1712,7 @@ export class MessagesRepository {
         user,
         logger,
         locale,
+        thread.userId,
       );
       if (!publicAccess.success) {
         return publicAccess;

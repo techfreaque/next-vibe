@@ -182,7 +182,7 @@ async function flushPendingBroadcasts(): Promise<void> {
  * fire-and-forget loopback POST to the proxy (coalescing queued bursts into
  * ordered batch POSTs).
  */
-function publishWsEvent<T extends AnyEndpointEventEnvelope>(
+export function publishWsEvent<T extends AnyEndpointEventEnvelope>(
   msg: Omit<WsWireMessage<T>, "seq">,
   logger: EndpointLogger,
   user: JwtPayloadType,

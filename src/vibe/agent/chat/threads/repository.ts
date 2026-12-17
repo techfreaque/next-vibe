@@ -130,6 +130,7 @@ export class ThreadsRepository {
         user,
         logger,
         locale,
+        existing.userId,
       );
       if (!publicAccess.success) {
         return publicAccess;
@@ -235,6 +236,7 @@ export class ThreadsRepository {
       user,
       logger,
       locale,
+      existing.userId,
     );
     if (!publicAccess.success) {
       return publicAccess;

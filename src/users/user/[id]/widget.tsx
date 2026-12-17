@@ -4,6 +4,7 @@
  */
 
 "use client";
+import { PublicBanPanel } from "next-vibe/agent/chat/moderation/public-ban/widget";
 import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Platform } from "next-vibe/platforms/platforms";
@@ -901,6 +902,10 @@ export function UserDetailContainer({
           </AccordionContent>
         </AccordionItem>
       </Accordion>
+
+      {interactive && isAdmin && userId && (
+        <PublicBanPanel accountId={userId} />
+      )}
 
       {interactive && isAdmin && userId && (
         <SectionGroup title={t("id.widget.dangerZone")}>
