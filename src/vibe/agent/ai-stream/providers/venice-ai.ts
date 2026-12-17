@@ -8,8 +8,13 @@
 
 import "server-only";
 
-import type { OpenAICompatibleChatLanguageModel } from "@ai-sdk/openai-compatible";
+import type {
+  OpenAICompatibleChatLanguageModel,
+  OpenAICompatibleErrorData,
+  ProviderErrorStructure,
+} from "@ai-sdk/openai-compatible";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
 
 import { agentEnv } from "../../env";
 import { ApiProvider } from "../../models/models";
@@ -25,6 +30,40 @@ import {
 } from "./shared/openai-compatible-provider";
 import type { ClientPromptCache } from "./shared/prompt-cache";
 import { veniceCostExtractor } from "./shared/upstream-cost";
+
+const VENICE_OVERLOAD_MESSAGE =
+  "The model is currently overloaded. Please try again later.";
+
+const veniceErrorStructure: ProviderErrorStructure<OpenAICompatibleErrorData> =
+  {
+    errorSchema: z.union([
+      z.object({
+        error: z.object({
+          message: z.string(),
+          type: z.string().nullish(),
+          param: z.json().nullish(),
+          code: z.union([z.string(), z.number()]).nullish(),
+        }),
+      }),
+      z
+        .object({
+          error: z.literal(VENICE_OVERLOAD_MESSAGE),
+          venice_request_id: z.string().uuid(),
+        })
+        .transform(({ error, venice_request_id }) => ({
+          error: { message: error, code: "model_overloaded" },
+          venice_request_id,
+        })),
+    ]),
+    errorToMessage: ({ error }) => error.message,
+    isRetryable: (response, data) =>
+      response.status === 429 && data?.error.code === "model_overloaded"
+        ? false
+        : response.status === 408 ||
+          response.status === 409 ||
+          response.status === 429 ||
+          response.status >= 500,
+  };
 
 /**
  * Create a Venice.ai provider compatible with AI SDK V2
@@ -48,6 +87,7 @@ export function createVeniceAI(
     logTag: "venice-ai",
     url: ({ path }) => `https://api.venice.ai/api/v1${path}`,
     waitForUsage: true, // token-based model
+    errorStructure: veniceErrorStructure,
     // Reasoning-only stops on Obliteratus followed a user turn ending in
     // system context. Keep that context while ending the prompt with the ask.
     placeTrailingSystemBeforeUser: (modelId) =>

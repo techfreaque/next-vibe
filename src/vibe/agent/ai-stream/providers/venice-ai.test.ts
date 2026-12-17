@@ -36,7 +36,9 @@ it("streams with inlined tool schemas and preserves the Venice cost receipt", as
     const events = [
       {
         ...chunk,
-        choices: [{ index: 0, delta: { content: "Hello" }, finish_reason: "stop" }],
+        choices: [
+          { index: 0, delta: { content: "Hello" }, finish_reason: "stop" },
+        ],
       },
       {
         ...chunk,
@@ -47,7 +49,9 @@ it("streams with inlined tool schemas and preserves the Venice cost receipt", as
     ];
     const response = `${events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("")}data: [DONE]\n\n`;
     return Promise.resolve(
-      new Response(response, { headers: { "content-type": "text/event-stream" } }),
+      new Response(response, {
+        headers: { "content-type": "text/event-stream" },
+      }),
     );
   });
   const provider = createVeniceAI(
@@ -77,7 +81,8 @@ it("counts a Venice 422 content-policy refusal as an operational outcome and ret
   const error = spyOn(reporter, "error").mockImplementation(() => undefined);
   const info = spyOn(reporter, "info").mockImplementation(() => undefined);
   const body = JSON.stringify({
-    error: "Your prompt violates the content policy of Venice.ai or the model provider",
+    error:
+      "Your prompt violates the content policy of Venice.ai or the model provider",
     retryable: false,
     venice_request_id: "venice-policy-fixture",
     inference_request_id: "inference-policy-fixture",
@@ -117,96 +122,167 @@ it("counts a Venice 422 content-policy refusal as an operational outcome and ret
   );
 });
 
-it.each([
-  { model: "qwen-3-6-plus", hasTrailingSystem: false, wireEndsWithSystem: false },
-  { model: "qwen-3-6-plus", hasTrailingSystem: true, wireEndsWithSystem: true },
-  { model: "obliteratus-kimi-k3-1-pro", hasTrailingSystem: true, wireEndsWithSystem: false },
-])("streams reasoning and positions trailing system messages (%j)", async ({ model, hasTrailingSystem, wireEndsWithSystem }) => {
-  const chunk = {
-    id: "venice-reasoning-fixture",
-    object: "chat.completion.chunk",
-    created: 1,
-    model,
-  };
-  const events = [
-    {
-      ...chunk,
-      choices: [{ index: 0, delta: { reasoning_content: "Step 1. " }, finish_reason: null }],
-    },
-    {
-      ...chunk,
-      choices: [{ index: 0, delta: { reasoning_content: "Step 2." }, finish_reason: null }],
-    },
-    {
-      ...chunk,
-      choices: [{ index: 0, delta: { content: "Answer" }, finish_reason: null }],
-    },
-    {
-      ...chunk,
-      choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
-    },
-    {
-      ...chunk,
-      choices: [],
-      usage: { prompt_tokens: 10, completion_tokens: 8, total_tokens: 18 },
-      cost: { usd: 0.00025, diem: 0 },
-    },
-  ];
-  const response = `${events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("")}data: [DONE]\n\n`;
+it("preserves Venice model overload and returns it without retrying", async () => {
+  const body = JSON.stringify({
+    error: "The model is currently overloaded. Please try again later.",
+    venice_request_id: "00000000-0000-4000-8000-000000000001",
+  });
+  const reporter = createEndpointLogger(false, defaultLocale);
+  const error = spyOn(reporter, "error").mockImplementation(() => undefined);
   const fetchFixture = mock(() =>
     Promise.resolve(
-      new Response(response, { headers: { "content-type": "text/event-stream" } }),
+      new Response(body, {
+        status: 429,
+        headers: { "content-type": "application/json", "retry-after": "30" },
+      }),
     ),
   );
   const provider = createVeniceAI(
-    logger,
+    reporter,
     Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
   );
-  const result = streamText({
-    model: provider.chat(model),
-    messages: [
-      { role: "user", content: "Think then answer" },
-      {
-        role: "assistant",
-        content: [{ type: "tool-call", toolCallId: "fixture-call", toolName: "lookup", input: {} }],
-      },
-      {
-        role: "tool",
-        content: [{
-          type: "tool-result",
-          toolCallId: "fixture-call",
-          toolName: "lookup",
-          output: { type: "text", value: "Fixture result" },
-        }],
-      },
-      ...(hasTrailingSystem
-        ? [{ role: "system" as const, content: "Fixture context." }]
-        : []),
-    ],
-    allowSystemInMessages: true,
-    maxRetries: 0,
+  await expect(
+    generateText({
+      model: provider.chat("gemma-4-uncensored"),
+      prompt: "Offline fixture",
+    }),
+  ).rejects.toMatchObject({
+    isRetryable: false,
+    statusCode: 429,
+    responseBody: body,
+    responseHeaders: { "retry-after": "30" },
+    data: { error: { code: "model_overloaded" } },
   });
-
-  const reasoningDeltas: string[] = [];
-  const textDeltas: string[] = [];
-  for await (const part of result.fullStream) {
-    if (part.type === "reasoning-delta") {
-      reasoningDeltas.push(part.text);
-    } else if (part.type === "text-delta") {
-      textDeltas.push(part.text);
-    }
-  }
-  expect(reasoningDeltas.join("")).toBe("Step 1. Step 2.");
-  expect(textDeltas.join("")).toBe("Answer");
-  const metadata = await result.providerMetadata;
-  expect(readStepUpstreamCost(metadata).costUsd).toBe(0.00025);
-  expect(metadata?.[RESPONSE_SHAPE_METADATA_KEY]).toMatchObject({
-    requestToolResultCount: 1,
-    requestUserMessageCount: 1,
-    requestLastRole: hasTrailingSystem ? "system" : "tool",
-    wireLastRole: wireEndsWithSystem ? "system" : "user",
-    wireLastConversationRole: "user",
-    wireTrailingSystemMessageCount: wireEndsWithSystem ? 1 : 0,
-    requestToolsEnabled: false,
-  });
+  expect(fetchFixture).toHaveBeenCalledTimes(1);
+  expect(error).toHaveBeenCalledTimes(1);
 });
+
+it.each([
+  {
+    model: "qwen-3-6-plus",
+    hasTrailingSystem: false,
+    wireEndsWithSystem: false,
+  },
+  { model: "qwen-3-6-plus", hasTrailingSystem: true, wireEndsWithSystem: true },
+  {
+    model: "obliteratus-kimi-k3-1-pro",
+    hasTrailingSystem: true,
+    wireEndsWithSystem: false,
+  },
+])(
+  "streams reasoning and positions trailing system messages (%j)",
+  async ({ model, hasTrailingSystem, wireEndsWithSystem }) => {
+    const chunk = {
+      id: "venice-reasoning-fixture",
+      object: "chat.completion.chunk",
+      created: 1,
+      model,
+    };
+    const events = [
+      {
+        ...chunk,
+        choices: [
+          {
+            index: 0,
+            delta: { reasoning_content: "Step 1. " },
+            finish_reason: null,
+          },
+        ],
+      },
+      {
+        ...chunk,
+        choices: [
+          {
+            index: 0,
+            delta: { reasoning_content: "Step 2." },
+            finish_reason: null,
+          },
+        ],
+      },
+      {
+        ...chunk,
+        choices: [
+          { index: 0, delta: { content: "Answer" }, finish_reason: null },
+        ],
+      },
+      {
+        ...chunk,
+        choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+      },
+      {
+        ...chunk,
+        choices: [],
+        usage: { prompt_tokens: 10, completion_tokens: 8, total_tokens: 18 },
+        cost: { usd: 0.00025, diem: 0 },
+      },
+    ];
+    const response = `${events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("")}data: [DONE]\n\n`;
+    const fetchFixture = mock(() =>
+      Promise.resolve(
+        new Response(response, {
+          headers: { "content-type": "text/event-stream" },
+        }),
+      ),
+    );
+    const provider = createVeniceAI(
+      logger,
+      Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
+    );
+    const result = streamText({
+      model: provider.chat(model),
+      messages: [
+        { role: "user", content: "Think then answer" },
+        {
+          role: "assistant",
+          content: [
+            {
+              type: "tool-call",
+              toolCallId: "fixture-call",
+              toolName: "lookup",
+              input: {},
+            },
+          ],
+        },
+        {
+          role: "tool",
+          content: [
+            {
+              type: "tool-result",
+              toolCallId: "fixture-call",
+              toolName: "lookup",
+              output: { type: "text", value: "Fixture result" },
+            },
+          ],
+        },
+        ...(hasTrailingSystem
+          ? [{ role: "system" as const, content: "Fixture context." }]
+          : []),
+      ],
+      allowSystemInMessages: true,
+      maxRetries: 0,
+    });
+
+    const reasoningDeltas: string[] = [];
+    const textDeltas: string[] = [];
+    for await (const part of result.fullStream) {
+      if (part.type === "reasoning-delta") {
+        reasoningDeltas.push(part.text);
+      } else if (part.type === "text-delta") {
+        textDeltas.push(part.text);
+      }
+    }
+    expect(reasoningDeltas.join("")).toBe("Step 1. Step 2.");
+    expect(textDeltas.join("")).toBe("Answer");
+    const metadata = await result.providerMetadata;
+    expect(readStepUpstreamCost(metadata).costUsd).toBe(0.00025);
+    expect(metadata?.[RESPONSE_SHAPE_METADATA_KEY]).toMatchObject({
+      requestToolResultCount: 1,
+      requestUserMessageCount: 1,
+      requestLastRole: hasTrailingSystem ? "system" : "tool",
+      wireLastRole: wireEndsWithSystem ? "system" : "user",
+      wireLastConversationRole: "user",
+      wireTrailingSystemMessageCount: wireEndsWithSystem ? 1 : 0,
+      requestToolsEnabled: false,
+    });
+  },
+);

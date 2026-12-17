@@ -92,6 +92,7 @@ export interface PromptEngineeredProviderConfig {
     supports: (modelId: string) => boolean;
     metadataExtractor: MetadataExtractor;
   };
+  errorStructure?: CompatibleChatConfig["errorStructure"];
   /**
    * Set when the provider reports the real cost of each call (Venice
    * `cost.usd`): the cost is attached to the call's provider metadata under
@@ -610,6 +611,7 @@ export function createPromptEngineeredProvider(
     url: chatConfig.url,
     fetch: chatConfig.fetch,
     includeUsage: true,
+    errorStructure: config.errorStructure,
   };
   return {
     chat: (modelId: string): OpenAIChatLanguageModel =>
