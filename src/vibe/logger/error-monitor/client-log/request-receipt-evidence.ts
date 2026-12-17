@@ -104,16 +104,22 @@ async function httpAttemptReceipt(
   ]);
   // When the browser lost the response before headers, only the app's
   // receipt may know the ingress ID under which the response copy was saved.
-  const joinedEdgeId =
-    responseEdgeId ?? receiptId(request["serverReceiptIngressRequestId"]);
+  const appIngressId = receiptId(request["serverReceiptIngressRequestId"]);
+  const joinedEdgeId = appIngressId ?? responseEdgeId;
+  const ingressIdMismatch =
+    appIngressId !== null &&
+    responseEdgeId !== null &&
+    appIngressId !== responseEdgeId;
   const response =
-    receivedResponse ??
-    (joinedEdgeId !== null && joinedEdgeId !== id
-      ? await appResponseReceipt(joinedEdgeId, store)
-      : null);
+    joinedEdgeId === null || joinedEdgeId === id
+      ? null
+      : joinedEdgeId === responseEdgeId
+        ? receivedResponse
+        : await appResponseReceipt(joinedEdgeId, store);
   return {
     ...(request["serverReceipt"] === "found" ? request : upload),
     ...(upload["serverReceipt"] === "found" && { edgeUploadReceipt: upload }),
+    ...(ingressIdMismatch && { responseIngressIdMismatch: true }),
     ...(response && {
       responseServerReceipt: { edgeRequestId: joinedEdgeId, ...response },
     }),

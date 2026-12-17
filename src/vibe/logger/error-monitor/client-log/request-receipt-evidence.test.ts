@@ -143,6 +143,33 @@ describe("requestReceiptEvidence", () => {
     });
   });
 
+  test("uses the proxy's exact ingress binding when the browser names another response", async () => {
+    const response = {
+      outcome: "upstream-response-interrupted",
+      elapsedMs: 200,
+      at: Date.now(),
+    };
+    const evidence = await requestReceiptEvidence(
+      [{ requestId: ID, edgeRequestId: RETRY_ID }],
+      storeWith({
+        [ID]: JSON.stringify({
+          ...response,
+          outcome: "client-left-before-response",
+          ingressRequestId: INGRESS_ID,
+        }),
+        [INGRESS_ID]: JSON.stringify({ ...response, responseBytes: 512 }),
+        [RETRY_ID]: JSON.stringify({ ...response, responseBytes: 1024 }),
+      }),
+    );
+    expect(evidence).toMatchObject({
+      responseIngressIdMismatch: true,
+      responseServerReceipt: {
+        edgeRequestId: INGRESS_ID,
+        appResponseBytes: 512,
+      },
+    });
+  });
+
   test.each([true, false])(
     "keeps the original and retry outcomes distinct (original recorded=%s)",
     async (originalRecorded) => {
