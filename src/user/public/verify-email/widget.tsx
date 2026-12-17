@@ -1,7 +1,7 @@
 /**
  * Verify Email widget (all platforms).
- * Web: landing for the mailed link (token prefilled -> verifies on open, or
- * completes a pending email change) and a one-button resend when opened
+ * Web: landing for the mailed link (token prefilled for confirmation) and a
+ * one-button resend when opened
  * without a token. CLI/MCP: plain status line.
  */
 
@@ -26,7 +26,6 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import type { JSX } from "react";
-import { useEffect, useRef } from "react";
 
 import type definition from "./definition";
 
@@ -42,16 +41,6 @@ export function VerifyEmailWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
   const res = data !== undefined && "verified" in data ? data : undefined;
   const hasToken = Boolean(form?.formState.defaultValues?.token);
-
-  // A mailed link carries the token: verify as soon as the page opens
-  const fired = useRef(false);
-  useEffect(() => {
-    if (fired.current || !hasToken || !onSubmit) {
-      return;
-    }
-    fired.current = true;
-    onSubmit();
-  }, [hasToken, onSubmit]);
 
   if (isCli) {
     return (
@@ -107,15 +96,16 @@ export function VerifyEmailWidget(): JSX.Element {
           </Button>
         )
       )}
-      {!done && hasToken && !submitting && res === undefined && (
+      {!done && hasToken && res === undefined && (
         <Button
           type="button"
+          disabled={submitting}
           onClick={(): void => {
             onSubmit?.();
           }}
           className="h-11"
         >
-          {t("widget.confirmButton")}
+          {submitting ? t("widget.confirming") : t("widget.confirmButton")}
         </Button>
       )}
     </Div>
