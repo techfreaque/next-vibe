@@ -145,6 +145,7 @@ describe("fetchDirect SSRF guard", () => {
           evidence: {
             outcome: "robots-disallowed",
             robotsPolicy: { scope: rule.scope, decision: rule.decision },
+            robotsPolicyTag: expect.stringMatching(/^[a-f0-9]{24}$/),
           },
         });
         expect(JSON.stringify(result)).not.toContain("private-fixture");

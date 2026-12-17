@@ -15,6 +15,7 @@
 
 import "server-only";
 
+import { createHash } from "node:crypto";
 import { isIP } from "node:net";
 
 import {
@@ -153,6 +154,8 @@ export interface DirectLaneEvidence {
   robotsUrlChecks?: DirectUrlChecks;
   robotsUnavailableReason?: "server-error" | "too-large" | "challenge";
   robotsChallengeMarker?: BotChallengeMarker;
+  /** Compare refusals against the same policy revision without logging its text. */
+  robotsPolicyTag?: string;
   robotsPolicy?: {
     scope: "product" | "wildcard" | "none";
     decision: "allowed" | "no-match" | "disallow-all" | "disallow-pattern";
@@ -607,6 +610,10 @@ async function checkRobots(
       evidence.robotsPolicy.decision === "disallow-all" ||
       evidence.robotsPolicy.decision === "disallow-pattern"
     ) {
+      evidence.robotsPolicyTag = createHash("sha256")
+        .update(body.data)
+        .digest("hex")
+        .slice(0, 24);
       return "robots-disallowed";
     }
     return null;
