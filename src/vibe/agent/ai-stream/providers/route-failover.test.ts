@@ -1120,3 +1120,31 @@ it.each(["", "data: [DONE]\n\n"])("absorbs reported OpenUncensored replacement c
     }),
   ]);
 });
+
+it("records actual Gab quota for a completed wire failover without a dollar charge", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const route = chatModelOptionsPool.find(
+    (option) => option.apiProvider === ApiProvider.GAB_AI && option.id === ChatModelId.GPT_6_1_TERRA,
+  );
+  expect(route).toBeDefined();
+  if (!route) {
+    return;
+  }
+  const requests = new RouteFailoverAttempts(
+    route,
+    () => Promise.resolve(new Response(sse(
+      { choices: [{ delta: { content: "Gab reply" }, finish_reason: "stop" }] },
+      { choices: [], usage: { prompt_tokens: 40, completion_tokens: 12, credits_used: 0.275 } },
+    ), { headers: { "content-type": "text/event-stream" } })),
+    logger,
+  );
+  const response = await requests.start(JSON.stringify({ messages: [], stream: true }), undefined);
+  expect(await response.text()).toContain("Gab reply");
+  const [charge] = requests.take("chat-turn");
+  expect(charge?.credits).toBeGreaterThan(0);
+  expect(charge?.upstreamCost).toMatchObject({
+    upstreamCostUsd: 0,
+    fallbackCostUsd: 0,
+    gabQuotaCredits: [0.275],
+  });
+});

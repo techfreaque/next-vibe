@@ -39,6 +39,7 @@ import {
 } from "../../models/models";
 import { mergeProviderJobIds } from "../../shared/provider-job-id";
 import type { AbsorbedChargeRecorder } from "../provider-costs/recorder";
+import { readGabCredits } from "./gab-credits";
 import {
   isJsonArray,
   isJsonRecord,
@@ -90,6 +91,7 @@ interface FailoverAttempt {
   completionTokens: number | null;
   cachedTokens: number | null;
   reasoningTokens: number | null;
+  gabCreditsUsed?: number;
   /**
    * Receipts of earlier upstream attempts inside this failover request (a
    * mid-stream retry on the next route announces a new receipt): each was
@@ -101,6 +103,7 @@ interface FailoverAttempt {
     completionTokens: number | null;
     cachedTokens: number | null;
     reasoningTokens: number | null;
+    gabQuotaCredits?: number[];
   };
 }
 
@@ -122,6 +125,10 @@ function closeReceipt(attempt: FailoverAttempt): void {
     earlier.reasoningTokens,
     attempt.reasoningTokens,
   );
+  if (attempt.gabCreditsUsed !== undefined) {
+    (earlier.gabQuotaCredits ??= []).push(attempt.gabCreditsUsed);
+    delete attempt.gabCreditsUsed;
+  }
   attempt.costUsd = null;
   attempt.promptTokens = null;
   attempt.completionTokens = null;
@@ -134,6 +141,10 @@ function receiptTotals(attempt: FailoverAttempt): FailoverAttempt["earlier"] {
   const { earlier } = attempt;
   return {
     costUsd: addCount(earlier.costUsd, attempt.costUsd),
+    gabQuotaCredits: [
+      ...(earlier.gabQuotaCredits ?? []),
+      ...(attempt.gabCreditsUsed === undefined ? [] : [attempt.gabCreditsUsed]),
+    ],
     promptTokens: addCount(earlier.promptTokens, attempt.promptTokens),
     completionTokens: addCount(
       earlier.completionTokens,
@@ -223,6 +234,9 @@ function observeChunk(
           : readNanoGptCostUsd(chunk)) ?? attempt.costUsd;
   if (!isJsonRecord(chunk) || !isJsonRecord(chunk.usage)) {
     return;
+  }
+  if (apiProvider === ApiProvider.GAB_AI) {
+    attempt.gabCreditsUsed = readGabCredits(chunk) ?? attempt.gabCreditsUsed;
   }
   const usage = chunk.usage;
   attempt.promptTokens =
@@ -429,6 +443,7 @@ export class RouteFailoverAttempts {
     };
     if (
       totals.costUsd === null &&
+      !totals.gabQuotaCredits?.length &&
       !usageReported &&
       attempt.outputChars === 0
     ) {
@@ -445,7 +460,8 @@ export class RouteFailoverAttempts {
     const outputTokens =
       totals.completionTokens ?? Math.ceil(attempt.outputChars / 3.5);
     const cachedInputTokens = Math.min(inputTokens, totals.cachedTokens ?? 0);
-    const reported = totals.costUsd;
+    const gab = route.apiProvider === ApiProvider.GAB_AI;
+    const reported = gab ? null : totals.costUsd;
     const listedUsd =
       reported === null
         ? calculateTokenCostUsd(
@@ -467,9 +483,13 @@ export class RouteFailoverAttempts {
     const receipt: UsageProviderRequest = {
       id: attempt.requestId,
       host: route.apiProvider,
-      usd: reported ?? listedUsd,
+      usd: gab ? 0 : (reported ?? listedUsd),
       attempt: 1,
-      billingBasis: reported !== null ? "reported-cost" : "estimate",
+      billingBasis: gab
+        ? "no-charge-evidence"
+        : reported !== null
+          ? "reported-cost"
+          : "estimate",
       status: attempt.status,
       endedBy: attempt.endedBy ?? "settlement",
       toolOutput: false,
@@ -521,7 +541,7 @@ export class RouteFailoverAttempts {
           absorbedCostUsd: receipt.usd,
         },
       );
-      if (route.apiProvider !== ApiProvider.NANO_GPT) {
+      if (!gab && route.apiProvider !== ApiProvider.NANO_GPT) {
         void this.recordAbsorbedCharge?.({
           apiProvider: route.apiProvider,
           modelId: route.id,
@@ -554,7 +574,10 @@ export class RouteFailoverAttempts {
       credits,
       upstreamCost: {
         upstreamCostUsd: reported ?? 0,
-        fallbackCostUsd: reported === null ? listedUsd : 0,
+        fallbackCostUsd: !gab && reported === null ? listedUsd : 0,
+        ...(totals.gabQuotaCredits?.length
+          ? { gabQuotaCredits: totals.gabQuotaCredits }
+          : {}),
         upstreamProvider: route.apiProvider,
         billingBasis: reported !== null ? "upstream_cost" : "token_price",
         requestType: operation,

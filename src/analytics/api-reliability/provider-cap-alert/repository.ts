@@ -10,6 +10,7 @@
 import "server-only";
 
 import { and, eq, gte, lt, sql } from "drizzle-orm";
+import { readGabAccountCredits } from "next-vibe/agent/ai-stream/providers/quota-routes";
 import {
   ApiProvider,
   apiProviderDisplayNames,
@@ -91,6 +92,34 @@ export class ProviderCapAlertRepository {
         ),
       );
     return Number(row?.usd ?? 0);
+  }
+
+  private static async gabCreditsToday(now: Date): Promise<number | null> {
+    const dayStart = new Date(
+      `${now.toISOString().slice(0, 10)}T00:00:00.000Z`,
+    );
+    const [row] = await db
+      .select({
+        credits: sql<string | null>`sum((
+          select sum(value::numeric)
+          from jsonb_array_elements_text(${creditTransactions.metadata}->'gabQuotaCredits')
+        ))`,
+      })
+      .from(creditTransactions)
+      .where(
+        and(
+          eq(creditTransactions.type, CreditTransactionType.USAGE),
+          gte(creditTransactions.createdAt, dayStart),
+          lt(
+            creditTransactions.createdAt,
+            new Date(dayStart.getTime() + 86_400_000),
+          ),
+          notSignupCarryover,
+          sql`${creditTransactions.metadata}->>'apiProvider' = ${ApiProvider.GAB_AI}`,
+          sql`jsonb_typeof(${creditTransactions.metadata}->'gabQuotaCredits') = 'array'`,
+        ),
+      );
+    return row && row.credits !== null ? Number(row.credits) : null;
   }
 
   /** Claims (provider, threshold) for today; false when already claimed. */
@@ -192,7 +221,21 @@ export class ProviderCapAlertRepository {
           )?.capUsd
         : undefined;
       const label = providerLabel(apiProvider);
-      const spent = usd.format(await this.spentTodayUsd(apiProvider, now));
+      const gabBalanceAlert =
+        knownProvider === ApiProvider.GAB_AI &&
+        reason === "insufficient-balance";
+      const [gabBalance, gabSpent, spent] = await Promise.all([
+        gabBalanceAlert ? readGabAccountCredits(logger) : undefined,
+        gabBalanceAlert ? this.gabCreditsToday(now) : null,
+        gabBalanceAlert ? null : this.spentTodayUsd(apiProvider, now),
+      ]);
+      const spendLine =
+        spent === null
+          ? `Recorded Gab quota use today: ${gabSpent === null ? "unavailable" : `${gabSpent.toFixed(2)} credits`}.`
+          : `Ledger spend through ${label} today: ${usd.format(spent)}.`;
+      const gabBalanceLine = gabBalance
+        ? `Gab /v1/credits at alert time: ${gabBalance.total.toFixed(2)} total (${gabBalance.plan.toFixed(2)} monthly + ${gabBalance.purchased.toFixed(2)} purchased).`
+        : "Gab /v1/credits at alert time: unavailable.";
       const reportedBalanceLine =
         balanceDetail?.availableBalance || balanceDetail?.requiredBalance
           ? `Reported ${label} balance: ${balanceDetail.availableBalance ?? "unknown"} available${balanceDetail.requiredBalance ? ` (request required up to ${balanceDetail.requiredBalance})` : ""}.`
@@ -204,16 +247,23 @@ export class ProviderCapAlertRepository {
         reason === "spend-cap"
           ? [
               `Seen at ${now.toISOString()} (UTC): a request got the provider's own spend-cap 429 (api_key_usd_limit).`,
-              `Ledger spend through ${label} today: ${spent}.`,
+              spendLine,
               ...this.consequenceLines(cap),
             ]
           : [
-              `Seen at ${now.toISOString()} (UTC): the provider answered 402 insufficient_balance: our prepaid balance is below one request's reservation.`,
+              `Seen at ${now.toISOString()} (UTC): the provider refused one request's credit authorization (402 insufficient_balance).`,
               ...(reportedBalanceLine ? [reportedBalanceLine] : []),
-              `Ledger spend through ${label} today: ${spent}.`,
+              ...(gabBalanceAlert ? [gabBalanceLine] : []),
+              spendLine,
               "",
-              `New requests skip ${label} for a few minutes, then re-probe: models with another route fail over, models served only here answer "temporarily unavailable" unbilled.`,
-              "Raise the auto top-up threshold and amount above the largest single reservation, or top up now.",
+              ...(gabBalanceAlert
+                ? [
+                    "Compare the request authorization with the account balance to investigate credit eligibility or in-flight reservations.",
+                  ]
+                : [
+                    `New requests skip ${label} for a few minutes, then re-probe: models with another route fail over, models served only here answer "temporarily unavailable" unbilled.`,
+                    "Raise the auto top-up threshold and amount above the largest single reservation, or top up now.",
+                  ]),
             ],
         logger,
         // Low-balance warnings also reach the owner (LOW_BALANCE_ALERT_EXTRA_TO).

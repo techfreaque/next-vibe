@@ -425,6 +425,13 @@ it.each([
     fallbackUsd: 0,
     estimatedUsd: 0.21,
   },
+  {
+    apiProvider: ApiProvider.GAB_AI,
+    model: ChatModelId.GAB_AI_ARYA,
+    upstreamUsd: 0,
+    fallbackUsd: 0,
+    estimatedUsd: undefined,
+  },
 ])("prorates $apiProvider cost across both free funding buckets", async ({
   apiProvider,
   model,
@@ -458,8 +465,9 @@ it.each([
       creditsT,
       defaultLocale,
       {
-        upstreamCostUsd: 0.42,
-        fallbackCostUsd: 0.21,
+        upstreamCostUsd: apiProvider === ApiProvider.GAB_AI ? 0 : 0.42,
+        fallbackCostUsd: apiProvider === ApiProvider.GAB_AI ? 0 : 0.21,
+        ...(apiProvider === ApiProvider.GAB_AI ? { gabQuotaCredits: [0.275, 0.125] } : {}),
         upstreamProvider: "fixture",
         billingBasis: "mixed",
       },
@@ -479,6 +487,11 @@ it.each([
       .where(eq(creditTransactions.messageId, result.data.messageId));
     expect(result.data.partialDeduction).toBe(false);
     expect(rows).toHaveLength(2);
+    if (apiProvider === ApiProvider.GAB_AI) {
+      expect(rows.flatMap(({ metadata }) =>
+        "gabQuotaCredits" in metadata ? [metadata.gabQuotaCredits] : [],
+      )).toEqual([[0.275, 0.125]]);
+    }
     expect(new Set(rows.map(({ fundingType }) => fundingType))).toEqual(
       new Set([CreditFundingType.FREE_ALLOWANCE, CreditFundingType.FREE_BONUS]),
     );

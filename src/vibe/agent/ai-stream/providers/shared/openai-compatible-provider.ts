@@ -93,6 +93,7 @@ export interface PromptEngineeredProviderConfig {
     metadataExtractor: MetadataExtractor;
   };
   errorStructure?: CompatibleChatConfig["errorStructure"];
+  metadataExtractor?: MetadataExtractor;
   /** A local refusal backed by a previous provider response. */
   heldResponse?: (model: string) => Response | undefined;
   observeHttpError?: (model: string, response: Response, body: string) => void;
@@ -621,6 +622,7 @@ export function createPromptEngineeredProvider(
     fetch: chatConfig.fetch,
     includeUsage: true,
     errorStructure: config.errorStructure,
+    metadataExtractor: config.metadataExtractor,
   };
   return {
     chat: (modelId: string): OpenAIChatLanguageModel =>

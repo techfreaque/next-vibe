@@ -209,6 +209,8 @@ export interface UsageUpstreamCost {
   billingBasis: UsageBillingBasis;
   requestType?: UsageRequestType;
   providerRequests?: UsageProviderRequest[];
+  /** Gab quota credits reported for each request in this charge. */
+  gabQuotaCredits?: number[];
   /**
    * Chat turn debit: per-attempt route and first-output timing of the turn.
    * Incognito turns store no message, so this is their only latency record.

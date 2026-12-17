@@ -1317,6 +1317,25 @@ describe("real upstream cost of NanoGPT / Venice chat", () => {
     );
   });
 
+  it("records reported Gab quota per step with the existing customer price and zero cash cost", () => {
+    const model = getChatModelById(ChatModelId.GAB_AI_ARYA);
+    const counters = freshCounters();
+    const tokens = { inputTokens: 50, outputTokens: 12, cachedInputTokens: 0, cacheWriteTokens: 0 };
+    for (const creditsUsed of [0.275, 0, 0.125]) {
+      TokenAccumulator.accumulate(counters, tokens);
+      TokenAccumulator.recordUpstreamCost(
+        counters, model, tokens, readStepUpstreamCost({ [ApiProvider.GAB_AI]: { creditsUsed } }), logger,
+      );
+    }
+    const charge = TokenAccumulator.resolveCharge(counters, model, tokens);
+    expect(charge.credits).toBeCloseTo(flatFee(model) * 3);
+    expect(charge.upstreamCost).toMatchObject({
+      upstreamCostUsd: 0,
+      fallbackCostUsd: 0,
+      gabQuotaCredits: [0.275, 0, 0.125],
+    });
+  });
+
   it("adds only an explicitly billed Gab refusal to prior successful steps", () => {
     const gabModel = getChatModelById(ChatModelId.GAB_AI_ARYA);
     const counters = freshCounters();

@@ -4230,6 +4230,11 @@ export class CreditRepository {
               ...usageChannel,
               ...ledgerCost,
               ...pendingTokens,
+              // Keep each request's quota receipt once across split debits.
+              gabQuotaCredits:
+                invoiceRows.length === 0
+                  ? ledgerCost?.gabQuotaCredits
+                  : undefined,
               ...(extraProviderJobIds
                 ? { providerJobIds: extraProviderJobIds }
                 : {}),

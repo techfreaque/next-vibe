@@ -18,7 +18,10 @@
 
 import "server-only";
 
-import { OpenAICompatibleChatLanguageModel } from "@ai-sdk/openai-compatible";
+import {
+  type MetadataExtractor,
+  OpenAICompatibleChatLanguageModel,
+} from "@ai-sdk/openai-compatible";
 import type { LanguageModelV4 } from "@ai-sdk/provider";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -27,10 +30,19 @@ import { agentEnv } from "../../env";
 import { ApiProvider } from "../../models/models";
 import { pollDelay } from "../../shared/poll-delay";
 import { readProviderResponseDate } from "../../shared/provider-job-id";
+import {
+  GAB_ARYA_PROVIDER_MODEL,
+  parseGabLowBalanceCredits,
+  readGabCredits,
+} from "./gab-credits";
 import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
-import { recordQuotaHoldRefusal, recordQuotaReading } from "./quota-routes";
+import {
+  isGabFrontierReserveProtected,
+  recordQuotaHoldRefusal,
+} from "./quota-routes";
 import {
   activeProviderAccountHold,
+  isRouteStalled,
   PROVIDER_BALANCE_REPROBE_MS,
   providerAccountHoldRetryAfterSeconds,
   recordProviderAccountHold,
@@ -54,11 +66,24 @@ const GAB_RESERVATION_RETRY_DELAY_MS = 2500;
 const GAB_RESERVATION_OVERLOAD_HOLD_MS = 60_000;
 const GAB_TEMP_AUTH_CONTENTION_PATTERN =
   /other running requests have reserved credits|temporary authorization of \d+ credits/i;
-const GAB_MAX_OUTPUT_CREDITS_PATTERN =
-  /can use up to (\d+) credits based on its maximum output setting,?\s*but only (\d+) credits are available/i;
+const gabMetadata = (
+  creditsUsed: number | undefined,
+): Record<string, { creditsUsed: number }> =>
+  creditsUsed === undefined ? {} : { [ApiProvider.GAB_AI]: { creditsUsed } };
 
-/** Gab's own models: no native tool calls, prompt-engineered instead. */
-const PROMPT_ENGINEERED_MODELS: ReadonlySet<string> = new Set(["arya"]);
+const gabMetadataExtractor: MetadataExtractor = {
+  extractMetadata: ({ parsedBody }) =>
+    Promise.resolve(gabMetadata(readGabCredits(parsedBody))),
+  createStreamExtractor: () => {
+    let credits: number | undefined;
+    return {
+      processChunk: (chunk): void => {
+        credits = readGabCredits(chunk) ?? credits;
+      },
+      buildMetadata: () => gabMetadata(credits),
+    };
+  },
+};
 
 function gabHeaders(): Record<string, string> {
   return {
@@ -84,27 +109,6 @@ function stripReplaceHeader(init?: RequestInit): {
   return { init: { ...init, headers: outgoing }, replaceVisible };
 }
 
-function parseGabLowBalanceCredits(errorText: string): {
-  readonly neededCredits: number;
-  readonly availableCredits: number;
-} | null {
-  const match = GAB_MAX_OUTPUT_CREDITS_PATTERN.exec(errorText);
-  if (!match) {
-    return null;
-  }
-  const neededCredits = Number(match[1]);
-  const availableCredits = Number(match[2]);
-  if (
-    !Number.isFinite(neededCredits) ||
-    !Number.isFinite(availableCredits) ||
-    neededCredits <= 0 ||
-    availableCredits < 0
-  ) {
-    return null;
-  }
-  return { neededCredits, availableCredits };
-}
-
 function recordGabLowBalanceHold(params: {
   readonly logger: EndpointLogger;
   readonly model: string;
@@ -127,30 +131,39 @@ function recordGabLowBalanceHold(params: {
     neededCredits,
     availableCredits,
   } = params;
-  // The refusal states what is left (plan + purchased credits, so at least
-  // the plan's remainder): store it so plan-quota routing closes at once. The
-  // 2-minute plan reading said "open" while Gab already refused 128-credit
-  // authorizations at 123 available (prod 2026-12-14 mkSRk2m1oBpS0RlU).
-  recordQuotaReading(ApiProvider.GAB_AI, availableCredits);
-  // The authorization it refused: new turns skip this route while the balance
-  // stays below it (isQuotaRouteShort) instead of re-probing into a refusal.
   recordQuotaHoldRefusal(ApiProvider.GAB_AI, model, neededCredits);
-  const { hold, opened } = recordProviderAccountHold(ApiProvider.GAB_AI, {
-    reason: "insufficient-balance",
-    until: Date.now() + PROVIDER_BALANCE_REPROBE_MS,
-    refusal: {
-      status,
-      statusText,
-      body,
-      contentType,
-    },
-  });
+  const now = Date.now();
+  const holdUntil = now + PROVIDER_BALANCE_REPROBE_MS;
+  const accountWide = model === GAB_ARYA_PROVIDER_MODEL;
+  let opened: boolean;
+  if (accountWide) {
+    ({ opened } = recordProviderAccountHold(ApiProvider.GAB_AI, {
+      reason: "insufficient-balance",
+      until: holdUntil,
+      refusal: { status, statusText, body, contentType },
+    }));
+  } else {
+    const route = { apiProvider: ApiProvider.GAB_AI, providerModel: model };
+    opened = !isRouteStalled(route, now);
+    recordRouteStall(
+      ApiProvider.GAB_AI,
+      model,
+      {
+        kind: "plan-route-refused",
+        providerRequestId,
+        holdMs: PROVIDER_BALANCE_REPROBE_MS,
+      },
+      now,
+    );
+  }
+  const reason = "insufficient-balance";
   const accountEvidence = {
     provider: "GabAI",
     status,
-    holdReason: hold.reason,
-    heldUntil: new Date(hold.until).toISOString(),
+    holdReason: reason,
+    heldUntil: new Date(holdUntil).toISOString(),
     model,
+    holdScope: accountWide ? "account" : "route",
     providerRequestId,
     accountEvidence: {
       availableCredits,
@@ -159,7 +172,7 @@ function recordGabLowBalanceHold(params: {
   };
   if (opened) {
     logger.warn(
-      "[GabAI] Our provider account refused requests: provider held",
+      "[GabAI] Provider refused credit authorization",
       accountEvidence,
     );
     void import("@/analytics/api-reliability/provider-cap-alert/repository")
@@ -168,7 +181,7 @@ function recordGabLowBalanceHold(params: {
           ApiProvider.GAB_AI,
           logger,
           new Date(),
-          hold.reason,
+          reason,
           {
             availableBalance: `${String(availableCredits)} credits`,
             requiredBalance: `${String(neededCredits)} credits`,
@@ -246,6 +259,21 @@ export function createGabAI(
             "retry-after": String(retryAfterSeconds),
           },
         });
+      }
+      if (
+        requestModel !== GAB_ARYA_PROVIDER_MODEL &&
+        isGabFrontierReserveProtected()
+      ) {
+        logger.info(
+          "[GabAI] Frontier request skipped to preserve the Arya credit reserve",
+          {
+            model: requestModel,
+          },
+        );
+        return Response.json(
+          { error: { message: "Gab plan credits are reserved for Arya." } },
+          { status: 503 },
+        );
       }
       // A model's `refusal` field (dropped by the SDK) ends as the
       // content-filter refusal it is (shared/refusal-field.ts).
@@ -368,7 +396,8 @@ export function createGabAI(
           response.headers,
           rawBody,
         );
-        const lowBalance = parseGabLowBalanceCredits(rawBody);
+        const lowBalance =
+          response.status === 402 ? parseGabLowBalanceCredits(rawBody) : null;
         if (lowBalance) {
           recordGabLowBalanceHold({
             logger,
@@ -437,7 +466,7 @@ export function createGabAI(
 
   const promptEngineered = createPromptEngineeredProvider(
     logger,
-    Object.assign(createFetch("arya", true), {
+    Object.assign(createFetch(GAB_ARYA_PROVIDER_MODEL, true), {
       preconnect: fetchImpl.preconnect,
     }),
     {
@@ -446,7 +475,8 @@ export function createGabAI(
       apiKey: agentEnv.GAB_AI_API_KEY,
       logTag: "gab-ai",
       url: ({ path }) => `${GAB_AI_BASE_URL}${path}`,
-      waitForUsage: false,
+      waitForUsage: true,
+      metadataExtractor: gabMetadataExtractor,
     },
   );
 
@@ -459,7 +489,7 @@ export function createGabAI(
         signal,
       }),
     chat: (modelId: string): LanguageModelV4 =>
-      PROMPT_ENGINEERED_MODELS.has(modelId)
+      modelId === GAB_ARYA_PROVIDER_MODEL
         ? // Arya sees tool schemas in its prompt. Preserve keys that OpenAI's
           // native structured output adapter would remove before prompt injection.
           promptEngineered.compatibleChat(modelId)
@@ -467,6 +497,7 @@ export function createGabAI(
             provider: ApiProvider.GAB_AI,
             headers: gabHeaders,
             includeUsage: true,
+            metadataExtractor: gabMetadataExtractor,
             url: ({ path }) => `${GAB_AI_BASE_URL}${path}`,
             fetch: Object.assign(createFetch(modelId), {
               preconnect: fetchImpl.preconnect,

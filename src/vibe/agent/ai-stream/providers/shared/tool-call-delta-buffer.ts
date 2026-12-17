@@ -60,6 +60,7 @@ import {
   upstreamHttpFailureClass,
 } from "../../repository/errors/provider-error-key";
 import { isThreadRenameCall } from "../../repository/loop/helpers";
+import { parseGabLowBalanceCredits } from "../gab-credits";
 import {
   GARBLED_RETRY_MARKER_KEY,
   MALFORMED_TOOL_CALL_RETRY_RULE,
@@ -1733,23 +1734,14 @@ async function* transformEvents(
         // B2E1JMUQW7gKpLYP, 18bkjLZPHx4mYSo9, _5QoCLW5OsFNykwN). Surface it
         // through the provider's account low-balance hold + ops alert path so
         // new turns take the model's next route.
-        const gabLowBalanceMatch =
+        const gabLowBalance =
           opts.provider === "GabAI" && !failedOver && !reportedError
-            ? /can use up to (\d+) credits based on its maximum output setting,?\s*but only (\d+) credits are available/i.exec(
-                errorMessage,
-              )
+            ? parseGabLowBalanceCredits(errorMessage)
             : null;
-        if (gabLowBalanceMatch) {
-          const neededCredits = Number(gabLowBalanceMatch[1]);
-          const availableCredits = Number(gabLowBalanceMatch[2]);
-          if (
-            opts.onLowBalance &&
-            Number.isFinite(neededCredits) &&
-            Number.isFinite(availableCredits)
-          ) {
+        if (gabLowBalance) {
+          if (opts.onLowBalance) {
             opts.onLowBalance({
-              neededCredits,
-              availableCredits,
+              ...gabLowBalance,
               providerRequestId: providerRequestId ?? null,
               errorMessage,
             });

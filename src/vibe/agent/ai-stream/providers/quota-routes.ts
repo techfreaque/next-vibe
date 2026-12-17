@@ -13,7 +13,7 @@
  * The reserve keeps Gab AI Arya, which only Gab serves, answering to the end
  * of the month. A request is also kept off the plan when its estimated cost
  * would push the balance below the reserve (estimateQuotaTurn), or when the
- * balance cannot cover the hold Gab places on its maximum output.
+ * authorization Gab places on maximum output would use the reserve.
  *
  * Turn setup never waits on the provider: it reads the last reading held
  * here and, when that is older than QUOTA_REFRESH_MS, starts a refresh in
@@ -23,8 +23,8 @@
  * route stall breaker: each HA node reads the shared plan balance itself.
  *
  * A closed plan route keeps its price position as a failover, but never
- * while the balance (plan + purchased) is below the authorization the route
- * needs (isQuotaRouteShort): that request would only be refused. State
+ * when its authorization would leave the combined balance below the reserve
+ * (isQuotaRouteShort). State
  * changes are logged against the state stored in platform_kv, so restarts
  * and the second node do not log the state the plan already had.
  */
@@ -202,6 +202,31 @@ export function recordQuotaReading(
   state.readings.set(apiProvider, { remaining, available, readAt: now });
 }
 
+/** A recent Gab balance below the reserve excludes every frontier route. */
+export function isGabFrontierReserveProtected(
+  now: number = Date.now(),
+): boolean {
+  const reading = freshQuotaReading(ApiProvider.GAB_AI, now);
+  const reserve = QUOTA_ROUTE_RESERVE_CREDITS[ApiProvider.GAB_AI];
+  return (
+    reading !== undefined &&
+    reserve !== undefined &&
+    reading.available <= reserve
+  );
+}
+
+function freshQuotaReading(
+  apiProvider: ApiProvider,
+  now: number,
+): QuotaReading | undefined {
+  const reading = state.readings.get(apiProvider);
+  return reading &&
+    now - reading.readAt < QUOTA_READING_MAX_AGE_MS &&
+    reading.readAt >= monthWindow(now).startMs
+    ? reading
+    : undefined;
+}
+
 declare global {
   // eslint-disable-next-line no-var
   var __vibeQuotaRouteHolds: Map<string, number> | undefined;
@@ -230,14 +255,11 @@ export function recordQuotaHoldRefusal(
 }
 
 /**
- * True when the provider's fresh balance cannot cover the authorization a
- * plan route needs: the larger of the calibrated hold (estimateQuotaTurn)
+ * True when the provider's fresh balance cannot cover the reserve plus the
+ * authorization a plan route needs: the larger of the calibrated hold (estimateQuotaTurn)
  * for this context and the hold the provider last refused for the route.
- * Such a request is a certain refusal, so turn setup and failover pass the
- * route over (prod
- * 2026-12-14/15: GPT-6.1 Terra failovers onto Gab at 118-124 available,
- * each refused for a 126-credit hold). Without a fresh reading this month
- * nothing is known: the route is not skipped.
+ * Turn setup and failover skip the route to keep that authorization from
+ * occupying Arya’s reserve. A fresh reading of this month is required.
  */
 export function isQuotaRouteShort(
   option: ChatModelOption,
@@ -247,19 +269,16 @@ export function isQuotaRouteShort(
   if (!isQuotaFirstOption(option)) {
     return false;
   }
-  const reading = state.readings.get(option.apiProvider);
-  if (
-    reading === undefined ||
-    now - reading.readAt >= QUOTA_READING_MAX_AGE_MS ||
-    reading.readAt < monthWindow(now).startMs
-  ) {
+  const reading = freshQuotaReading(option.apiProvider, now);
+  if (!reading) {
     return false;
   }
   const hold = Math.max(
     estimateQuotaTurn(option, promptTokens).holdCredits,
     refusedHolds.get(holdKey(option.apiProvider, option.providerModel)) ?? 0,
   );
-  return reading.available < hold;
+  const reserve = QUOTA_ROUTE_RESERVE_CREDITS[option.apiProvider] ?? 0;
+  return reading.available - hold < reserve;
 }
 
 /** The last reading of a provider's plan, if any. */
@@ -436,12 +455,12 @@ export function isProviderQuotaOpen(
     return true;
   }
   const remaining = status.remainingCredits ?? 0;
-  // The turn's p95 spend comes out of the plan; Gab authorizes the next
-  // request's hold against plan + purchased credits.
+  // The turn’s p95 spend comes out of the plan. Authorizations use the
+  // combined balance and must also leave room for Arya.
   const available = state.readings.get(apiProvider)?.available ?? remaining;
   return (
     remaining - estimate.spendCredits >= status.reserveCredits &&
-    available >= estimate.holdCredits
+    available - estimate.holdCredits >= status.reserveCredits
   );
 }
 
@@ -595,6 +614,7 @@ const gabCreditsSchema = z.object({
     used: z.number(),
     remaining: z.number().optional(),
   }),
+  purchased: z.object({ available: z.number() }).optional(),
   total_available: z.number().optional(),
 });
 
@@ -628,6 +648,26 @@ async function refreshGabQuota(
   logger: EndpointLogger,
   refresh: QuotaRefresh,
 ): Promise<void> {
+  const balance = await readGabAccountCredits(logger, apiKey, refresh);
+  if (balance) {
+    recordQuotaReading(
+      ApiProvider.GAB_AI,
+      balance.plan,
+      Date.now(),
+      balance.total,
+    );
+  }
+}
+
+/** Read the balance separately from the available authorization on a 402. */
+export async function readGabAccountCredits(
+  logger: EndpointLogger,
+  apiKey = agentEnv.GAB_AI_API_KEY,
+  refresh?: QuotaRefresh,
+): Promise<{ plan: number; purchased: number; total: number } | undefined> {
+  if (!apiKey) {
+    return undefined;
+  }
   try {
     // oxlint-disable-next-line restricted/no-raw-fetch -- external API
     const response = await fetch("https://gab.ai/v1/credits", {
@@ -639,7 +679,7 @@ async function refreshGabQuota(
     const body = await response.text();
     if (!response.ok) {
       const retryAfter = response.headers.get("retry-after");
-      if (retryAfter !== null) {
+      if (refresh && retryAfter !== null) {
         const retryAt = /^\d+$/.test(retryAfter)
           ? Date.now() + Number(retryAfter) * 1000
           : Date.parse(retryAfter);
@@ -661,27 +701,27 @@ async function refreshGabQuota(
         providerRequestId: response.headers.get("x-request-id"),
         retryAfter,
       });
-      return;
+      return undefined;
     }
     const parsed = gabCreditsSchema.safeParse(JSON.parse(body));
     if (!parsed.success) {
       logger.warn("[Quota routes] Gab credits answer has an unexpected shape", {
         body: body.slice(0, 300),
       });
-      return;
+      return undefined;
     }
     const { total, used, remaining } = parsed.data.monthly_allotment;
-    const planRemaining = remaining ?? Math.max(0, total - used);
-    recordQuotaReading(
-      ApiProvider.GAB_AI,
-      planRemaining,
-      Date.now(),
-      parsed.data.total_available ?? planRemaining,
-    );
+    const plan = remaining ?? Math.max(0, total - used);
+    const available = parsed.data.total_available;
+    const purchased =
+      parsed.data.purchased?.available ??
+      Math.max(0, (available ?? plan) - plan);
+    return { plan, purchased, total: available ?? plan + purchased };
   } catch (error) {
     logger.warn("[Quota routes] Gab credits request failed", {
       error: error instanceof Error ? error.message : String(error),
     });
+    return undefined;
   }
 }
 

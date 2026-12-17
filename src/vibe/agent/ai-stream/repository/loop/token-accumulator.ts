@@ -42,6 +42,7 @@ export type TokenCounters = Pick<
   | "tokenLastInput"
   | "tokensBilled"
   | "gabPaidRefusal"
+  | "gabQuotaCredits"
   | "tokenStepCount"
   | "upstreamCostUsd"
   | "upstreamFallbackCostUsd"
@@ -76,6 +77,7 @@ export interface StepTokens {
 
 /** The real upstream cost one step reported, read from provider metadata. */
 export interface StepUpstreamCost {
+  gabCreditsUsed?: number;
   /** USD, null when the step reported none. */
   costUsd: number | null;
   /** Upstream endpoint that served the step, when reported. */
@@ -368,6 +370,13 @@ export function estimateCutOffStepCost(
 export function readStepUpstreamCost(
   providerMetadata: ProviderMetadata | undefined,
 ): StepUpstreamCost {
+  const gabCreditsUsed = providerMetadata?.[ApiProvider.GAB_AI]?.creditsUsed;
+  const gabQuota =
+    typeof gabCreditsUsed === "number" &&
+    Number.isFinite(gabCreditsUsed) &&
+    gabCreditsUsed >= 0
+      ? { gabCreditsUsed }
+      : {};
   const costKey = [...UPSTREAM_COST_PROVIDERS].find(
     (key) => providerMetadata?.[key]?.usage !== undefined,
   );
@@ -398,6 +407,7 @@ export function readStepUpstreamCost(
     const routeFailover =
       providerMetadata?.[ApiProvider.OPENUNCENSORED]?.routeFailover;
     return {
+      ...gabQuota,
       costUsd: null,
       provider,
       reportedUsage,
@@ -416,6 +426,7 @@ export function readStepUpstreamCost(
       typeof value === "number" && Number.isFinite(value) && value >= 0,
   );
   return {
+    ...gabQuota,
     costUsd: costs.length ? Math.max(...costs) : null,
     provider,
     reportedUsage,
@@ -557,6 +568,12 @@ export class TokenAccumulator {
     },
     streamOutcome?: CostStreamOutcome,
   ): number | undefined {
+    if (
+      modelConfig.apiProvider === ApiProvider.GAB_AI &&
+      upstream.gabCreditsUsed !== undefined
+    ) {
+      (ctx.gabQuotaCredits ??= []).push(upstream.gabCreditsUsed);
+    }
     const usesInvoice = billsUpstreamCost(modelConfig);
     if (
       !usesInvoice &&
@@ -784,6 +801,11 @@ export class TokenAccumulator {
     modelConfig: UpstreamBilledModel,
     tokens: StepTokens,
   ): TurnCharge {
+    const gabQuota =
+      modelConfig.apiProvider === ApiProvider.GAB_AI &&
+      ctx.gabQuotaCredits?.length
+        ? { gabQuotaCredits: [...ctx.gabQuotaCredits] }
+        : {};
     if (ctx.gabPaidRefusal && modelConfig.apiProvider === ApiProvider.GAB_AI) {
       const { usd, steps } = ctx.gabPaidRefusal;
       const regularSteps = ctx.tokenStepCount - steps;
@@ -802,6 +824,7 @@ export class TokenAccumulator {
       return {
         credits: regular.credits + mediaRefusalCredits(usd, ApiProvider.GAB_AI),
         upstreamCost: {
+          ...gabQuota,
           upstreamCostUsd: usd,
           fallbackCostUsd: regular.upstreamCost?.fallbackCostUsd ?? 0,
           upstreamProvider: null,
@@ -840,6 +863,7 @@ export class TokenAccumulator {
           modelConfig.apiProvider === ApiProvider.UNBOTTLED
             ? undefined
             : {
+                ...gabQuota,
                 upstreamCostUsd: 0,
                 fallbackCostUsd,
                 upstreamProvider: null,
@@ -858,6 +882,7 @@ export class TokenAccumulator {
           modelConfig.apiProvider === ApiProvider.UNBOTTLED
             ? undefined
             : {
+                ...gabQuota,
                 upstreamCostUsd: 0,
                 // Gab plan routes: the flat plan fee is the cost.
                 fallbackCostUsd:
@@ -894,6 +919,7 @@ export class TokenAccumulator {
           ? undefined
           : modelConfig.apiProvider === ApiProvider.GAB_AI
             ? {
+                ...gabQuota,
                 upstreamCostUsd: 0,
                 fallbackCostUsd: 0,
                 upstreamProvider: null,
@@ -986,6 +1012,7 @@ export class TokenAccumulator {
       ...(ctx.gabPaidRefusal
         ? { gabPaidRefusal: { ...ctx.gabPaidRefusal } }
         : {}),
+      gabQuotaCredits: ctx.gabQuotaCredits && [...ctx.gabQuotaCredits],
       tokenStepCount: ctx.tokenStepCount,
       upstreamCostUsd: ctx.upstreamCostUsd,
       upstreamFallbackCostUsd: ctx.upstreamFallbackCostUsd,
@@ -1020,6 +1047,9 @@ export class TokenAccumulator {
             },
           }
         : {}),
+      gabQuotaCredits: ctx.gabQuotaCredits?.slice(
+        base.gabQuotaCredits?.length ?? 0,
+      ),
       tokenStepCount: ctx.tokenStepCount - base.tokenStepCount,
       upstreamCostUsd: ctx.upstreamCostUsd - base.upstreamCostUsd,
       upstreamFallbackCostUsd:

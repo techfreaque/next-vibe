@@ -1,5 +1,5 @@
 import { streamText } from "ai";
-import { expect, it, mock, spyOn } from "bun:test";
+import { expect, afterEach, it, mock, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
@@ -9,7 +9,7 @@ import { ApiProvider } from "../../models/models";
 import { AbortReason, StreamAbortError } from "../repository/core/constants";
 import { classifyRouteRefusal } from "./content-refusal-failover";
 import { createGabAI } from "./gab-ai";
-import { quotaReading } from "./quota-routes";
+import { clearQuotaReadings, quotaReading, recordQuotaReading } from "./quota-routes";
 import {
   GARBLED_REPLACE_HEADER,
   garbledRetryMarkerSchema,
@@ -20,6 +20,8 @@ import {
   clearRouteStalls,
   isRouteStalled,
 } from "./route-stall-breaker";
+
+afterEach(clearQuotaReadings);
 
 const denied =
   "The selected model provider denied access. Automatic retries cannot resolve this. Please contact Gab AI support.";
@@ -229,7 +231,7 @@ it.each(["arya", "claude-sonnet-5-5"])("holds Gab %s after a 402 balance refusal
     ProviderCapAlertRepository,
     "notifyExhausted",
   ).mockResolvedValue(undefined);
-  const send = mock(async () =>
+  const send = mock(async (_input: RequestInfo | URL, _init?: RequestInit) =>
     Response.json(
       { error: { message: maxOutputCreditsShortfall } },
       { status: 402, headers: { "x-request-id": "gab-low-bal-1" } },
@@ -243,7 +245,7 @@ it.each(["arya", "claude-sonnet-5-5"])("holds Gab %s after a 402 balance refusal
     const result = streamText({
       model: provider.chat(modelId),
       prompt: "Fixture",
-      maxOutputTokens: 128_000,
+      maxOutputTokens: modelId === "arya" ? 65_536 : 128_000,
       onError: () => undefined,
     });
     const streamErrors: Error[] = [];
@@ -254,14 +256,16 @@ it.each(["arya", "claude-sonnet-5-5"])("holds Gab %s after a 402 balance refusal
     }
     // Single upstream call: never lowers max_tokens or retries against Gab.
     expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0]?.[1]?.body).toContain(
+      modelId === "arya" ? '"max_tokens":65536' : '"max_tokens":128000',
+    );
     expect(streamErrors).toHaveLength(1);
     expect(classifyRouteRefusal(streamErrors[0])).toBe("insufficient-balance");
-    // The stated balance becomes the plan reading at once (prod
-    // mkSRk2m1oBpS0RlU: the 2-minute reading kept quota-first routing open).
-    expect(quotaReading(ApiProvider.GAB_AI)?.remaining).toBe(266);
-    expect(activeProviderAccountHold(ApiProvider.GAB_AI)).toMatchObject({
-      reason: "insufficient-balance",
-    });
+    // A request authorization does not establish the account's plan balance.
+    expect(quotaReading(ApiProvider.GAB_AI)).toBeUndefined();
+    expect(activeProviderAccountHold(ApiProvider.GAB_AI)?.reason).toBe(
+      modelId === "arya" ? "insufficient-balance" : undefined,
+    );
     expect(
       isRouteStalled({
         apiProvider: ApiProvider.GAB_AI,
@@ -269,7 +273,7 @@ it.each(["arya", "claude-sonnet-5-5"])("holds Gab %s after a 402 balance refusal
       }),
     ).toBe(true);
     expect(warn).toHaveBeenCalledWith(
-      "[GabAI] Our provider account refused requests: provider held",
+      "[GabAI] Provider refused credit authorization",
       expect.objectContaining({
         provider: "GabAI",
         status: 402,
@@ -335,9 +339,9 @@ it.each(["arya", "claude-sonnet-5-5"])("holds Gab %s after an in-band balance re
     for await (const _part of result.fullStream) {
       // drain
     }
-    expect(activeProviderAccountHold(ApiProvider.GAB_AI)).toMatchObject({
-      reason: "insufficient-balance",
-    });
+    expect(activeProviderAccountHold(ApiProvider.GAB_AI)?.reason).toBe(
+      modelId === "arya" ? "insufficient-balance" : undefined,
+    );
     expect(
       isRouteStalled({
         apiProvider: ApiProvider.GAB_AI,
@@ -345,7 +349,7 @@ it.each(["arya", "claude-sonnet-5-5"])("holds Gab %s after an in-band balance re
       }),
     ).toBe(true);
     expect(warn).toHaveBeenCalledWith(
-      "[GabAI] Our provider account refused requests: provider held",
+      "[GabAI] Provider refused credit authorization",
       expect.objectContaining({
         provider: "GabAI",
         holdReason: "insufficient-balance",
@@ -525,4 +529,30 @@ it("scopes a Gab HTTP 500 to its requester and retains the gateway receipt", asy
     error.mockRestore();
     clearRouteStalls();
   }
+});
+
+
+it.each(["arya", "claude-sonnet-5-5"])("reads settled Gab credits after the finish chunk for %s", async (modelId) => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const send = mock(async () => new Response([
+    'data: {"choices":[{"index":0,"delta":{"content":"Full answer"},"finish_reason":"stop"}]}',
+    'data: {"choices":[],"usage":{"prompt_tokens":50,"completion_tokens":12,"total_tokens":62,"credits_used":0.275}}',
+    "data: [DONE]",
+  ].join("\n\n") + "\n\n", { headers: { "content-type": "text/event-stream" } }));
+  const provider = createGabAI(logger, Object.assign(send, { preconnect: fetch.preconnect }));
+  const result = streamText({ model: provider.chat(modelId), prompt: "Fixture" });
+  expect(await result.text).toBe("Full answer");
+  expect((await result.steps)[0]?.providerMetadata?.[ApiProvider.GAB_AI]).toMatchObject({ creditsUsed: 0.275 });
+});
+
+it("reserves the remaining account credits for Arya at dispatch", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const send = mock(async () => new Response("ok"));
+  const provider = createGabAI(logger, Object.assign(send, { preconnect: fetch.preconnect }));
+  recordQuotaReading(ApiProvider.GAB_AI, 30, Date.now(), 480);
+  const frontier = await provider.chatCompletionRequest("claude-sonnet-5-5", "{}", undefined);
+  const arya = await provider.chatCompletionRequest("arya", "{}", undefined);
+  expect(frontier.status).toBe(503);
+  expect(arya.status).toBe(200);
+  expect(send).toHaveBeenCalledTimes(1);
 });

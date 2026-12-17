@@ -57,6 +57,7 @@ async function readBalance(
     | typeof FinanceSource.MODELSLAB
     | typeof FinanceSource.AIMLAPI
     | typeof FinanceSource.EDEN_AI
+    | typeof FinanceSource.GAB
     | typeof FinanceSource.MOJEEK
     | typeof FinanceSource.YEP
     | typeof FinanceSource.KAGI
@@ -70,6 +71,21 @@ async function readBalance(
     ? await found.fetchBalance(http, apiKey, ledger)
     : { status: "failed", reason: "no adapter" };
 }
+
+describe("Gab AI balance", () => {
+  it("uses the combined balance returned by /v1/credits", async () => {
+    const { http } = fakeHttp(200, {
+      monthly_allotment: { total: 2_000, used: 1_960, remaining: 40 },
+      purchased: { available: 75 },
+      total_available: 115,
+    });
+    expect(await readBalance(FinanceSource.GAB, http, "fixture")).toMatchObject({
+      status: "ok",
+      balanceNative: 115,
+      unit: "gab-credits",
+    });
+  });
+});
 
 describe("ModelsLab balance", () => {
   it("reads data.balance in USD with the key in the body", async () => {

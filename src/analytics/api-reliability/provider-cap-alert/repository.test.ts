@@ -9,6 +9,7 @@ import {
   spyOn,
 } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
+import * as quotaRoutes from "next-vibe/agent/ai-stream/providers/quota-routes";
 import { ApiProvider } from "next-vibe/agent/models/models";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import * as realDatabase from "next-vibe/database";
@@ -171,24 +172,41 @@ it("mails a cap 429 once per provider and UTC day and shares the 100% claim", as
   expect(send).toHaveBeenCalledTimes(2);
 });
 
-it("includes vendor name and reported balance on Gab AI insufficient-balance alerts", async () => {
-  await ProviderCapAlertRepository.notifyExhausted(
-    ApiProvider.GAB_AI,
-    logger,
-    now,
-    "insufficient-balance",
-    {
-      availableBalance: "266 credits",
-      requiredBalance: "268 credits",
-    },
-  );
-  expect(send).toHaveBeenCalledTimes(1);
-  expect(send.mock.calls[0]?.[0].subject).toBe(
-    "[unbottled] Gab AI balance could not cover a request",
-  );
-  expect(send.mock.calls[0]?.[0].text).toContain(
-    "Reported Gab AI balance: 266 credits available (request required up to 268 credits).",
-  );
+it("reports Gab's authorization, current balance split and recorded quota credits", async () => {
+  const account = spyOn(quotaRoutes, "readGabAccountCredits").mockResolvedValue({
+    plan: 42.6,
+    purchased: 35,
+    total: 77.6,
+  });
+  try {
+    await spendUsd(0, "2026-12-03 10:00", ApiProvider.GAB_AI);
+    await pg.query(
+      "INSERT INTO credit_transactions (amount, created_at, metadata) VALUES ($1, $2, $3)",
+      [-1, "2026-12-03 11:00", JSON.stringify({
+        apiProvider: ApiProvider.GAB_AI,
+        upstreamCostUsd: 0,
+        gabQuotaCredits: [0.25, 0.125],
+      })],
+    );
+    await ProviderCapAlertRepository.notifyExhausted(
+      ApiProvider.GAB_AI,
+      logger,
+      now,
+      "insufficient-balance",
+      { availableBalance: "42 credits", requiredBalance: "43 credits" },
+    );
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0]?.[0].subject).toBe(
+      "[unbottled] Gab AI balance could not cover a request",
+    );
+    const email = send.mock.calls[0]?.[0].text;
+    expect(email).toContain("Reported Gab AI balance: 42 credits available (request required up to 43 credits).");
+    expect(email).toContain("77.60 total (42.60 monthly + 35.00 purchased)");
+    expect(email).toContain("Recorded Gab quota use today: 0.38 credits.");
+    expect(email).not.toContain("Ledger spend");
+  } finally {
+    account.mockRestore();
+  }
 });
 
 it("never throws from the fire-and-forget path", async () => {

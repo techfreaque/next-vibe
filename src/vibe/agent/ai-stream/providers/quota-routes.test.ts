@@ -261,7 +261,7 @@ describe("quota-first plan routes: reserve guard per request", () => {
 
   it("keeps a turn off the plan when Gab could not authorize its hold", () => {
     const now = dec(31);
-    readingAt(now, plan - 600);
+    readingAt(now, plan - (reserve + 140));
     expect(
       isProviderQuotaOpen(ApiProvider.GAB_AI, now, {
         spendCredits: 10,
@@ -281,8 +281,9 @@ describe("quota-first plan routes: reserve guard per request", () => {
       throw new Error("no Gab plan route");
     }
     const now = dec(31);
-    // 1,000 left: a short Opus turn (~220 credits) stays above the reserve.
-    readingAt(now, 1_000);
+    // The short Opus turn leaves enough plan spend and authorization room.
+    const short = estimateQuotaTurn(route, 1_000);
+    recordQuotaReading(ApiProvider.GAB_AI, 1_000, now, reserve + short.holdCredits);
     expect(
       isQuotaRouteOpen(route, logger, now, (option) =>
         estimateQuotaTurn(option, 500_000),
@@ -315,14 +316,14 @@ describe("quota-first plan routes: balance below the authorization", () => {
     const now = dec(15);
     // The estimate covers a small context; a refusal above it (Gab raised a
     // price) still keeps the route off until the balance covers it.
-    recordQuotaReading(ApiProvider.GAB_AI, 140, now);
+    recordQuotaReading(ApiProvider.GAB_AI, reserve + 140, now);
     expect(isQuotaRouteShort(terra, 1_000, now)).toBe(false);
     recordQuotaHoldRefusal(ApiProvider.GAB_AI, "gpt-6-1-terra", 150);
     expect(isQuotaRouteShort(terra, 1_000, now)).toBe(true);
     // Never a priced route.
     expect(isQuotaRouteShort(nanoTerra, 1_000, now)).toBe(false);
     // Purchased credits on top of the plan cover the hold again.
-    recordQuotaReading(ApiProvider.GAB_AI, 116, now, 160);
+    recordQuotaReading(ApiProvider.GAB_AI, 116, now, reserve + 160);
     expect(isQuotaRouteShort(terra, 1_000, now)).toBe(false);
   });
 
@@ -332,9 +333,9 @@ describe("quota-first plan routes: balance below the authorization", () => {
     }
     const now = dec(15);
     const hold = estimateQuotaTurn(terra, null).holdCredits;
-    recordQuotaReading(ApiProvider.GAB_AI, hold - 1, now);
+    recordQuotaReading(ApiProvider.GAB_AI, reserve + hold - 1, now);
     expect(isQuotaRouteShort(terra, null, now)).toBe(true);
-    recordQuotaReading(ApiProvider.GAB_AI, hold + 1, now);
+    recordQuotaReading(ApiProvider.GAB_AI, reserve + hold + 1, now);
     expect(isQuotaRouteShort(terra, null, now)).toBe(false);
   });
 
@@ -345,9 +346,9 @@ describe("quota-first plan routes: balance below the authorization", () => {
     const now = dec(15);
     // Prod 2026-12-15 00:00: 123 available, Gab asked for 126. No refusal
     // recorded in this process: the estimate alone predicts it.
-    recordQuotaReading(ApiProvider.GAB_AI, 123, now);
+    recordQuotaReading(ApiProvider.GAB_AI, reserve + 123, now);
     expect(isQuotaRouteShort(terra, 0, now)).toBe(true);
-    recordQuotaReading(ApiProvider.GAB_AI, 126, now);
+    recordQuotaReading(ApiProvider.GAB_AI, reserve + 126, now);
     expect(isQuotaRouteShort(terra, 0, now)).toBe(false);
   });
 
@@ -414,8 +415,8 @@ describe("quota-first plan routes: Gab hold calibration", () => {
     // 20 credits above the reserve: a measured Terra turn (p95 at the median
     // 5,096-token context, ~12.5 credits) fits; the former 3 x 8,000 output
     // x 1.25 shape (~57) closed it.
-    readingAt(now, plan - (reserve + 20));
     const estimate = estimateQuotaTurn(terra, 5_096);
+    recordQuotaReading(ApiProvider.GAB_AI, reserve + 20, now, reserve + estimate.holdCredits);
     expect(estimate.spendCredits).toBeLessThan(20);
     expect(isProviderQuotaOpen(ApiProvider.GAB_AI, now, estimate)).toBe(true);
   });
@@ -435,7 +436,7 @@ describe("quota-first plan routes: Gab hold calibration", () => {
       ApiProvider.GAB_AI,
       900,
       now,
-      estimate.holdCredits + 1,
+      reserve + estimate.holdCredits + 1,
     );
     expect(isProviderQuotaOpen(ApiProvider.GAB_AI, now, estimate)).toBe(true);
     expect(isQuotaRouteShort(astra, 5_000, now)).toBe(false);
