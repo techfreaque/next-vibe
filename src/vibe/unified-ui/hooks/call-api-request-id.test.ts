@@ -43,6 +43,7 @@ import signupDefinition from "@/user/public/signup/definition";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { coreClientEnv, platform } from "../../core/env-client";
 import helpDefinition from "../../help-tool/definition";
+import { onGuestLeadRecovered } from "../../identity/auth/tab-sync";
 import {
   browserRequestAbortEvidence,
   recordBrowserEdgeResponse,
@@ -50,7 +51,10 @@ import {
   resetBrowserTransportEvidenceForTests,
 } from "../../logger/browser-transport-evidence";
 import * as chunkReload from "../../logger/chunk-reload";
-import { DOCUMENT_LEAD_HEADER } from "../../logger/document-lead-timing";
+import {
+  DOCUMENT_LEAD_HEADER,
+  GUEST_LEAD_RECOVERED_TIMING_METRIC,
+} from "../../logger/document-lead-timing";
 import { PAGE_BUILD_HEADER_NAME } from "../../logger/page-build-header";
 import * as resourceDiagnostics from "../../logger/resource-diagnostics";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
@@ -765,6 +769,54 @@ describe("request id propagation", () => {
       platform.isBrowser = originalIsBrowser;
       currentPath.mockRestore();
       currentOrigin.mockRestore();
+    }
+  });
+
+  it("refreshes the tab only for a correlated web vitals guest recovery", async () => {
+    const { callApi } = await import("./call-api");
+    const originalIsBrowser = platform.isBrowser;
+    platform.isBrowser = true;
+    const currentOrigin = spyOn(location, "getCurrentOrigin").mockReturnValue(
+      new URL(coreClientEnv.NEXT_PUBLIC_APP_URL).origin,
+    );
+    const currentPath = spyOn(location, "getCurrentPathname").mockReturnValue(
+      "/en-US/threads/incognito/new",
+    );
+    const recovered = mock(() => undefined);
+    const stop = onGuestLeadRecovered(recovered);
+    const user = {
+      isPublic: true,
+      leadId: "00000000-0000-4000-8000-000000000003",
+      roles: [],
+    } satisfies JWTPublicPayloadType;
+    try {
+      for (const [hasMarker, echoed] of [[false, true], [true, false], [true, true]]) {
+        const reply = recordedResponse();
+        if (hasMarker) {
+          reply.headers.set("server-timing", `edge;dur=1, ${GUEST_LEAD_RECOVERED_TIMING_METRIC}`);
+        }
+        queuedResponses.push(reply);
+        await callApi<CreateApiEndpointAny>(
+          webVitalsDefinition.POST,
+          recordingLogger([]),
+          user,
+          "en-US",
+          webVitalsDefinition.POST.examples.requests?.default,
+          undefined,
+          (requestId) => {
+            if (echoed) {
+              reply.headers.set(REQUEST_ID_HEADER_NAME, requestId);
+            }
+          },
+        );
+        expect(recovered).toHaveBeenCalledTimes(hasMarker && echoed ? 1 : 0);
+      }
+    } finally {
+      stop();
+      currentPath.mockRestore();
+      currentOrigin.mockRestore();
+      platform.isBrowser = originalIsBrowser;
+      queuedResponses.length = 0;
     }
   });
 

@@ -1,5 +1,6 @@
 export const DOCUMENT_LEAD_TIMING_METRIC = "vibe-document-lead";
 export const DOCUMENT_LEAD_HEADER = "x-vibe-document-lead";
+export const GUEST_LEAD_RECOVERED_TIMING_METRIC = "vibe-guest-lead-recovered";
 export const TELEMETRY_PROXY_COOKIE_HEADER = "x-vibe-telemetry-proxy-cookie";
 
 const visitorTelemetryEndpoints = [

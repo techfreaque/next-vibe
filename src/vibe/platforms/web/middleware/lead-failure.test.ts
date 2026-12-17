@@ -24,7 +24,10 @@ import * as leadDatabase from "../../../identity/lead/database-deadline";
 import * as leadOps from "../../../identity/lead/middleware-ops";
 import { createLeadId } from "../../../identity/middleware/lead-id";
 import { UserPermissionRole } from "../../../identity/roles/enum";
-import { DOCUMENT_LEAD_HEADER } from "../../../logger/document-lead-timing";
+import {
+  DOCUMENT_LEAD_HEADER,
+  GUEST_LEAD_RECOVERED_TIMING_METRIC,
+} from "../../../logger/document-lead-timing";
 import { HTTP_CALLER_ADDRESS_HEADER } from "../../../logger/http-client-address";
 import * as httpRefusal from "../../../logger/http-refusal";
 import { OperationalOutcome } from "../../../logger/operational-outcomes";
@@ -1585,6 +1588,7 @@ it("recovers a missing guest lead when same-origin vitals retain the CSRF token"
   returningDocument.headers.set(DOCUMENT_EDGE_REQUEST_HEADER, crypto.randomUUID());
   const restored = await proxy(returningDocument);
   expect(restored.headers.get("x-middleware-next")).toBe("1");
+  expect(restored.headers.get("server-timing")).toContain(GUEST_LEAD_RECOVERED_TIMING_METRIC);
   expect(restored.cookies.get(LEAD_ID_COOKIE_NAME)?.value).toBe(leadId);
   expect(restored.cookies.get(CSRF_TOKEN_COOKIE_NAME)?.value).toBe(csrf);
   expect(create).toHaveBeenCalledTimes(2);

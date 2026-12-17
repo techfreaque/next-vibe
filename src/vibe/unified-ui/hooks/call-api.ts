@@ -49,6 +49,7 @@ import {
 import { parseUrl } from "../../core/utils/parse-url";
 import { scopedTranslation as authScopedTranslation } from "../../identity/auth/i18n";
 import { AuthClientRepository } from "../../identity/auth/repository-client";
+import { notifyGuestLeadRecovered } from "../../identity/auth/tab-sync";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import { EngagementTypesDB } from "../../identity/lead/enum";
 import {
@@ -59,7 +60,10 @@ import {
   recordBrowserTransportFailure,
 } from "../../logger/browser-transport-evidence";
 import { currentBuildId } from "../../logger/chunk-reload";
-import { DOCUMENT_LEAD_HEADER } from "../../logger/document-lead-timing";
+import {
+  DOCUMENT_LEAD_HEADER,
+  GUEST_LEAD_RECOVERED_TIMING_METRIC,
+} from "../../logger/document-lead-timing";
 import { CLIENT_LOG_PATH } from "../../logger/error-monitor/client-log/constants";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import {
@@ -2412,16 +2416,16 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
   const isTrackingPost =
     endpoint.method === Methods.POST &&
     endpoint.path.join("/") === "leads/tracking";
+  const isWebVitalsPost =
+    endpoint.method === Methods.POST &&
+    endpoint.path.join("/") === "analytics/web-vitals";
   // Fire-and-forget telemetry (engagement tracking, web vitals) is sent right
   // before people leave or navigate: the TTFB/FCP batch goes out after first
   // paint, onboarding/visit events on arrival. iOS WebKit cancelled such a
   // non-keepalive POST when the page navigated or hid 41-71 ms later ("Load
   // failed", pageChangedSinceStart, 2026-11-30). keepalive lets the browser
   // finish it after the document is gone.
-  const isTelemetryBeacon =
-    isTrackingPost ||
-    (endpoint.method === Methods.POST &&
-      endpoint.path.join("/") === "analytics/web-vitals");
+  const isTelemetryBeacon = isTrackingPost || isWebVitalsPost;
   if (isTrackingPost) {
     diag.trackingEngagementType = extractTrackingEngagementType(requestData);
   }
@@ -2676,6 +2680,19 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       response.headers.get(REQUEST_ID_HEADER_NAME) ?? undefined,
     );
     diag.responseServerTiming = response.headers.get("server-timing");
+    if (
+      isWebVitalsPost &&
+      platform.isBrowser &&
+      urlOrigin === getCurrentOrigin() &&
+      response.ok &&
+      !response.redirected &&
+      diag.responseRequestId === diag.requestId &&
+      diag.responseServerTiming
+        ?.split(",")
+        .some((metric) => metric.trim() === GUEST_LEAD_RECOVERED_TIMING_METRIC)
+    ) {
+      notifyGuestLeadRecovered();
+    }
     const retryAfter = response.headers.get("retry-after");
     const leadFailurePhase = readLeadFailureTimingHeader(
       diag.responseServerTiming,

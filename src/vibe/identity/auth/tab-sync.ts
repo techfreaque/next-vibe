@@ -39,6 +39,21 @@ const authChangeMessageSchema = z.object({
 type AuthChangeMessage = z.infer<typeof authChangeMessageSchema>;
 
 const tabId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+const guestRecoveryHandlers = new Set<() => void>();
+
+/** A same-origin response just restored this tab's missing guest cookie. */
+export function notifyGuestLeadRecovered(): void {
+  for (const handler of guestRecoveryHandlers) {
+    handler();
+  }
+}
+
+export function onGuestLeadRecovered(handler: () => void): () => void {
+  guestRecoveryHandlers.add(handler);
+  return () => {
+    guestRecoveryHandlers.delete(handler);
+  };
+}
 
 let channel: BroadcastChannel | null | undefined;
 

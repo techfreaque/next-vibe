@@ -73,6 +73,7 @@ import {
 import {
   DOCUMENT_LEAD_HEADER,
   getVisitorTelemetryEndpoint,
+  GUEST_LEAD_RECOVERED_TIMING_METRIC,
   readDocumentLeadState,
   readTelemetryProxyCookieState,
   TELEMETRY_PROXY_COOKIE_HEADER,
@@ -689,6 +690,10 @@ export async function middleware(
         const vitalsResponse = await createLeadId(request, locale, deadlineMs);
         if (vitalsResponse.cookies.get(LEAD_ID_COOKIE_NAME)) {
           stampCsrfCookie(request, vitalsResponse);
+          vitalsResponse.headers.append(
+            "Server-Timing",
+            GUEST_LEAD_RECOVERED_TIMING_METRIC,
+          );
         }
         addCorsHeaders(request, vitalsResponse, path);
         return vitalsResponse;

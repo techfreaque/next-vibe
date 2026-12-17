@@ -36,7 +36,7 @@ import {
 } from "../../realtime/client/client";
 import { queryClient } from "../../unified-ui/hooks/store";
 import { createTabRefreshScheduler } from "./tab-refresh-scheduler";
-import { onAuthChangeInOtherTab } from "./tab-sync";
+import { onAuthChangeInOtherTab, onGuestLeadRecovered } from "./tab-sync";
 
 /** Several announcements in a burst (signup then auto-login) switch once. */
 const SWITCH_DEBOUNCE_MS = 150;
@@ -88,7 +88,7 @@ export function TabIdentitySync(): null {
       });
       scheduler.queue(true);
     });
-    const stopSocketSync = onGuestSocketIdentityChange(() => {
+    const queueGuestRefresh = (replaceSocket: boolean): void => {
       const now = Date.now();
       if (
         lastGuestRefresh.current !== null &&
@@ -97,14 +97,23 @@ export function TabIdentitySync(): null {
         return;
       }
       lastGuestRefresh.current = now;
+      scheduler.queue(replaceSocket);
+    };
+    const stopSocketSync = onGuestSocketIdentityChange(() => {
       // This socket already uses the new cookie. The loader will rebuild the
       // channel names from that cookie, and the subscription effect will rebind.
-      scheduler.queue(false);
+      queueGuestRefresh(false);
+    });
+    const stopGuestRecovery = onGuestLeadRecovered(() => {
+      // The socket might have stopped retrying after its cookie disappeared.
+      // Reopen it with the recovered cookie and refresh the rendered identity.
+      queueGuestRefresh(true);
     });
     return (): void => {
       scheduler.dispose();
       stopTabSync();
       stopSocketSync();
+      stopGuestRecovery();
     };
   }, [logger]);
 
