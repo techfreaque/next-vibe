@@ -1022,6 +1022,7 @@ async function* transformEvents(
         },
       },
     );
+    const failoverStartedAt = performance.now();
     const response = await failover.start().catch((error: Error) => error);
     if (signal.aborted) {
       if (response instanceof Response) {
@@ -1030,15 +1031,28 @@ async function* transformEvents(
       return "aborted";
     }
     if (!(response instanceof Response) || !response.ok || !response.body) {
+      const httpResponse = response instanceof Response ? response : null;
       opts.logger.error(`[${opts.provider}] Route failover could not start`, {
         model,
         stallKind: kind,
         droppedRoute,
         failoverRoute: failover.route,
         attemptElapsedMs,
-        status: response instanceof Response ? response.status : null,
+        status: httpResponse?.status ?? null,
         error: response instanceof Response ? null : response.message,
         recovered: false,
+        streamFailureEvidence: {
+          failoverOpenMs: Math.round(performance.now() - failoverStartedAt),
+          failoverRequestId: httpResponse
+            ? (readResponseRequestId(httpResponse) ?? null)
+            : null,
+          failoverEdgeId: httpResponse
+            ? readResponseEdgeId(httpResponse)
+            : null,
+          failoverResponseHasBody: Boolean(httpResponse?.body),
+          ...(response instanceof Error &&
+            describeProviderTransportError(response)),
+        },
       });
       if (response instanceof Response) {
         void response.body?.cancel().catch(() => undefined);

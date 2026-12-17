@@ -1340,7 +1340,15 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
           "The model returned an empty response despite retries across available sources.",
       },
     });
-    const start = mock(async () => new Response("down", { status: 500 }));
+    const start = mock(async () =>
+      new Response("down", {
+        status: 413,
+        headers: {
+          "x-request-id": "fixture-alternate",
+          "cf-ray": "f0123456789abcde-FRA",
+        },
+      }),
+    );
 
     const body = await withBufferedToolCalls(sse([emptyEvent]), {
       provider: "NanoGPT",
@@ -1355,7 +1363,17 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     expect(error).toHaveBeenCalledTimes(1);
     expect(error).toHaveBeenLastCalledWith(
       "[NanoGPT] Route failover could not start",
-      expect.objectContaining({ stallKind: "empty-after-retries", recovered: false }),
+      expect.objectContaining({
+        stallKind: "empty-after-retries",
+        recovered: false,
+        status: 413,
+        streamFailureEvidence: {
+          failoverRequestId: "fixture-alternate",
+          failoverEdgeId: "f0123456789abcde-FRA",
+          failoverResponseHasBody: true,
+          failoverOpenMs: expect.any(Number),
+        },
+      }),
     );
   });
 
