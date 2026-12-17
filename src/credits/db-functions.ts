@@ -97,10 +97,8 @@ export const getPoolBalance = defineDbFunction({
             sql`${creditPacks.walletId} IN (
               SELECT id FROM ${creditWallets} WHERE user_id = ${p.p_user_id}
             )`,
-            // Linked lead wallets
-            sql`${creditPacks.walletId} IN (
-              SELECT cw.id FROM ${creditWallets} cw
-              WHERE cw.lead_id IN (${userPoolLeadIdsSql(p.p_user_id)})
+            sql`${creditPacks.walletId} = ANY(
+              string_to_array(${sql.placeholder("linked_wallet_ids")}, ',')::uuid[]
             )`,
           ),
           eq(creditPacks.type, "enums.packType.subscription"),
@@ -126,7 +124,9 @@ export const getPoolBalance = defineDbFunction({
       .where(
         or(
           eq(creditWallets.userId, p.p_user_id),
-          sql`${creditWallets.leadId} IN (${userPoolLeadIdsSql(p.p_user_id)})`,
+          sql`${creditWallets.id} = ANY(
+            string_to_array(${sql.placeholder("linked_wallet_ids")}, ',')::uuid[]
+          )`,
           // Include current session's lead wallet even if not yet linked to user
           // (new sessions create leads before the userLeadLinks record is established)
           eq(creditWallets.leadId, p.p_lead_id),
@@ -196,10 +196,16 @@ export const getPoolBalance = defineDbFunction({
 
     // ── Step 1: Determine which query set to use (user vs lead pool) ──────
     const isUserPool = p_user_id !== null;
+    // Both expiry and balance use the same membership snapshot. Rewalking
+    // this graph inside both queries also held PGlite's shared queue twice.
+    const linkedWallets = isUserPool ? q.linkedLeadWallets() : [];
+    const linkedWalletIds = linkedWallets.map(({ id }) => id).join(",");
 
     // ── Step 2: Expire stale subscription packs atomically ────────────────
     // Guest pools spend free credits only and hold no subscription packs.
-    const expired = isUserPool ? q.expiredPacksForUser() : [];
+    const expired = isUserPool
+      ? q.expiredPacksForUser({ linked_wallet_ids: linkedWalletIds })
+      : [];
 
     for (const ep of expired) {
       plv8.execute(
@@ -235,7 +241,9 @@ export const getPoolBalance = defineDbFunction({
     }
 
     // ── Step 3: Load wallets and aggregate balances ───────────────────────
-    const allWallets = isUserPool ? q.walletsForUser() : q.walletsForLead();
+    const allWallets = isUserPool
+      ? q.walletsForUser({ linked_wallet_ids: linkedWalletIds })
+      : q.walletsForLead();
 
     // Deduplicate by wallet ID - the user pool OR conditions may return the same
     // wallet twice if the current session lead is also already in userLeadLinks
