@@ -32,9 +32,11 @@ import { nextRouteAfter } from "next-vibe/agent/ai-stream/repository/core/route-
 import { resolveCutOffUpstreamCost } from "next-vibe/agent/ai-stream/repository/errors/errors";
 import { providerErrorTranslationKey } from "next-vibe/agent/ai-stream/repository/errors/provider-error-key";
 import { summarizePromptToolHistory } from "next-vibe/agent/ai-stream/repository/loop/prompt-size";
+import { absorbProviderCutStep } from "next-vibe/agent/ai-stream/repository/loop/provider-cut";
 import {
   type CostStreamOutcome,
   estimateCutOffStepCost,
+  readStepUpstreamCost,
   TokenAccumulator,
 } from "next-vibe/agent/ai-stream/repository/loop/token-accumulator";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
@@ -721,17 +723,43 @@ async function bill(params: {
     usage?.outputTokens ?? Math.ceil(params.outputChars / CHARS_PER_TOKEN);
   const cachedInputTokens = usage?.cachedInputTokens ?? 0;
   const cacheWriteTokens = usage?.cacheWriteTokens ?? 0;
+  const providerCut = params.streamOutcome?.providerCut === true;
+  if (
+    providerCut &&
+    (params.outputChars > 0 || usage !== undefined || params.providerJobId)
+  ) {
+    absorbProviderCutStep(
+      model,
+      {
+        cause: "stream-failed",
+        inputTokens: usage?.inputTokens ?? 0,
+        outputTokens: usage?.outputTokens ?? 0,
+        cachedInputTokens,
+        cacheWriteTokens,
+        hourWriteTokens: usage?.hourWriteTokens,
+        reportedCostUsd: readStepUpstreamCost(params.providerMetadata).costUsd,
+        streamedOutputChars: params.outputChars,
+        promptTokensEstimate: params.estimatedInputTokens,
+        providerRequestId: params.providerJobId ?? null,
+        startedAt: params.requestStartedAt,
+        messageId: null,
+      },
+      logger,
+    );
+  }
   // OpenUncensored settles at the HTTP attempt boundary. SDK-only providers
   // use the existing delivered-output rule.
   if (
+    providerCut ||
     params.noCharge ||
     (!params.wireCharge && !v1CallDeliveredOutput(params.outputChars, usage))
   ) {
-    logger.info(`[${params.logTag}] Call delivered no output - not billed`, {
+    logger.info(`[${params.logTag}] Call not billed`, {
       model: model.id,
       inputTokens,
       outputTokens,
       usageReported: usage !== undefined,
+      providerCut,
     });
     return {
       inputTokens,
@@ -1279,8 +1307,8 @@ export interface RunV1StreamOptions {
 }
 
 /**
- * Streams one call through an encoder. Bills what ran in every case: normal
- * finish, provider error, or client abort. If the upstream provider rejects
+ * Streams one call through an encoder. Bills completed calls and caller cuts.
+ * The platform absorbs upstream cuts. If the upstream provider rejects
  * immediately with HTTP 429 before any content is streamed, passes through
  * HTTP 429 with Retry-After and charges nothing.
  */
@@ -1484,6 +1512,7 @@ export async function runV1Stream(
       };
       let abortedByClient = false;
       let blockedByProvider = false;
+      let cutByProvider = initialFailure !== undefined && !abort.signal.aborted;
       let terminalUsageDrain:
         | "finish"
         | "closed"
@@ -1497,6 +1526,7 @@ export async function runV1Stream(
           return;
         }
         if (event.type === "error") {
+          cutByProvider = !abort.signal.aborted;
           failure.message = event.message;
           failure.source = "error-event";
           failure.rateLimit = event.upstreamRateLimit;
@@ -1537,6 +1567,7 @@ export async function runV1Stream(
               }
             }
           } catch (error) {
+            cutByProvider = !abort.signal.aborted;
             failure.rateLimit = extractUpstreamRateLimit(
               error instanceof Error ? error : undefined,
             );
@@ -1620,6 +1651,7 @@ export async function runV1Stream(
                   disconnectSource,
                   failureSource: failure.source,
                   finishReason: terminal.finish?.finishReason,
+                  providerCut: cutByProvider,
                 },
               );
         if (blockedByProvider) {
@@ -1654,6 +1686,8 @@ export async function runV1Stream(
               acceptedFirstEvent: firstEvent !== undefined,
               terminalUsageDrain,
               providerRequestId,
+              providerCut: cutByProvider,
+              creditsBilled: totals.credits,
             },
             error: failure.message,
           });

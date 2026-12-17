@@ -554,6 +554,40 @@ describe("/v1 bills OpenRouter models at real upstream cost", () => {
     { format: "messages", stream: true },
   ];
 
+  it("keeps a failed stream with delivered text off the wallet ledger", async () => {
+    if (!model) {
+      expect.unreachable("missing fixture chat route");
+    }
+    const snapshot = await usageRows(payer.user);
+    const before = await balanceOf(payer.user);
+    const runner: InferenceRunner = {
+      ...runnerWith(undefined),
+      async *stream() {
+        yield { type: "text", text: "Partial answer" };
+        yield {
+          type: "error",
+          message: "The final tool call was malformed",
+          errorClass: "upstream_stream_http_502",
+        };
+        yield {
+          type: "finish",
+          finishReason: "stop",
+          usage: USAGE,
+          providerMetadata: openRouterMeta(UPSTREAM_USD),
+          providerJobId: "gen-fixture-provider-cut",
+        };
+      },
+    };
+    const res = await call("responses", key, model.id, true, runner);
+    expect(res.status).toBe(200);
+    const body = await res.text();
+    expect(body).toContain("Partial answer");
+    expect(body).toContain("response.failed");
+    expect(body).toContain('"credits_charged":0');
+    expect(await newUsageRows(payer.user, snapshot)).toEqual([]);
+    expect(await balanceOf(payer.user)).toBe(before);
+  });
+
   for (const { format, stream } of cases) {
     const label = `${format}${stream ? " (stream)" : ""}`;
 

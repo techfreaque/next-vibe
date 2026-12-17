@@ -57,6 +57,7 @@ export type CostStreamOutcome = {
   disconnectSource?: "request-signal" | "response-body";
   failureSource?: "error-event" | "exception";
   finishReason?: string;
+  providerCut?: boolean;
 };
 
 /** One finished step's token usage (full input, cached part included). */

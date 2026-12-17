@@ -125,7 +125,7 @@ it.each([false, true])(
         outputTokens: 4,
         cachedInputTokens: 0,
         reasoningTokens: 0,
-        credits: 0.1,
+        credits: 0,
       });
       const renderFailure = mock<V1StreamEncoder["fail"]>().mockReturnValue(
         "failed",
@@ -171,10 +171,11 @@ it.each([false, true])(
       expect(renderFailure).toHaveBeenCalledWith(
         expect.stringContaining("ReadTimeout"),
         undefined,
-        { totals: expect.objectContaining({ credits: 0.1 }) },
+        { totals: expect.objectContaining({ credits: 0 }) },
       );
       expect(finish).not.toHaveBeenCalled();
       expect(bill).toHaveBeenCalledTimes(1);
+      expect(bill.mock.calls[0]?.[5]).toMatchObject({ providerCut: true });
       if (stalled) {
         expect(upstreamAborted).toHaveBeenCalledTimes(1);
         expect(bill).toHaveBeenCalledWith(
@@ -419,6 +420,7 @@ it.each(["already-aborted", "request-signal", "response-body"])(
     expect(bill.mock.calls[0]?.[5]).toMatchObject({
       source: "v1/fixture",
       clientDisconnected: true,
+      providerCut: false,
       disconnectSource: source === "already-aborted" ? "request-signal" : source,
     });
     expect(onDone).toHaveBeenCalledTimes(1);

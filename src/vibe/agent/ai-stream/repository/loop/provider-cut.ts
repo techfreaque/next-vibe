@@ -65,7 +65,7 @@ export interface ProviderCutStep {
   promptTokensEstimate: number;
   providerRequestId: string | null;
   startedAt: number | undefined;
-  threadId: string;
+  threadId?: string;
   messageId: string | null;
 }
 
