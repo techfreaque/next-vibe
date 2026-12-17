@@ -1,3 +1,4 @@
+import { InvalidToolInputError } from "ai";
 import { expect, it } from "bun:test";
 import type { WidgetData } from "next-vibe/core/utils/json";
 
@@ -102,4 +103,39 @@ it("recognizes a tool-reported failure inside a completed dispatch", () => {
     count: 2,
     failure: "the tool reported a failure",
   });
+});
+
+it("points the model to the wrapped tool when repeated invalid arguments never execute", () => {
+  const counts = new Map<string, number>();
+  const toolCallId = "fixture-repeat";
+  const toolName = "execute-tool";
+  const input = '{"toolName":"generate_image","input":{}}';
+  const error = new InvalidToolInputError({
+    toolName,
+    toolInput: input,
+    cause: new Error("Missing required prompt"),
+  });
+  const step = {
+    toolCalls: [{
+      type: "tool-call",
+      dynamic: true,
+      toolCallId,
+      toolName,
+      input,
+      error,
+      invalid: true,
+    }],
+    content: [{ type: "tool-error", dynamic: true, toolCallId, toolName, input, error }],
+  } satisfies Parameters<typeof recordStepToolCalls>[1];
+
+  expect(recordStepToolCalls(counts, step)).toBeNull();
+  const repeated = recordStepToolCalls(counts, step);
+  expect(repeated).toEqual({
+    toolName: "generate_image",
+    count: 2,
+    failure: "the arguments failed validation and the tool did not run",
+  });
+  expect(repeated && repeatedToolCallNote(repeated)).toContain(
+    '"generate_image" failed 2 times this turn',
+  );
 });

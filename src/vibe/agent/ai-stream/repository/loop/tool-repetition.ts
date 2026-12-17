@@ -10,8 +10,11 @@
  * does (a model that polls an unchanged status a few times is not stopped).
  */
 
-import type { StepResult, ToolSet } from "ai";
+import { InvalidToolInputError, type StepResult, type ToolSet } from "ai";
+import { WidgetDataSchema } from "next-vibe/core/utils/json";
 import { z } from "zod";
+
+import { truncatedCallTarget } from "./truncated-tool-calls";
 
 /** Identical call + identical outcome this often: the next step is told. */
 export const REPEATED_TOOL_CALL_WARN_AT = 2;
@@ -80,16 +83,6 @@ function stableStringify(value: Jsonish): string {
   return JSON.stringify(canonical(value)) ?? "undefined";
 }
 
-function targetToolName(toolName: string, input: Jsonish): string {
-  if (input !== null && typeof input === "object" && !Array.isArray(input)) {
-    const target = Object.entries(input).find(([key]) => key === "toolName");
-    if (target && typeof target[1] === "string") {
-      return target[1];
-    }
-  }
-  return toolName;
-}
-
 /**
  * Count the tool calls of one finished step into `counts` (signature -> times
  * seen this turn). Returns the most repeated call of this step, or null when
@@ -109,10 +102,15 @@ export function recordStepToolCalls(
     if (outcome?.type !== "tool-result" && outcome?.type !== "tool-error") {
       continue;
     }
+    const validationError = InvalidToolInputError.isInstance(call.error)
+      ? call.error
+      : null;
     const failure =
       outcome.type === "tool-result"
         ? failureReason(outcome.output)
-        : "the tool returned an execution error";
+        : validationError
+          ? "the arguments failed validation and the tool did not run"
+          : "the tool returned an execution error";
     // Error envelopes can include a different elapsed time or receipt on each
     // attempt. Count the failure itself so those fields cannot hide repetition.
     const outcomeValue =
@@ -126,7 +124,11 @@ export function recordStepToolCalls(
     counts.set(signature, count);
     if (count > 1 && (worst === null || count > worst.count)) {
       worst = {
-        toolName: targetToolName(call.toolName, call.input),
+        toolName: truncatedCallTarget(
+          call.toolName,
+          validationError?.toolInput ??
+            WidgetDataSchema.safeParse(call.input).data,
+        ),
         count,
         ...(failure && { failure }),
       };
