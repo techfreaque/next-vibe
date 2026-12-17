@@ -3009,6 +3009,34 @@ export class FetchUrlContentRepository {
         );
       }
 
+      if (
+        phases.length === 0 &&
+        failureStage === "direct-fetch" &&
+        result.directLane?.outcome === "robots-unavailable" &&
+        result.directLane.robotsUnavailableReason === "server-error"
+      ) {
+        // The site's own server answered robots.txt with a 5xx and no cached
+        // policy grants stale-if-error. RFC 9309 makes that a full disallow
+        // for every crawler and every provider, so no lane of ours could
+        // have read the page; the caller gets "robots.txt unavailable"
+        // (prod 2026-12-17 -2psmz: crt.sh robots.txt 502, 5 error rows).
+        // Oversized, challenge and timed-out robots reads keep the error.
+        logger.info("[Fetch URL] Site returned a refusal", {
+          ...evidence,
+          failureKind: "robots-server-error",
+        });
+        recordLaneTiming(undefined, undefined);
+        return success(
+          {
+            message: t("get.errors.robotsUnavailable"),
+            content: "",
+            fetchedUrl: url,
+            timeElapsed: Date.now() - startedAt,
+          },
+          { isErrorResponse: true },
+        );
+      }
+
       const isWarn = result.isCallerError;
       // A caller error from a script that is provably not our client (prod
       // KNanWBxhB-EYYNPO: curl probing localtest.me through the scraper) got

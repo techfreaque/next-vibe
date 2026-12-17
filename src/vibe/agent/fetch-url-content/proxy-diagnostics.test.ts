@@ -349,6 +349,20 @@ it.each([
     if (failureKind === "robots-disallowed") {
       expect(error).not.toHaveBeenCalled();
       expect(info).toHaveBeenCalledWith(OperationalOutcome.FETCH_ROBOTS_DISALLOWED, receipt);
+    } else if (failureKind === "robots-unavailable") {
+      // A robots.txt 5xx is a full disallow for every lane (RFC 9309).
+      expect(error).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        "[Fetch URL] Site returned a refusal",
+        expect.objectContaining({
+          provider: "direct",
+          failureKind: "robots-server-error",
+          directLane: expect.objectContaining({
+            robotsStatus,
+            robotsUnavailableReason: "server-error",
+          }),
+        }),
+      );
     } else {
       expect(error).toHaveBeenCalledWith("Fetch URL error", receipt);
     }
