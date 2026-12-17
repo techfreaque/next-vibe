@@ -30,7 +30,10 @@ import * as envAvailability from "../env-availability";
 import { ApiProvider, isModelOptionImageBased } from "../models/models";
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
 import * as media from "../shared/media-generation";
-import { takeMediaToolTiming } from "../shared/media-tool-timing";
+import {
+  snapshotMediaToolTiming,
+  takeMediaToolTiming,
+} from "../shared/media-tool-timing";
 import definition from "./definition";
 import { ImageQuality, ImageSize } from "./enum";
 import { scopedTranslation } from "./i18n";
@@ -310,6 +313,27 @@ describe("same-model image route failover", () => {
           "[ImageGen] Provider route failed - same model retried on the next route",
       ),
     ).toBe(false);
+  });
+
+  it("keeps the active provider receipt when image generation moves to the background", async () => {
+    const { logger } = await harness();
+    const callId = "image-handoff";
+    spyOn(aimlapiProvider, "generateWithAimlapi").mockImplementation(
+      async ({ onProviderJobId }) => {
+        onProviderJobId?.("job-at-handoff");
+        snapshotMediaToolTiming(callId);
+        onProviderJobId?.("background-job");
+        return await unavailable();
+      },
+    );
+    expect(
+      (await generate(models.ImageGenModelId.NANO_BANANA_3, logger, callId))
+        .success,
+    ).toBe(false);
+    expect(takeMediaToolTiming(callId)).toMatchObject({
+      tool: "generate_image",
+      attempts: [{ provider: ApiProvider.AIMLAPI, requestId: "job-at-handoff" }],
+    });
   });
 
   it("never fails over to a remote unbottled instance (another wallet and price)", async () => {

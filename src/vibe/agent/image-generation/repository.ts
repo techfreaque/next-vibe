@@ -926,6 +926,24 @@ export class ImageGenerationRepository {
       ): Promise<ImageRouteResult> => {
         const startedAt = performance.now();
         let submittedJobId: string | undefined;
+        // A chat can move this call to the background while the provider is
+        // still running. Freeze the provider wait when the chat lets go.
+        recordMediaToolTiming(toolExecutionContext.callerToolCallId, () => ({
+          tool: "generate_image",
+          referenceMs,
+          deliveryMs,
+          attempts: [
+            ...providerAttempts,
+            {
+              provider: target.apiProvider,
+              model: target.providerModel,
+              elapsedMs: Math.round(performance.now() - startedAt),
+              requestId: normalizeProviderJobId(submittedJobId)?.match(
+                /^[a-z0-9_.:-]{1,160}$/i,
+              )?.[0],
+            },
+          ],
+        }));
         const result = await dispatchRoute(
           target,
           targetAspectRatio,
