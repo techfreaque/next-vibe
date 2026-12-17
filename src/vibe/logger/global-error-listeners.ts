@@ -1401,6 +1401,27 @@ function ancestorChain(element: HTMLElement): string {
 /** Delay before re-checking a failed load the browser may have cancelled. */
 const RESOURCE_RECHECK_MS = 2000;
 
+// Keep the full URL in memory only. Cross-origin CSP events can expose only
+// the origin, which cannot identify a particular failed image.
+const imagePolicyBlocks: { url: string; at: number }[] = [];
+
+function imagePolicyBlockAt(
+  src: string | null,
+  failedAt: number | null,
+): { offsetMs: number } | null {
+  if (!src || failedAt === null || !URL.canParse(src, getCurrentUrl())) {
+    return null;
+  }
+  const url = new URL(src, getCurrentUrl());
+  url.hash = "";
+  const block = imagePolicyBlocks.findLast(
+    (candidate) =>
+      candidate.url === url.href &&
+      Math.abs(candidate.at - failedAt) <= RESOURCE_RECHECK_MS,
+  );
+  return block ? { offsetMs: Math.round(block.at - failedAt) } : null;
+}
+
 export function isImageRetryAwaitingLoad(
   image: Pick<
     HTMLImageElement,
@@ -2526,6 +2547,9 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         const failedTransferAtRecheck = failedElementAttempt
           ? resourceTiming(src, undefined, failedElementAttempt)
           : null;
+        const imagePolicyBlock = image
+          ? imagePolicyBlockAt(src, failedAt)
+          : null;
         const lateHttpError =
           (failedTransferAtRecheck?.responseStatus ?? 0) >= 400 &&
           (failedTransferAtRecheck?.resourceTimingInitiator === "link" ||
@@ -2538,6 +2562,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         if (
           completed &&
           event.isTrusted &&
+          imagePolicyBlock === null &&
           !lateHttpError &&
           (retryableUnanswered || retryablePublicImageBody) &&
           retryAfterFailure === null &&
@@ -2563,7 +2588,9 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
               }
               if (
                 !retryTarget.isConnected ||
-                (image && !failedImageStillSelected())
+                (image &&
+                  (!failedImageStillSelected() ||
+                    imagePolicyBlockAt(src, failedAt) !== null))
               ) {
                 reportRecheck(true);
                 return;
@@ -2724,7 +2751,10 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         const logAsInfo = shouldLogResourceFailureAsInfo({
           // A matched HTTP error is still a failure when navigation cuts
           // the recheck short.
-          observedRecovery: observedRecovery && (completed || !lateHttpError),
+          observedRecovery:
+            imagePolicyBlock === null &&
+            observedRecovery &&
+            (completed || !lateHttpError),
           retryablePublicImageBody,
           completed,
           hiddenAbortedEdgeImage,
@@ -2768,6 +2798,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
               : {}),
             resourceLoadContext: {
               ...resourceContext,
+              ...(image ? { imagePolicyBlock } : {}),
               ...(scriptOrLink
                 ? { assetStaysConnected: target.isConnected }
                 : {}),
@@ -2946,6 +2977,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
                 image?.isConnected &&
                 retrySrc &&
                 failedImageStillSelected() &&
+                imagePolicyBlockAt(src, failedAt) === null &&
                 !resourceRecovered(target, src, failedAt)
               ) {
                 visibleRetryStartedAt = performance.now();
@@ -4604,11 +4636,23 @@ function handleCspViolation(
   logger: EndpointLogger,
   event: SecurityPolicyViolationEvent,
 ): void {
-  recordApplicationScriptPolicyBlock(
-    event,
-    getCurrentOrigin(),
-    performance.now(),
-  );
+  const at = performance.now();
+  recordApplicationScriptPolicyBlock(event, getCurrentOrigin(), at);
+  if (
+    event.isTrusted &&
+    event.disposition === "enforce" &&
+    event.effectiveDirective === "img-src" &&
+    URL.canParse(event.blockedURI)
+  ) {
+    const url = new URL(event.blockedURI);
+    if (url.origin === getCurrentOrigin()) {
+      url.hash = "";
+      imagePolicyBlocks.push({ url: url.href, at });
+      if (imagePolicyBlocks.length > 8) {
+        imagePolicyBlocks.shift();
+      }
+    }
+  }
   logger.warn(`CSP blocked ${event.effectiveDirective}`, {
     source: "securitypolicyviolation",
     directive: event.effectiveDirective,
