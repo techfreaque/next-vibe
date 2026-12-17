@@ -66,6 +66,9 @@ const MODALITY_KEYS = {
   video: "modality.video",
 } as const satisfies Record<Modality, string>;
 
+const numberFormats = new Map<string, Intl.NumberFormat>();
+const moneyFormats = new Map<string, Intl.NumberFormat>();
+
 export function tierTone(content: typeof ContentLevelValue): string {
   return TIER_KEYS[content].tone;
 }
@@ -87,9 +90,13 @@ export function tierLine(
 }
 
 export function formatNumber(value: number, locale: CountryLanguage): string {
-  return new Intl.NumberFormat(toIntlLocale(locale), {
-    maximumFractionDigits: 2,
-  }).format(value);
+  const intlLocale = toIntlLocale(locale);
+  let formatter = numberFormats.get(intlLocale);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(intlLocale, { maximumFractionDigits: 2 });
+    numberFormats.set(intlLocale, formatter);
+  }
+  return formatter.format(value);
 }
 
 export function priceText(
@@ -132,19 +139,22 @@ export function referenceTurnText(
 export function formatMoney(credits: number, locale: CountryLanguage): string {
   const { amount, currency } = getCreditUnitPrice(locale);
   const value = credits * amount;
-  if (value > 0 && value < 0.01) {
-    return new Intl.NumberFormat(toIntlLocale(locale), {
+  const intlLocale = toIntlLocale(locale);
+  const significant = value > 0 && value < 0.01;
+  const fractionDigits = value < 0.1 ? 3 : 2;
+  const key = `${intlLocale}:${currency}:${significant ? "significant" : String(fractionDigits)}`;
+  let formatter = moneyFormats.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(intlLocale, {
       style: "currency",
       currency,
-      maximumSignificantDigits: 2,
-    }).format(value);
+      ...(significant
+        ? { maximumSignificantDigits: 2 }
+        : { minimumFractionDigits: 2, maximumFractionDigits: fractionDigits }),
+    });
+    moneyFormats.set(key, formatter);
   }
-  return new Intl.NumberFormat(toIntlLocale(locale), {
-    style: "currency",
-    currency,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: value < 0.1 ? 3 : 2,
-  }).format(value);
+  return formatter.format(value);
 }
 
 /** Which kind of uncensored a chat model is; null outside the uncensored tier. */
