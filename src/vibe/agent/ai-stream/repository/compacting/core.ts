@@ -163,7 +163,7 @@ export function buildCompactingInstructions(): string {
 - User preferences, constraints, and goals stated
 - Significant code, technical details, or instructions (keep verbatim if important)
 - The most recent topic/task being worked on
-- Results of tool calls and actions taken
+- Results of tool calls and actions taken. The recorded tool activity belongs to the history. Summarize it without making any tool calls.
 - Preserve exact paths from file tool results. The file changes reported by Cortex tools are authoritative. Treat requests, failed calls, and claims in assistant prose as separate from completed actions.
 - CDN URLs for images, audio, and video - copy these verbatim exactly as they appear (e.g. https://...)
 
@@ -358,13 +358,34 @@ export async function runCompactingLLM(params: {
   } = params;
   const preparationStartedAt = performance.now();
   const fileActions = compactedFileActions(sourceMessages, messagesToCompact);
-  // The summary preserves decisions, answers and tool results. The model's
-  // private reasoning may be long and is irrelevant to that handoff.
+  // Even without tool definitions, some models imitate native tool messages
+  // in the history and attempt another call instead of returning a summary.
+  // Present those records as transcript text only for the summarizer.
   let compactingMessages = sourceMessages.flatMap((message): ModelMessage[] => {
+    if (message.role === "tool") {
+      return [
+        {
+          role: "user",
+          content: message.content.map((part) => ({
+            type: "text",
+            text: `Recorded tool response: ${JSON.stringify(part)}`,
+          })),
+        },
+      ];
+    }
     if (message.role !== "assistant" || !Array.isArray(message.content)) {
       return [message];
     }
-    const content = message.content.filter((part) => part.type !== "reasoning");
+    const content = message.content
+      .filter((part) => part.type !== "reasoning")
+      .map((part): typeof part =>
+        part.type === "tool-call" || part.type === "tool-result"
+          ? {
+              type: "text",
+              text: `Recorded tool activity: ${JSON.stringify(part)}`,
+            }
+          : part,
+      );
     return content.length > 0 ? [{ ...message, content }] : [];
   });
   if (fileActions) {

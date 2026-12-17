@@ -470,6 +470,17 @@ it.each([
         providerModel.doStreamCalls[0]?.prompt,
       );
       expect(requestPrompt).toContain("Preserved answer.");
+      if (outcome === "flagship-summary") {
+        const messages = providerModel.doStreamCalls[0]?.prompt;
+        expect(messages?.some((message) => message.role === "tool")).toBe(false);
+        expect(messages?.some((message) =>
+          message.role === "assistant" &&
+          message.content.some((part) => part.type === "tool-call" || part.type === "tool-result"),
+        )).toBe(false);
+        expect(requestPrompt).toContain("Recorded tool activity");
+        expect(requestPrompt).toContain("Recorded tool response");
+        expect(requestPrompt).toContain("/documents/book/chapter.md");
+      }
       expect(requestPrompt).not.toContain("Omitted internal reasoning.");
       if (outcome === "flagship-summary") {
         expect(requestPrompt).toContain("File changes reported by Cortex tools");
