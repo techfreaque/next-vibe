@@ -9,9 +9,10 @@ import { describe, expect, it, mock } from "bun:test";
 import { Environment } from "../../env/env-util";
 
 let answers: string[][] = [];
+let pendingLookup: Promise<{ address: string; family: number }[]> | undefined;
 mock.module("node:dns/promises", () => ({
   lookup: (): Promise<{ address: string; family: number }[]> =>
-    Promise.resolve(
+    pendingLookup ?? Promise.resolve(
       (answers.shift() ?? []).map((address) => ({ address, family: 4 })),
     ),
 }));
@@ -38,6 +39,51 @@ function recordingFetch(
 }
 
 describe("fetchPublicUrl DNS rebinding", () => {
+  it("returns on abort before pending DNS completes and never dispatches that request", async () => {
+    const { fetchPublicUrl } = await loadGuard();
+    const lookup = Promise.withResolvers<{ address: string; family: number }[]>();
+    pendingLookup = lookup.promise;
+    const controller = new AbortController();
+    const calls: { url: string; host: string | null }[] = [];
+    const dnsStarted = Promise.withResolvers<void>();
+    try {
+      const request = fetchPublicUrl(
+        "https://slow.example/",
+        recordingFetch(calls),
+        { signal: controller.signal },
+        undefined,
+        undefined,
+        (progress) => {
+          if (progress.stage === "start") {
+            dnsStarted.resolve();
+          }
+        },
+      );
+      await dnsStarted.promise;
+      controller.abort();
+      await expect(request).rejects.toMatchObject({ name: "AbortError" });
+    } finally {
+      pendingLookup = undefined;
+      lookup.resolve([{ address: "93.184.216.34", family: 4 }]);
+      await lookup.promise;
+    }
+    expect(calls).toEqual([]);
+  });
+
+  it("preserves the caller's timeout after DNS completes", async () => {
+    const { fetchPublicUrl } = await loadGuard();
+    answers = [["93.184.216.34"]];
+    const signal = AbortSignal.timeout(50);
+    const calls: { url: string; host: string | null }[] = [];
+    expect(
+      await fetchPublicUrl("https://public.example/", recordingFetch(calls), {
+        signal,
+      }),
+    ).not.toBeNull();
+    await Bun.sleep(75);
+    expect(signal.aborted).toBe(true);
+  });
+
   it("connects plain http to the validated address with the original Host", async () => {
     // First answer is what the guard validates; a rebinding resolver would
     // hand the connect step an internal address next.

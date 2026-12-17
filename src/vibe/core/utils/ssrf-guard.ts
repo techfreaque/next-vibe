@@ -84,6 +84,29 @@ export type PublicUrlCheckProgress =
       dnsOutcome: PublicTargetCheck["dnsOutcome"];
     };
 
+function publicUrlAbortError(): DOMException {
+  return new DOMException("Public URL fetch canceled", "AbortError");
+}
+
+function inspectPublicHttpUrlBeforeAbort(
+  url: string,
+  signal: AbortSignal,
+): Promise<PublicTargetCheck> {
+  if (signal.aborted) {
+    return Promise.reject(publicUrlAbortError());
+  }
+  // Bun can cancel a timeout when its last listener is removed. Observe a
+  // derived signal so the original deadline still applies to the HTTP body.
+  const dnsSignal = AbortSignal.any([signal]);
+  return new Promise<PublicTargetCheck>((resolve, reject) => {
+    const abort = (): void => reject(publicUrlAbortError());
+    dnsSignal.addEventListener("abort", abort, { once: true });
+    void inspectPublicHttpUrl(url)
+      .then(resolve, reject)
+      .finally(() => dnsSignal.removeEventListener("abort", abort));
+  });
+}
+
 async function inspectPublicHttpUrl(
   rawUrl: string,
 ): Promise<PublicTargetCheck> {
@@ -221,8 +244,9 @@ export async function fetchPublicUrl(
     }
     const checkStartedAt = onCheckProgress && performance.now();
     onCheckProgress?.({ stage: "start" });
-    const { refusal, pinnedAddress, dnsOutcome } =
-      await inspectPublicHttpUrl(current);
+    const { refusal, pinnedAddress, dnsOutcome } = init.signal
+      ? await inspectPublicHttpUrlBeforeAbort(current, init.signal)
+      : await inspectPublicHttpUrl(current);
     if (checkStartedAt !== undefined) {
       onCheckProgress?.({
         stage: "complete",
@@ -233,6 +257,9 @@ export async function fetchPublicUrl(
     if (refusal !== null) {
       onOutcome?.({ redirectHops: hop, refusal });
       return null;
+    }
+    if (signal.aborted) {
+      return Promise.reject(publicUrlAbortError());
     }
     const request = pinHttpRequest(current, pinnedAddress, {
       ...init,
