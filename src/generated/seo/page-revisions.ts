@@ -26,7 +26,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story": "377c5a00",
   "/story/abliterated-ai-chat": "6ff55fff",
   "/story/about-us": "32cb4ce6",
-  "/story/blog": "fff0effb",
+  "/story/blog": "67dde97b",
   "/story/blog/abliterated-model-gguf-guide": "69e3efa8",
   "/story/blog/abliterated-vs-uncensored-models": "4762e183",
   "/story/blog/ai-agent-runs-a-startup": "0fcb4a83",

@@ -253,6 +253,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
     hub: "uncensored",
     related: [
       "ai-chat-no-sign-up",
+      "venice-ai-alternatives",
       "unblocked-ai-chat",
       "nanogpt-alternatives",
       "uncensored-llm-leaderboard",
@@ -434,6 +435,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "venice-uncensored-roleplay": {
     hub: "uncensored",
     related: [
+      "venice-ai-alternatives",
       "best-nsfw-llm",
       "ai-roleplay-without-filter",
       "venice-uncensored-1-2-guide",
