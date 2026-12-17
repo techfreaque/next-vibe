@@ -41,7 +41,7 @@ import type {
 // ─── Assembly (pure joiners — no content lives here) ────────────────────────
 
 export const CONTINUE_CONVERSATION_PROMPT =
-  "Respond to the previous AI message naturally, as if you were a user engaging with it. Provide your thoughts, feedback, or follow-up based on what was said. Do not ask questions or try to drive the conversation - simply respond to what the AI said.";
+  "Continue as the assistant. Address the latest user request directly, following any additional instructions below. If a previous assistant did not complete the request, attempt it yourself with the available tools and original attachments. Do not summarize or critique the previous reply unless the user asks for that.";
 
 function generateSystemPrompt(params: {
   leadingFragments: Array<{ priority: number; str: string }>;

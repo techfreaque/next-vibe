@@ -17,6 +17,7 @@
  * Qwen3-Coder `<function=..><parameter=..>`, Anthropic `<invoke>`, GLM
  * `name<arg_key>..</arg_key><arg_value>..</arg_value>`); Llama
  * `<function=name>{...}</function>`; `<invoke name=..><parameter name=..>`;
+ * DeepSeek DSML calls and their typed parameters;
  * `<tool-name attr=.. />` tags; ```json / ```tool_call fences; "Tool calls:",
  * "[Tool Calls]", "### Tool Call:", "[TOOL_CALLS]" headers; bare JSON call
  * objects/arrays at the start of a line. Entry shapes: {name, arguments},
@@ -62,6 +63,7 @@ export type PromptToolIndex = ReadonlyMap<string, ReadonlyMap<string, string>>;
 export const MAX_PENDING_TOOL_CALL_CHARS = 80_000;
 
 const CANONICAL_TAG = "<tool_calls>";
+const DSML_OPENERS = ["<｜DSML｜ calls>", "<｜DSML｜ tool_calls>"];
 
 const parameterSchema = z.looseObject({
   properties: z
@@ -882,7 +884,7 @@ function nextCandidate(ctx: ScanContext, pos: number): number | null {
     return best < 0 ? null : best;
   }
   const tagRegex =
-    /<(?:\|?(?:tool_calls?|function_calls?|functioncall|toolcall|tool_use|tool_code)(?:_start|_begin|_section_begin)?\|?>|function=|invoke\s)/gi;
+    /<(?:\|?(?:tool_calls?|function_calls?|functioncall|toolcall|tool_use|tool_code)(?:_start|_begin|_section_begin)?\|?>|function=|invoke\s|｜DSML｜ (?:tool_)?calls>)/gi;
   tagRegex.lastIndex = pos;
   consider(tagRegex.exec(content)?.index ?? -1);
   const named = cachedToolTagRegex(tools);
@@ -954,6 +956,24 @@ function classifyCanonical(ctx: ScanContext, start: number): Classified {
     const nested = parseTaggedBody(ctx, body);
     return { kind: "call", end, calls: nested ?? [] };
   }
+  // Arya can start in the requested JSON format and finish with the
+  // DeepSeek template's closing tags. Recover only a complete JSON array
+  // with exactly that suffix, outside any argument string.
+  const dsmlEnd =
+    body.includes("</｜DSML｜ invoke>") && body.startsWith("[")
+      ? balancedJsonEnd(body, 0)
+      : null;
+  if (
+    dsmlEnd !== null &&
+    /^\s*<\/｜DSML｜ parameter>\s*<\/｜DSML｜ invoke>\s*(?:<\/｜DSML｜ (?:tool_)?calls>\s*)?$/.test(
+      body.slice(dsmlEnd),
+    )
+  ) {
+    const calls = parseBody(ctx, body.slice(0, dsmlEnd));
+    if (calls) {
+      return { kind: "call", end, calls };
+    }
+  }
   // Without the closing tag only a complete array counts (an unterminated
   // block - a runaway cut off at the cap - never runs).
   if (!closeMatch && !(body.startsWith("[") && body.endsWith("]"))) {
@@ -971,6 +991,17 @@ function classifyCanonical(ctx: ScanContext, start: number): Classified {
 
 function classifyTag(ctx: ScanContext, start: number): Classified {
   const { content } = ctx;
+  const dsml = DSML_OPENERS.find((opener) => content.startsWith(opener, start));
+  if (dsml) {
+    const close = `</${dsml.slice(1)}`;
+    const bodyStart = start + dsml.length;
+    const closeAt = content.indexOf(close, bodyStart);
+    if (closeAt < 0) {
+      return ctx.final ? TEXT : PENDING;
+    }
+    const calls = parseDsmlInvokes(ctx, content.slice(bodyStart, closeAt));
+    return calls ? { kind: "call", end: closeAt + close.length, calls } : TEXT;
+  }
   WRAPPER_OPEN.lastIndex = start;
   const wrapper = WRAPPER_OPEN.exec(content);
   if (wrapper) {
@@ -1409,6 +1440,7 @@ function partialTail(ctx: ScanContext, from: number): number | null {
         "<|tool_calls|>",
         "<function=",
         "<invoke ",
+        ...DSML_OPENERS,
         ...[...tools.keys()].map((name) => `<${name} `),
       );
     }
@@ -1566,6 +1598,43 @@ function parseInvokes(ctx: ScanContext, body: string): ParsedToolCall[] | null {
       return null;
     }
     calls.push(call);
+  }
+  return calls.length > 0 ? calls : null;
+}
+
+function parseDsmlInvokes(
+  ctx: ScanContext,
+  body: string,
+): ParsedToolCall[] | null {
+  const calls: ParsedToolCall[] = [];
+  const invoke =
+    /\s*<｜DSML｜ invoke name="([\w.:-]+)">([\s\S]*?)<\/｜DSML｜ invoke>/y;
+  const parameter =
+    /\s*<｜DSML｜ parameter name="([\w.:-]+)" string="(true|false)">([\s\S]*?)<\/｜DSML｜ parameter>/y;
+  let rest = body.trim();
+  while (rest) {
+    invoke.lastIndex = 0;
+    const match = invoke.exec(rest);
+    if (!match || !ctx.tools?.has(match[1])) {
+      return null;
+    }
+    const entries = new Map<string, JSONValue>();
+    let remaining = match[2].trim();
+    while (remaining) {
+      parameter.lastIndex = 0;
+      const field = parameter.exec(remaining);
+      if (!field || entries.has(field[1])) {
+        return null;
+      }
+      const value = field[2] === "true" ? field[3] : parseJson(field[3]);
+      if (value === undefined) {
+        return null;
+      }
+      entries.set(field[1], value);
+      remaining = remaining.slice(parameter.lastIndex).trimStart();
+    }
+    calls.push({ name: match[1], arguments: Object.fromEntries(entries) });
+    rest = rest.slice(invoke.lastIndex).trimStart();
   }
   return calls.length > 0 ? calls : null;
 }

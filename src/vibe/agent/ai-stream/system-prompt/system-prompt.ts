@@ -470,6 +470,7 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
                 mc.imageGenPromptLimit?.maxEditChars,
               ),
               "To edit an image, set `inputMediaUrl` to its exact returned `imageUrl`, an absolute HTTP(S) image URL, or a storage or Cortex upload path.",
+              "Image editing accepts one reference file. For a true edit that blends multiple images and requires an uncensored model, say that uncensored multi-image editing is unavailable. A layout of the originals is a different result. Offer it when helpful and get the user's agreement before substituting it.",
             ]
               .filter(Boolean)
               .join(" "),
@@ -534,7 +535,7 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
       ],
       [
         IMAGE_CONCAT_ALIAS,
-        `- \`${IMAGE_CONCAT_ALIAS}\` combines 2-12 of the user's images into one, side by side, stacked or as a grid (free, no AI). Send \`{"imageUrls":["<exact imageUrl 1>","<exact imageUrl 2>"],"layout":"horizontal"}\` in \`input\` ("vertical", "grid"; optional \`gap\`, \`background\`). The result works as one inputMediaUrl for an edit with several references.`,
+        `- \`${IMAGE_CONCAT_ALIAS}\` combines 2-12 of the user's images into one layout, side by side, stacked or as a grid (free, no AI). Use it when the user asks to place existing images together. Send \`{"imageUrls":["<exact attachment path or imageUrl 1>","<exact attachment path or imageUrl 2>"],"layout":"horizontal"}\` in \`input\` ("vertical", "grid"; optional \`gap\`, \`background\`). A layout can also be passed as a single reference if the user agrees to that workaround.`,
       ],
       [
         SOUND_EFFECT_ALIAS,

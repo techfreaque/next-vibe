@@ -89,6 +89,8 @@ describe("system prompt tool availability", () => {
     expect(systemPrompt).toContain(
       "set `inputMediaUrl` to its exact returned `imageUrl`",
     );
+    expect(systemPrompt).toContain("uncensored multi-image editing is unavailable");
+    expect(systemPrompt).toContain("Use it when the user asks to place existing images together");
     expect(systemPrompt).toContain('{"prompt":"a description of the video"}');
     expect(systemPrompt).toContain('{"fileUrl":"<image address>"}');
     expect(systemPrompt).toContain(

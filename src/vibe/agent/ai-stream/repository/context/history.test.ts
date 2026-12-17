@@ -1,0 +1,83 @@
+import { expect, it } from "bun:test";
+import {
+  DefaultFolderId,
+  rootlessToolExecutionContext,
+} from "next-vibe/core/execution-context";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { createEndpointLogger } from "next-vibe/logger/server";
+
+import { ChatMessageRole } from "../../../chat/enum";
+import { buildStorageFilePath } from "../../../chat/storage/storage-url";
+import { getChatModelById } from "../../models";
+import { ChatModelId } from "../../models-definitions";
+import { buildCurrentUserChatMessage, buildMessageContext } from "./history";
+
+it("continues as the replacement assistant with the original attachments", async () => {
+  const threadId = crypto.randomUUID();
+  const request = "Put both images side by side.";
+  const attachments = ["blue.png", "green.png"].map((filename) => ({
+    id: crypto.randomUUID(),
+    filename,
+    url: buildStorageFilePath(threadId, filename),
+    mimeType: "image/png",
+    size: 1,
+  }));
+  const userMessage = buildCurrentUserChatMessage({
+    id: crypto.randomUUID(),
+    threadId,
+    parentId: null,
+    role: ChatMessageRole.USER,
+    content: request,
+    metadata: { attachments },
+    authorId: null,
+  });
+  const previousReply = {
+    ...userMessage,
+    id: crypto.randomUUID(),
+    parentId: userMessage.id,
+    role: ChatMessageRole.ASSISTANT,
+    content: "I won't put them together.",
+    metadata: null,
+    isAI: true,
+  };
+  const params = {
+    operation: "answer-as-ai",
+    threadId,
+    parentMessageId: previousReply.id,
+    locale: defaultLocale,
+    content: "",
+    role: ChatMessageRole.ASSISTANT,
+    userId: undefined,
+    isIncognito: true,
+    rootFolderId: DefaultFolderId.INCOGNITO,
+    messageHistory: [userMessage, previousReply],
+    logger: createEndpointLogger(false, defaultLocale),
+    timezone: "UTC",
+    userMessageId: null,
+    upcomingAssistantMessageId: crypto.randomUUID(),
+    upcomingAssistantMessageCreatedAt: new Date(),
+    modelConfig: getChatModelById(ChatModelId.GLM_5_3_UNCENSORED),
+    trailingSystemMessage: "",
+    toolExecutionContext: rootlessToolExecutionContext(),
+  } satisfies Parameters<typeof buildMessageContext>[0];
+
+  const messages = await buildMessageContext(params);
+  expect(messages.filter((message) => message.role !== "system").map((message) => message.role)).toEqual([
+    "user",
+    "assistant",
+  ]);
+  const originalRequest = messages.find((message) => message.role === "user");
+  expect(JSON.stringify(originalRequest)).toContain(request);
+  for (const { url } of attachments) {
+    expect(JSON.stringify(originalRequest)).toContain(url);
+  }
+  expect(messages.at(-1)?.content).toContain("Continue as the assistant.");
+  expect(messages.at(-1)?.content).toContain("attempt it yourself with the available tools");
+
+  const directReply = await buildMessageContext({
+    ...params,
+    parentMessageId: userMessage.id,
+    messageHistory: [userMessage],
+  });
+  expect(directReply.at(-1)?.role).toBe("user");
+});

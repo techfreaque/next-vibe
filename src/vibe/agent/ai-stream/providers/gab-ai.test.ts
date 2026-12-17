@@ -1,4 +1,4 @@
-import { streamText } from "ai";
+import { jsonSchema, streamText, tool } from "ai";
 import { expect, afterEach, it, mock, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -25,6 +25,64 @@ afterEach(clearQuotaReadings);
 
 const denied =
   "The selected model provider denied access. Automatic retries cannot resolve this. Please contact Gab AI support.";
+
+const recordedHelpInputs = ["concat_image", "generate_image"].map((toolName) => ({
+  toolName: "tool-help",
+  input: { toolName },
+}));
+const recordedJsonCalls = recordedHelpInputs.map((args) => ({
+  name: "execute-tool",
+  arguments: args,
+}));
+
+it.each([
+  {
+    format: "mixed JSON with a DSML suffix",
+    markup: `<tool_calls>${JSON.stringify(recordedJsonCalls)}</｜DSML｜ parameter>\n</｜DSML｜ invoke>`,
+  },
+  {
+    format: "DSML with typed parameters",
+    markup: `<｜DSML｜ calls>\n${recordedHelpInputs.map(({ toolName, input }) =>
+      `<｜DSML｜ invoke name="execute-tool">
+<｜DSML｜ parameter name="toolName" string="true">${toolName}</｜DSML｜ parameter>
+<｜DSML｜ parameter name="input" string="false">${JSON.stringify(input)}</｜DSML｜ parameter>
+</｜DSML｜ invoke>`,
+    ).join("\n")}\n</｜DSML｜ calls>`,
+  },
+])("replays Arya's $format as structured tool calls", async ({ markup }) => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  // Reconstruct SSE framing around the stored tool trace, using only
+  // tool discovery requests and deliberately cutting across tag boundaries.
+  const deltas = ("Checking tools.\n" + markup).match(/[\s\S]{1,7}/g) ?? [];
+  const send = mock(async () =>
+    new Response([
+      ...deltas.map((content) => `data: ${JSON.stringify({
+        id: "fixture-arya-image",
+        model: "arya",
+        choices: [{ index: 0, delta: { content }, finish_reason: null }],
+      })}`),
+      'data: {"id":"fixture-arya-image","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}',
+      'data: {"choices":[],"usage":{"prompt_tokens":12,"completion_tokens":8,"total_tokens":20}}',
+      "data: [DONE]",
+    ].join("\n\n") + "\n\n", { headers: { "content-type": "text/event-stream" } }),
+  );
+  const provider = createGabAI(logger, Object.assign(send, { preconnect: (): void => undefined }));
+  const result = streamText({
+    model: provider.chat("arya"),
+    prompt: "Combine both attached images.",
+    tools: {
+      "execute-tool": tool({ inputSchema: jsonSchema({
+        type: "object",
+        properties: { toolName: { type: "string" }, input: { type: "object" } },
+        required: ["toolName", "input"],
+      }) }),
+    },
+  });
+  expect(await result.text).toBe("Checking tools.\n");
+  expect((await result.toolCalls).map((call) => call.input)).toEqual(recordedHelpInputs);
+  expect(await result.finishReason).toBe("tool-calls");
+  expect(send).toHaveBeenCalledTimes(1);
+});
 
 it.each(["arya", "example/native"])(
   "preserves the answer and real usage when Gab filters %s mid-stream",
