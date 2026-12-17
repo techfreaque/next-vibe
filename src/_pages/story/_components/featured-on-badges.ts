@@ -1,3 +1,8 @@
+import {
+  POSTMAKE_BADGE_DARK,
+  POSTMAKE_BADGE_LIGHT,
+} from "./postmake-badge-assets";
+
 /**
  * Directory badges shown in the story footer ("Featured on").
  *
@@ -240,8 +245,8 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     name: "Postmake",
     href: "https://postmake.io/submit",
     rel: "noopener",
-    img: "/images/badges/postmake-light.png",
-    imgDark: "/images/badges/postmake-dark.png",
+    img: POSTMAKE_BADGE_LIGHT,
+    imgDark: POSTMAKE_BADGE_DARK,
     alt: "Featured on the Postmake directory",
     width: 606,
     height: 192,
