@@ -423,6 +423,9 @@ export type CompactionProviderTiming = {
   persistenceMs?: number;
   releaseHoldMs?: number;
   providerRequestId?: string;
+  requestStartedAt?: string;
+  providerResponseDate?: string;
+  edgeRequestId?: string;
   firstReasoningMs?: number;
   firstSummaryMs?: number;
   lastSummaryMs?: number;

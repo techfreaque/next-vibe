@@ -31,6 +31,7 @@ import type { ChatMessage } from "../../../chat/db";
 import { THREAD_MEDIA_LIST_ALIAS } from "../../../chat/threads/media/constants";
 import { ModelUtility } from "../../../models/enum";
 import { ApiProvider } from "../../../models/models";
+import { mediaResponseReceipt } from "../../../shared/media-tool-timing";
 import {
   extractLanguageModelRequestId,
   mergeProviderJobIds,
@@ -804,6 +805,7 @@ export async function runCompactingLLM(params: {
         providerTiming.sdkRequestCount =
           (providerTiming.sdkRequestCount ?? 0) + 1;
         providerTiming.lastSdkRequestStartMs = elapsedMs();
+        providerTiming.requestStartedAt = new Date().toISOString();
       },
       onStepEnd: (step): void => {
         providerTiming.sdkStepEndMs = elapsedMs();
@@ -885,6 +887,10 @@ export async function runCompactingLLM(params: {
         providerTiming.providerRequestId = extractLanguageModelRequestId(
           responseMeta,
           metadata,
+        );
+        Object.assign(
+          providerTiming,
+          mediaResponseReceipt(responseMeta.headers),
         );
         const providerJob = mergeProviderJobIds([
           providerTiming.providerRequestId,

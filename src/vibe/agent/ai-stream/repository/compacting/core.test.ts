@@ -123,6 +123,12 @@ it.each([
     ).mockResolvedValue(undefined);
     const providerModel = new MockLanguageModelV4({
       doStream: async (): Promise<LanguageModelV4StreamResult> => ({
+        response: {
+          headers: {
+            "cf-ray": "fixture-compaction-edge",
+            date: "Wed, 01 Jan 2025 12:00:00 GMT",
+          },
+        },
         stream: new ReadableStream<LanguageModelV4StreamPart>({
           start(controller): void {
             controller.enqueue({ type: "stream-start", warnings: [] });
@@ -412,6 +418,9 @@ it.each([
             persistenceMs: expect.any(Number),
             releaseHoldMs: expect.any(Number),
             providerRequestId: "fixture-compaction-receipt",
+            requestStartedAt: expect.any(String),
+            providerResponseDate: "2025-01-01T12:00:00.000Z",
+            edgeRequestId: "fixture-compaction-edge",
           }),
         );
         expect(recordCompaction.mock.calls.at(-1)?.[0].lastSummaryMs).toEqual(expect.any(Number));
