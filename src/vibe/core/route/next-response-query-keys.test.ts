@@ -1,6 +1,7 @@
 import { describe, expect, it, mock, spyOn } from "bun:test";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import textToSpeechDefinitions from "next-vibe/agent/text-to-speech/definition";
+import taskExecuteDefinitions from "next-vibe/tasks/execute/definition";
 import { coreEnv } from "next-vibe/core/env";
 import { NextRequest } from "next-vibe/ui/lib/request";
 import { z } from "zod";
@@ -1010,6 +1011,38 @@ it("records the same-origin speech allowance response at info", async () => {
 
   expect(info).toHaveBeenCalledTimes(2);
   expect(warn).toHaveBeenCalledTimes(2);
+});
+
+it("records a same-origin Run now credit refusal at info", async () => {
+  const locale = "en-US";
+  const { t } = scopedTranslation.scopedT(locale);
+  const info =
+    mock<ReturnType<typeof serverLogger.createEndpointLogger>["info"]>();
+  const warn =
+    mock<ReturnType<typeof serverLogger.createEndpointLogger>["warn"]>();
+  const logger = { ...serverLogger.createEndpointLogger(false, locale), info, warn };
+
+  for (const site of ["same-origin", "cross-site"]) {
+    const request = new NextRequest(
+      "https://example.test/api/en-US/vibe/tasks/execute",
+      { method: "POST", headers: { "sec-fetch-site": site } },
+    );
+    setHttpSecurityContext(logger, request.headers, undefined, request);
+    const response = wrapErrorResponse(
+      fail({
+        message: t("errorTypes.payment_required"),
+        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+      }),
+      logger,
+      locale,
+      taskExecuteDefinitions.POST,
+      request,
+    );
+    expect(response.status).toBe(402);
+  }
+
+  expect(info).toHaveBeenCalledTimes(1);
+  expect(warn).toHaveBeenCalledTimes(1);
 });
 
 it("retains structured allowance numbers in the 402 diagnostic", () => {

@@ -10,6 +10,8 @@
 "use client";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { getDefaultTimezone } from "next-vibe/core/i18n/core/localization-utils";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
@@ -78,6 +80,7 @@ import type { JSX, ReactNode } from "react";
 import { useCallback, useContext, useMemo, useState } from "react";
 
 import { buildFolderUrl } from "@/_pages/chat/lib/utils/navigation";
+import { creditPolicyReason } from "@/credits/anti-farming/reason";
 
 import {
   type ChatModelId,
@@ -92,6 +95,7 @@ import {
 } from "../../ai-stream/repository/core/constants";
 import type { AgentEnvAvailability } from "../../env-availability";
 import { useProviderAvailability } from "../../env-availability-store";
+import { OutOfCreditsCard } from "../../ai-stream/stream/widget/out-of-credits-card";
 import { formatContextWindow } from "../../models/context-window";
 import { ModelCreditDisplay } from "../../models/widget/model-credit-display";
 import { SpeechLanguageSelect } from "../../shared/speech-language-select";
@@ -589,6 +593,36 @@ function ErrorNote({ message }: { message: string }): JSX.Element {
   );
 }
 
+/**
+ * A refused "Run now": a credit refusal (402) gets the out-of-credits card
+ * with its way to more credits, like a refused chat send; anything else is
+ * the error line.
+ */
+function RunNowFailure({
+  failure,
+  locale,
+}: {
+  failure: ErrorResponseType;
+  locale: CountryLanguage;
+}): JSX.Element {
+  if (
+    failure.errorType.errorCode ===
+    ErrorResponseTypes.PAYMENT_REQUIRED.errorCode
+  ) {
+    return (
+      <OutOfCreditsCard
+        locale={locale}
+        isGuest={false}
+        reason={creditPolicyReason(failure.errorType.errorKey)}
+        allowance={failure.allowance}
+        lighterModel={null}
+        className="max-w-none"
+      />
+    );
+  }
+  return <ErrorNote message={failure.message} />;
+}
+
 // ---------------------------------------------------------------------------
 // FavSlotCollapsed - compact card showing the selected favorite
 // ---------------------------------------------------------------------------
@@ -867,7 +901,7 @@ function PulseSectionDreaming({
     ? buildFolderUrl(locale, DefaultFolderId.BACKGROUND, subFolderId)
     : null;
 
-  const [runError, setRunError] = useState<string | null>(null);
+  const [runError, setRunError] = useState<ErrorResponseType | null>(null);
 
   const handleRunNow = useCallback(async (): Promise<void> => {
     setIsRunning(true);
@@ -882,7 +916,7 @@ function PulseSectionDreaming({
         locale,
       );
       if (!result.success) {
-        setRunError(result.message);
+        setRunError(result);
         return;
       }
       if (folderUrl) {
@@ -972,7 +1006,7 @@ function PulseSectionDreaming({
         )}
         {t("post.dreaming.runNow")}
       </Button>
-      {runError && <ErrorNote message={runError} />}
+      {runError && <RunNowFailure failure={runError} locale={locale} />}
     </SettingsSection>
   );
 }
@@ -1001,7 +1035,7 @@ function PulseSectionAutopilot({
     ? buildFolderUrl(locale, DefaultFolderId.BACKGROUND, subFolderId)
     : null;
 
-  const [runError, setRunError] = useState<string | null>(null);
+  const [runError, setRunError] = useState<ErrorResponseType | null>(null);
 
   const handleRunNow = useCallback(async (): Promise<void> => {
     setIsRunning(true);
@@ -1016,7 +1050,7 @@ function PulseSectionAutopilot({
         locale,
       );
       if (!result.success) {
-        setRunError(result.message);
+        setRunError(result);
         return;
       }
       if (folderUrl) {
@@ -1106,7 +1140,7 @@ function PulseSectionAutopilot({
         )}
         {t("post.autopilot.runNow")}
       </Button>
-      {runError && <ErrorNote message={runError} />}
+      {runError && <RunNowFailure failure={runError} locale={locale} />}
     </SettingsSection>
   );
 }
@@ -1138,7 +1172,7 @@ function PulseSectionMama({
   const user = useWidgetUser();
   const [isRunning, setIsRunning] = useState(false);
 
-  const [runError, setRunError] = useState<string | null>(null);
+  const [runError, setRunError] = useState<ErrorResponseType | null>(null);
 
   const handleRunNow = useCallback(async (): Promise<void> => {
     setIsRunning(true);
@@ -1153,7 +1187,7 @@ function PulseSectionMama({
         locale,
       );
       if (!result.success) {
-        setRunError(result.message);
+        setRunError(result);
       }
     } finally {
       setIsRunning(false);
@@ -1206,7 +1240,7 @@ function PulseSectionMama({
         )}
         {t("post.mama.runNow")}
       </Button>
-      {runError && <ErrorNote message={runError} />}
+      {runError && <RunNowFailure failure={runError} locale={locale} />}
     </SettingsSection>
   );
 }

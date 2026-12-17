@@ -275,6 +275,11 @@ function v1WireErrorResponse(
 
 /** The chat stream endpoint, whose 402 renders the OutOfCreditsCard. */
 const AI_STREAM_ENDPOINT_PATH = "vibe/agent/ai-stream/stream";
+/**
+ * Pulse "Run now" (Dreaming, Autopilot, Mama in chat settings) starts its AI
+ * run here; a same-origin 402 renders the OutOfCreditsCard there too.
+ */
+const TASK_EXECUTE_ENDPOINT_PATH = "vibe/tasks/execute";
 
 export function wrapErrorResponse(
   error: ErrorResponseType,
@@ -401,9 +406,13 @@ export function wrapErrorResponse(
         source.denialCode === "speech-pool-credits-held") &&
       requestMeta?.fetchSite === "same-origin";
     const paymentMessage = `API Error:\npayment refused [${error.errorType.errorKey} / ${String(errorCode)}]`;
+    const taskRunNowRefusal =
+      classMeta.endpointPath === TASK_EXECUTE_ENDPOINT_PATH &&
+      requestMeta?.fetchSite === "same-origin";
     if (
       classMeta.endpointPath === AI_STREAM_ENDPOINT_PATH ||
-      speechAllowanceRefusal
+      speechAllowanceRefusal ||
+      taskRunNowRefusal
     ) {
       logger.info(paymentMessage, logMeta);
     } else {
