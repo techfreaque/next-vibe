@@ -27,6 +27,7 @@ import { z } from "zod";
 
 import type { ApiProvider } from "../../../models/models";
 import {
+  estimateChatRequestChars,
   observeChatBody,
   type UnreportedChatAttemptRecorder,
 } from "../../provider-costs/estimated-attempts";
@@ -512,7 +513,10 @@ export function createPromptEngineeredProvider(
               onUnreported: (end): void =>
                 recordUnreported({
                   ...end,
-                  requestChars: bodyString.length,
+                  requestChars: estimateChatRequestChars(
+                    bodyString.length,
+                    nativeTools ? parsedBody.messages : modifiedMessages,
+                  ),
                   startedAt,
                 }),
             }),

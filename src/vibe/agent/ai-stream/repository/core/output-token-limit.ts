@@ -9,7 +9,8 @@
  * route's own maximum (catalog value, else the model's), clamped so prompt +
  * output still fits the context window.
  *
- * The wallet never lowers it (output-cost-cap.ts is a gate, not a cap).
+ * An ordinary wallet uses this limit as-is. The chat loop may lower it to
+ * enforce an explicit free-tier allowance.
  */
 
 import type { ModelOptionBase } from "../../../models/models";

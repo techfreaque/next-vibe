@@ -58,7 +58,10 @@ import {
 import { createNanoGPT } from "../../providers/nano-gpt";
 import { createOpenUncensored } from "../../providers/openuncensored";
 import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "../../providers/openuncensored-pricing";
-import { minAffordableOutputTokens } from "../core/output-cost-cap";
+import {
+  minAffordableOutputTokens,
+  worstCaseOutputCredits,
+} from "../core/output-cost-cap";
 import { estimateInputTokens } from "../core/token-estimator";
 import { OpenRouterGenerationAttempts } from "../../providers/openrouter/generation-attempts";
 import { waitForProviderStream } from "../../providers/shared/stream-transport";
@@ -3065,6 +3068,45 @@ it.each([true, false])(
     expect(loop.p.ctx.sdkTurnHasAnswerText).toBe(true);
   },
 );
+
+it("keeps initial and follow-up NanoGPT requests within a free-tier allowance", async () => {
+  const modelConfig = chatModelOptionsPool.find(
+    (route) =>
+      route.id === ChatModelId.GEMINI_4_ARGON &&
+      route.apiProvider === ApiProvider.NANO_GPT,
+  );
+  if (!modelConfig?.maxOutputTokens) {
+    expect.unreachable("missing NanoGPT Gemini 4 Argon route output limit");
+  }
+  const { loop, requestBodies, reserve } = makeToolLoop({
+    modelConfig,
+    creditBalance: 20,
+    finalAnswerAfter: 2,
+  });
+  loop.p.freeTierReservationId = crypto.randomUUID();
+  // The pool can grant less than the daily allowance if it already has a hold.
+  reserve.mockImplementation(async ({ desired }) => {
+    const granted = Math.min(desired, 10);
+    return success({
+      holdId: crypto.randomUUID(),
+      granted,
+      available: granted,
+      spendable: granted,
+      reserved: 0,
+    });
+  });
+
+  await loop.run();
+
+  expect(requestBodies).toHaveLength(2);
+  for (const body of requestBodies) {
+    const request = z.object({ max_tokens: z.number().positive() }).parse(
+      JSON.parse(body),
+    );
+    expect(request.max_tokens).toBeLessThan(modelConfig.maxOutputTokens);
+    expect(worstCaseOutputCredits(modelConfig, request.max_tokens)).toBeLessThan(10);
+  }
+});
 
 it("refuses the first request before inference when other requests hold the balance", async () => {
   const { loop, replay, reserve, deduction, notice } = makeToolLoop({

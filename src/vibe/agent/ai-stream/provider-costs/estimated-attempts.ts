@@ -11,10 +11,41 @@
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ApiProvider } from "../../models/models";
+import type { OpenAIMessage } from "../providers/shared/tool-calling-prompt-engineering";
 import { recordAbsorbedProviderCharge } from "./recorder";
 
 /** Rough token size of English text; the estimate is marked, never billed. */
 const CHARS_PER_TOKEN = 4;
+// Match the approximate vision-token overhead in the prompt estimator.
+const ESTIMATED_IMAGE_TOKENS = 400;
+
+/** Count structured images as vision input, independent of transport size. */
+export function estimateChatRequestChars(
+  serializedChars: number,
+  messages: readonly Pick<OpenAIMessage, "content">[],
+): number {
+  let chars = serializedChars;
+  for (const { content } of messages) {
+    if (!Array.isArray(content)) {
+      continue;
+    }
+    for (const part of content) {
+      const image = part["image_url"];
+      if (
+        part.type === "image_url" &&
+        image &&
+        typeof image === "object" &&
+        !Array.isArray(image) &&
+        typeof image["url"] === "string"
+      ) {
+        chars +=
+          ESTIMATED_IMAGE_TOKENS * CHARS_PER_TOKEN -
+          (JSON.stringify(image["url"]).length - 2);
+      }
+    }
+  }
+  return chars;
+}
 
 export interface UnreportedChatAttempt {
   endedBy: "body" | "cancelled" | "body-error";

@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import {
   estimateChatAttemptCostUsd,
+  estimateChatRequestChars,
   observeChatBody,
   type UnreportedChatAttempt,
 } from "./estimated-attempts";
@@ -30,6 +31,22 @@ type End = Pick<
   UnreportedChatAttempt,
   "endedBy" | "finishReason"
 > & { outputChars: number };
+
+it("keeps vision input estimates independent of inline image byte size", () => {
+  const estimate = (url: string): number => {
+    const messages = [
+      { content: [{ type: "image_url", image_url: { url } }] },
+    ];
+    return estimateChatRequestChars(JSON.stringify(messages).length, messages);
+  };
+  expect(estimate(`data:image/png;base64,${"A".repeat(4_000_000)}`)).toBe(
+    estimate("https://example.com/image.png"),
+  );
+  const text = JSON.stringify([{ content: "data:image/png;base64,AAAA" }]);
+  expect(
+    estimateChatRequestChars(text.length, [{ content: "data:image/png;base64,AAAA" }]),
+  ).toBe(text.length);
+});
 
 describe("estimateChatAttemptCostUsd", () => {
   it("prices request and streamed characters at the token tariff", () => {

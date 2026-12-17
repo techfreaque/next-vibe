@@ -571,12 +571,10 @@ export class TurnCreditHolds {
       shrunk: false,
     };
     if (granted + 1e-9 >= desired) {
-      // A limited inference allowance is enforced by admission (the hold
-      // above), never by lowering the request's output (Max 2026-12-11).
       return { kind: "granted", cap: params.cap };
     }
-    // Other in-flight requests of the pool hold the rest: this request runs
-    // inside its own grant, never on credits another request reserved.
+    // Use this request's own grant for admission and for dispatch limits
+    // when the turn is subject to a free-tier allowance.
     const cap = computeOutputCap({
       model: budgetModel,
       modelCost,

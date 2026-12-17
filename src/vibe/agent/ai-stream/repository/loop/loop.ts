@@ -144,6 +144,7 @@ import {
   trackActiveLoop,
 } from "./active-loops";
 import {
+  type AffordableCap,
   type NativeGrantStop,
   type RequestHoldOutcome,
   TurnCreditHolds,
@@ -661,15 +662,12 @@ export class StreamLoop implements StreamLoopState {
     return estimateInputTokens(messages, this.p.systemPrompt, this.p.tools);
   }
 
-  /**
-   * Output budget of one step: always the route's full limit. Without one the
-   * host applies its own default (16,384 cut GLM 5.3 tool calls, 2026-12-08).
-   * The wallet never lowers it (Max 2026-12-11: no cap on model output): a
-   * step that costs more than the balance is billed in full and the charge
-   * takes the wallet to 0 (deductCreditsForModelUsage), the rest is logged as
-   * counted shortfall (OperationalOutcome.MODEL_CHARGE_OVER_BALANCE).
-   */
-  private stepOutputBudget(inputTokens: number): number | undefined {
+  /** Ordinary wallet balances gate admission. A free-tier allowance also
+   * limits dispatch to the output its remaining credits can cover. */
+  private stepOutputBudget(
+    inputTokens: number,
+    cap: AffordableCap,
+  ): number | undefined {
     const modelLimit = stepOutputTokenLimit(this.p.modelConfig, inputTokens);
     this.p.ctx.outputBudgetSource = {
       inputTokensEstimate: inputTokens,
@@ -679,6 +677,9 @@ export class StreamLoop implements StreamLoopState {
         inputTokens,
       ),
     };
+    if (this.p.freeTierReservationId && cap.kind === "capped") {
+      return Math.min(modelLimit ?? Infinity, cap.maxOutputTokens);
+    }
     return modelLimit;
   }
 
@@ -849,7 +850,7 @@ export class StreamLoop implements StreamLoopState {
     if (!(await this.canDispatchFollowup(true))) {
       return null;
     }
-    const maxOutputTokens = this.stepOutputBudget(inputTokens);
+    const maxOutputTokens = this.stepOutputBudget(inputTokens, held.cap);
     this.lastPromptStep = stepNumber;
     this.lastPromptMessages = messages;
     return { ...prepared, messages, maxOutputTokens };
@@ -1256,7 +1257,7 @@ export class StreamLoop implements StreamLoopState {
     await this.runInner(
       languageModel,
       messages,
-      this.stepOutputBudget(inputTokens),
+      this.stepOutputBudget(inputTokens, cap),
       setPhase,
     );
     return this.inferenceRefusal;

@@ -7,7 +7,10 @@
 
 import { describe, expect, it } from "bun:test";
 
-import { imageGenModelOptions } from "../image-generation/models";
+import {
+  getImageGenRoutes,
+  imageGenModelOptions,
+} from "../image-generation/models";
 import { musicGenModelOptions } from "../music-generation/models";
 import {
   videoClipCredits,
@@ -54,11 +57,10 @@ function chargedCredits(evidence: MediaModelCostEvidence): number | null {
     return videoClipCredits(video, evidence.units, evidence.resolution);
   }
   const still =
-    imageGenModelOptions.find(
-      (option) =>
-        option.id === evidence.modelId &&
-        option.apiProvider === evidence.apiProvider,
-    ) ??
+    imageGenModelOptions
+      .filter(({ id }) => id === evidence.modelId)
+      .flatMap(({ id }) => getImageGenRoutes(id))
+      .find((option) => option.apiProvider === evidence.apiProvider) ??
     musicGenModelOptions.find(
       (option) =>
         option.id === evidence.modelId &&
