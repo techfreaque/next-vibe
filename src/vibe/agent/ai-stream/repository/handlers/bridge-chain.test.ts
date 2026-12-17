@@ -1123,7 +1123,11 @@ describe("audio attachment listening choice", () => {
   function harness(
     stt: Awaited<ReturnType<typeof SpeechToTextRepository.transcribe>>,
     bridgeText: string | null,
-    bridgeCredits: "available" | "reserved" | "insufficient" = "available",
+    bridgeCredits:
+      | "available"
+      | "reserved"
+      | "reserved-stale"
+      | "insufficient" = "available",
   ): {
     run: (mode?: AudioAttachmentMode | null, abortSignal?: AbortSignal) => Promise<string | null>;
     meter: BridgeProviderTimeMeter;
@@ -1138,7 +1142,10 @@ describe("audio attachment listening choice", () => {
   } {
     clearRouteStalls();
     const hasBridgeCredits = bridgeCredits === "available";
-    const isFullyReserved = bridgeCredits === "reserved";
+    const isFullyReserved =
+      bridgeCredits === "reserved" || bridgeCredits === "reserved-stale";
+    // A stale hold: the reply holding it stopped renewing (killed process).
+    const holdIsFresh = bridgeCredits === "reserved";
     const logs = loggerSpies();
     const toolExecutionContext = rootlessToolExecutionContext();
     const dbWriter = new MessageDbWriter(
@@ -1175,14 +1182,14 @@ describe("audio attachment listening choice", () => {
         ...(isFullyReserved
           ? {
               activeHolderCount: 1,
-              freshHolderCount: 1,
-              freshHeldCredits: 11.8,
+              freshHolderCount: holdIsFresh ? 1 : 0,
+              freshHeldCredits: holdIsFresh ? 11.8 : 0,
               holders: [{
                 holdId: "fixture-private-hold",
                 amount: 11.8,
                 modelId: audioModel?.id ?? null,
-                ageMs: 2000,
-                lastRefreshAgeMs: 2000,
+                ageMs: holdIsFresh ? 2000 : 170000,
+                lastRefreshAgeMs: holdIsFresh ? 2000 : 170000,
                 expiresInMs: 10000,
               }],
             }
@@ -1435,30 +1442,65 @@ describe("audio attachment listening choice", () => {
       expect(h.completed).not.toHaveBeenCalled();
       expect(h.deduct).not.toHaveBeenCalled();
       expect(h.release).not.toHaveBeenCalled();
+      // Fresh holds of other replies: the same expected refusal as the chat
+      // request gate, counted as an outcome instead of a warning row.
+      expect(h.logs.warn).not.toHaveBeenCalledWith(
+        "[GapFill] Bridge credit reservation refused before provider dispatch",
+        expect.anything(),
+      );
+      expect(h.logs.info).toHaveBeenCalledWith(
+        OperationalOutcome.CONCURRENT_BRIDGE_CREDIT_HOLD,
+        expect.objectContaining({
+          apiProvider: audioModel?.apiProvider,
+          refusalReason: "live-holds",
+          refusalDetail: expect.objectContaining({
+            availableCredits: 0,
+            spendableCredits: 11.8,
+            reservedCredits: 11.8,
+            activeHolderCount: 1,
+            freshHolderCount: 1,
+            freshHeldCredits: 11.8,
+            reservationEvidence: {
+              reason: "live-holds",
+              siblingHoldsWaited: 0,
+              sampledHolds: [{
+                holdTag: expect.stringMatching(/^[a-f0-9]{16}$/),
+                fromThisBridgeBatch: false,
+              }],
+            },
+            holders: [{
+              amount: 11.8,
+              modelId: audioModel?.id ?? null,
+              ageMs: 2000,
+              lastRefreshAgeMs: 2000,
+              expiresInMs: 10000,
+            }],
+          }),
+        }),
+      );
+    } finally {
+      h.restore();
+    }
+  });
+
+  test("a wallet held by a stale hold stays a warning", async () => {
+    const h = harness(success(transcript("  ")), "unused", "reserved-stale");
+    try {
+      const output = await h.run();
+      expect(isBridgeFail(output)).toBe(true);
+      expect(h.bridgeCalls).toHaveLength(0);
+      expect(h.logs.info).not.toHaveBeenCalledWith(
+        OperationalOutcome.CONCURRENT_BRIDGE_CREDIT_HOLD,
+        expect.anything(),
+      );
       expect(h.logs.warn).toHaveBeenCalledWith(
         "[GapFill] Bridge credit reservation refused before provider dispatch",
         expect.objectContaining({
-          availableCredits: 0,
-          spendableCredits: 11.8,
-          reservedCredits: 11.8,
-          activeHolderCount: 1,
-          freshHolderCount: 1,
-          freshHeldCredits: 11.8,
-          reservationEvidence: {
-            reason: "live-holds",
-            siblingHoldsWaited: 0,
-            sampledHolds: [{
-              holdTag: expect.stringMatching(/^[a-f0-9]{16}$/),
-              fromThisBridgeBatch: false,
-            }],
-          },
-          holders: [{
-            amount: 11.8,
-            modelId: audioModel?.id ?? null,
-            ageMs: 2000,
-            lastRefreshAgeMs: 2000,
-            expiresInMs: 10000,
-          }],
+          refusalReason: "live-holds",
+          refusalDetail: expect.objectContaining({
+            freshHolderCount: 0,
+            reservedCredits: 11.8,
+          }),
         }),
       );
     } finally {

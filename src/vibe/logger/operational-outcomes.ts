@@ -253,6 +253,10 @@ export const OperationalOutcome = {
     "[Venice Images] Edit refused a web page link before dispatch",
   CONCURRENT_CHAT_CREDIT_HOLD:
     "[AI Stream] Pool credits reserved by active replies",
+  // A vision/STT bridge needs credits that fresh holds of the user's other
+  // running replies reserve: refused before dispatch, like the chat request.
+  CONCURRENT_BRIDGE_CREDIT_HOLD:
+    "[GapFill] Bridge credits reserved by active replies",
   MODEL_TOOL_VALIDATION_DELIVERED:
     "[AI Stream] Model received tool argument validation result",
   MODEL_TOOL_CREDIT_REFUSAL_DELIVERED:

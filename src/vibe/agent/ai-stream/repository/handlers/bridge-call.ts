@@ -663,39 +663,65 @@ async function reserveBridgeCredits(
     }
     const creditsAlreadyReserved =
       grant.spendable + 1e-9 >= minimum && grant.reserved > 0;
-    logger.warn(
-      "[GapFill] Bridge credit reservation refused before provider dispatch",
+    // Same rule as the chat request gate (loop.ts): every hold on the pool is
+    // a fresh hold of another running reply, and none comes from this bridge
+    // batch. The user sees "held by a running reply", the turn that holds the
+    // credits settles them, and nothing waits on this bridge. Prod 12-17
+    // 12:06 and 14:04: 19.8 and 13.6 spendable credits, all held by two
+    // fresh holds of other replies (the 19.2 GLM hold debited 1.9 twenty
+    // seconds later), so a 0.16-credit vision bridge was refused correctly.
+    const heldByOtherReplies =
+      creditsAlreadyReserved &&
+      grant.activeHolderCount !== undefined &&
+      grant.freshHolderCount === grant.activeHolderCount &&
+      grant.freshHeldCredits !== undefined &&
+      Math.abs(grant.freshHeldCredits - grant.reserved) < 1e-6 &&
+      !(grant.holders ?? []).some(({ holdId }) => batch?.settled.has(holdId));
+    const log = heldByOtherReplies
+      ? logger.info.bind(logger)
+      : logger.warn.bind(logger);
+    log(
+      heldByOtherReplies
+        ? OperationalOutcome.CONCURRENT_BRIDGE_CREDIT_HOLD
+        : "[GapFill] Bridge credit reservation refused before provider dispatch",
       {
-        modelId: model.id,
         apiProvider: model.apiProvider,
-        minimumCredits: minimum,
-        availableCredits: grant.available,
-        spendableCredits: grant.spendable,
-        reservedCredits: grant.reserved,
-        activeHolderCount: grant.activeHolderCount,
-        freshHolderCount: grant.freshHolderCount,
-        freshHeldCredits: grant.freshHeldCredits,
-        holders: grant.holders?.map(
-          ({ amount, modelId, ageMs, lastRefreshAgeMs, expiresInMs }) => ({
-            amount,
-            modelId,
-            ageMs,
-            lastRefreshAgeMs,
-            expiresInMs,
-          }),
-        ),
-        reservationEvidence: {
-          reason: creditsAlreadyReserved
-            ? "live-holds"
-            : "insufficient-balance",
-          siblingHoldsWaited: waited.size,
-          sampledHolds: grant.holders?.map(({ holdId }) => ({
-            holdTag: createHash("sha256")
-              .update(holdId)
-              .digest("hex")
-              .slice(0, 16),
-            fromThisBridgeBatch: batch?.settled.has(holdId) ?? false,
-          })),
+        refusalReason: creditsAlreadyReserved
+          ? "live-holds"
+          : "insufficient-balance",
+        // Model, amounts and holders differ per occurrence. Prod 12-17 split
+        // one refusal class into two groups by these fields.
+        refusalDetail: {
+          modelId: model.id,
+          minimumCredits: minimum,
+          availableCredits: grant.available,
+          spendableCredits: grant.spendable,
+          reservedCredits: grant.reserved,
+          activeHolderCount: grant.activeHolderCount,
+          freshHolderCount: grant.freshHolderCount,
+          freshHeldCredits: grant.freshHeldCredits,
+          holders: grant.holders?.map(
+            ({ amount, modelId, ageMs, lastRefreshAgeMs, expiresInMs }) => ({
+              amount,
+              modelId,
+              ageMs,
+              lastRefreshAgeMs,
+              expiresInMs,
+            }),
+          ),
+          reservationEvidence: {
+            reason: creditsAlreadyReserved
+              ? "live-holds"
+              : "insufficient-balance",
+            siblingHoldsWaited: waited.size,
+            sampledHolds: grant.holders?.map(({ holdId }) => ({
+              holdTag: createHash("sha256")
+                .update(holdId)
+                .digest("hex")
+                .slice(0, 16),
+              fromThisBridgeBatch: batch?.settled.has(holdId) ?? false,
+            })),
+          },
         },
       },
     );
