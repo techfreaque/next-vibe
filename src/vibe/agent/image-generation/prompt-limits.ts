@@ -131,10 +131,13 @@ export const IMAGE_PROMPT_MAX_CHARS = highestPromptLimit(IMAGE_PROMPT_LIMITS);
  * endpoint cap applies.
  */
 export function getImagePromptLimit(
-  modelId: ImageGenModelId | undefined,
+  modelId: string | null | undefined,
   hasReference: boolean,
 ): number {
-  return modelId === undefined
-    ? IMAGE_PROMPT_MAX_CHARS
-    : resolvePromptLimit(IMAGE_PROMPT_LIMITS[modelId], hasReference);
+  return resolvePromptLimit(
+    IMAGE_PROMPT_LIMITS,
+    modelId,
+    IMAGE_PROMPT_MAX_CHARS,
+    hasReference,
+  );
 }

@@ -183,6 +183,14 @@ describe("media prompt limit tables", () => {
     });
     expect(parsed.success).toBe(true);
   });
+
+  it("uses the endpoint cap while a restored or unfilled model field is invalid", () => {
+    for (const id of ["", "legacy-model-id", "constructor", null]) {
+      expect(getImagePromptLimit(id, true)).toBe(IMAGE_PROMPT_MAX_CHARS);
+      expect(getVideoPromptLimit(id)).toBe(VIDEO_PROMPT_MAX_CHARS);
+      expect(getMusicPromptLimit(id)).toBe(MUSIC_PROMPT_MAX_CHARS);
+    }
+  });
 });
 
 describe("prompt over the selected model's limit", () => {

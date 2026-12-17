@@ -98,9 +98,12 @@ export const VIDEO_PROMPT_MAX_CHARS = highestPromptLimit(VIDEO_PROMPT_LIMITS);
 
 /** Longest prompt for one video request (endpoint cap before a model is picked). */
 export function getVideoPromptLimit(
-  modelId: VideoGenModelId | undefined,
+  modelId: string | null | undefined,
 ): number {
-  return modelId === undefined
-    ? VIDEO_PROMPT_MAX_CHARS
-    : resolvePromptLimit(VIDEO_PROMPT_LIMITS[modelId], false);
+  return resolvePromptLimit(
+    VIDEO_PROMPT_LIMITS,
+    modelId,
+    VIDEO_PROMPT_MAX_CHARS,
+    false,
+  );
 }

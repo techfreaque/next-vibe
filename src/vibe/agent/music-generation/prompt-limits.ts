@@ -38,9 +38,12 @@ export const MUSIC_PROMPT_MAX_CHARS = highestPromptLimit(MUSIC_PROMPT_LIMITS);
 
 /** Longest prompt for one music request (endpoint cap before a model is picked). */
 export function getMusicPromptLimit(
-  modelId: MusicGenModelId | undefined,
+  modelId: string | null | undefined,
 ): number {
-  return modelId === undefined
-    ? MUSIC_PROMPT_MAX_CHARS
-    : resolvePromptLimit(MUSIC_PROMPT_LIMITS[modelId], false);
+  return resolvePromptLimit(
+    MUSIC_PROMPT_LIMITS,
+    modelId,
+    MUSIC_PROMPT_MAX_CHARS,
+    false,
+  );
 }

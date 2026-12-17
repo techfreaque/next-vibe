@@ -23,14 +23,20 @@ export interface MediaPromptLimit {
  */
 export const DEFAULT_MEDIA_PROMPT_CHARS = 2000;
 
-/** The limit that applies to one request. */
+/** The limit that applies to one request, including unvalidated form values. */
 export function resolvePromptLimit(
-  limit: MediaPromptLimit,
+  limits: Readonly<Partial<Record<string, MediaPromptLimit>>>,
+  modelId: string | null | undefined,
+  endpointCap: number,
   hasReference: boolean,
 ): number {
-  return hasReference && limit.maxEditChars !== undefined
-    ? limit.maxEditChars
-    : limit.maxChars;
+  const limit =
+    modelId && Object.hasOwn(limits, modelId) ? limits[modelId] : undefined;
+  return (
+    (hasReference ? limit?.maxEditChars : undefined) ??
+    limit?.maxChars ??
+    endpointCap
+  );
 }
 
 /** Highest limit in a table: the endpoint schema's prompt cap. */
