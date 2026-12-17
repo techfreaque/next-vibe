@@ -19,6 +19,8 @@ import {
   LEAD_ID_COOKIE_NAME,
 } from "@/env/constants";
 
+import { Methods } from "../../core/definition/enums";
+import { DefaultFolderId } from "../../core/execution-context";
 import {
   type CountryLanguage,
   defaultLocale,
@@ -670,7 +672,7 @@ type WsChannelAccess =
 export async function authorizeWsChannel(
   user: JwtPayloadType,
   channel: string,
-  descriptor: WsChannelDescriptor | undefined,
+  suppliedDescriptor: WsChannelDescriptor | undefined,
   logger: EndpointLogger,
   locale: CountryLanguage,
   requestId?: string,
@@ -678,12 +680,13 @@ export async function authorizeWsChannel(
   const userId = user.isPublic ? user.leadId : user.id;
 
   const userChannel = channel.startsWith("user/");
+  let legacyDescriptor: WsChannelDescriptor | undefined;
   if (userChannel) {
     if (!channel.startsWith(`user/${userId}/`)) {
       return { allowed: false, reason: "identity-mismatch" };
     }
     const entries = await getEndpointChannels();
-    const requiresChatResolver = entries.some(({ entry }) => {
+    const chatChannel = entries.find(({ entry }) => {
       const path = entry.endpoint.path.join("/");
       if (
         path !== "vibe/agent/chat/threads/[threadId]/messages" &&
@@ -700,8 +703,29 @@ export async function authorizeWsChannel(
       );
       return channel === base || channel.startsWith(`${base}-`);
     });
-    if (!requiresChatResolver) {
+    if (!chatChannel) {
       return { allowed: true };
+    }
+    // Older tabs subscribed to the signed-in background root without a
+    // descriptor. Rebuild that exact fixed channel from the authenticated ID.
+    // It still goes through endpoint permission and the folder resolver.
+    const { endpoint } = chatChannel.entry;
+    const backgroundRoot = { rootFolderId: DefaultFolderId.BACKGROUND };
+    if (
+      !suppliedDescriptor &&
+      !user.isPublic &&
+      endpoint.method === Methods.GET &&
+      endpoint.path.join("/") ===
+        "vibe/agent/chat/folder-contents/[rootFolderId]" &&
+      channel ===
+        buildUserWsChannel(endpoint, userId, backgroundRoot, undefined, logger)
+    ) {
+      legacyDescriptor = {
+        endpointPath: endpoint.path,
+        method: endpoint.method,
+        urlPathParams: backgroundRoot,
+        requestData: {},
+      };
     }
   } else if (!channel.startsWith("ws-")) {
     return { allowed: false, reason: "channel-format" };
@@ -710,6 +734,7 @@ export async function authorizeWsChannel(
   // Endpoint channel — MUST carry a structured descriptor. We never parse params
   // back out of the channel string; the descriptor is the source of truth and
   // the channel is re-derived from it server-side (anti-spoof).
+  const descriptor = suppliedDescriptor ?? legacyDescriptor;
   if (!descriptor) {
     return { allowed: false, reason: "descriptor-missing" };
   }

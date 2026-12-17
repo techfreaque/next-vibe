@@ -20,7 +20,12 @@ import {
 import { chatThreads } from "../../agent/chat/db";
 import { ThreadModerationStatus } from "../../agent/chat/enum";
 import folderContentsEndpoints from "../../agent/chat/folder-contents/[rootFolderId]/definition";
+import { chatPublicBans } from "../../agent/chat/moderation/public-ban/db";
 import messagesEndpoints from "../../agent/chat/threads/[threadId]/messages/definition";
+import {
+  PUBLIC_RULES_VERSION,
+  UNCENSORED_CONSENT_VERSION,
+} from "../../agent/models/uncensored-consent/constants";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { DefaultFolderId } from "../../core/execution-context";
 import { defaultLocale } from "../../core/i18n/core/config";
@@ -328,8 +333,15 @@ describe("WebSocket browser session authorization", () => {
     const leadColumns = Object.values(getTableColumns(leads))
       .map((column) => `${column.name} ${column.getSQLType()}`)
       .join(", ");
+    const banColumns = Object.values(getTableColumns(chatPublicBans))
+      .map((column) => `${column.name} ${column.getSQLType()}`)
+      .join(", ");
     await pg.exec(`
-      CREATE TABLE users (id uuid PRIMARY KEY, is_active boolean DEFAULT true, is_banned boolean DEFAULT false);
+      CREATE TABLE users (
+        id uuid PRIMARY KEY, is_active boolean DEFAULT true, is_banned boolean DEFAULT false,
+        uncensored_consent_at timestamp, uncensored_consent_version integer,
+        public_rules_accepted_at timestamp, public_rules_version integer
+      );
       CREATE TABLE sessions (
         id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, token text,
         name text, expires_at timestamp, created_at timestamp DEFAULT now()
@@ -344,8 +356,16 @@ describe("WebSocket browser session authorization", () => {
       );
       CREATE TABLE chat_threads (${threadColumns});
       CREATE TABLE leads (${leadColumns});
+      CREATE TABLE chat_public_bans (${banColumns});
     `);
-    await pg.query("INSERT INTO users (id) VALUES ($1)", [USER]);
+    await pg.query(
+      "INSERT INTO users (id, uncensored_consent_at, uncensored_consent_version, public_rules_accepted_at, public_rules_version) VALUES ($1, now(), $2, now(), $3)",
+      [USER, UNCENSORED_CONSENT_VERSION, PUBLIC_RULES_VERSION],
+    );
+    await pg.query(
+      "INSERT INTO leads (id, uncensored_consent_at, uncensored_consent_version, public_rules_accepted_at, public_rules_version) VALUES ($1, now(), $2, now(), $3)",
+      [LEAD, UNCENSORED_CONSENT_VERSION, PUBLIC_RULES_VERSION],
+    );
     await db.insert(userLeadLinks).values({
       userId: USER,
       leadId: LEAD,
@@ -396,7 +416,7 @@ describe("WebSocket browser session authorization", () => {
         logger,
         defaultLocale,
       ),
-    ).toEqual({ allowed: true });
+    ).toEqual({ allowed: true, publicFolderRestricted: true });
     const messages = messagesEndpoints.GET;
     const messageParams = { threadId: THREAD };
     const messageRequest = { rootFolderId: DefaultFolderId.PUBLIC };
@@ -456,10 +476,10 @@ describe("WebSocket browser session authorization", () => {
         logger,
         defaultLocale,
       ),
-    ).toEqual({ allowed: true });
+    ).toEqual({ allowed: true, publicFolderRestricted: true });
     for (const [threadId, expected] of [
       ["chat", { allowed: false, reason: "resource-denied" }],
-      [`fixture-${THREAD}`, { allowed: true }],
+      [`fixture-${THREAD}`, { allowed: true, publicFolderRestricted: true }],
     ] as const) {
       const params = { threadId };
       expect(
@@ -612,17 +632,17 @@ describe("WebSocket browser session authorization", () => {
     );
     const privateDescriptor = { ...descriptor, urlPathParams: privateParams };
 
-    // The same matrix runs against the previous boolean authorizer.
+    // Public resources require a descriptor on either channel.
     const decisions = await Promise.all([
       authorizeWsChannel(
         loggedIn,
         ownerChannel,
-        undefined,
+        descriptor,
         logger,
         defaultLocale,
       ),
       authorizeWsChannel(guest, ownerChannel, undefined, logger, defaultLocale),
-      authorizeWsChannel(guest, guestChannel, undefined, logger, defaultLocale),
+      authorizeWsChannel(guest, guestChannel, descriptor, logger, defaultLocale),
       authorizeWsChannel(
         loggedIn,
         guestChannel,
@@ -694,6 +714,38 @@ describe("WebSocket browser session authorization", () => {
     expect(await describeGuestLeadMismatch(BOT_LEAD, "ws-credits-GET")).toEqual(
       {},
     );
+  });
+
+  it("authorizes a legacy background root through the normal permission gate", async () => {
+    const params = { rootFolderId: DefaultFolderId.BACKGROUND };
+    const ownRoot = buildUserWsChannel(endpoint, USER, params, rootRequestData, logger);
+    const cases = [
+      { user: loggedIn, channel: ownRoot, expected: { allowed: true } },
+      {
+        user: { ...loggedIn, roles: [] },
+        channel: ownRoot,
+        expected: { allowed: false, reason: "endpoint-permission" },
+      },
+      {
+        user: { ...loggedIn, id: OTHER },
+        channel: ownRoot,
+        expected: { allowed: false, reason: "identity-mismatch" },
+      },
+      {
+        user: loggedIn,
+        channel: buildUserWsChannel(endpoint, USER, params, { ...rootRequestData, subFolderId: THREAD }, logger),
+        expected: { allowed: false, reason: "descriptor-missing" },
+      },
+      {
+        user: guest,
+        channel: buildUserWsChannel(endpoint, LEAD, params, rootRequestData, logger),
+        expected: { allowed: false, reason: "descriptor-missing" },
+      },
+    ];
+    for (const { user, channel, expected } of cases) {
+      expect(await authorizeWsChannel(user, channel, undefined, logger, defaultLocale))
+        .toMatchObject(expected);
+    }
   });
 
   it("reports which authorization gate denied the subscription", async () => {
