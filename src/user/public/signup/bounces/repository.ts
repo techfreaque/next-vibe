@@ -45,6 +45,7 @@ import { emails } from "@/messenger/messages/db";
 import { MessageStatus } from "@/messenger/messages/enum";
 import {
   normalizeRecipientAddress,
+  type RecipientDeliveryEvidence,
   recordRecipientDeliveryFailure,
 } from "@/messenger/messages/recipient-delivery";
 import { imapClientEnv } from "@/messenger/providers/email/imap-client/env";
@@ -309,6 +310,13 @@ export async function recordSignupDeliveryReport(
       continue;
     }
     const suppress = isRecipientDeliveryFailure(failure);
+    const suppressionEvidence: RecipientDeliveryEvidence = {
+      source: "signup-report",
+      reason,
+      temporary: temporary === true,
+      delayed: false,
+      matchMethod: messageId ? "message-id" : "subject-and-date",
+    };
     const soft = temporary || reason === SignupBounceReason.MAILBOX_FULL;
     const deliveryStatus = soft ? { deliveryFailed: true } : { bounced: true };
     const accountAddress = eq(
@@ -378,6 +386,7 @@ export async function recordSignupDeliveryReport(
           receivedAt,
           undefined,
           logger,
+          suppressionEvidence,
         );
       }
       await recordBounces(matched, receivedAt);
@@ -419,6 +428,7 @@ export async function recordSignupDeliveryReport(
           receivedAt,
           undefined,
           logger,
+          suppressionEvidence,
         );
       }
       marked += bounced.length;
@@ -465,6 +475,7 @@ export async function recordSignupDeliveryReport(
         receivedAt,
         undefined,
         logger,
+        suppressionEvidence,
       );
     }
     await recordBounces(updated, receivedAt);
@@ -569,6 +580,13 @@ export async function recordOutgoingDeliveryFailures(
           receivedAt,
           undefined,
           logger,
+          {
+            source: "outbound-report",
+            reason: failure.reason,
+            temporary: failure.temporary === true,
+            delayed: true,
+            matchMethod: "challenge-id",
+          },
         );
         marked++;
       }
@@ -582,6 +600,13 @@ export async function recordOutgoingDeliveryFailures(
         receivedAt,
         undefined,
         logger,
+        {
+          source: "outbound-report",
+          reason: failure.reason,
+          temporary: failure.temporary === true,
+          delayed: failure.delayed === true,
+          matchMethod: ids.length ? "message-id" : "subject-and-date",
+        },
       );
     }
     if (

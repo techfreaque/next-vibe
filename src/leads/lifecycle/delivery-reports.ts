@@ -121,7 +121,20 @@ export async function recordLifecycleDeliveryReport(
           step: lifecycleSends.step,
         });
       if (sends.length > 0) {
-        await recordRecipientDeliveryFailure(recipient, receivedAt, tx, logger);
+        await recordRecipientDeliveryFailure(
+          recipient,
+          receivedAt,
+          tx,
+          logger,
+          {
+            source: "lifecycle-report",
+            reason: failure.reason,
+            temporary: failure.temporary === true,
+            delayed: failure.delayed === true,
+            matchMethod:
+              matchMethod === "message-id" ? "message-id" : "subject-and-date",
+          },
+        );
       }
       return sends;
     });

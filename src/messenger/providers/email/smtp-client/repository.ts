@@ -1166,6 +1166,7 @@ export class SmtpRepository {
           new Date(),
           undefined,
           logger,
+          { source: "smtp-reply", responseCode: error.responseCode },
         ).catch((failure: Error) => {
           logger.error(
             "Could not record SMTP recipient failure",

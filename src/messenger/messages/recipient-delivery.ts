@@ -7,6 +7,16 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { recipientDeliveryFailures } from "./db";
 
+export type RecipientDeliveryEvidence =
+  | { source: "smtp-reply"; responseCode: number }
+  | {
+      source: "lifecycle-report" | "signup-report" | "outbound-report";
+      reason: string;
+      temporary: boolean;
+      delayed: boolean;
+      matchMethod: "message-id" | "subject-and-date" | "challenge-id";
+    };
+
 export function normalizeRecipientAddress(email: string): string {
   return email.trim().toLowerCase();
 }
@@ -31,6 +41,7 @@ export async function recordRecipientDeliveryFailure(
   receivedAt: Date,
   tx?: DbTransaction,
   logger?: EndpointLogger,
+  evidence?: RecipientDeliveryEvidence,
 ): Promise<void> {
   const normalized = normalizeRecipientAddress(email);
   const [inserted] = await (tx ?? db)
@@ -44,12 +55,15 @@ export async function recordRecipientDeliveryFailure(
   if (inserted) {
     logger?.warn("Recipient email delivery suppressed", {
       domain: /@([a-z0-9][a-z0-9.-]*)$/i.exec(normalized)?.[1] ?? null,
+      ...evidence,
     });
   }
 }
 
 /** Limit synchronous suppression to recipient replies, excluding sender-policy failures. */
-export function isSmtpRecipientFailure(error: Error): boolean {
+export function isSmtpRecipientFailure(
+  error: Error,
+): error is Error & { responseCode: number } {
   if (
     !("responseCode" in error) ||
     typeof error.responseCode !== "number" ||
