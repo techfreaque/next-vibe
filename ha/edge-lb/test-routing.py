@@ -152,6 +152,7 @@ def free_port():
 def run(caddy, work):
     own, peer, warm = backend("own"), backend("peer"), backend("warm")
     origin, ingress, s1_ingress, peer_ingress, peer_lane, h2_ingress = [free_port() for _ in range(6)]
+    closed_port = free_port()
     local_app = address(own.server_port)
     subprocess.run([
         "openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1",
@@ -271,6 +272,12 @@ http://:{ingress} {{
             error "unexpected EOF" 502
         }}
     }}
+    handle /api/en-US/fixture-dial-failure {{
+        reverse_proxy 127.0.0.1:{closed_port}
+    }}
+    handle /api/en-US/fixture-reset {{
+        reverse_proxy 127.0.0.1:{rst_port}
+    }}
     import {work}/ingress.caddy {local_app} 192.0.2.1 s2
 }}
 http://:{s1_ingress} {{
@@ -359,6 +366,14 @@ https://:{h2_ingress} {{
             assert response.status == 200 and response.getheader("X-HA-Upstream") == local_app, (response.status, response.getheaders(), body, own.calls, peer.calls)
             assert json.loads(body) == ["POST", "/checkout?q=12", "signed-payload", "fixture=1"]
             assert own.calls == [("POST", "/checkout?q=12")] and not peer.calls
+            for path, error_class, outcome in (
+                ("fixture-dial-failure", "upstream-dial", "pre-dispatch"),
+                ("fixture-reset", "upstream-connection-break", None),
+            ):
+                response, _ = request(f"/api/en-US/{path}", "POST", "signed-payload")
+                assert response.status == 503
+                assert response.getheader("X-HA-Error-Class") == error_class
+                assert response.getheader("X-HA-Request-Outcome") == outcome
             preference = work / "prefer-peer.s1"
             preference.touch()
             own.calls.clear()

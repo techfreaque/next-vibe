@@ -32,6 +32,11 @@ route {
 	}
 	vars @client_body_aborted edge_error_class client-body-aborted
 	header @proxy_error X-HA-Error-Class {http.vars.edge_error_class}
+	# A failed TCP dial never opened a connection for this request. The
+	# browser can retry the original body. Keep resets, EOF and later write
+	# errors ambiguous because the upstream may already have admitted it.
+	@dial_before_dispatch expression `{http.error.status_code} == 502 && {http.error.message}.startsWith("dial tcp ")`
+	header @dial_before_dispatch X-HA-Request-Outcome pre-dispatch
 	handle @client_body_aborted {
 		respond 499
 	}
