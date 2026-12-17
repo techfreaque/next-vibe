@@ -130,7 +130,7 @@ describe("fetchDirect SSRF guard", () => {
           decision: "disallow-all",
         },
         {
-          text: "User-agent: unbottled-fetch\nDisallow: /private-fixture",
+          text: "User-agent: unbottled-fetch\n# private rule\nDisallow: /private-*$",
           scope: "product",
           decision: "disallow-pattern",
         },
@@ -148,6 +148,15 @@ describe("fetchDirect SSRF guard", () => {
           },
         });
         expect(JSON.stringify(result)).not.toContain("private-fixture");
+        if (rule.decision === "disallow-pattern") {
+          expect(result.evidence.robotsPolicy).toMatchObject({
+            ruleLine: 3,
+            ruleLength: 11,
+            ruleHasWildcard: true,
+            ruleAnchored: true,
+          });
+          expect(JSON.stringify(result)).not.toContain("/private-*");
+        }
       }
     }
     expect(calls).toEqual(

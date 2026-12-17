@@ -156,6 +156,10 @@ export interface DirectLaneEvidence {
   robotsPolicy?: {
     scope: "product" | "wildcard" | "none";
     decision: "allowed" | "no-match" | "disallow-all" | "disallow-pattern";
+    ruleLine?: number;
+    ruleLength?: number;
+    ruleHasWildcard?: boolean;
+    ruleAnchored?: boolean;
   };
   targetRequestsStarted?: number;
   targetHeadersReceived?: number;
@@ -189,14 +193,14 @@ export type DirectLaneResult =
 
 interface RobotsGroup {
   agents: string[];
-  rules: { allow: boolean; pattern: string }[];
+  rules: { allow: boolean; pattern: string; line: number }[];
 }
 
 function parseRobots(text: string): RobotsGroup[] {
   const groups: RobotsGroup[] = [];
   let current: RobotsGroup | undefined;
   let lastWasAgent = false;
-  for (const rawLine of text.split(/\r\n|\r|\n/)) {
+  for (const [index, rawLine] of text.split(/\r\n|\r|\n/).entries()) {
     const line = rawLine.replace(/#.*$/, "").trim();
     const separator = line.indexOf(":");
     if (separator <= 0) {
@@ -216,7 +220,11 @@ function parseRobots(text: string): RobotsGroup[] {
     if ((key === "allow" || key === "disallow") && current) {
       // An empty Disallow allows everything; it adds no rule.
       if (value !== "") {
-        current.rules.push({ allow: key === "allow", pattern: value });
+        current.rules.push({
+          allow: key === "allow",
+          pattern: value,
+          line: index + 1,
+        });
       }
     }
     lastWasAgent = false;
@@ -287,6 +295,10 @@ function robotsDecision(
   return {
     scope,
     decision: best.pattern === "/" ? "disallow-all" : "disallow-pattern",
+    ruleLine: best.line,
+    ruleLength: best.pattern.length,
+    ruleHasWildcard: best.pattern.includes("*"),
+    ruleAnchored: best.pattern.endsWith("$"),
   };
 }
 
