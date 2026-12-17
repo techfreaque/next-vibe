@@ -77,10 +77,17 @@ export function isSmtpRecipientFailure(
     "response" in error && typeof error.response === "string"
       ? error.response
       : "";
+  if (/\b(?:[45]\.7\.\d+|S3150)\b/i.test(response)) {
+    return false;
+  }
+  // RCPT TO can fail for relay policy, an invalid command sequence, or a size
+  // limit. A permanent SMTP reply alone does not establish a bad address.
   return (
-    /\b[45]\.2\.2\b/.test(response) ||
+    (error.command !== "MAIL FROM" && /\b[45]\.2\.2\b/.test(response)) ||
     (error.responseCode >= 500 &&
       error.command === "RCPT TO" &&
-      !/\b(?:[45]\.7\.\d+|S3150)\b/i.test(response))
+      /\b5\.1\.(?:1|3|6|10)\b|\buser unknown\b|\b(?:recipient|mailbox|account).{0,70}(?:not found|does not exist|doesn.t exist)\b/i.test(
+        response,
+      ))
   );
 }
