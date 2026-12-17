@@ -151,6 +151,8 @@ export interface DirectLaneEvidence {
   robotsBodyBytesRead?: number;
   robotsBodyReadMs?: number;
   robotsUrlChecks?: DirectUrlChecks;
+  robotsUnavailableReason?: "server-error" | "too-large" | "challenge";
+  robotsChallengeMarker?: BotChallengeMarker;
   robotsPolicy?: {
     scope: "product" | "wildcard" | "none";
     decision: "allowed" | "no-match" | "disallow-all" | "disallow-pattern";
@@ -557,6 +559,7 @@ async function checkRobots(
   evidence.phase = "robots-body";
   if (robots.status >= 500) {
     // RFC 9309 2.3.1.4: an unreachable robots.txt means complete disallow.
+    evidence.robotsUnavailableReason = "server-error";
     await robots.body?.cancel().catch(() => undefined);
     return "robots-unavailable";
   }
@@ -570,10 +573,20 @@ async function checkRobots(
     // Past the parse limit RFC 9309 lets us use what was read; a bounded
     // reader drops it, so an oversized file counts as unavailable.
     if (body.tooLarge) {
+      evidence.robotsUnavailableReason = "too-large";
+      return "robots-unavailable";
+    }
+    const policy = decodeBody(body.data, robots.headers.get("content-type"));
+    // Some origins serve a successful HTML interstitial in place of
+    // robots.txt. It did not supply an access policy for the requested page.
+    const challenge = botChallengeMarker(policy);
+    if (challenge) {
+      evidence.robotsUnavailableReason = "challenge";
+      evidence.robotsChallengeMarker = challenge;
       return "robots-unavailable";
     }
     evidence.robotsPolicy = robotsDecision(
-      decodeBody(body.data, robots.headers.get("content-type")),
+      policy,
       DIRECT_FETCH_ROBOTS_TOKEN,
       `${target.pathname}${target.search}`,
     );

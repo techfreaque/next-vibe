@@ -92,6 +92,32 @@ describe("robotsAllows", () => {
 });
 
 describe("fetchDirect SSRF guard", () => {
+  it("reports a challenge served in place of robots.txt without requesting the target", async () => {
+    const { fetchDirect, fetchDirectFile } = await loadDirect();
+    answers = { "public.example.com": ["93.184.215.14"] };
+    const calls: string[] = [];
+    for (const fetchResource of [fetchDirect, fetchDirectFile]) {
+      const result = await fetchResource(
+        "https://public.example.com/page",
+        recordingFetch(
+          calls,
+          () => new Response("<html><title>Just a moment...</title></html>"),
+        ),
+        5_000,
+      );
+      expect(result).toMatchObject({
+        ok: false,
+        evidence: {
+          outcome: "robots-unavailable",
+          robotsStatus: 200,
+          robotsUnavailableReason: "challenge",
+          robotsChallengeMarker: "interstitial-title",
+        },
+      });
+    }
+    expect(calls).toEqual(Array(2).fill("https://public.example.com/robots.txt"));
+  });
+
   it("reports the scope of a robots refusal without retaining the matching path", async () => {
     const { fetchDirect, fetchDirectFile } = await loadDirect();
     answers = { "public.example.com": ["93.184.215.14"] };
