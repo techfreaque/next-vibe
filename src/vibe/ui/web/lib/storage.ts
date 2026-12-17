@@ -666,7 +666,11 @@ function waitForPageVisibleOrUnload(): Promise<boolean> {
         finish(true);
       }
     };
-    const onUnload = (): void => finish(false);
+    const onUnload = (event: PageTransitionEvent): void => {
+      if (!event.persisted) {
+        finish(false);
+      }
+    };
     if (typeof document !== "undefined") {
       document.addEventListener("visibilitychange", onVisibility);
     }
