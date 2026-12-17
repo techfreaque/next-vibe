@@ -321,7 +321,8 @@ export function leadFailureResponse(
     0,
     ...overlappingStalls.map((stall) => stall.stallMs),
   );
-  const leadDatabasePhase = databaseDeadline?.phase ?? "driver";
+  const leadDatabasePhase =
+    databaseDeadline?.phase ?? databaseAttempt?.phase ?? "driver";
   const failurePhase = creationStage ?? operation;
   const responseInit = {
     status,

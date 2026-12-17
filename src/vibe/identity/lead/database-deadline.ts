@@ -52,6 +52,7 @@ type LeadDatabaseDeadlineEvidence = {
   };
   clientConnectionFailure?: ReturnType<typeof connectionFailureDuring>;
   lookupSocketProgress?: { bytesRead: number; bytesWritten: number };
+  phaseSocketProgress?: { bytesRead: number; bytesWritten: number };
 };
 
 function connectionFailureDuring(
@@ -323,7 +324,7 @@ async function withBoundedCheckout<T>(
     idle: pool.idleCount,
     waiting: pool.waitingCount,
   };
-  let lookupSocketStart:
+  let phaseSocketStart:
     | { socket: Socket; bytesRead: number; bytesWritten: number }
     | undefined;
   const completedPhases: CompletedLeadDatabasePhase[] = [];
@@ -339,13 +340,14 @@ async function withBoundedCheckout<T>(
     phase = next;
     phaseStartedAt = changedAt;
     const stream = acquired?.connection.stream;
-    if (next === "lookup" && stream instanceof Socket) {
-      lookupSocketStart = {
-        socket: stream,
-        bytesRead: stream.bytesRead,
-        bytesWritten: stream.bytesWritten,
-      };
-    }
+    phaseSocketStart =
+      stream instanceof Socket
+        ? {
+            socket: stream,
+            bytesRead: stream.bytesRead,
+            bytesWritten: stream.bytesWritten,
+          }
+        : undefined;
   };
   const snapshot = (observedAt: number): LeadDatabaseDeadlineEvidence => {
     const backendProcessId =
@@ -355,6 +357,13 @@ async function withBoundedCheckout<T>(
         ? acquired.processID
         : null;
     const queue = globalThis.__vibeGuestLeadCheckoutQueues?.get(pool);
+    // Transport counters carry no SQL or bind values. Zero bytes read can
+    // also mean a response waited in the kernel during a JS stall.
+    const phaseSocketProgress = phaseSocketStart && {
+      bytesRead: phaseSocketStart.socket.bytesRead - phaseSocketStart.bytesRead,
+      bytesWritten:
+        phaseSocketStart.socket.bytesWritten - phaseSocketStart.bytesWritten,
+    };
     return {
       completedPhases: [...completedPhases],
       backendProcessId,
@@ -377,17 +386,8 @@ async function withBoundedCheckout<T>(
         now,
         observedAt,
       ),
-      // Node-visible socket progress through the deadline. Zero bytes read
-      // does not distinguish an absent response from one still in the kernel.
-      ...(lookupSocketStart && {
-        lookupSocketProgress: {
-          bytesRead:
-            lookupSocketStart.socket.bytesRead - lookupSocketStart.bytesRead,
-          bytesWritten:
-            lookupSocketStart.socket.bytesWritten -
-            lookupSocketStart.bytesWritten,
-        },
-      }),
+      phaseSocketProgress,
+      ...(phase === "lookup" && { lookupSocketProgress: phaseSocketProgress }),
     };
   };
   const deadlineFailure = (): GuestLeadDatabaseDeadlineError => {

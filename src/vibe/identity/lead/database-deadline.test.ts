@@ -163,6 +163,7 @@ describe("guest lead database deadline (local Postgres)", () => {
         evidence: {
           backendProcessId: expect.any(Number),
           commitAcknowledgement: "not-started",
+          phaseSocketProgress: { bytesRead: 0, bytesWritten: 0 },
           completedPhases: expect.arrayContaining([
             { phase: "begin", elapsedMs: expect.any(Number) },
           ]),
