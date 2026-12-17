@@ -1,9 +1,10 @@
-# An overlapping stall can exclude both lanes or exhaust a bodyless probe's
-# header deadline. Recheck only when selection failed before dispatch.
+# The bodyless selector can lose its connection while a lane is replaced
+# during a drain. Recheck both lanes only while selection owns the request.
+# The attempt handlers clear the flag before dispatching the original body.
 route {
 	@selection_exhausted {
 		vars edge_selection_pending 1
-		expression `{http.error.message} == "no upstreams available" || {http.error.status_code} == 504`
+		expression `{http.error.status_code} in [502, 503, 504]`
 	}
 	route @selection_exhausted {
 		vars edge_selection_pending 0

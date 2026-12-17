@@ -264,6 +264,13 @@ http://:{ingress} {{
             error "timeout awaiting response headers" 504
         }}
     }}
+    handle /_fixture-admission-disconnect {{
+        route {{
+            vars edge_phase peer-first-selection
+            vars edge_selection_pending 1
+            error "unexpected EOF" 502
+        }}
+    }}
     import {work}/ingress.caddy {local_app} 192.0.2.1 s2
 }}
 http://:{s1_ingress} {{
@@ -532,6 +539,11 @@ https://:{h2_ingress} {{
             response, _ = request("/_fixture-admission-timeout", "POST", "never-send")
             assert response.status == 503 and response.getheader("X-HA-Request-Outcome") == "pre-dispatch"
             assert not own.calls and not peer.calls
+            own.ready = True
+            response, body = request("/_fixture-admission-disconnect", "POST", "send-once")
+            assert response.status == 200 and json.loads(body)[2] == "send-once", (response.status, body)
+            assert not peer.calls and own.calls == [("POST", "/_fixture-admission-disconnect")]
+            own.ready = False
             peer.ready = True
             own.calls.clear()
             peer.calls.clear()
