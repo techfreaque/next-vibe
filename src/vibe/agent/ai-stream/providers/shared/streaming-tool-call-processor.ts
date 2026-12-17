@@ -779,7 +779,13 @@ export async function processStreamingResponseWithToolCalls(
     controller.enqueue(encoder.encode("data: [DONE]\n\n"));
   };
 
+  let activeReader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+  let cancelled = false;
   const stream = new ReadableStream({
+    cancel(reason): void {
+      cancelled = true;
+      void activeReader?.cancel(reason).catch(() => undefined);
+    },
     async start(controller): Promise<void> {
       if (!response.body) {
         controller.close();
@@ -787,6 +793,7 @@ export async function processStreamingResponseWithToolCalls(
       }
 
       let reader = response.body.getReader();
+      activeReader = reader;
       let openedAt = performance.now();
       let firstChunkAt: number | null = null;
       let lastChunkAt: number | null = null;
@@ -803,6 +810,9 @@ export async function processStreamingResponseWithToolCalls(
       try {
         while (true) {
           const { done, value } = await reader.read();
+          if (cancelled) {
+            return;
+          }
           if (!done) {
             lastChunkAt = performance.now();
             firstChunkAt ??= lastChunkAt;
@@ -1230,6 +1240,10 @@ export async function processStreamingResponseWithToolCalls(
                 const retryResponse = await retryEmptyStream
                   .resend()
                   .catch(() => null);
+                if (cancelled) {
+                  void retryResponse?.body?.cancel().catch(() => undefined);
+                  return;
+                }
                 if (
                   retryResponse &&
                   retryResponse.ok &&
@@ -1241,7 +1255,9 @@ export async function processStreamingResponseWithToolCalls(
                     buildIncompleteEvidence(true, false, true),
                   );
                   activeResponse = retryResponse;
+                  reader.releaseLock();
                   reader = retryResponse.body.getReader();
+                  activeReader = reader;
                   buffer = "";
                   openedAt = performance.now();
                   firstChunkAt = null;
@@ -1302,6 +1318,9 @@ export async function processStreamingResponseWithToolCalls(
           }
         }
       } catch (error) {
+        if (cancelled) {
+          return;
+        }
         // StreamAbortError (superseded, user_cancelled, loop_stop, ...) is
         // the app's own graceful-abort signal - it never matches the raw
         // DOM AbortError check below, so it was falling through to
@@ -1323,6 +1342,7 @@ export async function processStreamingResponseWithToolCalls(
         }
       } finally {
         reader.releaseLock();
+        activeReader = undefined;
       }
       controller.close();
     },

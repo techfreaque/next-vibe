@@ -51,6 +51,20 @@ interface ParsedChunk {
   }>;
 }
 
+it("cancels the upstream SSE read and skips the empty-stream retry when the consumer stops", async () => {
+  const cancel = mock(() => undefined);
+  const resend = mock(async () => new Response(null));
+  const upstream = new Response(new ReadableStream<Uint8Array>({ cancel }));
+  const stream = await processStreamingResponseWithToolCalls(
+    upstream, logger, "UncensoredAI", true, undefined, true, undefined, undefined,
+    { resend },
+  );
+  await stream.body?.cancel("consumer stopped");
+
+  expect(cancel).toHaveBeenCalledWith("consumer stopped");
+  expect(resend).not.toHaveBeenCalled();
+});
+
 /** Builds an upstream SSE body from content pieces + a finish reason. */
 function upstream(
   pieces: readonly string[],
