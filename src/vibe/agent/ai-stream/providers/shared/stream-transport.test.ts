@@ -532,7 +532,15 @@ it("retains the slow failed gateway attempt with server header and status even w
       });
     });
     const guarded = waitForProviderStream(fetcher, timing);
-    await (await guarded(input, { method: "POST", body: '{"stream":true}' })).text();
+    const rejected = await guarded(input, {
+      method: "POST",
+      body: '{"stream":true}',
+    });
+    expect(await rejected.text()).toBe("");
+    expect(rejected.ok).toBe(false);
+    expect(rejected.status).toBe(502);
+    expect(rejected.statusText).toBe("Bad Gateway");
+    expect(rejected.headers.get("server")).toBe("Caddy");
     await (await guarded(input, { method: "POST", body: '{"stream":true}' })).text();
 
     const warn = mock<typeof logger.warn>(() => undefined);

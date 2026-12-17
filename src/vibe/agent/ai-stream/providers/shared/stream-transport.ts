@@ -333,7 +333,11 @@ export function waitForProviderStream(
             { highWaterMark: 0 },
           );
           wireOutputObservers.set(body, attempt);
-          const observed = new Response(body, received);
+          const observed = new Response(body, {
+            status: received.status,
+            statusText: received.statusText,
+            headers: received.headers,
+          });
           Object.defineProperties(observed, {
             url: { value: received.url },
             redirected: { value: received.redirected },
