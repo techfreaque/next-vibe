@@ -39,11 +39,13 @@ const NATIVE_IMAGE_PARTS_PER_REQUEST: Readonly<
 const NATIVE_IMAGE_PARTS_WITH_VIDEO: Readonly<Partial<Record<string, number>>> =
   { [`${ApiProvider.NANO_GPT}:google/gemini-4-argon`]: 10 };
 
-// AI/ML API returned HTTP 413 for a 27 MB request with 48 inline images.
-// Gemini documents 20 MB for inline image requests. Leave room for the
-// prompt, tool schemas, media headers, and JSON in the gateway request.
+// NanoGPT fell back to AI/ML API with a 27 MB request carrying 48 inline
+// images, and AI/ML API returned HTTP 413. Both routes use the same prepared
+// prompt during failover. Leave room under Gemini's 20 MB inline guidance
+// for the prompt, tool schemas, media headers, and JSON.
 const NATIVE_IMAGE_WIRE_BUDGET: Readonly<Partial<Record<string, number>>> = {
   [`${ApiProvider.AIMLAPI}:google/gemini-4-neon`]: 16_000_000,
+  [`${ApiProvider.NANO_GPT}:google/gemini-4-neon`]: 16_000_000,
 };
 
 /**
