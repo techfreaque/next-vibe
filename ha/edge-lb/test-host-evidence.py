@@ -524,9 +524,13 @@ class Evidence(unittest.TestCase):
             "upstream": "203.0.113.20:3000",
             "request": {**public["request"], "remote_ip": "127.0.0.1"},
         }
+        broken_origin = {
+            **origin,
+            "error": "reading: unexpected EOF",
+        }
         proc = MagicMock()
         proc.stdout = io.StringIO(
-            "".join(f"{timestamp} {json.dumps(event)}\n" for event in (public, origin))
+            "".join(f"{timestamp} {json.dumps(event)}\n" for event in (public, origin, broken_origin))
         )
         proc.stderr = io.StringIO()
         proc.wait.return_value = 0
@@ -538,21 +542,22 @@ class Evidence(unittest.TestCase):
             host.collect_logs(db, "caddy", 1, 2, "caddy", {"node": "s2", "domain": "example.test"})
             lines = db.execute("SELECT line FROM lines ORDER BY rowid").fetchall()
             reports = db.execute("SELECT payload FROM reports").fetchall()
-        self.assertEqual(len(lines), 2)
+        self.assertEqual(len(lines), 3)
         self.assertEqual(len(reports), 1)
-        self.assertEqual([json.loads(row[0])["level"] for row in lines], ["info", "warn"])
+        self.assertCountEqual([json.loads(row[0])["level"] for row in lines], ["info", "info", "warn"])
         records = [json.loads(row[0])["hostRuntimeReceipt"] for row in lines]
         self.assertEqual(
             [(r["edgeRequestId"], r["edgeHop"], r["responsePhase"], r["targetClass"]) for r in records],
             [
                 (edge_id, "public-edge", "writing", "origin-loopback"),
                 (edge_id, "internal-loopback", "reading", "app-origin"),
+                (edge_id, "internal-loopback", "reading", "app-origin"),
             ],
         )
         for record in records:
             self.assertEqual(record["requestTrigger"], "user-activated-navigation")
         for report in reports:
-            self.assertEqual(json.loads(report[0])["level"], "warn")
+            self.assertEqual(json.loads(report[0])["message"], "Caddy incomplete response (eof)")
         for private in ("example-thread", "private-cookie", "203.0.113.", "token=sample"):
             self.assertNotIn(private, json.dumps([records, reports]))
 
@@ -1260,6 +1265,13 @@ class Evidence(unittest.TestCase):
             stream_error_receipt[1], "Caddy incomplete response (stream error)"
         )
         self.assertEqual(stream_error_receipt[2]["responsePhase"], "reading")
+        for error in (
+            "reading: context deadline exceeded",
+            "reading: stream error: stream ID 7; CANCEL; received from peer",
+            "reading: backend error: context canceled",
+        ):
+            event = {**client_disconnected, "error": error}
+            self.assertEqual(host.runtime_diagnostic("caddy", json.dumps(event), domain)[0], "warn")
 
         delayed_close = {
             "level": "error",

@@ -587,6 +587,22 @@ def public_response_writer_closed(logger, details, error):
     )
 
 
+def response_read_canceled(logger, details, error):
+    # The standard HTTP proxy reads with the incoming request's context.
+    # A browser closing its stream cancels that context at ingress, then
+    # each relay cancels the next hop's request. A peer reset, deadline, or
+    # incomplete upstream body returns a different transport error.
+    return (
+        logger == "http.handlers.reverse_proxy"
+        and error == "reading: context canceled"
+        and details.get("requestClass") != "admission-probe"
+        and details.get("targetClass") in (
+            "origin-loopback", "peer-loopback", "peer-edge", "app-origin",
+        )
+        and details.get("httpProtocol") in ("HTTP/1.1", "HTTP/2.0")
+    )
+
+
 EDGE_UPLOAD_RECEIPT_MESSAGE = "Edge upload receipt"  # same string in request-receipts.ts
 API_WRITE_LOGGER = "http.log.access.unbottled_api_write"
 WS_ACCESS_LOGGER = "http.log.access.unbottled_websocket"
@@ -1141,7 +1157,9 @@ def runtime_diagnostic_receipt(role, line, domain):
             )
             cause = f"incomplete response ({detail})"
             details = incomplete_response_details(event, error)
-            if public_response_writer_closed(logger, details, error):
+            if public_response_writer_closed(logger, details, error) or response_read_canceled(
+                logger, details, error
+            ):
                 level = "info"
             request_id = incomplete_response_request_id(event)
             if request_id:
