@@ -87,18 +87,27 @@ async function httpAttemptReceipt(
   responseEdgeId: string | null,
   store?: RequestReceiptStore,
 ): Promise<Record<string, LoggerMetadata>> {
-  const [request, upload, response] = await Promise.all([
+  const [request, upload, receivedResponse] = await Promise.all([
     attemptReceipt(id, store),
     attemptReceipt(id, store, "edge-upload"),
-    responseEdgeId && responseEdgeId !== id
+    responseEdgeId !== null && responseEdgeId !== id
       ? appResponseReceipt(responseEdgeId, store)
       : null,
   ]);
+  // When the browser lost the response before headers, only the app's
+  // receipt may know the ingress ID under which the response copy was saved.
+  const joinedEdgeId =
+    responseEdgeId ?? receiptId(request["serverReceiptIngressRequestId"]);
+  const response =
+    receivedResponse ??
+    (joinedEdgeId !== null && joinedEdgeId !== id
+      ? await appResponseReceipt(joinedEdgeId, store)
+      : null);
   return {
     ...(request["serverReceipt"] === "found" ? request : upload),
     ...(upload["serverReceipt"] === "found" && { edgeUploadReceipt: upload }),
     ...(response && {
-      responseServerReceipt: { edgeRequestId: responseEdgeId, ...response },
+      responseServerReceipt: { edgeRequestId: joinedEdgeId, ...response },
     }),
   };
 }

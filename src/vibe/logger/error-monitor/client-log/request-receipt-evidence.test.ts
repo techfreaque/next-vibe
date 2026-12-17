@@ -79,6 +79,38 @@ describe("requestReceiptEvidence", () => {
     expect(await requestReceiptEvidence([{ other: 1 }], storeWith({}))).toBeNull();
   });
 
+  test("finds the response receipt when only the app saw the ingress ID", async () => {
+    const evidence = await requestReceiptEvidence(
+      [{ requestId: ID, retryRequestId: RETRY_ID }],
+      storeWith({
+        [ID]: JSON.stringify({
+          outcome: "client-left-before-response",
+          ingressRequestId: INGRESS_ID,
+          receivedBytes: 2628,
+          elapsedMs: 200,
+          at: Date.now(),
+        }),
+        [INGRESS_ID]: JSON.stringify({
+          outcome: "client-left-during-response",
+          responseStatus: 200,
+          responseBytes: 512,
+          elapsedMs: 250,
+          at: Date.now(),
+        }),
+      }),
+    );
+    expect(evidence).toMatchObject({
+      serverReceiptOutcome: "client-left-before-response",
+      responseServerReceipt: {
+        edgeRequestId: INGRESS_ID,
+        appReceipt: "found",
+        appResponseStatus: 200,
+        appResponseBytes: 512,
+      },
+      retryServerReceipt: { serverReceipt: "none-recorded" },
+    });
+  });
+
   test.each([true, false])(
     "keeps the original and retry outcomes distinct (original recorded=%s)",
     async (originalRecorded) => {
