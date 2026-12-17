@@ -92,6 +92,63 @@ describe("robotsAllows", () => {
 });
 
 describe("fetchDirect SSRF guard", () => {
+  it("uses an explicitly fresh robots policy when repeat requests would stall", async () => {
+    const { fetchDirect, fetchDirectFile } = await loadDirect();
+    answers = { "public.example.com": ["93.184.215.14"] };
+    const calls: string[] = [];
+    let robotsRead = false;
+    const fetchImpl = recordingFetch(calls, (url) => {
+      if (!url.endsWith("/robots.txt")) {
+        return new Response("readable page");
+      }
+      if (robotsRead) {
+        return Promise.reject(new Error("robots endpoint is unreachable"));
+      }
+      robotsRead = true;
+      return new Response("User-agent: *\nDisallow: /private", {
+        headers: {
+          "Cache-Control": "public, max-age=60",
+          "Content-Type": "text/plain; charset=utf-8",
+        },
+      });
+    });
+
+    expect((await fetchDirect("https://public.example.com/one", fetchImpl, 5000)).ok).toBe(true);
+    expect((await fetchDirectFile("https://public.example.com/two", fetchImpl, 5000)).ok).toBe(true);
+    expect(
+      await fetchDirect("https://public.example.com/private", fetchImpl, 5000),
+    ).toMatchObject({ ok: false, evidence: { outcome: "robots-disallowed" } });
+    expect(calls).toEqual([
+      "https://public.example.com/robots.txt",
+      "https://public.example.com/one",
+      "https://public.example.com/two",
+    ]);
+  });
+
+  it("checks robots again when freshness or permission to cache is absent", async () => {
+    const { fetchDirect } = await loadDirect();
+    answers = { "public.example.com": ["93.184.215.14"] };
+    for (const headers of [
+      new Headers({ "Cache-Control": "max-age=60", Age: "60" }),
+      new Headers({ "Cache-Control": "private, max-age=60" }),
+      new Headers({ "Cache-Control": "no-cache, max-age=60" }),
+      new Headers({ "Cache-Control": "max-age=60, s-maxage=0" }),
+      new Headers({ "Cache-Control": "max-age=60", Vary: "User-Agent" }),
+    ]) {
+      const calls: string[] = [];
+      headers.set("Content-Type", "text/plain");
+      const fetchImpl = recordingFetch(calls, (url) =>
+        url.endsWith("/robots.txt")
+          ? new Response("", { headers })
+          : new Response("readable page"),
+      );
+      for (const path of ["/one", "/two"]) {
+        expect((await fetchDirect(`https://public.example.com${path}`, fetchImpl, 5000)).ok).toBe(true);
+      }
+      expect(calls.filter((url) => url.endsWith("/robots.txt"))).toHaveLength(2);
+    }
+  });
+
   it("reports a challenge served in place of robots.txt without requesting the target", async () => {
     const { fetchDirect, fetchDirectFile } = await loadDirect();
     answers = { "public.example.com": ["93.184.215.14"] };

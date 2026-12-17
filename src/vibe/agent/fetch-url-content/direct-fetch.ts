@@ -73,6 +73,59 @@ export const DIRECT_FETCH_MAX_BYTES = 10 * 1024 * 1024;
 
 /** RFC 9309 2.5: crawlers must parse at least 500 KiB of robots.txt. */
 const ROBOTS_MAX_BYTES = 500 * 1024;
+const ROBOTS_MAX_AGE_SECONDS = 24 * 60 * 60;
+const ROBOTS_CACHE_MAX_ORIGINS = 32;
+
+interface CachedRobotsPolicy {
+  expiresAt: number;
+  policy: string;
+  tag: string;
+}
+
+const robotsPolicyCaches = new WeakMap<
+  typeof globalThis.fetch,
+  Map<string, CachedRobotsPolicy>
+>();
+
+function robotsFreshUntil(
+  headers: Headers,
+  requestStartedAt: number,
+  receivedAt: number,
+): number {
+  const directives = (headers.get("cache-control") ?? "").toLowerCase();
+  // This is a shared cache. Only reuse complete policies with explicit
+  // freshness and no representation varying by request headers.
+  if (
+    headers.has("vary") ||
+    directives.includes('"') ||
+    /(?:^|,)\s*(?:no-store|no-cache|private)\s*(?:[=,]|$)/.test(directives)
+  ) {
+    return 0;
+  }
+  const readAge = (name: string): number | undefined => {
+    const matches = directives
+      .split(",")
+      .map((directive) => directive.trim().split("="))
+      .filter(([directive]) => directive === name);
+    if (matches.length === 0) {
+      return undefined;
+    }
+    const value = matches[0]?.[1]?.trim() ?? "";
+    return matches.length === 1 && /^\d+$/.test(value) ? Number(value) : 0;
+  };
+  const maxAge = Math.min(
+    readAge("s-maxage") ?? readAge("max-age") ?? 0,
+    ROBOTS_MAX_AGE_SECONDS,
+  );
+  const rawAge = headers.get("age") ?? "0";
+  if (!/^\d+$/.test(rawAge)) {
+    return 0;
+  }
+  const date = Date.parse(headers.get("date") ?? "");
+  const apparentAge = Number.isFinite(date) ? receivedAt - date : 0;
+  const correctedAge = Number(rawAge) * 1000 + receivedAt - requestStartedAt;
+  return receivedAt + maxAge * 1000 - Math.max(apparentAge, correctedAge);
+}
 
 const READABLE_CONTENT_TYPES = new Set([
   "text/html",
@@ -535,6 +588,18 @@ async function checkRobots(
   evidence.phase = "robots-request";
   evidence.robotsRequestsStarted = 0;
   evidence.robotsHeadersReceived = 0;
+  let policies = robotsPolicyCaches.get(fetchImpl);
+  if (!policies) {
+    policies = new Map();
+    robotsPolicyCaches.set(fetchImpl, policies);
+  }
+  const cached = policies.get(target.origin);
+  if (cached && cached.expiresAt > Date.now()) {
+    evidence.robotsStatus = 200;
+    return applyRobotsPolicy(target, cached.policy, evidence, cached.tag);
+  }
+  policies.delete(target.origin);
+  const robotsStartedAt = Date.now();
   const fetchWithTiming = Object.assign(
     async (
       input: string | URL | Request,
@@ -573,6 +638,7 @@ async function checkRobots(
   }
   evidence.robotsStatus = robots.status;
   evidence.phase = "robots-body";
+  const receivedAt = Date.now();
   if (robots.status >= 500) {
     // RFC 9309 2.3.1.4: an unreachable robots.txt means complete disallow.
     evidence.robotsUnavailableReason = "server-error";
@@ -601,25 +667,60 @@ async function checkRobots(
       evidence.robotsChallengeMarker = challenge;
       return "robots-unavailable";
     }
-    evidence.robotsPolicy = robotsDecision(
-      policy,
-      DIRECT_FETCH_ROBOTS_TOKEN,
-      `${target.pathname}${target.search}`,
+    const expiresAt = robotsFreshUntil(
+      robots.headers,
+      robotsStartedAt,
+      receivedAt,
     );
+    const tag = createHash("sha256")
+      .update(body.data)
+      .digest("hex")
+      .slice(0, 24);
     if (
-      evidence.robotsPolicy.decision === "disallow-all" ||
-      evidence.robotsPolicy.decision === "disallow-pattern"
+      robots.status === 200 &&
+      evidence.robotsRedirectHops === 0 &&
+      /^text\/plain(?:;|$)/i.test(robots.headers.get("content-type") ?? "") &&
+      expiresAt > Date.now()
     ) {
-      evidence.robotsPolicyTag = createHash("sha256")
-        .update(body.data)
-        .digest("hex")
-        .slice(0, 24);
-      return "robots-disallowed";
+      // An older request may finish after a fresher policy has already landed.
+      if (
+        !policies.has(target.origin) &&
+        policies.size >= ROBOTS_CACHE_MAX_ORIGINS
+      ) {
+        const oldest = policies.keys().next().value;
+        if (oldest !== undefined) {
+          policies.delete(oldest);
+        }
+      }
+      if (!policies.has(target.origin)) {
+        policies.set(target.origin, { expiresAt, policy, tag });
+      }
     }
-    return null;
+    return applyRobotsPolicy(target, policy, evidence, tag);
   }
   // 4xx (and a 3xx without a location): RFC 9309 2.3.1.3 allows all.
   await robots.body?.cancel().catch(() => undefined);
+  return null;
+}
+
+function applyRobotsPolicy(
+  target: URL,
+  policy: string,
+  evidence: DirectLaneEvidence,
+  tag: string,
+): "robots-disallowed" | null {
+  evidence.robotsPolicy = robotsDecision(
+    policy,
+    DIRECT_FETCH_ROBOTS_TOKEN,
+    `${target.pathname}${target.search}`,
+  );
+  if (
+    evidence.robotsPolicy.decision === "disallow-all" ||
+    evidence.robotsPolicy.decision === "disallow-pattern"
+  ) {
+    evidence.robotsPolicyTag = tag;
+    return "robots-disallowed";
+  }
   return null;
 }
 
