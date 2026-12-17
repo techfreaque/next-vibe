@@ -34,7 +34,10 @@
  */
 
 import { THREAD_RENAME_ALIAS } from "next-vibe/agent/chat/threads/rename/constants";
-import { CORTEX_WRITE_ALIAS } from "next-vibe/agent/cortex/constants";
+import {
+  CORTEX_EDIT_ALIAS,
+  CORTEX_WRITE_ALIAS,
+} from "next-vibe/agent/cortex/constants";
 import { DESCRIBE_IMAGE_ALIAS } from "next-vibe/agent/describe-image/constants";
 import { IMAGE_GEN_ALIAS } from "next-vibe/agent/image-generation/constants";
 import { MUSIC_GEN_ALIAS } from "next-vibe/agent/music-generation/constants";
@@ -378,6 +381,19 @@ export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
   // prod 2026-11-29).
   const targetTool = out["toolName"];
   const targetInput = out["input"];
+  if (
+    targetTool === CORTEX_EDIT_ALIAS &&
+    out["instanceId"] === undefined &&
+    isRecord(targetInput) &&
+    Object.keys(targetInput).length === 1 &&
+    isRecord(targetInput["input"]) &&
+    typeof targetInput["input"]["path"] === "string"
+  ) {
+    // GLM sometimes wraps the edit fields twice without repeating toolName.
+    // The local edit schema has no input field. Keep all inner fields for
+    // endpoint validation and leave mixed or remote envelopes untouched.
+    return { ...out, input: targetInput["input"] };
+  }
   if (
     typeof targetTool === "string" &&
     targetTool.length > 0 &&

@@ -399,6 +399,16 @@ describe("normalizeExecuteToolArgs", () => {
     }
   });
 
+  it("unwraps a second local cortex-edit input without a repeated toolName", () => {
+    const input = { path: "/documents/example.md", find: "old", replace: "new" };
+    const wrapped = { toolName: "cortex-edit", input: { input } };
+    expect(normalizeExecuteToolArgs(wrapped)).toEqual({ ...wrapped, input });
+    const remote = { ...wrapped, instanceId: "peer" };
+    const mixed = { ...wrapped, input: { input, path: "/documents/other.md" } };
+    expect(normalizeExecuteToolArgs(remote)).toEqual(remote);
+    expect(normalizeExecuteToolArgs(mixed)).toEqual(mixed);
+  });
+
   it("keeps dispatch controls on repeated envelopes for validation", () => {
     const input = { path: "/documents/note.md", content: "Example" };
     expect(
