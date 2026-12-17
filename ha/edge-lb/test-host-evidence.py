@@ -308,6 +308,21 @@ class Evidence(unittest.TestCase):
         )
         self.assertNotIn("private_", json.dumps(report))
 
+    def test_unclassified_postgres_fatal_keeps_redacted_backend_reference(self):
+        line = (
+            "2026-12-17 19:25:55.616 UTC [416] "
+            "private_user@private_db app=private_app FATAL: unfamiliar failure private_detail"
+        )
+        self.assertEqual(
+            host.runtime_diagnostic_receipt("postgres", line, "example.test"),
+            (
+                "error",
+                "PostgreSQL FATAL: other diagnostic",
+                {"postgresApplication": "other", "postgresBackendPid": 416},
+                None,
+            ),
+        )
+
     def test_postgres_samples_keep_only_exact_statement_kind(self):
         for state, error, statement, kind in (
             ("57014", "canceling statement due to statement timeout", "SELECT private_column FROM private_table", "select"),

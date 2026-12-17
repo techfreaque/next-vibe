@@ -779,6 +779,9 @@ def runtime_diagnostic_receipt(role, line, domain):
                 if message.casefold().startswith(prefix):
                     details["postgresDiagnostic"] = diagnostic
                     break
+            if pid and source == "FATAL" and cause == "other diagnostic" and "postgresDiagnostic" not in details:
+                # Preserve a bounded handle for finding the original line on the host.
+                details["postgresBackendPid"] = int(pid)
             return (
                 "warn" if source == "WARNING" else "error",
                 f"PostgreSQL {source}: {cause}",
