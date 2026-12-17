@@ -618,6 +618,37 @@ describe("resolveVideoBridgeModel", () => {
     roles: [UserPermissionRole.CUSTOMER],
   };
 
+  test("a saved MiniMax video choice falls back to Qwen, then MiMo is eligible", async () => {
+    const availability = { ...(await getEnvAvailability()), openRouter: true };
+    const qwen = VideoVisionModelId.QWEN_3_8_FLASH;
+    expect(
+      resolveVideoBridgeModel(
+        {
+          skill: null,
+          favorite: {
+            skillId: "default",
+            voiceModelSelection: null,
+            sttModelSelection: null,
+            imageVisionModelSelection: null,
+            videoVisionModelSelection: {
+              selectionType: ModelSelectionType.MANUAL,
+              manualModelId: minimax.id,
+            },
+            audioVisionModelSelection: null,
+            imageGenModelSelection: null,
+            musicGenModelSelection: null,
+            videoGenModelSelection: null,
+          },
+        },
+        user,
+        availability,
+      )?.id,
+    ).toBe(qwen);
+    expect(
+      ModalityResolver.resolveVideoVisionFallback(qwen, user, availability)?.id,
+    ).toBe(mimo.id);
+  });
+
   test("video bridge skips the text-only GLM endpoint and ToS-stalled legacy favorites", async () => {
     clearRouteStalls();
     const availability = { ...(await getEnvAvailability()), openRouter: true };

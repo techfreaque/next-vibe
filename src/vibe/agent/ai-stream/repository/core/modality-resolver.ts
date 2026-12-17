@@ -74,7 +74,10 @@ import {
   resolveChatModelForUser,
   resolveChatModelSuccessor,
 } from "../../models";
-import { isOpenRouterTextOnlyCatalogEndpoint } from "../../providers/openrouter/routing";
+import {
+  isOpenRouterTextOnlyCatalogEndpoint,
+  isOpenRouterVideoIneligibleCatalogEndpoint,
+} from "../../providers/openrouter/routing";
 import type { AiStreamT } from "../../stream/i18n";
 import {
   type AudioVisionModelId,
@@ -593,7 +596,7 @@ export class ModalityResolver {
     return this.pickFallback(
       VIDEO_VISION_FALLBACK_MODEL_IDS,
       filterVideoVisionModels(null, user, availability).filter(
-        this.isVisionRoute,
+        this.isVideoVisionRoute,
       ),
       failedId,
     );
@@ -644,8 +647,9 @@ export class ModalityResolver {
         ctx.skill?.videoVisionModelSelection,
         DEFAULT_VIDEO_VISION_MODEL_SELECTION,
         (sel, u, avail) =>
-          filterVideoVisionModels(sel, u, avail).find(this.isVisionRoute) ??
-          null,
+          filterVideoVisionModels(sel, u, avail).find(
+            this.isVideoVisionRoute,
+          ) ?? null,
         user,
         availability,
       ) ?? this.resolveVideoVisionFallback(null, user, availability)
@@ -659,6 +663,16 @@ export class ModalityResolver {
     return (
       model.apiProvider !== ApiProvider.OPENROUTER ||
       !isOpenRouterTextOnlyCatalogEndpoint(model.providerModel)
+    );
+  }
+
+  static isVideoVisionRoute(
+    this: void,
+    model: Pick<VideoVisionModelOption, "apiProvider" | "providerModel">,
+  ): boolean {
+    return (
+      model.apiProvider !== ApiProvider.OPENROUTER ||
+      !isOpenRouterVideoIneligibleCatalogEndpoint(model.providerModel)
     );
   }
 

@@ -1044,7 +1044,7 @@ function videoBridgePool(
 ): readonly VideoVisionModelOption[] {
   return preferUnstalledPool(
     filterVideoVisionModels(null, user, availability).filter(
-      ModalityResolver.isVisionRoute,
+      ModalityResolver.isVideoVisionRoute,
     ),
   );
 }

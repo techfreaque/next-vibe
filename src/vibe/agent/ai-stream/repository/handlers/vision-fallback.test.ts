@@ -55,22 +55,22 @@ describe("pickBridgeFallback", () => {
       refused: [gemini, glm],
       failureClass: "content-refusal",
     });
-    expect(next?.id).toBe(VideoVisionModelId.MINIMAX_M3_1_FLASH);
+    expect(next?.id).toBe(VideoVisionModelId.MIMO_V2_6_FLASH);
   });
 
-  test("the fourth model after three refusals reaches mimo-v2.6-flash", () => {
+  test("the fourth model after three refusals reaches Qwen", () => {
     const gemini = videoModel(VideoVisionModelId.GEMINI_3_5_FLASH_LITE);
     const glm = videoModel(VideoVisionModelId.GLM_5_3_FLASH);
-    const minimax = videoModel(VideoVisionModelId.MINIMAX_M3_1_FLASH);
+    const mimo = videoModel(VideoVisionModelId.MIMO_V2_6_FLASH);
     const next = pickBridgeFallback({
       pool: videoVisionModelOptions,
       priority: VIDEO_VISION_FALLBACK_MODEL_IDS,
       contentRefusalPriority: VIDEO_CONTENT_REFUSAL_FALLBACK_IDS,
-      tried: [gemini, glm, minimax],
-      refused: [gemini, glm, minimax],
+      tried: [gemini, glm, mimo],
+      refused: [gemini, glm, mimo],
       failureClass: "content-refusal",
     });
-    expect(next?.id).toBe(VideoVisionModelId.MIMO_V2_6_FLASH);
+    expect(next?.id).toBe(VideoVisionModelId.QWEN_3_8_FLASH);
   });
 
   test("a provider error keeps the base priority order", () => {

@@ -104,7 +104,7 @@ export const IMAGE_VISION_FALLBACK_MODEL_IDS: readonly ImageVisionModelId[] = [
 export const VIDEO_VISION_FALLBACK_MODEL_IDS: readonly VideoVisionModelId[] = [
   VideoVisionModelId.GLM_5_3_FLASH,
   VideoVisionModelId.QWEN_3_8_FLASH,
-  VideoVisionModelId.MINIMAX_M3_1_FLASH,
+  VideoVisionModelId.MIMO_V2_6_FLASH,
 ];
 
 // OpenRouter answers Gemini audio requests with 403 (provider ToS) for our

@@ -53,11 +53,7 @@ const STRICT_INPUT_MODERATION_FAMILIES: ReadonlySet<string> = new Set([
  * Flash described it.
  */
 export const VIDEO_CONTENT_REFUSAL_FALLBACK_IDS: readonly VideoVisionModelId[] =
-  [
-    VideoVisionModelId.GLM_5_3_FLASH,
-    VideoVisionModelId.MINIMAX_M3_1_FLASH,
-    VideoVisionModelId.MIMO_V2_6_FLASH,
-  ];
+  [VideoVisionModelId.GLM_5_3_FLASH, VideoVisionModelId.MIMO_V2_6_FLASH];
 
 export const IMAGE_CONTENT_REFUSAL_FALLBACK_IDS: readonly ImageVisionModelId[] =
   [

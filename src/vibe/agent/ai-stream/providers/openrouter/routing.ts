@@ -32,6 +32,17 @@ export function isOpenRouterTextOnlyCatalogEndpoint(model: string): boolean {
   );
 }
 
+/** ModelRun FP4 is excluded from OpenRouter's MiniMax video routes. */
+export function isOpenRouterVideoIneligibleCatalogEndpoint(
+  model: string,
+): boolean {
+  return (
+    isOpenRouterTextOnlyCatalogEndpoint(model) ||
+    (model === "minimax/minimax-m3.1-flash" &&
+      getOpenRouterCatalogEndpoint(model) === "modelrun/fp4")
+  );
+}
+
 /**
  * OpenRouter model hosts that repeatedly drop streams with HTTP 502 before
  * recovering on another host (x-ai/grok-4.7 on Google -> Amazon Bedrock / xAI).
