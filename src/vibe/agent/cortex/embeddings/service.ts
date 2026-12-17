@@ -122,17 +122,19 @@ export function embeddingCreditsForCost(costUsd: number): number {
 }
 
 /**
- * Credits an embedding of `text` is expected to cost at the listed token
- * price (estimateEmbeddingTokens is the chunker's conservative count), at
+ * Credits an embedding of `text` can cost at the listed price, using a
+ * UTF-8 byte per token and two special tokens per possible accepted chunk, at
  * least MIN_EMBEDDING_CREDITS. Reserved before the upstream call so a large
  * write cannot run unbilled (prod 2026-12-14: a 0.05-credit memory write
  * reserved only 0.01 and its debit was refused).
  */
 export function estimatedEmbeddingCredits(text: string): number {
+  const trimmed = text.trim();
+  const maxChunks =
+    chunkTextForEmbedding(trimmed).length * 2 ** MAX_SPLIT_DEPTH;
+  const maxTokens = Buffer.byteLength(trimmed) + 2 * maxChunks;
   const costUsd =
-    (Math.max(1, estimateEmbeddingTokens(text)) *
-      EMBEDDING_USD_PER_MILLION_TOKENS) /
-    1_000_000;
+    (Math.max(1, maxTokens) * EMBEDDING_USD_PER_MILLION_TOKENS) / 1_000_000;
   return Math.max(MIN_EMBEDDING_CREDITS, embeddingCreditsForCost(costUsd));
 }
 

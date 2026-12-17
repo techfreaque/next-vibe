@@ -62,6 +62,7 @@ import {
 } from "@/api-keys/unlock/status";
 import { protectedBalance } from "@/credits/anti-farming/spending";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
+import { PublicCapRepository } from "@/credits/public-cap/repository";
 import {
   CREDIT_HOLD_KEEPALIVE_MS,
   CreditRepository,
@@ -381,7 +382,6 @@ export async function prepareV1Call(
     user: payer,
     model,
     estimatedCost,
-    ip: clientIp(input.request),
     locale,
     logger,
     t,
@@ -444,15 +444,12 @@ export async function prepareV1Call(
       ok: false,
       error: v1Error(
         402,
-        preflightResult.dailyLimitMessage ??
-          t("openai.insufficientCredits", {
-            cost: formatCreditAmount(outputCap.requiredCredits, locale),
-            balance: formatCreditAmount(preflightResult.balance, locale),
-          }),
+        t("openai.insufficientCredits", {
+          cost: formatCreditAmount(outputCap.requiredCredits, locale),
+          balance: formatCreditAmount(preflightResult.balance, locale),
+        }),
         "insufficient_quota",
-        preflightResult.dailyLimitMessage
-          ? "free_tier_cap_reached"
-          : "insufficient_credits",
+        "insufficient_credits",
       ),
     };
   }
@@ -492,13 +489,19 @@ export async function prepareV1Call(
   });
   const { t: creditsT } = creditsScopedTranslation.scopedT(locale);
   let holdIds: readonly string[] | undefined;
+  let capId: string | null = null;
   let keepAlive: ReturnType<typeof setInterval> | undefined;
   const release = async (): Promise<void> => {
     clearInterval(keepAlive);
     const ids = holdIds;
+    const reservationId = capId;
     holdIds = undefined;
+    capId = null;
     if (ids) {
       await CreditRepository.releaseCreditHolds(ids, logger);
+    }
+    if (reservationId) {
+      await PublicCapRepository.releaseUnusedReservation(reservationId, logger);
     }
   };
   const reserve: NonNullable<V1Call["reserve"]> = async () => {
@@ -547,9 +550,49 @@ export async function prepareV1Call(
         ),
       };
     }
+    const cap = await CreditRepository.gateFreeTierCap(
+      payer,
+      clientIp(input.request),
+      granted,
+      model.id,
+      logger,
+      creditsT,
+      locale,
+      result.data.spendable,
+      true,
+    ).catch((error: Error) => {
+      logger.error(`[${input.logTag}] Failed to reserve free-tier allowance`, {
+        model: model.id,
+        error: error.message,
+      });
+      return null;
+    });
+    if (!cap?.success) {
+      await CreditRepository.releaseCreditHolds([holdId], logger);
+      return {
+        error:
+          cap && cap.errorType.errorCode < 500
+            ? v1Error(
+                402,
+                cap.message,
+                "insufficient_quota",
+                "free_tier_cap_reached",
+              )
+            : v1Error(
+                503,
+                t("openai.balanceCheckFailed"),
+                "server_error",
+                "balance_unavailable",
+              ),
+      };
+    }
+    capId = cap.data?.reservationId ?? null;
     holdIds = [holdId];
     keepAlive = setInterval(() => {
       void CreditRepository.extendCreditHolds([holdId], logger);
+      if (capId) {
+        void PublicCapRepository.extendReservation(capId, logger);
+      }
     }, CREDIT_HOLD_KEEPALIVE_MS);
     return {
       maxOutputTokens: minDefined(
@@ -615,6 +658,7 @@ export async function prepareV1Call(
                 estimatedInputTokens,
                 requestStartedAt,
                 holdIds,
+                capId,
                 outputChars: 0,
                 locale,
                 logger,
@@ -629,6 +673,7 @@ export async function prepareV1Call(
                 estimatedInputTokens,
                 requestStartedAt,
                 holdIds,
+                capId,
                 locale,
                 logger,
                 logTag: input.logTag,
@@ -662,6 +707,7 @@ export async function prepareV1Call(
             estimatedInputTokens,
             requestStartedAt,
             holdIds,
+            capId,
             outputChars,
             locale,
             logger,
@@ -686,14 +732,11 @@ async function preflight(params: {
   user: JwtPrivatePayloadType;
   model: ChatModelOption;
   estimatedCost: number;
-  ip: string | undefined;
   locale: CountryLanguage;
   logger: EndpointLogger;
   t: V1T;
-}): Promise<
-  { error: V1Error } | { balance: number; dailyLimitMessage?: string }
-> {
-  const { user, model, estimatedCost, ip, locale, logger, t } = params;
+}): Promise<{ error: V1Error } | { balance: number }> {
+  const { user, model, estimatedCost, locale, logger, t } = params;
   const { t: creditsT } = creditsScopedTranslation.scopedT(locale);
   const validation = await creditValidator.validateUserCredits(
     user,
@@ -746,43 +789,7 @@ async function preflight(params: {
       ),
     };
   }
-  const cap = await CreditRepository.gateFreeTierCap(
-    user,
-    ip,
-    estimatedCost,
-    model.id,
-    logger,
-    creditsT,
-    locale,
-    eligible.data,
-  );
-  if (!cap.success) {
-    if (cap.errorType.errorCode >= 500) {
-      return {
-        error: v1Error(
-          503,
-          t("openai.balanceCheckFailed"),
-          "server_error",
-          "balance_unavailable",
-        ),
-      };
-    }
-    return {
-      error: v1Error(
-        402,
-        cap.message,
-        "insufficient_quota",
-        "free_tier_cap_reached",
-      ),
-    };
-  }
-  return {
-    balance: Math.min(eligible.data, cap.data?.remaining ?? eligible.data),
-    dailyLimitMessage:
-      cap.data && cap.data.remaining < eligible.data
-        ? cap.data.limitMessage
-        : undefined,
-  };
+  return { balance: eligible.data };
 }
 
 /** True when a /v1 call delivered anything billable to the client. */
@@ -797,6 +804,7 @@ async function bill(params: {
   request: Request | undefined;
   requestStartedAt: number;
   holdIds?: readonly string[] | undefined;
+  capId?: string | null;
   user: JwtPrivatePayloadType;
   model: ChatModelOption;
   usage: InferenceUsage | undefined;
@@ -909,6 +917,8 @@ async function bill(params: {
         ? { providerJobId: params.providerJobId }
         : undefined),
     params.holdIds,
+    undefined,
+    params.capId,
   );
   if (!deducted.success) {
     logger.error(
@@ -942,6 +952,7 @@ async function billCutOffEstimate(params: {
   request: Request | undefined;
   requestStartedAt: number;
   holdIds?: readonly string[] | undefined;
+  capId?: string | null;
   user: JwtPrivatePayloadType;
   model: ChatModelOption;
   estimatedInputTokens: number;
@@ -1000,6 +1011,8 @@ async function billCutOffEstimate(params: {
     { cachedInputTokens: 0, cacheWriteTokens: 0 },
     undefined,
     params.holdIds,
+    undefined,
+    params.capId,
   );
   if (!deducted.success) {
     logger.error(`[${params.logTag}] Credit deduction failed after cut-off`, {

@@ -6445,6 +6445,7 @@ export class CreditRepository {
      */
     holdIds?: readonly string[],
     nativeRun?: NativeWalletRunKey,
+    publicCapReservationId?: string | null,
   ): Promise<ResponseType<DeductForModelResult>> {
     if (cost <= 0 && !nativeRun) {
       logger.debug("Skipping credit deduction - zero or negative cost", {
@@ -6516,6 +6517,7 @@ export class CreditRepository {
         providerJob,
         holdIds,
         nativeScope,
+        publicCapReservationId,
       );
 
       if (!result.success) {

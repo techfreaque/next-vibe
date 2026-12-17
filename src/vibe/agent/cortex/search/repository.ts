@@ -22,11 +22,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { truncateContent } from "../_shared/text-utils";
 import { cosineSimilarity } from "../_shared/vector-utils";
 import { cortexNodes } from "../db";
-import {
-  CORTEX_CREDIT_FEATURE,
-  CortexCreditFeature,
-  CortexNodeType,
-} from "../enum";
+import { CortexCreditFeature, CortexNodeType } from "../enum";
 import {
   escapeLikePattern,
   getRemovedTemplatePaths,
@@ -229,59 +225,19 @@ async function runVectorSearch(
     source: "fts" | "vector";
   }[]
 > {
-  // Generate embedding for the query
-  const {
-    embeddingAttribution,
-    embeddingCreditsForCost,
-    embeddingUpstreamCost,
-    generateEmbeddingWithCost,
-    MIN_EMBEDDING_CREDITS,
-  } = await import("../embeddings/service");
-  const { CreditRepository } = await import("@/credits/repository");
-  const { scopedTranslation: creditsScopedTranslation } =
-    await import("@/credits/i18n");
-  const { t: tCredits } = creditsScopedTranslation.scopedT(locale);
-  const canBill = await CreditRepository.hasSufficientCredits(
+  const { generateBilledEmbedding } = await import("../embeddings/auto-embed");
+  const queryResult = await generateBilledEmbedding(query, {
+    billCredits: true,
     user,
-    MIN_EMBEDDING_CREDITS,
-    logger,
-    tCredits,
     locale,
-  );
-  if (!canBill) {
-    logger.info(
-      "Vector search skipped - insufficient credits for query embedding",
-      { minCredits: MIN_EMBEDDING_CREDITS },
-    );
-    return [];
-  }
-  const queryResult = await generateEmbeddingWithCost(
-    query,
+    logger,
+    feature: CortexCreditFeature.SEARCH,
     toolExecutionContext,
-  );
-
+  });
   if (!queryResult) {
-    logger.info("Vector search skipped - embedding generation failed");
     return [];
   }
   const queryEmbedding = queryResult.embedding;
-
-  // Deduct credits for the query embedding: real cost x markup, rounded up.
-  try {
-    // Ledger stores a stable feature id; it is translated when shown.
-    await CreditRepository.deductCreditsForFeature(
-      user,
-      embeddingCreditsForCost(queryResult.costUsd),
-      CORTEX_CREDIT_FEATURE[CortexCreditFeature.SEARCH],
-      logger,
-      tCredits,
-      locale,
-      embeddingAttribution(queryResult),
-      embeddingUpstreamCost(queryResult),
-    );
-  } catch {
-    // Best-effort credit deduction
-  }
 
   const embeddingStr = `[${queryEmbedding.join(",")}]`;
 

@@ -15,7 +15,8 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
-import { success } from "next-vibe/core/route/response.schema";
+import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
+import { ErrorResponseTypes, fail, success } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -24,6 +25,7 @@ import { CreditRepository } from "@/credits/repository";
 
 import { ApiProvider } from "../../models/models";
 import { CORTEX_CREDIT_FEATURE, CortexCreditFeature } from "../enum";
+import * as embeddingService from "./service";
 import {
   computeEmbeddingHash,
   EMBEDDING_MODEL,
@@ -170,6 +172,7 @@ describe("reserveEmbeddingCredits", () => {
           available: 1,
         }),
       );
+    const capSpy = vi.spyOn(CreditRepository, "gateFreeTierCap").mockResolvedValue(success(null));
     try {
       const { reserveEmbeddingCredits } = await import("./auto-embed");
       const { estimatedEmbeddingCredits } = await import("./service");
@@ -196,6 +199,7 @@ describe("reserveEmbeddingCredits", () => {
         expect.objectContaining({ desired: required, minimum: required }),
       );
     } finally {
+      capSpy.mockRestore();
       reserveSpy.mockRestore();
     }
   });
@@ -233,6 +237,7 @@ describe("reserveEmbeddingCredits", () => {
         success({ ...grant, holdId: null, granted: 0, available: 0 }),
       )
       .mockResolvedValueOnce(success(grant));
+    const capSpy = vi.spyOn(CreditRepository, "gateFreeTierCap").mockResolvedValue(success(null));
     const deductSpy = vi
       .spyOn(CreditRepository, "deductCreditsForFeature")
       .mockResolvedValue(success({ deducted: MIN_EMBEDDING_CREDITS }));
@@ -276,10 +281,52 @@ describe("reserveEmbeddingCredits", () => {
       );
       expect(deductSpy.mock.calls[0]?.[8]).toEqual(["hold-1"]);
     } finally {
+      capSpy.mockRestore();
       reserveSpy.mockRestore();
       deductSpy.mockRestore();
     }
   });
+});
+
+it("skips user embedding costs before provider dispatch when the daily reservation is denied", async () => {
+  const logger = createEndpointLogger(false, "en-US");
+  const { t } = creditsTranslation.scopedT("en-US");
+  const reserve = vi.spyOn(CreditRepository, "reserveModelRequest").mockResolvedValue(success({
+    holdId: "embedding-hold", granted: 1, spendable: 1, reserved: 0, available: 1,
+  }));
+  const cap = vi.spyOn(CreditRepository, "gateFreeTierCap").mockResolvedValue(fail({
+    message: t("errors.insufficientCredits", { cost: 1 }),
+    errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+  }));
+  const release = vi.spyOn(CreditRepository, "releaseCreditHolds").mockResolvedValue(undefined);
+  const provider = vi.spyOn(embeddingService, "generateEmbeddingWithCost");
+  const debit = vi.spyOn(CreditRepository, "deductCreditsForFeature");
+  try {
+    const { generateBilledEmbedding } = await import("./auto-embed");
+    const result = await generateBilledEmbedding("query", {
+      billCredits: true,
+      user: {
+        isPublic: false,
+        id: "fixture-user",
+        leadId: "fixture-lead",
+        roles: [UserPermissionRole.CUSTOMER],
+      },
+      locale: "en-US",
+      logger,
+      feature: CortexCreditFeature.SEARCH,
+      toolExecutionContext: rootlessToolExecutionContext(),
+    });
+    expect(result).toBeNull();
+    expect(release).toHaveBeenCalledWith(["embedding-hold"], logger);
+    expect(provider).not.toHaveBeenCalled();
+    expect(debit).not.toHaveBeenCalled();
+  } finally {
+    debit.mockRestore();
+    provider.mockRestore();
+    release.mockRestore();
+    cap.mockRestore();
+    reserve.mockRestore();
+  }
 });
 
 describe("enqueueBilledEmbedding", () => {

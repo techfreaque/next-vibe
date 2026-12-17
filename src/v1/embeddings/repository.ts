@@ -16,6 +16,7 @@ import {
   ApiProvider,
   listedCostToCredits,
 } from "next-vibe/agent/models/models";
+import { checkMediaBalance } from "next-vibe/agent/shared/media-generation";
 import { normalizeProviderJobId } from "next-vibe/agent/shared/provider-job-id";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -28,12 +29,8 @@ import { z } from "zod";
 import { API_KEY_UPSTREAM_RATE_LIMIT_RETRY_AFTER_SECONDS } from "@/api-keys/constants";
 import { recordKeySpend } from "@/api-keys/spend";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
-import {
-  CREDIT_HOLD_KEEPALIVE_MS,
-  CreditRepository,
-} from "@/credits/repository";
+import { CreditRepository } from "@/credits/repository";
 import { runWithApiKeyUsageChannel } from "@/credits/usage-channel-context";
-import { formatCreditAmount } from "@/products/credit-money";
 
 import type { V1T } from "../i18n";
 import {
@@ -227,39 +224,18 @@ export class V1EmbeddingsRepository {
       (Math.max(1, reservedTokens) * model.usdPerMillionTokens) / 1_000_000,
       ApiProvider.OPENROUTER,
     );
-    const { t: creditsT } = creditsScopedTranslation.scopedT(locale);
-    const reservation = await CreditRepository.reserveModelRequest(
-      {
-        user: gate.user,
-        model: model.id,
-        desired: requiredCredits,
-        minimum: requiredCredits,
-      },
-      logger,
-      creditsT,
+    const balance = await checkMediaBalance(
+      gate.user,
+      requiredCredits,
       locale,
+      logger,
+      model.id,
+      { reserve: true },
     );
-    if (!reservation.success) {
-      return openAiErrorResponse(v1ErrorFromToolFailure(reservation));
+    if (!balance.success) {
+      return openAiErrorResponse(v1ErrorFromToolFailure(balance));
     }
-    const { holdId, available } = reservation.data;
-    if (!holdId) {
-      return openAiErrorResponse(
-        v1Error(
-          402,
-          t("openai.insufficientCredits", {
-            cost: formatCreditAmount(requiredCredits, locale),
-            balance: formatCreditAmount(available, locale),
-          }),
-          "insufficient_quota",
-          "insufficient_credits",
-        ),
-      );
-    }
-    const holdIds = [holdId];
-    const keepAlive = setInterval(() => {
-      void CreditRepository.extendCreditHolds(holdIds, logger);
-    }, CREDIT_HOLD_KEEPALIVE_MS);
+    const { holdId, publicCapReservationId, releaseHold } = balance.data;
     try {
       return await V1EmbeddingsRepository.requestEmbeddings({
         ...params,
@@ -268,11 +244,11 @@ export class V1EmbeddingsRepository {
         apiKey,
         inputs,
         estimatedTokens: checked.estimatedTokens,
-        holdIds,
+        holdIds: holdId ? [holdId] : undefined,
+        publicCapReservationId,
       });
     } finally {
-      clearInterval(keepAlive);
-      await CreditRepository.releaseCreditHolds(holdIds, logger);
+      await releaseHold?.();
     }
   }
 
@@ -287,7 +263,8 @@ export class V1EmbeddingsRepository {
     apiKey: string;
     inputs: string[];
     estimatedTokens: number;
-    holdIds: readonly string[];
+    holdIds: readonly string[] | undefined;
+    publicCapReservationId: string | null | undefined;
   }): Promise<StreamingResponse> {
     const {
       data,
@@ -300,6 +277,7 @@ export class V1EmbeddingsRepository {
       inputs,
       estimatedTokens,
       holdIds,
+      publicCapReservationId,
     } = params;
     // Records the billed call with its generation id and reported cost.
     const fetchImpl = trackOpenRouterFetch(
@@ -386,6 +364,7 @@ export class V1EmbeddingsRepository {
           billingBasis: reported ? "upstream_cost" : "token_price",
         },
         holdIds,
+        publicCapReservationId,
       ),
     );
     if (!charged.success) {

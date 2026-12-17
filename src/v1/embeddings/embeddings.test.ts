@@ -5,10 +5,6 @@
  */
 
 import { and, eq, gte, inArray, or } from "drizzle-orm";
-import {
-  createE2ECreditUser,
-  type E2ECreditUser,
-} from "next-vibe/agent/ai-stream/testing/e2e-credit-user";
 import { agentEnv } from "next-vibe/agent/env";
 import { ApiProvider, listedCostToCredits } from "next-vibe/agent/models/models";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
@@ -21,6 +17,11 @@ import type {
 import { userLeadLinks } from "next-vibe/identity/lead/db";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import {
+  createTestUser,
+  deleteTestUser,
+  type TestUser,
+} from "next-vibe/tooling/testing/testing-suite/test-users";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
@@ -133,8 +134,8 @@ describe("embedding helpers", () => {
 });
 
 describe("POST /v1/embeddings", () => {
-  let alice: E2ECreditUser;
-  let free: E2ECreditUser;
+  let alice: TestUser;
+  let free: TestUser;
   let aliceKey = "";
   let freeKey = "";
   let restoreProviders: (() => void) | undefined;
@@ -262,8 +263,25 @@ describe("POST /v1/embeddings", () => {
     delete process.env["VIBE_FIXTURE_REPLAY_ONLY"];
     agentEnv.OPENROUTER_API_KEY = "stub-only";
     restoreProviders = mockV1Providers();
-    alice = await createE2ECreditUser("v1-embed-alice", 300);
-    free = await createE2ECreditUser("v1-embed-free", 0);
+    const aliceResult = await createTestUser(`v1-embed-alice-${crypto.randomUUID()}@example.com`);
+    if (!aliceResult.success) {
+      expect.unreachable("could not create the funded embeddings account");
+    }
+    alice = aliceResult.data;
+    const freeResult = await createTestUser(`v1-embed-free-${crypto.randomUUID()}@example.com`);
+    if (!freeResult.success) {
+      expect.unreachable("could not create the free embeddings account");
+    }
+    free = freeResult.data;
+    const { t: tCredits } = creditsTranslation.scopedT(defaultLocale);
+    const funded = await CreditRepository.addUserCredits(
+      alice.user.id,
+      300,
+      "permanent",
+      logger,
+      tCredits,
+    );
+    expect(funded.success).toBe(true);
     const created = await sendTestRequest({
       endpoint: apiKeysEndpoints.POST,
       data: { name: "embeddings", acceptProviderPolicies: true },
@@ -284,8 +302,12 @@ describe("POST /v1/embeddings", () => {
 
   afterAll(async () => {
     try {
-      await alice?.remove();
-      await free?.remove();
+      if (alice) {
+        await deleteTestUser(alice.user.id);
+      }
+      if (free) {
+        await deleteTestUser(free.user.id);
+      }
     } finally {
       restoreProviders?.();
       agentEnv.OPENROUTER_API_KEY = originalOpenRouterKey;

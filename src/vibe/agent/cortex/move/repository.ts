@@ -229,7 +229,7 @@ export class CortexMoveRepository {
         ) {
           const { queueEmbedding } = await import("../embeddings/auto-embed");
           queueEmbedding(movedFile.id, to, movedFile.content, {
-            billCredits: false,
+            billCredits: !relayed,
             user,
             locale,
             logger,
