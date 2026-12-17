@@ -59,6 +59,7 @@ type SendEmailParams = SendEmailContent & {
   campaignType?: typeof CampaignTypeValue;
   emailJourneyVariant?: typeof EmailJourneyVariantValue | null;
   emailCampaignStage?: typeof EmailCampaignStageValue | null;
+  reply?: SmtpSendParams["reply"];
   replyToEmail?: string;
   replyToName?: string;
   unsubscribeUrl?: string;
@@ -174,6 +175,7 @@ export class EmailSendingRepository {
             params.replyToName && params.replyToEmail
               ? `${params.replyToName} <${params.replyToEmail}>`
               : params.replyToEmail,
+          reply: params.reply,
           unsubscribeUrl: params.unsubscribeUrl,
           senderName: params.senderName ?? configT("appName"),
           selectionCriteria,

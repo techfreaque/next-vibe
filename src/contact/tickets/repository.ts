@@ -46,6 +46,7 @@ import { userRoles, users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { contactPartners } from "@/contacts/db";
+import { buildReplyHeaders } from "@/messenger/system-mailbox/mail-content";
 import { projectTasks } from "@/projects/db";
 
 import { type Contact, contacts } from "../db";
@@ -411,6 +412,7 @@ export interface MailboxSupportReply {
   body: string;
   /** Message-ID of the sent mail; the mail sync then never files it again. */
   messageId?: string | undefined;
+  parentMessageId?: string;
 }
 
 /** A customer's mail answer read from the support mailbox. */
@@ -1146,6 +1148,25 @@ export class SupportTicketRepository {
       const ticketRef = formatTicketRef(contact.ticketNumber);
       let emailDelivered: boolean | null = null;
       if (kind === TicketReplyKind.REPLY) {
+        const [parent] = await db
+          .select({ id: contactTicketMessages.sourceMessageId })
+          .from(contactTicketMessages)
+          .where(
+            and(
+              eq(contactTicketMessages.contactId, contact.id),
+              eq(contactTicketMessages.authorType, TicketAuthorType.USER),
+              ne(contactTicketMessages.sourceMessageId, ""),
+            ),
+          )
+          .orderBy(
+            desc(contactTicketMessages.createdAt),
+            desc(contactTicketMessages.id),
+          )
+          .limit(1);
+        const reply =
+          parent?.id && !parent.id.endsWith("@mail-intake>")
+            ? buildReplyHeaders(parent.id, [])
+            : undefined;
         emailDelivered = await sendTicketReplyMail(
           {
             ticketNumber: contact.ticketNumber,
@@ -1159,6 +1180,7 @@ export class SupportTicketRepository {
           },
           admin,
           logger,
+          reply,
         );
         await db
           .update(contactTicketMessages)
@@ -1192,6 +1214,87 @@ export class SupportTicketRepository {
     } catch (error) {
       return dbFailure(t, logger, "support reply", parseError(error));
     }
+  }
+
+  /** Creates an email ticket and its opening message in the same transaction. */
+  static async openFromMailbox(
+    mail: SyncedTicketMail & { from: string; subject: string },
+  ): Promise<{ contact: Contact; created: boolean } | null> {
+    return await db.transaction(async (tx) => {
+      // Serialize first messages for the same sender across manual and cron runs.
+      await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtext(${mail.from}))`,
+      );
+      const [duplicate] = await tx
+        .select({ id: contactTicketMessages.id })
+        .from(contactTicketMessages)
+        .where(eq(contactTicketMessages.sourceMessageId, mail.messageId))
+        .limit(1);
+      if (duplicate) {
+        return null;
+      }
+      const [existing] = await tx
+        .select()
+        .from(contacts)
+        .where(
+          and(
+            eq(sql`lower(${contacts.email})`, mail.from),
+            inArray(contacts.status, [...OPEN_TICKET_STATUSES]),
+            lte(contacts.createdAt, mail.sentAt),
+          ),
+        )
+        .orderBy(desc(contacts.lastActivityAt), desc(contacts.ticketNumber))
+        .limit(1);
+      if (existing) {
+        return { contact: existing, created: false };
+      }
+      const [account] = await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(
+          and(
+            eq(sql`lower(${users.email})`, mail.from),
+            eq(users.emailVerified, true),
+          ),
+        )
+        .limit(1);
+      const subject = ContactSubject.HELP_SUPPORT;
+      const [contact] = await tx
+        .insert(contacts)
+        .values({
+          email: mail.from,
+          name: mail.authorName || mail.from,
+          message: [mail.subject.trim(), mail.body]
+            .filter(Boolean)
+            .join("\n\n"),
+          subject,
+          category: ticketCategoryForSubject(subject),
+          userId: account?.id,
+          createdAt: mail.sentAt,
+          updatedAt: mail.sentAt,
+          lastActivityAt: mail.sentAt,
+        })
+        .returning();
+      if (!contact) {
+        return null;
+      }
+      const [opening] = await tx
+        .insert(contactTicketMessages)
+        .values({
+          ...SupportTicketRepository.openingMessage(contact, contact.userId),
+          body: mail.body,
+          sourceMessageId: mail.messageId,
+          sourceMailbox: mail.mailbox,
+          createdAt: mail.sentAt,
+        })
+        .onConflictDoNothing({ target: contactTicketMessages.sourceMessageId })
+        .returning({ id: contactTicketMessages.id });
+      if (!opening) {
+        await tx.delete(contacts).where(eq(contacts.id, contact.id));
+        return null;
+      }
+      return { contact, created: true };
+    });
   }
 
   /**
@@ -1302,20 +1405,41 @@ export class SupportTicketRepository {
   ): Promise<string | null> {
     const adminId = call.user.id;
     const ticketNumber = parseTicketSubjectTag(mail.subject);
-    if (ticketNumber === undefined) {
+    if (ticketNumber === undefined && !mail.parentMessageId) {
       return null;
     }
-    const ticketRef = formatTicketRef(ticketNumber);
     try {
-      const [contact] = await db
-        .select()
-        .from(contacts)
-        .where(eq(contacts.ticketNumber, ticketNumber))
-        .limit(1);
+      const [parent] = mail.parentMessageId
+        ? await db
+            .select({ contact: contacts })
+            .from(contactTicketMessages)
+            .innerJoin(
+              contacts,
+              eq(contacts.id, contactTicketMessages.contactId),
+            )
+            .where(
+              eq(contactTicketMessages.sourceMessageId, mail.parentMessageId),
+            )
+            .limit(1)
+        : [];
+      const [tagged] =
+        !parent && ticketNumber !== undefined
+          ? await db
+              .select()
+              .from(contacts)
+              .where(eq(contacts.ticketNumber, ticketNumber))
+              .limit(1)
+          : [];
+      const contact = parent?.contact ?? tagged;
       if (!contact) {
-        logger.warn("Mailbox reply names an unknown ticket", { ticketRef });
+        if (ticketNumber !== undefined) {
+          logger.warn("Mailbox reply names an unknown ticket", {
+            ticketRef: formatTicketRef(ticketNumber),
+          });
+        }
         return null;
       }
+      const ticketRef = formatTicketRef(contact.ticketNumber);
       if (
         contact.email?.trim().toLowerCase() !== mail.to.trim().toLowerCase()
       ) {
@@ -1371,7 +1495,7 @@ export class SupportTicketRepository {
       logger.error(
         "Support ticket: filing mailbox reply failed",
         parseError(error),
-        { ticketRef },
+        { ticketNumber },
       );
       return null;
     }

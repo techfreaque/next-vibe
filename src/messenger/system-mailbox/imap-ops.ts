@@ -9,11 +9,18 @@ import "server-only";
 import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 
 import type Imap from "imap";
-import type { Attachment } from "mailparser";
+import type { Attachment, ParsedMail } from "mailparser";
 
 import { createImap } from "@/messenger/providers/email/imap-client/safe-imap";
 
 import type { SystemMailboxConfig } from "./config";
+import {
+  forwardedOriginal,
+  hasForwardedOriginal,
+  mailParserOptions,
+  mailReferences,
+  mailSender,
+} from "./forwarded-mail";
 import { mailBodyText } from "./html-text";
 
 export const SNIPPET_LENGTH = 160;
@@ -41,6 +48,7 @@ export async function parseInTurns<TItem, TResult>(
 export interface InboxMessageSummary {
   uid: number;
   from: string;
+  forwardedFrom?: string | undefined;
   subject: string;
   date: string;
   snippet: string;
@@ -71,6 +79,10 @@ export interface InboxMessageFull extends InboxMessageSummary {
   bodyText: string;
   replyAddress: string | null;
   references: string[];
+  unresolvedForward?: boolean | undefined;
+  forwarded?:
+    | { messageId: string; date: Date; subject: string; references: string[] }
+    | undefined;
   attachments: InboxMessageAttachment[];
 }
 
@@ -477,6 +489,7 @@ export function extractParsedAttachments(
 async function parseFull(
   item: FetchedRaw,
   uidValidity: number,
+  forwarder?: string,
 ): Promise<InboxMessageFull> {
   // Lazy: mailparser's module graph (libmime charsets, encoding tables,
   // linkify TLD regex) costs ~80 ms of sync evaluation; loading it statically
@@ -484,12 +497,15 @@ async function parseFull(
   const { simpleParser } = await import("mailparser");
   // textAsHtml and inlined cid: data-URI images are never read; skipping both
   // avoids linkify and updateImageLinks base64-inlining on the event loop.
-  const parsed = await simpleParser(item.raw, {
-    skipTextToHtml: true,
-    keepCidLinks: true,
-    skipImageLinks: true,
-  });
-  const text = mailBodyText(parsed);
+  const parsed = await simpleParser(item.raw, mailParserOptions);
+  const isForward = Boolean(
+    forwarder &&
+    mailSender(parsed) === forwarder &&
+    hasForwardedOriginal(parsed),
+  );
+  const original = isForward ? await forwardedOriginal(parsed) : null;
+  const originalSender = original && mailSender(original);
+  const text = mailBodyText(original ?? parsed);
   const replyTo = (parsed.replyTo ?? parsed.from)?.value;
   const attachments: InboxMessageAttachment[] = extractParsedAttachments(
     parsed.attachments,
@@ -513,7 +529,18 @@ async function parseFull(
     unread: !item.flags.includes("\\Seen"),
     bodyText: text,
     replyAddress: replyTo?.length === 1 ? (replyTo[0]?.address ?? null) : null,
-    references: [parsed.references ?? parsed.inReplyTo ?? []].flat(),
+    references: mailReferences(parsed),
+    unresolvedForward: isForward && !original,
+    ...(originalSender &&
+      original?.date && {
+        forwardedFrom: originalSender,
+        forwarded: {
+          messageId: original.messageId?.trim() ?? "",
+          date: original.date,
+          subject: original.subject ?? "",
+          references: mailReferences(original),
+        },
+      }),
     attachments,
   };
 }
@@ -521,7 +548,7 @@ async function parseFull(
 /** Newest-first INBOX summaries. Filtering happens server-side before the limit. */
 export function listInbox(
   config: SystemMailboxConfig["imap"],
-  options: { limit: number; unreadOnly: boolean },
+  options: { limit: number; unreadOnly: boolean; forwarder?: string },
 ): Promise<InboxListing> {
   let phase: InboxPhase = "connect";
   return withImap(
@@ -542,7 +569,15 @@ export function listInbox(
             ["SMALLER", 64_000],
           ])
         : [];
+      const forwardUids =
+        options.forwarder && newest.length
+          ? await searchUids(imap, [
+              ["UID", ...newest],
+              ["FROM", options.forwarder],
+            ])
+          : [];
       const previewUids = new Set(small);
+      const fullUids = new Set([...small, ...forwardUids]);
       phase = "fetch";
       const previews = await fetchRaw(
         imap,
@@ -550,18 +585,32 @@ export function listInbox(
       );
       const headers = await fetchRaw(
         imap,
-        newest.filter((uid) => !previewUids.has(uid)),
+        newest.filter((uid) => !fullUids.has(uid)),
         "HEADER.FIELDS (FROM TO SUBJECT DATE)",
       );
       phase = "parse";
       const parsed = await parseInTurns([...previews, ...headers], (message) =>
-        parseFull(message, box.uidvalidity),
+        parseFull(message, box.uidvalidity, options.forwarder),
       );
+      // A forward can have a large attached original. Read those one at a time.
+      for (const uid of forwardUids.filter(
+        (candidate) => !previewUids.has(candidate),
+      )) {
+        phase = "fetch";
+        const [message] = await fetchRaw(imap, [uid]);
+        if (message) {
+          phase = "parse";
+          parsed.push(
+            await parseFull(message, box.uidvalidity, options.forwarder),
+          );
+        }
+      }
       const messages = parsed
         .toSorted((a, b) => b.uid - a.uid)
         .map((m): InboxMessageSummary => ({
           uid: m.uid,
           from: m.from,
+          forwardedFrom: m.forwardedFrom,
           subject: m.subject,
           date: m.date,
           snippet: m.snippet,
@@ -584,6 +633,7 @@ export function listInbox(
 export function readInboxMessage(
   config: SystemMailboxConfig["imap"],
   uid: number,
+  forwarder?: string,
 ): Promise<InboxMessageFull | null> {
   let phase: InboxPhase = "connect";
   return withImap(
@@ -595,7 +645,9 @@ export function readInboxMessage(
       const fetched = await fetchRaw(imap, [uid]);
       const message = fetched.find((item) => item.uid === uid);
       phase = "parse";
-      return message ? await parseFull(message, box.uidvalidity) : null;
+      return message
+        ? await parseFull(message, box.uidvalidity, forwarder)
+        : null;
     },
     true,
   ).catch((error: Error) =>
@@ -987,7 +1039,7 @@ export interface MailHeaderInfo {
   references: string[];
 }
 
-/** Largest mail a dated scan reads whole (bigger ones are only listed). */
+/** Max message size for batching bodies during dated scans. */
 const DATED_MAIL_MAX_BYTES = 1_000_000;
 const DATED_HEADER_FIELDS =
   "HEADER.FIELDS (FROM TO CC SUBJECT DATE MESSAGE-ID IN-REPLY-TO REFERENCES)";
@@ -1016,6 +1068,14 @@ export async function parseMailHeaderInfo(
     keepCidLinks: true,
     skipImageLinks: true,
   });
+  return parsedMailHeaderInfo(uid, parsed, receivedAt);
+}
+
+export function parsedMailHeaderInfo(
+  uid: number,
+  parsed: ParsedMail,
+  receivedAt: Date,
+): MailHeaderInfo {
   const from = parsed.from ? [parsed.from] : [];
   const recipients = [parsed.to ?? [], parsed.cc ?? []].flat();
   return {
@@ -1026,8 +1086,7 @@ export async function parseMailHeaderInfo(
     recipientAddresses: addressesOf(recipients),
     subject: parsed.subject ?? "",
     date: parsed.date ?? receivedAt,
-    references: [parsed.inReplyTo ?? [], parsed.references ?? []]
-      .flat()
+    references: mailReferences(parsed)
       .map((id) => id.trim())
       .filter((id) => id !== ""),
   };
@@ -1050,7 +1109,7 @@ function anyOf(criteria: SearchCriterion[]): SearchCriterion {
  * keeps only mails to (To/Cc, `match: "recipient"`) or from (`match:
  * "sender"`) one of `addresses`; of those only the headers are read first.
  * `pick` returns the UIDs whose full raw mail is wanted, and `visit` gets
- * them oldest first. Mails over 1 MB are never fetched whole. Returns the
+ * them oldest first. Large mails are fetched individually. Returns the
  * folder path and how many mails the search found.
  */
 export function visitMailSince(
@@ -1058,8 +1117,9 @@ export function visitMailSince(
   options: {
     folder: DatedMailFolder;
     since: Date;
-    match: "recipient" | "sender";
+    match: "recipient" | "sender" | "all";
     addresses: readonly string[];
+    before?: Date;
   },
   pick: (headers: MailHeaderInfo[]) => Promise<number[]>,
   visit: (header: MailHeaderInfo, raw: Buffer) => Promise<void>,
@@ -1077,30 +1137,43 @@ export function visitMailSince(
       phase = "search";
       const found = new Set<number>();
       const small = new Set<number>();
-      for (
-        let offset = 0;
-        offset < options.addresses.length;
-        offset += DATED_ADDRESS_CHUNK
-      ) {
-        const chunk = options.addresses.slice(
-          offset,
-          offset + DATED_ADDRESS_CHUNK,
-        );
-        const addressCriterion = anyOf(
-          chunk.map((address): SearchCriterion =>
-            options.match === "sender"
-              ? ["FROM", address]
-              : ["OR", ["TO", address], ["CC", address]],
-          ),
-        );
+      const addressCriteria: SearchCriterion[] = [];
+      if (options.match === "all") {
+        addressCriteria.push("ALL");
+      } else {
+        for (
+          let offset = 0;
+          offset < options.addresses.length;
+          offset += DATED_ADDRESS_CHUNK
+        ) {
+          const chunk = options.addresses.slice(
+            offset,
+            offset + DATED_ADDRESS_CHUNK,
+          );
+          addressCriteria.push(
+            anyOf(
+              chunk.map((address): SearchCriterion =>
+                options.match === "sender"
+                  ? ["FROM", address]
+                  : ["OR", ["TO", address], ["CC", address]],
+              ),
+            ),
+          );
+        }
+      }
+      const dates: SearchCriterion[] = [["SINCE", options.since]];
+      if (options.before) {
+        dates.push(["BEFORE", options.before]);
+      }
+      for (const addressCriterion of addressCriteria) {
         for (const uid of await searchUids(imap, [
-          ["SINCE", options.since],
+          ...dates,
           addressCriterion,
         ])) {
           found.add(uid);
         }
         for (const uid of await searchUids(imap, [
-          ["SINCE", options.since],
+          ...dates,
           ["SMALLER", DATED_MAIL_MAX_BYTES],
           addressCriterion,
         ])) {
@@ -1125,13 +1198,15 @@ export function visitMailSince(
       }
       const byUid = new Map(headers.map((header) => [header.uid, header]));
       const wanted = new Set(await pick(headers));
-      const fetchUids = uids.filter((uid) => wanted.has(uid) && small.has(uid));
-      for (let offset = 0; offset < fetchUids.length; offset += 10) {
+      const fetchUids = uids.filter((uid) => wanted.has(uid));
+      for (let offset = 0; offset < fetchUids.length;) {
+        const batchUids = fetchUids.slice(offset, offset + 10);
+        const firstLarge = batchUids.findIndex((uid) => !small.has(uid));
+        const count =
+          firstLarge === -1 ? batchUids.length : Math.max(firstLarge, 1);
         phase = "fetch";
-        const batch = await fetchRaw(
-          imap,
-          fetchUids.slice(offset, offset + 10),
-        );
+        const batch = await fetchRaw(imap, batchUids.slice(0, count));
+        offset += count;
         phase = "parse";
         for (const message of batch.toSorted((a, b) => a.uid - b.uid)) {
           const header = byUid.get(message.uid);

@@ -233,12 +233,13 @@ export const translations: typeof enTranslations = {
       "K podnetu nebol priradený účet, na ktorý sa dali pripísať kredity.",
   },
   mailSync: {
+    customer: "E-mail zákazníka",
     reviewedMatches:
       "Overené zhody (číslo požiadavky a Message-ID na každom riadku)",
     title: "Priradiť odpovede zo schránok k tiketom",
     titleShort: "Synchronizácia mailov tiketov",
     description:
-      "Číta priečinok Odoslané a doručenú poštu schránok podpory a uloží do tiketu každý mail medzi podporou a zákazníkom: odpovede napísané v poštovom programe a reakcie zákazníka na ne. Najprv priraďuje podľa označenia [#T-42] alebo vlákna mailu, inak podľa adresy zákazníka, kým je tiket otvorený. Nový tiket potom čaká na zákazníka. Iba čítanie, beží každých 5 minút. Viac dní doplní staršie tikety.",
+      "Zakladá požiadavky zo správ odoslaných na adresu podpory a pridáva odpovede zo schránok podpory. Najprv vyhľadá vlákno správy, potom otvorenú požiadavku od toho istého odosielateľa. Správy neoznačuje ako prečítané.",
     dryRun: {
       label: "Skúšobný beh",
       description: "Iba ukáže, čo by sa uložilo. Nič nemení.",

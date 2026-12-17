@@ -9,8 +9,12 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
-import type { Headers } from "mailparser";
+import type { Headers, ParsedMail } from "mailparser";
 
+import {
+  mailParserOptions,
+  mailSender,
+} from "@/messenger/system-mailbox/forwarded-mail";
 import { mailBodyText } from "@/messenger/system-mailbox/html-text";
 
 import { TICKET_MESSAGE_MAX_CHARS } from "../constants";
@@ -117,6 +121,12 @@ function isAutomated(headers: Headers): boolean {
     const main = value.value;
     return typeof main === "string" ? main.trim().toLowerCase() : "";
   };
+  if (
+    header("return-path") === "<>" ||
+    header("content-type") === "multipart/report"
+  ) {
+    return true;
+  }
   const autoSubmitted = header("auto-submitted");
   if (autoSubmitted !== "" && autoSubmitted !== "no") {
     return true;
@@ -134,18 +144,15 @@ export async function parseCustomerMail(raw: Buffer): Promise<CustomerMail> {
   // both avoids linkify over long replies (prod 5UNrcYvC 2026-12-11) and
   // updateImageLinks base64-inlining on the event loop (prod lCRQ0fCh
   // 2026-12-14 03:46 UTC).
-  const parsed = await simpleParser(raw, {
-    skipTextToHtml: true,
-    keepCidLinks: true,
-    skipImageLinks: true,
-  });
-  const senders = parsed.from?.value ?? [];
-  const sender = senders.length === 1 ? senders[0]?.address : undefined;
+  return customerMail(await simpleParser(raw, mailParserOptions), raw);
+}
+
+export function customerMail(parsed: ParsedMail, raw: Buffer): CustomerMail {
   return {
     messageId:
       parsed.messageId?.trim() ||
       `<sha256-${createHash("sha256").update(raw).digest("hex")}@mail-intake>`,
-    fromAddress: sender ? sender.trim().toLowerCase() : null,
+    fromAddress: mailSender(parsed),
     subject: parsed.subject ?? "",
     automated: isAutomated(parsed.headers),
     body: stripQuotedReply(mailBodyText(parsed)),

@@ -85,6 +85,8 @@ export const translations = {
     response: {
       address: "Mailbox",
       messages: {
+        forwardedFrom: "Forwarded from {{sender}}",
+        forwardedFromLabel: "Original sender",
         title: "Messages",
         uid: "UID",
         from: "From",

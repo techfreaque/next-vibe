@@ -8242,7 +8242,7 @@ const chunk0: EndpointMeta[] = [
     title: "Classer dans les tickets les réponses des boîtes mail",
     titleShort: "Synchro e-mails des tickets",
     description:
-      "Lit le dossier Envoyés et la boîte de réception des boîtes du support, puis range dans le ticket chaque e-mail échangé entre le support et son client : réponses écrites depuis un logiciel de messagerie et les retours du client. Rattachement d'abord par la référence [#T-42] ou le fil de discussion, sinon par l'adresse du client tant que le ticket est ouvert. Un nouveau ticket passe ensuite en attente du client. Lecture seule, toutes les 5 minutes. Augmentez les jours pour rattraper les anciens tickets.",
+      "Crée des tickets à partir des messages reçus à l’adresse d’assistance et ajoute les réponses des boîtes de l’équipe. Recherche d’abord le fil de discussion, puis un ticket ouvert du même expéditeur. La lecture ne change pas le statut des messages.",
     icon: "mail",
     category: "devTools",
     subCategory: "tasksCron",

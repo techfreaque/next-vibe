@@ -15,6 +15,7 @@ import type { JSX } from "react";
 
 import { CampaignType } from "../accounts/enum";
 import { EmailSendingRepository } from "../providers/email/smtp-client/email-sending/repository";
+import type { ComposeInput } from "./compose";
 
 /** Sender for platform-generated alerts and reports. */
 export const PLATFORM_SENDER = "hi@unbottled.ai";
@@ -29,6 +30,7 @@ export type PlatformMailInput = {
   ccEmail?: string;
   subject: string;
   replyToEmail?: string;
+  reply?: ComposeInput["reply"];
   skipRateLimitCheck?: boolean;
   captureSentCopy?: boolean;
 } & ({ text: string; jsx?: never } | { text?: string; jsx: JSX.Element });
@@ -62,6 +64,7 @@ export async function sendViaPlatformMailer(
       locale,
       campaignType: CampaignType.SYSTEM,
       replyToEmail: input.replyToEmail,
+      reply: input.reply,
       skipRateLimitCheck: input.skipRateLimitCheck ?? true,
       singleAttempt: {
         fromEmail: PLATFORM_SENDER,

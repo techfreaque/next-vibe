@@ -90,6 +90,8 @@ export const translations: typeof enTranslations = {
     response: {
       address: "Poštová schránka",
       messages: {
+        forwardedFrom: "Preposlané od {{sender}}",
+        forwardedFromLabel: "Pôvodný odosielateľ",
         title: "Správy",
         uid: "UID",
         from: "Od",

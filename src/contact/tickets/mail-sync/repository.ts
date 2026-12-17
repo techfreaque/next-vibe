@@ -1,22 +1,9 @@
-/**
- * Support ticket mail sync: files mails between support and a ticket's
- * customer that were written outside the ticket tools (see definition.ts).
- *
- * For every support mailbox it reads, read-only:
- * - Sent: mails to a ticket's customer. The ticket is the one the "[#T-n]"
- *   subject tag names, else the one the mail thread (In-Reply-To /
- *   References) already belongs to, else an exact subject match or the sole
- *   eligible ticket of the addressed customer. Every external recipient
- *   must belong to that customer.
- * - INBOX: mails from a ticket's customer that carry the tag or answer a
- *   mail of the ticket's thread.
- * Every mail is filed once (Message-ID). A Sent copy of a reply written in
- * the app only links that reply to its Message-ID.
- */
+/** Files support correspondence from the configured IMAP mailboxes. */
 
 import "server-only";
 
 import { and, eq, gte, inArray, isNotNull, or } from "drizzle-orm";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -28,10 +15,16 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import {
+  forwardedOriginal,
+  mailParserOptions,
+  mailSender,
+} from "@/messenger/system-mailbox/forwarded-mail";
 import { scopedTranslation as mailboxScopedTranslation } from "@/messenger/system-mailbox/i18n";
 import {
   describeInboxFailure,
   type MailHeaderInfo,
+  parsedMailHeaderInfo,
   visitMailSince,
 } from "@/messenger/system-mailbox/imap-ops";
 import { SystemMailboxRepository } from "@/messenger/system-mailbox/repository";
@@ -46,8 +39,10 @@ import {
 import { contactTicketMessages } from "../db";
 import type { TicketAnswerCall } from "../feedback-credits";
 import type { SupportTicketsT } from "../i18n";
-import { parseCustomerMail } from "../mail-intake/parse";
+import { customerMail } from "../mail-intake/parse";
+import { sendTicketUserMessageMail } from "../notifications";
 import { OPEN_TICKET_STATUSES, SupportTicketRepository } from "../repository";
+import { ticketTitle } from "../title";
 import type {
   SupportTicketsMailSyncRequestOutput,
   SupportTicketsMailSyncResponseOutput,
@@ -56,8 +51,10 @@ import { ticketMailSyncEnv } from "./env";
 import {
   resolveSupportMailbox,
   type SupportMailbox,
+  supportMailboxAddress,
   supportMailboxes,
 } from "./mailboxes";
+import { findOriginalHeader } from "./original";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Clock skew between mail servers and the database. */
@@ -270,6 +267,7 @@ function ticketFor(
   index: TicketIndex,
   threads: ReadonlyMap<string, string>,
   ownAddresses: ReadonlySet<string>,
+  intake: boolean,
 ): Contact | undefined {
   const customers =
     folder === "sent"
@@ -293,27 +291,33 @@ function ticketFor(
       referencedIds.add(contactId);
     }
   }
-  if (taggedNumbers.length > 1 || referencedIds.size > 1) {
+  if (referencedIds.size > 1 || taggedNumbers.length > 1) {
     return undefined;
   }
   const [referencedId] = referencedIds;
-  if (taggedNumber !== undefined) {
-    const contact = index.number(taggedNumber);
-    return contact &&
-      isCustomer(contact) &&
-      (referencedId === undefined || referencedId === contact.id)
-      ? contact
-      : undefined;
-  }
   if (referencedId !== undefined) {
     const contact = index.id(referencedId);
     return contact && isCustomer(contact) ? contact : undefined;
   }
-  if (folder === "inbox") {
-    // A new mail from a customer is a new conversation, not an answer.
+  if (taggedNumber !== undefined) {
+    const contact = index.number(taggedNumber);
+    if (contact && isCustomer(contact)) {
+      return contact;
+    }
+  }
+  if (folder === "inbox" && !intake) {
     return undefined;
   }
   const candidates = index.openAt(customer, header.date).filter(isCustomer);
+  if (folder === "inbox") {
+    return candidates
+      .filter((contact) => OPEN_TICKET_STATUSES.includes(contact.status))
+      .toSorted(
+        (a, b) =>
+          b.lastActivityAt.getTime() - a.lastActivityAt.getTime() ||
+          b.ticketNumber - a.ticketNumber,
+      )[0];
+  }
   if (candidates.length === 1) {
     return candidates[0];
   }
@@ -369,157 +373,286 @@ export class SupportTicketMailSyncRepository {
         parseError(error),
       );
     }
-    // Mail between our own mailboxes (reports, forwards) is never a ticket's.
-    const addresses = index
-      .allAddresses()
-      .filter((address) => !ownAddresses.has(address));
-    if (addresses.length === 0) {
-      return success({
-        mailboxes: mailboxes.length,
-        ...counts,
-        ticketRefs: [],
-      });
-    }
+    const support = mailboxes.find((mailbox) => mailbox.acceptsNewTickets);
+    const forwarder = support?.address ?? supportMailboxAddress();
+    ownAddresses.add(forwarder);
+    const customer = data.customer?.toLowerCase();
+    const newAddresses = new Set<string>();
+    const failed = new Set<string>();
+    const failedSent = new Set<string>();
+    let completedScans = 0;
+    const seenInDryRun = new Set<string>();
+    const ordered = support
+      ? [support, ...mailboxes.filter((mailbox) => mailbox !== support)]
+      : mailboxes;
+    const scans = ordered.flatMap((mailbox) => [
+      { mailbox, folder: "sent" as const, newTicketsOnly: false },
+      { mailbox, folder: "inbox" as const, newTicketsOnly: false },
+    ]);
+    // The Sent copy can predate our knowledge of the customer's first message.
+    scans.push(
+      ...ordered.map((mailbox) => ({
+        mailbox,
+        folder: "sent" as const,
+        newTicketsOnly: true,
+      })),
+    );
+    for (const { mailbox, folder, newTicketsOnly } of scans) {
+      if (newTicketsOnly && failedSent.has(mailbox.address)) {
+        continue;
+      }
+      const intake = folder === "inbox" && mailbox.acceptsNewTickets === true;
+      const addresses = (
+        newTicketsOnly ? [...newAddresses] : index.allAddresses()
+      ).filter(
+        (address) =>
+          !ownAddresses.has(address) && (!customer || address === customer),
+      );
+      if (folder === "inbox") {
+        addresses.push(forwarder);
+        if (customer && intake) {
+          addresses.push(customer);
+        }
+      }
+      if (!intake && addresses.length === 0) {
+        continue;
+      }
 
-    for (const mailbox of mailboxes) {
-      for (const folder of ["sent", "inbox"] as const) {
-        const picked = new Map<number, Contact>();
-        const pickMails = async (
-          headers: MailHeaderInfo[],
-        ): Promise<number[]> => {
+      const picked = new Map<number, Contact | undefined>();
+      const isForward = (header: MailHeaderInfo): boolean =>
+        folder === "inbox" &&
+        header.fromAddresses.length === 1 &&
+        header.fromAddresses[0] === forwarder;
+      const pick = async (headers: MailHeaderInfo[]): Promise<number[]> => {
+        try {
           const threads = await extendTicketIndex(index, headers);
-          const ids = headers.map((h) => h.messageId).filter((id) => id !== "");
-          const filed = new Set<string>();
+          const ids = headers.map((header) => header.messageId).filter(Boolean);
+          const filed = new Set<string | null>();
           if (ids.length > 0) {
             const rows = await db
               .select({ id: contactTicketMessages.sourceMessageId })
               .from(contactTicketMessages)
               .where(inArray(contactTicketMessages.sourceMessageId, ids));
             for (const row of rows) {
-              if (row.id) {
-                filed.add(row.id);
-              }
+              filed.add(row.id);
             }
           }
           for (const header of headers) {
-            if (header.messageId === "" || filed.has(header.messageId)) {
-              continue;
-            }
             const contact = ticketFor(
               header,
               folder,
               index,
               threads,
               ownAddresses,
+              intake,
             );
+            const newInbound =
+              intake &&
+              header.fromAddresses.length === 1 &&
+              !ownAddresses.has(header.fromAddresses[0] ?? "");
             if (
-              contact &&
-              (!reviewedMatches ||
-                reviewedMatches.has(
-                  `${formatTicketRef(contact.ticketNumber)} ${header.messageId}`,
-                ))
+              !filed.has(header.messageId) &&
+              (contact || newInbound || isForward(header))
             ) {
               picked.set(header.uid, contact);
             }
           }
           return [...picked.keys()];
-        };
-        const pick = (headers: MailHeaderInfo[]): Promise<number[]> =>
-          pickMails(headers).catch((error) => {
-            run.failure = parseError(error);
-            return [];
-          });
-        const fileMail = async (
-          header: MailHeaderInfo,
-          raw: Buffer,
-        ): Promise<void> => {
-          const contact = picked.get(header.uid);
-          if (!contact) {
-            return;
-          }
-          const mail = await parseCustomerMail(raw).catch((error: Error) => {
-            logger.warn("Support ticket mail sync: unreadable mail skipped", {
-              error: error.message,
-            });
-            return null;
-          });
-          if (!mail || mail.automated || mail.body === "") {
-            return;
-          }
-          const outcome = await SupportTicketRepository.fileSyncedMail(
-            contact,
-            {
-              direction: folder === "sent" ? "outbound" : "inbound",
-              messageId: header.messageId,
-              body: mail.body,
-              sentAt: header.date,
-              authorName: header.fromName ?? header.fromAddresses[0] ?? null,
-              mailbox: mailbox.address,
-            },
-            {
-              dryRun: data.dryRun,
-              recent:
-                now.getTime() - header.date.getTime() <=
-                TICKET_MAIL_SYNC_NOTIFY_HOURS * 60 * 60 * 1000,
-            },
-            call.user,
-            logger,
-            t,
-          );
-          if (outcome === "alreadyOnTicket") {
-            counts.alreadyOnTicket++;
-          } else if (outcome !== "duplicate") {
-            ticketRefs.add(formatTicketRef(contact.ticketNumber));
-            if (folder === "sent") {
-              counts.repliesFiled++;
-            } else {
-              counts.answersFiled++;
-            }
-          }
-        };
-        const visit = async (
-          header: MailHeaderInfo,
-          raw: Buffer,
-        ): Promise<void> => {
-          if (run.failure) {
-            return;
-          }
-          await fileMail(header, raw).catch((error) => {
-            // The database failed: the rest waits for the next run.
-            run.failure = parseError(error);
-          });
-        };
-        try {
-          const scan = await deps.visit(
-            mailbox.imap,
-            {
-              folder,
-              since,
-              match: folder === "sent" ? "recipient" : "sender",
-              addresses,
-            },
-            pick,
-            visit,
-          );
-          counts.listed += scan.listed;
         } catch (error) {
-          counts.failedMailboxes++;
-          logger.error("Support ticket mail sync: mailbox failed", {
-            ...describeInboxFailure(mailbox.imap, parseError(error)),
-            folder,
-          });
-          break;
+          run.failure = parseError(error);
+          return [];
         }
-        if (run.failure) {
-          return SupportTicketMailSyncRepository.dbFailure(
-            t,
-            logger,
-            run.failure,
+      };
+
+      const fileMail = async (
+        outer: MailHeaderInfo,
+        raw: Buffer,
+      ): Promise<void> => {
+        const { simpleParser } = await import("mailparser");
+        const parsed = await simpleParser(raw, mailParserOptions);
+        const outerMail = customerMail(parsed, raw);
+        if (outerMail.automated) {
+          return;
+        }
+        const original =
+          isForward(outer) && mailSender(parsed) === forwarder
+            ? await forwardedOriginal(parsed)
+            : null;
+        if (isForward(outer) && !original) {
+          return;
+        }
+        const mail = original ? customerMail(original, raw) : outerMail;
+        if (
+          mail.automated ||
+          (!mail.body && !intake && !original) ||
+          (folder === "inbox" &&
+            (!mail.fromAddress ||
+              ownAddresses.has(mail.fromAddress) ||
+              (customer && mail.fromAddress !== customer)))
+        ) {
+          return;
+        }
+        let header = original
+          ? parsedMailHeaderInfo(outer.uid, original, outer.date)
+          : outer;
+        if (original && !header.messageId && support && mail.fromAddress) {
+          header =
+            (await findOriginalHeader(
+              support,
+              mail.fromAddress,
+              header,
+              deps.visit,
+            )) ?? header;
+        }
+        let contact = picked.get(outer.uid);
+        if (folder === "inbox") {
+          const threads = await extendTicketIndex(index, [header]);
+          contact = ticketFor(
+            header,
+            folder,
+            index,
+            threads,
+            ownAddresses,
+            intake || original !== null,
           );
         }
+        const messageId = header.messageId || mail.messageId;
+        if (data.dryRun && seenInDryRun.has(messageId)) {
+          return;
+        }
+        if (
+          reviewedMatches &&
+          (!contact ||
+            !reviewedMatches.has(
+              `${formatTicketRef(contact.ticketNumber)} ${messageId}`,
+            ))
+        ) {
+          return;
+        }
+        const synced = {
+          direction:
+            folder === "sent" ? ("outbound" as const) : ("inbound" as const),
+          messageId,
+          body: mail.body || header.subject,
+          sentAt: header.date,
+          authorName: header.fromName ?? header.fromAddresses[0] ?? null,
+          mailbox: mailbox.address,
+        };
+        const recent =
+          now.getTime() - header.date.getTime() <=
+          TICKET_MAIL_SYNC_NOTIFY_HOURS * 60 * 60 * 1000;
+        if (!contact) {
+          if ((!intake && !original) || !mail.fromAddress) {
+            return;
+          }
+          if (data.dryRun) {
+            seenInDryRun.add(messageId);
+            counts.answersFiled++;
+            return;
+          }
+          const opened = await SupportTicketRepository.openFromMailbox({
+            ...synced,
+            from: mail.fromAddress,
+            subject: header.subject,
+          });
+          if (!opened) {
+            return;
+          }
+          contact = opened.contact;
+          index.add(contact, null);
+          newAddresses.add(mail.fromAddress);
+          if (opened.created) {
+            counts.answersFiled++;
+            ticketRefs.add(formatTicketRef(contact.ticketNumber));
+            if (recent) {
+              const locale = contact.locale ?? defaultLocale;
+              await sendTicketUserMessageMail(
+                {
+                  ticketNumber: contact.ticketNumber,
+                  title: ticketTitle(contact, t),
+                  name: contact.name,
+                  email: contact.email,
+                  body: mail.body,
+                  linkLocale: locale,
+                  leadId: contact.leadId,
+                },
+                call.user,
+                locale,
+                logger,
+              );
+            }
+            return;
+          }
+        }
+        const outcome = await SupportTicketRepository.fileSyncedMail(
+          contact,
+          synced,
+          { dryRun: data.dryRun, recent },
+          call.user,
+          logger,
+          t,
+        );
+        if (data.dryRun) {
+          seenInDryRun.add(messageId);
+        }
+        if (outcome === "alreadyOnTicket") {
+          counts.alreadyOnTicket++;
+        } else if (outcome !== "duplicate") {
+          ticketRefs.add(formatTicketRef(contact.ticketNumber));
+          if (folder === "sent") {
+            counts.repliesFiled++;
+          } else {
+            counts.answersFiled++;
+          }
+        }
+      };
+      try {
+        const scan = await deps.visit(
+          mailbox.imap,
+          {
+            folder,
+            since,
+            match:
+              intake && !customer
+                ? "all"
+                : folder === "sent"
+                  ? "recipient"
+                  : "sender",
+            addresses,
+          },
+          pick,
+          async (header, raw) => {
+            if (!run.failure) {
+              await fileMail(header, raw).catch((error) => {
+                run.failure = parseError(error);
+              });
+            }
+          },
+        );
+        if (!newTicketsOnly) {
+          counts.listed += scan.listed;
+        }
+        completedScans++;
+      } catch (error) {
+        failed.add(mailbox.address);
+        if (folder === "sent") {
+          failedSent.add(mailbox.address);
+        }
+        logger.error("Support ticket mail sync: mailbox failed", {
+          ...describeInboxFailure(mailbox.imap, parseError(error)),
+          folder,
+        });
+      }
+      if (run.failure) {
+        return SupportTicketMailSyncRepository.dbFailure(
+          t,
+          logger,
+          run.failure,
+        );
       }
     }
-    if (counts.failedMailboxes === mailboxes.length) {
+    counts.failedMailboxes = failed.size;
+    if (completedScans === 0 && failed.size > 0) {
       return fail({
         message: t("mailSync.errors.mailbox"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,

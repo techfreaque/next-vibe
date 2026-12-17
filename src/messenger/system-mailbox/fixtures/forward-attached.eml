@@ -1,0 +1,29 @@
+From: Support <support@example.com>
+To: ops@example.com
+Subject: Fwd: Correction
+Date: Thu, 17 Dec 2026 18:34:00 +0000
+Message-ID: <forward-attached@example.com>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="forward"
+
+--forward
+Content-Type: text/plain; charset=utf-8
+
+Here is a correction from the same customer.
+
+--forward
+Content-Type: message/rfc822
+Content-Disposition: attachment; filename="message.eml"
+
+From: Customer <customer@example.com>
+To: support@example.com
+Subject: Correction
+Date: Thu, 17 Dec 2026 18:10:00 +0000
+Message-ID: <original-attached@example.com>
+In-Reply-To: <original-inline@example.com>
+References: <earlier@example.com> <original-inline@example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+I meant the other account.
+--forward--

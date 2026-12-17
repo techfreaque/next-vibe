@@ -235,12 +235,13 @@ export const translations: typeof enTranslations = {
       "El ticket no tenía una cuenta a la que abonar los créditos.",
   },
   mailSync: {
+    customer: "Correo del cliente",
     reviewedMatches:
       "Coincidencias revisadas (un ticket y un Message-ID por línea)",
     title: "Guardar en los tickets las respuestas del buzón",
     titleShort: "Sincronizar correo de tickets",
     description:
-      "Lee la carpeta de enviados y la bandeja de entrada de los buzones de soporte y guarda en el ticket cada correo entre soporte y su cliente: respuestas escritas desde un programa de correo y lo que el cliente contesta. Primero busca la referencia [#T-42] o el hilo del correo; si no, la dirección del cliente mientras el ticket sigue abierto. Un ticket nuevo pasa a esperar al cliente. Solo lectura, cada 5 minutos. Sube los días para recuperar tickets antiguos.",
+      "Crea tickets a partir de los correos enviados a soporte y añade las respuestas de sus buzones. Busca primero el hilo del correo y después un ticket abierto del mismo remitente. Lee los correos sin marcarlos como leídos.",
     dryRun: {
       label: "Simulación",
       description: "Solo informa de lo que se guardaría. No cambia nada.",

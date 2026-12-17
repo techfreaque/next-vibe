@@ -85,6 +85,8 @@ export const translations: typeof enTranslations = {
     response: {
       address: "मेलबॉक्स",
       messages: {
+        forwardedFrom: "{{sender}} से अग्रेषित",
+        forwardedFromLabel: "मूल प्रेषक",
         title: "मैसेज",
         uid: "UID",
         from: "से",

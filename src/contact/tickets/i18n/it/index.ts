@@ -235,12 +235,13 @@ export const translations: typeof enTranslations = {
       "Il ticket non era associato a un account a cui assegnare i crediti.",
   },
   mailSync: {
+    customer: "Email del cliente",
     reviewedMatches:
       "Corrispondenze verificate (un ticket e un Message-ID per riga)",
     title: "Archivia nei ticket le risposte dalle caselle",
     titleShort: "Sync mail dei ticket",
     description:
-      "Legge la cartella Inviata e la posta in arrivo delle caselle del supporto e archivia nel ticket ogni mail tra supporto e cliente: risposte scritte da un programma di posta e le repliche del cliente. Abbina prima con il riferimento [#T-42] o il thread della mail, altrimenti con l'indirizzo del cliente finché il ticket è aperto. Un ticket nuovo passa poi in attesa del cliente. Solo lettura, ogni 5 minuti. Aumenta i giorni per recuperare ticket vecchi.",
+      "Apre ticket dalle email inviate all’indirizzo dell’assistenza e aggiunge le risposte dalle caselle del team. Cerca prima la conversazione email, poi un ticket aperto dello stesso mittente. Legge le email senza segnarle come lette.",
     dryRun: {
       label: "Prova a vuoto",
       description: "Mostra solo cosa verrebbe archiviato. Non cambia nulla.",

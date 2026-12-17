@@ -78,6 +78,7 @@ export interface SmtpSendParams {
   templateId?: string;
   html: string;
   text?: string;
+  reply?: { messageId: string; references: string[] } | undefined;
   replyTo?: string;
   unsubscribeUrl?: string;
   senderName: string;
@@ -940,6 +941,8 @@ export class SmtpRepository {
       to: params.toName ? `${params.toName} <${params.to}>` : params.to,
       cc: params.ccEmail,
       replyTo: params.replyTo,
+      inReplyTo: params.reply?.messageId,
+      references: params.reply?.references,
       subject: params.subject,
       html: preparedLogo.html,
       attachments: mergedAttachments.length > 0 ? mergedAttachments : undefined,

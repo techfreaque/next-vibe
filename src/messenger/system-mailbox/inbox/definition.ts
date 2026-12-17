@@ -108,6 +108,11 @@ const { GET } = createEndpoint({
               label: "inbox.response.messages.from",
               schema: z.string(),
             }),
+            forwardedFrom: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "inbox.response.messages.forwardedFromLabel",
+              schema: z.string().optional(),
+            }),
             subject: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               label: "inbox.response.messages.subject",

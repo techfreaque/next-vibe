@@ -8219,7 +8219,7 @@ const chunk0: EndpointMeta[] = [
     title: "Dopisz do zgłoszeń odpowiedzi ze skrzynek",
     titleShort: "Synchronizacja maili zgłoszeń",
     description:
-      "Czyta folder Wysłane i skrzynkę odbiorczą skrzynek supportu i dopisuje do zgłoszenia każdy mail między supportem a klientem: odpowiedzi napisane w programie pocztowym i odpowiedzi klienta na nie. Najpierw dopasowuje po numerze [#T-42] albo wątku maila, potem po adresie klienta, dopóki zgłoszenie jest otwarte. Nowe zgłoszenie czeka potem na klienta. Tylko odczyt, działa co 5 minut. Więcej dni uzupełnia starsze zgłoszenia.",
+      "Tworzy zgłoszenia z wiadomości wysłanych na adres pomocy i dodaje odpowiedzi ze skrzynek zespołu. Najpierw dopasowuje wątek, a następnie otwarte zgłoszenie od tego samego nadawcy. Nie oznacza wiadomości jako przeczytanych.",
     icon: "mail",
     category: "devTools",
     subCategory: "tasksCron",

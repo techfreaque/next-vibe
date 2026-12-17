@@ -129603,11 +129603,11 @@
     "toolName": "support-tickets-mail-sync",
     "title": "Antworten aus dem Postfach in Tickets ablegen",
     "titleShort": "Ticket-Mailabgleich",
-    "description": "Liest Gesendet-Ordner und Posteingang der Support-Postfächer und legt jede Mail zwischen Support und dem Kunden eines Tickets in diesem Ticket ab: Antworten aus dem Mailprogramm und die Rückmeldungen des Kunden darauf. Zuordnung zuerst über die Kennung [#T-42] oder den Mailverlauf, sonst über die Adresse des Kunden, solange das Ticket offen ist. Ein neues Ticket wartet danach auf den Kunden. Nur lesend, läuft alle 5 Minuten. Für ältere Tickets mehr Tage einstellen.",
+    "description": "Erstellt Tickets aus Nachrichten an die Support-Adresse und ergänzt Antworten aus den Support-Postfächern. Ordnet Nachrichten zuerst nach E-Mail-Verlauf und dann nach einem offenen Ticket desselben Absenders zu. Nachrichten bleiben ungelesen.",
     "fields": {
       "type": "container",
       "title": "Antworten aus dem Postfach in Tickets ablegen",
-      "description": "Liest Gesendet-Ordner und Posteingang der Support-Postfächer und legt jede Mail zwischen Support und dem Kunden eines Tickets in diesem Ticket ab: Antworten aus dem Mailprogramm und die Rückmeldungen des Kunden darauf. Zuordnung zuerst über die Kennung [#T-42] oder den Mailverlauf, sonst über die Adresse des Kunden, solange das Ticket offen ist. Ein neues Ticket wartet danach auf den Kunden. Nur lesend, läuft alle 5 Minuten. Für ältere Tickets mehr Tage einstellen.",
+      "description": "Erstellt Tickets aus Nachrichten an die Support-Adresse und ergänzt Antworten aus den Support-Postfächern. Ordnet Nachrichten zuerst nach E-Mail-Verlauf und dann nach einem offenen Ticket desselben Absenders zu. Nachrichten bleiben ungelesen.",
       "layoutType": "grid",
       "columns": 12,
       "usage": {
@@ -129682,6 +129682,32 @@
               }
             },
             "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "customer": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "E-Mail-Adresse des Kunden",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "email",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"
@@ -435111,6 +435137,26 @@
                     "type": "string"
                   },
                   "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "forwardedFrom": {
+                "type": "text",
+                "label": "Ursprünglicher Absender",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "optional"
                 },
                 "usage": {
                   "response": true

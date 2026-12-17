@@ -272,3 +272,34 @@ it("extracts consistent attachment metadata and decoded bytes across mail-read a
   expect(withBytes?.attachments[0]?.content.equals(pdfBytes)).toBe(true);
   expect(withBytes?.attachments[1]?.content.equals(pngBytes)).toBe(true);
 });
+
+it("shows the original sender and reads the original reply headers in both forward formats", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { listInbox, readInboxMessage } = await import("./imap-ops");
+  const [inline, attached] = await Promise.all([
+    readFile(new URL("./fixtures/forward-inline.eml", import.meta.url)),
+    readFile(new URL("./fixtures/forward-attached.eml", import.meta.url)),
+  ]);
+  fetchedRaw = new Map([[42, inline], [43, attached]]);
+  const forwarder = "support@example.com";
+  const inbox = await listInbox(connection, { limit: 2, unreadOnly: false, forwarder });
+  expect(inbox.messages.map(({ forwardedFrom }) => forwardedFrom)).toEqual([
+    "customer@example.com", "customer@example.com",
+  ]);
+  expect(await readInboxMessage(connection, 42, forwarder)).toMatchObject({
+    forwarded: {
+      messageId: "<original-inline@example.com>",
+      references: ["<earlier@example.com>"],
+      subject: "Account question",
+    },
+    bodyText: expect.stringContaining("Can you help me with my account?"),
+  });
+  expect(await readInboxMessage(connection, 43, forwarder)).toMatchObject({
+    forwarded: {
+      messageId: "<original-attached@example.com>",
+      references: expect.arrayContaining(["<earlier@example.com>", "<original-inline@example.com>"]),
+      subject: "Correction",
+    },
+    bodyText: expect.stringContaining("I meant the other account."),
+  });
+});

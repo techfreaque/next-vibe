@@ -129603,11 +129603,11 @@
     "toolName": "support-tickets-mail-sync",
     "title": "Priradiť odpovede zo schránok k tiketom",
     "titleShort": "Synchronizácia mailov tiketov",
-    "description": "Číta priečinok Odoslané a doručenú poštu schránok podpory a uloží do tiketu každý mail medzi podporou a zákazníkom: odpovede napísané v poštovom programe a reakcie zákazníka na ne. Najprv priraďuje podľa označenia [#T-42] alebo vlákna mailu, inak podľa adresy zákazníka, kým je tiket otvorený. Nový tiket potom čaká na zákazníka. Iba čítanie, beží každých 5 minút. Viac dní doplní staršie tikety.",
+    "description": "Zakladá požiadavky zo správ odoslaných na adresu podpory a pridáva odpovede zo schránok podpory. Najprv vyhľadá vlákno správy, potom otvorenú požiadavku od toho istého odosielateľa. Správy neoznačuje ako prečítané.",
     "fields": {
       "type": "container",
       "title": "Priradiť odpovede zo schránok k tiketom",
-      "description": "Číta priečinok Odoslané a doručenú poštu schránok podpory a uloží do tiketu každý mail medzi podporou a zákazníkom: odpovede napísané v poštovom programe a reakcie zákazníka na ne. Najprv priraďuje podľa označenia [#T-42] alebo vlákna mailu, inak podľa adresy zákazníka, kým je tiket otvorený. Nový tiket potom čaká na zákazníka. Iba čítanie, beží každých 5 minút. Viac dní doplní staršie tikety.",
+      "description": "Zakladá požiadavky zo správ odoslaných na adresu podpory a pridáva odpovede zo schránok podpory. Najprv vyhľadá vlákno správy, potom otvorenú požiadavku od toho istého odosielateľa. Správy neoznačuje ako prečítané.",
       "layoutType": "grid",
       "columns": 12,
       "usage": {
@@ -129682,6 +129682,32 @@
               }
             },
             "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "customer": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "E-mail zákazníka",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "email",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"
@@ -435111,6 +435137,26 @@
                     "type": "string"
                   },
                   "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "forwardedFrom": {
+                "type": "text",
+                "label": "Pôvodný odosielateľ",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "optional"
                 },
                 "usage": {
                   "response": true

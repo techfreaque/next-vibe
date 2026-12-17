@@ -129603,11 +129603,11 @@
     "toolName": "support-tickets-mail-sync",
     "title": "File mailbox replies on tickets",
     "titleShort": "Ticket mail sync",
-    "description": "Reads the Sent folder and inbox of the support mailboxes and puts every mail between support and a ticket's customer on that ticket: replies written in a mail client and the customer's answers to them. Matches by the [#T-42] tag or the mail thread first, else by the customer's address while the ticket is open. A new ticket then waits for the customer. Read-only, runs every 5 minutes. Raise the days to backfill older tickets.",
+    "description": "Creates tickets from mail sent to the support address and adds replies from the support mailboxes. Matches the email thread first, then an open ticket from the same sender. Reads mail without marking it as read.",
     "fields": {
       "type": "container",
       "title": "File mailbox replies on tickets",
-      "description": "Reads the Sent folder and inbox of the support mailboxes and puts every mail between support and a ticket's customer on that ticket: replies written in a mail client and the customer's answers to them. Matches by the [#T-42] tag or the mail thread first, else by the customer's address while the ticket is open. A new ticket then waits for the customer. Read-only, runs every 5 minutes. Raise the days to backfill older tickets.",
+      "description": "Creates tickets from mail sent to the support address and adds replies from the support mailboxes. Matches the email thread first, then an open ticket from the same sender. Reads mail without marking it as read.",
       "layoutType": "grid",
       "columns": 12,
       "usage": {
@@ -129682,6 +129682,32 @@
               }
             },
             "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "customer": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "Customer email",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "email",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"
@@ -435111,6 +435137,26 @@
                     "type": "string"
                   },
                   "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "forwardedFrom": {
+                "type": "text",
+                "label": "Original sender",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "optional"
                 },
                 "usage": {
                   "response": true

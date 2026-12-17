@@ -8227,7 +8227,7 @@ const chunk0: EndpointMeta[] = [
     title: "Masukkan balasan dari kotak surat ke tiket",
     titleShort: "Sinkron email tiket",
     description:
-      "Membaca folder Terkirim dan kotak masuk kotak surat dukungan, lalu memasukkan ke tiket setiap email antara tim dukungan dan pelanggannya: balasan yang ditulis di aplikasi email dan tanggapan pelanggan atas balasan itu. Pencocokan lebih dulu lewat kode [#T-42] atau utas email, jika tidak ada lewat alamat pelanggan selama tiket masih terbuka. Tiket baru lalu menunggu pelanggan. Hanya membaca, berjalan setiap 5 menit. Naikkan jumlah hari untuk mengisi tiket lama.",
+      "Membuat tiket dari email yang masuk ke alamat dukungan dan menambahkan balasan dari kotak surat tim. Mencari utas email terlebih dahulu, lalu tiket terbuka dari pengirim yang sama. Email tidak ditandai sebagai sudah dibaca.",
     icon: "mail",
     category: "devTools",
     subCategory: "tasksCron",

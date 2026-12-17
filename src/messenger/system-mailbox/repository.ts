@@ -28,6 +28,12 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import type { TicketAnswerCall } from "@/contact/tickets/feedback-credits";
+import { ticketMailSyncEnv } from "@/contact/tickets/mail-sync/env";
+import {
+  resolveSupportMailbox,
+  supportMailboxAddress,
+} from "@/contact/tickets/mail-sync/mailboxes";
+import { findOriginalHeader } from "@/contact/tickets/mail-sync/original";
 import { outreachContacts } from "@/leads/outreach/db";
 import { OutreachContactStatus } from "@/leads/outreach/enum";
 
@@ -260,8 +266,10 @@ export const defaultSystemMailboxDeps: SystemMailboxDeps = {
       channel: MessageChannel.EMAIL,
     });
   },
-  listInbox: (config, options) => listInbox(config.imap, options),
-  readMessage: (config, uid) => readInboxMessage(config.imap, uid),
+  listInbox: (config, options) =>
+    listInbox(config.imap, { ...options, forwarder: supportMailboxAddress() }),
+  readMessage: (config, uid) =>
+    readInboxMessage(config.imap, uid, supportMailboxAddress()),
   readMessageAttachments: (config, uid) =>
     readInboxMessageAttachments(config.imap, uid),
   markSeen: (config, uidValidity, uids) =>
@@ -312,7 +320,13 @@ export interface SystemMailboxSendResult {
  * themselves go out through this repository (import cycle otherwise).
  */
 async function fileSupportReply(
-  mail: { subject: string; to: string; body: string; messageId: string },
+  mail: {
+    subject: string;
+    to: string;
+    body: string;
+    messageId: string;
+    parentMessageId?: string;
+  },
   call: TicketAnswerCall,
   logger: EndpointLogger,
 ): Promise<string | null> {
@@ -559,7 +573,11 @@ export class SystemMailboxRepository {
   }
 
   static async sendMarkdown(
-    input: MailContentInput & { to: string; subject: string },
+    input: MailContentInput & {
+      to: string;
+      subject: string;
+      reply?: ComposeInput["reply"];
+    },
     userId: string | undefined,
     logger: EndpointLogger,
     t: SystemMailboxT,
@@ -578,7 +596,7 @@ export class SystemMailboxRepository {
     return await SystemMailboxRepository.sendCorrespondence(
       configResult.data,
       input,
-      { to, subject: input.subject },
+      { to, subject: input.subject, reply: input.reply },
       userId,
       logger,
       t,
@@ -636,13 +654,14 @@ export class SystemMailboxRepository {
     if (!sent.success) {
       return sent;
     }
-    const { subject, ...delivery } = sent.data;
+    const { subject, parentMessageId, ...delivery } = sent.data;
     const ticketRef = await fileSupportReply(
       {
         subject,
         to: delivery.toAddress,
         body: input.body,
         messageId: delivery.messageId,
+        parentMessageId,
       },
       call,
       logger,
@@ -655,7 +674,11 @@ export class SystemMailboxRepository {
     userId: string | undefined,
     logger: EndpointLogger,
     t: SystemMailboxT,
-  ): Promise<ResponseType<SystemMailboxSendResult & { subject: string }>> {
+  ): Promise<
+    ResponseType<
+      SystemMailboxSendResult & { subject: string; parentMessageId: string }
+    >
+  > {
     const configResult = await SystemMailboxRepository.getConfig(logger, t);
     if (!configResult.success) {
       return configResult;
@@ -671,8 +694,40 @@ export class SystemMailboxRepository {
       return parent;
     }
 
-    const { messageId, references, replyAddress, subject } = parent.data;
-    const reply = buildReplyHeaders(messageId, references);
+    const { forwarded, forwardedFrom } = parent.data;
+    const replyAddress = forwardedFrom ?? parent.data.replyAddress;
+    const subject = forwarded?.subject ?? parent.data.subject;
+    let messageId = forwarded?.messageId ?? parent.data.messageId;
+    let references = forwarded?.references ?? parent.data.references;
+    if (forwarded && forwardedFrom && !messageId) {
+      const mailbox = resolveSupportMailbox(
+        ticketMailSyncEnv,
+        configResult.data.imap.host,
+      );
+      if (mailbox) {
+        try {
+          const original = await findOriginalHeader(
+            mailbox,
+            forwardedFrom,
+            forwarded,
+          );
+          messageId = original?.messageId ?? "";
+          references = original?.references ?? [];
+        } catch (error) {
+          logger.error(
+            "Forwarded mail original lookup failed",
+            describeInboxFailure(mailbox.imap, parseError(error)),
+          );
+          return fail({
+            message: t("errors.mailConnectionFailed"),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          });
+        }
+      }
+    }
+    const reply = parent.data.unresolvedForward
+      ? undefined
+      : buildReplyHeaders(messageId, references);
     const repliesToSelf =
       replyAddress?.toLowerCase() === configResult.data.address.toLowerCase();
     if (!reply || !replyAddress || repliesToSelf) {
@@ -701,7 +756,11 @@ export class SystemMailboxRepository {
       t,
     );
     return sent.success
-      ? success({ ...sent.data, subject: replySubject })
+      ? success({
+          ...sent.data,
+          subject: replySubject,
+          parentMessageId: messageId,
+        })
       : sent;
   }
 

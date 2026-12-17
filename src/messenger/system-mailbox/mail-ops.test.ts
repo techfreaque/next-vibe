@@ -373,3 +373,37 @@ describe("Thea mail operations", () => {
     expect(submitted).toEqual([[42, 22]]);
   });
 });
+
+it("replies to the forwarded customer with the original thread headers", async () => {
+  useLocalTestMailbox();
+  SystemMailboxRepository.deps.readMessage = async () => ({
+    ...parent,
+    from: "Support <support@example.com>",
+    replyAddress: "support@example.com",
+    subject: "Fwd: Account question",
+    forwardedFrom: "reply@example.net",
+    forwarded: {
+      date: now,
+      subject: "Account question",
+      messageId: "<original@example.net>",
+      references: ["<ancestor@example.net>"],
+    },
+  });
+  const result = await SystemMailboxRepository.reply(
+    { messageUid: parent.uid, uidValidity: parent.uidValidity, body: "Thanks for the details.", tagLinks: false },
+    undefined,
+    logger,
+    t,
+  );
+  expect(result.success).toBe(true);
+  if (!result.success) {
+    return;
+  }
+  const smtp = await parseSinkedMessage(result.data.messageId);
+  expect(smtp).toMatchObject({
+    to: { value: [{ address: "reply@example.net" }] },
+    subject: "Re: Account question",
+    inReplyTo: "<original@example.net>",
+    references: ["<ancestor@example.net>", "<original@example.net>"],
+  });
+});

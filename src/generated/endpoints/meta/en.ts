@@ -8211,7 +8211,7 @@ const chunk0: EndpointMeta[] = [
     title: "File mailbox replies on tickets",
     titleShort: "Ticket mail sync",
     description:
-      "Reads the Sent folder and inbox of the support mailboxes and puts every mail between support and a ticket's customer on that ticket: replies written in a mail client and the customer's answers to them. Matches by the [#T-42] tag or the mail thread first, else by the customer's address while the ticket is open. A new ticket then waits for the customer. Read-only, runs every 5 minutes. Raise the days to backfill older tickets.",
+      "Creates tickets from mail sent to the support address and adds replies from the support mailboxes. Matches the email thread first, then an open ticket from the same sender. Reads mail without marking it as read.",
     icon: "mail",
     category: "devTools",
     subCategory: "tasksCron",

@@ -17,6 +17,7 @@ import type {
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
+import type { ComposeInput } from "@/messenger/system-mailbox/compose";
 import { scopedTranslation as mailboxScopedTranslation } from "@/messenger/system-mailbox/i18n";
 import { sendViaPlatformMailer } from "@/messenger/system-mailbox/platform-send";
 import { SystemMailboxRepository } from "@/messenger/system-mailbox/repository";
@@ -57,6 +58,7 @@ async function sendReplyFromMailbox(
   admin: JwtPrivatePayloadType,
   logger: EndpointLogger,
   t: SupportTicketsT,
+  reply?: ComposeInput["reply"],
 ): Promise<boolean | undefined> {
   const { t: mailboxT } = mailboxScopedTranslation.scopedT(input.linkLocale);
   const config = await SystemMailboxRepository.getConfig(logger, mailboxT);
@@ -72,6 +74,7 @@ async function sendReplyFromMailbox(
       }),
       body: ticketReplyMailboxMarkdown(input, t),
       tagLinks: false,
+      reply,
     },
     admin.id,
     logger,
@@ -94,6 +97,7 @@ export async function sendTicketReplyMail(
   input: TicketMailInput,
   admin: JwtPrivatePayloadType,
   logger: EndpointLogger,
+  reply?: ComposeInput["reply"],
 ): Promise<boolean | null> {
   const locale = input.linkLocale;
   const { t } = scopedTranslation.scopedT(locale);
@@ -106,6 +110,7 @@ export async function sendTicketReplyMail(
       admin,
       logger,
       t,
+      reply,
     );
     if (viaMailbox !== undefined) {
       return viaMailbox;
@@ -132,7 +137,14 @@ export async function sendTicketReplyMail(
     }
     const { jsx, subject, replyToEmail, toEmail } = rendered.data;
     const delivery = await sendViaPlatformMailer(
-      { to: toEmail, jsx, subject, replyToEmail, skipRateLimitCheck: true },
+      {
+        to: toEmail,
+        jsx,
+        subject,
+        replyToEmail,
+        skipRateLimitCheck: true,
+        reply,
+      },
       logger,
       locale,
     );

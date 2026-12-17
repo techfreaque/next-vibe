@@ -129603,11 +129603,11 @@
     "toolName": "support-tickets-mail-sync",
     "title": "Masukkan balasan dari kotak surat ke tiket",
     "titleShort": "Sinkron email tiket",
-    "description": "Membaca folder Terkirim dan kotak masuk kotak surat dukungan, lalu memasukkan ke tiket setiap email antara tim dukungan dan pelanggannya: balasan yang ditulis di aplikasi email dan tanggapan pelanggan atas balasan itu. Pencocokan lebih dulu lewat kode [#T-42] atau utas email, jika tidak ada lewat alamat pelanggan selama tiket masih terbuka. Tiket baru lalu menunggu pelanggan. Hanya membaca, berjalan setiap 5 menit. Naikkan jumlah hari untuk mengisi tiket lama.",
+    "description": "Membuat tiket dari email yang masuk ke alamat dukungan dan menambahkan balasan dari kotak surat tim. Mencari utas email terlebih dahulu, lalu tiket terbuka dari pengirim yang sama. Email tidak ditandai sebagai sudah dibaca.",
     "fields": {
       "type": "container",
       "title": "Masukkan balasan dari kotak surat ke tiket",
-      "description": "Membaca folder Terkirim dan kotak masuk kotak surat dukungan, lalu memasukkan ke tiket setiap email antara tim dukungan dan pelanggannya: balasan yang ditulis di aplikasi email dan tanggapan pelanggan atas balasan itu. Pencocokan lebih dulu lewat kode [#T-42] atau utas email, jika tidak ada lewat alamat pelanggan selama tiket masih terbuka. Tiket baru lalu menunggu pelanggan. Hanya membaca, berjalan setiap 5 menit. Naikkan jumlah hari untuk mengisi tiket lama.",
+      "description": "Membuat tiket dari email yang masuk ke alamat dukungan dan menambahkan balasan dari kotak surat tim. Mencari utas email terlebih dahulu, lalu tiket terbuka dari pengirim yang sama. Email tidak ditandai sebagai sudah dibaca.",
       "layoutType": "grid",
       "columns": 12,
       "usage": {
@@ -129682,6 +129682,32 @@
               }
             },
             "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "customer": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "Email pelanggan",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "email",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"
@@ -435111,6 +435137,26 @@
                     "type": "string"
                   },
                   "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "forwardedFrom": {
+                "type": "text",
+                "label": "Pengirim asli",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "optional"
                 },
                 "usage": {
                   "response": true

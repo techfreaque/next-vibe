@@ -8228,7 +8228,7 @@ const chunk0: EndpointMeta[] = [
     title: "Antworten aus dem Postfach in Tickets ablegen",
     titleShort: "Ticket-Mailabgleich",
     description:
-      "Liest Gesendet-Ordner und Posteingang der Support-Postfächer und legt jede Mail zwischen Support und dem Kunden eines Tickets in diesem Ticket ab: Antworten aus dem Mailprogramm und die Rückmeldungen des Kunden darauf. Zuordnung zuerst über die Kennung [#T-42] oder den Mailverlauf, sonst über die Adresse des Kunden, solange das Ticket offen ist. Ein neues Ticket wartet danach auf den Kunden. Nur lesend, läuft alle 5 Minuten. Für ältere Tickets mehr Tage einstellen.",
+      "Erstellt Tickets aus Nachrichten an die Support-Adresse und ergänzt Antworten aus den Support-Postfächern. Ordnet Nachrichten zuerst nach E-Mail-Verlauf und dann nach einem offenen Ticket desselben Absenders zu. Nachrichten bleiben ungelesen.",
     icon: "mail",
     category: "devTools",
     subCategory: "tasksCron",

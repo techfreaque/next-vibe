@@ -8227,7 +8227,7 @@ const chunk0: EndpointMeta[] = [
     title: "Registrar nos chamados as respostas das caixas de e-mail",
     titleShort: "Sincronizar e-mails dos chamados",
     description:
-      "Lê a pasta de enviados e a caixa de entrada das caixas do suporte e registra no chamado cada e-mail entre o suporte e o cliente: respostas escritas num programa de e-mail e o que o cliente responde. Associa primeiro pela referência [#T-42] ou pela conversa do e-mail; se não, pelo endereço do cliente enquanto o chamado está aberto. Um chamado novo passa a aguardar o cliente. Só leitura, a cada 5 minutos. Aumente os dias para recuperar chamados antigos.",
+      "Cria chamados a partir dos e-mails enviados ao suporte e adiciona as respostas das caixas da equipe. Procura primeiro a conversa por e-mail e depois um chamado aberto do mesmo remetente. Lê os e-mails sem os marcar como lidos.",
     icon: "mail",
     category: "devTools",
     subCategory: "tasksCron",

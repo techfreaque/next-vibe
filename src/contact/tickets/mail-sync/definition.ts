@@ -1,12 +1,4 @@
-/**
- * Support ticket mail sync: support answers customers from a mail client
- * (the human support mailbox) and from Thea's mailbox, outside the ticket
- * tools. This reads the Sent folder and INBOX of both (read-only) and files
- * every mail between support and a ticket's customer on that ticket: matched
- * by the "[#T-n]" tag or the mail thread first, else by the customer's
- * address while the ticket is open. Runs every 5 minutes as a cron task on
- * the production instance; admins run it by hand with more days to backfill.
- */
+/** Syncs direct support mail, forwarded originals and Sent copies to tickets. */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
@@ -72,6 +64,13 @@ const { POST } = createEndpoint({
           .max(TICKET_MAIL_SYNC_MAX_DAYS)
           .optional()
           .default(TICKET_MAIL_SYNC_DEFAULT_DAYS),
+      }),
+      customer: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.EMAIL,
+        label: "mailSync.customer",
+        columns: 12,
+        schema: z.email().optional(),
       }),
       reviewedMatches: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

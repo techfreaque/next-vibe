@@ -12,16 +12,26 @@ import {
   type SystemMailboxConfig,
 } from "@/messenger/system-mailbox/config";
 
+import { ticketMailSyncEnv } from "./env";
+
 export interface SupportMailbox {
   /** Mailbox address, lower case. */
   address: string;
   imap: SystemMailboxConfig["imap"];
+  acceptsNewTickets?: boolean;
 }
 
 export interface SupportMailboxEnvValues {
   SUPPORT_MAIL_ADDRESS?: string | undefined;
   SUPPORT_MAIL_HOST?: string | undefined;
   SUPPORT_MAIL_PASSWORD?: string | undefined;
+}
+
+export function supportMailboxAddress(): string {
+  return (
+    ticketMailSyncEnv.SUPPORT_MAIL_ADDRESS?.trim() ||
+    contactClientEnv.NEXT_PUBLIC_SUPPORT_EMAIL_GLOBAL
+  ).toLowerCase();
 }
 
 /** Prefer explicit support credentials. Reuse an existing IMAP login only
@@ -48,6 +58,7 @@ export function resolveSupportMailbox(
   }
   return {
     address: address.toLowerCase(),
+    acceptsNewTickets: true,
     imap: {
       host,
       port: dedicated ? SYSTEM_MAILBOX_IMAP_PORT : shared.IMAP_PORT,
@@ -68,6 +79,9 @@ export function supportMailboxes(
     mailboxes.push({
       address: system.address.toLowerCase(),
       imap: system.imap,
+      acceptsNewTickets:
+        system.address.toLowerCase() ===
+        (support?.address ?? supportMailboxAddress()),
     });
   }
   if (support && !mailboxes.some((m) => m.address === support.address)) {

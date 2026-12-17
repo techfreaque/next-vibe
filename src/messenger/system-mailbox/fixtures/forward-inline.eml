@@ -1,0 +1,19 @@
+From: Support <support@example.com>
+To: ops@example.com
+Subject: Fwd: Account question
+Date: Thu, 17 Dec 2026 18:31:00 +0000
+Message-ID: <forward-inline@example.com>
+Content-Type: text/plain; charset=utf-8
+
+Please look at this.
+
+-------- Forwarded Message --------
+
+Subject: Account question
+Date: Thu, 17 Dec 2026 18:01:00 +0000
+From: Customer <customer@example.com>
+To: support@example.com
+Message-ID: <original-inline@example.com>
+References: <earlier@example.com>
+
+Can you help me with my account?

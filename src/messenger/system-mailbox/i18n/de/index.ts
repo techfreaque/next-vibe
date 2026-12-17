@@ -88,6 +88,8 @@ export const translations: typeof enTranslations = {
     response: {
       address: "Postfach",
       messages: {
+        forwardedFrom: "Weitergeleitet von {{sender}}",
+        forwardedFromLabel: "Ursprünglicher Absender",
         title: "Nachrichten",
         uid: "UID",
         from: "Von",

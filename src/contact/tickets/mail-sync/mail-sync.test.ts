@@ -16,6 +16,8 @@
 
 import "server-only";
 
+import { readFile } from "node:fs/promises";
+
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -97,10 +99,10 @@ const createdContactIds: string[] = [];
 type FakeFolders = Record<string, { sent: Buffer[]; inbox: Buffer[] }>;
 
 /** Serves recorded mails like the IMAP scan: server-side address filter. */
-function fakeMailboxes(folders: FakeFolders): void {
+function fakeMailboxes(folders: FakeFolders, options: { intake?: boolean; now?: Date } = {}): void {
   SupportTicketMailSyncRepository.deps = {
-    loadMailboxes: async () => [supportMailbox, opsMailbox],
-    now: () => new Date(),
+    loadMailboxes: async () => [{ ...supportMailbox, acceptsNewTickets: options.intake }, opsMailbox],
+    now: () => options.now ?? new Date(),
     visit: async (config, options, pick, visit) => {
       const raws = folders[config.username]?.[options.folder] ?? [];
       const all = await Promise.all(
@@ -112,10 +114,10 @@ function fakeMailboxes(folders: FakeFolders): void {
       const headers = all.filter(
         (header) =>
           header.date.getTime() >= options.since.getTime() &&
-          (options.match === "sender"
+          (options.match === "all" || (options.match === "sender"
             ? header.fromAddresses
             : header.recipientAddresses
-          ).some((address) => wantedAddresses.has(address)),
+          ).some((address) => wantedAddresses.has(address))),
       );
       const picked = new Set(await pick(headers));
       for (const header of headers) {
@@ -315,6 +317,7 @@ describe("support mailbox env", () => {
       ),
     ).toEqual({
       address: "support@example.com",
+      acceptsNewTickets: true,
       imap: {
         host: "mail.example.com",
         port: 993,
@@ -340,6 +343,7 @@ describe("support mailbox env", () => {
       resolveSupportMailbox({}, undefined, shared, "support@example.com"),
     ).toEqual({
       address: "support@example.com",
+      acceptsNewTickets: true,
       imap: {
         host: "inbox.example.com",
         username: "Support@example.com",
@@ -722,6 +726,80 @@ describe("support ticket mail sync", () => {
     expect(run.success && run.data.repliesFiled).toBe(1);
     expect(await thread(bug.id)).toHaveLength(2);
     expect(await feedbackPacks(owner.user.id)).toHaveLength(0);
+  });
+
+  it("opens a ticket from a new sender, deduplicates both forward formats and files Sent", async () => {
+    withoutSystemMailbox();
+    stubSmtp();
+    const [inline, attached] = await Promise.all(
+      ["forward-inline", "forward-attached"].map((name) =>
+        readFile(new URL(`../../../messenger/system-mailbox/fixtures/${name}.eml`, import.meta.url), "utf8"),
+      ),
+    );
+    const email = `mail-new-${stamp}@example.com`;
+    const original = rawMail({
+      from: `Customer <${email}>`,
+      to: "support@example.com",
+      subject: "Account question",
+      messageId: "<original-inline@example.com>",
+      date: new Date("2026-12-17T18:01:00Z"),
+      body: "Can you help me with my account?",
+    });
+    const firstForward = Buffer.from(
+      (inline ?? "").replaceAll("customer@example.com", email)
+        .replace("Message-ID: <original-inline@example.com>\n", ""),
+    );
+    const secondForward = Buffer.from((attached ?? "").replaceAll("customer@example.com", email));
+    const reply = rawMail({
+      from: "ops@example.com",
+      to: email,
+      subject: "Re: Correction",
+      messageId: "<replied@example.com>",
+      date: new Date("2026-12-17T18:42:00Z"),
+      headers: ["In-Reply-To: <original-attached@example.com>"],
+      body: "Thanks for clarifying.",
+    });
+    fakeMailboxes({
+      "support@example.com": { sent: [], inbox: [original] },
+      "ops@example.com": { sent: [reply], inbox: [firstForward, secondForward] },
+    }, { intake: true, now: new Date("2026-12-17T19:00:00Z") });
+    const [preview, run] = [
+      await SupportTicketMailSyncRepository.run({ days: 2, dryRun: true, customer: email }, adminCall(), logger, t),
+      await SupportTicketMailSyncRepository.run({ days: 2, dryRun: false, customer: email }, adminCall(), logger, t),
+    ];
+    expect(preview.success).toBe(true);
+    const tickets = await db.select().from(contacts).where(eq(contacts.email, email));
+    createdContactIds.push(...tickets.map(({ id }) => id));
+    expect(run.success && run.data).toMatchObject({ answersFiled: 2, repliesFiled: 1 });
+    expect(tickets).toHaveLength(1);
+    const ticket = tickets[0];
+    if (!ticket) {
+      return;
+    }
+    expect(ticket.status).toBe(ContactStatus.WAITING_FOR_USER);
+    expect((await thread(ticket.id)).map(({ sourceMessageId }) => sourceMessageId)).toEqual([
+      "<original-inline@example.com>",
+      "<original-attached@example.com>",
+      "<replied@example.com>",
+    ]);
+    const smtp = stubSmtp();
+    const adminReply = await SupportTicketRepository.replyAdmin(
+      { kind: TicketReplyKind.REPLY, body: "I can help with that." },
+      { ticketId: formatTicketRef(ticket.ticketNumber) },
+      adminCall(),
+      logger,
+      t,
+    );
+    expect(adminReply.success).toBe(true);
+    expect(smtp.mock.calls.at(-1)?.[0]).toMatchObject({
+      to: email,
+      reply: {
+        messageId: "<original-attached@example.com>",
+        references: ["<original-attached@example.com>"],
+      },
+    });
+    const again = await SupportTicketMailSyncRepository.run({ days: 2, dryRun: false, customer: email }, adminCall(), logger, t);
+    expect(again.success && again.data).toMatchObject({ answersFiled: 0, repliesFiled: 0 });
   });
 
   it("fails clearly when no support mailbox is set up", async () => {
