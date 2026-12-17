@@ -55,7 +55,11 @@ export type WirePreludeKind = "comment" | "control";
 export type ProviderResponseTiming = {
   edgeRequestId?: string;
   server?: string;
-  responseClock?: { receivedAt: string; responseDate: string };
+  responseClock: {
+    sentAt: string;
+    receivedAt: string;
+    responseDate: string | null;
+  };
   serverTiming?: Array<{ metric: string; duration: number }>;
 };
 
@@ -91,16 +95,18 @@ const providerTimingMetrics = new Set([
 
 function readProviderResponseTiming(
   headers: Headers,
-): ProviderResponseTiming | undefined {
+  sentAt: string,
+): ProviderResponseTiming {
   const edgeRequestId = extractHeaderRequestId(headers, [
     "cf-ray",
     "x-edge-request-id",
   ])?.match(/^[a-z0-9._:-]{1,128}$/i)?.[0];
   const server = headers.get("server")?.match(/^[a-z0-9_./-]{1,64}$/i)?.[0];
-  const responseDate = readProviderResponseDate(headers);
-  const responseClock = responseDate
-    ? { receivedAt: new Date().toISOString(), responseDate }
-    : undefined;
+  const responseClock = {
+    sentAt,
+    receivedAt: new Date().toISOString(),
+    responseDate: readProviderResponseDate(headers),
+  };
   const serverTiming: NonNullable<ProviderResponseTiming["serverTiming"]> = [];
   const entries =
     headers
@@ -128,14 +134,12 @@ function readProviderResponseTiming(
       break;
     }
   }
-  return edgeRequestId || server || responseClock || serverTiming.length > 0
-    ? {
-        ...(edgeRequestId && { edgeRequestId }),
-        ...(server && { server }),
-        ...(responseClock && { responseClock }),
-        ...(serverTiming.length > 0 && { serverTiming }),
-      }
-    : undefined;
+  return {
+    ...(edgeRequestId && { edgeRequestId }),
+    ...(server && { server }),
+    responseClock,
+    ...(serverTiming.length > 0 && { serverTiming }),
+  };
 }
 
 const wireOutputObservers = new WeakMap<
@@ -268,11 +272,11 @@ export function waitForProviderStream(
         apiProvider: servingProvider,
         providerModel,
       });
-      const response = fetchImpl(input, { ...init, timeout: false });
       if (!attempt) {
-        return response;
+        return fetchImpl(input, { ...init, timeout: false });
       }
-      return response.then(
+      const sentAt = new Date().toISOString();
+      return fetchImpl(input, { ...init, timeout: false }).then(
         (received) => {
           const proxyRequestId =
             servingProvider === ApiProvider.UNCENSORED_AI
@@ -289,7 +293,7 @@ export function waitForProviderStream(
                 "request-id",
                 "cf-ray",
               ]),
-            readProviderResponseTiming(received.headers),
+            readProviderResponseTiming(received.headers, sentAt),
           );
           if (!received.body) {
             attempt.end("no-body");

@@ -269,6 +269,7 @@ it("keeps the slow supplier attempt receipt out of the public timing snapshot", 
           responseTiming: {
             edgeRequestId: "1234567890abcdef-FRA",
             responseClock: {
+              sentAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
               receivedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
               responseDate: "2025-01-01T12:00:00.000Z",
             },
@@ -548,7 +549,14 @@ it("retains the slow failed gateway attempt with server header and status even w
             expect.objectContaining({
               index: 0,
               httpStatus: 502,
-              responseTiming: { server: "Caddy" },
+              responseTiming: {
+                server: "Caddy",
+                responseClock: {
+                  sentAt: expect.any(String),
+                  receivedAt: expect.any(String),
+                  responseDate: null,
+                },
+              },
             }),
           ]),
         }),
