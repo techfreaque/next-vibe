@@ -1,5 +1,6 @@
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
+import { isCreateKind } from "@/_pages/create/_shared/create-kinds";
 import { AUTH_TOKEN_COOKIE_NAME } from "@/env/constants";
 
 export const DEGRADED_PUBLIC_DOCUMENT_HEADER = "x-vibe-leadless-document";
@@ -48,6 +49,9 @@ export function isPublicDocumentPath(
   const route = path.match(/^\/[a-z]{2}-[A-Z]+\/(.+?)\/?$/)?.[1] ?? "";
   return (
     publicPages.has(route) ||
+    route === "create" ||
+    (route.startsWith("create/") &&
+      isCreateKind(route.slice("create/".length))) ||
     /^models\/[\w.-]+$/.test(route) ||
     /^models\/compare\/[\w.-]+\/[\w.-]+$/.test(route) ||
     (includeSkillPages && /^skill\/[\w.-]+$/.test(route)) ||

@@ -74,6 +74,9 @@ it("renders marked public documents without a lead or optional database reads", 
     await import("@/_pages/models/[modelId]/page");
   const { loadSkillLandingPage } =
     await import("@/_pages/skill/[skillId]/loader");
+  const { tanstackLoader: loadStudioHub } = await import("@/_pages/create/page");
+  const { tanstackLoader: loadGenerator } =
+    await import("@/_pages/create/[kind]/page");
   const locale = defaultLocale;
   const logger = createEndpointLogger(false, locale);
   const page = { platform: Platform.NEXT_PAGE, locale };
@@ -173,6 +176,20 @@ it("renders marked public documents without a lead or optional database reads", 
     user: { isPublic: true, leadId: "" },
   });
   expect(typeof skill.skillData.name).toBe("string");
+  const emptyHistory = { items: [], nextCursor: null };
+  requestPath = `/${locale}/create`;
+  expect(await loadStudioHub(pageParams)).toMatchObject({
+    user: { isPublic: true, leadId: "" },
+    history: emptyHistory,
+  });
+  requestPath = `/${locale}/create/video`;
+  expect(
+    await loadGenerator({ params: Promise.resolve({ locale, kind: "video" }) }),
+  ).toMatchObject({
+    kind: "video",
+    user: { isPublic: true, leadId: "" },
+    history: emptyHistory,
+  });
   expect(logQuery).not.toHaveBeenCalled();
 
   // Other platforms and unmarked pages retain their existing guest identity.

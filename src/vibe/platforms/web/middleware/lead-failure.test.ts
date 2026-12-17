@@ -1243,6 +1243,17 @@ it("limits public fallback to anonymous read-only documents and keeps real DB er
     // Bare locale roots redirect guests to the story page before any lead
     // work (locale-redirect.test.ts), so the fallback is checked on pages.
     ["/en-US/models", "GET", "", "insert", "Query read timeout", 200],
+    ["/en-US/create", "GET", "", "insert", "Query read timeout", 200],
+    ["/pl-PL/create/video", "GET", "", "insert", "Query read timeout", 200],
+    ["/en-US/create/unknown", "GET", "", "insert", "Query read timeout", 503],
+    [
+      "/en-US/create/video?et=fixture",
+      "GET",
+      "",
+      "insert",
+      "Query read timeout",
+      503,
+    ],
     ["/en-US/story/", "HEAD", "", "insert", "Query read timeout", 200],
     [
       "/en-US/story?ref=fixture",
@@ -1322,7 +1333,7 @@ it("limits public fallback to anonymous read-only documents and keeps real DB er
     }
     const response = await middleware(incoming, {
       ...options,
-      supportedLocales: ["en-US"],
+      supportedLocales: ["en-US", "pl-PL"],
     });
     expect(response.status).toBe(status);
     expect(response.headers.has("x-middleware-next")).toBe(status === 200);

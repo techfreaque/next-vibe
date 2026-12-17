@@ -14,6 +14,7 @@ import { CommercialUseOverview } from "./_shared/commercial-use-overview";
 import { createHref } from "./_shared/create-kinds";
 import { HUB_HISTORY_PAGE_SIZE } from "./_shared/studio-constants";
 import { StudioHistory } from "./_shared/studio-history";
+import { StudioSessionRetry } from "./_shared/studio-session-retry";
 import {
   STUDIO_ICONS,
   STUDIO_PALETTES,
@@ -118,15 +119,19 @@ export function StudioHub(data: StudioHubData): JSX.Element {
             />
           ))}
         </Div>
-        <Div className="rounded-2xl border bg-card p-4 sm:p-6">
-          <StudioHistory
-            locale={locale}
-            user={data.user}
-            platform={data.platform}
-            initialData={data.history}
-            pageSize={HUB_HISTORY_PAGE_SIZE}
-          />
-        </Div>
+        {data.user.isPublic && !data.user.leadId ? (
+          <StudioSessionRetry locale={locale} />
+        ) : (
+          <Div className="rounded-2xl border bg-card p-4 sm:p-6">
+            <StudioHistory
+              locale={locale}
+              user={data.user}
+              platform={data.platform}
+              initialData={data.history}
+              pageSize={HUB_HISTORY_PAGE_SIZE}
+            />
+          </Div>
+        )}
         <CommercialUseOverview
           locale={locale}
           rows={data.commercialUse}

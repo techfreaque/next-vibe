@@ -60,6 +60,7 @@ import {
 } from "../_shared/create-kinds";
 import { StudioSound } from "../_shared/sound-form";
 import { refreshStudioHistory, StudioHistory } from "../_shared/studio-history";
+import { StudioSessionRetry } from "../_shared/studio-session-retry";
 import { StudioShell } from "../_shared/studio-shell";
 import { findStudioModel } from "../_shared/studio-types";
 import { StudioUpscale } from "../_shared/upscale-form";
@@ -387,31 +388,36 @@ export function CreatePageClient(data: CreatePageData): JSX.Element {
   const search = useSearchParams();
   const preset = search.get(CREATE_SETTINGS_PARAM) ?? "";
   const mode = search.get(IMAGE_MODE_PARAM) ?? "";
+  const needsGuestSession = data.user.isPublic && !data.user.leadId;
   return (
     <StudioShell locale={data.locale} kind={data.kind}>
       {/* Desktop: the history panel takes the form card's height and
           scrolls on its own, so a long history never pushes the license
           table and the guide below out of reach. */}
-      <Div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-6">
-        <Div className="min-w-0 rounded-2xl border bg-card shadow-sm">
-          <GenerationForm key={`${data.kind}:${mode}:${preset}`} {...data} />
-        </Div>
-        <Div className="relative min-w-0 overflow-hidden rounded-2xl border bg-card lg:min-h-[32rem]">
-          <Div className="studio-history-panel max-h-[min(40rem,75svh)] overflow-y-auto px-4 pb-6 sm:px-6 lg:absolute lg:inset-0 lg:max-h-none lg:overscroll-contain">
-            <StudioHistory
-              locale={data.locale}
-              user={data.user}
-              platform={data.platform}
-              kind={data.kind}
-              initialData={data.history}
+      {needsGuestSession ? (
+        <StudioSessionRetry locale={data.locale} />
+      ) : (
+        <Div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-6">
+          <Div className="min-w-0 rounded-2xl border bg-card shadow-sm">
+            <GenerationForm key={`${data.kind}:${mode}:${preset}`} {...data} />
+          </Div>
+          <Div className="relative min-w-0 overflow-hidden rounded-2xl border bg-card lg:min-h-[32rem]">
+            <Div className="studio-history-panel max-h-[min(40rem,75svh)] overflow-y-auto px-4 pb-6 sm:px-6 lg:absolute lg:inset-0 lg:max-h-none lg:overscroll-contain">
+              <StudioHistory
+                locale={data.locale}
+                user={data.user}
+                platform={data.platform}
+                kind={data.kind}
+                initialData={data.history}
+              />
+            </Div>
+            <Div
+              aria-hidden={true}
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-8 rounded-b-2xl bg-gradient-to-t from-card to-transparent"
             />
           </Div>
-          <Div
-            aria-hidden={true}
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-8 rounded-b-2xl bg-gradient-to-t from-card to-transparent"
-          />
         </Div>
-      </Div>
+      )}
       <CommercialUseOverview
         locale={data.locale}
         rows={data.commercialUse}
