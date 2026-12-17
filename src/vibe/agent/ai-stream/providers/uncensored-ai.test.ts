@@ -1248,7 +1248,7 @@ describe("Uncensored.ai billing and usage accounting", () => {
     }
   });
 
-  it("retries once when UncensoredAI closes an HTTP 200 stream before emitting any output (prod ndO5A98IfI5vyAVb)", async () => {
+  it("retries an interrupted empty stream without billing its receipt to the replacement", async () => {
     const logger = createEndpointLogger(false, "en-US");
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
     let calls = 0;
@@ -1256,20 +1256,18 @@ describe("Uncensored.ai billing and usage accounting", () => {
       calls++;
       if (calls === 1) {
         return Promise.resolve(
-          new Response("", {
-            status: 200,
-            headers: {
-              "content-type": "text/event-stream",
-              "sb-request-id": "fixture-empty-1",
-            },
-          }),
+          sseResponse(
+            [{ choices: [], usage: { prompt_tokens: 10, completion_tokens: 0, total_tokens: 10, cost: 0.02 } }],
+            false,
+            { "sb-request-id": "fixture-empty-1" },
+          ),
         );
       }
       return Promise.resolve(
         new Response(
           [
             'data: {"id":"chatcmpl-rec","choices":[{"index":0,"delta":{"content":"Recovered reply"}}]}',
-            'data: {"id":"chatcmpl-rec","choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":10,"completion_tokens":3,"total_tokens":13,"cost":0.01}}',
+            'data: {"id":"chatcmpl-rec","choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":10,"completion_tokens":3,"total_tokens":13}}',
             "data: [DONE]",
           ].join("\n\n") + "\n\n",
           {
@@ -1296,6 +1294,7 @@ describe("Uncensored.ai billing and usage accounting", () => {
       });
       expect(await result.text).toBe("Recovered reply");
       expect(await result.finishReason).toBe("stop");
+      expect(readStepUpstreamCost(await result.providerMetadata).costUsd).toBe(0.05);
       expect(fetchMock).toHaveBeenCalledTimes(2);
       // Only the emptied first attempt is absorbed; the resend is charged.
       expect(absorbed).toHaveBeenCalledTimes(1);

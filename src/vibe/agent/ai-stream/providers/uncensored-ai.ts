@@ -1163,7 +1163,14 @@ export function createUncensoredAI(
             recordBilledWithoutCharge(response);
             attemptStartedAt = new Date();
             const retried = await fetchImpl(input, activeInit);
-            recordTraceHeaders(retried);
+            if (retried.ok && retried.body) {
+              if (costCapture) {
+                costCapture.costUsd = null;
+              }
+              recordTraceHeaders(retried);
+            } else if (retried.status === 400 || retried.status >= 500) {
+              recordBilledWithoutCharge(retried);
+            }
             return retried;
           },
         },
