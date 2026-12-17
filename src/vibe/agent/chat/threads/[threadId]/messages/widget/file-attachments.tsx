@@ -37,6 +37,10 @@ import {
   safeAttachmentUrl,
 } from "../../../../attachment-safety";
 import { scopedTranslation } from "../i18n";
+import {
+  canRetryAttachmentImageUrl,
+  isTrimmedIncognitoAttachment,
+} from "./file-attachment-state";
 
 interface FileAttachment {
   id: string;
@@ -45,16 +49,6 @@ interface FileAttachment {
   mimeType: string;
   size: number;
   data?: string; // base64 for incognito mode
-}
-
-/**
- * An incognito attachment whose inline bytes were dropped to keep the browser
- * storage under its quota: no URL and no data left to show.
- */
-export function isTrimmedIncognitoAttachment(
-  attachment: Pick<FileAttachment, "url" | "data">,
-): boolean {
-  return !attachment.url && !attachment.data;
 }
 
 interface FileAttachmentsProps {
@@ -223,21 +217,6 @@ function FileAttachmentItem({
 
 const MAX_IMAGE_ATTACHMENT_RETRIES = 1;
 const IMAGE_ATTACHMENT_RETRY_DELAY_MS = 500;
-
-/**
- * Only retry network-fetched attachment URLs (root-relative or http/https).
- * Local blob:/data: URLs cannot benefit from a network retry.
- */
-export function canRetryAttachmentImageUrl(url: string | null): boolean {
-  if (!url) {
-    return false;
-  }
-  return (
-    url.startsWith("/") ||
-    url.startsWith("https://") ||
-    url.startsWith("http://")
-  );
-}
 
 function ImageAttachment({
   attachment,

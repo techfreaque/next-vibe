@@ -4,7 +4,7 @@ import { scopedTranslation } from "../i18n";
 import {
   canRetryAttachmentImageUrl,
   isTrimmedIncognitoAttachment,
-} from "./file-attachments";
+} from "./file-attachment-state";
 
 describe("canRetryAttachmentImageUrl", () => {
   it("allows retrying root-relative and HTTP(S) attachment image URLs", () => {
