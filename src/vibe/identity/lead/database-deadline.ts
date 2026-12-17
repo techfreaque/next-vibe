@@ -57,6 +57,7 @@ type LeadDatabaseDeadlineEvidence = {
   checkoutAtFailure?: {
     pending: number;
     reservedSlots: number;
+    oldestDriverCheckoutMs?: number;
     lastConnectFailure?: ReturnType<typeof connectionFailureDuring>;
   };
   clientConnectionFailure?: ReturnType<typeof connectionFailureDuring>;
@@ -102,6 +103,7 @@ interface LeadCheckout {
 
 interface LeadCheckoutQueue {
   pending: number;
+  pendingDriverCheckouts?: Set<{ startedAt: number }>;
   reservedSlots?: number;
   waiters: Set<LeadCheckout>;
   lastConnectFailure?: ConnectionFailure;
@@ -214,6 +216,9 @@ function dispatchLeadCheckout(
   for (let index = 0; index < checkoutsToStart; index++) {
     const registered = pool.totalCount + pool.waitingCount;
     const dispatchedAt = performance.now();
+    const pending = { startedAt: dispatchedAt };
+    const pendingDriverCheckouts = (queue.pendingDriverCheckouts ??= new Set());
+    pendingDriverCheckouts.add(pending);
     const checkout = pool.connect();
     // ResilientPool can defer the real pg checkout to detach its async
     // context. Reserve that slot locally before another request arrives.
@@ -238,6 +243,7 @@ function dispatchLeadCheckout(
       )
       .finally(() => {
         queue.pending--;
+        pendingDriverCheckouts.delete(pending);
         queue.reservedSlots = (queue.reservedSlots ?? 0) - reservedSlot;
         dispatchLeadCheckout(pool, queue);
       });
@@ -393,6 +399,7 @@ async function withBoundedCheckout<T>(
         ? acquired.processID
         : null;
     const queue = globalThis.__vibeGuestLeadCheckoutQueues?.get(pool);
+    const oldestDriverCheckout = queue?.pendingDriverCheckouts?.values().next().value;
     // Transport counters carry no SQL or bind values. Zero bytes read can
     // also mean a response waited in the kernel during a JS stall.
     const phaseSocketProgress = phaseSocketStart && {
@@ -418,6 +425,11 @@ async function withBoundedCheckout<T>(
         checkoutAtFailure: {
           pending: queue.pending,
           reservedSlots: queue.reservedSlots ?? 0,
+          // A deadline can expire without this waiter ever receiving a client.
+          // Report the oldest outstanding driver attempt as pool evidence.
+          oldestDriverCheckoutMs: oldestDriverCheckout
+            ? Math.round(observedAt - oldestDriverCheckout.startedAt)
+            : undefined,
           lastConnectFailure: connectionFailureDuring(
             queue.lastConnectFailure,
             now,

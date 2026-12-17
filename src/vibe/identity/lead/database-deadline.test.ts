@@ -139,7 +139,13 @@ describe("guest lead database deadline (local Postgres)", () => {
         poolTotal: 1,
         poolIdle: 0,
         poolWaiting: 1,
-        evidence: { checkoutStartedWith: { total: 1, idle: 0, waiting: 0 } },
+        evidence: {
+          checkoutStartedWith: { total: 1, idle: 0, waiting: 0 },
+          checkoutAtFailure: {
+            pending: 1,
+            oldestDriverCheckoutMs: expect.any(Number),
+          },
+        },
       });
       expect(performance.now() - start).toBeLessThan(1500);
       held.release();
