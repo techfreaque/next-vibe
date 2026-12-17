@@ -100,6 +100,8 @@ const EXTRA = {
   signupConflictingReport: addr("signup-conflicting-report"),
   signupSenderBlocked: addr("signup-sender-blocked"),
   signupHardBounce: addr("signup-hard-bounce"),
+  signupDeletedDuringPlanning: addr("signup-deleted-during-planning"),
+  signupKeptDuringPlanning: addr("signup-kept-during-planning"),
 };
 const dncDigest = createHash("sha256").update(EXTRA.signupDnc).digest("hex");
 
@@ -742,6 +744,33 @@ describe("Unpaid signup series", () => {
     }).where(eq(users.id, id));
     return id;
   }
+
+  it("skips a deleted signup and still enrolls the rest of the batch", async () => {
+    const removed = EXTRA.signupDeletedDuringPlanning;
+    const kept = EXTRA.signupKeptDuringPlanning;
+    const deletedId = await seedSignup(removed);
+    await seedSignup(kept);
+    const mailer = recordingTransport();
+    const result = await runLifecycle({
+      now: day(0),
+      settings: live,
+      logger,
+      signupOnly: true,
+      dryRun: false,
+      onlyEmails: [removed, kept],
+      transport: mailer.transport,
+      checkDomain: async (email) => {
+        if (email === removed) {
+          await db.delete(users).where(eq(users.id, deletedId));
+        }
+        return "reachable";
+      },
+    });
+    expect(result.enrolled).toBe(1);
+    expect(await enrollmentFor(removed)).toBeUndefined();
+    expect(await enrollmentFor(kept)).toBeDefined();
+    expect(mailer.sent).toHaveLength(0);
+  });
 
   it("holds existing bounce and complaint markers, disposable domains and unreachable domains before enrollment", async () => {
     const userId = await seedSignup(EXTRA.signupBounced);

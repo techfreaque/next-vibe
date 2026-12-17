@@ -25,6 +25,7 @@ import {
   leadEmailUniqueViolation,
 } from "next-vibe/database/error-diagnostics";
 import { leads } from "next-vibe/identity/lead/db";
+import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { growthJourneys } from "@/leads/growth/db";
@@ -323,24 +324,52 @@ export async function enrollPlanned(
   const enrolled = new Map<typeof LifecycleJourneyValue, number>();
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
-    const inserted = await db
-      .insert(lifecycleEnrollments)
-      .values({
-        email: item.snapshot.email,
-        journey: item.journey,
-        userId: item.snapshot.userId,
-        leadId: item.snapshot.leadId,
-        locale:
-          (item.journey === LifecycleJourney.UNPAID_SIGNUP
-            ? item.snapshot.signupLocale
-            : null) ??
-          item.snapshot.locale ??
-          defaultLocale,
-        nextDueAt: dueAtFor({ item, index: i }),
-        fromBackfill,
-      })
-      .onConflictDoNothing()
-      .returning({ id: lifecycleEnrollments.id });
+    const { email, userId, leadId } = item.snapshot;
+    const nextDueAt = dueAtFor({ item, index: i });
+    const inserted = await db.transaction(async (tx) => {
+      // Planning includes network checks. Revalidate identities at the write
+      // and lock them until it commits so a deletion cannot break the batch.
+      if (userId) {
+        const [account] = await tx
+          .select({ id: users.id })
+          .from(users)
+          .where(
+            and(eq(users.id, userId), eq(sql`lower(${users.email})`, email)),
+          )
+          .for("share");
+        if (!account) {
+          return [];
+        }
+      }
+      if (leadId) {
+        const [lead] = await tx
+          .select({ id: leads.id })
+          .from(leads)
+          .where(eq(leads.id, leadId))
+          .for("key share");
+        if (!lead) {
+          return [];
+        }
+      }
+      return tx
+        .insert(lifecycleEnrollments)
+        .values({
+          email,
+          journey: item.journey,
+          userId,
+          leadId,
+          locale:
+            (item.journey === LifecycleJourney.UNPAID_SIGNUP
+              ? item.snapshot.signupLocale
+              : null) ??
+            item.snapshot.locale ??
+            defaultLocale,
+          nextDueAt,
+          fromBackfill,
+        })
+        .onConflictDoNothing()
+        .returning({ id: lifecycleEnrollments.id });
+    });
     enrolled.set(
       item.journey,
       (enrolled.get(item.journey) ?? 0) + inserted.length,
