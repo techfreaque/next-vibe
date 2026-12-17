@@ -107,11 +107,11 @@ it("ends at DONE after a supplier error and preserves the reported usage", async
   const response = new Response(new ReadableStream<Uint8Array>({
     start(controller): void {
       controller.enqueue(new TextEncoder().encode([
-        'data: {"error":{"message":"Provider unavailable","code":"server_error"}}',
+        'data: {"error":\rdata: {"message":"Provider unavailable","code":"server_error"}}',
         'data: {"choices":[],"usage":{"prompt_tokens":4,"completion_tokens":1,"total_tokens":5}}',
         "data: [DONE]",
         "",
-      ].join("\n\n")));
+      ].join("\r\r")));
     },
     cancel,
   }));

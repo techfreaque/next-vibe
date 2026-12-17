@@ -25,6 +25,7 @@ import {
   scanToolCalls,
   stripEchoedToolResults,
 } from "./prompt-tool-call-parser";
+import { sseEventData, SseEventDecoder } from "./sse-events";
 import {
   reportWireOutput,
   reportWirePrelude,
@@ -380,14 +381,12 @@ export async function processStreamingResponseWithToolCalls(
 ): Promise<Response> {
   const toolIndex = indexPromptTools(tools);
   const encoder = new TextEncoder();
-  const decoder = new TextDecoder();
 
   let accumulatedContent = "";
   let baseId = "";
   let created = 0;
   let model = "";
   let usage: OpenAIResponse["usage"] | undefined;
-  let buffer = ""; // Buffer for incomplete lines
   let finishReason: string | null = null;
   let hasFinished = false;
   let hasSentFinalChunks = false;
@@ -803,6 +802,7 @@ export async function processStreamingResponseWithToolCalls(
       }
 
       let reader = response.body.getReader();
+      let events = new SseEventDecoder();
       activeReader = reader;
       let openedAt = performance.now();
       let firstChunkAt: number | null = null;
@@ -829,22 +829,13 @@ export async function processStreamingResponseWithToolCalls(
             firstChunkAt ??= lastChunkAt;
             receivedChunks += 1;
           }
-          // Process an unterminated final event at EOF as well.
-          buffer += done
-            ? decoder.decode()
-            : decoder.decode(value, { stream: true });
-          const bufferedTailChars = done ? buffer.length : 0;
-          const lines = buffer.split("\n");
-          buffer = done ? "" : (lines.pop() ?? "");
+          const bufferedTailChars = done ? events.pendingChars : 0;
 
-          for (const [lineIndex, line] of lines.entries()) {
-            if (!line.startsWith("data:")) {
-              if (activeResponse.body && line.startsWith(":")) {
-                reportWirePrelude(activeResponse.body, "comment");
-              }
-              continue;
+          for (const event of events.read(value)) {
+            if (activeResponse.body && /(?:^|\n):/.test(event)) {
+              reportWirePrelude(activeResponse.body, "comment");
             }
-            const jsonStr = line.slice(5).trim();
+            const jsonStr = sseEventData(event);
             if (jsonStr === "") {
               continue;
             }
@@ -865,8 +856,8 @@ export async function processStreamingResponseWithToolCalls(
               continue;
             }
             dataAfterDone ||= sawDoneMarker;
-            const endedWithoutLineBreak =
-              done && lineIndex === lines.length - 1;
+            const eventChars = event.length - 2;
+            const endedWithoutLineBreak = done && !event.endsWith("\n\n\n");
             let parsingJson = true;
 
             try {
@@ -878,7 +869,7 @@ export async function processStreamingResponseWithToolCalls(
                 malformedEvents += 1;
                 logger.error(`[${providerName}] Failed to parse SSE chunk`, {
                   failureKind: "invalid-shape",
-                  lineChars: line.length,
+                  lineChars: eventChars,
                   endedWithoutLineBreak,
                 });
                 continue;
@@ -1144,7 +1135,7 @@ export async function processStreamingResponseWithToolCalls(
                   parsingJson && error instanceof SyntaxError
                     ? "invalid-json"
                     : "processing-error",
-                lineChars: line.length,
+                lineChars: eventChars,
                 endedWithoutLineBreak,
                 receivedChunks,
                 responseId: readStreamTraceId(baseId),
@@ -1278,7 +1269,7 @@ export async function processStreamingResponseWithToolCalls(
                   reader.releaseLock();
                   reader = retryResponse.body.getReader();
                   activeReader = reader;
-                  buffer = "";
+                  events = new SseEventDecoder();
                   openedAt = performance.now();
                   firstChunkAt = null;
                   lastChunkAt = null;

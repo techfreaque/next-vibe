@@ -4,6 +4,10 @@ export class SseEventDecoder {
   private buffer = "";
   private skipLeadingLf = false;
 
+  get pendingChars(): number {
+    return this.buffer.length;
+  }
+
   *read(bytes?: Uint8Array): Generator<string> {
     let text = this.decoder.decode(bytes, { stream: bytes !== undefined });
     if (text !== "") {
