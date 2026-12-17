@@ -776,26 +776,31 @@ export function waitForRequestRetry(
   });
 }
 
-/** Back off a replayable write whose connection also lost a sibling request. */
+/** Give an interrupted write a fresh chance once the browser returns. */
 export async function waitForInterruptedWriteRetry(
   startedAt: number,
   requestId: string | undefined,
   signal: AbortSignal,
 ): Promise<boolean> {
-  if (
-    requestId &&
-    hasConcurrentTransportDrop(Date.now(), new Set([requestId]), true)
-  ) {
-    const backoff = await waitForRetryBackoff(
-      concurrentDropRetryDelaysMs[0] ?? 0,
-      startedAt,
-      signal,
-    );
-    if (backoff.outcome === "page-unloaded" || signal.aborted) {
-      return false;
-    }
+  const wasParked = !browserCanRetryRead();
+  if ((await waitForRequestRetry(startedAt, signal)).outcome !== "retry") {
+    return false;
   }
-  return (await waitForRequestRetry(startedAt, signal)).outcome === "retry";
+  // An isolated upload can fail twice on the same connection in quick
+  // succession. Use the existing transport backoff even without a sibling
+  // error, and start it after the browser is visible and online.
+  if (!requestId && !wasParked) {
+    return true;
+  }
+  const backoff = await waitForRetryBackoff(
+    concurrentDropRetryDelaysMs[0] ?? 0,
+    startedAt,
+    signal,
+  );
+  return (
+    backoff.outcome !== "page-unloaded" &&
+    (await waitForRequestRetry(startedAt, signal)).outcome === "retry"
+  );
 }
 
 // Online/offline/visibility history of this page, read by failure reports.
