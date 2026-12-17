@@ -31,7 +31,7 @@ const loadDirect = (): Promise<typeof import("./direct-fetch")> =>
 
 function recordingFetch(
   calls: string[],
-  respond: (url: string) => Response,
+  respond: (url: string) => Response | Promise<Response>,
 ): typeof globalThis.fetch {
   return Object.assign(
     (input: string | URL | Request): Promise<Response> => {
@@ -306,7 +306,7 @@ describe("direct fetch deadline evidence", () => {
         evidence: {
           outcome: "transport-error",
           phase: "target-request",
-          targetRequestsStarted: 2,
+          targetRequestsStarted: 3,
           targetHeadersReceived: 1,
           targetLastRequestMs: expect.any(Number),
           transportError: { code: "ECONNRESET" },
@@ -348,6 +348,37 @@ describe("direct fetch deadline evidence", () => {
       expect(robotsRequests).toBe(1);
       expect(targetSignals).toHaveLength(2);
       expect(targetSignals[0]).toBe(targetSignals[1]);
+    }
+  });
+
+  it("retries a reset on a validated redirect hop without repeating the redirect", async () => {
+    const { fetchDirect, fetchDirectFile } = await loadDirect();
+    answers = { "public.example.com": ["93.184.215.14"] };
+    for (const fetchResource of [fetchDirect, fetchDirectFile]) {
+      const calls: string[] = [];
+      let destinationRequests = 0;
+      const result = await fetchResource(
+        "https://public.example.com/start",
+        recordingFetch(calls, (url) => {
+          if (url.endsWith("/robots.txt")) {
+            return new Response("User-agent: *");
+          }
+          if (url.endsWith("/start")) {
+            return Response.redirect("https://public.example.com/end");
+          }
+          return ++destinationRequests === 1
+            ? Promise.reject(Object.assign(new Error("reset"), { code: "ECONNRESET" }))
+            : new Response("readable text");
+        }),
+        5_000,
+      );
+      expect(result).toMatchObject({
+        ok: true,
+        evidence: { targetRequestsStarted: 3, targetHeadersReceived: 2 },
+      });
+      expect(calls.map((url) => new URL(url).pathname)).toEqual([
+        "/robots.txt", "/start", "/end", "/end",
+      ]);
     }
   });
 

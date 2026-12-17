@@ -660,10 +660,10 @@ function withTargetRequestEvidence(
           (evidence.targetHeadersReceived ?? 0) + 1;
         return response;
       } catch (error) {
-        // A reset on the first GET before headers can be a stale idle
-        // connection. Repeat that same validated hop under the same deadline.
+        // A reset before headers can be a stale idle connection, including
+        // on a redirected GET. Repeat that validated hop once per fetch.
         if (
-          evidence.targetRequestsStarted !== 1 ||
+          evidence.targetResetBeforeRetry !== undefined ||
           init?.signal?.aborted ||
           !(error instanceof Error) ||
           describeTransportError(error).code !== "ECONNRESET"
@@ -674,9 +674,10 @@ function withTargetRequestEvidence(
           elapsedMs: Math.round(performance.now() - requestStartedAt),
         };
         requestStartedAt = performance.now();
-        evidence.targetRequestsStarted = 2;
+        evidence.targetRequestsStarted++;
         const response = await fetchImpl(input, init);
-        evidence.targetHeadersReceived = 1;
+        evidence.targetHeadersReceived =
+          (evidence.targetHeadersReceived ?? 0) + 1;
         return response;
       } finally {
         evidence.targetLastRequestMs = Math.round(
