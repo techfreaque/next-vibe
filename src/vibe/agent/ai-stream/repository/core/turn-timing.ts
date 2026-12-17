@@ -1974,7 +1974,10 @@ export class TurnTiming {
         speechAttempts:
           slowPhase === "step-finalization-speech" &&
           slowStepIndex !== undefined
-            ? this.stepSpeechAttempts.get(slowStepIndex)
+            ? this.stepSpeechAttempts
+                .get(slowStepIndex)
+                ?.toSorted((a, b) => b.elapsedMs - a.elapsedMs)
+                .slice(0, 32)
             : undefined,
         compactionProvider:
           slowPhase === "compaction"

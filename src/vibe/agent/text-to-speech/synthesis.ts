@@ -154,28 +154,36 @@ const ORPHEUS_OPENROUTER_MAX_CHARS = 300;
 export class TtsSynthesis {
   private static readonly streamingAttempts = new WeakMap<
     AbortSignal,
-    { completedAt: number; attempt: MediaProviderAttempt }[]
+    (completedAt: number, attempt: MediaProviderAttempt) => void
   >();
 
   /** Provider time that overlapped the final speech flush. */
-  static streamingAttemptsSince(
+  static observeStreamingFlush(
     signal: AbortSignal,
-    startedAt: number,
-  ): MediaProviderAttempt[] {
-    return (this.streamingAttempts.get(signal) ?? []).flatMap(
-      ({ completedAt, attempt }) =>
-        completedAt > startedAt
-          ? [
-              {
-                ...attempt,
-                elapsedMs: Math.min(
-                  attempt.elapsedMs,
-                  Math.round(completedAt - startedAt),
-                ),
-              },
-            ]
-          : [],
-    );
+  ): () => MediaProviderAttempt[] {
+    const startedAt = performance.now();
+    const attempts: MediaProviderAttempt[] = [];
+    const observe = (
+      completedAt: number,
+      attempt: MediaProviderAttempt,
+    ): void => {
+      attempts.push({
+        ...attempt,
+        elapsedMs: Math.min(
+          attempt.elapsedMs,
+          Math.round(completedAt - startedAt),
+        ),
+      });
+    };
+    // Collect only during the flush. A long spoken answer can complete more
+    // than 32 requests during that phase, and each counts toward supplier time.
+    this.streamingAttempts.set(signal, observe);
+    return () => {
+      if (this.streamingAttempts.get(signal) === observe) {
+        this.streamingAttempts.delete(signal);
+      }
+      return attempts;
+    };
   }
 
   static resolvePrimary(
@@ -402,12 +410,7 @@ export class TtsSynthesis {
         params.onAttempt?.(evidence);
         if (params.caller.kind === "streaming") {
           const { turnSignal } = params.caller;
-          const observed = this.streamingAttempts.get(turnSignal) ?? [];
-          observed.push({ completedAt, attempt: evidence });
-          if (observed.length > 32) {
-            observed.shift();
-          }
-          this.streamingAttempts.set(turnSignal, observed);
+          this.streamingAttempts.get(turnSignal)?.(completedAt, evidence);
         }
       }
     };

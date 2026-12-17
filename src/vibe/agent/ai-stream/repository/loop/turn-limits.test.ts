@@ -35,6 +35,7 @@ import { TaskIncidentType } from "next-vibe/tasks/watchdog/enum";
 import { TaskGuard } from "next-vibe/tasks/watchdog/guard";
 import { z } from "zod";
 
+import * as spending from "@/credits/anti-farming/spending";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
 import { getRouteHandler } from "@/generated/routes/handlers";
@@ -687,6 +688,8 @@ it("finishes queued speech before stopping a completed tool turn", async () => {
   });
   voice.setThreadId(p.threadId);
   p.ttsHandler = voice;
+  spyOn(spending, "protectedBalance").mockResolvedValue(success(100));
+  spyOn(CreditRepository, "gateFreeTierCap").mockResolvedValue(success(null));
   spyOn(CreditRepository, "getBalance").mockResolvedValue(
     success({
       total: 100,
@@ -831,6 +834,8 @@ it("reports a rejected speech chunk with the provider failure and stops synthesi
     fail({ message, errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR }),
   );
   const deduct = spyOn(CreditRepository, "deductCreditsForTTS");
+  spyOn(spending, "protectedBalance").mockResolvedValue(success(100));
+  spyOn(CreditRepository, "gateFreeTierCap").mockResolvedValue(success(null));
   spyOn(CreditRepository, "getBalance").mockResolvedValue(
     success({
       total: 100,

@@ -334,8 +334,13 @@ describe("shared TTS synthesis fallback", () => {
     const { signal: turnSignal } = new AbortController();
     const { signal: audioSignal } = new AbortController();
     try {
+      let readAttempts:
+        | ReturnType<typeof TtsSynthesis.observeStreamingFlush>
+        | undefined;
       const generated = await run(
         async () => {
+          now = 150;
+          readAttempts = TtsSynthesis.observeStreamingFlush(turnSignal);
           now = 160;
           return audio();
         },
@@ -344,20 +349,30 @@ describe("shared TTS synthesis fallback", () => {
         },
       );
       expect(generated.success).toBe(true);
-      expect(
-        TtsSynthesis.streamingAttemptsSince(turnSignal, 150),
-      ).toMatchObject([
+      expect(readAttempts?.()).toMatchObject([
         {
           provider: ApiProvider.NANO_GPT,
           requestId: "tts_fixture_id",
           elapsedMs: 10,
         },
       ]);
-      expect(TtsSynthesis.streamingAttemptsSince(turnSignal, 160)).toEqual([]);
-      expect(TtsSynthesis.streamingAttemptsSince(audioSignal, 150)).toEqual([]);
+      expect(TtsSynthesis.observeStreamingFlush(turnSignal)()).toEqual([]);
     } finally {
       clock.mockRestore();
     }
+  });
+
+  it("keeps all speech attempts from a long final flush", async () => {
+    const { signal: turnSignal } = new AbortController();
+    const { signal: audioSignal } = new AbortController();
+    const readAttempts = TtsSynthesis.observeStreamingFlush(turnSignal);
+    for (let chunkIndex = 0; chunkIndex < 40; chunkIndex++) {
+      const result = await run(async () => audio(), {
+        caller: { kind: "streaming", turnSignal, audioSignal, chunkIndex },
+      });
+      expect(result.success).toBe(true);
+    }
+    expect(readAttempts()).toHaveLength(40);
   });
 
   it("correlates an interrupted audio body and delivers the fallback", async () => {
