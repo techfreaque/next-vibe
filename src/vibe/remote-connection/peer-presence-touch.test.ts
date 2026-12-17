@@ -85,3 +85,35 @@ it("keeps a closed socket's row as offline evidence", async () => {
   expect(closedAt).not.toBeNull();
   expect(socket.connectorPresenceId).toBeUndefined();
 });
+
+it("closes a socket when its first successful heartbeat races with close", async () => {
+  const id = crypto.randomUUID();
+  const now = Date.now();
+  const socket: WsConnectionData = {
+    user: admin,
+    channels: new Set(),
+    connectedAt: now - 60_000,
+    lastInboundAt: now,
+    pongCount: 1,
+    connectorInstanceId: "fixture-connector",
+    connectorPeerUserId: PEER_USER_ID,
+    connectorPresenceId: id,
+  };
+  const logger = createEndpointLogger(false, "en-US");
+  try {
+    touchPeerSockets([socket], logger);
+    recordPeerSocketClose(socket, logger);
+    let closedAt: Date | null = null;
+    for (let attempt = 0; attempt < 50 && closedAt === null; attempt++) {
+      await Bun.sleep(20);
+      const [row] = await db
+        .select({ closedAt: remotePeerSockets.closedAt })
+        .from(remotePeerSockets)
+        .where(eq(remotePeerSockets.id, id));
+      closedAt = row?.closedAt ?? null;
+    }
+    expect(closedAt).not.toBeNull();
+  } finally {
+    await db.delete(remotePeerSockets).where(eq(remotePeerSockets.id, id));
+  }
+});

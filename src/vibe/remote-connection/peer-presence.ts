@@ -22,7 +22,7 @@
 
 import "server-only";
 
-import { and, eq, isNotNull, lt } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, lt, sql } from "drizzle-orm";
 
 import { db } from "../database";
 import type { EndpointLogger } from "../logger/types";
@@ -277,23 +277,32 @@ export function touchPeerSockets(
     // would otherwise read as "offline" while it is connected; the next
     // heartbeat records it.
     const lastSeenAt = new Date(data.lastInboundAt);
-    updates.push(
-      db
-        .insert(remotePeerSockets)
-        .values({
-          id,
-          userId,
-          peerUserId: data.connectorPeerUserId ?? null,
-          connectorInstanceId: data.connectorInstanceId ?? null,
-          connectedAt: new Date(data.connectedAt),
-          lastSeenAt,
-        })
-        .onConflictDoUpdate({
-          target: remotePeerSockets.id,
-          set: { lastSeenAt, closedAt: null },
-        })
-        .then((): undefined => undefined),
+    const update = db
+      .insert(remotePeerSockets)
+      .values({
+        id,
+        userId,
+        peerUserId: data.connectorPeerUserId ?? null,
+        connectorInstanceId: data.connectorInstanceId ?? null,
+        connectedAt: new Date(data.connectedAt),
+        lastSeenAt,
+      })
+      .onConflictDoUpdate({
+        target: remotePeerSockets.id,
+        set: {
+          lastSeenAt: sql`greatest(${remotePeerSockets.lastSeenAt}, excluded.last_seen_at)`,
+        },
+        setWhere: isNull(remotePeerSockets.closedAt),
+      })
+      .then((): undefined => undefined);
+    // Close also waits for heartbeats that can recreate a missing open row.
+    pendingInserts.set(
+      data,
+      Promise.allSettled([pendingInserts.get(data), update]).then(
+        () => undefined,
+      ),
     );
+    updates.push(update);
   }
   if (updates.length === 0) {
     return;
