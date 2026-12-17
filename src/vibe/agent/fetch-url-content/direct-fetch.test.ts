@@ -322,6 +322,8 @@ describe("direct fetch deadline evidence", () => {
           outcome: "deadline",
           phase: "robots-body",
           robotsStatus: 200,
+          robotsRedirectHops: 0,
+          robotsBodyReadMs: expect.any(Number),
         },
       });
 
@@ -377,6 +379,7 @@ it("keeps the byte count when the target disconnects after sending headers", asy
       outcome: "transport-error",
       phase: "target-body",
       bodyBytesRead: 2,
+      bodyReadMs: expect.any(Number),
       transportError: { code: "ECONNRESET" },
     },
   });
