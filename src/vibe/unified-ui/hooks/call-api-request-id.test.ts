@@ -2603,6 +2603,9 @@ describe("request id propagation", () => {
         undefined,
       );
       await new Promise((resolve) => setTimeout(resolve, 25));
+      page.dispatchEvent(
+        Object.assign(new Event("pagehide"), { persisted: true }),
+      );
       expect(rows.filter((row) => row.message === message)).toHaveLength(0);
       finishSlowRetry();
       expect((await slowResult).success).toBe(true);

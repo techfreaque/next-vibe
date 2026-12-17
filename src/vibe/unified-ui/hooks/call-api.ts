@@ -1856,13 +1856,17 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     };
     if (previous && typeof window !== "undefined") {
       removePageHide = addWindowListener("pagehide", (event) => {
+        // A cached document can resume this retry and observe its result.
+        // Reporting it now would replace a later success with a pending error.
+        if (event.persisted) {
+          return;
+        }
         // Firefox aborts in-flight GET fetches during a reload/navigation
         // shortly before `pagehide` fires (`uaFJD3Dx_KpOGALA`, `471758e9`):
         // if a non-persisted `pagehide` arrives within READ_TEARDOWN_PAGEHIDE_MS
         // of the online read abort while Retry 1 is still in flight, count it
         // as page-unload teardown rather than an unhandled transport error.
         if (
-          !event.persisted &&
           isIdempotentReadUnloadedDuringTeardown({
             isIdempotentRead: previous.isIdempotentRead,
             isBrowserNetworkLoss: previous.interruptedResponse,
