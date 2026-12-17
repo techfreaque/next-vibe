@@ -15,20 +15,27 @@ const { POST } = createEndpoint({
   aliases: ["contact-form"],
   // AI callers must ask the user first
   requiresConfirmation: true,
-  allowedRoles: [UserRole.PUBLIC, UserRole.CUSTOMER, UserRole.ADMIN], // + partner roles
+  allowedRoles: [UserRole.PUBLIC, UserRole.CUSTOMER, UserRole.ADMIN /* , ... */],
   // title, description, category, icon, tags: required too
 
   fields: customWidgetObject({
     render: ContactFormWidget, // one widget, every surface
     usage: { request: "data", response: true } as const,
     children: {
+      name: requestField(scopedTranslation, {
+        schema: z.string().min(2),
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "form.fields.name.label",
+      }),
       message: requestField(scopedTranslation, {
-        schema: z.string().min(10), // real file: superRefine
+        // real file: superRefine, lets "" through to the repository check
+        schema: z.string().min(10),
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXTAREA,
         label: "form.fields.message.label",
       }),
-      // name, email, subject, priority: same pattern
+      // email, subject, priority: same pattern
       success: responseField(scopedTranslation, {
         schema: translatedValueSchema,
         type: WidgetType.ALERT,
@@ -59,12 +66,20 @@ export class ContactRepository {
       .insert(contacts) // Drizzle table from ./db.ts
       .values({
         name: data.name,
+        email: data.email ?? null,
+        subject: data.subject,
         message: data.message,
         status: ContactStatus.NEW,
-        // email, subject, priority, locale, ...
       })
       .returning();
-    // no row: fail({ errorType: DATABASE_ERROR, ... })
+    if (!contact) {
+      return fail({
+        message: t("errors.repositoryCreateFailedForEmail", {
+          email: data.email ?? "unknown",
+        }),
+        errorType: ErrorResponseTypes.DATABASE_ERROR,
+      });
+    }
     return success({
       success: t("response.success"),
       messageId: contact.id,
@@ -82,26 +97,13 @@ export const { POST, tools } = endpointsHandler({
   },
 });`;
 
-/** Real `vibe contact-form --help` output (en), trimmed where marked. */
-export const SURFACE_CLI = `$ vibe contact-form --help
-contact-form
-Something isn't working, or you just want to talk to a real person. Tell our support team what happened.
+export const SURFACE_CLI = `$ vibe contact-form \\
+    --name="Ada Lovelace" \\
+    --email="ada@example.com" \\
+    --message="Can we self-host this for a team of 40?"
 
-Category  messenger
-Method    POST
-Confirm   Yes - requires confirmation
-Call as   vibe contact-form
-
-Parameters
-  * name      string - Full name of the person submitting the contact form.
-    email     string - Add an email address if you'd like a reply.
-    subject   string - Category of the inquiry - used to route the message to the correct team.
-  * message   string - Full text of the inquiry.
-    priority  low|medium|high|urgent - Urgency level for the inquiry.
-    ...       (4 thread fields trimmed)
-
-Examples
-  vibe contact-form --name="John Doe" --message="..."`;
+# flags come from the Zod fields
+# vibe contact-form --help prints them, with examples`;
 
 /** What `bun i` writes to .mcp.json (Claude Code), shape from mcp.template.json. */
 export const SURFACE_MCP = `{
@@ -138,12 +140,12 @@ export const SURFACE_MCP_CALL = `{
 }`;
 
 export const SURFACE_AI = `// Same definition, offered to the model as a tool.
-// Schema and description come from the fields.
+// Schema and description come from the fields. No wrapper.
 
 user:  "Ask the team if they do on-prem installs."
-model: contact-form({ name: "Ada", message: "On-prem?" })
-       -> requiresConfirmation: the user approves first
-tool:  { success: "Thank you for contacting us! ..." }`;
+model: contact-form({ name: "Ada", message: "Do you do on-prem?" })
+       -> requiresConfirmation: the user approves before it sends
+tool:  { success: "Thank you for contacting us! ...", messageId: "..." }`;
 
 export const SURFACE_CRON = `// src/credits/expire/task.ts (trimmed)
 // any endpoint, on a schedule
@@ -168,56 +170,17 @@ export const FEATURE_TREE = `src/contact/          (trimmed)
 ├── widget.tsx      # UI for every surface
 ├── email.tsx       # confirmation emails
 ├── db.ts           # Drizzle table
-├── i18n/           # one folder per locale
+├── i18n/           # en, de, pl, fr, es, it
 └── ...             # enums, SMS, tests`;
 
-/** The same tree with short comments, for phone widths (~38 columns). */
-export const FEATURE_TREE_NARROW = `src/contact/     (trimmed)
-├── definition.ts  # fields, roles
-├── repository.ts  # logic
-├── route.ts       # wiring
-├── widget.tsx     # UI
-├── email.tsx      # emails
-├── db.ts          # Drizzle table
-├── i18n/          # per locale
-└── ...            # enums, tests`;
-
 export const SURFACE_ADD = `mkdir -p src/my-feature
-# add definition.ts, repository.ts, route.ts (steps 1 and 2)
+# add definition.ts, repository.ts, route.ts
 
-# register it on every surface, then check it
+# register every surface
 vibe gen
+
+# 0 errors or not done
 vibe check src/my-feature
 
 # live in the CLI
 vibe my-feature --help`;
-
-/** The hero excerpt: the smallest real slice of src/contact/definition.ts. */
-export const HERO_DEFINITION = `const { POST } = createEndpoint({
-  method: Methods.POST,
-  path: ["contact"],
-  aliases: ["contact-form"],
-  requiresConfirmation: true,
-  allowedRoles: [UserRole.PUBLIC, UserRole.CUSTOMER],
-  fields: customWidgetObject({
-    render: ContactFormWidget,
-    children: {
-      name: requestField(scopedTranslation, {
-        schema: z.string().min(2),
-        type: WidgetType.FORM_FIELD,
-      }),
-      // email, subject, message, priority
-    },
-  }),
-});`;
-
-/** One real call per code surface for the hero fan-out (never translated). */
-export const HERO_SURFACE_CALLS = {
-  cli: "vibe contact-form",
-  mcp: "toolName: contact-form",
-  ai: "contact-form({ … })",
-  cron: "createCronTask(…)",
-} as const;
-
-/** The command under the hero file. */
-export const HERO_GEN_COMMAND = `$ vibe gen`;

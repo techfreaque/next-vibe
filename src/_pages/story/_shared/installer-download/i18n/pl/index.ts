@@ -4,21 +4,19 @@ export const translations: typeof enTranslations = {
   eyebrow: "Pobierz",
   title: "Instalujesz jak każdą inną aplikację.",
   intro:
-    "Jedno pobranie. Resztę przeprowadzi cię okno instalatora. Bez Dockera, bez plików konfiguracyjnych, bez hasła systemowego.",
+    "Jedno pobranie. Resztę przeprowadzi cię okno instalatora. Bez terminala, bez hasła systemowego.",
   detected: "Twój system",
   os: {
     windows: { name: "Windows", meta: "Windows 10 i 11, 64-bit" },
-    macos: { name: "macOS", meta: "Apple silicon" },
+    macos: { name: "macOS", meta: "Apple silicon i Intel" },
     linux: { name: "Linux", meta: "AppImage, x86-64" },
   },
   download: "Pobierz dla {{os}}",
-  downloadButton: "Pobierz",
-  altBuild: "Wersja {{arch}}",
-  arch: { x64: "Intel", arm64: "ARM" },
+  appleSilicon: "Apple silicon",
+  intel: "Intel",
   size: "{{size}} MB",
   comingSoon: "Wkrótce",
-  linuxHint:
-    "Linux: zezwól na uruchamianie jako program, potem kliknij dwukrotnie.",
+  linuxHint: "Zezwól na uruchamianie jako program, potem kliknij dwukrotnie.",
   steps: {
     open: {
       title: "Otwórz instalator",
@@ -30,7 +28,7 @@ export const translations: typeof enTranslations = {
     },
     start: {
       title: "Zaloguj się i działaj",
-      body: "Otworzy się w przeglądarce. Załóż login administratora, podłącz AI i gotowe.",
+      body: "Login administratora, twoje konto {{appName}}, gotowe. Otworzy się w przeglądarce.",
     },
   },
   footnote: "Około 5 GB miejsca na dysku, 5 do 15 minut.",
