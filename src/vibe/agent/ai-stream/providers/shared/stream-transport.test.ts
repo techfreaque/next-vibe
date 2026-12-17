@@ -266,6 +266,10 @@ it("keeps the slow supplier attempt receipt out of the public timing snapshot", 
         providerAttempts: [{
           index: 0,
           requestId: "fixture-provider-request",
+          apiProvider: undefined,
+          providerModel: undefined,
+          headersWaitMs: expect.any(Number),
+          firstByteAfterHeadersMs: expect.any(Number),
           responseTiming: {
             edgeRequestId: "1234567890abcdef-FRA",
             responseClock: {
@@ -607,6 +611,10 @@ it("names transport failure details when a slow request fails before headers", a
           providerAttempts: [{
             index: 0,
             requestId: undefined,
+            apiProvider: "nano-gpt",
+            providerModel: "fixture",
+            headersWaitMs: undefined,
+            firstByteAfterHeadersMs: undefined,
             transportFailure: {
               nativeErrorCode: null,
               nativeCauseCode: "ECONNRESET",

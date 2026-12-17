@@ -1732,8 +1732,12 @@ export class TurnTiming {
       const observedResend =
         timedStep !== undefined &&
         timedStep.attempts.length > 1 &&
-        timedStep.attempts.every((attempt) =>
-          this.providerWireOutput.has(attempt),
+        timedStep.attempts.every(
+          (attempt) =>
+            this.providerWireOutput.has(attempt) ||
+            (attempt.httpStatus ?? 0) >= 400 ||
+            (attempt.endReason !== undefined &&
+              attempt.headersAtMs === undefined),
         );
       let hasSlowProviderWait = false;
       let hasSlowResendPreparation = false;
@@ -1783,6 +1787,17 @@ export class TurnTiming {
             attempt.apiProvider ?? provider,
           );
         }
+        const previousEnd = step.attempts[attemptIndex - 1]?.endedAtMs;
+        if (previousEnd !== undefined) {
+          const resendPreparationMs = attempt.sentAtMs - previousEnd;
+          hasSlowResendPreparation ||= resendPreparationMs >= SLOW_PHASE_MS;
+          consider(
+            "provider-resend-preparation",
+            resendPreparationMs,
+            step.index,
+            attemptIndex,
+          );
+        }
         if (observedResend) {
           const wireAttempt = timedStep.attempts[attemptIndex];
           const wire = wireAttempt
@@ -1814,17 +1829,6 @@ export class TurnTiming {
               SLOW_PHASE_MS,
               gapMs,
               vendor,
-            );
-          }
-          const previousEnd = step.attempts[attemptIndex - 1]?.endedAtMs;
-          if (previousEnd !== undefined) {
-            const resendPreparationMs = attempt.sentAtMs - previousEnd;
-            hasSlowResendPreparation ||= resendPreparationMs >= SLOW_PHASE_MS;
-            consider(
-              "provider-resend-preparation",
-              resendPreparationMs,
-              step.index,
-              attemptIndex,
             );
           }
         }
@@ -1885,6 +1889,7 @@ export class TurnTiming {
         }
       } else if (
         !hasSlowProviderWait &&
+        !hasSlowResendPreparation &&
         !observedResend &&
         step.sdkProviderMs !== undefined &&
         (slowFirstOutput ||
@@ -1988,6 +1993,17 @@ export class TurnTiming {
                 {
                   index,
                   requestId,
+                  apiProvider: attempt.apiProvider,
+                  providerModel: attempt.providerModel,
+                  headersWaitMs:
+                    attempt.headersAtMs === undefined
+                      ? undefined
+                      : attempt.headersAtMs - attempt.sentAtMs,
+                  firstByteAfterHeadersMs:
+                    attempt.headersAtMs === undefined ||
+                    attempt.firstByteAtMs === undefined
+                      ? undefined
+                      : attempt.firstByteAtMs - attempt.headersAtMs,
                   ...(streamResponseId && { streamResponseId }),
                   ...(servingHost && { servingHost }),
                   ...(failedStatus !== undefined && {

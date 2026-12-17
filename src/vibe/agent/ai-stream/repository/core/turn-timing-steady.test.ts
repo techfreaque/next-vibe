@@ -1469,7 +1469,7 @@ it("attributes the first output of a resend to its serving provider", () => {
   }
 });
 
-it("reports a slow resend preparation with prompt output from both providers", () => {
+it.each([true, false])("reports slow resend preparation (first attempt had output: %s)", (hadOutput) => {
   let now = 0;
   const clock = spyOn(performance, "now").mockImplementation(() => now);
   try {
@@ -1477,9 +1477,11 @@ it("reports a slow resend preparation with prompt output from both providers", (
     timing.startStep(0);
     const first = timing.startAttempt(undefined, { apiProvider: "nano-gpt" });
     now = 1_000;
-    first?.headers(200);
-    first?.observeRead(500, now, "chunk");
-    first?.wireOutput("reasoning");
+    first?.headers(hadOutput ? 200 : 503);
+    if (hadOutput) {
+      first?.observeRead(500, now, "chunk");
+      first?.wireOutput("reasoning");
+    }
     now = 3_000;
     first?.end("eof");
     now = 48_000;
@@ -1499,8 +1501,8 @@ it("reports a slow resend preparation with prompt output from both providers", (
         finishReason: "stop",
         outputTokens: 150,
         hasText: true,
-        firstOutputMs: 1_000,
-        longestOutputGapMs: 48_000,
+        firstOutputMs: hadOutput ? 1_000 : 49_000,
+        longestOutputGapMs: hadOutput ? 48_000 : undefined,
       },
     });
     const warn = mock<typeof logger.warn>(() => undefined);
