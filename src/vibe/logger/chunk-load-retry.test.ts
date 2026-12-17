@@ -221,20 +221,23 @@ describe("chunk load retry", () => {
     const retryStarted = Promise.withResolvers<void>();
     const interruptedRetry = Promise.withResolvers<void>();
     let calls = 0;
-    const ensure = withChunkLoadRetry(() => {
-      calls += 1;
-      if (calls === 1) {
-        return Promise.reject(chunkError("error"));
-      }
-      if (calls === 2) {
-        retryStarted.resolve();
-        return interruptedRetry.promise;
-      }
-      return Promise.resolve();
-    }, {
-      ...readyEnvironment(),
-      getLastVisibilityChangeAt: () => visibilityChangedAt,
-    });
+    const ensure = withChunkLoadRetry(
+      () => {
+        calls += 1;
+        if (calls === 1) {
+          return Promise.reject(chunkError("error"));
+        }
+        if (calls === 2) {
+          retryStarted.resolve();
+          return interruptedRetry.promise;
+        }
+        return Promise.resolve();
+      },
+      {
+        ...readyEnvironment(),
+        getLastVisibilityChangeAt: () => visibilityChangedAt,
+      },
+    );
     const pending = ensure(111787);
     await retryStarted.promise;
     visibilityChangedAt += 1;
@@ -309,6 +312,28 @@ describe("chunk load retry", () => {
     } finally {
       timings.mockRestore();
     }
+  });
+
+  it("retries a timeout reported after connectivity has already returned", async () => {
+    let connectivityEpoch = 0;
+    const stale = Promise.withResolvers<void>();
+    let downloads = 0;
+    const waitForTransport = mock(async () => undefined);
+    const ensure = withChunkLoadRetry(
+      () => (++downloads === 1 ? stale.promise : Promise.resolve()),
+      {
+        ...readyEnvironment(),
+        getConnectivityEpoch: () => connectivityEpoch,
+        waitForTransport,
+      },
+    );
+
+    const pending = ensure(111787);
+    connectivityEpoch += 1;
+    stale.reject(chunkError("timeout"));
+    await expect(pending).resolves.toBeUndefined();
+    expect(downloads).toBe(2);
+    expect(waitForTransport).toHaveBeenCalledWith(expect.any(Number), true);
   });
 
   it("retries an empty edge script even when webpack reported a missing module", async () => {

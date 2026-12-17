@@ -41,6 +41,7 @@ export interface ChunkRetryEnvironment {
   isReady: () => boolean;
   getVisibility?: () => DocumentVisibilityState;
   getLastVisibilityChangeAt?: () => number | null;
+  getConnectivityEpoch?: () => number;
   waitForTransport?: (failedAt: number, didNotStart: boolean) => Promise<void>;
   /** Calls `onChange` when visibility or connectivity changes; returns the unsubscribe. */
   watchReadiness: (onChange: () => void) => () => void;
@@ -51,6 +52,7 @@ function isNotExplicitlyFalse(value: boolean | undefined): boolean {
 }
 
 let lastVisibilityChangeAt: number | null = null;
+let connectivityEpoch = 0;
 let trackingVisibility = false;
 
 // Give the connection the same initial retry backoff as interrupted API reads.
@@ -93,6 +95,7 @@ const browserEnvironment: ChunkRetryEnvironment = {
     getVisibilityState() === "visible" && isNotExplicitlyFalse(isOnline()),
   getVisibility: getVisibilityState,
   getLastVisibilityChangeAt: () => lastVisibilityChangeAt,
+  getConnectivityEpoch: () => connectivityEpoch,
   waitForTransport: waitForChunkTransport,
   watchReadiness: (onChange) => {
     const stopVisibility = addDocumentListener("visibilitychange", onChange);
@@ -242,6 +245,7 @@ export function withChunkLoadRetry(
     const startedAt = Date.now();
     const visibilityAtStart = environment.getVisibility?.() ?? null;
     const visibilityChangeAtStart = environment.getLastVisibilityChangeAt?.();
+    const connectivityAtStart = environment.getConnectivityEpoch?.();
     const load = ensureChunk(chunkId)
       .catch(async (error: Error) => {
         if (!(error instanceof Error) || error.name !== "ChunkLoadError") {
@@ -262,12 +266,14 @@ export function withChunkLoadRetry(
         };
         failedAttempts.set(error, evidence);
         const diagnostics = chunkLoadDiagnostics(error.message);
-        const interruptedByVisibility =
+        const browserInterrupted =
           visibilityAtStart === "hidden" ||
-          environment.getLastVisibilityChangeAt?.() !== visibilityChangeAtStart;
+          environment.getLastVisibilityChangeAt?.() !==
+            visibilityChangeAtStart ||
+          environment.getConnectivityEpoch?.() !== connectivityAtStart;
         const path = pathForRetry(
           diagnostics,
-          readyAtFailure && !interruptedByVisibility,
+          readyAtFailure && !browserInterrupted,
         );
         if (path === null) {
           return Promise.reject(error);
@@ -288,22 +294,23 @@ export function withChunkLoadRetry(
         if (environment.waitForTransport) {
           await environment.waitForTransport(
             failedAt,
-            diagnostics.responseSource === "never-sent" ||
-              interruptedByVisibility,
+            diagnostics.responseSource === "never-sent" || browserInterrupted,
           );
         }
         await waitUntilReady(environment);
         record.retryStartedAt = Date.now();
         evidence.webpackRetryStartedAtMs = record.retryStartedAt;
         const visibilityAtRetry = environment.getLastVisibilityChangeAt?.();
+        const connectivityAtRetry = environment.getConnectivityEpoch?.();
         const retry = ensureChunk(chunkId).catch(async (retryError: Error) => {
           // A retry that starts in the foreground can still be cut by a tab
           // switch. A suspended browser can deliver the rejection after the
           // page is visible again, so also check for a transition in flight.
-          const visibilityChanged =
-            environment.getLastVisibilityChangeAt?.() !== visibilityAtRetry;
+          const browserInterruptedRetry =
+            environment.getLastVisibilityChangeAt?.() !== visibilityAtRetry ||
+            environment.getConnectivityEpoch?.() !== connectivityAtRetry;
           if (
-            (environment.isReady() && !visibilityChanged) ||
+            (environment.isReady() && !browserInterruptedRetry) ||
             !(retryError instanceof Error) ||
             retryableChunkPath(retryError, false) !== path
           ) {
@@ -345,6 +352,9 @@ export function installChunkLoadRetry(
   if (environment === browserEnvironment && !trackingVisibility) {
     addDocumentListener("visibilitychange", () => {
       lastVisibilityChangeAt = Date.now();
+    });
+    addWindowListener("offline", () => {
+      connectivityEpoch += 1;
     });
     trackingVisibility = true;
   }
