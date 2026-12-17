@@ -27,6 +27,7 @@ import {
   classifyPlayRejection,
   describeAudioElement,
   describeAudioSource,
+  playMedia,
   SILENT_WAV_DATA_URI,
 } from "./audio-diagnostics";
 import { chunkTextForTTS } from "./chunking";
@@ -550,8 +551,7 @@ export function useTTSAudio({
       audio.addEventListener("ended", onEnded);
       audio.addEventListener("error", onAudioError);
 
-      void audio
-        .play()
+      void playMedia(audio)
         .then(() => {
           logger.debug(
             `TTS: Audio.play() succeeded for chunk ${nextIndex + 1}`,
@@ -677,8 +677,7 @@ export function useTTSAudio({
       const player = refs.player ?? new Audio();
       refs.player = player;
       player.src = SILENT_WAV_DATA_URI;
-      void player
-        .play()
+      void playMedia(player)
         .then(() => {
           refs.primeOutcome = "succeeded";
           return undefined;

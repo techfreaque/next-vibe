@@ -49,6 +49,19 @@ export function isOwnTeardownAbort(
   return stoppedByUs && error instanceof Error && error.name === "AbortError";
 }
 
+/**
+ * `media.play()` as a promise on every browser. Older WebKit engines (UC
+ * Browser for iOS on WebKit 601, prod 2026-12-17) return undefined instead
+ * of a promise, so `play().then` threw a TypeError inside the tap handler and
+ * the tap did nothing. play() still runs synchronously, inside the caller's
+ * gesture; those engines report failures through the element's error event.
+ */
+export function playMedia(media: {
+  play(): Promise<void> | undefined;
+}): Promise<void> {
+  return Promise.resolve(media.play());
+}
+
 /** Kind of an `audio.play()` rejection. */
 export function classifyPlayRejection(
   error: Error | string | null,

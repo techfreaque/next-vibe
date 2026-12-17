@@ -46,6 +46,7 @@ import { RememberedSpeechLanguageField } from "../shared/speech-language-select"
 import {
   classifyPlayRejection,
   describeAudioElement,
+  playMedia,
 } from "./audio-diagnostics";
 import { DEFAULT_TTS_VOICE_ID } from "./constants";
 import type definition from "./definition";
@@ -193,8 +194,7 @@ export function TextToSpeechContainer({
 
     const userActivation = getUserActivation();
     const autoplayStartedAt = performance.now();
-    void audio
-      .play()
+    void playMedia(audio)
       .then(() => {
         setIsPlaying(true);
         return undefined;
@@ -241,8 +241,7 @@ export function TextToSpeechContainer({
       audio.pause();
       setIsPlaying(false);
     } else {
-      void audio
-        .play()
+      void playMedia(audio)
         .then(() => {
           setIsPlaying(true);
           return undefined;

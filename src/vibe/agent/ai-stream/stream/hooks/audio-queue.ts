@@ -17,6 +17,7 @@ import {
   describeAudioElement,
   describeAudioSource,
   isOwnTeardownAbort,
+  playMedia,
   SILENT_WAV_DATA_URI,
 } from "../../../text-to-speech/audio-diagnostics";
 import { useAutoplayBlockStore } from "./audio-autoplay-block";
@@ -108,7 +109,7 @@ export class AudioQueueManager {
     this.lastGestureAt = Date.now();
     this.gesturePlayer = audio;
     this.releasePreloads();
-    void audio.play().catch((error: Error) => {
+    void playMedia(audio).catch((error: Error) => {
       if (this.gesturePlayer === audio && audio.src === SILENT_WAV_DATA_URI) {
         this.gesturePlayer = null;
       }
@@ -503,7 +504,7 @@ export class AudioQueueManager {
               : Date.now() - this.lastGestureAt,
         });
         this.resumeBlocked = (): void => {
-          void audio.play().then(playedAfterTap, (retry: Error) => {
+          void playMedia(audio).then(playedAfterTap, (retry: Error) => {
             if (cancelled) {
               return;
             }
@@ -540,7 +541,7 @@ export class AudioQueueManager {
 
       const startPlayback = (): void => {
         playRequested = true;
-        audio.play().catch((e: Error) => {
+        playMedia(audio).catch((e: Error) => {
           // stop() pausing/releasing the element rejects a pending play()
           // with AbortError: that is our own teardown, not a playback failure.
           // Anything else (other errors, or an AbortError we did not cause)

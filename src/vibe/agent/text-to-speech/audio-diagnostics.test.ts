@@ -4,7 +4,29 @@ import {
   classifyPlayRejection,
   describeAudioSource,
   isOwnTeardownAbort,
+  playMedia,
 } from "./audio-diagnostics";
+
+it("starts playback inside the call on engines whose play() returns no promise", async () => {
+  let calls = 0;
+  const legacy = playMedia({
+    play: (): undefined => {
+      calls += 1;
+      return undefined;
+    },
+  });
+  expect(calls).toBe(1);
+  expect(await legacy).toBeUndefined();
+  const refused = new Error("denied");
+  refused.name = "NotAllowedError";
+  let rejectedWith: Error | null = null;
+  await playMedia({ play: () => Promise.reject(refused) }).catch(
+    (error: Error) => {
+      rejectedWith = error;
+    },
+  );
+  expect(rejectedWith).toBe(refused);
+});
 
 function domError(name: string, message: string): Error {
   const error = new Error(message);
