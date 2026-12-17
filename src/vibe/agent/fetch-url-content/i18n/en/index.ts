@@ -143,6 +143,8 @@ export const translations = {
         },
         badRequest:
           "The site rejected the request (HTTP 400). Check the link and its parameters.",
+        browserVerification:
+          "The site requires browser verification. Use another public source or attach a copy you’re allowed to share.",
         authenticationRequired:
           "The site requires sign-in (HTTP 401). Use a public link to the content.",
         accessDenied:

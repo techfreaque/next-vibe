@@ -143,6 +143,8 @@ export const translations: typeof enTranslations = {
         },
         badRequest:
           "Die Website hat die Anfrage abgelehnt (HTTP 400). Prüfe den Link und seine Parameter.",
+        browserVerification:
+          "Die Website verlangt eine Überprüfung im Browser. Nutze eine andere öffentliche Quelle oder hänge eine Kopie an, die du teilen darfst.",
         authenticationRequired:
           "Die Website verlangt eine Anmeldung (HTTP 401). Verwende einen öffentlich zugänglichen Link zum Inhalt.",
         accessDenied:

@@ -144,6 +144,8 @@ export const translations: typeof enTranslations = {
         },
         badRequest:
           "Web odmietol požiadavku (HTTP 400). Skontrolujte odkaz a jeho parametre.",
+        browserVerification:
+          "Web vyžaduje overenie v prehliadači. Použi iný verejný zdroj alebo prilož kópiu, ktorú smieš zdieľať.",
         authenticationRequired:
           "Web vyžaduje prihlásenie (HTTP 401). Použite verejný odkaz na obsah.",
         accessDenied:

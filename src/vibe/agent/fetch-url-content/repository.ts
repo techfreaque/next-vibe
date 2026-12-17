@@ -2974,14 +2974,16 @@ export class FetchUrlContentRepository {
           ? t("get.errors.robotsDisallowed")
           : directOutcome === "robots-unavailable"
             ? t("get.errors.robotsUnavailable")
-            : directOutcome === "unsupported-content-type"
-              ? (result.directLane?.bodyDeclaredBytes ?? 0) >
-                DIRECT_FILE_MAX_BYTES
-                ? t("get.errors.saveTo.tooLarge", {
-                    limit: DIRECT_FILE_MAX_BYTES / (1024 * 1024),
-                  })
-                : t("get.errors.directUnsupportedContent")
-              : undefined;
+            : directOutcome === "bot-challenge"
+              ? t("get.errors.target.browserVerification")
+              : directOutcome === "unsupported-content-type"
+                ? (result.directLane?.bodyDeclaredBytes ?? 0) >
+                  DIRECT_FILE_MAX_BYTES
+                  ? t("get.errors.saveTo.tooLarge", {
+                      limit: DIRECT_FILE_MAX_BYTES / (1024 * 1024),
+                    })
+                  : t("get.errors.directUnsupportedContent")
+                : undefined;
       if (directMessage) {
         return success(
           {

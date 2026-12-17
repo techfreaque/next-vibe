@@ -75,13 +75,18 @@ it.each([
   const error = spyOn(logger, "error").mockImplementation(() => undefined);
   const { t } = scopedTranslation.scopedT("en-US");
   try {
-    await FetchUrlContentRepository.fetchUrl(
+    const result = await FetchUrlContentRepository.fetchUrl(
       `https://example.test/${crypto.randomUUID()}`,
       undefined,
       logger,
       t,
       rootlessToolExecutionContext(),
     );
+    expect(result).toMatchObject({
+      success: true,
+      isErrorResponse: true,
+      data: { message: t("get.errors.target.browserVerification"), content: "" },
+    });
     expect(error).toHaveBeenCalledWith(
       "Fetch URL error",
       expect.objectContaining({

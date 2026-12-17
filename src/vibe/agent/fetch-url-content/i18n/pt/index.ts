@@ -145,6 +145,8 @@ export const translations: typeof enTranslations = {
         },
         badRequest:
           "O site rejeitou a solicitação (HTTP 400). Confira o link e os parâmetros.",
+        browserVerification:
+          "O site exige uma verificação no navegador. Use outra fonte pública ou anexe uma cópia que você tenha permissão para compartilhar.",
         authenticationRequired:
           "O site exige autenticação (HTTP 401). Use um link público para o conteúdo.",
         accessDenied:

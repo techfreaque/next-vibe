@@ -145,6 +145,8 @@ export const translations: typeof enTranslations = {
         },
         badRequest:
           "Situs menolak permintaan (HTTP 400). Periksa tautan dan parameternya.",
+        browserVerification:
+          "Situs ini meminta verifikasi di browser. Gunakan sumber publik lain atau lampirkan salinan yang boleh Anda bagikan.",
         authenticationRequired:
           "Situs meminta Anda masuk (HTTP 401). Gunakan tautan publik untuk konten tersebut.",
         accessDenied:
