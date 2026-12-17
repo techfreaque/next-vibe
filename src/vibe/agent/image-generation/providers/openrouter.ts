@@ -321,7 +321,10 @@ export async function generateWithOpenRouter(params: {
       const unreadableReference =
         callerRejection &&
         Boolean(inputMediaUrl) &&
-        isUndecodableImageReference(errorMsg);
+        (isUndecodableImageReference(errorMsg) ||
+          isUndecodableImageReference(
+            JSON.stringify(data.error?.metadata?.raw) ?? "",
+          ));
       const reference =
         callerRejection &&
         reportedKind === ImageProviderFailureKind.OTHER &&
@@ -357,11 +360,13 @@ export async function generateWithOpenRouter(params: {
             ? "model-configuration"
             : contentRefusal
               ? "content-policy"
-              : badReference
-                ? badReference.reason
-                : callerRejection
-                  ? "upstream-rejected-request"
-                  : null,
+              : unreadableReference
+                ? "undecodable-reference"
+                : badReference
+                  ? badReference.reason
+                  : callerRejection
+                    ? "upstream-rejected-request"
+                    : null,
           referenceProbe: reference?.usable ?? null,
           referenceContentType:
             reference?.usable === true ? reference.contentType : null,

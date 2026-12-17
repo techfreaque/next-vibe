@@ -267,7 +267,15 @@ describe("media provider adapters capture providerJobId", () => {
     );
   });
 
-  test("OpenRouter returns re-upload guidance for a truncated Seedream reference", async () => {
+  test.each([
+    { message: "Image parse failed, error: image file is truncated." },
+    {
+      message: "One or more parameters specified in the request are not valid",
+      metadata: {
+        raw: { error: "Image parse failed, error: image file is truncated." },
+      },
+    },
+  ])("OpenRouter returns re-upload guidance for a truncated Seedream reference (%j)", async (error) => {
     const result = await generateWithOpenRouter({
       providerModel: "bytedance-seed/seedream-4.5",
       inputMediaUrl: "data:image/jpeg;base64,AAAA",
@@ -276,10 +284,7 @@ describe("media provider adapters capture providerJobId", () => {
       locale,
       fetchImpl: makeFetch([
         Response.json({
-          error: {
-            message: "Image parse failed, error: image file is truncated.",
-            code: 400,
-          },
+          error: { ...error, code: 400 },
         }, { status: 400 }),
       ]),
     });
