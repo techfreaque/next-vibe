@@ -2568,6 +2568,9 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
               failedTransferAtRecheck?.resourceTimingInitiator === "script") ||
             (link !== null &&
               failedTransferAtRecheck?.resourceTimingInitiator === "css"));
+        // Reading the lifecycle releases its capture slot even when
+        // chunk-reload owns the report and this listener returns early.
+        const scriptEvidence = scriptLifecycleMetadata();
         if (
           script &&
           applicationBundle &&
@@ -2577,9 +2580,8 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             responseStatus: lateHttpError
               ? (failedTransferAtRecheck?.responseStatus ?? null)
               : details.responseStatus,
-            edgeRequestId: lateHttpError
-              ? (failedTransferAtRecheck?.edgeRequestId ?? null)
-              : details.edgeRequestId,
+            edgeRequestId:
+              failedTransferAtRecheck?.edgeRequestId ?? details.edgeRequestId,
           })
         ) {
           logger.debug(
@@ -2653,7 +2655,6 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           logger.info(OperationalOutcome.FOREIGN_PROXY_RATE_LIMITED, details);
           return;
         }
-        const scriptEvidence = scriptLifecycleMetadata();
         const recoveredLater =
           completed &&
           (applicationBundle && script
