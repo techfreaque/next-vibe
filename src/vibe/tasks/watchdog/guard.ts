@@ -425,6 +425,9 @@ export class TaskGuard {
         ? evaluatedAt.getTime() - task.runStartedAt.getTime()
         : 0;
       const configuredTimeoutMs = task?.timeout ?? null;
+      const localAsyncMode =
+        task?.tags.includes("local") &&
+        task.tags.find((tag) => tag === "detach" || tag === "wakeup");
       const maxDurationMs = maxDurationFor(
         task?.routeId ?? "",
         configuredTimeoutMs,
@@ -453,7 +456,10 @@ export class TaskGuard {
                 checkPhase,
                 ageMs,
                 maxDurationMs,
-                configuredTimeoutMs,
+                // Older local async rows inherited the cron timeout default.
+                // Only the watchdog runs for these in-process tool calls.
+                configuredTimeoutMs: localAsyncMode ? null : configuredTimeoutMs,
+                ...(localAsyncMode && { localAsyncMode }),
                 lastBilledStepAgeMs: stats.lastBilledAt
                   ? Math.max(
                       0,

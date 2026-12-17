@@ -110,6 +110,27 @@ afterAll(async () => {
 });
 
 describe("task watchdog sweep", () => {
+  it("reports the watchdog ceiling for a legacy local async task", async () => {
+    const taskId = await insertRunningTask("legacy-local-async", {
+      startedMinutesAgo: TASK_WATCHDOG_CONFIG.maxDurationMs.default / MINUTE_MS + 1,
+      timeoutMs: 300_000,
+      tags: ["local", "detach"],
+    });
+    const result = await TaskGuard.check(taskId, logger);
+    expect(result).toMatchObject({ ok: false, incidentType: TaskIncidentType.TIMEOUT });
+    const [incident] = await incidentsFor(taskId);
+    expect(incident?.metadata).toMatchObject({
+      configuredTimeoutMs: null,
+      localAsyncMode: "detach",
+      maxDurationMs: TASK_WATCHDOG_CONFIG.maxDurationMs.default,
+    });
+    // Keep this duration fixture out of the later sweep tests.
+    await db
+      .update(cronTasks)
+      .set({ lastExecutionStatus: CronTaskStatus.TIMEOUT })
+      .where(eq(cronTasks.id, taskId));
+  });
+
   it("opens one timeout alert across concurrent checks of the same run", async () => {
     const taskId = await insertRunningTask("concurrent-duration", {
       startedMinutesAgo: TASK_WATCHDOG_CONFIG.maxDurationMs.default / MINUTE_MS + 5,
