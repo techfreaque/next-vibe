@@ -188,6 +188,33 @@ describe("chunk load retry", () => {
     expect(await chunkRetryFor(CHUNK_PATH)?.settlement).toBe(false);
   });
 
+  it("restarts a suspended retry whose rejection only arrives on return", async () => {
+    let visibilityChangedAt = 0;
+    const retryStarted = Promise.withResolvers<void>();
+    const interruptedRetry = Promise.withResolvers<void>();
+    let calls = 0;
+    const ensure = withChunkLoadRetry(() => {
+      calls += 1;
+      if (calls === 1) {
+        return Promise.reject(chunkError("error"));
+      }
+      if (calls === 2) {
+        retryStarted.resolve();
+        return interruptedRetry.promise;
+      }
+      return Promise.resolve();
+    }, {
+      ...readyEnvironment(),
+      getLastVisibilityChangeAt: () => visibilityChangedAt,
+    });
+    const pending = ensure(111787);
+    await retryStarted.promise;
+    visibilityChangedAt += 1;
+    interruptedRetry.reject(chunkError("timeout"));
+    await expect(pending).resolves.toBeUndefined();
+    expect(calls).toBe(3);
+  });
+
   it("shares the pending retry and terminal receipt with concurrent importers", async () => {
     const environment = hiddenEnvironment();
     const first = chunkError("error");

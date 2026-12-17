@@ -285,12 +285,15 @@ export function withChunkLoadRetry(
         await waitUntilReady(environment);
         record.retryStartedAt = Date.now();
         evidence.webpackRetryStartedAtMs = record.retryStartedAt;
+        const visibilityAtRetry = environment.getLastVisibilityChangeAt?.();
         const retry = ensureChunk(chunkId).catch(async (retryError: Error) => {
           // A retry that starts in the foreground can still be cut by a tab
-          // switch, as in the iOS WebView report at 09:00 on Dec 17. Reuse
-          // the pending import on return instead of failing it while hidden.
+          // switch. A suspended browser can deliver the rejection after the
+          // page is visible again, so also check for a transition in flight.
+          const visibilityChanged =
+            environment.getLastVisibilityChangeAt?.() !== visibilityAtRetry;
           if (
-            environment.isReady() ||
+            (environment.isReady() && !visibilityChanged) ||
             !(retryError instanceof Error) ||
             retryableChunkPath(retryError, false) !== path
           ) {
