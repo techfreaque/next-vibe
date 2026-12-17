@@ -102,6 +102,56 @@ it("completes at DONE even when the supplier leaves its response body open", asy
   expect(cancel).toHaveBeenCalledTimes(1);
 });
 
+it("ends at DONE after a supplier error and preserves the reported usage", async () => {
+  const cancel = mock(() => undefined);
+  const response = new Response(new ReadableStream<Uint8Array>({
+    start(controller): void {
+      controller.enqueue(new TextEncoder().encode([
+        'data: {"error":{"message":"Provider unavailable","code":"server_error"}}',
+        'data: {"choices":[],"usage":{"prompt_tokens":4,"completion_tokens":1,"total_tokens":5}}',
+        "data: [DONE]",
+        "",
+      ].join("\n\n")));
+    },
+    cancel,
+  }));
+  const processed = await processStreamingResponseWithToolCalls(response, logger, "UncensoredAI", true);
+  const output = await processed.text();
+
+  expect(output).toContain("Provider unavailable");
+  expect(output).toContain('"prompt_tokens":4');
+  expect(output).not.toContain("upstream_incomplete_stream");
+  expect(cancel).toHaveBeenCalledTimes(1);
+});
+
+it("keeps an empty attempt unrecovered when its replacement sends partial text and closes", async () => {
+  const streamLogger = createEndpointLogger(false, defaultLocale);
+  const error = mock(() => undefined);
+  streamLogger.error = error;
+  const response = await processStreamingResponseWithToolCalls(
+    new Response(""),
+    streamLogger,
+    "UncensoredAI",
+    true,
+    undefined,
+    true,
+    undefined,
+    undefined,
+    {
+      resend: async () => new Response(
+        'data: {"choices":[{"index":0,"delta":{"content":"Partial"}}]}\n\n',
+        { headers: { "content-type": "text/event-stream" } },
+      ),
+    },
+  );
+
+  expect(await response.text()).toContain("upstream_incomplete_stream");
+  expect(error).toHaveBeenCalledWith(
+    "[UncensoredAI] Upstream stream ended before the completion event",
+    expect.objectContaining({ retrying: true, recovered: false }),
+  );
+});
+
 /** Builds an upstream SSE body from content pieces + a finish reason. */
 function upstream(
   pieces: readonly string[],

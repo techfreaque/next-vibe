@@ -391,6 +391,7 @@ export async function processStreamingResponseWithToolCalls(
   let finishReason: string | null = null;
   let hasFinished = false;
   let hasSentFinalChunks = false;
+  let completedWithOutput = false;
   let upstreamToolCallChunks = 0;
   let activeResponse = response;
   /** A `<tool_calls>` tag was seen: the rest of the response is tool markup. */
@@ -758,6 +759,14 @@ export async function processStreamingResponseWithToolCalls(
           ? "length"
           : finishReason || "stop";
 
+    completedWithOutput =
+      effectiveFinishReason === "tool_calls"
+        ? (toolCalls?.length ?? 0) > 0
+        : (effectiveFinishReason === "stop" ||
+            effectiveFinishReason === "length") &&
+          !runawayCutOff &&
+          accumulatedContent.trim() !== "";
+
     const finishChunk: OpenAIResponse = {
       id: baseId,
       object: "chat.completion.chunk",
@@ -807,6 +816,7 @@ export async function processStreamingResponseWithToolCalls(
       let malformedEvents = 0;
       let missingChoiceIndexEvents = 0;
       let retriedEmptyStream = false;
+      let firstIncomplete: Record<string, LoggerMetadata> | undefined;
 
       try {
         while (true) {
@@ -1145,7 +1155,11 @@ export async function processStreamingResponseWithToolCalls(
           if (runawayCutOff) {
             break;
           }
-          if (done) {
+          if (done || (upstreamErrorReceived && sawDoneMarker)) {
+            if (!done) {
+              // An explicit error followed by DONE also ends the completion.
+              void reader.cancel().catch(() => undefined);
+            }
             if (upstreamErrorReceived && usage) {
               const usageChunk = JSON.stringify({ choices: [], usage });
               controller.enqueue(encoder.encode(`data: ${usageChunk}\n\n`));
@@ -1259,10 +1273,7 @@ export async function processStreamingResponseWithToolCalls(
                   !retryEmptyStream.signal?.aborted
                 ) {
                   retryEmptyStream.onAccepted?.(retryResponse);
-                  logger.error(
-                    `[${providerName}] Upstream stream ended before the completion event`,
-                    buildIncompleteEvidence(true, false, true),
-                  );
+                  firstIncomplete = buildIncompleteEvidence(false, false, true);
                   activeResponse = retryResponse;
                   reader.releaseLock();
                   reader = retryResponse.body.getReader();
@@ -1350,6 +1361,19 @@ export async function processStreamingResponseWithToolCalls(
           return;
         }
       } finally {
+        if (firstIncomplete) {
+          logger.error(
+            `[${providerName}] Upstream stream ended before the completion event`,
+            {
+              ...firstIncomplete,
+              recovered:
+                completedWithOutput &&
+                !upstreamErrorReceived &&
+                !cancelled &&
+                !retryEmptyStream?.signal?.aborted,
+            },
+          );
+        }
         reader.releaseLock();
         activeReader = undefined;
       }
