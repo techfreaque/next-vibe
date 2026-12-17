@@ -975,7 +975,9 @@ async function* transformEvents(
       kind === "malformed-tool-call"
         ? firstFailure?.kind === "busy"
           ? `[${opts.provider}] Failing over to the next route after a busy attempt and a malformed tool call`
-          : `[${opts.provider}] Upstream reported a malformed tool call on both attempts: failing over to the next route`
+          : retried
+            ? `[${opts.provider}] Upstream reported a malformed tool call on both attempts: failing over to the next route`
+            : `[${opts.provider}] Failing over after a malformed tool call before any tool input`
         : kind === "empty-after-retries"
           ? `[${opts.provider}] Upstream returned an empty response after its retries: failing over to the next route`
           : kind === "empty-final-step"
@@ -1846,13 +1848,13 @@ async function* transformEvents(
         // had an AI/ML API route. Busy on both attempts goes to the next
         // route; its answer text replaces the retry's like the retry
         // replaced the first attempt's.
-        const failoverBlocked =
-          interrupted || malformedOnRetry || busyOnRetry
-            ? failoverBlockedBy(malformedOnRetry || busyOnRetry)
-            : null;
-        const canFailOver =
-          (interrupted || malformedOnRetry || busyOnRetry) &&
-          failoverBlocked === null;
+        const malformedFailover = malformedBeforeOutput || malformedOnRetry;
+        const failoverEligible =
+          interrupted || malformedFailover || busyOnRetry;
+        const failoverBlocked = failoverEligible
+          ? failoverBlockedBy(malformedFailover || busyOnRetry)
+          : null;
+        const canFailOver = failoverEligible && failoverBlocked === null;
         if (malformed || busy || interrupted || hostOverflow) {
           const upstreamStatus =
             explicitUpstreamHttpStatus(errorMessage) ??
@@ -1888,10 +1890,10 @@ async function* transformEvents(
               0,
             ),
             visibleForwarded,
-            retrying: canRetry,
+            retrying: canRetry && !canFailOver,
             alreadyRetried: retried,
             retryBlockedBy,
-            ...((interrupted || malformedOnRetry || busyOnRetry) && {
+            ...(failoverEligible && {
               failingOver: canFailOver,
               failoverBlockedBy: failoverBlocked,
             }),
@@ -1938,13 +1940,15 @@ async function* transformEvents(
         }
         if (canFailOver) {
           const outcome = yield* failOver(
-            malformedOnRetry
+            malformedFailover
               ? "malformed-tool-call"
               : busyOnRetry
                 ? "busy-on-retry"
                 : "interrupted",
             performance.now(),
-            (malformedOnRetry || busyOnRetry) && hasReceipt ? chunk : undefined,
+            (malformedFailover || busyOnRetry) && hasReceipt
+              ? chunk
+              : undefined,
           );
           if (outcome === "aborted") {
             return;

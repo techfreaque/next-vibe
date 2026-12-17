@@ -1137,7 +1137,7 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
 
   it.each([
     {
-      firstError: { code: "malformed_tool_call", message: "Malformed tool call" },
+      firstError: { message: "Malformed tool call" },
       firstFailureKind: "malformed-tool-call",
       failoverLog: "[NanoGPT] Upstream reported a malformed tool call on both attempts: failing over to the next route",
     },
@@ -1463,7 +1463,9 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     });
     const start = mock(async () => sse([text("Replacement."), finish("stop")]));
 
-    const body = await withBufferedToolCalls(sse([malformedEvent]), {
+    const body = await withBufferedToolCalls(sse([
+      data({ error: { message: "Malformed tool call" } }),
+    ]), {
       provider: "NanoGPT",
       providerModel: "z-ai/glm-5.3-uncensored",
       logger: { ...logger, error },

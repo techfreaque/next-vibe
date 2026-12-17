@@ -453,7 +453,11 @@ describe("NanoGPT mid-stream route failover (malformed tool call on both attempt
     "[NanoGPT] Upstream reported a malformed tool call on both attempts: failing over to the next route";
 
   /** `answer` null = reasoning only; undefined = nothing before the error. */
-  function nanoAttempt(answer: string | null | undefined, receipt: boolean): string {
+  function nanoAttempt(
+    answer: string | null | undefined,
+    receipt: boolean,
+    code?: string,
+  ): string {
     return `${sse(
       ...(answer === undefined
         ? []
@@ -462,7 +466,7 @@ describe("NanoGPT mid-stream route failover (malformed tool call on both attempt
         ? [{ choices: [{ index: 0, delta: { content: answer } }] }]
         : []),
       {
-        error: { message: MALFORMED },
+        error: { message: MALFORMED, code },
         ...(receipt
           ? {
               usage: { prompt_tokens: 40, completion_tokens: 30 },
@@ -542,6 +546,32 @@ describe("NanoGPT mid-stream route failover (malformed tool call on both attempt
       model: provider.chat(NANO_ROUTE.providerModel),
     };
   }
+
+  it("uses the alternate on an explicit malformed error before any tool delta", async () => {
+    const harness = nanoSetup([nanoAttempt(null, true, "malformed_tool_call")]);
+    const result = streamText({
+      model: harness.model,
+      prompt: "fixture",
+      maxRetries: 0,
+      headers: { [GARBLED_REPLACE_HEADER]: "1" },
+    });
+
+    expect(await result.text).toBe("Full answer");
+    expect(harness.nanoRequests()).toBe(1);
+    expect(harness.ouBodies()).toHaveLength(1);
+    expect(harness.errorCalls(MALFORMED_LOG)).toEqual([
+      expect.objectContaining({
+        alreadyRetried: false,
+        failingOver: true,
+        recovered: true,
+        retrying: false,
+      }),
+    ]);
+    expect((await result.providerMetadata)?.[ApiProvider.NANO_GPT]).toMatchObject({
+      usage: { cost: NANO_FAILED_COST_USD },
+    });
+    expect(takeNanoGptRouteFailoverCharges(harness.model, "chat-turn")).toHaveLength(1);
+  });
 
   it("continues on OpenUncensored, replaces the forwarded answer and bills each provider", async () => {
     const harness = nanoSetup([nanoAttempt(null, false), nanoAttempt("Partial", true)]);
