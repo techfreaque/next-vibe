@@ -373,6 +373,14 @@ describe("resolveMediaReference (Cortex upload paths)", () => {
     ).toBe("https://cdn.example.com/stored.png");
     expect(
       await resolveMediaReference(
+        ownUploadUrl.pathname.replace("a-png", "a%2Dpng") + "?download=1#file",
+        user,
+        logger,
+        "en-GLOBAL",
+      ),
+    ).toBe("https://cdn.example.com/stored.png");
+    expect(
+      await resolveMediaReference(
         "/uploads/images/t-08291f9b-2020-4314-bf35-449c4213eaa1/a-png.md",
         user,
         logger,
@@ -399,7 +407,7 @@ describe("resolveMediaReference (Cortex upload paths)", () => {
         "en-GLOBAL",
       ),
     ).toBe(externalUpload.href);
-    expect(calls).toHaveLength(3);
+    expect(calls).toHaveLength(4);
   });
 });
 

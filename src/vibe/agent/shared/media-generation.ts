@@ -5,6 +5,7 @@
 
 import "server-only";
 
+import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -152,19 +153,25 @@ export async function resolveMediaReference(
 
 /** "/uploads/..." path of a Cortex upload reference (bare or with an origin). */
 function cortexUploadPath(url: string): string | null {
-  if (url.startsWith("/uploads/")) {
-    return url;
-  }
-  if (!/^https?:\/\//.test(url)) {
+  const relative = url.startsWith("/uploads/");
+  if (!relative && !/^https?:\/\//.test(url)) {
     return null;
   }
   try {
-    const parsed = new URL(url);
-    return describeOwnMediaPath(parsed).ownPathKind === "cortex-upload"
-      ? decodeURIComponent(parsed.pathname)
-      : null;
+    const parsed = relative
+      ? new URL(url, coreEnv.NEXT_PUBLIC_APP_URL)
+      : new URL(url);
+    if (
+      parsed.pathname.startsWith("/uploads/") &&
+      (relative || describeOwnMediaPath(parsed).ownPathKind === "cortex-upload")
+    ) {
+      return decodeURIComponent(parsed.pathname);
+    }
+    // Keep malformed local references in the Cortex lane, even when URL
+    // normalization moves them outside the virtual mount.
+    return relative ? url : null;
   } catch {
-    return null;
+    return relative ? url : null;
   }
 }
 
