@@ -10,6 +10,7 @@
 import { afterEach, expect, it, mock } from "bun:test";
 import { APICallError } from "ai";
 import {
+  ChatModelId,
   type ChatModelOption,
   chatModelOptionsPool,
 } from "next-vibe/agent/ai-stream/models";
@@ -205,6 +206,22 @@ it("picks the model's next route on another provider after its OpenUncensored ro
   const next = await nextRouteAfter(failed, payer, null);
   expect(next?.id).toBe(failed.id);
   expect(next?.apiProvider).not.toBe(ApiProvider.OPENUNCENSORED);
+});
+
+it("keeps an image on an image-capable route after a Venice overload", async () => {
+  const { nextRouteAfter } =
+    await import("next-vibe/agent/ai-stream/repository/core/route-refusal-failover");
+  const primary = chatModelOptionsPool.find(
+    (option) =>
+      option.id === ChatModelId.GEMMA_4_UNCENSORED &&
+      option.apiProvider === ApiProvider.VENICE_AI,
+  );
+  if (!primary) {
+    return expect.unreachable("Venice Gemma route is required");
+  }
+  const textAlternate = await nextRouteAfter(primary, payer, null);
+  expect(textAlternate?.apiProvider).toBe(ApiProvider.OPENUNCENSORED);
+  expect(await nextRouteAfter(primary, payer, null, true)).toBeUndefined();
 });
 
 it("serves a stream on the next route when the first route answers 503 before any output", async () => {

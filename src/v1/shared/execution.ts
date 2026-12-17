@@ -286,18 +286,16 @@ export async function prepareV1Call(
       ),
     };
   }
-  if (
-    !model.inputs.includes("image") &&
-    input.messages.some(
-      ({ content }) =>
-        Array.isArray(content) &&
-        content.some(
-          (part) =>
-            part.type === "image" ||
-            (part.type === "file" && part.mediaType.startsWith("image/")),
-        ),
-    )
-  ) {
+  const needsImageInput = input.messages.some(
+    ({ content }) =>
+      Array.isArray(content) &&
+      content.some(
+        (part) =>
+          part.type === "image" ||
+          (part.type === "file" && part.mediaType.startsWith("image/")),
+      ),
+  );
+  if (needsImageInput && !model.inputs.includes("image")) {
     // The client's request, not our failure: /v1/models lists this model's
     // input_modalities without "image", and the caller gets the explicit
     // OpenAI-shaped images_not_supported 400 before any gate or billing (prod
@@ -617,7 +615,12 @@ export async function prepareV1Call(
       requestSignal: input.request?.signal,
       nextRoute: allowFailover
         ? async (): Promise<V1Call | undefined> => {
-            const next = await nextRouteAfter(model, payer, null);
+            const next = await nextRouteAfter(
+              model,
+              payer,
+              null,
+              needsImageInput,
+            );
             if (!next) {
               return undefined;
             }
