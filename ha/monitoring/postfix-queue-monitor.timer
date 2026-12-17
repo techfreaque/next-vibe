@@ -1,0 +1,9 @@
+[Unit]
+Description=Check deferred Postfix mail every ten minutes
+
+[Timer]
+OnCalendar=*-*-* *:00/10:00
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

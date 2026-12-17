@@ -1,0 +1,11 @@
+[Unit]
+Description=Check the age of deferred Postfix mail
+After=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/postfix-queue-monitor.conf
+StateDirectory=postfix-queue-monitor
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/bin/bash /usr/local/lib/ha-monitoring/postfix-queue-monitor.sh

@@ -27,4 +27,64 @@ For ERP backfills, run the wrapper on the backup workstation with `DOCKER_HOST=s
 
 Run `python3 postfix-queue.py -- <read-only command that runs postqueue -j>` from the monitor. Omit the command when Postfix is local. The check returns 2 when 30 or more deferred messages arrived in the past six hours, 3 when the queue cannot be read, and 0 otherwise. Its output includes the total deferred count for trend monitoring and excludes recipient addresses.
 
-Run every five minutes and page on two consecutive critical samples. Keep unknown results visible as monitor failures. Keep the provider blocklist checks active. Compare the recent and total counts during a shadow run before tuning the threshold. Before changing the stock mailcow queue alert, back up its configuration to the operations backup location, record the backup and rollback command, and verify alert delivery from the replacement. Leave Postfix retry settings and queued messages in place.
+### Install on a mailcow host
+
+1. On the workstation, create a private directory under `~/backups/mail/` for the change. Use the host's privileged SSH access to stream `cat "$MAILCOW_DIR/mailcow.conf"` into the local directory. Compare the local and remote SHA-256 digests and record the matching digest. Also back up any existing monitor files before replacing them. Streaming creates no host-side backup. If files were staged on the host for backup, remove those copies after verifying the checksums.
+2. Transfer the four files below to a staging directory on the mailcow host. From that directory, run the following as root.
+
+   ```sh
+   install -d -m 755 /usr/local/lib/ha-monitoring
+   install -m 644 postfix-queue.py postfix-queue-monitor.sh /usr/local/lib/ha-monitoring/
+   install -m 644 postfix-queue-monitor.service postfix-queue-monitor.timer /etc/systemd/system/
+   install -m 600 /dev/null /etc/postfix-queue-monitor.conf
+   ```
+
+3. Fill in `/etc/postfix-queue-monitor.conf` with the actual Compose directory, sender address and two operations inboxes.
+
+   ```ini
+   MAILCOW_DIR=<mailcow-compose-directory>
+   ALERT_FROM=<sender-address>
+   ALERT_TO_FIRST=<first-operations-inbox>
+   ALERT_TO_SECOND=<second-operations-inbox>
+   ```
+
+4. Verify the units, take one sample and enable the ten-minute timer.
+
+   ```sh
+   systemd-analyze verify /etc/systemd/system/postfix-queue-monitor.service /etc/systemd/system/postfix-queue-monitor.timer
+   systemctl daemon-reload
+   systemctl start postfix-queue-monitor.service
+   systemctl enable --now postfix-queue-monitor.timer
+   systemctl list-timers postfix-queue-monitor.timer
+   journalctl -u postfix-queue-monitor.service -n 10 --no-pager
+   ```
+
+   Compare the recent and total deferred counts. The service submits one alert after two consecutive critical samples and re-arms after a healthy sample. An unreadable snapshot breaks a pending streak and exits with a visible systemd failure. A failed mail submission leaves the alert pending for the next critical sample.
+
+5. From a root shell, send one labeled test through the same submission path and verify a `status=sent` Postfix log entry for each recipient.
+
+   ```sh
+   . /etc/postfix-queue-monitor.conf
+   cd "$MAILCOW_DIR"
+   test_id="postfix-queue-monitor-test-$(date -u +%s)@${ALERT_FROM#*@}"
+   printf 'From: %s\nTo: %s, %s\nMessage-ID: <%s>\nSubject: Postfix queue monitor delivery test\n\nInstallation check.\n' \
+     "$ALERT_FROM" "$ALERT_TO_FIRST" "$ALERT_TO_SECOND" "$test_id" |
+     docker compose exec -T postfix-mailcow sendmail -i -f "$ALERT_FROM" -- \
+       "$ALERT_TO_FIRST" "$ALERT_TO_SECOND"
+   docker compose logs --since 5m postfix-mailcow
+   ```
+
+### Tune the stock watchdog
+
+In the mailcow Compose directory, set `MAILQ_CRIT=100` in `mailcow.conf`. `MAILQ_CRIT` controls queue depth. `MAILQ_THRESHOLD` controls how many failed samples trigger the stock alert. Keep the watchdog and provider blocklist checks active.
+
+```sh
+docker compose config -q
+docker compose up -d --no-deps --force-recreate watchdog-mailcow
+docker compose exec -T watchdog-mailcow printenv MAILQ_CRIT MAILQ_THRESHOLD
+observation_start=$(date -u +%s)
+```
+
+Record the deferred queue count and IDs privately with `docker compose exec -T postfix-mailcow postqueue -j` at the start of the observation. Compare them during the next 30 minutes. Confirm healthy watchdog samples and check for zero new queue alerts with `docker compose logs --since "$observation_start" watchdog-mailcow`. Look for `mail_queue_status`, `Mail queue status is critical` and `Mail queue hit error limit`. Check the systemd journal for scheduled samples during the same window. Leave Postfix retry settings and queued messages in place.
+
+For rollback, restore the original `MAILQ_CRIT` entry or remove the added entry if it was absent in the checksummed backup. Run `docker compose config -q` and recreate only `watchdog-mailcow` with the command above. Disable the age-based timer with `systemctl disable --now postfix-queue-monitor.timer`.
