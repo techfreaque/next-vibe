@@ -627,6 +627,8 @@ class Evidence(unittest.TestCase):
             self.assertEqual([(r["level"], r["edgeRequestIds"]) for r in records], [
                 ("info", known), ("warn", absent),
             ])
+            self.assertEqual(records[0]["hostRuntimeReceipt"]["disconnectProof"], "peer-public-edge")
+            self.assertNotIn("disconnectProof", records[1]["hostRuntimeReceipt"])
             self.assertEqual(db.execute("SELECT COUNT(*) FROM reports").fetchone()[0], 1)
 
     def test_peer_lookup_rejects_nonmatching_or_failed_replies(self):
@@ -662,6 +664,26 @@ class Evidence(unittest.TestCase):
         )
         self.assertEqual(level, "warn")
         self.assertTrue(evidence["incomingRequestCanceled"])
+
+    def test_admission_probe_writer_close_remains_reportable(self):
+        event = {
+            "logger": "http.handlers.reverse_proxy",
+            "level": "warn",
+            "msg": "aborting with incomplete response",
+            "error": "writing: stream closed",
+            "upstream": "127.0.0.1:19381",
+            "request": {
+                "remote_ip": "203.0.113.10",
+                "proto": "HTTP/2.0",
+                "host": "example.test",
+                "uri": "/_ha/admit",
+            },
+        }
+        level, _, evidence, _ = host.runtime_diagnostic_receipt(
+            "caddy", json.dumps(event), "example.test",
+        )
+        self.assertEqual(level, "warn")
+        self.assertNotIn("downstreamWriterClosed", evidence)
 
     def assert_archived_navigation_hops(self, public_error, public_phase, *, split=False, relay_first=False):
         edge_id = "11111111-1111-4111-8111-111111111111"

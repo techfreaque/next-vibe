@@ -634,7 +634,11 @@ def incomplete_response_request_id(event):
 
 
 def response_writer_peer_closed(logger, details, error):
-    if logger != "http.handlers.reverse_proxy":
+    if (
+        logger != "http.handlers.reverse_proxy"
+        or "edgeHop" not in details
+        or details.get("requestClass") == "admission-probe"
+    ):
         return False
     # Caddy's copy loop prefixes ResponseWriter errors with "writing:".
     # A closed HTTP/2 stream or TCP write error identifies the immediate
@@ -1487,6 +1491,9 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
             report = json.loads(payload)
             metadata = report["metadata"][0]
             if local_match or request_id in peer_matches:
+                metadata["hostRuntimeReceipt"]["disconnectProof"] = (
+                    "local-public-edge" if local_match else "peer-public-edge"
+                )
                 archived_level = "info"
             else:
                 reporter.store_reports(db, [report])
@@ -1511,12 +1518,15 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
         relay_disconnect = details.get("downstreamWriterClosed") or details.get(
             "incomingRequestCanceled"
         )
+        if level == "info" and details.get("edgeHop") == "public-edge":
+            details["disconnectProof"] = "public-edge"
         if relay_disconnect and request_id:
             if db.execute(
                 "SELECT 1 FROM public_response_disconnects WHERE request_id=?",
                 (request_id,),
             ).fetchone():
                 level = "info"
+                details["disconnectProof"] = "local-public-edge"
         metadata = {
             "reportedBy": cfg["node"],
             "container": name,
