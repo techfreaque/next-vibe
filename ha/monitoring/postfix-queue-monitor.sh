@@ -2,6 +2,11 @@
 set -euo pipefail
 
 cd "${MAILCOW_DIR:?}"
+if [[ -n "${QUOTA_EXPIRY_SENDER:-}" ]]; then
+  python3 /usr/local/lib/ha-monitoring/postfix-over-quota.py \
+    --sender "$QUOTA_EXPIRY_SENDER" --apply
+fi
+
 state_file="${STATE_DIRECTORY:?}/status"
 previous=healthy
 if [[ -f "$state_file" ]]; then

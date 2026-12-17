@@ -32,11 +32,11 @@ Run `python3 postfix-queue.py -- <read-only command that runs postqueue -j>` fro
 ### Install on a mailcow host
 
 1. On the workstation, create a private directory under `~/backups/mail/` for the change. Use the host's privileged SSH access to stream `cat "$MAILCOW_DIR/mailcow.conf"` into the local directory. Compare the local and remote SHA-256 digests and record the matching digest. Also back up any existing monitor files before replacing them. Streaming creates no host-side backup. If files were staged on the host for backup, remove those copies after verifying the checksums.
-2. Transfer the four files below to a staging directory on the mailcow host. From that directory, run the following as root.
+2. Transfer the files below to a staging directory on the mailcow host. From that directory, run the following as root.
 
    ```sh
    install -d -m 755 /usr/local/lib/ha-monitoring
-   install -m 644 postfix-queue.py postfix-queue-monitor.sh /usr/local/lib/ha-monitoring/
+   install -m 644 postfix-queue.py postfix-over-quota.py postfix-queue-monitor.sh /usr/local/lib/ha-monitoring/
    install -m 644 postfix-queue-monitor.service postfix-queue-monitor.timer /etc/systemd/system/
    install -m 600 /dev/null /etc/postfix-queue-monitor.conf
    ```
@@ -76,17 +76,29 @@ Run `python3 postfix-queue.py -- <read-only command that runs postqueue -j>` fro
    docker compose logs --since 5m postfix-mailcow
    ```
 
-### Tune the stock watchdog
+### Restore and verify the stock watchdog
 
-In the mailcow Compose directory, set `MAILQ_CRIT=100` in `mailcow.conf`. `MAILQ_CRIT` controls queue depth. `MAILQ_THRESHOLD` controls how many failed samples trigger the stock alert. Keep the watchdog and provider blocklist checks active.
+Set `MAILQ_CRIT=30` in `mailcow.conf` after streaming and verifying the backup described above. `MAILQ_CRIT` controls queue depth. `MAILQ_THRESHOLD` controls the number of failed samples required for a stock alert.
 
 ```sh
 docker compose config -q
 docker compose up -d --no-deps --force-recreate watchdog-mailcow
 docker compose exec -T watchdog-mailcow printenv MAILQ_CRIT MAILQ_THRESHOLD
-observation_start=$(date -u +%s)
 ```
 
-Record the deferred queue count and IDs privately with `docker compose exec -T postfix-mailcow postqueue -j` at the start of the observation. Compare them during the next 30 minutes. Confirm healthy watchdog samples and check for zero new queue alerts with `docker compose logs --since "$observation_start" watchdog-mailcow`. Look for `mail_queue_status`, `Mail queue status is critical` and `Mail queue hit error limit`. Check the systemd journal for scheduled samples during the same window. Leave Postfix retry settings and queued messages in place.
+Record the queue count with `docker compose exec -T postfix-mailcow postqueue -j` at the start of the observation. Compare the stock watchdog logs and the systemd journal during the next few hours. The age monitor shows whether deferrals are arriving now or draining from an older backlog.
 
-For rollback, restore the original `MAILQ_CRIT` entry or remove the added entry if it was absent in the checksummed backup. Run `docker compose config -q` and recreate only `watchdog-mailcow` with the command above. Disable the age-based timer with `systemctl disable --now postfix-queue-monitor.timer`.
+### Expire persistent mailbox-quota deferrals
+
+On Postfix 3.5 or later, the monitor can expire deferred mail for one configured envelope sender after 24 hours of total queue age, while the latest SMTP reply still explicitly reports `4.2.2`. It considers only queue files with one pending recipient and requires two snapshots to agree on queue ID, arrival and recipient. Postfix returns a delivery report on its next queue attempt. The standard queue lifetime and the retry schedule apply to other failures, including DNS, connection and throttling errors.
+
+The 24-hour window gives recipients a day to clear their mailbox. In the baseline of 38 messages, 32 had an explicit over-quota reply and 21 of those had already been queued for at least 24 hours. Shortening the global lifetime would also cut retries for six messages with connection failures. The sender application receives delayed delivery reports and uses the matched address to stop subsequent signup resends and non-essential mail.
+
+1. Stream the running monitor config and scripts to the private backup directory, and verify checksums. Install the quota script as above. From the Compose directory preview the current candidates.
+
+   ```sh
+   python3 /usr/local/lib/ha-monitoring/postfix-over-quota.py --sender '<platform-envelope-sender>'
+   ```
+
+2. Set `QUOTA_EXPIRY_SENDER` to that exact address in `/etc/postfix-queue-monitor.conf`, then run `systemctl start postfix-queue-monitor.service`. Check the service journal for the candidate and expiration counts. A message marked for expiration may still appear in the deferred count until its next scheduled attempt. Verify that Postfix emitted delivery reports and that non-quota messages still retry.
+3. To stop applying the policy, remove `QUOTA_EXPIRY_SENDER` from the monitor config. The age samples continue. Postfix keeps the expiry marks already applied to queue files.
