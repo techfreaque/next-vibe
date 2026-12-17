@@ -12,7 +12,7 @@ import type { MediaProviderAttempt } from "../../../shared/media-tool-timing";
 import type { BridgeAttemptRecord } from "./bridge-call";
 
 type BridgeProviderReceipt = MediaProviderAttempt &
-  Pick<BridgeAttemptRecord, "attempt" | "stage">;
+  Pick<BridgeAttemptRecord, "attempt" | "stage" | "upstreamStatus" | "endedBy">;
 
 export interface BridgeProviderTimeMeter {
   /** Sum of the measured model attempt durations. */
@@ -97,6 +97,8 @@ export function addBridgeProviderTime(
     edgeRequestId,
     attempt,
     stage,
+    upstreamStatus,
+    endedBy,
     outputTokens,
     reasoningTokens,
   } of attempts) {
@@ -107,10 +109,7 @@ export function addBridgeProviderTime(
       (meter.byProvider.get(apiProvider) ?? 0) + durationMs,
     );
     const requestId = upstreamRequestId?.match(/^[a-z0-9._:-]{1,160}$/i)?.[0];
-    if (
-      (requestId || providerResponseDate || edgeRequestId) &&
-      meter.providerReceipts.length < 8
-    ) {
+    if (meter.providerReceipts.length < 8) {
       meter.providerReceipts.push({
         provider: apiProvider,
         model: modelId,
@@ -122,6 +121,8 @@ export function addBridgeProviderTime(
         ...(edgeRequestId && { edgeRequestId }),
         ...(outputTokens !== undefined && { outputTokens }),
         ...(reasoningTokens !== undefined && { reasoningTokens }),
+        ...(upstreamStatus !== undefined && { upstreamStatus }),
+        ...(endedBy && { endedBy }),
         attempt,
         stage,
       });

@@ -271,8 +271,14 @@ describe("runBridgeChain", () => {
 
   test("recovery after a provider error records the failed provider at error level", async () => {
     const { logger, info, warn, error } = loggerSpies();
+    const meter: BridgeProviderTimeMeter = {
+      ms: 0,
+      attempts: 0,
+      byProvider: new Map(),
+      providerReceipts: [],
+    };
     let calls = 0;
-    const chain = await runBridgeChain({
+    const chain = await measureBridgeProviderTime(meter, () => runBridgeChain({
       ...base,
       logger,
       model: gemini,
@@ -286,6 +292,8 @@ describe("runBridgeChain", () => {
             attempt: 1,
             stage: "request-error",
             durationMs: 900,
+            upstreamStatus: 502,
+            endedBy: "provider-or-sdk",
             error: "upstream 502",
           });
           return {
@@ -303,8 +311,12 @@ describe("runBridgeChain", () => {
         });
         return okOutcome();
       },
-    });
+    }));
     expect(chain.kind === "ok" && chain.model.id).toBe(mimo.id);
+    expect(meter.providerReceipts).toMatchObject([
+      { provider: gemini.apiProvider, elapsedMs: 900, stage: "request-error", upstreamStatus: 502, endedBy: "provider-or-sdk" },
+      { provider: mimo.apiProvider, elapsedMs: 1200, stage: "ok" },
+    ]);
     expect(info).not.toHaveBeenCalled();
     expect(warn).not.toHaveBeenCalled();
     expect(error).toHaveBeenCalledTimes(1);
