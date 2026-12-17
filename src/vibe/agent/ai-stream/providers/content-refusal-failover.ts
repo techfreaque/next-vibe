@@ -32,9 +32,12 @@ import type {
   LanguageModelV4CallOptions,
   LanguageModelV4GenerateResult,
   LanguageModelV4StreamPart,
+  LanguageModelV4StreamResult,
 } from "@ai-sdk/provider";
 import { APICallError } from "@ai-sdk/provider";
 import { z } from "zod";
+
+import { extractHeaderRequestId } from "../../shared/provider-job-id";
 
 const contentPolicyErrorSchema = z.object({
   error: z.object({ code: z.literal("content_policy_violation") }),
@@ -306,6 +309,7 @@ export interface RouteRefusalOutcome {
   readonly nextError: Error | null;
   readonly replacementStream?: {
     readonly responseId: string | null;
+    readonly requestId: string | null;
     readonly finishReason: string | null;
     readonly reasoningChars: number;
     readonly textChars: number;
@@ -320,14 +324,18 @@ export interface ContentRefusalFailoverTarget {
 }
 
 function observeReplacementOutput(
-  stream: ReadableStream<LanguageModelV4StreamPart>,
+  result: LanguageModelV4StreamResult,
   onEnding: (
     ending: RouteRefusalOutcome["ending"],
     nextError: Error | null,
     evidence: NonNullable<RouteRefusalOutcome["replacementStream"]>,
   ) => void,
 ): ReadableStream<LanguageModelV4StreamPart> {
-  const reader = stream.getReader();
+  const reader = result.stream.getReader();
+  const requestId =
+    extractHeaderRequestId(result.response?.headers)?.match(
+      /^[a-z0-9_.:-]{1,128}$/i,
+    )?.[0] ?? null;
   let reported = false;
   let cancelled = false;
   let responseId: string | null = null;
@@ -342,6 +350,7 @@ function observeReplacementOutput(
       reported = true;
       onEnding(ending, nextError, {
         responseId,
+        requestId,
         finishReason,
         reasoningChars,
         textChars,
@@ -510,12 +519,12 @@ export function withContentRefusalFailover(
   };
 
   function observeAlternateStream(
-    stream: ReadableStream<LanguageModelV4StreamPart>,
+    result: LanguageModelV4StreamResult,
     refusal: Pick<RouteRefusalOutcome, "kind" | "error">,
   ): ReadableStream<LanguageModelV4StreamPart> {
     return onOutcome
       ? observeReplacementOutput(
-          stream,
+          result,
           (ending, nextError, replacementStream) =>
             onOutcome({
               ...refusal,
@@ -525,7 +534,7 @@ export function withContentRefusalFailover(
               replacementStream,
             }),
         )
-      : stream;
+      : result.stream;
   }
 
   return {
@@ -547,7 +556,7 @@ export function withContentRefusalFailover(
         undefined,
         (value, refusal) => ({
           ...value,
-          stream: observeAlternateStream(value.stream, refusal),
+          stream: observeAlternateStream(value, refusal),
         }),
       );
       if (!classifyPart || failedOver || serving !== primary) {
@@ -650,7 +659,7 @@ export function withContentRefusalFailover(
           // (stream-start, response metadata) replaces the held one.
           held = [];
           void active.cancel().catch(() => undefined);
-          active = observeAlternateStream(started.value.stream, {
+          active = observeAlternateStream(started.value, {
             kind,
             error,
           }).getReader();

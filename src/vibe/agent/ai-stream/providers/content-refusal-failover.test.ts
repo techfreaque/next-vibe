@@ -163,6 +163,7 @@ describe("content-policy failover", () => {
 function partsModel(
   label: string,
   parts: LanguageModelV4StreamPart[],
+  headers?: Record<string, string>,
 ): LanguageModelV4 & { calls: number } {
   const model = {
     calls: 0,
@@ -175,6 +176,7 @@ function partsModel(
     doStream: (): Promise<LanguageModelV4StreamResult> => {
       model.calls += 1;
       return Promise.resolve({
+        response: { headers },
         stream: new ReadableStream<LanguageModelV4StreamPart>({
           start(controller): void {
             for (const part of parts) {
@@ -311,7 +313,7 @@ describe("in-stream route refusal failover", () => {
       },
       { type: "reasoning-delta", id: "r", delta: "Thinking" },
       { ...finish, finishReason: { unified: "stop", raw: "stop" } },
-    ]);
+    ], { "x-request-id": "fixture-alternate-http" });
     const outcomes: RouteRefusalOutcome[] = [];
     const model = withContentRefusalFailover(
       fakeModel("nano", [refusal]),
@@ -335,6 +337,7 @@ describe("in-stream route refusal failover", () => {
         nextError: null,
         replacementStream: {
           responseId: "fixture-alternate",
+          requestId: "fixture-alternate-http",
           finishReason: "stop",
           reasoningChars: 8,
           textChars: 0,
