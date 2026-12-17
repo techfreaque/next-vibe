@@ -132,6 +132,8 @@ export const translations: typeof enTranslations = {
       scraperUnavailable:
         "Le service n’a pas pu charger cette page. Réessayez plus tard ou utilisez une autre source.",
       target: {
+        emptyBody:
+          "Cette URL a renvoyé une réponse vide. Utilisez un lien qui ouvre directement la page que vous souhaitez lire.",
         noContent:
           "Cette adresse ne renvoie aucun contenu (HTTP 204). Utilisez le lien direct vers la page à consulter.",
         httpStatus:

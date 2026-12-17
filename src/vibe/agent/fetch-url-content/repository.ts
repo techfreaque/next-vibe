@@ -2970,27 +2970,41 @@ export class FetchUrlContentRepository {
       const directOutcome = result.directOnlyReason
         ? result.directLane?.outcome
         : undefined;
-      const directMessage =
-        directOutcome === "robots-disallowed"
-          ? t("get.errors.robotsDisallowed")
-          : directOutcome === "robots-unavailable"
-            ? t("get.errors.robotsUnavailable")
-            : directOutcome === "bot-challenge"
-              ? t("get.errors.target.browserVerification")
-              : directOutcome === "unsupported-content-type"
-                ? (result.directLane?.bodyDeclaredBytes ?? 0) >
-                  DIRECT_FILE_MAX_BYTES
-                  ? t("get.errors.saveTo.tooLarge", {
-                      limit: DIRECT_FILE_MAX_BYTES / (1024 * 1024),
-                    })
-                  : t("get.errors.directUnsupportedContent")
-                : undefined;
+      const emptyDirectStatus =
+        directOutcome === "empty" ? result.directLane?.status : undefined;
+      let directMessage: string | undefined;
+      switch (directOutcome) {
+        case "empty":
+          directMessage =
+            emptyDirectStatus === 204
+              ? t("get.errors.target.noContent")
+              : t("get.errors.target.emptyBody");
+          break;
+        case "robots-disallowed":
+          directMessage = t("get.errors.robotsDisallowed");
+          break;
+        case "robots-unavailable":
+          directMessage = t("get.errors.robotsUnavailable");
+          break;
+        case "bot-challenge":
+          directMessage = t("get.errors.target.browserVerification");
+          break;
+        case "unsupported-content-type":
+          directMessage =
+            (result.directLane?.bodyDeclaredBytes ?? 0) > DIRECT_FILE_MAX_BYTES
+              ? t("get.errors.saveTo.tooLarge", {
+                  limit: DIRECT_FILE_MAX_BYTES / (1024 * 1024),
+                })
+              : t("get.errors.directUnsupportedContent");
+          break;
+      }
       if (directMessage) {
         return success(
           {
             message: directMessage,
             content: "",
             fetchedUrl: url,
+            statusCode: emptyDirectStatus,
             timeElapsed: Date.now() - startedAt,
           },
           { isErrorResponse: true },

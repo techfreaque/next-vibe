@@ -104,6 +104,52 @@ it.each([
   }
 });
 
+it("reports an empty direct 200 as an origin response and retains the error", async () => {
+  coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.AGENT;
+  const service = FetchUrlContentRepository.getFetchUrlService();
+  const fetchUrl = service.fetchUrl.bind(service);
+  const fixture = Object.assign(
+    async (input: RequestInfo | URL) =>
+      String(input).endsWith("/robots.txt")
+        ? new Response(null, { status: 404 })
+        : new Response(null, { headers: { "content-type": "text/html" } }),
+    { preconnect: fetch.preconnect },
+  );
+  const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+  const scrape = spyOn(service, "fetchUrl").mockImplementation((url) =>
+    fetchUrl(url, fixture),
+  );
+  const logger = createEndpointLogger(false, "en-US");
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const { t } = scopedTranslation.scopedT("en-US");
+  try {
+    expect(
+      await FetchUrlContentRepository.fetchUrl(
+        `https://example.test/${crypto.randomUUID()}`,
+        undefined,
+        logger,
+        t,
+        rootlessToolExecutionContext(),
+      ),
+    ).toMatchObject({
+      success: true,
+      isErrorResponse: true,
+      data: {
+        message: t("get.errors.target.emptyBody"),
+        content: "",
+        statusCode: 200,
+      },
+    });
+    expect(error).toHaveBeenCalledWith(
+      "Fetch URL error",
+      expect.objectContaining({ failureKind: "empty", targetStatusCode: 200 }),
+    );
+  } finally {
+    scrape.mockRestore();
+    list.mockRestore();
+  }
+});
+
 it("returns CSS without interpreting stylesheet strings as HTML", async () => {
   coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.AGENT;
   const css = 'div::before { content: "<label>  A </label>"; }';

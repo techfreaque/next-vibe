@@ -129,6 +129,8 @@ export const translations: typeof enTranslations = {
       scraperUnavailable:
         "Nie udało się pobrać strony. Spróbuj później lub skorzystaj z innego źródła.",
       target: {
+        emptyBody:
+          "Ten adres URL zwrócił pustą odpowiedź. Użyj linku prowadzącego bezpośrednio do strony, którą chcesz przeczytać.",
         noContent:
           "Pod tym adresem nie ma treści do odczytania (HTTP 204). Użyj bezpośredniego linku do strony, którą chcesz przeczytać.",
         httpStatus:

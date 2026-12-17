@@ -130,6 +130,8 @@ export const translations: typeof enTranslations = {
       scraperUnavailable:
         "Službe sa nepodarilo načítať túto stránku. Skúste to neskôr alebo použite iný zdroj.",
       target: {
+        emptyBody:
+          "Táto adresa URL vrátila prázdnu odpoveď. Použi odkaz, ktorý priamo otvorí stránku, ktorú chceš čítať.",
         noContent:
           "Táto adresa nevrátila žiadny obsah (HTTP 204). Použi priamy odkaz na stránku, ktorú chceš čítať.",
         httpStatus:
