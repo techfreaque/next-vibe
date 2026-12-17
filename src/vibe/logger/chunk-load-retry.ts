@@ -239,6 +239,7 @@ export function withChunkLoadRetry(
     }
     const startedAt = Date.now();
     const visibilityAtStart = environment.getVisibility?.() ?? null;
+    const visibilityChangeAtStart = environment.getLastVisibilityChangeAt?.();
     const load = ensureChunk(chunkId)
       .catch(async (error: Error) => {
         if (!(error instanceof Error) || error.name !== "ChunkLoadError") {
@@ -259,7 +260,13 @@ export function withChunkLoadRetry(
         };
         failedAttempts.set(error, evidence);
         const diagnostics = chunkLoadDiagnostics(error.message);
-        const path = pathForRetry(diagnostics, readyAtFailure);
+        const interruptedByVisibility =
+          visibilityAtStart === "hidden" ||
+          environment.getLastVisibilityChangeAt?.() !== visibilityChangeAtStart;
+        const path = pathForRetry(
+          diagnostics,
+          readyAtFailure && !interruptedByVisibility,
+        );
         if (path === null) {
           return Promise.reject(error);
         }
@@ -279,7 +286,8 @@ export function withChunkLoadRetry(
         if (environment.waitForTransport) {
           await environment.waitForTransport(
             failedAt,
-            diagnostics.responseSource === "never-sent",
+            diagnostics.responseSource === "never-sent" ||
+              interruptedByVisibility,
           );
         }
         await waitUntilReady(environment);

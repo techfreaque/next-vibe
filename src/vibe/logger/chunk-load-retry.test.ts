@@ -161,6 +161,34 @@ describe("chunk load retry", () => {
     expect(flaky.calls()).toBe(2);
   });
 
+  it("recovers a first download that times out as a hidden tab wakes", async () => {
+    const download = Promise.withResolvers<void>();
+    const waitForTransport = mock(async () => undefined);
+    let visibility: DocumentVisibilityState = "hidden";
+    let calls = 0;
+    const ensure = withChunkLoadRetry(
+      async () => {
+        calls += 1;
+        if (calls === 1) {
+          await download.promise;
+        }
+      },
+      {
+        ...readyEnvironment(),
+        isReady: () => visibility === "visible",
+        getVisibility: () => visibility,
+        waitForTransport,
+      },
+    );
+    const pending = ensure(111787);
+    visibility = "visible";
+    download.reject(chunkError("timeout"));
+
+    await expect(pending).resolves.toBeUndefined();
+    expect(calls).toBe(2);
+    expect(waitForTransport).toHaveBeenCalledWith(expect.any(Number), true);
+  });
+
   it("restarts a second download that failed while the page was suspended", async () => {
     const environment = hiddenEnvironment();
     environment.show();
@@ -328,7 +356,7 @@ describe("chunk load retry", () => {
     expect(chunkAttemptEvidence(chunkError("timeout"))).toBeUndefined();
   });
 
-  it("records the loader visibility before the route boundary handles a timeout", async () => {
+  it("retains the first loader visibility when retrying after wake", async () => {
     let visibility: DocumentVisibilityState = "hidden";
     let visibilityChangedAt = 0;
     const timeout = chunkError("timeout");
@@ -342,11 +370,11 @@ describe("chunk load retry", () => {
     const pending = ensure(111787);
     visibility = "visible";
     visibilityChangedAt = 1;
-    await expect(pending).rejects.toBe(timeout);
+    await expect(pending).resolves.toBeUndefined();
     visibility = "hidden";
     visibilityChangedAt = 2;
 
-    expect(flaky.calls()).toBe(1);
+    expect(flaky.calls()).toBe(2);
     expect(chunkAttemptEvidence(timeout)).toMatchObject({
       webpackFirstLoadVisibilityAtStart: "hidden",
       webpackFirstLoadVisibilityAtFailure: "visible",
