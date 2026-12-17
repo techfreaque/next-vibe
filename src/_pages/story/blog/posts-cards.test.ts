@@ -6,9 +6,9 @@ import {
   buildBlogPostStructuredData,
   pageUrl,
 } from "../../_components/structured-data";
-import { PRIORITY_SKILL_IDS } from "../../skill/[skillId]/seo-titles";
 import { buildLlmsTxt } from "../../_root/llms.txt/build-llms";
-import { guideCards, skillCards } from "./guide-links";
+import { PRIORITY_SKILL_IDS } from "../../skill/[skillId]/seo-titles";
+import { guideCards, skillCards } from "./guide-cards";
 import { getBlogPostCard, listBlogPostCards } from "./posts-cards";
 import { BLOG_POST_DATES, GUIDES_PENDING_PT_ID } from "./posts-meta";
 import {

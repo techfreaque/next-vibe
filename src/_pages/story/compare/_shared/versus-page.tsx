@@ -39,7 +39,7 @@ import {
   ArticleSection,
 } from "../../_shared/article";
 import { Callout, CardLink, Cta } from "../../_shared/marketing";
-import { guideCards } from "../../blog/guide-links";
+import { guideCards } from "../../blog/guide-cards";
 import { SubscriptionGuideLink } from "../../self-host/subscription-guide-link";
 import { scopedTranslation } from "../i18n";
 import {

@@ -60,7 +60,7 @@ import {
   alternativesFaq,
   AlternativesLinks,
 } from "../_alternatives/comparison";
-import { guideCards } from "../guide-links";
+import { guideCards } from "../guide-cards";
 import type { RelatedModelLink } from "../related-models-data";
 import {
   ALTERNATIVES,

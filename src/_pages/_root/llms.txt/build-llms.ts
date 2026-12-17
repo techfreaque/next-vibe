@@ -49,7 +49,7 @@ import { scopedTranslation as keyFactsTranslation } from "../../story/_shared/ke
 import type { KeyFactId } from "../../story/_shared/key-facts/key-facts";
 import { loadKeyFacts } from "../../story/_shared/key-facts/key-facts-loader";
 import { scopedTranslation as abliteratedChatTranslation } from "../../story/abliterated-ai-chat/i18n";
-import { skillCards } from "../../story/blog/guide-links";
+import { skillCards } from "../../story/blog/guide-cards";
 import { listBlogPostCards } from "../../story/blog/posts-cards";
 import { UNCENSORED_AI_FAQ_PATH } from "../../story/blog/topics";
 import {

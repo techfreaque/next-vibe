@@ -20,7 +20,7 @@ import {
 } from "../../compare/_shared/platforms";
 import type { UsParams } from "../../compare/_shared/us-facts";
 import { scopedTranslation as compareTranslation } from "../../compare/i18n";
-import { guideCards } from "../guide-links";
+import { guideCards } from "../guide-cards";
 import { BLOG_POST_SLUGS } from "../posts-cards";
 import {
   MARKET_PLATFORMS,

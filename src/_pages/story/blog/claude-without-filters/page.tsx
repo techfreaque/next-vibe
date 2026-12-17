@@ -48,7 +48,7 @@ import {
 } from "../../_shared/marketing";
 import type { UsParams } from "../../compare/_shared/us-facts";
 import { SubscriptionGuideLink } from "../../self-host/subscription-guide-link";
-import { guideCards } from "../guide-links";
+import { guideCards } from "../guide-cards";
 import {
   type ComparePair,
   UncensoredModelTable,

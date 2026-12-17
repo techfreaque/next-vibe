@@ -52,7 +52,7 @@ import {
 } from "../../compare/_shared/compare-data";
 import { versusPath } from "../../compare/_shared/platforms";
 import type { UsParams } from "../../compare/_shared/us-facts";
-import { guideCards } from "../guide-links";
+import { guideCards } from "../guide-cards";
 import { requireBlogPostLocale } from "../post-locale";
 import { blogPostSeoLocales } from "../posts-meta";
 import type { RelatedModelLink } from "../related-models-data";

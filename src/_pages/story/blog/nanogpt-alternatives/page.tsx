@@ -61,7 +61,7 @@ import {
   alternativesTotal,
 } from "../_alternatives/comparison";
 import { ALTERNATIVE_GUIDES } from "../_alternatives/selection";
-import { guideCards } from "../guide-links";
+import { guideCards } from "../guide-cards";
 import type { RelatedModelLink } from "../related-models-data";
 import { scopedTranslation } from "./i18n";
 

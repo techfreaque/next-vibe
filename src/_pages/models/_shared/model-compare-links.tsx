@@ -13,7 +13,7 @@ import type { JSX } from "react";
 import { configScopedTranslation } from "@/env/i18n";
 
 import { CardLink, PageSection } from "../../story/_shared/marketing";
-import { guideCards } from "../../story/blog/guide-links";
+import { guideCards } from "../../story/blog/guide-cards";
 import type { BlogPostSlug } from "../../story/blog/posts-meta";
 import {
   COMPARE_HUB_PATH,
@@ -34,9 +34,7 @@ const FALLBACK_GUIDES: readonly BlogPostSlug[] = [
 ];
 
 /** Versus keys whose platform serves this model through its API. */
-export function servingVersusKeys(
-  facts: Pick<ModelFacts, "providers">,
-): VersusKey[] {
+function servingVersusKeys(facts: Pick<ModelFacts, "providers">): VersusKey[] {
   return VERSUS_KEYS.filter((key) => {
     const upstream = PLATFORMS[key].upstream;
     return (
