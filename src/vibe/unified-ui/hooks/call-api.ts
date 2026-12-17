@@ -601,17 +601,18 @@ function hasConcurrentTransportDrop(
   );
 }
 
-interface ReadRetryBackoffResult {
+interface RetryBackoffResult {
   outcome: "retry" | "page-unloaded" | "unavailable";
   /** When the non-persisted pagehide that ended the backoff fired. */
   unloadedAt: number | null;
 }
 
-function waitForReadRetryBackoff(
+function waitForRetryBackoff(
   delayMs: number,
   startedAt: number,
   signal?: AbortSignal,
-): Promise<ReadRetryBackoffResult> {
+  canRetry = browserCanRetryRead,
+): Promise<RetryBackoffResult> {
   if (signal?.aborted) {
     return Promise.resolve({ outcome: "unavailable", unloadedAt: null });
   }
@@ -627,13 +628,13 @@ function waitForReadRetryBackoff(
   }
   if (delayMs <= 0) {
     return Promise.resolve({
-      outcome: browserCanRetryRead() ? "retry" : "unavailable",
+      outcome: canRetry() ? "retry" : "unavailable",
       unloadedAt: null,
     });
   }
-  return new Promise<ReadRetryBackoffResult>((resolve) => {
+  return new Promise<RetryBackoffResult>((resolve) => {
     let settled = false;
-    const finish = (result: ReadRetryBackoffResult): void => {
+    const finish = (result: RetryBackoffResult): void => {
       if (settled) {
         return;
       }
@@ -656,7 +657,7 @@ function waitForReadRetryBackoff(
         : null;
     const timer = setTimeout(() => {
       finish({
-        outcome: browserCanRetryRead() ? "retry" : "unavailable",
+        outcome: canRetry() ? "retry" : "unavailable",
         unloadedAt: null,
       });
     }, delayMs);
@@ -1243,6 +1244,10 @@ function reportApiFailure(
     logger.debug("callApi: request aborted by caller", {
       endpoint: `${endpointPath}/${endpoint.method}`,
       requestId: diag.requestId,
+      ...(diag.admissionRejections && {
+        status: diag.status ?? null,
+        admissionRejections: diag.admissionRejections,
+      }),
     });
     return;
   }
@@ -1871,7 +1876,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       if (leadLookupRejectionId !== undefined) {
         return result;
       }
-      const backoff = await waitForReadRetryBackoff(
+      const backoff = await waitForRetryBackoff(
         diag.leadLookupRetryAfterMs,
         diag.startedAt,
         signal,
@@ -2153,13 +2158,9 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
           ...networkFailureContext(diag, durationMs),
         };
       }
-      const backoff: ReadRetryBackoffResult =
+      const backoff: RetryBackoffResult =
         backoffDelayMs > 0
-          ? await waitForReadRetryBackoff(
-              backoffDelayMs,
-              diag.startedAt,
-              signal,
-            )
+          ? await waitForRetryBackoff(backoffDelayMs, diag.startedAt, signal)
           : { outcome: "retry", unloadedAt: null };
       if (backoff.outcome === "retry" && !signal?.aborted) {
         concurrentDropActive ||= concurrentTransportDrop;
@@ -2585,10 +2586,16 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         if (delay === undefined || signal?.aborted) {
           return response;
         }
-        await response.body?.cancel().catch(() => undefined);
-        await new Promise<void>((resolve) => {
-          setTimeout(resolve, delay);
-        });
+        const backoff = await waitForRetryBackoff(
+          delay,
+          diag.startedAt,
+          signal,
+          () => true,
+        );
+        if (backoff.outcome !== "retry" || signal?.aborted) {
+          return response;
+        }
+        void response.body?.cancel().catch(() => undefined);
       }
     };
     let response = await fetchWithAdmissionRetry();

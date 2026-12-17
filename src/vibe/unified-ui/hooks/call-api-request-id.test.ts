@@ -1103,6 +1103,76 @@ describe("request id propagation", () => {
     },
   );
 
+  it("keeps the first admission response when the caller cancels backoff", async () => {
+    const { callApi } = await import("./call-api");
+    const originalIsBrowser = platform.isBrowser;
+    platform.isBrowser = true;
+    const origin = spyOn(location, "getCurrentOrigin").mockReturnValue(
+      new URL(coreClientEnv.NEXT_PUBLIC_APP_URL).origin,
+    );
+    const path = spyOn(location, "getCurrentPathname").mockReturnValue("/en-US/story");
+    const controller = new AbortController();
+    const backoffStarted = Promise.withResolvers<void>();
+    const listen = controller.signal.addEventListener.bind(controller.signal);
+    const abortListener = spyOn(controller.signal, "addEventListener").mockImplementation(
+      (
+        type: string,
+        listener: EventListenerOrEventListenerObject | null,
+        options?: boolean | AddEventListenerOptions,
+      ) => {
+        if (listener !== null) {
+          listen(type, listener, options);
+        }
+        if (type === "abort") {
+          backoffStarted.resolve();
+        }
+      },
+    );
+    const before = sentHeaders.length;
+    queuedResponses.push(
+      Response.json(
+        {
+          success: false,
+          message: "Service temporarily unavailable",
+          errorType: { errorKey: "errorTypes.internal_error", errorCode: 503 },
+        },
+        {
+          status: 503,
+          headers: {
+            "server-timing": 'vibe-edge;desc="s2"',
+            "x-ha-request-outcome": "pre-dispatch",
+          },
+        },
+      ),
+    );
+    try {
+      const request = callApi<CreateApiEndpointAny>(
+        trackingDefinition.POST,
+        recordingLogger([]),
+        { isPublic: true, leadId: crypto.randomUUID(), roles: [] },
+        "en-US",
+        { engagementType: EngagementTypes.WEBSITE_VISIT },
+        undefined,
+        undefined,
+        { signal: controller.signal },
+      );
+      await backoffStarted.promise;
+      controller.abort();
+      expect(await request).toMatchObject({
+        success: false,
+        message: "Service temporarily unavailable",
+      });
+      expect(sentHeaders).toHaveLength(before + 1);
+    } finally {
+      controller.abort();
+      abortListener.mockRestore();
+      path.mockRestore();
+      origin.mockRestore();
+      platform.isBrowser = originalIsBrowser;
+      queuedResponses.length = 0;
+    }
+  });
+
   it.each([
     "recovered",
     "wrong-request",
