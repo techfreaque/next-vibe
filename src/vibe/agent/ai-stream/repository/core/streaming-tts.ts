@@ -323,7 +323,7 @@ export class StreamingTTSHandler {
         this.locale,
         this.logger,
         model.id,
-        { reserve: estimate > 0 },
+        { reserve: estimate > 0, speech: {} },
       );
       if (balance.success) {
         reservation.current = balance.data;
@@ -362,11 +362,13 @@ export class StreamingTTSHandler {
       if (generated && audioDataUrl) {
         // Real upstream cost when the provider reported one (Eden AI),
         // otherwise the selected voice's own per-character rate.
-        const creditsNeeded = this.chargeMeter.addChunk(
+        const actualCredits = this.chargeMeter.addChunk(
           generated.model,
           cleanText.length,
           generated.providerCostUsd,
         );
+        const creditsNeeded =
+          reservation.current?.limitCharge?.(actualCredits) ?? actualCredits;
         if (creditsNeeded > 0) {
           const creditsT =
             reservation.current?.tCredits ??
@@ -385,6 +387,7 @@ export class StreamingTTSHandler {
             },
             this.chargeMeter.consumePendingCost(model.apiProvider),
             reservation.current?.holdId,
+            reservation.current?.publicCapReservationId,
           );
 
           if (deductResult.success) {
