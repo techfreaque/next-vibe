@@ -2047,14 +2047,25 @@ function whenResourceRetryReady(
  * Elements the listener loaded once more. Their next failure belongs to the
  * first failure's report (which reads the retry's outcome), never a new one.
  */
-const retriedResources = new WeakSet<HTMLElement>();
+interface ResourceRetry {
+  imageSource: string | null;
+}
+
+const retriedResources = new WeakMap<HTMLElement, ResourceRetry>();
 
 /** Start a fresh load of a failed image or media element. */
-export function reloadFailedResource(target: HTMLElement): void {
-  retriedResources.add(target);
+export function reloadFailedResource(target: HTMLElement): ResourceRetry {
+  const retry = {
+    imageSource:
+      typeof HTMLImageElement !== "undefined" &&
+      target instanceof HTMLImageElement
+        ? target.currentSrc || target.src
+        : null,
+  };
+  retriedResources.set(target, retry);
   if (target instanceof HTMLMediaElement) {
     target.load();
-    return;
+    return retry;
   }
   const src = target.getAttribute("src");
   if (src) {
@@ -2065,6 +2076,7 @@ export function reloadFailedResource(target: HTMLElement): void {
     target.removeAttribute("src");
     target.setAttribute("src", src);
   }
+  return retry;
 }
 
 /**
@@ -2203,11 +2215,15 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         track || target instanceof HTMLSourceElement
           ? target.parentElement
           : target;
-      const retriedOwner = retriedResources.has(target)
-        ? target
-        : media instanceof HTMLElement && retriedResources.has(media)
-          ? media
-          : null;
+      const targetRetry = retriedResources.get(target);
+      const retriedOwner =
+        targetRetry && (!image || targetRetry.imageSource === src)
+          ? target
+          : media instanceof HTMLMediaElement &&
+              media !== target &&
+              retriedResources.has(media)
+            ? media
+            : null;
       if (retriedOwner) {
         retriedResources.delete(retriedOwner);
         logger.debug(
@@ -2494,6 +2510,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       let removeVisibilityRecheck: (() => void) | null = null;
       let removeImageRetryListeners: (() => void) | null = null;
       let imageRetryStartedAt: number | null = null;
+      let resourceRetry: ResourceRetry | null = null;
       let imageRetrySettlement: {
         outcome: "load" | "error";
         at: number;
@@ -2505,9 +2522,23 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         if (reported) {
           return;
         }
+        // A matched rejection can arrive after the element event.
+        const failedTransferAtRecheck = failedElementAttempt
+          ? resourceTiming(src, undefined, failedElementAttempt)
+          : null;
+        const lateHttpError =
+          (failedTransferAtRecheck?.responseStatus ?? 0) >= 400 &&
+          (failedTransferAtRecheck?.resourceTimingInitiator === "link" ||
+            (image !== null &&
+              failedTransferAtRecheck?.resourceTimingInitiator === "img") ||
+            (script !== null &&
+              failedTransferAtRecheck?.resourceTimingInitiator === "script") ||
+            (link !== null &&
+              failedTransferAtRecheck?.resourceTimingInitiator === "css"));
         if (
           completed &&
           event.isTrusted &&
+          !lateHttpError &&
           (retryableUnanswered || retryablePublicImageBody) &&
           retryAfterFailure === null &&
           visibleRetryStartedAt === null &&
@@ -2555,8 +2586,9 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         removeImageRetryListeners?.();
         removeImageRetryListeners = null;
         // From here on a failure of this element is a new one.
-        retriedResources.delete(target);
-        retriedResources.delete(retryTarget);
+        if (retriedResources.get(retryTarget) === resourceRetry) {
+          retriedResources.delete(retryTarget);
+        }
         if (timer !== null) {
           clearTimeout(timer);
           timer = null;
@@ -2564,20 +2596,6 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         removeVisibilityRecheck?.();
         removeVisibilityRecheck = null;
         removePageHide();
-        // The failing transfer may be published after the element event.
-        // Capture it before handing off to the chunk-reload reporter.
-        const failedTransferAtRecheck = failedElementAttempt
-          ? resourceTiming(src, undefined, failedElementAttempt)
-          : null;
-        const lateHttpError =
-          (failedTransferAtRecheck?.responseStatus ?? 0) >= 400 &&
-          (failedTransferAtRecheck?.resourceTimingInitiator === "link" ||
-            (image !== null &&
-              failedTransferAtRecheck?.resourceTimingInitiator === "img") ||
-            (script !== null &&
-              failedTransferAtRecheck?.resourceTimingInitiator === "script") ||
-            (link !== null &&
-              failedTransferAtRecheck?.resourceTimingInitiator === "css"));
         // Reading the lifecycle releases its capture slot even when
         // chunk-reload owns the report and this listener returns early.
         const scriptEvidence = scriptLifecycleMetadata();
@@ -2860,7 +2878,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             image.removeEventListener("error", settleImage);
           };
         }
-        reloadFailedResource(element);
+        resourceRetry = reloadFailedResource(element);
         timer = setTimeout(() => {
           timer = null;
           // A slow image can still be downloading. Its load/error event will
