@@ -116,6 +116,20 @@ describe("Markdown media", () => {
     expect(html).not.toContain("<img");
   });
 
+  it("renders a generated example-domain image as its alt text", () => {
+    const html = renderToStaticMarkup(
+      <Markdown content="![Generated image](https://example.com/output.jpg)" />,
+    );
+    expect(html).toContain("Generated image");
+    expect(html).not.toContain("<img");
+    expect(isRenderableMarkdownMediaSrc("https://www.example.net./clip.mp4")).toBe(
+      false,
+    );
+    expect(isRenderableMarkdownMediaSrc("https://example.com.example.dev/image.png")).toBe(
+      true,
+    );
+  });
+
   it("records a visible markdown fallback for cross-origin URLs mimicking our storage path, but not same-origin storage URLs (prod L2oIwuaIcj__qxJj)", async () => {
     const { JSDOM } = await import("jsdom");
     const { act } = await import("react");
@@ -178,7 +192,7 @@ describe("Markdown media", () => {
       const extRoot = createRoot(extContainer);
       await act(async () => {
         extRoot.render(
-          <Markdown content={`![Hallucinated](https://example.com${filePath})`} />,
+          <Markdown content={`![Remote](https://cdn.example.com${filePath})`} />,
         );
       });
       const extImg = extContainer.querySelector("img");

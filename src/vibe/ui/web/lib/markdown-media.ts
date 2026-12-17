@@ -43,9 +43,11 @@ export function isRenderableMarkdownMediaSrc(src: string): boolean {
     try {
       const parsed = new URL(trimmed);
       // URL accepts hosts made entirely of dots, including the draft
-      // placeholder https://.../.
+      // placeholder https://.../. The example domains themselves are also
+      // frequently used as placeholders for media that was never published.
       return (
         /[^.]/.test(parsed.hostname) &&
+        !/^(?:www\.)?example\.(?:com|net|org)\.?$/i.test(parsed.hostname) &&
         !hasPlaceholderEllipsisSegment(parsed.pathname)
       );
     } catch {
