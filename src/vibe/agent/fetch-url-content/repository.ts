@@ -185,6 +185,15 @@ interface ScrapeResponseEvidence {
   targetUrlEvidence?: ReturnType<typeof describeTargetUrl>;
 }
 
+function robotsPolicyTimedOut(
+  evidence: DirectLaneEvidence | undefined,
+): boolean {
+  return (
+    evidence?.outcome === "deadline" &&
+    (evidence.phase === "robots-request" || evidence.phase === "robots-body")
+  );
+}
+
 function scraperFailureKind(
   evidence: ScrapeResponseEvidence,
   timedOut: boolean,
@@ -1176,12 +1185,17 @@ class FetchUrlService {
           status: directFirstResult.evidence.status ?? null,
           blocked,
         };
-        if (directFirstResult.evidence.outcome === "robots-disallowed") {
+        if (
+          directFirstResult.evidence.outcome === "robots-disallowed" ||
+          directFirstResult.evidence.outcome === "robots-unavailable" ||
+          robotsPolicyTimedOut(directFirstResult.evidence)
+        ) {
           return {
             ok: false,
             error: "Direct fetch could not read the page",
             failureStage: "direct-fetch",
             isCallerError: false,
+            isTimeout: robotsPolicyTimedOut(directFirstResult.evidence),
             cacheLookup,
             requestModePreference,
             directLane: directFirstResult.evidence,
@@ -1221,6 +1235,7 @@ class FetchUrlService {
             ? undefined
             : direct.evidence.outcome === "http-status",
           isCallerError: false,
+          isTimeout: direct.evidence.outcome === "deadline",
           cacheLookup,
           requestModePreference,
           directLane: direct.evidence,
@@ -2985,6 +3000,11 @@ export class FetchUrlContentRepository {
           break;
         case "robots-unavailable":
           directMessage = t("get.errors.robotsUnavailable");
+          break;
+        case "deadline":
+          if (robotsPolicyTimedOut(result.directLane)) {
+            directMessage = t("get.errors.robotsUnavailable");
+          }
           break;
         case "bot-challenge":
           directMessage = t("get.errors.target.browserVerification");

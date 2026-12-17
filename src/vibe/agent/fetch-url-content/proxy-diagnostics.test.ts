@@ -172,31 +172,40 @@ it("returns CSS without interpreting stylesheet strings as HTML", async () => {
   });
 });
 
-it("keeps a direct-first robots refusal out of the render providers", async () => {
-  coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.CLOUD;
-  const service = FetchUrlContentRepository.getFetchUrlService();
-  const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
-  const url = `https://raw.githubusercontent.com/example/${crypto.randomUUID()}`;
-  const calls: string[] = [];
-  const fixture = Object.assign(
-    async (input: RequestInfo | URL) => {
-      calls.push(String(input));
-      return new Response("User-agent: *\nDisallow: /example/");
-    },
-    { preconnect: fetch.preconnect },
-  );
-  try {
-    expect(await service.fetchUrl(url, fixture)).toMatchObject({
-      ok: false,
-      failureStage: "direct-fetch",
-      directOnlyReason: "robots-policy",
-      directLane: { outcome: "robots-disallowed" },
-    });
-    expect(calls).toEqual(["https://raw.githubusercontent.com/robots.txt"]);
-  } finally {
-    list.mockRestore();
-  }
-});
+it.each(["robots-disallowed", "robots-unavailable", "deadline"] as const)(
+  "keeps a direct-first robots %s out of the render providers",
+  async (outcome) => {
+    coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.CLOUD;
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const url = `https://raw.githubusercontent.com/example/${crypto.randomUUID()}`;
+    const calls: string[] = [];
+    const fixture = Object.assign(
+      async (input: RequestInfo | URL) => {
+        calls.push(String(input));
+        if (outcome === "deadline") {
+          return Promise.reject(new DOMException("Fixture deadline", "TimeoutError"));
+        }
+        if (outcome === "robots-unavailable") {
+          return new Response(null, { status: 503 });
+        }
+        return new Response("User-agent: *\nDisallow: /example/");
+      },
+      { preconnect: fetch.preconnect },
+    );
+    try {
+      expect(await service.fetchUrl(url, fixture)).toMatchObject({
+        ok: false,
+        failureStage: "direct-fetch",
+        directOnlyReason: "robots-policy",
+        directLane: { outcome },
+      });
+      expect(calls).toEqual(["https://raw.githubusercontent.com/robots.txt"]);
+    } finally {
+      list.mockRestore();
+    }
+  },
+);
 
 it.each([
   {
@@ -215,6 +224,12 @@ it.each([
     mode: VibeMode.CLOUD,
     robotsStatus: 521,
     failureKind: "robots-unavailable",
+    messageKey: "get.errors.robotsUnavailable" as const,
+  },
+  {
+    mode: VibeMode.AGENT,
+    robotsStatus: undefined,
+    failureKind: "deadline",
     messageKey: "get.errors.robotsUnavailable" as const,
   },
   {
@@ -254,6 +269,9 @@ it.each([
     async (input: RequestInfo | URL) => {
       calls.push(String(input));
       if (String(input).endsWith("/robots.txt")) {
+        if (robotsStatus === undefined) {
+          return Promise.reject(new DOMException("Fixture deadline", "TimeoutError"));
+        }
         return new Response("User-agent: *\nDisallow: /", {
           headers: { "content-type": "text/plain" },
           status: robotsStatus,
@@ -308,7 +326,7 @@ it.each([
         directOnlyReason:
           mode === VibeMode.AGENT ? "instance-mode" : "no-render-provider",
         directLane: expect.objectContaining({
-          robotsStatus,
+          ...(robotsStatus === undefined ? { phase: "robots-request", robotsHeadersReceived: 0 } : { robotsStatus }),
           ...(contentLength === undefined ? {} : { bodyDeclaredBytes: contentLength }),
         }),
         failureKind,
