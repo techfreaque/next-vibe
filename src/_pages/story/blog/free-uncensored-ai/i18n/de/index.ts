@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Die beste kostenlose unzensierte KI: Browser oder lokal",
     description:
-      "Vergleiche kostenlose unzensierte KI im Browser und lokal. Sieh, welche Anbieter ein Konto verlangen, wie Credits funktionieren und welche Modelle du testen kannst.",
+      "Kostenlose unzensierte KI im Browser und lokal im Vergleich: welche Anbieter ein Konto verlangen, wie Credits funktionieren und welche Modelle du testen kannst.",
     category: "Ratgeber",
     imageAlt: "Kostenlose unzensierte KI im Vergleich",
     keywords:

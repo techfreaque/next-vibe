@@ -642,6 +642,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "uncensored-ai-alternatives": {
     hub: "uncensored",
     related: [
+      "chatgpt-alternative-without-filters",
       "venice-ai-alternatives",
       "freedomgpt-alternatives",
       "uncensored-llm-api",
@@ -765,6 +766,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "gab-ai-alternatives": {
     hub: "uncensored",
     related: [
+      "chatgpt-alternative-without-filters",
       "unbiased-ai-chatbot",
       "freedomgpt-alternatives",
       "uncensored-ai-writer",
@@ -773,9 +775,9 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "nofiltergpt-alternatives": {
     hub: "uncensored",
     related: [
+      "chatgpt-alternative-without-filters",
       "freedomgpt-alternatives",
       "venice-ai-alternatives",
-      "chatgpt-alternative-without-filters",
     ],
   },
   "deepseek-uncensored": {
@@ -869,8 +871,8 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
   "chatgpt-jailbreak-alternative": {
     hub: "uncensored",
     related: [
-      "ai-chat-no-sign-up",
       "chatgpt-alternative-without-filters",
+      "ai-chat-no-sign-up",
       "claude-without-filters",
       "abliterated-vs-uncensored-models",
     ],

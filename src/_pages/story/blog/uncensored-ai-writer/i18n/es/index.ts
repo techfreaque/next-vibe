@@ -2,13 +2,13 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Escritor de Historias IA Sin Censura (2026): Ficción Oscura",
+    title: "IA para escribir sin censura (2026): relatos y novelas",
     description:
-      "Escribe novelas, ficción oscura y escenas adultas sin suavizar. Compara GLM 5.3, Kimi K3.1 Pro y DeepSeek con 1M de contexto y créditos gratis online.",
+      "IA sin censura para textos largos: escribe relatos, novelas, ficción oscura y escenas adultas sin que te los suavice. Compara modelos y empieza gratis online.",
     category: "Guía de escritura",
     imageAlt: "Una IA sin censura escribe una escena de ficción oscura",
     keywords:
-      "IA sin censura para escribir, escribir relatos con IA sin censura, generador de historias IA sin censura, IA para escribir relatos sin límites, escritor IA sin restricciones, IA historias NSFW, IA para ficción oscura, escribir una novela con IA sin censura, IA de escritura creativa sin censura, IA ficción para adultos, {{appName}}",
+      "IA para escribir sin censura, IA sin censura para escribir, IA sin censura texto, IA para crear historias sin censura, escribir relatos con IA sin censura, generador de historias IA sin censura, IA para escribir relatos sin límites, escritor IA sin restricciones, IA historias NSFW, IA para ficción oscura, escribir una novela con IA sin censura, IA de escritura creativa sin censura, IA ficción para adultos, {{appName}}",
   },
   hero: {
     backToBlog: "Volver al blog",

@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "सबसे अच्छी मुफ़्त बिना सेंसर वाली AI: ब्राउज़र या अपना कंप्यूटर",
+    title: "सबसे अच्छी मुफ़्त बिना सेंसर वाली AI: ब्राउज़र या अपना PC",
     description:
       "ब्राउज़र और अपने कंप्यूटर पर चलने वाली मुफ़्त बिना सेंसर वाली AI की तुलना करें। देखें कहाँ खाता चाहिए, क्रेडिट कैसे चलते हैं और कौन-से मॉडल आज़मा सकते हैं।",
     category: "गाइड",

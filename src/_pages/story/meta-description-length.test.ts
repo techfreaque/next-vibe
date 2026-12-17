@@ -783,6 +783,8 @@ describe("Answer-first pages copy and link hygiene", () => {
           .scopedT(locale)
           .t("us.models", {
             ...params,
+            totalModels: 110,
+            mediaCount: 70,
             mainstream: 20,
             open: 15,
             ownModel: "UncensoredLM",

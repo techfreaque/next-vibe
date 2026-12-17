@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     index: {
       title: "{{appName}}: KI-Modelle, Preise und Kontextfenster",
       description:
-        "Durchsuche alle Modelle auf {{appName}} nach Name oder Anbieter. Vergleiche unzensierte und gängige Chatmodelle, prüf Preis und Kontextfenster und teste sie direkt im Browser.",
+        "Alle Modelle auf {{appName}} nach Name oder Anbieter durchsuchen: unzensierte und gängige Chatmodelle, Preis und Kontextfenster. Direkt im Browser testen.",
       imageAlt: "KI-Modellverzeichnis auf {{appName}}",
       keywords:
         "KI-Modelle, LLM-Vergleich, unzensierte KI, Open-Source-KI, KI-Preise, {{appName}}",

@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "{{appName}}: Kostenloser unzensierter KI-Chat ohne Anmeldung",
+    title: "{{appName}}: Gratis unzensierter KI-Chat ohne Anmeldung",
     description:
       "Öffne {{appName}} als Gast, wähle ein unzensiertes Modell und chatte los. Erfahre, wie Gratis-Credits funktionieren und wo Inkognito-Chats gespeichert werden.",
     category: "Ratgeber",

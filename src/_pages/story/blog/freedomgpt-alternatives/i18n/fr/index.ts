@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatives à FreedomGPT : chat sans censure et IA hors ligne",
+    title: "Alternatives à FreedomGPT : chat sans censure et IA locale",
     description:
       "Trouvez une alternative à FreedomGPT pour discuter sans censure, utiliser une API ou travailler hors ligne. Comparez accès gratuit, installation et historique.",
     category: "Comparatif",
