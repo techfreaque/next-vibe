@@ -46,6 +46,7 @@ type LeadDatabaseDeadlineEvidence = {
   timerOverrunMs: number;
   commitAcknowledgement: "pending" | "not-started";
   checkoutStartedWith: { total: number; idle: number; waiting: number };
+  checkoutTiming?: { queuedMs: number; driverWaitMs: number };
   poolAtFailure: {
     total: number;
     idle: number;
@@ -95,7 +96,7 @@ export function getLeadDriverFailure(
 interface LeadCheckout {
   deadline: number;
   startedAt: number;
-  resolve: (client: PoolClient | undefined) => void;
+  resolve: (client: PoolClient | undefined, dispatchedAt?: number) => void;
   reject: (error: Error) => void;
 }
 
@@ -212,6 +213,7 @@ function dispatchLeadCheckout(
   queue.pending += checkoutsToStart;
   for (let index = 0; index < checkoutsToStart; index++) {
     const registered = pool.totalCount + pool.waitingCount;
+    const dispatchedAt = performance.now();
     const checkout = pool.connect();
     // ResilientPool can defer the real pg checkout to detach its async
     // context. Reserve that slot locally before another request arrives.
@@ -223,7 +225,7 @@ function dispatchLeadCheckout(
         (client) => {
           const waiter = takeLiveCheckout(queue);
           if (waiter) {
-            waiter.resolve(client);
+            waiter.resolve(client, dispatchedAt);
           } else {
             client.release();
           }
@@ -250,6 +252,7 @@ function checkoutLeadClient(
   pool: Pool,
   deadline: number,
   signal: AbortSignal,
+  recordDispatch: (dispatchedAt: number) => void,
 ): Promise<PoolClient | undefined> {
   const queues = (globalThis.__vibeGuestLeadCheckoutQueues ??= new WeakMap());
   let queue = queues.get(pool);
@@ -273,7 +276,12 @@ function checkoutLeadClient(
   const waiter: LeadCheckout = {
     deadline,
     startedAt: performance.now(),
-    resolve: result.resolve,
+    resolve: (client, dispatchedAt) => {
+      if (dispatchedAt !== undefined) {
+        recordDispatch(dispatchedAt);
+      }
+      result.resolve(client);
+    },
     reject: result.reject,
   };
   const cancel = (): void => {
@@ -351,6 +359,7 @@ async function withBoundedCheckout<T>(
     idle: pool.idleCount,
     waiting: pool.waitingCount,
   };
+  let checkoutTiming: LeadDatabaseDeadlineEvidence["checkoutTiming"];
   let phaseSocketStart:
     | { socket: Socket; bytesRead: number; bytesWritten: number }
     | undefined;
@@ -397,6 +406,7 @@ async function withBoundedCheckout<T>(
       timerOverrunMs: Math.max(0, Math.round(observedAt - deadline)),
       commitAcknowledgement: phase === "commit" ? "pending" : "not-started",
       checkoutStartedWith,
+      checkoutTiming,
       poolAtFailure: {
         total: pool.totalCount,
         idle: pool.idleCount,
@@ -462,15 +472,28 @@ async function withBoundedCheckout<T>(
   }, deadline - now);
 
   const run = async (): Promise<T> => {
+    let dispatchedAt: number | undefined;
     const client = await checkoutLeadClient(
       pool,
       deadline,
       checkout.signal,
+      (at) => {
+        dispatchedAt = at;
+      },
     ).catch((error: Error) => {
       recordDriverFailure(error);
       return Promise.reject(error);
     });
     const checkedOutAt = performance.now();
+    if (dispatchedAt !== undefined) {
+      // An in-flight checkout can serve a newer waiter, so count only the
+      // portion of that driver's wait that overlapped this request.
+      const observedDispatch = Math.max(now, dispatchedAt);
+      checkoutTiming = {
+        queuedMs: Math.round(observedDispatch - now),
+        driverWaitMs: Math.round(checkedOutAt - observedDispatch),
+      };
+    }
     recordGuestLeadCheckoutWait(checkedOutAt - now, checkedOutAt);
     if (!client || expired || checkedOutAt >= deadline) {
       const failure = deadlineFailure();
