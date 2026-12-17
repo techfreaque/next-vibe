@@ -375,9 +375,19 @@ it("keeps checking a missing NanoGPT receipt while the provider can still serve 
     const sixth = nextNanoGptLookup(started, fifth, NaN, 5, () => 0);
     expect(sixth?.toISOString()).toBe("2026-12-17T23:00:00.000Z");
     if (sixth) {
-      expect(nextNanoGptLookup(started, sixth, NaN, 6, () => 0)).toBeNull();
+      const last = nextNanoGptLookup(started, sixth, NaN, 6, () => 0);
+      expect(last?.toISOString()).toBe("2026-12-17T23:30:00.000Z");
+      if (last) {
+        expect(nextNanoGptLookup(started, last, NaN, 7, () => 0)).toBeNull();
+      }
     }
   }
+  const recoveredLookup = new Date("2026-12-17T21:15:00Z");
+  expect(nextNanoGptLookup(started, recoveredLookup, NaN, 5, () => 0)?.toISOString())
+    .toBe("2026-12-17T23:30:00.000Z");
+  const retryAfter = Date.parse("2026-12-17T23:42:00Z");
+  expect(nextNanoGptLookup(started, recoveredLookup, retryAfter, 5, () => 0)?.getTime())
+    .toBe(retryAfter);
   expect(
     nextNanoGptLookup(
       started,

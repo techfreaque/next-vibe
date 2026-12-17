@@ -91,16 +91,24 @@ describe("ProviderCostsRepository.settle", () => {
     const now = Date.now();
     const hourMs = 60 * 60_000;
     const generationId = `req_${stamp}-PrematureFailure`;
+    const lateGenerationId = `req_${stamp}-PrematureLateFailure`;
     const recoverable = await insertAttempt(generationId, null, 0, ApiProvider.NANO_GPT);
     const expired = await insertAttempt(`req_${stamp}-ExpiredFailure`, null, 1, ApiProvider.NANO_GPT);
-    for (const [id, ageHours] of [[recoverable, 20], [expired, 25]] as const) {
+    const finalAttemptDone = await insertAttempt(`req_${stamp}-FinalAttemptDone`, null, 2, ApiProvider.NANO_GPT);
+    const lateRecoverable = await insertAttempt(lateGenerationId, null, 3, ApiProvider.NANO_GPT);
+    for (const [id, ageHours, hoursSinceFailure, lookupAttempts] of [
+      [recoverable, 20, 8, 4],
+      [expired, 25, 8, 4],
+      [finalAttemptDone, 23.75, 0.1, 7],
+      [lateRecoverable, 23.75, 2, 5],
+    ] as const) {
       await db
         .update(providerGenerationAttempts)
         .set({
           startedAt: new Date(now - ageHours * hourMs),
           endedAt: new Date(now - (ageHours - 1) * hourMs),
-          settledAt: new Date(now - 8 * hourMs),
-          lookupAttempts: 4,
+          settledAt: new Date(now - hoursSinceFailure * hourMs),
+          lookupAttempts,
           lookupState: "failed",
           lastLookupFailure: "HTTP 404",
         })
@@ -111,6 +119,7 @@ describe("ProviderCostsRepository.settle", () => {
     ProviderCostsRepository.deps = {
       ...originalDeps,
       now: () => now,
+      sleep: () => Promise.resolve(),
       lookupNanoGpt: (id) => {
         lookups.push(id);
         return Promise.resolve({
@@ -122,16 +131,23 @@ describe("ProviderCostsRepository.settle", () => {
     };
     try {
       const result = await ProviderCostsRepository.settle(
-        { batchSize: 1, dryRun: false },
+        { batchSize: 2, dryRun: false },
         logger,
         defaultLocale,
       );
-      expect(result.success && result.data.settled).toBe(1);
-      expect(lookups).toEqual([generationId]);
+      expect(result.success && result.data.settled).toBe(2);
+      expect(lookups).toEqual([generationId, lateGenerationId]);
       const [row] = await db.select().from(providerGenerationAttempts)
         .where(eq(providerGenerationAttempts.id, recoverable));
       expect(row).toMatchObject({
         lookupAttempts: 5,
+        lookupState: "settled",
+        providerCostUsd: 0.02,
+      });
+      const [lateRow] = await db.select().from(providerGenerationAttempts)
+        .where(eq(providerGenerationAttempts.id, lateRecoverable));
+      expect(lateRow).toMatchObject({
+        lookupAttempts: 6,
         lookupState: "settled",
         providerCostUsd: 0.02,
       });

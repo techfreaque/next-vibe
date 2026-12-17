@@ -38,6 +38,10 @@ const receiptSchema = z.object({
 });
 export const NANO_GPT_RECEIPT_WINDOW_MS = 24 * 60 * 60_000;
 export const NANO_GPT_RECEIPT_LATE_BACKOFF_MS = 6 * 60 * 60_000;
+// Leave room for a 15-minute claim lease to expire and the 10-minute
+// settlement cron to pick up the receipt before the supplier stops serving it.
+export const NANO_GPT_FINAL_LOOKUP_AGE_MS =
+  NANO_GPT_RECEIPT_WINDOW_MS - 30 * 60_000;
 // The shared schedule jumps from six hours to a full day. That puts NanoGPT's
 // next lookup outside its receipt window, even when half the window remains.
 const NANO_GPT_RECEIPT_RETRY_DELAYS_MS = [
@@ -395,13 +399,22 @@ export function nextNanoGptLookup(
   attempts: number,
   random: () => number,
 ): Date | null {
-  const delay = NANO_GPT_RECEIPT_RETRY_DELAYS_MS[attempts - 1];
-  if (delay === undefined) {
+  const finalLookupAt = startedAt.getTime() + NANO_GPT_FINAL_LOOKUP_AGE_MS;
+  if (now.getTime() >= finalLookupAt) {
     return null;
   }
+  const delay = NANO_GPT_RECEIPT_RETRY_DELAYS_MS[attempts - 1];
+  const scheduledAt =
+    delay === undefined
+      ? finalLookupAt
+      : Math.min(
+          finalLookupAt,
+          now.getTime() +
+            delay +
+            Math.floor(random() * PROVIDER_ATTEMPT_JITTER_MS),
+        );
   const next = new Date(
-    Math.max(now.getTime() + delay, Number.isFinite(retryAt) ? retryAt : 0) +
-      Math.floor(random() * PROVIDER_ATTEMPT_JITTER_MS),
+    Math.max(scheduledAt, Number.isFinite(retryAt) ? retryAt : 0),
   );
   return nanoGptReceiptExpired(startedAt, next) ? null : next;
 }

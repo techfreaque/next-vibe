@@ -26,6 +26,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  lt,
   lte,
   or,
   sql,
@@ -71,6 +72,7 @@ import type {
 import { scopedTranslation } from "./i18n";
 import {
   lookupNanoGptReceipt,
+  NANO_GPT_FINAL_LOOKUP_AGE_MS,
   NANO_GPT_RECEIPT_LATE_BACKOFF_MS,
   NANO_GPT_RECEIPT_WINDOW_MS,
   type NanoGptLookupReceipt,
@@ -614,9 +616,9 @@ export class ProviderCostsRepository {
     leaseUntil: Date,
   ): Promise<ProviderGenerationAttemptRow[]> {
     const attempts = providerGenerationAttempts;
-    // The old schedule stopped after four lookups because its next delay was
-    // a full day. Reclaim those rows while the supplier can still return their
-    // receipts, using the current backoff and the same lease as pending rows.
+    // Older schedules abandoned receipts when their next backoff crossed
+    // expiry. Reclaim them under the same lease as pending rows.
+    const finalLookupAt = sql<Date>`${attempts.startedAt} + make_interval(secs => ${NANO_GPT_FINAL_LOOKUP_AGE_MS / 1000})`;
     const due = and(
       lte(attempts.nextLookupAt, now),
       or(
@@ -624,7 +626,6 @@ export class ProviderCostsRepository {
         and(
           eq(attempts.lookupState, "failed"),
           eq(attempts.apiProvider, NANO_GPT_PROVIDER_ID),
-          eq(attempts.lookupAttempts, PROVIDER_ATTEMPT_RETRY_DELAYS_MS.length),
           inArray(attempts.lastLookupFailure, [
             "HTTP 404",
             "receipt-transport-error",
@@ -635,9 +636,28 @@ export class ProviderCostsRepository {
             attempts.startedAt,
             new Date(now.getTime() - NANO_GPT_RECEIPT_WINDOW_MS),
           ),
-          lte(
-            attempts.settledAt,
-            new Date(now.getTime() - NANO_GPT_RECEIPT_LATE_BACKOFF_MS),
+          or(
+            and(
+              eq(
+                attempts.lookupAttempts,
+                PROVIDER_ATTEMPT_RETRY_DELAYS_MS.length,
+              ),
+              lte(
+                attempts.settledAt,
+                new Date(now.getTime() - NANO_GPT_RECEIPT_LATE_BACKOFF_MS),
+              ),
+            ),
+            and(
+              gt(
+                attempts.lookupAttempts,
+                PROVIDER_ATTEMPT_RETRY_DELAYS_MS.length,
+              ),
+              lte(
+                attempts.startedAt,
+                new Date(now.getTime() - NANO_GPT_FINAL_LOOKUP_AGE_MS),
+              ),
+              lt(attempts.settledAt, finalLookupAt),
+            ),
           ),
         ),
       ),
