@@ -33,6 +33,7 @@ import {
 } from "../../models";
 import { classifyAimlApiRouteRefusal } from "../../providers/aiml-api";
 import {
+  classifyGabRouteRefusalPart,
   classifyRouteRefusalPart,
   type ContentRefusalFailoverTarget,
   type RouteRefusalKind,
@@ -289,7 +290,9 @@ export function withRouteRefusalFailover(
     refused.apiProvider === ApiProvider.NANO_GPT ||
       refused.apiProvider === ApiProvider.AIMLAPI
       ? classifyRouteRefusalPart
-      : undefined,
+      : refused.apiProvider === ApiProvider.GAB_AI
+        ? classifyGabRouteRefusalPart
+        : undefined,
   );
 }
 

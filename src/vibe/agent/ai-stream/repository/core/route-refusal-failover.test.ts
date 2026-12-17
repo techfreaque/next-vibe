@@ -247,6 +247,45 @@ describe("Venice model overload", () => {
   });
 });
 
+describe("Gab stream authorization refusal", () => {
+  it.each([false, true])("only switches routes before partial output (%s)", async (partial) => {
+    const logger = createEndpointLogger(false, "en-US");
+    const gabRoute = route(ApiProvider.GAB_AI);
+    const request = fetchOf(() => new Response(
+      (partial
+        ? 'data: {"choices":[{"index":0,"delta":{"content":"Partial answer."}}]}\n\n'
+        : "") +
+        'data: {"error":{"code":"insufficient_credit_authorization","message":"Account authorization refused."}}\n\n' +
+        "data: [DONE]\n\n",
+      { headers: { "content-type": "text/event-stream" } },
+    ));
+    providerFactory.mockReturnValue(
+      createNanoGPT(logger, fetchOf(() => sseCompletion("Alternate answer."))),
+    );
+    const served: ApiProvider[] = [];
+    const model = withRouteRefusalFailover(
+      createGabAI(logger, request).chat(gabRoute.providerModel),
+      gabRoute,
+      {
+        user,
+        logger,
+        toolExecutionContext: rootlessToolExecutionContext(),
+        threadId: null,
+        source: "chat",
+      },
+      (next) => served.push(next.apiProvider),
+    );
+    const result = streamText({ model, prompt: "Offline fixture", onError: () => undefined });
+    const parts = await Array.fromAsync(result.fullStream);
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(served).toEqual(partial ? [] : [ApiProvider.NANO_GPT]);
+    expect(parts).toContainEqual(expect.objectContaining({
+      type: "text-delta", text: partial ? "Partial answer." : "Alternate answer.",
+    }));
+    expect(parts.some((part) => part.type === "error")).toBe(partial);
+  });
+});
+
 describe("NanoGPT paused model family", () => {
   it("reads the family and the stated end from the provider's answer", () => {
     expect(parseModelFamilyRestriction(403, restrictionBody)).toEqual({

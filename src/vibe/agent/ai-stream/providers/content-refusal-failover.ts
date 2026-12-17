@@ -210,6 +210,19 @@ const streamErrorSchema = z.object({
   code: z.string().nullish().catch(null),
 });
 
+/** Gab's first SSE event can reject the account authorization under HTTP 200. */
+export function classifyGabRouteRefusalPart(
+  part: LanguageModelV4StreamPart,
+): RouteRefusalKind | null {
+  if (part.type !== "error") {
+    return null;
+  }
+  const parsed = streamErrorSchema.safeParse(part.error);
+  return parsed.data?.code === "insufficient_credit_authorization"
+    ? "insufficient-balance"
+    : null;
+}
+
 /** NanoGPT's in-stream "empty response despite retries" message. */
 const EMPTY_AFTER_RETRIES_MESSAGE =
   "The model returned an empty response despite retries across available sources.";
@@ -576,8 +589,16 @@ export function withContentRefusalFailover(
       run(
         options,
         (model, callOptions) => model.doGenerate(callOptions),
-        // Where first-event refusals fail over, a refused answer does too.
-        classifyPart ? classifyRouteRefusalResult : undefined,
+        // A provider that accepts content-filter finishes for stream failover
+        // can also fail over a non-streaming refusal.
+        (value) =>
+          classifyPart?.({
+            type: "finish",
+            finishReason: value.finishReason,
+            usage: value.usage,
+          }) === "content-policy"
+            ? classifyRouteRefusalResult(value)
+            : null,
       ),
     doStream: async (options: LanguageModelV4CallOptions) => {
       const result = await run(
