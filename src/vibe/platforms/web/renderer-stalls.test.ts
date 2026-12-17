@@ -78,7 +78,12 @@ describe("renderer stalls", () => {
       jest.advanceTimersByTime(100);
       expect(onStall).toHaveBeenCalledTimes(1);
       expect(onStall).toHaveBeenCalledWith(
-        { startedAt: 6_100, endedAt: 8_600, stallMs: 2_500, inFlight: "none" },
+        expect.objectContaining({
+          startedAt: 6_100,
+          endedAt: 8_600,
+          stallMs: 2_500,
+          inFlight: "none",
+        }),
         expect.objectContaining({
           cpuUserMs: 1_950,
           cpuSystemMs: 30,
@@ -89,6 +94,9 @@ describe("renderer stalls", () => {
           rssDeltaMb: 180,
         }),
       );
+      expect(rendererStallsBetween(7_500)).toMatchObject([
+        { stallMs: 2_500, cpu: { cpuUserMs: 1_950, minorFaults: 11 } },
+      ]);
     } finally {
       resetRendererStallsForTests();
       rss.mockRestore();

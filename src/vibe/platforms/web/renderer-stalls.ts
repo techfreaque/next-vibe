@@ -43,6 +43,7 @@ export interface RendererStall {
   stallMs: number;
   /** HTTP work in flight when the loop came back, oldest first. */
   inFlight: string;
+  cpu?: RendererCpuSample;
 }
 
 interface RendererCpuSample {
@@ -268,7 +269,7 @@ export function startRendererStallMonitor(
       // On kernels without paravirtual time accounting, schedstat can count
       // stolen time as thread CPU. Include the same window's host and thread
       // counters to distinguish steal from system-CPU and page fault activity.
-      onStall(stall, {
+      const cpu: RendererCpuSample = {
         cpuUserMs: Math.round(
           (usage.userCPUTime - usageBefore.userCPUTime) / 1000,
         ),
@@ -294,7 +295,9 @@ export function startRendererStallMonitor(
         ...(flushGc
           ? summarizeGcBetween(gcEvents, stall.startedAt, stall.endedAt)
           : {}),
-      });
+      };
+      stall.cpu = cpu;
+      onStall(stall, cpu);
     }
   }, TICK_MS);
   allowProcessExit(current.timer);

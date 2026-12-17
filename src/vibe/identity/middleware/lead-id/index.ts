@@ -305,6 +305,14 @@ export function leadFailureResponse(
               `${String(stall.stallMs)}ms at ${new Date(stall.startedAt).toISOString()} in-flight: ${stall.inFlight}`,
           )
           .join(" | ") || undefined,
+      rendererStallSamples: overlappingStalls.length
+        ? overlappingStalls.map(({ startedAt, endedAt, stallMs, cpu }) => ({
+            startedAt,
+            endedAt,
+            stallMs,
+            ...(cpu && { cpu: { ...cpu } }),
+          }))
+        : undefined,
       method: request.method,
       path: sanitizeRoutePath(request.nextUrl.pathname),
       status,
