@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     titleHighlight: "Con il piano IA che paghi già.",
     subtitle:
       "Chat, agenti e job programmati girano sul tuo piano ChatGPT, Claude o Google senza costi per token. Per i modelli senza censura basta un accesso.",
-    ctaStart: "Scarica l'installer",
+    ctaStart: "Scarica",
     ctaGithub: "Vedi su GitHub",
     copyLink: "Copia il link per il computer",
     copied: "Copiato. Aprilo sul computer.",
@@ -26,11 +26,30 @@ export const translations: typeof enTranslations = {
       "Niente piano IA? Usa un account {{appName}} con modelli senza censura, da {{subPrice}} al mese",
     receipt: {
       caption:
-        "La riga grigia è la ricevuta che vedi solo tu: 0 USD pagati con il tuo piano ChatGPT, {{value}} a prezzi API.",
+        "Esempio di ricevuta per il proprietario: {{cost}} di spesa con il piano ChatGPT, {{value}} ai prezzi API.",
       question:
-        "Il mio container Postgres si riavvia ogni notte alle 3:00 e nel log c'è out of memory. La macchina ha 4 GB. Da dove comincio?",
+        "Controlla la mia posta ogni mattina alle {{time}} {{timezone}}. Dimmi a quali email devo rispondere e prepara le bozze.",
       answer:
-        "Se succede alle 3:00, il colpevole è un'attività pianificata, non il traffico normale. Controlla in quest'ordine:\n\n1. **Cosa parte alle 3:00.** `crontab -l` e `systemctl list-timers`. Di solito sono i backup o i job di `VACUUM`.\n2. **Le impostazioni di memoria di Postgres.** Con 4 GB tieni `shared_buffers` intorno a 1 GB e `maintenance_work_mem` a 256 MB al massimo.\n3. **Il limite del container.** Senza `mem_limit` è il kernel a scegliere chi sacrificare. Impostane uno, così a fallire è il job e non il database.\n\nMandami il crontab e ti trovo il job.",
+        "Ci sono {{count}} email a cui rispondere e ho lasciato le bozze nei tuoi appunti. Ricontrollerò domani alle {{time}} {{timezone}}.",
+      taskName: "Controllo mattutino della posta",
+      taskPrompt:
+        "Esamina i messaggi non letti restituiti dallo strumento. Leggi il messaggio intero se ti serve più contesto. Elenca quelli che richiedono una risposta e salva le bozze da rivedere in {{path}}. Lascia i messaggi come non letti e non inviare risposte.",
+      drafts: {
+        dentist: {
+          subject: "Appuntamento dal dentista",
+          snippet:
+            "Dobbiamo spostare il suo appuntamento. Le andrebbe bene martedì prossimo?",
+          reply:
+            "Grazie dell’avviso. Quali orari avete disponibili martedì prossimo?",
+        },
+        school: {
+          subject: "Volontari per la gita scolastica",
+          snippet:
+            "Puoi dare una mano durante la gita? Facci sapere entro venerdì.",
+          reply:
+            "Grazie per avermelo chiesto. In quali orari vi serve una mano?",
+        },
+      },
     },
   },
   proof: {
@@ -57,7 +76,6 @@ export const translations: typeof enTranslations = {
         google: {
           account: "Account Google",
           cli: "Antigravity",
-          note: "più i modelli Claude sulla stessa quota",
         },
       },
       cost: "Nessun costo per token su queste esecuzioni. Vale la quota del tuo piano.",

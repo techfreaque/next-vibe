@@ -77,11 +77,12 @@ import { QUICKSTART_COMMANDS } from "../_shared/quickstart/commands";
 import { Prereqs } from "../_shared/quickstart/prereqs";
 import { TerminalCard } from "../_shared/quickstart/terminal";
 import { SITE_CONTAINER } from "../constants";
-import { HeroDownload } from "./hero-download";
+import { CopyDownloadLink, HeroDownload } from "./hero-download";
 import { scopedTranslation } from "./i18n";
 import {
   getReceiptListValueUsd,
   getSubscriptionModels,
+  RECEIPT_CASH_COST_USD,
   SUBSCRIPTION_ACCOUNTS,
   type SubscriptionAccount,
   type SubscriptionModel,
@@ -117,10 +118,7 @@ export async function tanstackLoader({
     subscriptionModels: {
       chatgpt: getSubscriptionModels("chatgpt"),
       claude: getSubscriptionModels("claude"),
-      // Antigravity also serves Claude models; the row lists Gemini and says so in a note.
-      google: getSubscriptionModels("google").filter(
-        ({ ownMaker }) => ownMaker,
-      ),
+      google: getSubscriptionModels("google"),
     },
     downloads: await getInstallerDownloads(),
   };
@@ -236,13 +234,11 @@ function formatReceiptValue(locale: CountryLanguage, usd: number): string {
 function Hero({
   locale,
   appName,
-  downloads,
   subPrice,
   receiptValueUsd,
 }: {
   locale: CountryLanguage;
   appName: string;
-  downloads: InstallerDownloads;
   subPrice: string;
   receiptValueUsd: number;
 }): JSX.Element {
@@ -269,13 +265,7 @@ function Hero({
             {t("hero.subtitle")}
           </P>
           <CtaRow className="mt-8">
-            <HeroDownload
-              locale={locale}
-              downloads={downloads}
-              fallbackLabel={t("hero.ctaStart")}
-              copyLabel={t("hero.copyLink")}
-              copiedLabel={t("hero.copied")}
-            />
+            <HeroDownload label={t("hero.ctaStart")} />
             <Cta
               href={GITHUB_REPO_URL}
               label={t("hero.ctaGithub")}
@@ -318,8 +308,6 @@ function Hero({
             <Div className="pb-4 [&_div:has(>div>button)]:hidden">
               <SubscriptionReceipt
                 locale={locale}
-                question={t("hero.receipt.question")}
-                answer={t("hero.receipt.answer")}
                 listValueUsd={receiptValueUsd}
               />
             </Div>
@@ -327,6 +315,7 @@ function Hero({
           <P className="mt-3 flex items-start gap-2 px-1 text-sm leading-relaxed text-muted-foreground">
             <Receipt className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
             {t("hero.receipt.caption", {
+              cost: formatReceiptValue(locale, RECEIPT_CASH_COST_USD),
               value: formatReceiptValue(locale, receiptValueUsd),
             })}
           </P>
@@ -466,11 +455,6 @@ function PlanRow({
             {name}
           </Span>
         ))}
-        {account === "google" && (
-          <Span className="text-xs text-muted-foreground">
-            {t("power.plans.rows.google.note")}
-          </Span>
-        )}
       </Div>
     </Div>
   );
@@ -947,7 +931,6 @@ export function TanstackPage({
       <Hero
         locale={locale}
         appName={appName}
-        downloads={downloads}
         subPrice={subPrice}
         receiptValueUsd={receiptValueUsd}
       />
@@ -975,10 +958,7 @@ export function TanstackPage({
           <P className="text-sm leading-relaxed text-muted-foreground">
             {t("downloadMobile")}
           </P>
-          <HeroDownload
-            locale={locale}
-            downloads={downloads}
-            fallbackLabel={t("hero.ctaStart")}
+          <CopyDownloadLink
             copyLabel={t("hero.copyLink")}
             copiedLabel={t("hero.copied")}
           />
@@ -1006,13 +986,7 @@ export function TanstackPage({
               {t("final.subtitle")}
             </P>
             <CtaRow centered className="mt-8">
-              <HeroDownload
-                locale={locale}
-                downloads={downloads}
-                fallbackLabel={t("hero.ctaStart")}
-                copyLabel={t("hero.copyLink")}
-                copiedLabel={t("hero.copied")}
-              />
+              <HeroDownload label={t("hero.ctaStart")} />
               <Cta
                 href={GITHUB_REPO_URL}
                 label={t("hero.ctaGithub")}

@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     titleHighlight: "Na AI predplatnom, ktoré už platíš.",
     subtitle:
       "Čety, agenti aj naplánované úlohy bežia na tvojom predplatnom ChatGPT, Claude alebo Google bez poplatkov za tokeny. K modelom bez cenzúry ťa delí jedno prihlásenie.",
-    ctaStart: "Stiahnuť inštalátor",
+    ctaStart: "Stiahnuť",
     ctaGithub: "Zobraziť na GitHube",
     copyLink: "Skopírovať odkaz pre počítač",
     copied: "Skopírované. Otvor ho na počítači.",
@@ -26,11 +26,28 @@ export const translations: typeof enTranslations = {
       "Nemáš AI predplatné? Použi účet {{appName}} s modelmi bez cenzúry, od {{subPrice}} mesačne",
     receipt: {
       caption:
-        "Sivý riadok je účet, ktorý vidíš len ty: 0 USD zaplatené z predplatného ChatGPT, {{value}} v cenách API.",
+        "Ukážka dokladu pre vlastníka: {{cost}} navyše s predplatným ChatGPT, {{value}} pri cenách API.",
       question:
-        "Môj kontajner s Postgresom sa každú noc o 3:00 reštartuje a v logu je out of memory. Server má 4 GB. Kde mám začať?",
+        "Každé ráno o {{time}} {{timezone}} prejdi moju schránku. Povedz mi, na ktoré e-maily treba odpovedať, a priprav mi návrhy odpovedí.",
       answer:
-        "Čas 3:00 ukazuje na plánovanú úlohu, nie na bežnú prevádzku. Skontroluj to v tomto poradí:\n\n1. **Čo beží o 3:00.** `crontab -l` a `systemctl list-timers`. Najčastejšie za tým sú zálohy a úlohy `VACUUM`.\n2. **Nastavenia pamäte Postgresu.** Pri 4 GB drž `shared_buffers` okolo 1 GB a `maintenance_work_mem` najviac na 256 MB.\n3. **Limit kontajnera.** Bez `mem_limit` si obeť vyberie jadro samo. Nastav ho, aby spadla úloha, a nie databáza.\n\nPošli mi crontab a tú úlohu nájdem.",
+        "Na {{count}} e-maily treba odpovedať. Návrhy máš v poznámkach, schránku znova skontrolujem zajtra o {{time}} {{timezone}}.",
+      taskName: "Ranná kontrola pošty",
+      taskPrompt:
+        "Prejdi neprečítané správy, ktoré vrátil nástroj. Ak potrebuješ viac kontextu, prečítaj si celú správu. Vypíš správy, na ktoré treba odpovedať, a ulož návrhy na kontrolu do {{path}}. Správy nechaj neprečítané a odpovede neposielaj.",
+      drafts: {
+        dentist: {
+          subject: "Termín u zubára",
+          snippet:
+            "Musíme presunúť váš termín. Vyhovoval by vám budúci utorok?",
+          reply: "Ďakujem za správu. Ktoré termíny máte v utorok voľné?",
+        },
+        school: {
+          subject: "Sprievod na školský výlet",
+          snippet:
+            "Môžete pomôcť na školskom výlete? Dajte nám vedieť do piatka.",
+          reply: "Ďakujem za oslovenie. V akom čase potrebujete pomoc?",
+        },
+      },
     },
   },
   proof: {
@@ -57,7 +74,6 @@ export const translations: typeof enTranslations = {
         google: {
           account: "Účet Google",
           cli: "Antigravity",
-          note: "a k tomu modely Claude z tej istej kvóty",
         },
       },
       cost: "Žiadne poplatky za tokeny pri týchto behoch. Platí kvóta tvojho predplatného.",

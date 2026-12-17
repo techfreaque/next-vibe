@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     titleHighlight: "Avec l'abonnement IA que vous payez déjà.",
     subtitle:
       "Chats, agents et tâches planifiées tournent sur votre abonnement ChatGPT, Claude ou Google, sans frais par jeton. Les modèles non censurés sont à une connexion près.",
-    ctaStart: "Télécharger l'installateur",
+    ctaStart: "Télécharger",
     ctaGithub: "Voir sur GitHub",
     copyLink: "Copier le lien pour votre ordinateur",
     copied: "Copié. Ouvrez-le sur votre ordinateur.",
@@ -26,11 +26,30 @@ export const translations: typeof enTranslations = {
       "Pas d'abonnement IA ? Prenez un compte {{appName}} avec des modèles non censurés, dès {{subPrice}} par mois",
     receipt: {
       caption:
-        "La ligne grise est un reçu que vous seul voyez : 0 USD payé avec votre abonnement ChatGPT, {{value}} au tarif API.",
+        "Exemple de reçu visible par le propriétaire : {{cost}} de frais sur l’abonnement ChatGPT, {{value}} au tarif de l’API.",
       question:
-        "Mon conteneur Postgres redémarre toutes les nuits à 3 h et le log indique out of memory. La machine a 4 Go. Je commence par où ?",
+        "Fais le tri dans ma boîte mail chaque matin à {{time}} {{timezone}}. Dis-moi à quels messages je dois répondre et prépare les réponses.",
       answer:
-        "Un plantage à 3 h, c'est le signe d'une tâche planifiée, pas du trafic normal. Vérifiez dans cet ordre :\n\n1. **Ce qui tourne à 3 h.** `crontab -l` et `systemctl list-timers`. Les sauvegardes et les `VACUUM` sont les suspects habituels.\n2. **Les réglages mémoire de Postgres.** Avec 4 Go, gardez `shared_buffers` autour de 1 Go et `maintenance_work_mem` à 256 Mo maximum.\n3. **La limite du conteneur.** Sans `mem_limit`, c'est le noyau qui choisit sa victime. Fixez-en une pour que ce soit la tâche qui échoue, pas la base.\n\nEnvoyez-moi la crontab et je trouve la tâche.",
+        "{{count}} messages attendent une réponse, et les brouillons sont dans tes notes. Je referai le point demain à {{time}} {{timezone}}.",
+      taskName: "Revue matinale de la boîte mail",
+      taskPrompt:
+        "Passe en revue les messages non lus renvoyés par l’outil. Lis le message entier si tu as besoin de contexte. Liste les messages appelant une réponse et enregistre les brouillons à relire dans {{path}}. Laisse les messages non lus et n’envoie rien.",
+      drafts: {
+        dentist: {
+          subject: "Rendez-vous chez le dentiste",
+          snippet:
+            "Nous devons déplacer votre rendez-vous. Mardi prochain vous conviendrait-il ?",
+          reply:
+            "Merci de m’avoir prévenu. Quels créneaux sont libres mardi prochain ?",
+        },
+        school: {
+          subject: "Accompagnement de la sortie scolaire",
+          snippet:
+            "Pourriez-vous nous accompagner lors de la sortie ? Merci de nous répondre d’ici vendredi.",
+          reply:
+            "Merci de m’avoir proposé de participer. Sur quels horaires avez-vous besoin d’aide ?",
+        },
+      },
     },
   },
   proof: {
@@ -57,7 +76,6 @@ export const translations: typeof enTranslations = {
         google: {
           account: "Compte Google",
           cli: "Antigravity",
-          note: "et les modèles Claude sur le même quota",
         },
       },
       cost: "Aucun frais par jeton sur ces exécutions. Le quota de votre abonnement s'applique.",

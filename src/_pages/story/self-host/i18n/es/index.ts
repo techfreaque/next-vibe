@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     titleHighlight: "Con el plan de IA que ya pagas.",
     subtitle:
       "Chats, agentes y tareas programadas usan tu plan de ChatGPT, Claude o Google sin pagar por token. Los modelos sin censura están a un inicio de sesión.",
-    ctaStart: "Descarga el instalador",
+    ctaStart: "Descargar",
     ctaGithub: "Ver en GitHub",
     copyLink: "Copiar el enlace para tu ordenador",
     copied: "Copiado. Ábrelo en tu ordenador.",
@@ -26,11 +26,29 @@ export const translations: typeof enTranslations = {
       "¿No tienes plan de IA? Usa una cuenta de {{appName}} con modelos sin censura, desde {{subPrice}} al mes",
     receipt: {
       caption:
-        "La línea gris es el recibo que solo ves tú: 0 USD pagados con tu plan de ChatGPT, {{value}} a precio de API.",
+        "Ejemplo de recibo del propietario: {{cost}} de cargo con tu plan de ChatGPT, {{value}} a precio de API.",
       question:
-        "Mi contenedor de Postgres se reinicia todas las noches a las 3:00 y el log dice out of memory. La máquina tiene 4 GB. ¿Por dónde empiezo?",
+        "Revisa mi bandeja de entrada cada mañana a las {{time}} {{timezone}}. Dime qué correos necesitan respuesta y prepárame los borradores.",
       answer:
-        "Que sea a las 3:00 apunta a una tarea programada, no al tráfico normal. Revisa en este orden:\n\n1. **Qué se ejecuta a las 3:00.** `crontab -l` y `systemctl list-timers`. Las copias de seguridad y los `VACUUM` son los sospechosos habituales.\n2. **La memoria de Postgres.** Con 4 GB, deja `shared_buffers` en torno a 1 GB y `maintenance_work_mem` en 256 MB como mucho.\n3. **El límite del contenedor.** Sin `mem_limit`, el kernel elige a quién matar. Ponle uno para que falle la tarea y no la base de datos.\n\nPásame el crontab y te digo qué tarea es.",
+        "Hay {{count}} correos por responder y dejé los borradores en tus notas. Volveré a revisar la bandeja mañana a las {{time}} {{timezone}}.",
+      taskName: "Revisión matinal del correo",
+      taskPrompt:
+        "Revisa los correos sin leer que devuelve la herramienta. Lee el mensaje completo si te falta contexto. Enumera los correos que necesitan respuesta y guarda los borradores para revisión en {{path}}. Deja los mensajes sin leer y no envíes respuestas.",
+      drafts: {
+        dentist: {
+          subject: "Cita con el dentista",
+          snippet:
+            "Tenemos que cambiar su cita. ¿Le viene bien el próximo martes?",
+          reply:
+            "Gracias por avisar. ¿Qué horarios tienen disponibles el próximo martes?",
+        },
+        school: {
+          subject: "Voluntarios para la excursión escolar",
+          snippet:
+            "¿Puedes ayudar en la excursión? Avísanos antes del viernes.",
+          reply: "Gracias por contar conmigo. ¿En qué horario necesitan ayuda?",
+        },
+      },
     },
   },
   proof: {
@@ -57,7 +75,6 @@ export const translations: typeof enTranslations = {
         google: {
           account: "Cuenta de Google",
           cli: "Antigravity",
-          note: "y además modelos de Claude con el mismo cupo",
         },
       },
       cost: "Sin coste por token en estas ejecuciones. Cuenta el cupo de tu plan.",

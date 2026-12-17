@@ -14,7 +14,7 @@ export const translations = {
     titleHighlight: "On the AI plan you already pay for.",
     subtitle:
       "Chats, agents and scheduled jobs run on your ChatGPT, Claude or Google plan at $0 per token. Uncensored models are one sign-in away.",
-    ctaStart: "Download the installer",
+    ctaStart: "Download",
     ctaGithub: "View on GitHub",
     copyLink: "Copy the link for your computer",
     copied: "Copied. Open it on your computer.",
@@ -24,11 +24,29 @@ export const translations = {
       "No AI plan? Use an {{appName}} account with uncensored models, from {{subPrice}} a month",
     receipt: {
       caption:
-        "The grey line is the receipt only you see: $0 paid on your ChatGPT plan, {{value}} at API prices.",
+        "Example owner receipt: {{cost}} in cash on your ChatGPT plan, {{value}} at API prices.",
       question:
-        "My Postgres container restarts every night at 3:00 and the log says out of memory. The box has 4 GB. Where do I start?",
+        "Check my inbox every morning at {{time}} {{timezone}}. Flag what needs a reply and draft the answers for me.",
       answer:
-        "3:00 points at a scheduled job, not at normal traffic. Check in this order:\n\n1. **What runs at 3:00.** `crontab -l` and `systemctl list-timers`. Backups and `VACUUM` jobs are the usual suspects.\n2. **Postgres memory settings.** With 4 GB, keep `shared_buffers` near 1 GB and `maintenance_work_mem` at 256 MB or less.\n3. **The container limit.** Without `mem_limit`, the kernel picks a victim. Set one so the job fails instead of the database.\n\nSend me the crontab and I'll find the job.",
+        "{{count}} emails need a reply, and I saved drafts for both in your notes. I’ll check again tomorrow at {{time}} {{timezone}}.",
+      taskName: "Morning inbox review",
+      taskPrompt:
+        "Review the unread inbox messages from the tool result. Read the full message when you need more context. List the messages that need a reply and save reply drafts for review in {{path}}. Leave the originals unread and do not send replies.",
+      drafts: {
+        dentist: {
+          subject: "Dentist appointment",
+          snippet: "We need to move your appointment. Would next Tuesday work?",
+          reply:
+            "Thanks for letting me know. What times are available next Tuesday?",
+        },
+        school: {
+          subject: "School trip volunteers",
+          snippet:
+            "Could you help on the school trip? Please let us know by Friday.",
+          reply:
+            "Thanks for asking. Could you tell me what hours you need volunteers for?",
+        },
+      },
     },
   },
   proof: {
@@ -55,7 +73,6 @@ export const translations = {
         google: {
           account: "Google account",
           cli: "Antigravity",
-          note: "plus Claude models on the same quota",
         },
       },
       cost: "$0 per token on these runs. Your plan's quota applies.",

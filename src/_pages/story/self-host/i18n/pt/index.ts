@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     titleHighlight: "No plano de IA que você já paga.",
     subtitle:
       "Conversas, agentes e tarefas agendadas rodam no seu plano do ChatGPT, do Claude ou do Google, sem pagar nada por token. Os modelos sem censura estão a um login de distância.",
-    ctaStart: "Baixar o instalador",
+    ctaStart: "Baixar",
     ctaGithub: "Ver no GitHub",
     copyLink: "Copiar o link para o computador",
     copied: "Copiado. Abra no seu computador.",
@@ -26,11 +26,29 @@ export const translations: typeof enTranslations = {
       "Não tem plano de IA? Use uma conta {{appName}} com modelos sem censura, a partir de {{subPrice}} por mês",
     receipt: {
       caption:
-        "A linha cinza é o recibo que só você vê: US$ 0 pagos no seu plano do ChatGPT, {{value}} a preço de API.",
+        "Exemplo de recibo do proprietário: {{cost}} de custo extra no plano do ChatGPT, {{value}} pelo preço da API.",
       question:
-        "Meu container do Postgres reinicia toda noite às 3:00 e o log fala em falta de memória. A máquina tem 4 GB. Por onde eu começo?",
+        "Confira minha caixa de entrada toda manhã às {{time}} {{timezone}}. Me diga quais e-mails precisam de resposta e prepare os rascunhos.",
       answer:
-        "Se é sempre às 3:00, o culpado é uma tarefa agendada, não o tráfego normal. Confira nesta ordem:\n\n1. **O que roda às 3:00.** `crontab -l` e `systemctl list-timers`. Backups e rotinas de `VACUUM` são os suspeitos de sempre.\n2. **A memória do Postgres.** Com 4 GB, deixe `shared_buffers` perto de 1 GB e `maintenance_work_mem` em no máximo 256 MB.\n3. **O limite do container.** Sem `mem_limit`, o kernel escolhe quem vai morrer. Defina um limite para que a tarefa falhe, e não o banco.\n\nMe manda o crontab que eu acho a tarefa.",
+        "{{count}} e-mails precisam de resposta e os rascunhos estão nas suas notas. Amanhã confiro de novo às {{time}} {{timezone}}.",
+      taskName: "Revisão matinal da caixa de entrada",
+      taskPrompt:
+        "Revise os e-mails não lidos retornados pela ferramenta. Leia a mensagem completa se precisar de mais contexto. Liste os e-mails que precisam de resposta e salve os rascunhos para revisão em {{path}}. Mantenha os e-mails como não lidos e não envie respostas.",
+      drafts: {
+        dentist: {
+          subject: "Consulta com o dentista",
+          snippet:
+            "Precisamos remarcar sua consulta. Pode ser na próxima terça?",
+          reply:
+            "Agradeço o aviso. Quais horários estão disponíveis na próxima terça?",
+        },
+        school: {
+          subject: "Voluntários para o passeio da escola",
+          snippet:
+            "Você pode ajudar no passeio da escola? Avise a gente até sexta-feira.",
+          reply: "Agradeço o convite. Em que horário vocês precisam de ajuda?",
+        },
+      },
     },
   },
   proof: {
@@ -57,7 +75,6 @@ export const translations: typeof enTranslations = {
         google: {
           account: "Conta Google",
           cli: "Antigravity",
-          note: "e ainda modelos do Claude na mesma cota",
         },
       },
       cost: "Nada por token nessas execuções. Vale a cota do seu plano.",

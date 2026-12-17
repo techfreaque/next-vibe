@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     titleHighlight: "Auf dem Abo, das du schon zahlst.",
     subtitle:
       "Chats, Agenten und geplante Jobs laufen über dein ChatGPT-, Claude- oder Google-Abo, ohne Kosten pro Token. Für unzensierte Modelle reicht ein Login.",
-    ctaStart: "Installer herunterladen",
+    ctaStart: "Herunterladen",
     ctaGithub: "GitHub",
     copyLink: "Link für den Computer kopieren",
     copied: "Kopiert. Öffne ihn auf deinem Computer.",
@@ -26,11 +26,30 @@ export const translations: typeof enTranslations = {
       "Kein KI-Abo? Nimm ein {{appName}}-Konto mit unzensierten Modellen, ab {{subPrice}} im Monat",
     receipt: {
       caption:
-        "Die graue Zeile ist dein Beleg, nur du siehst ihn: 0 $ bezahlt über dein ChatGPT-Abo, {{value}} zu API-Preisen.",
+        "Beispiel für deinen Abrechnungsbeleg: {{cost}} Zusatzkosten im ChatGPT-Abo, {{value}} zu API-Preisen.",
       question:
-        "Mein Postgres-Container startet jede Nacht um 3:00 neu, im Log steht out of memory. Die Kiste hat 4 GB. Wo fange ich an?",
+        "Schau jeden Morgen um {{time}} Uhr ({{timezone}}) in meinen Posteingang. Sag mir, welche Mails eine Antwort brauchen, und entwirf die Antworten.",
       answer:
-        "3:00 spricht für einen geplanten Job, nicht für normalen Traffic. Prüf in dieser Reihenfolge:\n\n1. **Was um 3:00 läuft.** `crontab -l` und `systemctl list-timers`. Backups und `VACUUM`-Jobs sind die üblichen Verdächtigen.\n2. **Die Speichereinstellungen von Postgres.** Bei 4 GB `shared_buffers` bei etwa 1 GB halten und `maintenance_work_mem` auf höchstens 256 MB setzen.\n3. **Das Container-Limit.** Ohne `mem_limit` sucht sich der Kernel selbst ein Opfer. Setz eins, dann bricht der Job ab und nicht die Datenbank.\n\nSchick mir die crontab, dann finde ich den Job.",
+        "{{count}} Mails brauchen eine Antwort. Die Entwürfe liegen in deinen Notizen, morgen um {{time}} Uhr ({{timezone}}) prüfe ich den Posteingang wieder.",
+      taskName: "Posteingangscheck am Morgen",
+      taskPrompt:
+        "Sichte die ungelesenen Mails aus dem Werkzeugergebnis. Lies bei Bedarf die vollständige Nachricht. Liste die Mails auf, die eine Antwort brauchen, und speichere Antwortentwürfe zur Durchsicht unter {{path}}. Lass die Mails ungelesen und verschicke keine Antworten.",
+      drafts: {
+        dentist: {
+          subject: "Zahnarzttermin",
+          snippet:
+            "Wir müssen Ihren Termin verschieben. Wäre nächsten Dienstag möglich?",
+          reply:
+            "Danke für die Nachricht. Welche Uhrzeiten wären nächsten Dienstag frei?",
+        },
+        school: {
+          subject: "Begleitpersonen für den Schulausflug",
+          snippet:
+            "Könnten Sie beim Schulausflug mithelfen? Bitte geben Sie uns bis Freitag Bescheid.",
+          reply:
+            "Danke für die Anfrage. Zu welchen Uhrzeiten brauchen Sie Unterstützung?",
+        },
+      },
     },
   },
   proof: {
@@ -57,7 +76,6 @@ export const translations: typeof enTranslations = {
         google: {
           account: "Google-Konto",
           cli: "Antigravity",
-          note: "dazu Claude-Modelle aus demselben Kontingent",
         },
       },
       cost: "Keine Kosten pro Token bei diesen Aufrufen. Es zählt das Kontingent deines Abos.",

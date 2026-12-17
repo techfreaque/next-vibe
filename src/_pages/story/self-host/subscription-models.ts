@@ -1,6 +1,7 @@
 import {
   ChatModelId,
   chatModelOptionsPool,
+  isLegacyChatModel,
 } from "next-vibe/agent/ai-stream/models";
 import { ApiProvider, getModelPrice } from "next-vibe/agent/models/models";
 import { IntelligenceLevelDB } from "next-vibe/agent/skills/enum";
@@ -30,8 +31,6 @@ function withoutRouteSuffix(name: string): string {
 export interface SubscriptionModel {
   name: string;
   icon: IconKey;
-  /** Made by the account's own maker (Gemini on a Google account). */
-  ownMaker: boolean;
 }
 
 /** Every chat model the account's CLI route serves, strongest first, from the model catalog. */
@@ -40,12 +39,13 @@ export function getSubscriptionModels(
 ): SubscriptionModel[] {
   const models = chatModelOptionsPool
     .filter(
-      ({ apiProvider, providerModel }) =>
-        (account === "claude" && apiProvider === ApiProvider.CLAUDE_CODE) ||
-        (apiProvider === ApiProvider.NATIVE_AGENT &&
-          NATIVE_PREFIXES[account].some((prefix) =>
-            providerModel.startsWith(prefix),
-          )),
+      ({ id, apiProvider, providerModel }) =>
+        !isLegacyChatModel(id) &&
+        ((account === "claude" && apiProvider === ApiProvider.CLAUDE_CODE) ||
+          (apiProvider === ApiProvider.NATIVE_AGENT &&
+            NATIVE_PREFIXES[account].some((prefix) =>
+              providerModel.startsWith(prefix),
+            ))),
     )
     .toSorted(
       (a, b) =>
@@ -60,13 +60,12 @@ export function getSubscriptionModels(
   // Claude Code and native Claude can expose the same upstream model.
   // Prefer the unqualified catalog label when both routes exist.
   const byModel = new Map<string, SubscriptionModel>();
-  for (const { apiProvider, providerModel, name, icon, provider } of models) {
+  for (const { apiProvider, providerModel, name, icon } of models) {
     const model = providerModel.slice(providerModel.indexOf(":") + 1);
     if (!byModel.has(model) || apiProvider === ApiProvider.CLAUDE_CODE) {
       byModel.set(model, {
         name: withoutRouteSuffix(name),
         icon,
-        ownMaker: provider === HOME_MAKER[account],
       });
     }
   }
@@ -88,6 +87,7 @@ export function getSubscriptionModelNames(
 
 /** The model the receipt demo answers with: Codex on a ChatGPT plan. */
 export const RECEIPT_MODEL_ID = ChatModelId.NATIVE_CODEX_SOL;
+export const RECEIPT_CASH_COST_USD = 0;
 
 /** Token counts of the demo turn; the list value below is priced from the catalog. */
 const RECEIPT_TOKENS = { input: 18_400, output: 1_150 };

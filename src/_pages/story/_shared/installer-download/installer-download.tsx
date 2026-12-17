@@ -51,11 +51,6 @@ export function isHandheld(userAgent: string, maxTouchPoints = 0): boolean {
   );
 }
 
-/** isHandheld for the running browser (client snapshot). */
-export function isClientHandheld(): boolean {
-  return isHandheld(getUserAgent(), getMaxTouchPoints());
-}
-
 export function detectOs(
   userAgent: string,
   maxTouchPoints = 0,
@@ -80,7 +75,7 @@ export function detectClientOs(): InstallerOs | null {
   return detectOs(getUserAgent(), getMaxTouchPoints());
 }
 
-export function subscribeNever(): () => void {
+function subscribeNever(): () => void {
   return () => undefined;
 }
 
@@ -157,13 +152,15 @@ export function InstallerDownload({
     detectClientOs,
     () => null,
   );
+  const cards = OS_CARDS.toSorted(
+    (a, b) => Number(b.os === detected) - Number(a.os === detected),
+  );
   const hasAny = OS_CARDS.some(({ os }) => downloads.assets[os].length > 0);
 
   return (
     <Div className="flex flex-col gap-8">
-      {/* Phones get the page's own "open it on your computer" note instead. */}
-      <Div className="hidden gap-4 sm:grid md:grid-cols-3">
-        {OS_CARDS.map(({ os, icon: Icon }) => {
+      <Div className="grid gap-4 md:grid-cols-3">
+        {cards.map(({ os, icon: Icon }) => {
           const isDetected = detected === os;
           const { main, alternates } = splitAssets(os, downloads.assets[os]);
           const name = t(`os.${os}.name`);

@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     titleHighlight: "Na abonamencie AI, za który już płacisz.",
     subtitle:
       "Czaty, agenci i zaplanowane zadania działają na twoim abonamencie ChatGPT, Claude lub Google bez opłat za tokeny. Do modeli bez cenzury wystarczy jedno logowanie.",
-    ctaStart: "Pobierz instalator",
+    ctaStart: "Pobierz",
     ctaGithub: "Zobacz na GitHubie",
     copyLink: "Skopiuj link na komputer",
     copied: "Skopiowano. Otwórz go na komputerze.",
@@ -26,11 +26,30 @@ export const translations: typeof enTranslations = {
       "Nie masz abonamentu AI? Weź konto {{appName}} z modelami bez cenzury, od {{subPrice}} miesięcznie",
     receipt: {
       caption:
-        "Szara linijka to paragon, który widzisz tylko ty: 0 USD zapłacone z abonamentu ChatGPT, {{value}} w cenach API.",
+        "Przykładowe rozliczenie dla właściciela: {{cost}} dopłaty w abonamencie ChatGPT, {{value}} według cennika API.",
       question:
-        "Mój kontener z Postgresem restartuje się co noc o 3:00, a w logu jest out of memory. Maszyna ma 4 GB. Od czego zacząć?",
+        "Codziennie rano o {{time}} {{timezone}} sprawdź moją skrzynkę. Wskaż maile, na które trzeba odpisać, i przygotuj odpowiedzi.",
       answer:
-        "3:00 wskazuje na zaplanowane zadanie, a nie na zwykły ruch. Sprawdź po kolei:\n\n1. **Co startuje o 3:00.** `crontab -l` i `systemctl list-timers`. Zwykle winne są kopie zapasowe i zadania `VACUUM`.\n2. **Ustawienia pamięci Postgresa.** Przy 4 GB trzymaj `shared_buffers` w okolicach 1 GB, a `maintenance_work_mem` najwyżej na 256 MB.\n3. **Limit kontenera.** Bez `mem_limit` jądro samo wybiera ofiarę. Ustaw limit, żeby padało zadanie, a nie baza.\n\nWyślij mi crontab, a znajdę to zadanie.",
+        "Na {{count}} maile trzeba odpisać. Szkice są w twoich notatkach, a skrzynkę sprawdzę ponownie jutro o {{time}} {{timezone}}.",
+      taskName: "Poranny przegląd skrzynki",
+      taskPrompt:
+        "Przejrzyj nieprzeczytane maile zwrócone przez narzędzie. W razie potrzeby przeczytaj całą wiadomość. Wypisz maile wymagające odpowiedzi i zapisz szkice do przejrzenia w {{path}}. Nie oznaczaj wiadomości jako przeczytanych i nie wysyłaj odpowiedzi.",
+      drafts: {
+        dentist: {
+          subject: "Wizyta u dentysty",
+          snippet:
+            "Musimy przełożyć wizytę. Czy pasuje Pani/Panu przyszły wtorek?",
+          reply:
+            "Dziękuję za wiadomość. Jakie godziny są wolne w przyszły wtorek?",
+        },
+        school: {
+          subject: "Opiekunowie na wycieczkę szkolną",
+          snippet:
+            "Czy możesz pomóc przy wycieczce szkolnej? Daj nam znać do piątku.",
+          reply:
+            "Dziękuję za propozycję. W jakich godzinach potrzebujecie pomocy?",
+        },
+      },
     },
   },
   proof: {
@@ -57,7 +76,6 @@ export const translations: typeof enTranslations = {
         google: {
           account: "Konto Google",
           cli: "Antigravity",
-          note: "plus modele Claude z tego samego limitu",
         },
       },
       cost: "Bez opłat za tokeny przy tych wywołaniach. Liczy się limit twojego abonamentu.",

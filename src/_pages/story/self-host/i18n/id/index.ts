@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     titleHighlight: "Dengan paket AI yang sudah Anda bayar.",
     subtitle:
       "Chat, agen, dan tugas terjadwal berjalan di paket ChatGPT, Claude, atau Google Anda tanpa biaya per token. Model tanpa sensor cukup sekali masuk.",
-    ctaStart: "Unduh installer",
+    ctaStart: "Unduh",
     ctaGithub: "Lihat di GitHub",
     copyLink: "Salin tautan untuk komputer",
     copied: "Tersalin. Buka di komputer Anda.",
@@ -26,11 +26,30 @@ export const translations: typeof enTranslations = {
       "Belum punya paket AI? Pakai akun {{appName}} dengan model tanpa sensor, mulai {{subPrice}} per bulan",
     receipt: {
       caption:
-        "Baris abu-abu itu struk yang hanya Anda lihat: 0 dolar AS dibayar lewat paket ChatGPT, {{value}} dengan harga API.",
+        "Contoh rincian biaya untuk pemilik: biaya tambahan {{cost}} dengan paket ChatGPT, atau {{value}} sesuai tarif API.",
       question:
-        "Container Postgres saya restart tiap malam jam 3:00 dan lognya bilang kehabisan memori. Servernya cuma 4 GB. Mulai cek dari mana ya?",
+        "Cek kotak masuk saya setiap pagi pukul {{time}} {{timezone}}. Beri tahu email mana yang perlu dibalas dan siapkan drafnya.",
       answer:
-        "Kalau selalu jam 3:00, penyebabnya hampir pasti tugas terjadwal, bukan lalu lintas biasa. Cek dengan urutan ini:\n\n1. **Apa yang jalan jam 3:00.** `crontab -l` dan `systemctl list-timers`. Backup dan job `VACUUM` biasanya tersangka utamanya.\n2. **Pengaturan memori Postgres.** Dengan 4 GB, set `shared_buffers` sekitar 1 GB dan `maintenance_work_mem` paling besar 256 MB.\n3. **Batas memori container.** Tanpa `mem_limit`, kernel yang memilih proses mana yang dimatikan. Pasang batasnya supaya yang gagal job-nya, bukan database-nya.\n\nKirim crontab-nya, nanti saya carikan job-nya.",
+        "Ada {{count}} email yang perlu dibalas dan drafnya sudah saya simpan di catatan Anda. Besok saya cek lagi pukul {{time}} {{timezone}}.",
+      taskName: "Cek email setiap pagi",
+      taskPrompt:
+        "Tinjau email belum dibaca dari hasil alat. Baca pesan lengkap jika perlu konteks tambahan. Daftar email yang perlu dibalas dan simpan drafnya di {{path}} untuk ditinjau. Biarkan pesan asli berstatus belum dibaca dan jangan kirim balasan.",
+      drafts: {
+        dentist: {
+          subject: "Janji temu dokter gigi",
+          snippet:
+            "Kami perlu menjadwalkan ulang kunjungan Anda. Apakah Selasa depan bisa?",
+          reply:
+            "Terima kasih sudah memberi tahu. Jam berapa saja yang tersedia Selasa depan?",
+        },
+        school: {
+          subject: "Relawan untuk kegiatan sekolah",
+          snippet:
+            "Bisa membantu saat kegiatan sekolah? Tolong beri kabar sebelum Jumat.",
+          reply:
+            "Terima kasih sudah menghubungi saya. Bantuan diperlukan dari jam berapa sampai jam berapa?",
+        },
+      },
     },
   },
   proof: {
@@ -57,7 +76,6 @@ export const translations: typeof enTranslations = {
         google: {
           account: "Akun Google",
           cli: "Antigravity",
-          note: "plus model Claude dengan kuota yang sama",
         },
       },
       cost: "Tanpa biaya per token untuk pemakaian ini. Kuota paket Anda tetap berlaku.",
