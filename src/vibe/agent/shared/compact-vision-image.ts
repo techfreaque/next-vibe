@@ -17,6 +17,8 @@ import "server-only";
 
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { canDecodeImage } from "./image-ops";
+
 /** Images at or below 1 MiB skip re-encoding (fast path). */
 export const VISION_IMAGE_COMPACT_THRESHOLD_BYTES = 1 * 1024 * 1024;
 
@@ -117,11 +119,15 @@ export type VisionImageFormatResult =
       readonly mimeType: string;
       readonly converted: boolean;
     }
-  | { readonly ok: false; readonly declaredMimeType: string };
+  | {
+      readonly ok: false;
+      readonly declaredMimeType: string;
+      readonly reason: "unreadable" | "unsupported-format";
+    };
 
 /**
- * Bring an image into a format vision providers decode. PNG/JPEG/GIF/WebP
- * (by magic bytes) pass through; anything else (AVIF, TIFF, SVG, HEIF) is
+ * Bring an image into a format vision providers decode. Native raster formats
+ * pass through after validation; anything else (AVIF, TIFF, SVG, HEIF) is
  * re-encoded to PNG with sharp. Formats sharp cannot decode either (ICO,
  * BMP) are reported back so the caller can refuse honestly instead of
  * spending a provider call that 400s (prod 2026-12-15 1JTd6PIgpVczBD83: a
@@ -134,6 +140,9 @@ export async function toVisionImageFormat(
   logger: EndpointLogger,
 ): Promise<VisionImageFormatResult> {
   if (sniffedMimeType && VISION_NATIVE_MIME_TYPES.has(sniffedMimeType)) {
+    if (!(await canDecodeImage(rawBytes))) {
+      return { ok: false, declaredMimeType, reason: "unreadable" };
+    }
     return {
       ok: true,
       bytes: rawBytes,
@@ -165,6 +174,6 @@ export async function toVisionImageFormat(
       originalBytes: rawBytes.byteLength,
       error: error instanceof Error ? error.message : String(error),
     });
-    return { ok: false, declaredMimeType };
+    return { ok: false, declaredMimeType, reason: "unsupported-format" };
   }
 }

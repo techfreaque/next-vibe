@@ -339,6 +339,13 @@ export class DescribeImageRepository {
         logger,
       );
       if (!visionImage.ok) {
+        if (visionImage.reason === "unreadable") {
+          return fail({
+            message: t("post.errors.validation_failed.description"),
+            errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
+            expected: true,
+          });
+        }
         return rejectUnsupportedImageFormat(
           "describe-image",
           visionImage.declaredMimeType,

@@ -12,6 +12,7 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { UNKNOWN_HOST_REFUSAL } from "next-vibe/core/utils/ssrf-guard";
 import * as inferenceState from "next-vibe/remote-connection/inference-state";
+import sharp from "sharp";
 
 import * as spending from "@/credits/anti-farming/spending";
 import { CreditRepository } from "@/credits/repository";
@@ -31,7 +32,7 @@ import { DescribeImageRepository } from "./repository";
 
 afterEach(() => mock.restore());
 
-it("records the vision provider wait and request ID on the calling tool", async () => {
+it.each([false, true])("validates the image before sending it to vision (truncated: %s)", async (truncated) => {
   const locale = "en-US";
   const { t } = scopedTranslation.scopedT(locale);
   const logger = createEndpointLogger(false, locale);
@@ -92,10 +93,11 @@ it("records the vision provider wait and request ID on the calling tool", async 
     createNanoGPT(logger, Object.assign(send, { preconnect: fetch.preconnect })),
   );
   const callerToolCallId = "describe-image-timing-fixture";
-  const png =
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR42mP4DwABAQEAG7buVgAAAABJRU5ErkJggg==";
+  const png = (await sharp({
+    create: { width: 8, height: 8, channels: 3, background: "#f00" },
+  }).png().toBuffer()).toString("base64");
   const result = await DescribeImageRepository.describeImage(
-    { fileUrl: `data:image/png;base64,${png}` },
+    { fileUrl: `data:image/png;base64,${truncated ? png.slice(0, 40) : png}` },
     {
       isPublic: true,
       leadId: crypto.randomUUID(),
@@ -107,6 +109,16 @@ it("records the vision provider wait and request ID on the calling tool", async 
     undefined,
     { ...rootlessToolExecutionContext(), callerToolCallId },
   );
+
+  if (truncated) {
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
+      message: expect.stringContaining("Upload the image"),
+    });
+    expect(send).not.toHaveBeenCalled();
+    return;
+  }
 
   expect(result).toMatchObject({
     success: true,
