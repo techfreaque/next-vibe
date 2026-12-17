@@ -1222,6 +1222,21 @@ export function startWebSocketServer(
           // close, a newer socket from the same tab): there is no socket left
           // to upgrade and nobody waits for the 426. Prod 2026-12-06 17:15:
           // clientAborted during-auth after 323 ms, browser-session auth OK.
+          if (browserHandshake && requestId && !abortedAfterAuth) {
+            void recordRequestReceipt(
+              requestId,
+              {
+                outcome: "websocket-upgrade-aborted",
+                receivedBytes: null,
+                contentLength: null,
+                elapsedMs: Math.round(performance.now() - handshakeStartedAt),
+                at: Date.now(),
+                ...(ingressRequestId ? { ingressRequestId } : {}),
+              },
+              undefined,
+              "websocket",
+            );
+          }
           logger.info(OperationalOutcome.WS_UPGRADE_CLIENT_ABORTED, {
             requestId,
             firstDropRequestId,
