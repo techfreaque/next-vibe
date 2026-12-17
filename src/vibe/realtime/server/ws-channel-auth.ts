@@ -316,11 +316,18 @@ export async function authenticateWsRequest(
     } else if (redeemed.user.isPublic) {
       return { user: redeemed.user, source: "ticket" };
     } else {
-      const { isWsAccountActive } = await import("../../identity/auth/ws-auth");
-      if (await isWsAccountActive(redeemed.user.id, logger)) {
+      const { checkWsAccountAccess } =
+        await import("../../identity/auth/ws-auth");
+      const accountAccess = await checkWsAccountAccess(
+        redeemed.user.id,
+        logger,
+      );
+      if (accountAccess === "active") {
         return { user: redeemed.user, source: "ticket" };
       }
-      logger.warn("[WS] Upgrade ticket of an inactive account refused");
+      if (accountAccess === "inactive") {
+        logger.warn("[WS] Upgrade ticket of an inactive account refused");
+      }
     }
   }
 
@@ -337,7 +344,7 @@ export async function authenticateWsRequest(
 
   if (token) {
     try {
-      const { isWsAccountActive, validateWsSession, verifyWsJwt } =
+      const { checkWsAccountAccess, validateWsSession, verifyWsJwt } =
         await import("../../identity/auth/ws-auth");
       const result = await verifyWsJwt(token, logger, defaultLocale);
 
@@ -345,12 +352,21 @@ export async function authenticateWsRequest(
         if (options?.selfHub === true) {
           // Self-hub tokens carry no session row, but a deleted, deactivated
           // or banned account loses them at once.
-          if (await isWsAccountActive(result.data.id, logger)) {
+          const accountAccess = await checkWsAccountAccess(
+            result.data.id,
+            logger,
+          );
+          if (accountAccess === "active") {
             return { user: result.data, source: "query-token" };
           }
-          logger.warn("[WS] Self-hub token rejected for an inactive account", {
-            requestId: url.searchParams.get("requestId") ?? undefined,
-          });
+          if (accountAccess === "inactive") {
+            logger.warn(
+              "[WS] Self-hub token rejected for an inactive account",
+              {
+                requestId: url.searchParams.get("requestId") ?? undefined,
+              },
+            );
+          }
         } else {
           // Connector tokens are session-backed (peer login or
           // mintReverseSessionToken), like every token the HTTP layer takes.

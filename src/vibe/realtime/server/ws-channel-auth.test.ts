@@ -565,6 +565,29 @@ describe("WebSocket browser session authorization", () => {
     await db.update(users).set({ isBanned: true }).where(eq(users.id, USER));
   });
 
+  it("distinguishes a failed account lookup from an inactive account", async () => {
+    const { checkWsAccountAccess } = await import("../../identity/auth/ws-auth");
+    const query = spyOn(pg, "query").mockRejectedValueOnce(
+      new Error("Connection terminated due to connection timeout"),
+    );
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    try {
+      expect(await checkWsAccountAccess(USER, logger)).toBe("unavailable");
+      expect(error).toHaveBeenCalledWith(
+        "Error checking WS token account",
+        expect.objectContaining({
+          driverFailure: "Connection terminated due to connection timeout",
+          elapsedMs: expect.any(Number),
+        }),
+      );
+      expect(JSON.stringify(error.mock.calls)).not.toContain(USER);
+      expect(await checkWsAccountAccess(OTHER, logger)).toBe("inactive");
+    } finally {
+      error.mockRestore();
+      query.mockRestore();
+    }
+  });
+
   it("preserves allow and deny decisions for each channel scope", async () => {
     const ownerChannel = buildUserWsChannel(
       endpoint,

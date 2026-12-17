@@ -1497,9 +1497,17 @@ export function startWebSocketServer(
         // Normal /ws connection
         try {
           if (!ws.data.user.isPublic) {
-            const { isWsAccountActive } =
+            const { checkWsAccountAccess } =
               await import("../../identity/auth/ws-auth");
-            if (!(await isWsAccountActive(ws.data.user.id, logger))) {
+            const accountAccess = await checkWsAccountAccess(
+              ws.data.user.id,
+              logger,
+            );
+            if (accountAccess === "unavailable") {
+              ws.close(1013, "Account check unavailable");
+              return;
+            }
+            if (accountAccess === "inactive") {
               ws.close(1008, "Account access revoked");
               return;
             }

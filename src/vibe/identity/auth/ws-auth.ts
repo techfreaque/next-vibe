@@ -105,20 +105,26 @@ export async function verifyWsJwt(
  * session lookup does not apply, but a deleted, deactivated or banned account
  * must not keep realtime access until its token expires.
  */
-export async function isWsAccountActive(
+export async function checkWsAccountAccess(
   userId: string,
   logger: EndpointLogger,
-): Promise<boolean> {
+): Promise<"active" | "inactive" | "unavailable"> {
+  const startedAt = performance.now();
   try {
     const [userRow] = await db
       .select({ isBanned: users.isBanned, isActive: users.isActive })
       .from(users)
       .where(eq(users.id, userId))
       .limit(1);
-    return userRow !== undefined && userRow.isActive && !userRow.isBanned;
+    return userRow?.isActive && !userRow.isBanned ? "active" : "inactive";
   } catch (error) {
-    logger.error("Error checking WS token account", parseError(error));
-    return false;
+    logger.error("Error checking WS token account", {
+      ...databaseFailureDiagnostics(
+        error instanceof Error ? error : parseError(error),
+      ),
+      elapsedMs: Math.round(performance.now() - startedAt),
+    });
+    return "unavailable";
   }
 }
 
