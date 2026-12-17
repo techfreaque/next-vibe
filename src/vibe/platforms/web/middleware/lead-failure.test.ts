@@ -668,6 +668,7 @@ it("answers credentialless scans of routes that do not exist with 404 or 405 ins
   wrongPageMethod.headers.set(PAGE_BUILD_HEADER_NAME, "rendered-page-build");
   wrongPageMethod.headers.set("origin", coreEnv.NEXT_PUBLIC_APP_URL);
   wrongPageMethod.headers.set("referer", `${coreEnv.NEXT_PUBLIC_APP_URL}/en-US/threads`);
+  wrongPageMethod.headers.set("cookie", "theme=dark");
   const wrongPageResponse = await middleware(wrongPageMethod, options);
   expect(wrongPageResponse.status).toBe(405);
   expect(wrongPageResponse.headers.get("allow")).toBe("OPTIONS, POST");

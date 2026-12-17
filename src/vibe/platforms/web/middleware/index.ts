@@ -874,11 +874,18 @@ export async function middleware(
         !request.cookies.has(AUTH_TOKEN_COOKIE_NAME) &&
         !request.cookies.has(CSRF_TOKEN_COOKIE_NAME);
       const hasPageBuild = request.headers.has(PAGE_BUILD_HEADER_NAME);
+      const appMethodMismatch =
+        routeMatch.kind === "method-not-allowed" &&
+        hasPageBuild &&
+        (originMatchesPublicApp || refererMatchesPublicApp) &&
+        !request.cookies.has(AUTH_TOKEN_COOKIE_NAME);
       if (
         routeMatch.kind !== "registered" &&
         leadIdCheck === LeadIdCheckResult.MISSING &&
         authHeader === null &&
-        (!request.headers.has("cookie") || unregisteredBotNonIdentityRead) &&
+        (!request.headers.has("cookie") ||
+          unregisteredBotNonIdentityRead ||
+          appMethodMismatch) &&
         (routeMatch.kind === "method-not-allowed" || !hasPageBuild)
       ) {
         const caller = describeHttpCaller(request, verifiedSession);
