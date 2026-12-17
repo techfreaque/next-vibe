@@ -63,6 +63,7 @@ import {
   shouldSkipRedundantNitroReload,
 } from "./dev-hmr-stability";
 import { resolveSsrHmrTargets } from "./dev-ssr-require";
+import { createDevTransformRecovery } from "./dev-transform-recovery";
 import {
   applyEnvFileChanges,
   hasEnvFileChanges,
@@ -1639,6 +1640,9 @@ class ViteCompiler {
       // The startup banner already displays the public URL. Preserve the
       // actual internal port in Vite and Nitro diagnostics.
       const fmtVite = createNextjsFormatter(port ?? 3001, port ?? 3001);
+      // Files whose last transform failed, so their fix reloads the importers
+      // that cached the failure (see dev-transform-recovery.ts).
+      const transformRecovery = createDevTransformRecovery();
       const viteLogger = {
         hasWarned: false,
         info(msg: string): void {
@@ -2101,6 +2105,9 @@ class ViteCompiler {
           {
             name: "ssr-clear-on-hmr",
             configureServer(srv) {
+              for (const environment of Object.values(srv.environments)) {
+                transformRecovery.track(environment);
+              }
               // Intercept /@tanstack-start/styles.css before TanStack's handler.
               // CSS is declared via head() ?url link - this bundle is redundant.
               // unshift so we run before all other middleware.
@@ -2172,7 +2179,27 @@ class ViteCompiler {
                 const env = this.environment;
                 const fileModules =
                   env.moduleGraph.getModulesByFile(sourceFile);
+                const recovered = transformRecovery.take(
+                  env.name,
+                  sourceFile,
+                  (filePath) => env.moduleGraph.getModulesByFile(filePath),
+                );
                 if (env.config.consumer === "client") {
+                  // A page that hit the failure outside HMR never registered
+                  // the importer, so the browser would drop this update.
+                  if (recovered?.reloadPage) {
+                    const reloadMsg = fmtVite(
+                      `full-reload: ${displayFile} compiles again after a failed page load`,
+                    );
+                    process.stdout.write(`${reloadMsg}\n`);
+                    serverFileLog(reloadMsg);
+                    env.hot.send({
+                      type: "full-reload",
+                      path: "*",
+                      triggeredBy: sourceFile,
+                    });
+                    return;
+                  }
                   const changedFiles = modules
                     .flatMap((mod) =>
                       mod.id?.includes("/src/")
@@ -2200,10 +2227,26 @@ class ViteCompiler {
                   }
                   return;
                 }
-                const { modules: targetModules, triggeredByFiles } =
-                  resolveSsrHmrTargets(sourceFile, (filePath) =>
-                    env.moduleGraph.getModulesByFile(filePath),
+                const resolved = resolveSsrHmrTargets(sourceFile, (filePath) =>
+                  env.moduleGraph.getModulesByFile(filePath),
+                );
+                const targetModules = resolved.modules;
+                // A runner never evaluates a file that failed to compile, but
+                // its importers cache the failed evaluation. Reload them too.
+                const recoveredImporters =
+                  recovered?.importerFiles.filter(
+                    (importerFile) =>
+                      !resolved.triggeredByFiles.includes(importerFile),
+                  ) ?? [];
+                const triggeredByFiles = [
+                  ...resolved.triggeredByFiles,
+                  ...recoveredImporters,
+                ];
+                if (recoveredImporters.length > 0) {
+                  serverFileLog(
+                    `[ssr-evict] ${env.name}: ${displayFile} compiles again, reloading ${String(recoveredImporters.length)} importer(s) that cached its failure`,
                   );
+                }
                 if (targetModules.length === 0) {
                   return;
                 }
@@ -2235,6 +2278,7 @@ class ViteCompiler {
                 // Nitro's own hotUpdate hook already emitted a scoped reload for
                 // server-only updates and stripped them from `modules`.
                 if (
+                  recoveredImporters.length === 0 &&
                   shouldSkipRedundantNitroReload({
                     isRunnable: false,
                     type,
