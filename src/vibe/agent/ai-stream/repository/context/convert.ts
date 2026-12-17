@@ -7,6 +7,10 @@ import "server-only";
 
 import type { ProviderOptions, ToolResultOutput } from "@ai-sdk/provider-utils";
 import type { AssistantContent, JSONValue, ModelMessage } from "ai";
+import {
+  type CountryLanguage,
+  defaultLocale,
+} from "next-vibe/core/i18n/core/config";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { fetchPublicUrl } from "next-vibe/core/utils/ssrf-guard";
@@ -25,6 +29,7 @@ import {
   fetchStorageFileAsBase64,
   parseStorageUrl,
 } from "../../../chat/storage/url-utils";
+import { withAttachmentRemovalText } from "../../../chat/threads/[threadId]/messages/attachment-moderation";
 import { collapseRepetitionLoops } from "../../../chat/threads/[threadId]/messages/repetition-loop";
 import {
   compactVideoForVision,
@@ -304,7 +309,12 @@ export async function toAiSdkMessage(
    * bridged text like an unsupported modality.
    */
   overNativeCapIds: ReadonlySet<string> = new Set(),
+  locale: CountryLanguage = defaultLocale,
 ): Promise<ModelMessage | ModelMessage[] | null> {
+  const content =
+    "metadata" in message
+      ? withAttachmentRemovalText(message.content, message.metadata, locale)
+      : message.content;
   switch (message.role) {
     case ChatMessageRole.USER: {
       // IMPORTANT: Always use array format for user messages for cache stability
@@ -327,12 +337,12 @@ export async function toAiSdkMessage(
       > = [];
 
       // Add text content if present
-      if (message.content) {
+      if (content) {
         // Incognito history is client-supplied and never passed through the
         // database, so it can still carry NUL bytes a provider rejects.
         contentParts.push({
           type: "text",
-          text: stripPromptUnsafeControls(message.content),
+          text: stripPromptUnsafeControls(content),
         });
       }
 
@@ -623,7 +633,7 @@ export async function toAiSdkMessage(
       // (with its provider signature, when captured) rather than discarded.
       // An unclosed trailing <think> (stream interrupted mid-reasoning) has no
       // matching close tag - drop it, it never got to a stable final form.
-      const rawContent = message.content ?? "";
+      const rawContent = content ?? "";
       const reasoningMatches = [
         ...rawContent.matchAll(/<think>([\s\S]*?)<\/think>/g),
       ];
@@ -881,6 +891,7 @@ export async function toAiSdkMessages(
   modelConfig: ChatModelOption | undefined,
   isRevival: boolean | undefined,
   toolExecutionContext: ToolExecutionContext,
+  locale: CountryLanguage = defaultLocale,
 ): Promise<ModelMessage[]> {
   // One fixture-aware fetch per conversion pass (attachment/media downloads).
   const fetchImpl = createFixtureFetch(toolExecutionContext, logger);
@@ -1238,6 +1249,7 @@ export async function toAiSdkMessages(
       resolvedDispatchToolCallIds,
       fetchImpl,
       overNativeCapIds,
+      locale,
     );
     if (converted === null) {
       // Message was filtered (e.g. empty assistant) - skip metadata injection too

@@ -461,6 +461,30 @@ const { GET } = createEndpoint({
       },
     },
 
+    "attachments-removed": {
+      responseFields: { messages: ["id", "metadata"] } as const,
+      operation: "merge" as const,
+      onEvent: async (ctx) => {
+        const { updateCachedAttachmentRemovals } =
+          await import("./hooks/attachment-removals");
+        const threadId = ctx.urlPathParams.threadId;
+        if (!threadId) {
+          return;
+        }
+        for (const patch of ctx.responseData.messages ?? []) {
+          const removed = patch.metadata?.removedAttachments;
+          if (patch.id && removed?.length) {
+            updateCachedAttachmentRemovals(
+              threadId,
+              patch.id,
+              removed,
+              ctx.logger,
+            );
+          }
+        }
+      },
+    },
+
     // ── tokens-updated ───────────────────────────────────────────────────────
     "tokens-updated": {
       remoteEvent: true,
@@ -703,6 +727,11 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "get.pagination.after",
         schema: z.uuid().nullable().optional(),
+      }),
+      canModerateMessages: responseField(scopedTranslation, {
+        type: WidgetType.BADGE,
+        label: "attachmentModeration.canModerate",
+        schema: z.boolean().optional(),
       }),
       streamingState: responseField(scopedTranslation, {
         type: WidgetType.BADGE,

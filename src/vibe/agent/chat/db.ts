@@ -46,6 +46,7 @@ import type { CreditUsageChannelValue } from "@/credits/usage-channel";
 
 import type { TurnTimingMetadata } from "../ai-stream/repository/core/turn-timing-schema";
 import type { AudioAttachmentMode } from "../ai-stream/stream/audio-attachment-mode";
+import type { RemovedAttachment } from "./threads/[threadId]/messages/attachment-moderation";
 
 const vector1024 = customType<{
   data: number[];
@@ -307,6 +308,7 @@ export type MessageMetadata = {
   }>;
 
   // Attachments
+  removedAttachments?: RemovedAttachment[];
   attachments?: {
     id: string;
     url: string;

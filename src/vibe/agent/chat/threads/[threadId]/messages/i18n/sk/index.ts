@@ -1,6 +1,32 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  attachmentModeration: {
+    messageId: "Identifikátor správy",
+    removeImage: "Odstrániť obrázok",
+    imageRemoved: "Obrázok odstránili moderátori",
+    attachmentRemoved: "Prílohu odstránili moderátori",
+    illegal: "Nezákonný obsah",
+    sexualMinors: "Sexuálny obsah s maloletými",
+    copyright: "Autorské práva",
+    privacy: "Ochrana súkromia",
+    other: "Iný dôvod",
+    title: "Odstrániť prílohy",
+    description:
+      "Natrvalo odstráni súbory z verejnej správy. Správa aj vlákno zostanú zachované.",
+    attachment: "Príloha",
+    all: "Všetky prílohy",
+    reason: "Dôvod",
+    note: "Poznámka (nepovinná, viditeľná v údajoch správy)",
+    submit: "Odstrániť",
+    submitting: "Odstraňuje sa…",
+    success: "Prílohy odstránené",
+    successDescription: "Vybrané prílohy boli odstránené.",
+    notFound: "Správa alebo príloha sa nenašla.",
+    forbidden: "Nemáš oprávnenie moderovať túto správu.",
+    failed: "Prílohy sa nepodarilo odstrániť.",
+    canModerate: "Moderovať verejné správy",
+  },
   category: "Čet",
   config: {
     folders: {

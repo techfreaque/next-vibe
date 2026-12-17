@@ -36,6 +36,7 @@ import {
 import { removeMessage } from "../../hooks/update-messages";
 import { useMessageEditorStore } from "../../hooks/use-message-editor-store";
 import { scopedTranslation } from "../../i18n";
+import { RemoveAttachmentAction } from "../attachment-moderation";
 import { useMessageGroupName } from "../embedded-context";
 import { useCanDeleteMessage } from "../message-delete-permission";
 
@@ -370,6 +371,12 @@ export function ThreadedMessageActions({
       </Button>
 
       {/* Delete */}
+      <RemoveAttachmentAction
+        message={message}
+        user={user}
+        locale={locale}
+        rootFolderId={rootFolderId}
+      />
       {canDelete && (
         <Button
           variant="ghost"

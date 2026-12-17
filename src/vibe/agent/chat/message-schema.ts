@@ -33,6 +33,7 @@ import type { FavoriteConfig } from "../skills/favorites/db";
 import { usageMeterMetadataSchema } from "../usage-meter/schema";
 import type { ChatMessage, MessageMetadata, ToolCall } from "./db";
 import { ChatMessageRole } from "./enum";
+import { removedAttachmentSchema } from "./threads/[threadId]/messages/attachment-moderation";
 
 /**
  * Field-level tolerance: a metadata field that doesn't match its schema is
@@ -221,6 +222,7 @@ export const messageMetadataSchema: z.ZodType<MessageMetadata> = z.object({
 
   // Attachments
   attachments: tolerant(z.array(attachmentSchema)),
+  removedAttachments: tolerant(z.array(removedAttachmentSchema)),
 
   // Chunk boundaries
   hasOlderHistory: tolerant(z.boolean()),

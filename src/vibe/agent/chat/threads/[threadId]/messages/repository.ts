@@ -44,7 +44,11 @@ import {
   withHttpFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
-import { Platform } from "next-vibe/platforms/platforms";
+import {
+  isAgentPlatform,
+  isCliPlatform,
+  Platform,
+} from "next-vibe/platforms/platforms";
 import { cronTasks } from "next-vibe/tasks/cron/db";
 import { CronTaskStatus } from "next-vibe/tasks/enum";
 import { z } from "zod";
@@ -75,10 +79,12 @@ import { scopedTranslation as chatScopedTranslation } from "../../../i18n";
 import {
   canPostInThread,
   canViewThread,
+  getPublicMessageModerationRole,
 } from "../../../permissions/permissions";
 import { withOwnedPostedAttachments } from "../../../posted-attachment-access";
 import { ThreadsRepository } from "../../repository";
 import { canReadThread } from "../read-access";
+import { withAttachmentRemovalText } from "./attachment-moderation";
 import type definitions from "./definition";
 import {
   type MessageCreateRequestOutput,
@@ -1447,6 +1453,9 @@ export class MessagesRepository {
         rawMessages.flatMap((m) => (m.skill ? [m.skill] : [])),
         user,
       );
+      const renderRemovalText =
+        caller &&
+        (isAgentPlatform(caller.platform) || isCliPlatform(caller.platform));
       const messages = rawMessages.map((message) => {
         const { metadata } = message;
         const skill =
@@ -1457,11 +1466,19 @@ export class MessagesRepository {
         const toolCall = storedToolCall
           ? normalizeWaitingExecuteToolCall(storedToolCall)
           : undefined;
-        if (skill === message.skill && toolCall === storedToolCall) {
+        const content = renderRemovalText
+          ? withAttachmentRemovalText(message.content, metadata, locale)
+          : message.content;
+        if (
+          content === message.content &&
+          skill === message.skill &&
+          toolCall === storedToolCall
+        ) {
           return message;
         }
         return {
           ...message,
+          content,
           skill,
           metadata:
             toolCall !== storedToolCall ? { ...metadata, toolCall } : metadata,
@@ -1516,6 +1533,12 @@ export class MessagesRepository {
           : dbStreamingState;
 
       return success({
+        canModerateMessages: !!(await getPublicMessageModerationRole(
+          user,
+          thread,
+          logger,
+          locale,
+        )),
         streamingState: effectiveStreamingState,
         messages: markOlderHistory(
           messages,

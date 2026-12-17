@@ -8,6 +8,10 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import type { ChatMessage, ToolCall } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
+import {
+  applyAttachmentRemovals,
+  AttachmentRemovalReason,
+} from "../../../chat/threads/[threadId]/messages/attachment-moderation";
 import { toAiSdkMessage, toAiSdkMessages } from "./convert";
 
 const threadId = "00000000-0000-4000-8000-000000000001";
@@ -419,5 +423,43 @@ describe("toAiSdkMessage oversized inline image compaction", () => {
         : "";
     expect(dataUri.startsWith("data:image/jpeg;base64,")).toBe(true);
     expect(dataUri.length).toBeLessThan(bigPng.toString("base64").length / 2);
+  });
+});
+
+it("preserves the message text and gives the model a localized marker for a removed image", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const original = toolMessage(call("test", {}));
+  const result = await toAiSdkMessages(
+    [{
+      ...original,
+      role: ChatMessageRole.USER,
+      content: "Preserved message",
+      metadata: applyAttachmentRemovals({
+        attachments: [{
+          id: "removed",
+          url: "https://example.invalid/synthetic.png",
+          filename: "synthetic.png",
+          mimeType: "image/png",
+          size: 1,
+        }],
+      }, [{
+        id: "removed",
+        kind: "image",
+        removedBy: "moderator",
+        removedAt: "2026-01-15T10:00:00.000Z",
+        reason: AttachmentRemovalReason.PRIVACY,
+      }]),
+    }],
+    logger,
+    "UTC",
+    DefaultFolderId.PUBLIC,
+    undefined,
+    false,
+    rootlessToolExecutionContext(),
+    "de-DE",
+  );
+  expect(result).toContainEqual({
+    role: "user",
+    content: [{ type: "text", text: "Preserved message\n\n[bild vom moderationsteam entfernt: Privatsphäre]" }],
   });
 });

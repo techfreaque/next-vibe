@@ -450,6 +450,7 @@ export async function buildMessageContext(
           params.modelConfig,
           params.operation === "wakeup-resume",
           params.toolExecutionContext,
+          params.locale,
         )
       : [];
 
@@ -653,6 +654,7 @@ export async function rebuildWithCompactedHistory(
       params.modelConfig,
       undefined,
       params.toolExecutionContext,
+      params.locale,
     );
     messages.push(...converted);
   }

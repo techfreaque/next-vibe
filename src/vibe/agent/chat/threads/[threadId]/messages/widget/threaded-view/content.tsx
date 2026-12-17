@@ -20,6 +20,7 @@ import { ChatMessageRole } from "../../../../../enum";
 import type { CollapseStateStore } from "../../hooks/use-collapse-state";
 import { scopedTranslation } from "../../i18n";
 import { AiBadge } from "../ai-badge";
+import { RemovedAttachments } from "../attachment-moderation";
 import { useMessageGroupName } from "../embedded-context";
 import { ErrorMessageBubble } from "../error-message-bubble";
 import { LoadingIndicator } from "../loading-indicator";
@@ -186,12 +187,16 @@ export function ThreadedMessageContent({
               );
             }
 
-            if (!(msg.content ?? "").trim()) {
+            if (
+              !(msg.content ?? "").trim() &&
+              !msg.metadata?.removedAttachments?.length
+            ) {
               return null;
             }
 
             return (
               <React.Fragment key={msg.id}>
+                <RemovedAttachments metadata={msg.metadata} locale={locale} />
                 {msg.role === ChatMessageRole.ASSISTANT ? (
                   <Div
                     className={cn(

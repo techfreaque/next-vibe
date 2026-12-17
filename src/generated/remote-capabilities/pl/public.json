@@ -34432,6 +34432,26 @@
           },
           "schemaType": "primitive"
         },
+        "canModerateMessages": {
+          "type": "badge",
+          "label": "Moderowanie wiadomości publicznych",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "streamingState": {
           "type": "badge",
           "schema": {

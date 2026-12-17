@@ -58,6 +58,7 @@ import type { CollapseStateStore } from "../hooks/use-collapse-state";
 import { scopedTranslation } from "../i18n";
 import { collapseRepetitionLoops } from "../repetition-loop";
 import { AssistantMessageActions } from "./assistant-message-actions";
+import { RemovedAttachments } from "./attachment-moderation";
 import { CompactingMessage } from "./compacting-message";
 import {
   buildTurnSegments,
@@ -458,7 +459,11 @@ const AssistantContentMessage = memo(
     const [failedUrl, setFailedUrl] = useState<string>();
     const handleMediaError = (): void => setFailedUrl(mediaUrl);
 
-    if (!content.trim() && !generatedMedia) {
+    if (
+      !content.trim() &&
+      !generatedMedia &&
+      !message.metadata?.removedAttachments?.length
+    ) {
       return null;
     }
 
@@ -517,6 +522,8 @@ const AssistantContentMessage = memo(
             </Div>
           ) : null
         ) : null}
+        <RemovedAttachments metadata={message.metadata} locale={locale} />
+
         {/* File Attachments */}
         {message.metadata?.attachments &&
           message.metadata.attachments.length > 0 && (

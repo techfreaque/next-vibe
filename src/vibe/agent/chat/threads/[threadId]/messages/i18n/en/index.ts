@@ -1,4 +1,30 @@
 export const translations = {
+  attachmentModeration: {
+    messageId: "Message ID",
+    removeImage: "Remove image",
+    imageRemoved: "Image removed by moderators",
+    attachmentRemoved: "Attachment removed by moderators",
+    illegal: "Illegal content",
+    sexualMinors: "Sexual content involving minors",
+    copyright: "Copyright",
+    privacy: "Privacy",
+    other: "Other",
+    title: "Remove attachments",
+    description:
+      "Permanently remove attached files from a public message. The message and thread are kept.",
+    attachment: "Attachment",
+    all: "All attachments",
+    reason: "Reason",
+    note: "Note (optional, visible in the message record)",
+    submit: "Remove",
+    submitting: "Removing…",
+    success: "Attachments removed",
+    successDescription: "The selected attachments were removed.",
+    notFound: "This message or attachment could not be found.",
+    forbidden: "You do not have permission to moderate this message.",
+    failed: "The attachments could not be removed.",
+    canModerate: "Moderate public messages",
+  },
   category: "Chat",
   config: {
     folders: {

@@ -1,6 +1,32 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  attachmentModeration: {
+    messageId: "Identifiant du message",
+    removeImage: "Retirer l’image",
+    imageRemoved: "Image retirée par la modération",
+    attachmentRemoved: "Pièce jointe retirée par la modération",
+    illegal: "Contenu illicite",
+    sexualMinors: "Contenu sexuel impliquant des mineurs",
+    copyright: "Droits d’auteur",
+    privacy: "Vie privée",
+    other: "Autre motif",
+    title: "Retirer des pièces jointes",
+    description:
+      "Supprime définitivement les fichiers joints à un message public. Le message et la discussion sont conservés.",
+    attachment: "Pièce jointe",
+    all: "Toutes les pièces jointes",
+    reason: "Motif",
+    note: "Note (facultative, visible dans les données du message)",
+    submit: "Retirer",
+    submitting: "Retrait en cours…",
+    success: "Pièces jointes retirées",
+    successDescription: "Les pièces jointes sélectionnées ont été retirées.",
+    notFound: "Ce message ou cette pièce jointe est introuvable.",
+    forbidden: "Vous ne pouvez pas modérer ce message.",
+    failed: "Impossible de retirer les pièces jointes.",
+    canModerate: "Modérer les messages publics",
+  },
   category: "Chat",
   config: {
     folders: {

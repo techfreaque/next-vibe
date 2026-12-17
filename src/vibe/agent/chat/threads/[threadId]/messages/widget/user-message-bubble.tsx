@@ -27,6 +27,7 @@ import type { ChatMessage } from "../../../../db";
 import { ChatMessageRole } from "../../../../enum";
 import type messagesDefinition from "../definition";
 import { scopedTranslation } from "../i18n";
+import { RemovedAttachments } from "./attachment-moderation";
 import { useMessageGroupName } from "./embedded-context";
 import { FileAttachments } from "./file-attachments";
 import { MessageAuthorInfo } from "./message-author";
@@ -128,6 +129,8 @@ function UserMessageBubbleInner({
                 )}
               </Div>
             )}
+
+          <RemovedAttachments metadata={message.metadata} locale={locale} />
 
           {message.metadata?.gapFillStatus && (
             <GapFillStatus

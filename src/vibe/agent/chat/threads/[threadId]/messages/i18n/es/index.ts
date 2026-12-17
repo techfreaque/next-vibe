@@ -1,6 +1,32 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  attachmentModeration: {
+    messageId: "ID del mensaje",
+    removeImage: "Retirar imagen",
+    imageRemoved: "Imagen retirada por moderación",
+    attachmentRemoved: "Adjunto retirado por moderación",
+    illegal: "Contenido ilegal",
+    sexualMinors: "Contenido sexual con menores de edad",
+    copyright: "Derechos de autor",
+    privacy: "Privacidad",
+    other: "Otro motivo",
+    title: "Retirar adjuntos",
+    description:
+      "Elimina permanentemente los archivos adjuntos a un mensaje público. El mensaje y el hilo se conservan.",
+    attachment: "Adjunto",
+    all: "Todos los adjuntos",
+    reason: "Motivo",
+    note: "Nota (opcional, visible en el registro del mensaje)",
+    submit: "Retirar",
+    submitting: "Retirando…",
+    success: "Adjuntos retirados",
+    successDescription: "Se retiraron los adjuntos seleccionados.",
+    notFound: "No se encontró el mensaje o el adjunto.",
+    forbidden: "No tienes permiso para moderar este mensaje.",
+    failed: "No se pudieron retirar los adjuntos.",
+    canModerate: "Moderar mensajes públicos",
+  },
   category: "Chat",
   config: {
     folders: {

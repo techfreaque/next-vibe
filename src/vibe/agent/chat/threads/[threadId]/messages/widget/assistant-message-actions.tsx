@@ -1,5 +1,5 @@
 "use client";
-import type { DefaultFolderId } from "next-vibe/core/execution-context";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -45,6 +45,7 @@ import { useReadAloudEstimate } from "../../../../../text-to-speech/voices/hooks
 import type messagesDefinition from "../definition";
 import { removeMessage } from "../hooks/update-messages";
 import { scopedTranslation } from "../i18n";
+import { RemoveAttachmentAction } from "./attachment-moderation";
 import { CopyButton } from "./copy-button";
 import { useMessageGroupName } from "./embedded-context";
 import { MessageActionButton } from "./message-action-button";
@@ -308,7 +309,15 @@ export function AssistantMessageActions({
         />
       )}
 
-      {!readOnly && canDelete && (
+      {liveMessage && (
+        <RemoveAttachmentAction
+          message={liveMessage}
+          user={user}
+          locale={locale}
+          rootFolderId={rootFolderId ?? undefined}
+        />
+      )}
+      {canDelete && (!readOnly || rootFolderId === DefaultFolderId.PUBLIC) && (
         <MessageActionButton
           icon={Trash2}
           onClick={handleDelete}

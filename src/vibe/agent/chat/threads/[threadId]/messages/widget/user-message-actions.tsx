@@ -22,6 +22,7 @@ import { useReadAloudEstimate } from "../../../../../text-to-speech/voices/hooks
 import type { ChatMessage } from "../../../../db";
 import { removeMessage } from "../hooks/update-messages";
 import { scopedTranslation } from "../i18n";
+import { RemoveAttachmentAction } from "./attachment-moderation";
 import { CopyButton } from "./copy-button";
 import { useMessageGroupName } from "./embedded-context";
 import { MessageActionButton } from "./message-action-button";
@@ -174,6 +175,12 @@ export function UserMessageActions({
         />
       )}
 
+      <RemoveAttachmentAction
+        message={message}
+        user={user}
+        locale={locale}
+        rootFolderId={rootFolderId}
+      />
       {canDelete && (
         <MessageActionButton
           icon={Trash2}

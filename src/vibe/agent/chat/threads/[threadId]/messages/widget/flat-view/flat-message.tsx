@@ -39,6 +39,10 @@ import type { CollapseStateStore } from "../../hooks/use-collapse-state";
 import { useMessageEditorStore } from "../../hooks/use-message-editor-store";
 import { scopedTranslation } from "../../i18n";
 import { AiBadge } from "../ai-badge";
+import {
+  RemoveAttachmentAction,
+  RemovedAttachments,
+} from "../attachment-moderation";
 import { LoadingIndicator } from "../loading-indicator";
 import { useCanDeleteMessage } from "../message-delete-permission";
 import { MessageEditor } from "../message-editor";
@@ -753,6 +757,8 @@ export const FlatMessage = memo(function FlatMessage({
         </Div>
       )}
 
+      <RemovedAttachments metadata={message.metadata} locale={locale} />
+
       {/* Show Reply input below the message */}
       {replyingToMessageId === message.id && (
         <Div className="my-3">
@@ -932,6 +938,12 @@ export const FlatMessage = memo(function FlatMessage({
             </Button>
 
             {/* Delete */}
+            <RemoveAttachmentAction
+              message={message}
+              user={user}
+              locale={locale}
+              rootFolderId={rootFolderId}
+            />
             {canDelete && (
               <Button
                 variant="ghost"

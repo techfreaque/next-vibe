@@ -43,6 +43,7 @@ import {
 import { getStorageAdapter } from "../../../../storage";
 import { isSafeStoredFile } from "../../../../storage/storage-purge/selection";
 import { parseStorageFileRef } from "../../../../storage/storage-url";
+import { withAttachmentRemovalText } from "../attachment-moderation";
 import { lookupThreadDeletion, threadGoneFlag } from "../thread-deletion";
 import type {
   MessageDeleteResponseOutput,
@@ -150,7 +151,11 @@ export class MessageRepository {
 
       return success({
         role: message.role,
-        content: message.content,
+        content: withAttachmentRemovalText(
+          message.content,
+          message.metadata,
+          locale,
+        ),
         parentId: message.parentId,
         authorId: message.authorId,
         isAI: message.isAI,

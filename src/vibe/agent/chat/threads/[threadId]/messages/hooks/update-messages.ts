@@ -34,6 +34,7 @@ function writeMessages(
       const existing = old?.success ? old.data.messages : [];
       const updated = updater(existing);
       return success({
+        ...(old?.success ? old.data : undefined),
         streamingState: old?.success
           ? old.data.streamingState
           : ThreadStreamingState.IDLE,

@@ -1057,6 +1057,47 @@ export async function canWriteMessage(
 }
 
 /**
+ * Public message moderation is independent of permission to delete the thread.
+ */
+export async function getPublicMessageModerationRole(
+  user: JwtPayloadType,
+  thread: ChatThread,
+  logger: EndpointLogger,
+  locale: CountryLanguage,
+  folder?: ChatFolder | null,
+  allFolders: Record<string, ChatFolder> = {},
+): Promise<"admin" | "moderator" | null> {
+  if (user.isPublic || thread.rootFolderId !== DefaultFolderId.PUBLIC) {
+    return null;
+  }
+  if (await isAdmin(user.id, logger, locale)) {
+    return "admin";
+  }
+  if (
+    !(await canViewThread(
+      user,
+      thread,
+      folder ?? null,
+      logger,
+      locale,
+      allFolders,
+    ))
+  ) {
+    return null;
+  }
+  const denial = await getPermissionDenial(
+    user,
+    thread,
+    "rolesModerate",
+    logger,
+    locale,
+    allFolders,
+    folder,
+  );
+  return denial === null ? "moderator" : null;
+}
+
+/**
  * Check if user can delete a message
  * Uses thread's rolesAdmin permission (with inheritance)
  * - Author can delete their own messages
@@ -1078,7 +1119,17 @@ export async function canDeleteMessage(
     return true;
   }
 
-  return canDeleteThread(user, thread, logger, locale, folder, allFolders);
+  return (
+    !!(await getPublicMessageModerationRole(
+      user,
+      thread,
+      logger,
+      locale,
+      folder,
+      allFolders,
+    )) ||
+    (await canDeleteThread(user, thread, logger, locale, folder, allFolders))
+  );
 }
 
 /**

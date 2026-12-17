@@ -34424,6 +34424,26 @@
           },
           "schemaType": "primitive"
         },
+        "canModerateMessages": {
+          "type": "badge",
+          "label": "Moderasi pesan publik",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "streamingState": {
           "type": "badge",
           "schema": {

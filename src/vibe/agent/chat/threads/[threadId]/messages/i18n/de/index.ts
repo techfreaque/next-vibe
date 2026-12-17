@@ -1,6 +1,32 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  attachmentModeration: {
+    messageId: "Nachrichten-ID",
+    removeImage: "Bild entfernen",
+    imageRemoved: "Bild vom Moderationsteam entfernt",
+    attachmentRemoved: "Anhang vom Moderationsteam entfernt",
+    illegal: "Rechtswidrige Inhalte",
+    sexualMinors: "Sexuelle Inhalte mit Minderjährigen",
+    copyright: "Urheberrecht",
+    privacy: "Privatsphäre",
+    other: "Sonstiges",
+    title: "Anhänge entfernen",
+    description:
+      "Entfernt angehängte Dateien dauerhaft aus einer öffentlichen Nachricht. Nachricht und Chat bleiben erhalten.",
+    attachment: "Anhang",
+    all: "Alle Anhänge",
+    reason: "Grund",
+    note: "Notiz (optional, im Nachrichtendatensatz sichtbar)",
+    submit: "Entfernen",
+    submitting: "Wird entfernt …",
+    success: "Anhänge entfernt",
+    successDescription: "Die ausgewählten Anhänge wurden entfernt.",
+    notFound: "Diese Nachricht oder dieser Anhang wurde nicht gefunden.",
+    forbidden: "Du darfst diese Nachricht nicht moderieren.",
+    failed: "Die Anhänge konnten nicht entfernt werden.",
+    canModerate: "Öffentliche Nachrichten moderieren",
+  },
   category: "Chat",
   config: {
     folders: {

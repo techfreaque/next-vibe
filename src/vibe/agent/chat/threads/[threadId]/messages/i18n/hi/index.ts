@@ -1,6 +1,32 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  attachmentModeration: {
+    messageId: "मैसेज आईडी",
+    removeImage: "इमेज हटाएँ",
+    imageRemoved: "मॉडरेटर ने इमेज हटाई",
+    attachmentRemoved: "मॉडरेटर ने अटैचमेंट हटाया",
+    illegal: "गैरकानूनी सामग्री",
+    sexualMinors: "नाबालिगों से जुड़ी यौन सामग्री",
+    copyright: "कॉपीराइट",
+    privacy: "निजता",
+    other: "अन्य वजह",
+    title: "अटैचमेंट हटाएँ",
+    description:
+      "सार्वजनिक मैसेज में अटैच की गई फ़ाइलें हमेशा के लिए हटाएँ। मैसेज और बातचीत बनी रहेगी।",
+    attachment: "अटैचमेंट",
+    all: "सभी अटैचमेंट",
+    reason: "वजह",
+    note: "नोट (वैकल्पिक, मैसेज के रिकॉर्ड में दिखेगा)",
+    submit: "हटाएँ",
+    submitting: "हटाया जा रहा है…",
+    success: "अटैचमेंट हटा दिए गए",
+    successDescription: "चुने गए अटैचमेंट हटा दिए गए।",
+    notFound: "यह मैसेज या अटैचमेंट नहीं मिला।",
+    forbidden: "आपको इस मैसेज को मॉडरेट करने की अनुमति नहीं है।",
+    failed: "अटैचमेंट हटाए नहीं जा सके।",
+    canModerate: "सार्वजनिक मैसेज मॉडरेट करें",
+  },
   category: "चैट",
   config: {
     folders: {

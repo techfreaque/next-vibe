@@ -51,3 +51,21 @@ it("keeps delete for the author, thread deleters and local messages", () => {
     }),
   ).toBe(true);
 });
+
+it("lets admins and designated moderators delete another user's public message", () => {
+  const publicMessage = {
+    rootFolderId: DefaultFolderId.PUBLIC,
+    authorId,
+    canDeleteThread: false,
+  };
+  expect(canDeleteChatMessage({
+    ...publicMessage,
+    user: { ...reader, roles: [UserPermissionRole.ADMIN] },
+  })).toBe(true);
+  expect(canDeleteChatMessage({
+    ...publicMessage,
+    user: reader,
+    canModerateMessages: true,
+  })).toBe(true);
+  expect(canDeleteChatMessage({ ...publicMessage, user: guest, canModerateMessages: true })).toBe(false);
+});

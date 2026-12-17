@@ -1,6 +1,32 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  attachmentModeration: {
+    messageId: "Identyfikator wiadomości",
+    removeImage: "Usuń obraz",
+    imageRemoved: "Obraz usunięty przez moderatorów",
+    attachmentRemoved: "Załącznik usunięty przez moderatorów",
+    illegal: "Nielegalne treści",
+    sexualMinors: "Treści seksualne z udziałem małoletnich",
+    copyright: "Prawa autorskie",
+    privacy: "Prywatność",
+    other: "Inny powód",
+    title: "Usuń załączniki",
+    description:
+      "Trwale usuwa pliki z publicznej wiadomości. Wiadomość i wątek pozostają dostępne.",
+    attachment: "Załącznik",
+    all: "Wszystkie załączniki",
+    reason: "Powód",
+    note: "Notatka (opcjonalna, widoczna w danych wiadomości)",
+    submit: "Usuń",
+    submitting: "Usuwanie…",
+    success: "Załączniki usunięte",
+    successDescription: "Wybrane załączniki zostały usunięte.",
+    notFound: "Nie znaleziono wiadomości lub załącznika.",
+    forbidden: "Nie masz uprawnień do moderowania tej wiadomości.",
+    failed: "Nie udało się usunąć załączników.",
+    canModerate: "Moderowanie wiadomości publicznych",
+  },
   category: "Chat",
   config: {
     folders: {

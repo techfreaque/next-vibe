@@ -1,6 +1,32 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  attachmentModeration: {
+    messageId: "ID del messaggio",
+    removeImage: "Rimuovi immagine",
+    imageRemoved: "Immagine rimossa dai moderatori",
+    attachmentRemoved: "Allegato rimosso dai moderatori",
+    illegal: "Contenuti illegali",
+    sexualMinors: "Contenuti sessuali che coinvolgono minori",
+    copyright: "Diritto d’autore",
+    privacy: "Privacy",
+    other: "Altro motivo",
+    title: "Rimuovi allegati",
+    description:
+      "Elimina definitivamente i file allegati a un messaggio pubblico. Il messaggio e la conversazione vengono conservati.",
+    attachment: "Allegato",
+    all: "Tutti gli allegati",
+    reason: "Motivo",
+    note: "Nota (facoltativa, visibile nei dati del messaggio)",
+    submit: "Rimuovi",
+    submitting: "Rimozione in corso…",
+    success: "Allegati rimossi",
+    successDescription: "Gli allegati selezionati sono stati rimossi.",
+    notFound: "Messaggio o allegato non trovato.",
+    forbidden: "Non hai il permesso di moderare questo messaggio.",
+    failed: "Impossibile rimuovere gli allegati.",
+    canModerate: "Modera i messaggi pubblici",
+  },
   category: "Chat",
   config: {
     folders: {

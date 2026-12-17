@@ -1,6 +1,32 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  attachmentModeration: {
+    messageId: "ID pesan",
+    removeImage: "Hapus gambar",
+    imageRemoved: "Gambar dihapus oleh moderator",
+    attachmentRemoved: "Lampiran dihapus oleh moderator",
+    illegal: "Konten ilegal",
+    sexualMinors: "Konten seksual yang melibatkan anak di bawah umur",
+    copyright: "Hak cipta",
+    privacy: "Privasi",
+    other: "Alasan lain",
+    title: "Hapus lampiran",
+    description:
+      "Hapus file yang terlampir pada pesan publik secara permanen. Pesan dan utas tetap tersimpan.",
+    attachment: "Lampiran",
+    all: "Semua lampiran",
+    reason: "Alasan",
+    note: "Catatan (opsional, dapat dilihat di data pesan)",
+    submit: "Hapus",
+    submitting: "Menghapus…",
+    success: "Lampiran dihapus",
+    successDescription: "Lampiran yang dipilih telah dihapus.",
+    notFound: "Pesan atau lampiran ini tidak ditemukan.",
+    forbidden: "Anda tidak berwenang memoderasi pesan ini.",
+    failed: "Lampiran tidak dapat dihapus.",
+    canModerate: "Moderasi pesan publik",
+  },
   category: "Obrolan",
   config: {
     folders: {

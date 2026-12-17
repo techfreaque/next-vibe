@@ -709220,6 +709220,410 @@
     "credits": 0
   },
   {
+    "toolName": "remove-attachment",
+    "title": "Remove attachments",
+    "titleShort": "Remove attachments",
+    "description": "Permanently remove attached files from a public message. The message and thread are kept.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "threadId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "Thread ID",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "messageId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "Message ID",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "attachmentId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Attachment",
+          "description": "All attachments",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reason": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Reason",
+          "options": [
+            {
+              "value": "attachmentModeration.illegal",
+              "label": "attachmentModeration.illegal"
+            },
+            {
+              "value": "attachmentModeration.sexualMinors",
+              "label": "attachmentModeration.sexualMinors"
+            },
+            {
+              "value": "attachmentModeration.copyright",
+              "label": "attachmentModeration.copyright"
+            },
+            {
+              "value": "attachmentModeration.privacy",
+              "label": "attachmentModeration.privacy"
+            },
+            {
+              "value": "attachmentModeration.other",
+              "label": "attachmentModeration.other"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "attachmentModeration.illegal": "attachmentModeration.illegal",
+                "attachmentModeration.sexualMinors": "attachmentModeration.sexualMinors",
+                "attachmentModeration.copyright": "attachmentModeration.copyright",
+                "attachmentModeration.privacy": "attachmentModeration.privacy",
+                "attachmentModeration.other": "attachmentModeration.other"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "attachmentModeration.illegal": "attachmentModeration.illegal",
+              "attachmentModeration.sexualMinors": "attachmentModeration.sexualMinors",
+              "attachmentModeration.copyright": "attachmentModeration.copyright",
+              "attachmentModeration.privacy": "attachmentModeration.privacy",
+              "attachmentModeration.other": "attachmentModeration.other"
+            },
+            "options": [
+              "attachmentModeration.illegal",
+              "attachmentModeration.sexualMinors",
+              "attachmentModeration.copyright",
+              "attachmentModeration.privacy",
+              "attachmentModeration.other"
+            ]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "note": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Note (optional, visible in the message record)",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "removedAttachments": {
+          "type": "text",
+          "label": "Attachments removed",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "id": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "kind": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "image": "image",
+                          "attachment": "attachment"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "image": "image",
+                        "attachment": "attachment"
+                      },
+                      "options": ["image", "attachment"]
+                    },
+                    "removedAt": {
+                      "def": {
+                        "type": "string",
+                        "format": "datetime",
+                        "check": "string_format",
+                        "offset": false,
+                        "local": false,
+                        "precision": null,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "removedBy": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "admin": "admin",
+                          "moderator": "moderator"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "admin": "admin",
+                        "moderator": "moderator"
+                      },
+                      "options": ["admin", "moderator"]
+                    },
+                    "reason": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "attachmentModeration.illegal": "attachmentModeration.illegal",
+                          "attachmentModeration.sexualMinors": "attachmentModeration.sexualMinors",
+                          "attachmentModeration.copyright": "attachmentModeration.copyright",
+                          "attachmentModeration.privacy": "attachmentModeration.privacy",
+                          "attachmentModeration.other": "attachmentModeration.other"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "attachmentModeration.illegal": "attachmentModeration.illegal",
+                        "attachmentModeration.sexualMinors": "attachmentModeration.sexualMinors",
+                        "attachmentModeration.copyright": "attachmentModeration.copyright",
+                        "attachmentModeration.privacy": "attachmentModeration.privacy",
+                        "attachmentModeration.other": "attachmentModeration.other"
+                      },
+                      "options": [
+                        "attachmentModeration.illegal",
+                        "attachmentModeration.sexualMinors",
+                        "attachmentModeration.copyright",
+                        "attachmentModeration.privacy",
+                        "attachmentModeration.other"
+                      ]
+                    },
+                    "note": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "optional"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "id": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "kind": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "image": "image",
+                        "attachment": "attachment"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "image": "image",
+                      "attachment": "attachment"
+                    },
+                    "options": ["image", "attachment"]
+                  },
+                  "removedAt": {
+                    "def": {
+                      "type": "string",
+                      "format": "datetime",
+                      "check": "string_format",
+                      "offset": false,
+                      "local": false,
+                      "precision": null,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "removedBy": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "admin": "admin",
+                        "moderator": "moderator"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "admin": "admin",
+                      "moderator": "moderator"
+                    },
+                    "options": ["admin", "moderator"]
+                  },
+                  "reason": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "attachmentModeration.illegal": "attachmentModeration.illegal",
+                        "attachmentModeration.sexualMinors": "attachmentModeration.sexualMinors",
+                        "attachmentModeration.copyright": "attachmentModeration.copyright",
+                        "attachmentModeration.privacy": "attachmentModeration.privacy",
+                        "attachmentModeration.other": "attachmentModeration.other"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "attachmentModeration.illegal": "attachmentModeration.illegal",
+                      "attachmentModeration.sexualMinors": "attachmentModeration.sexualMinors",
+                      "attachmentModeration.copyright": "attachmentModeration.copyright",
+                      "attachmentModeration.privacy": "attachmentModeration.privacy",
+                      "attachmentModeration.other": "attachmentModeration.other"
+                    },
+                    "options": [
+                      "attachmentModeration.illegal",
+                      "attachmentModeration.sexualMinors",
+                      "attachmentModeration.copyright",
+                      "attachmentModeration.privacy",
+                      "attachmentModeration.other"
+                    ]
+                  },
+                  "note": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "optional"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "summary": {
+          "type": "text",
+          "label": "Reason",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "attachmentModeration.submit",
+          "loadingText": "attachmentModeration.submitting",
+          "variant": "primary",
+          "size": "default"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Messages"],
+    "aliases": ["remove-attachment"],
+    "credits": 0
+  },
+  {
     "toolName": "vibe_agent_chat_threads_threadId_messages_messageId_vote_POST",
     "title": "Vote on Message",
     "titleShort": "Vote Message",
@@ -709727,6 +710131,26 @@
                   }
                 },
                 "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canModerateMessages": {
+          "type": "badge",
+          "label": "Moderate public messages",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
               }
             },
             "type": "optional"
