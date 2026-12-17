@@ -1762,7 +1762,7 @@ describe("provider-cut steps are absorbed, never billed", () => {
       toolCallCount: 1,
       finishReason: "tool-calls",
     }, "fixture-earlier-tool-step"));
-    onStepFinish(loop, withId(EMPTY_STEP, "billing-fixture"));
+    onStepFinish(loop, withId(EMPTY_STEP, "fixture-empty-terminal-step"));
     expect(ctx.activeProviderRequestId).toBeNull();
 
     await complete(loop, run());
@@ -1772,7 +1772,7 @@ describe("provider-cut steps are absorbed, never billed", () => {
       expect.objectContaining({
         emptyFinalStep: expect.objectContaining({ toolCallCount: 0 }),
         providerStepEvidence: expect.objectContaining({
-          terminalStep: expect.objectContaining({ requestId: "billing-fixture" }),
+          terminalStep: expect.objectContaining({ requestId: "fixture-empty-terminal-step" }),
         }),
       }),
     );

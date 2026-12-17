@@ -926,9 +926,11 @@ export async function complete(
     explicitUpstreamHttpStatus(providerErrorText),
   );
   const activeProviderRequestId = state.p.ctx.activeProviderRequestId;
-  // The aggregate lookup returns the terminal receipt even when step
-  // accounting already retired it and cleared the in-flight marker.
-  const terminalRequestId = aggregateProviderJobId ?? activeProviderRequestId;
+  // Empty steps can be absent from the billed request list. The aggregate
+  // response can then refer to the earlier step that produced the tool call.
+  const terminalRequestId = emptyStepAfterTools
+    ? emptyStepAfterTools.providerRequestId
+    : (aggregateProviderJobId ?? activeProviderRequestId);
   const providerStepEvidence = {
     requestIds: state.p.ctx.providerJobIds.filter((id) =>
       /^[a-z0-9_.:-]{1,128}$/i.test(id),

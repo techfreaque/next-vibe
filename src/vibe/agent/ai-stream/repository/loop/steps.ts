@@ -1053,6 +1053,9 @@ export function onStepFinish(
       ? ctx.providerJobIds
       : undefined,
   );
+  if (ctx.emptyStepAfterTools) {
+    ctx.emptyStepAfterTools.providerRequestId = stepProviderJobId;
+  }
   if (!billStep) {
     ctx.emptyModelSteps += 1;
     ctx.stepImageCount = 0;

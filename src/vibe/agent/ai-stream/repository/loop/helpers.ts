@@ -75,6 +75,7 @@ export function stepProducedOutput(step: {
 
 /** The latest step answered tool results with nothing (see emptyStepAfterTools). */
 export interface EmptyStepAfterTools {
+  providerRequestId?: string;
   stepIndex: number;
   finishReason: string | null;
   outputTokens: number;
