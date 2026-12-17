@@ -96,6 +96,11 @@ export const translations: typeof enTranslations = {
         "{{publisher}} merekomendasikan {{appName}} untuk cerita roleplay panjang dan menyoroti kemampuan berganti model di tengah adegan.",
       link: "Baca perbandingan chatbot roleplay",
     },
+    filterless: {
+      description:
+        "{{publisher}} memasukkan {{appName}} ke dalam daftar chat AI tanpa sensor yang bisa dicoba tanpa akun.",
+      link: "Lihat entri chat gratis",
+    },
     weeklyLaunch: {
       description:
         "Lewat pemungutan suara pembaca {{publisher}}, {{appName}} meraih peringkat kedua untuk peluncuran minggu itu.",

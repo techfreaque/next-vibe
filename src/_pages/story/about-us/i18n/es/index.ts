@@ -96,6 +96,11 @@ export const translations: typeof enTranslations = {
         "{{publisher}} recomienda {{appName}} para historias largas de rol y destaca que se puede cambiar de modelo en plena escena.",
       link: "Leer la comparativa de chatbots de rol",
     },
+    filterless: {
+      description:
+        "{{publisher}} incluye a {{appName}} en su selección de chats de IA sin censura que puedes probar sin cuenta.",
+      link: "Ver la ficha del chat gratuito",
+    },
     weeklyLaunch: {
       description:
         "Los lectores de {{publisher}} votaron a {{appName}} como segundo mejor lanzamiento de la semana.",

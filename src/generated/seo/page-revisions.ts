@@ -25,7 +25,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/status": "fd95b67a",
   "/story": "0887db6b",
   "/story/abliterated-ai-chat": "6ff55fff",
-  "/story/about-us": "32cb4ce6",
+  "/story/about-us": "0fd38fde",
   "/story/blog": "67dde97b",
   "/story/blog/abliterated-model-gguf-guide": "69e3efa8",
   "/story/blog/abliterated-vs-uncensored-models": "4762e183",
@@ -155,7 +155,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/self-host/use-your-ai-subscription": "37cca00d",
   "/story/terms-of-service": "329fefd4",
   "/story/uncensored-ai": "52e180ae",
-  "/story/uncensored-ai-faq": "18138305",
+  "/story/uncensored-ai-faq": "af075e8c",
   "/subscription": "14c6621f",
   "/subscription/overview": "33c414e5",
 };

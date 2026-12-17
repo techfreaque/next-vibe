@@ -135,7 +135,7 @@ export const translations: typeof enTranslations = {
   },
   api: {
     q: "Existuje API pre AI bez cenzúry?",
-    a: "Áno. Rovnaké modely bez cenzúry odpovedajú cez koncové body kompatibilné s OpenAI a Anthropic na adrese {{apiBaseUrl}}. Kľúče API odomkne akýkoľvek nákup, od {{apiSubPrice}}. Kredity zadarmo API neodomknú.",
+    a: "Áno. Rovnaké modely bez cenzúry odpovedajú cez koncové body kompatibilné s OpenAI a Anthropic na adrese {{apiBaseUrl}}. Prístup k API získaš nákupom, napríklad programu od {{apiSubPrice}} mesačne, alebo kreditmi od nášho tímu. Bezplatné mesačné kredity môžeš použiť na čet a médiá.",
     link: "API pre LLM bez cenzúry: ID modelov, ceny a kód",
     docsLink: "Dokumentácia API",
   },

@@ -96,6 +96,11 @@ export const translations: typeof enTranslations = {
         "{{publisher}} odporúča {{appName}} na dlhé príbehy s hraním rolí a vyzdvihuje možnosť zmeniť model uprostred scény.",
       link: "Prečítajte si porovnanie četbotov na hranie rolí",
     },
+    filterless: {
+      description:
+        "{{publisher}} zaradil {{appName}} do výberu četov s AI bez cenzúry, ktoré si môžeš vyskúšať bez účtu.",
+      link: "Pozri si záznam o bezplatnom čete",
+    },
     weeklyLaunch: {
       description:
         "V hlasovaní čitateľov {{publisher}} sa {{appName}} umiestnila na druhom mieste medzi novinkami týždňa.",

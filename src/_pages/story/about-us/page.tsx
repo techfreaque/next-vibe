@@ -176,6 +176,14 @@ export function TanstackPage({
       label: t("mentions.roleplay.link"),
     },
     {
+      href: "https://free-uncensored-ai-models.vercel.app/unbottled-ai/",
+      description: t("mentions.filterless.description", {
+        appName,
+        publisher: "filterless",
+      }),
+      label: t("mentions.filterless.link"),
+    },
+    {
       href: "https://startupbiztoday.com/launch/unbottledai/awards/lotw2-2026-11-30",
       description: t("mentions.weeklyLaunch.description", {
         appName,

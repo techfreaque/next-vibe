@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
   },
   api: {
     q: "Gibt es eine unzensierte KI-API?",
-    a: "Ja. Dieselben unzensierten Modelle antworten über OpenAI- und Anthropic-kompatible Endpunkte unter {{apiBaseUrl}}. API-Schlüssel werden mit jedem Kauf freigeschaltet, ab {{apiSubPrice}}. Gratis-Credits schalten die API nicht frei.",
+    a: "Ja. Dieselben unzensierten Modelle antworten über OpenAI- und Anthropic-kompatible Endpunkte unter {{apiBaseUrl}}. Ein Kauf, etwa ein Tarif ab {{apiSubPrice}} im Monat, oder von unserem Team gutgeschriebene Credits schalten die API frei. Das monatliche Gratisguthaben gilt für Chat und Medien.",
     link: "Unzensierte LLM-API: Modell-IDs, Preise und Code",
     docsLink: "API-Dokumentation",
   },

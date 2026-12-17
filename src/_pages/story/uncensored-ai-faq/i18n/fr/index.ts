@@ -136,7 +136,7 @@ export const translations: typeof enTranslations = {
   },
   api: {
     q: "Existe-t-il une API d'IA sans censure ?",
-    a: "Oui. Les mêmes modèles sans censure répondent via des endpoints compatibles OpenAI et Anthropic sur {{apiBaseUrl}}. Les clés API se débloquent avec n'importe quel achat, dès {{apiSubPrice}}. Les crédits gratuits ne débloquent pas l'API.",
+    a: "Oui. Les mêmes modèles sans censure répondent via des endpoints compatibles OpenAI et Anthropic sur {{apiBaseUrl}}. Un achat, par exemple un abonnement à partir de {{apiSubPrice}} par mois, ou des crédits accordés par notre équipe donnent accès à l’API. Les crédits gratuits mensuels servent au chat et aux médias.",
     link: "API de LLM sans censure : ID de modèles, prix et code",
     docsLink: "Documentation de l'API",
   },

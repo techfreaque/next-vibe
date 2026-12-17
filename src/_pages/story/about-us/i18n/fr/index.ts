@@ -98,6 +98,11 @@ export const translations: typeof enTranslations = {
         "{{publisher}} recommande {{appName}} pour les longues histoires de jeu de rôle et souligne la possibilité de changer de modèle en pleine scène.",
       link: "Lire le comparatif des chats de jeu de rôle",
     },
+    filterless: {
+      description:
+        "{{publisher}} présente {{appName}} dans sa sélection de chats IA non censurés à essayer sans compte.",
+      link: "Voir la fiche du chat gratuit",
+    },
     weeklyLaunch: {
       description:
         "Les lecteurs de {{publisher}} ont placé {{appName}} en deuxième position de leur classement des lancements de la semaine.",

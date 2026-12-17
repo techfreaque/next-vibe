@@ -94,6 +94,11 @@ export const translations = {
         "{{publisher}} recommends {{appName}} for long roleplay stories and highlights the ability to switch models mid-scene.",
       link: "Read the roleplay comparison",
     },
+    filterless: {
+      description:
+        "{{publisher}} lists {{appName}} among its picks for uncensored AI chat that guests can try without an account.",
+      link: "See the free chat listing",
+    },
     weeklyLaunch: {
       description:
         "{{publisher}} readers voted {{appName}} into second place in its weekly launch ranking.",

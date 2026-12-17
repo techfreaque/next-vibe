@@ -135,7 +135,7 @@ export const translations: typeof enTranslations = {
   },
   api: {
     q: "Adakah API AI tanpa sensor?",
-    a: "Ada. Model tanpa sensor yang sama menjawab lewat endpoint yang kompatibel dengan OpenAI dan Anthropic di {{apiBaseUrl}}. Kunci API terbuka dengan pembelian apa pun, mulai {{apiSubPrice}}. Kredit gratis tidak membuka API.",
+    a: "Ada. Model tanpa sensor yang sama menjawab lewat endpoint yang kompatibel dengan OpenAI dan Anthropic di {{apiBaseUrl}}. Akses API terbuka setelah pembelian, termasuk paket mulai {{apiSubPrice}} per bulan, atau jika tim kami memberi Anda kredit. Jatah gratis bulanan bisa dipakai untuk chat dan media.",
     link: "API LLM tanpa sensor: id model, harga, dan kode",
     docsLink: "Dokumentasi API",
   },

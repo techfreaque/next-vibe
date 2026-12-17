@@ -97,6 +97,11 @@ export const translations: typeof enTranslations = {
         "{{publisher}} empfiehlt {{appName}} für lange Rollenspielgeschichten und hebt den Modellwechsel mitten in einer Szene hervor.",
       link: "Rollenspiel-Vergleich lesen",
     },
+    filterless: {
+      description:
+        "{{publisher}} zählt {{appName}} zu den unzensierten KI-Chats, die Gäste ohne Konto ausprobieren können.",
+      link: "Eintrag zum kostenlosen KI-Chat ansehen",
+    },
     weeklyLaunch: {
       description:
         "Bei der Wochenwahl von {{publisher}} stimmten die Leserinnen und Leser {{appName}} auf Platz zwei.",

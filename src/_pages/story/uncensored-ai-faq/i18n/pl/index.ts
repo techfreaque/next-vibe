@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
   },
   api: {
     q: "Czy jest API AI bez cenzury?",
-    a: "Tak. Te same modele bez cenzury odpowiadają przez endpointy zgodne z OpenAI i Anthropic pod adresem {{apiBaseUrl}}. Klucze API odblokowuje każdy zakup, od {{apiSubPrice}}. Darmowe kredyty nie odblokowują API.",
+    a: "Tak. Te same modele bez cenzury odpowiadają przez endpointy zgodne z OpenAI i Anthropic pod adresem {{apiBaseUrl}}. Dostęp do API daje zakup, na przykład plan od {{apiSubPrice}} miesięcznie, albo kredyty przyznane przez nasz zespół. Bezpłatne kredyty miesięczne są przeznaczone na czat i multimedia.",
     link: "API LLM bez cenzury: identyfikatory modeli, ceny i kod",
     docsLink: "Dokumentacja API",
   },

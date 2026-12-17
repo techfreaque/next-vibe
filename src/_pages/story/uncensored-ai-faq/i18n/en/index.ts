@@ -132,7 +132,7 @@ export const translations = {
   },
   api: {
     q: "Is there an uncensored AI API?",
-    a: "Yes. The same uncensored models answer over OpenAI and Anthropic compatible endpoints at {{apiBaseUrl}}. API keys unlock with any purchase, from {{apiSubPrice}}. Free credits do not unlock the API.",
+    a: "Yes. The same uncensored models answer over OpenAI and Anthropic compatible endpoints at {{apiBaseUrl}}. A purchase, including a plan from {{apiSubPrice}} a month, or credits granted by our team unlock API access. The monthly free allowance is for chat and media.",
     link: "Uncensored LLM API: model ids, prices and code",
     docsLink: "API docs",
   },

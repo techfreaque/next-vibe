@@ -96,6 +96,11 @@ export const translations: typeof enTranslations = {
         "{{publisher}} poleca {{appName}} do długich historii fabularnych i zwraca uwagę na możliwość zmiany modelu w trakcie sceny.",
       link: "Przeczytaj porównanie czatbotów do odgrywania ról",
     },
+    filterless: {
+      description:
+        "{{publisher}} uwzględnia {{appName}} w zestawieniu czatów AI bez cenzury, które można wypróbować bez konta.",
+      link: "Zobacz wpis o darmowym czacie",
+    },
     weeklyLaunch: {
       description:
         "W głosowaniu czytelników {{publisher}} {{appName}} zajęło drugie miejsce wśród premier tygodnia.",
