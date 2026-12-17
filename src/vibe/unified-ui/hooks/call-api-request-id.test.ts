@@ -240,6 +240,12 @@ describe("request id propagation", () => {
   it("leaves a browser chat start POST at its original URL on an HTTP redirect", async () => {
     const { callApi } = await import("./call-api");
     const previousBrowser = platform.isBrowser;
+    const currentPath = spyOn(location, "getCurrentPathname").mockReturnValue(
+      "/en-US/threads/private/new",
+    );
+    const currentOrigin = spyOn(location, "getCurrentOrigin").mockReturnValue(
+      new URL(coreClientEnv.NEXT_PUBLIC_APP_URL).origin,
+    );
     platform.isBrowser = true;
     queuedResponses.push(new Response(null, { status: 302 }));
     try {
@@ -256,6 +262,8 @@ describe("request id propagation", () => {
       expect(sentRedirect.slice(before)).toEqual(["manual"]);
     } finally {
       platform.isBrowser = previousBrowser;
+      currentPath.mockRestore();
+      currentOrigin.mockRestore();
       queuedResponses.length = 0;
     }
   });
