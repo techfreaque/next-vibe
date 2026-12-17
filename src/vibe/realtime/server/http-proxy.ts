@@ -903,22 +903,22 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
   const controller = new AbortController();
   let early: Response | undefined;
   let headersReceived = false;
-  const abortWith = (response: Response): void => {
+  const abortWith = (response: () => Response): void => {
     if (early === undefined && !headersReceived) {
-      early = response;
+      early = response();
       controller.abort();
     }
   };
   const onDatabaseLoss = (): void => {
-    abortWith(databaseUnavailable(requestId));
+    abortWith(() => databaseUnavailable(requestId));
   };
   const onClientClose = (): void => {
-    abortWith(a.clientClosed());
+    abortWith(a.clientClosed);
   };
   const timeoutHandle =
     a.timeoutMs !== undefined
       ? setTimeout(() => {
-          abortWith(a.upstreamTimeout("response-headers"));
+          abortWith(() => a.upstreamTimeout("response-headers"));
         }, a.timeoutMs)
       : undefined;
   const detach = (): void => {
@@ -1471,10 +1471,14 @@ async function forwardHttpRequest(
       },
     });
   };
+  const ingressRequestId = readEdgeRequestId(
+    req.headers.get("x-vibe-edge-request-id") ?? undefined,
+  );
   const clientClosed = (): Response => {
     const advertisedLength = req.headers.get("content-length");
     void recordRequestReceipt(requestId, {
       outcome: "client-left-before-response",
+      ...(ingressRequestId ? { ingressRequestId } : {}),
       receivedBytes: recentEntry.requestBodyBytes ?? null,
       contentLength:
         advertisedLength === null ? null : Number(advertisedLength),
@@ -1524,6 +1528,7 @@ async function forwardHttpRequest(
         outcome: clientDisconnected
           ? "client-left-during-upload"
           : "request-body-read-failed",
+        ...(ingressRequestId ? { ingressRequestId } : {}),
         receivedBytes,
         contentLength:
           advertisedLength === null ? null : Number(advertisedLength),

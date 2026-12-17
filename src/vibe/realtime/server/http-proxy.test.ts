@@ -837,6 +837,7 @@ it.each([false, true])(
   "correlates a failed request body read before upstream dispatch (aborted=%s)",
   async (clientDisconnected) => {
     const requestId = crypto.randomUUID();
+    const edgeRequestId = crypto.randomUUID();
     const error = mock<EndpointLogger["error"]>();
     const info = mock<EndpointLogger["info"]>();
     const firstChunk = new TextEncoder().encode("{");
@@ -865,6 +866,7 @@ it.each([false, true])(
         headers: {
           "content-type": "application/json",
           "x-request-id": requestId,
+          "x-vibe-edge-request-id": edgeRequestId,
         },
         body,
       }),
@@ -879,6 +881,7 @@ it.each([false, true])(
       outcome: clientDisconnected
         ? "client-left-during-upload"
         : "request-body-read-failed",
+      ingressRequestId: edgeRequestId,
       receivedBytes: firstChunk.byteLength,
       contentLength: null,
       upload: {

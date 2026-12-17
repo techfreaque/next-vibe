@@ -19,6 +19,7 @@ import {
   summarizeInFlightRequests,
   summarizeLargeResponses,
 } from "./http-proxy";
+import { readRequestReceipt } from "./request-receipts";
 
 const logger = createEndpointLogger(false, defaultLocale);
 
@@ -484,9 +485,15 @@ describe("error cases", () => {
         expect(address).toMatchObject({ port: expect.any(Number) });
         return;
       }
+      const requestId = crypto.randomUUID();
+      const ingressRequestId = crypto.randomUUID();
       const pending = proxy("/api/en-US/vibe/agent/ai-stream/stream", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: {
+          "content-type": "application/json",
+          "x-request-id": requestId,
+          "x-vibe-edge-request-id": ingressRequestId,
+        },
         body,
         signal: controller.signal,
       }, { nextPort: address.port });
@@ -496,6 +503,11 @@ describe("error cases", () => {
       );
       controller.abort();
       expect((await pending).status).toBe(499);
+      expect(await readRequestReceipt(requestId)).toMatchObject({
+        outcome: "client-left-before-response",
+        ingressRequestId,
+        receivedBytes: body.length,
+      });
       expect(summarizeInFlightRequests()).not.toContain(
         "POST /api/en-US/vibe/agent/ai-stream/stream",
       );
