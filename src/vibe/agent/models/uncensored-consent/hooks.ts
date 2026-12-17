@@ -80,6 +80,7 @@ export async function submitUncensoredConsent(
     { confirm: true },
     undefined,
     locale,
+    { retryPreRequestTransport: true },
   );
   if (result.success || !result.noHttpResponse || !isOnline()) {
     return result;

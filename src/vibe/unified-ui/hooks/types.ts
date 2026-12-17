@@ -110,6 +110,8 @@ export interface ApiMutationOptions<TRequest, TResponse, TUrlVariables> {
   invalidateQueries?: string[]; // List of queries to invalidate after mutation
   /** Retry once on a transport drop when this write is strictly idempotent. */
   retryIdempotentTransport?: boolean;
+  /** Retry a transport drop when timing shows the request did not start. */
+  retryPreRequestTransport?: boolean;
 }
 
 /**

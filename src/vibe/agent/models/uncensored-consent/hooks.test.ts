@@ -62,6 +62,9 @@ describe("submitUncensoredConsent", () => {
     expect(await submitUncensoredConsent(user, logger, defaultLocale))
       .toEqual(accepted);
     expect(mutate).toHaveBeenCalledTimes(1);
+    expect(mutate.mock.calls[0]?.[6]).toEqual({
+      retryPreRequestTransport: true,
+    });
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(fetch.mock.calls[0]?.[0]).toBe(uncensoredConsentEndpoints.GET);
   });

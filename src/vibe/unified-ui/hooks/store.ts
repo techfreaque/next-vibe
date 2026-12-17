@@ -539,6 +539,7 @@ export const apiClient = {
               })
           : undefined,
         retryIdempotentTransport: options.retryIdempotentTransport,
+        retryPreRequestTransport: options.retryPreRequestTransport,
       },
     });
   },
