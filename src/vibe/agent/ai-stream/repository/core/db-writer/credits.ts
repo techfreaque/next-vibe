@@ -56,6 +56,10 @@ export type DeductAndEmitCreditsParams = (
         lastStepOutputTokenLimit: number | null;
         totalInputTokens: number;
         totalOutputTokens: number;
+        taskModelAdmission?: {
+          completedModelSteps: number;
+          accruedModelCredits: number;
+        };
       };
       /**
        * This charge bills the turn's model requests: it settles (deletes)
@@ -129,6 +133,17 @@ async function guardTaskStep(
           modelChargeSettlement:
             params.type === "model"
               ? (params.turnBudget?.settlement ?? null)
+              : null,
+          model: params.model ?? null,
+          apiProvider:
+            params.type === "model" ? (params.apiProvider ?? null) : null,
+          billingBasis:
+            params.type === "model"
+              ? (params.upstreamCost?.billingBasis ?? null)
+              : null,
+          taskModelAdmission:
+            params.type === "model"
+              ? (params.turnBudget?.taskModelAdmission ?? null)
               : null,
           cancelHandlerRegistered: w.onTaskGuardTripped !== null,
           streamAlreadyAborted: w.toolExecutionContext.abortSignal.aborted,

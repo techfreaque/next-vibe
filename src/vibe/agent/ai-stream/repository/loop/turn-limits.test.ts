@@ -2809,7 +2809,11 @@ it.each(["before preparation", "after compaction"] as const)(
     expect(deduction).toHaveBeenCalledTimes(1);
     expect(deduction.mock.calls[0]?.[0]).toMatchObject({
       amount: requestCredits,
-      turnBudget: { trackedModelSteps: 1, settlement: "ended-early" },
+      turnBudget: {
+        trackedModelSteps: 1,
+        settlement: "ended-early",
+        taskModelAdmission: { completedModelSteps: 0, accruedModelCredits: 0 },
+      },
     });
   },
 );

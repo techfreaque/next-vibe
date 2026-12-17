@@ -499,6 +499,7 @@ export class StreamLoop implements StreamLoopState {
   private answerLoopCheckedAt = 0;
   private answerLoopCheckedMessageId: string | null = null;
   private taskDispatchStop: StreamAbortError | null = null;
+  taskModelAdmission?: StreamLoopState["taskModelAdmission"];
   private inferenceRefusal: ErrorResponseType | undefined;
 
   /** Messages of the most recent model request (initial, then each
@@ -530,36 +531,36 @@ export class StreamLoop implements StreamLoopState {
     );
   }
 
-  private async taskDispatchRefusal(): Promise<StreamAbortError | null> {
-    const {
-      ctx,
-      logger,
-      modelConfig,
-      streamAbortController,
-      toolExecutionContext,
-    } = this.p;
+  private async taskDispatchRefusal(
+    dispatching: boolean,
+  ): Promise<StreamAbortError | null> {
+    const { ctx, logger, streamAbortController, toolExecutionContext } = this.p;
     const taskId = toolExecutionContext.cronTaskId;
     if (!taskId || streamAbortController.signal.aborted) {
       return null;
     }
     const { TaskGuard } = await import("next-vibe/tasks/watchdog/guard");
+    // Compaction and tool spend is already in the watchdog ledger.
+    const accruedModelCredits = ctx.tokensBilled
+      ? 0
+      : TokenAccumulator.spentCredits(ctx, this.p.modelConfig);
     const verdict = await TaskGuard.beforeModelDispatch(
-      {
-        taskId,
-        // Compaction and tool spend is already in the watchdog ledger.
-        accruedModelCredits: ctx.tokensBilled
-          ? 0
-          : TokenAccumulator.spentCredits(ctx, modelConfig),
-      },
+      { taskId, accruedModelCredits },
       logger,
     );
+    if (dispatching && verdict.ok && !streamAbortController.signal.aborted) {
+      this.taskModelAdmission = {
+        completedModelSteps: ctx.tokenStepCount,
+        accruedModelCredits,
+      };
+    }
     return verdict.ok || streamAbortController.signal.aborted
       ? null
       : new StreamAbortError(verdict.abortReason);
   }
 
-  private async canDispatchFollowup(): Promise<boolean> {
-    this.taskDispatchStop = await this.taskDispatchRefusal();
+  private async canDispatchFollowup(dispatching: boolean): Promise<boolean> {
+    this.taskDispatchStop = await this.taskDispatchRefusal(dispatching);
     return (
       !this.taskDispatchStop && !this.p.streamAbortController.signal.aborted
     );
@@ -731,7 +732,7 @@ export class StreamLoop implements StreamLoopState {
       return null;
     }
     // Preparation can itself dispatch a paid compaction request.
-    if (!(await this.canDispatchFollowup())) {
+    if (!(await this.canDispatchFollowup(false))) {
       return null;
     }
     const stepNumber = steps.length;
@@ -846,7 +847,7 @@ export class StreamLoop implements StreamLoopState {
       return null;
     }
     // Preparation may have posted new tool or compaction spend.
-    if (!(await this.canDispatchFollowup())) {
+    if (!(await this.canDispatchFollowup(true))) {
       return null;
     }
     const maxOutputTokens = this.stepOutputBudget(inputTokens);
@@ -1234,7 +1235,7 @@ export class StreamLoop implements StreamLoopState {
       });
       return error;
     }
-    const taskRefusal = await this.taskDispatchRefusal();
+    const taskRefusal = await this.taskDispatchRefusal(true);
     if (taskRefusal) {
       const message = abortInterruptionMessage(taskRefusal, t);
       const error = fail({

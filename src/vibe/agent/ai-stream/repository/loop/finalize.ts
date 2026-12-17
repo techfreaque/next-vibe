@@ -381,6 +381,7 @@ export async function billCompletedSteps(
         lastStepOutputTokenLimit: ctx.creditBudgetOutputTokens,
         totalInputTokens: tokens.inputTokens,
         totalOutputTokens: tokens.outputTokens,
+        taskModelAdmission: state.taskModelAdmission,
       },
       settlesTurnHolds: true,
       providerJob:
@@ -1600,6 +1601,7 @@ export async function complete(
       lastStepOutputTokenLimit: ctx.creditBudgetOutputTokens,
       totalInputTokens: usage.inputTokens,
       totalOutputTokens: usage.outputTokens,
+      taskModelAdmission: state.taskModelAdmission,
     },
     settlesTurnHolds: true,
     providerJob:

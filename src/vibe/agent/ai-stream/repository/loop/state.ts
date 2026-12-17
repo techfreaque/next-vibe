@@ -164,6 +164,11 @@ export interface StreamLoopState {
    * steps before it, so every route gets its own charge row.
    */
   readonly servedRouteSwitches?: readonly ServedRouteSwitch[];
+  /** Usage the watchdog saw before the last model dispatch it admitted. */
+  readonly taskModelAdmission?: {
+    completedModelSteps: number;
+    accruedModelCredits: number;
+  };
   /**
    * The step in flight was failed over to the model's next route: its
    * output is that route's own charge row, never a cut-off estimate here.
