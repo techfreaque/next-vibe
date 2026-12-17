@@ -208,6 +208,23 @@ it("picks the model's next route on another provider after its OpenUncensored ro
   expect(next?.apiProvider).not.toBe(ApiProvider.OPENUNCENSORED);
 });
 
+it("skips other routes on the failed provider before selecting an alternate", async () => {
+  const { nextRouteAfter } =
+    await import("next-vibe/agent/ai-stream/repository/core/route-refusal-failover");
+  const primary = chatModelOptionsPool.find(
+    (option) =>
+      option.id === ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED &&
+      option.apiProvider === ApiProvider.NANO_GPT,
+  );
+  if (!primary) {
+    return expect.unreachable("NanoGPT DeepSeek route is required");
+  }
+  expect(await nextRouteAfter(primary, payer, null)).toMatchObject({
+    id: primary.id,
+    apiProvider: ApiProvider.OPENUNCENSORED,
+  });
+});
+
 it("keeps an image on an image-capable route after a Venice overload", async () => {
   const { nextRouteAfter } =
     await import("next-vibe/agent/ai-stream/repository/core/route-refusal-failover");

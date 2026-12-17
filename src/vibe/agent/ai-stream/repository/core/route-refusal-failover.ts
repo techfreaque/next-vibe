@@ -80,6 +80,7 @@ export async function nextRouteAfter(
   needsImageInput = false,
 ): Promise<ChatModelOption | undefined> {
   const isUnsuitable = (option: ChatModelOption): boolean =>
+    option.apiProvider === failed.apiProvider ||
     (needsImageInput && !option.inputs.includes("image")) ||
     isRouteStalled(option, undefined, threadId ?? undefined) ||
     isQuotaRouteShort(option, null);
@@ -87,15 +88,10 @@ export async function nextRouteAfter(
     failed.id,
     user,
     await getEnvAvailability(),
-    (option) =>
-      (option.apiProvider === failed.apiProvider &&
-        option.providerModel === failed.providerModel) ||
-      isUnsuitable(option),
+    isUnsuitable,
   );
   // The availability filter already left out routes without a key here.
-  return next.apiProvider === failed.apiProvider || isUnsuitable(next)
-    ? undefined
-    : next;
+  return isUnsuitable(next) ? undefined : next;
 }
 
 /**
