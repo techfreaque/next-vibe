@@ -2866,6 +2866,28 @@ export class FetchUrlContentRepository {
         );
       }
 
+      if (
+        phases.length === 0 &&
+        failureStage === "direct-fetch" &&
+        result.directLane?.outcome === "robots-disallowed" &&
+        (result.directLane.robotsPolicy?.decision === "disallow-all" ||
+          result.directLane.robotsPolicy?.decision === "disallow-pattern")
+      ) {
+        // A retrieved policy answered this request before any supplier or
+        // target content was requested. Keep the refusal as the tool result.
+        logger.info(OperationalOutcome.FETCH_ROBOTS_DISALLOWED, evidence);
+        recordLaneTiming(undefined, undefined);
+        return success(
+          {
+            message: t("get.errors.robotsDisallowed"),
+            content: "",
+            fetchedUrl: url,
+            timeElapsed: Date.now() - startedAt,
+          },
+          { isErrorResponse: true },
+        );
+      }
+
       const isWarn = result.isCallerError;
       // A caller error from a script that is provably not our client (prod
       // KNanWBxhB-EYYNPO: curl probing localtest.me through the scraper) got

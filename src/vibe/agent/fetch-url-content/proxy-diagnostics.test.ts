@@ -204,6 +204,7 @@ it.each([
   const logger = createEndpointLogger(false, "en-US");
   const error = spyOn(logger, "error").mockImplementation(() => undefined);
   const { t } = scopedTranslation.scopedT("en-US");
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
   try {
     const result = await FetchUrlContentRepository.fetchUrl(
       url,
@@ -229,9 +230,7 @@ it.each([
         ? ["https://example.test/robots.txt"]
         : ["https://example.test/robots.txt", url],
     );
-    expect(error).toHaveBeenCalledWith(
-      "Fetch URL error",
-      expect.objectContaining({
+    const receipt = expect.objectContaining({
         provider: "direct",
         directOnlyReason:
           mode === VibeMode.AGENT ? "instance-mode" : "no-render-provider",
@@ -241,9 +240,16 @@ it.each([
         }),
         failureKind,
         attemptCount: 0,
-      }),
-    );
+    });
+    if (failureKind === "robots-disallowed") {
+      expect(error).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(OperationalOutcome.FETCH_ROBOTS_DISALLOWED, receipt);
+    } else {
+      expect(error).toHaveBeenCalledWith("Fetch URL error", receipt);
+    }
   } finally {
+    info.mockRestore();
+    error.mockRestore();
     scrape.mockRestore();
     list.mockRestore();
   }

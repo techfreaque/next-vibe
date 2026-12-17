@@ -346,6 +346,7 @@ export const OperationalOutcome = {
   HTTP_ADMISSION_RETRY: "API request completed after edge admission retry",
   FETCH_REQUEST: "Fetch URL recovered via scraper request mode",
   FETCH_NO_CONTENT: "Fetch URL target returned no content",
+  FETCH_ROBOTS_DISALLOWED: "Fetch URL refused by the site's robots policy",
   FETCH_BROWSER: "Fetch URL recovered via scraper browser mode",
   FETCH_DIRECT: "Fetch URL recovered via direct fetch",
   FETCH_STATUSLESS_PAGE:
