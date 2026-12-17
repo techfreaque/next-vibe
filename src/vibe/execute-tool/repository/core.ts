@@ -15,6 +15,8 @@
 
 import "server-only";
 
+import { createHash } from "node:crypto";
+
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 
@@ -177,7 +179,9 @@ export class RouteExecutionExecutor {
       }
 
       if (!handlerResult) {
-        const { t: tCatalog } = executeToolScopedTranslation.scopedT(params.locale);
+        const { t: tCatalog } = executeToolScopedTranslation.scopedT(
+          params.locale,
+        );
         return withHttpFailureSource(
           params.logger,
           fail({
@@ -196,6 +200,12 @@ export class RouteExecutionExecutor {
                 : "generated-registry",
             hasExplicitPathParams: params.urlPathParams !== undefined,
             lookupPlatform: params.platform,
+            requestedToolTag: createHash("sha256")
+              .update(trimmedToolName)
+              .digest("hex")
+              .slice(0, 16),
+            requestedToolLength: trimmedToolName.length,
+            requestedToolHadOuterSpace: trimmedToolName !== params.toolName,
             canonicalMethodRouteHint:
               getCanonicalMethodRouteHint(trimmedToolName),
             registeredReadAliasHint: getReadAliasHint(trimmedToolName),

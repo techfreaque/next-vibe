@@ -9,6 +9,7 @@
 import "server-only";
 
 import { describe, expect, it, mock } from "bun:test";
+import { createHash } from "node:crypto";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 import { NextRequest } from "next-vibe/ui/lib/request";
@@ -23,7 +24,10 @@ import {
 } from "../../core/route/response.schema";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
-import { httpFailureSource, setHttpSecurityContext } from "../../logger/security-event";
+import {
+  httpFailureSource,
+  setHttpSecurityContext,
+} from "../../logger/security-event";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
 import { scopedTranslation as aiTranslation } from "../../platforms/ai/i18n";
@@ -69,11 +73,14 @@ function runWithInput(params: {
 }
 
 it("helps the caller discover registered tools after a local catalog miss", async () => {
+  const missingTool = "fixture-unregistered";
   const requestLogger = createEndpointLogger(false, defaultLocale);
-  const request = new NextRequest("https://example.test/api/en-US/vibe/execute-tool");
+  const request = new NextRequest(
+    "https://example.test/api/en-US/vibe/execute-tool",
+  );
   setHttpSecurityContext(requestLogger, request.headers, undefined, request);
   const result = await RouteExecutionExecutor.executeGenericHandler({
-    toolName: "fixture-unregistered",
+    toolName: ` ${missingTool} `,
     data: {},
     user: admin,
     locale: defaultLocale,
@@ -90,8 +97,19 @@ it("helps the caller discover registered tools after a local catalog miss", asyn
     expect(result.message).toContain(TOOL_HELP_ALIAS);
     expect(httpFailureSource(result)).toMatchObject({
       denialCode: "tool-route-not-in-local-catalog",
-      evidence: { catalogLookupAlias: TOOL_HELP_ALIAS },
+      evidence: {
+        catalogLookupAlias: TOOL_HELP_ALIAS,
+        requestedToolTag: createHash("sha256")
+          .update(missingTool)
+          .digest("hex")
+          .slice(0, 16),
+        requestedToolLength: missingTool.length,
+        requestedToolHadOuterSpace: true,
+      },
     });
+    expect(JSON.stringify(httpFailureSource(result))).not.toContain(
+      missingTool,
+    );
   }
 });
 
