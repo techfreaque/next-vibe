@@ -142,9 +142,14 @@ describe("sendWithOneResend", () => {
     expect(calls).toBe(2);
   });
 
-  it.each(["online", "cancel", "pagehide"])(
-    "holds an interrupted multipart send in a hidden page until %s",
-    async (finish) => {
+  it.each([
+    ["online", true],
+    ["cancel", true],
+    ["pagehide", true],
+    ["online", false],
+  ])(
+    "holds an interrupted send in a hidden page until %s (multipart: %s)",
+    async (finish, multipart) => {
       const documentEvents = new EventTarget();
       const windowEvents = new EventTarget();
       const originalDocument = Object.getOwnPropertyDescriptor(
@@ -164,7 +169,9 @@ describe("sendWithOneResend", () => {
       let calls = 0;
       try {
         const result = sendWithOneResend({
-          data: { ...send, attachments: [new File(["attachment"], "draft.txt")] },
+          data: multipart
+            ? { ...send, attachments: [new File(["attachment"], "draft.txt")] }
+            : send,
           attempt: { lostResponseAdmitted: false },
           signal: controller.signal,
           logger,

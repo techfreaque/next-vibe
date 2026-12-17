@@ -121,8 +121,8 @@ function hasSequencedReply(
  * never started a run. Send it once more with the same userMessageId; the
  * server answers a copy of an already stored id as accepted without a second
  * run. Incognito claims the same id at admission. Wait for the page to be
- * visible and online before resending an upload: Android cut one 5.6 MB POST
- * after the tab went hidden and cut its hidden retry again.
+ * visible and online before resending: suspended browsers interrupt both
+ * uploads and text-only POSTs.
  */
 export async function sendWithOneResend<
   R extends { success: boolean; noHttpResponse?: boolean },
@@ -158,10 +158,7 @@ export async function sendWithOneResend<
   if (!canResendUnadmittedSend(data, isThreadPendingCreate)) {
     return first;
   }
-  if (
-    typeof document !== "undefined" &&
-    (data.attachments?.length || data.audioInput?.file)
-  ) {
+  if (typeof document !== "undefined") {
     const retry = await waitForRequestRetry(startedAt, signal);
     if (retry.outcome !== "retry" || signal.aborted) {
       return first;
