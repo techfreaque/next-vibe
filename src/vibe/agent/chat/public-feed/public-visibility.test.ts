@@ -41,6 +41,10 @@ import { scopedTranslation as aiStreamTranslation } from "../../ai-stream/stream
 import { NO_SKILL_ID } from "../../skills/constants";
 import { chatFolders, chatMessages, chatThreads } from "../db";
 import { ChatMessageRole, ThreadStreamingState } from "../enum";
+import {
+  PUBLIC_RULES_VERSION,
+  UNCENSORED_CONSENT_VERSION,
+} from "../../models/uncensored-consent/constants";
 import rootPermissionsEndpoints from "../folders/[rootFolderId]/root-permissions/definition";
 import messagesEndpoints from "../threads/[threadId]/messages/definition";
 import threadsEndpoints from "../threads/definition";
@@ -58,11 +62,12 @@ async function ensure(
   user: JwtPayloadType,
   threadId: string,
   rootFolderId = DefaultFolderId.PUBLIC,
+  subFolderId: string | null = null,
 ): Promise<{ success: boolean; forbidden: boolean }> {
   const result = await ThreadsRepository.ensureThread({
     threadId,
     rootFolderId,
-    subFolderId: null,
+    subFolderId,
     userId: user.isPublic ? undefined : user.id,
     leadId: user.leadId,
     isIncognito: rootFolderId === DefaultFolderId.INCOGNITO,
@@ -113,6 +118,11 @@ describe("public root visibility", () => {
       language,
       source: LeadSource.WEBSITE,
       status: LeadStatus.WEBSITE_USER,
+      // Guests read Public only after the same consent (stored on the lead).
+      uncensoredConsentAt: new Date(),
+      uncensoredConsentVersion: UNCENSORED_CONSENT_VERSION,
+      publicRulesAcceptedAt: new Date(),
+      publicRulesVersion: PUBLIC_RULES_VERSION,
     });
     leadIds.push(leadId);
     return leadId;
@@ -133,6 +143,11 @@ describe("public root visibility", () => {
       publicName: `${stamp} ${name}`,
       locale: defaultLocale,
       emailVerified: true,
+      // Public reads and posts require the age and community-rules consent.
+      uncensoredConsentAt: new Date(),
+      uncensoredConsentVersion: UNCENSORED_CONSENT_VERSION,
+      publicRulesAcceptedAt: new Date(),
+      publicRulesVersion: PUBLIC_RULES_VERSION,
     });
     userIds.push(userId);
     if (withCustomerRow) {
@@ -162,6 +177,13 @@ describe("public root visibility", () => {
       leadId: await createLead(),
       roles: [UserPermissionRole.PUBLIC],
     };
+    // Public threads always live in a category, never at the bare root.
+    await db.insert(chatFolders).values({
+      id: announcementsId,
+      userId: author.id,
+      rootFolderId: DefaultFolderId.PUBLIC,
+      name: `${stamp} category`,
+    });
     publicThreadId = crypto.randomUUID();
     await db.insert(chatThreads).values({
       id: publicThreadId,
@@ -169,6 +191,7 @@ describe("public root visibility", () => {
       leadId: author.leadId,
       title: visibleTitle,
       rootFolderId: DefaultFolderId.PUBLIC,
+      folderId: announcementsId,
       published: true,
     });
   }, TEST_TIMEOUT);
@@ -307,14 +330,22 @@ describe("public root visibility", () => {
         expect((await ensure(user, publicThreadId)).success).toBe(true);
       }
 
-      // Start a new thread at the Public root
-      expect(await ensure(guest, crypto.randomUUID())).toEqual({
+      // Start a new thread in a Public category; the bare root is refused
+      expect(
+        await ensure(guest, crypto.randomUUID(), DefaultFolderId.PUBLIC, announcementsId),
+      ).toEqual({
         success: false,
         forbidden: true,
       });
       for (const user of [customer, roleless]) {
+        expect(await ensure(user, crypto.randomUUID())).toEqual({
+          success: false,
+          forbidden: false,
+        });
         const newThreadId = crypto.randomUUID();
-        expect((await ensure(user, newThreadId)).success).toBe(true);
+        expect(
+          (await ensure(user, newThreadId, DefaultFolderId.PUBLIC, announcementsId)).success,
+        ).toBe(true);
         const [created] = await db
           .select({ userId: chatThreads.userId })
           .from(chatThreads)
@@ -322,10 +353,11 @@ describe("public root visibility", () => {
         expect(created?.userId).toBe(user.id);
       }
 
-      // The composer reads the same rule from root-permissions
-      expect(await canCreateInPublicRoot(guest)).toBe(false);
-      expect(await canCreateInPublicRoot(customer)).toBe(true);
-      expect(await canCreateInPublicRoot(roleless)).toBe(true);
+      // The composer reads the same rule from root-permissions: threads start
+      // inside a category, so nobody gets the bare-root composer
+      for (const user of [guest, customer, roleless]) {
+        expect(await canCreateInPublicRoot(user)).toBe(false);
+      }
     },
     TEST_TIMEOUT,
   );
