@@ -528,9 +528,23 @@ class Evidence(unittest.TestCase):
             **origin,
             "error": "reading: unexpected EOF",
         }
+        broken_relay = {
+            **origin,
+            "error": "writing: write tcp 127.0.0.1:19381->127.0.0.1:40000: write: broken pipe",
+        }
+        unmatched_relay = {
+            **broken_relay,
+            "request": {
+                **broken_relay["request"],
+                "headers": {"X-Vibe-Edge-Request-Id": ["22222222-2222-4222-8222-222222222222"]},
+            },
+        }
         proc = MagicMock()
         proc.stdout = io.StringIO(
-            "".join(f"{timestamp} {json.dumps(event)}\n" for event in (public, origin, broken_origin))
+            "".join(
+                f"{timestamp} {json.dumps(event)}\n"
+                for event in (broken_relay, public, origin, broken_origin, unmatched_relay)
+            )
         )
         proc.stderr = io.StringIO()
         proc.wait.return_value = 0
@@ -542,22 +556,26 @@ class Evidence(unittest.TestCase):
             host.collect_logs(db, "caddy", 1, 2, "caddy", {"node": "s2", "domain": "example.test"})
             lines = db.execute("SELECT line FROM lines ORDER BY rowid").fetchall()
             reports = db.execute("SELECT payload FROM reports").fetchall()
-        self.assertEqual(len(lines), 3)
-        self.assertEqual(len(reports), 1)
-        self.assertCountEqual([json.loads(row[0])["level"] for row in lines], ["info", "info", "warn"])
+        self.assertEqual(len(lines), 5)
+        self.assertEqual(len(reports), 2)
+        self.assertEqual([json.loads(row[0])["level"] for row in lines], ["info", "info", "info", "warn", "warn"])
         records = [json.loads(row[0])["hostRuntimeReceipt"] for row in lines]
         self.assertEqual(
             [(r["edgeRequestId"], r["edgeHop"], r["responsePhase"], r["targetClass"]) for r in records],
             [
+                (edge_id, "internal-loopback", "writing", "app-origin"),
                 (edge_id, "public-edge", "writing", "origin-loopback"),
                 (edge_id, "internal-loopback", "reading", "app-origin"),
                 (edge_id, "internal-loopback", "reading", "app-origin"),
+                ("22222222-2222-4222-8222-222222222222", "internal-loopback", "writing", "app-origin"),
             ],
         )
-        for record in records:
+        for record in records[:-1]:
             self.assertEqual(record["requestTrigger"], "user-activated-navigation")
-        for report in reports:
-            self.assertEqual(json.loads(report[0])["message"], "Caddy incomplete response (eof)")
+        self.assertCountEqual(
+            [json.loads(row[0])["message"] for row in reports],
+            ["Caddy incomplete response (eof)", "Caddy incomplete response (broken pipe)"],
+        )
         for private in ("example-thread", "private-cookie", "203.0.113.", "token=sample"):
             self.assertNotIn(private, json.dumps([records, reports]))
 
@@ -1110,6 +1128,7 @@ class Evidence(unittest.TestCase):
                 "Caddy incomplete response (broken pipe)",
                 {
                     "responsePhase": "writing",
+                    "downstreamWriterClosed": True,
                     "targetClass": "peer-edge",
                     "httpProtocol": "HTTP/1.1",
                     "edgeHop": "internal-loopback",

@@ -568,12 +568,12 @@ def incomplete_response_request_id(event):
     return None
 
 
-def public_response_writer_closed(logger, details, error):
-    if logger != "http.handlers.reverse_proxy" or details.get("edgeHop") != "public-edge":
+def response_writer_peer_closed(logger, details, error):
+    if logger != "http.handlers.reverse_proxy":
         return False
     # Caddy's copy loop prefixes ResponseWriter errors with "writing:".
-    # A closed HTTP/2 stream or a TCP write to a closed public peer means
-    # the recipient has already left. Keep upstream read errors reportable.
+    # A closed HTTP/2 stream or TCP write error identifies the immediate
+    # downstream peer. At inner hops that peer can itself be another proxy.
     return (
         error == "writing: client disconnected"
         or (
@@ -1157,9 +1157,12 @@ def runtime_diagnostic_receipt(role, line, domain):
             )
             cause = f"incomplete response ({detail})"
             details = incomplete_response_details(event, error)
-            if public_response_writer_closed(logger, details, error) or response_read_canceled(
-                logger, details, error
-            ):
+            if response_writer_peer_closed(logger, details, error):
+                if details.get("edgeHop") == "public-edge":
+                    level = "info"
+                else:
+                    details["downstreamWriterClosed"] = True
+            elif response_read_canceled(logger, details, error):
                 level = "info"
             request_id = incomplete_response_request_id(event)
             if request_id:
@@ -1258,6 +1261,7 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
     for reader in readers:
         reader.start()
     groups = {}
+    public_disconnect_ids = set()
     postgres_samples = {}
     postgres_statements = {}
     docker_errors = []
@@ -1297,6 +1301,13 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
                     sample["statementKind"] = kind[1].lower() if kind else "other"
             if receipt:
                 level, message, details, request_id = receipt
+                if (
+                    request_id
+                    and level == "info"
+                    and details.get("edgeHop") == "public-edge"
+                    and details.get("responsePhase") == "writing"
+                ):
+                    public_disconnect_ids.add(request_id)
                 backend_pid = details.pop("postgresBackendPid", None)
                 key = (level, message, tuple(sorted(details.items())))
                 if backend_pid is not None:
@@ -1351,10 +1362,18 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
                 f"docker logs failed for {name} (exit {code}): {error or 'no Docker stderr'}"
             )
         record_log_gap(db, name, start, end, reason)
-    # The app keeps the existing fingerprint and stores the latest sample.
+    # A single downstream close can yield one warning on each inner hop.
+    # Require the verified public close in this batch under the same ingress
+    # ID. A standalone relay failure remains actionable, as does any read EOF.
     for (level, message, detail_items), (count, first, last, sample_ids) in sorted(
         groups.items(), key=lambda item: item[1][2]
     ):
+        details = dict(detail_items)
+        if (
+            details.get("downstreamWriterClosed")
+            and details.get("edgeRequestId") in public_disconnect_ids
+        ):
+            level = "info"
         metadata = {
             "reportedBy": cfg["node"],
             "container": name,
@@ -1362,8 +1381,8 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
             "firstSeen": first,
             "lastSeen": last,
         }
-        if detail_items:
-            metadata["hostRuntimeReceipt"] = dict(detail_items)
+        if details:
+            metadata["hostRuntimeReceipt"] = details
         postgres_sample = postgres_samples.get((level, message, detail_items))
         if postgres_sample:
             metadata["hostRuntimeReceipt"]["postgresBackendSamples"] = postgres_sample
