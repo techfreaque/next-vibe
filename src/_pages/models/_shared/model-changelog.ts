@@ -150,10 +150,18 @@ function formatPercent(
   }).format(ratio);
 }
 
-/** "type:modelId" → public page slug, for every model with a page here. */
-function buildSlugIndex(
+let slugIndexSnapshot:
+  | { key: string; slugs: ReadonlyMap<string, string> }
+  | undefined;
+
+/** Reuse the catalog slug index until live provider availability changes. */
+function catalogSlugs(
   availability: AgentEnvAvailability,
-): Map<string, string> {
+): ReadonlyMap<string, string> {
+  const key = JSON.stringify(availability);
+  if (slugIndexSnapshot?.key === key) {
+    return slugIndexSnapshot.slugs;
+  }
   const index = new Map<string, string>();
   const all = listAllCatalogEntries({ availability });
   for (const entries of Object.values(all)) {
@@ -163,12 +171,13 @@ function buildSlugIndex(
       }
     }
   }
+  slugIndexSnapshot = { key, slugs: index };
   return index;
 }
 
 interface ViewContext {
   locale: CountryLanguage;
-  slugs: Map<string, string>;
+  slugs: ReadonlyMap<string, string>;
 }
 
 function hrefFor(
@@ -291,7 +300,7 @@ export function buildChangelogPageView(
   availability: AgentEnvAvailability,
   events: readonly ModelChangelogEvent[] = MODEL_CHANGELOG_EVENTS,
 ): ChangelogPageView {
-  const ctx: ViewContext = { locale, slugs: buildSlugIndex(availability) };
+  const ctx: ViewContext = { locale, slugs: catalogSlugs(availability) };
   const months: ChangelogMonthView[] = [];
   const stats = { added: 0, legacy: 0, repriced: 0 };
   for (const event of events) {
@@ -334,7 +343,7 @@ export function buildModelHistoryView(
   availability: AgentEnvAvailability,
   events: readonly ModelChangelogEvent[] = MODEL_CHANGELOG_EVENTS,
 ): ModelHistoryView {
-  const ctx: ViewContext = { locale, slugs: buildSlugIndex(availability) };
+  const ctx: ViewContext = { locale, slugs: catalogSlugs(availability) };
   const entries: ChangelogEntryView[] = [];
   for (const event of events) {
     if (event.modelType !== modelType) {
