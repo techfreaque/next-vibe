@@ -845,9 +845,9 @@ export async function middleware(
         path === `/api/${locale}/vibe/agent/credits/history`;
       // No route serves this path (or this method on it). Identity cannot
       // change that: the route layer would answer 404/405 for a signed-in
-      // caller too. Only for credentialless callers that are not our own
-      // pages (a page fetch carries the build header; a first-party call to a
-      // missing route is our bug and keeps the warning below). Prod
+      // caller too. A missing route from our own page keeps the warning below.
+      // For an unsupported method, return 405 and keep the warning for app
+      // callers so the sender can be investigated. Prod
       // 2026-12-07 15:45: a scanner from two residential IPs walked
       // /api/en-GLOBAL, /graphql, /translate and GET /contact (POST-only)
       // and each new path landed in "API identity rejected in middleware".
@@ -873,12 +873,13 @@ export async function middleware(
         !request.cookies.has(LEAD_ID_COOKIE_NAME) &&
         !request.cookies.has(AUTH_TOKEN_COOKIE_NAME) &&
         !request.cookies.has(CSRF_TOKEN_COOKIE_NAME);
+      const hasPageBuild = request.headers.has(PAGE_BUILD_HEADER_NAME);
       if (
         routeMatch.kind !== "registered" &&
         leadIdCheck === LeadIdCheckResult.MISSING &&
         authHeader === null &&
         (!request.headers.has("cookie") || unregisteredBotNonIdentityRead) &&
-        !request.headers.has(PAGE_BUILD_HEADER_NAME)
+        (routeMatch.kind === "method-not-allowed" || !hasPageBuild)
       ) {
         const caller = describeHttpCaller(request, verifiedSession);
         const guardEvidence = refusalGuardEvidence(guardIp, route);
@@ -907,22 +908,30 @@ export async function middleware(
           );
         }
         addCorsHeaders(request, response, path);
-        logger.info(
-          routeMatch.kind === "method-not-allowed"
-            ? OperationalOutcome.UNSUPPORTED_METHOD_PROBE
-            : missingAttachmentListRoute
-              ? OperationalOutcome.UNREGISTERED_THREAD_FILES_LIST
-              : missingCreditsHistoryRoute
-                ? OperationalOutcome.UNREGISTERED_CREDITS_HISTORY_READ
-                : OperationalOutcome.UNREGISTERED_PROBE_READ,
-          {
-            requestId,
-            route,
-            method: request.method,
-            httpCaller: caller,
-            refusalGuardEvidence: guardEvidence,
-          },
-        );
+        const requestContext = {
+          requestId,
+          route,
+          method: request.method,
+          httpCaller: caller,
+          refusalGuardEvidence: guardEvidence,
+        };
+        if (hasPageBuild && routeMatch.kind === "method-not-allowed") {
+          logger.warn("App request used an unsupported API method", {
+            ...requestContext,
+            allowedMethods: routeMatch.allow,
+          });
+        } else {
+          logger.info(
+            routeMatch.kind === "method-not-allowed"
+              ? OperationalOutcome.UNSUPPORTED_METHOD_PROBE
+              : missingAttachmentListRoute
+                ? OperationalOutcome.UNREGISTERED_THREAD_FILES_LIST
+                : missingCreditsHistoryRoute
+                  ? OperationalOutcome.UNREGISTERED_CREDITS_HISTORY_READ
+                  : OperationalOutcome.UNREGISTERED_PROBE_READ,
+            requestContext,
+          );
+        }
         return response;
       }
       if (

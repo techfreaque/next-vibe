@@ -664,6 +664,23 @@ it("answers credentialless scans of routes that do not exist with 404 or 405 ins
   expect((await middleware(firstParty, options)).status).toBe(401);
   expect(warn).toHaveBeenCalledTimes(1);
 
+  const wrongPageMethod = scan("vibe/agent/ai-stream/stream");
+  wrongPageMethod.headers.set(PAGE_BUILD_HEADER_NAME, "rendered-page-build");
+  wrongPageMethod.headers.set("origin", coreEnv.NEXT_PUBLIC_APP_URL);
+  wrongPageMethod.headers.set("referer", `${coreEnv.NEXT_PUBLIC_APP_URL}/en-US/threads`);
+  const wrongPageResponse = await middleware(wrongPageMethod, options);
+  expect(wrongPageResponse.status).toBe(405);
+  expect(wrongPageResponse.headers.get("allow")).toBe("OPTIONS, POST");
+  expect(wrongPageResponse.headers.has("set-cookie")).toBe(false);
+  expect(warn).toHaveBeenCalledWith(
+    "App request used an unsupported API method",
+    expect.objectContaining({
+      route: "vibe/agent/ai-stream/stream",
+      method: "GET",
+      allowedMethods: ["OPTIONS", "POST"],
+    }),
+  );
+
   // Prod 2026-12-14 uY7z3JUZO2vRi-a2: an unauthenticated crawler probing a
   // missing API route (/api/en-GLOBAL/vibe/session) while carrying a
   // non-identity cookie (e.g. theme/locale) and no page build header gets 404.
@@ -686,7 +703,7 @@ it("answers credentialless scans of routes that do not exist with 404 or 405 ins
     OperationalOutcome.UNREGISTERED_PROBE_READ,
     expect.objectContaining({ route: "vibe/session", method: "GET" }),
   );
-  expect(warn).toHaveBeenCalledTimes(1);
+  expect(warn).toHaveBeenCalledTimes(2);
 });
 
 it("counts a scanner posing as Chrome and its rate limit, and warns when the block hits our page", async () => {
