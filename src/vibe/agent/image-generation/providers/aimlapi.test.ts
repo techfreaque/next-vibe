@@ -769,6 +769,27 @@ describe("generateWithAimlapi", () => {
     }
   });
 
+  test("returns an explicit model maintenance refusal without resubmitting", async () => {
+    const { fetchImpl, calls } = scriptedFetch([
+      json({ error: { message: "The model is under maintenance, please contact support." } }, 500),
+    ]);
+    const result = await generateWithAimlapi({
+      providerModel: "aimlapi/seedream-5.5-uncensored",
+      prompt: "a red apple",
+      safetyIdentifier,
+      logger,
+      locale: "en-GLOBAL",
+      fetchImpl,
+    });
+
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      message: expect.stringContaining("The model is under maintenance"),
+    });
+    expect(calls).toHaveLength(1);
+  });
+
   test("logs both attempts when HTTP 5xx persists on retry", async () => {
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
     try {

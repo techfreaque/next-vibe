@@ -724,6 +724,10 @@ export async function generateWithAimlapi(params: {
       const imageUrl = data?.data?.find((item) => item.url)?.url ?? undefined;
       if (!response.ok || !data || !imageUrl) {
         const errorMessage = errorTextOf(data, text);
+        // A model-wide maintenance refusal will also reject an immediate
+        // resubmission. Return the failure to the repository's route selector.
+        const modelUnderMaintenance =
+          /\bthe model is under maintenance\b/i.test(errorMessage);
         const transientHttp5xx =
           !response.ok && response.status >= 500 && response.status < 600;
         // AI/ML API's gateway sometimes returns HTTP 200 with a JSON error body
@@ -761,6 +765,7 @@ export async function generateWithAimlapi(params: {
           lastRetryAfterMs = retryAfterMs;
         }
         if (
+          !modelUnderMaintenance &&
           (transientHttp5xx ||
             transientProxyTimeout ||
             transientStagingDnsFailure) &&
