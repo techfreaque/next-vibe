@@ -253,11 +253,14 @@ export function describeExternalImageFallback(
       ? "fallback-detached-after-visible"
       : "fallback-detached";
   }
-  if (
-    receipt.replacementImage &&
-    !replacementImageIsDecoded(receipt.replacementImage)
-  ) {
-    return "fallback-image-not-decoded";
+  const replacement = receipt.replacementImage;
+  if (replacement && !replacementImageIsDecoded(replacement)) {
+    if (replacement.element.src !== replacement.url) {
+      return "fallback-image-source-replaced";
+    }
+    return replacement.element.complete
+      ? "fallback-image-load-failed"
+      : "fallback-image-loading";
   }
   if (fallback.getClientRects().length === 0) {
     return "fallback-without-layout-box";

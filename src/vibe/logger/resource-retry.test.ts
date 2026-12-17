@@ -4,6 +4,7 @@ import { describe, expect, it } from "bun:test";
 import { JSDOM } from "jsdom";
 
 import {
+  describeExternalImageFallback,
   hasVisibleExternalImageFallback,
   recordExternalImageFallback,
 } from "./client-context";
@@ -141,8 +142,9 @@ describe("external image fallback keyed by the failed element", () => {
       const img = win.document.createElement("img");
       img.getClientRects = wrapper.getClientRects;
       let decoded = false;
+      let complete = false;
       Object.defineProperties(img, {
-        complete: { get: () => decoded },
+        complete: { get: () => complete },
         currentSrc: { get: () => img.src },
         naturalWidth: { get: () => (decoded ? 110 : 0) },
       });
@@ -164,6 +166,18 @@ describe("external image fallback keyed by the failed element", () => {
       expect(hasVisibleExternalImageFallback(firstFailure, badgeUrl)).toBe(
         false,
       );
+      expect(describeExternalImageFallback(firstFailure, badgeUrl)).toBe(
+        "fallback-image-loading",
+      );
+      complete = true;
+      expect(describeExternalImageFallback(firstFailure, badgeUrl)).toBe(
+        "fallback-image-load-failed",
+      );
+      img.src = "/other-badge.svg";
+      expect(describeExternalImageFallback(firstFailure, badgeUrl)).toBe(
+        "fallback-image-source-replaced",
+      );
+      img.src = copyUrl;
       decoded = true;
       img.dispatchEvent(new win.Event("load"));
       expect(hasVisibleExternalImageFallback(replayedFailure)).toBe(true);
