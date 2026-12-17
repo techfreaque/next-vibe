@@ -1988,11 +1988,11 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
         (currentVisibility() === "hidden" ||
           (hiddenRecoveryCount === 0 &&
             diag.visibilityAtStart === "hidden"))) ||
-      // A write that never left an offline browser waits for the network
-      // like a hidden one waits for the page (prod H--Lb9H3: signup POST,
-      // offline event during the request).
+      // Offline writes that the caller can safely replay wait for online,
+      // even when the browser did not expose a request-start timing entry.
       (hiddenRecoveryCount === 0 &&
-        retryablePreRequestLoss &&
+        (retryablePreRequestLoss ||
+          (retryIdempotentTransport && interruptedResponse)) &&
         !onlineAtFailure) ||
       (hiddenRecoveryCount === 0 &&
         retryableKeepaliveLoss &&
@@ -2310,7 +2310,20 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     }
     // The network lost it before any response: mark it so a query hook
     // refetches on reconnect instead of keeping the failure for staleTime.
-    return lostBeforeResponse ? { ...result, noHttpResponse: true } : result;
+    if (lostBeforeResponse) {
+      return { ...result, noHttpResponse: true };
+    }
+    if (
+      confirmLostWrite &&
+      diag.phase === "response-body" &&
+      diag.lostWriteConfirmation?.outcome === "unconfirmed" &&
+      diag.status !== undefined &&
+      diag.status >= 200 &&
+      diag.status < 300
+    ) {
+      return { ...result, interruptedWriteResponse: true };
+    }
+    return result;
   }
 }
 

@@ -18,7 +18,10 @@ import {
   mock,
   spyOn,
 } from "bun:test";
-import type { JwtPrivatePayloadType, JWTPublicPayloadType } from "next-vibe/identity/auth/types";
+import type {
+  JwtPrivatePayloadType,
+  JWTPublicPayloadType,
+} from "next-vibe/identity/auth/types";
 import { EngagementTypes } from "next-vibe/identity/lead/enum";
 import * as cookies from "next-vibe/ui/lib/cookies";
 import * as location from "next-vibe/ui/lib/location";
@@ -622,7 +625,8 @@ describe("request id propagation", () => {
         expect(sentHeaders.length - before).toBe(2);
         expect(sentBodies[before]).toBe(sentBodies[before + 1]);
         const firstRequestId = sentHeaders[before]?.[REQUEST_ID_HEADER_NAME];
-        const retryRequestId = sentHeaders[before + 1]?.[REQUEST_ID_HEADER_NAME];
+        const retryRequestId =
+          sentHeaders[before + 1]?.[REQUEST_ID_HEADER_NAME];
         expect(firstRequestId).not.toBe(retryRequestId);
         expect(rows).toContainEqual(
           expect.objectContaining({
@@ -792,10 +796,17 @@ describe("request id propagation", () => {
       roles: [],
     } satisfies JWTPublicPayloadType;
     try {
-      for (const [hasMarker, echoed] of [[false, true], [true, false], [true, true]]) {
+      for (const [hasMarker, echoed] of [
+        [false, true],
+        [true, false],
+        [true, true],
+      ]) {
         const reply = recordedResponse();
         if (hasMarker) {
-          reply.headers.set("server-timing", `edge;dur=1, ${GUEST_LEAD_RECOVERED_TIMING_METRIC}`);
+          reply.headers.set(
+            "server-timing",
+            `edge;dur=1, ${GUEST_LEAD_RECOVERED_TIMING_METRIC}`,
+          );
         }
         queuedResponses.push(reply);
         await callApi<CreateApiEndpointAny>(
@@ -832,7 +843,9 @@ describe("request id propagation", () => {
     const currentPath = spyOn(location, "getCurrentPathname").mockReturnValue(
       "/en-US/threads/incognito/new",
     );
-    const refresh = spyOn(location, "reloadPage").mockImplementation(() => undefined);
+    const refresh = spyOn(location, "reloadPage").mockImplementation(
+      () => undefined,
+    );
     const user = {
       isPublic: false,
       id: "00000000-0000-4000-8000-000000000004",
@@ -1003,7 +1016,8 @@ describe("request id propagation", () => {
           undefined,
         );
         const failure = rows.find(
-          ({ message }) => message === "Endpoint transport failed: POST request",
+          ({ message }) =>
+            message === "Endpoint transport failed: POST request",
         );
         expect(failure?.level).toBe("error");
         if (metric === "clicked") {
@@ -1216,11 +1230,16 @@ describe("request id propagation", () => {
     const origin = spyOn(location, "getCurrentOrigin").mockReturnValue(
       new URL(coreClientEnv.NEXT_PUBLIC_APP_URL).origin,
     );
-    const path = spyOn(location, "getCurrentPathname").mockReturnValue("/en-US/story");
+    const path = spyOn(location, "getCurrentPathname").mockReturnValue(
+      "/en-US/story",
+    );
     const controller = new AbortController();
     const backoffStarted = Promise.withResolvers<void>();
     const listen = controller.signal.addEventListener.bind(controller.signal);
-    const abortListener = spyOn(controller.signal, "addEventListener").mockImplementation(
+    const abortListener = spyOn(
+      controller.signal,
+      "addEventListener",
+    ).mockImplementation(
       (
         type: string,
         listener: EventListenerOrEventListenerObject | null,
@@ -1307,8 +1326,13 @@ describe("request id propagation", () => {
       const preconnect = globalThis.fetch.preconnect;
       const transport = spyOn(globalThis, "fetch").mockImplementation(
         Object.assign(
-          (_: string | URL | Request, options?: RequestInit): Promise<Response> => {
-            const id = new Headers(options?.headers).get(REQUEST_ID_HEADER_NAME);
+          (
+            _: string | URL | Request,
+            options?: RequestInit,
+          ): Promise<Response> => {
+            const id = new Headers(options?.headers).get(
+              REQUEST_ID_HEADER_NAME,
+            );
             requests.push({ id, body: options?.body ?? null });
             if (requests.length > 1 && outcome === "recovered") {
               return Promise.resolve(
@@ -1360,10 +1384,15 @@ describe("request id propagation", () => {
             roles: [],
           },
           "en-US",
-          isRead ? undefined : { engagementType: EngagementTypes.WEBSITE_VISIT },
+          isRead
+            ? undefined
+            : { engagementType: EngagementTypes.WEBSITE_VISIT },
           undefined,
           undefined,
-          { onTransportFailureReported: reported.resolve, signal: abort.signal },
+          {
+            onTransportFailureReported: reported.resolve,
+            signal: abort.signal,
+          },
         );
         expect(await reported.promise).toBe(requests[0]?.id ?? "");
         expect(requests).toHaveLength(1);
@@ -1387,7 +1416,9 @@ describe("request id propagation", () => {
               : "Endpoint call failed: leads/tracking/POST"),
         );
         expect(firstError?.level).toBe("error");
-        const databasePhase = expect.objectContaining({ leadDatabasePhase: "checkout" });
+        const databasePhase = expect.objectContaining({
+          leadDatabasePhase: "checkout",
+        });
         if (outcome === "wrong-request") {
           expect(firstError?.metadata).not.toContainEqual(databasePhase);
         } else {
@@ -1395,7 +1426,10 @@ describe("request id propagation", () => {
         }
         if (retrySent) {
           expect(firstError?.metadata).toContainEqual(
-            expect.objectContaining({ endpointDispatched: false, retryAfterMs: 5_000 }),
+            expect.objectContaining({
+              endpointDispatched: false,
+              retryAfterMs: 5_000,
+            }),
           );
           expect(requests[1]?.id).not.toBe(requests[0]?.id);
           expect(requests[1]?.body).toBe(requests[0]?.body);
@@ -1915,6 +1949,46 @@ describe("request id propagation", () => {
     expect(a).not.toBe(b);
   });
 
+  it.each([
+    [200, false, true],
+    [200, true, undefined],
+    [403, false, undefined],
+  ])(
+    "marks a lost write body for caller recovery only when it is an unconfirmed success (%s, %s)",
+    async (status, admitted, recoverable) => {
+      const { callApi } = await import("./call-api");
+      queuedResponses.push(
+        new Response(
+          new ReadableStream({
+            start(controller): void {
+              controller.error(new TypeError("Failed to fetch"));
+            },
+          }),
+          { status, headers: { "content-type": "application/json" } },
+        ),
+      );
+      const result = await callApi(
+        funnelDefinition.POST,
+        recordingLogger([]),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        { metric: "shown", stage: "prompt", prompt: "signup" },
+        undefined,
+        undefined,
+        { confirmLostWrite: async () => admitted },
+      );
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.noHttpResponse).toBeUndefined();
+        expect(result.interruptedWriteResponse).toBe(recoverable);
+      }
+    },
+  );
+
   it("reports and retries interrupted reads and unstructured HTTP failures once", async () => {
     const documentDescriptor = Object.getOwnPropertyDescriptor(
       globalThis,
@@ -2123,7 +2197,10 @@ describe("request id propagation", () => {
         undefined,
         undefined,
       );
-      expect(afterTruncation).toEqual({ success: true, data: { unreadCount: 2 } });
+      expect(afterTruncation).toEqual({
+        success: true,
+        data: { unreadCount: 2 },
+      });
       expect(sentHeaders.length - beforeNotification).toBe(2);
 
       const beforeAbortedBody = sentHeaders.length;
@@ -2692,10 +2769,7 @@ describe("request id propagation", () => {
       globalThis,
       "document",
     );
-    const originalOnline = Object.getOwnPropertyDescriptor(
-      navigator,
-      "onLine",
-    );
+    const originalOnline = Object.getOwnPropertyDescriptor(navigator, "onLine");
     const waitResolvers = [
       Promise.withResolvers<void>(),
       Promise.withResolvers<void>(),
@@ -2806,10 +2880,7 @@ describe("request id propagation", () => {
       globalThis,
       "document",
     );
-    const originalOnline = Object.getOwnPropertyDescriptor(
-      navigator,
-      "onLine",
-    );
+    const originalOnline = Object.getOwnPropertyDescriptor(navigator, "onLine");
     const waiting = Promise.withResolvers<void>();
     const events = new EventTarget();
     const doc = {
@@ -3525,9 +3596,9 @@ describe("request id propagation", () => {
     expect(
       isThirdPartyHtmlPortalResponse({ ...portalBase, poweredBy: "Next.js" }),
     ).toBe(false);
-    expect(
-      isThirdPartyHtmlPortalResponse({ ...portalBase, status: 502 }),
-    ).toBe(false);
+    expect(isThirdPartyHtmlPortalResponse({ ...portalBase, status: 502 })).toBe(
+      false,
+    );
     expect(
       isThirdPartyHtmlPortalResponse({
         ...portalBase,
@@ -3567,9 +3638,7 @@ describe("request id propagation", () => {
       expect(portalResult.message).toContain("WLAN");
       expect(portalResult.message).not.toContain("status 200");
     }
-    expect(
-      portalRows.filter((row) => row.level === "error"),
-    ).toHaveLength(0);
+    expect(portalRows.filter((row) => row.level === "error")).toHaveLength(0);
     expect(
       portalRows.filter(
         (row) =>
@@ -3643,7 +3712,10 @@ describe("request id propagation", () => {
       await import("./call-api");
     const before = sentHeaders.length;
     const noTiming = resourceDiagnostics.resourceTiming(null);
-    const timing = spyOn(resourceDiagnostics, "resourceTiming").mockImplementation(() => {
+    const timing = spyOn(
+      resourceDiagnostics,
+      "resourceTiming",
+    ).mockImplementation(() => {
       if (sentHeaders.length === before + 1) {
         return {
           ...noTiming,
@@ -3788,9 +3860,9 @@ describe("request id propagation", () => {
       expect(Date.now() - startedAt).toBeGreaterThanOrEqual(30);
       expect(recoveredResult.success).toBe(true);
       expect(sentHeaders.length - beforeRecovered).toBe(3);
-      expect(
-        recoveredRows.filter((row) => row.level === "error"),
-      ).toHaveLength(0);
+      expect(recoveredRows.filter((row) => row.level === "error")).toHaveLength(
+        0,
+      );
       expect(
         recoveredRows.filter(
           (row) =>
@@ -3835,7 +3907,11 @@ describe("request id propagation", () => {
       const cancellation = new AbortController();
       const cancelledRows: LogRow[] = [];
       const beforeCancellation = sentHeaders.length;
-      recordBrowserTransportFailure("websocket", "ws-cancelled-backoff", Date.now());
+      recordBrowserTransportFailure(
+        "websocket",
+        "ws-cancelled-backoff",
+        Date.now(),
+      );
       fetchFailures = 1;
       const cancelledRequest = callApi<CreateApiEndpointAny>(
         creditsDefinition.GET,
@@ -4256,7 +4332,9 @@ describe("request id propagation", () => {
       value: fakeWindow,
       configurable: true,
     });
-    const makeTruncatedJsonResponse = (headers: Record<string, string>): Response => {
+    const makeTruncatedJsonResponse = (
+      headers: Record<string, string>,
+    ): Response => {
       const response = new Response("", { status: 200, headers });
       response.json = (): Promise<never> =>
         Promise.reject(
@@ -4536,10 +4614,10 @@ describe("request id propagation", () => {
             message: "Endpoint transport failed: PATCH request",
             metadata: expect.arrayContaining([
               expect.objectContaining({
-              transportAttempt: expect.objectContaining({
-                phase: "fetch",
-                visibility: "hidden",
-              }),
+                transportAttempt: expect.objectContaining({
+                  phase: "fetch",
+                  visibility: "hidden",
+                }),
                 lostWriteConfirmation: {
                   outcome,
                   durationMs: expect.any(Number),
@@ -4551,7 +4629,8 @@ describe("request id propagation", () => {
         expect(
           lost.rows.some(
             (r) =>
-              r.message === OperationalOutcome.HTTP_WRITE_ADMITTED_RESPONSE_LOST,
+              r.message ===
+              OperationalOutcome.HTTP_WRITE_ADMITTED_RESPONSE_LOST,
           ),
         ).toBe(false);
       }
@@ -4630,7 +4709,10 @@ describe("request id propagation", () => {
       await new Promise((resolve) => {
         setTimeout(resolve, 10);
       });
-      const abortReason = new DOMException("signal is aborted without reason", "AbortError");
+      const abortReason = new DOMException(
+        "signal is aborted without reason",
+        "AbortError",
+      );
       controller.abort(abortReason);
       const result = await pending;
       expect(result.success).toBe(false);
@@ -4644,9 +4726,11 @@ describe("request id propagation", () => {
           responseStatus: null,
         },
       ]);
-      expect(browserRequestAbortEvidence(
-        new DOMException("Aborted by user cancel", "AbortError"),
-      )).toBeUndefined();
+      expect(
+        browserRequestAbortEvidence(
+          new DOMException("Aborted by user cancel", "AbortError"),
+        ),
+      ).toBeUndefined();
       expect(
         rows.filter((row) => row.level === "error" || row.level === "warn"),
       ).toHaveLength(0);
@@ -4674,7 +4758,10 @@ describe("request id propagation", () => {
     const rows: LogRow[] = [];
     let attempts = 0;
     globalThis.fetch = Object.assign(
-      (_input: string | URL | Request, init?: RequestInit): Promise<Response> => {
+      (
+        _input: string | URL | Request,
+        init?: RequestInit,
+      ): Promise<Response> => {
         attempts += 1;
         if (attempts === 1) {
           return Promise.reject(new TypeError("Failed to fetch"));
@@ -4706,7 +4793,9 @@ describe("request id propagation", () => {
       expect((await request).success).toBe(false);
       expect(attempts).toBe(2);
       expect(
-        rows.filter((row) => row.message === "Endpoint transport failed: GET request"),
+        rows.filter(
+          (row) => row.message === "Endpoint transport failed: GET request",
+        ),
       ).toEqual([
         expect.objectContaining({
           level: "error",
@@ -4730,8 +4819,13 @@ describe("request id propagation", () => {
   it("reports a completed transport failure when the caller cancels the visibility wait", async () => {
     const { callApi } = await import("./call-api");
     const dom = await import("next-vibe/ui/lib/dom");
-    const visibility = spyOn(dom, "getVisibilityState").mockReturnValue("hidden");
-    const originalDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+    const visibility = spyOn(dom, "getVisibilityState").mockReturnValue(
+      "hidden",
+    );
+    const originalDocument = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "document",
+    );
     const documentEvents = new EventTarget();
     const waitStarted = Promise.withResolvers<void>();
     const controller = new AbortController();
@@ -4746,7 +4840,8 @@ describe("request id propagation", () => {
             waitStarted.resolve();
           }
         },
-        removeEventListener: documentEvents.removeEventListener.bind(documentEvents),
+        removeEventListener:
+          documentEvents.removeEventListener.bind(documentEvents),
       },
     });
     try {
@@ -5109,13 +5204,12 @@ describe("request id propagation", () => {
       expect(failed.success).toBe(false);
       expect(failed.success ? undefined : failed.noHttpResponse).toBe(true);
       expect(sentHeaders.length - beforeFailed).toBe(2);
-      expect(failedRows.filter((row) => row.level === "error")).toHaveLength(
-        0,
-      );
+      expect(failedRows.filter((row) => row.level === "error")).toHaveLength(0);
       expect(failedRows).toContainEqual(
         expect.objectContaining({
           level: "info",
-          message: "[analytics] Web vitals batch lost to the network, queued for the next send",
+          message:
+            "[analytics] Web vitals batch lost to the network, queued for the next send",
         }),
       );
     } finally {
@@ -5361,7 +5455,10 @@ describe("request id propagation", () => {
           level === "error",
       );
       expect(originalFailure?.metadata).toContainEqual(
-        expect.objectContaining({ funnelMetric: "shown", retryOutcome: "succeeded" }),
+        expect.objectContaining({
+          funnelMetric: "shown",
+          retryOutcome: "succeeded",
+        }),
       );
       expect(JSON.stringify(originalFailure?.metadata)).not.toContain(
         funnelBody.clientEventId,
@@ -5370,16 +5467,22 @@ describe("request id propagation", () => {
       // The write confirmation waits long enough for Resource Timing to
       // publish. An unrelated later fetch for the same URL also publishes.
       const transferId = "00000000-0000-4000-8000-000000000018";
-      const serverTiming = [{
-        name: "vibe-edge-request",
-        description: transferId,
-        duration: 0,
-        toJSON: () => ({}),
-      }];
+      const serverTiming = [
+        {
+          name: "vibe-edge-request",
+          description: transferId,
+          duration: 0,
+          toJSON: () => ({}),
+        },
+      ];
       let failedStart: number | undefined;
       let visibleTiming: "none" | "later-only" | "both" = "none";
       getEntriesByName.mockImplementation((name) => {
-        if (name !== funnelUrl || failedStart === undefined || visibleTiming === "none") {
+        if (
+          name !== funnelUrl ||
+          failedStart === undefined ||
+          visibleTiming === "none"
+        ) {
           return [];
         }
         const later = new FakeResourceTiming(name, performance.now() + 1, 200);
@@ -5417,12 +5520,15 @@ describe("request id propagation", () => {
           );
           expect(result.success).toBe(false);
           const row = lateRows.find(
-            ({ message }) => message === "Endpoint transport failed: POST request",
+            ({ message }) =>
+              message === "Endpoint transport failed: POST request",
           );
           expect(row?.metadata).toContainEqual(
             expect.objectContaining({
               edgeRequestId: timing === "both" ? transferId : null,
-              transportAttempt: expect.objectContaining({ timingPhase: "unavailable" }),
+              transportAttempt: expect.objectContaining({
+                timingPhase: "unavailable",
+              }),
               lateFetchTiming:
                 timing === "both"
                   ? expect.objectContaining({
@@ -5439,7 +5545,13 @@ describe("request id propagation", () => {
 
       getEntriesByName.mockImplementation((name) =>
         name === trackingUrl
-          ? [new FakeResourceTiming(name, performance.now() + 1, simulatedRequestStart)]
+          ? [
+              new FakeResourceTiming(
+                name,
+                performance.now() + 1,
+                simulatedRequestStart,
+              ),
+            ]
           : [],
       );
       // Only one of the concurrent fetches published a timing entry. It
@@ -5468,7 +5580,9 @@ describe("request id propagation", () => {
           ),
         );
       const overlapRows: LogRow[] = [];
-      const sendTracking = (): ReturnType<typeof callApi<CreateApiEndpointAny>> =>
+      const sendTracking = (): ReturnType<
+        typeof callApi<CreateApiEndpointAny>
+      > =>
         callApi<CreateApiEndpointAny>(
           trackingDefinition.POST,
           recordingLogger(overlapRows),
@@ -5488,7 +5602,8 @@ describe("request id propagation", () => {
         expect((await second).success).toBe(false);
         expect(transport).toHaveBeenCalledTimes(2);
         const failures = overlapRows.filter(
-          ({ message }) => message === "Endpoint transport failed: POST request",
+          ({ message }) =>
+            message === "Endpoint transport failed: POST request",
         );
         expect(failures).toHaveLength(2);
         for (const failure of failures) {
@@ -5567,7 +5682,10 @@ describe("request id propagation", () => {
       navigator,
       "onLine",
     );
-    const workerDescriptor = Object.getOwnPropertyDescriptor(navigator, "serviceWorker");
+    const workerDescriptor = Object.getOwnPropertyDescriptor(
+      navigator,
+      "serviceWorker",
+    );
     platform.isBrowser = true;
 
     class FakeResourceTiming implements PerformanceResourceTiming {
@@ -5804,9 +5922,9 @@ describe("request id propagation", () => {
       page.dispatchEvent(new Event("online"));
       const resent = await pendingOffline;
       expect(sentHeaders.length - beforeOffline).toBe(2);
-      expect(
-        offlineRows.filter((row) => row.level === "error"),
-      ).toHaveLength(0);
+      expect(offlineRows.filter((row) => row.level === "error")).toHaveLength(
+        0,
+      );
       expect(
         offlineRows.filter(
           (row) =>
@@ -5820,7 +5938,9 @@ describe("request id propagation", () => {
         ...streamDefinitions.POST.requestSchema.parse(
           streamDefinitions.POST.examples.requests?.default,
         ),
-        audioInput: { file: new File(["fixture"], "test.webm", { type: "audio/webm" }) },
+        audioInput: {
+          file: new File(["fixture"], "test.webm", { type: "audio/webm" }),
+        },
       };
       const uploadRows: LogRow[] = [];
       const signedInUser = {
@@ -5828,7 +5948,9 @@ describe("request id propagation", () => {
         isPublic: false as const,
         id: "00000000-0000-4000-8000-000000000003",
       };
-      const beginUpload = (): ReturnType<typeof callApi<CreateApiEndpointAny>> =>
+      const beginUpload = (): ReturnType<
+        typeof callApi<CreateApiEndpointAny>
+      > =>
         callApi<CreateApiEndpointAny>(
           streamDefinitions.POST,
           recordingLogger(uploadRows),
@@ -6053,139 +6175,142 @@ describe("request id propagation", () => {
       recovered: false,
       instanceId: "private-fixture-selector",
     },
-  ])("preserves the catalog GET 504 retry outcome ($scenario)", async ({ recovered, instanceId }) => {
-    const documentDescriptor = Object.getOwnPropertyDescriptor(
-      globalThis,
-      "document",
-    );
-    const navigatorDescriptor = Object.getOwnPropertyDescriptor(
-      navigator,
-      "onLine",
-    );
-    Object.defineProperty(globalThis, "document", {
-      configurable: true,
-      value: { visibilityState: "visible" },
-    });
-    Object.defineProperty(navigator, "onLine", {
-      configurable: true,
-      get: () => true,
-    });
-    try {
-      const { callApi } = await import("./call-api");
-      const { OperationalOutcome } = await import(
-        "../../logger/operational-outcomes"
+  ])(
+    "preserves the catalog GET 504 retry outcome ($scenario)",
+    async ({ recovered, instanceId }) => {
+      const documentDescriptor = Object.getOwnPropertyDescriptor(
+        globalThis,
+        "document",
       );
-      const rows: LogRow[] = [];
-      const beforeCalls = sentHeaders.length;
-      const retryEdgeRequestId = "00000000-0000-4000-8000-000000000033";
-      queuedResponses.push(
-        new Response("<html><title>504 Gateway Timeout</title></html>", {
-          status: 504,
-          headers: { "content-type": "text/html" },
-        }),
-        recovered
-          ? Response.json({
-              success: true,
-              data: helpDefinition.GET.examples.responses?.default,
-            })
-          : new Response("<html><title>504 Gateway Timeout</title></html>", {
-              status: 504,
-              headers: {
-                "content-type": "text/html",
-                "server-timing": `vibe-edge;desc="s2", vibe-edge-request;desc="${retryEdgeRequestId}"`,
-              },
-            }),
+      const navigatorDescriptor = Object.getOwnPropertyDescriptor(
+        navigator,
+        "onLine",
       );
-
-      const result = await callApi<CreateApiEndpointAny>(
-        helpDefinition.GET,
-        recordingLogger(rows),
-        {
-          isPublic: true,
-          leadId: "00000000-0000-4000-8000-000000000002",
-          roles: [],
-        },
-        "en-GLOBAL",
-        { instanceId },
-        undefined,
-      );
-      expect(result.success).toBe(recovered);
-      expect(sentHeaders.length - beforeCalls).toBe(2);
-      const errors = rows.filter(
-        (row) => row.message === "callApi: non-JSON response",
-      );
-      if (recovered) {
-        expect(errors).toHaveLength(0);
-        expect(rows).toContainEqual(
-          expect.objectContaining({
-            level: "info",
-            message: OperationalOutcome.HTTP_RETRY,
-            metadata: expect.arrayContaining([
-              expect.objectContaining({
+      Object.defineProperty(globalThis, "document", {
+        configurable: true,
+        value: { visibilityState: "visible" },
+      });
+      Object.defineProperty(navigator, "onLine", {
+        configurable: true,
+        get: () => true,
+      });
+      try {
+        const { callApi } = await import("./call-api");
+        const { OperationalOutcome } =
+          await import("../../logger/operational-outcomes");
+        const rows: LogRow[] = [];
+        const beforeCalls = sentHeaders.length;
+        const retryEdgeRequestId = "00000000-0000-4000-8000-000000000033";
+        queuedResponses.push(
+          new Response("<html><title>504 Gateway Timeout</title></html>", {
+            status: 504,
+            headers: { "content-type": "text/html" },
+          }),
+          recovered
+            ? Response.json({
+                success: true,
+                data: helpDefinition.GET.examples.responses?.default,
+              })
+            : new Response("<html><title>504 Gateway Timeout</title></html>", {
                 status: 504,
-                contentType: "text/html",
-                helpToolInstanceSelectorPresent: instanceId !== undefined,
-                requestId: sentHeaders[beforeCalls]?.[REQUEST_ID_HEADER_NAME],
-                retryRequestId:
-                  sentHeaders[beforeCalls + 1]?.[REQUEST_ID_HEADER_NAME],
-                retryStatus: 200,
-                retryOutcome: "succeeded",
+                headers: {
+                  "content-type": "text/html",
+                  "server-timing": `vibe-edge;desc="s2", vibe-edge-request;desc="${retryEdgeRequestId}"`,
+                },
               }),
-            ]),
-          }),
         );
-      } else {
-        const requestId = sentHeaders[beforeCalls]?.[REQUEST_ID_HEADER_NAME];
-        const retryRequestId = sentHeaders[beforeCalls + 1]?.[REQUEST_ID_HEADER_NAME];
-        expect(requestId).toBeString();
-        expect(retryRequestId).toBeString();
-        expect(retryRequestId).not.toBe(requestId);
-        expect(errors).toEqual([
-          expect.objectContaining({
-            level: "error",
-            metadata: expect.arrayContaining([
-              expect.objectContaining({
-                requestId,
-                helpToolInstanceSelectorPresent: instanceId !== undefined,
-                retryRequestId,
-                retryStatus: 504,
-                retryOutcome: "failed",
-                retryEdgeTimingNode: "s2",
-                retryEdgeRequestId,
-                retryFailureProgress: expect.objectContaining({
-                  phase: "response-body",
+
+        const result = await callApi<CreateApiEndpointAny>(
+          helpDefinition.GET,
+          recordingLogger(rows),
+          {
+            isPublic: true,
+            leadId: "00000000-0000-4000-8000-000000000002",
+            roles: [],
+          },
+          "en-GLOBAL",
+          { instanceId },
+          undefined,
+        );
+        expect(result.success).toBe(recovered);
+        expect(sentHeaders.length - beforeCalls).toBe(2);
+        const errors = rows.filter(
+          (row) => row.message === "callApi: non-JSON response",
+        );
+        if (recovered) {
+          expect(errors).toHaveLength(0);
+          expect(rows).toContainEqual(
+            expect.objectContaining({
+              level: "info",
+              message: OperationalOutcome.HTTP_RETRY,
+              metadata: expect.arrayContaining([
+                expect.objectContaining({
+                  status: 504,
+                  contentType: "text/html",
+                  helpToolInstanceSelectorPresent: instanceId !== undefined,
+                  requestId: sentHeaders[beforeCalls]?.[REQUEST_ID_HEADER_NAME],
+                  retryRequestId:
+                    sentHeaders[beforeCalls + 1]?.[REQUEST_ID_HEADER_NAME],
+                  retryStatus: 200,
+                  retryOutcome: "succeeded",
                 }),
-              }),
-            ]),
-          }),
-          expect.objectContaining({
-            level: "error",
-            metadata: expect.arrayContaining([
-              expect.objectContaining({
-                requestId: retryRequestId,
-                helpToolInstanceSelectorPresent: instanceId !== undefined,
-                retryOfRequestId: requestId,
-                edgeRequestId: retryEdgeRequestId,
-              }),
-            ]),
-          }),
-        ]);
-        if (instanceId) {
-          expect(JSON.stringify(errors)).not.toContain(instanceId);
+              ]),
+            }),
+          );
+        } else {
+          const requestId = sentHeaders[beforeCalls]?.[REQUEST_ID_HEADER_NAME];
+          const retryRequestId =
+            sentHeaders[beforeCalls + 1]?.[REQUEST_ID_HEADER_NAME];
+          expect(requestId).toBeString();
+          expect(retryRequestId).toBeString();
+          expect(retryRequestId).not.toBe(requestId);
+          expect(errors).toEqual([
+            expect.objectContaining({
+              level: "error",
+              metadata: expect.arrayContaining([
+                expect.objectContaining({
+                  requestId,
+                  helpToolInstanceSelectorPresent: instanceId !== undefined,
+                  retryRequestId,
+                  retryStatus: 504,
+                  retryOutcome: "failed",
+                  retryEdgeTimingNode: "s2",
+                  retryEdgeRequestId,
+                  retryFailureProgress: expect.objectContaining({
+                    phase: "response-body",
+                  }),
+                }),
+              ]),
+            }),
+            expect.objectContaining({
+              level: "error",
+              metadata: expect.arrayContaining([
+                expect.objectContaining({
+                  requestId: retryRequestId,
+                  helpToolInstanceSelectorPresent: instanceId !== undefined,
+                  retryOfRequestId: requestId,
+                  edgeRequestId: retryEdgeRequestId,
+                }),
+              ]),
+            }),
+          ]);
+          if (instanceId) {
+            expect(JSON.stringify(errors)).not.toContain(instanceId);
+          }
+        }
+      } finally {
+        queuedResponses.length = 0;
+        if (documentDescriptor) {
+          Object.defineProperty(globalThis, "document", documentDescriptor);
+        } else {
+          Reflect.deleteProperty(globalThis, "document");
+        }
+        if (navigatorDescriptor) {
+          Object.defineProperty(navigator, "onLine", navigatorDescriptor);
         }
       }
-    } finally {
-      queuedResponses.length = 0;
-      if (documentDescriptor) {
-        Object.defineProperty(globalThis, "document", documentDescriptor);
-      } else {
-        Reflect.deleteProperty(globalThis, "document");
-      }
-      if (navigatorDescriptor) {
-        Object.defineProperty(navigator, "onLine", navigatorDescriptor);
-      }
-    }
-  });
+    },
+  );
 
   it("counts hidden pre-request-aborted retryPreRequestTransport writes unloaded within READ_TEARDOWN_PAGEHIDE_MS (prod L7KiCp9pDG_hpTsA)", async () => {
     const originalIsBrowser = platform.isBrowser;
@@ -6293,9 +6418,8 @@ describe("request id propagation", () => {
     );
     try {
       const { callApi } = await import("./call-api");
-      const { OperationalOutcome } = await import(
-        "../../logger/operational-outcomes"
-      );
+      const { OperationalOutcome } =
+        await import("../../logger/operational-outcomes");
       const rows: LogRow[] = [];
       fetchFailures = 1;
       const pending = callApi<CreateApiEndpointAny>(

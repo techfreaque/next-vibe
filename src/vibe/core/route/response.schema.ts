@@ -387,6 +387,8 @@ export type ErrorResponseType<
    * stale, so the next reconnect or mount reads it again. Never on the wire.
    */
   noHttpResponse?: true;
+  /** Browser-only marker for a lost body after a successful write response. */
+  interruptedWriteResponse?: true;
 };
 
 /**

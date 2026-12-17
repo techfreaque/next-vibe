@@ -125,7 +125,11 @@ function hasSequencedReply(
  * uploads and text-only POSTs.
  */
 export async function sendWithOneResend<
-  R extends { success: boolean; noHttpResponse?: boolean },
+  R extends {
+    success: boolean;
+    noHttpResponse?: boolean;
+    interruptedWriteResponse?: boolean;
+  },
 >({
   data,
   attempt,
@@ -145,7 +149,7 @@ export async function sendWithOneResend<
   const first = await sendPost();
   if (
     first.success ||
-    !first.noHttpResponse ||
+    (!first.noHttpResponse && !first.interruptedWriteResponse) ||
     attempt.lostResponseAdmitted !== false ||
     signal.aborted
   ) {

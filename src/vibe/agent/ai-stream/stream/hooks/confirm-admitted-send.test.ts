@@ -142,6 +142,25 @@ describe("sendWithOneResend", () => {
     expect(calls).toBe(2);
   });
 
+  it("resends a stable multipart send when its successful response body was lost", async () => {
+    let calls = 0;
+    const result = await sendWithOneResend({
+      data: { ...send, attachments: [new File(["attachment"], "draft.txt")] },
+      attempt: { lostResponseAdmitted: false },
+      signal: new AbortController().signal,
+      logger,
+      isThreadPendingCreate: notPending,
+      sendPost: async () => {
+        calls++;
+        return calls === 1
+          ? { success: false, interruptedWriteResponse: true }
+          : ok;
+      },
+    });
+    expect(calls).toBe(2);
+    expect(result).toEqual(ok);
+  });
+
   it.each([
     ["online", true],
     ["cancel", true],
@@ -156,7 +175,10 @@ describe("sendWithOneResend", () => {
         globalThis,
         "document",
       );
-      const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+      const originalWindow = Object.getOwnPropertyDescriptor(
+        globalThis,
+        "window",
+      );
       Object.defineProperties(globalThis, {
         document: { configurable: true, value: documentEvents },
         window: { configurable: true, value: windowEvents },
@@ -245,7 +267,11 @@ describe("sendWithOneResend", () => {
       expect(parentId).not.toBe("");
       const context = {
         data,
-        user: { isPublic: true as const, leadId: "00000000-0000-4000-8000-000000000002", roles: [] },
+        user: {
+          isPublic: true as const,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
         logger,
         locale: defaultLocale,
       };
