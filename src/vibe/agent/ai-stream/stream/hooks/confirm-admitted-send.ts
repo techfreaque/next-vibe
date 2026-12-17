@@ -22,6 +22,7 @@ import { useChatStore } from "../../../chat/hooks/store";
 import messageDefinition from "../../../chat/threads/[threadId]/messages/[messageId]/definition";
 import messagesDefinitions from "../../../chat/threads/[threadId]/messages/definition";
 import { getCachedMessages } from "../../../chat/threads/[threadId]/messages/hooks/update-messages";
+import { INCOGNITO_SEND_CLAIM_TTL_MS } from "../constants";
 import type { AiStreamPostRequestOutput } from "../definition";
 
 /** The just-sent user message sits on the latest page well inside this. */
@@ -177,6 +178,14 @@ export async function sendWithOneResend<
       attempt.lostResponseAdmitted = true;
       return first;
     }
+  }
+  // A tab can sleep longer than the server's incognito claim. Past that
+  // window another upload could run and charge again.
+  if (
+    isResendableIncognitoSend(data) &&
+    Date.now() - startedAt >= INCOGNITO_SEND_CLAIM_TTL_MS
+  ) {
+    return first;
   }
   logger.info("Stream send lost on the wire, sending again once", {
     threadId: data.threadId,

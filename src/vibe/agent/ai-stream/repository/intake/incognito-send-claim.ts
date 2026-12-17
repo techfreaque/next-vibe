@@ -18,9 +18,7 @@ import type { Redis } from "ioredis";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { realtimeEnv } from "../../../../realtime/server/env";
-
-/** Longer than any upload plus the client's wait for the admission proof. */
-const CLAIM_TTL_MS = 10 * 60 * 1000;
+import { INCOGNITO_SEND_CLAIM_TTL_MS } from "../../stream/constants";
 const MAX_CLAIMS = 5000;
 const REDIS_TIMEOUT_MS = 1500;
 const KEY_PREFIX = "ai-stream:incognito-send:";
@@ -34,7 +32,10 @@ const localClaims = new Map<string, number>();
 
 function pruneLocal(now: number): void {
   for (const [key, claimedAt] of localClaims) {
-    if (now - claimedAt <= CLAIM_TTL_MS && localClaims.size <= MAX_CLAIMS) {
+    if (
+      now - claimedAt <= INCOGNITO_SEND_CLAIM_TTL_MS &&
+      localClaims.size <= MAX_CLAIMS
+    ) {
       break;
     }
     localClaims.delete(key);
@@ -44,7 +45,10 @@ function pruneLocal(now: number): void {
 function claimLocal(key: string, now: number): boolean {
   pruneLocal(now);
   const claimedAt = localClaims.get(key);
-  if (claimedAt !== undefined && now - claimedAt <= CLAIM_TTL_MS) {
+  if (
+    claimedAt !== undefined &&
+    now - claimedAt <= INCOGNITO_SEND_CLAIM_TTL_MS
+  ) {
     return false;
   }
   localClaims.set(key, now);
@@ -118,7 +122,7 @@ export async function isDuplicateIncognitoSend(
     return false;
   }
   const key = `${ownerKey}:${data.threadId}:${data.userMessageId}`;
-  return !(await store.claim(key, CLAIM_TTL_MS));
+  return !(await store.claim(key, INCOGNITO_SEND_CLAIM_TTL_MS));
 }
 
 export function resetIncognitoSendClaimsForTest(): void {

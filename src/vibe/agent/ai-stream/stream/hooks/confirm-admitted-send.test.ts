@@ -1,10 +1,6 @@
 import { describe, expect, it, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import {
-  recordBrowserTransportFailure,
-  resetBrowserTransportEvidenceForTests,
-} from "next-vibe/logger/browser-transport-evidence";
-import { createEndpointLogger } from "next-vibe/logger/server";
+import type { EndpointLogger } from "next-vibe/logger/types";
 import * as dom from "next-vibe/ui/lib/dom";
 import * as media from "next-vibe/ui/lib/media";
 import { setConcurrentDropRetryDelaysForTests } from "next-vibe/unified-ui/hooks/call-api";
@@ -17,6 +13,7 @@ import {
   upsertMessage,
 } from "../../../chat/threads/[threadId]/messages/hooks/update-messages";
 import { buildSseMessageRow } from "../../repository/core/db-writer/sse-row";
+import { INCOGNITO_SEND_CLAIM_TTL_MS } from "../constants";
 import definitions from "../definition";
 import {
   canProveSendAdmission,
@@ -107,7 +104,14 @@ describe("resendable tool approval", () => {
 });
 
 describe("sendWithOneResend", () => {
-  const logger = createEndpointLogger(false, defaultLocale);
+  const logger: EndpointLogger = {
+    debug: () => undefined,
+    info: () => undefined,
+    warn: () => undefined,
+    error: () => undefined,
+    vibe: () => undefined,
+    isDebugEnabled: false,
+  };
   const lost = { success: false, noHttpResponse: true } as const;
   const ok = { success: true } as const;
 
@@ -217,6 +221,8 @@ describe("sendWithOneResend", () => {
         if (finish === "online") {
           online.mockReturnValue(true);
           windowEvents.dispatchEvent(new Event("online"));
+          await Promise.resolve();
+          expect(calls).toBe(1);
         } else if (finish === "cancel") {
           controller.abort();
         } else {
@@ -256,7 +262,29 @@ describe("sendWithOneResend", () => {
     ).toBe(2);
   });
 
-  it("backs off a lost multipart send when another request on the connection also failed", async () => {
+  it("keeps an unconfirmed incognito send from replaying after its claim expires", async () => {
+    const now = spyOn(Date, "now").mockReturnValue(0);
+    try {
+      let calls = 0;
+      const result = await sendWithOneResend({
+        data: { ...send, rootFolderId: DefaultFolderId.INCOGNITO },
+        attempt: { lostResponseAdmitted: false },
+        signal: new AbortController().signal,
+        logger,
+        sendPost: async () => {
+          calls += 1;
+          now.mockReturnValue(INCOGNITO_SEND_CLAIM_TTL_MS);
+          return lost;
+        },
+      });
+      expect(result).toBe(lost);
+      expect(calls).toBe(1);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it("backs off an isolated multipart send before reusing its stable message ID", async () => {
     const originalDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
     const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
     Object.defineProperties(globalThis, {
@@ -283,12 +311,12 @@ describe("sendWithOneResend", () => {
         sendPost: async () => {
           calls += 1;
           if (calls === 1) {
-            recordBrowserTransportFailure("http", "sibling", Date.now());
             return lost;
           }
           return ok;
         },
       });
+      await Promise.resolve();
       await Promise.resolve();
       await Promise.resolve();
       expect(calls).toBe(1);
@@ -297,7 +325,6 @@ describe("sendWithOneResend", () => {
     } finally {
       controller.abort();
       setConcurrentDropRetryDelaysForTests();
-      resetBrowserTransportEvidenceForTests();
       visibility.mockRestore();
       online.mockRestore();
       if (originalDocument) {
