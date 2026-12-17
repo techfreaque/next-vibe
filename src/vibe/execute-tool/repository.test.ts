@@ -13,11 +13,13 @@
 
 import "server-only";
 
+import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { rootlessToolExecutionContext } from "../core/execution-context";
 import { defaultLocale } from "../core/i18n/core/config";
 import { ErrorResponseTypes, fail } from "../core/route/response.schema";
+import { db } from "../database";
 import * as accountAccess from "../identity/auth/account-access";
 import type { JwtPrivatePayloadType } from "../identity/auth/types";
 import { createEndpointLogger } from "../logger/server";
@@ -28,9 +30,11 @@ import {
   registerLocalBroadcast,
 } from "../realtime/core/local-broadcast";
 import * as resolveTaskUser from "../tasks/cron/resolve-task-user";
+import { pendingCallResults } from "./db";
 import { RouteExecuteRepository } from "./repository";
 import { TaskCompletion } from "./repository/completion";
 import { ExecuteToolGuards } from "./repository/guards";
+import { pendingResultKey } from "./repository/inbound-guards";
 import { handleIncomingToolRequest } from "./repository/incoming";
 import { LocalExecution } from "./repository/local";
 import { PendingCalls } from "./repository/pending-calls";
@@ -282,6 +286,31 @@ describe("RouteExecuteRepository remote handlers", () => {
     expect(completeSpy).toHaveBeenCalledTimes(1);
     await revivalStarted;
     resolveRevival?.();
+  });
+
+  it("persists a WAIT result before acknowledging asynchronous revival", async () => {
+    const taskId = crypto.randomUUID();
+    const resultKey = pendingResultKey(ownerUser.id, taskId);
+    const fire = vi.spyOn(TaskCompletion, "enableAndFireParkedResumeTask")
+      .mockImplementation(async () => {
+        const [receipt] = await db.select().from(pendingCallResults)
+          .where(eq(pendingCallResults.callId, resultKey));
+        return receipt?.output?.["value"] === "saved";
+      });
+    vi.spyOn(PendingCalls, "complete").mockReturnValue({
+      kind: "completed",
+      threadId: null,
+      toolMessageId: crypto.randomUUID(),
+    });
+    try {
+      await handleToolResult(makeResultProps({
+        responseData: { taskId, result: { value: "saved" } },
+      }));
+      expect(fire).toHaveBeenCalledTimes(1);
+      expect(await fire.mock.results[0]?.value).toBe(true);
+    } finally {
+      await db.delete(pendingCallResults).where(eq(pendingCallResults.callId, resultKey));
+    }
   });
 });
 

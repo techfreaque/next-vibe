@@ -204,11 +204,12 @@ export async function settleRemoteCallResult(params: {
 
   if (
     outcome.kind === "unknown" ||
-    (outcome.kind === "completed" && outcome.threadId !== null)
+    (outcome.kind === "completed" &&
+      (outcome.threadId !== null || outcome.toolMessageId !== null))
   ) {
     // Keep an acknowledged result recoverable if this process exits before
-    // the asynchronous park revival. Without a local entry, the same
-    // handoff also serves detached calls and waiters in other processes.
+    // the asynchronous park revival. WAIT starts with a null threadId and
+    // can still park on its tool message after the inline window ends.
     await db
       .insert(pendingCallResults)
       .values({ callId: pendingResultKey(user.id, callId), status, output })
