@@ -35,7 +35,7 @@ export async function buildSupportThreadFields(params: {
   const fields: SupportThreadFields = {
     threadId,
     threadRootFolderId: rootFolderId,
-    shareThread: true,
+    shareThread: false,
   };
   if (rootFolderId !== DefaultFolderId.INCOGNITO) {
     return fields;
@@ -54,13 +54,13 @@ export async function buildSupportThreadFields(params: {
     });
     return fields;
   }
-  const threadExport = fitThreadExport(doc.data, SUPPORT_EXPORT_MAX_CHARS);
-  if (threadExport === null) {
+  const fitted = fitThreadExport(doc.data, SUPPORT_EXPORT_MAX_CHARS);
+  if (fitted === null) {
     logger.warn("Incognito thread export too large for support", {
       threadId,
       messageCount: doc.data.messageCount,
     });
     return fields;
   }
-  return { ...fields, threadExport };
+  return { ...fields, threadExport: fitted.json };
 }

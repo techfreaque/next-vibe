@@ -420,6 +420,8 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    attachedChat: "Conversation jointe (partagée par l’utilisateur)",
+    attachedChatFiles: "Pièces jointes",
     customerSupportActivity: "Demandes d’assistance",
     unassigned: "Personne",
     assigneeMe: "{{name}} (moi)",

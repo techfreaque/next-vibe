@@ -278,6 +278,7 @@ export function SendThreadToSupportDialog({
     typeof contactDefinitions.POST | null
   >(null);
   const [prefill, setPrefill] = useState<Partial<ContactRequest> | null>(null);
+  const [incognitoExport, setIncognitoExport] = useState<string>();
   const [FormWidget, setFormWidget] = useState<typeof ContactFormWidget | null>(
     null,
   );
@@ -299,7 +300,7 @@ export function SendThreadToSupportDialog({
         import("@/contact/widget"),
         import("./support-attachment"),
       ]);
-      const threadFields = await buildSupportThreadFields({
+      const { threadExport, ...threadFields } = await buildSupportThreadFields({
         threadId,
         rootFolderId,
         logger,
@@ -308,6 +309,7 @@ export function SendThreadToSupportDialog({
       if (cancelled) {
         return;
       }
+      setIncognitoExport(threadExport);
       setPrefill({
         subject: ContactSubject.HELP_SUPPORT,
         name: profile && !profile.isPublic ? profile.privateName : "",
@@ -337,7 +339,13 @@ export function SendThreadToSupportDialog({
           <EndpointsPage
             logger={logger}
             endpoint={{ POST: contactEndpoint }}
-            widget={<FormWidget field={contactEndpoint.fields} embedded />}
+            widget={
+              <FormWidget
+                field={contactEndpoint.fields}
+                incognitoExport={incognitoExport}
+                embedded
+              />
+            }
             locale={locale}
             user={user}
             platform={platform}

@@ -8,10 +8,15 @@
 
 "use client";
 
+import { threadExportMarkdownLabels } from "next-vibe/agent/chat/threads/[threadId]/export/export-response";
+import { renderThreadExportMarkdown } from "next-vibe/agent/chat/threads/[threadId]/export/format";
+import { scopedTranslation as threadExportTranslation } from "next-vibe/agent/chat/threads/[threadId]/export/i18n";
 import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
+import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Checkbox } from "next-vibe/ui/components/checkbox";
+import { Details } from "next-vibe/ui/components/details";
 import { Div } from "next-vibe/ui/components/div";
 import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
@@ -23,6 +28,7 @@ import {
   SelectValue,
 } from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
+import { Summary } from "next-vibe/ui/components/summary";
 import { Textarea } from "next-vibe/ui/components/textarea";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
@@ -66,7 +72,6 @@ import {
   ContactStatusDB,
 } from "../../../enum";
 import {
-  isCliPlatform,
   TicketComposer,
   TicketConversation,
   TicketStatusPill,
@@ -167,8 +172,8 @@ export function SupportTicketAdminWidget(): JSX.Element {
       </WidgetShell>
     );
   }
-  const { ticket, requester, messages, supportAgents } = value;
-  const isCli = isCliPlatform(platform);
+  const { ticket, requester, messages, supportAgents, attachedChat } = value;
+  const isCli = isCliPlatform(platform) || platform === Platform.MCP;
   const editable = interactive && !responseOnly && !isCli;
 
   const refreshQueue = async (): Promise<void> => {
@@ -250,6 +255,13 @@ export function SupportTicketAdminWidget(): JSX.Element {
     );
   };
 
+  const transcript =
+    attachedChat &&
+    renderThreadExportMarkdown(attachedChat.snapshot, {
+      ...threadExportMarkdownLabels(threadExportTranslation.scopedT(locale).t),
+      attachments: t("widget.attachedChatFiles"),
+    });
+
   if (isCli) {
     return (
       <Div className="flex flex-col gap-2">
@@ -265,6 +277,12 @@ export function SupportTicketAdminWidget(): JSX.Element {
           {requester.locale ? ` · ${requester.locale}` : ""}
         </Span>
         <Span>{`${t("fields.assignee")}: ${ticket.assignee?.name ?? t("widget.unassigned")}`}</Span>
+        {transcript && (
+          <Div className="flex flex-col gap-1">
+            <Span className="font-semibold">{t("widget.attachedChat")}</Span>
+            <Span>{transcript}</Span>
+          </Div>
+        )}
         <TicketConversation
           messages={messages}
           t={t}
@@ -405,6 +423,18 @@ export function SupportTicketAdminWidget(): JSX.Element {
 
   const conversation = (
     <Div className="flex flex-col gap-3">
+      {transcript && (
+        <Details className="rounded-lg border bg-muted/30 p-3">
+          <Summary className="cursor-pointer text-sm font-semibold">
+            {t("widget.attachedChat")}
+          </Summary>
+          <Div className="mt-3 max-h-[60vh] overflow-auto">
+            <Span className="block whitespace-pre-wrap break-words font-mono text-xs">
+              {transcript}
+            </Span>
+          </Div>
+        </Details>
+      )}
       {composer}
       <TicketConversation
         messages={messages}

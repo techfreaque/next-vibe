@@ -411,6 +411,8 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    attachedChat: "Priložená konverzácia (zdieľaná používateľom)",
+    attachedChatFiles: "Prílohy",
     customerSupportActivity: "Požiadavky na podporu",
     unassigned: "Nikto",
     assigneeMe: "{{name}} (ja)",

@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { desc, eq, inArray, lt, or } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, lt, or } from "drizzle-orm";
 import { buildThreadExportResponse } from "next-vibe/agent/chat/threads/[threadId]/export/export-response";
 import {
   fitThreadExport,
@@ -39,7 +39,11 @@ import type {
   SupportThreadCleanupResponseOutput,
 } from "./cleanup/definition";
 import { CONTACT_THREAD_ATTACHMENT_RETENTION_DAYS } from "./constants";
-import { contactThreadAttachments } from "./db";
+import {
+  type ContactThreadAttachment,
+  contactThreadAttachments,
+  type NewContactThreadAttachment,
+} from "./db";
 import type {
   SupportThreadGetRequestOutput,
   SupportThreadGetResponseOutput,
@@ -51,7 +55,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export interface ContactThreadAttachmentSummary {
   attachmentId: string;
   threadId: string;
-  rootFolderId: DefaultFolderId;
   title: string;
   messageCount: number;
   expiresAt: Date;
@@ -63,8 +66,7 @@ export class ContactThreadAttachmentRepository {
    * the server with the sender's own view permission; incognito threads come
    * from the sender's browser and are validated and re-sanitized here.
    */
-  static async attach(params: {
-    contactId: string;
+  static async prepare(params: {
     threadId: string;
     rootFolderId: DefaultFolderId | undefined;
     threadExport: string | undefined;
@@ -72,9 +74,12 @@ export class ContactThreadAttachmentRepository {
     locale: CountryLanguage;
     logger: EndpointLogger;
     t: ContactT;
-  }): Promise<ResponseType<ContactThreadAttachmentSummary>> {
-    const { contactId, threadId, rootFolderId, user, locale, logger, t } =
-      params;
+  }): Promise<
+    ResponseType<
+      Omit<NewContactThreadAttachment, "contactId" | "id" | "createdAt">
+    >
+  > {
+    const { threadId, rootFolderId, user, locale, logger, t } = params;
     try {
       let doc: ThreadExportDocument;
       if (rootFolderId === DefaultFolderId.INCOGNITO) {
@@ -84,7 +89,6 @@ export class ContactThreadAttachmentRepository {
         );
         if (!parsed) {
           logger.warn("Support thread upload rejected", {
-            contactId,
             hasUpload: params.threadExport !== undefined,
             uploadChars: params.threadExport?.length ?? 0,
           });
@@ -101,6 +105,7 @@ export class ContactThreadAttachmentRepository {
           locale,
           logger,
           maxFieldChars: SUPPORT_EXPORT_MAX_FIELD_CHARS,
+          forSupport: true,
         });
         if (!exported.success) {
           return exported;
@@ -108,8 +113,8 @@ export class ContactThreadAttachmentRepository {
         doc = exported.data;
       }
 
-      const exportJson = fitThreadExport(doc, SUPPORT_EXPORT_MAX_CHARS);
-      if (exportJson === null) {
+      const fitted = fitThreadExport(doc, SUPPORT_EXPORT_MAX_CHARS);
+      if (fitted === null) {
         return fail({
           message: t("threadAttachment.errors.tooLarge"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -119,30 +124,12 @@ export class ContactThreadAttachmentRepository {
       const expiresAt = new Date(
         Date.now() + CONTACT_THREAD_ATTACHMENT_RETENTION_DAYS * DAY_MS,
       );
-      const [row] = await db
-        .insert(contactThreadAttachments)
-        .values({
-          contactId,
-          threadId: doc.thread.id,
-          rootFolderId: doc.thread.rootFolderId,
-          title: doc.thread.title,
-          messageCount: doc.messageCount,
-          exportJson,
-          expiresAt,
-        })
-        .returning({ id: contactThreadAttachments.id });
-      if (!row) {
-        return fail({
-          message: t("threadAttachment.errors.saveFailed"),
-          errorType: ErrorResponseTypes.DATABASE_ERROR,
-        });
-      }
       return success({
-        attachmentId: row.id,
         threadId: doc.thread.id,
         rootFolderId: doc.thread.rootFolderId,
         title: doc.thread.title,
-        messageCount: doc.messageCount,
+        messageCount: fitted.messageCount,
+        exportJson: fitted.json,
         expiresAt,
       });
     } catch (error) {
@@ -179,6 +166,34 @@ export class ContactThreadAttachmentRepository {
     });
   }
 
+  /** Read only the saved snapshot for this contact, shared by both admin views. */
+  static async findSnapshot(contactId: string): Promise<
+    | {
+        row: ContactThreadAttachment;
+        parsed: ReturnType<typeof threadExportDocumentSchema.safeParse>;
+      }
+    | undefined
+  > {
+    const [row] = await db
+      .select()
+      .from(contactThreadAttachments)
+      .where(
+        and(
+          eq(contactThreadAttachments.contactId, contactId),
+          gt(contactThreadAttachments.expiresAt, new Date()),
+        ),
+      )
+      .orderBy(desc(contactThreadAttachments.createdAt))
+      .limit(1);
+    if (!row) {
+      return undefined;
+    }
+    const parsed = threadExportDocumentSchema.safeParse(
+      JSON.parse(row.exportJson),
+    );
+    return { row, parsed };
+  }
+
   /** The newest thread attached to a contact request, for support. */
   static async getForContact(
     data: SupportThreadGetRequestOutput,
@@ -187,21 +202,16 @@ export class ContactThreadAttachmentRepository {
     t: ContactT,
   ): Promise<ResponseType<SupportThreadGetResponseOutput>> {
     try {
-      const [row] = await db
-        .select()
-        .from(contactThreadAttachments)
-        .where(eq(contactThreadAttachments.contactId, data.contactId))
-        .orderBy(desc(contactThreadAttachments.createdAt))
-        .limit(1);
-      if (!row) {
+      const attachment = await ContactThreadAttachmentRepository.findSnapshot(
+        data.contactId,
+      );
+      if (!attachment) {
         return fail({
           message: t("threadAttachment.errors.notFound"),
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
-      const parsed = threadExportDocumentSchema.safeParse(
-        JSON.parse(row.exportJson),
-      );
+      const { row, parsed } = attachment;
       if (!parsed.success) {
         logger.error("Stored support thread does not parse", {
           attachmentId: row.id,
@@ -219,7 +229,7 @@ export class ContactThreadAttachmentRepository {
         threadId: row.threadId,
         rootFolderId: row.rootFolderId,
         title: rendered.title,
-        messageCount: row.messageCount,
+        messageCount: parsed.data.messageCount,
         createdAt: row.createdAt,
         expiresAt: row.expiresAt,
         json: rendered.json,

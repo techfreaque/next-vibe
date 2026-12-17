@@ -406,6 +406,8 @@ export const translations = {
   },
 
   widget: {
+    attachedChat: "Attached chat (shared by the user)",
+    attachedChatFiles: "Attachments",
     customerSupportActivity: "Support tickets",
     unassigned: "Nobody",
     assigneeMe: "{{name}} (me)",

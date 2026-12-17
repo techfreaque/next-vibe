@@ -5,6 +5,7 @@
 
 "use client";
 
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import { Div, type DivMouseEvent } from "next-vibe/ui/components/div";
@@ -37,11 +38,13 @@ interface ContactFormWidgetProps {
   field: (typeof definition.POST)["fields"];
   /** Embedded under a page heading: no own title/intro, no extra padding. */
   embedded?: boolean;
+  incognitoExport?: string;
 }
 
 export function ContactFormWidget({
   field,
   embedded = false,
+  incognitoExport,
 }: ContactFormWidgetProps): React.JSX.Element {
   const children = field.children;
   const data = useWidgetValue<typeof definition.POST>();
@@ -57,26 +60,16 @@ export function ContactFormWidget({
   const email = form?.watch("email");
   const needsReplyAddress = isGuest && !email?.trim();
 
-  // A thread rides along ("Send to support", error reports): offer the
-  // share checkbox. Unchecking it also drops an incognito thread's upload,
-  // so nothing of the thread leaves the browser.
   const threadId = form?.watch("threadId");
   const shareThread = form?.watch("shareThread");
-  const threadExport = form?.watch("threadExport");
-  const uploadRef = useRef<string | undefined>(undefined);
+  const isIncognito =
+    form?.watch("threadRootFolderId") === DefaultFolderId.INCOGNITO;
+  const missingExport = isIncognito && !incognitoExport;
   useEffect(() => {
-    if (threadExport) {
-      uploadRef.current = threadExport;
+    if (form && incognitoExport) {
+      form.setValue("threadExport", shareThread ? incognitoExport : undefined);
     }
-  }, [threadExport]);
-  useEffect(() => {
-    if (!form || !uploadRef.current) {
-      return;
-    }
-    form.setValue("threadExport", shareThread ? uploadRef.current : undefined, {
-      shouldDirty: true,
-    });
-  }, [form, shareThread]);
+  }, [form, incognitoExport, shareThread]);
 
   const handleSubmitClick = useCallback(
     (e: DivMouseEvent) => {
@@ -199,8 +192,13 @@ export function ContactFormWidget({
         <Div className="rounded-lg border bg-muted/30 p-3 flex flex-col gap-2">
           <BooleanFieldWidget
             fieldName="shareThread"
-            field={children.shareThread}
+            field={{ ...children.shareThread, disabled: missingExport }}
           />
+          {missingExport && (
+            <Span role="alert" className="text-sm text-destructive">
+              {t("threadAttachment.errors.invalidUpload")}
+            </Span>
+          )}
           <Div className="flex items-start gap-2 text-xs text-muted-foreground">
             <Lock className="h-3.5 w-3.5 mt-0.5 shrink-0" />
             <Span>{t("threadAttachment.privacy")}</Span>

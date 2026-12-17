@@ -1,6 +1,5 @@
 "use client";
 
-import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import type { DefaultFolderId } from "next-vibe/core/execution-context";
 import { useTranslation } from "next-vibe/core/i18n/core/client";
 import { scopedTranslation as vibeScopedTranslation } from "next-vibe/core/i18n/shared";
@@ -32,7 +31,9 @@ import type { JSX } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 
+import type contactDefinitions from "@/contact/definition";
 import type { ContactRequest } from "@/contact/definition";
+import type { ContactFormWidget } from "@/contact/widget";
 import { creditPolicyReason } from "@/credits/anti-farming/reason";
 import { useUser } from "@/user/private/me/hooks";
 
@@ -163,7 +164,7 @@ function MediaRouteNotice({
 interface ErrorMessageBubbleProps {
   message: ChatMessage;
   rootFolderId: DefaultFolderId;
-  /** Surrounding messages for history context in bug reports */
+  /** Surrounding messages for locating the failed turn */
   messages?: ChatMessage[];
 }
 
@@ -202,8 +203,13 @@ export function ErrorMessageBubble({
   });
   const isTouch = useTouchDevice();
   const { group, groupHover } = useMessageGroupName();
-  const [contactEndpoint, setContactEndpoint] =
-    useState<CreateApiEndpointAny | null>(null);
+  const [contactEndpoint, setContactEndpoint] = useState<
+    typeof contactDefinitions.POST | null
+  >(null);
+  const [SupportForm, setSupportForm] = useState<
+    typeof ContactFormWidget | null
+  >(null);
+  const [incognitoExport, setIncognitoExport] = useState<string>();
   const [contactPrefill, setContactPrefill] =
     useState<Partial<ContactRequest> | null>(null);
   const retryMessage = useErrorRetry();
@@ -550,24 +556,23 @@ export function ErrorMessageBubble({
         contactDefs,
         { ContactSubject, ContactPriority },
         supportThread,
+        contactWidget,
         profile,
       ] = await Promise.all([
         import("@/contact/definition"),
         import("@/contact/enum"),
         import("../../export/support-attachment"),
+        import("@/contact/widget"),
         !user.isPublic && !cachedProfile ? refetchProfile() : undefined,
       ]);
       const profileData = profile?.success ? profile.data : cachedProfile;
-      // "Share this thread with support" starts checked; the form lets the
-      // user uncheck it before sending.
-      const threadFields = await supportThread.buildSupportThreadFields({
-        threadId: message.threadId,
-        rootFolderId,
-        logger,
-        locale,
-      });
-
-      const errorSummary = displayContent.slice(0, 300);
+      const { threadExport, ...threadFields } =
+        await supportThread.buildSupportThreadFields({
+          threadId: message.threadId,
+          rootFolderId,
+          logger,
+          locale,
+        });
 
       // Build context block
       const contextLines: string[] = [];
@@ -582,35 +587,12 @@ export function ErrorMessageBubble({
         contextLines.push(`Favorite: ${favConfig.skillId}`);
       }
 
-      // Build message history block (last 10 messages, user+assistant only)
-      let historyBlock = "";
-      if (messages && messages.length > 0) {
-        const relevant = messages
-          .filter(
-            (m) =>
-              m.role === ChatMessageRole.USER ||
-              m.role === ChatMessageRole.ASSISTANT,
-          )
-          .slice(-10);
-        if (relevant.length > 0) {
-          historyBlock = `\n\n--- Message History ---\n${relevant
-            .map((m) => {
-              const role =
-                m.role === ChatMessageRole.USER ? "User" : "Assistant";
-              const content = (m.content ?? "").slice(0, 500);
-              return `[${role}]: ${content}`;
-            })
-            .join("\n")}`;
-        }
-      }
-
       const errorBlock = [
         ts("errorFeedback.autoContext"),
         errorTypeDisplay ? `${ts("errorCode")}: ${errorTypeDisplay}` : null,
         errorData?.errorType?.errorCode
           ? `Code: ${errorData.errorType.errorCode}`
           : null,
-        `${ts("errorFeedback.errorLabel")}: ${errorSummary}`,
         contextLines.length > 0 ? contextLines.join("\n") : null,
       ]
         .filter(Boolean)
@@ -622,12 +604,14 @@ export function ErrorMessageBubble({
         name:
           profileData && !profileData.isPublic ? profileData.privateName : "",
         email: profileData && !profileData.isPublic ? profileData.email : "",
-        message: `${ts("errorFeedback.userContextLabel")}:\n\n\n---\n${errorBlock}${historyBlock}`,
+        message: `${ts("errorFeedback.userContextLabel")}:\n\n\n---\n${errorBlock}`,
         ...threadFields,
       };
 
       setContactPrefill(prefill);
-      setContactEndpoint(contactDefs.default.POST as CreateApiEndpointAny);
+      setContactEndpoint(contactDefs.default.POST);
+      setSupportForm(() => contactWidget.ContactFormWidget);
+      setIncognitoExport(threadExport);
     })();
   };
 
@@ -703,7 +687,7 @@ export function ErrorMessageBubble({
 
           {/* Error feedback section */}
           <Div className="mt-3 pt-2 border-t border-destructive/10">
-            {!contactEndpoint ? (
+            {!contactEndpoint || !SupportForm ? (
               <Div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <CheckCircle2 className="h-3 w-3 text-muted-foreground/60 flex-shrink-0" />
                 <Span>{ts("errorFeedback.autoReported")}</Span>
@@ -721,6 +705,12 @@ export function ErrorMessageBubble({
               <EndpointsPage
                 logger={logger}
                 endpoint={{ POST: contactEndpoint }}
+                widget={
+                  <SupportForm
+                    field={contactEndpoint.fields}
+                    incognitoExport={incognitoExport}
+                  />
+                }
                 locale={locale}
                 user={user}
                 platform={platform}

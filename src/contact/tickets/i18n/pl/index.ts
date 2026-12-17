@@ -414,6 +414,8 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    attachedChat: "Załączona rozmowa (udostępniona przez użytkownika)",
+    attachedChatFiles: "Załączniki",
     customerSupportActivity: "Zgłoszenia do pomocy technicznej",
     unassigned: "Nikt",
     assigneeMe: "{{name}} (ja)",

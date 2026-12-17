@@ -416,6 +416,8 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    attachedChat: "Conversación adjunta (compartida por el usuario)",
+    attachedChatFiles: "Archivos adjuntos",
     customerSupportActivity: "Consultas de soporte",
     unassigned: "Nadie",
     assigneeMe: "{{name}} (yo)",

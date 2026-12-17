@@ -51,6 +51,7 @@ import { projectTasks } from "@/projects/db";
 
 import { type Contact, contacts } from "../db";
 import { ContactStatus, ContactSubject } from "../enum";
+import { ContactThreadAttachmentRepository } from "../thread-attachment/repository";
 import type {
   SupportTicketDetailRequestOutput,
   SupportTicketDetailResponseOutput,
@@ -899,24 +900,34 @@ export class SupportTicketRepository {
       if (!contact) {
         return notFound(t, urlPathParams.ticketId);
       }
-      const [messages, stats, supportAgents, details] = await Promise.all([
-        db
-          .select({
-            id: contactTicketMessages.id,
-            authorType: contactTicketMessages.authorType,
-            authorName: contactTicketMessages.authorName,
-            body: contactTicketMessages.body,
-            emailDelivered: contactTicketMessages.emailDelivered,
-            sourceMailbox: contactTicketMessages.sourceMailbox,
-            createdAt: contactTicketMessages.createdAt,
-          })
-          .from(contactTicketMessages)
-          .where(eq(contactTicketMessages.contactId, contact.id))
-          .orderBy(contactTicketMessages.createdAt),
-        messageStats([contact.id]),
-        listSupportAgents(),
-        feedbackDetails([contact]),
-      ]);
+      const [messages, stats, supportAgents, details, attachment] =
+        await Promise.all([
+          db
+            .select({
+              id: contactTicketMessages.id,
+              authorType: contactTicketMessages.authorType,
+              authorName: contactTicketMessages.authorName,
+              body: contactTicketMessages.body,
+              emailDelivered: contactTicketMessages.emailDelivered,
+              sourceMailbox: contactTicketMessages.sourceMailbox,
+              createdAt: contactTicketMessages.createdAt,
+            })
+            .from(contactTicketMessages)
+            .where(eq(contactTicketMessages.contactId, contact.id))
+            .orderBy(contactTicketMessages.createdAt),
+          messageStats([contact.id]),
+          listSupportAgents(),
+          feedbackDetails([contact]),
+          ContactThreadAttachmentRepository.findSnapshot(contact.id),
+        ]);
+      if (attachment && !attachment.parsed.success) {
+        return dbFailure(
+          t,
+          logger,
+          "read attached chat",
+          new Error("Stored support thread does not parse"),
+        );
+      }
       const names = await assigneeNames([contact.assignedToUserId]);
       return success({
         ticket: {
@@ -929,6 +940,14 @@ export class SupportTicketRepository {
           assignee: toAssignee(contact.assignedToUserId, names),
         },
         supportAgents,
+        attachedChat: attachment?.parsed.success
+          ? {
+              label: t("widget.attachedChat"),
+              sharedByUser: true,
+              snapshot: attachment.parsed.data,
+              expiresAt: attachment.row.expiresAt,
+            }
+          : undefined,
         requester: {
           name: contact.name,
           email: contact.email,

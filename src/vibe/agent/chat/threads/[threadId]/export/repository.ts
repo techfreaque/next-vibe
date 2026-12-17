@@ -26,7 +26,10 @@ import {
   chatMessages,
   chatThreads,
 } from "../../../db";
-import { canViewThread } from "../../../permissions/permissions";
+import {
+  canViewThread,
+  isForeignOwnerOnlyResource,
+} from "../../../permissions/permissions";
 import { requirePublicFolderConsent } from "../../../permissions/public-access";
 import type { ThreadExportResponseOutput } from "./definition";
 import { buildThreadExportResponse } from "./export-response";
@@ -44,6 +47,7 @@ export class ThreadExportRepository {
     locale: CountryLanguage;
     logger: EndpointLogger;
     maxFieldChars?: number;
+    forSupport?: boolean;
   }): Promise<ResponseType<ThreadExportDocument>> {
     const { threadId, user, locale, logger, maxFieldChars } = params;
     const { t } = scopedTranslation.scopedT(locale);
@@ -69,6 +73,21 @@ export class ThreadExportRepository {
       );
       if (!publicAccess.success) {
         return publicAccess;
+      }
+
+      // Staff access to private chats does not let a staff member share them on the owner's behalf.
+      if (
+        params.forSupport &&
+        ((thread.rootFolderId === DefaultFolderId.PRIVATE &&
+          (thread.userId !== null
+            ? user.isPublic || thread.userId !== user.id
+            : thread.leadId !== user.leadId)) ||
+          isForeignOwnerOnlyResource(user, thread))
+      ) {
+        return fail({
+          message: t("get.errors.forbidden.title"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        });
       }
 
       let folder = null;

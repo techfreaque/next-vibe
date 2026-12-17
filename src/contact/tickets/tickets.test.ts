@@ -19,13 +19,17 @@
 import "server-only";
 
 import { eq, inArray } from "drizzle-orm";
+import { ChatModelId } from "next-vibe/agent/ai-stream/models";
+import { chatMessages, chatThreads } from "next-vibe/agent/chat/db";
+import { ChatMessageRole } from "next-vibe/agent/chat/enum";
+import { THREAD_EXPORT_FORMAT, THREAD_EXPORT_VERSION, type ThreadExportDocument } from "next-vibe/agent/chat/threads/[threadId]/export/format";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
   fail,
   success,
 } from "next-vibe/core/route/response.schema";
-import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
+import { DefaultFolderId, rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { db } from "next-vibe/database";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole, UserRole } from "next-vibe/identity/roles/enum";
@@ -270,6 +274,162 @@ describe("support tickets", () => {
     expect(messages[0]?.authorType).toBe(TicketAuthorType.USER);
     expect(messages[0]?.authorUserId).toBe(owner.user.id);
   });
+
+  it.each([DefaultFolderId.INCOGNITO, DefaultFolderId.PRIVATE])(
+    "shows the consented %s chat snapshot only to support",
+    async (rootFolderId) => {
+      stubSmtp();
+      const threadId = crypto.randomUUID();
+      const title = "Synthetic support snapshot";
+      const content = "Original text shared with support";
+      const createdAt = new Date("2026-12-01T10:00:00.000Z");
+      const time = createdAt.toISOString();
+      const file = {
+        id: "fixture-file",
+        url: "data:image/png;base64,AAAA",
+        filename: "fixture.png",
+        mimeType: "image/png",
+        size: 4,
+      };
+      const incognito = rootFolderId === DefaultFolderId.INCOGNITO;
+      const snapshot: ThreadExportDocument = {
+        format: THREAD_EXPORT_FORMAT,
+        version: THREAD_EXPORT_VERSION,
+        exportedAt: time,
+        thread: {
+          id: threadId,
+          title,
+          rootFolderId,
+          folderId: null,
+          createdAt: time,
+          updatedAt: time,
+          defaultModel: ChatModelId.KIMI_K2,
+          defaultSkill: null,
+        },
+        messageCount: 1,
+        messages: [{
+          id: crypto.randomUUID(),
+          parentId: null,
+          role: ChatMessageRole.ASSISTANT,
+          createdAt: time,
+          updatedAt: time,
+          authorName: null,
+          isAI: true,
+          model: ChatModelId.KIMI_K2,
+          skill: null,
+          content,
+          error: null,
+          toolCall: null,
+          metadata: { attachments: [{ ...file, data: "AAAA" }] },
+        }],
+      };
+      if (!incognito) {
+        await db.insert(chatThreads).values({
+          id: threadId,
+          userId: owner.user.id,
+          rootFolderId,
+          title,
+          defaultModel: ChatModelId.KIMI_K2,
+        });
+        await db.insert(chatMessages).values({
+          threadId,
+          role: ChatMessageRole.ASSISTANT,
+          content,
+          isAI: true,
+          model: ChatModelId.KIMI_K2,
+          createdAt,
+          updatedAt: createdAt,
+          metadata: { attachments: [file] },
+        });
+      }
+      const message = `Support snapshot test ${threadId}`;
+      const request = {
+        name: "Ticket Tester",
+        subject: ContactSubject.BUG_REPORT,
+        message,
+        threadId,
+        threadRootFolderId: rootFolderId,
+      };
+      try {
+        const failed = await ContactRepository.submitContactForm(
+          { ...request, shareThread: true },
+          incognito ? owner.user : other.user,
+          defaultLocale,
+          logger,
+          contactT,
+        );
+        expect(failed.success).toBe(false);
+        expect(await db.select({ id: contacts.id }).from(contacts).where(eq(contacts.message, message))).toHaveLength(0);
+
+        for (const shareThread of [false, true]) {
+          const result = await ContactRepository.submitContactForm(
+            { ...request, shareThread, threadExport: incognito ? JSON.stringify(snapshot) : undefined },
+            owner.user,
+            defaultLocale,
+            logger,
+            contactT,
+          );
+          expect(result.success, JSON.stringify(result)).toBe(true);
+          const rows = await db.select({ id: contacts.id, ticketNumber: contacts.ticketNumber })
+            .from(contacts).where(eq(contacts.message, message));
+          const row = rows.find(({ id }) => !createdContactIds.includes(id));
+          if (!row) {
+            expect(row).toBeDefined();
+            return;
+          }
+          createdContactIds.push(row.id);
+
+          if (!incognito && shareThread) {
+            await db.update(chatMessages).set({ content: "Later private edit" })
+              .where(eq(chatMessages.threadId, threadId));
+          }
+
+          const urlPathParams = { ticketId: formatTicketRef(row.ticketNumber) };
+          const adminView = await sendTestRequest({
+            endpoint: adminTicketDefinitions.GET,
+            urlPathParams,
+            user: admin.user,
+            toolExecutionContext: undefined,
+          });
+          expect(adminView.success, JSON.stringify(adminView)).toBe(true);
+          if (!adminView.success) {
+            return;
+          }
+          if (shareThread) {
+            expect(adminView.data.attachedChat).toMatchObject({
+              label: t("widget.attachedChat"),
+              sharedByUser: true,
+            });
+            expect(adminView.data.attachedChat?.snapshot).toMatchObject({
+              thread: { id: threadId, title, rootFolderId, defaultModel: ChatModelId.KIMI_K2 },
+              messages: [{
+                content,
+                model: ChatModelId.KIMI_K2,
+                createdAt: time,
+                metadata: { attachments: [{ filename: file.filename, mimeType: file.mimeType, size: file.size }] },
+              }],
+            });
+            expect(JSON.stringify(adminView.data.attachedChat)).not.toContain("AAAA");
+          } else {
+            expect(adminView.data.attachedChat).toBeUndefined();
+          }
+          const customerView = await sendTestRequest({
+            endpoint: detailDefinitions.GET,
+            data: {},
+            urlPathParams,
+            user: owner.user,
+            toolExecutionContext: undefined,
+          });
+          expect(customerView.success, JSON.stringify(customerView)).toBe(true);
+          expect(customerView.success && customerView.data).not.toHaveProperty("attachedChat");
+        }
+      } finally {
+        if (!incognito) {
+          await db.delete(chatThreads).where(eq(chatThreads.id, threadId));
+        }
+      }
+    },
+  );
 
   it("customers list and open only their own tickets; others get 404", async () => {
     const { ticketNumber } = await openTicket(

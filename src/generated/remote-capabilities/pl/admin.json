@@ -124828,6 +124828,728 @@
           },
           "schemaType": "object"
         },
+        "attachedChat": {
+          "type": "text",
+          "label": "Załączona rozmowa (udostępniona przez użytkownika)",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "label": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "sharedByUser": {
+                      "def": {
+                        "type": "literal",
+                        "values": [true]
+                      },
+                      "type": "literal",
+                      "values": {}
+                    },
+                    "snapshot": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "format": {
+                            "def": {
+                              "type": "literal",
+                              "values": ["unbottled-thread-export"]
+                            },
+                            "type": "literal",
+                            "values": {}
+                          },
+                          "version": {
+                            "def": {
+                              "type": "literal",
+                              "values": [1]
+                            },
+                            "type": "literal",
+                            "values": {}
+                          },
+                          "exportedAt": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "thread": {
+                            "def": {
+                              "type": "object",
+                              "shape": {
+                                "id": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                },
+                                "title": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                },
+                                "rootFolderId": {
+                                  "def": {
+                                    "type": "enum",
+                                    "entries": {
+                                      "PRIVATE": "private",
+                                      "SHARED": "shared",
+                                      "PUBLIC": "public",
+                                      "INCOGNITO": "incognito",
+                                      "BACKGROUND": "cron",
+                                      "REMOTE": "remote"
+                                    }
+                                  },
+                                  "type": "enum",
+                                  "enum": {
+                                    "PRIVATE": "private",
+                                    "SHARED": "shared",
+                                    "PUBLIC": "public",
+                                    "INCOGNITO": "incognito",
+                                    "BACKGROUND": "cron",
+                                    "REMOTE": "remote"
+                                  },
+                                  "options": [
+                                    "private",
+                                    "shared",
+                                    "public",
+                                    "incognito",
+                                    "cron",
+                                    "remote"
+                                  ]
+                                },
+                                "folderId": {
+                                  "def": {
+                                    "type": "nullable",
+                                    "innerType": {
+                                      "def": {
+                                        "type": "string"
+                                      },
+                                      "type": "string"
+                                    }
+                                  },
+                                  "type": "nullable"
+                                },
+                                "createdAt": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                },
+                                "updatedAt": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                },
+                                "defaultModel": {
+                                  "def": {
+                                    "type": "nullable",
+                                    "innerType": {
+                                      "def": {
+                                        "type": "string"
+                                      },
+                                      "type": "string"
+                                    }
+                                  },
+                                  "type": "nullable"
+                                },
+                                "defaultSkill": {
+                                  "def": {
+                                    "type": "nullable",
+                                    "innerType": {
+                                      "def": {
+                                        "type": "string"
+                                      },
+                                      "type": "string"
+                                    }
+                                  },
+                                  "type": "nullable"
+                                }
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "messageCount": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                },
+                                {}
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "messages": {
+                            "def": {
+                              "type": "array",
+                              "element": {
+                                "def": {
+                                  "type": "object",
+                                  "shape": {
+                                    "id": {
+                                      "def": {
+                                        "type": "string"
+                                      },
+                                      "type": "string"
+                                    },
+                                    "parentId": {
+                                      "def": {
+                                        "type": "nullable",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        }
+                                      },
+                                      "type": "nullable"
+                                    },
+                                    "role": {
+                                      "def": {
+                                        "type": "enum",
+                                        "entries": {
+                                          "USER": "user",
+                                          "ASSISTANT": "assistant",
+                                          "SYSTEM": "system",
+                                          "TOOL": "tool",
+                                          "ERROR": "error"
+                                        }
+                                      },
+                                      "type": "enum",
+                                      "enum": {
+                                        "USER": "user",
+                                        "ASSISTANT": "assistant",
+                                        "SYSTEM": "system",
+                                        "TOOL": "tool",
+                                        "ERROR": "error"
+                                      },
+                                      "options": [
+                                        "user",
+                                        "assistant",
+                                        "system",
+                                        "tool",
+                                        "error"
+                                      ]
+                                    },
+                                    "createdAt": {
+                                      "def": {
+                                        "type": "string"
+                                      },
+                                      "type": "string"
+                                    },
+                                    "updatedAt": {
+                                      "def": {
+                                        "type": "string"
+                                      },
+                                      "type": "string"
+                                    },
+                                    "authorName": {
+                                      "def": {
+                                        "type": "nullable",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        }
+                                      },
+                                      "type": "nullable"
+                                    },
+                                    "isAI": {
+                                      "def": {
+                                        "type": "boolean"
+                                      },
+                                      "type": "boolean"
+                                    },
+                                    "model": {
+                                      "def": {
+                                        "type": "nullable",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        }
+                                      },
+                                      "type": "nullable"
+                                    },
+                                    "skill": {
+                                      "def": {
+                                        "type": "nullable",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        }
+                                      },
+                                      "type": "nullable"
+                                    },
+                                    "content": {
+                                      "def": {
+                                        "type": "nullable",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        }
+                                      },
+                                      "type": "nullable"
+                                    },
+                                    "error": {
+                                      "def": {
+                                        "type": "nullable",
+                                        "innerType": {
+                                          "def": {
+                                            "type": "object",
+                                            "shape": {
+                                              "type": {
+                                                "def": {
+                                                  "type": "nullable",
+                                                  "innerType": {
+                                                    "def": {
+                                                      "type": "string"
+                                                    },
+                                                    "type": "string"
+                                                  }
+                                                },
+                                                "type": "nullable"
+                                              },
+                                              "message": {
+                                                "def": {
+                                                  "type": "nullable",
+                                                  "innerType": {
+                                                    "def": {
+                                                      "type": "string"
+                                                    },
+                                                    "type": "string"
+                                                  }
+                                                },
+                                                "type": "nullable"
+                                              },
+                                              "code": {
+                                                "def": {
+                                                  "type": "nullable",
+                                                  "innerType": {
+                                                    "def": {
+                                                      "type": "string"
+                                                    },
+                                                    "type": "string"
+                                                  }
+                                                },
+                                                "type": "nullable"
+                                              }
+                                            }
+                                          },
+                                          "type": "object"
+                                        }
+                                      },
+                                      "type": "nullable"
+                                    },
+                                    "toolCall": {
+                                      "def": {
+                                        "type": "lazy"
+                                      },
+                                      "type": "lazy"
+                                    },
+                                    "metadata": {
+                                      "def": {
+                                        "type": "record",
+                                        "keyType": {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        },
+                                        "valueType": {
+                                          "def": {
+                                            "type": "lazy"
+                                          },
+                                          "type": "lazy"
+                                        }
+                                      },
+                                      "type": "record",
+                                      "keyType": {
+                                        "def": {
+                                          "type": "string"
+                                        },
+                                        "type": "string"
+                                      },
+                                      "valueType": {
+                                        "def": {
+                                          "type": "lazy"
+                                        },
+                                        "type": "lazy"
+                                      }
+                                    }
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            },
+                            "type": "array",
+                            "element": {
+                              "def": {
+                                "type": "object",
+                                "shape": {
+                                  "id": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  },
+                                  "parentId": {
+                                    "def": {
+                                      "type": "nullable",
+                                      "innerType": {
+                                        "def": {
+                                          "type": "string"
+                                        },
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "nullable"
+                                  },
+                                  "role": {
+                                    "def": {
+                                      "type": "enum",
+                                      "entries": {
+                                        "USER": "user",
+                                        "ASSISTANT": "assistant",
+                                        "SYSTEM": "system",
+                                        "TOOL": "tool",
+                                        "ERROR": "error"
+                                      }
+                                    },
+                                    "type": "enum",
+                                    "enum": {
+                                      "USER": "user",
+                                      "ASSISTANT": "assistant",
+                                      "SYSTEM": "system",
+                                      "TOOL": "tool",
+                                      "ERROR": "error"
+                                    },
+                                    "options": [
+                                      "user",
+                                      "assistant",
+                                      "system",
+                                      "tool",
+                                      "error"
+                                    ]
+                                  },
+                                  "createdAt": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  },
+                                  "updatedAt": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  },
+                                  "authorName": {
+                                    "def": {
+                                      "type": "nullable",
+                                      "innerType": {
+                                        "def": {
+                                          "type": "string"
+                                        },
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "nullable"
+                                  },
+                                  "isAI": {
+                                    "def": {
+                                      "type": "boolean"
+                                    },
+                                    "type": "boolean"
+                                  },
+                                  "model": {
+                                    "def": {
+                                      "type": "nullable",
+                                      "innerType": {
+                                        "def": {
+                                          "type": "string"
+                                        },
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "nullable"
+                                  },
+                                  "skill": {
+                                    "def": {
+                                      "type": "nullable",
+                                      "innerType": {
+                                        "def": {
+                                          "type": "string"
+                                        },
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "nullable"
+                                  },
+                                  "content": {
+                                    "def": {
+                                      "type": "nullable",
+                                      "innerType": {
+                                        "def": {
+                                          "type": "string"
+                                        },
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "nullable"
+                                  },
+                                  "error": {
+                                    "def": {
+                                      "type": "nullable",
+                                      "innerType": {
+                                        "def": {
+                                          "type": "object",
+                                          "shape": {
+                                            "type": {
+                                              "def": {
+                                                "type": "nullable",
+                                                "innerType": {
+                                                  "def": {
+                                                    "type": "string"
+                                                  },
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "type": "nullable"
+                                            },
+                                            "message": {
+                                              "def": {
+                                                "type": "nullable",
+                                                "innerType": {
+                                                  "def": {
+                                                    "type": "string"
+                                                  },
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "type": "nullable"
+                                            },
+                                            "code": {
+                                              "def": {
+                                                "type": "nullable",
+                                                "innerType": {
+                                                  "def": {
+                                                    "type": "string"
+                                                  },
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "type": "nullable"
+                                            }
+                                          }
+                                        },
+                                        "type": "object"
+                                      }
+                                    },
+                                    "type": "nullable"
+                                  },
+                                  "toolCall": {
+                                    "def": {
+                                      "type": "lazy"
+                                    },
+                                    "type": "lazy"
+                                  },
+                                  "metadata": {
+                                    "def": {
+                                      "type": "record",
+                                      "keyType": {
+                                        "def": {
+                                          "type": "string"
+                                        },
+                                        "type": "string"
+                                      },
+                                      "valueType": {
+                                        "def": {
+                                          "type": "lazy"
+                                        },
+                                        "type": "lazy"
+                                      }
+                                    },
+                                    "type": "record",
+                                    "keyType": {
+                                      "def": {
+                                        "type": "string"
+                                      },
+                                      "type": "string"
+                                    },
+                                    "valueType": {
+                                      "def": {
+                                        "type": "lazy"
+                                      },
+                                      "type": "lazy"
+                                    }
+                                  }
+                                }
+                              },
+                              "type": "object"
+                            }
+                          }
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "expiresAt": {
+                      "def": {
+                        "type": "pipe",
+                        "in": {
+                          "def": {
+                            "type": "union",
+                            "options": [
+                              {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              {
+                                "def": {
+                                  "type": "date"
+                                },
+                                "type": "date"
+                              },
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "coerce": true,
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "union",
+                          "options": [
+                            {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            {
+                              "def": {
+                                "type": "date"
+                              },
+                              "type": "date"
+                            },
+                            {
+                              "def": {
+                                "type": "number",
+                                "coerce": true,
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "out": {
+                          "def": {
+                            "type": "transform"
+                          },
+                          "type": "transform"
+                        }
+                      },
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "union",
+                          "options": [
+                            {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            {
+                              "def": {
+                                "type": "date"
+                              },
+                              "type": "date"
+                            },
+                            {
+                              "def": {
+                                "type": "number",
+                                "coerce": true,
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "messages": {
           "type": "container",
           "child": {

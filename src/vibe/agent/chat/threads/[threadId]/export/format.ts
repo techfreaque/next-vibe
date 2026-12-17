@@ -360,10 +360,10 @@ export function resanitizeThreadExport(
 export function fitThreadExport(
   doc: ThreadExportDocument,
   maxChars: number,
-): string | null {
+): { json: string; messageCount: number } | null {
   const full = JSON.stringify(doc);
   if (full.length <= maxChars) {
-    return full;
+    return { json: full, messageCount: doc.messageCount };
   }
   for (const keep of [200, 50, 10]) {
     const messages = doc.messages.slice(-keep);
@@ -373,7 +373,7 @@ export function fitThreadExport(
       messages,
     });
     if (trimmed.length <= maxChars) {
-      return trimmed;
+      return { json: trimmed, messageCount: messages.length };
     }
   }
   return null;
@@ -390,6 +390,7 @@ export interface ThreadExportMarkdownLabels {
   messages: string;
   roles: Record<ChatMessageRole, string>;
   model: string;
+  attachments?: string;
   toolCall: string;
   arguments: string;
   result: string;
@@ -438,6 +439,9 @@ export function renderThreadExportMarkdown(
   lines.push(
     `- ${labels.folder}: ${labels.folderNames[doc.thread.rootFolderId]}`,
   );
+  if (doc.thread.defaultModel) {
+    lines.push(`- ${labels.model}: ${doc.thread.defaultModel}`);
+  }
   lines.push(`- ${labels.created}: ${formatTimestamp(doc.thread.createdAt)}`);
   lines.push(`- ${labels.updated}: ${formatTimestamp(doc.thread.updatedAt)}`);
   lines.push(`- ${labels.exported}: ${formatTimestamp(doc.exportedAt)}`);
@@ -454,6 +458,15 @@ export function renderThreadExportMarkdown(
 
     if (message.content) {
       lines.push(message.content, "");
+    }
+
+    const attachments = message.metadata.attachments;
+    if (
+      labels.attachments &&
+      Array.isArray(attachments) &&
+      attachments.length > 0
+    ) {
+      lines.push(`**${labels.attachments}**`, "", codeBlock(attachments), "");
     }
 
     if (message.toolCall !== null && message.toolCall !== undefined) {

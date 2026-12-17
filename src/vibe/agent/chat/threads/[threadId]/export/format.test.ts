@@ -201,7 +201,7 @@ describe("thread export", () => {
     const full = JSON.stringify(many);
     const fitted = fitThreadExport(many, full.length - 1);
     expect(fitted).not.toBeNull();
-    const kept = threadExportDocumentSchema.parse(JSON.parse(fitted ?? "{}"));
+    const kept = threadExportDocumentSchema.parse(JSON.parse(fitted?.json ?? "{}"));
     expect(kept.messageCount).toBe(10);
     expect(kept.messages.at(-1)?.id).toBe("n29");
     expect(fitThreadExport(many, 10)).toBeNull();

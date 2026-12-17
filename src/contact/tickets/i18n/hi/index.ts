@@ -405,6 +405,8 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    attachedChat: "संलग्न चैट (यूज़र ने साझा की)",
+    attachedChatFiles: "संलग्न फ़ाइलें",
     customerSupportActivity: "सहायता अनुरोध",
     unassigned: "कोई नहीं",
     assigneeMe: "{{name}} (मैं)",

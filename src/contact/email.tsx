@@ -50,7 +50,6 @@ const adminContactPropsSchema = contactFormPropsSchema.extend({
   threadMessageCount: z.number().optional(),
   threadAttachmentId: z.string().optional(),
   threadExpiresAt: z.string().optional(),
-  threadAttachmentError: z.string().optional(),
 });
 
 type ContactFormProps = z.infer<typeof contactFormPropsSchema>;
@@ -61,7 +60,6 @@ export type ContactMailRequest = ContactRequest & {
   /** Ticket the submission opened; adds "[#T-n]" and the ticket link. */
   ticketNumber?: number;
   threadAttachment?: ContactThreadAttachmentSummary;
-  threadAttachmentError?: string;
 };
 
 function ContactMessage({
@@ -246,20 +244,6 @@ function AttachedThreadSection({
   props: AdminContactProps;
   t: ContactT;
 }): ReactElement | null {
-  if (props.threadAttachmentError) {
-    return (
-      <Section style={{ marginTop: "16px" }}>
-        <Text style={{ fontWeight: 700 }}>
-          {t("email.admin_notification.thread.title")}
-        </Text>
-        <Text>
-          {t("email.admin_notification.thread.failed", {
-            error: props.threadAttachmentError,
-          })}
-        </Text>
-      </Section>
-    );
-  }
   if (!props.threadAttachmentId || !props.threadId) {
     return null;
   }
@@ -514,7 +498,6 @@ export const adminContactFormEmailTemplate: EmailTemplateDefinition<
           threadExpiresAt: requestData.threadAttachment?.expiresAt
             .toISOString()
             .slice(0, 10),
-          threadAttachmentError: requestData.threadAttachmentError,
         },
         t,
         locale,

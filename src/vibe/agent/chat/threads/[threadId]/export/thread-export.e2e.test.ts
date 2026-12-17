@@ -11,13 +11,17 @@ import { desc, eq } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
-import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
+import { useE2E, type E2EFixtures } from "next-vibe/tooling/testing/e2e/harness";
 import type { Page } from "playwright";
 import { describe, expect } from "vitest";
 
 import { contacts } from "@/contact/db";
 import { scopedTranslation as contactT } from "@/contact/i18n";
 import { contactThreadAttachments } from "@/contact/thread-attachment/db";
+import adminTicketDefinitions from "@/contact/tickets/admin/[ticketId]/definition";
+import { formatTicketRef } from "@/contact/tickets/constants";
+import { scopedTranslation as ticketsT } from "@/contact/tickets/i18n";
 
 import { chatMessages } from "../../../db";
 import { ChatMessageRole } from "../../../enum";
@@ -31,13 +35,16 @@ import {
   suppressOnboarding,
 } from "../../../testing/e2e-seed";
 import { scopedTranslation as threadsT } from "../../i18n";
+import { scopedTranslation as chromeT } from "../../widget/i18n";
 import { scopedTranslation as messagesT } from "../messages/i18n";
 import { threadExportDocumentSchema } from "./format";
 import { scopedTranslation as exportT } from "./i18n";
 
 const { t } = exportT.scopedT(defaultLocale);
 const { t: tThreads } = threadsT.scopedT(defaultLocale);
+const { t: tChrome } = chromeT.scopedT(defaultLocale);
 const { t: tContact } = contactT.scopedT(defaultLocale);
+const { t: tTickets } = ticketsT.scopedT(defaultLocale);
 const { t: tMessages } = messagesT.scopedT(defaultLocale);
 
 const SHOTS = process.env["THREAD_EXPORT_SHOTS"];
@@ -47,6 +54,25 @@ async function shot(page: Page, name: string): Promise<void> {
     await Bun.sleep(300);
     await page.screenshot({ path: `${SHOTS}/${name}.png` });
   }
+}
+
+async function verifySupportChat(
+  { page, open, loginAs }: Pick<E2EFixtures, "page" | "open" | "loginAs">,
+  ticketNumber: number,
+  message: string,
+  screenshot: string,
+): Promise<void> {
+  await loginAs(await resolveTestAdminUser());
+  const summary = page.getByText(tTickets("widget.attachedChat"), { exact: true });
+  await open(adminTicketDefinitions.GET, {
+    query: { "arg.ticketId": formatTicketRef(ticketNumber) },
+    ready: async () => summary.waitFor(),
+  });
+  const transcript = page.getByText(message, { exact: false });
+  expect(await transcript.isVisible()).toBe(false);
+  await summary.click();
+  await transcript.waitFor();
+  await shot(page, screenshot);
 }
 
 async function openThreadMenu(page: Page, title: string): Promise<void> {
@@ -90,7 +116,7 @@ describe("E2E: thread export and send to support", () => {
 
   e2e.it(
     "exports a private thread and sends it to support",
-    async ({ page, context, baseUrl, loginAs, gotoReady, uniqueEmail, cleanup }) => {
+    async ({ page, context, baseUrl, loginAs, gotoReady, uniqueEmail, cleanup, open }) => {
       const customer = await createE2EUser(uniqueEmail("thread-export"));
       cleanup(() => deleteE2EUser(customer));
       cleanup(() => cleanupContacts(customer));
@@ -158,7 +184,7 @@ describe("E2E: thread export and send to support", () => {
         await Bun.write(`${SHOTS}/${mdDownload.suggestedFilename()}`, markdown);
       }
 
-      // Send to support: dialog with the share checkbox on and the privacy line
+      // Ask for consent before sending the chat snapshot.
       await openThreadMenu(page, title);
       await page.getByRole("menuitem", { name: t("menu.sendToSupport") }).click();
       const dialog = page.getByRole("dialog");
@@ -167,7 +193,8 @@ describe("E2E: thread export and send to support", () => {
       const checkbox = dialog.getByRole("checkbox", {
         name: tContact("form.fields.shareThread.label"),
       });
-      await waitUntil(async () => (await checkbox.isChecked()) === true);
+      expect(await checkbox.isChecked()).toBe(false);
+      await checkbox.check();
       await shot(page, "support-dialog-desktop-light");
       await setTheme(page, "dark");
       await shot(page, "support-dialog-desktop-dark");
@@ -201,12 +228,15 @@ describe("E2E: thread export and send to support", () => {
       expect(attachment?.threadId).toBe(threadId);
       expect(attachment?.messageCount).toBe(2);
       expect(attachment?.rootFolderId).toBe(DefaultFolderId.PRIVATE);
+      if (contact) {
+        await verifySupportChat({ page, open, loginAs }, contact.ticketNumber, "Day 1: Colosseum", "support-private-snapshot");
+      }
     },
     180_000,
   );
 
   e2e.it(
-    "error report offers the thread share checkbox, checked by default",
+    "error report offers explicit consent to share the thread",
     async ({ page, context, baseUrl, loginAs, gotoReady, uniqueEmail, cleanup }) => {
       const customer = await createE2EUser(uniqueEmail("thread-export-err"));
       cleanup(() => deleteE2EUser(customer));
@@ -237,6 +267,12 @@ describe("E2E: thread export and send to support", () => {
         await gotoReady(`/threads/${DefaultFolderId.PRIVATE}/${threadId}`, async () => {
           await page.getByText(tMessages("errorFeedback.helpFix")).first().waitFor();
         });
+        if (
+          viewport.name === "mobile" &&
+          await page.locator('[data-tour="root-folders"]').first().isVisible()
+        ) {
+          await page.getByRole("button", { name: tChrome("common.toggleSidebar") }).first().click();
+        }
         const checkbox = page.getByRole("checkbox", {
           name: tContact("form.fields.shareThread.label"),
         });
@@ -254,7 +290,8 @@ describe("E2E: thread export and send to support", () => {
           return (await checkbox.count()) > 0;
         }, 60_000);
         await checkbox.waitFor();
-        await waitUntil(async () => (await checkbox.isChecked()) === true);
+        expect(await checkbox.isChecked()).toBe(false);
+        expect(await page.getByRole("textbox", { name: tContact("form.fields.message.label") }).inputValue()).not.toContain("Draw a cat");
         await page.getByText(tContact("threadAttachment.privacy")).first().waitFor();
         await page
           .getByText(tContact("threadAttachment.privacy"))
@@ -264,9 +301,8 @@ describe("E2E: thread export and send to support", () => {
           await setTheme(page, theme);
           await shot(page, `error-report-${viewport.name}-${theme}`);
         }
-        // The user can opt out
-        await checkbox.click();
-        await waitUntil(async () => (await checkbox.isChecked()) === false);
+        await checkbox.check();
+        await checkbox.uncheck();
       }
     },
     180_000,
@@ -274,7 +310,7 @@ describe("E2E: thread export and send to support", () => {
 
   e2e.it(
     "exports an incognito thread from the browser and uploads it to support",
-    async ({ page, context, baseUrl, loginAs, gotoReady, uniqueEmail, cleanup }) => {
+    async ({ page, context, baseUrl, loginAs, gotoReady, uniqueEmail, cleanup, open }) => {
       const customer = await createE2EUser(uniqueEmail("thread-export-inc"));
       cleanup(() => deleteE2EUser(customer));
       cleanup(() => cleanupContacts(customer));
@@ -392,6 +428,13 @@ describe("E2E: thread export and send to support", () => {
       const dialog = page.getByRole("dialog");
       await dialog.getByText(tContact("threadAttachment.privacy")).waitFor();
       await shot(page, "support-dialog-mobile-dark");
+      const checkbox = dialog.getByRole("checkbox", {
+        name: tContact("form.fields.shareThread.label"),
+      });
+      expect(await checkbox.isChecked()).toBe(false);
+      await checkbox.check();
+      await checkbox.uncheck();
+      await checkbox.check();
       await dialog
         .getByRole("button", { name: tContact("form.submitButton.label") })
         .click();
@@ -414,6 +457,9 @@ describe("E2E: thread export and send to support", () => {
       expect(attachment?.threadId).toBe(threadId);
       expect(attachment?.rootFolderId).toBe(DefaultFolderId.INCOGNITO);
       expect(attachment?.exportJson).not.toContain("sk-should-not-leave");
+      if (contact) {
+        await verifySupportChat({ page, open, loginAs }, contact.ticketNumber, "Secret plan, incognito", "support-incognito-snapshot");
+      }
     },
     180_000,
   );

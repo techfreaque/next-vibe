@@ -30,6 +30,7 @@ import type { ContactT } from "./i18n";
 import { isContactMessageEmpty } from "./message";
 import { sendContactNotifications } from "./notifications";
 import { sendAdminNotificationSms } from "./sms";
+import { contactThreadAttachments } from "./thread-attachment/db";
 import {
   ContactThreadAttachmentRepository,
   type ContactThreadAttachmentSummary,
@@ -57,9 +58,14 @@ export class ContactRepository {
     t: ContactT,
     request?: Pick<NextRequest, "headers" | "nextUrl">,
   ): Promise<ResponseType<ContactResponse>> {
-    const attachThread = Boolean(data.shareThread && data.threadId);
+    if (data.shareThread && !data.threadId) {
+      return fail({
+        message: t("threadAttachment.errors.invalidUpload"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
     // An attached thread speaks for itself: the message is optional then.
-    if (isContactMessageEmpty(data.message) && !attachThread) {
+    if (isContactMessageEmpty(data.message) && !data.shareThread) {
       logger.warn("Rejected contact form submission with an empty message", {
         leadId: user.leadId,
         subject: data.subject,
@@ -95,7 +101,25 @@ export class ContactRepository {
         leadId,
       });
 
-      // Create the ticket: contact record plus its opening message.
+      const prepared =
+        data.shareThread && data.threadId
+          ? await ContactThreadAttachmentRepository.prepare({
+              threadId: data.threadId,
+              rootFolderId: data.threadRootFolderId,
+              threadExport: data.threadExport,
+              user,
+              locale,
+              logger,
+              t,
+            })
+          : undefined;
+      if (prepared && !prepared.success) {
+        return prepared;
+      }
+      const attachment = prepared?.data;
+
+      // The ticket, opening message and consented snapshot commit together.
+      const attachmentId = attachment ? crypto.randomUUID() : undefined;
       const contact = await db.transaction(async (tx) => {
         const [created] = await tx
           .insert(contacts)
@@ -122,6 +146,13 @@ export class ContactRepository {
             .values(
               SupportTicketRepository.openingMessage(created, userId ?? null),
             );
+          if (attachment && attachmentId) {
+            await tx.insert(contactThreadAttachments).values({
+              ...attachment,
+              id: attachmentId,
+              contactId: created.id,
+            });
+          }
         }
         return created;
       });
@@ -148,32 +179,16 @@ export class ContactRepository {
         status: [ContactStatus.NEW],
       };
 
-      // Attach the shared thread before notifying: the mail references it.
-      let threadAttachment: ContactThreadAttachmentSummary | undefined;
-      let threadAttachmentError: string | undefined;
-      if (attachThread && data.threadId) {
-        const attached = await ContactThreadAttachmentRepository.attach({
-          contactId: contact.id,
-          threadId: data.threadId,
-          rootFolderId: data.threadRootFolderId,
-          threadExport: data.threadExport,
-          user,
-          locale,
-          logger,
-          t,
-        });
-        if (attached.success) {
-          threadAttachment = attached.data;
-        } else {
-          // The request itself is saved; support sees why the thread is missing.
-          threadAttachmentError = attached.message;
-          logger.warn("Contact saved without its thread attachment", {
-            contactId: contact.id,
-            rootFolderId: data.threadRootFolderId ?? null,
-            error: attached.message,
-          });
-        }
-      }
+      const threadAttachment: ContactThreadAttachmentSummary | undefined =
+        attachment && attachmentId
+          ? {
+              attachmentId,
+              threadId: attachment.threadId,
+              title: attachment.title,
+              messageCount: attachment.messageCount,
+              expiresAt: attachment.expiresAt,
+            }
+          : undefined;
 
       // Save first. All customer responses go through inbox review.
       // The incognito upload is stored above; it never rides along further.
@@ -185,7 +200,6 @@ export class ContactRepository {
           contactId: contact.id,
           ticketNumber: contact.ticketNumber,
           threadAttachment,
-          threadAttachmentError,
         },
         response,
         contact.id,

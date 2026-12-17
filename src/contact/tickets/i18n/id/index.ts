@@ -417,6 +417,8 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    attachedChat: "Percakapan terlampir (dibagikan oleh pengguna)",
+    attachedChatFiles: "Lampiran",
     customerSupportActivity: "Tiket bantuan",
     unassigned: "Tidak ada",
     assigneeMe: "{{name}} (saya)",

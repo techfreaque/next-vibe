@@ -3,6 +3,7 @@
  * internal notes (GET), and status/priority/category/assignee changes (PATCH).
  */
 
+import { threadExportDocumentSchema } from "next-vibe/agent/chat/threads/[threadId]/export/format";
 import { dateSchema } from "next-vibe/core/definition/common.schema";
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
@@ -196,6 +197,18 @@ const { GET } = createEndpoint({
             schema: z.boolean(),
           }),
         },
+      }),
+      attachedChat: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.attachedChat",
+        schema: z
+          .object({
+            label: z.string(),
+            sharedByUser: z.literal(true),
+            snapshot: threadExportDocumentSchema,
+            expiresAt: dateSchema,
+          })
+          .optional(),
       }),
       messages: responseArrayField(scopedTranslation, {
         type: WidgetType.CONTAINER,
