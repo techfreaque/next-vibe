@@ -1423,10 +1423,25 @@ export class TurnTiming {
           ms === undefined ? undefined : ms - (criticalCall?.providerMs ?? 0);
         consider(phase, bridgeOwnMs);
         for (const call of bridgeCalls) {
+          const providerTotalMs = call.providerMs ?? 0;
+          const ownDominates =
+            call.elapsedMs - providerTotalMs > providerTotalMs;
+          // A slow bridge can spend most of its time before dispatch, even
+          // though neither its overhead nor the provider crosses the threshold.
+          if (
+            call === criticalCall &&
+            ownDominates &&
+            providerTotalMs < SLOW_PHASE_MS
+          ) {
+            consider(phase, call.elapsedMs);
+          }
           for (const [vendor, providerMs] of dominantSlowVendors(
             Object.entries(call.providerMsByVendor ?? {}),
             SLOW_PHASE_MS,
           )) {
+            if (ownDominates && providerMs < SLOW_PHASE_MS) {
+              continue;
+            }
             const steadyBridge =
               providerMs >= SLOW_PHASE_MS
                 ? steadyBridgeVendor(call, vendor, providerMs)

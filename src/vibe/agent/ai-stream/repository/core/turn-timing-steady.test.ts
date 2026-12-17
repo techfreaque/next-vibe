@@ -721,6 +721,18 @@ it("counts a bridge phase spent in the bridge model's request", () => {
     "[AI Stream] Slow turn phase",
     expect.objectContaining({ slowPhase: "attachmentBridge" }),
   );
+  const dominatedByLocalWork = run(10_735);
+  expect(dominatedByLocalWork.warn).toHaveBeenCalledWith(
+    "[AI Stream] Slow turn phase",
+    expect.objectContaining({
+      slowPhase: "attachmentBridge",
+      slowCause: "video",
+    }),
+  );
+  expect(dominatedByLocalWork.warn).not.toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: nano-gpt",
+    expect.anything(),
+  );
 });
 
 it("counts a fetch-url call spent at the scraping supplier", () => {
