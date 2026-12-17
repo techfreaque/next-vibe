@@ -832,7 +832,17 @@ export async function runCompactingLLM(params: {
       for (const event of events) {
         if (event.type === "text") {
           if (event.text.trim() !== "") {
-            providerTiming.firstSummaryMs ??= elapsedMs();
+            const summaryAtMs = elapsedMs();
+            providerTiming.firstSummaryMs ??= summaryAtMs;
+            if (providerTiming.lastSummaryMs !== undefined) {
+              providerTiming.longestSummaryGapMs = Math.max(
+                providerTiming.longestSummaryGapMs ?? 0,
+                summaryAtMs - providerTiming.lastSummaryMs,
+              );
+            }
+            providerTiming.lastSummaryMs = summaryAtMs;
+            providerTiming.summaryDeltaCount =
+              (providerTiming.summaryDeltaCount ?? 0) + 1;
           }
           compactedSummary += event.text;
           ctx.dbWriter.emitCompactingDelta(compactingMessageId, event.text);

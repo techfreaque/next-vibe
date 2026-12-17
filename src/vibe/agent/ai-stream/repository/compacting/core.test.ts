@@ -174,6 +174,11 @@ it.each([
                 id: "summary",
                 delta: "Preserved answer and the next step.",
               });
+              controller.enqueue({
+                type: "text-delta",
+                id: "summary",
+                delta: " Follow-up remains open.",
+              });
               controller.enqueue({ type: "text-end", id: "summary" });
             }
             controller.enqueue({
@@ -401,6 +406,7 @@ it.each([
             providerModel: ChatModelId.GLM_5_3_UNCENSORED,
             requestedReasoningEffort: "high",
             firstSummaryMs: expect.any(Number),
+            summaryDeltaCount: 2,
             preparationMs: expect.any(Number),
             settlementMs: expect.any(Number),
             persistenceMs: expect.any(Number),
@@ -408,6 +414,8 @@ it.each([
             providerRequestId: "fixture-compaction-receipt",
           }),
         );
+        expect(recordCompaction.mock.calls.at(-1)?.[0].lastSummaryMs).toEqual(expect.any(Number));
+        expect(recordCompaction.mock.calls.at(-1)?.[0].longestSummaryGapMs).toEqual(expect.any(Number));
       } else {
         expect(result).toMatchObject({
           status: "no-finish",

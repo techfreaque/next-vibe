@@ -425,6 +425,9 @@ export type CompactionProviderTiming = {
   providerRequestId?: string;
   firstReasoningMs?: number;
   firstSummaryMs?: number;
+  lastSummaryMs?: number;
+  summaryDeltaCount?: number;
+  longestSummaryGapMs?: number;
   inputTokens?: number;
   outputTokens?: number;
   reasoningTokens?: number;
