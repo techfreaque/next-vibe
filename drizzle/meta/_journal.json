@@ -2417,6 +2417,13 @@
       "when": 1797461398262,
       "tag": "20261216224958_add_cheap_hacker_mode",
       "breakpoints": true
+    },
+    {
+      "idx": 345,
+      "version": "7",
+      "when": 1797530998890,
+      "tag": "20261217180958_tough_firestar",
+      "breakpoints": true
     }
   ]
 }

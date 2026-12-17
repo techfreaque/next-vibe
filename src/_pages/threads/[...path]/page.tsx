@@ -23,6 +23,7 @@ import { ChatFoldersRepository } from "next-vibe/agent/chat/folders/[rootFolderI
 import { RootFolderPermissionsRepository } from "next-vibe/agent/chat/folders/[rootFolderId]/root-permissions/repository";
 import { FolderRepository } from "next-vibe/agent/chat/folders/subfolders/[subFolderId]/repository";
 import type { RootFolderPermissions } from "next-vibe/agent/chat/hooks/context";
+import { requirePublicFolderConsent } from "next-vibe/agent/chat/permissions/public-access";
 import type { PublicFeedGetResponseOutput } from "next-vibe/agent/chat/public-feed/definition";
 import { FeedSortMode } from "next-vibe/agent/chat/public-feed/definition";
 import { scopedTranslation as publicFeedScopedTranslation } from "next-vibe/agent/chat/public-feed/i18n";
@@ -258,11 +259,19 @@ export async function tanstackLoader({
   let { initialRootFolderId, initialSubFolderId, initialThreadId } =
     parseChatUrl(path);
 
+  const rootAccess = await requirePublicFolderConsent(
+    initialRootFolderId,
+    user,
+    logger,
+    locale,
+  );
+
   // Disambiguate between thread IDs and folder IDs
   // Both are UUIDs, so we need to check the database to determine which one it is
   // This happens when URL is /threads/[rootId]/[uuid] - could be either a thread or a folder
   // SKIP for incognito mode - everything is localStorage-only, no server calls
   if (
+    rootAccess.success &&
     initialThreadId &&
     !initialSubFolderId &&
     isUUID(initialThreadId) &&
@@ -307,7 +316,7 @@ export async function tanstackLoader({
     canCreateThread: false,
     canCreateFolder: false,
   };
-  if (user) {
+  if (rootAccess.success) {
     const permissionsResult =
       await RootFolderPermissionsRepository.getRootFolderPermissions(
         { rootFolderId: initialRootFolderId },
@@ -350,7 +359,7 @@ export async function tanstackLoader({
   let initialFolderContentsData: FolderContentsResponseOutput | null = null;
   let initialSubFolderContentsData: FolderContentsResponseOutput | null = null;
 
-  if (initialRootFolderId !== DefaultFolderId.INCOGNITO && user) {
+  if (rootAccess.success && initialRootFolderId !== DefaultFolderId.INCOGNITO) {
     const { t: foldersT } = foldersScopedTranslation.scopedT(locale);
     const { t: threadsT } = threadsScopedTranslation.scopedT(locale);
     const { t: messagesT } = messagesScopedTranslation.scopedT(locale);

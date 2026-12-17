@@ -5,7 +5,9 @@
 
 import "server-only";
 
-import { and, eq, gte, lte, sql } from "drizzle-orm";
+import { and, eq, gte, lte, ne, sql } from "drizzle-orm";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
   fail,
@@ -22,6 +24,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { isDefaultFolderId } from "../../config";
 import { chatMessages, chatThreads } from "../../db";
 import { ChatMessageRole } from "../../enum";
+import { requirePublicFolderConsent } from "../../permissions/public-access";
 import { messageSearchFields } from "../message-search-fields";
 import type {
   GlobalMessageSearchRequestOutput,
@@ -42,6 +45,7 @@ export class GlobalMessageSearchRepository {
     user: JwtPayloadType,
     t: GlobalMessageSearchT,
     logger: EndpointLogger,
+    locale: CountryLanguage,
   ): Promise<ResponseType<GlobalMessageSearchResponseOutput>> {
     let stage = "full-text-search";
     try {
@@ -86,6 +90,20 @@ export class GlobalMessageSearchRepository {
 
       // Build WHERE conditions
       const conditions = [matching];
+      if (!rootFolderId || rootFolderId === DefaultFolderId.PUBLIC) {
+        const publicAccess = await requirePublicFolderConsent(
+          DefaultFolderId.PUBLIC,
+          user,
+          logger,
+          locale,
+        );
+        if (!publicAccess.success) {
+          if (rootFolderId === DefaultFolderId.PUBLIC) {
+            return publicAccess;
+          }
+          conditions.push(ne(chatThreads.rootFolderId, DefaultFolderId.PUBLIC));
+        }
+      }
 
       // Scope to current user unless admin searching for errors
       if (!searchAllUsers) {

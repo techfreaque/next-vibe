@@ -10,6 +10,7 @@ export const translations: typeof enTranslations = {
       "इस मॉडल के लिए खरीदे हुए क्रेडिट चाहिए। कोई फ़्री मॉडल चुनें या क्रेडिट जोड़ें।",
     shared_allowance_reached:
       "आपका साझा फ़्री कोटा ख़त्म हो गया है। क्रेडिट जोड़ें या अगली विंडो का इंतज़ार करें।",
+    public_rules_consent_required: "सार्वजनिक फ़ोल्डर के लिए सहमति ज़रूरी है",
     consent_required: "सहमति ज़रूरी है",
     database_error: "डेटाबेस एरर",
     email_error: "ईमेल एरर",

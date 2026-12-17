@@ -36,6 +36,7 @@ import {
 } from "../../../moderation/constants";
 import { hashReporterIp } from "../../../moderation/hash-ip";
 import { canViewThread } from "../../../permissions/permissions";
+import { requirePublicFolderConsent } from "../../../permissions/public-access";
 import type { ThreadReportPostResponseOutput } from "./definition";
 import { scopedTranslation } from "./i18n";
 
@@ -90,6 +91,16 @@ export class ThreadReportRepository {
           .where(eq(chatFolders.id, thread.folderId))
           .limit(1);
       }
+      const publicAccess = await requirePublicFolderConsent(
+        thread.rootFolderId,
+        user,
+        logger,
+        locale,
+      );
+      if (!publicAccess.success) {
+        return publicAccess;
+      }
+
       if (!(await canViewThread(user, thread, folder, logger, locale))) {
         return fail({
           message: t("post.errors.notFound.title"),

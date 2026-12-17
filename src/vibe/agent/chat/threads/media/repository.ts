@@ -16,6 +16,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatMessages, chatThreads } from "../../db";
 import { ChatMessageRole } from "../../enum";
+import { requirePublicFolderConsent } from "../../permissions/public-access";
 import { messagePageBoundary } from "../[threadId]/messages/page-cursor";
 import { canReadThread } from "../[threadId]/read-access";
 import { THREAD_MEDIA_MAX_LIMIT, THREAD_MEDIA_PAGE_SIZE } from "./constants";
@@ -61,6 +62,16 @@ export class ThreadMediaRepository {
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
+      const publicAccess = await requirePublicFolderConsent(
+        thread.rootFolderId,
+        user,
+        logger,
+        locale,
+      );
+      if (!publicAccess.success) {
+        return publicAccess;
+      }
+
       if (
         thread.rootFolderId === DefaultFolderId.INCOGNITO ||
         !(await canReadThread(thread, user, logger, locale))

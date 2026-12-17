@@ -54,6 +54,7 @@ import type { ToolCall } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
 import { createFolderContentsEmitter } from "../../chat/folder-contents/[rootFolderId]/emitter";
 import { scopedTranslation as chatScopedTranslation } from "../../chat/i18n";
+import { requirePublicFolderConsent } from "../../chat/permissions/public-access";
 import {
   DEFAULT_TURN_CREDIT_LIMIT,
   DEFAULT_TURN_STEP_LIMIT,
@@ -670,6 +671,16 @@ export class AiStreamRepository {
         runModel = selected.data.selectedModel;
       }
 
+      const publicAccess = await requirePublicFolderConsent(
+        rootFolderId,
+        user,
+        logger,
+        locale,
+      );
+      if (!publicAccess.success) {
+        return publicAccess;
+      }
+
       // incognito rootFolder → no persistence; existing thread → append; else new.
       const isIncognito = rootFolderId === DefaultFolderId.INCOGNITO;
 
@@ -1201,6 +1212,16 @@ export class AiStreamRepository {
     }
 
     // ================================================================
+    const publicAccess = await requirePublicFolderConsent(
+      data.rootFolderId,
+      user,
+      logger,
+      locale,
+    );
+    if (!publicAccess.success) {
+      return publicAccess;
+    }
+
     // Uncensored-model consent: a person (account or guest lead) confirms
     // once that they are 18+ and accept unfiltered output. Checked on the
     // RESOLVED model, before relay/queue/intake write anything, so no path

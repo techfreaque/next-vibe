@@ -1,6 +1,28 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  publicRules: {
+    heading: "Cartella pubblica",
+    intro:
+      "Per entrare, conferma la tua età e accetta le regole della community.",
+    title: "Regole della community",
+    age: "Ho almeno {{age}} anni e accetto le risposte dei modelli senza censura.",
+    enter: "Entra nella cartella pubblica",
+    back: "Torna alla chat",
+    retry: "Ricontrolla la tua scelta",
+    required:
+      "Conferma la tua età e accetta le regole della community su {{path}}. Se usi il terminale, leggi le regole qui sotto ed esegui tu il comando {{command}}.\n\n{{rules}}",
+    versionField:
+      "Indica la versione in vigore per confermare che accetti tutte le regole della community pubblica.",
+    minors:
+      "Sono vietati tutti i contenuti sessuali che coinvolgono minori, reali, disegnati o generati con l’IA. Li rimuoviamo e li segnaliamo.",
+    illegal:
+      "Non pubblicare nulla che violi la legge tedesca. Sono inclusi minacce, incitamento all’odio, simboli estremisti e condivisione senza consenso di dati privati o immagini intime altrui.",
+    adults:
+      "I contenuti per adulti sono ammessi solo se tutte le persone raffigurate sono maggiorenni. Se riguardano persone reali, serve il loro consenso.",
+    moderation:
+      "Chi modera rimuove i contenuti che violano queste regole. Se le violi più volte, possiamo bloccare il tuo account.",
+  },
   tags: {
     consent: "Consenso",
   },

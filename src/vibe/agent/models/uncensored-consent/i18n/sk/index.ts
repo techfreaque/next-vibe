@@ -1,6 +1,27 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  publicRules: {
+    heading: "Verejný priečinok",
+    intro: "Pred vstupom potvrď svoj vek a prijmi pravidlá komunity.",
+    title: "Pravidlá komunity",
+    age: "Mám aspoň {{age}} rokov a súhlasím s výstupmi necenzurovaných modelov.",
+    enter: "Otvoriť verejný priečinok",
+    back: "Späť do četu",
+    retry: "Znova overiť svoj výber",
+    required:
+      "Potvrď svoj vek a prijmi pravidlá komunity na stránke {{path}}. V termináli si prečítaj pravidlá nižšie a príkaz {{command}} spusti osobne.\n\n{{rules}}",
+    versionField:
+      "Zadaj aktuálnu verziu a potvrď, že prijímaš všetky pravidlá verejnej komunity.",
+    minors:
+      "Žiadny sexuálny obsah s maloletými. Platí to pre skutočný, kreslený aj umelou inteligenciou vytvorený obsah. Takýto obsah odstránime a nahlásime.",
+    illegal:
+      "Nezverejňuj nič, čo porušuje nemecké zákony. Patria sem vyhrážky, podnecovanie k nenávisti, extrémistické symboly aj zdieľanie cudzích súkromných údajov alebo intímnych záberov bez súhlasu.",
+    adults:
+      "Obsah pre dospelých je povolený, len ak sú všetci zobrazení ľudia plnoletí. Ak sa týka skutočných osôb, potrebuješ ich súhlas.",
+    moderation:
+      "Moderátori odstraňujú obsah, ktorý porušuje tieto pravidlá. Pri opakovanom porušení ti môžeme zablokovať účet.",
+  },
   tags: {
     consent: "Súhlas",
   },

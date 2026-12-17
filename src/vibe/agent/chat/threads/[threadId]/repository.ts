@@ -35,6 +35,7 @@ import {
   canUpdateThread,
   canViewThread,
 } from "../../permissions/permissions";
+import { requirePublicFolderConsent } from "../../permissions/public-access";
 import {
   purgeDeletedThreadFiles,
   recordThreadDeletion,
@@ -123,6 +124,16 @@ export class ThreadByIdRepository {
       }
 
       // Use permission system to check read access
+      const publicAccess = await requirePublicFolderConsent(
+        thread.rootFolderId,
+        user,
+        logger,
+        locale,
+      );
+      if (!publicAccess.success) {
+        return publicAccess;
+      }
+
       if (!(await canViewThread(user, thread, folder, logger, locale))) {
         return fail({
           message: t("get.errors.forbidden.title"),
@@ -221,6 +232,16 @@ export class ThreadByIdRepository {
           (key) =>
             key === "title" || key === "description" || key === "rootFolderId",
         );
+      const publicAccess = await requirePublicFolderConsent(
+        existingThread.rootFolderId,
+        user,
+        logger,
+        locale,
+      );
+      if (!publicAccess.success) {
+        return publicAccess;
+      }
+
       const canUpdate = isRename ? canRenameThread : canUpdateThread;
       if (!(await canUpdate(user, existingThread, folder, logger, locale))) {
         return fail({
@@ -243,6 +264,18 @@ export class ThreadByIdRepository {
 
       const targetFolderId =
         data.folderId === undefined ? existingThread.folderId : data.folderId;
+      const targetPublicAccess = await requirePublicFolderConsent(
+        data.rootFolderId === existingThread.rootFolderId
+          ? undefined
+          : data.rootFolderId,
+        user,
+        logger,
+        locale,
+      );
+      if (!targetPublicAccess.success) {
+        return targetPublicAccess;
+      }
+
       if (
         data.rootFolderId !== existingThread.rootFolderId ||
         data.folderId !== undefined
@@ -401,6 +434,16 @@ export class ThreadByIdRepository {
       );
 
       // Use permission system to check delete access
+      const publicAccess = await requirePublicFolderConsent(
+        existingThread.rootFolderId,
+        user,
+        logger,
+        locale,
+      );
+      if (!publicAccess.success) {
+        return publicAccess;
+      }
+
       const canDelete = await canDeleteThread(
         user,
         existingThread,

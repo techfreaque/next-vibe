@@ -40,6 +40,7 @@ import {
   chatThreads,
 } from "../../../../db";
 import { canViewThread } from "../../../../permissions/permissions";
+import { requirePublicFolderConsent } from "../../../../permissions/public-access";
 import {
   isOwnDeletedPrivateThread,
   lookupThreadDeletion,
@@ -313,6 +314,16 @@ export class pathRepository {
           message: t("get.errors.forbidden.title"),
           errorType: ErrorResponseTypes.FORBIDDEN,
         });
+      }
+
+      const publicAccess = await requirePublicFolderConsent(
+        thread.rootFolderId,
+        user,
+        logger,
+        locale,
+      );
+      if (!publicAccess.success) {
+        return publicAccess;
       }
 
       // Permission check

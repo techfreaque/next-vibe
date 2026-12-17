@@ -24,6 +24,7 @@ import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 import { chatFolders, chatThreads } from "../../db";
 import { createFolderContentsEmitter } from "../../folder-contents/[rootFolderId]/emitter";
 import { canRenameThread } from "../../permissions/permissions";
+import { requirePublicFolderConsent } from "../../permissions/public-access";
 import threadsByIdDefinitions from "../[threadId]/definition";
 import type {
   ThreadRenameRequestOutput,
@@ -131,6 +132,16 @@ export class ThreadRenameRepository {
 
       // A thread whose folder resolves to incognito must never have a DB row
       // (frontend-only) — if the context lied, honour the DB reality below.
+      const publicAccess = await requirePublicFolderConsent(
+        existingThread.rootFolderId,
+        user,
+        logger,
+        locale,
+      );
+      if (!publicAccess.success) {
+        return publicAccess;
+      }
+
       if (existingThread.rootFolderId === DefaultFolderId.INCOGNITO) {
         const updatedTitle = title ?? existingThread.title;
         const now = new Date();

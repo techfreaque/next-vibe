@@ -17,6 +17,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatFolders, chatMessages, chatThreads } from "../../../../../db";
 import { canReadMessage } from "../../../../../permissions/permissions";
+import { requirePublicFolderConsent } from "../../../../../permissions/public-access";
 import type {
   VotePostRequestOutput,
   VotePostResponseOutput,
@@ -82,6 +83,16 @@ export class voteRepository {
       const { message, thread } = messageWithThread;
 
       // Reject incognito threads
+      const publicAccess = await requirePublicFolderConsent(
+        thread.rootFolderId,
+        user,
+        logger,
+        locale,
+      );
+      if (!publicAccess.success) {
+        return publicAccess;
+      }
+
       if (thread.rootFolderId === DefaultFolderId.INCOGNITO) {
         return fail({
           message: t("post.errors.forbidden.title"),

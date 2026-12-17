@@ -516,6 +516,7 @@ type ErrorTypes =
   | "SHARED_ALLOWANCE_REACHED"
   | "TOO_MANY_REQUESTS"
   | "CONSENT_REQUIRED"
+  | "PUBLIC_RULES_CONSENT_REQUIRED"
   | "CONFLICT";
 
 export type ErrorResponseTypesElements = {
@@ -562,6 +563,10 @@ export const ErrorResponseTypes: ErrorResponseTypesElements = {
    */
   CONSENT_REQUIRED: {
     errorKey: "errorTypes.consent_required",
+    errorCode: 403,
+  },
+  PUBLIC_RULES_CONSENT_REQUIRED: {
+    errorKey: "errorTypes.public_rules_consent_required",
     errorCode: 403,
   },
   FORBIDDEN: {

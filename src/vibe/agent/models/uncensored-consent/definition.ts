@@ -27,6 +27,7 @@ import {
 import { z } from "zod";
 
 import {
+  PUBLIC_RULES_VERSION,
   UNCENSORED_CONSENT_AGREE_ALIAS,
   UNCENSORED_CONSENT_ALIAS,
   UNCENSORED_CONSENT_VERSION,
@@ -105,6 +106,14 @@ const STATUS_FIELDS = {
     type: WidgetType.TEXT,
     label: "get.response.consentedAt",
     schema: dateSchema.nullable(),
+  }),
+  publicRulesAcceptedAt: responseField(scopedTranslation, {
+    type: WidgetType.TEXT,
+    schema: dateSchema.nullable().optional(),
+  }),
+  publicRulesVersion: responseField(scopedTranslation, {
+    type: WidgetType.TEXT,
+    schema: z.number().int().nullable().optional(),
   }),
   version: responseField(scopedTranslation, {
     type: WidgetType.TEXT,
@@ -195,6 +204,13 @@ const { POST } = createEndpoint({
         label: "post.fields.confirm.label",
         description: "post.fields.confirm.description",
         schema: z.literal(true),
+      }),
+      acceptPublicRulesVersion: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "publicRules.title",
+        description: "publicRules.versionField",
+        schema: z.literal(PUBLIC_RULES_VERSION).optional(),
       }),
       ...STATUS_FIELDS,
     },

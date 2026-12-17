@@ -1,4 +1,25 @@
 export const translations = {
+  publicRules: {
+    heading: "Public folder",
+    intro: "Confirm your age and accept the community rules to enter.",
+    title: "Community rules",
+    age: "I am {{age}} or older and accept output from uncensored models.",
+    enter: "Enter public folder",
+    back: "Back to chat",
+    retry: "Check your choice again",
+    required:
+      "Confirm your age and accept the community rules at {{path}}. CLI users can read the rules below and run {{command}} themselves.\n\n{{rules}}",
+    versionField:
+      "Enter the current version to confirm that you accept all of the public community rules.",
+    minors:
+      "No sexual content involving minors, ever. This includes real, drawn and AI-generated content. We remove it and report it.",
+    illegal:
+      "Nothing illegal under German law. This includes threats, incitement to hatred, extremist symbols, and sharing another person’s private data or intimate images without consent.",
+    adults:
+      "Adult content is allowed only if everyone depicted is an adult. Content about real people requires their consent.",
+    moderation:
+      "Moderators remove content that breaks these rules. Repeated violations can get your account blocked.",
+  },
   tags: {
     consent: "Consent",
   },

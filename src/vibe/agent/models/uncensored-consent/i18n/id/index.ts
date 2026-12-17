@@ -1,6 +1,27 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  publicRules: {
+    heading: "Folder publik",
+    intro: "Konfirmasi usiamu dan setujui aturan komunitas untuk masuk.",
+    title: "Aturan komunitas",
+    age: "Usiaku minimal {{age}} tahun dan aku menerima keluaran dari model tanpa sensor.",
+    enter: "Masuk ke folder publik",
+    back: "Kembali ke chat",
+    retry: "Periksa kembali pilihanmu",
+    required:
+      "Konfirmasi usiamu dan setujui aturan komunitas di {{path}}. Jika memakai terminal, baca aturan di bawah dan jalankan sendiri {{command}}.\n\n{{rules}}",
+    versionField:
+      "Masukkan versi yang berlaku untuk menyatakan kamu menyetujui semua aturan komunitas publik.",
+    minors:
+      "Dilarang mengunggah konten seksual yang melibatkan anak di bawah umur. Larangan ini berlaku untuk konten nyata, gambar ilustrasi, dan buatan AI. Kami akan menghapus dan melaporkannya.",
+    illegal:
+      "Jangan unggah apa pun yang melanggar hukum Jerman, seperti ancaman, hasutan kebencian, simbol ekstremis, atau data pribadi dan gambar intim orang lain tanpa persetujuan.",
+    adults:
+      "Konten dewasa hanya boleh diunggah jika semua orang yang ditampilkan sudah dewasa. Jika menyangkut orang sungguhan, kamu perlu persetujuan mereka.",
+    moderation:
+      "Moderator menghapus konten yang melanggar aturan ini. Pelanggaran berulang dapat membuat akunmu diblokir.",
+  },
   tags: {
     consent: "Persetujuan",
   },

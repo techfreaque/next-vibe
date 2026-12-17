@@ -15,6 +15,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatThreads } from "../../../db";
 import { canManageThreadPermissions } from "../../../permissions/permissions";
+import { requirePublicFolderConsent } from "../../../permissions/public-access";
 import type {
   ThreadPermissionsGetResponseOutput,
   ThreadPermissionsUpdateRequestOutput,
@@ -54,6 +55,16 @@ export class ThreadPermissionsRepository {
           message: t("get.errors.notFound.title"),
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
+      }
+
+      const publicAccess = await requirePublicFolderConsent(
+        thread.rootFolderId,
+        user,
+        logger,
+        locale,
+      );
+      if (!publicAccess.success) {
+        return publicAccess;
       }
 
       // Check if user can manage this thread's permissions
@@ -128,6 +139,16 @@ export class ThreadPermissionsRepository {
           message: t("patch.errors.notFound.title"),
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
+      }
+
+      const publicAccess = await requirePublicFolderConsent(
+        existingThread.rootFolderId,
+        user,
+        logger,
+        locale,
+      );
+      if (!publicAccess.success) {
+        return publicAccess;
       }
 
       // Check if user can manage this thread's permissions

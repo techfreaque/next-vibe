@@ -47,6 +47,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { getDefaultFolderConfig } from "../config";
 import type { ChatFolder, ChatMessage, ChatThread } from "../db";
 import { ThreadModerationStatus } from "../enum";
+import { requirePublicFolderConsent } from "./public-access";
 
 // ============================================================================
 // HELPER FUNCTIONS
@@ -330,6 +331,16 @@ export async function canViewFolder(
   locale: CountryLanguage,
   allFolders: Record<string, ChatFolder> = {},
 ): Promise<boolean> {
+  const publicAccess = await requirePublicFolderConsent(
+    folder.rootFolderId,
+    user,
+    logger,
+    locale,
+  );
+  if (!publicAccess.success) {
+    return false;
+  }
+
   const userId = user.id;
 
   // Owner can always view
@@ -379,6 +390,16 @@ export async function canCreateFolder(
   locale: CountryLanguage,
   parentId?: string | null,
 ): Promise<boolean> {
+  const publicAccess = await requirePublicFolderConsent(
+    rootFolderId,
+    user,
+    logger,
+    locale,
+  );
+  if (!publicAccess.success) {
+    return false;
+  }
+
   // Public users cannot create folders on server
   if (user.isPublic) {
     return false;
@@ -440,6 +461,16 @@ export async function canManageFolder(
   locale: CountryLanguage,
   allFolders: Record<string, ChatFolder> = {},
 ): Promise<boolean> {
+  const publicAccess = await requirePublicFolderConsent(
+    folder?.rootFolderId,
+    user,
+    logger,
+    locale,
+  );
+  if (!publicAccess.success) {
+    return false;
+  }
+
   // If no folder specified, cannot manage
   if (!folder) {
     return false;
@@ -483,6 +514,16 @@ export async function canCreateThreadInFolder(
   locale: CountryLanguage,
   allFolders: Record<string, ChatFolder> = {},
 ): Promise<boolean> {
+  const publicAccess = await requirePublicFolderConsent(
+    folder?.rootFolderId,
+    user,
+    logger,
+    locale,
+  );
+  if (!publicAccess.success) {
+    return false;
+  }
+
   // If no folder specified, cannot create thread
   if (!folder) {
     return false;
@@ -530,6 +571,16 @@ export async function canDeleteFolder(
   locale: CountryLanguage,
   allFolders: Record<string, ChatFolder> = {},
 ): Promise<boolean> {
+  const publicAccess = await requirePublicFolderConsent(
+    folder.rootFolderId,
+    user,
+    logger,
+    locale,
+  );
+  if (!publicAccess.success) {
+    return false;
+  }
+
   const userId = user.id;
 
   // Owner can always delete
@@ -568,6 +619,16 @@ export async function canHideFolder(
   locale: CountryLanguage,
   allFolders: Record<string, ChatFolder> = {},
 ): Promise<boolean> {
+  const publicAccess = await requirePublicFolderConsent(
+    folder.rootFolderId,
+    user,
+    logger,
+    locale,
+  );
+  if (!publicAccess.success) {
+    return false;
+  }
+
   const userId = user.id;
 
   // Owner can always hide
@@ -605,6 +666,16 @@ export async function canManageFolderPermissions(
   locale: CountryLanguage,
   allFolders: Record<string, ChatFolder> = {},
 ): Promise<boolean> {
+  const publicAccess = await requirePublicFolderConsent(
+    folder.rootFolderId,
+    user,
+    logger,
+    locale,
+  );
+  if (!publicAccess.success) {
+    return false;
+  }
+
   // Permission management is only available for PUBLIC root folder
   // Private, shared, and incognito folders are owner-only by design
   if (folder.rootFolderId !== DefaultFolderId.PUBLIC) {
@@ -655,6 +726,16 @@ export async function canViewThread(
   allFolders: Record<string, ChatFolder> = {},
   messageRead?: "list-messages" | "subscribe-messages",
 ): Promise<boolean> {
+  const publicAccess = await requirePublicFolderConsent(
+    thread.rootFolderId,
+    user,
+    logger,
+    locale,
+  );
+  if (!publicAccess.success) {
+    return false;
+  }
+
   const userId = user.id;
 
   const deny = (gate: "moderation" | PermissionDenial): false => {
@@ -764,6 +845,16 @@ export async function canEditThread(
   locale: CountryLanguage,
   allFolders: Record<string, ChatFolder> = {},
 ): Promise<boolean> {
+  const publicAccess = await requirePublicFolderConsent(
+    thread.rootFolderId,
+    user,
+    logger,
+    locale,
+  );
+  if (!publicAccess.success) {
+    return false;
+  }
+
   const userId = user.id;
 
   // Owner can always edit
@@ -821,6 +912,16 @@ export async function canPostInThread(
   locale: CountryLanguage,
   allFolders: Record<string, ChatFolder> = {},
 ): Promise<boolean> {
+  const publicAccess = await requirePublicFolderConsent(
+    thread.rootFolderId,
+    user,
+    logger,
+    locale,
+  );
+  if (!publicAccess.success) {
+    return false;
+  }
+
   if (user.isPublic) {
     return canGuestPostInThread(user, thread);
   }
@@ -868,6 +969,16 @@ export async function canDeleteThread(
   folder: ChatFolder | null = null,
   allFolders: Record<string, ChatFolder> = {},
 ): Promise<boolean> {
+  const publicAccess = await requirePublicFolderConsent(
+    thread.rootFolderId,
+    user,
+    logger,
+    locale,
+  );
+  if (!publicAccess.success) {
+    return false;
+  }
+
   const userId = user.id;
 
   // Owner can always delete
@@ -908,6 +1019,16 @@ export async function canHideThread(
   folder: ChatFolder | null = null,
   allFolders: Record<string, ChatFolder> = {},
 ): Promise<boolean> {
+  const publicAccess = await requirePublicFolderConsent(
+    thread.rootFolderId,
+    user,
+    logger,
+    locale,
+  );
+  if (!publicAccess.success) {
+    return false;
+  }
+
   const userId = user.id;
 
   // Owner can always hide
@@ -980,6 +1101,16 @@ export async function canManageThreadPermissions(
   locale: CountryLanguage,
   allFolders: Record<string, ChatFolder> = {},
 ): Promise<boolean> {
+  const publicAccess = await requirePublicFolderConsent(
+    thread.rootFolderId,
+    user,
+    logger,
+    locale,
+  );
+  if (!publicAccess.success) {
+    return false;
+  }
+
   // Permission management is only available for PUBLIC root folder
   // Private, shared, and incognito threads are owner-only by design
   if (thread.rootFolderId !== DefaultFolderId.PUBLIC) {
@@ -1068,6 +1199,15 @@ export async function getPublicMessageModerationRole(
   allFolders: Record<string, ChatFolder> = {},
 ): Promise<"admin" | "moderator" | null> {
   if (user.isPublic || thread.rootFolderId !== DefaultFolderId.PUBLIC) {
+    return null;
+  }
+  const publicAccess = await requirePublicFolderConsent(
+    thread.rootFolderId,
+    user,
+    logger,
+    locale,
+  );
+  if (!publicAccess.success) {
     return null;
   }
   if (await isAdmin(user.id, logger, locale)) {

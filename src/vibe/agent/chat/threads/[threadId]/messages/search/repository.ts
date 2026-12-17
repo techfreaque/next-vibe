@@ -7,6 +7,7 @@ import "server-only";
 
 import { and, eq, sql } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
   fail,
@@ -20,6 +21,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatMessages, chatThreads } from "../../../../db";
+import { requirePublicFolderConsent } from "../../../../permissions/public-access";
 import { messageSearchFields } from "../../../message-search-fields";
 import type {
   MessageSearchRequestOutput,
@@ -42,6 +44,7 @@ export class MessageSearchRepository {
     user: JwtPayloadType,
     t: MessageSearchT,
     logger: EndpointLogger,
+    locale: CountryLanguage,
   ): Promise<ResponseType<MessageSearchResponseOutput>> {
     let stage = "verify-thread";
     try {
@@ -80,6 +83,16 @@ export class MessageSearchRepository {
       }
 
       // Reject incognito threads
+      const publicAccess = await requirePublicFolderConsent(
+        thread.rootFolderId,
+        user,
+        logger,
+        locale,
+      );
+      if (!publicAccess.success) {
+        return publicAccess;
+      }
+
       if (thread.rootFolderId === DefaultFolderId.INCOGNITO) {
         return fail({
           message: t("search.get.errors.forbidden.title"),

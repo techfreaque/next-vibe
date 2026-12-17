@@ -12,6 +12,20 @@ import { ModelUtility, type ModelUtilityValue } from "../enum";
  * everyone who agreed to an older version is asked again.
  */
 export const UNCENSORED_CONSENT_VERSION = 1;
+/** Bump when the public community rules change. Model consent stays valid. */
+export const PUBLIC_RULES_VERSION = 1;
+export const ADULT_MINIMUM_AGE = 18;
+
+export function arePublicRulesCurrent(
+  acceptedAt: Date | string | null | undefined,
+  version: number | null | undefined,
+): boolean {
+  return (
+    acceptedAt !== null &&
+    acceptedAt !== undefined &&
+    version === PUBLIC_RULES_VERSION
+  );
+}
 
 export const UNCENSORED_CONSENT_ALIAS = "uncensored-consent" as const;
 export const UNCENSORED_CONSENT_AGREE_ALIAS =

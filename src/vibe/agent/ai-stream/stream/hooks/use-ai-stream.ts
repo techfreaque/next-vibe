@@ -50,6 +50,7 @@ import { isUncensoredContent } from "../../../models/uncensored-consent/constant
 import {
   getCachedUncensoredConsent,
   markUncensoredConsentMissing,
+  refreshPublicFolderConsent,
   useUncensoredConsentGate,
 } from "../../../models/uncensored-consent/hooks";
 import cancelEndpoints from "../../cancel/definition";
@@ -843,6 +844,21 @@ export function useAIStream(): UseAIStreamReturn {
         // user's network (a server outage looks the same) - warn. Anything
         // else (timeout, malformed response, server rejection) stays an error.
         const isBrowserNetworkLoss = isBrowserNetworkLossMessage(failMessage);
+        if (
+          errorType.errorKey ===
+          ErrorResponseTypes.PUBLIC_RULES_CONSENT_REQUIRED.errorKey
+        ) {
+          if (data.threadId) {
+            discardOptimisticTurn(
+              data.threadId,
+              data.rootFolderId,
+              logger,
+              data.userMessageId,
+            );
+          }
+          refreshPublicFolderConsent(logger);
+          return false;
+        }
         // Credit refusal (402) is an expected outcome, shown as a card below.
         const isCreditRefusal =
           errorType.errorCode === ErrorResponseTypes.PAYMENT_REQUIRED.errorCode;

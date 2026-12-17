@@ -18,6 +18,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { revokeAccountAccess } from "next-vibe/identity/auth/revoke-account-access";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -25,6 +26,7 @@ import { chatThreads, threadReports } from "../db";
 import type { ThreadReportReason } from "../enum";
 import { ThreadModerationAction, ThreadModerationStatus } from "../enum";
 import { isAdmin } from "../permissions/permissions";
+import { requirePublicFolderConsent } from "../permissions/public-access";
 import type {
   ChatModerationGetResponseOutput,
   ChatModerationPatchRequestOutput,
@@ -40,6 +42,7 @@ const BAN_REASON = "Banned by moderation: content policy violation";
 export class ChatModerationRepository {
   static async listReported(
     data: { minReports?: number; limit?: number; offset?: number },
+    user: JwtPayloadType,
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<ResponseType<ChatModerationGetResponseOutput>> {
@@ -49,6 +52,12 @@ export class ChatModerationRepository {
       const limit = data.limit ?? 50;
       const offset = data.offset ?? 0;
 
+      const publicAccess = await requirePublicFolderConsent(
+        DefaultFolderId.PUBLIC,
+        user,
+        logger,
+        locale,
+      );
       const rows = await db
         .select({
           id: chatThreads.id,
@@ -65,10 +74,12 @@ export class ChatModerationRepository {
         .leftJoin(users, eq(chatThreads.userId, users.id))
         .where(
           and(
-            inArray(chatThreads.rootFolderId, [
-              DefaultFolderId.PUBLIC,
-              DefaultFolderId.SHARED,
-            ]),
+            publicAccess.success
+              ? inArray(chatThreads.rootFolderId, [
+                  DefaultFolderId.PUBLIC,
+                  DefaultFolderId.SHARED,
+                ])
+              : eq(chatThreads.rootFolderId, DefaultFolderId.SHARED),
             or(
               gte(chatThreads.reportCount, minReports),
               ne(chatThreads.moderationStatus, ThreadModerationStatus.VISIBLE),
@@ -143,6 +154,7 @@ export class ChatModerationRepository {
 
   static async moderate(
     data: ChatModerationPatchRequestOutput,
+    user: JwtPayloadType,
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<ResponseType<ChatModerationPatchResponseOutput>> {
@@ -152,6 +164,7 @@ export class ChatModerationRepository {
         .select({
           id: chatThreads.id,
           userId: chatThreads.userId,
+          rootFolderId: chatThreads.rootFolderId,
           moderationStatus: chatThreads.moderationStatus,
           reportCount: chatThreads.reportCount,
         })
@@ -164,6 +177,16 @@ export class ChatModerationRepository {
           message: t("patch.errors.notFound.title"),
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
+      }
+
+      const publicAccess = await requirePublicFolderConsent(
+        thread.rootFolderId,
+        user,
+        logger,
+        locale,
+      );
+      if (!publicAccess.success) {
+        return publicAccess;
       }
 
       const resolve = async (): Promise<void> => {

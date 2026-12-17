@@ -32,6 +32,7 @@ import {
   ThreadModerationStatus,
   ThreadStatus,
 } from "../../enum";
+import { requirePublicFolderConsent } from "../../permissions/public-access";
 import { scopedTranslation as messagesScopedTranslation } from "../../threads/[threadId]/messages/i18n";
 import { MessagesRepository } from "../../threads/[threadId]/messages/repository";
 import { scopedTranslation as threadsScopedTranslation } from "../../threads/i18n";
@@ -56,6 +57,16 @@ export class ForumPostRepository {
     locale: CountryLanguage,
   ): Promise<ResponseType<ForumPostResponseOutput>> {
     try {
+      const publicAccess = await requirePublicFolderConsent(
+        DefaultFolderId.PUBLIC,
+        user,
+        logger,
+        locale,
+      );
+      if (!publicAccess.success) {
+        return publicAccess;
+      }
+
       if (user.isPublic) {
         return fail({
           message: t("post.errors.unauthorized.description"),

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { eq, inArray } from "drizzle-orm";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -14,7 +15,11 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatFolders, chatThreads } from "../../../db";
 import { createFolderContentsEmitter } from "../../../folder-contents/[rootFolderId]/emitter";
-import { canManageFolder } from "../../../permissions/permissions";
+import {
+  canManageFolder,
+  canViewFolder,
+} from "../../../permissions/permissions";
+import { requirePublicFolderConsent } from "../../../permissions/public-access";
 import {
   purgeDeletedThreadFiles,
   recordThreadDeletion,
@@ -62,13 +67,6 @@ export class FolderRepository {
   ): Promise<ResponseType<FolderGetResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
 
-    if (user.isPublic) {
-      return fail({
-        message: t("get.errors.unauthorized.title"),
-        errorType: ErrorResponseTypes.UNAUTHORIZED,
-      });
-    }
-
     try {
       const [folder] = await db
         .select()
@@ -83,8 +81,27 @@ export class FolderRepository {
         });
       }
 
-      const canManage = await canManageFolder(user, folder, logger, locale);
-      if (!canManage) {
+      const publicAccess = await requirePublicFolderConsent(
+        folder.rootFolderId,
+        user,
+        logger,
+        locale,
+      );
+      if (!publicAccess.success) {
+        return publicAccess;
+      }
+
+      if (user.isPublic && folder.rootFolderId !== DefaultFolderId.PUBLIC) {
+        return fail({
+          message: t("get.errors.unauthorized.title"),
+          errorType: ErrorResponseTypes.UNAUTHORIZED,
+        });
+      }
+      const allowed =
+        folder.rootFolderId === DefaultFolderId.PUBLIC
+          ? await canViewFolder(user, folder, logger, locale)
+          : await canManageFolder(user, folder, logger, locale);
+      if (!allowed) {
         return fail({
           message: t("get.errors.forbidden.title"),
           errorType: ErrorResponseTypes.FORBIDDEN,

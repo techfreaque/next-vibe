@@ -14,6 +14,6 @@ export const { GET, tools } = endpointsHandler({
   [Methods.GET]: {
     email: undefined,
     handler: async ({ user, data, logger, locale }) =>
-      SearchThreadsRepository.searchThreads(user.id, data, logger, locale),
+      SearchThreadsRepository.searchThreads(user, data, logger, locale),
   },
 });

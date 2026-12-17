@@ -50001,6 +50001,7 @@ const chunk5: EndpointMeta[] = [
       "enums.userRole.admin",
     ],
     aliases: [],
+    ui: { readError: "widget" },
     uiHints: { paged: true },
     title: "Linimasa komunitas",
     titleShort: "Linimasa komunitas",

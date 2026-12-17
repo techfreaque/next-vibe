@@ -14,6 +14,7 @@ import {
   ilike,
   isNull,
   lte,
+  ne,
   or,
   sql,
 } from "drizzle-orm";
@@ -46,6 +47,7 @@ import {
   canViewThread,
   loadFolderPermissionMap,
 } from "../permissions/permissions";
+import { requirePublicFolderConsent } from "../permissions/public-access";
 import type {
   ThreadCreateRequestOutput,
   ThreadCreateResponseOutput,
@@ -121,6 +123,16 @@ export class ThreadsRepository {
           message: t("get.errors.notFound.title"),
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
+      }
+
+      const publicAccess = await requirePublicFolderConsent(
+        existing.rootFolderId,
+        user,
+        logger,
+        locale,
+      );
+      if (!publicAccess.success) {
+        return publicAccess;
       }
 
       let folder: ChatFolder | null = null;
@@ -218,6 +230,16 @@ export class ThreadsRepository {
     if (!existing) {
       return success({ threadExists: false });
     }
+    const publicAccess = await requirePublicFolderConsent(
+      existing.rootFolderId,
+      user,
+      logger,
+      locale,
+    );
+    if (!publicAccess.success) {
+      return publicAccess;
+    }
+
     let folder: ChatFolder | null = null;
     if (existing.folderId) {
       const [folderResult] = await db
@@ -363,6 +385,16 @@ export class ThreadsRepository {
       leadId,
       isIncognito,
     });
+
+    const publicAccess = await requirePublicFolderConsent(
+      rootFolderId,
+      user,
+      logger,
+      locale,
+    );
+    if (!publicAccess.success) {
+      return publicAccess;
+    }
 
     if (isIncognito) {
       logger.debug("Thread ID provided for incognito", { threadId });
@@ -672,6 +704,27 @@ export class ThreadsRepository {
       const limit = data.limit ?? 20;
       const search = data.search;
       const rootFolderId = data.rootFolderId;
+      const publicAccess = await requirePublicFolderConsent(
+        rootFolderId ?? (user.isPublic ? DefaultFolderId.PUBLIC : undefined),
+        user,
+        logger,
+        locale,
+      );
+      if (!publicAccess.success) {
+        return publicAccess;
+      }
+
+      const allowPublic =
+        rootFolderId === DefaultFolderId.PUBLIC ||
+        (!rootFolderId &&
+          (
+            await requirePublicFolderConsent(
+              DefaultFolderId.PUBLIC,
+              user,
+              logger,
+              locale,
+            )
+          ).success);
       const subFolderId = data.subFolderId;
       const status = data.status;
       const isPinned = data.isPinned;
@@ -735,12 +788,16 @@ export class ThreadsRepository {
           );
           allThreadsOwnedByUser = true;
         } else {
-          // A signed-in user without a folder filter can see their own and public threads.
           conditions.push(
-            or(
-              ownedByUser,
-              eq(chatThreads.rootFolderId, DefaultFolderId.PUBLIC),
-            )!,
+            allowPublic
+              ? or(
+                  ownedByUser,
+                  eq(chatThreads.rootFolderId, DefaultFolderId.PUBLIC),
+                )!
+              : and(
+                  ownedByUser,
+                  ne(chatThreads.rootFolderId, DefaultFolderId.PUBLIC),
+                )!,
           );
         }
       }
@@ -933,6 +990,16 @@ export class ThreadsRepository {
         rootFolderId: data.rootFolderId,
         subFolderId: data.subFolderId,
       });
+
+      const publicAccess = await requirePublicFolderConsent(
+        data.rootFolderId,
+        user,
+        logger,
+        locale,
+      );
+      if (!publicAccess.success) {
+        return publicAccess;
+      }
 
       const placement = await ThreadsRepository.validatePublicPlacement(
         data.rootFolderId,

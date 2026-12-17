@@ -9,7 +9,7 @@
 
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { eq, type SQL, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -29,7 +29,9 @@ import { recordServerConsentEvent } from "@/leads/tracking/wall-events";
 import type { ContentLevelValue } from "../../skills/enum";
 import type { ModelUtilityValue } from "../enum";
 import {
+  arePublicRulesCurrent,
   isConsentCurrent,
+  PUBLIC_RULES_VERSION,
   requiresModelConsent,
   UNCENSORED_CONSENT_AGREE_ALIAS,
   UNCENSORED_CONSENT_VERSION,
@@ -40,6 +42,8 @@ import { scopedTranslation, type UncensoredConsentT } from "./i18n";
 interface StoredConsent {
   uncensoredConsentAt: Date | null;
   uncensoredConsentVersion: number | null;
+  publicRulesAcceptedAt: Date | null;
+  publicRulesVersion: number | null;
 }
 
 /** Where this caller's consent lives: the account, else the guest's lead. */
@@ -66,19 +70,29 @@ function toStatus(row: StoredConsent | undefined): UncensoredConsentStatus {
     consented: isConsentCurrent(consentedAt, version),
     consentedAt,
     version,
+    publicRulesAcceptedAt: row?.publicRulesAcceptedAt ?? null,
+    publicRulesVersion: row?.publicRulesVersion ?? null,
   };
 }
 
 export class UncensoredConsentRepository {
+  private static storedFields(
+    table: typeof users | typeof leads,
+  ): Pick<typeof users | typeof leads, keyof StoredConsent> {
+    return {
+      uncensoredConsentAt: table.uncensoredConsentAt,
+      uncensoredConsentVersion: table.uncensoredConsentVersion,
+      publicRulesAcceptedAt: table.publicRulesAcceptedAt,
+      publicRulesVersion: table.publicRulesVersion,
+    };
+  }
+
   private static async readStored(
     owner: ConsentOwner,
   ): Promise<StoredConsent | undefined> {
     if (owner.kind === "user") {
       const [row] = await db
-        .select({
-          uncensoredConsentAt: users.uncensoredConsentAt,
-          uncensoredConsentVersion: users.uncensoredConsentVersion,
-        })
+        .select(UncensoredConsentRepository.storedFields(users))
         .from(users)
         .where(eq(users.id, owner.id))
         .limit(1);
@@ -86,10 +100,7 @@ export class UncensoredConsentRepository {
     }
     if (owner.kind === "lead") {
       const [row] = await db
-        .select({
-          uncensoredConsentAt: leads.uncensoredConsentAt,
-          uncensoredConsentVersion: leads.uncensoredConsentVersion,
-        })
+        .select(UncensoredConsentRepository.storedFields(leads))
         .from(leads)
         .where(eq(leads.id, owner.id))
         .limit(1);
@@ -100,25 +111,48 @@ export class UncensoredConsentRepository {
 
   private static async writeStored(
     owner: ConsentOwner,
-    value: StoredConsent,
-  ): Promise<boolean> {
+    value: Partial<StoredConsent>,
+  ): Promise<StoredConsent | undefined> {
+    const valuesFor = (
+      table: typeof users | typeof leads,
+    ): { [K in keyof StoredConsent]?: StoredConsent[K] | SQL } & {
+      updatedAt: Date;
+    } => {
+      const currentAge = sql`${table.uncensoredConsentAt} IS NOT NULL AND ${table.uncensoredConsentVersion} >= ${UNCENSORED_CONSENT_VERSION}`;
+      const currentRules = sql`${table.publicRulesAcceptedAt} IS NOT NULL AND ${table.publicRulesVersion} = ${PUBLIC_RULES_VERSION}`;
+      return {
+        updatedAt: new Date(),
+        uncensoredConsentAt: value.uncensoredConsentAt
+          ? sql`CASE WHEN ${currentAge} THEN ${table.uncensoredConsentAt} ELSE ${value.uncensoredConsentAt.toISOString()}::timestamp END`
+          : value.uncensoredConsentAt,
+        uncensoredConsentVersion: value.uncensoredConsentAt
+          ? sql`CASE WHEN ${currentAge} THEN ${table.uncensoredConsentVersion} ELSE ${value.uncensoredConsentVersion} END`
+          : value.uncensoredConsentVersion,
+        publicRulesAcceptedAt: value.publicRulesAcceptedAt
+          ? sql`CASE WHEN ${currentRules} THEN ${table.publicRulesAcceptedAt} ELSE ${value.publicRulesAcceptedAt.toISOString()}::timestamp END`
+          : value.publicRulesAcceptedAt,
+        publicRulesVersion: value.publicRulesAcceptedAt
+          ? sql`CASE WHEN ${currentRules} THEN ${table.publicRulesVersion} ELSE ${value.publicRulesVersion} END`
+          : value.publicRulesVersion,
+      };
+    };
     if (owner.kind === "user") {
-      const updated = await db
+      const [updated] = await db
         .update(users)
-        .set({ ...value, updatedAt: new Date() })
+        .set(valuesFor(users))
         .where(eq(users.id, owner.id))
-        .returning({ id: users.id });
-      return updated.length > 0;
+        .returning(UncensoredConsentRepository.storedFields(users));
+      return updated;
     }
     if (owner.kind === "lead") {
-      const updated = await db
+      const [updated] = await db
         .update(leads)
-        .set({ ...value, updatedAt: new Date() })
+        .set(valuesFor(leads))
         .where(eq(leads.id, owner.id))
-        .returning({ id: leads.id });
-      return updated.length > 0;
+        .returning(UncensoredConsentRepository.storedFields(leads));
+      return updated;
     }
-    return false;
+    return undefined;
   }
 
   /**
@@ -164,6 +198,7 @@ export class UncensoredConsentRepository {
     user: JwtPayloadType,
     logger: EndpointLogger,
     t: UncensoredConsentT,
+    publicRulesVersion?: typeof PUBLIC_RULES_VERSION,
   ): Promise<ResponseType<UncensoredConsentStatus>> {
     const owner = ownerOf(user);
     if (owner.kind === "none") {
@@ -173,9 +208,13 @@ export class UncensoredConsentRepository {
       });
     }
     try {
-      const value: StoredConsent = {
-        uncensoredConsentAt: new Date(),
+      const now = new Date();
+      const value: Partial<StoredConsent> = {
+        uncensoredConsentAt: now,
         uncensoredConsentVersion: UNCENSORED_CONSENT_VERSION,
+        ...(publicRulesVersion === PUBLIC_RULES_VERSION
+          ? { publicRulesAcceptedAt: now, publicRulesVersion }
+          : {}),
       };
       const saved = await UncensoredConsentRepository.writeStored(owner, value);
       if (!saved) {
@@ -194,7 +233,7 @@ export class UncensoredConsentRepository {
         null,
         logger,
       );
-      return success(toStatus(value));
+      return success(toStatus(saved));
     } catch (error) {
       logger.error("Failed to save uncensored consent", parseError(error));
       return fail({
@@ -221,6 +260,8 @@ export class UncensoredConsentRepository {
       const value: StoredConsent = {
         uncensoredConsentAt: null,
         uncensoredConsentVersion: null,
+        publicRulesAcceptedAt: null,
+        publicRulesVersion: null,
       };
       if (!(await UncensoredConsentRepository.writeStored(owner, value))) {
         return success(
@@ -319,16 +360,22 @@ export class UncensoredConsentRepository {
       if (!lead || !toStatus(lead).consented) {
         return;
       }
-      const account = await UncensoredConsentRepository.readStored({
-        kind: "user",
-        id: userId,
-      });
-      if (toStatus(account).consented) {
-        return;
-      }
+      const rulesCurrent = arePublicRulesCurrent(
+        lead.publicRulesAcceptedAt,
+        lead.publicRulesVersion,
+      );
       await UncensoredConsentRepository.writeStored(
         { kind: "user", id: userId },
-        lead,
+        {
+          uncensoredConsentAt: lead.uncensoredConsentAt,
+          uncensoredConsentVersion: lead.uncensoredConsentVersion,
+          ...(rulesCurrent
+            ? {
+                publicRulesAcceptedAt: lead.publicRulesAcceptedAt,
+                publicRulesVersion: lead.publicRulesVersion,
+              }
+            : {}),
+        },
       );
       logger.debug("Carried guest uncensored consent to account", {
         leadId,

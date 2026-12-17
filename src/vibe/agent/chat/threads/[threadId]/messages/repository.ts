@@ -81,6 +81,7 @@ import {
   canViewThread,
   getPublicMessageModerationRole,
 } from "../../../permissions/permissions";
+import { requirePublicFolderConsent } from "../../../permissions/public-access";
 import { withOwnedPostedAttachments } from "../../../posted-attachment-access";
 import { ThreadsRepository } from "../../repository";
 import { canReadThread } from "../read-access";
@@ -356,6 +357,16 @@ export class MessagesRepository {
       // are admitted like a logged-in creator.
       const ownerId = ctx.user.isPublic ? ctx.user.leadId : ctx.user.id;
       return { kind: ownerId ? "user" : "deny" };
+    }
+
+    const publicAccess = await requirePublicFolderConsent(
+      thread.rootFolderId,
+      ctx.user,
+      ctx.logger,
+      ctx.locale,
+    );
+    if (!publicAccess.success) {
+      return { kind: "deny" };
     }
 
     // Owner → their own channel.
@@ -1393,6 +1404,16 @@ export class MessagesRepository {
         return failure;
       }
 
+      const publicAccess = await requirePublicFolderConsent(
+        thread.rootFolderId,
+        user,
+        logger,
+        locale,
+      );
+      if (!publicAccess.success) {
+        return publicAccess;
+      }
+
       // Reject incognito threads - they should never be accessed on server
       if (thread.rootFolderId === DefaultFolderId.INCOGNITO) {
         return withHttpFailureSource(
@@ -1671,6 +1692,16 @@ export class MessagesRepository {
           markHttpRefusalReported(failure);
         }
         return failure;
+      }
+
+      const publicAccess = await requirePublicFolderConsent(
+        thread.rootFolderId,
+        user,
+        logger,
+        locale,
+      );
+      if (!publicAccess.success) {
+        return publicAccess;
       }
 
       // Reject incognito threads - they should never be accessed on server

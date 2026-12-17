@@ -12,6 +12,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { describe, expect } from "vitest";
 
+import { scopedTranslation as consentTranslation } from "../../models/uncensored-consent/i18n";
 import {
   chatReady,
   createE2EUser,
@@ -31,6 +32,17 @@ describe("E2E: community feed", () => {
   const e2e = useE2E("agent/chat/public-feed");
   const { t } = scopedTranslation.scopedT(defaultLocale);
   const { t: tStream } = aiStreamScopedTranslation.scopedT(defaultLocale);
+  const { t: tConsent } = consentTranslation.scopedT(defaultLocale);
+
+  async function checkPublicRules(page: Parameters<typeof chatReady>[0]): Promise<void> {
+    await page.getByRole("heading", { name: tConsent("publicRules.heading") }).waitFor();
+    const boxes = page.getByRole("checkbox");
+    const submit = page.getByRole("button", { name: tConsent("publicRules.enter") });
+    expect(await submit.isEnabled()).toBe(false);
+    for (const box of await boxes.all()) {
+      await box.check();
+    }
+  }
 
   e2e.it("an anonymous visitor opens the feed, re-sorts it and finds a thread by search", async (fixtures) => {
     const { capture, page, context, uniqueEmail, cleanup } = fixtures;
@@ -54,8 +66,10 @@ describe("E2E: community feed", () => {
     await suppressOnboarding(context);
     await fixtures.gotoReady("/threads/incognito", chatReady(page));
 
+    await rootFolderTab(page, DefaultFolderId.PUBLIC).click();
+    await checkPublicRules(page);
     const opened = await capture(endpoint, () =>
-      rootFolderTab(page, DefaultFolderId.PUBLIC).click(),
+      page.getByRole("button", { name: tConsent("publicRules.enter") }).click(),
     );
     expect(opened.response.success, JSON.stringify(opened.response)).toBe(true);
     expect(opened.requestBody).toMatchObject({ sortMode: FeedSortMode.HOT });
@@ -98,8 +112,9 @@ describe("E2E: community feed", () => {
     const threadPath = `/threads/${DefaultFolderId.PUBLIC}/${threadId}`;
     await suppressOnboarding(context);
 
-    // Guest: reading is open, replying needs an account
-    await fixtures.gotoReady(threadPath, chatReady(page));
+    // Guests can read after agreeing. Posting requires an account.
+    await fixtures.gotoReady(threadPath, () => checkPublicRules(page));
+    await page.getByRole("button", { name: tConsent("publicRules.enter") }).click();
     const card = page.getByTestId("sign-in-to-post-card");
     await card.waitFor();
     expect(await page.getByText(tStream("input.noPermission")).count()).toBe(0);
@@ -115,7 +130,8 @@ describe("E2E: community feed", () => {
     const account = await createE2EUser(uniqueEmail("feed-poster"));
     cleanup(() => deleteE2EUser(account));
     await signInAs(fixtures, account);
-    await fixtures.gotoReady(threadPath, chatReady(page));
+    await fixtures.gotoReady(threadPath, () => checkPublicRules(page));
+    await page.getByRole("button", { name: tConsent("publicRules.enter") }).click();
     await page.locator("textarea").first().waitFor();
     expect(await card.count()).toBe(0);
   });

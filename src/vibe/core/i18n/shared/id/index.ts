@@ -11,6 +11,7 @@ export const translations: typeof enTranslations = {
       "Model ini memakai kredit yang dibeli. Pilih model gratis atau tambahkan kredit.",
     shared_allowance_reached:
       "Kuota gratis bersama sudah habis. Tambahkan kredit atau tunggu sampai kuota diperbarui.",
+    public_rules_consent_required: "Persetujuan untuk folder publik diperlukan",
     consent_required: "Persetujuan diperlukan",
     database_error: "Kesalahan basis data",
     email_error: "Kesalahan email",

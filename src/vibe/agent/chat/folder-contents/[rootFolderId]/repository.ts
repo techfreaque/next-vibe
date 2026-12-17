@@ -36,6 +36,7 @@ import {
   canViewThread,
   loadFolderPermissionMap,
 } from "../../permissions/permissions";
+import { requirePublicFolderConsent } from "../../permissions/public-access";
 import {
   purgeDeletedThreadFiles,
   recordThreadDeletion,
@@ -90,6 +91,16 @@ export class FolderContentsRepository {
   }): Promise<ChannelDecision> {
     const { user, urlPathParams, requestData, logger, locale } = ctx;
     const { rootFolderId } = urlPathParams;
+    const publicAccess = await requirePublicFolderConsent(
+      rootFolderId,
+      user,
+      logger,
+      locale,
+    );
+    if (!publicAccess.success) {
+      return { kind: "deny" };
+    }
+
     const rootDecision = folderIdToChannelDecision(user, rootFolderId);
     const { kind } = rootDecision;
     // Incognito folders live only in the browser: the server holds no row to
@@ -125,6 +136,16 @@ export class FolderContentsRepository {
   ): Promise<ResponseType<FolderContentsResponseOutput>> {
     const userIdentifier = user.isPublic ? user.leadId : user.id;
     const { rootFolderId } = urlPathParams;
+
+    const publicAccess = await requirePublicFolderConsent(
+      rootFolderId,
+      user,
+      logger,
+      locale,
+    );
+    if (!publicAccess.success) {
+      return publicAccess;
+    }
 
     if (!userIdentifier && rootFolderId !== DefaultFolderId.PUBLIC) {
       if (user.isPublic) {

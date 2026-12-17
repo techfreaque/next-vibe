@@ -35,6 +35,7 @@ import { agentEnv } from "../../../../../env";
 import { SKILL_AVATAR_STORAGE_NAMESPACE } from "../../../../../skills/constants";
 import { chatFolders, chatThreads } from "../../../../db";
 import { canViewThread } from "../../../../permissions/permissions";
+import { requirePublicFolderConsent } from "../../../../permissions/public-access";
 import {
   PCM_PLAYBACK_FORMAT,
   PCM_PLAYBACK_PARAM,
@@ -487,7 +488,8 @@ export class ChatFileRepository {
     request?: Request,
     inProcessCaller?: string,
   ): Promise<
-    { source: StoredFileSource } | { source: null; denialCode: string }
+    | { source: StoredFileSource }
+    | { source: null; denialCode: string; refusal?: ErrorResponseType }
   > {
     let fileMetadata: FileMetadata | null | undefined = null;
     let authorizedThread = false;
@@ -694,6 +696,19 @@ export class ChatFileRepository {
           }
         }
       } else {
+        const publicAccess = await requirePublicFolderConsent(
+          thread.rootFolderId,
+          user,
+          logger,
+          locale,
+        );
+        if (!publicAccess.success) {
+          return {
+            source: null,
+            denialCode: "attachment-public-consent",
+            refusal: publicAccess,
+          };
+        }
         // Get folder for permission check
         let folder = null;
         if (thread.folderId) {
@@ -803,7 +818,12 @@ export class ChatFileRepository {
     logger: EndpointLogger,
     locale: CountryLanguage,
     inProcessCaller?: string,
-  ): Promise<{ buffer: Buffer; contentType: string; failure?: string }> {
+  ): Promise<{
+    buffer: Buffer;
+    contentType: string;
+    failure?: string;
+    refusal?: ErrorResponseType;
+  }> {
     const lookup = await ChatFileRepository.lookupFileSource(
       data,
       user,
@@ -818,6 +838,7 @@ export class ChatFileRepository {
         buffer: Buffer.alloc(0),
         contentType: "text/plain",
         failure: lookup.denialCode,
+        refusal: lookup.refusal,
       };
     }
     let failure = "attachment-content-missing";
@@ -875,6 +896,9 @@ export class ChatFileRepository {
         request,
       );
       if (lookup.source === null) {
+        if (lookup.refusal) {
+          return lookup.refusal;
+        }
         if (isExternalMissingAttachmentNavigation(lookup.denialCode, request)) {
           logger.warn("External attachment link opened a missing file", {
             storage: agentEnv.CHAT_STORAGE_TYPE,
@@ -1010,7 +1034,7 @@ export class ChatFileRepository {
     );
 
     if (result.buffer.length === 0) {
-      return notFound();
+      return result.refusal ?? notFound();
     }
 
     return createFileResponse(result.buffer, result.contentType, {

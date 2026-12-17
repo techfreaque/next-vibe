@@ -6,6 +6,7 @@
 "use client";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -23,19 +24,28 @@ import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { useSilentHistory } from "next-vibe/ui/hooks/use-navigation";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
+  useWidgetLogger,
+  useWidgetResponse,
+} from "next-vibe/unified-ui/_shared/use-widget-context";
+import {
   useWidgetContext,
   useWidgetForm,
   useWidgetSelector,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import {
   useToolPageFrame,
   useToolPageNested,
 } from "next-vibe/unified-ui/templates/control-panel/context";
 import React, { useState } from "react";
 
+import {
+  PublicFolderGate,
+  PublicFolderRulesLink,
+} from "../../../models/uncensored-consent/widget/public-folder-gate";
 import { useChatNavigationStore } from "../../hooks/use-chat-navigation-store";
-import type definition from "../definition";
 import type { PublicFeedItem } from "../definition";
+import definition from "../definition";
 import { FeedSortMode } from "../definition";
 import type { PublicFeedT } from "../i18n";
 import { scopedTranslation } from "../i18n";
@@ -245,13 +255,17 @@ function PublicFeedView({
               subtitle={t("get.description")}
             />
           ) : (
-            <Div className="mb-6 flex flex-col gap-2">
+            <Div className="flex flex-col gap-2">
               <Span className="text-3xl font-bold">{t("get.title")}</Span>
               <Span className="text-muted-foreground block">
                 {t("get.description")}
               </Span>
             </Div>
           )}
+
+          <Div className="mb-6 mt-2">
+            <PublicFolderRulesLink locale={locale} />
+          </Div>
 
           {/* Sort + Search */}
           <Div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm border-b mb-4 pb-4">
@@ -342,6 +356,22 @@ export function PublicFeedContainer(): React.JSX.Element {
   const form = useWidgetForm<typeof definition.GET>();
   const sortMode = form.watch("sortMode");
   const searchQuery = form.watch("search") ?? "";
+  const response = useWidgetResponse();
+  const logger = useWidgetLogger();
+
+  if (
+    response?.success === false &&
+    response.errorType.errorKey ===
+      ErrorResponseTypes.PUBLIC_RULES_CONSENT_REQUIRED.errorKey
+  ) {
+    return (
+      <PublicFolderGate
+        onAccepted={() => {
+          void apiClient.refetchEndpointVariants(definition.GET, logger);
+        }}
+      />
+    );
+  }
 
   return (
     <PublicFeedView

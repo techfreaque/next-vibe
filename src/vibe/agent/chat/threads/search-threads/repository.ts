@@ -3,7 +3,8 @@
  * Handles full-text search operations for threads
  */
 
-import { and, count, desc, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, ne, sql } from "drizzle-orm";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -14,10 +15,12 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatThreads, threadSearchVector } from "../../db";
 import { ThreadStatus } from "../../enum";
+import { requirePublicFolderConsent } from "../../permissions/public-access";
 import { scopedTranslation } from "../i18n";
 import type {
   ThreadSearchGetRequestOutput,
@@ -29,7 +32,7 @@ export class SearchThreadsRepository {
    * Search threads using PostgreSQL full-text search
    */
   static async searchThreads(
-    userId: string,
+    user: JwtPrivatePayloadType,
     params: ThreadSearchGetRequestOutput,
     logger: EndpointLogger,
     locale: CountryLanguage,
@@ -47,9 +50,19 @@ export class SearchThreadsRepository {
 
       // Build WHERE conditions
       const conditions = [
-        eq(chatThreads.userId, userId),
+        eq(chatThreads.userId, user.id),
         sql`${searchVector} @@ ${searchQuery}`,
       ];
+
+      const publicAccess = await requirePublicFolderConsent(
+        DefaultFolderId.PUBLIC,
+        user,
+        logger,
+        locale,
+      );
+      if (!publicAccess.success) {
+        conditions.push(ne(chatThreads.rootFolderId, DefaultFolderId.PUBLIC));
+      }
 
       // Exclude archived threads unless explicitly requested
       if (!includeArchived) {

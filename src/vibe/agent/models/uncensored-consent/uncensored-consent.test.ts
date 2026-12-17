@@ -34,11 +34,15 @@ import {
 } from "../../ai-stream/testing/e2e-credit-user";
 import { chatThreads } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
+import { requirePublicFolderConsent } from "../../chat/permissions/public-access";
+import publicFeedEndpoints, { FeedSortMode } from "../../chat/public-feed/definition";
+import messagesEndpoints from "../../chat/threads/[threadId]/messages/definition";
 import { NO_SKILL_ID } from "../../skills/constants";
 import { ContentLevel } from "../../skills/enum";
 import {
   isConsentCurrent,
   isUncensoredContent,
+  PUBLIC_RULES_VERSION,
   UNCENSORED_CONSENT_VERSION,
 } from "./constants";
 import uncensoredConsentEndpoints from "./definition";
@@ -96,6 +100,11 @@ it("requires explicit adult confirmation", () => {
     uncensoredConsentEndpoints.POST.requestSchema.safeParse({ confirm: true })
       .success,
   ).toBe(true);
+  expect(
+    uncensoredConsentEndpoints.POST.requestSchema.safeParse({
+      confirm: true, acceptPublicRulesVersion: PUBLIC_RULES_VERSION - 1,
+    }).success,
+  ).toBe(false);
 });
 
 describe("tier rule", () => {
@@ -300,4 +309,119 @@ describe("chat stream gate", () => {
     },
     TIMEOUT_MS,
   );
+});
+
+describe("public folder consent", () => {
+  const consentRequired = ErrorResponseTypes.PUBLIC_RULES_CONSENT_REQUIRED.errorKey;
+  function publicAccess(user: JwtPayloadType): ReturnType<typeof requirePublicFolderConsent> {
+    return requirePublicFolderConsent(DefaultFolderId.PUBLIC, user, logger, defaultLocale);
+  }
+
+  it("uses the same age decision and asks again for stale community rules", async () => {
+    const guest = await newGuest("public-rules");
+    const user = guestUser(guest.leadId);
+    const feed = async () => sendTestRequest({
+      endpoint: publicFeedEndpoints.GET,
+      data: { sortMode: FeedSortMode.HOT, page: 1, limit: 1 },
+      user,
+      toolExecutionContext: undefined,
+    });
+
+    const first = await feed();
+    expect(!first.success && first.errorType.errorKey).toBe(consentRequired);
+    const age = await sendTestRequest({
+      endpoint: uncensoredConsentEndpoints.POST,
+      data: { confirm: true },
+      user,
+      toolExecutionContext: undefined,
+    });
+    expect(age.success).toBe(true);
+    const ageOnly = await feed();
+    expect(!ageOnly.success && ageOnly.errorType.errorKey).toBe(consentRequired);
+
+    const agreed = await sendTestRequest({
+      endpoint: uncensoredConsentEndpoints.POST,
+      data: { confirm: true, acceptPublicRulesVersion: PUBLIC_RULES_VERSION },
+      user,
+      toolExecutionContext: undefined,
+    });
+    expect(agreed.success && agreed.data.publicRulesVersion).toBe(PUBLIC_RULES_VERSION);
+    expect(agreed.success && agreed.data.publicRulesAcceptedAt).toBeTruthy();
+    expect(agreed.success && agreed.data.consentedAt).toEqual(age.success && age.data.consentedAt);
+    expect((await gateUncensored(user)).success).toBe(true);
+    expect((await feed()).success).toBe(true);
+
+    const account = await newAccount("public-rules");
+    await sendTestRequest({
+      endpoint: uncensoredConsentEndpoints.POST,
+      data: { confirm: true },
+      user: account.user,
+      toolExecutionContext: undefined,
+    });
+    await UncensoredConsentRepository.carryLeadConsentToUser(
+      guest.leadId, account.user.id, logger,
+    );
+    expect((await publicAccess(account.user)).success).toBe(true);
+
+    await db.update(leads)
+      .set({ publicRulesVersion: PUBLIC_RULES_VERSION - 1 })
+      .where(eq(leads.id, guest.leadId));
+    const stale = await feed();
+    expect(!stale.success && stale.errorType.errorKey).toBe(consentRequired);
+    expect((await gateUncensored(user)).success).toBe(true);
+  }, TIMEOUT_MS);
+
+  it("enforces public reads and writes for the owner using the stored thread root", async () => {
+    const account = await newAccount("public-thread");
+    const threadId = crypto.randomUUID();
+    cleanups.push(async () => {
+      await db.delete(chatThreads).where(eq(chatThreads.id, threadId));
+    });
+    await db.insert(chatThreads).values({
+      id: threadId,
+      userId: account.user.id,
+      leadId: account.user.leadId,
+      rootFolderId: DefaultFolderId.PUBLIC,
+      title: "Public consent test",
+    });
+    const read = async () => sendTestRequest({
+      endpoint: messagesEndpoints.GET,
+      urlPathParams: { threadId },
+      data: { rootFolderId: DefaultFolderId.PRIVATE },
+      user: account.user,
+      toolExecutionContext: undefined,
+    });
+    const post = async () => sendTestRequest({
+      endpoint: messagesEndpoints.POST,
+      urlPathParams: { threadId },
+      data: {
+        rootFolderId: DefaultFolderId.PRIVATE,
+        role: ChatMessageRole.USER,
+        content: "Public consent test reply",
+      },
+      user: account.user,
+      toolExecutionContext: undefined,
+    });
+    for (const result of [await read(), await post()]) {
+      expect(!result.success && result.errorType.errorKey).toBe(consentRequired);
+    }
+    const accepted = await sendTestRequest({
+      endpoint: uncensoredConsentEndpoints.POST,
+      data: { confirm: true, acceptPublicRulesVersion: PUBLIC_RULES_VERSION },
+      user: account.user,
+      toolExecutionContext: undefined,
+    });
+    expect(accepted.success).toBe(true);
+    expect((await gateUncensored(account.user)).success).toBe(true);
+    expect((await read()).success).toBe(true);
+    expect((await post()).success).toBe(true);
+
+    await sendTestRequest({
+      endpoint: uncensoredConsentEndpoints.DELETE,
+      user: account.user,
+      toolExecutionContext: undefined,
+    });
+    const afterWithdrawal = await read();
+    expect(!afterWithdrawal.success && afterWithdrawal.errorType.errorKey).toBe(consentRequired);
+  }, TIMEOUT_MS);
 });

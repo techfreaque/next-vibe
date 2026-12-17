@@ -10,6 +10,8 @@ export const translations: typeof enTranslations = {
       "Ten model wymaga kupionych kredytów. Wybierz darmowy model lub doładuj konto.",
     shared_allowance_reached:
       "Wspólna pula darmowych kredytów jest wyczerpana. Doładuj konto lub poczekaj na odnowienie puli.",
+    public_rules_consent_required:
+      "Wymagana zgoda na dostęp do folderu publicznego",
     consent_required: "Wymagana zgoda",
     database_error: "Błąd bazy danych",
     email_error: "Błąd e-mail",

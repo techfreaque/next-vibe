@@ -745,7 +745,10 @@ export class LeadsRepository {
    * Private helper methods
    */
   private static formatLeadResponse(
-    lead: Lead & { linkedLeadsCount?: number; hasLinkedUser?: boolean },
+    lead: Pick<Lead, keyof Lead & keyof LeadResponseType> & {
+      linkedLeadsCount?: number;
+      hasLinkedUser?: boolean;
+    },
   ): LeadResponseType {
     return {
       id: lead.id,

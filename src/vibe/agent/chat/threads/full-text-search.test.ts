@@ -34,6 +34,11 @@ mock.module("next-vibe/database", () => ({ db: fixtureDb }));
 
 beforeAll(async () => {
   await pg.exec(`
+    CREATE TABLE users (
+      id uuid PRIMARY KEY,
+      uncensored_consent_at timestamp, uncensored_consent_version integer,
+      public_rules_accepted_at timestamp, public_rules_version integer
+    );
     CREATE TABLE chat_threads (
       id uuid PRIMARY KEY, user_id uuid, root_folder_id text, status text,
       title text NOT NULL, description text, system_prompt text, search_vector text,
@@ -41,7 +46,7 @@ beforeAll(async () => {
     );
     CREATE TABLE chat_messages (
       id uuid PRIMARY KEY, thread_id uuid, content text, role text,
-      search_vector text, created_at timestamp DEFAULT now()
+      search_vector text, metadata jsonb, created_at timestamp DEFAULT now()
     );
   `);
   await pg.query(
@@ -92,7 +97,7 @@ test("thread search uses source fields and applies ownership and archive filters
     includeArchived: false,
   };
   const result = await SearchThreadsRepository.searchThreads(
-    user.id,
+    user,
     params,
     logger,
     defaultLocale,
@@ -105,7 +110,7 @@ test("thread search uses source fields and applies ownership and archive filters
   });
 
   const prompt = await SearchThreadsRepository.searchThreads(
-    user.id,
+    user,
     { ...params, query: "tulips" },
     logger,
     defaultLocale,
@@ -123,6 +128,7 @@ test("global message search uses source content and applies ownership and incogn
     user,
     globalMessagesT,
     logger,
+    defaultLocale,
   );
   expect(result.success && result.data).toMatchObject({
     total: 1,
@@ -138,6 +144,7 @@ test("in-thread message search ranks source content and counts matching messages
     user,
     threadMessagesT,
     logger,
+    defaultLocale,
   );
   expect(result.success && result.data).toMatchObject({
     totalCount: 1,

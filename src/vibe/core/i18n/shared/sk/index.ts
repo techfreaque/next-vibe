@@ -11,6 +11,7 @@ export const translations: typeof enTranslations = {
       "Tento model vyžaduje zakúpené kredity. Vyber si bezplatný model alebo si dobi kredity.",
     shared_allowance_reached:
       "Spoločný limit bezplatných kreditov je vyčerpaný. Dobi si kredity alebo počkaj na obnovenie limitu.",
+    public_rules_consent_required: "Verejný priečinok vyžaduje súhlas",
     consent_required: "Vyžaduje sa súhlas",
     database_error: "Chyba databázy",
     email_error: "Chyba e-mailu",

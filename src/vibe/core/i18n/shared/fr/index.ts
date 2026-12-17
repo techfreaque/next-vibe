@@ -11,6 +11,8 @@ export const translations: typeof enTranslations = {
       "Ce modèle nécessite des crédits payants. Choisissez un modèle gratuit ou achetez des crédits.",
     shared_allowance_reached:
       "Les crédits gratuits partagés sont épuisés. Achetez des crédits ou attendez le renouvellement du quota.",
+    public_rules_consent_required:
+      "Accord requis pour ouvrir le dossier public",
     consent_required: "Consentement requis",
     database_error: "Erreur de base de données",
     email_error: "Erreur d'e-mail",

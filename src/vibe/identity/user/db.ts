@@ -80,6 +80,8 @@ export const users = pgTable(
     // null = never agreed (or withdrawn). Version = consent text version agreed to.
     uncensoredConsentAt: timestamp("uncensored_consent_at"),
     uncensoredConsentVersion: integer("uncensored_consent_version"),
+    publicRulesAcceptedAt: timestamp("public_rules_accepted_at"),
+    publicRulesVersion: integer("public_rules_version"),
     // Legacy column retained for rolling upgrades from the guest preview.
     uncensoredUnderageAt: timestamp("uncensored_underage_at"),
 

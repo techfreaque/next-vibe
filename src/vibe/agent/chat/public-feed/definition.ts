@@ -66,6 +66,7 @@ const { GET } = createEndpoint({
   icon: "globe",
   category: "ai",
   tags: ["tags.publicFeed" as const],
+  ui: { readError: "widget" },
 
   fields: customWidgetObject({
     render: PublicFeedContainer,

@@ -40,6 +40,7 @@ import {
   canReadMessage,
   canWriteMessage,
 } from "../../../../permissions/permissions";
+import { requirePublicFolderConsent } from "../../../../permissions/public-access";
 import { getStorageAdapter } from "../../../../storage";
 import { isSafeStoredFile } from "../../../../storage/storage-purge/selection";
 import { parseStorageFileRef } from "../../../../storage/storage-url";
@@ -105,6 +106,16 @@ export class MessageRepository {
       }
 
       // Reject incognito threads
+      const publicAccess = await requirePublicFolderConsent(
+        thread.rootFolderId,
+        user,
+        logger,
+        locale,
+      );
+      if (!publicAccess.success) {
+        return publicAccess;
+      }
+
       if (thread.rootFolderId === DefaultFolderId.INCOGNITO) {
         return fail({
           message: t("get.errors.forbidden.title"),
@@ -199,6 +210,16 @@ export class MessageRepository {
       }
 
       // Reject incognito threads
+      const publicAccess = await requirePublicFolderConsent(
+        thread.rootFolderId,
+        user,
+        logger,
+        locale,
+      );
+      if (!publicAccess.success) {
+        return publicAccess;
+      }
+
       if (thread.rootFolderId === DefaultFolderId.INCOGNITO) {
         return fail({
           message: t("patch.errors.forbidden.title"),
@@ -359,6 +380,16 @@ export class MessageRepository {
       }
 
       // Reject incognito threads
+      const publicAccess = await requirePublicFolderConsent(
+        thread.rootFolderId,
+        user,
+        logger,
+        locale,
+      );
+      if (!publicAccess.success) {
+        return publicAccess;
+      }
+
       if (thread.rootFolderId === DefaultFolderId.INCOGNITO) {
         return fail({
           message: t("delete.errors.forbidden.title"),

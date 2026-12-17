@@ -11,6 +11,10 @@
 import { platform } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
+  type ErrorResponseType,
+  ErrorResponseTypes,
+} from "next-vibe/core/route/response.schema";
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -58,6 +62,8 @@ import { useDeleteDialogStore } from "../../../chat/threads/[threadId]/messages/
 import { scopedTranslation } from "../../../chat/threads/widget/i18n";
 import { ChatEmptyState } from "../../../chat/threads/widget/new-thread/empty-state";
 import { CortexModal } from "../../../cortex/widget/cortex-modal";
+import { refreshPublicFolderConsent } from "../../../models/uncensored-consent/hooks";
+import { PublicFolderGate } from "../../../models/uncensored-consent/widget/public-folder-gate";
 import { AIToolsModal } from "../../../tools/widget/ai-tools-modal";
 import type definition from "../definition";
 import type { AiStreamPostResponseOutput } from "../definition";
@@ -190,12 +196,26 @@ function AiStreamChatArea(): JSX.Element {
         initialState: { rootFolderId },
         queryOptions: {
           enabled: !!threadIdToRender && !isPendingNewThread,
-          staleTime: Infinity,
+          staleTime: rootFolderId === DefaultFolderId.PUBLIC ? 0 : Infinity,
+          onError: ({ error }: { error: ErrorResponseType }) => {
+            if (
+              error.errorType.errorKey ===
+              ErrorResponseTypes.PUBLIC_RULES_CONSENT_REQUIRED.errorKey
+            ) {
+              refreshPublicFolderConsent(logger);
+            }
+          },
         },
         ...(messagesInitialData ? { initialData: messagesInitialData } : {}),
       },
     }),
-    [threadIdToRender, isPendingNewThread, rootFolderId, messagesInitialData],
+    [
+      threadIdToRender,
+      isPendingNewThread,
+      rootFolderId,
+      messagesInitialData,
+      logger,
+    ],
   );
 
   return (
@@ -288,6 +308,18 @@ function AiStreamChatArea(): JSX.Element {
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function AiStreamWidget(_props: CustomWidgetProps): JSX.Element {
+  const root = useChatNavigationStore((state) => state.currentRootFolderId);
+  const router = useRouter();
+  return root === DefaultFolderId.PUBLIC ? (
+    <PublicFolderGate onAccepted={() => router.refresh()}>
+      <AiStreamLayout />
+    </PublicFolderGate>
+  ) : (
+    <AiStreamLayout />
+  );
+}
+
+function AiStreamLayout(): JSX.Element {
   const user = useWidgetUser();
   const logger = useWidgetLogger();
   const locale = useWidgetLocale();
@@ -402,6 +434,17 @@ export function AiStreamWidget(_props: CustomWidgetProps): JSX.Element {
                   endpointOptions={{
                     read: {
                       initialData: publicFeedSeed,
+                      queryOptions: {
+                        onError: ({ error }) => {
+                          if (
+                            error.errorType.errorKey ===
+                            ErrorResponseTypes.PUBLIC_RULES_CONSENT_REQUIRED
+                              .errorKey
+                          ) {
+                            refreshPublicFolderConsent(logger);
+                          }
+                        },
+                      },
                     },
                   }}
                 />

@@ -27,6 +27,7 @@ import {
   chatThreads,
 } from "../../../db";
 import { canViewThread } from "../../../permissions/permissions";
+import { requirePublicFolderConsent } from "../../../permissions/public-access";
 import type { ThreadExportResponseOutput } from "./definition";
 import { buildThreadExportResponse } from "./export-response";
 import { buildThreadExport, type ThreadExportDocument } from "./format";
@@ -57,6 +58,16 @@ export class ThreadExportRepository {
           message: t("get.errors.notFound.title"),
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
+      }
+
+      const publicAccess = await requirePublicFolderConsent(
+        thread.rootFolderId,
+        user,
+        logger,
+        locale,
+      );
+      if (!publicAccess.success) {
+        return publicAccess;
       }
 
       let folder = null;

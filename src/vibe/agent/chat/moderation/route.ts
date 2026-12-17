@@ -14,12 +14,12 @@ export const { GET, PATCH, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
-    handler: ({ data, logger, locale }) =>
-      ChatModerationRepository.listReported(data, logger, locale),
+    handler: ({ data, user, logger, locale }) =>
+      ChatModerationRepository.listReported(data, user, logger, locale),
   },
   [Methods.PATCH]: {
     email: undefined,
-    handler: ({ data, logger, locale }) =>
-      ChatModerationRepository.moderate(data, logger, locale),
+    handler: ({ data, user, logger, locale }) =>
+      ChatModerationRepository.moderate(data, user, logger, locale),
   },
 });

@@ -21,6 +21,7 @@ import {
   canCreateFolder,
   hasRolePermission,
 } from "../../../permissions/permissions";
+import { requirePublicFolderConsent } from "../../../permissions/public-access";
 import type {
   RootPermissionsGetResponseOutput,
   RootPermissionsGetUrlVariablesOutput,
@@ -51,6 +52,16 @@ export class RootFolderPermissionsRepository {
         canCreateThread: false,
         canCreateFolder: false,
       });
+    }
+
+    const publicAccess = await requirePublicFolderConsent(
+      rootFolderId,
+      user,
+      logger,
+      locale,
+    );
+    if (!publicAccess.success) {
+      return publicAccess;
     }
 
     // Get the root folder config (direct access now that we validated it's a default folder)

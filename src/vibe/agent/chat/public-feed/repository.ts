@@ -39,6 +39,7 @@ import {
   canViewThread,
   loadFolderPermissionMap,
 } from "../permissions/permissions";
+import { requirePublicFolderConsent } from "../permissions/public-access";
 import type {
   PublicFeedGetRequestOutput,
   PublicFeedGetResponseOutput,
@@ -73,6 +74,15 @@ export class PublicFeedRepository {
     locale: CountryLanguage,
   ): Promise<ResponseType<PublicFeedGetResponseOutput>> {
     try {
+      const publicAccess = await requirePublicFolderConsent(
+        DefaultFolderId.PUBLIC,
+        user,
+        logger,
+        locale,
+      );
+      if (!publicAccess.success) {
+        return publicAccess;
+      }
       const sortMode = data.sortMode ?? FeedSortMode.HOT;
       const page = data.page ?? 1;
       const limit = data.limit ?? 20;

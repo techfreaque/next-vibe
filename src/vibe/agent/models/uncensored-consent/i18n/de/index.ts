@@ -1,6 +1,28 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  publicRules: {
+    heading: "Öffentlicher Ordner",
+    intro:
+      "Bestätige dein Alter und stimme den Community-Regeln zu, um den Ordner zu öffnen.",
+    title: "Community-Regeln",
+    age: "Ich bin mindestens {{age}} Jahre alt und akzeptiere die Ausgaben unzensierter Modelle.",
+    enter: "Öffentlichen Ordner öffnen",
+    back: "Zurück zum Chat",
+    retry: "Auswahl erneut prüfen",
+    required:
+      "Bestätige dein Alter und akzeptiere die Community-Regeln unter {{path}}. In der Kommandozeile kannst du die Regeln unten lesen und {{command}} selbst ausführen.\n\n{{rules}}",
+    versionField:
+      "Gib die aktuelle Version an, um allen öffentlichen Community-Regeln zuzustimmen.",
+    minors:
+      "Keine sexuellen Inhalte mit Minderjährigen, egal ob echt, gezeichnet oder KI-generiert. Wir löschen und melden solche Inhalte.",
+    illegal:
+      "Nichts, was gegen deutsches Recht verstößt. Dazu zählen Drohungen, Volksverhetzung, extremistische Symbole und das Teilen fremder privater Daten oder intimer Bilder ohne Einwilligung.",
+    adults:
+      "Inhalte für Erwachsene sind nur erlaubt, wenn alle dargestellten Personen volljährig sind. Geht es um reale Personen, müssen sie einwilligen.",
+    moderation:
+      "Unser Moderationsteam entfernt Inhalte, die gegen diese Regeln verstoßen. Bei wiederholten Verstößen können wir dein Konto sperren.",
+  },
   tags: {
     consent: "Einwilligung",
   },

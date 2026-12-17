@@ -14,8 +14,13 @@ export const { GET, POST, DELETE, tools } = endpointsHandler({
   },
   [Methods.POST]: {
     // The schema only accepts confirm: true - reaching here IS the confirmation.
-    handler: ({ user, logger, t }) =>
-      UncensoredConsentRepository.agree(user, logger, t),
+    handler: ({ data, user, logger, t }) =>
+      UncensoredConsentRepository.agree(
+        user,
+        logger,
+        t,
+        data.acceptPublicRulesVersion,
+      ),
   },
   [Methods.DELETE]: {
     handler: ({ user, logger, t }) =>

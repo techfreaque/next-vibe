@@ -13,13 +13,14 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
-    handler: ({ data, urlPathParams, user, t, logger }) =>
+    handler: ({ data, urlPathParams, user, t, logger, locale }) =>
       MessageSearchRepository.searchMessages(
         data,
         urlPathParams,
         user,
         t,
         logger,
+        locale,
       ),
   },
 });

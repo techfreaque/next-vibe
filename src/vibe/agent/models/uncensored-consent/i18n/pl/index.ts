@@ -1,6 +1,27 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  publicRules: {
+    heading: "Folder publiczny",
+    intro: "Aby wejść, potwierdź swój wiek i zaakceptuj zasady społeczności.",
+    title: "Zasady społeczności",
+    age: "Mam co najmniej {{age}} lat i akceptuję treści generowane przez modele bez cenzury.",
+    enter: "Wejdź do folderu publicznego",
+    back: "Wróć do czatu",
+    retry: "Sprawdź swój wybór ponownie",
+    required:
+      "Potwierdź swój wiek i zaakceptuj zasady społeczności na stronie {{path}}. W terminalu przeczytaj poniższe zasady i samodzielnie uruchom {{command}}.\n\n{{rules}}",
+    versionField:
+      "Podaj aktualną wersję, aby zaakceptować wszystkie zasady społeczności publicznej.",
+    minors:
+      "Żadnych treści seksualnych z udziałem nieletnich. Dotyczy to materiałów prawdziwych, rysunków i treści wygenerowanych przez AI. Usuwamy je i zgłaszamy.",
+    illegal:
+      "Nie publikuj niczego, co łamie niemieckie prawo. Dotyczy to m.in. gróźb, nawoływania do nienawiści, symboli ekstremistycznych i udostępniania cudzych prywatnych danych lub intymnych zdjęć bez zgody.",
+    adults:
+      "Treści dla dorosłych są dozwolone tylko wtedy, gdy wszystkie przedstawione osoby są pełnoletnie. Jeśli treść dotyczy prawdziwych osób, musisz mieć ich zgodę.",
+    moderation:
+      "Moderatorzy usuwają treści łamiące te zasady. Kolejne naruszenia mogą skończyć się blokadą konta.",
+  },
   tags: {
     consent: "Zgoda",
   },

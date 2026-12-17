@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, isNull, or } from "drizzle-orm";
+import { and, desc, eq, isNull, ne, or } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -25,6 +25,7 @@ import {
   canManageFolderPermissions,
   canViewFolder,
 } from "../../permissions/permissions";
+import { requirePublicFolderConsent } from "../../permissions/public-access";
 import type {
   FolderCreateRequestOutput,
   FolderCreateResponseOutput,
@@ -118,6 +119,16 @@ export class ChatFoldersRepository {
     const userIdentifier = user.isPublic ? user.leadId : user.id;
     const { rootFolderId } = data;
 
+    const publicAccess = await requirePublicFolderConsent(
+      rootFolderId,
+      user,
+      logger,
+      locale,
+    );
+    if (!publicAccess.success) {
+      return publicAccess;
+    }
+
     if (!userIdentifier && rootFolderId !== DefaultFolderId.PUBLIC) {
       if (user.isPublic) {
         logger.debug("Skipping non-public folders for leadless public user", {
@@ -157,11 +168,21 @@ export class ChatFoldersRepository {
           eq(chatFolders.rootFolderId, rootFolderId),
         );
       } else {
-        // No rootFolderId specified: fetch all PUBLIC folders + user's own folders from other root folders
-        whereConditions = or(
-          eq(chatFolders.rootFolderId, DefaultFolderId.PUBLIC), // All PUBLIC folders
-          eq(chatFolders.userId, userIdentifier), // User's own folders from any root folder
+        const mixedRootAccess = await requirePublicFolderConsent(
+          DefaultFolderId.PUBLIC,
+          user,
+          logger,
+          locale,
         );
+        whereConditions = mixedRootAccess.success
+          ? or(
+              eq(chatFolders.rootFolderId, DefaultFolderId.PUBLIC),
+              eq(chatFolders.userId, userIdentifier),
+            )
+          : and(
+              eq(chatFolders.userId, userIdentifier),
+              ne(chatFolders.rootFolderId, DefaultFolderId.PUBLIC),
+            );
       }
 
       const allFolders = await db
@@ -299,6 +320,16 @@ export class ChatFoldersRepository {
       });
 
       // Check permissions using the permission system
+      const publicAccess = await requirePublicFolderConsent(
+        rootFolderId,
+        user,
+        logger,
+        locale,
+      );
+      if (!publicAccess.success) {
+        return publicAccess;
+      }
+
       const hasPermission = await canCreateFolder(
         user,
         rootFolderId,
