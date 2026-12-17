@@ -1933,7 +1933,13 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
         diag.startedAt,
         signal,
       );
-      if (backoff.outcome !== "retry" || signal?.aborted) {
+      if (backoff.outcome === "page-unloaded" || signal?.aborted) {
+        return result;
+      }
+      if (
+        backoff.outcome !== "retry" &&
+        (await waitForRequestRetry(diag.startedAt, signal)).outcome !== "retry"
+      ) {
         return result;
       }
       leadLookupRejectionId = requestId;

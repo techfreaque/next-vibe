@@ -1316,6 +1316,7 @@ describe("request id propagation", () => {
 
   it.each([
     "recovered",
+    "recovered-on-return",
     "wrong-request",
     "aborted",
     "still-unavailable",
@@ -1337,6 +1338,17 @@ describe("request id propagation", () => {
         "visible",
       );
       const online = spyOn(media, "isOnline").mockReturnValue(true);
+      const previousDocument = Object.getOwnPropertyDescriptor(
+        globalThis,
+        "document",
+      );
+      const documentEvents = new EventTarget();
+      if (outcome === "recovered-on-return") {
+        Object.defineProperty(globalThis, "document", {
+          value: documentEvents,
+          configurable: true,
+        });
+      }
       const reported = Promise.withResolvers<string>();
       const requests: Array<{ id: string | null; body: BodyInit | null }> = [];
       const preconnect = globalThis.fetch.preconnect;
@@ -1350,7 +1362,7 @@ describe("request id propagation", () => {
               REQUEST_ID_HEADER_NAME,
             );
             requests.push({ id, body: options?.body ?? null });
-            if (requests.length > 1 && outcome === "recovered") {
+            if (requests.length > 1 && outcome.startsWith("recovered")) {
               return Promise.resolve(
                 Response.json({
                   success: true,
@@ -1418,11 +1430,22 @@ describe("request id propagation", () => {
           jest.advanceTimersByTime(4_999);
           await Promise.resolve();
           expect(requests).toHaveLength(1);
+          if (outcome === "recovered-on-return") {
+            visibility.mockReturnValue("hidden");
+          }
           jest.advanceTimersByTime(1);
+          if (outcome === "recovered-on-return") {
+            await Promise.resolve();
+            expect(requests).toHaveLength(1);
+            visibility.mockReturnValue("visible");
+            documentEvents.dispatchEvent(new Event("visibilitychange"));
+          }
         }
-        expect((await request).success).toBe(outcome === "recovered");
+        expect((await request).success).toBe(outcome.startsWith("recovered"));
         const retrySent =
-          isRead || outcome === "recovered" || outcome === "still-unavailable";
+          isRead ||
+          outcome.startsWith("recovered") ||
+          outcome === "still-unavailable";
         expect(requests).toHaveLength(retrySent ? 2 : 1);
         const firstError = rows.find(
           (row) =>
@@ -1458,6 +1481,13 @@ describe("request id propagation", () => {
         currentPath.mockRestore();
         visibility.mockRestore();
         online.mockRestore();
+        if (outcome === "recovered-on-return") {
+          if (previousDocument) {
+            Object.defineProperty(globalThis, "document", previousDocument);
+          } else {
+            Reflect.deleteProperty(globalThis, "document");
+          }
+        }
         platform.isBrowser = originalIsBrowser;
       }
     },
@@ -2024,9 +2054,8 @@ describe("request id propagation", () => {
     });
     const clock = spyOn(Date, "now").mockReturnValue(1_795_407_002_300);
     try {
-      const { callApi, setConcurrentDropRetryDelaysForTests } = await import(
-        "./call-api"
-      );
+      const { callApi, setConcurrentDropRetryDelaysForTests } =
+        await import("./call-api");
       recordBrowserTransportFailure(
         "websocket",
         "browser-socket-request",
@@ -2249,7 +2278,9 @@ describe("request id propagation", () => {
           success: false,
           interruptedReadResponse: true,
         });
-        expect(lostBody.success ? undefined : lostBody.noHttpResponse).toBeUndefined();
+        expect(
+          lostBody.success ? undefined : lostBody.noHttpResponse,
+        ).toBeUndefined();
       } finally {
         setConcurrentDropRetryDelaysForTests();
       }
