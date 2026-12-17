@@ -52,6 +52,7 @@ import { type JSONValue, wrapLanguageModel } from "ai";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { readProviderResponseDate } from "../../../shared/provider-job-id";
 import { AbortReason, isStreamAbort } from "../../repository/core/constants";
 import {
   explicitUpstreamHttpStatus,
@@ -531,6 +532,7 @@ export interface ToolCallBufferOptions {
   /** Expose the active response's receipt id to the SDK metadata extractor. */
   readonly exposeReceiptId?: boolean;
   readonly providerEdgeId?: string;
+  readonly providerResponseDate?: string | null;
   readonly onStreamOutcome?: (outcome: StreamOutcome) => void;
   /** Read the serving host of a replacement response independently. */
   readonly readResponseHost?: (response: Response) => string | undefined;
@@ -779,6 +781,7 @@ async function* transformEvents(
   let responseHost = opts.responseHost;
   let providerRequestId = opts.providerRequestId;
   let providerEdgeId = opts.providerEdgeId;
+  let providerResponseDate = opts.providerResponseDate;
   let firstFailure:
     | {
         kind: string;
@@ -1044,6 +1047,7 @@ async function* transformEvents(
     responseHost = failover.route;
     providerRequestId = readResponseRequestId(response);
     providerEdgeId = readResponseEdgeId(response);
+    providerResponseDate = readProviderResponseDate(response.headers);
     host = null;
     activeBody = response.body;
     source = readSseEvents(activeBody, signal, countBytes);
@@ -1443,6 +1447,7 @@ async function* transformEvents(
         responseHost = opts.readResponseHost?.(response);
         providerRequestId = readResponseRequestId(response);
         providerEdgeId = readResponseEdgeId(response);
+        providerResponseDate = readProviderResponseDate(response.headers);
         host = null;
         activeBody = response.body;
         source = readSseEvents(activeBody, signal, countBytes);
@@ -1900,10 +1905,16 @@ async function* transformEvents(
             firstFailure,
             streamFailureEvidence: {
               providerEdgeId,
+              providerResponseDate,
               parsedEvents: readProgress.parsedEvents,
               usageEvents: readProgress.usageEvents,
               reportedUsage: readProgress.reportedUsage,
               receiptOnErrorFrame: hasReceipt,
+              usageOnErrorFrame:
+                chunk.usage !== undefined && chunk.usage !== null,
+              pricingOnErrorFrame:
+                chunk.x_nanogpt_pricing !== undefined &&
+                chunk.x_nanogpt_pricing !== null,
               bodyBytes: readProgress.bodyBytes,
               msSincePreviousWireEvent:
                 previousWireEventAt === null
@@ -1981,6 +1992,7 @@ async function* transformEvents(
             responseHost = opts.readResponseHost?.(response);
             providerRequestId = readResponseRequestId(response);
             providerEdgeId = readResponseEdgeId(response);
+            providerResponseDate = readProviderResponseDate(response.headers);
             host = null;
             activeBody = response.body;
             source = readSseEvents(activeBody, signal, countBytes);
@@ -2277,6 +2289,7 @@ export function withBufferedToolCalls(
       ...opts,
       providerRequestId: readResponseRequestId(response),
       providerEdgeId: readResponseEdgeId(response),
+      providerResponseDate: readProviderResponseDate(response.headers),
     }),
     {
       status: response.status,

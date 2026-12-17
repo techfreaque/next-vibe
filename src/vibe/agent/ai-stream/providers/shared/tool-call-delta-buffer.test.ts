@@ -1454,8 +1454,13 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     const error = mock<typeof logger.error>(() => undefined);
     const malformedEvent = data({
       error: { code: "malformed_tool_call", message: "Malformed tool call" },
+      usage: { prompt_tokens: 104, completion_tokens: 3 },
     });
-    const resend = mock(async () => sse([text("Partial."), malformedEvent]));
+    const resend = mock(async () => {
+      const response = sse([text("Partial."), malformedEvent]);
+      response.headers.set("date", "Thu, 17 Dec 2026 03:43:21 GMT");
+      return response;
+    });
     const start = mock(async () => sse([text("Replacement."), finish("stop")]));
 
     const body = await withBufferedToolCalls(sse([malformedEvent]), {
@@ -1476,6 +1481,11 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
         recovered: false,
         failingOver: false,
         failoverBlockedBy: "answer-text-forwarded",
+        streamFailureEvidence: expect.objectContaining({
+          providerResponseDate: "2026-12-17T03:43:21.000Z",
+          usageOnErrorFrame: true,
+          pricingOnErrorFrame: false,
+        }),
       }),
     );
   });
