@@ -1519,10 +1519,17 @@ function getEvidence(
     if (field("component") !== "ErrorMessageBubble") {
       return undefined;
     }
+    // A structured error payload repeats the stream's error key; a plain one
+    // leaves it null. The payload format is transport detail: one providerBusy
+    // cause split into a plain and a structured group (prod CGf7G41KjkZFcqs2,
+    // UHmaxfxkWu11OrUY, 2026-12-17). Only a structured key that names a
+    // different error keeps its own group.
+    const streamErrorKey = field("streamErrorKey");
+    const structuredErrorKey = field("structuredErrorKey");
     const shape = [
       field("errorType"),
-      field("streamErrorKey"),
-      field("structuredErrorKey"),
+      streamErrorKey,
+      structuredErrorKey === streamErrorKey ? null : structuredErrorKey,
       field("presentedErrorCode"),
       field("localOnly") === true,
       field("followsPartialAnswer") === true,

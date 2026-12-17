@@ -1578,6 +1578,22 @@ it("groups chat error bubbles by the server's presented cause", () => {
       { ...shape, streamErrorCause: "errors.upstreamConnectionClosed" },
     ]),
   ).not.toBe(overloaded);
+  // Plain and structured payloads of one cause share a row (prod CGf7G41K,
+  // UHmaxfxk); a structured key naming another error keeps its own.
+  const plain = { ...shape, streamErrorCause: "errors.providerBusy" };
+  const busy = fingerprintFromEvidence("error", null, message, [
+    { ...plain, structuredErrorKey: null },
+  ]);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...plain, structuredErrorKey: shape.streamErrorKey },
+    ]),
+  ).toBe(busy);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...plain, structuredErrorKey: "errorTypes.http_error" },
+    ]),
+  ).not.toBe(busy);
 });
 
 it("groups unrecovered payment reversals by kind, recovery evidence and transaction match", () => {
