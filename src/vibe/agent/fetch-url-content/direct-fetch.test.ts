@@ -125,6 +125,38 @@ describe("fetchDirect SSRF guard", () => {
     ]);
   });
 
+  it("uses a robots policy with an explicit Expires date across a slow repeat request", async () => {
+    const { fetchDirect, fetchDirectFile } = await loadDirect();
+    answers = { "public.example.com": ["93.184.215.14"] };
+    const calls: string[] = [];
+    const timestamp = Date.now();
+    const policy = new Response("User-agent: *\nDisallow: /private", {
+      headers: {
+        "Content-Type": "text/plain",
+        Date: new Date(timestamp).toUTCString(),
+        Expires: new Date(timestamp + 60_000).toUTCString(),
+      },
+    });
+    let requests = 0;
+    const fetchImpl = recordingFetch(calls, (url) => {
+      if (!url.endsWith("/robots.txt")) {
+        return new Response("readable page");
+      }
+      requests += 1;
+      return requests === 1
+        ? policy
+        : Promise.reject(new Error("robots endpoint is unreachable"));
+    });
+    const origin = "https://public.example.com";
+    expect((await fetchDirect(`${origin}/one`, fetchImpl, 5000)).ok).toBe(true);
+    expect((await fetchDirectFile(`${origin}/two`, fetchImpl, 5000)).ok).toBe(true);
+    expect(await fetchDirect(`${origin}/private`, fetchImpl, 5000)).toMatchObject({
+      ok: false,
+      evidence: { outcome: "robots-disallowed", robotsRequestsStarted: 0 },
+    });
+    expect(requests).toBe(1);
+  });
+
   it("checks robots again when freshness or permission to cache is absent", async () => {
     const { fetchDirect } = await loadDirect();
     answers = { "public.example.com": ["93.184.215.14"] };
@@ -134,6 +166,12 @@ describe("fetchDirect SSRF guard", () => {
       new Headers({ "Cache-Control": "no-cache, max-age=60" }),
       new Headers({ "Cache-Control": "max-age=60, s-maxage=0" }),
       new Headers({ "Cache-Control": "max-age=60", Vary: "User-Agent" }),
+      new Headers({ Expires: new Date(Date.now() - 60_000).toUTCString() }),
+      new Headers({ Expires: "0" }),
+      new Headers({
+        Expires: new Date(Date.now() + 60_000).toUTCString(),
+        "Cache-Control": "max-age=0",
+      }),
     ]) {
       const calls: string[] = [];
       headers.set("Content-Type", "text/plain");

@@ -113,18 +113,26 @@ function robotsFreshUntil(
     const value = matches[0]?.[1]?.trim() ?? "";
     return matches.length === 1 && /^\d+$/.test(value) ? Number(value) : 0;
   };
-  const maxAge = Math.min(
-    readAge("s-maxage") ?? readAge("max-age") ?? 0,
-    ROBOTS_MAX_AGE_SECONDS,
+  const parseHttpDate = (header: string): number => {
+    const value = headers.get(header);
+    return value?.endsWith(" GMT") ? Date.parse(value) : Number.NaN;
+  };
+  const date = parseHttpDate("date");
+  const expires = parseHttpDate("expires");
+  const explicitAge = readAge("s-maxage") ?? readAge("max-age");
+  const freshnessMs = Math.min(
+    explicitAge === undefined
+      ? expires - (Number.isFinite(date) ? date : receivedAt)
+      : explicitAge * 1000,
+    ROBOTS_MAX_AGE_SECONDS * 1000,
   );
   const rawAge = headers.get("age") ?? "0";
-  if (!/^\d+$/.test(rawAge)) {
+  if (!Number.isFinite(freshnessMs) || !/^\d+$/.test(rawAge)) {
     return 0;
   }
-  const date = Date.parse(headers.get("date") ?? "");
   const apparentAge = Number.isFinite(date) ? receivedAt - date : 0;
   const correctedAge = Number(rawAge) * 1000 + receivedAt - requestStartedAt;
-  return receivedAt + maxAge * 1000 - Math.max(apparentAge, correctedAge);
+  return receivedAt + freshnessMs - Math.max(apparentAge, correctedAge);
 }
 
 const READABLE_CONTENT_TYPES = new Set([
