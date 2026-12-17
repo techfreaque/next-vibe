@@ -1024,13 +1024,18 @@ https://:{h2_ingress} {{
             ]
             assert len(stalled_body_events) == 12, stalled_body_events
             assert all(status in (0, 499) and level != "error" for status, level, _ in stalled_body_events), stalled_body_events
-            stalled_classes = {
-                event.get("edge_error_class")
-                for event in access
-                if event.get("request", {}).get("uri") == "/api/en-US/stalled-body"
-                and event.get("status") == 499
-            }
-            assert stalled_classes <= {"client-body-aborted"}, stalled_classes
+            for event in access:
+                if (
+                    event.get("request", {}).get("uri") != "/api/en-US/stalled-body"
+                    or event.get("status") != 499
+                ):
+                    continue
+                if event.get("edge_error_status") is None:
+                    # Caddy can return 499 directly when the request context
+                    # cancels before the proxy's 502/504 handler runs.
+                    assert event["bytes_read"] < 1029, event
+                else:
+                    assert event.get("edge_error_class") == "client-body-aborted", event
             upstream_rst_events = [
                 (event.get("status"), event.get("level"), str(event.get("edge_error_status")),
                  event.get("edge_error_class"), event.get("edge_error_elapsed_ms"))
@@ -1048,7 +1053,7 @@ https://:{h2_ingress} {{
             assert all("tcp" not in json.dumps(event) for event in access if "edge_error_class" in event), [
                 event for event in access if "edge_error_class" in event
             ]
-            print("PASS: client mid-body disconnects return 499 instead of 502/503 while upstream resets mid-upload remain 503; both carry an error class and elapsed time.")
+            print("PASS: client cancellations keep their short-body receipt or abort class; upstream resets mid-upload remain 503 with their cause and elapsed time.")
             print("PASS: traced API writes are kept in a redacted write log next to the 5xx failure log.")
             print("PASS: paused POST waits across the origin switch and reaches the warm instance exactly once; readiness bypasses the pause; a missing gate returns retryable 503.")
             print("PASS: S1 forwards to the selected S2, released public document and immutable asset remain readable; RSC and writes keep admission.")
