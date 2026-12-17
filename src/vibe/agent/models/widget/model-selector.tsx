@@ -45,12 +45,9 @@ import { useMemo, useState } from "react";
 import {
   ChatModelId,
   chatModelOptions,
-  chatModelOptionsIndex,
   chatModelOptionsPool,
   filterChatModels,
   getBestChatModel,
-  isRetiredChatModel,
-  resolveChatModelSuccessor,
 } from "../../ai-stream/models";
 import {
   AudioVisionModelId,
@@ -129,6 +126,7 @@ import type {
   FiltersModelSelection,
 } from "../selection";
 import { ModelCreditDisplay } from "./model-credit-display";
+import { lookupModelById, unavailableManualPickName } from "./model-lookup";
 import { ContentTierHelp, ModelRowContent } from "./model-row";
 import {
   CONTENT_GROUP_ORDER,
@@ -157,35 +155,6 @@ function getAllModelOptions(): AnyModelOption[] {
     ...musicGenModelOptions,
     ...videoGenModelOptions,
   ];
-}
-
-/**
- * Look up a model option by ID across all roles.
- * Local implementation - avoids importing cross-role utility from models.ts.
- */
-function lookupModelById(
-  id: AnyModelId,
-  user: JwtPayloadType,
-  availability: AgentEnvAvailability,
-): AnyModelOption | undefined {
-  const chat = chatModelOptionsIndex[id];
-  if (chat && isRetiredChatModel(chat.id)) {
-    const successor = resolveChatModelSuccessor(chat.id);
-    const best = getBestChatModel(
-      { selectionType: ModelSelectionType.MANUAL, manualModelId: chat.id },
-      user,
-      availability,
-    );
-    return best?.id === successor ? best : undefined;
-  }
-  return (
-    chat ??
-    imageGenModelOptions.find((m) => m.id === id) ??
-    musicGenModelOptions.find((m) => m.id === id) ??
-    videoGenModelOptions.find((m) => m.id === id) ??
-    ttsModelOptions.find((m) => m.id === id) ??
-    sttModelOptions.find((m) => m.id === id)
-  );
 }
 
 /**
@@ -2367,36 +2336,6 @@ export function ModelSelector({
       </Div>
     </TooltipProvider>
   );
-}
-
-/**
- * The name of a saved MANUAL pick whose model has no route right now, when
- * the selection resolved to another model instead (null otherwise). The
- * trigger card says which model runs instead of switching silently. Retired
- * models move to their successor on purpose and get no note.
- */
-export function unavailableManualPickName(
-  selection: AnyRoleSelection | null,
-  resolvedModel: AnyModelOptionWithVision | null,
-  user: JwtPayloadType,
-  availability: AgentEnvAvailability,
-): string | null {
-  if (
-    !resolvedModel ||
-    !selection ||
-    selection.selectionType !== ModelSelectionType.MANUAL ||
-    !("manualModelId" in selection) ||
-    !selection.manualModelId ||
-    selection.manualModelId === resolvedModel.id
-  ) {
-    return null;
-  }
-  const pickedId = selection.manualModelId;
-  const chat = chatModelOptionsIndex[pickedId];
-  if (chat && isRetiredChatModel(chat.id)) {
-    return null;
-  }
-  return (lookupModelById(pickedId, user, availability) ?? chat)?.name ?? null;
 }
 
 export interface ModelSelectorTriggerProps {

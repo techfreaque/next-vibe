@@ -5,7 +5,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { ChatModelId, chatModelOptionsIndex } from "../../ai-stream/models";
 import type { AgentEnvAvailability } from "../../env-availability";
 import { ModelSelectionType } from "../../skills/enum";
-import { unavailableManualPickName } from "./model-selector";
+import { unavailableManualPickName } from "./model-lookup";
 
 const user: JWTPublicPayloadType = {
   isPublic: true,
