@@ -147,6 +147,36 @@ it("measures a Gemini 4 Argon step against its measured p99 (88.2 s)", () => {
   );
 });
 
+it("reports the observed output pause even when a long generation wrote slowly overall", () => {
+  const { warn } = logProviderStep(310_105, {
+    outputTokens: 2_682,
+    firstOutputMs: 29_502,
+    longestOutputGapMs: 34_931,
+  });
+  expect(warn).toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: nano-gpt",
+    expect.objectContaining({
+      slowPhase: "provider-output-gap",
+      upstreamMs: 34_931,
+    }),
+  );
+});
+
+it("reports a slow first output when the complete generation falls below its threshold", () => {
+  const { warn } = logProviderStep(42_000, {
+    outputTokens: 550,
+    firstOutputMs: 35_000,
+    longestOutputGapMs: 100,
+  });
+  expect(warn).toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: nano-gpt",
+    expect.objectContaining({
+      slowPhase: "provider-first-output",
+      upstreamMs: 35_000,
+    }),
+  );
+});
+
 it("counts a steady compaction summary and a stalled one as an upstream wait", () => {
   const run = (
     firstSummaryMs: number,

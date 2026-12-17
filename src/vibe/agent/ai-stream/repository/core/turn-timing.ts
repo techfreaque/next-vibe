@@ -1775,6 +1775,9 @@ export class TurnTiming {
       const outputGapMs = bufferedQuiet(completion?.longestOutputGapMs)
         ? undefined
         : completion?.longestOutputGapMs;
+      const slowFirstOutput =
+        (completion?.firstOutputMs ?? 0) >= firstOutputThreshold;
+      const slowOutputGap = (outputGapMs ?? 0) >= SLOW_PHASE_MS;
       const steadyStream =
         !hasSlowProviderWait &&
         step.sdkProviderMs !== undefined &&
@@ -1805,14 +1808,15 @@ export class TurnTiming {
       } else if (
         !hasSlowProviderWait &&
         step.sdkProviderMs !== undefined &&
-        step.sdkProviderMs >= generationThreshold
+        (slowFirstOutput ||
+          slowOutputGap ||
+          step.sdkProviderMs >= generationThreshold)
       ) {
-        // Name the part of a long call that was slow. Prod 12-10 (w15dH4,
-        // 357 rows): a Kimi answer that took 26 s to its first token and then
-        // wrote 13,808 tokens at 27 tok/s was reported as a 537 s slow stream.
-        // The wait before the first output and a stall inside the stream are
-        // separate upstream behaviours from a slow writing rate.
-        if (!steadyWriting) {
+        // A measured output pause identifies the wait. The full generation
+        // duration includes productive work and would always outscore it.
+        // Use the full duration only when neither measured output pause
+        // explains the slow generation.
+        if (!steadyWriting && !slowFirstOutput && !slowOutputGap) {
           consider(
             "provider-stream",
             step.sdkProviderMs,
