@@ -586,6 +586,63 @@ class Evidence(unittest.TestCase):
     def test_relay_close_can_arrive_before_the_public_receipt(self):
         self.assert_archived_navigation_hops("writing: stream closed", "writing", split=True, relay_first=True)
 
+    def test_peer_exact_match_archives_only_the_corresponding_relay_disconnect(self):
+        known = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        absent = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+        timestamp = "2026-12-17T22:36:11Z"
+        relay = {
+            "logger": "http.handlers.reverse_proxy",
+            "level": "warn",
+            "msg": "aborting with incomplete response",
+            "error": "reading: context canceled",
+            "upstream": "127.0.0.1:19381",
+            "request": {
+                "host": "example.test", "remote_ip": "203.0.113.10",
+                "proto": "HTTP/2.0", "uri": "/en-US/story", "method": "GET",
+            },
+        }
+        def line(request_id):
+            return f"{timestamp} " + json.dumps({
+                **relay,
+                "request": {**relay["request"], "headers": {
+                    "X-HA-Relay": ["1"], "X-Vibe-Edge-Request-Id": [request_id],
+                }},
+            }) + "\n"
+
+        with closing(sqlite3.connect(":memory:")) as db, patch.object(
+            host, "peer_public_disconnect_ids", return_value={known},
+        ) as lookup:
+            edge.spool(db)
+            db.execute("CREATE TABLE lines(day,source,line)")
+            for start, stdout in enumerate([line(known.upper()) + line(absent), ""], 1):
+                proc = MagicMock(stdout=io.StringIO(stdout), stderr=io.StringIO(), **{"wait.return_value": 0})
+                with patch.object(host.subprocess, "Popen", return_value=proc):
+                    host.collect_logs(
+                        db, "caddy", start, start + 1, "caddy",
+                        {"node": "s2", "domain": "example.test"},
+                        peer_env={"HA_PEER_WG": "192.0.2.1"} if start == 2 else None,
+                    )
+            lookup.assert_called_once_with({"HA_PEER_WG": "192.0.2.1"}, [known, absent])
+            records = [json.loads(row[0]) for row in db.execute("SELECT line FROM lines")]
+            self.assertEqual([(r["level"], r["edgeRequestIds"]) for r in records], [
+                ("info", known), ("warn", absent),
+            ])
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM reports").fetchone()[0], 1)
+
+    def test_peer_lookup_rejects_nonmatching_or_failed_replies(self):
+        known = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        env = {"HA_PEER_WG": "192.0.2.1"}
+        valid = MagicMock(returncode=0, stdout=known + "\n")
+        with patch.object(host.subprocess, "run", return_value=valid) as run:
+            self.assertEqual(host.peer_public_disconnect_ids(env, [known]), {known})
+            self.assertEqual(run.call_args.args[0][-1], "public-disconnect-ids")
+            self.assertEqual(run.call_args.kwargs["input"], known + "\n")
+            valid.returncode = 2
+            self.assertEqual(host.peer_public_disconnect_ids(env, [known]), set())
+            valid.returncode = 0
+            valid.stdout += "unrequested\n"
+            self.assertEqual(host.peer_public_disconnect_ids(env, [known]), set())
+
     def test_unmatched_relay_read_cancellation_remains_reportable(self):
         event = {
             "logger": "http.handlers.reverse_proxy",

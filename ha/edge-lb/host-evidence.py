@@ -591,6 +591,32 @@ def export_public_disconnect_ids(path, supplied):
     return 0
 
 
+def peer_public_disconnect_ids(env, request_ids):
+    peer = env.get("HA_PEER_WG")
+    if not peer or not request_ids:
+        return set()
+    try:
+        address = str(ipaddress.ip_address(peer))
+        state = Path(env.get("HA_STATE_DIR", "/var/lib/ha-failover"))
+        result = subprocess.run(
+            [
+                "ssh", "-T", "-i", env.get("HA_PEER_KEY", "/root/.ssh/ha-peer"),
+                "-o", "BatchMode=yes", "-o", "IdentitiesOnly=yes",
+                "-o", "ConnectTimeout=5", "-o", "StrictHostKeyChecking=yes",
+                "-o", f"UserKnownHostsFile={state / 'peer.known_hosts'}",
+                f"root@{address}", "public-disconnect-ids",
+            ],
+            input="".join(request_id + "\n" for request_id in request_ids),
+            capture_output=True,
+            text=True,
+            timeout=12,
+        )
+    except (ValueError, OSError, subprocess.SubprocessError):
+        return set()
+    matches = set(result.stdout.splitlines())
+    return matches if result.returncode == 0 and matches.issubset(request_ids) else set()
+
+
 def incomplete_response_request_id(event):
     request = event.get("request")
     headers = request.get("headers") if isinstance(request, dict) else None
@@ -1275,7 +1301,7 @@ def deploy_log_gap(name, start, end, error, cfg, before):
     return None
 
 
-def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, archive_only=False):
+def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, archive_only=False, peer_env=None):
     # console.warn/error use stderr and can have no severity word. Preserve
     # multiline stacks on that stream. Filter stdout for explicit severities.
     proc = subprocess.Popen(
@@ -1444,15 +1470,23 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
         # A relay can lose its writer just before the public proxy logs its
         # cancellation. Give the next successful Caddy collection a chance
         # to supply that exact receipt, across collector restarts as well.
-        for request_id, payload in db.execute(
-            "SELECT request_id, payload FROM pending_relay_disconnects"
-        ):
+        pending_disconnects = db.execute(
+            "SELECT pending.request_id, pending.payload, public.request_id IS NOT NULL"
+            " FROM pending_relay_disconnects pending LEFT JOIN public_response_disconnects public"
+            " USING (request_id) ORDER BY pending.rowid"
+        ).fetchall()
+        peer_matches = set()
+        if peer_env:
+            missing = list(dict.fromkeys(
+                request_id for request_id, _, local_match in pending_disconnects if not local_match
+            ))
+            # One batched lookup per sweep. Every unchecked or unmatched
+            # relay still reports at its original severity.
+            peer_matches = peer_public_disconnect_ids(peer_env, missing[:DISCONNECT_QUERY_LIMIT])
+        for request_id, payload, local_match in pending_disconnects:
             report = json.loads(payload)
             metadata = report["metadata"][0]
-            if db.execute(
-                "SELECT 1 FROM public_response_disconnects WHERE request_id=?",
-                (request_id,),
-            ).fetchone():
+            if local_match or request_id in peer_matches:
                 archived_level = "info"
             else:
                 reporter.store_reports(db, [report])
@@ -2037,7 +2071,7 @@ def monitor(env, cfg, db, private, start, end, replacement):
             continue
         current = snapshot(name)
         if current["status"] != "missing":
-            collect_logs(private, name, start, end, role, cfg, current)
+            collect_logs(private, name, start, end, role, cfg, current, peer_env=env)
         elif role == "app":
             record_log_gap(private, name, start, end, "app container is missing")
     collect_journald(db, private, env, cfg, start, end)
