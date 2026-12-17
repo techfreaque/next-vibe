@@ -1075,7 +1075,7 @@ describe("RouteFailoverAttempts receipts", () => {
   });
 });
 
-it("absorbs reported replacement cost when the provider closes before a terminal event", async () => {
+it.each(["", "data: [DONE]\n\n"])("absorbs reported OpenUncensored replacement cost without a finish (%j)", async (ending) => {
   if (!OU_ROUTE) {
     expect.unreachable("GLM 5.3 Uncensored needs an OpenUncensored route");
   }
@@ -1088,7 +1088,7 @@ it("absorbs reported replacement cost when the provider closes before a terminal
         sse(
           { choices: [{ index: 0, delta: { content: "Partial" } }] },
           { choices: [], usage: { prompt_tokens: 40, completion_tokens: 5, cost: 0.001 } },
-        ),
+        ) + ending,
         {
           headers: { "content-type": "text/event-stream", "x-request-id": "ou_eof" },
         },

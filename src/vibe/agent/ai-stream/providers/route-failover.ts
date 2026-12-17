@@ -83,7 +83,8 @@ interface FailoverAttempt {
   outputChars: number;
   /** The provider sent an in-band error event on this request. */
   sawErrorEvent: boolean;
-  sawTerminalEvent: boolean;
+  sawFinishReason: boolean;
+  sawDoneMarker: boolean;
   costUsd: number | null;
   promptTokens: number | null;
   completionTokens: number | null;
@@ -198,7 +199,7 @@ function observeChunk(
   }
   attempt.outputChars += deltaChars(chunk);
   if (isJsonRecord(chunk) && isJsonArray(chunk.choices)) {
-    attempt.sawTerminalEvent ||= chunk.choices.some(
+    attempt.sawFinishReason ||= chunk.choices.some(
       (choice) =>
         isJsonRecord(choice) &&
         typeof choice.finish_reason === "string" &&
@@ -252,7 +253,7 @@ function observeBody(
     for (const event of events.read(bytes)) {
       const data = sseEventData(event);
       if (data === "[DONE]") {
-        attempt.sawTerminalEvent = true;
+        attempt.sawDoneMarker = true;
         continue;
       }
       const chunk = parseJson(data);
@@ -347,7 +348,8 @@ export class RouteFailoverAttempts {
       wireBytes: 0,
       outputChars: 0,
       sawErrorEvent: false,
-      sawTerminalEvent: false,
+      sawFinishReason: false,
+      sawDoneMarker: false,
       costUsd: null,
       promptTokens: null,
       completionTokens: null,
@@ -493,12 +495,21 @@ export class RouteFailoverAttempts {
     // absorbed row here at the reported cost or the route's token price.
     // A clean HTTP EOF can still truncate SSE. Consumer cancellation is
     // separate: a user stop can keep the charge for work already completed.
+    // OpenUncensored can send DONE from its proxy before the model supplies
+    // a finish reason. The wrapper may then cancel the body at that marker.
+    const incompleteOpenUncensored =
+      route.apiProvider === ApiProvider.OPENUNCENSORED &&
+      attempt.sawDoneMarker &&
+      !attempt.sawFinishReason;
     const prematureEof =
-      attempt.endedBy === "body" && !attempt.sawTerminalEvent;
+      attempt.endedBy === "body" &&
+      !attempt.sawFinishReason &&
+      !attempt.sawDoneMarker;
     if (
       attempt.sawErrorEvent ||
       attempt.endedBy === "body-error" ||
-      prematureEof
+      prematureEof ||
+      incompleteOpenUncensored
     ) {
       this.logger.info(
         "[Route failover] Failover request cut by the provider - not billed, absorbed",
