@@ -932,6 +932,45 @@ it("keeps the catalog target through HTTP failure annotation on tool errors", ()
   );
 });
 
+it("groups tool conflicts by catalog target rather than caller alone", () => {
+  const locale = "en-US";
+  const { t } = scopedTranslation.scopedT(locale);
+  const warn =
+    mock<ReturnType<typeof serverLogger.createEndpointLogger>["warn"]>();
+  const logger = { ...serverLogger.createEndpointLogger(false, locale), warn };
+  const request = new NextRequest(
+    "https://example.test/api/en-US/vibe/execute-tool",
+    { method: "POST" },
+  );
+  setHttpSecurityContext(logger, request.headers, undefined, request);
+
+  for (const toolName of ["restore-message", "fetch-url-content", "restore-message"]) {
+    const result = fail({
+      message: t("errorTypes.conflict"),
+      errorType: ErrorResponseTypes.CONFLICT,
+    });
+    recordToolRefusal(result, {
+      toolName,
+      dispatch: "local-wait",
+      platform: Platform.NEXT_API,
+      isPublic: false,
+    });
+    const marked = withHttpFailureSource(logger, result, "handler-result");
+    const response = wrapErrorResponse(marked, logger, locale, null, request);
+    expect(response.status).toBe(409);
+  }
+
+  const groups = warn.mock.calls.map(([, meta]) =>
+    meta && typeof meta === "object" && "httpRefusalGroup" in meta
+      ? meta.httpRefusalGroup
+      : undefined,
+  );
+  expect(groups[0]).toBeDefined();
+  expect(groups[1]).toBeDefined();
+  expect(groups[0]).not.toBe(groups[1]);
+  expect(groups[0]).toBe(groups[2]);
+});
+
 it("records the same-origin speech allowance response at info", async () => {
   const locale = "en-US";
   const { t } = scopedTranslation.scopedT(locale);

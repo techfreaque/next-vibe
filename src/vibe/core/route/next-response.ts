@@ -296,6 +296,21 @@ export function wrapErrorResponse(
   const requestMeta = request ? describeRequestForLog(request) : undefined;
   const refusalClass = `http-${errorCode}:${error.errorType.errorKey}`;
   const source = httpFailureSource(error);
+  const toolRefusal = getToolRefusalEvidence(error);
+  // The execute-tool handler serves the whole catalog. Keep a known target in
+  // its group so one tool's 409 cannot reopen an unrelated tool's incident.
+  const toolHandlerRefusalShape =
+    errorCode === ErrorResponseTypes.CONFLICT.errorCode &&
+    source?.stage === "handler-result" &&
+    toolRefusal &&
+    toolRefusal.targetTool !== "[unrecognized]"
+      ? [
+          "execute-tool",
+          toolRefusal.targetTool,
+          toolRefusal.dispatch,
+          source.denialCode ?? null,
+        ]
+      : undefined;
   // A typed handler decision (the handler accepted the caller, then named the
   // branch that refused) is one row per endpoint + decision, whatever caller
   // or IP hit it: grouping it per caller split one wrong-password or private
@@ -303,9 +318,10 @@ export function wrapErrorResponse(
   // the stored sample. Untyped, authentication and admission refusals keep
   // per-caller groups so sweeping probes stay attributable.
   const typedHandlerRefusalShape =
-    source?.stage === "handler-result" && source.denialCode && endpoint
+    toolHandlerRefusalShape ??
+    (source?.stage === "handler-result" && source.denialCode && endpoint
       ? [endpoint.path.join("/"), endpoint.method, source.denialCode]
-      : undefined;
+      : undefined);
   const refusalMeta =
     request && errorCode >= 400 && errorCode < 500
       ? (httpRefusalForLogger(logger, refusalClass, typedHandlerRefusalShape) ??
@@ -336,7 +352,6 @@ export function wrapErrorResponse(
           httpCallerForLogger(logger) ?? describeHttpCaller(request),
         )
       : null;
-  const toolRefusal = getToolRefusalEvidence(error);
   const refusalDetail = {
     causeKeys,
     chain: logChain.join("\n"),
