@@ -8,18 +8,16 @@ next-vibe is an open-source SaaS framework that turns one TypeScript endpoint de
 - **Agents that can delegate.** The built-in `ai-stream` loop calls tools and can start sub-agents in Background folders. `WAIT` returns the result in the current turn, `DETACH` returns a task ID for later retrieval, and `WAKE_UP` resumes the thread when the result arrives.
 - **Use the AI subscriptions you already pay for.** On a self-hosted instance, run chats and sub-agents with ChatGPT through Codex CLI, Claude through Claude Code, or Gemini through Antigravity. Sign in to the matching CLI as the user running the app, then pick its model in an admin chat. The owner's answer footer shows the source, $0 cash cost for the subscription run, and the change in weekly quota when measurable. See [self-hosting](https://unbottled.ai/en-GLOBAL/story/self-host).
 
-  ![Recorded Codex chat answer with its subscription source and $0.00 run cost](public/images/self-host/subscription-usage.png)
-
 - **Connect instances.** Run tools on a connected instance and choose which data to sync, including memories, documents, and chat threads.
 - **Accounting and ERP.** The same codebase ships double-entry accounting, invoicing, inventory, and point of sale.
 - **10 language locales.** English, German, Polish, French, Italian, Spanish, Slovak, Hindi, Portuguese, and Indonesian.
 
 ## Quickstart
 
-Install Git, Node.js, and [Bun](https://bun.sh/). Start from the `dev` branch for the features described here.
+Install Git, Node.js, and [Bun](https://bun.sh/).
 
 ```bash
-git clone --branch dev https://github.com/techfreaque/next-vibe.git
+git clone https://github.com/techfreaque/next-vibe.git
 cd next-vibe
 bun install --frozen-lockfile
 vibe dev
