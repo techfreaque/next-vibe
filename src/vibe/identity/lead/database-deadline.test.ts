@@ -98,6 +98,8 @@ describe("guest lead database deadline (local Postgres)", () => {
       const failure = getLeadDriverFailure(error);
       expect(failure).toMatchObject({
         phase: "link-guest-pool",
+        phaseElapsedMs: expect.any(Number),
+        phaseStartBudgetMs: expect.any(Number),
         evidence: {
           backendProcessId: expect.any(Number),
           completedPhases: expect.arrayContaining([

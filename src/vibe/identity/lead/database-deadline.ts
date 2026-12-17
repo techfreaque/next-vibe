@@ -69,16 +69,18 @@ function connectionFailureDuring(
   return { ...diagnostics, ageMs: Math.round(observedAt - at) };
 }
 
-const leadDriverFailures = new WeakMap<
-  Error,
-  { phase: LeadDatabasePhase; evidence: LeadDatabaseDeadlineEvidence }
->();
+type LeadDriverFailure = {
+  phase: LeadDatabasePhase;
+  phaseElapsedMs: number;
+  phaseStartBudgetMs: number;
+  evidence: LeadDatabaseDeadlineEvidence;
+};
+
+const leadDriverFailures = new WeakMap<Error, LeadDriverFailure>();
 
 export function getLeadDriverFailure(
   error: Error,
-):
-  | { phase: LeadDatabasePhase; evidence: LeadDatabaseDeadlineEvidence }
-  | undefined {
+): LeadDriverFailure | undefined {
   return leadDriverFailures.get(error);
 }
 
@@ -417,9 +419,12 @@ async function withBoundedCheckout<T>(
     clientConnectionFailure = describeConnectionFailure(error);
   };
   const recordDriverFailure = (error: Error): void => {
+    const observedAt = performance.now();
     leadDriverFailures.set(error, {
       phase,
-      evidence: snapshot(performance.now()),
+      phaseElapsedMs: Math.round(observedAt - phaseStartedAt),
+      phaseStartBudgetMs: Math.max(0, Math.round(deadline - phaseStartedAt)),
+      evidence: snapshot(observedAt),
     });
   };
   const isExpired = (): boolean => expired || performance.now() >= deadline;
