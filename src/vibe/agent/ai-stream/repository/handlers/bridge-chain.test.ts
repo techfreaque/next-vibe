@@ -1400,12 +1400,19 @@ describe("audio attachment listening choice", () => {
     }
   });
 
-  test.each([false, true])(
-    "a sibling bridge waits for its own batch's hold (aborted: %s)",
-    async (abort) => {
+  test.each([
+    ["same batch", false],
+    ["same batch", true],
+    ["separate batches", false],
+    ["separate batches", true],
+  ] as const)(
+    "a bridge waits for a bridge hold in %s (aborted: %s)",
+    async (scope, abort) => {
       const h = harness(success(transcript("  ")), "Audio description.");
       const controller = new AbortController();
       const { promise: debitMayFinish, resolve: finishDebit } =
+        Promise.withResolvers<void>();
+      const { promise: debitStarted, resolve: startDebit } =
         Promise.withResolvers<void>();
       const { promise: siblingRefused, resolve: refuseSibling } =
         Promise.withResolvers<void>();
@@ -1413,6 +1420,7 @@ describe("audio attachment listening choice", () => {
       const grant = (holdId: string) =>
         success({ holdId, granted: 100, available: 100, spendable: 100, reserved: 0 });
       h.deduct.mockImplementationOnce(async () => {
+        startDebit();
         await debitMayFinish;
       });
       h.reserve
@@ -1438,9 +1446,15 @@ describe("audio attachment listening choice", () => {
         .mockResolvedValueOnce(grant("second-bridge-hold"));
 
       const run = () => h.run(AudioAttachmentMode.WORDS, controller.signal);
-      const batch = BridgeCall.withSharedCreditHolds(controller.signal, async () => {
-        await Promise.all([run(), run()]);
-      });
+      const batch =
+        scope === "same batch"
+          ? BridgeCall.withSharedCreditHolds(controller.signal, () => Promise.all([run(), run()]))
+          : Promise.all([
+              BridgeCall.withSharedCreditHolds(controller.signal, run),
+              debitStarted.then(() =>
+                BridgeCall.withSharedCreditHolds(controller.signal, run),
+              ),
+            ]);
       try {
         await siblingRefused;
         expect(h.reserve).toHaveBeenCalledTimes(2);

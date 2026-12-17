@@ -335,9 +335,14 @@ interface BridgeCreditBatch {
 
 type BridgeCreditAdmission =
   | { kind: "done"; result: ResponseType<BridgeCreditHold | undefined> }
-  | { kind: "refused"; grant: CreditHoldGrant };
+  | {
+      kind: "refused";
+      grant: CreditHoldGrant;
+      knownHolds?: ReadonlyMap<string, Promise<void>>;
+    };
 
 const bridgeCreditBatch = new AsyncLocalStorage<BridgeCreditBatch>();
+const activeBridgeHolds = new Map<string, Promise<void>>();
 
 /**
  * Why one attempt ended. refusal-reply / content-filter / empty-output /
@@ -558,6 +563,8 @@ async function reserveBridgeCredits(
     if (abortSignal.aborted) {
       return { kind: "done", result: success(undefined) };
     }
+    // The database can see a hold that settles before the result arrives.
+    const knownHolds = batch ? new Map(activeBridgeHolds) : undefined;
     const reserved = await CreditRepository.reserveModelRequest(
       { user, model: model.id, desired, minimum },
       logger,
@@ -571,6 +578,7 @@ async function reserveBridgeCredits(
     if (id !== null) {
       const { promise, resolve } = Promise.withResolvers<void>();
       batch?.settled.set(id, promise);
+      activeBridgeHolds.set(id, promise);
       const timer = setInterval(() => {
         void CreditRepository.extendCreditHolds([id], logger);
       }, CREDIT_HOLD_KEEPALIVE_MS);
@@ -586,13 +594,14 @@ async function reserveBridgeCredits(
                 await CreditRepository.releaseCreditHolds([id], logger);
               }
             } finally {
+              activeBridgeHolds.delete(id);
               resolve();
             }
           },
         }),
       };
     }
-    return { kind: "refused", grant: reserved.data };
+    return { kind: "refused", grant: reserved.data, knownHolds };
   };
 
   for (;;) {
@@ -614,14 +623,22 @@ async function reserveBridgeCredits(
     }
     const grant = outcome.grant;
     if (batch && grant.spendable + 1e-9 >= minimum) {
-      const siblingHolds = (grant.holders ?? []).flatMap(({ holdId }) => {
-        const settled = batch.settled.get(holdId);
-        return settled && !waited.has(holdId) ? [{ holdId, settled }] : [];
-      });
-      if (siblingHolds.length > 0) {
+      // Other bridge batches for the same wallet can block this batch too.
+      // Only wait on bridge holds registered here. A chat hold can depend
+      // on this bridge's output, and a hold on another node has no signal.
+      const blockingBridgeHolds = (grant.holders ?? []).flatMap(
+        ({ holdId }) => {
+          const settled =
+            batch.settled.get(holdId) ??
+            outcome.knownHolds?.get(holdId) ??
+            activeBridgeHolds.get(holdId);
+          return settled && !waited.has(holdId) ? [{ holdId, settled }] : [];
+        },
+      );
+      if (blockingBridgeHolds.length > 0) {
         const released = await Promise.race([
           batch.aborted.then(() => null),
-          ...siblingHolds.map(({ holdId, settled }) =>
+          ...blockingBridgeHolds.map(({ holdId, settled }) =>
             settled.then(() => holdId),
           ),
         ]);
