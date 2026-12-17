@@ -1075,6 +1075,42 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     },
   );
 
+  it("keeps the HTTP receipt when a malformed call cannot be retried", async () => {
+    const error = mock<typeof logger.error>(() => undefined);
+    const original = sse([data({ error: { code: "malformed_tool_call" } })]);
+    original.headers.set("x-request-id", "original-generation");
+    const retry = new Response("Unavailable", {
+      status: 503,
+      headers: {
+        "x-request-id": "retry-generation",
+        "cf-ray": "a1b2c3d4e5f67890-FRA",
+      },
+    });
+
+    await withBufferedToolCalls(original, {
+      provider: "NanoGPT",
+      logger: { ...logger, error },
+      retry: { resend: async () => retry, replaceVisible: true },
+    }).text();
+
+    expect(error).toHaveBeenCalledWith(
+      "[NanoGPT] Mid-stream retry could not start",
+      expect.objectContaining({
+        status: 503,
+        firstFailure: expect.objectContaining({
+          providerRequestId: "original-generation",
+        }),
+        recovered: false,
+        streamFailureEvidence: expect.objectContaining({
+          retryOpenMs: expect.any(Number),
+          retryRequestId: "retry-generation",
+          retryEdgeId: "a1b2c3d4e5f67890-FRA",
+          retryResponseHasBody: true,
+        }),
+      }),
+    );
+  });
+
   it("records an early DONE before an answer even when a failover completes", async () => {
     const error = mock<typeof logger.error>(() => undefined);
     const start = mock(async () => sse([text("Replacement."), finish("stop")]));

@@ -883,6 +883,30 @@ async function* transformEvents(
     };
   }
 
+  function reportRetryOpenFailure(
+    response: Response | Error,
+    startedAt: number,
+  ): void {
+    const httpResponse = response instanceof Response ? response : null;
+    opts.logger.error(`[${opts.provider}] Mid-stream retry could not start`, {
+      model,
+      status: httpResponse?.status ?? null,
+      error: response instanceof Error ? response.message : null,
+      firstFailure,
+      recovered: false,
+      streamFailureEvidence: {
+        retryOpenMs: Math.round(performance.now() - startedAt),
+        retryRequestId: httpResponse
+          ? (readResponseRequestId(httpResponse) ?? null)
+          : null,
+        retryEdgeId: httpResponse ? readResponseEdgeId(httpResponse) : null,
+        retryResponseHasBody: Boolean(httpResponse?.body),
+        ...(response instanceof Error &&
+          describeProviderTransportError(response)),
+      },
+    });
+  }
+
   const noRetryReason = (): string | null =>
     !opts.retry
       ? "no-retry-transport"
@@ -1393,6 +1417,7 @@ async function* transformEvents(
           providerEdgeId: providerEdgeId ?? null,
           ...bodyReadCause,
         };
+        const retryStartedAt = performance.now();
         const response = await retry
           .resend(host)
           .catch((error: Error) => error);
@@ -1403,16 +1428,7 @@ async function* transformEvents(
           return;
         }
         if (!(response instanceof Response) || !response.ok || !response.body) {
-          opts.logger.error(
-            `[${opts.provider}] Mid-stream retry could not start`,
-            {
-              model,
-              status: response instanceof Response ? response.status : null,
-              error: response instanceof Response ? null : response.message,
-              firstFailure,
-              recovered: false,
-            },
-          );
+          reportRetryOpenFailure(response, retryStartedAt);
           if (response instanceof Response) {
             void response.body?.cancel().catch(() => undefined);
           }
@@ -1945,6 +1961,7 @@ async function* transformEvents(
               setTimeout(resolve, BUSY_RETRY_DELAY_MS);
             });
           }
+          const retryStartedAt = performance.now();
           const response = await retry
             .resend(host)
             .catch((error: Error) => error);
@@ -1988,16 +2005,7 @@ async function* transformEvents(
           if (response instanceof Response) {
             void response.body?.cancel().catch(() => undefined);
           }
-          opts.logger.error(
-            `[${opts.provider}] Mid-stream retry could not start`,
-            {
-              model,
-              status: response instanceof Response ? response.status : null,
-              error: response instanceof Response ? null : response.message,
-              firstFailure,
-              recovered: false,
-            },
-          );
+          reportRetryOpenFailure(response, retryStartedAt);
         }
         // The SDK never executes a call after an error part; partial calls
         // the error interrupted are dropped with it.
