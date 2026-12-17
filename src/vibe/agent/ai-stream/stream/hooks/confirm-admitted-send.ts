@@ -19,6 +19,7 @@ import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { ChatMessageRole } from "../../../chat/enum";
 import { useChatStore } from "../../../chat/hooks/store";
+import messageDefinition from "../../../chat/threads/[threadId]/messages/[messageId]/definition";
 import messagesDefinitions from "../../../chat/threads/[threadId]/messages/definition";
 import { getCachedMessages } from "../../../chat/threads/[threadId]/messages/hooks/update-messages";
 import type { AiStreamPostRequestOutput } from "../definition";
@@ -213,10 +214,29 @@ export async function confirmSendAdmitted({
     { threadId },
     locale,
   );
-  return (
-    response.success &&
-    response.data.messages.some((message) => message.id === userMessageId)
+  if (hasSequencedReply(data, logger)) {
+    return true;
+  }
+  if (!response.success) {
+    return false;
+  }
+  if (response.data.messages.some((message) => message.id === userMessageId)) {
+    return true;
+  }
+  if (!response.data.nextBefore) {
+    return false;
+  }
+  // A suspended document can return after later turns have pushed this
+  // message off the latest page. Check its exact ID before a replay.
+  const exact = await apiClient.fetch(
+    messageDefinition.GET,
+    logger,
+    user,
+    { rootFolderId: data.rootFolderId },
+    { threadId, messageId: userMessageId },
+    locale,
   );
+  return exact.success || hasSequencedReply(data, logger);
 }
 
 /** Load the stored turn: the reply may have finished while the page was away. */
