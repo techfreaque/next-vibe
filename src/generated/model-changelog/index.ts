@@ -4,7 +4,7 @@
  *
  * command: vibe gen
  * source: git history of the model registry and price factor files since 5ea48c1386
- * events: 1468
+ * events: 1476
  */
 
 import type { ModelChangelogEvent } from "next-vibe/agent/models/model-changelog/types";
@@ -14,6 +14,103 @@ export const MODEL_CHANGELOG_TRACKING_START = "2026-07-13";
 
 /** Newest first. */
 export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
+  {
+    date: "2026-12-17",
+    commit: "1ff011728c",
+    type: "repriced",
+    modelId: "musicgen-stereo",
+    modelType: "audio",
+    name: "MusicGen Stereo",
+    content: "open",
+    priceChanges: [
+      { metric: "clip", from: 7.85726, to: 8.17797 },
+    ],
+  },
+  {
+    date: "2026-12-17",
+    commit: "1ff011728c",
+    type: "repriced",
+    modelId: "kimi-k3.1-pro-obliteratus",
+    modelType: "text",
+    name: "Kimi K3.1 Pro Uncensored (Obliteratus)",
+    content: "uncensored",
+    priceChanges: [
+      { metric: "input", from: 1.61154, to: 3.20705 },
+      { metric: "output", from: 8.0577, to: 16.0352 },
+    ],
+  },
+  {
+    date: "2026-12-17",
+    commit: "1ff011728c",
+    type: "legacy",
+    modelId: "ling-3.2-flash-uncensored",
+    modelType: "text",
+    name: "Ling 3.2 Flash Uncensored (Lyber)",
+    content: "uncensored",
+    successorId: "deepseek-v4.1-flash-1214-uncensored",
+    successorName: "DeepSeek V4.1 Flash 1214 Uncensored",
+  },
+  {
+    date: "2026-12-17",
+    commit: "1ff011728c",
+    type: "added",
+    modelId: "abliterated-large-flash-v2",
+    modelType: "text",
+    name: "Abliterated Large Flash v2",
+    content: "uncensored",
+  },
+  {
+    date: "2026-12-17",
+    commit: "1ff011728c",
+    type: "repriced",
+    modelId: "kimi-k3.1-pro-uncensored",
+    modelType: "text",
+    name: "Kimi K3.1 Pro Uncensored",
+    content: "uncensored",
+    priceChanges: [
+      { metric: "input", from: 2.88634, to: 4.32951 },
+      { metric: "output", from: 5.77268, to: 8.65903 },
+    ],
+  },
+  {
+    date: "2026-12-17",
+    commit: "1ff011728c",
+    type: "repriced",
+    modelId: "minimax-m3.1-flash",
+    modelType: "text",
+    name: "MiniMax M3.1 Flash",
+    content: "open",
+    priceChanges: [
+      { metric: "input", from: 0.0935934, to: 0.168468 },
+      { metric: "output", from: 0.224624, to: 0.842341 },
+    ],
+  },
+  {
+    date: "2026-12-17",
+    commit: "1ff011728c",
+    type: "repriced",
+    modelId: "glm-5.3-flash",
+    modelType: "text",
+    name: "GLM-5.3 Flash",
+    content: "open",
+    priceChanges: [
+      { metric: "input", from: 0.0666385, to: 0.0786184 },
+      { metric: "output", from: 0.146754, to: 0.237642 },
+    ],
+  },
+  {
+    date: "2026-12-17",
+    commit: "1ff011728c",
+    type: "repriced",
+    modelId: "deepseek-v4-pro",
+    modelType: "text",
+    name: "DeepSeek V4 Pro",
+    content: "open",
+    priceChanges: [
+      { metric: "input", from: 0.467724, to: 1.66257 },
+      { metric: "output", from: 2.95587, to: 2.82315 },
+    ],
+  },
   {
     date: "2026-12-16",
     commit: "83ab5deb3e",
