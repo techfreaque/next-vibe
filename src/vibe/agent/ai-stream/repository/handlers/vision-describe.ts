@@ -11,7 +11,7 @@
 
 import "server-only";
 
-import { APICallError, type generateText } from "ai";
+import { APICallError, type generateText, RetryError } from "ai";
 import type {
   ErrorResponseType,
   ResponseType,
@@ -26,6 +26,7 @@ import {
   type ModelOptionTokenBased,
 } from "../../../models/models";
 import type { FixtureDownloadEvidence } from "../../../shared/fixture-download";
+import { mediaResponseReceipt } from "../../../shared/media-tool-timing";
 import {
   extractHeaderRequestId,
   extractLanguageModelRequestId,
@@ -62,6 +63,9 @@ type VisionFailureAttempt = {
   requestId?: string;
   upstreamStatus?: number;
   upstreamRetryable?: boolean;
+  sdkAttemptCount?: number;
+  providerResponseDate?: string;
+  edgeRequestId?: string;
   errorName?: string;
 };
 
@@ -318,7 +322,11 @@ export async function describeWithVisionFallback<
         : timedOut
           ? "Vision model attempt timed out"
           : parseError(error).message;
-      const upstreamError = APICallError.isInstance(error) ? error : undefined;
+      const sdkRetryError = RetryError.isInstance(error) ? error : undefined;
+      const lastError = sdkRetryError ? sdkRetryError.lastError : error;
+      const upstreamError = APICallError.isInstance(lastError)
+        ? lastError
+        : undefined;
       const moderation = isModerationError(reason);
       if (moderation) {
         reason = "blocked by provider content filter";
@@ -331,6 +339,8 @@ export async function describeWithVisionFallback<
         ...(requestId ? { requestId } : {}),
         upstreamStatus: upstreamError?.statusCode,
         upstreamRetryable: upstreamError?.isRetryable,
+        sdkAttemptCount: sdkRetryError?.errors.length,
+        ...mediaResponseReceipt(upstreamError?.responseHeaders),
         errorName:
           error instanceof Error &&
           /^[A-Za-z][A-Za-z0-9_]{0,59}$/.test(error.name)

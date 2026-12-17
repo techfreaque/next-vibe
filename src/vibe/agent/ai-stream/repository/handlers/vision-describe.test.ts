@@ -1,4 +1,4 @@
-import { APICallError, type generateText } from "ai";
+import { APICallError, type generateText, RetryError } from "ai";
 import { describe, expect, mock, test } from "bun:test";
 import { toolCancelledError } from "next-vibe/execute-tool/tool-cancel";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
@@ -225,6 +225,25 @@ describe("describeWithVisionFallback", () => {
     const warn = mock<typeof logger.warn>();
     const error = mock<typeof logger.error>();
     const info = mock<typeof logger.info>();
+    const sdkFailure = new RetryError({
+      message: "Model is temporarily overloaded.",
+      reason: "maxRetriesExceeded",
+      errors: [
+        new Error("Initial vision attempt failed."),
+        new APICallError({
+          message: "Model is temporarily overloaded.",
+          url: "https://provider.example.test/vision",
+          requestBodyValues: {},
+          statusCode: 503,
+          isRetryable: true,
+          responseHeaders: {
+            "x-request-id": "fixture-primary-receipt",
+            "cf-ray": "fixture-primary-edge",
+            date: "Wed, 01 Jan 2025 12:00:00 GMT",
+          },
+        }),
+      ],
+    });
     const outcome = await describeWithVisionFallback({
       model: primary,
       mediaSource: "storage-file",
@@ -232,7 +251,7 @@ describe("describeWithVisionFallback", () => {
       resolveFallback: () => fallback,
       run: (model) =>
         model.id === primary.id
-          ? Promise.reject(new Error("Model is temporarily overloaded."))
+          ? Promise.reject(sdkFailure)
           : Promise.resolve({
               ...fakeResult("A cat.", "stop"),
               response: {
@@ -256,6 +275,14 @@ describe("describeWithVisionFallback", () => {
         mimeType: "image/gif",
         recovered: true,
         error: "Model is temporarily overloaded.",
+        visionAttempt: expect.objectContaining({
+          sdkAttemptCount: 2,
+          upstreamStatus: 503,
+          upstreamRetryable: true,
+          requestId: "fixture-primary-receipt",
+          edgeRequestId: "fixture-primary-edge",
+          providerResponseDate: "2025-01-01T12:00:00.000Z",
+        }),
         failover: expect.objectContaining({
           fallbackModelId: fallback.id,
           fallbackProvider: fallback.apiProvider,
