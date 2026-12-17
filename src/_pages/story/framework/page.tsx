@@ -98,8 +98,8 @@ import {
   PageSection,
   StatGrid,
 } from "../_shared/marketing";
+import { QUICKSTART_COMMANDS } from "../_shared/quickstart/commands";
 import { scopedTranslation as quickstartScopedTranslation } from "../_shared/quickstart/i18n";
-import { QUICKSTART_COMMANDS } from "../_shared/quickstart/quickstart";
 import { TerminalCard } from "../_shared/quickstart/terminal";
 import {
   CONTACT_DEFINITION,

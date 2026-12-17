@@ -73,8 +73,8 @@ import {
   Eyebrow,
   PageSection,
 } from "../_shared/marketing";
+import { QUICKSTART_COMMANDS } from "../_shared/quickstart/commands";
 import { Prereqs } from "../_shared/quickstart/prereqs";
-import { QUICKSTART_COMMANDS } from "../_shared/quickstart/quickstart";
 import { TerminalCard } from "../_shared/quickstart/terminal";
 import { SITE_CONTAINER } from "../constants";
 import { HeroDownload } from "./hero-download";

@@ -20,17 +20,10 @@ import { H3, P } from "next-vibe/ui/components/typography";
 import type { IconComponent } from "next-vibe/ui/lib/helper";
 import type { JSX, ReactNode } from "react";
 
-import { GITHUB_REPO_URL } from "@/env/constants";
-
+import { QUICKSTART_COMMANDS } from "./commands";
 import { scopedTranslation } from "./i18n";
 import { Prereqs } from "./prereqs";
 import { TerminalCard } from "./terminal";
-
-export const QUICKSTART_COMMANDS = [
-  { key: "clone", command: `git clone ${GITHUB_REPO_URL}` },
-  { key: "install", command: "bun i" },
-  { key: "dev", command: "vibe dev" },
-] as const;
 
 const REQUIREMENTS: ReadonlyArray<{
   key: "os" | "git" | "bun";
