@@ -17,8 +17,12 @@ export function canSendMessageVote(
   message: ChatMessage,
   rootFolderId: DefaultFolderId | null,
 ): boolean {
-  // Incognito can persist the message locally when the user votes.
-  return rootFolderId === DefaultFolderId.INCOGNITO || !isClientOnly(message);
+  // Incognito can persist a completed reply from the cache when the user votes.
+  return (
+    !isClientOnly(message) &&
+    (rootFolderId !== DefaultFolderId.INCOGNITO ||
+      message.metadata?.isStreaming !== true)
+  );
 }
 
 /**
