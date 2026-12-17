@@ -58,6 +58,7 @@ import * as chunkReload from "../../logger/chunk-reload";
 import {
   CHAT_SETTINGS_IDENTITY_MISSING_METRIC,
   DOCUMENT_LEAD_HEADER,
+  GUEST_DOCUMENT_PROOF_HEADER,
   GUEST_LEAD_RECOVERED_TIMING_METRIC,
 } from "../../logger/document-lead-timing";
 import { PAGE_BUILD_HEADER_NAME } from "../../logger/page-build-header";
@@ -788,6 +789,13 @@ describe("request id propagation", () => {
     const currentPath = spyOn(location, "getCurrentPathname").mockReturnValue(
       "/en-US/threads/incognito/new",
     );
+    const getCookie = spyOn(cookies, "getCookie").mockResolvedValue(
+      "fixture-csrf-token",
+    );
+    const proof = spyOn(
+      resourceDiagnostics,
+      "guestDocumentProof",
+    ).mockReturnValue("fixture-guest-document-proof");
     const recovered = mock(() => undefined);
     const stop = onGuestLeadRecovered(recovered);
     const user = {
@@ -822,10 +830,18 @@ describe("request id propagation", () => {
             }
           },
         );
+        expect(sentHeaders.at(-1)?.[CSRF_TOKEN_HEADER_NAME]).toBe(
+          "fixture-csrf-token",
+        );
+        expect(sentHeaders.at(-1)?.[GUEST_DOCUMENT_PROOF_HEADER]).toBe(
+          "fixture-guest-document-proof",
+        );
         expect(recovered).toHaveBeenCalledTimes(hasMarker && echoed ? 1 : 0);
       }
     } finally {
       stop();
+      proof.mockRestore();
+      getCookie.mockRestore();
       currentPath.mockRestore();
       currentOrigin.mockRestore();
       platform.isBrowser = originalIsBrowser;

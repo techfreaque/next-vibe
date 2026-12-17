@@ -2515,7 +2515,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       if (documentLeadState) {
         headers[DOCUMENT_LEAD_HEADER] = documentLeadState;
       }
-      if (isWebVitalsPost && !sentCsrfToken) {
+      if (isWebVitalsPost) {
         const proof = guestDocumentProof();
         if (proof) {
           headers[GUEST_DOCUMENT_PROOF_HEADER] = proof;
