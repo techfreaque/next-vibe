@@ -7,9 +7,12 @@ import { describe, expect, it, mock, spyOn } from "bun:test";
 
 import { Environment, VibeMode } from "../../env/env-util";
 
+let resolverUnavailable = false;
 mock.module("node:dns/promises", () => ({
   lookup: (): Promise<{ address: string; family: number }[]> =>
-    Promise.resolve([{ address: "93.184.216.34", family: 4 }]),
+    resolverUnavailable
+      ? Promise.reject(Object.assign(new Error("Fixture DNS failure"), { code: "EAI_AGAIN" }))
+      : Promise.resolve([{ address: "93.184.216.34", family: 4 }]),
 }));
 mock.module("../../core/env", () => ({
   coreEnv: {
@@ -51,38 +54,60 @@ function routedFetch(
 const RAW_URL = "https://raw.githubusercontent.com/example/repo/main/README.md";
 
 describe("direct-first lane", () => {
+  it("does not render a page when temporary DNS failure prevented its robots check", async () => {
+    const { service, storage } = await loadModules();
+    const cache = spyOn(storage.getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const calls: string[] = [];
+    resolverUnavailable = true;
+    try {
+      const result = await service.fetchUrl(
+        `${RAW_URL}?case=temporary-dns`,
+        routedFetch(calls, () => new Response("unexpected")),
+      );
+      expect(result).toMatchObject({
+        ok: false,
+        directOnlyReason: "robots-policy",
+        directLane: { outcome: "robots-unavailable" },
+      });
+      expect(calls).toEqual([]);
+    } finally {
+      resolverUnavailable = false;
+      cache.mockRestore();
+    }
+  });
+
   it.each(["application/json", "application/x-ndjson"])(
     "returns a direct %s body without treating its strings as HTML",
     async (contentType) => {
-    const { service, storage } = await loadModules();
-    const cache = spyOn(
-      storage.getStorageAdapter(),
-      "listFilesByThread",
-    ).mockResolvedValue([]);
-    const calls: string[] = [];
-    const record = JSON.stringify({ label: "<html>captcha</html>  example" });
-    const body =
-      contentType === "application/x-ndjson" ? `${record}\n${record}\n` : record;
-    try {
-      const result = await service.fetchUrl(
-        `${RAW_URL}?case=${contentType}`,
-        routedFetch(calls, (url) =>
-          url.endsWith("/robots.txt")
-            ? new Response(null, { status: 404 })
-            : new Response(body, {
-                headers: { "content-type": `${contentType}; charset=utf-8` },
-              }),
-        ),
-      );
-      expect(result).toMatchObject({
-        ok: true,
-        data: { content: body, statusCode: 200 },
-        directLane: { outcome: "recovered", contentType },
-      });
-      expect(calls).toHaveLength(2);
-    } finally {
-      cache.mockRestore();
-    }
+      const { service, storage } = await loadModules();
+      const cache = spyOn(
+        storage.getStorageAdapter(),
+        "listFilesByThread",
+      ).mockResolvedValue([]);
+      const calls: string[] = [];
+      const record = JSON.stringify({ label: "<html>captcha</html>  example" });
+      const body =
+        contentType === "application/x-ndjson" ? `${record}\n${record}\n` : record;
+      try {
+        const result = await service.fetchUrl(
+          `${RAW_URL}?case=${contentType}`,
+          routedFetch(calls, (url) =>
+            url.endsWith("/robots.txt")
+              ? new Response(null, { status: 404 })
+              : new Response(body, {
+                  headers: { "content-type": `${contentType}; charset=utf-8` },
+                }),
+          ),
+        );
+        expect(result).toMatchObject({
+          ok: true,
+          data: { content: body, statusCode: 200 },
+          directLane: { outcome: "recovered", contentType },
+        });
+        expect(calls).toHaveLength(2);
+      } finally {
+        cache.mockRestore();
+      }
     },
   );
 

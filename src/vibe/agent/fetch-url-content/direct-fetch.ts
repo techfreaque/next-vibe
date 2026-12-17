@@ -640,7 +640,12 @@ async function checkRobots(
     trackUrlChecks(evidence, "robotsUrlChecks"),
   );
   if (!robots) {
-    return "ssrf-refused";
+    // A temporary resolver failure leaves the site's policy unknown. Carry
+    // that outcome through direct-first routing so it cannot ask the render
+    // lane to load the page while robots.txt is unavailable.
+    return evidence.robotsUrlChecks?.lastDnsOutcome === "temporary"
+      ? "robots-unavailable"
+      : "ssrf-refused";
   }
   evidence.robotsStatus = robots.status;
   evidence.phase = "robots-body";

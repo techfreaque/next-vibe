@@ -357,8 +357,8 @@ describe("direct fetch deadline evidence", () => {
     lookupFailures.set("temporary.example.test", "EAI_AGAIN");
     for (const fetchResource of [fetchDirect, fetchDirectFile]) {
       for (const fixture of [
-        { host: "missing.example.test", outcome: "not-found" },
-        { host: "temporary.example.test", outcome: "temporary" },
+        { host: "missing.example.test", dns: "not-found", outcome: "ssrf-refused" },
+        { host: "temporary.example.test", dns: "temporary", outcome: "robots-unavailable" },
       ]) {
         expect(
           await fetchResource(
@@ -369,12 +369,12 @@ describe("direct fetch deadline evidence", () => {
         ).toMatchObject({
           ok: false,
           evidence: {
-            outcome: "ssrf-refused",
+            outcome: fixture.outcome,
             robotsRequestsStarted: 0,
             robotsUrlChecks: {
               started: 1,
               completed: 1,
-              lastDnsOutcome: fixture.outcome,
+              lastDnsOutcome: fixture.dns,
             },
           },
         });
