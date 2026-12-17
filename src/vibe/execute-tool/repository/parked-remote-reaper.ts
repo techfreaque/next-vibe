@@ -22,7 +22,7 @@
  * A failed call settles through settleRemoteCallResult, the same path as a
  * peer-reported failure, so the parked run is revived and its loop continues
  * in every callback mode. A backlog row settled long after it was due is
- * settled failed without firing (no turn in a conversation left days ago).
+ * settled without firing (no turn in a conversation left days ago).
  *
  * Settled parked tasks stay as idempotency anchors (a late peer result finds
  * them settled and does not fire twice) and are removed once no dispatch can
@@ -50,9 +50,11 @@ import {
 import { cronTasks, dbUserIdToOwner } from "../../tasks/cron/db";
 import { CronTasksRepository } from "../../tasks/cron/repository";
 import { resolveTaskOwnerUser } from "../../tasks/cron/resolve-task-user";
+import { CronTaskStatus } from "../../tasks/enum";
 import { pendingCallResults } from "../db";
 import { PARKED_RESUME_TASK_PREFIX, TaskCompletion } from "./completion";
 import { pendingResultKey } from "./inbound-guards";
+import { PendingCalls } from "./pending-calls";
 import { RemoteDispatch } from "./remote";
 import { logRemotePeerLost } from "./remote-peer-lost";
 import { settleRemoteCallResult } from "./result-handler";
@@ -214,40 +216,46 @@ export class ParkedRemoteCallReaper {
         continue;
       }
       const timely = waitedMs <= deadlineMs + timelyWindowMs;
-      if (timely) {
-        // The result receiver can commit the cross-process handoff before
-        // it enables the parked task. If it exits in that gap, let the
-        // original result finish the park instead of synthesizing a failure.
-        const [received] = await db
-          .select({
-            status: pendingCallResults.status,
-            output: pendingCallResults.output,
-          })
-          .from(pendingCallResults)
-          .where(
-            eq(pendingCallResults.callId, pendingResultKey(userId, callId)),
-          )
-          .limit(1);
-        if (received) {
-          if (!dryRun) {
-            const owner = await resolveTaskOwnerUser(
-              dbUserIdToOwner(userId),
-              locale,
+      // A receiver may commit the handoff and exit before reviving the
+      // park. Keep a completed result even if the sweep catches up much
+      // later. An older failed handoff can be the local timeout itself.
+      const [received] = await db
+        .select({
+          status: pendingCallResults.status,
+          output: pendingCallResults.output,
+        })
+        .from(pendingCallResults)
+        .where(eq(pendingCallResults.callId, pendingResultKey(userId, callId)))
+        .limit(1);
+      if (received && (timely || received.status === "completed")) {
+        if (!dryRun && timely) {
+          const owner = await resolveTaskOwnerUser(
+            dbUserIdToOwner(userId),
+            locale,
+            logger,
+          );
+          if (owner) {
+            await settleRemoteCallResult({
+              callId,
+              ...received,
+              user: owner.user,
+              locale: owner.locale,
               logger,
-            );
-            if (owner) {
-              await settleRemoteCallResult({
-                callId,
-                ...received,
-                user: owner.user,
-                locale: owner.locale,
-                logger,
-              });
-              result.revived++;
-            }
+            });
+            result.revived++;
           }
-          continue;
+        } else if (!dryRun) {
+          await CronTasksRepository.settleParkedWithoutFiring(
+            row.id,
+            {
+              wakeUpStatus: "completed",
+              wakeUpResult: PendingCalls.peelReceiverEnvelope(received.output),
+            },
+            "wakeUpStatus",
+            CronTaskStatus.COMPLETED,
+          );
         }
+        continue;
       }
       if (dryRun) {
         result[peerLost ? "peerLost" : "expired"]++;
@@ -291,6 +299,7 @@ export class ParkedRemoteCallReaper {
           row.id,
           { wakeUpStatus: "failed", wakeUpResult: output },
           "wakeUpStatus",
+          CronTaskStatus.FAILED,
         );
         if (!settled) {
           continue;

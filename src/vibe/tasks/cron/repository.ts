@@ -770,7 +770,7 @@ export class CronTasksRepository {
 
   /**
    * Settle a parked task once WITHOUT firing it: merge the result fields,
-   * mark its last run failed and keep it disabled. For a parked call whose
+   * record the outcome and keep it disabled. For a parked call whose
    * revival would land in a conversation that already moved on. False when
    * the task is gone or an earlier settle ran (`settledKey` present).
    */
@@ -778,12 +778,13 @@ export class CronTasksRepository {
     id: string,
     extraInput: Record<string, WidgetData>,
     settledKey: string,
+    status: typeof CronTaskStatus.COMPLETED | typeof CronTaskStatus.FAILED,
   ): Promise<boolean> {
     const settled = await db
       .update(cronTasks)
       .set({
         enabled: false,
-        lastExecutionStatus: CronTaskStatus.FAILED,
+        lastExecutionStatus: status,
         updatedAt: new Date(),
         taskInput: sql`${cronTasks.taskInput} || ${JSON.stringify(extraInput)}::jsonb`,
       })

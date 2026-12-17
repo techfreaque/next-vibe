@@ -51,6 +51,7 @@ const calls = {
   racedBacklog: callIdFor(offlinePeer, "raced-backlog"),
   liveExpired: callIdFor(livePeer, "expired"),
   resultBeforeRevival: callIdFor(livePeer, "received"),
+  receivedBacklog: callIdFor(livePeer, "received-backlog"),
   liveFresh: callIdFor(livePeer, "fresh"),
   settledOld: callIdFor(livePeer, "settled"),
 };
@@ -121,11 +122,14 @@ describe("parked remote-call reaper", () => {
     await park(calls.racedBacklog, 3 * 24 * 60);
     await park(calls.liveExpired, 18);
     await park(calls.resultBeforeRevival, 18);
-    await db.insert(pendingCallResults).values({
-      callId: pendingResultKey(admin.id, calls.resultBeforeRevival),
-      status: "completed",
-      output: { result: { recovered: true } },
-    });
+    await park(calls.receivedBacklog, 45);
+    await db.insert(pendingCallResults).values(
+      [calls.resultBeforeRevival, calls.receivedBacklog].map((callId) => ({
+        callId: pendingResultKey(admin.id, callId),
+        status: "completed" as const,
+        output: { result: { recovered: true } },
+      })),
+    );
     await park(calls.liveFresh, 2);
     await park(calls.settledOld, 3 * 24 * 60);
     await db
@@ -144,7 +148,10 @@ describe("parked remote-call reaper", () => {
 
   afterAll(async () => {
     await db.delete(pendingCallResults).where(
-      eq(pendingCallResults.callId, pendingResultKey(admin.id, calls.resultBeforeRevival)),
+      inArray(pendingCallResults.callId, [
+        pendingResultKey(admin.id, calls.resultBeforeRevival),
+        pendingResultKey(admin.id, calls.receivedBacklog),
+      ]),
     );
     await db
       .delete(cronTasks)
@@ -272,6 +279,15 @@ describe("parked remote-call reaper", () => {
           ),
         );
       const byId = new Map(rows.map((row) => [row.id, row]));
+      expect(settledCalls.has(calls.receivedBacklog)).toBe(false);
+      expect(byId.get(parkedId(calls.receivedBacklog))).toMatchObject({
+        enabled: false,
+        lastExecutionStatus: CronTaskStatus.COMPLETED,
+        wakeUpStatus: {
+          wakeUpStatus: "completed",
+          wakeUpResult: { recovered: true },
+        },
+      });
       const backlog = byId.get(parkedId(calls.offlineBacklog));
       expect(backlog?.enabled).toBe(false);
       expect(backlog?.lastExecutionStatus).toBe(CronTaskStatus.FAILED);
