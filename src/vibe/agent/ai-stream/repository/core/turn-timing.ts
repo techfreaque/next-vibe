@@ -1726,7 +1726,17 @@ export class TurnTiming {
       const firstOutputThreshold =
         firstByteThreshold +
         (hiddenReasoningTokens / STEADY_OUTPUT_TOKENS_PER_SECOND) * 1000;
+      // SDK output timestamps include discarded attempts and time between
+      // requests. When both sides of a resend are observed on the wire, use
+      // the clocks and serving provider of each request.
+      const observedResend =
+        timedStep !== undefined &&
+        timedStep.attempts.length > 1 &&
+        timedStep.attempts.every((attempt) =>
+          this.providerWireOutput.has(attempt),
+        );
       let hasSlowProviderWait = false;
+      let hasSlowResendPreparation = false;
       for (const [attemptIndex, attempt] of step.attempts.entries()) {
         const firstResponse =
           attempt.firstByteAtMs ?? attempt.headersAtMs ?? attempt.endedAtMs;
@@ -1773,6 +1783,51 @@ export class TurnTiming {
             attempt.apiProvider ?? provider,
           );
         }
+        if (observedResend) {
+          const wireAttempt = timedStep.attempts[attemptIndex];
+          const wire = wireAttempt
+            ? this.providerWireOutput.get(wireAttempt)
+            : undefined;
+          if (!wire) {
+            continue;
+          }
+          const firstOutputMs = wire.first.receivedAtMs - attempt.sentAtMs;
+          const gapMs = wire.longestGap?.ms;
+          const vendor = attempt.apiProvider ?? provider;
+          hasSlowProviderWait ||= firstOutputMs >= firstOutputThreshold;
+          consider(
+            "provider-first-output",
+            firstOutputMs,
+            step.index,
+            attemptIndex,
+            firstOutputThreshold,
+            firstOutputMs,
+            vendor,
+          );
+          if (gapMs !== undefined && !bufferedQuiet(gapMs)) {
+            hasSlowProviderWait ||= gapMs >= SLOW_PHASE_MS;
+            consider(
+              "provider-output-gap",
+              gapMs,
+              step.index,
+              attemptIndex,
+              SLOW_PHASE_MS,
+              gapMs,
+              vendor,
+            );
+          }
+          const previousEnd = step.attempts[attemptIndex - 1]?.endedAtMs;
+          if (previousEnd !== undefined) {
+            const resendPreparationMs = attempt.sentAtMs - previousEnd;
+            hasSlowResendPreparation ||= resendPreparationMs >= SLOW_PHASE_MS;
+            consider(
+              "provider-resend-preparation",
+              resendPreparationMs,
+              step.index,
+              attemptIndex,
+            );
+          }
+        }
       }
       const outputGapMs = bufferedQuiet(completion?.longestOutputGapMs)
         ? undefined
@@ -1782,6 +1837,7 @@ export class TurnTiming {
       const slowOutputGap = (outputGapMs ?? 0) >= SLOW_PHASE_MS;
       const steadyStream =
         !hasSlowProviderWait &&
+        !hasSlowResendPreparation &&
         step.sdkProviderMs !== undefined &&
         step.sdkProviderMs >= generationThreshold
           ? steadyOutput({
@@ -1809,6 +1865,27 @@ export class TurnTiming {
         });
       } else if (
         !hasSlowProviderWait &&
+        !hasSlowResendPreparation &&
+        observedResend &&
+        !steadyWriting
+      ) {
+        for (const [attemptIndex, attempt] of step.attempts.entries()) {
+          if (attempt.endedAtMs !== undefined) {
+            const generationMs = attempt.endedAtMs - attempt.sentAtMs;
+            consider(
+              "provider-stream",
+              generationMs,
+              step.index,
+              attemptIndex,
+              generationThreshold,
+              generationMs,
+              attempt.apiProvider ?? provider,
+            );
+          }
+        }
+      } else if (
+        !hasSlowProviderWait &&
+        !observedResend &&
         step.sdkProviderMs !== undefined &&
         (slowFirstOutput ||
           slowOutputGap ||
@@ -1881,7 +1958,9 @@ export class TurnTiming {
       // SDK output gaps can span a resend. Keep the two wire gaps separate
       // so the SDK's single maximum can be tied to the right request(s).
       const observedOutputGaps =
-        slowPhase === "provider-output-gap" && providerStep !== undefined
+        providerStep !== undefined &&
+        (slowPhase === "provider-output-gap" ||
+          providerStep.attempts.length > 1)
           ? this.wireOutputGaps(providerStep)
           : undefined;
       const providerAttempts = providerStep?.attempts.flatMap(

@@ -1397,7 +1397,7 @@ it("attributes response wait to the provider that served the replacement attempt
   }
 });
 
-it("reports the wire pause across a resend beside the SDK output gap", () => {
+it("attributes the first output of a resend to its serving provider", () => {
   let now = 0;
   const clock = spyOn(performance, "now").mockImplementation(() => now);
   try {
@@ -1413,7 +1413,9 @@ it("reports the wire pause across a resend beside the SDK output gap", () => {
     now = 3_000;
     first?.end("eof");
     now = 10_000;
-    const second = timing.startAttempt();
+    const second = timing.startAttempt(undefined, {
+      apiProvider: "openuncensored",
+    });
     now = 12_000;
     second?.headers(200, "fixture-retry");
     second?.observeRead(20, now, "chunk");
@@ -1435,10 +1437,12 @@ it("reports the wire pause across a resend beside the SDK output gap", () => {
     const warn = mock<typeof logger.warn>(() => undefined);
     timing.log({ ...logger, warn }, ChatModelId.GLM_5_3_UNCENSORED, "nano-gpt", "run-fixture");
     expect(warn).toHaveBeenCalledWith(
-      "[AI Stream] Slow upstream wait: nano-gpt",
+      "[AI Stream] Slow upstream wait: openuncensored",
       expect.objectContaining({
-        slowPhase: "provider-output-gap",
+        slowPhase: "provider-first-output",
+        upstreamMs: 43_000,
         slowTurnTiming: expect.objectContaining({
+          slowAttemptIndex: 1,
           observedOutputGaps: {
             longestWithinAttemptMs: 1_000,
             longestBetweenAttempts: {
@@ -1459,6 +1463,57 @@ it("reports the wire pause across a resend beside the SDK output gap", () => {
         }),
       }),
     );
+    expect(warn).toHaveBeenCalledTimes(1);
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+it("reports a slow resend preparation with prompt output from both providers", () => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    timing.startStep(0);
+    const first = timing.startAttempt(undefined, { apiProvider: "nano-gpt" });
+    now = 1_000;
+    first?.headers(200);
+    first?.observeRead(500, now, "chunk");
+    first?.wireOutput("reasoning");
+    now = 3_000;
+    first?.end("eof");
+    now = 48_000;
+    const second = timing.startAttempt(undefined, {
+      apiProvider: "openuncensored",
+    });
+    now = 49_000;
+    second?.headers(200);
+    second?.observeRead(20, now, "chunk");
+    second?.wireOutput("text");
+    now = 50_000;
+    second?.end("eof");
+    timing.sdkStepEnded(0, now, now, {}, {
+      toolCalls: [],
+      content: [],
+      providerCompletion: {
+        finishReason: "stop",
+        outputTokens: 150,
+        hasText: true,
+        firstOutputMs: 1_000,
+        longestOutputGapMs: 48_000,
+      },
+    });
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log({ ...logger, warn }, ChatModelId.GLM_5_3_UNCENSORED, "nano-gpt", "fixture");
+    expect(warn.mock.calls).toEqual([
+      [
+        "[AI Stream] Slow turn phase",
+        expect.objectContaining({
+          slowPhase: "provider-resend-preparation",
+          slowTurnTiming: expect.objectContaining({ slowPhaseMs: 45_000 }),
+        }),
+      ],
+    ]);
   } finally {
     clock.mockRestore();
   }
