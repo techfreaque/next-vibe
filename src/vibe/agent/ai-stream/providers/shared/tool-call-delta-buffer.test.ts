@@ -2009,3 +2009,40 @@ it("passes a multiline NanoGPT malformed-call frame through the existing failove
     expect.objectContaining({ recovered: true }),
   );
 });
+
+it("lets the alternate finish when only a discarded attempt had emitted answer text", async () => {
+  const error = mock<typeof logger.error>(() => undefined);
+  const resend = mock(async () =>
+    sse([
+      data({
+        id: "retry_attempt",
+        choices: [{ index: 0, delta: { reasoning: "Thinking." } }],
+      }),
+      data({ error: { message: "Upstream connection closed unexpectedly" } }),
+    ]),
+  );
+  const start = mock(async () =>
+    sse([
+      toolDelta(0, '{"q":"test"}', { id: "alternate_call", name: "search" }).replace(
+        "gen-1",
+        "alternate_attempt",
+      ),
+      finish("tool_calls"),
+    ]),
+  );
+  const response = withBufferedToolCalls(
+    sse([text("Discarded."), data({ error: { message: "Malformed tool call" } })]),
+    {
+      provider: "NanoGPT",
+      logger: { ...logger, error },
+      retry: { resend, replaceVisible: true },
+      failover: { route: "openuncensored:glm-5.3-uncensored", start },
+    },
+  );
+
+  const reply = await response.text();
+  expect(resend).toHaveBeenCalledTimes(1);
+  expect(start).toHaveBeenCalledTimes(1);
+  expect(reply).toContain('"id":"alternate_attempt","object":"chat.completion.chunk"');
+  expect(reply).toContain('"id":"alternate_call"');
+});

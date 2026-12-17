@@ -821,6 +821,14 @@ async function* transformEvents(
   let activeBody = first;
   let source = readSseEvents(activeBody, signal, countBytes);
 
+  function resetReplacedOutput(): void {
+    // All subsequent deltas and synthesized tool chunks belong to the new
+    // response. The replacement marker already discarded old visible output.
+    template = null;
+    visibleForwarded = false;
+    answerForwarded = false;
+  }
+
   function* exposeActiveReceipt(): Generator<string> {
     if (opts.exposeReceiptId) {
       // Announce the attempt before any text, usage or buffered tool output.
@@ -1083,6 +1091,7 @@ async function* transformEvents(
         },
       });
     }
+    resetReplacedOutput();
     if (receipt) {
       // What the dropped route charged for its attempt stays its own charge.
       yield sseData({ ...receipt, error: undefined, choices: [] });
@@ -1486,6 +1495,7 @@ async function* transformEvents(
             },
           });
         }
+        resetReplacedOutput();
         yield* exposeActiveReceipt();
         continue;
       }
@@ -2035,6 +2045,7 @@ async function* transformEvents(
                 },
               });
             }
+            resetReplacedOutput();
             yield* exposeActiveReceipt();
             continue;
           }
