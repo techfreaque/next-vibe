@@ -13,6 +13,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
@@ -52,6 +53,8 @@ export class RestoreMessageRepository {
       message: t("messageRestore.conflict"),
       errorType: ErrorResponseTypes.CONFLICT,
     });
+    const refuseConflict = (code: string): ResponseType<Output> =>
+      withRouteFailureSource(conflict, "handler-result", code);
     const createdAt = new Date(data.createdAt);
     const parentId = data.parentId ?? null;
 
@@ -71,8 +74,11 @@ export class RestoreMessageRepository {
               errorType: ErrorResponseTypes.NOT_FOUND,
             });
           }
-          if (thread.streamingRunId !== null || createdAt < thread.createdAt) {
-            return conflict;
+          if (thread.streamingRunId !== null) {
+            return refuseConflict("message-restore-thread-streaming");
+          }
+          if (createdAt < thread.createdAt) {
+            return refuseConflict("message-restore-invalid-created-at");
           }
           const [author] = await tx
             .select({ id: users.id })
@@ -80,7 +86,7 @@ export class RestoreMessageRepository {
             .where(eq(users.id, data.authorId))
             .for("key share");
           if (!author) {
-            return conflict;
+            return refuseConflict("message-restore-author-missing");
           }
 
           const linkedIds = [
@@ -110,7 +116,7 @@ export class RestoreMessageRepository {
             child.createdAt <= createdAt ||
             (parentId !== null && (!parent || parent.createdAt > createdAt))
           ) {
-            return conflict;
+            return refuseConflict("message-restore-branch-mismatch");
           }
 
           const metadata: MessageMetadata = {};
@@ -131,7 +137,7 @@ export class RestoreMessageRepository {
                 : file.uploadedBy !== data.authorId) ||
               (await storage.getFileSize(threadId, file.filename)) !== file.size
             ) {
-              return conflict;
+              return refuseConflict("message-restore-file-mismatch");
             }
 
             const [removed] = await tx
@@ -145,7 +151,7 @@ export class RestoreMessageRepository {
               )
               .limit(1);
             if (removed) {
-              return conflict;
+              return refuseConflict("message-restore-file-removed");
             }
             metadata.attachments = [
               {
@@ -175,7 +181,7 @@ export class RestoreMessageRepository {
             .onConflictDoNothing({ target: chatMessages.id })
             .returning({ id: chatMessages.id });
           if (!inserted) {
-            return conflict;
+            return refuseConflict("message-restore-concurrent-insert");
           }
           await tx
             .update(chatMessages)
