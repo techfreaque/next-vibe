@@ -135,8 +135,6 @@ function robotsFreshUntil(
 const READABLE_CONTENT_TYPES = new Set([
   "text/html",
   "application/xhtml+xml",
-  "application/json",
-  "application/x-ndjson",
   "text/plain",
   "text/markdown",
   "text/css",
@@ -145,7 +143,11 @@ const READABLE_CONTENT_TYPES = new Set([
 ]);
 
 export function isJsonContentType(mime: string | undefined): boolean {
-  return mime === "application/json" || mime === "application/x-ndjson";
+  return (
+    mime === "application/json" ||
+    mime === "application/x-ndjson" ||
+    (mime?.startsWith("application/") === true && mime.endsWith("+json"))
+  );
 }
 
 export type DirectLaneOutcome =
@@ -480,7 +482,7 @@ export async function fetchDirect(
     headers: {
       "User-Agent": DIRECT_FETCH_USER_AGENT,
       Accept:
-        "text/html,application/xhtml+xml,text/plain;q=0.9,application/json;q=0.9,application/x-ndjson;q=0.9,application/xml;q=0.8,text/css;q=0.8",
+        "text/html,application/xhtml+xml,text/plain;q=0.9,application/json;q=0.9,application/x-ndjson;q=0.9,application/rdap+json;q=0.9,application/xml;q=0.8,text/css;q=0.8",
     },
   };
   const recordRefusal = ({ refusal }: { refusal: string | null }): void => {
@@ -522,7 +524,7 @@ export async function fetchDirect(
       await response.body?.cancel().catch(() => undefined);
       return finish("http-status");
     }
-    if (mime && !READABLE_CONTENT_TYPES.has(mime)) {
+    if (mime && !READABLE_CONTENT_TYPES.has(mime) && !isJsonContentType(mime)) {
       const lengthHeader = response.headers.get("content-length");
       const declaredBytes = Number(lengthHeader);
       if (

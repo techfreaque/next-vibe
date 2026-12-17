@@ -76,7 +76,7 @@ describe("direct-first lane", () => {
     }
   });
 
-  it.each(["application/json", "application/x-ndjson"])(
+  it.each(["application/json", "application/x-ndjson", "application/rdap+json"])(
     "returns a direct %s body without treating its strings as HTML",
     async (contentType) => {
       const { service, storage } = await loadModules();
