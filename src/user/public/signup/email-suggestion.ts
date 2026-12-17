@@ -1,5 +1,7 @@
 const commonTypos: Readonly<Record<string, string>> = {
   "gmial.com": "gmail.com",
+  "gmil.com": "gmail.com",
+  "gmali.com": "gmail.com",
   "gamil.com": "gmail.com",
   "gmai.com": "gmail.com",
   "gmal.com": "gmail.com",

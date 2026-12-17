@@ -2,6 +2,7 @@ import "server-only";
 
 import { and, eq, gte, inArray, isNull, lte } from "drizzle-orm";
 import { db } from "next-vibe/database";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { MessageChannel } from "@/messenger/accounts/enum";
@@ -141,7 +142,12 @@ export async function recordLifecycleDeliveryReport(
     for (const { id, createdAt, sentAt: acceptedAt, step } of updated) {
       const reportLagMs =
         reportedAt && receivedAt.getTime() - reportedAt.getTime();
-      logger.error("lifecycle.delivery.failed", {
+      // isRecipientDeliveryFailure above let only recipient failures through
+      // (no such mailbox, mailbox full); sender blocks stay errors in the
+      // outbound ledger. This send is marked failed and the address
+      // suppressed: that is the whole handling (prod 2026-12-17: four rows,
+      // three full mailboxes and one missing mailbox).
+      logger.info(OperationalOutcome.LIFECYCLE_RECIPIENT_BOUNCED, {
         sendId: id,
         step,
         matchMethod,

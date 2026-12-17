@@ -3,6 +3,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import type { DbTransaction } from "next-vibe/database/utils/repository-helpers";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { recipientDeliveryFailures } from "./db";
@@ -53,7 +54,10 @@ export async function recordRecipientDeliveryFailure(
     .onConflictDoNothing()
     .returning({ firstFailedAt: recipientDeliveryFailures.firstFailedAt });
   if (inserted) {
-    logger?.warn("Recipient email delivery suppressed", {
+    // The suppression is the handling: a mistyped or abandoned address is
+    // the recipient's state, not a fault (prod 2026-12-17: gamil.com,
+    // gmil.com, a full mailbox, six warn rows, one per domain).
+    logger?.info(OperationalOutcome.RECIPIENT_DELIVERY_SUPPRESSED, {
       domain: /@([a-z0-9][a-z0-9.-]*)$/i.exec(normalized)?.[1] ?? null,
       ...evidence,
     });

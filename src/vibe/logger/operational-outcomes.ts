@@ -179,6 +179,15 @@ export const OperationalOutcome = {
     "Signup confirmation link reused after the signup was confirmed",
   SYSTEM_MAILBOX_HOURLY_CAP_REFUSED:
     "System mailbox hourly send cap refused another mail",
+  // One recipient's mailbox refused a mail (no such mailbox, mailbox full):
+  // the address is suppressed for automated mail and the sender's own
+  // standing is untouched. Sender-policy blocks (S3150, 5.7.x) never land
+  // here, they stay errors; a bounce spike is the leads graph's
+  // eval_bounce_spike, not one row per recipient.
+  RECIPIENT_DELIVERY_SUPPRESSED:
+    "Automated mail suppressed after the recipient's mailbox refused it",
+  LIFECYCLE_RECIPIENT_BOUNCED:
+    "Lifecycle mail bounced at the recipient's mailbox",
   SIGNUP_PENDING_UNAVAILABLE:
     "Signup confirmation status poll hit an unavailable pending signup",
   LOGIN_CREDENTIALS_REFUSED: "Login form refused invalid credentials",

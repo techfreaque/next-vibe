@@ -546,6 +546,7 @@ describe("pending signup", () => {
 describe("signup email checks", () => {
   it("suggests a correction without modifying the local part", () => {
     expect(suggestSignupEmail("Sam+tag@gmial.com")).toBe("Sam+tag@gmail.com");
+    expect(suggestSignupEmail("Sam@gmil.com")).toBe("Sam@gmail.com");
     expect(suggestSignupEmail("Sam@outlook.con")).toBe("Sam@outlook.com");
     expect(suggestSignupEmail("Sam@gmal.cmo")).toBe("Sam@gmail.com");
     expect(suggestSignupEmail("Sam@gmail.co")).toBe("Sam@gmail.com");
