@@ -1322,42 +1322,62 @@ export function createLargeStorage(
     }
   };
 
+  const pendingValue = (key: string): string | null | undefined =>
+    pendingHiddenWrites.get(key)?.value ?? retainedValues.get(key);
+
   return {
     getItem: async (key, logger) => {
-      const pending = pendingHiddenWrites.get(key);
+      const pending = pendingValue(key);
       if (pending !== undefined) {
-        return pending.value;
-      }
-      const retained = retainedValues.get(key);
-      if (retained !== undefined) {
-        return retained;
+        return pending;
       }
       const backend = getBackend();
       if (!backend) {
         return getLocalItem(key, logger);
       }
       let stored = await backend.get(key);
-      const hiddenOpenAbort =
+      if (
         !stored.ok &&
-        stored.stage === "open-request" &&
-        typeof stored.error !== "string" &&
-        stored.error.name === "AbortError" &&
-        isDocumentHidden();
-      if (hiddenOpenAbort) {
+        isDocumentHidden() &&
+        ((stored.stage === "open-request" &&
+          typeof stored.error !== "string" &&
+          stored.error.name === "AbortError") ||
+          isReadOnlyOpenFailure(stored))
+      ) {
         // Mobile WebKit (iOS in-app WebView preloads, prod Sm4R8jqe_DSwzOl4)
         // suspends hidden tabs during `indexedDB.open` upgrades and aborts the
         // request. Wait for foreground visibility before retrying so the user
         // keeps their data if they open the tab, or exit cleanly on pagehide.
         const becameVisible = await waitForPageVisibleOrUnload();
+        const latest = pendingValue(key);
+        if (latest !== undefined) {
+          return latest;
+        }
         if (!becameVisible) {
           const fallback = getLocalItem(key, logger);
-          logger.info(OperationalOutcome.INDEXED_DB_HIDDEN_READ_ABORTED, {
-            key,
-            fallbackValueFound: fallback !== null,
-          });
+          if (isReadOnlyOpenFailure(stored)) {
+            await reportIdb(
+              backend,
+              "get",
+              key,
+              stored,
+              logger,
+              undefined,
+              fallback !== null,
+            );
+          } else {
+            logger.info(OperationalOutcome.INDEXED_DB_HIDDEN_READ_ABORTED, {
+              key,
+              fallbackValueFound: fallback !== null,
+            });
+          }
           return fallback;
         }
         stored = await backend.get(key);
+        const latestAfterRead = pendingValue(key);
+        if (latestAfterRead !== undefined) {
+          return latestAfterRead;
+        }
         if (stored.ok) {
           logger.info(OperationalOutcome.INDEXED_DB_HIDDEN_READ_RECOVERED, {
             key,

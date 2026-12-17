@@ -661,7 +661,9 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
   it("closes a blocked IndexedDB open that finishes after the next reader succeeds", async () => {
     let abandonedClosed = false;
     const abandoned = Object.assign(new EventTarget(), {
-      close: () => { abandonedClosed = true; },
+      close: () => {
+        abandonedClosed = true;
+      },
     });
     const active = Object.assign(new EventTarget(), {
       objectStoreNames: { contains: () => true },
@@ -1603,9 +1605,13 @@ describe("classifyWebStorageEnvironment", () => {
 });
 
 describe("hidden-tab IndexedDB open AbortError recovery (prod Sm4R8jqe_DSwzOl4)", () => {
-  it.each([false, true])(
-    "waits for foreground before retrying an aborted open (cached navigation: %s)",
-    async (cached) => {
+  it.each([
+    ["AbortError", false],
+    ["AbortError", true],
+    ["InvalidStateError", true],
+  ])(
+    "waits for foreground before retrying a failed open (%s, cached: %s)",
+    async (errorName, cached) => {
       const local = new FakeLocalStorage();
       installLocalStorage(local);
       const docTarget = new EventTarget();
@@ -1639,11 +1645,16 @@ describe("hidden-tab IndexedDB open AbortError recovery (prod Sm4R8jqe_DSwzOl4)"
             return {
               ok: false,
               error: new DOMException(
-                "The operation was aborted.",
-                "AbortError",
+                errorName === "AbortError"
+                  ? "The operation was aborted."
+                  : "A mutation operation was attempted on a database that did not allow mutations.",
+                errorName,
               ),
               stage: "open-request",
-              openRequest: { elapsedMs: 557, upgradeStarted: true },
+              openRequest: {
+                elapsedMs: 557,
+                upgradeStarted: errorName === "AbortError",
+              },
             };
           }
           return realGet(key);
