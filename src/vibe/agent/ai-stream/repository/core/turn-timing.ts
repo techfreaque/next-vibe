@@ -76,6 +76,11 @@ type BetweenAttemptOutputGap = {
   previousEndedAtMs: number | undefined;
   nextSentAtMs: number;
   nextFirstOutputAtMs: number;
+  nextHeadersAtMs: number | undefined;
+  previousTailMs: number | undefined;
+  betweenRequestsMs: number | undefined;
+  nextHeaderWaitMs: number | undefined;
+  nextOutputAfterHeadersMs: number | undefined;
 };
 
 const MAX_TIMED_STEPS = 64;
@@ -1983,6 +1988,23 @@ export class TurnTiming {
             previousEndedAtMs: previous.endedAtMs,
             nextSentAtMs: attempt.sentAtMs,
             nextFirstOutputAtMs: output.first.receivedAtMs,
+            nextHeadersAtMs: attempt.headersAtMs,
+            previousTailMs:
+              previous.endedAtMs !== undefined
+                ? Math.max(0, previous.endedAtMs - previous.lastOutputAtMs)
+                : undefined,
+            betweenRequestsMs:
+              previous.endedAtMs !== undefined
+                ? Math.max(0, attempt.sentAtMs - previous.endedAtMs)
+                : undefined,
+            nextHeaderWaitMs:
+              attempt.headersAtMs !== undefined
+                ? attempt.headersAtMs - attempt.sentAtMs
+                : undefined,
+            nextOutputAfterHeadersMs:
+              attempt.headersAtMs !== undefined
+                ? output.first.receivedAtMs - attempt.headersAtMs
+                : undefined,
           };
         }
       }
