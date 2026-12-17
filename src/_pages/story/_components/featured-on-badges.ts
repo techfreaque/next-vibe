@@ -1,4 +1,8 @@
 import {
+  AI_PLATFORMS_LIST_DARK,
+  AI_PLATFORMS_LIST_LIGHT,
+} from "./ai-platforms-list-badge-assets";
+import {
   POSTMAKE_BADGE_DARK,
   POSTMAKE_BADGE_LIGHT,
 } from "./postmake-badge-assets";
@@ -786,8 +790,8 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     name: "AI Platforms List",
     href: "https://aiplatformslist.com/tools/unbottled-ai",
     rel: "noopener",
-    img: "/images/badges/aiplatformslist-light.svg",
-    imgDark: "/images/badges/aiplatformslist-dark.svg",
+    img: AI_PLATFORMS_LIST_LIGHT,
+    imgDark: AI_PLATFORMS_LIST_DARK,
     alt: "unbottled.ai on AI Platforms List",
     width: 214,
     height: 56,
