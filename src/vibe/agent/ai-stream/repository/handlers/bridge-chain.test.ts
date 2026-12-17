@@ -651,7 +651,11 @@ describe("resolveVideoBridgeModel", () => {
 
   test("video bridge skips the text-only GLM endpoint and ToS-stalled legacy favorites", async () => {
     clearRouteStalls();
-    const availability = { ...(await getEnvAvailability()), openRouter: true };
+    const availability = {
+      ...(await getEnvAvailability()),
+      openRouter: true,
+      aimlApi: true,
+    };
     const qwen = VideoVisionModelId.QWEN_3_8_FLASH;
     const noChoice = { skill: null, favorite: null };
     expect(
