@@ -51,6 +51,7 @@ import {
   getProviderMarkupFactor,
   resolveMediaCharge,
 } from "../models/models";
+import { describeOwnMediaPath } from "./remote-media-reference";
 
 /** `data:<type>/<subtype>[;params];base64,<payload>` */
 const BASE64_DATA_URI =
@@ -98,8 +99,8 @@ export async function resolveMediaReference(
   }
   // A Cortex upload path ("/uploads/images/<thread>/<file>.md", sometimes
   // prefixed with our origin by the model) names a stored attachment, not a
-  // fetchable URL: swap in the attachment's real file URL. Only the caller's
-  // own uploads resolve; anything else falls through unchanged.
+  // fetchable URL: swap in the attachment's real file URL using the caller's
+  // permissions. Public links to another origin keep their original URL.
   const uploadPath = cortexUploadPath(trimmed);
   if (uploadPath && !user.isPublic) {
     const { resolveUploadAttachmentUrl } =
@@ -117,6 +118,10 @@ export async function resolveMediaReference(
         options,
       );
     }
+  }
+  if (uploadPath) {
+    onFailure?.("unresolved-cortex-upload");
+    return null;
   }
   const ref = parseStorageFileRef(trimmed);
   if (ref) {
@@ -141,9 +146,7 @@ export async function resolveMediaReference(
   if (trimmed.startsWith("https://") || trimmed.startsWith("http://")) {
     return trimmed;
   }
-  onFailure?.(
-    uploadPath ? "unresolved-cortex-upload" : "unsupported-reference",
-  );
+  onFailure?.("unsupported-reference");
   return null;
 }
 
@@ -156,9 +159,9 @@ function cortexUploadPath(url: string): string | null {
     return null;
   }
   try {
-    const { pathname } = new URL(url);
-    return pathname.startsWith("/uploads/")
-      ? decodeURIComponent(pathname)
+    const parsed = new URL(url);
+    return describeOwnMediaPath(parsed).ownPathKind === "cortex-upload"
+      ? decodeURIComponent(parsed.pathname)
       : null;
   } catch {
     return null;

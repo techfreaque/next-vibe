@@ -340,6 +340,7 @@ describe("resolveMediaReference (no storage access)", () => {
 describe("resolveMediaReference (Cortex upload paths)", () => {
   it("swaps a Cortex upload path, bare or with our origin, for the stored file", async () => {
     const { mock } = await import("bun:test");
+    const { coreEnv } = await import("next-vibe/core/env");
     const calls: string[] = [];
     const userId = "22222222-2222-4222-8222-222222222222";
     void mock.module("../cortex/mounts/uploads", () => ({
@@ -363,11 +364,12 @@ describe("resolveMediaReference (Cortex upload paths)", () => {
       leadId: "11111111-1111-4111-8111-111111111111",
       roles: [UserPermissionRole.CUSTOMER],
     };
-    // Prod 2026-11-25: image-to-image got this exact shape and 404ed.
-    const prodShape =
-      "https://unbottled.ai/uploads/images/zdj-cie-08291f9b-2020-4314-bf35-449c4213eaa1/remote-db0c7f6a-b04a-48ec-b7e0-82d04c5f5528-1-png.md";
+    const ownUploadUrl = new URL(
+      "/uploads/images/t-08291f9b-2020-4314-bf35-449c4213eaa1/a-png.md",
+      coreEnv.NEXT_PUBLIC_APP_URL,
+    );
     expect(
-      await resolveMediaReference(prodShape, user, logger, "en-GLOBAL"),
+      await resolveMediaReference(ownUploadUrl.href, user, logger, "en-GLOBAL"),
     ).toBe("https://cdn.example.com/stored.png");
     expect(
       await resolveMediaReference(
@@ -377,15 +379,26 @@ describe("resolveMediaReference (Cortex upload paths)", () => {
         "en-GLOBAL",
       ),
     ).toBe("https://cdn.example.com/stored.png");
-    // Unknown upload: the original URL is kept (provider reports the failure).
+    const onFailure = mock();
     expect(
       await resolveMediaReference(
-        "https://cdn.example.com/uploads/other.png",
+        new URL("/uploads/images", coreEnv.NEXT_PUBLIC_APP_URL).href,
+        user,
+        logger,
+        "en-GLOBAL",
+        onFailure,
+      ),
+    ).toBeNull();
+    expect(onFailure).toHaveBeenCalledWith("unresolved-cortex-upload");
+    const externalUpload = new URL(ownUploadUrl.pathname, "https://cdn.example.com");
+    expect(
+      await resolveMediaReference(
+        externalUpload.href,
         user,
         logger,
         "en-GLOBAL",
       ),
-    ).toBe("https://cdn.example.com/uploads/other.png");
+    ).toBe(externalUpload.href);
     expect(calls).toHaveLength(3);
   });
 });

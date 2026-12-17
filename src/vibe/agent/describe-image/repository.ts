@@ -101,15 +101,35 @@ export class DescribeImageRepository {
     // the caller's permissions and send the bytes. The provider fetching our
     // URL has no session, so a private-thread file 404s for it.
     const resolveStartedAt = performance.now();
+    const referenceEvidence: { failure?: string } = {};
     const fileReference = await resolveMediaReference(
       data.fileUrl,
       user,
       logger,
       locale,
-      { caller: DESCRIBE_IMAGE_ALIAS },
+      {
+        caller: DESCRIBE_IMAGE_ALIAS,
+        onFailure: (failure) => {
+          referenceEvidence.failure = failure;
+        },
+      },
     );
     const resolveMs = Math.round(performance.now() - resolveStartedAt);
     if (!fileReference) {
+      if (referenceEvidence.failure === "unresolved-cortex-upload") {
+        logger.warn("[DescribeImage] Remote media could not be loaded", {
+          ownPathKind: "cortex-upload",
+          mediaDownload: {
+            disposition: "policy-refusal",
+            policyReason: referenceEvidence.failure,
+          },
+        });
+        const { t: tAgent } = agentScopedTranslation.scopedT(locale);
+        return fail({
+          message: tAgent("media.remoteImageMissing"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
       return fail({
         message: t("post.errors.not_found.description"),
         errorType: ErrorResponseTypes.NOT_FOUND,

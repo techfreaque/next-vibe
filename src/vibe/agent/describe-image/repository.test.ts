@@ -191,6 +191,45 @@ it("keeps an authorized PDF out of vision and returns localized guidance", async
   );
 });
 
+it("returns re-upload guidance for an unresolved Cortex upload without HTTP or vision dispatch", async () => {
+  const locale = "en-US";
+  const logger = createEndpointLogger(false, locale);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const download = spyOn(fixtureDownload, "downloadVisionMedia");
+  const getProvider = spyOn(ProviderFactory, "getProviderForModel");
+  const fileUrl = new URL("/uploads/images", coreEnv.NEXT_PUBLIC_APP_URL).href;
+  const result = await DescribeImageRepository.describeImage(
+    { fileUrl },
+    {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    locale,
+    logger,
+    scopedTranslation.scopedT(locale).t,
+    undefined,
+    rootlessToolExecutionContext(),
+  );
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    message: expect.stringContaining("Upload"),
+  });
+  expect(download).not.toHaveBeenCalled();
+  expect(getProvider).not.toHaveBeenCalled();
+  expect(warn).toHaveBeenCalledWith(
+    "[DescribeImage] Remote media could not be loaded",
+    {
+      ownPathKind: "cortex-upload",
+      mediaDownload: {
+        disposition: "policy-refusal",
+        policyReason: "unresolved-cortex-upload",
+      },
+    },
+  );
+});
+
 it.each([
   {
     path: "/en-US/example",
