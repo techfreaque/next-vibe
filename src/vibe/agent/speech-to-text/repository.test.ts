@@ -884,6 +884,38 @@ describe("STT request cost", () => {
     agentEnv.NANO_GPT_API_KEY = nanoKey;
   });
 
+  it("records the provider cost behind a Whisper overage and stays within the hold", async () => {
+    const fixture = setup(() =>
+      Response.json({
+        text: "Fixture transcript.",
+        usage: { seconds: 4, cost: 0.0015, currency: "USD" },
+      }),
+    );
+    spyOn(ffmpeg, "scanAudioDuration").mockResolvedValue(3);
+
+    expect(await fixture.submit()).toMatchObject({
+      success: true,
+      data: { creditCost: 0.1 },
+    });
+    expect(fixture.deduction.mock.calls[0]?.[1]).toBe(0.1);
+    expect(fixture.error).toHaveBeenCalledWith(
+      "[Speech] Provider cost exceeded the reserved catalog price",
+      expect.objectContaining({
+        reservedCredits: 0.1,
+        speechChargeEvidence: {
+          apiProvider: ApiProvider.NANO_GPT,
+          providerModel: "Whisper-Large-V3",
+          chunkCount: 1,
+          scannedAudioSeconds: 3,
+          settlementAudioSeconds: 4,
+          providerCostChunks: 1,
+          upstreamCostUsd: 0.0015,
+          fallbackCostUsd: 0,
+        },
+      }),
+    );
+  });
+
   it("measures a long upload and refuses a free account before Eden upload or debit", async () => {
     // Low-rate PCM keeps this two-hour fixture below the upload size limit.
     const seconds = 2 * 60 * 60;

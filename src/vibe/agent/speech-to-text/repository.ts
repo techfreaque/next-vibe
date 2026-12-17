@@ -1008,7 +1008,19 @@ export class SpeechToTextRepository {
         ),
       );
       const creditsNeeded =
-        reservation.limitCharge?.(charge.credits) ?? charge.credits;
+        reservation.limitCharge?.(charge.credits, {
+          apiProvider: modelOption.apiProvider,
+          providerModel: modelOption.providerModel,
+          chunkCount: files.length,
+          scannedAudioSeconds: durations.reduce(
+            (sum, seconds) => sum + seconds,
+            0,
+          ),
+          settlementAudioSeconds: duration,
+          providerCostChunks: charge.providerCostChunks,
+          upstreamCostUsd: charge.upstreamCostUsd,
+          fallbackCostUsd: charge.fallbackCostUsd,
+        }) ?? charge.credits;
       logger.debug("[STT] Transcription successful", {
         textLength: text.length,
         sttModelId: modelOption.id,

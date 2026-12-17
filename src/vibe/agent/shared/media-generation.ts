@@ -22,7 +22,7 @@ import {
   markHttpRefusalReported,
   withHttpFailureSource,
 } from "next-vibe/logger/security-event";
-import type { EndpointLogger } from "next-vibe/logger/types";
+import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 
 import {
@@ -270,7 +270,7 @@ export interface MediaBalanceCheckResult {
   tCredits: CreditsT;
   holdId?: string;
   publicCapReservationId?: string | null;
-  limitCharge?: (actual: number) => number;
+  limitCharge?: (actual: number, evidence?: LoggerMetadata) => number;
   releaseHold?: (settled?: boolean) => Promise<void>;
 }
 
@@ -577,7 +577,7 @@ export async function checkMediaBalance(
       releaseHold,
       publicCapReservationId,
       limitCharge: options.speech
-        ? (actual) => {
+        ? (actual, evidence) => {
             if (actual > reservation.data.granted) {
               logger.error(
                 "[Speech] Provider cost exceeded the reserved catalog price",
@@ -585,6 +585,9 @@ export async function checkMediaBalance(
                   model,
                   actualCredits: actual,
                   reservedCredits: reservation.data.granted,
+                  ...(evidence !== undefined && {
+                    speechChargeEvidence: evidence,
+                  }),
                 },
               );
             }
