@@ -72,13 +72,18 @@ type MediaOption = Pick<
 > &
   Parameters<typeof mediaRefusalQuote>[0];
 
-let optionsById: Map<string, MediaOption> | undefined;
+let catalog:
+  | {
+      optionsById: Map<string, MediaOption>;
+      commercialUseById: Map<string, CommercialUseInfo>;
+    }
+  | undefined;
 let addedById: Map<string, string> | undefined;
 
-/** First catalog entry per media model id (model-level facts are shared). */
-function optionFor(id: string): MediaOption | undefined {
-  if (optionsById === undefined) {
-    optionsById = new Map();
+function catalogOptions(): NonNullable<typeof catalog> {
+  if (catalog === undefined) {
+    const optionsById = new Map<string, MediaOption>();
+    const commercialUseById = new Map<string, CommercialUseInfo>();
     for (const option of [
       ...imageGenModelOptions,
       ...videoGenModelOptions,
@@ -89,26 +94,17 @@ function optionFor(id: string): MediaOption | undefined {
       if (!optionsById.has(option.id)) {
         optionsById.set(option.id, option);
       }
+      if (option.commercialUse && !commercialUseById.has(option.id)) {
+        commercialUseById.set(option.id, option.commercialUse);
+      }
     }
+    catalog = { optionsById, commercialUseById };
   }
-  return optionsById.get(id);
-}
-
-/** Commercial-use status of the first entry that carries one. */
-function commercialUseFor(id: string): CommercialUseInfo | undefined {
-  return [
-    ...imageGenModelOptions,
-    ...videoGenModelOptions,
-    ...musicGenModelOptions,
-    ...ttsModelOptions,
-    ...sttModelOptions,
-  ].find((option) => {
-    const optionId: string = option.id;
-    return optionId === id && Boolean(option.commercialUse);
-  })?.commercialUse;
+  return catalog;
 }
 
 let voiceLanguages: string[] | undefined;
+const voiceFacetsByRoute = new WeakMap<TtsModelOption, StudioVoice>();
 
 /**
  * Languages the voice filter offers: the site's languages, every language a
@@ -135,6 +131,10 @@ function candidateVoiceLanguages(): string[] {
  * when the name does not carry it; languages from supportsTtsLanguage.
  */
 function voiceFacets(route: TtsModelOption): StudioVoice {
+  const cached = voiceFacetsByRoute.get(route);
+  if (cached) {
+    return cached;
+  }
   const maker = modelProviders[route.provider]?.name ?? route.provider;
   const part = /\(([^,)]+)/.exec(route.name)?.[1]?.trim();
   const brand = maker.split(" ")[0] ?? maker;
@@ -144,7 +144,7 @@ function voiceFacets(route: TtsModelOption): StudioVoice {
       ? part
       : `${maker} ${part}`;
   const native = route.voiceMeta?.language;
-  return {
+  const facets: StudioVoice = {
     gender: route.voiceMeta?.gender ?? null,
     nativeLanguage: native ? baseSpeechLanguage(native) : null,
     languages: candidateVoiceLanguages().filter((language) =>
@@ -152,6 +152,8 @@ function voiceFacets(route: TtsModelOption): StudioVoice {
     ),
     family,
   };
+  voiceFacetsByRoute.set(route, facets);
+  return facets;
 }
 
 /** Date each model first joined the catalog, from the generated changelog. */
@@ -173,6 +175,7 @@ export async function studioModelLists(
   kinds: readonly CreateKind[],
 ): Promise<Map<CreateKind, StudioModel[]>> {
   const availability = await getEnvAvailability();
+  const { optionsById, commercialUseById } = catalogOptions();
   const detailPaths = new Map<string, string>(
     listMediaFacts(availability).map(({ modelId, slug }) => [
       modelId,
@@ -193,7 +196,7 @@ export async function studioModelLists(
     if (models === undefined || models.has(entry.id)) {
       continue;
     }
-    const option = optionFor(entry.id);
+    const option = optionsById.get(entry.id);
     // Same visibility as the chat/skill pickers: legacy models stay callable
     // by id (API, saved picks via the successor map) but are never offered.
     if (option && isLegacyModel(option)) {
@@ -231,7 +234,7 @@ export async function studioModelLists(
       providerRate:
         speech?.creditCostPerCharacter ?? stt?.creditCostPerSecond ?? 0,
       providerApi: speech?.apiProvider ?? stt?.apiProvider ?? null,
-      commercialUse: commercialUseFor(entry.id),
+      commercialUse: commercialUseById.get(entry.id),
       icon: option?.icon ?? "sparkles",
       provider: option?.provider ?? entry.ownedBy,
       intelligence: option?.intelligence ?? IntelligenceLevel.SMART,
