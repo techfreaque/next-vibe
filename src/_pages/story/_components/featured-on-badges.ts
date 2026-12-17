@@ -29,7 +29,7 @@ interface FeaturedOnImageBadge extends FeaturedOnBase {
    * Only for directories whose verifier requires the hotlinked URL in the
    * HTML: the server-rendered src stays theirs, the copy covers their outage.
    */
-  fallbackImg?: { light: string; dark?: string };
+  fallbackImg?: { light: string; dark?: string; preloadLight?: boolean };
   alt: string;
   /** Skip the dimmed idle opacity (a directory's verifier treats it as hidden) */
   fullOpacity?: boolean;
@@ -745,7 +745,10 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     href: "https://www.aitoolsprime.com?utm_source=badge&utm_medium=referral&utm_campaign=featured_badge",
     rel: "noopener",
     img: "https://www.aitoolsprime.com/badges/aitoolsprime-badge.png",
-    fallbackImg: { light: "/images/badges/aitoolsprime.png" },
+    fallbackImg: {
+      light: "/images/badges/aitoolsprime.png",
+      preloadLight: true,
+    },
     alt: "Featured on AI Tools Prime",
     width: 175,
     height: 50,

@@ -27,7 +27,7 @@ export function FeaturedOnBadgeImage({
 }: {
   img: string;
   imgDark?: string;
-  fallbackImg?: { light: string; dark?: string };
+  fallbackImg?: { light: string; dark?: string; preloadLight?: boolean };
   alt: string;
   width: number;
   height: number;
@@ -151,6 +151,19 @@ export function FeaturedOnBadgeImage({
               : undefined
           }
           className={`${className} hidden dark:block`}
+        />
+      ) : null}
+      {/* Start the local transfer before the external request can fail offline. */}
+      {fallbackImg?.preloadLight ? (
+        <Image
+          src={fallbackImg.light}
+          alt=""
+          width={width}
+          height={height}
+          unoptimized
+          loading="eager"
+          fetchPriority="low"
+          style={{ display: "none" }}
         />
       ) : null}
     </Span>
