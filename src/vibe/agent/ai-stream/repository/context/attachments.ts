@@ -39,6 +39,13 @@ const NATIVE_IMAGE_PARTS_PER_REQUEST: Readonly<
 const NATIVE_IMAGE_PARTS_WITH_VIDEO: Readonly<Partial<Record<string, number>>> =
   { [`${ApiProvider.NANO_GPT}:google/gemini-4-argon`]: 10 };
 
+// AI/ML API returned HTTP 413 for a 27 MB request with 48 inline images.
+// Gemini documents 20 MB for inline image requests. Leave room for the
+// prompt, tool schemas, media headers, and JSON in the gateway request.
+const NATIVE_IMAGE_WIRE_BUDGET: Readonly<Partial<Record<string, number>>> = {
+  [`${ApiProvider.AIMLAPI}:google/gemini-4-neon`]: 16_000_000,
+};
+
 /**
  * Attachment ids that must reach the model as bridged text because the
  * request would exceed its route's native media caps. The newest attachments
@@ -55,15 +62,17 @@ export function attachmentsOverNativeCap(
   const videoLimit = NATIVE_VIDEO_PARTS_PER_REQUEST[model.apiProvider];
   const imageLimit = NATIVE_IMAGE_PARTS_PER_REQUEST[route];
   const mixedImageLimit = NATIVE_IMAGE_PARTS_WITH_VIDEO[route];
+  const imageWireBudget = NATIVE_IMAGE_WIRE_BUDGET[route];
   if (
     videoLimit === undefined &&
     imageLimit === undefined &&
-    mixedImageLimit === undefined
+    mixedImageLimit === undefined &&
+    imageWireBudget === undefined
   ) {
     return new Set();
   }
   const videoIds: string[] = [];
-  const imageIds: string[] = [];
+  const images: Array<{ id: string; wireBytes: number }> = [];
   for (const message of messages) {
     for (const attachment of message.metadata?.attachments ?? []) {
       if (!supportsAttachmentNatively(attachment, model)) {
@@ -73,7 +82,12 @@ export function attachmentsOverNativeCap(
       if (mimeType.startsWith("video/")) {
         videoIds.push(attachment.id);
       } else if (mimeType.startsWith("image/")) {
-        imageIds.push(attachment.id);
+        images.push({
+          id: attachment.id,
+          wireBytes:
+            attachment.data?.length ??
+            Math.ceil(Math.max(0, attachment.size) / 3) * 4,
+        });
       }
     }
   }
@@ -84,11 +98,24 @@ export function attachmentsOverNativeCap(
   const nativeVideos = videoIds.length - overVideos.length;
   const effectiveImageLimit =
     nativeVideos === 0 ? imageLimit : (mixedImageLimit ?? imageLimit);
-  const overImages =
+  const imageCountToBridge =
     effectiveImageLimit === undefined
-      ? []
-      : imageIds.slice(0, Math.max(0, imageIds.length - effectiveImageLimit));
-  return new Set([...overVideos, ...overImages]);
+      ? 0
+      : Math.max(0, images.length - effectiveImageLimit);
+  let firstNativeImage = images.length;
+  let availableImageBytes = imageWireBudget ?? Number.POSITIVE_INFINITY;
+  for (let i = images.length - 1; i >= imageCountToBridge; i--) {
+    const { wireBytes } = images[i];
+    if (wireBytes > availableImageBytes) {
+      break;
+    }
+    availableImageBytes -= wireBytes;
+    firstNativeImage = i;
+  }
+  return new Set([
+    ...overVideos,
+    ...images.slice(0, firstNativeImage).map(({ id }) => id),
+  ]);
 }
 
 // ─── Stage: filter (attachment strip / variant injection, native-support) ───

@@ -434,6 +434,26 @@ describe("NanoGPT Gemini 4 Argon takes at most 10 images next to a video (probe 
   });
 });
 
+it("bridges older Gemini 4 Neon images when their combined inline size exceeds the route budget", () => {
+  const model = chatModelOptionsPool.find(
+    (option) =>
+      option.apiProvider === ApiProvider.AIMLAPI &&
+      option.providerModel === "google/gemini-4-neon",
+  );
+  expect(model).toBeDefined();
+  const images = Array.from({ length: 48 }, (_, index) => ({
+    id: `image-${index}`,
+    url: `https://example.test/image-${index}.png`,
+    filename: `image-${index}.png`,
+    mimeType: "image/png",
+    size: 420_000,
+  }));
+  const history = [userMessage(images.slice(0, 30), []), userMessage(images.slice(30), [])];
+  const over = attachmentsOverNativeCap(history, model);
+  expect([...over]).toEqual(images.slice(0, 20).map(({ id }) => id));
+  expect(attachmentsOverNativeCap([userMessage(images.slice(30), [])], model).size).toBe(0);
+});
+
 it.each(["qwen-3-6-plus", "obliteratus-kimi-k3-1-pro"])(
   "keeps the newest 10 images native across a Venice %s request",
   async (providerModel) => {
