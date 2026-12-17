@@ -33,4 +33,30 @@ export const translations: typeof enTranslations = {
   started: "Início",
   readOnlyQuery: "Consulta somente leitura",
   quotaAge: "Medição de {{hours}} h atrás",
+  release: {
+    title: "Implantação em produção",
+    description:
+      "Verifique um commit, atualize os dois nós de produção e valide a implantação pelos dois pontos de entrada.",
+    commit: "Commit",
+    mode: "Ação",
+    modeDescription:
+      "Verifique a implantação ativa, analise ou publique um commit, ou retome a verificação.",
+    checked: "O commit passou pelas verificações de implantação",
+    verified: "Os dois nós e pontos de entrada foram verificados",
+    complete: "Implantação concluída",
+    blocked: "A implantação requer atenção",
+    nodeMismatch: "Os nós em execução não correspondem ao commit de destino.",
+    browserFailed:
+      "A verificação no navegador falhou em pelo menos um ponto de entrada.",
+    edgeReportFailed:
+      "Não foi possível ler o relatório de falhas dos pontos de entrada.",
+    rollFailed: "A implantação falhou. Consulte o log de image-push.",
+    interruptedRoll:
+      "A implantação começou. Inspecione os dois nós antes de tentar novamente.",
+    browser: "Verificações no navegador aprovadas · S1 {{s1}} · S2 {{s2}}",
+    edge: "Respostas aos usuários · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
+    configMissing: "Configure os dois nós HA e os comandos de verificação.",
+    locked: "Já há outra operação de implantação em andamento.",
+    noCheckpoint: "Nenhuma implantação salva para esse commit.",
+  },
 };

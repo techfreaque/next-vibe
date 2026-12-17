@@ -30,4 +30,29 @@ export const translations = {
   started: "Started",
   readOnlyQuery: "Read-only query",
   quotaAge: "{{hours}} h old",
+  release: {
+    title: "Production release",
+    description:
+      "Check a commit, roll both production nodes and verify the release from both edges.",
+    commit: "Commit",
+    mode: "Action",
+    modeDescription:
+      "Verify the live release, check a commit, roll it out or resume its verification.",
+    checked: "Commit passed the deploy gate",
+    verified: "Both nodes and edges verified",
+    complete: "Release complete",
+    blocked: "Release needs attention",
+    nodeMismatch: "The running nodes do not match the target commit.",
+    browserFailed: "Browser verification failed on at least one edge.",
+    edgeReportFailed: "Could not read the edge failure report.",
+    rollFailed: "The rollout failed. Review the image-push log.",
+    interruptedRoll:
+      "A rollout started but the nodes have yet to converge. Inspect both nodes before retrying.",
+    browser: "Browser checks passed · S1 {{s1}} · S2 {{s2}}",
+    edge: "User-facing responses · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
+    configMissing:
+      "Configure both HA nodes and the release verification commands.",
+    locked: "Another release operation is running.",
+    noCheckpoint: "No saved release for this commit.",
+  },
 };

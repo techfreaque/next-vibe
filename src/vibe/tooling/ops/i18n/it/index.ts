@@ -33,4 +33,31 @@ export const translations: typeof enTranslations = {
   started: "Avvio",
   readOnlyQuery: "Query di sola lettura",
   quotaAge: "Misurato {{hours}} h fa",
+  release: {
+    title: "Rilascio in produzione",
+    description:
+      "Controlla un commit, aggiorna entrambi i nodi di produzione e verifica il rilascio da entrambi i punti di ingresso.",
+    commit: "Commit",
+    mode: "Azione",
+    modeDescription:
+      "Verifica il rilascio attivo, controlla o distribuisci un commit oppure riprendi la verifica.",
+    checked: "Il commit ha superato i controlli di rilascio",
+    verified: "Entrambi i nodi e i punti di ingresso sono verificati",
+    complete: "Rilascio completato",
+    blocked: "Il rilascio richiede attenzione",
+    nodeMismatch:
+      "I nodi in esecuzione non corrispondono al commit di destinazione.",
+    browserFailed:
+      "Il controllo nel browser non è riuscito su almeno un punto di ingresso.",
+    edgeReportFailed:
+      "Impossibile leggere il rapporto degli errori ai punti di ingresso.",
+    rollFailed: "Distribuzione non riuscita. Consulta il log di image-push.",
+    interruptedRoll:
+      "La distribuzione è iniziata. Controlla entrambi i nodi prima di riprovare.",
+    browser: "Controlli nel browser superati · S1 {{s1}} · S2 {{s2}}",
+    edge: "Risposte agli utenti · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
+    configMissing: "Configura entrambi i nodi HA e i comandi di verifica.",
+    locked: "È in corso un’altra operazione di rilascio.",
+    noCheckpoint: "Nessun rilascio salvato per questo commit.",
+  },
 };

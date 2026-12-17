@@ -33,4 +33,31 @@ export const translations: typeof enTranslations = {
   started: "Gestartet",
   readOnlyQuery: "Schreibgeschützte Abfrage",
   quotaAge: "Vor {{hours}} Std. erfasst",
+  release: {
+    title: "Produktionsrelease",
+    description:
+      "Prüfe einen Commit, aktualisiere beide Produktivknoten und verifiziere das Release über beide Edges.",
+    commit: "Commit",
+    mode: "Aktion",
+    modeDescription:
+      "Live-Release verifizieren, Commit prüfen, ausrollen oder die Verifikation fortsetzen.",
+    checked: "Commit hat die Freigabeprüfung bestanden",
+    verified: "Beide Knoten und Edges verifiziert",
+    complete: "Release abgeschlossen",
+    blocked: "Release benötigt Aufmerksamkeit",
+    nodeMismatch: "Die laufenden Knoten entsprechen nicht dem Ziel-Commit.",
+    browserFailed:
+      "Die Browserprüfung ist an mindestens einer Edge fehlgeschlagen.",
+    edgeReportFailed:
+      "Der Bericht zu Edge-Fehlern konnte nicht gelesen werden.",
+    rollFailed:
+      "Das Rollout ist fehlgeschlagen. Prüfe das image-push-Protokoll.",
+    interruptedRoll:
+      "Das Rollout wurde begonnen. Prüfe beide Knoten vor einem neuen Versuch.",
+    browser: "Browserprüfungen bestanden · S1 {{s1}} · S2 {{s2}}",
+    edge: "Antworten an Nutzer · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
+    configMissing: "Konfiguriere beide HA-Knoten sowie die Prüfkommandos.",
+    locked: "Ein Release-Vorgang läuft bereits.",
+    noCheckpoint: "Für diesen Commit gibt es kein gespeichertes Release.",
+  },
 };

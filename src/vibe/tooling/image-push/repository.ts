@@ -111,6 +111,43 @@ interface DrainPlan {
 }
 
 export class ImagePushRepository {
+  static async readRunningNode(
+    node: "s1" | "s2",
+    settings: string,
+  ): Promise<{ revision: string; startedAt: string } | null> {
+    const target =
+      node === "s1" ? imagePushEnv.SSH_SERVER : imagePushEnv.SSH_SERVER2;
+    if (!target) {
+      return null;
+    }
+    const password =
+      node === "s1"
+        ? imagePushEnv.SSH_SERVER_PWD
+        : imagePushEnv.SSH_SERVER2_PWD;
+    const result = await ImagePushRepository.runRemote(
+      target,
+      haScriptCommand(
+        node,
+        settings,
+        `docker inspect --format '{{.State.Running}} {{index .Config.Labels "org.opencontainers.image.revision"}} {{.State.StartedAt}}' "$HA_APP_CONTAINER"`,
+      ),
+      undefined,
+      password,
+      true,
+    );
+    const match = /^true ([a-f0-9]{40}|[a-f0-9]{64}) (\S+)$/u.exec(
+      result.stdout.trim(),
+    );
+    const revision = match?.[1];
+    const started = Date.parse(match?.[2] ?? "");
+    return result.exitCode === 0 &&
+      !result.error &&
+      revision &&
+      Number.isFinite(started)
+      ? { revision, startedAt: new Date(started).toISOString() }
+      : null;
+  }
+
   static async execute(
     data: ImagePushRequestOutput,
     logger: EndpointLogger,

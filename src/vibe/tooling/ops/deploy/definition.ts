@@ -1,0 +1,83 @@
+import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import {
+  FieldDataType,
+  Methods,
+  WidgetType,
+} from "next-vibe/core/definition/enums";
+import { UserRole } from "next-vibe/identity/roles/enum";
+import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
+import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
+import {
+  requestField,
+  responseField,
+} from "next-vibe/unified-ui/_shared/utils-i18n";
+import { z } from "zod";
+
+import { opsErrorTypes } from "../fields";
+import { scopedTranslation } from "../i18n";
+import { releaseReportSchema } from "./schema";
+
+const ReleaseWidget = lazyWidget(() => import("./widget"));
+
+const { POST } = createEndpoint({
+  scopedTranslation,
+  method: Methods.POST,
+  path: ["vibe", "tooling", "ops", "deploy"],
+  aliases: ["ops-deploy"],
+  title: "release.title",
+  titleShort: "release.title",
+  description: "release.description",
+  category: "devTools",
+  subCategory: "serverManagement",
+  tags: ["release.title"],
+  icon: "activity",
+  timeoutMs: 0,
+  allowedRoles: [
+    UserRole.ADMIN,
+    UserRole.CLI_AUTH_BYPASS,
+    UserRole.AI_TOOL_OFF,
+    UserRole.WEB_OFF,
+    UserRole.PRODUCTION_OFF,
+  ],
+  fields: customWidgetObject({
+    render: ReleaseWidget,
+    usage: { request: "data", response: true },
+    children: {
+      commit: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "release.commit",
+        schema: z.string().trim().min(1).max(128).default("HEAD"),
+      }),
+      mode: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "release.mode",
+        description: "release.modeDescription",
+        schema: z.enum(["verify", "check", "roll", "resume"]).default("verify"),
+      }),
+      report: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "release.title",
+        schema: releaseReportSchema,
+      }),
+    },
+  }),
+  errorTypes: opsErrorTypes,
+  successTypes: { title: "release.title", description: "release.description" },
+  examples: {
+    requests: { verify: {}, check: { mode: "check", commit: "HEAD" } },
+    responses: {
+      check: {
+        report: {
+          revision: "0123456789abcdef0123456789abcdef01234567",
+          status: "checked",
+        },
+      },
+    },
+  },
+});
+
+export type ReleaseRequest = typeof POST.types.RequestOutput;
+export type ReleaseResponse = typeof POST.types.ResponseOutput;
+export default { POST };

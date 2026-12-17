@@ -33,4 +33,30 @@ export const translations: typeof enTranslations = {
   started: "Inicio",
   readOnlyQuery: "Consulta de solo lectura",
   quotaAge: "Medición de hace {{hours}} h",
+  release: {
+    title: "Despliegue de producción",
+    description:
+      "Comprueba un commit, actualiza ambos nodos de producción y verifica el despliegue desde ambos puntos de entrada.",
+    commit: "Commit",
+    mode: "Acción",
+    modeDescription:
+      "Verifica el despliegue activo, comprueba un commit, despliega o reanuda la verificación.",
+    checked: "El commit superó los controles de despliegue",
+    verified: "Se verificaron los dos nodos y puntos de entrada",
+    complete: "Despliegue completo",
+    blocked: "El despliegue requiere atención",
+    nodeMismatch: "Los nodos activos no coinciden con el commit objetivo.",
+    browserFailed:
+      "Falló la prueba de navegador en al menos un punto de entrada.",
+    edgeReportFailed:
+      "No se pudo leer el informe de errores de los puntos de entrada.",
+    rollFailed: "Falló el despliegue. Consulta el registro de image-push.",
+    interruptedRoll:
+      "El despliegue se inició. Inspecciona ambos nodos antes de reintentar.",
+    browser: "Pruebas de navegador superadas · S1 {{s1}} · S2 {{s2}}",
+    edge: "Respuestas a usuarios · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
+    configMissing: "Configura ambos nodos HA y los comandos de verificación.",
+    locked: "Hay otra operación de despliegue en curso.",
+    noCheckpoint: "No hay un despliegue guardado para este commit.",
+  },
 };

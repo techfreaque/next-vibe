@@ -33,4 +33,29 @@ export const translations: typeof enTranslations = {
   started: "Uruchomiono",
   readOnlyQuery: "Zapytanie tylko do odczytu",
   quotaAge: "Pomiar sprzed {{hours}} godz.",
+  release: {
+    title: "Wdrożenie produkcyjne",
+    description:
+      "Sprawdź commit, zaktualizuj oba węzły produkcyjne i zweryfikuj wdrożenie przez oba punkty brzegowe.",
+    commit: "Commit",
+    mode: "Działanie",
+    modeDescription:
+      "Zweryfikuj bieżące wdrożenie, sprawdź lub wdróż commit albo wznów weryfikację.",
+    checked: "Commit przeszedł kontrolę wdrożeniową",
+    verified: "Zweryfikowano oba węzły i punkty brzegowe",
+    complete: "Wdrożenie zakończone",
+    blocked: "Wdrożenie wymaga uwagi",
+    nodeMismatch: "Węzły nie działają na docelowym commicie.",
+    browserFailed:
+      "Test w przeglądarce nie powiódł się na co najmniej jednym punkcie brzegowym.",
+    edgeReportFailed: "Nie udało się odczytać raportu błędów brzegowych.",
+    rollFailed: "Wdrożenie nie powiodło się. Sprawdź log image-push.",
+    interruptedRoll:
+      "Wdrożenie rozpoczęto. Sprawdź oba węzły przed ponowieniem.",
+    browser: "Testy przeglądarkowe zaliczone · S1 {{s1}} · S2 {{s2}}",
+    edge: "Odpowiedzi dla użytkowników · 502 {{user502}} · 503 {{user503}} · 504 {{user504}}",
+    configMissing: "Skonfiguruj oba węzły HA oraz polecenia weryfikacji.",
+    locked: "Trwa inna operacja wdrożeniowa.",
+    noCheckpoint: "Brak zapisanego wdrożenia dla tego commita.",
+  },
 };

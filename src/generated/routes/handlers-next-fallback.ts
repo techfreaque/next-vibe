@@ -201,6 +201,8 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
     (await import("@/vibe/platforms/cli/interactive/send-keys/route")).tools.POST as GenericHandlerBase,
   "nowpayments": async () =>
     (await import("@/payment/providers/nowpayments/cli/route")).tools.POST as GenericHandlerBase,
+  "ops-deploy": async () =>
+    (await import("@/vibe/tooling/ops/deploy/route")).tools.POST as GenericHandlerBase,
   "payment_providers_nowpayments_cli_POST": async () =>
     (await import("@/payment/providers/nowpayments/cli/route")).tools.POST as GenericHandlerBase,
   "payment_providers_stripe_cli_POST": async () =>
@@ -275,6 +277,8 @@ const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
     (await import("@/vibe/tooling/image-push/route")).tools.POST as GenericHandlerBase,
   "vibe_tooling_infra_cluster_init_POST": async () =>
     (await import("@/vibe/tooling/infra/cluster/init/route")).tools.POST as GenericHandlerBase,
+  "vibe_tooling_ops_deploy_POST": async () =>
+    (await import("@/vibe/tooling/ops/deploy/route")).tools.POST as GenericHandlerBase,
   "vibe_tooling_release_POST": async () =>
     (await import("@/vibe/tooling/release/route")).tools.POST as GenericHandlerBase,
   "vibe_tooling_testing_test_POST": async () =>

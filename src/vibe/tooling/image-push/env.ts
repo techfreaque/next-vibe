@@ -31,6 +31,24 @@ export const {
     comment:
       "Read-only executable for the fixed ops error-count query during production cutover.",
   },
+  VIBE_OPS_DEPLOY_SMOKE: {
+    schema: z.string().min(1).optional(),
+    example: false,
+    comment:
+      "Browser smoke executable accepting --edge, --out, --json and --quiet.",
+  },
+  VIBE_OPS_DEPLOY_EDGE_REPORT: {
+    schema: z.string().min(1).optional(),
+    example: false,
+    comment:
+      "Read-only edge report executable accepting a UTC start, end and --json.",
+  },
+  VIBE_OPS_DEPLOY_MARKER: {
+    schema: z.string().min(1).optional(),
+    example: false,
+    comment:
+      "Optional destination for the last browser-verified deployment SHA.",
+  },
   DOCKER_BUILD_MEMORY_GB: {
     schema: z.coerce
       .number()

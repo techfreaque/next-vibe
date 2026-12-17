@@ -1050045,6 +1050045,78 @@
           },
           "schemaType": "primitive"
         },
+        "VIBE_OPS_DEPLOY_SMOKE": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Browser smoke executable accepting --edge, --out, --json and --quiet.",
+          "description": "Browser smoke executable accepting --edge, --out, --json and --quiet.",
+          "placeholder": "",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "VIBE_OPS_DEPLOY_EDGE_REPORT": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Read-only edge report executable accepting a UTC start, end and --json.",
+          "description": "Read-only edge report executable accepting a UTC start, end and --json.",
+          "placeholder": "",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "VIBE_OPS_DEPLOY_MARKER": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Optional destination for the last browser-verified deployment SHA.",
+          "description": "Optional destination for the last browser-verified deployment SHA.",
+          "placeholder": "",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "DOCKER_BUILD_MEMORY_GB": {
           "type": "form_field",
           "fieldType": "number",
