@@ -119,6 +119,7 @@ it("preserves the provider failure when the SDK result has no completed step", a
   const logError = spyOn(logger, "error").mockImplementation(() => undefined);
   const dbWriter = makeWriter();
   const emit = spyOn(dbWriter, "emitErrorMessage").mockResolvedValue(undefined);
+  const runId = crypto.randomUUID();
   await StreamErrorHandler.handleStreamError({
     error: new NoOutputGeneratedError({
       message: "No output generated. Check the stream for errors.",
@@ -130,7 +131,7 @@ it("preserves the provider failure when the SDK result has no completed step", a
     },
     providerErrorText: "Upstream closed the connection",
     streamFailureEvidence: {
-      streamRunId: null,
+      streamRunId: runId,
       providerRequestIds: [],
       streamedChars: 0,
       completedSteps: 0,
@@ -144,16 +145,20 @@ it("preserves the provider failure when the SDK result has no completed step", a
     logger,
     t: scopedTranslation.scopedT(defaultLocale).t,
   });
+  const emitted = emit.mock.calls[0]?.[0];
+  expect(emitted?.messageId).toBeString();
   expect(logError).toHaveBeenCalledWith(
     "Stream error",
     undefined,
     expect.objectContaining({
       providerError: "Upstream closed the connection",
       providerErrorKey: "errors.upstreamConnectionClosed",
+      runId,
+      messageId: emitted?.messageId,
       streamFailureEvidence: expect.objectContaining({ sdkNoOutput: true }),
     }),
   );
-  expect(emit.mock.calls[0]?.[0].causeKey).toBe(
+  expect(emitted?.causeKey).toBe(
     "errors.upstreamConnectionClosed",
   );
 });

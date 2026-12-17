@@ -1457,6 +1457,8 @@ export class StreamErrorHandler {
       providerError: providerErrorText,
       providerErrorKey: providerKey,
       sawProviderErrorPart: providerErrorText !== null,
+      runId: params.streamFailureEvidence.streamRunId,
+      messageId: errorMessageId,
       streamFailureEvidence: {
         ...params.streamFailureEvidence,
         upstreamStatus: upstreamError?.statusCode ?? null,
