@@ -105,6 +105,7 @@ export async function submitUncensoredConsent(
 export function useUncensoredConsent(
   user: JwtPayloadType,
   logger: EndpointLogger,
+  readStatus = true,
 ): UseUncensoredConsentReturn {
   const hasLead = Boolean(user.leadId);
   const query = useApiQuery({
@@ -112,7 +113,7 @@ export function useUncensoredConsent(
     logger,
     user,
     options: {
-      enabled: hasLead,
+      enabled: hasLead && readStatus,
       staleTime: STATUS_STALE_MS,
       refetchOnWindowFocus: false,
     },

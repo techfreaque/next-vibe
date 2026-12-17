@@ -38,7 +38,6 @@ export function UncensoredConsentGate({
 }): JSX.Element {
   const user = useWidgetUser();
   const logger = useWidgetLogger();
-  const consent = useUncensoredConsent(user, logger);
   const gate = useUncensoredConsentGate();
   const [dismissedFor, setDismissedFor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -46,11 +45,18 @@ export function UncensoredConsentGate({
   const onboardingOpen = useModelSelectorState((s) => s.onboardingOpen);
 
   const model = getChatModelById(modelId);
+  const isUncensoredSelection = Boolean(
+    model && isUncensoredContent(model.content),
+  );
+  const consent = useUncensoredConsent(
+    user,
+    logger,
+    gate.open || (isUncensoredSelection && !onboardingOpen),
+  );
   const selectionNeedsConsent =
-    !!model &&
-    isUncensoredContent(model.content) &&
+    isUncensoredSelection &&
     consent.consented === false &&
-    dismissedFor !== model.id &&
+    dismissedFor !== model?.id &&
     !onboardingOpen;
   const open =
     (gate.open || selectionNeedsConsent) && consent.consented !== true;
