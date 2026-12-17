@@ -4132,7 +4132,9 @@ describe("request id propagation", () => {
     }
   });
 
-  it("waits for both visibility and online before retrying a hidden offline keepalive telemetry POST (prod eXKyDMbZgcowkIs_)", async () => {
+  it.each(["hidden telemetry", "visible read", "hidden interrupted body"] as const)(
+    "waits for visibility and connectivity to retry a %s",
+    async (scenario) => {
     const originalIsBrowser = platform.isBrowser;
     platform.isBrowser = true;
     const documentDescriptor = Object.getOwnPropertyDescriptor(
@@ -4150,7 +4152,7 @@ describe("request id propagation", () => {
     const docEvents = new EventTarget();
     const pageEvents = new EventTarget();
     const waiting = Promise.withResolvers<void>();
-    let visibilityState: DocumentVisibilityState = "hidden";
+    let visibilityState: DocumentVisibilityState = scenario === "visible read" ? "visible" : "hidden";
     let online = false;
     Object.defineProperty(globalThis, "document", {
       configurable: true,
@@ -4188,11 +4190,28 @@ describe("request id propagation", () => {
       const { callApi } = await import("./call-api");
       const rows: LogRow[] = [];
       const before = sentHeaders.length;
-      fetchFailures = 1;
-      queuedResponses.push(recordedResponse());
+      const telemetry = scenario === "hidden telemetry";
+      if (scenario === "hidden interrupted body") {
+        queuedResponses.push(
+          new Response(
+            new ReadableStream({
+              start(controller) {
+                controller.error(new DOMException("The operation was aborted.", "AbortError"));
+              },
+            }),
+            { headers: { "content-type": "application/json" } },
+          ),
+        );
+      } else {
+        fetchFailures = 1;
+      }
+      queuedResponses.push(telemetry ? recordedResponse() : Response.json({
+        success: true,
+        data: creditsDefinition.GET.examples.responses?.default,
+      }));
 
       const pending = callApi<CreateApiEndpointAny>(
-        webVitalsDefinition.POST,
+        telemetry ? webVitalsDefinition.POST : creditsDefinition.GET,
         recordingLogger(rows),
         {
           isPublic: true,
@@ -4200,7 +4219,7 @@ describe("request id propagation", () => {
           roles: [],
         },
         "en-GLOBAL",
-        webVitalsDefinition.POST.examples.requests?.default,
+        telemetry ? webVitalsDefinition.POST.examples.requests?.default : undefined,
         undefined,
       );
 

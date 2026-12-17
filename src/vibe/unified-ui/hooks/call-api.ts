@@ -1986,6 +1986,16 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
         diag.thrown !== undefined &&
         diag.thrown.name !== "AbortError" &&
         isBrowserNetworkLossMessage(diag.thrown.message));
+    // The browser can cut a GET's body during suspension after handing us
+    // its headers. A caller abort, deadline or page exit must still end it.
+    const abortedReadBody =
+      endpoint.method === Methods.GET &&
+      diag.phase === "response-body" &&
+      diag.thrown?.name === "AbortError" &&
+      !signal?.aborted &&
+      diag.bodyReadEvidence?.["appDeadline"] === null &&
+      diag.bodyReadEvidence["pagehideDuringRead"] === false &&
+      diag.bodyReadEvidence["responseBodyPresent"] === true;
     const unloadedBeforeFailure =
       lastPagehide !== null &&
       !lastPagehide.persisted &&
@@ -2007,15 +2017,14 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     // than reporting a foreground transport error while hidden.
     const hiddenReadLoss =
       ((isIdempotentRead || retryablePreRequestLoss) &&
-        interruptedResponse &&
+        (interruptedResponse || abortedReadBody) &&
         (currentVisibility() === "hidden" ||
           (hiddenRecoveryCount === 0 &&
             diag.visibilityAtStart === "hidden"))) ||
-      // Offline writes that the caller can safely replay wait for online,
-      // even when the browser did not expose a request-start timing entry.
+      // Safe reads and writes also wait for connectivity on visible pages.
       (hiddenRecoveryCount === 0 &&
         (retryablePreRequestLoss ||
-          (retryIdempotentTransport && interruptedResponse)) &&
+          (isIdempotentRead && (interruptedResponse || abortedReadBody))) &&
         !onlineAtFailure) ||
       (hiddenRecoveryCount === 0 &&
         retryableKeepaliveLoss &&
@@ -2154,16 +2163,6 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     // H2/TCP reset (prod `_YWar9kTzQ1n649w`), back off briefly (1 s / 2 s,
     // up to two retries) so the retry does not slam immediately into the
     // dying socket before the connection resets.
-    // A browser can abort an open response stream after exposing its headers.
-    // Recover the missing body of a GET when no deadline or page exit caused
-    // the abort. The second response supplies the endpoint's real result.
-    const abortedReadBody =
-      endpoint.method === Methods.GET &&
-      diag.phase === "response-body" &&
-      diag.thrown?.name === "AbortError" &&
-      diag.bodyReadEvidence?.["appDeadline"] === null &&
-      diag.bodyReadEvidence["pagehideDuringRead"] === false &&
-      diag.bodyReadEvidence["responseBodyPresent"] === true;
     const retryableReadFailure =
       endpoint.method === Methods.GET
         ? interruptedResponse || abortedReadBody || diag.unexpectedHttpError
