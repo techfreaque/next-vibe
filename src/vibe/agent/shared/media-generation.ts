@@ -508,14 +508,8 @@ export async function checkMediaBalance(
       });
       if (!cap.success) {
         await CreditRepository.releaseCreditHolds([holdId], logger);
-        if (cap.allowance && options.speech?.insufficientCredits) {
-          return {
-            ...cap,
-            message: options.speech.insufficientCredits(
-              Math.min(reservation.data.available, cap.allowance.remaining),
-            ),
-          };
-        }
+        // The allowance gate knows which shared limit refused the request and
+        // when it resets. Speech's balance formatter describes a wallet only.
         return cap;
       }
       publicCapReservationId = cap.data?.reservationId ?? null;

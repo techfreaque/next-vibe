@@ -489,6 +489,61 @@ describe("resolveMediaReference (own thread files)", () => {
 });
 
 describe("media credit holds", () => {
+  it("returns the shared speech allowance refusal and releases the wallet hold", async () => {
+    const { fail, success, ErrorResponseTypes } =
+      await import("next-vibe/core/route/response.schema");
+    const { createEndpointLogger } = await import("next-vibe/logger/server");
+    const { CreditRepository } = await import("@/credits/repository");
+    const spending = await import("@/credits/anti-farming/spending");
+    const { scopedTranslation } = await import("@/credits/public-cap/i18n");
+    const { sttModelOptions } = await import("../speech-to-text/models");
+    const { checkMediaBalance } = await import("./media-generation");
+    const { t } = scopedTranslation.scopedT("en-GLOBAL");
+    const logger = createEndpointLogger(false, "en-GLOBAL");
+    const [model] = sttModelOptions;
+    expect(model).toBeDefined();
+    if (!model) {
+      return;
+    }
+    const user = {
+      isPublic: true as const,
+      leadId: "11111111-1111-4111-8111-111111111111",
+      roles: [UserPermissionRole.PUBLIC],
+    };
+    const wallet = spyOn(CreditRepository, "getBalance").mockResolvedValue(
+      success({
+        total: 4, free: 4, permanent: 0, expiring: 0, earned: 0,
+        capacity: 7, expiresAt: null,
+      }),
+    );
+    const eligible = spyOn(spending, "protectedBalance").mockResolvedValue(success(4));
+    const reserve = spyOn(CreditRepository, "reserveModelRequest").mockResolvedValue(
+      success({ holdId: "speech-hold", granted: 1, available: 4, spendable: 4, reserved: 0 }),
+    );
+    const release = spyOn(CreditRepository, "releaseCreditHolds").mockResolvedValue(undefined);
+    const refusal = fail({
+      message: t("repository.slotFull"),
+      errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+      allowance: { scope: "slot", remaining: 0, resetsAt: "2026-01-01T10:00:00.000Z" },
+    });
+    const gate = spyOn(CreditRepository, "gateFreeTierCap").mockResolvedValue(refusal);
+    const formatter = spyOn({ message: () => t("repository.reservedByRunningReply") }, "message");
+    try {
+      expect(await checkMediaBalance(
+        user, 1, "en-GLOBAL", logger, model.id,
+        { reserve: true, speech: { insufficientCredits: formatter } },
+      )).toBe(refusal);
+      expect(release).toHaveBeenCalledWith(["speech-hold"], logger);
+      expect(formatter).not.toHaveBeenCalled();
+    } finally {
+      gate.mockRestore();
+      release.mockRestore();
+      reserve.mockRestore();
+      eligible.mockRestore();
+      wallet.mockRestore();
+    }
+  });
+
   it("reserves quoted credits before dispatch, refuses when held by concurrent work, and releases on failure", async () => {
     const { success, ErrorResponseTypes } =
       await import("next-vibe/core/route/response.schema");
