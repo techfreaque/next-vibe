@@ -413,6 +413,9 @@ describe("STT upstream availability", () => {
       expect.objectContaining({
         refusalDetail: expect.objectContaining({
           sampleFailures: [expect.objectContaining({ ...receipt, kind: "upstream-status" })],
+          alternateSucceededChunks: 1,
+          alternateReportedSpeech: true,
+          alternateFailedChunks: 0,
         }),
       }),
     );

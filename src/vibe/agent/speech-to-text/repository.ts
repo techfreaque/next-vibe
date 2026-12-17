@@ -926,6 +926,10 @@ export class SpeechToTextRepository {
           continue;
         }
         reservation = alternateReservation.data;
+        const previousResults = results;
+        const alternateStartedAt = performance.now();
+        results = await transcribeFiles(alternate);
+        const succeeded = results.filter((result) => result.success).length;
         logger.warn("[STT] Trying an alternate transcription route", {
           provider: modelOption.apiProvider,
           model: modelOption.id,
@@ -935,14 +939,21 @@ export class SpeechToTextRepository {
           node: hostname(),
           refusalDetail: {
             chunkCount: files.length,
-            failedChunkCount: results.length,
-            sampleFailures: results
+            failedChunkCount: previousResults.length,
+            sampleFailures: previousResults
               .slice(0, 3)
               .map((result) => result.availabilityFailure),
+            alternateElapsedMs: Math.round(
+              performance.now() - alternateStartedAt,
+            ),
+            alternateSucceededChunks: succeeded,
+            alternateReportedSpeech: results.some(
+              (result) => result.success && result.data.text.trim().length > 0,
+            ),
+            alternateFailedChunks: results.length - succeeded,
           },
         });
         modelOption = alternate;
-        results = await transcribeFiles(modelOption);
       }
       const failed = results.find((result) => !result.success);
       const measuredDuration = (reported: number, index: number): number =>
