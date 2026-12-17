@@ -105,6 +105,7 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "priorAttemptServerReceipt",
   "responseIngressIdMismatch",
   "responseServerReceipt",
+  "browserResponseServerReceipt",
   "serverReceiptResponse",
   "retryServerReceipt",
   "websocketServerReceipts",

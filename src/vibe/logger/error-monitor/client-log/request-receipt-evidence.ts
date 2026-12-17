@@ -121,6 +121,16 @@ async function httpAttemptReceipt(
     ...(request["serverReceipt"] === "found" ? request : upload),
     ...(upload["serverReceipt"] === "found" && { edgeUploadReceipt: upload }),
     ...(ingressIdMismatch && { responseIngressIdMismatch: true }),
+    // A failover can produce two response-copy receipts. The app binds its
+    // attempt to one ingress ID and the browser can observe a different one.
+    // Keep the observed copy alongside the app-bound attempt when it exists.
+    ...(ingressIdMismatch &&
+      receivedResponse?.["appReceipt"] === "found" && {
+        browserResponseServerReceipt: {
+          edgeRequestId: responseEdgeId,
+          ...receivedResponse,
+        },
+      }),
     ...(response && {
       responseServerReceipt: { edgeRequestId: joinedEdgeId, ...response },
     }),

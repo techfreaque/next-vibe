@@ -167,6 +167,10 @@ describe("requestReceiptEvidence", () => {
         edgeRequestId: INGRESS_ID,
         appResponseBytes: 512,
       },
+      browserResponseServerReceipt: {
+        edgeRequestId: RETRY_ID,
+        appResponseBytes: 1024,
+      },
     });
   });
 
