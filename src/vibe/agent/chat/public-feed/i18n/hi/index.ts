@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     description: "कम्युनिटी के साथ शेयर किए गए पब्लिक थ्रेड",
     sortMode: {
       label: "सॉर्ट मोड",
-      description: "फ़ीड कैसे सॉर्ट हो (हॉट, नया, राइज़िंग)",
+      description: "फ़ीड का क्रम (लोकप्रिय, सबसे ज़्यादा वोट, नए, उभरते हुए)",
     },
     page: {
       label: "पेज",
@@ -56,6 +56,8 @@ export const translations: typeof enTranslations = {
           authorName: { content: "लेखक" },
           messageCount: { content: "मैसेज" },
           authorCount: { content: "प्रतिभागी" },
+          openingMessageId: { content: "यूज़र के पहले संदेश की आईडी" },
+          userVote: { content: "आपका वोट" },
           upvotes: { content: "अपवोट" },
           downvotes: { content: "डाउनवोट" },
           score: { content: "स्कोर" },
@@ -138,6 +140,7 @@ export const translations: typeof enTranslations = {
     },
   },
   sortMode: {
+    top: "सबसे ज़्यादा वोट",
     hot: "हॉट",
     new: "नया",
     rising: "राइज़िंग",

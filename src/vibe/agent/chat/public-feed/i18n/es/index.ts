@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     description: "Hilos públicos compartidos con la comunidad",
     sortMode: {
       label: "Modo tipo",
-      description: "Cómo clasificar el pienso (caliente, nuevo, ascendente)",
+      description: "Orden del feed (populares, mejores, nuevos, en ascenso)",
     },
     page: {
       label: "Página",
@@ -56,6 +56,8 @@ export const translations: typeof enTranslations = {
           authorName: { content: "Autor" },
           messageCount: { content: "Mensajes" },
           authorCount: { content: "Participantes" },
+          openingMessageId: { content: "ID del primer mensaje de usuario" },
+          userVote: { content: "Tu voto" },
           upvotes: { content: "Upvotes" },
           downvotes: { content: "Downvotes" },
           score: { content: "Puntuación" },
@@ -138,6 +140,7 @@ export const translations: typeof enTranslations = {
     },
   },
   sortMode: {
+    top: "Mejores",
     hot: "Caliente",
     new: "Nuevo",
     rising: "Levantamiento",

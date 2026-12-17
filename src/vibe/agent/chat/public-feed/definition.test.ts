@@ -7,6 +7,7 @@ it("normalizes plain public feed sort modes to the canonical values", () => {
   expect(requestSchema.parse({ sortMode: "hot" }).sortMode).toBe(
     FeedSortMode.HOT,
   );
+  expect(requestSchema.parse({ sortMode: "top" }).sortMode).toBe(FeedSortMode.TOP);
   expect(requestSchema.parse({ sortMode: "new" }).sortMode).toBe(
     FeedSortMode.NEW,
   );

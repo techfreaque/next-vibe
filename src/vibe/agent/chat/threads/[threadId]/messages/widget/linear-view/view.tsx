@@ -21,6 +21,7 @@ import type { SendMessageParams } from "../../../../../../ai-stream/stream/hooks
 import type { TtsModelId } from "../../../../../../text-to-speech/models";
 import type { ChatMessage } from "../../../../../db";
 import { ChatMessageRole } from "../../../../../enum";
+import { PublicMessageVoteButtons } from "../../[messageId]/vote/buttons";
 import {
   canSendMessageVote,
   getVoteStatus,
@@ -345,6 +346,23 @@ export const LinearMessageView = React.memo(function LinearMessageView({
                           rootFolderId={rootFolderId}
                           currentUserId={currentUserId ?? undefined}
                         />
+                        {rootFolderId === DefaultFolderId.PUBLIC &&
+                          canSendMessageVote(message, rootFolderId) && (
+                            <Div className="flex justify-end">
+                              <PublicMessageVoteButtons
+                                threadId={message.threadId}
+                                messageId={message.id}
+                                upvotes={message.upvotes}
+                                downvotes={message.downvotes}
+                                userVote={
+                                  getVoteStatus(
+                                    message,
+                                    currentUserId ?? undefined,
+                                  ).userVote
+                                }
+                              />
+                            </Div>
+                          )}
                       </Div>
                     )}
                     {(message.role === ChatMessageRole.ASSISTANT ||

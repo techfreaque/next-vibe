@@ -10,8 +10,6 @@ import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import { ArrowBigDown } from "next-vibe/ui/components/icons/ArrowBigDown";
-import { ArrowBigUp } from "next-vibe/ui/components/icons/ArrowBigUp";
 import { Award } from "next-vibe/ui/components/icons/Award";
 import { Flame } from "next-vibe/ui/components/icons/Flame";
 import { MessageSquare } from "next-vibe/ui/components/icons/MessageSquare";
@@ -44,6 +42,7 @@ import {
   PublicFolderRulesLink,
 } from "../../../models/uncensored-consent/widget/public-folder-gate";
 import { useChatNavigationStore } from "../../hooks/use-chat-navigation-store";
+import { PublicMessageVoteButtons } from "../../threads/[threadId]/messages/[messageId]/vote/buttons";
 import type { PublicFeedItem } from "../definition";
 import definition from "../definition";
 import { FeedSortMode } from "../definition";
@@ -103,36 +102,37 @@ function FeedThreadRow({ item }: { item: PublicFeedItem }): React.JSX.Element {
 
   return (
     <Div
-      onClick={handleClick}
+      data-testid="public-feed-thread"
       className={cn(
         "border rounded-lg hover:bg-accent/50 hover:border-primary/20 transition-all duration-200 cursor-pointer",
         "flex gap-3 p-3 hover:shadow-md",
       )}
     >
-      {/* Score - aggregated from message votes; voting happens on messages */}
-      <Div
-        className="flex flex-col items-center gap-1 min-w-12 text-muted-foreground"
-        title={t("get.feed.score")}
-      >
-        <ArrowBigUp className="h-5 w-5" />
-        <Span
-          className={cn(
-            "font-bold text-sm",
-            item.score > 0 && "text-orange-500",
-            item.score < 0 && "text-primary",
-          )}
-        >
-          {item.score}
-        </Span>
-        <ArrowBigDown className="h-5 w-5" />
-      </Div>
+      <PublicMessageVoteButtons
+        key={item.openingMessageId}
+        threadId={item.id}
+        messageId={item.openingMessageId}
+        upvotes={item.upvotes}
+        downvotes={item.downvotes}
+        userVote={item.userVote}
+        vertical
+      />
 
-      {/* Content Section */}
-      <Div className="flex-1 min-w-0 flex flex-col gap-1">
-        {/* Title */}
-        <Div className="font-semibold text-base line-clamp-2 hover:underline">
+      <Div
+        ariaLabel={item.title}
+        tabIndex={0}
+        onClick={handleClick}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            handleClick();
+          }
+        }}
+        className="flex-1 min-w-0 flex flex-col gap-1 rounded focus-visible:outline-2 focus-visible:outline-primary"
+      >
+        <Span className="font-semibold text-base line-clamp-2 hover:underline">
           {item.title}
-        </Div>
+        </Span>
 
         {/* Metadata Row */}
         <Div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -269,7 +269,7 @@ function PublicFeedView({
 
           {/* Sort + Search */}
           <Div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm border-b mb-4 pb-4">
-            <Div className="flex gap-1 mb-3">
+            <Div className="flex flex-wrap gap-1 mb-3">
               <Button
                 variant="ghost"
                 size="sm"
@@ -283,6 +283,20 @@ function PublicFeedView({
               >
                 <Flame className="h-4 w-4" />
                 {t("sortMode.hot")}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-pressed={sortMode === FeedSortMode.TOP}
+                onClick={() => onSortChange(FeedSortMode.TOP)}
+                className={cn(
+                  "bg-card backdrop-blur-sm shadow-sm hover:bg-accent gap-2",
+                  sortMode === FeedSortMode.TOP &&
+                    "bg-primary/10 text-primary hover:bg-primary/20",
+                )}
+              >
+                <Award className="h-4 w-4" />
+                {t("sortMode.top")}
               </Button>
               <Button
                 variant="ghost"

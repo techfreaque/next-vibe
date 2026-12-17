@@ -38,12 +38,14 @@ export const {
   Value: FeedSortModeValue,
 } = createEnumOptions(scopedTranslation, {
   HOT: "sortMode.hot",
+  TOP: "sortMode.top",
   NEW: "sortMode.new",
   RISING: "sortMode.rising",
 });
 
 export const FeedSortModeDB = [
   FeedSortMode.HOT,
+  FeedSortMode.TOP,
   FeedSortMode.NEW,
   FeedSortMode.RISING,
 ] as const;
@@ -84,7 +86,7 @@ const { GET } = createEndpoint({
           .union([
             z.enum(FeedSortModeDB),
             z
-              .enum(["hot", "new", "rising"])
+              .enum(["hot", "top", "new", "rising"])
               .transform(
                 (mode): (typeof FeedSortModeDB)[number] => `sortMode.${mode}`,
               ),
@@ -178,6 +180,17 @@ const { GET } = createEndpoint({
               type: WidgetType.TEXT,
               label: "get.response.items.item.authorCount.content" as const,
               schema: z.number().int().min(0),
+            }),
+            openingMessageId: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label:
+                "get.response.items.item.openingMessageId.content" as const,
+              schema: z.uuid().nullable(),
+            }),
+            userVote: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "get.response.items.item.userVote.content" as const,
+              schema: z.enum(["up", "down"]).nullable(),
             }),
             upvotes: responseField(scopedTranslation, {
               type: WidgetType.TEXT,

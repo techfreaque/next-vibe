@@ -9,7 +9,8 @@ export const translations: typeof enTranslations = {
     description: "Publiczne wątki udostępnione społeczności",
     sortMode: {
       label: "Sortowanie",
-      description: "Jak sortować feed (gorące, nowe, rosnące)",
+      description:
+        "Kolejność wątków w kanale (popularne, najlepsze, nowe, zyskujące na popularności)",
     },
     page: {
       label: "Strona",
@@ -55,6 +56,10 @@ export const translations: typeof enTranslations = {
           authorName: { content: "Autor" },
           messageCount: { content: "Wiadomości" },
           authorCount: { content: "Uczestnicy" },
+          openingMessageId: {
+            content: "Identyfikator pierwszej wiadomości użytkownika",
+          },
+          userVote: { content: "Twój głos" },
           upvotes: { content: "Głosy za" },
           downvotes: { content: "Głosy przeciw" },
           score: { content: "Wynik" },
@@ -135,6 +140,7 @@ export const translations: typeof enTranslations = {
     },
   },
   sortMode: {
+    top: "Najlepsze",
     hot: "Gorące",
     new: "Nowe",
     rising: "Rosnące",

@@ -348342,12 +348342,16 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Spôsob zoradenia",
-          "description": "Zoradenie príspevkov (hot, new, rising)",
+          "description": "Poradie vlákien (populárne, najlepšie, nové, na vzostupe)",
           "columns": 6,
           "options": [
             {
               "value": "sortMode.hot",
               "label": "sortMode.hot"
+            },
+            {
+              "value": "sortMode.top",
+              "label": "sortMode.top"
             },
             {
               "value": "sortMode.new",
@@ -348370,6 +348374,7 @@
                         "type": "enum",
                         "entries": {
                           "sortMode.hot": "sortMode.hot",
+                          "sortMode.top": "sortMode.top",
                           "sortMode.new": "sortMode.new",
                           "sortMode.rising": "sortMode.rising"
                         }
@@ -348377,11 +348382,13 @@
                       "type": "enum",
                       "enum": {
                         "sortMode.hot": "sortMode.hot",
+                        "sortMode.top": "sortMode.top",
                         "sortMode.new": "sortMode.new",
                         "sortMode.rising": "sortMode.rising"
                       },
                       "options": [
                         "sortMode.hot",
+                        "sortMode.top",
                         "sortMode.new",
                         "sortMode.rising"
                       ]
@@ -348394,6 +348401,7 @@
                             "type": "enum",
                             "entries": {
                               "hot": "hot",
+                              "top": "top",
                               "new": "new",
                               "rising": "rising"
                             }
@@ -348401,10 +348409,11 @@
                           "type": "enum",
                           "enum": {
                             "hot": "hot",
+                            "top": "top",
                             "new": "new",
                             "rising": "rising"
                           },
-                          "options": ["hot", "new", "rising"]
+                          "options": ["hot", "top", "new", "rising"]
                         },
                         "out": {
                           "def": {
@@ -348419,6 +348428,7 @@
                           "type": "enum",
                           "entries": {
                             "hot": "hot",
+                            "top": "top",
                             "new": "new",
                             "rising": "rising"
                           }
@@ -348426,10 +348436,11 @@
                         "type": "enum",
                         "enum": {
                           "hot": "hot",
+                          "top": "top",
                           "new": "new",
                           "rising": "rising"
                         },
-                        "options": ["hot", "new", "rising"]
+                        "options": ["hot", "top", "new", "rising"]
                       },
                       "out": {
                         "def": {
@@ -348447,6 +348458,7 @@
                       "type": "enum",
                       "entries": {
                         "sortMode.hot": "sortMode.hot",
+                        "sortMode.top": "sortMode.top",
                         "sortMode.new": "sortMode.new",
                         "sortMode.rising": "sortMode.rising"
                       }
@@ -348454,11 +348466,13 @@
                     "type": "enum",
                     "enum": {
                       "sortMode.hot": "sortMode.hot",
+                      "sortMode.top": "sortMode.top",
                       "sortMode.new": "sortMode.new",
                       "sortMode.rising": "sortMode.rising"
                     },
                     "options": [
                       "sortMode.hot",
+                      "sortMode.top",
                       "sortMode.new",
                       "sortMode.rising"
                     ]
@@ -348471,6 +348485,7 @@
                           "type": "enum",
                           "entries": {
                             "hot": "hot",
+                            "top": "top",
                             "new": "new",
                             "rising": "rising"
                           }
@@ -348478,10 +348493,11 @@
                         "type": "enum",
                         "enum": {
                           "hot": "hot",
+                          "top": "top",
                           "new": "new",
                           "rising": "rising"
                         },
-                        "options": ["hot", "new", "rising"]
+                        "options": ["hot", "top", "new", "rising"]
                       },
                       "out": {
                         "def": {
@@ -348496,6 +348512,7 @@
                         "type": "enum",
                         "entries": {
                           "hot": "hot",
+                          "top": "top",
                           "new": "new",
                           "rising": "rising"
                         }
@@ -348503,10 +348520,11 @@
                       "type": "enum",
                       "enum": {
                         "hot": "hot",
+                        "top": "top",
                         "new": "new",
                         "rising": "rising"
                       },
-                      "options": ["hot", "new", "rising"]
+                      "options": ["hot", "top", "new", "rising"]
                     },
                     "out": {
                       "def": {
@@ -348861,6 +348879,59 @@
                   },
                   "type": "number",
                   "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "openingMessageId": {
+                "type": "text",
+                "label": "ID prvej správy používateľa",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "userVote": {
+                "type": "text",
+                "label": "Tvoj hlas",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "up": "up",
+                          "down": "down"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "up": "up",
+                        "down": "down"
+                      },
+                      "options": ["up", "down"]
+                    }
+                  },
+                  "type": "nullable"
                 },
                 "usage": {
                   "response": true

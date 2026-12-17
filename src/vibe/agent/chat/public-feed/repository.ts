@@ -83,6 +83,7 @@ export class PublicFeedRepository {
       if (!publicAccess.success) {
         return publicAccess;
       }
+
       const sortMode = data.sortMode ?? FeedSortMode.HOT;
       const page = data.page ?? 1;
       const limit = data.limit ?? 20;
@@ -154,13 +155,41 @@ export class PublicFeedRepository {
         })
         .from(chatMessages)
         .where(and(inPublicThread, inArray(chatMessages.role, postRoles)))
-        .orderBy(chatMessages.threadId, asc(chatMessages.createdAt))
+        .orderBy(
+          chatMessages.threadId,
+          asc(chatMessages.createdAt),
+          asc(chatMessages.id),
+        )
         .as("first_post");
+      const openingMessage = db
+        .selectDistinctOn([chatMessages.threadId], {
+          threadId: chatMessages.threadId,
+          id: sql<string>`${chatMessages.id}`.as("opening_message_id"),
+          upvotes: chatMessages.upvotes,
+          downvotes: chatMessages.downvotes,
+          metadata: chatMessages.metadata,
+        })
+        .from(chatMessages)
+        .where(and(inPublicThread, eq(chatMessages.role, ChatMessageRole.USER)))
+        .orderBy(
+          chatMessages.threadId,
+          asc(chatMessages.createdAt),
+          asc(chatMessages.id),
+        )
+        .as("opening_message");
+      const openingScore = sql<number>`coalesce(${openingMessage.upvotes}, 0) - coalesce(${openingMessage.downvotes}, 0)`;
 
       // needsReply: something was posted since the caller's last AI post -
       // the newest post is not an AI post the caller published. Keeps
       // automated posters from answering themselves in a loop.
       const callerId = user.isPublic ? null : user.id;
+      const openingVote = callerId
+        ? sql<string | null>`jsonb_path_query_first(
+            ${openingMessage.metadata} -> 'voteDetails',
+            '$[*] ? (@.userId == $viewer).vote',
+            jsonb_build_object('viewer', ${callerId}::text)
+          ) #>> '{}'`
+        : sql<null>`null`;
       const needsReplyCondition =
         needsReply && callerId
           ? sql`${lastPostSubquery.lastMessageId} is not null and not (${lastPostSubquery.lastMessageIsAI} and ${lastPostSubquery.lastMessageAuthorId} is not distinct from ${callerId})`
@@ -187,14 +216,6 @@ export class PublicFeedRepository {
         .select({
           threadId: chatMessages.threadId,
           messageCount: sql<number>`count(*)::int`.as("message_count"),
-          totalUpvotes:
-            sql<number>`coalesce(sum(${chatMessages.upvotes}), 0)::int`.as(
-              "total_upvotes",
-            ),
-          totalDownvotes:
-            sql<number>`coalesce(sum(${chatMessages.downvotes}), 0)::int`.as(
-              "total_downvotes",
-            ),
           authorCount:
             sql<number>`count(distinct ${chatMessages.authorId})::int`.as(
               "author_count",
@@ -219,8 +240,10 @@ export class PublicFeedRepository {
           folderName: chatFolders.name,
           authorName: users.publicName,
           messageCount: statsSubquery.messageCount,
-          totalUpvotes: statsSubquery.totalUpvotes,
-          totalDownvotes: statsSubquery.totalDownvotes,
+          openingMessageId: openingMessage.id,
+          openingUpvotes: openingMessage.upvotes,
+          openingDownvotes: openingMessage.downvotes,
+          openingVote,
           authorCount: statsSubquery.authorCount,
           modelNames: statsSubquery.modelNames,
           lastMessageId: lastPostSubquery.lastMessageId,
@@ -241,12 +264,17 @@ export class PublicFeedRepository {
           firstPostSubquery,
           eq(chatThreads.id, firstPostSubquery.threadId),
         )
+        .leftJoin(openingMessage, eq(chatThreads.id, openingMessage.threadId))
         .where(listCondition)
         .orderBy(
           // A synced thread can have a later timestamp than this instance's clock.
           sortMode === FeedSortMode.HOT
-            ? sql`(coalesce(${statsSubquery.totalUpvotes}, 0) - coalesce(${statsSubquery.totalDownvotes}, 0)) / power(greatest(extract(epoch from (now() - ${chatThreads.createdAt})) / 3600, 0) + 2, 1.5) desc`
-            : desc(chatThreads.createdAt),
+            ? sql`(${openingScore}) / power(greatest(extract(epoch from (now() - ${chatThreads.createdAt})) / 3600, 0) + 2, 1.5) desc`
+            : sortMode === FeedSortMode.TOP
+              ? desc(sql`(${openingScore})`)
+              : desc(chatThreads.createdAt),
+          desc(chatThreads.createdAt),
+          asc(chatThreads.id),
         )
         .limit(limit)
         .offset(offset);
@@ -278,13 +306,14 @@ export class PublicFeedRepository {
       const filteredThreads =
         sortMode === FeedSortMode.RISING
           ? visibleThreads.filter(
-              (row) => (row.totalUpvotes ?? 0) - (row.totalDownvotes ?? 0) >= 0,
+              (row) =>
+                (row.openingUpvotes ?? 0) - (row.openingDownvotes ?? 0) >= 0,
             )
           : visibleThreads;
 
       const items = filteredThreads.map((row) => {
-        const upvotes = row.totalUpvotes ?? 0;
-        const downvotes = row.totalDownvotes ?? 0;
+        const upvotes = row.openingUpvotes ?? 0;
+        const downvotes = row.openingDownvotes ?? 0;
         return {
           id: row.thread.id,
           title: row.thread.title,
@@ -295,6 +324,11 @@ export class PublicFeedRepository {
           authorName: row.authorName ?? null,
           messageCount: row.messageCount ?? 0,
           authorCount: row.authorCount ?? 0,
+          openingMessageId: row.openingMessageId ?? null,
+          userVote:
+            row.openingVote === "up" || row.openingVote === "down"
+              ? row.openingVote
+              : null,
           upvotes,
           downvotes,
           score: upvotes - downvotes,

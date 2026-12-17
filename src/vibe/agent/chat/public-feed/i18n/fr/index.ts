@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     description: "Fils publics partagés avec la communauté",
     sortMode: {
       label: "Tri",
-      description: "Comment trier le fil (populaires, récents, en hausse)",
+      description: "Ordre du fil (populaires, mieux notés, récents, en hausse)",
     },
     page: {
       label: "Page",
@@ -56,6 +56,8 @@ export const translations: typeof enTranslations = {
           authorName: { content: "Auteur" },
           messageCount: { content: "Messages" },
           authorCount: { content: "Participants" },
+          openingMessageId: { content: "ID du premier message utilisateur" },
+          userVote: { content: "Votre vote" },
           upvotes: { content: "Votes positifs" },
           downvotes: { content: "Votes négatifs" },
           score: { content: "Score" },
@@ -136,6 +138,7 @@ export const translations: typeof enTranslations = {
     },
   },
   sortMode: {
+    top: "Les mieux notés",
     hot: "Populaires",
     new: "Récents",
     rising: "En hausse",

@@ -8,7 +8,7 @@ export const translations = {
     description: "Public threads shared with the community",
     sortMode: {
       label: "Sort Mode",
-      description: "How to sort the feed (hot, new, rising)",
+      description: "How to sort the feed (hot, top, new, rising)",
     },
     page: {
       label: "Page",
@@ -54,6 +54,8 @@ export const translations = {
           authorName: { content: "Author" },
           messageCount: { content: "Messages" },
           authorCount: { content: "Participants" },
+          openingMessageId: { content: "Opening message ID" },
+          userVote: { content: "Your vote" },
           upvotes: { content: "Upvotes" },
           downvotes: { content: "Downvotes" },
           score: { content: "Score" },
@@ -136,6 +138,7 @@ export const translations = {
     },
   },
   sortMode: {
+    top: "Top",
     hot: "Hot",
     new: "New",
     rising: "Rising",

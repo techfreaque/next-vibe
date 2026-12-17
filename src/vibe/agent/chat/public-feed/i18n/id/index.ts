@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     description: "Utas publik yang dibagikan ke komunitas",
     sortMode: {
       label: "Urutan",
-      description: "Cara mengurutkan linimasa (hot, new, rising)",
+      description: "Urutan feed (populer, teratas, terbaru, sedang naik)",
     },
     page: {
       label: "Halaman",
@@ -56,6 +56,8 @@ export const translations: typeof enTranslations = {
           authorName: { content: "Penulis" },
           messageCount: { content: "Pesan" },
           authorCount: { content: "Peserta" },
+          openingMessageId: { content: "ID pesan pertama pengguna" },
+          userVote: { content: "Suara Anda" },
           upvotes: { content: "Suara setuju" },
           downvotes: { content: "Suara tidak setuju" },
           score: { content: "Skor" },
@@ -138,6 +140,7 @@ export const translations: typeof enTranslations = {
     },
   },
   sortMode: {
+    top: "Teratas",
     hot: "Populer",
     new: "Terbaru",
     rising: "Sedang naik",

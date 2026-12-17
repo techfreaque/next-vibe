@@ -29,6 +29,7 @@ import { useSkill } from "../../../../../../skills/[id]/hooks";
 import type { ChatMessage } from "../../../../../db";
 import { ChatMessageRole } from "../../../../../enum";
 import { useChatNavigationStore } from "../../../../../hooks/use-chat-navigation-store";
+import { PublicMessageVoteButtons } from "../../[messageId]/vote/buttons";
 import {
   canSendMessageVote,
   getVoteStatus,
@@ -502,57 +503,68 @@ export const FlatMessage = memo(function FlatMessage({
           </Span>
         )}
 
-        {/* Vote score badge - always show if non-zero */}
-        {(voteScore !== 0 || canVote) && (
-          <Div className="flex items-center gap-0.5">
-            {canVote && (
-              <Button
-                variant="ghost"
-                size="unset"
-                onClick={() =>
-                  onVoteMessage(message.id, userVote === "up" ? 0 : 1)
-                }
-                className={cn(
-                  "px-1 py-0.5 rounded text-xs transition-colors",
-                  userVote === "up"
-                    ? "text-primary"
-                    : "text-muted-foreground/60 hover:text-primary",
-                )}
-                title={t("widget.flatView.actions.upvote")}
-              >
-                ▲
-              </Button>
-            )}
-            {voteScore !== 0 && (
-              <Span
-                className={cn(
-                  "text-xs font-bold",
-                  voteScore > 0 && "text-primary",
-                  voteScore < 0 && "text-destructive",
-                )}
-              >
-                {voteScore > 0 ? `+${voteScore}` : voteScore}
-              </Span>
-            )}
-            {canVote && (
-              <Button
-                variant="ghost"
-                size="unset"
-                onClick={() =>
-                  onVoteMessage(message.id, userVote === "down" ? 0 : -1)
-                }
-                className={cn(
-                  "px-1 py-0.5 rounded text-xs transition-colors",
-                  userVote === "down"
-                    ? "text-destructive"
-                    : "text-muted-foreground/60 hover:text-destructive",
-                )}
-                title={t("widget.flatView.actions.downvote")}
-              >
-                ▼
-              </Button>
-            )}
-          </Div>
+        {rootFolderId === DefaultFolderId.PUBLIC &&
+        message.role === ChatMessageRole.USER &&
+        canSendMessageVote(message, rootFolderId) ? (
+          <PublicMessageVoteButtons
+            threadId={message.threadId}
+            messageId={message.id}
+            upvotes={message.upvotes}
+            downvotes={message.downvotes}
+            userVote={userVote}
+          />
+        ) : (
+          (voteScore !== 0 || canVote) && (
+            <Div className="flex items-center gap-0.5">
+              {canVote && (
+                <Button
+                  variant="ghost"
+                  size="unset"
+                  onClick={() =>
+                    onVoteMessage(message.id, userVote === "up" ? 0 : 1)
+                  }
+                  className={cn(
+                    "px-1 py-0.5 rounded text-xs transition-colors",
+                    userVote === "up"
+                      ? "text-primary"
+                      : "text-muted-foreground/60 hover:text-primary",
+                  )}
+                  title={t("widget.flatView.actions.upvote")}
+                >
+                  ▲
+                </Button>
+              )}
+              {voteScore !== 0 && (
+                <Span
+                  className={cn(
+                    "text-xs font-bold",
+                    voteScore > 0 && "text-primary",
+                    voteScore < 0 && "text-destructive",
+                  )}
+                >
+                  {voteScore > 0 ? `+${voteScore}` : voteScore}
+                </Span>
+              )}
+              {canVote && (
+                <Button
+                  variant="ghost"
+                  size="unset"
+                  onClick={() =>
+                    onVoteMessage(message.id, userVote === "down" ? 0 : -1)
+                  }
+                  className={cn(
+                    "px-1 py-0.5 rounded text-xs transition-colors",
+                    userVote === "down"
+                      ? "text-destructive"
+                      : "text-muted-foreground/60 hover:text-destructive",
+                  )}
+                  title={t("widget.flatView.actions.downvote")}
+                >
+                  ▼
+                </Button>
+              )}
+            </Div>
+          )
         )}
 
         {/* Reply indicator - Arrow symbol is technical, not user-facing text */}

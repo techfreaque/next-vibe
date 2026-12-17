@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     description: "Verejné konverzácie zdieľané s komunitou",
     sortMode: {
       label: "Spôsob zoradenia",
-      description: "Zoradenie príspevkov (hot, new, rising)",
+      description: "Poradie vlákien (populárne, najlepšie, nové, na vzostupe)",
     },
     page: {
       label: "Stránka",
@@ -56,6 +56,8 @@ export const translations: typeof enTranslations = {
           authorName: { content: "Autor" },
           messageCount: { content: "Správy" },
           authorCount: { content: "Účastníci" },
+          openingMessageId: { content: "ID prvej správy používateľa" },
+          userVote: { content: "Tvoj hlas" },
           upvotes: { content: "Kladné hlasy" },
           downvotes: { content: "Záporné hlasy" },
           score: { content: "Skóre" },
@@ -138,6 +140,7 @@ export const translations: typeof enTranslations = {
     },
   },
   sortMode: {
+    top: "Najlepšie",
     hot: "Obľúbené",
     new: "Najnovšie",
     rising: "Na vzostupe",

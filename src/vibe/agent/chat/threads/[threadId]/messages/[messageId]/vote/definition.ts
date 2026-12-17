@@ -12,6 +12,7 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
+import { success } from "next-vibe/core/route/response.schema";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import {
   objectField,
@@ -19,6 +20,7 @@ import {
   requestUrlPathParamsField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
+import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { z } from "zod";
 
 import { rootFolderIdOptions } from "../../../../../config";
@@ -166,6 +168,97 @@ const { POST } = createEndpoint({
       }),
     },
   }),
+
+  options: {
+    mutationOptions: {
+      onSuccess: async ({
+        requestData,
+        pathParams,
+        responseData,
+        logger,
+        user,
+      }) => {
+        if (
+          requestData.rootFolderId !== DefaultFolderId.PUBLIC ||
+          user.isPublic
+        ) {
+          return;
+        }
+
+        const { threadId, messageId } = pathParams;
+        const { upvotes, downvotes, userVote } = responseData;
+        const vote = userVote === "none" ? null : userVote;
+        const [{ default: messages }, { default: feed }] = await Promise.all([
+          import("../../definition"),
+          import("../../../../../public-feed/definition"),
+        ]);
+
+        apiClient.updateEndpointData(
+          messages.GET,
+          logger,
+          (cached) => {
+            if (!cached?.success) {
+              return cached;
+            }
+            return success({
+              ...cached.data,
+              messages: cached.data.messages.map((message) => {
+                if (message.id !== messageId) {
+                  return message;
+                }
+                const voteDetails = (
+                  message.metadata?.voteDetails ?? []
+                ).filter((detail) => detail.userId !== user.id);
+                const voterIds = (message.metadata?.voterIds ?? []).filter(
+                  (id) => id !== user.id,
+                );
+                if (vote) {
+                  voteDetails.push({
+                    userId: user.id,
+                    vote,
+                    timestamp: Date.now(),
+                  });
+                  voterIds.push(user.id);
+                }
+                return {
+                  ...message,
+                  upvotes,
+                  downvotes,
+                  metadata: { ...message.metadata, voteDetails, voterIds },
+                };
+              }),
+            });
+          },
+          {
+            urlPathParams: { threadId },
+            requestData: { rootFolderId: DefaultFolderId.PUBLIC },
+          },
+        );
+
+        apiClient.updateEndpointData(feed.GET, logger, (cached) => {
+          if (!cached?.success) {
+            return cached;
+          }
+          return success({
+            ...cached.data,
+            items: cached.data.items.map((item) =>
+              item.openingMessageId === messageId
+                ? {
+                    ...item,
+                    upvotes,
+                    downvotes,
+                    score: upvotes - downvotes,
+                    userVote: vote,
+                  }
+                : item,
+            ),
+          });
+        });
+        // Refresh the server-ranked pages after updating the visible score.
+        void apiClient.refetchEndpointVariants(feed.GET, logger);
+      },
+    },
+  },
 
   successTypes: {
     title: "post.success.title",

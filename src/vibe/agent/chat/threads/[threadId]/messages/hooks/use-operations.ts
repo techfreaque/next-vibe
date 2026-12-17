@@ -245,6 +245,7 @@ export function useMessageOperations(
     voteDefinitions.POST,
     logger,
     user,
+    voteDefinitions.POST.options?.mutationOptions,
   );
 
   // Keep a ref to deps so async callbacks always use the latest values.
@@ -646,6 +647,10 @@ export function useMessageOperations(
             errorCode: result.errorType.errorCode,
             ...voteContext,
           });
+          return;
+        }
+
+        if (currentRootFolderId === DefaultFolderId.PUBLIC) {
           return;
         }
 

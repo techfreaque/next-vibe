@@ -348393,12 +348393,16 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Modo tipo",
-          "description": "Cómo clasificar el pienso (caliente, nuevo, ascendente)",
+          "description": "Orden del feed (populares, mejores, nuevos, en ascenso)",
           "columns": 6,
           "options": [
             {
               "value": "sortMode.hot",
               "label": "sortMode.hot"
+            },
+            {
+              "value": "sortMode.top",
+              "label": "sortMode.top"
             },
             {
               "value": "sortMode.new",
@@ -348421,6 +348425,7 @@
                         "type": "enum",
                         "entries": {
                           "sortMode.hot": "sortMode.hot",
+                          "sortMode.top": "sortMode.top",
                           "sortMode.new": "sortMode.new",
                           "sortMode.rising": "sortMode.rising"
                         }
@@ -348428,11 +348433,13 @@
                       "type": "enum",
                       "enum": {
                         "sortMode.hot": "sortMode.hot",
+                        "sortMode.top": "sortMode.top",
                         "sortMode.new": "sortMode.new",
                         "sortMode.rising": "sortMode.rising"
                       },
                       "options": [
                         "sortMode.hot",
+                        "sortMode.top",
                         "sortMode.new",
                         "sortMode.rising"
                       ]
@@ -348445,6 +348452,7 @@
                             "type": "enum",
                             "entries": {
                               "hot": "hot",
+                              "top": "top",
                               "new": "new",
                               "rising": "rising"
                             }
@@ -348452,10 +348460,11 @@
                           "type": "enum",
                           "enum": {
                             "hot": "hot",
+                            "top": "top",
                             "new": "new",
                             "rising": "rising"
                           },
-                          "options": ["hot", "new", "rising"]
+                          "options": ["hot", "top", "new", "rising"]
                         },
                         "out": {
                           "def": {
@@ -348470,6 +348479,7 @@
                           "type": "enum",
                           "entries": {
                             "hot": "hot",
+                            "top": "top",
                             "new": "new",
                             "rising": "rising"
                           }
@@ -348477,10 +348487,11 @@
                         "type": "enum",
                         "enum": {
                           "hot": "hot",
+                          "top": "top",
                           "new": "new",
                           "rising": "rising"
                         },
-                        "options": ["hot", "new", "rising"]
+                        "options": ["hot", "top", "new", "rising"]
                       },
                       "out": {
                         "def": {
@@ -348498,6 +348509,7 @@
                       "type": "enum",
                       "entries": {
                         "sortMode.hot": "sortMode.hot",
+                        "sortMode.top": "sortMode.top",
                         "sortMode.new": "sortMode.new",
                         "sortMode.rising": "sortMode.rising"
                       }
@@ -348505,11 +348517,13 @@
                     "type": "enum",
                     "enum": {
                       "sortMode.hot": "sortMode.hot",
+                      "sortMode.top": "sortMode.top",
                       "sortMode.new": "sortMode.new",
                       "sortMode.rising": "sortMode.rising"
                     },
                     "options": [
                       "sortMode.hot",
+                      "sortMode.top",
                       "sortMode.new",
                       "sortMode.rising"
                     ]
@@ -348522,6 +348536,7 @@
                           "type": "enum",
                           "entries": {
                             "hot": "hot",
+                            "top": "top",
                             "new": "new",
                             "rising": "rising"
                           }
@@ -348529,10 +348544,11 @@
                         "type": "enum",
                         "enum": {
                           "hot": "hot",
+                          "top": "top",
                           "new": "new",
                           "rising": "rising"
                         },
-                        "options": ["hot", "new", "rising"]
+                        "options": ["hot", "top", "new", "rising"]
                       },
                       "out": {
                         "def": {
@@ -348547,6 +348563,7 @@
                         "type": "enum",
                         "entries": {
                           "hot": "hot",
+                          "top": "top",
                           "new": "new",
                           "rising": "rising"
                         }
@@ -348554,10 +348571,11 @@
                       "type": "enum",
                       "enum": {
                         "hot": "hot",
+                        "top": "top",
                         "new": "new",
                         "rising": "rising"
                       },
-                      "options": ["hot", "new", "rising"]
+                      "options": ["hot", "top", "new", "rising"]
                     },
                     "out": {
                       "def": {
@@ -348912,6 +348930,59 @@
                   },
                   "type": "number",
                   "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "openingMessageId": {
+                "type": "text",
+                "label": "ID del primer mensaje de usuario",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "userVote": {
+                "type": "text",
+                "label": "Tu voto",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "up": "up",
+                          "down": "down"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "up": "up",
+                        "down": "down"
+                      },
+                      "options": ["up", "down"]
+                    }
+                  },
+                  "type": "nullable"
                 },
                 "usage": {
                   "response": true

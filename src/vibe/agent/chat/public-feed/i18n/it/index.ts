@@ -10,7 +10,8 @@ export const translations: typeof enTranslations = {
     description: "Filoni pubblici condivisi con la comunità",
     sortMode: {
       label: "Modalità di selezione",
-      description: "Come ordinare il feed (caldo, nuovo, in aumento)",
+      description:
+        "Ordine dei thread (popolari, migliori, recenti, in crescita)",
     },
     page: {
       label: "Pagina",
@@ -56,6 +57,8 @@ export const translations: typeof enTranslations = {
           authorName: { content: "Autore" },
           messageCount: { content: "Messaggi" },
           authorCount: { content: "Partecipanti" },
+          openingMessageId: { content: "ID del primo messaggio utente" },
+          userVote: { content: "Il tuo voto" },
           upvotes: { content: "Votazioni" },
           downvotes: { content: "Giù" },
           score: { content: "Punteggio" },
@@ -138,6 +141,7 @@ export const translations: typeof enTranslations = {
     },
   },
   sortMode: {
+    top: "Migliori",
     hot: "Caldo",
     new: "Nuovo",
     rising: "Crescita",

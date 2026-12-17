@@ -1,4 +1,5 @@
 "use client";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -33,6 +34,8 @@ import {
   type ChatNavigationState,
   useChatNavigationStore,
 } from "../../../../../hooks/use-chat-navigation-store";
+import { PublicMessageVoteButtons } from "../../[messageId]/vote/buttons";
+import { canSendMessageVote } from "../../[messageId]/vote/utils";
 import { removeMessage } from "../../hooks/update-messages";
 import { useMessageEditorStore } from "../../hooks/use-message-editor-store";
 import { scopedTranslation } from "../../i18n";
@@ -179,55 +182,68 @@ export function ThreadedMessageActions({
           : `opacity-0 ${groupHover} focus-within:opacity-100`,
       )}
     >
-      {/* Voting buttons */}
-      {onVoteMessage && (
-        <Div className="flex items-center gap-0.5">
-          <Button
-            variant="ghost"
-            size="unset"
-            onClick={() => onVoteMessage(message.id, userVote === "up" ? 0 : 1)}
-            className={cn(
-              "flex items-center gap-1 px-2 py-1 rounded hover:bg-primary/10 transition-all",
-              userVote === "up"
-                ? "text-primary"
-                : "text-muted-foreground hover:text-primary",
-            )}
-            title={t("widget.threadedView.actions.upvote")}
-          >
-            <ArrowBigUp
-              className={cn("h-4 w-4", userVote === "up" && "fill-current")}
-            />
-          </Button>
-          {voteScore !== 0 && (
-            <Span
+      {rootFolderId === DefaultFolderId.PUBLIC &&
+      message.role === ChatMessageRole.USER &&
+      canSendMessageVote(message, rootFolderId) ? (
+        <PublicMessageVoteButtons
+          threadId={message.threadId}
+          messageId={message.id}
+          upvotes={message.upvotes}
+          downvotes={message.downvotes}
+          userVote={userVote}
+        />
+      ) : (
+        onVoteMessage && (
+          <Div className="flex items-center gap-0.5">
+            <Button
+              variant="ghost"
+              size="unset"
+              onClick={() =>
+                onVoteMessage(message.id, userVote === "up" ? 0 : 1)
+              }
               className={cn(
-                "text-xs font-medium min-w-6 text-center",
-                voteScore > 0 && "text-primary",
-                voteScore < 0 && "text-destructive",
+                "flex items-center gap-1 px-2 py-1 rounded hover:bg-primary/10 transition-all",
+                userVote === "up"
+                  ? "text-primary"
+                  : "text-muted-foreground hover:text-primary",
               )}
+              title={t("widget.threadedView.actions.upvote")}
             >
-              {voteScore > 0 ? `+${voteScore}` : voteScore}
-            </Span>
-          )}
-          <Button
-            variant="ghost"
-            size="unset"
-            onClick={() =>
-              onVoteMessage(message.id, userVote === "down" ? 0 : -1)
-            }
-            className={cn(
-              "flex items-center gap-1 px-2 py-1 rounded hover:bg-destructive/10 transition-all",
-              userVote === "down"
-                ? "text-destructive"
-                : "text-muted-foreground hover:text-destructive",
+              <ArrowBigUp
+                className={cn("h-4 w-4", userVote === "up" && "fill-current")}
+              />
+            </Button>
+            {voteScore !== 0 && (
+              <Span
+                className={cn(
+                  "text-xs font-medium min-w-6 text-center",
+                  voteScore > 0 && "text-primary",
+                  voteScore < 0 && "text-destructive",
+                )}
+              >
+                {voteScore > 0 ? `+${voteScore}` : voteScore}
+              </Span>
             )}
-            title={t("widget.threadedView.actions.downvote")}
-          >
-            <ArrowBigDown
-              className={cn("h-4 w-4", userVote === "down" && "fill-current")}
-            />
-          </Button>
-        </Div>
+            <Button
+              variant="ghost"
+              size="unset"
+              onClick={() =>
+                onVoteMessage(message.id, userVote === "down" ? 0 : -1)
+              }
+              className={cn(
+                "flex items-center gap-1 px-2 py-1 rounded hover:bg-destructive/10 transition-all",
+                userVote === "down"
+                  ? "text-destructive"
+                  : "text-muted-foreground hover:text-destructive",
+              )}
+              title={t("widget.threadedView.actions.downvote")}
+            >
+              <ArrowBigDown
+                className={cn("h-4 w-4", userVote === "down" && "fill-current")}
+              />
+            </Button>
+          </Div>
+        )
       )}
 
       {/* TTS Play/Stop button - For assistant messages */}

@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     description: "Öffentliche Threads der Community",
     sortMode: {
       label: "Sortierung",
-      description: "Wie der Feed sortiert werden soll (hot, neu, aufsteigend)",
+      description: "So wird der Feed sortiert (beliebt, beste, neu, im Trend)",
     },
     page: {
       label: "Seite",
@@ -55,6 +55,8 @@ export const translations: typeof enTranslations = {
           authorName: { content: "Autor" },
           messageCount: { content: "Nachrichten" },
           authorCount: { content: "Teilnehmer" },
+          openingMessageId: { content: "ID der ersten Nutzernachricht" },
+          userVote: { content: "Deine Stimme" },
           upvotes: { content: "Upvotes" },
           downvotes: { content: "Downvotes" },
           score: { content: "Punkte" },
@@ -135,6 +137,7 @@ export const translations: typeof enTranslations = {
     },
   },
   sortMode: {
+    top: "Beste",
     hot: "Beliebt",
     new: "Neu",
     rising: "Aufsteigend",
