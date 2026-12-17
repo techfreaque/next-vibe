@@ -12,6 +12,7 @@ import { z } from "zod";
 import { agentEnv } from "../../env";
 import { ApiProvider } from "../../models/models";
 import { mediaResponseReceipt } from "../../shared/media-tool-timing";
+import { sseEventData, SseEventDecoder } from "../providers/shared/sse-events";
 import { forwardWireObserver } from "../providers/shared/stream-transport";
 import {
   PROVIDER_ATTEMPT_JITTER_MS,
@@ -66,32 +67,26 @@ const nanoGptErrorFrame = z.object({
   }),
 });
 
-function readErrorFrames(text: string): "error" | "refund" | null {
+function readErrorFrame(text: string): "error" | "refund" | null {
   if (!text.includes('"error"')) {
     return null;
   }
-  let disposition: "error" | null = null;
-  for (const line of text.split("\n")) {
-    if (!line.startsWith("data:") || !line.includes('"error"')) {
-      continue;
+  try {
+    const frame = nanoGptErrorFrame.safeParse(parseJsonData(text));
+    if (!frame.success) {
+      return null;
     }
-    try {
-      const frame = nanoGptErrorFrame.safeParse(parseJsonData(line.slice(5)));
-      if (!frame.success) {
-        continue;
-      }
-      const { code, message } = frame.data.error;
-      if (code === "malformed_tool_call") {
-        return "refund";
-      }
-      if (message || typeof code === "number" || typeof code === "string") {
-        disposition = "error";
-      }
-    } catch {
-      // An incomplete or malformed SSE frame is not a supplier error receipt.
+    const { code, message } = frame.data.error;
+    if (code === "malformed_tool_call") {
+      return "refund";
     }
+    return message || typeof code === "number" || typeof code === "string"
+      ? "error"
+      : null;
+  } catch {
+    // An incomplete or malformed SSE frame is not a supplier error receipt.
+    return null;
   }
-  return disposition;
 }
 
 function refundSettlement(
@@ -141,30 +136,30 @@ export function observeNanoGptBodyEnd(
   onEnd: (end: NanoGptRequestEnd) => void,
 ): ReadableStream<Uint8Array> {
   const reader = body.getReader();
-  const decoder = new TextDecoder();
-  // finish_reason sits on one SSE line (or in one JSON body); keep the
-  // unterminated tail so a chunk boundary never splits the field.
-  let tail = "";
+  const events = new SseEventDecoder();
   let finishReason: string | null = null;
-  let errorFrame: ReturnType<typeof readErrorFrames> = null;
+  let errorFrame: ReturnType<typeof readErrorFrame> = null;
   let ended = false;
+  const observeEvents = (bytes?: Uint8Array): void => {
+    for (const event of events.read(bytes)) {
+      finishReason = lastFinishReason(event, finishReason);
+      if (errorFrame !== "refund") {
+        errorFrame = readErrorFrame(sseEventData(event)) ?? errorFrame;
+      }
+    }
+  };
   const end = (endedBy: NanoGptRequestEnd["endedBy"]): void => {
     if (ended) {
       return;
     }
     ended = true;
-    const tailError = readErrorFrames(tail);
+    observeEvents();
     onEnd({
       endedBy,
       // The supplier can cut the stream with a terminal error frame and no
       // finish_reason. Keep that evidence even if the SDK cancels the reader.
-      finishReason:
-        errorFrame || tailError
-          ? "error"
-          : lastFinishReason(tail, finishReason),
-      ...(errorFrame === "refund" || tailError === "refund"
-        ? { fullyRefunded: true }
-        : {}),
+      finishReason: errorFrame ? "error" : finishReason,
+      ...(errorFrame === "refund" ? { fullyRefunded: true } : {}),
     });
   };
   const observedBody = new ReadableStream<Uint8Array>({
@@ -175,23 +170,11 @@ export function observeNanoGptBodyEnd(
           return;
         }
         if (done) {
-          tail += decoder.decode();
           end("body");
           controller.close();
           return;
         }
-        const text = tail + decoder.decode(value, { stream: true });
-        const lineEnd = text.lastIndexOf("\n");
-        if (lineEnd >= 0) {
-          const lines = text.slice(0, lineEnd);
-          finishReason = lastFinishReason(lines, finishReason);
-          if (errorFrame !== "refund") {
-            errorFrame = readErrorFrames(lines) ?? errorFrame;
-          }
-          tail = text.slice(lineEnd + 1);
-        } else {
-          tail = text;
-        }
+        observeEvents(value);
         controller.enqueue(value);
       } catch (error) {
         if (!ended) {

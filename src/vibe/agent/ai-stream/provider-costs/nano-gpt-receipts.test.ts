@@ -149,6 +149,17 @@ describe("NanoGPT request end", () => {
     expect(ends).toEqual([{ endedBy: "cancelled", finishReason: null }]);
   });
 
+  it("preserves the finish of a non-streaming response", async () => {
+    const ends: NanoGptRequestEnd[] = [];
+    const body = observeNanoGptBodyEnd(
+      chunked(['{"choices":[\n', '{"finish_reason":"stop"}\n', "]}"]),
+      undefined,
+      (end) => ends.push(end),
+    );
+    await new Response(body).text();
+    expect(ends).toEqual([{ endedBy: "body", finishReason: "stop" }]);
+  });
+
   it("preserves a terminal duration-limit error when the consumer cancels after the frame", async () => {
     const ends: NanoGptRequestEnd[] = [];
     const body = observeNanoGptBodyEnd(
@@ -169,7 +180,8 @@ describe("NanoGPT request end", () => {
   it("recognizes the vendor refund on a split error frame even when the retry cancels the body", async () => {
     const ends: NanoGptRequestEnd[] = [];
     const frames = [
-      'data: {"error":{"code":"malformed_',
+      'data: {"error":\r',
+      '\ndata: {"code":"malformed_',
       'tool_call"},"usage":{"cost":0.007}}\r\n\r\n',
     ];
     const body = observeNanoGptBodyEnd(
