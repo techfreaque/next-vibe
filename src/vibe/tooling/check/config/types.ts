@@ -669,6 +669,11 @@ interface VibeCheckConfig {
   skipOxlint?: boolean;
   /** Skip TypeScript checks (default: false) */
   skipTypecheck?: boolean;
+  /**
+   * Skip the client bundle check (default: false): server-only modules
+   * reachable from "use client" code, endpoint definitions, widgets and hooks.
+   */
+  skipClientBundle?: boolean;
   /** Timeout in seconds (default: 3600) */
   timeout?: number;
   /** Max issues to display per page (default: 200) */

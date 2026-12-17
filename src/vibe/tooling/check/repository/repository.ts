@@ -27,6 +27,7 @@ import { ConfigRepositoryImpl } from "../config/repository";
 import type { CheckConfig } from "../config/types";
 import vibeCheckEndpoints from "../definition";
 import { repoWideCheckRefusal } from "./agent-guard";
+import { ClientBundleRepository } from "./client-bundle/repository";
 import { calculateFilteredSummary, filterIssues } from "./filter-utils";
 import { LintRepository } from "./lint/repository";
 import { OxlintRepository } from "./oxlint/repository";
@@ -101,7 +102,7 @@ interface VibeCheckRequestOutput {
 }
 
 type VibeCheckResponseOutput = SharedResponseOutput;
-type CheckType = "oxlint" | "eslint" | "typecheck";
+type CheckType = "oxlint" | "eslint" | "typecheck" | "client-bundle";
 
 interface CheckResult {
   type: CheckType;
@@ -137,6 +138,7 @@ export class VibeCheckRepository {
       oxlint: "Oxlint",
       eslint: "ESLint",
       typecheck: "TypeScript",
+      "client-bundle": "Client bundle",
     };
     return keyMap[type];
   }
@@ -265,6 +267,26 @@ export class VibeCheckRepository {
     };
   }
 
+  private static async runClientBundleCheck(
+    projectRoot: string,
+    paths: string[],
+    logger: EndpointLogger,
+    signal: AbortSignal,
+  ): Promise<CheckResult> {
+    const startTime = Date.now();
+    const result = await ClientBundleRepository.execute(
+      projectRoot,
+      paths,
+      logger,
+      signal,
+    );
+    return {
+      type: "client-bundle",
+      result,
+      duration: Date.now() - startTime,
+    };
+  }
+
   private static extractIssuesFromResult(
     result: CheckResult["result"],
   ): CheckIssue[] {
@@ -377,6 +399,7 @@ export class VibeCheckRepository {
         skipEslint: defaults.skipEslint ?? false,
         skipOxlint: defaults.skipOxlint ?? false,
         skipTypecheck: defaults.skipTypecheck ?? false,
+        skipClientBundle: defaults.skipClientBundle ?? false,
         timeout: data.timeout ?? defaults.timeout ?? 3600,
         limit: data.limit ?? defaultLimit,
         page: data.page ?? 1,
@@ -587,6 +610,31 @@ export class VibeCheckRepository {
               completePhase(result);
               return result;
             }),
+          ),
+        );
+      }
+
+      // Client bundle: server-only modules reachable from client code fail
+      // the Next.js production build 13-25 minutes in. The import-graph walk
+      // finds them in ~2 s. Scoped runs report only violations a checked path
+      // takes part in.
+      if (!effectiveData.skipClientBundle) {
+        const scopePaths = pathsToCheck.filter((p): p is string => Boolean(p));
+        phases.push({
+          id: "client-bundle",
+          tool: "Client bundle",
+          status: "running",
+        });
+        promises.push(
+          this.runClientBundleCheck(baseDir, scopePaths, logger, signal).then(
+            (result) => {
+              if (firstCheckStart === 0) {
+                firstCheckStart = Date.now();
+              }
+              lastCheckEnd = Date.now();
+              completePhase(result);
+              return result;
+            },
           ),
         );
       }

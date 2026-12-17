@@ -29,6 +29,9 @@ const vibeCheck: CheckConfig["vibeCheck"] = {
   skipEslint: true,
   skipOxlint: false,
   skipTypecheck: false,
+  // Server-only modules reachable from client code fail the Next.js prod
+  // build 13-25 minutes in; this import-graph walk finds them in ~2 s.
+  skipClientBundle: false,
   timeout: 3600,
   limit: 20000,
   mcpLimit: 20, // Compact limit for MCP platform

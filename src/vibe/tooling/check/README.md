@@ -10,16 +10,19 @@ Fast parallel checks. Clean output for humans and AI.
 
 ## What it runs
 
-| Tool       | Role                                                         | Speed (warm) |
-| ---------- | ------------------------------------------------------------ | ------------ |
-| **oxlint** | Rust linter - primary linter, handles most rules             | ~240ms       |
-| **oxfmt**  | Rust formatter - auto-formats on every run, no separate step | ~50ms        |
-| **tsrs**   | TypeScript checker written in Rust                           |              |
-| **ESLint** | Optional bridge, off by default (see below)                  | ~830ms       |
+| Tool              | Role                                                                | Speed (warm)     |
+| ----------------- | ------------------------------------------------------------------- | ---------------- |
+| **oxlint**        | Rust linter - primary linter, handles most rules                    | ~240ms           |
+| **oxfmt**         | Rust formatter - auto-formats on every run, no separate step        | ~50ms            |
+| **tsrs**          | TypeScript checker written in Rust                                  |                  |
+| **ESLint**        | Optional bridge, off by default (see below)                         | ~830ms           |
+| **Client bundle** | Import-graph walk: `server-only` modules reachable from client code | ~2s (whole repo) |
 
-All four run in parallel. Total time = slowest tool, not the sum.
+All of them run in parallel. Total time = slowest tool, not the sum.
 
 **ESLint is optional and off by default.** Import sorting runs inside oxlint: `eslint-plugin-simple-import-sort` is loaded as an oxlint JS plugin (autofix included), and React hooks rules are native oxlint rules. ESLint stays available for custom rules, but typescript-eslint cannot load under TypeScript 7 (no compiler API until 7.1), so on TS 7 it crashes on startup. A checker that crashes fails the run with a `FAILED TO RUN` line; it never reports 0 issues.
+
+**Client bundle** walks the import graph from every `"use client"` module, endpoint `definition.ts`, `widget.tsx`, `hooks.ts(x)`, `*.client.ts(x)` and `src/generated/endpoints/endpoint.ts`. It follows value imports, re-exports, literal `import()` and `require()` (type-only imports are erased, as SWC erases them; `*.native.*`, `*.cli.*`, `native/` and `"use server"` modules are not followed) and reports every reachable module that imports `"server-only"` with the full import trace. That is the error the Next.js production build hits 13-25 minutes in. With paths, only violations a checked file takes part in are reported (as root, on the trace, or as the server-only module). Turn it off with `vibeCheck.skipClientBundle: true`.
 
 ## Performance
 
