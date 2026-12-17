@@ -6,6 +6,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { inlineRecursiveRefs } from "next-vibe/platforms/ai/tool-json-schema";
 
 import { readStepUpstreamCost } from "../repository/loop/token-accumulator";
+import { RESPONSE_SHAPE_METADATA_KEY } from "./shared/streaming-tool-call-processor";
 import { createVeniceAI } from "./venice-ai";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -159,7 +160,22 @@ it("streams reasoning_content deltas through the tool-call processor as reasonin
   );
   const result = streamText({
     model: provider.chat("qwen-3-6-plus"),
-    prompt: "Think then answer",
+    messages: [
+      { role: "user", content: "Think then answer" },
+      {
+        role: "assistant",
+        content: [{ type: "tool-call", toolCallId: "fixture-call", toolName: "lookup", input: {} }],
+      },
+      {
+        role: "tool",
+        content: [{
+          type: "tool-result",
+          toolCallId: "fixture-call",
+          toolName: "lookup",
+          output: { type: "text", value: "Fixture result" },
+        }],
+      },
+    ],
     maxRetries: 0,
   });
 
@@ -174,7 +190,12 @@ it("streams reasoning_content deltas through the tool-call processor as reasonin
   }
   expect(reasoningDeltas.join("")).toBe("Step 1. Step 2.");
   expect(textDeltas.join("")).toBe("Answer");
-  expect(readStepUpstreamCost(await result.providerMetadata).costUsd).toBe(
-    0.00025,
-  );
+  const metadata = await result.providerMetadata;
+  expect(readStepUpstreamCost(metadata).costUsd).toBe(0.00025);
+  expect(metadata?.[RESPONSE_SHAPE_METADATA_KEY]).toMatchObject({
+    requestToolResultCount: 1,
+    requestLastRole: "tool",
+    wireLastRole: "user",
+    requestToolsEnabled: false,
+  });
 });

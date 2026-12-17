@@ -546,7 +546,15 @@ export function createPromptEngineeredProvider(
       undefined,
       costCapture
         ? (shape): void => {
-            costCapture.responseShape = shape;
+            costCapture.responseShape = {
+              ...shape,
+              requestToolResultCount: messages.filter(
+                ({ role }) => role === "tool",
+              ).length,
+              requestLastRole: messages.at(-1)?.role ?? null,
+              wireLastRole: modifiedMessages.at(-1)?.role ?? null,
+              requestToolsEnabled: allowTools,
+            };
           }
         : undefined,
     );
