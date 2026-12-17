@@ -2133,26 +2133,26 @@ class FetchUrlService {
 
       // Error bodies can contain target content, cookies and proxy details.
       // Keep only documented correlation and outcome fields.
+      const contentLength = response.headers.get("content-length");
+      if (contentLength && /^\d{1,15}$/.test(contentLength)) {
+        evidence.proxyBodyDeclaredBytes = Number(contentLength);
+      }
+      const encoding =
+        response.headers.get("content-encoding")?.toLowerCase() || "identity";
+      evidence.proxyBodyEncoding =
+        encoding === "identity" ||
+        encoding === "gzip" ||
+        encoding === "br" ||
+        encoding === "deflate" ||
+        encoding === "zstd"
+          ? encoding
+          : "other";
       let raw: string | undefined;
       try {
         raw = await response.text();
         evidence.proxyBodyRead = "complete";
       } catch (error) {
         evidence.proxyBodyRead = signal.aborted ? "deadline" : "stream-error";
-        const contentLength = response.headers.get("content-length");
-        if (contentLength && /^\d{1,15}$/.test(contentLength)) {
-          evidence.proxyBodyDeclaredBytes = Number(contentLength);
-        }
-        const encoding =
-          response.headers.get("content-encoding")?.toLowerCase() || "identity";
-        evidence.proxyBodyEncoding =
-          encoding === "identity" ||
-          encoding === "gzip" ||
-          encoding === "br" ||
-          encoding === "deflate" ||
-          encoding === "zstd"
-            ? encoding
-            : "other";
         if (error instanceof Error) {
           Object.assign(evidence, describeScraperTransportError(error));
         }

@@ -2977,13 +2977,15 @@ describe("Scrappey proxy failures", () => {
         proxyResponse(
           () =>
             new Response("{", {
-              headers: { "x-request-id": "fixture-incomplete-json" },
+              headers: { "x-request-id": "fixture-incomplete-json", "content-length": "1" },
             }),
         ),
       );
 
     expect(result).toMatchObject({
       ok: false,
+      proxyBodyDeclaredBytes: 1,
+      proxyBodyEncoding: "identity",
       upstreamStatus: 200,
       proxyBodyRead: "invalid-json",
       failureStage: "proxy-body",
