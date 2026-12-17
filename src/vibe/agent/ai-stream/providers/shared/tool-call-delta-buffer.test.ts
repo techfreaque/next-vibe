@@ -1028,7 +1028,14 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     async (message) => {
     const error = mock<typeof logger.error>(() => undefined);
     const code = "malformed_tool_call";
-    const malformedEvent = data({ error: { code, message } });
+    const malformedEvent = data({
+      error: { code, message },
+      usage: {
+        prompt_tokens: 120,
+        completion_tokens: 30,
+        completion_tokens_details: { reasoning_tokens: 10 },
+      },
+    });
     const original = sse([malformedEvent]);
     original.headers.set("x-request-id", "first-malformed");
     const replacement = sse([malformedEvent]);
@@ -1055,6 +1062,13 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
           upstreamErrorCode: "malformed_tool_call",
           upstreamFailureKind: "malformed-tool-call",
           recovered: false,
+          streamFailureEvidence: expect.objectContaining({
+            reportedUsage: {
+              promptTokens: 120,
+              completionTokens: 30,
+              reasoningTokens: 10,
+            },
+          }),
         }),
       );
     }

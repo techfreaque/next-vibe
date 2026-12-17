@@ -1886,6 +1886,7 @@ async function* transformEvents(
               providerEdgeId,
               parsedEvents: readProgress.parsedEvents,
               usageEvents: readProgress.usageEvents,
+              reportedUsage: readProgress.reportedUsage,
               receiptOnErrorFrame: hasReceipt,
               bodyBytes: readProgress.bodyBytes,
               msSincePreviousWireEvent:
