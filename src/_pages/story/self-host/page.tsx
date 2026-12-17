@@ -3,14 +3,14 @@
  *
  * Reader: someone who already pays for ChatGPT, Claude or Google and wants
  * one private chat with agents on top, or a developer who wants to own the
- * stack. Order: hero (problem, install CTA, a real chat answer with its owner
- * receipt) -> which AI powers it (subscription CLIs with their models from
+ * stack. Order: hero (problem, one download CTA, a real chat answer with its
+ * owner receipt, a text link for visitors without a plan) -> pick your AI
+ * (a real setup wizard screenshot, subscription CLIs with their models from
  * the catalog, an unbottled.ai account for uncensored models, own keys) ->
- * control (pacing, reserve, what leaves the machine) -> install (desktop
- * installer, terminal + wizard) -> agent showcase -> suite -> server -> FAQ
- * -> closing CTA and help form. Model names, counts, prices and limits come
- * from code; only the receipt demo, the download OS highlight, copy buttons
- * and prereq tabs hydrate.
+ * what the install contains -> control (cost, pacing, reserve, what leaves
+ * the machine) -> download -> developer and server commands -> FAQ ->
+ * closing CTA. Model names, counts and prices come from code; only the
+ * download buttons, copy buttons and prereq tabs hydrate.
  */
 
 import type { Metadata } from "next";
@@ -20,7 +20,6 @@ import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
-import { REMOTE_CUSTOMER_LIMITS } from "next-vibe/remote-connection/customer-access/access";
 import { Details } from "next-vibe/ui/components/details";
 import { Div } from "next-vibe/ui/components/div";
 import { ArrowRight } from "next-vibe/ui/components/icons/ArrowRight";
@@ -31,24 +30,26 @@ import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { Clock } from "next-vibe/ui/components/icons/Clock";
 import { Code as CodeIcon } from "next-vibe/ui/components/icons/Code";
 import { CreditCard } from "next-vibe/ui/components/icons/CreditCard";
+import { Database } from "next-vibe/ui/components/icons/Database";
 import { Github } from "next-vibe/ui/components/icons/Github";
 import { Key } from "next-vibe/ui/components/icons/Key";
 import { Laptop } from "next-vibe/ui/components/icons/Laptop";
+import { Lock } from "next-vibe/ui/components/icons/Lock";
 import { MessageSquare } from "next-vibe/ui/components/icons/MessageSquare";
-import { Monitor } from "next-vibe/ui/components/icons/Monitor";
-import { PauseCircle } from "next-vibe/ui/components/icons/PauseCircle";
 import { Receipt } from "next-vibe/ui/components/icons/Receipt";
-import { Rocket } from "next-vibe/ui/components/icons/Rocket";
-import { Shield } from "next-vibe/ui/components/icons/Shield";
 import { ShieldOff } from "next-vibe/ui/components/icons/ShieldOff";
+import { Sliders } from "next-vibe/ui/components/icons/Sliders";
 import { Terminal } from "next-vibe/ui/components/icons/Terminal";
 import { Upload } from "next-vibe/ui/components/icons/Upload";
+import { UserCheck } from "next-vibe/ui/components/icons/UserCheck";
 import { Users } from "next-vibe/ui/components/icons/Users";
+import { Image } from "next-vibe/ui/components/image";
 import { JsonLd } from "next-vibe/ui/components/json-ld";
+import { Link } from "next-vibe/ui/components/link";
 import { Section } from "next-vibe/ui/components/section";
 import { Span } from "next-vibe/ui/components/span";
 import { Summary } from "next-vibe/ui/components/summary";
-import { H1, H3, P } from "next-vibe/ui/components/typography";
+import { H1, H2, H3, P } from "next-vibe/ui/components/typography";
 import type { IconComponent } from "next-vibe/ui/lib/helper";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
@@ -68,7 +69,6 @@ import { getInstallerDownloads } from "../_shared/installer-download/releases";
 import {
   CardLink,
   Cta,
-  CtaBand,
   CtaRow,
   Eyebrow,
   PageSection,
@@ -92,7 +92,6 @@ import { SubscriptionReceipt } from "./subscription-receipt";
 export interface SelfHostPageData {
   locale: CountryLanguage;
   modelCount: number;
-  maxConnections: number;
   /** Cheapest monthly plan, formatted for the locale. */
   subPrice: string;
   receiptValueUsd: number;
@@ -113,13 +112,15 @@ export async function tanstackLoader({
   return {
     locale,
     modelCount,
-    maxConnections: REMOTE_CUSTOMER_LIMITS.maxConnections,
     subPrice: getSubscriptionTiers(locale)[0]?.priceLabel ?? "",
     receiptValueUsd: getReceiptListValueUsd(),
     subscriptionModels: {
       chatgpt: getSubscriptionModels("chatgpt"),
       claude: getSubscriptionModels("claude"),
-      google: getSubscriptionModels("google"),
+      // Antigravity also serves Claude models; the row lists Gemini and says so in a note.
+      google: getSubscriptionModels("google").filter(
+        ({ ownMaker }) => ownMaker,
+      ),
     },
     downloads: await getInstallerDownloads(),
   };
@@ -172,25 +173,24 @@ const PLAN_ROWS: Record<
   google: { icon: "si-google", signIn: "agy acp --login" },
 };
 
-const HERO_FACTS = ["free", "noKey", "uncensored", "data"] as const;
-const ACCOUNT_POINTS = ["models", "local", "sync", "paid"] as const;
 const KEY_PROVIDERS = ["openrouter", "venice", "nanogpt"] as const;
 const CONTROL_CARDS = [
   { key: "receipt", icon: Receipt },
   { key: "pace", icon: Clock },
-  { key: "reserve", icon: Shield },
-  { key: "override", icon: PauseCircle },
+  { key: "reserve", icon: UserCheck },
+  { key: "override", icon: Sliders },
 ] as const;
 const LOCAL_DATA = ["chats", "books", "logs"] as const;
 const REMOTE_DATA = ["calls", "sync"] as const;
-const SERVER_POINTS = ["proxy", "env", "connect", "db"] as const;
-const BROWSER_STEPS = ["open", "admin", "ai", "extras"] as const;
+const SERVER_POINTS = ["proxy", "env", "connect"] as const;
 const FAQ_ITEMS = [
-  "free",
+  "terms",
   "tokens",
+  "gpu",
+  "requirements",
+  "updates",
   "team",
   "uncensored",
-  "requirements",
 ] as const;
 
 /** Chat features listed on the chat card, mirroring the agent card's rows. */
@@ -224,30 +224,6 @@ function IconTile({
   );
 }
 
-/**
- * Phones show the same answer with the first step in full and the later
- * steps cut to their bold heading plus an ellipsis, so the trim is visible
- * and the receipt line stays near the fold.
- */
-function trimForPhones(answer: string): string {
-  return answer
-    .split("\n\n")
-    .map((part) =>
-      part.startsWith("1.")
-        ? part
-            .split("\n")
-            .map((line, index) => {
-              const end = line.indexOf("**", line.indexOf("**") + 2);
-              return index === 0 || end === -1
-                ? line
-                : `${line.slice(0, end + 2)} …`;
-            })
-            .join("\n")
-        : part,
-    )
-    .join("\n\n");
-}
-
 /** The demo's list value, formatted like the receipt line prints it. */
 function formatReceiptValue(locale: CountryLanguage, usd: number): string {
   return new Intl.NumberFormat(toIntlLocale(locale), {
@@ -259,11 +235,13 @@ function formatReceiptValue(locale: CountryLanguage, usd: number): string {
 
 function Hero({
   locale,
+  appName,
   downloads,
   subPrice,
   receiptValueUsd,
 }: {
   locale: CountryLanguage;
+  appName: string;
   downloads: InstallerDownloads;
   subPrice: string;
   receiptValueUsd: number;
@@ -274,17 +252,21 @@ function Hero({
       <Div
         className={cn(
           SITE_CONTAINER,
-          "grid items-center gap-12 pt-12 pb-16 md:pt-20 md:pb-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14",
+          "grid items-center gap-10 pt-10 pb-14 md:pt-16 md:pb-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14",
         )}
       >
         <Div className="min-w-0">
-          <Eyebrow icon={Github}>{t("hero.badge")}</Eyebrow>
+          <Eyebrow icon={Github}>
+            {t("hero.badge", { sinceYear: NEXT_VIBE_SINCE_YEAR })}
+          </Eyebrow>
           <H1 className="mt-5 text-4xl font-semibold tracking-tight text-balance text-foreground md:text-5xl md:leading-[1.08] xl:text-6xl xl:leading-[1.04]">
             {t("hero.title")}{" "}
-            <Span className="text-primary">{t("hero.titleHighlight")}</Span>
+            <Span className="block text-primary">
+              {t("hero.titleHighlight")}
+            </Span>
           </H1>
           <P className="mt-5 max-w-xl text-lg leading-relaxed text-pretty text-muted-foreground">
-            {t("hero.subtitle", { subPrice })}
+            {t("hero.subtitle")}
           </P>
           <CtaRow className="mt-8">
             <HeroDownload
@@ -308,22 +290,15 @@ function Hero({
           <P className="mt-3 text-sm text-muted-foreground sm:hidden">
             {t("downloadMobile")}
           </P>
-          <Div className="mt-7 grid gap-x-6 gap-y-2.5 border-t border-border pt-6 sm:grid-cols-2">
-            {HERO_FACTS.map((key) => (
-              <Span
-                key={key}
-                className={cn(
-                  "inline-flex items-center gap-2 text-sm",
-                  key === "free"
-                    ? "font-semibold text-foreground"
-                    : "text-foreground/80",
-                )}
-              >
-                <Check className="h-4 w-4 shrink-0 text-primary" />
-                {t(`hero.facts.${key}`)}
-              </Span>
-            ))}
-          </Div>
+          <P className="mt-5 border-t border-border pt-4 text-sm">
+            <Link
+              href="#account"
+              className="font-medium text-primary underline-offset-4 hover:underline"
+            >
+              {t("hero.noPlan", { appName, subPrice })}
+              <ArrowRight className="ml-1 inline h-4 w-4 align-[-3px]" />
+            </Link>
+          </P>
         </Div>
 
         <Div className="min-w-0">
@@ -340,19 +315,11 @@ function Hero({
               </Span>
             </Div>
             {/* Read-only demo: the message action rows are hidden. */}
-            <Div className="hidden pb-4 sm:block [&_div:has(>div>button)]:hidden">
+            <Div className="pb-4 [&_div:has(>div>button)]:hidden">
               <SubscriptionReceipt
                 locale={locale}
                 question={t("hero.receipt.question")}
                 answer={t("hero.receipt.answer")}
-                listValueUsd={receiptValueUsd}
-              />
-            </Div>
-            <Div className="pb-4 sm:hidden [&_div:has(>div>button)]:hidden">
-              <SubscriptionReceipt
-                locale={locale}
-                question={t("hero.receipt.question")}
-                answer={trimForPhones(t("hero.receipt.answer"))}
                 listValueUsd={receiptValueUsd}
               />
             </Div>
@@ -369,9 +336,9 @@ function Hero({
   );
 }
 
-const PROOF_POINTS = ["since", "same", "license"] as const;
+const PROOF_POINTS = ["same", "license"] as const;
 
-/** Verifiable facts next to every download ask: age, origin, license. */
+/** Verifiable facts next to the closing download ask: origin and license. */
 function ProofRow({
   locale,
   appName,
@@ -399,6 +366,62 @@ function ProofRow({
   );
 }
 
+/** Languages the setup wizard screenshot exists in; others show English. */
+const SHOT_LANGUAGES = new Set(["en", "de"]);
+/** Pixel size of the setup wizard screenshots: 2x captures of the CLI detection in the AI step. */
+const WIZARD_SHOT = { width: 1136, height: 300 } as const;
+
+/** A real screenshot of the setup wizard's AI step on a dev instance, light and dark. */
+function WizardShot({
+  locale,
+  appName,
+}: {
+  locale: CountryLanguage;
+  appName: string;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  const language = locale.split("-")[0] ?? "en";
+  const base = `/images/self-host/setup-wizard-${SHOT_LANGUAGES.has(language) ? language : "en"}`;
+  const alt = t("power.shot.alt", { appName });
+  const imgClass = "h-auto w-full";
+  return (
+    <Div className="min-w-0">
+      <Div className="overflow-hidden rounded-xl border border-border bg-card shadow-lg shadow-primary/5 ring-1 ring-black/5 dark:ring-white/5">
+        <Div className="flex items-center gap-3 border-b border-border bg-muted/50 px-4 py-2.5">
+          <Div className="flex gap-1.5">
+            <Span className="h-2.5 w-2.5 rounded-full bg-muted-foreground/25" />
+            <Span className="h-2.5 w-2.5 rounded-full bg-muted-foreground/25" />
+            <Span className="h-2.5 w-2.5 rounded-full bg-muted-foreground/25" />
+          </Div>
+          <Span className="flex min-w-0 items-center gap-1.5 truncate rounded-md bg-background px-2.5 py-0.5 font-mono text-xs text-muted-foreground">
+            <Laptop className="h-3 w-3 shrink-0" />
+            {LOCAL_URL}
+          </Span>
+        </Div>
+        <Image
+          src={`${base}-light.jpg`}
+          alt={alt}
+          width={WIZARD_SHOT.width}
+          height={WIZARD_SHOT.height}
+          unoptimized
+          className={cn(imgClass, "block dark:hidden")}
+        />
+        <Image
+          src={`${base}-dark.jpg`}
+          alt={alt}
+          width={WIZARD_SHOT.width}
+          height={WIZARD_SHOT.height}
+          unoptimized
+          className={cn(imgClass, "hidden dark:block")}
+        />
+      </Div>
+      <P className="mt-3 px-1 text-sm leading-relaxed text-muted-foreground">
+        {t("power.shot.caption", { appName })}
+      </P>
+    </Div>
+  );
+}
+
 function PlanRow({
   locale,
   account,
@@ -411,50 +434,42 @@ function PlanRow({
   const { t } = scopedTranslation.scopedT(locale);
   const row = PLAN_ROWS[account];
   return (
-    <Div className="grid min-w-0 gap-4 rounded-xl border border-border bg-card p-4 shadow-xs md:grid-cols-[13rem_12rem_minmax(0,1fr)] md:items-center md:gap-6 md:px-5">
-      <Div className="flex min-w-0 items-center gap-3">
-        <Span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
-          <Icon icon={row.icon} className="h-5 w-5" />
-        </Span>
-        <Div className="min-w-0">
-          <H3 className="text-base font-semibold leading-tight tracking-tight">
-            {t(`power.plans.rows.${account}.account`)}
-          </H3>
-          <P className="text-sm text-muted-foreground">
-            {t("power.plans.cli", {
-              cli: t(`power.plans.rows.${account}.cli`),
-            })}
-          </P>
+    <Div className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-xs md:px-5">
+      <Div className="flex flex-wrap items-center justify-between gap-3">
+        <Div className="flex min-w-0 items-center gap-3">
+          <Span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
+            <Icon icon={row.icon} className="h-5 w-5" />
+          </Span>
+          <Div className="min-w-0">
+            <H3 className="text-base font-semibold leading-tight tracking-tight">
+              {t(`power.plans.rows.${account}.account`)}
+            </H3>
+            <P className="text-sm text-muted-foreground">
+              {t("power.plans.cli", {
+                cli: t(`power.plans.rows.${account}.cli`),
+              })}
+            </P>
+          </Div>
         </Div>
-      </Div>
-      <Div className="min-w-0">
-        <P className="text-xs text-muted-foreground">
-          {t("power.plans.signIn")}
-        </P>
-        <Div className="mt-1 flex items-center gap-2 rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono text-xs text-zinc-100 dark:border-zinc-500 dark:bg-black">
+        <Span className="flex items-center gap-2 rounded-md border border-zinc-800 bg-zinc-950 px-3 py-1.5 font-mono text-xs text-zinc-100 dark:border-zinc-500 dark:bg-black">
           <Span className="select-none text-zinc-500">{SHELL_PROMPT}</Span>
           {row.signIn}
-        </Div>
+        </Span>
       </Div>
-      <Div className="min-w-0">
-        <P className="text-xs text-muted-foreground">
-          {t("power.plans.modelCount", { count: models.length })}
-        </P>
-        <Div className="mt-1 flex flex-wrap gap-1.5">
-          {models.map(({ name, icon }) => (
-            <Span
-              key={name}
-              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/50 px-2 py-1 text-xs font-medium leading-snug text-foreground"
-            >
-              <Icon icon={icon} className="h-3 w-3 shrink-0" />
-              {name}
-            </Span>
-          ))}
-        </Div>
+      <Div className="flex flex-wrap items-center gap-1.5">
+        {models.map(({ name, icon }) => (
+          <Span
+            key={name}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-muted/50 px-2 py-1 text-xs font-medium leading-snug text-foreground"
+          >
+            <Icon icon={icon} className="h-3 w-3 shrink-0" />
+            {name}
+          </Span>
+        ))}
         {account === "google" && (
-          <P className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+          <Span className="text-xs text-muted-foreground">
             {t("power.plans.rows.google.note")}
-          </P>
+          </Span>
         )}
       </Div>
     </Div>
@@ -465,21 +480,17 @@ function PowerSection({
   locale,
   appName,
   modelCount,
-  maxConnections,
   subPrice,
   subscriptionModels,
-  downloads,
 }: {
   locale: CountryLanguage;
   appName: string;
   modelCount: number;
-  maxConnections: number;
   subPrice: string;
   subscriptionModels: Record<SubscriptionAccount, SubscriptionModel[]>;
-  downloads: InstallerDownloads;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const vars = { appName, modelCount, maxConnections };
+  const vars = { appName, modelCount };
   return (
     <PageSection
       id="subscriptions"
@@ -487,115 +498,93 @@ function PowerSection({
       title={t("power.title")}
       intro={t("power.intro")}
     >
-      <Div>
-        <Div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
-          <Div className="max-w-2xl">
-            <H3 className="text-xl font-semibold tracking-tight">
-              {t("power.plans.title")}
-            </H3>
-            <P className="mt-2 text-sm leading-relaxed text-muted-foreground md:text-base">
-              {t("power.plans.body")}
-            </P>
+      <Div className="grid items-start gap-10 lg:grid-cols-2 lg:gap-12">
+        <Div className="min-w-0">
+          <H3 className="text-xl font-semibold tracking-tight">
+            {t("power.plans.title")}
+          </H3>
+          <P className="mt-2 text-sm leading-relaxed text-muted-foreground md:text-base">
+            {t("power.plans.body")}
+          </P>
+          <Div className="mt-6">
+            <WizardShot locale={locale} appName={appName} />
           </Div>
         </Div>
-        <Div className="mt-5 flex flex-col gap-3">
-          {SUBSCRIPTION_ACCOUNTS.map((account) => (
-            <PlanRow
-              key={account}
-              locale={locale}
-              account={account}
-              models={subscriptionModels[account]}
-            />
-          ))}
-        </Div>
-        <Div className="mt-5 flex flex-col gap-3 text-sm md:flex-row md:items-center md:justify-between">
-          <Div className="flex flex-col gap-1.5">
-            <Span className="inline-flex items-center gap-2 font-medium text-foreground">
-              <Check className="h-4 w-4 shrink-0 text-primary" />
+        <Div className="min-w-0">
+          <Div className="flex flex-col gap-3">
+            {SUBSCRIPTION_ACCOUNTS.map((account) => (
+              <PlanRow
+                key={account}
+                locale={locale}
+                account={account}
+                models={subscriptionModels[account]}
+              />
+            ))}
+          </Div>
+          <Div className="mt-5 flex flex-col gap-2 text-sm">
+            <Span className="flex items-start gap-2 font-medium text-foreground">
+              <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               {t("power.plans.cost")}
             </Span>
-            <Span className="inline-flex items-center gap-2 text-muted-foreground">
-              <Shield className="h-4 w-4 shrink-0" />
+            <Span className="flex items-start gap-2 text-muted-foreground">
+              <Lock className="mt-0.5 h-4 w-4 shrink-0" />
               {t("power.plans.admin")}
             </Span>
           </Div>
-          <CardLink
-            href={`/${locale}${AI_SUBSCRIPTION_GUIDE_PATH}`}
-            label={t("subscriptionGuide.link")}
-          />
+          <Div className="mt-2">
+            <CardLink
+              href={`/${locale}${AI_SUBSCRIPTION_GUIDE_PATH}`}
+              label={t("subscriptionGuide.link")}
+            />
+          </Div>
         </Div>
       </Div>
 
-      <Div className="mt-10 rounded-2xl border border-primary/40 bg-card p-6 shadow-xs ring-1 ring-primary/15 md:p-8">
-        <Div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12">
-          <Div className="flex min-w-0 flex-col">
-            <Div className="flex items-center gap-3">
-              <IconTile icon={ShieldOff} />
-              <Span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary dark:bg-primary/25 dark:text-foreground">
-                {t("power.account.badge")}
-              </Span>
-            </Div>
-            <H3 className="mt-5 text-2xl font-semibold tracking-tight">
+      <Div className="mt-12 grid gap-4 lg:grid-cols-2">
+        <Div
+          id="account"
+          className="flex min-w-0 scroll-mt-24 flex-col gap-3 rounded-2xl border border-primary/40 bg-card p-5 shadow-xs ring-1 ring-primary/15 md:p-6"
+        >
+          <Div className="flex items-center gap-3">
+            <IconTile icon={ShieldOff} />
+            <H3 className="text-base font-semibold tracking-tight">
               {t("power.account.title", vars)}
             </H3>
-            <P className="mt-2 text-base leading-relaxed text-muted-foreground">
-              {t("power.account.body", vars)}
-            </P>
-            <Div className="mt-6">
-              <Cta
-                href={`/${locale}/subscription/overview`}
-                label={t("power.account.cta", { subPrice })}
-                variant="secondary"
-                className="border-primary/30 bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary dark:border-primary/60 dark:bg-primary/30 dark:text-white dark:hover:bg-primary/40"
-                arrow
-              />
-            </Div>
+            <Span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary dark:bg-primary/25 dark:text-foreground">
+              {t("power.account.badge")}
+            </Span>
           </Div>
-          <Div className="flex flex-col gap-3.5 lg:border-l lg:border-border lg:pl-12">
-            {ACCOUNT_POINTS.map((key) => (
-              <Div key={key} className="flex gap-2.5">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                <P className="text-sm leading-relaxed text-foreground/90 md:text-base">
-                  {t(`power.account.points.${key}`, vars)}
-                </P>
-              </Div>
-            ))}
+          <P className="text-sm leading-relaxed text-muted-foreground">
+            {t("power.account.body", vars)}
+          </P>
+          <Div className="mt-auto">
+            <CardLink
+              href={`/${locale}/subscription/overview`}
+              label={t("power.account.cta", { subPrice })}
+            />
           </Div>
         </Div>
-      </Div>
-
-      <Div className="mt-4 flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-xs md:flex-row md:items-center md:gap-6 md:px-8">
-        <Div className="flex min-w-0 flex-1 items-start gap-4">
-          <IconTile icon={Key} muted />
-          <Div className="min-w-0">
+        <Div className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-xs md:p-6">
+          <Div className="flex items-center gap-3">
+            <IconTile icon={Key} muted />
             <H3 className="text-base font-semibold tracking-tight">
               {t("power.keys.title")}
             </H3>
-            <P className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
-              {t("power.keys.body", vars)}
-            </P>
+          </Div>
+          <P className="text-sm leading-relaxed text-muted-foreground">
+            {t("power.keys.body", vars)}
+          </P>
+          <Div className="mt-auto flex flex-wrap gap-1.5 pt-1">
+            {KEY_PROVIDERS.map((key) => (
+              <Span
+                key={key}
+                className="rounded-md border border-border bg-muted/50 px-2 py-1 text-xs font-medium text-foreground"
+              >
+                {t(`power.keys.providers.${key}`)}
+              </Span>
+            ))}
           </Div>
         </Div>
-        <Div className="flex flex-wrap gap-1.5">
-          {KEY_PROVIDERS.map((key) => (
-            <Span
-              key={key}
-              className="rounded-md border border-border bg-muted/50 px-2 py-1 text-xs font-medium text-foreground"
-            >
-              {t(`power.keys.providers.${key}`)}
-            </Span>
-          ))}
-        </Div>
-      </Div>
-      <Div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
-        <HeroDownload
-          locale={locale}
-          downloads={downloads}
-          fallbackLabel={t("hero.ctaStart")}
-          copyLabel={t("hero.copyLink")}
-          copiedLabel={t("hero.copied")}
-        />
-        <P className="text-sm text-muted-foreground">{t("power.ctaNote")}</P>
       </Div>
     </PageSection>
   );
@@ -628,15 +617,7 @@ function SuiteSection({
               {t("suite.chat.title")}
             </H3>
           </Div>
-          <Div className="mt-5 flex items-baseline gap-3">
-            <Span className="text-5xl font-semibold tracking-tight text-foreground tabular-nums">
-              {modelCount}
-            </Span>
-            <Span className="text-base font-medium text-foreground">
-              {t("suite.chat.stat", vars)}
-            </Span>
-          </Div>
-          <P className="mt-3 text-sm leading-relaxed text-muted-foreground">
+          <P className="mt-4 text-sm leading-relaxed text-muted-foreground">
             {t("suite.chat.body", vars)}
           </P>
           <Div className="mt-5 flex flex-col divide-y divide-border overflow-hidden rounded-xl border border-border">
@@ -655,6 +636,12 @@ function SuiteSection({
               </Div>
             ))}
           </Div>
+          <P className="mt-4 text-xs leading-relaxed text-muted-foreground">
+            <Span className="font-semibold text-foreground tabular-nums">
+              {modelCount}
+            </Span>{" "}
+            {t("suite.chat.stat", vars)}
+          </P>
         </Div>
 
         <Div className="flex min-w-0 flex-col rounded-2xl border border-border bg-card p-6 shadow-xs md:p-7">
@@ -689,24 +676,31 @@ function SuiteSection({
         </Div>
       </Div>
 
-      <Div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {SUITE_MODULES.map(({ key, icon }) => (
-          <Div
-            key={key}
-            className="rounded-xl border border-border bg-card p-5 shadow-xs"
-          >
-            <IconTile icon={icon} muted />
-            <H3 className="mt-4 text-base font-semibold tracking-tight">
-              {t(`suite.cards.${key}.title`)}
-            </H3>
-            <P className="mt-1 text-sm leading-relaxed text-muted-foreground">
-              {t(`suite.cards.${key}.body`, vars)}
-            </P>
-          </Div>
-        ))}
-      </Div>
-      <Div className="mt-8">
-        <CardLink href={`/${locale}/story/business`} label={t("suite.link")} />
+      <Div className="mt-4 rounded-2xl border border-border bg-card p-5 shadow-xs md:px-6">
+        <Div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+          <H3 className="text-base font-semibold tracking-tight">
+            {t("suite.modules.title")}
+          </H3>
+          <CardLink
+            href={`/${locale}/story/business`}
+            label={t("suite.link")}
+          />
+        </Div>
+        <Div className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
+          {SUITE_MODULES.map(({ key, icon: ModuleIcon }) => (
+            <Div key={key} className="flex min-w-0 gap-3">
+              <ModuleIcon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <Div className="min-w-0">
+                <P className="text-sm font-semibold text-foreground">
+                  {t(`suite.cards.${key}.title`)}
+                </P>
+                <P className="text-sm leading-relaxed text-muted-foreground">
+                  {t(`suite.cards.${key}.body`, vars)}
+                </P>
+              </Div>
+            </Div>
+          ))}
+        </Div>
       </Div>
     </PageSection>
   );
@@ -746,14 +740,17 @@ function ControlSection({
         ))}
       </Div>
 
-      <Div className="mt-4 rounded-xl border border-border bg-card p-5 shadow-xs md:p-6">
-        <Div className="flex items-center gap-3">
-          <IconTile icon={Shield} />
-          <H3 className="text-lg font-semibold leading-tight tracking-tight">
+      <Div className="mt-10 grid gap-8 rounded-2xl border border-border bg-muted/40 p-6 md:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-12">
+        <Div className="min-w-0">
+          <IconTile icon={Database} />
+          <H3 className="mt-4 text-2xl font-semibold leading-tight tracking-tight">
             {t("control.data.title")}
           </H3>
+          <P className="mt-2 text-sm leading-relaxed text-muted-foreground md:text-base">
+            {t("control.data.body")}
+          </P>
         </Div>
-        <Div className="mt-5 grid gap-6 md:grid-cols-2 md:gap-10">
+        <Div className="grid gap-6 sm:grid-cols-2">
           <Div className="min-w-0">
             <Div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-primary">
               <Laptop className="h-4 w-4" />
@@ -806,10 +803,13 @@ function StartSection({
       id="start"
       label={t("start.eyebrow")}
       title={t("start.title")}
-      intro={t("start.intro")}
+      intro={t("start.intro", vars)}
     >
-      <Div className="grid items-stretch gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12">
+      <Div className="grid items-start gap-10 lg:grid-cols-2 lg:gap-12">
         <Div className="flex min-w-0 flex-col gap-4">
+          <H3 className="text-lg font-semibold tracking-tight">
+            {t("start.local")}
+          </H3>
           <TerminalCard
             title={t("start.terminal.title")}
             rows={QUICKSTART_COMMANDS.map(({ key, command }) => ({
@@ -839,6 +839,18 @@ function StartSection({
               </P>
             </Div>
           </Details>
+          <Div className="flex gap-3">
+            <Database className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <P className="text-sm leading-relaxed text-foreground/90">
+              {t("server.points.db")}
+            </P>
+          </Div>
+        </Div>
+
+        <Div id="server" className="flex min-w-0 scroll-mt-24 flex-col gap-4">
+          <H3 className="text-lg font-semibold tracking-tight">
+            {t("server.title")}
+          </H3>
           <TerminalCard
             title={t("server.terminalTitle")}
             rows={SERVER_COMMANDS.map(({ key, command }) => ({
@@ -850,83 +862,16 @@ function StartSection({
             copiedLabel={t("start.terminal.copied")}
             copyAllLabel={t("start.terminal.copyAll")}
           />
-        </Div>
-
-        <Div className="flex h-full min-w-0 flex-col rounded-xl border border-border bg-card p-5 shadow-xs md:p-6">
-          <Div className="mb-5 flex items-center gap-3">
-            <IconTile icon={Monitor} />
-            <Div className="min-w-0">
-              <Span className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                {t("start.browser.eyebrow")}
-              </Span>
-              <H3 className="text-lg font-semibold leading-tight tracking-tight">
-                {t("start.browser.title")}
-              </H3>
-            </Div>
+          <Div className="flex flex-col gap-3">
+            {SERVER_POINTS.map((key) => (
+              <Div key={key} className="flex gap-3">
+                <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                <P className="text-sm leading-relaxed text-foreground/90">
+                  {t(`server.points.${key}`, vars)}
+                </P>
+              </Div>
+            ))}
           </Div>
-          <Div className="mb-5 flex flex-col">
-            {BROWSER_STEPS.map((key, index) => {
-              const isAi = key === "ai";
-              return (
-                <Div
-                  key={key}
-                  className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3"
-                >
-                  <Div className="flex flex-col items-center">
-                    <Span
-                      className={cn(
-                        "flex h-8 w-8 items-center justify-center rounded-lg text-xs font-semibold",
-                        isAi
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-muted text-muted-foreground",
-                      )}
-                    >
-                      {index + 1}
-                    </Span>
-                    {index < BROWSER_STEPS.length - 1 && (
-                      <Span className="my-1 w-px flex-1 bg-border" />
-                    )}
-                  </Div>
-                  <Div
-                    className={cn(
-                      "min-w-0",
-                      index < BROWSER_STEPS.length - 1 && "pb-5",
-                    )}
-                  >
-                    <P className="pt-1 font-semibold leading-snug text-foreground">
-                      {t(`start.browser.steps.${key}.title`, vars)}
-                    </P>
-                    <P className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                      {t(`start.browser.steps.${key}.body`, vars)}
-                    </P>
-                  </Div>
-                </Div>
-              );
-            })}
-          </Div>
-          <Div className="mt-auto flex items-center gap-2 rounded-lg bg-primary/5 px-3 py-2.5 text-sm font-medium text-foreground">
-            <Rocket className="h-4 w-4 shrink-0 text-primary" />
-            {t("start.browser.done")}
-          </Div>
-        </Div>
-      </Div>
-
-      <Div
-        id="server"
-        className="mt-10 scroll-mt-24 rounded-xl border border-border bg-card p-5 shadow-xs md:p-6"
-      >
-        <H3 className="text-lg font-semibold tracking-tight">
-          {t("server.title")}
-        </H3>
-        <Div className="mt-4 grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
-          {SERVER_POINTS.map((key) => (
-            <Div key={key} className="flex gap-3">
-              <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              <P className="text-sm leading-relaxed text-foreground/90">
-                {t(`server.points.${key}`, vars)}
-              </P>
-            </Div>
-          ))}
         </Div>
       </Div>
     </PageSection>
@@ -965,7 +910,11 @@ function FaqSection({
       />
       <Div className="flex flex-col divide-y divide-border overflow-hidden rounded-xl border border-border bg-card shadow-xs">
         {faq.map(({ question, answer }, index) => (
-          <Details key={question} className="group" open={index === 1}>
+          <Details
+            key={question}
+            className="group"
+            open={FAQ_ITEMS[index] === "terms"}
+          >
             <Summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-base font-medium md:px-6 text-foreground [&::-webkit-details-marker]:hidden">
               {question}
               <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
@@ -983,7 +932,6 @@ function FaqSection({
 export function TanstackPage({
   locale,
   modelCount,
-  maxConnections,
   subPrice,
   receiptValueUsd,
   subscriptionModels,
@@ -998,6 +946,7 @@ export function TanstackPage({
     <Div className="min-h-screen bg-background">
       <Hero
         locale={locale}
+        appName={appName}
         downloads={downloads}
         subPrice={subPrice}
         receiptValueUsd={receiptValueUsd}
@@ -1007,10 +956,8 @@ export function TanstackPage({
         locale={locale}
         appName={appName}
         modelCount={modelCount}
-        maxConnections={maxConnections}
         subPrice={subPrice}
         subscriptionModels={subscriptionModels}
-        downloads={downloads}
       />
 
       <SuiteSection locale={locale} appName={appName} modelCount={modelCount} />
@@ -1024,7 +971,6 @@ export function TanstackPage({
         title={downloadT("title")}
         intro={downloadT("intro")}
       >
-        <ProofRow locale={locale} appName={appName} className="-mt-4 mb-8" />
         <Div className="-mt-2 mb-6 flex flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-xs sm:hidden">
           <P className="text-sm leading-relaxed text-muted-foreground">
             {t("downloadMobile")}
@@ -1049,51 +995,48 @@ export function TanstackPage({
 
       <FaqSection locale={locale} appName={appName} modelCount={modelCount} />
 
-      <CtaBand
-        title={t("final.title")}
-        subtitle={t("final.subtitle")}
-        actions={
-          <>
-            <HeroDownload
-              locale={locale}
-              downloads={downloads}
-              fallbackLabel={t("hero.ctaStart")}
-              copyLabel={t("hero.copyLink")}
-              copiedLabel={t("hero.copied")}
-            />
-            <Cta
-              href={GITHUB_REPO_URL}
-              label={t("hero.ctaGithub")}
-              icon={Github}
-              variant="secondary"
-              external
-            />
-          </>
-        }
-      />
-
-      <Section id="help" className="scroll-mt-20 pb-16 md:pb-24">
-        <Div
-          className={cn(
-            SITE_CONTAINER,
-            "flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between",
-          )}
-        >
-          <Div className="max-w-2xl">
-            <H3 className="text-xl font-semibold tracking-tight">
-              {t("help.title")}
-            </H3>
-            <P className="mt-1 text-sm leading-relaxed text-muted-foreground md:text-base">
-              {t("help.description")}
+      <Section id="help" className="scroll-mt-20 pt-12 pb-16 md:pt-16 md:pb-20">
+        <Div className={SITE_CONTAINER}>
+          {/* Always-dark closing band: the one place the page changes surface. */}
+          <Div className="dark rounded-2xl border border-primary/40 bg-zinc-950 px-6 py-12 text-center text-foreground shadow-xl dark:border-primary/60 dark:bg-zinc-900 shadow-primary/10 ring-1 ring-primary/20 md:px-12 md:py-14">
+            <H2 className="mx-auto max-w-2xl border-none pb-0 text-3xl font-semibold tracking-tight text-balance md:text-4xl">
+              {t("final.title")}
+            </H2>
+            <P className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-pretty text-muted-foreground md:text-lg">
+              {t("final.subtitle")}
             </P>
+            <CtaRow centered className="mt-8">
+              <HeroDownload
+                locale={locale}
+                downloads={downloads}
+                fallbackLabel={t("hero.ctaStart")}
+                copyLabel={t("hero.copyLink")}
+                copiedLabel={t("hero.copied")}
+              />
+              <Cta
+                href={GITHUB_REPO_URL}
+                label={t("hero.ctaGithub")}
+                icon={Github}
+                variant="secondary"
+                external
+              />
+            </CtaRow>
+            <ProofRow
+              locale={locale}
+              appName={appName}
+              className="mt-5 items-center justify-center"
+            />
+            <Div className="mx-auto mt-8 flex max-w-xl flex-col items-center gap-1 border-t border-border pt-6 text-sm text-muted-foreground sm:flex-row sm:justify-center sm:gap-3">
+              <Span className="inline-flex items-center gap-2">
+                <MessageSquare className="h-4 w-4 shrink-0" />
+                {t("help.title")}
+              </Span>
+              <CardLink
+                href={`/${locale}/help#contact`}
+                label={t("help.cta")}
+              />
+            </Div>
           </Div>
-          <Cta
-            href={`/${locale}/help#contact`}
-            label={t("help.cta")}
-            icon={MessageSquare}
-            variant="secondary"
-            arrow={false}
-          />
         </Div>
       </Section>
     </Div>

@@ -11,22 +11,19 @@ export const translations: typeof enTranslations = {
       "vlastný server, vlastný AI čet, next-vibe, {{appName}}, otvorený zdrojový kód, súkromná AI, lokálna AI, AI bez cenzúry, účtovníctvo na vlastnom serveri, otvorené ERP, vlastné CRM",
   },
   hero: {
-    badge: "Zadarmo a s otvoreným kódom",
+    badge: "Open source od roku {{sinceYear}}",
     title: "Tvoj vlastný AI chat.",
     titleHighlight: "Na AI predplatnom, ktoré už platíš.",
     subtitle:
-      "Čety, agenti aj naplánované úlohy bežia na tvojom predplatnom ChatGPT, Claude alebo Google bez poplatkov za tokeny, na notebooku alebo serveri. Modely bez cenzúry od {{subPrice}} mesačne.",
+      "Čety, agenti aj naplánované úlohy bežia na tvojom predplatnom ChatGPT, Claude alebo Google bez poplatkov za tokeny. K modelom bez cenzúry ťa delí jedno prihlásenie.",
     ctaStart: "Stiahnuť inštalátor",
     ctaGithub: "Zobraziť na GitHube",
     copyLink: "Skopírovať odkaz pre počítač",
     copied: "Skopírované. Otvor ho na počítači.",
-    ctaMeta: "Windows, macOS a Linux. Pripravené za 5 až 15 minút, asi 5 GB.",
-    facts: {
-      free: "Inštalácia zadarmo",
-      noKey: "Bez API kľúča",
-      uncensored: "Modely bez cenzúry po jednom prihlásení",
-      data: "Čety ostávajú v tvojej databáze",
-    },
+    ctaMeta:
+      "Zadarmo pre Windows, macOS a Linux. Pripravené za 5 až 15 minút, asi 5 GB.",
+    noPlan:
+      "Nemáš AI predplatné? Použi účet {{appName}} s modelmi bez cenzúry, od {{subPrice}} mesačne",
     receipt: {
       caption:
         "Sivý riadok je účet, ktorý vidíš len ty: 0 USD zaplatené z predplatného ChatGPT, {{value}} v cenách API.",
@@ -37,46 +34,40 @@ export const translations: typeof enTranslations = {
     },
   },
   proof: {
-    since: "Open source od roku {{sinceYear}} (next-vibe)",
     same: "Rovnaký kód, na ktorom beží {{appName}}",
     license: "MIT + GPL-3.0 (jadro frameworku)",
   },
   power: {
-    ctaNote: "Najprv inštalácia, potom výber AI v sprievodcovi",
     eyebrow: "Vyber si AI",
     title: "Použi predplatné, ktoré máš. Doplň, čo mu chýba.",
     intro:
       "Každá možnosť funguje samostatne. Skombinuj ich v jednej inštancii a model vyberaj v každom čete.",
+    shot: {
+      alt: "Sprievodca nastavením {{appName}}, krok 3: pripojenie poskytovateľa AI",
+      caption:
+        "Sprievodca nastavením, krok 3 z 3. Na tomto počítači našiel Claude Code, takže API kľúč netreba.",
+    },
     plans: {
       title: "ChatGPT, Claude alebo Google",
       body: "Aplikácia spustí na tvojom počítači CLI od poskytovateľa. Prihlásiš sa raz a modely prinesie CLI.",
       cli: "cez {{cli}}",
-      modelCount: "Počet modelov: {{count}}",
-      signIn: "Prihlás sa na hostiteľskom počítači",
       rows: {
         chatgpt: { account: "Predplatné ChatGPT", cli: "Codex CLI" },
         claude: { account: "Predplatné Claude", cli: "Claude Code" },
         google: {
           account: "Účet Google",
           cli: "Antigravity",
-          note: "Antigravity spúšťa aj modely Claude v rámci tvojej kvóty Google.",
+          note: "a k tomu modely Claude z tej istej kvóty",
         },
       },
       cost: "Žiadne poplatky za tokeny pri týchto behoch. Platí kvóta tvojho predplatného.",
       admin:
-        "Tieto predplatné využíva len tvoje admin prihlásenie. Platia podmienky poskytovateľa.",
+        "Beží cez oficiálne CLI poskytovateľa, prihlásené ako ty. Používa ho len tvoje admin prihlásenie.",
     },
     account: {
       badge: "Bez cenzúry",
       title: "Účet {{appName}}",
       body: "Jedno prihlásenie v sprievodcovi nastavením. Tvoja inštancia dostane celý katalóg vrátane modelov bez cenzúry. Volania modelov sa odpočítavajú z tvojich kreditov.",
-      points: {
-        models: "Bežné, otvorené aj necenzurované modely v jednom katalógu",
-        local:
-          "Čety ostávajú v tvojej databáze. Ich synchronizácia je predvolene vypnutá.",
-        sync: "Spomienky, dokumenty, zručnosti a obľúbené položky sa synchronizujú. Každá skupina má vlastný prepínač.",
-        paid: "Odomkne ho akékoľvek predplatné {{appName}} alebo balík kreditov. Najviac {{maxConnections}} inštancií na účet.",
-      },
       cta: "Modely bez cenzúry od {{subPrice}}",
     },
     keys: {
@@ -97,23 +88,24 @@ export const translations: typeof enTranslations = {
     cards: {
       receipt: {
         title: "Každá odpoveď ukáže, koľko stála",
-        body: "Pod každou odpoveďou: ktoré predplatné alebo kľúč platil, skutočná cena a cenníková cena. K tomu podiel z týždenného limitu, ak ho CLI hlási.",
+        body: "Pod každou odpoveďou: ktoré predplatné alebo kľúč platil, skutočná cena a cenníková cena.",
       },
       pace: {
         title: "Nočné úlohy ti nezjedia týždeň",
-        body: "Daj úlohám na pozadí denný podiel z každého predplatného. Čo dnes nevyužijú, zostane k dispozícii až do resetu.",
+        body: "Úlohy na pozadí dostanú denný podiel z každého predplatného. Čo dnes nevyčerpajú, ostane na neskôr.",
       },
       reserve: {
         title: "Na tvoje čety vždy zostane miesto",
-        body: "Nechaj si časť každého predplatného pre seba. Úlohy na pozadí sa zastavia skôr, než na ňu siahnu.",
+        body: "Nechaj si časť každého predplatného pre seba. Úlohy na pozadí zastanú skôr, než sa jej dotknú.",
       },
       override: {
         title: "Dnes potrebuješ viac? Zvýš limit.",
-        body: "Pozastav predplatné, zvýš denný podiel do polnoci alebo nechaj úlohy minúť zvyšok pred resetom.",
+        body: "Pozastav predplatné, zvýš jeho denný podiel do polnoci alebo uvoľni zvyšok pred resetom.",
       },
     },
     data: {
-      title: "Čo opúšťa tvoj počítač",
+      title: "Z tvojho počítača odchádza len prompt.",
+      body: "Tvoja inštancia drží dáta vo vlastnej databáze, na tvojom disku alebo serveri.",
       local: {
         label: "Ostáva u teba",
         points: {
@@ -137,7 +129,10 @@ export const translations: typeof enTranslations = {
     title: "Čet, agent a firemná agenda v jednej inštalácii.",
     intro:
       "Jeden kód, jedna databáza, jedno admin prihlásenie. Všetko nižšie je súčasťou sťahovania.",
-    link: "Zobraziť všetky firemné moduly",
+    link: "Zobraziť firemné moduly",
+    modules: {
+      title: "V inštalácii nájdeš aj",
+    },
     chat: {
       title: "AI čet",
       stat: "modelov s účtom {{appName}}",
@@ -179,19 +174,19 @@ export const translations: typeof enTranslations = {
     cards: {
       books: {
         title: "Účtovníctvo a ERP",
-        body: "Podvojné účtovníctvo, vystavené a prijaté faktúry, nákup, sklad a pokladničný predaj.",
+        body: "Účtovná kniha, vystavené a prijaté faktúry, sklad a pokladňa.",
       },
       customers: {
         title: "Zákazníci",
-        body: "CRM s importom CSV, odber noviniek s dvojitým potvrdením a jedna schránka pre e-mail, SMS, Telegram a WhatsApp.",
+        body: "CRM, newslettery a jedna schránka pre e-mail, SMS a WhatsApp.",
       },
       payments: {
         title: "Platby",
-        body: "Platby cez Stripe a v kryptomene za to, čo predávaš, s webhookmi a vrátením platieb.",
+        body: "Platby cez Stripe aj v kryptomenách, vrátane refundácií.",
       },
       build: {
         title: "Tvoje vlastné funkcie",
-        body: "Z jedného definičného súboru vznikne webová stránka, príkaz CLI, nástroj MCP aj nástroj pre AI.",
+        body: "Z jedného súboru vznikne stránka, príkaz CLI aj nástroj pre AI.",
       },
     },
   },
@@ -201,7 +196,7 @@ export const translations: typeof enTranslations = {
     eyebrow: "Pre vývojárov",
     title: "Tri príkazy a potom prehliadač.",
     intro:
-      "Naklonuj, nainštaluj, spusti. Sprievodca nastavením sa otvorí sám. Žiadne konfiguračné súbory na úpravu. Na serveri nahradíš posledný príkaz produkčným zostavením.",
+      "Naklonuj, nainštaluj, spusti. Sprievodca nastavením sa sám otvorí na {{url}}. Žiadne konfiguračné súbory na úpravu.",
     local: "Na notebooku",
     terminal: {
       eyebrow: "V termináli",
@@ -222,33 +217,9 @@ export const translations: typeof enTranslations = {
       newTerminal:
         "Potom otvor nový terminál, aby boli git a bun dostupné v PATH.",
     },
-    browser: {
-      eyebrow: "V prehliadači",
-      title: "Zvyšok nastaví sprievodca",
-      recommended: "Odporúčané",
-      steps: {
-        open: {
-          title: "Otvor {{url}}",
-          body: "Po prvom spustení inštancie sa automaticky otvorí sprievodca. Klikni na Spustiť nastavenie.",
-        },
-        admin: {
-          title: "Vytvor prihlásenie správcu",
-          body: "Zadaj e-mailovú adresu a heslo. Nahradia zabudované predvolené údaje. Bezpečnostné kľúče sú už pripravené.",
-        },
-        ai: {
-          title: "Pripoj AI",
-          body: "Používaš predplatné cez CLI? Prihlás sa na hostiteľskom počítači a tento krok preskoč. Pre modely bez cenzúry sa tu prihlás do svojho účtu {{appName}}.",
-        },
-        extras: {
-          title: "Ďalšie možnosti podľa potreby",
-          body: "E-mail, platby Stripe a úložisko S3 sú voliteľné. Môžeš ich preskočiť a nastaviť neskôr.",
-        },
-      },
-      done: "Dokonči nastavenie a začni četovať.",
-    },
   },
   server: {
-    title: "Nasaď to na server",
+    title: "Na serveri",
     terminalTitle: "Na serveri",
     rows: {
       start: "Prvé spustenie: produkčné zostavenie",
@@ -265,13 +236,21 @@ export const translations: typeof enTranslations = {
     eyebrow: "Otázky",
     title: "Skôr než nainštaluješ",
     items: {
-      free: {
-        q: "Je to naozaj zadarmo?",
-        a: "Áno. Kód je verejne na GitHube: MIT, jadro frameworku pod GPL-3.0. Platíš len za AI, ktorú používaš: tvoj plán ChatGPT, Claude alebo Google, vlastné kľúče API alebo kredity {{appName}}.",
-      },
       tokens: {
         q: "Platím pri predplatnom ChatGPT alebo Claude za tokeny ešte raz?",
         a: "Nie. Beh cez predplatné čerpá jeho kvótu a skutočné náklady sú 0 USD. Účet pod odpoveďou ukáže podiel týždennej kvóty, ak ho CLI hlási.",
+      },
+      terms: {
+        q: "Smiem takto používať svoje predplatné ChatGPT alebo Claude?",
+        a: "Aplikácia spúšťa oficiálne CLI poskytovateľa (Codex, Claude Code alebo Antigravity) prihlásené tvojím účtom, presne ako keby si ho spustil v termináli. Podmienky poskytovateľa platia ako vždy. Preto tieto predplatné môže používať len prihlásenie správcu.",
+      },
+      gpu: {
+        q: "Potrebujem GPU?",
+        a: "Nie. Modely bežia na serveroch poskytovateľa: OpenAI, Anthropic, Google alebo z katalógu {{appName}}. Stačí bežný notebook.",
+      },
+      updates: {
+        q: "Ako dostanem aktualizácie?",
+        a: "Na počítači má spúšťač tlačidlo Aktualizovať, ktoré stiahne najnovší kód z GitHubu. Na serveri spusti `git pull` a potom `vibe rebuild` pre aktualizáciu bez výpadku.",
       },
       team: {
         q: "Môžu moje predplatné používať aj ďalší používatelia mojej inštancie?",
@@ -288,14 +267,12 @@ export const translations: typeof enTranslations = {
     },
   },
   final: {
-    title: "Od vlastného AI četu ťa delí jedno stiahnutie.",
+    title: "Vlastný AI čet za 15 minút.",
     subtitle:
-      "Stiahni, v sprievodcovi pripoj svoju AI, polož prvú otázku. Tvoje čety ostávajú v tvojej vlastnej databáze.",
+      "Nainštaluj ho na počítač, v sprievodcovi pripoj svoju AI a polož prvú otázku.",
   },
   help: {
     title: "Zasekol si sa alebo aplikáciu nasadzuješ pre tím?",
-    description:
-      "Pomôžeme s nastavením, inštaláciou pre tím aj vlastnými prepojeniami. Každú správu číta človek.",
     cta: "Napíš nám",
   },
   subscriptionGuide: {

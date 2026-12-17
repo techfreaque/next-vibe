@@ -11,22 +11,19 @@ export const translations: typeof enTranslations = {
       "autoalojado, self-host, chat de IA autoalojado, next-vibe, {{appName}}, código abierto, IA privada, IA local, IA sin censura, contabilidad autoalojada, ERP de código abierto, CRM autoalojado",
   },
   hero: {
-    badge: "Gratis y de código abierto",
+    badge: "Código abierto desde {{sinceYear}}",
     title: "Tu propio chat de IA.",
     titleHighlight: "Con el plan de IA que ya pagas.",
     subtitle:
-      "Chats, agentes y tareas programadas usan tu plan de ChatGPT, Claude o Google sin pagar por token, en tu portátil o tu servidor. Modelos sin censura desde {{subPrice}} al mes.",
+      "Chats, agentes y tareas programadas usan tu plan de ChatGPT, Claude o Google sin pagar por token. Los modelos sin censura están a un inicio de sesión.",
     ctaStart: "Descarga el instalador",
     ctaGithub: "Ver en GitHub",
     copyLink: "Copiar el enlace para tu ordenador",
     copied: "Copiado. Ábrelo en tu ordenador.",
-    ctaMeta: "Windows, macOS y Linux. Listo en 5 a 15 minutos, unos 5 GB.",
-    facts: {
-      free: "Instalación gratuita",
-      noKey: "Sin clave de API",
-      uncensored: "Modelos sin censura con un solo inicio de sesión",
-      data: "Tus chats se quedan en tu base de datos",
-    },
+    ctaMeta:
+      "Gratis para Windows, macOS y Linux. Listo en 5 a 15 minutos, unos 5 GB.",
+    noPlan:
+      "¿No tienes plan de IA? Usa una cuenta de {{appName}} con modelos sin censura, desde {{subPrice}} al mes",
     receipt: {
       caption:
         "La línea gris es el recibo que solo ves tú: 0 USD pagados con tu plan de ChatGPT, {{value}} a precio de API.",
@@ -37,46 +34,40 @@ export const translations: typeof enTranslations = {
     },
   },
   proof: {
-    since: "Código abierto desde {{sinceYear}} (next-vibe)",
     same: "El mismo código con el que funciona {{appName}}",
     license: "MIT + GPL-3.0 (núcleo del framework)",
   },
   power: {
-    ctaNote: "Primero instala, luego elige tu IA en el asistente",
     eyebrow: "Elige tu IA",
     title: "Trae el plan que ya tienes. Añade lo que le falta.",
     intro:
       "Cada opción funciona por sí sola. Combínalas en una instancia y elige el modelo en cada chat.",
+    shot: {
+      alt: "Asistente de configuración de {{appName}}, paso 3: conectar un proveedor de IA",
+      caption:
+        "Asistente de configuración, paso 3 de 3. Ha encontrado Claude Code en este equipo, así que no hace falta clave de API.",
+    },
     plans: {
       title: "ChatGPT, Claude o Google",
       body: "La app arranca en tu máquina la CLI del propio proveedor. Inicias sesión una vez y la CLI pone los modelos.",
       cli: "con {{cli}}",
-      modelCount: "{{count}} modelos",
-      signIn: "Inicia sesión en el equipo",
       rows: {
         chatgpt: { account: "Plan de ChatGPT", cli: "Codex CLI" },
         claude: { account: "Plan de Claude", cli: "Claude Code" },
         google: {
           account: "Cuenta de Google",
           cli: "Antigravity",
-          note: "Antigravity también ejecuta modelos de Claude con tu cupo de Google.",
+          note: "y además modelos de Claude con el mismo cupo",
         },
       },
       cost: "Sin coste por token en estas ejecuciones. Cuenta el cupo de tu plan.",
       admin:
-        "Solo tu acceso de administrador usa estos planes. Rigen las condiciones del proveedor.",
+        "Usa la CLI oficial del proveedor, con tu sesión. Solo tu acceso de administrador puede usarla.",
     },
     account: {
       badge: "Sin censura",
       title: "Una cuenta de {{appName}}",
       body: "Inicias sesión una vez en el asistente y tu instancia recibe el catálogo completo, con los modelos sin censura incluidos. Cada llamada se cobra de tus créditos.",
-      points: {
-        models: "Modelos populares, abiertos y sin censura en un solo catálogo",
-        local:
-          "Los chats se quedan en tu base de datos. Su sincronización viene apagada.",
-        sync: "Memorias, documentos, skills y favoritos se sincronizan. Un interruptor para cada uno.",
-        paid: "Se activa con cualquier suscripción de {{appName}} o paquete de créditos. Hasta {{maxConnections}} instancias por cuenta.",
-      },
       cta: "Modelos sin censura desde {{subPrice}}",
     },
     keys: {
@@ -97,23 +88,24 @@ export const translations: typeof enTranslations = {
     cards: {
       receipt: {
         title: "Cada respuesta muestra lo que cuesta",
-        body: "Debajo de cada respuesta: qué plan o clave pagó, el coste real y el precio de lista. Y la parte de tu cuota semanal, cuando la CLI la informa.",
+        body: "Debajo de cada respuesta: qué plan o clave pagó, el coste real y el precio de lista.",
       },
       pace: {
         title: "Las tareas nocturnas no se comen tu semana",
-        body: "Asigna a las tareas en segundo plano una parte diaria de cada plan. Lo que no usen hoy sigue disponible hasta el reinicio.",
+        body: "Las tareas en segundo plano reciben una parte diaria de cada plan. Lo que no gasten hoy queda para después.",
       },
       reserve: {
         title: "Tus chats siempre tienen hueco",
-        body: "Guarda una parte de cada plan para ti. Las tareas en segundo plano se detienen antes de tocarla.",
+        body: "Guarda una parte de cada plan para ti. Las tareas en segundo plano paran antes de tocarla.",
       },
       override: {
         title: "¿Necesitas más hoy? Sube el límite.",
-        body: "Pausa un plan, sube la parte diaria hasta medianoche o deja que las tareas gasten el resto antes del reinicio.",
+        body: "Pausa un plan, sube su parte diaria hasta medianoche o libera el resto antes del reinicio.",
       },
     },
     data: {
-      title: "Qué sale de tu máquina",
+      title: "Solo el prompt sale de tu equipo.",
+      body: "Tu instancia guarda sus datos en su propia base de datos, en tu disco o en tu servidor.",
       local: {
         label: "Se queda en tu máquina",
         points: {
@@ -137,7 +129,10 @@ export const translations: typeof enTranslations = {
     title: "Chat, agente y gestión del negocio en una sola instalación.",
     intro:
       "Un código, una base de datos, un acceso de admin. Todo lo de abajo viene en la descarga.",
-    link: "Ver toda la suite empresarial",
+    link: "Ver la suite empresarial",
+    modules: {
+      title: "También viene en la instalación",
+    },
     chat: {
       title: "Chat con IA",
       stat: "modelos con una cuenta de {{appName}}",
@@ -179,19 +174,19 @@ export const translations: typeof enTranslations = {
     cards: {
       books: {
         title: "Contabilidad y ERP",
-        body: "Libro mayor de partida doble, facturas emitidas y recibidas, compras, inventario y punto de venta.",
+        body: "Libro mayor, facturas emitidas y recibidas, inventario y punto de venta.",
       },
       customers: {
         title: "Clientes",
-        body: "CRM con importación CSV, newsletters con doble opt-in, una bandeja para email, SMS, Telegram y WhatsApp.",
+        body: "CRM, newsletters y una sola bandeja para email, SMS y WhatsApp.",
       },
       payments: {
         title: "Pagos",
-        body: "Cobros con Stripe y cripto para lo que vendas, con webhooks y reembolsos.",
+        body: "Cobros con Stripe y cripto, con reembolsos.",
       },
       build: {
         title: "Tus propias funciones",
-        body: "Un archivo de definición se convierte en página web, comando CLI, herramienta MCP y herramienta de IA.",
+        body: "Un archivo se convierte en página, comando CLI y herramienta de IA.",
       },
     },
   },
@@ -201,7 +196,7 @@ export const translations: typeof enTranslations = {
     eyebrow: "Para desarrolladores",
     title: "Tres comandos y al navegador.",
     intro:
-      "Clona, instala, arranca. El asistente de configuración se abre solo. Sin archivos de configuración que editar. En un servidor, cambia el último comando por un build de producción.",
+      "Clona, instala, arranca. El asistente de configuración se abre solo en {{url}}. Sin archivos de configuración que editar.",
     local: "En tu portátil",
     terminal: {
       eyebrow: "En la terminal",
@@ -221,33 +216,9 @@ export const translations: typeof enTranslations = {
       newTerminal:
         "Después abre una terminal nueva para que git y bun estén en tu PATH.",
     },
-    browser: {
-      eyebrow: "En el navegador",
-      title: "El asistente de configuración hace el resto",
-      recommended: "Recomendado",
-      steps: {
-        open: {
-          title: "Abre {{url}}",
-          body: "Una instancia nueva abre sola el asistente de configuración. Pulsa «Empezar la configuración».",
-        },
-        admin: {
-          title: "Crea tu acceso de admin",
-          body: "Tu correo, tu contraseña. Sustituye al acceso por defecto. Las claves de seguridad ya están generadas.",
-        },
-        ai: {
-          title: "Conecta tu IA",
-          body: "¿Usas un plan por CLI? Inicia sesión en el equipo y sáltate este paso. Para modelos sin censura, entra aquí con tu cuenta de {{appName}}.",
-        },
-        extras: {
-          title: "Extras, cuando los necesites",
-          body: "Correo, pagos con Stripe, almacenamiento S3. Todo opcional. Sáltalo y vuelve después.",
-        },
-      },
-      done: "Termina la configuración. A chatear.",
-    },
   },
   server: {
-    title: "Súbelo a un servidor",
+    title: "En un servidor",
     terminalTitle: "En tu servidor",
     rows: {
       start: "Primer arranque: build de producción",
@@ -265,13 +236,21 @@ export const translations: typeof enTranslations = {
     eyebrow: "Preguntas",
     title: "Antes de instalar",
     items: {
-      free: {
-        q: "¿De verdad es gratis?",
-        a: "Sí. El código es público en GitHub: MIT, con GPL-3.0 para el núcleo del framework. Solo pagas la IA que usas: tu plan de ChatGPT, Claude o Google, tus claves de API o créditos de {{appName}}.",
-      },
       tokens: {
         q: "¿Pago otra vez los tokens si ya tengo plan de ChatGPT o Claude?",
         a: "No. Una ejecución con suscripción gasta el cupo de tu plan y registra 0 USD de gasto real. El recibo bajo la respuesta muestra qué parte del cupo semanal se fue, si la CLI lo informa.",
+      },
+      terms: {
+        q: "¿Puedo usar así mi plan de ChatGPT o Claude?",
+        a: "La app ejecuta la CLI oficial del proveedor (Codex, Claude Code o Antigravity) con tu cuenta, igual que si la abrieras en una terminal. Las condiciones del proveedor siguen vigentes. Por eso solo tu acceso de administrador puede usar estos planes.",
+      },
+      gpu: {
+        q: "¿Necesito una GPU?",
+        a: "No. Los modelos corren en los servidores del proveedor: OpenAI, Anthropic, Google o el catálogo de {{appName}}. Basta con un portátil normal.",
+      },
+      updates: {
+        q: "¿Cómo lo actualizo?",
+        a: "En tu ordenador, el lanzador tiene un botón Actualizar que descarga el código más reciente de GitHub. En un servidor, ejecuta `git pull` y luego `vibe rebuild` para actualizar sin cortes.",
       },
       team: {
         q: "¿Otros usuarios de mi instancia pueden usar mi plan?",
@@ -288,14 +267,12 @@ export const translations: typeof enTranslations = {
     },
   },
   final: {
-    title: "Tu propio chat de IA, a una descarga.",
+    title: "Tu propio chat de IA en 15 minutos.",
     subtitle:
-      "Descarga, conecta tu IA en el asistente y haz tu primera pregunta. Tus chats se quedan en tu base de datos.",
+      "Instálalo en tu ordenador, conecta tu IA en el asistente y haz tu primera pregunta.",
   },
   help: {
     title: "¿Atascado, o lo montas para un equipo?",
-    description:
-      "Ayuda con la instalación, despliegues para equipos, integraciones a medida. Una persona lee cada mensaje.",
     cta: "Escríbenos",
   },
   subscriptionGuide: {

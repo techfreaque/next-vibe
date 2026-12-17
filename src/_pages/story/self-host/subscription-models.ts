@@ -30,6 +30,8 @@ function withoutRouteSuffix(name: string): string {
 export interface SubscriptionModel {
   name: string;
   icon: IconKey;
+  /** Made by the account's own maker (Gemini on a Google account). */
+  ownMaker: boolean;
 }
 
 /** Every chat model the account's CLI route serves, strongest first, from the model catalog. */
@@ -58,10 +60,14 @@ export function getSubscriptionModels(
   // Claude Code and native Claude can expose the same upstream model.
   // Prefer the unqualified catalog label when both routes exist.
   const byModel = new Map<string, SubscriptionModel>();
-  for (const { apiProvider, providerModel, name, icon } of models) {
+  for (const { apiProvider, providerModel, name, icon, provider } of models) {
     const model = providerModel.slice(providerModel.indexOf(":") + 1);
     if (!byModel.has(model) || apiProvider === ApiProvider.CLAUDE_CODE) {
-      byModel.set(model, { name: withoutRouteSuffix(name), icon });
+      byModel.set(model, {
+        name: withoutRouteSuffix(name),
+        icon,
+        ownMaker: provider === HOME_MAKER[account],
+      });
     }
   }
   const seen = new Set<string>();

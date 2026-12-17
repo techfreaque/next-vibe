@@ -11,22 +11,19 @@ export const translations: typeof enTranslations = {
       "auto-hébergement, self-host, chat IA auto-hébergé, next-vibe, {{appName}}, open source, IA privée, IA locale, IA non censurée, comptabilité auto-hébergée, ERP open source, CRM auto-hébergé",
   },
   hero: {
-    badge: "Gratuit et open source",
+    badge: "Open source depuis {{sinceYear}}",
     title: "Votre propre chat IA.",
     titleHighlight: "Avec l'abonnement IA que vous payez déjà.",
     subtitle:
-      "Chats, agents et tâches planifiées tournent sur votre abonnement ChatGPT, Claude ou Google, sans frais par jeton, sur votre portable ou votre serveur. Modèles non censurés dès {{subPrice}} par mois.",
+      "Chats, agents et tâches planifiées tournent sur votre abonnement ChatGPT, Claude ou Google, sans frais par jeton. Les modèles non censurés sont à une connexion près.",
     ctaStart: "Télécharger l'installateur",
     ctaGithub: "Voir sur GitHub",
     copyLink: "Copier le lien pour votre ordinateur",
     copied: "Copié. Ouvrez-le sur votre ordinateur.",
-    ctaMeta: "Windows, macOS et Linux. Prêt en 5 à 15 minutes, environ 5 Go.",
-    facts: {
-      free: "Installation gratuite",
-      noKey: "Aucune clé API requise",
-      uncensored: "Modèles non censurés en une connexion",
-      data: "Vos chats restent dans votre base de données",
-    },
+    ctaMeta:
+      "Gratuit sur Windows, macOS et Linux. Prêt en 5 à 15 minutes, environ 5 Go.",
+    noPlan:
+      "Pas d'abonnement IA ? Prenez un compte {{appName}} avec des modèles non censurés, dès {{subPrice}} par mois",
     receipt: {
       caption:
         "La ligne grise est un reçu que vous seul voyez : 0 USD payé avec votre abonnement ChatGPT, {{value}} au tarif API.",
@@ -37,47 +34,40 @@ export const translations: typeof enTranslations = {
     },
   },
   proof: {
-    since: "Open source depuis {{sinceYear}} (next-vibe)",
     same: "Le code qui fait tourner {{appName}}",
     license: "MIT + GPL-3.0 (cœur du framework)",
   },
   power: {
-    ctaNote: "Installez d'abord, choisissez votre IA dans l'assistant",
     eyebrow: "Choisissez votre IA",
     title: "Gardez votre abonnement. Ajoutez ce qui lui manque.",
     intro:
       "Chaque option fonctionne seule. Combinez-les sur une même instance et choisissez le modèle dans chaque conversation.",
+    shot: {
+      alt: "L'assistant de configuration {{appName}}, étape 3 : connecter un fournisseur d'IA",
+      caption:
+        "Assistant de configuration, étape 3 sur 3. Il a trouvé Claude Code sur cette machine : pas besoin de clé API.",
+    },
     plans: {
       title: "ChatGPT, Claude ou Google",
       body: "L'application lance sur votre machine la CLI du fournisseur. Vous vous connectez une fois, la CLI apporte les modèles.",
       cli: "via {{cli}}",
-      modelCount: "{{count}} modèles",
-      signIn: "Connexion sur la machine",
       rows: {
         chatgpt: { account: "Abonnement ChatGPT", cli: "Codex CLI" },
         claude: { account: "Abonnement Claude", cli: "Claude Code" },
         google: {
           account: "Compte Google",
           cli: "Antigravity",
-          note: "Antigravity fait aussi tourner les modèles Claude sur votre quota Google.",
+          note: "et les modèles Claude sur le même quota",
         },
       },
       cost: "Aucun frais par jeton sur ces exécutions. Le quota de votre abonnement s'applique.",
       admin:
-        "Seul votre compte admin utilise ces abonnements. Les conditions du fournisseur s'appliquent.",
+        "L'app passe par la CLI officielle du fournisseur, connectée à votre compte. Seul votre compte admin peut l'utiliser.",
     },
     account: {
       badge: "Non censuré",
       title: "Un compte {{appName}}",
       body: "Une connexion dans l'assistant, et votre instance reçoit tout le catalogue, modèles non censurés compris. Chaque appel de modèle est décompté de vos crédits.",
-      points: {
-        models:
-          "Modèles grand public, ouverts et non censurés dans un seul catalogue",
-        local:
-          "Vos conversations restent dans votre base. Leur synchro est désactivée par défaut.",
-        sync: "Mémoires, documents, skills et favoris se synchronisent. Un interrupteur pour chacun.",
-        paid: "Activé par n'importe quel abonnement {{appName}} ou pack de crédits. Jusqu'à {{maxConnections}} instances par compte.",
-      },
       cta: "Modèles non censurés dès {{subPrice}}",
     },
     keys: {
@@ -98,11 +88,11 @@ export const translations: typeof enTranslations = {
     cards: {
       receipt: {
         title: "Chaque réponse affiche son coût",
-        body: "Sous chaque réponse : quel abonnement ou quelle clé a payé, le coût réel et le prix catalogue. Et la part de votre quota hebdomadaire, quand la CLI la remonte.",
+        body: "Sous chaque réponse : quel abonnement ou quelle clé a payé, le coût réel et le prix catalogue.",
       },
       pace: {
         title: "Les tâches de nuit ne vident pas votre semaine",
-        body: "Donnez aux tâches de fond une part quotidienne de chaque abonnement. Ce qu'elles n'utilisent pas reste disponible jusqu'à la remise à zéro.",
+        body: "Les tâches de fond reçoivent une part quotidienne de chaque abonnement. Ce qu'elles laissent aujourd'hui reste pour plus tard.",
       },
       reserve: {
         title: "Vos propres chats ont toujours de la place",
@@ -110,11 +100,12 @@ export const translations: typeof enTranslations = {
       },
       override: {
         title: "Besoin de plus aujourd'hui ? Levez la limite.",
-        body: "Mettez un abonnement en pause, augmentez la part du jour jusqu'à minuit ou laissez les tâches finir le reste avant la remise à zéro.",
+        body: "Mettez un abonnement en pause, augmentez sa part du jour jusqu'à minuit ou libérez le reste avant la remise à zéro.",
       },
     },
     data: {
-      title: "Ce qui quitte votre machine",
+      title: "Seul le prompt quitte votre machine.",
+      body: "Votre instance garde ses données dans sa propre base, sur votre disque ou votre serveur.",
       local: {
         label: "Reste chez vous",
         points: {
@@ -138,7 +129,8 @@ export const translations: typeof enTranslations = {
     title: "Chat, agent et gestion de l'entreprise en une seule installation.",
     intro:
       "Un code, une base de données, un accès admin. Tout ce qui suit est inclus dans le téléchargement.",
-    link: "Voir toute la suite de gestion",
+    link: "Voir la suite de gestion",
+    modules: { title: "Également inclus" },
     chat: {
       title: "Chat IA",
       stat: "modèles avec un compte {{appName}}",
@@ -180,19 +172,19 @@ export const translations: typeof enTranslations = {
     cards: {
       books: {
         title: "Comptabilité et ERP",
-        body: "Grand livre en partie double, factures clients et fournisseurs, achats, stock et caisse.",
+        body: "Grand livre, factures clients et fournisseurs, stock et caisse.",
       },
       customers: {
         title: "Clients",
-        body: "CRM avec import CSV, newsletters en double opt-in, une boîte unique pour e-mail, SMS, Telegram et WhatsApp.",
+        body: "CRM, newsletters, une boîte unique pour e-mail, SMS et WhatsApp.",
       },
       payments: {
         title: "Paiements",
-        body: "Paiement par Stripe et crypto pour ce que vous vendez, avec webhooks et remboursements.",
+        body: "Paiement par Stripe et crypto, remboursements compris.",
       },
       build: {
         title: "Vos propres fonctions",
-        body: "Un fichier de définition devient une page web, une commande CLI, un outil MCP et un outil IA.",
+        body: "Un seul fichier devient une page, une commande CLI et un outil IA.",
       },
     },
   },
@@ -202,7 +194,7 @@ export const translations: typeof enTranslations = {
     eyebrow: "Pour les développeurs",
     title: "Trois commandes, puis le navigateur.",
     intro:
-      "Clonez, installez, lancez. L'assistant de configuration s'ouvre tout seul. Aucun fichier de config à modifier. Sur un serveur, remplacez la dernière commande par un build de production.",
+      "Clonez, installez, lancez. L'assistant de configuration s'ouvre tout seul sur {{url}}. Aucun fichier de configuration à modifier.",
     local: "Sur votre portable",
     terminal: {
       eyebrow: "Dans le terminal",
@@ -222,33 +214,9 @@ export const translations: typeof enTranslations = {
       newTerminal:
         "Ouvrez ensuite un nouveau terminal pour que git et bun soient dans votre PATH.",
     },
-    browser: {
-      eyebrow: "Dans le navigateur",
-      title: "L'assistant de configuration fait le reste",
-      recommended: "Recommandé",
-      steps: {
-        open: {
-          title: "Ouvrez {{url}}",
-          body: "Une instance neuve ouvre l'assistant de configuration toute seule. Cliquez sur « Lancer la configuration ».",
-        },
-        admin: {
-          title: "Créez votre accès admin",
-          body: "Votre e-mail, votre mot de passe. Il remplace l'accès par défaut. Les clés de sécurité sont déjà générées.",
-        },
-        ai: {
-          title: "Branchez votre IA",
-          body: "Vous passez par un abonnement en CLI ? Connectez-vous sur la machine et sautez cette étape. Pour les modèles non censurés, connectez-vous ici avec votre compte {{appName}}.",
-        },
-        extras: {
-          title: "Les extras, quand vous en avez besoin",
-          body: "E-mail, paiements Stripe, stockage S3. Tout est optionnel. Passez et revenez plus tard.",
-        },
-      },
-      done: "Terminez la configuration. Discutez.",
-    },
   },
   server: {
-    title: "Passez-le sur un serveur",
+    title: "Sur un serveur",
     terminalTitle: "Sur votre serveur",
     rows: {
       start: "Premier démarrage : build de production",
@@ -266,13 +234,21 @@ export const translations: typeof enTranslations = {
     eyebrow: "Questions",
     title: "Avant d'installer",
     items: {
-      free: {
-        q: "C'est vraiment gratuit ?",
-        a: "Oui. Le code est public sur GitHub : MIT, avec GPL-3.0 pour le cœur du framework. Vous ne payez que l'IA que vous utilisez : votre forfait ChatGPT, Claude ou Google, vos propres clés API ou des crédits {{appName}}.",
-      },
       tokens: {
         q: "Je repaie les jetons alors que j'ai déjà un abonnement ChatGPT ou Claude ?",
         a: "Non. Une exécution sur abonnement consomme le quota de votre offre et enregistre 0 USD de coût réel. Le reçu sous la réponse indique la part du quota hebdomadaire utilisée, quand la CLI la communique.",
+      },
+      terms: {
+        q: "Ai-je le droit d'utiliser mon abonnement ChatGPT ou Claude de cette façon ?",
+        a: "L'application lance la CLI du fournisseur (Codex, Claude Code ou Antigravity), connectée à votre compte, comme vous le feriez dans un terminal. Les conditions du fournisseur s'appliquent comme d'habitude. C'est pour cela que seul votre accès admin peut utiliser ces abonnements.",
+      },
+      gpu: {
+        q: "Faut-il une carte graphique ?",
+        a: "Non. Les modèles tournent sur les serveurs des fournisseurs : OpenAI, Anthropic, Google ou le catalogue {{appName}}. Un portable ordinaire suffit.",
+      },
+      updates: {
+        q: "Comment recevoir les mises à jour ?",
+        a: "Sur votre ordinateur, le lanceur a un bouton de mise à jour qui récupère le dernier code sur GitHub. Sur un serveur, lancez `git pull`, puis `vibe rebuild` pour une mise à jour sans interruption.",
       },
       team: {
         q: "Les autres utilisateurs de mon instance peuvent-ils profiter de mon abonnement ?",
@@ -289,14 +265,12 @@ export const translations: typeof enTranslations = {
     },
   },
   final: {
-    title: "Votre propre chat IA n'est plus qu'à un téléchargement.",
+    title: "Votre propre chat IA en 15 minutes.",
     subtitle:
-      "Téléchargez, connectez votre IA dans l'assistant, posez votre première question. Vos chats restent dans votre propre base.",
+      "Installez-le sur votre ordinateur, branchez votre IA dans l'assistant, posez votre première question.",
   },
   help: {
     title: "Bloqué, ou installation pour une équipe ?",
-    description:
-      "Aide à l'installation, déploiements d'équipe, intégrations sur mesure. Un humain lit chaque message.",
     cta: "Écrivez-nous",
   },
   subscriptionGuide: {

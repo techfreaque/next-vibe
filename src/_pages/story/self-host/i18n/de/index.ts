@@ -11,23 +11,19 @@ export const translations: typeof enTranslations = {
       "self-host, selbst hosten, selbst gehosteter KI-Chat, next-vibe, {{appName}}, Open Source, private KI, lokale KI, unzensierte KI, Buchhaltung selbst hosten, Open-Source-ERP, CRM selbst hosten",
   },
   hero: {
-    badge: "Kostenlos und Open Source",
-    title: "Dein eigener KI-Chat.",
-    titleHighlight: "Mit dem KI-Abo, das du schon bezahlst.",
+    badge: "Open Source seit {{sinceYear}}",
+    title: "Dein KI‑Chat.",
+    titleHighlight: "Auf dem Abo, das du schon zahlst.",
     subtitle:
-      "Chats, Agenten und geplante Jobs laufen über dein ChatGPT-, Claude- oder Google-Abo, ohne Kosten pro Token, auf deinem Laptop oder Server. Unzensierte Modelle ab {{subPrice}} im Monat.",
+      "Chats, Agenten und geplante Jobs laufen über dein ChatGPT-, Claude- oder Google-Abo, ohne Kosten pro Token. Für unzensierte Modelle reicht ein Login.",
     ctaStart: "Installer herunterladen",
     ctaGithub: "GitHub",
     copyLink: "Link für den Computer kopieren",
     copied: "Kopiert. Öffne ihn auf deinem Computer.",
     ctaMeta:
-      "Windows, macOS und Linux. In 5 bis 15 Minuten startklar, rund 5 GB.",
-    facts: {
-      free: "Installation kostenlos",
-      noKey: "Kein API-Schlüssel nötig",
-      uncensored: "Unzensierte Modelle mit einem Login",
-      data: "Chats bleiben in deiner eigenen Datenbank",
-    },
+      "Kostenlos für Windows, macOS und Linux. In 5 bis 15 Minuten startklar, rund 5 GB.",
+    noPlan:
+      "Kein KI-Abo? Nimm ein {{appName}}-Konto mit unzensierten Modellen, ab {{subPrice}} im Monat",
     receipt: {
       caption:
         "Die graue Zeile ist dein Beleg, nur du siehst ihn: 0 $ bezahlt über dein ChatGPT-Abo, {{value}} zu API-Preisen.",
@@ -38,46 +34,40 @@ export const translations: typeof enTranslations = {
     },
   },
   proof: {
-    since: "Open Source seit {{sinceYear}} (next-vibe)",
     same: "Derselbe Code, auf dem {{appName}} läuft",
     license: "MIT + GPL-3.0 (Framework-Kern)",
   },
   power: {
-    ctaNote: "Erst installieren, dann die KI im Einrichtungsassistenten wählen",
     eyebrow: "KI wählen",
     title: "Nimm dein Abo mit. Ergänze, was ihm fehlt.",
     intro:
       "Jede Option funktioniert für sich. Kombinier sie auf einer Instanz und wähl das Modell pro Chat.",
+    shot: {
+      alt: "Der Einrichtungsassistent von {{appName}}, Schritt 3: KI-Anbieter verbinden",
+      caption:
+        "Einrichtungsassistent, Schritt 3 von 3. Claude Code auf diesem Rechner erkannt, kein API-Schlüssel nötig.",
+    },
     plans: {
       title: "ChatGPT, Claude oder Google",
       body: "Die App startet die CLI des Anbieters auf deinem Rechner. Du meldest dich einmal an, die Modelle liefert die CLI.",
       cli: "über {{cli}}",
-      modelCount: "{{count}} Modelle",
-      signIn: "Am Rechner anmelden",
       rows: {
         chatgpt: { account: "ChatGPT-Abo", cli: "Codex CLI" },
         claude: { account: "Claude-Abo", cli: "Claude Code" },
         google: {
           account: "Google-Konto",
           cli: "Antigravity",
-          note: "Über Antigravity laufen auch Claude-Modelle auf deinem Google-Kontingent.",
+          note: "dazu Claude-Modelle aus demselben Kontingent",
         },
       },
       cost: "Keine Kosten pro Token bei diesen Aufrufen. Es zählt das Kontingent deines Abos.",
       admin:
-        "Diese Abos nutzt nur dein Admin-Login. Es gelten die Bedingungen des Anbieters.",
+        "Läuft über die offizielle CLI des Anbieters, angemeldet als du. Nur dein Admin-Login kann sie nutzen.",
     },
     account: {
       badge: "Unzensiert",
       title: "Ein {{appName}}-Konto",
       body: "Einmal im Einrichtungsassistenten anmelden. Deine Instanz bekommt den ganzen Katalog, unzensierte Modelle inklusive. Modellaufrufe gehen von deinem Guthaben ab.",
-      points: {
-        models: "Mainstream, offene und unzensierte Modelle in einem Katalog",
-        local:
-          "Chats bleiben in deiner Datenbank. Chat-Sync ist standardmäßig aus.",
-        sync: "Erinnerungen, Dokumente, Skills und Favoriten werden synchronisiert. Je ein Schalter.",
-        paid: "Freigeschaltet mit jedem {{appName}}-Abo oder Guthabenpaket. Bis zu {{maxConnections}} Instanzen pro Konto.",
-      },
       cta: "Unzensierte Modelle ab {{subPrice}}",
     },
     keys: {
@@ -98,23 +88,24 @@ export const translations: typeof enTranslations = {
     cards: {
       receipt: {
         title: "Jede Antwort zeigt ihre Kosten",
-        body: "Unter jeder Antwort: welches Abo oder welcher Schlüssel gezahlt hat, die echten Kosten und der Listenpreis. Dazu der Anteil am Wochenkontingent, sofern die CLI ihn meldet.",
+        body: "Unter jeder Antwort: welches Abo oder welcher Schlüssel gezahlt hat, die echten Kosten und der Listenpreis.",
       },
       pace: {
         title: "Nachtjobs leeren nicht deine Woche",
-        body: "Gib Hintergrundjobs pro Abo einen Tagesanteil. Was sie heute nicht verbrauchen, bleibt bis zum Reset erhalten.",
+        body: "Hintergrundjobs bekommen pro Abo einen Tagesanteil. Was sie heute nicht brauchen, bleibt für später.",
       },
       reserve: {
         title: "Deine eigenen Chats haben immer Platz",
-        body: "Halte einen Teil jedes Abos für dich frei. Hintergrundjobs stoppen, bevor sie ihn erreichen.",
+        body: "Halte einen Teil jedes Abos für dich frei. Hintergrundjobs stoppen, bevor sie ihn anrühren.",
       },
       override: {
         title: "Heute mehr nötig? Limit anheben.",
-        body: "Abo pausieren, den Tagesanteil bis Mitternacht anheben oder Jobs den Rest vor dem Reset nutzen lassen.",
+        body: "Abo pausieren, seinen Tagesanteil bis Mitternacht anheben oder den Rest vor dem Reset freigeben.",
       },
     },
     data: {
-      title: "Was deinen Rechner verlässt",
+      title: "Nur der Prompt verlässt deinen Rechner.",
+      body: "Deine Instanz speichert alles in ihrer eigenen Datenbank, auf deiner Festplatte oder deinem Server.",
       local: {
         label: "Bleibt auf deinem Rechner",
         points: {
@@ -137,7 +128,8 @@ export const translations: typeof enTranslations = {
     title: "Chat, Agent und Backoffice in einer Installation.",
     intro:
       "Eine Codebasis, eine Datenbank, ein Admin-Login. Alles hier unten steckt schon im Download.",
-    link: "Die ganze Unternehmenssoftware ansehen",
+    link: "Die Unternehmenssoftware ansehen",
+    modules: { title: "Ebenfalls enthalten" },
     chat: {
       title: "KI-Chat",
       stat: "Modelle mit einem {{appName}}-Konto",
@@ -176,19 +168,19 @@ export const translations: typeof enTranslations = {
     cards: {
       books: {
         title: "Buchhaltung und ERP",
-        body: "Doppelte Buchführung, Rechnungen, Eingangsrechnungen, Einkauf, Lager und Kasse.",
+        body: "Hauptbuch, Rechnungen, Eingangsrechnungen, Lager und Kasse.",
       },
       customers: {
         title: "Kunden",
-        body: "CRM mit CSV-Import, Newsletter mit Double-Opt-in, ein Posteingang für E-Mail, SMS, Telegram und WhatsApp.",
+        body: "CRM, Newsletter, ein Posteingang für E-Mail, SMS und WhatsApp.",
       },
       payments: {
         title: "Zahlungen",
-        body: "Checkout über Stripe und Krypto für alles, was du verkaufst, mit Webhooks und Erstattungen.",
+        body: "Checkout über Stripe und Krypto, Erstattungen inklusive.",
       },
       build: {
         title: "Eigene Funktionen",
-        body: "Eine Definitionsdatei wird zur Webseite, zum CLI-Befehl, MCP-Tool und KI-Tool.",
+        body: "Aus einer Datei werden Webseite, CLI-Befehl und KI-Tool.",
       },
     },
   },
@@ -198,7 +190,7 @@ export const translations: typeof enTranslations = {
     eyebrow: "Für Entwickler",
     title: "Drei Befehle, dann der Browser.",
     intro:
-      "Klonen, installieren, starten. Der Einrichtungsassistent öffnet sich von selbst, keine Konfigurationsdatei anfassen. Auf einem Server ersetzt ein Produktions-Build den letzten Befehl.",
+      "Klonen, installieren, starten. Der Einrichtungsassistent öffnet sich von selbst unter {{url}}. Keine Konfigurationsdatei anfassen.",
     local: "Auf deinem Laptop",
     terminal: {
       eyebrow: "Im Terminal",
@@ -218,33 +210,9 @@ export const translations: typeof enTranslations = {
       newTerminal:
         "Danach ein neues Terminal öffnen, damit git und bun im PATH liegen.",
     },
-    browser: {
-      eyebrow: "Im Browser",
-      title: "Den Rest erledigt der Einrichtungsassistent",
-      recommended: "Empfohlen",
-      steps: {
-        open: {
-          title: "{{url}} öffnen",
-          body: "Eine frische Instanz öffnet den Einrichtungsassistenten von selbst. Auf „Einrichtung starten“ klicken.",
-        },
-        admin: {
-          title: "Admin-Login anlegen",
-          body: "Deine E-Mail, dein Passwort. Ersetzt den eingebauten Standard. Sicherheitsschlüssel sind schon erzeugt.",
-        },
-        ai: {
-          title: "KI verbinden",
-          body: "Du nutzt ein CLI-Abo? Melde dich am Rechner an und überspring diesen Schritt. Für unzensierte Modelle meldest du dich hier mit deinem {{appName}}-Konto an.",
-        },
-        extras: {
-          title: "Extras, wenn du sie brauchst",
-          body: "E-Mail, Stripe-Zahlungen, S3-Speicher. Alles optional. Überspringen und später nachholen.",
-        },
-      },
-      done: "Einrichtung abschließen. Chat starten.",
-    },
   },
   server: {
-    title: "Ab auf den Server",
+    title: "Auf einem Server",
     terminalTitle: "Auf deinem Server",
     rows: {
       start: "Erster Start: Produktions-Build",
@@ -262,13 +230,21 @@ export const translations: typeof enTranslations = {
     eyebrow: "Fragen",
     title: "Vor der Installation",
     items: {
-      free: {
-        q: "Ist das wirklich kostenlos?",
-        a: "Ja. Der Code liegt öffentlich auf GitHub: MIT, mit GPL-3.0 für den Framework-Kern. Du zahlst nur für die KI, die du nutzt: dein ChatGPT-, Claude- oder Google-Abo, eigene API-Schlüssel oder {{appName}}-Guthaben.",
-      },
       tokens: {
         q: "Zahle ich mit meinem ChatGPT- oder Claude-Abo noch einmal für Token?",
         a: "Nein. Ein Abo-Aufruf läuft über das Kontingent deines Abos und kostet 0 $. Der Beleg unter der Antwort zeigt den Anteil am Wochenkontingent, sofern die CLI ihn meldet.",
+      },
+      terms: {
+        q: "Darf ich mein ChatGPT- oder Claude-Abo so nutzen?",
+        a: "Die App startet die CLI des Anbieters (Codex, Claude Code oder Antigravity), angemeldet mit deinem Konto, genau wie im Terminal. Es gelten wie gewohnt die Bedingungen des Anbieters. Deshalb nutzt nur dein Admin-Login diese Abos.",
+      },
+      gpu: {
+        q: "Brauche ich eine Grafikkarte?",
+        a: "Nein. Die Modelle laufen auf den Servern der Anbieter, also bei OpenAI, Anthropic, Google oder über den {{appName}}-Katalog. Ein normaler Laptop reicht.",
+      },
+      updates: {
+        q: "Wie bekomme ich Updates?",
+        a: "Auf dem Computer holt der Update-Knopf im Launcher den neuesten Code von GitHub. Auf einem Server führst du `git pull` aus, danach `vibe rebuild` für ein Update ohne Ausfallzeit.",
       },
       team: {
         q: "Können andere Nutzer meiner Instanz mein Abo verwenden?",
@@ -285,14 +261,12 @@ export const translations: typeof enTranslations = {
     },
   },
   final: {
-    title: "Ein Download, und der KI-Chat gehört dir.",
+    title: "Dein eigener KI-Chat in 15 Minuten.",
     subtitle:
-      "Herunterladen, im Einrichtungsassistenten deine KI verbinden, erste Frage stellen. Deine Chats bleiben in deiner eigenen Datenbank.",
+      "Auf dem Computer installieren, im Einrichtungsassistenten deine KI verbinden, erste Frage stellen.",
   },
   help: {
     title: "Festgefahren? Oder fürs ganze Team?",
-    description:
-      "Hilfe beim Setup, Team-Installationen, eigene Integrationen. Jede Nachricht liest ein Mensch.",
     cta: "Schreib uns",
   },
   subscriptionGuide: {

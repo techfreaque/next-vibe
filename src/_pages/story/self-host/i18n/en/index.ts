@@ -9,22 +9,19 @@ export const translations = {
       "self-host, self-hosted AI chat, next-vibe, {{appName}}, open source, private AI, local AI, uncensored AI, self-hosted accounting, open source ERP, self-hosted CRM",
   },
   hero: {
-    badge: "Free and open source",
+    badge: "Open source since {{sinceYear}}",
     title: "Your own AI chat.",
     titleHighlight: "On the AI plan you already pay for.",
     subtitle:
-      "Chats, agents and scheduled jobs run on your ChatGPT, Claude or Google plan at $0 per token, on your laptop or server. Uncensored models from {{subPrice}} a month.",
+      "Chats, agents and scheduled jobs run on your ChatGPT, Claude or Google plan at $0 per token. Uncensored models are one sign-in away.",
     ctaStart: "Download the installer",
     ctaGithub: "View on GitHub",
     copyLink: "Copy the link for your computer",
     copied: "Copied. Open it on your computer.",
-    ctaMeta: "Windows, macOS and Linux. Ready in 5 to 15 minutes, about 5 GB.",
-    facts: {
-      free: "Free to install",
-      noKey: "No API key needed",
-      uncensored: "Uncensored models, one sign-in away",
-      data: "Chats stay in your own database",
-    },
+    ctaMeta:
+      "Free for Windows, macOS and Linux. Ready in 5 to 15 minutes, about 5 GB.",
+    noPlan:
+      "No AI plan? Use an {{appName}} account with uncensored models, from {{subPrice}} a month",
     receipt: {
       caption:
         "The grey line is the receipt only you see: $0 paid on your ChatGPT plan, {{value}} at API prices.",
@@ -35,45 +32,40 @@ export const translations = {
     },
   },
   proof: {
-    since: "Open source since {{sinceYear}} (next-vibe)",
     same: "The same code that runs {{appName}}",
     license: "MIT + GPL-3.0 (framework core)",
   },
   power: {
-    ctaNote: "Install first, pick your AI in the setup wizard",
     eyebrow: "Pick your AI",
     title: "Bring the plan you have. Add what it lacks.",
     intro:
       "Each option works alone. Mix them on one instance and pick the model per chat.",
+    shot: {
+      alt: "The {{appName}} setup wizard, step 3: connect an AI provider",
+      caption:
+        "Setup wizard, step 3 of 3. It found Claude Code on this machine, so no API key is needed.",
+    },
     plans: {
       title: "ChatGPT, Claude or Google",
       body: "The app starts the provider's own CLI on your machine. You sign in once, the CLI brings the models.",
       cli: "via {{cli}}",
-      modelCount: "{{count}} models",
-      signIn: "Sign in on the host",
       rows: {
         chatgpt: { account: "ChatGPT plan", cli: "Codex CLI" },
         claude: { account: "Claude plan", cli: "Claude Code" },
         google: {
           account: "Google account",
           cli: "Antigravity",
-          note: "Antigravity also runs Claude models on your Google quota.",
+          note: "plus Claude models on the same quota",
         },
       },
       cost: "$0 per token on these runs. Your plan's quota applies.",
       admin:
-        "Only your admin login can use these plans. The provider's terms apply.",
+        "It runs the provider's own CLI, signed in as you. Only your admin login can use it.",
     },
     account: {
       badge: "Uncensored",
       title: "An {{appName}} account",
       body: "One sign-in in the setup wizard. Your instance gets the full catalog, uncensored models included. Model calls bill your credits.",
-      points: {
-        models: "Mainstream, open and uncensored models in one catalog",
-        local: "Chats stay in your database. Chat sync is off by default.",
-        sync: "Memories, documents, skills and favorites sync. One switch each.",
-        paid: "Unlocks with any {{appName}} subscription or credit pack. Up to {{maxConnections}} instances per account.",
-      },
       cta: "Get uncensored models from {{subPrice}}",
     },
     keys: {
@@ -94,23 +86,24 @@ export const translations = {
     cards: {
       receipt: {
         title: "Every answer shows its cost",
-        body: "Under each answer: which plan or key paid, the cash cost and the list price. Plus the share of your weekly quota, when the CLI reports it.",
+        body: "Under each answer: which plan or key paid, the cash cost and the list price.",
       },
       pace: {
         title: "Night jobs can't drain your week",
-        body: "Give background jobs a daily share of each plan. What they don't use today stays available until the reset.",
+        body: "Background jobs get a daily share of each plan. What they skip today stays for later.",
       },
       reserve: {
         title: "Your own chats always have room",
-        body: "Keep part of each plan for yourself. Background jobs stop before they reach it.",
+        body: "Keep part of each plan for yourself. Background jobs stop before they touch it.",
       },
       override: {
         title: "Need more today? Lift the limit.",
-        body: "Pause a plan, raise the daily share until midnight, or let jobs use the rest before the reset.",
+        body: "Pause a plan, raise its daily share until midnight, or free the rest before the reset.",
       },
     },
     data: {
-      title: "What leaves your machine",
+      title: "Only the prompt leaves your machine.",
+      body: "Your instance keeps its data in its own database, on your disk or your server.",
       local: {
         label: "Stays on your machine",
         points: {
@@ -133,7 +126,8 @@ export const translations = {
     title: "A chat, an agent and the back office in one install.",
     intro:
       "One codebase, one database, one admin login. Everything below ships with the download.",
-    link: "See the full business suite",
+    link: "See the business suite",
+    modules: { title: "Also in the install" },
     chat: {
       title: "AI chat",
       stat: "models with an {{appName}} account",
@@ -172,19 +166,19 @@ export const translations = {
     cards: {
       books: {
         title: "Accounting and ERP",
-        body: "Double-entry ledger, invoices, bills, purchasing, inventory and point of sale.",
+        body: "Ledger, invoices, bills, inventory and point of sale.",
       },
       customers: {
         title: "Customers",
-        body: "CRM with CSV import, newsletters with double opt-in, one inbox for email, SMS, Telegram and WhatsApp.",
+        body: "CRM, newsletters, one inbox for email, SMS and WhatsApp.",
       },
       payments: {
         title: "Payments",
-        body: "Stripe and crypto checkout for what you sell, with webhooks and refunds.",
+        body: "Stripe and crypto checkout, refunds included.",
       },
       build: {
         title: "Your own features",
-        body: "One definition file becomes a web page, a CLI command, an MCP tool and an AI tool.",
+        body: "One file becomes a page, a CLI command and an AI tool.",
       },
     },
   },
@@ -194,7 +188,7 @@ export const translations = {
     eyebrow: "For developers",
     title: "Three commands, then the browser.",
     intro:
-      "Clone, install, run. The setup wizard opens on its own. No config files to edit. On a server, swap the last command for a production build.",
+      "Clone, install, run. The setup wizard opens at {{url}} on its own. No config files to edit.",
     local: "On your laptop",
     terminal: {
       eyebrow: "In the terminal",
@@ -213,33 +207,9 @@ export const translations = {
       body: "Once per machine. You need git and Bun 1.4. Pick your system.",
       newTerminal: "Then open a new terminal, so git and bun are on your PATH.",
     },
-    browser: {
-      eyebrow: "In the browser",
-      title: "The setup wizard does the rest",
-      recommended: "Recommended",
-      steps: {
-        open: {
-          title: "Open {{url}}",
-          body: 'A fresh instance opens the setup wizard on its own. Click "Start setup".',
-        },
-        admin: {
-          title: "Create your admin login",
-          body: "Your email, your password. It replaces the built-in default. Security keys are already generated.",
-        },
-        ai: {
-          title: "Connect your AI",
-          body: "Using a CLI plan? Sign in on the host and skip this step. For uncensored models, sign in with your {{appName}} account here.",
-        },
-        extras: {
-          title: "Extras, when you need them",
-          body: "Email, Stripe payments, S3 storage. All optional. Skip and come back later.",
-        },
-      },
-      done: "Finish setup. Start chatting.",
-    },
   },
   server: {
-    title: "Put it on a server",
+    title: "On a server",
     terminalTitle: "On your server",
     rows: {
       start: "First start: production build",
@@ -257,13 +227,21 @@ export const translations = {
     eyebrow: "Questions",
     title: "Before you install",
     items: {
-      free: {
-        q: "Is it really free?",
-        a: "Yes. The code is public on GitHub: MIT, with GPL-3.0 for the framework core. You pay only for the AI you use: your ChatGPT, Claude or Google plan, your own API keys or {{appName}} credits.",
-      },
       tokens: {
         q: "Do I pay again for tokens on my ChatGPT or Claude plan?",
         a: "No. A subscription run uses your plan's quota and records $0 cash cost. The receipt under the answer shows the share of your weekly quota when the CLI reports it.",
+      },
+      terms: {
+        q: "Is it allowed to use my ChatGPT or Claude plan like this?",
+        a: "The app runs the provider's own CLI (Codex, Claude Code or Antigravity), signed in with your account, as you would in a terminal. The provider's terms apply as usual. That is why only your admin login can use these plans.",
+      },
+      gpu: {
+        q: "Do I need a GPU?",
+        a: "No. The models run on the provider's servers: OpenAI, Anthropic, Google or the {{appName}} catalog. A normal laptop is enough.",
+      },
+      updates: {
+        q: "How do I get updates?",
+        a: "On your computer, the launcher has an Update button that pulls the latest code from GitHub. On a server, run `git pull`, then `vibe rebuild` for an update without downtime.",
       },
       team: {
         q: "Can other users on my instance use my plan?",
@@ -280,14 +258,12 @@ export const translations = {
     },
   },
   final: {
-    title: "Your own AI chat is one download away.",
+    title: "Your own AI chat in 15 minutes.",
     subtitle:
-      "Download, connect your AI in the setup wizard, ask your first question. Your chats stay in your own database.",
+      "Install it on your computer, connect your AI in the setup wizard, ask your first question.",
   },
   help: {
     title: "Stuck, or running it for a team?",
-    description:
-      "Setup help, team installs, custom integrations. A human reads every message.",
     cta: "Write to us",
   },
   subscriptionGuide: {

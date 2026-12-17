@@ -11,23 +11,19 @@ export const translations: typeof enTranslations = {
       "self-host, chat AI self-hosted, next-vibe, {{appName}}, open source, AI privat, AI lokal, AI tanpa sensor, akuntansi self-hosted, ERP open source, CRM self-hosted",
   },
   hero: {
-    badge: "Gratis dan open source",
+    badge: "Open source sejak {{sinceYear}}",
     title: "Chat AI milik Anda sendiri.",
     titleHighlight: "Dengan paket AI yang sudah Anda bayar.",
     subtitle:
-      "Chat, agen, dan tugas terjadwal berjalan di paket ChatGPT, Claude, atau Google Anda tanpa biaya per token, di laptop atau server Anda. Model tanpa sensor mulai {{subPrice}} per bulan.",
+      "Chat, agen, dan tugas terjadwal berjalan di paket ChatGPT, Claude, atau Google Anda tanpa biaya per token. Model tanpa sensor cukup sekali masuk.",
     ctaStart: "Unduh installer",
     ctaGithub: "Lihat di GitHub",
     copyLink: "Salin tautan untuk komputer",
     copied: "Tersalin. Buka di komputer Anda.",
     ctaMeta:
-      "Windows, macOS, dan Linux. Siap dalam 5 sampai 15 menit, sekitar 5 GB.",
-    facts: {
-      free: "Gratis dipasang",
-      noKey: "Tanpa kunci API",
-      uncensored: "Model tanpa sensor, cukup sekali masuk",
-      data: "Chat tersimpan di database Anda sendiri",
-    },
+      "Gratis untuk Windows, macOS, dan Linux. Siap dalam 5 sampai 15 menit, sekitar 5 GB.",
+    noPlan:
+      "Belum punya paket AI? Pakai akun {{appName}} dengan model tanpa sensor, mulai {{subPrice}} per bulan",
     receipt: {
       caption:
         "Baris abu-abu itu struk yang hanya Anda lihat: 0 dolar AS dibayar lewat paket ChatGPT, {{value}} dengan harga API.",
@@ -38,46 +34,40 @@ export const translations: typeof enTranslations = {
     },
   },
   proof: {
-    since: "Open source sejak {{sinceYear}} (next-vibe)",
     same: "Kode yang sama yang menjalankan {{appName}}",
     license: "MIT + GPL-3.0 (inti framework)",
   },
   power: {
-    ctaNote: "Pasang dulu, pilih AI di wizard penyiapan",
     eyebrow: "Pilih AI Anda",
     title: "Pakai paket yang sudah ada. Tambah yang belum ada.",
     intro:
       "Tiap opsi bisa dipakai sendiri. Gabungkan di satu instance dan pilih modelnya per chat.",
+    shot: {
+      alt: "Wizard penyiapan {{appName}}, langkah 3: hubungkan penyedia AI",
+      caption:
+        "Wizard penyiapan, langkah 3 dari 3. Claude Code sudah terdeteksi di komputer ini, jadi tidak perlu kunci API.",
+    },
     plans: {
       title: "ChatGPT, Claude, atau Google",
       body: "Aplikasi menjalankan CLI resmi dari penyedianya di komputer Anda. Cukup masuk sekali, modelnya datang dari CLI itu.",
       cli: "lewat {{cli}}",
-      modelCount: "{{count}} model",
-      signIn: "Masuk di komputer host",
       rows: {
         chatgpt: { account: "Paket ChatGPT", cli: "Codex CLI" },
         claude: { account: "Paket Claude", cli: "Claude Code" },
         google: {
           account: "Akun Google",
           cli: "Antigravity",
-          note: "Antigravity juga bisa menjalankan model Claude dengan kuota Google Anda.",
+          note: "plus model Claude dengan kuota yang sama",
         },
       },
       cost: "Tanpa biaya per token untuk pemakaian ini. Kuota paket Anda tetap berlaku.",
       admin:
-        "Paket ini hanya dipakai lewat login admin Anda. Ketentuan penyedia berlaku.",
+        "Berjalan lewat CLI resmi penyedia, masuk dengan akun Anda. Hanya login admin Anda yang bisa memakainya.",
     },
     account: {
       badge: "Tanpa sensor",
       title: "Akun {{appName}}",
       body: "Cukup masuk sekali di wizard penyiapan, dan instance Anda dapat seluruh katalog, termasuk model tanpa sensor. Panggilan model memotong kredit Anda.",
-      points: {
-        models: "Model populer, terbuka, dan tanpa sensor dalam satu katalog",
-        local:
-          "Chat tetap di database Anda. Sinkronisasi chat mati secara default.",
-        sync: "Memori, dokumen, skill, dan favorit ikut tersinkron. Masing-masing punya tombol sendiri.",
-        paid: "Aktif dengan langganan {{appName}} atau paket kredit apa pun. Maksimal {{maxConnections}} instance per akun.",
-      },
       cta: "Dapatkan model tanpa sensor mulai {{subPrice}}",
     },
     keys: {
@@ -98,23 +88,24 @@ export const translations: typeof enTranslations = {
     cards: {
       receipt: {
         title: "Setiap jawaban menunjukkan biayanya",
-        body: "Di bawah setiap jawaban: paket atau kunci mana yang membayar, biaya nyata, dan harga daftar. Plus porsi kuota mingguan Anda, jika CLI melaporkannya.",
+        body: "Di bawah setiap jawaban: paket atau kunci mana yang membayar, biaya nyata, dan harga daftar.",
       },
       pace: {
         title: "Tugas malam tidak menghabiskan minggu Anda",
-        body: "Beri tugas latar belakang jatah harian dari tiap paket. Yang tidak terpakai hari ini tetap tersedia sampai reset.",
+        body: "Tugas latar belakang dapat jatah harian dari tiap paket. Sisa hari ini bisa dipakai nanti.",
       },
       reserve: {
         title: "Chat Anda selalu kebagian",
-        body: "Sisihkan sebagian tiap paket untuk Anda sendiri. Tugas latar belakang berhenti sebelum menyentuhnya.",
+        body: "Sisihkan sebagian tiap paket untuk Anda sendiri. Tugas latar belakang berhenti sebelum menyentuh bagian itu.",
       },
       override: {
         title: "Butuh lebih hari ini? Naikkan batasnya.",
-        body: "Jeda sebuah paket, naikkan jatah harian sampai tengah malam, atau biarkan tugas memakai sisanya sebelum reset.",
+        body: "Jeda sebuah paket, naikkan jatah hariannya sampai tengah malam, atau lepas sisanya sebelum reset.",
       },
     },
     data: {
-      title: "Apa yang keluar dari komputer Anda",
+      title: "Hanya prompt yang keluar dari mesin Anda.",
+      body: "Instans Anda menyimpan datanya di database sendiri, di disk atau server Anda.",
       local: {
         label: "Tetap di komputer Anda",
         points: {
@@ -137,7 +128,10 @@ export const translations: typeof enTranslations = {
     title: "Chat, agen, dan urusan kantor dalam satu instalasi.",
     intro:
       "Satu codebase, satu database, satu login admin. Semua di bawah ini sudah ikut di unduhan.",
-    link: "Lihat paket bisnis lengkapnya",
+    link: "Lihat suite bisnisnya",
+    modules: {
+      title: "Juga ada di instalasi",
+    },
     chat: {
       title: "Chat AI",
       stat: "model dengan akun {{appName}}",
@@ -179,19 +173,19 @@ export const translations: typeof enTranslations = {
     cards: {
       books: {
         title: "Akuntansi dan ERP",
-        body: "Buku besar berpasangan, faktur, tagihan, pembelian, inventaris, dan point of sale.",
+        body: "Buku besar, faktur, tagihan, inventaris, dan point of sale.",
       },
       customers: {
         title: "Pelanggan",
-        body: "CRM dengan impor CSV, newsletter dengan double opt-in, satu kotak masuk untuk email, SMS, Telegram, dan WhatsApp.",
+        body: "CRM, newsletter, dan satu kotak masuk untuk email, SMS, dan WhatsApp.",
       },
       payments: {
         title: "Pembayaran",
-        body: "Checkout Stripe dan kripto untuk apa pun yang Anda jual, dengan webhook dan refund.",
+        body: "Checkout Stripe dan kripto, sudah termasuk refund.",
       },
       build: {
         title: "Fitur Anda sendiri",
-        body: "Satu file definisi menjadi halaman web, perintah CLI, tool MCP, dan tool AI.",
+        body: "Satu file menjadi halaman, perintah CLI, dan tool AI.",
       },
     },
   },
@@ -201,7 +195,7 @@ export const translations: typeof enTranslations = {
     eyebrow: "Untuk developer",
     title: "Tiga perintah, lalu lanjut di browser.",
     intro:
-      "Clone, instal, jalankan. Wizard penyiapan terbuka sendiri. Tidak ada file konfigurasi yang perlu diedit. Di server, ganti perintah terakhir dengan build produksi.",
+      "Clone, instal, jalankan. Wizard penyiapan terbuka sendiri di {{url}}. Tidak ada file konfigurasi yang perlu diedit.",
     local: "Di laptop Anda",
     terminal: {
       eyebrow: "Di terminal",
@@ -221,33 +215,9 @@ export const translations: typeof enTranslations = {
       newTerminal:
         "Lalu buka terminal baru, agar git dan bun ada di PATH Anda.",
     },
-    browser: {
-      eyebrow: "Di browser",
-      title: "Wizard penyiapan mengurus sisanya",
-      recommended: "Disarankan",
-      steps: {
-        open: {
-          title: "Buka {{url}}",
-          body: 'Instance baru otomatis membuka wizard penyiapan. Klik "Start setup".',
-        },
-        admin: {
-          title: "Buat login admin Anda",
-          body: "Email Anda, kata sandi Anda. Ini menggantikan default bawaan. Kunci keamanan sudah dibuat.",
-        },
-        ai: {
-          title: "Hubungkan AI Anda",
-          body: "Pakai paket lewat CLI? Masuk di komputer host dan lewati langkah ini. Untuk model tanpa sensor, masuk dengan akun {{appName}} Anda di sini.",
-        },
-        extras: {
-          title: "Tambahan, saat dibutuhkan",
-          body: "Email, pembayaran Stripe, penyimpanan S3. Semuanya opsional. Lewati dan kembali nanti.",
-        },
-      },
-      done: "Selesaikan penyiapan. Mulai chat.",
-    },
   },
   server: {
-    title: "Pasang di server",
+    title: "Di server",
     terminalTitle: "Di server Anda",
     rows: {
       start: "Start pertama: build produksi",
@@ -265,13 +235,21 @@ export const translations: typeof enTranslations = {
     eyebrow: "Pertanyaan",
     title: "Sebelum memasang",
     items: {
-      free: {
-        q: "Beneran gratis?",
-        a: "Ya. Kodenya terbuka di GitHub: MIT, dengan GPL-3.0 untuk inti framework. Anda hanya membayar AI yang dipakai: paket ChatGPT, Claude, atau Google Anda, kunci API sendiri, atau kredit {{appName}}.",
-      },
       tokens: {
         q: "Apakah saya bayar token lagi di paket ChatGPT atau Claude?",
         a: "Tidak. Pemakaian lewat langganan memotong kuota paket Anda dan tercatat dengan biaya tunai 0 dolar AS. Struk di bawah jawaban menunjukkan porsi kuota mingguan yang terpakai, kalau CLI melaporkannya.",
+      },
+      terms: {
+        q: "Bolehkah paket ChatGPT atau Claude saya dipakai seperti ini?",
+        a: "Aplikasi menjalankan CLI resmi penyedia (Codex, Claude Code, atau Antigravity) yang masuk dengan akun Anda, sama seperti saat Anda memakainya di terminal. Ketentuan penyedia tetap berlaku seperti biasa. Karena itu hanya login admin Anda yang bisa memakai paket ini.",
+      },
+      gpu: {
+        q: "Apakah saya butuh GPU?",
+        a: "Tidak. Modelnya berjalan di server penyedia: OpenAI, Anthropic, Google, atau katalog {{appName}}. Laptop biasa sudah cukup.",
+      },
+      updates: {
+        q: "Bagaimana cara memperbaruinya?",
+        a: "Di komputer, launcher punya tombol Perbarui yang mengambil kode terbaru dari GitHub. Di server, jalankan `git pull`, lalu `vibe rebuild` untuk pembaruan tanpa downtime.",
       },
       team: {
         q: "Bisakah pengguna lain di instance saya memakai paket saya?",
@@ -288,14 +266,12 @@ export const translations: typeof enTranslations = {
     },
   },
   final: {
-    title: "Chat AI milik sendiri, tinggal sekali unduh.",
+    title: "Chat AI milik sendiri dalam 15 menit.",
     subtitle:
-      "Unduh, hubungkan AI Anda di wizard penyiapan, ajukan pertanyaan pertama. Chat Anda tetap di database Anda sendiri.",
+      "Pasang di komputer Anda, hubungkan AI di wizard penyiapan, ajukan pertanyaan pertama.",
   },
   help: {
     title: "Buntu, atau menjalankannya untuk tim?",
-    description:
-      "Bantuan penyiapan, instalasi tim, integrasi kustom. Setiap pesan dibaca manusia.",
     cta: "Hubungi kami",
   },
   subscriptionGuide: {
