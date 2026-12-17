@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, desc, eq, lt, sql as sqlFn } from "drizzle-orm";
+import { and, desc, eq, lt, notExists, sql as sqlFn } from "drizzle-orm";
 
 import { chatMessages, chatThreads } from "../../agent/chat/db";
 import {
@@ -17,12 +17,12 @@ import type { WidgetData } from "../../core/utils/json";
 import { db } from "../../database";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
-import { dbUserIdToOwner } from "../../tasks/cron/db";
+import { cronTasks, dbUserIdToOwner } from "../../tasks/cron/db";
 import { resolveTaskOwnerUser } from "../../tasks/cron/resolve-task-user";
 import { CallbackMode } from "../constants";
 import { pendingCallResults } from "../db";
 import type executeDefinition from "../definition";
-import { TaskCompletion } from "./completion";
+import { PARKED_RESUME_TASK_PREFIX, TaskCompletion } from "./completion";
 import { pendingResultKey } from "./inbound-guards";
 import { PendingCalls } from "./pending-calls";
 import { ResultSignals } from "./result-signals";
@@ -219,9 +219,31 @@ export async function settleRemoteCallResult(params: {
           error: err.message,
         });
       });
+    // A parked turn may outlive the handoff's ordinary retention window.
+    // Keep its result until the owning park has been settled or removed.
     void db
       .delete(pendingCallResults)
-      .where(lt(pendingCallResults.createdAt, new Date(Date.now() - 3_600_000)))
+      .where(
+        and(
+          lt(pendingCallResults.createdAt, new Date(Date.now() - 3_600_000)),
+          notExists(
+            db
+              .select({ id: cronTasks.id })
+              .from(cronTasks)
+              .where(
+                and(
+                  eq(
+                    cronTasks.id,
+                    sqlFn`${PARKED_RESUME_TASK_PREFIX} || split_part(${pendingCallResults.callId}, ':', 2)`,
+                  ),
+                  sqlFn`${cronTasks.userId}::text = split_part(${pendingCallResults.callId}, ':', 1)`,
+                  eq(cronTasks.enabled, false),
+                  sqlFn`${cronTasks.taskInput}->>'wakeUpStatus' IS NULL`,
+                ),
+              ),
+          ),
+        ),
+      )
       .catch(() => undefined);
   }
 
