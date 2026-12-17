@@ -143,9 +143,10 @@ describe("external image fallback keyed by the failed element", () => {
       img.getClientRects = wrapper.getClientRects;
       let decoded = false;
       let complete = false;
+      let selectedUrl: string | null = null;
       Object.defineProperties(img, {
         complete: { get: () => complete },
-        currentSrc: { get: () => img.src },
+        currentSrc: { get: () => selectedUrl ?? img.src },
         naturalWidth: { get: () => (decoded ? 110 : 0) },
       });
       img.setAttribute("src", badgeUrl);
@@ -170,6 +171,11 @@ describe("external image fallback keyed by the failed element", () => {
         "fallback-image-loading",
       );
       complete = true;
+      selectedUrl = badgeUrl;
+      expect(describeExternalImageFallback(firstFailure, badgeUrl)).toBe(
+        "fallback-image-selection-pending",
+      );
+      selectedUrl = null;
       expect(describeExternalImageFallback(firstFailure, badgeUrl)).toBe(
         "fallback-image-load-failed",
       );

@@ -255,10 +255,16 @@ export function describeExternalImageFallback(
   }
   const replacement = receipt.replacementImage;
   if (replacement && !replacementImageIsDecoded(replacement)) {
-    if (replacement.element.src !== replacement.url) {
+    const { element, url } = replacement;
+    if (element.src !== url) {
       return "fallback-image-source-replaced";
     }
-    return replacement.element.complete
+    // The browser may still expose the previous selection immediately after
+    // the src mutation. Its completion belongs to the old request.
+    if (element.currentSrc && element.currentSrc !== url) {
+      return "fallback-image-selection-pending";
+    }
+    return element.complete
       ? "fallback-image-load-failed"
       : "fallback-image-loading";
   }
