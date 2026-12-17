@@ -66,6 +66,7 @@ import {
   VIDEO_VISION_FALLBACK_MODEL_IDS,
 } from "../../constants";
 import type { ChatModelId } from "../../models";
+import { getOpenRouterCatalogEndpoint } from "../../providers/openrouter/routing";
 import {
   type OpenUncensoredCharge,
   takeOpenUncensoredCharge,
@@ -85,6 +86,7 @@ import {
   getBestVideoVisionModel,
   type ImageVisionModelId,
   type VideoVisionModelId,
+  type VideoVisionModelOption,
 } from "../../vision-models";
 import {
   attachmentIdOfPart,
@@ -1020,6 +1022,27 @@ function preferUnstalledPool<T extends BridgeModelOption>(
   return unstalled.length > 0 ? unstalled : pool;
 }
 
+function supportsVideoBridgeRoute(model: BridgeModelOption): boolean {
+  // The catalog prices GLM on Wafer's text-only endpoint. Its model-level
+  // video capability does not apply to the pinned endpoint.
+  return !(
+    model.apiProvider === ApiProvider.OPENROUTER &&
+    model.providerModel === "z-ai/glm-5.3-flash" &&
+    getOpenRouterCatalogEndpoint(model.providerModel) === "wafer/us"
+  );
+}
+
+function videoBridgePool(
+  user: JwtPayloadType,
+  availability: AgentEnvAvailability,
+): readonly VideoVisionModelOption[] {
+  return preferUnstalledPool(
+    filterVideoVisionModels(null, user, availability).filter(
+      supportsVideoBridgeRoute,
+    ),
+  );
+}
+
 export function resolveVideoBridgeModel(
   bridgeContext: BridgeContext,
   user: JwtPayloadType,
@@ -1033,18 +1056,17 @@ export function resolveVideoBridgeModel(
   if (!resolved) {
     return resolved;
   }
-  if (isRouteStalled(resolved)) {
+  const supportsVideo = supportsVideoBridgeRoute(resolved);
+  if (!supportsVideo || isRouteStalled(resolved)) {
     return (
       pickBridgeFallback({
-        pool: preferUnstalledPool(
-          filterVideoVisionModels(null, user, availability),
-        ),
+        pool: videoBridgePool(user, availability),
         priority: VIDEO_VISION_FALLBACK_MODEL_IDS,
         contentRefusalPriority: VIDEO_CONTENT_REFUSAL_FALLBACK_IDS,
         tried: [resolved],
         refused: [],
         failureClass: "provider-error",
-      }) ?? resolved
+      }) ?? (supportsVideo ? resolved : null)
     );
   }
   if (
@@ -1061,9 +1083,7 @@ export function resolveVideoBridgeModel(
   }
   return (
     pickBridgeFallback({
-      pool: preferUnstalledPool(
-        filterVideoVisionModels(null, user, availability),
-      ),
+      pool: videoBridgePool(user, availability),
       priority: VIDEO_VISION_FALLBACK_MODEL_IDS,
       contentRefusalPriority: VIDEO_CONTENT_REFUSAL_FALLBACK_IDS,
       tried: [],
@@ -1081,9 +1101,7 @@ function bridgeFallbackResolver(
   return (state) => {
     if (modality === "video") {
       return pickBridgeFallback({
-        pool: preferUnstalledPool(
-          filterVideoVisionModels(null, user, availability),
-        ),
+        pool: videoBridgePool(user, availability),
         priority: VIDEO_VISION_FALLBACK_MODEL_IDS,
         contentRefusalPriority: VIDEO_CONTENT_REFUSAL_FALLBACK_IDS,
         ...state,

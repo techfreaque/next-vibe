@@ -618,12 +618,13 @@ describe("resolveVideoBridgeModel", () => {
     roles: [UserPermissionRole.CUSTOMER],
   };
 
-  test("default video bridge starts on GLM across content levels and skips ToS-stalled legacy favorites", async () => {
+  test("video bridge skips the text-only GLM endpoint and ToS-stalled legacy favorites", async () => {
     clearRouteStalls();
     const availability = { ...(await getEnvAvailability()), openRouter: true };
+    const qwen = VideoVisionModelId.QWEN_3_8_FLASH;
     const noChoice = { skill: null, favorite: null };
     expect(resolveVideoBridgeModel(noChoice, user, availability)?.id).toBe(
-      glm.id,
+      qwen,
     );
     expect(
       resolveVideoBridgeModel(
@@ -631,21 +632,21 @@ describe("resolveVideoBridgeModel", () => {
         user,
         availability,
       )?.id,
-    ).toBe(glm.id);
+    ).toBe(qwen);
     expect(
       resolveVideoBridgeModel(
         { ...noChoice, chatModelContent: ContentLevel.OPEN },
         user,
         availability,
       )?.id,
-    ).toBe(glm.id);
+    ).toBe(qwen);
     expect(
       resolveVideoBridgeModel(
         { ...noChoice, chatModelContent: ContentLevel.UNCENSORED },
         user,
         availability,
       )?.id,
-    ).toBe(glm.id);
+    ).toBe(qwen);
 
     recordRouteStall(gemini.apiProvider, gemini.providerModel, {
       kind: "provider-terms-refused",
@@ -673,7 +674,7 @@ describe("resolveVideoBridgeModel", () => {
           user,
           availability,
         )?.id,
-      ).toBe(glm.id);
+      ).toBe(qwen);
     } finally {
       clearRouteStalls();
     }
