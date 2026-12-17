@@ -1770,6 +1770,7 @@ describe("provider-cut steps are absorbed, never billed", () => {
     expect(error).toHaveBeenCalledWith(
       "[AI Stream] Final step after tool results returned no answer",
       expect.objectContaining({
+        emptyFinalStep: expect.objectContaining({ toolCallCount: 0 }),
         providerStepEvidence: expect.objectContaining({
           terminalStep: expect.objectContaining({ requestId: "billing-fixture" }),
         }),

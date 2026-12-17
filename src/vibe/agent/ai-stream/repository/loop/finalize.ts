@@ -1343,6 +1343,7 @@ export async function complete(
                     stepIndex: emptyStepAfterTools.stepIndex,
                     finishReason: emptyStepAfterTools.finishReason,
                     outputTokens: emptyStepAfterTools.outputTokens,
+                    toolCallCount: 0,
                     earlierStepText: true,
                   },
                 }
@@ -1354,7 +1355,7 @@ export async function complete(
             finishReason: finishReason ?? null,
             rawFinishReason: rawFinishReason ?? null,
             offeredToolCount: Object.keys(state.p.tools ?? {}).length,
-            finalStepToolCallCount: toolCalls.length,
+            sdkReportedToolCallCount: toolCalls.length,
             steps: ctx.tokenStepCount,
             outputTokens: usage.outputTokens,
             reasoningTokens,
