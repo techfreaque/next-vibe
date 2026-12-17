@@ -415,7 +415,7 @@ const MAX_POLL_ATTEMPTS = 300;
 
 export interface ModelsLabVideoPolicyRefusal {
   policyRefused: true;
-  stage: "poll";
+  stage: "submit" | "poll";
   providerJobId: string | null;
   httpStatus: number;
 }
@@ -651,6 +651,25 @@ export async function generateVideoWithModelsLab(params: {
     );
     if (providerJobId) {
       onProviderJobId?.(providerJobId, jobTiming);
+    }
+    if (
+      (result.status === "error" || result.status === "failed") &&
+      result.code === "content_moderated"
+    ) {
+      logger.error("[ModelsLab Video] Job terminal failure", {
+        providerJobId: providerJobId ?? null,
+        providerModel,
+        providerStatus: result.status,
+        providerCode: result.code,
+        failureKind: ImageProviderFailureKind.CONTENT_POLICY,
+        submitHttpStatus: submitResponse.status,
+      });
+      return success<ModelsLabVideoPolicyRefusal>({
+        policyRefused: true,
+        stage: "submit",
+        providerJobId: providerJobId ?? null,
+        httpStatus: submitResponse.status,
+      });
     }
 
     const downloadEvidence: {

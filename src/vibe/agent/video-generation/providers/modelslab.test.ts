@@ -752,6 +752,51 @@ describe("generateVideoWithModelsLab init_image redirect probe", () => {
     }
   });
 
+  test("returns an explicit moderation refusal on submission without polling", async () => {
+    const calls: string[] = [];
+    const logger = createEndpointLogger(false, defaultLocale);
+    const logged = spyOn(logger, "error").mockImplementation(() => undefined);
+    const fetchImpl = fetchFrom(
+      () =>
+        Response.json({
+          id: 195899135,
+          status: "failed",
+          message: "The video generation failed.",
+          code: "content_moderated",
+          fetch_result: `${V7}/fetch/195899135`,
+        }),
+      calls,
+    );
+    try {
+      const result = await generateVideoWithModelsLab({
+        providerModel: "kling-v2-5-turbo-t2v",
+        prompt: "waves",
+        durationSeconds: 5,
+        logger,
+        locale: defaultLocale,
+        nextRouteAvailable: true,
+        fetchImpl,
+      });
+
+      expect(result).toEqual({
+        success: true,
+        data: {
+          policyRefused: true,
+          stage: "submit",
+          providerJobId: "195899135",
+          httpStatus: 200,
+        },
+      });
+      expect(calls).toHaveLength(1);
+      expect(logged).toHaveBeenCalledWith(
+        "[ModelsLab Video] Job terminal failure",
+        expect.objectContaining({ providerCode: "content_moderated" }),
+      );
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
   test("uses the current future link and records empty CDN probes on poll exhaustion", async () => {
     const calls: string[] = [];
     const fetchUrl = `${V7}/fetch/123456789`;
