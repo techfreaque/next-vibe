@@ -526,9 +526,17 @@ export async function recordOutgoingDeliveryFailures(
           sql`(${emails.bouncedAt} is null or ${emails.status} is distinct from ${MessageStatus.BOUNCED} or ${emails.error} is distinct from ${reason})`,
         ),
       )
-      .returning({ id: emails.id });
-    if (updated.length && policy && alerts) {
-      await alertOnDeliveryBlock(policy, alerts, receivedAt, locale, t, logger);
+      .returning({ templateId: emails.templateId });
+    const [receipt] = updated;
+    if (receipt && policy && alerts) {
+      await alertOnDeliveryBlock(
+        policy,
+        alerts,
+        { receivedAt, templateId: receipt.templateId },
+        locale,
+        t,
+        logger,
+      );
     }
     marked += updated.length;
   }

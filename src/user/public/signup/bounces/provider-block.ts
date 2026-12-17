@@ -98,7 +98,7 @@ export async function readDeliveryPolicyReceipt(
 export async function alertOnDeliveryBlock(
   policy: DeliveryPolicy,
   recipients: { platform: string; ops: string | undefined },
-  receivedAt: Date,
+  receipt: { receivedAt: Date; templateId: string | null },
   locale: CountryLanguage,
   t: SignupT,
   logger: EndpointLogger,
@@ -108,7 +108,7 @@ export async function alertOnDeliveryBlock(
     now.getTime() -
       (policy.block ? EXPLICIT_BLOCK_LOOKBACK_MS : GROUP_WINDOW_MS),
   );
-  if (receivedAt < floor) {
+  if (receipt.receivedAt < floor) {
     return;
   }
   const [matching] = await db
@@ -145,6 +145,11 @@ export async function alertOnDeliveryBlock(
   }
   logger.error(`Email delivery blocked by ${policy.provider}`, {
     reason: policy.reason,
+    smtpPolicyBlock: policy.block,
+    affectedRecipients: affected,
+    affectedWindowMs: now.getTime() - floor.getTime(),
+    triggeringTemplateId: receipt.templateId,
+    reportAgeMs: Math.max(0, now.getTime() - receipt.receivedAt.getTime()),
   });
   const reason = t(
     policy.block ? "bounceSync.alertBlocklisted" : "bounceSync.alertPolicy",
