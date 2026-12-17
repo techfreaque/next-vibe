@@ -62,6 +62,7 @@ it("keeps the active Python limit and observed runtime on the HTTP refusal", asy
           kind: "wall-limit",
           wallMs,
           wallLimitSeconds: RUN_CODE_LIMITS.wallSeconds,
+          mountMs: expect.any(Number),
           sandboxTiming: { assetsMs: 21, slotWaitMs: 120, bootMs: 300 },
         },
       });

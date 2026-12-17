@@ -82,6 +82,7 @@ export class RunCodeRepository {
       toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO;
     const notes: string[] = [];
 
+    const mountStartedAt = performance.now();
     let plan: Awaited<ReturnType<typeof planMounts>>;
     try {
       plan = await planMounts({
@@ -95,12 +96,14 @@ export class RunCodeRepository {
     } catch (error) {
       logger.error(`${LOG_TAG} Loading input files failed`, {
         error: parseError(error).message,
+        mountMs: Math.round(performance.now() - mountStartedAt),
       });
       return fail({
         message: t("post.errors.inputsFailed"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+    const mountMs = Math.round(performance.now() - mountStartedAt);
     for (const mounted of plan.mounted) {
       notes.push(
         mounted.source === mounted.path
@@ -190,6 +193,7 @@ export class RunCodeRepository {
           ? RUN_CODE_LIMITS.httpAnswerSeconds
           : null,
         initialQueuePosition,
+        mountMs,
         sandboxElapsedMs,
         sandboxTiming: outcome.timing,
         toolMessageTag,
@@ -273,6 +277,7 @@ export class RunCodeRepository {
       );
     }
 
+    const overtimeStartedAt = performance.now();
     await RunCodeRepository.chargeOvertime({
       cpuSeconds: outcome.cpuSeconds,
       user,
@@ -280,6 +285,7 @@ export class RunCodeRepository {
       logger,
       toolExecutionContext,
     });
+    const overtimeMs = Math.round(performance.now() - overtimeStartedAt);
 
     logger.info(`${LOG_TAG} Run finished`, {
       ok: result.ok,
@@ -287,9 +293,11 @@ export class RunCodeRepository {
       peakMemoryMb: outcome.peakMemoryMb,
       wallMs: outcome.wallMs,
       warmStart: outcome.warmStart,
+      mountMs,
       sandboxElapsedMs,
       sandboxTiming: outcome.timing,
       persistenceMs,
+      overtimeMs,
       initialQueuePosition,
       toolMessageTag,
       inputFiles: plan.files.length,
