@@ -1,51 +1,54 @@
 "use client";
 
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 
 import { useChatBootContext } from "../../../../hooks/context";
-import { type ChatThread, useChatStore } from "../../../../hooks/store";
+import { useChatStore } from "../../../../hooks/store";
 
 /**
- * Whether the viewer may delete a message, by the server's rule
- * (permissions.ts canDeleteMessage): its author, or anyone whose thread
- * permission covers deleting (admin, thread admin roles). The thread's
- * canDelete flag carries that permission (chat store, else the page's
- * server-rendered thread list or folder contents); while it is unknown the
- * button stays, the server decides.
- *
- * Prod 2026-12-15: a guest reading someone's public thread saw the delete
- * button on every message and got three 403s ("request refused
- * [errorTypes.forbidden / 403]") tapping it.
+ * Public threads can open directly before the sidebar has loaded their
+ * permissions. Only show Delete there with a known allowance or authorship.
  */
 export function canDeleteChatMessage(params: {
-  thread: Pick<ChatThread, "canDelete"> | null | undefined;
+  canDeleteThread?: boolean;
   authorId: string | null | undefined;
   user: JwtPayloadType;
+  rootFolderId?: DefaultFolderId | null;
+  clientOnly?: boolean;
 }): boolean {
-  const { thread, authorId, user } = params;
-  if (thread?.canDelete !== false) {
-    return true;
-  }
-  return !user.isPublic && !!authorId && authorId === user.id;
+  const { canDeleteThread, authorId, user, rootFolderId, clientOnly } = params;
+  return (
+    clientOnly === true ||
+    rootFolderId === DefaultFolderId.INCOGNITO ||
+    (canDeleteThread ?? rootFolderId !== DefaultFolderId.PUBLIC) ||
+    (!user.isPublic && authorId === user.id)
+  );
 }
 
 export function useCanDeleteMessage(params: {
   threadId: string;
   authorId: string | null | undefined;
   user: JwtPayloadType;
+  rootFolderId?: DefaultFolderId | null;
+  clientOnly?: boolean;
 }): boolean {
-  const storeThread = useChatStore((s) => s.threads[params.threadId]);
+  const storePermission = useChatStore(
+    (s) => s.threads[params.threadId]?.canDelete,
+  );
   const boot = useChatBootContext();
-  const thread =
-    storeThread ??
-    boot.initialThreadsData?.threads.find((t) => t.id === params.threadId) ??
-    [
-      ...(boot.initialSubFolderContentsData?.items ?? []),
-      ...(boot.initialFolderContentsData?.items ?? []),
-    ].find((item) => item.type === "thread" && item.id === params.threadId);
+  const threadPermission = boot.initialThreadsData?.threads.find(
+    (thread) => thread.id === params.threadId,
+  )?.canDelete;
+  const folderPermission = [
+    ...(boot.initialSubFolderContentsData?.items ?? []),
+    ...(boot.initialFolderContentsData?.items ?? []),
+  ].find(
+    (item) => item.type === "thread" && item.id === params.threadId,
+  )?.canDelete;
   return canDeleteChatMessage({
-    thread,
-    authorId: params.authorId,
-    user: params.user,
+    ...params,
+    canDeleteThread:
+      storePermission ?? threadPermission ?? folderPermission ?? undefined,
   });
 }

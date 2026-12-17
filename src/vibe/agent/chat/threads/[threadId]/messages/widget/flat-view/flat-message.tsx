@@ -125,6 +125,8 @@ export const FlatMessage = memo(function FlatMessage({
   const canDelete = useCanDeleteMessage({
     threadId: message.threadId,
     authorId: message.authorId,
+    clientOnly: isClientOnly(message),
+    rootFolderId,
     user,
   });
 

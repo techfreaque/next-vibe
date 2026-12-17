@@ -196,6 +196,8 @@ export function ErrorMessageBubble({
   const canDelete = useCanDeleteMessage({
     threadId: message.threadId,
     authorId: message.authorId,
+    clientOnly: isClientOnly(message),
+    rootFolderId,
     user,
   });
   const isTouch = useTouchDevice();

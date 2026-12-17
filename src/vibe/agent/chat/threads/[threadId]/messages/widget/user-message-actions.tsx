@@ -84,6 +84,8 @@ export function UserMessageActions({
   const canDelete = useCanDeleteMessage({
     threadId: message.threadId,
     authorId: message.authorId,
+    clientOnly: isClientOnly(message),
+    rootFolderId,
     user,
   });
   const handleDelete = (): void => {

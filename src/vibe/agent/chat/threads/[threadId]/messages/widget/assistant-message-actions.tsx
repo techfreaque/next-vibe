@@ -137,6 +137,8 @@ export function AssistantMessageActions({
   const canDelete = useCanDeleteMessage({
     threadId,
     authorId: liveMessage?.authorId,
+    clientOnly: !!liveMessage && isClientOnly(liveMessage),
+    rootFolderId,
     user,
   });
 

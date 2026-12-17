@@ -1,4 +1,5 @@
 import { expect, it } from "bun:test";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
@@ -22,25 +23,31 @@ const reader: JwtPayloadType = {
 };
 
 it("hides delete on another user's public thread the viewer cannot delete in", () => {
-  const thread = { canDelete: false };
-  expect(canDeleteChatMessage({ thread, authorId, user: guest })).toBe(false);
-  expect(canDeleteChatMessage({ thread, authorId, user: reader })).toBe(false);
-  expect(canDeleteChatMessage({ thread, authorId: null, user: reader })).toBe(
+  expect(canDeleteChatMessage({ canDeleteThread: false, authorId, user: guest })).toBe(false);
+  expect(canDeleteChatMessage({ canDeleteThread: false, authorId, user: reader })).toBe(false);
+  expect(canDeleteChatMessage({ canDeleteThread: false, authorId: null, user: reader })).toBe(
     false,
   );
 });
 
-it("keeps delete for the author, thread deleters and unknown permissions", () => {
+it("keeps delete for the author, thread deleters and local messages", () => {
   expect(
-    canDeleteChatMessage({ thread: { canDelete: false }, authorId, user: author }),
+    canDeleteChatMessage({ canDeleteThread: false, authorId, user: author }),
   ).toBe(true);
   expect(
-    canDeleteChatMessage({ thread: { canDelete: true }, authorId, user: guest }),
+    canDeleteChatMessage({ canDeleteThread: true, authorId, user: guest }),
   ).toBe(true);
-  expect(canDeleteChatMessage({ thread: undefined, authorId, user: guest })).toBe(
-    true,
-  );
   expect(
-    canDeleteChatMessage({ thread: { canDelete: undefined }, authorId, user: guest }),
+    canDeleteChatMessage({ authorId, user: reader, rootFolderId: DefaultFolderId.PUBLIC }),
+  ).toBe(false);
+  expect(
+    canDeleteChatMessage({ authorId, user: reader, rootFolderId: DefaultFolderId.PUBLIC, clientOnly: true }),
+  ).toBe(true);
+  expect(
+    canDeleteChatMessage({
+      authorId: null,
+      user: guest,
+      rootFolderId: DefaultFolderId.INCOGNITO,
+    }),
   ).toBe(true);
 });
