@@ -623,6 +623,10 @@ describe("resolveVideoBridgeModel", () => {
     const availability = { ...(await getEnvAvailability()), openRouter: true };
     const qwen = VideoVisionModelId.QWEN_3_8_FLASH;
     const noChoice = { skill: null, favorite: null };
+    expect(
+      ModalityResolver.resolveVideoVisionModel(noChoice, user, availability)
+        ?.id,
+    ).toBe(qwen);
     expect(resolveVideoBridgeModel(noChoice, user, availability)?.id).toBe(
       qwen,
     );

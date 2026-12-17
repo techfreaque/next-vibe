@@ -29,6 +29,7 @@ import {
   studioVideoModelSelection,
 } from "../../../media-studio/defaults/apply";
 import type { Modality } from "../../../models/enum";
+import { ApiProvider } from "../../../models/models";
 import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../../../music-generation/constants";
 import type { MusicGenModelSelection } from "../../../music-generation/models";
 import { DEFAULT_SKILLS, type SkillVariant } from "../../../skills/config";
@@ -73,6 +74,7 @@ import {
   resolveChatModelForUser,
   resolveChatModelSuccessor,
 } from "../../models";
+import { isOpenRouterTextOnlyCatalogEndpoint } from "../../providers/openrouter/routing";
 import type { AiStreamT } from "../../stream/i18n";
 import {
   type AudioVisionModelId,
@@ -81,8 +83,6 @@ import {
   filterImageVisionModels,
   filterVideoVisionModels,
   getBestAudioVisionModel,
-  getBestImageVisionModel,
-  getBestVideoVisionModel,
   type ImageVisionModelId,
   type ImageVisionModelOption,
   type VideoVisionModelId,
@@ -550,13 +550,12 @@ export class ModalityResolver {
   }
 
   /**
-   * First available fallback model (by priority list) that is not the model
-   * that just failed. Null when no other candidate is servable.
+   * First servable model by priority, excluding the previous model if given.
    */
   private static pickFallback<TId extends string, TOption extends { id: TId }>(
     priority: readonly TId[],
     available: TOption[],
-    failedId: string,
+    failedId: string | null,
   ): TOption | null {
     for (const id of priority) {
       if (id === failedId) {
@@ -572,26 +571,30 @@ export class ModalityResolver {
 
   /** Second-chance image vision model after `failedId` refused or failed. */
   static resolveImageVisionFallback(
-    failedId: string,
+    failedId: string | null,
     user: JwtPayloadType,
     availability: AgentEnvAvailability,
   ): ImageVisionModelOption | null {
     return this.pickFallback(
       IMAGE_VISION_FALLBACK_MODEL_IDS,
-      filterImageVisionModels(null, user, availability),
+      filterImageVisionModels(null, user, availability).filter(
+        this.isVisionRoute,
+      ),
       failedId,
     );
   }
 
   /** Second-chance video vision model after `failedId` refused or failed. */
   static resolveVideoVisionFallback(
-    failedId: string,
+    failedId: string | null,
     user: JwtPayloadType,
     availability: AgentEnvAvailability,
   ): VideoVisionModelOption | null {
     return this.pickFallback(
       VIDEO_VISION_FALLBACK_MODEL_IDS,
-      filterVideoVisionModels(null, user, availability),
+      filterVideoVisionModels(null, user, availability).filter(
+        this.isVisionRoute,
+      ),
       failedId,
     );
   }
@@ -615,13 +618,17 @@ export class ModalityResolver {
     user: JwtPayloadType,
     availability: AgentEnvAvailability,
   ): ImageVisionModelOption | null {
-    return this.cascadeBridgeModel(
-      ctx.favorite?.imageVisionModelSelection,
-      ctx.skill?.imageVisionModelSelection,
-      DEFAULT_IMAGE_VISION_MODEL_SELECTION,
-      (sel, u, avail) => getBestImageVisionModel(sel, u, avail),
-      user,
-      availability,
+    return (
+      this.cascadeBridgeModel(
+        ctx.favorite?.imageVisionModelSelection,
+        ctx.skill?.imageVisionModelSelection,
+        DEFAULT_IMAGE_VISION_MODEL_SELECTION,
+        (sel, u, avail) =>
+          filterImageVisionModels(sel, u, avail).find(this.isVisionRoute) ??
+          null,
+        user,
+        availability,
+      ) ?? this.resolveImageVisionFallback(null, user, availability)
     );
   }
 
@@ -631,13 +638,27 @@ export class ModalityResolver {
     user: JwtPayloadType,
     availability: AgentEnvAvailability,
   ): VideoVisionModelOption | null {
-    return this.cascadeBridgeModel(
-      ctx.favorite?.videoVisionModelSelection,
-      ctx.skill?.videoVisionModelSelection,
-      DEFAULT_VIDEO_VISION_MODEL_SELECTION,
-      (sel, u, avail) => getBestVideoVisionModel(sel, u, avail),
-      user,
-      availability,
+    return (
+      this.cascadeBridgeModel(
+        ctx.favorite?.videoVisionModelSelection,
+        ctx.skill?.videoVisionModelSelection,
+        DEFAULT_VIDEO_VISION_MODEL_SELECTION,
+        (sel, u, avail) =>
+          filterVideoVisionModels(sel, u, avail).find(this.isVisionRoute) ??
+          null,
+        user,
+        availability,
+      ) ?? this.resolveVideoVisionFallback(null, user, availability)
+    );
+  }
+
+  static isVisionRoute(
+    this: void,
+    model: Pick<VideoVisionModelOption, "apiProvider" | "providerModel">,
+  ): boolean {
+    return (
+      model.apiProvider !== ApiProvider.OPENROUTER ||
+      !isOpenRouterTextOnlyCatalogEndpoint(model.providerModel)
     );
   }
 

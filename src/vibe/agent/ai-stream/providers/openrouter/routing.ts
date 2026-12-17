@@ -24,6 +24,14 @@ export function getOpenRouterCatalogEndpoint(
   return CATALOG_ENDPOINTS.get(model);
 }
 
+/** Wafer's catalog endpoint for GLM accepts text even though the model supports media. */
+export function isOpenRouterTextOnlyCatalogEndpoint(model: string): boolean {
+  return (
+    model === "z-ai/glm-5.3-flash" &&
+    getOpenRouterCatalogEndpoint(model) === "wafer/us"
+  );
+}
+
 /**
  * OpenRouter model hosts that repeatedly drop streams with HTTP 502 before
  * recovering on another host (x-ai/grok-4.7 on Google -> Amazon Bedrock / xAI).

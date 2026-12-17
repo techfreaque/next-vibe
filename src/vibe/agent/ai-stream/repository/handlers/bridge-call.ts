@@ -66,7 +66,6 @@ import {
   VIDEO_VISION_FALLBACK_MODEL_IDS,
 } from "../../constants";
 import type { ChatModelId } from "../../models";
-import { getOpenRouterCatalogEndpoint } from "../../providers/openrouter/routing";
 import {
   type OpenUncensoredCharge,
   takeOpenUncensoredCharge,
@@ -1022,23 +1021,13 @@ function preferUnstalledPool<T extends BridgeModelOption>(
   return unstalled.length > 0 ? unstalled : pool;
 }
 
-function supportsVideoBridgeRoute(model: BridgeModelOption): boolean {
-  // The catalog prices GLM on Wafer's text-only endpoint. Its model-level
-  // video capability does not apply to the pinned endpoint.
-  return !(
-    model.apiProvider === ApiProvider.OPENROUTER &&
-    model.providerModel === "z-ai/glm-5.3-flash" &&
-    getOpenRouterCatalogEndpoint(model.providerModel) === "wafer/us"
-  );
-}
-
 function videoBridgePool(
   user: JwtPayloadType,
   availability: AgentEnvAvailability,
 ): readonly VideoVisionModelOption[] {
   return preferUnstalledPool(
     filterVideoVisionModels(null, user, availability).filter(
-      supportsVideoBridgeRoute,
+      ModalityResolver.isVisionRoute,
     ),
   );
 }
@@ -1056,8 +1045,7 @@ export function resolveVideoBridgeModel(
   if (!resolved) {
     return resolved;
   }
-  const supportsVideo = supportsVideoBridgeRoute(resolved);
-  if (!supportsVideo || isRouteStalled(resolved)) {
+  if (isRouteStalled(resolved)) {
     return (
       pickBridgeFallback({
         pool: videoBridgePool(user, availability),
@@ -1066,7 +1054,7 @@ export function resolveVideoBridgeModel(
         tried: [resolved],
         refused: [],
         failureClass: "provider-error",
-      }) ?? (supportsVideo ? resolved : null)
+      }) ?? resolved
     );
   }
   if (
@@ -1119,7 +1107,9 @@ function bridgeFallbackResolver(
     }
     return pickBridgeFallback({
       pool: preferUnstalledPool(
-        filterImageVisionModels(null, user, availability),
+        filterImageVisionModels(null, user, availability).filter(
+          ModalityResolver.isVisionRoute,
+        ),
       ),
       priority: IMAGE_VISION_FALLBACK_MODEL_IDS,
       contentRefusalPriority: IMAGE_CONTENT_REFUSAL_FALLBACK_IDS,
