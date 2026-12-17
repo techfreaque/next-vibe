@@ -564,7 +564,10 @@ class Evidence(unittest.TestCase):
     def test_public_disconnect_receipt_survives_the_collection_boundary(self):
         self.assert_archived_navigation_hops("writing: stream closed", "writing", split=True)
 
-    def assert_archived_navigation_hops(self, public_error, public_phase, *, split=False):
+    def test_relay_close_can_arrive_before_the_public_receipt(self):
+        self.assert_archived_navigation_hops("writing: stream closed", "writing", split=True, relay_first=True)
+
+    def assert_archived_navigation_hops(self, public_error, public_phase, *, split=False, relay_first=False):
         edge_id = "11111111-1111-4111-8111-111111111111"
         timestamp = "2026-12-16T07:44:16Z"
         public = {
@@ -609,14 +612,16 @@ class Evidence(unittest.TestCase):
                 "headers": {"X-Vibe-Edge-Request-Id": ["22222222-2222-4222-8222-222222222222"]},
             },
         }
-        batches = (
-            [(public,), (broken_relay, origin, broken_origin, unmatched_relay)]
-            if split else [(broken_relay, public, origin, broken_origin, unmatched_relay)]
-        )
+        if relay_first:
+            batches = [(broken_relay,), (public, origin, broken_origin, unmatched_relay)]
+        elif split:
+            batches = [(public,), (broken_relay, origin, broken_origin, unmatched_relay)]
+        else:
+            batches = [(broken_relay, public, origin, broken_origin, unmatched_relay)]
         with closing(sqlite3.connect(":memory:")) as db:
             edge.spool(db)
             db.execute("CREATE TABLE lines(day,source,line)")
-            for start, batch in enumerate(batches, 1):
+            for start, batch in enumerate([*batches, ()], 1):
                 proc = MagicMock()
                 proc.stdout = io.StringIO(
                     "".join(f"{timestamp} {json.dumps(event)}\n" for event in batch)
@@ -629,13 +634,15 @@ class Evidence(unittest.TestCase):
                         {"node": "s2", "domain": "example.test"},
                     )
                 db.commit()
+                if relay_first and start == 1:
+                    self.assertEqual(db.execute("SELECT COUNT(*) FROM reports").fetchone()[0], 0)
             lines = db.execute("SELECT line FROM lines ORDER BY rowid").fetchall()
             reports = db.execute("SELECT payload FROM reports").fetchall()
         self.assertEqual(len(lines), 5)
         self.assertEqual(len(reports), 2)
         self.assertEqual([json.loads(row[0])["level"] for row in lines], ["info", "info", "info", "warn", "warn"])
         records = [json.loads(row[0])["hostRuntimeReceipt"] for row in lines]
-        if split:
+        if split and not relay_first:
             records[0], records[1] = records[1], records[0]
         self.assertEqual(
             [(r["edgeRequestId"], r["edgeHop"], r["responsePhase"], r["targetClass"]) for r in records],

@@ -1405,6 +1405,35 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
             "INSERT OR IGNORE INTO public_response_disconnects VALUES (?,?)",
             public_disconnects.items(),
         )
+        db.execute(
+            "CREATE TABLE IF NOT EXISTS pending_relay_disconnects"
+            "(request_id TEXT NOT NULL, payload TEXT NOT NULL)"
+        )
+        # A relay can lose its writer just before the public proxy logs its
+        # cancellation. Give the next successful Caddy collection a chance
+        # to supply that exact receipt, across collector restarts as well.
+        for request_id, payload in db.execute(
+            "SELECT request_id, payload FROM pending_relay_disconnects"
+        ):
+            report = json.loads(payload)
+            metadata = report["metadata"][0]
+            if db.execute(
+                "SELECT 1 FROM public_response_disconnects WHERE request_id=?",
+                (request_id,),
+            ).fetchone():
+                archived_level = "info"
+            else:
+                reporter.store_reports(db, [report])
+                archived_level = report["level"]
+            db.execute(
+                "INSERT INTO lines(day,source,line) VALUES (?,?,?)",
+                (
+                    metadata["lastSeen"][:10],
+                    metadata["container"],
+                    json.dumps({"level": archived_level, "message": report["message"], **metadata}),
+                ),
+            )
+        db.execute("DELETE FROM pending_relay_disconnects")
     # A single close can yield warnings at the inner hops on either side of
     # a collection boundary. Only a public close with the exact ingress ID
     # explains a relay writer failure. An unmatched relay failure or upstream
@@ -1434,17 +1463,15 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
             metadata["hostRuntimeReceipt"]["postgresBackendSamples"] = postgres_sample
         if sample_ids:
             metadata["edgeRequestIds"] = ",".join(sample_ids)
-        if level != "info":
-            reporter.store_reports(
-                db,
-                [
-                    {
-                        "level": level,
-                        "message": message,
-                        "metadata": [metadata],
-                    }
-                ],
+        report = {"level": level, "message": message, "metadata": [metadata]}
+        if level != "info" and details.get("downstreamWriterClosed") and request_id:
+            db.execute(
+                "INSERT INTO pending_relay_disconnects VALUES (?,?)",
+                (request_id, json.dumps(report)),
             )
+            continue
+        if level != "info":
+            reporter.store_reports(db, [report])
         if role != "app":
             db.execute(
                 "INSERT INTO lines(day,source,line) VALUES (?,?,?)",
