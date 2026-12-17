@@ -573,6 +573,37 @@ describe("NanoGPT mid-stream route failover (malformed tool call on both attempt
     expect(takeNanoGptRouteFailoverCharges(harness.model, "chat-turn")).toHaveLength(1);
   });
 
+  it("discards a buffered partial tool call when NanoGPT reports malformed input", async () => {
+    const partial = sse({
+      choices: [{
+        index: 0,
+        delta: {
+          tool_calls: [{
+            index: 0,
+            id: "partial_call",
+            type: "function",
+            function: { name: "search", arguments: '{"q":' },
+          }],
+        },
+      }],
+    });
+    const harness = nanoSetup([partial + nanoAttempt(undefined, true, "malformed_tool_call")]);
+    const result = streamText({
+      model: harness.model,
+      prompt: "fixture",
+      maxRetries: 0,
+      headers: { [GARBLED_REPLACE_HEADER]: "1" },
+    });
+
+    expect(await result.text).toBe("Full answer");
+    expect(await result.toolCalls).toEqual([]);
+    expect(harness.nanoRequests()).toBe(1);
+    expect(harness.ouBodies()).toHaveLength(1);
+    expect(harness.errorCalls(MALFORMED_LOG)).toEqual([
+      expect.objectContaining({ failingOver: true, recovered: true }),
+    ]);
+  });
+
   it("continues on OpenUncensored, replaces the forwarded answer and bills each provider", async () => {
     const harness = nanoSetup([nanoAttempt(null, false), nanoAttempt("Partial", true)]);
     const result = streamText({

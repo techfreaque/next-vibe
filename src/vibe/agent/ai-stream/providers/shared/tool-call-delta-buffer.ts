@@ -977,7 +977,7 @@ async function* transformEvents(
           ? `[${opts.provider}] Failing over to the next route after a busy attempt and a malformed tool call`
           : retried
             ? `[${opts.provider}] Upstream reported a malformed tool call on both attempts: failing over to the next route`
-            : `[${opts.provider}] Failing over after a malformed tool call before any tool input`
+            : `[${opts.provider}] Failing over after a malformed tool call before forwarding a tool call`
         : kind === "empty-after-retries"
           ? `[${opts.provider}] Upstream returned an empty response after its retries: failing over to the next route`
           : kind === "empty-final-step"
@@ -1808,14 +1808,15 @@ async function* transformEvents(
             (opts.provider === "NanoGPT" &&
               codedMalformedToolCall &&
               firstFailure?.kind === "busy"));
+        // Buffered deltas are previews. Discarding them here cannot duplicate
+        // a tool call that the SDK has already received.
         const malformedBeforeOutput =
           opts.provider === "NanoGPT" &&
           codedMalformedToolCall &&
           !retried &&
           !reportedError &&
           !toolCallsForwarded &&
-          readProgress.finishBoundary === null &&
-          readProgress.toolInputEvents === 0;
+          readProgress.finishBoundary === null;
         if (
           !failedOver &&
           (interrupted ||
