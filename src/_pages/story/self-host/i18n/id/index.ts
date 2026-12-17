@@ -4,275 +4,78 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Host Chat AI Sendiri dengan ChatGPT, Claude, dan Gemini",
     description:
-      "Pakai akun ChatGPT, Claude, atau Google untuk chat AI yang Anda host sendiri, plus subagen dan tugas terjadwal. Hubungkan {{appName}} untuk model tanpa sensor.",
+      "Pakai ChatGPT, Claude, atau Gemini di chat AI sendiri, untuk subagen dan tugas terjadwal. Hubungkan {{appName}} untuk memakai model tanpa sensor.",
     category: "Self-Host",
     imageAlt: "Self-host {{appName}} di perangkat Anda sendiri",
     keywords:
       "self-host, chat AI self-hosted, next-vibe, {{appName}}, open source, AI privat, AI lokal, AI tanpa sensor, akuntansi self-hosted, ERP open source, CRM self-hosted",
   },
   hero: {
-    badge: "Open source sejak {{sinceYear}}",
-    title: "Chat AI milik Anda sendiri.",
-    titleHighlight: "Dengan paket AI yang sudah Anda bayar.",
+    badge: "Gratis dan open source",
+    title: "Langganan AI Anda.",
+    titleHighlight: "Chat milik Anda.",
     subtitle:
-      "Chat, agen, dan tugas terjadwal berjalan di paket ChatGPT, Claude, atau Google Anda tanpa biaya per token. Model tanpa sensor cukup sekali masuk.",
+      "Jalankan aplikasi chat AI sendiri dan hubungkan akun {{appName}} untuk memakai model tanpa sensor. Pakai Codex (ChatGPT), Claude Code (Claude), atau Gemini (Google) dengan akun yang sudah Anda punya untuk chat, subagen, dan tugas terjadwal tanpa biaya tambahan per token selama tercakup dalam langganan.",
     ctaStart: "Unduh installer",
     ctaGithub: "Lihat di GitHub",
-    copyLink: "Salin tautan untuk komputer",
-    copied: "Tersalin. Buka di komputer Anda.",
-    ctaMeta:
-      "Gratis untuk Windows, macOS, dan Linux. Siap dalam 5 sampai 15 menit, sekitar 5 GB.",
-    noPlan:
-      "Belum punya paket AI? Pakai akun {{appName}} dengan model tanpa sensor, mulai {{subPrice}} per bulan",
-    receipt: {
-      caption:
-        "Baris abu-abu itu struk yang hanya Anda lihat: 0 dolar AS dibayar lewat paket ChatGPT, {{value}} dengan harga API.",
-      question:
-        "Container Postgres saya restart tiap malam jam 3:00 dan lognya bilang kehabisan memori. Servernya cuma 4 GB. Mulai cek dari mana ya?",
-      answer:
-        "Kalau selalu jam 3:00, penyebabnya hampir pasti tugas terjadwal, bukan lalu lintas biasa. Cek dengan urutan ini:\n\n1. **Apa yang jalan jam 3:00.** `crontab -l` dan `systemctl list-timers`. Backup dan job `VACUUM` biasanya tersangka utamanya.\n2. **Pengaturan memori Postgres.** Dengan 4 GB, set `shared_buffers` sekitar 1 GB dan `maintenance_work_mem` paling besar 256 MB.\n3. **Batas memori container.** Tanpa `mem_limit`, kernel yang memilih proses mana yang dimatikan. Pasang batasnya supaya yang gagal job-nya, bukan database-nya.\n\nKirim crontab-nya, nanti saya carikan job-nya.",
-    },
   },
-  proof: {
-    same: "Kode yang sama yang menjalankan {{appName}}",
-    license: "MIT + GPL-3.0 (inti framework)",
-  },
-  power: {
-    eyebrow: "Pilih AI Anda",
-    title: "Pakai paket yang sudah ada. Tambah yang belum ada.",
+  subscriptions: {
+    heroCta: "Lihat model untuk tiap akun",
+    title: "Pilih akun yang sudah Anda punya",
     intro:
-      "Tiap opsi bisa dipakai sendiri. Gabungkan di satu instance dan pilih modelnya per chat.",
-    shot: {
-      alt: "Wizard penyiapan {{appName}}, langkah 3: hubungkan penyedia AI",
-      caption:
-        "Wizard penyiapan, langkah 3 dari 3. Claude Code sudah terdeteksi di komputer ini, jadi tidak perlu kunci API.",
-    },
-    plans: {
-      title: "ChatGPT, Claude, atau Google",
-      body: "Aplikasi menjalankan CLI resmi dari penyedianya di komputer Anda. Cukup masuk sekali, modelnya datang dari CLI itu.",
-      cli: "lewat {{cli}}",
+      "Aplikasi menjalankan CLI di komputer Anda. Model dan kuota berasal dari penyedia akun yang Anda gunakan untuk masuk.",
+    table: {
+      account: "Akun",
+      models: "Model dan CLI",
+      work: "Kegunaan",
+      activities: "Chat, subagen, coding, dan tugas terjadwal",
       rows: {
-        chatgpt: { account: "Paket ChatGPT", cli: "Codex CLI" },
-        claude: { account: "Paket Claude", cli: "Claude Code" },
+        chatgpt: {
+          account: "Paket ChatGPT",
+          model: "GPT-6.2 Sol",
+          cli: "Codex CLI",
+        },
+        claude: {
+          account: "Paket Claude",
+          model: "Claude Haiku 5.5",
+          cli: "Claude Code",
+        },
         google: {
           account: "Akun Google",
+          model: "Gemini 4 Neon",
           cli: "Antigravity",
-          note: "plus model Claude dengan kuota yang sama",
-        },
-      },
-      cost: "Tanpa biaya per token untuk pemakaian ini. Kuota paket Anda tetap berlaku.",
-      admin:
-        "Berjalan lewat CLI resmi penyedia, masuk dengan akun Anda. Hanya login admin Anda yang bisa memakainya.",
-    },
-    account: {
-      badge: "Tanpa sensor",
-      title: "Akun {{appName}}",
-      body: "Cukup masuk sekali di wizard penyiapan, dan instance Anda dapat seluruh katalog, termasuk model tanpa sensor. Panggilan model memotong kredit Anda.",
-      cta: "Dapatkan model tanpa sensor mulai {{subPrice}}",
-    },
-    keys: {
-      title: "Kunci API milik sendiri",
-      body: "Tidak perlu akun di kami. Tempel kunci di wizard dan bayar langsung ke penyedianya.",
-      providers: {
-        openrouter: "OpenRouter",
-        venice: "Venice AI",
-        nanogpt: "NanoGPT",
-      },
-    },
-  },
-  control: {
-    eyebrow: "Tetap pegang kendali",
-    title: "Atur batasnya sekali. Lihat biaya tiap jawaban.",
-    intro:
-      "Kalau agen kerja semalaman, kuota mingguan cepat habis. Empat pengaturan ini yang menjaganya.",
-    cards: {
-      receipt: {
-        title: "Setiap jawaban menunjukkan biayanya",
-        body: "Di bawah setiap jawaban: paket atau kunci mana yang membayar, biaya nyata, dan harga daftar.",
-      },
-      pace: {
-        title: "Tugas malam tidak menghabiskan minggu Anda",
-        body: "Tugas latar belakang dapat jatah harian dari tiap paket. Sisa hari ini bisa dipakai nanti.",
-      },
-      reserve: {
-        title: "Chat Anda selalu kebagian",
-        body: "Sisihkan sebagian tiap paket untuk Anda sendiri. Tugas latar belakang berhenti sebelum menyentuh bagian itu.",
-      },
-      override: {
-        title: "Butuh lebih hari ini? Naikkan batasnya.",
-        body: "Jeda sebuah paket, naikkan jatah hariannya sampai tengah malam, atau lepas sisanya sebelum reset.",
-      },
-    },
-    data: {
-      title: "Hanya prompt yang keluar dari mesin Anda.",
-      body: "Instans Anda menyimpan datanya di database sendiri, di disk atau server Anda.",
-      local: {
-        label: "Tetap di komputer Anda",
-        points: {
-          chats: "Chat, memori, dan unggahan",
-          books: "Pembukuan, pelanggan, dan faktur",
-          logs: "Log, job, dan pengaturan",
-        },
-      },
-      remote: {
-        label: "Keluar",
-        points: {
-          calls: "Prompt tiap panggilan model, ke penyedia yang Anda pilih",
-          sync: "Item yang disinkronkan, kalau Anda menghubungkan akun {{appName}}",
         },
       },
     },
-  },
-  suite: {
-    eyebrow: "Yang Anda instal",
-    title: "Chat, agen, dan urusan kantor dalam satu instalasi.",
-    intro:
-      "Satu codebase, satu database, satu login admin. Semua di bawah ini sudah ikut di unduhan.",
-    link: "Lihat suite bisnisnya",
-    modules: {
-      title: "Juga ada di instalasi",
-    },
-    chat: {
-      title: "Chat AI",
-      stat: "model dengan akun {{appName}}",
-      body: "Mainstream, terbuka, dan tanpa sensor. Ganti model di tiap chat, percakapannya tetap.",
-      rows: {
-        memory: {
-          label: "Memori",
-          text: "Ingat apa yang Anda ceritakan, lintas chat",
+    setup: {
+      title: "Hubungkan akun lewat terminal",
+      steps: {
+        login: {
+          title: "Masuk di komputer host",
+          body: "Pasang CLI dan masuk sebagai pengguna sistem yang menjalankan aplikasi. Pakai `codex login` untuk ChatGPT, masuk lewat Claude Code untuk Claude, atau jalankan `agy acp --login` untuk Google.",
         },
-        search: {
-          label: "Pencarian web",
-          text: "Menjawab dengan sumber terbaru",
+        wizard: {
+          title: "Selesaikan penyiapan",
+          body: "Asisten penyiapan memeriksa apakah Claude Code terpasang. Asisten tidak memeriksa status masuk di CLI mana pun. Kalau hanya memakai model CLI, lewati langkah akun dan kunci API.",
         },
-        media: {
-          label: "Media",
-          text: "Gambar, video, dan musik di chat yang sama",
+        pick: {
+          title: "Pilih model di chat",
+          body: "Buka chat privat sebagai admin, lalu pilih model Codex, Claude Code, atau Gemini di Antigravity.",
         },
       },
+      cta: "Unduh dan siapkan aplikasi",
     },
-    agent: {
-      title: "Thea, agen bawaan",
-      body: "Beri Thea tugas dan jadwal. Thea bekerja dengan SSH, browser, dan email Anda, lalu melapor di chat.",
-      jobs: {
-        inbox: {
-          when: "Tiap hari 07:00",
-          task: "Rapikan inbox, siapkan draf balasan",
-        },
-        server: {
-          when: "Tiap malam 03:30",
-          task: "Cek ruang disk dan backup lewat SSH",
-        },
-        prices: {
-          when: "Sen 09:00",
-          task: "Bandingkan harga pesaing di browser",
-        },
-      },
-      note: "Hanya contoh. Tulis tugasnya dengan kata-kata biasa dan pilih jamnya.",
+    usage: {
+      title: "Lihat pemakaian di bawah jawaban",
+      body: "Di bawah jawaban, pemilik bisa melihat sumber, biaya pemakaian (0 dolar AS untuk langganan), dan perubahan kuota mingguan jika bisa diukur.",
+      alt: "Rincian pemakaian langganan Codex di bawah jawaban. Biayanya 0 dolar AS.",
+      caption:
+        "Tangkapan layar Atlas saat rekaman jawaban Codex diputar ulang di chat.",
+      pacing:
+        "Atur laju pemakaian dan sisihkan cadangan untuk tiap langganan. Kuota yang tersisa masih bisa dipakai hingga kuota diperbarui.",
     },
-    cards: {
-      books: {
-        title: "Akuntansi dan ERP",
-        body: "Buku besar, faktur, tagihan, inventaris, dan point of sale.",
-      },
-      customers: {
-        title: "Pelanggan",
-        body: "CRM, newsletter, dan satu kotak masuk untuk email, SMS, dan WhatsApp.",
-      },
-      payments: {
-        title: "Pembayaran",
-        body: "Checkout Stripe dan kripto, sudah termasuk refund.",
-      },
-      build: {
-        title: "Fitur Anda sendiri",
-        body: "Satu file menjadi halaman, perintah CLI, dan tool AI.",
-      },
-    },
-  },
-  downloadMobile:
-    "Installer ini aplikasi desktop. Buka halaman ini di komputer untuk memasangnya.",
-  start: {
-    eyebrow: "Untuk developer",
-    title: "Tiga perintah, lalu lanjut di browser.",
-    intro:
-      "Clone, instal, jalankan. Wizard penyiapan terbuka sendiri di {{url}}. Tidak ada file konfigurasi yang perlu diedit.",
-    local: "Di laptop Anda",
-    terminal: {
-      eyebrow: "Di terminal",
-      title: "Jalankan instance Anda",
-      copyAll: "Salin semua",
-      copy: "Salin",
-      copied: "Tersalin",
-      rows: {
-        clone: "Ambil kodenya",
-        install: "Buka folder next-vibe di terminal, lalu instal",
-        dev: "Jalankan. Database dan data awal disiapkan otomatis.",
-      },
-    },
-    prereqs: {
-      summary: "Perangkat baru? Instal git dan Bun dulu",
-      body: "Sekali per perangkat. Anda butuh git dan Bun 1.4. Pilih sistem Anda.",
-      newTerminal:
-        "Lalu buka terminal baru, agar git dan bun ada di PATH Anda.",
-    },
-  },
-  server: {
-    title: "Di server",
-    terminalTitle: "Di server Anda",
-    rows: {
-      start: "Start pertama: build produksi",
-      update: "Setelah menarik perubahan: update tanpa downtime",
-    },
-    points: {
-      proxy: "Arahkan Caddy atau nginx ke port 3000 untuk HTTPS.",
-      env: "Wizard penyiapan yang sama saat kunjungan pertama. Lebih suka env var? Atur di deployment Anda lalu restart.",
-      connect:
-        "Hubungkan akun {{appName}} Anda dari server, persis seperti di laptop.",
-      db: "Postgres tertanam (PGlite) secara default. Arahkan DATABASE_URL ke Postgres Anda sendiri untuk produksi.",
-    },
-  },
-  faq: {
-    eyebrow: "Pertanyaan",
-    title: "Sebelum memasang",
-    items: {
-      tokens: {
-        q: "Apakah saya bayar token lagi di paket ChatGPT atau Claude?",
-        a: "Tidak. Pemakaian lewat langganan memotong kuota paket Anda dan tercatat dengan biaya tunai 0 dolar AS. Struk di bawah jawaban menunjukkan porsi kuota mingguan yang terpakai, kalau CLI melaporkannya.",
-      },
-      terms: {
-        q: "Bolehkah paket ChatGPT atau Claude saya dipakai seperti ini?",
-        a: "Aplikasi menjalankan CLI resmi penyedia (Codex, Claude Code, atau Antigravity) yang masuk dengan akun Anda, sama seperti saat Anda memakainya di terminal. Ketentuan penyedia tetap berlaku seperti biasa. Karena itu hanya login admin Anda yang bisa memakai paket ini.",
-      },
-      gpu: {
-        q: "Apakah saya butuh GPU?",
-        a: "Tidak. Modelnya berjalan di server penyedia: OpenAI, Anthropic, Google, atau katalog {{appName}}. Laptop biasa sudah cukup.",
-      },
-      updates: {
-        q: "Bagaimana cara memperbaruinya?",
-        a: "Di komputer, launcher punya tombol Perbarui yang mengambil kode terbaru dari GitHub. Di server, jalankan `git pull`, lalu `vibe rebuild` untuk pembaruan tanpa downtime.",
-      },
-      team: {
-        q: "Bisakah pengguna lain di instance saya memakai paket saya?",
-        a: "Di chat, tidak. Model langganan butuh login admin. Pengguna lain chat dengan model {{appName}} atau kunci API Anda, dan membayar dengan kredit di instance Anda.",
-      },
-      uncensored: {
-        q: "Bagaimana cara mendapat model tanpa sensor?",
-        a: "Hubungkan akun {{appName}} di wizard penyiapan. Langganan {{appName}} atau paket kredit apa pun membuka seluruh katalog {{modelCount}} model di instance Anda.",
-      },
-      requirements: {
-        q: "Apa saja yang dibutuhkan?",
-        a: "Windows 10 atau 11, macOS, atau Linux dengan ruang disk sekitar 5 GB. Installer mengunduh git, Bun, dan aplikasinya. Postgres sudah termasuk.",
-      },
-    },
-  },
-  final: {
-    title: "Chat AI milik sendiri dalam 15 menit.",
-    subtitle:
-      "Pasang di komputer Anda, hubungkan AI di wizard penyiapan, ajukan pertanyaan pertama.",
-  },
-  help: {
-    title: "Buntu, atau menjalankannya untuk tim?",
-    cta: "Hubungi kami",
+    limits:
+      "Model ini memerlukan akun admin. Ketentuan dan kuota penyedia berlaku. Kami menguji langsung Claude Code, Codex, dan Gemini di Antigravity. OpenCode dan Claude di Antigravity diuji dengan rekaman.",
   },
   subscriptionGuide: {
     meta: {
@@ -290,15 +93,15 @@ export const translations: typeof enTranslations = {
     faq: {
       chatgpt: {
         q: "Bisakah saya memakai paket ChatGPT di chat sendiri?",
-        a: "Bisa. Pasang Codex CLI di komputer yang menjalankan aplikasi. Jalankan `codex login`, masuk ke ChatGPT, lalu pilih {{models}} di chat privat sebagai admin.",
+        a: "Bisa. Pasang Codex CLI di komputer yang menjalankan aplikasi. Jalankan `codex login`, masuk ke ChatGPT, lalu pilih model Codex di chat privat sebagai admin.",
       },
       claude: {
         q: "Bagaimana cara memakai langganan Claude?",
-        a: "Pasang Claude Code di komputer host dan masuk ke akun. Asisten penyiapan memeriksa apakah Claude Code terpasang. Setelah penyiapan, pilih {{models}} di pemilih model.",
+        a: "Pasang Claude Code di komputer host dan masuk ke akun. Asisten penyiapan memeriksa apakah Claude Code terpasang. Setelah penyiapan, pilih model Claude Code di pemilih model.",
       },
-      google: {
-        q: "Bagaimana cara memakai akun Google dengan Antigravity?",
-        a: "Pasang CLI Antigravity di komputer host dan jalankan `agy acp --login`. Masuk dengan akun Google, lalu pilih {{models}} di pemilih model.",
+      gemini: {
+        q: "Bagaimana cara memakai Gemini dengan akun Google?",
+        a: "Pasang CLI Antigravity di komputer host dan jalankan `agy acp --login`. Masuk dengan akun Google, lalu pilih Gemini di Antigravity dari pemilih model.",
       },
       charges: {
         q: "Apakah saya harus bayar token lagi?",
@@ -313,5 +116,200 @@ export const translations: typeof enTranslations = {
         a: "Ya. Hubungkan akun {{appName}} dan pilih model tanpa sensor dari katalog. Codex, Claude, dan Gemini tetap mengikuti perilaku model dan ketentuan penyedianya masing-masing.",
       },
     },
+  },
+  diagram: {
+    link: "Satu kali masuk",
+    instance: {
+      label: "Berjalan di perangkat Anda",
+      title: "Instance Anda",
+      points: {
+        chats: "Chat, pembukuan, dan pelanggan di Postgres Anda sendiri",
+        files: "Unggahan dan media yang dihasilkan di disk Anda",
+        tools: "Thea, cron job, dan semua tool AI",
+        admin: "Admin Anda, aturan Anda.",
+      },
+    },
+    account: {
+      label: "Berjalan di {{appName}}",
+      title: "Akun Anda",
+      points: {
+        models: "{{modelCount}} model, ditagih ke kredit Anda",
+        keys: "Nol kunci penyedia",
+      },
+    },
+  },
+  suite: {
+    eyebrow: "Yang Anda instal",
+    title: "Jauh lebih dari aplikasi chat.",
+    intro:
+      "Satu codebase. Satu database. Satu admin. Setiap modul ada dalam instalasi yang sama.",
+    link: "Lihat paket bisnis lengkapnya",
+    cards: {
+      ai: {
+        title: "Chat AI",
+        body: "{{modelCount}} model, memori, pencarian web, dan chat incognito. Gambar, video, musik, dan suara.",
+      },
+      agents: {
+        title: "Agent yang benar-benar bekerja",
+        body: "Thea, agent bawaan, menjalankan tugas sesuai jadwal dan memakai SSH, browser, dan email Anda sebagai tool.",
+      },
+      books: {
+        title: "Akuntansi dan ERP",
+        body: "Buku besar berpasangan, faktur, tagihan, pembelian, inventaris, dan point of sale.",
+      },
+      customers: {
+        title: "Pelanggan",
+        body: "CRM dengan impor CSV, newsletter dengan double opt-in, satu kotak masuk untuk email, SMS, Telegram, dan WhatsApp.",
+      },
+      payments: {
+        title: "Pembayaran",
+        body: "Checkout Stripe dan kripto untuk paket langganan, dengan webhook dan refund.",
+      },
+      build: {
+        title: "Fitur Anda sendiri",
+        body: "Satu file definisi menjadi halaman web, perintah CLI, tool MCP, dan tool AI.",
+      },
+    },
+  },
+  start: {
+    eyebrow: "Untuk developer",
+    title: "Lebih suka terminal?",
+    intro:
+      "Clone, instal, jalankan. Tiga perintah, lalu browser mengambil alih. Tidak ada file konfigurasi yang perlu diedit.",
+    terminal: {
+      eyebrow: "Di terminal",
+      title: "Jalankan instance Anda",
+      copyAll: "Salin semua",
+      copy: "Salin",
+      copied: "Tersalin",
+      rows: {
+        clone: "Ambil kodenya",
+        install: "Buka folder next-vibe di terminal, lalu instal",
+        dev: "Jalankan. Database dan data awal disiapkan otomatis.",
+      },
+      facts: {
+        docker: "Tanpa Docker",
+        postgres: "Tanpa instal Postgres",
+        config: "Tanpa edit .env",
+      },
+    },
+    prereqs: {
+      summary: "Perangkat baru? Instal git dan Bun dulu",
+      body: "Sekali per perangkat. Anda butuh git dan Bun 1.4. Pilih sistem Anda.",
+      newTerminal:
+        "Lalu buka terminal baru, agar git dan bun ada di PATH Anda.",
+    },
+    browser: {
+      eyebrow: "Di browser",
+      title: "Wizard penyiapan mengurus sisanya",
+      recommended: "Disarankan",
+      steps: {
+        open: {
+          title: "Buka {{url}}",
+          body: 'Instance baru otomatis membuka wizard penyiapan. Klik "Start setup".',
+        },
+        admin: {
+          title: "Buat login admin Anda",
+          body: "Email Anda, kata sandi Anda. Ini menggantikan default bawaan. Kunci keamanan sudah dibuat.",
+        },
+        ai: {
+          title: "Pakai akun AI yang sudah ada",
+          body: "Untuk langganan lewat CLI, masuk di komputer host dan lewati langkah ini. Untuk memakai katalog {{appName}}, masuk ke akun Anda di sini.",
+        },
+        extras: {
+          title: "Tambahan, saat dibutuhkan",
+          body: "Email, pembayaran Stripe, penyimpanan S3. Semuanya opsional. Lewati dan kembali nanti.",
+        },
+      },
+      done: "Selesaikan penyiapan. Mulai chat.",
+    },
+  },
+  ai: {
+    eyebrow: "Hubungkan AI",
+    title: "Hubungkan penyedia AI lain",
+    intro:
+      "Hubungkan akun {{appName}} untuk mengakses katalog, termasuk model tanpa sensor, atau gunakan kunci API sendiri.",
+    account: {
+      badge: "Disarankan",
+      title: "Akun {{appName}} Anda",
+      body: "Masuk sekali di wizard penyiapan. Setiap chat berjalan di instance Anda, setiap panggilan model berjalan di {{appName}} dan ditagih ke kredit Anda.",
+      points: {
+        models: {
+          title: "{{modelCount}} model",
+          body: "Arus utama, terbuka, dan tanpa sensor. Jajaran yang sama dengan {{appName}}.",
+        },
+        local: {
+          title: "Riwayat tetap lokal",
+          body: "Thread disimpan di database Anda. Hanya panggilan model yang lewat {{appName}}. Sinkronisasi thread mati kecuali Anda menyalakannya.",
+        },
+        sync: {
+          title: "Setelan Anda ikut ke mana pun",
+          body: "Memori, dokumen, skill, dan favorit tersinkron secara default. Masing-masing satu tombol.",
+        },
+        paid: {
+          title: "Pembelian apa pun membukanya",
+          body: "Langganan atau paket kredit apa pun. Hingga tiga instance per akun.",
+        },
+      },
+      cta: "Buat akun {{appName}} Anda",
+      pricing: "Lihat paket",
+    },
+    keys: {
+      title: "Kunci penyedia Anda sendiri",
+      body: "Tanpa akun {{appName}}. Tempel kunci di langkah yang sama dan bayar langsung ke penyedia.",
+      providers: {
+        openrouter: "OpenRouter",
+        venice: "Venice AI",
+        nanogpt: "NanoGPT",
+      },
+      cta: "Dapatkan kunci OpenRouter",
+    },
+  },
+  own: {
+    eyebrow: "Server Anda, aturan Anda",
+    title: "Kuasai stack-nya. Kuasai filternya.",
+    subtitle:
+      "Postgres Anda, file Anda, log Anda. Anda memilih modelnya dan seberapa banyak filter di antara Anda dan model.",
+    cards: {
+      api: {
+        title: "API Anda juga",
+        body: "Setiap modul adalah perintah CLI dan tool MCP di instance Anda. Buat skrip atau arahkan agent Anda ke sana.",
+      },
+      filter: {
+        title: "Tingkat filter Anda",
+        body: "Model arus utama, terbuka, atau tanpa sensor. Anda yang menentukan per skill dan per thread. Tidak ada tim kebijakan yang ikut campur.",
+      },
+      code: {
+        title: "Kode terbuka, tanpa lock-in",
+        body: "Codebase yang sama dengan {{appName}}, publik di GitHub. Baca, ubah, fork.",
+      },
+    },
+  },
+  server: {
+    eyebrow: "Go live",
+    title: "Pasang di server.",
+    intro: "Clone dan instal yang sama. Lalu build produksi, bukan dev server.",
+    terminalTitle: "Di server Anda",
+    rows: {
+      start: "Start pertama: build produksi",
+      update: "Setelah menarik perubahan: update tanpa downtime",
+    },
+    points: {
+      proxy: "Arahkan Caddy atau nginx ke port 3000 untuk HTTPS.",
+      env: "Wizard penyiapan yang sama saat kunjungan pertama. Lebih suka env var? Atur di deployment Anda lalu restart.",
+      connect:
+        "Hubungkan akun {{appName}} Anda dari server, persis seperti di laptop.",
+      db: "Postgres tertanam (PGlite) secara default. Arahkan DATABASE_URL ke Postgres Anda sendiri untuk produksi.",
+    },
+  },
+  developers: {
+    title: "Ingin membangun di atasnya?",
+    body: "Setiap modul adalah TypeScript biasa di repo. Fork, kembangkan, atau tulis sendiri.",
+    cta: "Lihat cara kerja next-vibe",
+  },
+  help: {
+    title: "Buntu, atau menjalankannya untuk tim?",
+    description:
+      "Bantuan penyiapan, instalasi tim, integrasi kustom. Setiap pesan dibaca manusia.",
   },
 };

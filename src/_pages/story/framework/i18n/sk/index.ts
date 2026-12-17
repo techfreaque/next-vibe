@@ -12,35 +12,52 @@ export const translations: typeof enTranslations = {
       "API pre AI bez cenzúry, API kompatibilné s OpenAI, API kompatibilné s Anthropic, API pre abliterované modely, abliterated models API, UncensoredLM API, server MCP, AI na vlastnom serveri, next-vibe",
   },
   hero: {
-    eyebrow: "next-vibe, open source od roku 2023",
+    eyebrow: "Pre vývojárov",
     title: "Jeden súbor definition.ts.",
     titleAccent: "Všetky rozhrania.",
     subtitle:
-      "Jedna funkcia zvyčajne znamená trasu API, formulár, prepínače CLI, schému MCP a špecifikáciu nástroja pre AI. V next-vibe je to jeden typový súbor. Zvyšok vytvorí framework a {{appName}} na ňom beží v produkcii.",
+      "next-vibe je otvorený framework v TypeScripte, na ktorom beží {{appName}}. Čet s AI, účtovníctvo, pokladničný predaj, sklad aj CRM. Jeden koncový bod slúži ako webové rozhranie, príkaz CLI, nástroj MCP aj nástroj pre AI. Ďalší prepojovací kód netreba.",
+    ctaFramework: "Pozrieť zdrojový kód",
+    ctaKeys: "Použiť API",
     stats: {
-      endpoints: "typovaných koncových bodov v celom repozitári",
+      endpoints: "typové koncové body v repozitári",
+      surfaces: "rozhrania z jednej definície",
       languages: "dostupné jazyky",
       models: "četovacie modely na jeden kľúč API",
     },
-    ctaGithub: "Naklonovať z GitHubu",
-    ctaApi: "Použiť hostované API",
-    meta: "MIT + GPL-3.0 pre jadro frameworku. TypeScript, Bun, Drizzle, Zod.",
-    fanout: {
-      gen: "ho zaregistruje na {{count}} rozhraniach",
-      web: "Formulár, kontrola údajov, hlásenia",
-      native: "Obrazovka Expo, beta",
-      more: "K tomu:",
+  },
+  paths: {
+    api: {
+      label: "Volanie API",
+      title: "Jeden kľúč pre modely AI ({{modelCount}})",
+      body: "Použi svoj kód pre OpenAI alebo Anthropic s našou základnou URL. Bežné modely aj modely bez cenzúry na jeden kľúč.",
+      link: "Rýchly štart",
+    },
+    selfHost: {
+      label: "Vlastný server",
+      title: "Spusti celú platformu",
+      body: "Čet, účtovníctvo, pokladňa, sklad a CRM. Naklonuj, nainštaluj, spusti.",
+      link: "Nainštalovať",
+    },
+    framework: {
+      label: "Vlastný vývoj",
+      title: "Jedna definícia pre všetky rozhrania",
+      body: "Koncový bod napíšeš raz. Získaš webové rozhranie, príkaz CLI, nástroj MCP, nástroj pre AI a ďalšie rozhrania.",
+      link: "Pozrieť si postup",
     },
   },
   modules: {
-    eyebrow: "Postavené na ňom",
+    eyebrow: "V repozitári",
     title: "Celé produkty podľa rovnakého vzoru.",
     intro:
       "Účtovníctvo, fakturácia, CRM a správy fungujú rovnako ako kontaktný formulár vyššie. Každý koncový bod je dostupný ako príkaz CLI, nástroj MCP a nástroj pre AI, pokiaľ to jeho definícia výslovne nevypne. V priečinkoch nájdeš súbory definition, repository a route.",
+    endpoints: "Počet koncových bodov: {{count}}",
+    business: "Prevádzkuj na platforme svoju firmu",
     source: "Prehliadať moduly na GitHube",
+    tryLine: "Rovnaký postup, skutočné príkazy",
     items: {
       accounting: "Podvojné účtovníctvo",
-      documents: "Faktúry a cenové ponuky",
+      documents: "Vystavené a prijaté faktúry, cenové ponuky",
       purchasing: "Nákup",
       pos: "Pokladničný predaj",
       inventory: "Sklad",
@@ -48,13 +65,12 @@ export const translations: typeof enTranslations = {
       newsletter: "Odber noviniek",
       messaging: "Doručená pošta a správy",
     },
-    total: "z {{total}} koncových bodov je v týchto {{count}} biznis moduloch",
   },
   quickstart: {
-    eyebrow: "Hostované API",
-    title: "Nič neinštaluješ. {{modelCount}} modelov, jeden kľúč.",
+    eyebrow: "Rýchly štart",
+    title: "Prvá odpoveď v troch krokoch.",
     intro:
-      "Bežné modely aj modely bez cenzúry cez jedno API. Podporuje OpenAI Chat Completions a Responses aj Anthropic Messages. V kóde zmeníš tri veci: základnú URL, kľúč a ID modelu.",
+      "API podporuje OpenAI Chat Completions a Responses aj Anthropic Messages. V kóde zmeň tri veci: základnú URL, kľúč a ID modelu z `GET /v1/models`.",
     step1: {
       title: "Aktivuj predplatné a vytvor kľúč",
       description:
@@ -77,21 +93,28 @@ export const translations: typeof enTranslations = {
       title: "Odošli požiadavku",
       description:
         "Vlož kľúč a spusti príkaz. `{{model}}` je ID jedného modelu. `GET /v1/models` vráti všetky ID, ktoré môže kľúč volať.",
+      response: "Ukážka odpovede",
     },
     agents: {
       title: "Programovací agenti fungujú hneď",
+      body: "Overené nastavenia na skopírovanie:",
       link: "Nastavenia programovacích agentov",
     },
     reference: "Kompletná dokumentácia API",
   },
   pricing: {
-    title: "Koľko to stojí",
-    unlockPlan: "Sprístupní ho ktorékoľvek predplatné od {{subPrice}} mesačne",
-    unlockGrant:
-      "Alebo kreditmi, ktoré ti pripíšeme na účet, napríklad ako testerovi",
+    eyebrow: "Ceny",
+    title: "Predplatné sprístupní API. Za každé volanie platíš kreditmi.",
+    intro:
+      "Rovnaké sadzby ako v čete. Bez príplatku za API a bez poplatku za používateľa. Jeden zostatok kreditov.",
+    unlockTitle: "Čo sprístupní API",
+    unlockPlan: "Ktorékoľvek predplatné od {{subPrice}} mesačne",
+    unlockGrant: "Kredity pridelené naším tímom, napríklad testovacie kredity",
+    neverTitle: "Čo API nesprístupní",
     never:
-      "Bezplatný plán nie. Bez predplatného alebo pridelených kreditov `/v1` vráti 402 `paid_plan_required`.",
-    bill: "Cena poskytovateľa plus naša marža, účtovaná v kreditoch za každé volanie. `GET /v1/models` ukáže cenu každého modelu.",
+      "Bezplatný plán vrátane mesačných kreditov, bonusov za registráciu a odber noviniek aj zárobku z odporúčaní. Bez predplatného alebo pridelených kreditov každé volanie `/v1` vráti stav 402 `paid_plan_required`.",
+    billTitle: "Ako sa účtuje volanie",
+    bill: "Účtujeme náklady poskytovateľa s našou prirážkou v kreditoch. `GET /v1/models` uvádza pre každý model cenu v kreditoch za milión vstupných a výstupných tokenov. Každá odpoveď uvádza `usage.credits_charged`. Pri streamovaní použi `stream_options.include_usage`.",
     topup:
       "Potrebuješ viac kreditov? Predplatitelia si môžu dokúpiť balíky od {{packPrice}}. Kredity z balíkov nemajú obmedzenú platnosť.",
     facts: {
@@ -100,8 +123,11 @@ export const translations: typeof enTranslations = {
       keys: "Maximum kľúčov na účet: {{maxKeys}}",
       preflight: "Pri nedostatku kreditov sa vráti 402 ešte pred vykonaním",
     },
+    modelsTitle: "Všetky ceny poskytuje priamo API",
+    modelsResponse: "Ukážka odpovede",
   },
   uncensored: {
+    eyebrow: "Modely bez cenzúry",
     title: "Dva druhy modelov bez cenzúry. Oba cez API.",
     intro:
       "Väčšina modelov bez cenzúry vychádza z bežných modelov s odstráneným odmietaním odpovedí. Ponúkame tieto modely aj jeden, ktorý bol od začiatku trénovaný inak. V každej požiadavke si vyberieš podľa ID modelu.",
@@ -119,18 +145,31 @@ export const translations: typeof enTranslations = {
     consent:
       "Na stránke kľúčov API raz potvrď, že máš aspoň 18 rokov. Dovtedy volania modelov bez cenzúry vrátia 403 `uncensored_consent_required` a kredity sa neodpočítajú.",
     allModels: "Všetky modely bez cenzúry",
-    titleOne: "Necenzurované modely na tom istom kľúči.",
-    introOne:
-      "Rovnaký kľúč, rovnaké koncové body. Necenzurovaný model si vyberieš pri každej požiadavke podľa jeho ID.",
+    catalog: "Prehliadať katalóg modelov",
   },
   agentSubscriptions: {
     title: "Spúšťaj agentov cez svoje predplatné",
     intro:
       "Na vlastnej inštancii používa slučka agentov next-vibe Claude Code, Codex CLI a Gemini v Antigravity. Čet aj podagenti bežia cez tvoje účty.",
+    features: {
+      sessions: {
+        title: "Nájdi úlohy na pozadí",
+        body: "Beh podagenta otvoríš z priečinka úloh na pozadí v nadradenom čete. Pomenuj reláciu, aby si v nej mohol pokračovať cez `ai-run`.",
+      },
+      callbacks: {
+        title: "Urči, kedy bude agent pokračovať",
+        body: "S `WAIT` nadradený agent počká na výsledok. `DETACH` nechá podagenta pracovať samostatne. `WAKE_UP` obnoví prácu nadradeného agenta, keď dorazí výsledok.",
+      },
+      metering: {
+        title: "Sleduj spotrebu vlastných behov",
+        body: "Záznam obsahuje zdroj, cenu 0 USD pri predplatnom aj zmenu kvóty, ak sa dá zmerať. Tempo čerpania aj rezervu nastavíš pre každé predplatné zvlášť.",
+      },
+    },
     cta: "Nastav predplatné na vlastnej inštancii",
   },
   mcp: {
-    title: "Každý koncový bod je nástroj pre tvojho programovacieho agenta.",
+    eyebrow: "MCP a CLI",
+    title: "Tvoj agent už pozná tvoju aplikáciu.",
     intro:
       "Príkaz `bun i` zapíše nastavenie MCP pre Claude Code, Cursor, VS Code, OpenCode a Codex. Keď v agentovi otvoríš repozitár, nástroje budú dostupné.",
     points: {
@@ -145,26 +184,35 @@ export const translations: typeof enTranslations = {
       "Skrátený záznam `atlas`, ktorý zapisuje `bun i`. Úplný súbor obsahuje aj server `hermes` a používa cestu k tvojej kópii repozitára.",
   },
   selfHost: {
-    eyebrow: "Spusti u seba",
-    title: "Tri príkazy. Bez Dockeru.",
+    eyebrow: "Vlastný server",
+    title: "Spusti celú platformu u seba.",
     intro:
-      "Celá platforma, na ktorej beží {{appName}}, na tvojom počítači. Naklonuj, nainštaluj, spusti. Nastavenie dokončíš v prehliadači.",
+      "Kód, na ktorom beží {{appName}}, je otvorený. Stiahni inštalátor, alebo naklonuj, nainštaluj a spusti. Bez Dockeru a konfiguračných súborov.",
     terminal: "Terminál",
     db: "Predvolene sa používa vstavaný Postgres (PGlite). Keď ti prestane stačiť, nastav `DATABASE_URL` na vlastnú databázu Postgres.",
-    guide: "Kompletný návod na prevádzku na vlastnom serveri",
+    guide: "Návod na prevádzku na vlastnom serveri",
+    github: "Zdrojový kód na GitHube",
   },
   framework: {
-    eyebrow: "Ako to funguje",
+    eyebrow: "Framework",
     title: "Jeden koncový bod v praxi.",
     intro:
-      "Kontaktný formulár {{appName}}, skrátený, ale skutočný. Tri súbory a beží na každom rozhraní.",
+      "Skrátený kontaktný formulár priamo z repozitára. Jedna definícia slúži ako webové rozhranie, príkaz CLI, nástroj MCP, obrazovka natívnej aplikácie, nástroj pre AI aj úloha cron.",
+    tabAdd: "Pridať vlastný",
     call: {
+      title: "Volať koncový bod",
       cli: "CLI",
       mcp: "MCP",
       ai: "Nástroj pre AI",
       cron: "Cron",
     },
+    becomes: "Kontaktný formulár slúži ako",
+    more: "Ďalšie rozhrania: {{count}}",
     source: "Úplný zdrojový kód na GitHube",
+    live: "Vyskúšaj na konci stránky",
+    docs: "Dokumentácia postupov na GitHube",
+    deleteLine:
+      "Každá funkcia má vlastný priečinok. Po jeho odstránení a spustení `vibe gen` funkcia zmizne zo všetkých rozhraní naraz.",
     moreSurfaces: {
       webApi: "REST API",
       websocket: "Udalosti WebSocket",
@@ -210,40 +258,10 @@ export const translations: typeof enTranslations = {
         title: "Počítaj so zmenami",
         body: "Jeden tím a rýchly vývoj. Sémantické verziovanie zatiaľ nepoužívame a dokumentácia za kódom zaostáva. Pripni si konkrétny commit alebo si vytvor vlastnú vetvu repozitára.",
       },
-      title: "Čo je stabilné a čo ešte nie",
-    },
-    steps: {
-      define: {
-        title: "Definuj raz",
-        body: "Polia, schémy Zod, roly, chyby a príklady sú v `definition.ts`. Z tohto súboru čítajú všetky rozhrania.",
-      },
-      implement: {
-        title: "Napíš logiku",
-        body: "Obyčajný TypeScript v dvoch súboroch. Repository drží logiku, `route.ts` ju spája s definíciou.",
-        points: {
-          types: "Typy vstupu a výstupu idú z definície.",
-          noThrow:
-            "Žiadny `throw`: každá vetva vracia `success()` alebo `fail()`.",
-          db: "Dotazy idú cez Drizzle na tabuľku z `db.ts`.",
-          route: "`route.ts` priradí každej HTTP metóde handler. Nič viac.",
-        },
-      },
-      call: {
-        title: "Volaj odkiaľkoľvek",
-        body: "`vibe gen` ho zaregistruje. Rovnaká obsluha, rovnaká kontrola údajov a rovnaké roly na každom rozhraní.",
-      },
-      add: {
-        title: "Pridaj vlastnú",
-        body: "Funkcia je priečinok. Pridaj ho, spusti `vibe gen` a funkcia sa objaví na každom rozhraní. Zmaž ho a zmizne zo všetkých naraz.",
-      },
-    },
-    webLive: {
-      badge: "Naživo",
-      body: "Vykreslený priamo z definície. Odošli ho a správa príde nášmu tímu.",
     },
   },
   faq: {
-    title: "Časté otázky",
+    title: "Časté otázky vývojárov",
     free: {
       q: "Existuje bezplatný prístup k API?",
       a: "API sprístupní ktorékoľvek predplatné od {{subPrice}} mesačne alebo kredity pridelené naším tímom. Bezplatné kredity na čet prístup k API nesprístupnia.",
@@ -262,24 +280,23 @@ export const translations: typeof enTranslations = {
     },
     limits: {
       q: "Aké sú limity požiadaviek?",
-      a: "Pevný limit požiadaviek nemáme. Každá požiadavka sa účtuje z tvojich kreditov. Proti zneužitiu chránia stropy pre špičky a súbežné streamy. Chyby 429 od poskytovateľov posielame ďalej s hlavičkou `Retry-After`. Plánuješ veľmi vysoký objem? Napíš nám cez kontaktný formulár nižšie.",
+      a: "Bez pevného limitu požiadaviek. Používanie sa účtuje za každé volanie z tvojich kreditov a platí veľkorysá ochrana proti zneužitiu (vysoké stropy pre špičky aj súbežné streamy). Chyby 429 od poskytovateľov posielame ďalej s hlavičkou `Retry-After`. Plánuješ veľmi vysoký objem? Použi kontaktný formulár nižšie.",
     },
     selfHost: {
       q: "Je prevádzka na vlastnom serveri bezplatná?",
-      a: "Áno. Kód je otvorený: MIT, jadro frameworku pod GPL-3.0. Použi vlastné kľúče poskytovateľov alebo spoj inštaláciu s účtom {{appName}} a plať len za to, čo minieš.",
+      a: "Áno. Zdrojový kód je otvorený. Aplikácia má licenciu MIT a framework GPL v3. Použi vlastné kľúče poskytovateľov alebo spoj inštaláciu s účtom {{appName}} a plať za spotrebu.",
     },
-    eyebrow: "Časté otázky",
+  },
+  contact: {
+    eyebrow: "Funkčný koncový bod",
+    title: "Máš otázky alebo staviaš niečo väčšie?",
+    description:
+      "Pomôžeme s nastavením, vlastnými integráciami aj posúdením architektúry. Odpovie tím, ktorý platformu postavil. Formulár používa kontaktný koncový bod z časti o frameworku.",
   },
   code: {
     copy: "Kopírovať",
     copied: "Skopírované",
     wrap: "Zalomiť riadky",
     anthropic: "Anthropic",
-    show: "Ukázať kód: {{name}}",
-  },
-  finalCta: {
-    title: "Začni jedným koncovým bodom.",
-    subtitle:
-      "Naklonuj repo, pridaj priečinok, spusti `vibe gen`. Alebo preskoč inštaláciu a volaj hostované API jedným kľúčom.",
   },
 };
