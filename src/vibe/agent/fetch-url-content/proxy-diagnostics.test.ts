@@ -360,7 +360,7 @@ it.each([
   }
 });
 
-it("reports an unresolvable direct fetch host while retaining the refusal error", async () => {
+it("answers an NXDOMAIN direct fetch host as the site's refusal, not a fetch error", async () => {
   coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.AGENT;
   const service = FetchUrlContentRepository.getFetchUrlService();
   const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
@@ -378,6 +378,7 @@ it("reports an unresolvable direct fetch host while retaining the refusal error"
   });
   const logger = createEndpointLogger(false, "en-US");
   const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
   const { t } = scopedTranslation.scopedT("en-US");
   try {
     const url = "https://missing.example/page";
@@ -393,15 +394,21 @@ it("reports an unresolvable direct fetch host while retaining the refusal error"
       isErrorResponse: true,
       data: { message: t("get.errors.target.network.dns"), content: "", fetchedUrl: url },
     });
-    expect(error).toHaveBeenCalledWith(
-      "Fetch URL error",
+    // ENOTFOUND is the authoritative "no such name"; resolver faults
+    // (temporary, error) keep their own outcomes and the error row.
+    expect(error).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      "[Fetch URL] Site returned a refusal",
       expect.objectContaining({
         provider: "direct",
-        failureKind: "ssrf-refused",
+        failureStage: "target-network",
+        failureKind: "dns",
         attemptCount: 0,
       }),
     );
   } finally {
+    info.mockRestore();
+    error.mockRestore();
     scrape.mockRestore();
     list.mockRestore();
   }

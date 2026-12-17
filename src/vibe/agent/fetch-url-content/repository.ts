@@ -2891,7 +2891,11 @@ export class FetchUrlContentRepository {
           !blockedAfterRefusal &&
           result.failureStage !== "target-status" &&
           result.failureStage !== "target-network" &&
-          !directProvedTls
+          !directProvedTls &&
+          // The direct lane's resolver answered NXDOMAIN for the host: the
+          // name does not exist, the caller gets "host not found" and no lane
+          // failed (prod 2026-12-17 W1munL: a retired domain, 6 error rows).
+          !directProvedUnknownHost
         ) {
           logger.error("Fetch URL error", { ...evidence, siteRefusal });
         } else if (
