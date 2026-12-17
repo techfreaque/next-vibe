@@ -1753,6 +1753,7 @@ export class TurnTiming {
             // Request sent to first answer, all of it the provider's time. A
             // request that ended with no answer at all stays our warning.
             answered ? elapsedMs : undefined,
+            attempt.apiProvider ?? provider,
           );
         }
         const bodyWaitMs = attempt.longestBodyReadWaitMs ?? 0;
@@ -1769,6 +1770,7 @@ export class TurnTiming {
             attemptIndex,
             SLOW_PHASE_MS,
             bodyWaitMs,
+            attempt.apiProvider ?? provider,
           );
         }
       }

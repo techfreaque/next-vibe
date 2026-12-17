@@ -1360,6 +1360,43 @@ it("counts a quiet stretch that ended in flushed tool-call arguments as writing"
   );
 });
 
+it("attributes response wait to the provider that served the replacement attempt", () => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    timing.startStep(0);
+    const original = timing.startAttempt(undefined, { apiProvider: "nano-gpt" });
+    now = 1_000;
+    original?.headers(200, "fixture-original");
+    original?.end("eof");
+    const replacement = timing.startAttempt(undefined, {
+      apiProvider: "openuncensored",
+    });
+    now = 27_000;
+    replacement?.headers(200, "fixture-replacement");
+    replacement?.observeRead(512, now, "chunk");
+    now = 64_000;
+    replacement?.observeRead(512, 27_000, "chunk");
+    replacement?.end("eof");
+    timing.sdkStepEnded(0, now, now, {}, { toolCalls: [], content: [] });
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log({ ...logger, warn }, ChatModelId.GLM_5_3_UNCENSORED, "nano-gpt", "fixture");
+    expect(warn.mock.calls).toEqual([
+      [
+        "[AI Stream] Slow upstream wait: openuncensored",
+        expect.objectContaining({
+          upstreamMs: 37_000,
+          slowPhase: "provider-body-read",
+          slowTurnTiming: expect.objectContaining({ slowAttemptIndex: 1 }),
+        }),
+      ],
+    ]);
+  } finally {
+    clock.mockRestore();
+  }
+});
+
 it("reports the wire pause across a resend beside the SDK output gap", () => {
   let now = 0;
   const clock = spyOn(performance, "now").mockImplementation(() => now);
