@@ -1,4 +1,4 @@
-import { coreEnv } from "next-vibe/core/env";
+import { coreClientEnv } from "next-vibe/core/env-client";
 import { parseUrl } from "next-vibe/core/utils/parse-url";
 import { z } from "zod";
 
@@ -78,8 +78,8 @@ export function fetchUrlRejection(
   return isPrivateHost(url.hostname) ? "private-target" : null;
 }
 
-export function isLocalStorageUrl(value: string): boolean {
-  const app = parseUrl(coreEnv.NEXT_PUBLIC_APP_URL);
+export function isLocalStorageUrl(value: string, appUrl: string): boolean {
+  const app = parseUrl(appUrl);
   return (
     app !== null &&
     isStorageUrl(value) &&
@@ -92,8 +92,8 @@ export const publicFetchUrlSchema = z
   .refine(
     (value) =>
       fetchUrlRejection(value) === null ||
-      cortexReadUrlPath(value, coreEnv.NEXT_PUBLIC_APP_URL) !== null ||
-      isLocalStorageUrl(value),
+      cortexReadUrlPath(value, coreClientEnv.NEXT_PUBLIC_APP_URL) !== null ||
+      isLocalStorageUrl(value, coreClientEnv.NEXT_PUBLIC_APP_URL),
     {
       message: PUBLIC_FETCH_URL_HINT,
     },

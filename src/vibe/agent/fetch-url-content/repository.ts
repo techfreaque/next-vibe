@@ -2487,7 +2487,7 @@ export class FetchUrlContentRepository {
         errorType: ErrorResponseTypes.FORBIDDEN,
       });
     }
-    if (isLocalStorageUrl(url)) {
+    if (isLocalStorageUrl(url, coreEnv.NEXT_PUBLIC_APP_URL)) {
       return fail({
         message: t("get.errors.privateStorageFile", {
           reader: CORTEX_READ_ALIAS,
