@@ -115,6 +115,7 @@ describe("API key provider policies acceptance", () => {
         expect(result.errorType.errorCode).toBe(402);
         expect(httpFailureSource(result)).toMatchObject({
           stage: "handler-result",
+          denialCode: "api-key-no-qualifying-entitlement",
           evidence: { keyCreationGate: "no-qualifying-entitlement" },
         });
         expect(JSON.stringify(result)).not.toContain("keyCreationGate");

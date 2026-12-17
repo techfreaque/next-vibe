@@ -365,7 +365,9 @@ export class ApiKeysRepository {
                 errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
               }),
               "handler-result",
-              undefined,
+              // Typed so the HTTP layer keeps one row per gate, not one per
+              // caller (prod 2026-12-15 c9n0tQ: a bearer client's key create).
+              "api-key-no-qualifying-entitlement",
               { keyCreationGate: "no-qualifying-entitlement" },
             );
           }
@@ -380,7 +382,7 @@ export class ApiKeysRepository {
                 errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
               }),
               "handler-result",
-              undefined,
+              "api-key-payment-risk-verification",
               { keyCreationGate: "payment-risk-verification" },
             );
           }
