@@ -193,7 +193,18 @@ export async function sendWithOneResend<
     firstRequestId: attempt.requestId,
   });
   attempt.lostResponseAdmitted = undefined;
-  return sendPost();
+  const second = await sendPost();
+  if (
+    !signal.aborted &&
+    !second.success &&
+    (second.noHttpResponse || second.interruptedWriteResponse) &&
+    hasCachedAdmission(data, logger)
+  ) {
+    // The reply can arrive after the replay's HTTP confirmation read finishes.
+    // Keep the accepted turn instead of restoring the composer for a third send.
+    attempt.lostResponseAdmitted = true;
+  }
+  return second;
 }
 
 export async function confirmSendAdmitted({

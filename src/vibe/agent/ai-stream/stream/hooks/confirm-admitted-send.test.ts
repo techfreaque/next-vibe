@@ -423,6 +423,41 @@ describe("sendWithOneResend", () => {
     expect(canResendUnadmittedSend(send, (id) => id === threadId)).toBe(false);
   });
 
+  it("keeps a replay admitted while its second HTTP response was lost", async () => {
+    const data = { ...send, rootFolderId: DefaultFolderId.INCOGNITO };
+    const reply = buildSseMessageRow({
+      id: crypto.randomUUID(),
+      threadId,
+      parentId: data.userMessageId,
+      role: ChatMessageRole.ASSISTANT,
+      sequenceId: crypto.randomUUID(),
+    });
+    const attempt: { lostResponseAdmitted?: boolean } = {
+      lostResponseAdmitted: false,
+    };
+    let calls = 0;
+    try {
+      const result = await sendWithOneResend({
+        data,
+        attempt,
+        signal: new AbortController().signal,
+        logger,
+        sendPost: async () => {
+          calls += 1;
+          if (calls === 2) {
+            upsertMessage(threadId, data.rootFolderId, logger, reply);
+          }
+          return lost;
+        },
+      });
+      expect(result).toBe(lost);
+      expect(calls).toBe(2);
+      expect(attempt.lostResponseAdmitted).toBe(true);
+    } finally {
+      removeMessage(threadId, data.rootFolderId, logger, reply.id);
+    }
+  });
+
   it("does not resend after a user cancel or a server answer", async () => {
     const attempt: { lostResponseAdmitted?: boolean } = {
       lostResponseAdmitted: false,
