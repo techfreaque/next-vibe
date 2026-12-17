@@ -1799,6 +1799,13 @@ async function* transformEvents(
         const upstreamTimedOut =
           busy && UPSTREAM_TIMEOUT_PATTERN.test(errorMessage);
         const timeoutFailover = opts.provider === "NanoGPT" && upstreamTimedOut;
+        const nanoGptAssemblyFailure =
+          opts.provider === "NanoGPT" &&
+          (codedMalformedToolCall ||
+            (malformed &&
+              /final tool call was malformed and was not executed/i.test(
+                errorMessage,
+              )));
         // The busy retry answered busy as well: the route served nothing for
         // the whole request (prod 2026-12-07 22:34-22:49, MYvOOF/XujqRx:
         // NanoGPT YetaLabs Kimi K3.1 Pro abliterated answered "service
@@ -1812,12 +1819,11 @@ async function* transformEvents(
           malformed &&
           retried &&
           (firstFailure?.kind === "malformed-tool-call" ||
-            (opts.provider === "NanoGPT" && codedMalformedToolCall));
+            nanoGptAssemblyFailure);
         // Buffered deltas are previews. Discarding them here cannot duplicate
         // a tool call that the SDK has already received.
         const malformedBeforeOutput =
-          opts.provider === "NanoGPT" &&
-          codedMalformedToolCall &&
+          nanoGptAssemblyFailure &&
           !retried &&
           !reportedError &&
           !toolCallsForwarded &&

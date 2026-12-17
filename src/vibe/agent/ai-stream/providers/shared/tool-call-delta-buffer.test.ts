@@ -1993,12 +1993,12 @@ it("does not resend a step when the socket resets after its tool call and finish
   );
 });
 
-it("passes a multiline NanoGPT malformed-call frame through the existing failover", async () => {
+it.each([true, false])("passes a multiline NanoGPT malformed-call frame through failover (coded: %s)", async (coded) => {
   const malformed = [
     "data: {",
     'data:   "error": {',
-    'data:     "code": "malformed_tool_call",',
-    'data:     "message": "Malformed tool call"',
+    ...(coded ? ['data:     "code": "malformed_tool_call",'] : []),
+    'data:     "message": "Partial response received, but the final tool call was malformed and was not executed."',
     "data:   }",
     "data: }",
     "",

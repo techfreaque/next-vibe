@@ -457,6 +457,7 @@ describe("NanoGPT mid-stream route failover (malformed tool call on both attempt
     answer: string | null | undefined,
     receipt: boolean,
     code?: string,
+    message = MALFORMED,
   ): string {
     return `${sse(
       ...(answer === undefined
@@ -466,7 +467,7 @@ describe("NanoGPT mid-stream route failover (malformed tool call on both attempt
         ? [{ choices: [{ index: 0, delta: { content: answer } }] }]
         : []),
       {
-        error: { message: MALFORMED, code },
+        error: { message, code },
         ...(receipt
           ? {
               usage: { prompt_tokens: 40, completion_tokens: 30 },
@@ -634,7 +635,10 @@ describe("NanoGPT mid-stream route failover (malformed tool call on both attempt
   });
 
   it("continues on OpenUncensored, replaces the forwarded answer and bills each provider", async () => {
-    const harness = nanoSetup([nanoAttempt(null, false), nanoAttempt("Partial", true)]);
+    const harness = nanoSetup([
+      nanoAttempt(null, false, undefined, "Malformed tool call"),
+      nanoAttempt("Partial", true),
+    ]);
     const result = streamText({
       model: harness.model,
       prompt: "fixture",
@@ -718,7 +722,10 @@ describe("NanoGPT mid-stream route failover (malformed tool call on both attempt
   });
 
   it("never fails over after answer text when the consumer cannot replace it", async () => {
-    const harness = nanoSetup([nanoAttempt(undefined, false), nanoAttempt("Partial", true)]);
+    const harness = nanoSetup([
+      nanoAttempt(undefined, false, undefined, "Malformed tool call"),
+      nanoAttempt("Partial", true),
+    ]);
     const result = await drain(
       streamText({ model: harness.model, prompt: "fixture", maxRetries: 0 }),
     );
@@ -740,13 +747,14 @@ describe("NanoGPT mid-stream route failover (malformed tool call on both attempt
   });
 
   it("fails over a reasoning-only attempt without the replace opt-in", async () => {
-    const harness = nanoSetup([nanoAttempt(undefined, false), nanoAttempt(null, false)]);
+    const harness = nanoSetup([nanoAttempt(null, false)]);
     const result = await drain(
       streamText({ model: harness.model, prompt: "fixture", maxRetries: 0 }),
     );
 
     expect(result.errors).toBe(0);
     expect(result.text).toBe("Full answer");
+    expect(harness.nanoRequests()).toBe(1);
     expect(harness.ouBodies()).toHaveLength(1);
     expect(takeNanoGptRouteFailoverCharges(harness.model, "chat-turn")).toHaveLength(1);
   });
