@@ -43,6 +43,7 @@ import type {
   WebhookEvent,
 } from "../types";
 import { scopedTranslation } from "./i18n";
+import { buildNowPaymentsInvoicePayload } from "./invoice-payload";
 import { checkCryptoAmount } from "./min-amounts";
 
 /**
@@ -286,19 +287,31 @@ export class NOWPaymentsProvider implements PaymentProvider {
       ? callbackDomain.replace(/\/$/, "")
       : coreEnv.NEXT_PUBLIC_APP_URL;
 
-    const invoiceData = {
-      price_amount: totalAmount,
-      price_currency: product.currency.toLowerCase(),
-      order_id: `${params.userId}_${Date.now()}`,
-      order_description: `${params.productId} - ${totalCredits} credits`,
-      ipn_callback_url: `${webhookBase}/api/${params.locale}/payment/providers/nowpayments/webhook`,
-      success_url: successUrlWithoutPlaceholder,
-      cancel_url: params.cancelUrl,
-      is_fee_paid_by_user: true,
-    };
+    // Only a confirmed address prefills the ChangeNOW Pro signup for card
+    // payers; guests and unconfirmed accounts send none.
+    const [buyer] = await db
+      .select({ email: users.email, emailVerified: users.emailVerified })
+      .from(users)
+      .where(eq(users.id, params.userId))
+      .limit(1);
+    const invoiceData = buildNowPaymentsInvoicePayload(
+      {
+        price_amount: totalAmount,
+        price_currency: product.currency.toLowerCase(),
+        order_id: `${params.userId}_${Date.now()}`,
+        order_description: `${params.productId} - ${totalCredits} credits`,
+        ipn_callback_url: `${webhookBase}/api/${params.locale}/payment/providers/nowpayments/webhook`,
+        success_url: successUrlWithoutPlaceholder,
+        cancel_url: params.cancelUrl,
+        is_fee_paid_by_user: true,
+      },
+      buyer,
+    );
 
+    const { customer_email: customerEmail, ...loggedInvoice } = invoiceData;
     logger.info("Creating NOWPayments invoice with data", {
-      invoiceData,
+      invoiceData: loggedInvoice,
+      hasCustomerEmail: Boolean(customerEmail),
       apiUrl: this.apiUrl,
     });
 
