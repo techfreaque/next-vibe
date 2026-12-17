@@ -39,6 +39,12 @@ describe("submitUncensoredConsent", () => {
     errorType: ErrorResponseTypes.INTERNAL_ERROR,
   });
   const lostResponse = { ...rejected, noHttpResponse: true } as const;
+  const lostBody = { ...rejected, interruptedWriteResponse: true } as const;
+  const mockInterruptedWrite = (response: typeof lostResponse | typeof lostBody) =>
+    vi.spyOn(apiClient, "mutate").mockImplementation(async (...args) => {
+      await args[6]?.confirmLostWrite?.("consent-request");
+      return response;
+    });
   const pending = {
     consented: false,
     consentedAt: null,
@@ -55,8 +61,8 @@ describe("submitUncensoredConsent", () => {
     vi.spyOn(media, "isOnline").mockReturnValue(true);
   });
 
-  it("completes a decision already confirmed by the server after a lost response", async () => {
-    const mutate = vi.spyOn(apiClient, "mutate").mockResolvedValue(lostResponse);
+  it.each([lostResponse, lostBody])("completes a decision already confirmed by the server after an interrupted response %#", async (response) => {
+    const mutate = mockInterruptedWrite(response);
     const fetch = vi.spyOn(apiClient, "fetch").mockResolvedValue(accepted);
 
     expect(await submitUncensoredConsent(user, logger, defaultLocale))
@@ -64,13 +70,14 @@ describe("submitUncensoredConsent", () => {
     expect(mutate).toHaveBeenCalledTimes(1);
     expect(mutate.mock.calls[0]?.[6]).toEqual({
       retryPreRequestTransport: true,
+      confirmLostWrite: expect.any(Function),
     });
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(fetch.mock.calls[0]?.[0]).toBe(uncensoredConsentEndpoints.GET);
   });
 
   it("keeps the original failure when the fresh read does not confirm the decision", async () => {
-    const mutate = vi.spyOn(apiClient, "mutate").mockResolvedValue(lostResponse);
+    const mutate = mockInterruptedWrite(lostResponse);
     const fetch = vi.spyOn(apiClient, "fetch")
       .mockResolvedValueOnce(awaitingDecision)
       .mockResolvedValueOnce(rejected);
@@ -95,7 +102,7 @@ describe("submitUncensoredConsent", () => {
 
   it("keeps the transport error and skips the read while offline", async () => {
     vi.spyOn(media, "isOnline").mockReturnValue(false);
-    const mutate = vi.spyOn(apiClient, "mutate").mockResolvedValue(lostResponse);
+    const mutate = mockInterruptedWrite(lostResponse);
     const fetch = vi.spyOn(apiClient, "fetch");
 
     expect(await submitUncensoredConsent(user, logger, defaultLocale))

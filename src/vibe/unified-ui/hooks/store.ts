@@ -506,7 +506,10 @@ export const apiClient = {
       TEndpoint["types"]["RequestOutput"],
       TEndpoint["types"]["ResponseOutput"],
       TEndpoint["types"]["UrlVariablesOutput"]
-    > = {},
+    > & {
+      /** Prove admission after a network interruption without replaying. */
+      confirmLostWrite?: (requestId: string) => Promise<boolean>;
+    } = {},
   ): Promise<ResponseType<TEndpoint["types"]["ResponseOutput"]>> => {
     const { executeMutation } = await import("./mutation-executor");
 
@@ -540,6 +543,7 @@ export const apiClient = {
           : undefined,
         retryIdempotentTransport: options.retryIdempotentTransport,
         retryPreRequestTransport: options.retryPreRequestTransport,
+        confirmLostWrite: options.confirmLostWrite,
       },
     });
   },

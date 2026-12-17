@@ -73,6 +73,7 @@ export async function submitUncensoredConsent(
   logger: EndpointLogger,
   locale: CountryLanguage,
 ): Promise<ResponseType<UncensoredConsentStatus>> {
+  const admission: { status?: UncensoredConsentStatus } = {};
   const result = await apiClient.mutate(
     uncensoredConsentEndpoints.POST,
     logger,
@@ -80,27 +81,33 @@ export async function submitUncensoredConsent(
     { confirm: true },
     undefined,
     locale,
-    { retryPreRequestTransport: true },
+    {
+      retryPreRequestTransport: true,
+      confirmLostWrite: async () => {
+        if (!isOnline()) {
+          return false;
+        }
+        // Check the decision before the transport reports a failed write.
+        // The server can accept consent even when the response body is lost.
+        const status = await apiClient.fetch(
+          uncensoredConsentEndpoints.GET,
+          logger,
+          user,
+          undefined,
+          undefined,
+          locale,
+        );
+        if (!status.success || !status.data.consented) {
+          return false;
+        }
+        admission.status = status.data;
+        return true;
+      },
+    },
   );
-  if (result.success || !result.noHttpResponse || !isOnline()) {
-    return result;
-  }
-
-  // The write may have arrived without a response. Only a fresh server
-  // status matching the requested decision can recover it.
-  const status = await apiClient.fetch(
-    uncensoredConsentEndpoints.GET,
-    logger,
-    user,
-    undefined,
-    undefined,
-    locale,
-  );
-  if (status.success && status.data.consented) {
-    logger.info("Consent status confirmed after the submit response was lost");
-    return status;
-  }
-  return result;
+  return !result.success && admission.status
+    ? success(admission.status)
+    : result;
 }
 
 export function useUncensoredConsent(
