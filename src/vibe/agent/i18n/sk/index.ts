@@ -1881,6 +1881,8 @@ export const translations: typeof enTranslations = {
           "Creekside prevádzkuje samostatnú verziu Heretic na dlhé rozhovory, tvorbu konceptov a textové úlohy s nástrojmi.",
         deepSeekV41FlashCoralBricks:
           "Ablovaná verzia DeepSeek Flash od CoralBricks rozumie obrázkom, používa nástroje súbežne a vracia štruktúrovaný JSON.",
+        abliteratedLargeFlashV2:
+          "Necenzurovaná verzia DeepSeek Flash od Abliteration AI prijíma obrázky a pri programovaní a analýze dokáže používať nástroje.",
         ling32FlashUncensored:
           "Ablovaná verzia Ling Flash od Lyberu rozumie obrázkom, používa nástroje a vracia štruktúrované výstupy. Uvažovanie sa dá vypnúť.",
         qwen4UncensoredTee:

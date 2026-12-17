@@ -38,7 +38,7 @@ function chunk(
   return `data: ${JSON.stringify({
     id: `gen-${provider}`,
     provider,
-    model: "deepseek/deepseek-v4.1-flash-1017",
+    model: "deepseek/deepseek-v4.1-flash-1214",
     choices: [{ index: 0, delta }],
   })}\n\n`;
 }
@@ -130,7 +130,7 @@ function fakeFetch(responses: (() => Response)[]): FetchFn & Recorded {
 
 function chatBody(stream = true): JsonRecord {
   const body: JsonRecord = {
-    model: "deepseek/deepseek-v4.1-flash-1017",
+    model: "deepseek/deepseek-v4.1-flash-1214",
     stream,
     messages: [{ role: "user", content: "Explain quantum computing briefly." }],
   };
@@ -164,6 +164,14 @@ describe("price routing", () => {
       allow_fallbacks: true,
     });
   });
+  it("restricts catalog pricing to the endpoint quoted by the scanner", () => {
+    const body: JsonRecord = { model: "z-ai/glm-5.2", messages: [] };
+    applyPriceRouting(body);
+    expect(body["provider"]).toEqual({
+      only: ["wafer/us"],
+      allow_fallbacks: true,
+    });
+  });
   it("keeps a pinned provider order", () => {
     const body: JsonRecord = {
       model: "x-ai/grok-4.7",
@@ -188,12 +196,12 @@ describe("price routing", () => {
     });
 
     const now = Date.now();
-    recordOpenRouterHostStall("deepseek/deepseek-v4.1-flash-1017", "FlakyHost", now);
+    recordOpenRouterHostStall("deepseek/deepseek-v4.1-flash-1214", "FlakyHost", now);
     expect(
-      ignoredOpenRouterHosts("deepseek/deepseek-v4.1-flash-1017", now + 1000),
+      ignoredOpenRouterHosts("deepseek/deepseek-v4.1-flash-1214", now + 1000),
     ).toEqual(["FlakyHost"]);
     const deepseek: JsonRecord = {
-      model: "deepseek/deepseek-v4.1-flash-1017",
+      model: "deepseek/deepseek-v4.1-flash-1214",
       messages: [],
     };
     applyPriceRouting(deepseek);
@@ -204,7 +212,7 @@ describe("price routing", () => {
     });
     expect(
       ignoredOpenRouterHosts(
-        "deepseek/deepseek-v4.1-flash-1017",
+        "deepseek/deepseek-v4.1-flash-1214",
         now + ROUTE_STALL_HOLD_MS + 1,
       ),
     ).toEqual([]);
@@ -366,7 +374,7 @@ describe("garbled guard through the real OpenRouter provider", () => {
       }, { preconnect: fetch.preconnect }),
     });
     const result = streamText({
-      model: provider.chat("deepseek/deepseek-v4.1-flash-1017"),
+      model: provider.chat("deepseek/deepseek-v4.1-flash-1214"),
       prompt: "Explain quantum computing briefly.",
       includeRawChunks: true,
       headers: { [GARBLED_REPLACE_HEADER]: "1" },

@@ -1885,6 +1885,8 @@ export const translations: typeof enTranslations = {
           "Creekside héberge une variante Heretic distincte pour les longues conversations, la rédaction et les tâches textuelles avec des outils.",
         deepSeekV41FlashCoralBricks:
           "La variante ablatée de DeepSeek Flash par CoralBricks analyse les images, appelle des outils en parallèle et produit du JSON structuré.",
+        abliteratedLargeFlashV2:
+          "La version non censurée de DeepSeek Flash signée Abliteration AI accepte les images et peut appeler des outils pour coder et analyser.",
         ling32FlashUncensored:
           "Le Ling Flash ablaté de Lyber analyse les images, appelle des outils et produit des réponses structurées. Le raisonnement peut être désactivé.",
         qwen4UncensoredTee:

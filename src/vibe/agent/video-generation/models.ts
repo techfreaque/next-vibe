@@ -2733,8 +2733,8 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.HAPPYWAN_PRIME,
         apiProvider: ApiProvider.VENICE_AI,
         providerModel: "happywan-prime-text-to-video",
-        creditCostPerSecond: 25.5, // updated: 2026-12-12 from venice-api video/quote
-        pricingByResolution: { "480p": 6.2, "720p": 12.75, "1080p": 25.5 },
+        creditCostPerSecond: 36.4, // updated: 2026-12-17 from venice-api video/quote
+        pricingByResolution: { "480p": 8.8445, "720p": 18.2, "1080p": 36.4 }, // updated: 2026-12-17 from venice-api video/quote
         generateAudio: true,
         supportedFrameImages: ["first_frame"],
         supportedResolutions: ["480p", "720p", "1080p"],
@@ -2951,8 +2951,8 @@ export const videoGenModelDefinitions: Record<
         // when a seed image is sent.
         providerModel: "happywan-text-to-video",
         // Venice quotes 1080p when the request omits resolution, for both modes.
-        creditCostPerSecond: 18.2, // updated: 2026-12-12 from https://api.venice.ai/api/v1/video/quote
-        pricingByResolution: { "480p": 4.55, "720p": 9.1, "1080p": 18.2 }, // updated: 2026-12-12 from https://api.venice.ai/api/v1/video/quote
+        creditCostPerSecond: 26, // updated: 2026-12-17 from venice-api video/quote
+        pricingByResolution: { "480p": 6.5112, "720p": 13, "1080p": 26 }, // updated: 2026-12-17 from venice-api video/quote
         generateAudio: true, // updated: 2026-12-11 from venice.ai
         supportedFrameImages: ["first_frame"], // updated: 2026-12-11 from venice.ai
         supportedResolutions: ["480p", "720p", "1080p"], // updated: 2026-12-11 from venice.ai

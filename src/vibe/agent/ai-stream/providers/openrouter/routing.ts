@@ -1,12 +1,4 @@
-/**
- * OpenRouter provider-routing preferences for chat completions.
- *
- * Every OpenRouter chat request routes by price: OpenRouter tries the
- * cheapest host first and keeps falling back to the next one, so availability
- * stays what it was. Billing is unchanged (OpenRouter's real `usage.cost`).
- * A per-request pin (`order` / `only` already in the body) wins: price
- * sorting is then left out so the pinned order holds.
- */
+/** OpenRouter chat routing and request preferences. */
 
 import "server-only";
 
@@ -15,6 +7,22 @@ import { parseJsonData } from "next-vibe/core/utils/json";
 
 import { ROUTE_STALL_HOLD_MS } from "../route-stall-breaker";
 import type { ClientPromptCache } from "../shared/prompt-cache";
+
+/** Endpoint slugs paired with the published tariffs in the chat catalog. */
+const CATALOG_ENDPOINTS = new Map([
+  ["deepseek/deepseek-v4-pro", "relace/fp4"],
+  ["deepseek/deepseek-v4.1-flash-1017", "ambient/fp4"],
+  ["minimax/minimax-m3.1-flash", "modelrun/fp4"],
+  ["qwen/qwen4-35b-a3b", "darkbloom/int4"],
+  ["z-ai/glm-5.2", "wafer/us"],
+  ["z-ai/glm-5.3-flash", "wafer/us"],
+]);
+
+export function getOpenRouterCatalogEndpoint(
+  model: string,
+): string | undefined {
+  return CATALOG_ENDPOINTS.get(model);
+}
 
 /**
  * OpenRouter model hosts that repeatedly drop streams with HTTP 502 before
@@ -181,10 +189,17 @@ export function isChatCompletionBody(body: JsonRecord): boolean {
   return Array.isArray(body["messages"]);
 }
 
-/** Add `provider: { sort: "price", allow_fallbacks: true }` (in place). */
+/** Apply the catalog endpoint or price sorting to the request in place. */
 export function applyPriceRouting(body: JsonRecord): void {
   const existing = body["provider"];
   const provider: JsonRecord = isJsonRecord(existing) ? { ...existing } : {};
+  const endpoint =
+    typeof body["model"] === "string"
+      ? getOpenRouterCatalogEndpoint(body["model"])
+      : undefined;
+  if (endpoint) {
+    provider["only"] = [endpoint];
+  }
   const pinned =
     provider["order"] !== undefined || provider["only"] !== undefined;
   if (!pinned && provider["sort"] === undefined) {

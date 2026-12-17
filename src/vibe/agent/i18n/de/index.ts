@@ -1870,6 +1870,8 @@ export const translations: typeof enTranslations = {
           "Creekside betreibt eine eigene Heretic-Variante für lange Gespräche, Textentwürfe und Aufgaben mit Werkzeugaufrufen.",
         deepSeekV41FlashCoralBricks:
           "Die abliterierte DeepSeek-Flash-Variante von CoralBricks versteht Bilder, ruft mehrere Werkzeuge gleichzeitig auf und liefert strukturiertes JSON.",
+        abliteratedLargeFlashV2:
+          "Die unzensierte DeepSeek-Flash-Version von Abliteration AI verarbeitet Bilder und kann beim Programmieren und Analysieren Werkzeuge aufrufen.",
         ling32FlashUncensored:
           "Lybers abliteriertes Ling Flash versteht Bilder, ruft Werkzeuge auf und liefert strukturierte Ausgaben. Der Denkmodus lässt sich abschalten.",
         qwen4UncensoredTee:

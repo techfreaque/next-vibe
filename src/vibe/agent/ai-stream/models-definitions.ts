@@ -86,6 +86,7 @@ export enum ChatModelId {
   VENICE_UNCENSORED = "venice-uncensored",
   // Uncensored models added 2026-11-07 (see docs/research/uncensored-providers-2026-11.md)
   VENICE_UNCENSORED_ROLEPLAY = "venice-uncensored-roleplay",
+  ABLITERATED_LARGE_FLASH_V2 = "abliterated-large-flash-v2",
   GEMMA_4_UNCENSORED = "gemma-4-uncensored",
   QWEN_3_6_PLUS_UNCENSORED = "qwen-3.6-plus-uncensored",
   GLM_4_7_FLASH_HERETIC = "glm-4.7-flash-heretic",
@@ -1523,6 +1524,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     },
   },
   [ChatModelId.GTP_5_PRO]: {
+    enabled: false, // Delisted from NanoGPT on 2026-12-17.
     name: "GPT-5 Pro",
     by: "openAI",
     description: "chat.models.descriptions.gpt5Pro",
@@ -2363,6 +2365,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     weaknesses: [ModelUtility.ROLEPLAY],
   },
   [ChatModelId.GPT_5]: {
+    enabled: false, // Delisted from NanoGPT on 2026-12-17.
     name: "GPT-5",
     by: "openAI",
     description: "chat.models.descriptions.gpt5",
@@ -2445,6 +2448,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.ANALYSIS],
   },
   [ChatModelId.GPT_5_NANO]: {
+    enabled: false, // Delisted from NanoGPT on 2026-12-17.
     name: "GPT-5 Nano",
     by: "openAI",
     description: "chat.models.descriptions.gpt5Nano",
@@ -3610,10 +3614,10 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "deepseek/deepseek-v4-pro",
         creditCost: calculateCreditCost,
-        // Input covers Baidu and StreamLake. Output also covers Relace.
-        inputTokenCost: 0.24987, // updated: 2026-12-12 from openrouter-endpoints
-        outputTokenCost: 1.5791, // updated: 2026-12-12 from openrouter-endpoints
-        cacheReadTokenCost: 0.24, // updated: 2026-12-11 from openrouter-api
+        // Relace FP4 is pinned in the OpenRouter request.
+        inputTokenCost: 0.88819, // updated: 2026-12-17 from openrouter-endpoints
+        outputTokenCost: 1.5082, // updated: 2026-12-17 from openrouter-endpoints
+        cacheReadTokenCost: 0.2, // updated: 2026-12-17 from openrouter-endpoints
         maxOutputTokens: 393216, // updated: 2026-12-09 from openrouter-api
       },
       {
@@ -7209,9 +7213,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "deepseek/deepseek-v4.1-flash-1017",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.026, // updated: 2026-12-11 from openrouter-api
-        outputTokenCost: 0.26, // updated: 2026-12-11 from openrouter-api
-        cacheReadTokenCost: 0.0013, // updated: 2026-12-11 from openrouter-api
+        inputTokenCost: 0.045, // updated: 2026-12-17 from openrouter-endpoints
+        outputTokenCost: 0.25, // updated: 2026-12-17 from openrouter-endpoints
+        cacheReadTokenCost: 0.0025, // updated: 2026-12-17 from openrouter-endpoints
         maxOutputTokens: 384000, // updated: 2026-12-09 from openrouter-api
       },
       {
@@ -7336,9 +7340,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "z-ai/glm-5.3-flash",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.0356, // updated: 2026-11-26 from openrouter-api
-        outputTokenCost: 0.0784, // updated: 2026-12-11 from openrouter-api
-        cacheReadTokenCost: 0.03, // updated: 2026-11-07 from openrouter-api
+        inputTokenCost: 0.042, // updated: 2026-12-17 from openrouter-endpoints
+        outputTokenCost: 0.184, // updated: 2026-12-17 from openrouter-endpoints
+        cacheReadTokenCost: 0.041, // updated: 2026-12-17 from openrouter-endpoints
         maxOutputTokens: 943718, // updated: 2026-12-09 from openrouter-api
       },
       {
@@ -7777,10 +7781,10 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "minimax/minimax-m3.1-flash",
         creditCost: calculateCreditCost,
-        // Doubleword's standard tariff. MiniMax's timed discount is separate.
-        inputTokenCost: 0.05, // updated: 2026-12-12 from openrouter-endpoints
-        outputTokenCost: 0.12, // updated: 2026-12-12 from openrouter-endpoints
-        cacheReadTokenCost: 0.04, // updated: 2026-12-12 from openrouter-endpoints
+        // ModelRun FP4 is pinned in the OpenRouter request.
+        inputTokenCost: 0.09, // updated: 2026-12-17 from openrouter-endpoints
+        outputTokenCost: 0.45, // updated: 2026-12-17 from openrouter-endpoints
+        cacheReadTokenCost: 0.0075, // updated: 2026-12-17 from openrouter-endpoints
         maxOutputTokens: 524288, // updated: 2026-12-09 from openrouter-api
       },
     ],
@@ -8397,9 +8401,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENUNCENSORED,
         providerModel: "kimi-k3.1-pro-uncensored",
         creditCost: calculateCreditCost,
-        inputTokenCost: 1.5, // updated: 2026-11-27 from openuncensored-api
-        outputTokenCost: 3, // updated: 2026-11-27 from openuncensored-api
-        cacheReadTokenCost: 0.15, // updated: 2026-12-01 from openuncensored-api
+        inputTokenCost: 2.25, // updated: 2026-12-17 from openuncensored-api
+        outputTokenCost: 4.5, // updated: 2026-12-17 from openuncensored-api
+        cacheReadTokenCost: 0.225, // updated: 2026-12-17 from openuncensored-api
         preferred: true,
       },
       {
@@ -9226,7 +9230,41 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     uncensoredMethod: "abliterated",
     features: { ...defaultFeatures, toolCalling: true },
   },
+  [ChatModelId.ABLITERATED_LARGE_FLASH_V2]: {
+    name: "Abliterated Large Flash v2",
+    by: "abliterationAI",
+    description: "chat.models.descriptions.abliteratedLargeFlashV2",
+    parameterCount: undefined,
+    contextWindow: 1000000,
+    icon: "si-deepseek",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.ABLITERATED_LARGE_FLASH_V2,
+        apiProvider: ApiProvider.VENICE_AI,
+        providerModel: "abliteration-abliterated-model-large-flash-v2",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 1.25, // updated: 2026-12-17 from venice-api
+        outputTokenCost: 2.5, // updated: 2026-12-17 from venice-api
+        cacheReadTokenCost: 0.125, // updated: 2026-12-17 from venice-api
+        maxOutputTokens: 131072, // updated: 2026-12-17 from venice-api
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.VISION,
+      ModelUtility.CODING,
+      ModelUtility.REASONING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "abliterated",
+    features: { ...defaultFeatures, toolCalling: true },
+  },
   [ChatModelId.LING_3_2_FLASH_UNCENSORED]: {
+    enabled: false, // Delisted from NanoGPT on 2026-12-17.
     name: "Ling 3.2 Flash Uncensored (Lyber)",
     by: "inclusionAI",
     description: "chat.models.descriptions.ling32FlashUncensored",
@@ -9248,6 +9286,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
     ],
     utilities: [
+      ModelUtility.LEGACY,
       ModelUtility.UNCENSORED,
       ModelUtility.VISION,
       ModelUtility.ANALYSIS,
@@ -9544,10 +9583,10 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "deepseek/deepseek-v4.1-flash-1214-uncensored",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.15, // updated: 2026-12-16 from nano-gpt-api
-        outputTokenCost: 0.6, // updated: 2026-12-16 from nano-gpt-api
-        cacheReadTokenCost: 0.01, // updated: 2026-12-16 from nano-gpt-api
-        cacheWriteTokenCost: 0.15, // updated: 2026-12-16 from nano-gpt-api
+        inputTokenCost: 0.165, // updated: 2026-12-17 from nano-gpt-api
+        outputTokenCost: 0.66, // updated: 2026-12-17 from nano-gpt-api
+        cacheReadTokenCost: 0.011, // updated: 2026-12-17 from nano-gpt-api
+        cacheWriteTokenCost: 0.165, // updated: 2026-12-17 from nano-gpt-api
         maxOutputTokens: 256000, // updated: 2026-12-16 from nano-gpt-api
       },
       {
@@ -9655,9 +9694,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.VENICE_AI,
         providerModel: "obliteratus-kimi-k3-1-pro",
         creditCost: calculateCreditCost,
-        inputTokenCost: 1, // updated: 2026-12-16 from venice-api
-        outputTokenCost: 5, // updated: 2026-12-16 from venice-api
-        cacheReadTokenCost: 0.1, // updated: 2026-12-16 from venice-api
+        inputTokenCost: 2, // updated: 2026-12-17 from venice-api
+        outputTokenCost: 10, // updated: 2026-12-17 from venice-api
+        cacheReadTokenCost: 0.2, // updated: 2026-12-17 from venice-api
         maxOutputTokens: 131072, // updated: 2026-12-16 from venice-api
       },
       {
@@ -9773,6 +9812,8 @@ export const chatModelSuccessors: Partial<Record<ChatModelId, ChatModelId>> = {
   [ChatModelId.GLM_5]: ChatModelId.GLM_5_3,
   [ChatModelId.GLM_5_1]: ChatModelId.GLM_5_3,
   [ChatModelId.GLM_5_2]: ChatModelId.GLM_5_3,
+  [ChatModelId.LING_3_2_FLASH_UNCENSORED]:
+    ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
   [ChatModelId.GLM_4_5V]: ChatModelId.GLM_5_3_FLASH,
   [ChatModelId.GLM_4_7_FLASH]: ChatModelId.GLM_5_3_FLASH,
   [ChatModelId.MINIMAX_M2_7]: ChatModelId.MINIMAX_M3_1_FLASH,

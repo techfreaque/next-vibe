@@ -135,15 +135,8 @@ const imageVisionModelOptionsIndex: Record<
   [ImageVisionModelId.GPT_5_1_CODEX]: makeImageVisionOption(
     ImageVisionModelId.GPT_5_1_CODEX,
   ),
-  [ImageVisionModelId.GTP_5_PRO]: makeImageVisionOption(
-    ImageVisionModelId.GTP_5_PRO,
-  ),
-  [ImageVisionModelId.GPT_5]: makeImageVisionOption(ImageVisionModelId.GPT_5),
   [ImageVisionModelId.GPT_5_MINI]: makeImageVisionOption(
     ImageVisionModelId.GPT_5_MINI,
-  ),
-  [ImageVisionModelId.GPT_5_NANO]: makeImageVisionOption(
-    ImageVisionModelId.GPT_5_NANO,
   ),
   [ImageVisionModelId.GEMINI_3_1_PRO_PREVIEW_CUSTOM_TOOLS]:
     makeImageVisionOption(
@@ -206,6 +199,9 @@ const imageVisionModelOptionsIndex: Record<
   ),
   [ImageVisionModelId.VENICE_UNCENSORED]: makeImageVisionOption(
     ImageVisionModelId.VENICE_UNCENSORED,
+  ),
+  [ImageVisionModelId.ABLITERATED_LARGE_FLASH_V2]: makeImageVisionOption(
+    ImageVisionModelId.ABLITERATED_LARGE_FLASH_V2,
   ),
   [ImageVisionModelId.GEMMA_4_UNCENSORED]: makeImageVisionOption(
     ImageVisionModelId.GEMMA_4_UNCENSORED,
@@ -329,9 +325,6 @@ const imageVisionModelOptionsIndex: Record<
   ),
   [ImageVisionModelId.GPT_6_3_ASTRA]: makeImageVisionOption(
     ImageVisionModelId.GPT_6_3_ASTRA,
-  ),
-  [ImageVisionModelId.LING_3_2_FLASH_UNCENSORED]: makeImageVisionOption(
-    ImageVisionModelId.LING_3_2_FLASH_UNCENSORED,
   ),
   [ImageVisionModelId.QWEN4_UNCENSORED_TEE]: makeImageVisionOption(
     ImageVisionModelId.QWEN4_UNCENSORED_TEE,

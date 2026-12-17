@@ -11,6 +11,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { chatModelDefinitions, ChatModelId } from "../../../ai-stream/models";
+import { getOpenRouterCatalogEndpoint } from "../../../ai-stream/providers/openrouter/routing";
 import {
   imageGenModelDefinitions,
   ImageGenModelId,
@@ -142,6 +143,7 @@ const endpointsSchema = z.object({
     endpoints: z.array(
       z.object({
         status: z.number(),
+        tag: z.string().optional(),
         service_tier: z.string().nullish(),
         pricing: pricingSchema,
       }),
@@ -153,8 +155,9 @@ const endpointsSchema = z.object({
  * Verify increases against live, standard-tier endpoints and keep every rate
  * from the same endpoint. An unavailable quote cannot overwrite the catalog.
  */
-async function fetchLowestInputPricing(
+async function fetchEndpointPricing(
   id: string,
+  catalogEndpoint: string | undefined,
 ): Promise<OpenRouterModel["pricing"] | undefined> {
   try {
     // oxlint-disable-next-line restricted/no-raw-fetch -- external OpenRouter pricing API
@@ -175,6 +178,7 @@ async function fetchLowestInputPricing(
       .filter(
         (endpoint) =>
           endpoint.status === 0 &&
+          (catalogEndpoint === undefined || endpoint.tag === catalogEndpoint) &&
           (!endpoint.service_tier || endpoint.service_tier === "default"),
       )
       .toSorted(
@@ -259,13 +263,16 @@ export class OpenRouterTokenPriceFetcher extends PriceFetcher {
         }
 
         let pricing = raw.pricing;
-        if (
+        const catalogEndpoint = getOpenRouterCatalogEndpoint(raw.id);
+        const inputIncreased =
           providerConfig.inputTokenCost !== undefined &&
-          Number(pricing.prompt) * 1_000_000 >
-            providerConfig.inputTokenCost + 0.00001
-        ) {
+          perMillion(pricing.prompt) > providerConfig.inputTokenCost + 0.00001;
+        if (catalogEndpoint || inputIncreased) {
           if (!endpointPrices.has(raw.id)) {
-            endpointPrices.set(raw.id, await fetchLowestInputPricing(raw.id));
+            endpointPrices.set(
+              raw.id,
+              await fetchEndpointPricing(raw.id, catalogEndpoint),
+            );
           }
           const verified = endpointPrices.get(raw.id);
           if (!verified) {

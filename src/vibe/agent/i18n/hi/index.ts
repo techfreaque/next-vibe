@@ -1854,6 +1854,8 @@ export const translations: typeof enTranslations = {
           "Creekside का अलग Heretic संस्करण लंबी बातचीत, मसौदे तैयार करने और टूल की ज़रूरत वाले टेक्स्ट के कामों के लिए है।",
         deepSeekV41FlashCoralBricks:
           "CoralBricks के इस DeepSeek Flash संस्करण में इनकार करने वाले तंत्र कमज़ोर किए गए हैं। यह तस्वीरें समझता है, कई टूल एक साथ चलाता है और संरचित JSON देता है।",
+        abliteratedLargeFlashV2:
+          "Abliteration AI का बिना सेंसर वाला DeepSeek Flash चित्र समझता है और कोडिंग व विश्लेषण के लिए टूल इस्तेमाल कर सकता है।",
         ling32FlashUncensored:
           "Lyber के इस Ling Flash संस्करण में इनकार करने वाले तंत्र कमज़ोर किए गए हैं। यह तस्वीरें समझता है, टूल चलाता है और संरचित जवाब देता है। गहन सोच का मोड बंद किया जा सकता है।",
         qwen4UncensoredTee:

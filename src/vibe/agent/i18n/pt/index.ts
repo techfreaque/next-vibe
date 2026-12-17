@@ -1888,6 +1888,8 @@ export const translations: typeof enTranslations = {
           "A Creekside oferece uma versão Heretic própria para conversas longas, rascunhos e tarefas de texto que usam ferramentas.",
         deepSeekV41FlashCoralBricks:
           "A versão do DeepSeek Flash da CoralBricks tem mecanismos de recusa reduzidos. Ela interpreta imagens, usa ferramentas em paralelo e retorna JSON estruturado.",
+        abliteratedLargeFlashV2:
+          "A versão sem censura do DeepSeek Flash da Abliteration AI aceita imagens e pode usar ferramentas para programação e análise.",
         ling32FlashUncensored:
           "O Ling Flash da Lyber tem mecanismos de recusa reduzidos. Ele interpreta imagens, usa ferramentas e retorna resultados estruturados. Você pode desligar o raciocínio.",
         qwen4UncensoredTee:

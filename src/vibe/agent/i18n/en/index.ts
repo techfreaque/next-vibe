@@ -1874,6 +1874,8 @@ export const translations = {
           "Creekside serves a separate Heretic checkpoint for long conversations, drafting, and text tasks that call tools.",
         deepSeekV41FlashCoralBricks:
           "CoralBricks’ abliterated DeepSeek Flash can read images, call tools in parallel, and return structured JSON.",
+        abliteratedLargeFlashV2:
+          "Abliteration AI’s uncensored edition of DeepSeek Flash accepts images and supports tool calling for coding and analysis.",
         ling32FlashUncensored:
           "Lyber’s abliterated Ling Flash reads images and can call tools or return structured output. You can turn reasoning off.",
         qwen4UncensoredTee:

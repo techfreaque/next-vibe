@@ -1854,6 +1854,8 @@ export const translations: typeof enTranslations = {
           "Creekside udostępnia osobną wersję Heretic do długich rozmów, szkiców tekstu i zadań wymagających narzędzi.",
         deepSeekV41FlashCoralBricks:
           "Wersja DeepSeek Flash od CoralBricks ma osłabione mechanizmy odmowy. Analizuje obrazy, używa kilku narzędzi naraz i zwraca dane w formacie JSON.",
+        abliteratedLargeFlashV2:
+          "Nieocenzurowana wersja DeepSeek Flash od Abliteration AI przyjmuje obrazy i może wywoływać narzędzia podczas programowania i analizy.",
         ling32FlashUncensored:
           "Wariant Ling Flash od Lybera ma osłabione mechanizmy odmowy. Analizuje obrazy, wywołuje narzędzia i zwraca dane w określonym formacie. Rozumowanie można wyłączyć.",
         qwen4UncensoredTee:

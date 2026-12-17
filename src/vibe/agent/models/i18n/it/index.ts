@@ -977,6 +977,7 @@ export const translations: typeof enTranslations = {
     QWEN4_DEALIGNAI: "Qwen4 35B A3B Abliterated (DealignAI)",
     QWEN4_CREEKSIDE: "Qwen4 35B Heretic (Creekside)",
     DEEPSEEK_V4_1_FLASH_CORALBRICKS: "DeepSeek V4.1 Flash (CoralBricks)",
+    ABLITERATED_LARGE_FLASH_V2: "Abliterated Large Flash v2",
     LING_3_2_FLASH_UNCENSORED: "Ling 3.2 Flash Uncensored (Lyber)",
     QWEN4_UNCENSORED_TEE: "Qwen4 35B A3B Uncensored TEE",
     GLM_5_3_FLASH_ROLEPLAY: "GLM 5.3 Flash Uncensored Roleplay",

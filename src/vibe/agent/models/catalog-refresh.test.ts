@@ -61,9 +61,9 @@ const chatRoutes: readonly (readonly [ChatModelId, ApiProvider, string])[] = [
     "dealignai/qwen4-35b-a3b-abliterated",
   ],
   [
-    ChatModelId.LING_3_2_FLASH_UNCENSORED,
-    ApiProvider.NANO_GPT,
-    "lyber/ling-3.2-flash-abliterated",
+    ChatModelId.ABLITERATED_LARGE_FLASH_V2,
+    ApiProvider.VENICE_AI,
+    "abliteration-abliterated-model-large-flash-v2",
   ],
   [
     ChatModelId.QWEN4_UNCENSORED_TEE,
@@ -139,6 +139,10 @@ describe("December model catalog routes", () => {
   });
 
   it.each([
+    ChatModelId.GTP_5_PRO,
+    ChatModelId.GPT_5,
+    ChatModelId.GPT_5_NANO,
+    ChatModelId.LING_3_2_FLASH_UNCENSORED,
     ChatModelId.QWEN4_CREEKSIDE,
     ChatModelId.DEEPSEEK_V4_1_FLASH_CORALBRICKS,
   ])("retains historical %s without offering the unpriced route", (modelId) => {

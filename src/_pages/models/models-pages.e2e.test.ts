@@ -29,7 +29,7 @@ const DESKTOP = { width: 1440, height: 900 } as const;
 
 const MODEL = ChatModelId.CLAUDE_OPUS_5_5;
 const OTHER = ChatModelId.GPT_6_ASTRA;
-const LEGACY = ChatModelId.GPT_5;
+const LEGACY = ChatModelId.GLM_5_2;
 /** Linked model for ?model= - unlikely to be anyone's default. */
 const LINKED = ChatModelId.KIMI_K3_1_PRO;
 

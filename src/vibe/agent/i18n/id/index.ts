@@ -1889,6 +1889,8 @@ export const translations: typeof enTranslations = {
           "Creekside menjalankan varian Heretic tersendiri untuk percakapan panjang, penyusunan draf, dan tugas teks yang memakai alat.",
         deepSeekV41FlashCoralBricks:
           "Versi DeepSeek Flash dari CoralBricks dengan mekanisme penolakan yang dikurangi ini bisa membaca gambar, memakai beberapa alat sekaligus, dan menghasilkan JSON terstruktur.",
+        abliteratedLargeFlashV2:
+          "Versi DeepSeek Flash tanpa sensor dari Abliteration AI dapat menerima gambar dan menggunakan alat untuk menulis kode dan menganalisis.",
         ling32FlashUncensored:
           "Versi Ling Flash dari Lyber ini mengurangi mekanisme penolakan. Model dapat membaca gambar, memakai alat, dan menghasilkan jawaban terstruktur. Penalaran bisa dimatikan.",
         qwen4UncensoredTee:
