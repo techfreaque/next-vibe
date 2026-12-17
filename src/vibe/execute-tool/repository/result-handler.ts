@@ -202,6 +202,29 @@ export async function settleRemoteCallResult(params: {
   const storedOutput: Record<string, WidgetData> | null =
     status === "completed" ? PendingCalls.peelReceiverEnvelope(output) : output;
 
+  if (
+    outcome.kind === "unknown" ||
+    (outcome.kind === "completed" && outcome.threadId !== null)
+  ) {
+    // Keep an acknowledged result recoverable if this process exits before
+    // the asynchronous park revival. Without a local entry, the same
+    // handoff also serves detached calls and waiters in other processes.
+    await db
+      .insert(pendingCallResults)
+      .values({ callId: pendingResultKey(user.id, callId), status, output })
+      .onConflictDoNothing()
+      .catch((err: Error) => {
+        logger.warn("[RouteExecute] failed to persist detached tool result", {
+          callId,
+          error: err.message,
+        });
+      });
+    void db
+      .delete(pendingCallResults)
+      .where(lt(pendingCallResults.createdAt, new Date(Date.now() - 3_600_000)))
+      .catch(() => undefined);
+  }
+
   if (outcome.kind === "completed") {
     // WAIT/END_LOOP callers are already unblocked by PendingCalls.complete's
     // waiters. A wakeUp (or auto-upgraded WAIT) has a parked resume-stream
@@ -227,36 +250,6 @@ export async function settleRemoteCallResult(params: {
   }
 
   if (outcome.kind === "unknown") {
-    // No in-memory pending call in THIS process. The cross-process WAIT waiter
-    // was ALREADY resolved above by ResultSignals.deliver (KeyedRemoteSignal
-    // over the WS hub / bridge) — the transient signal fires only if a waiter is
-    // subscribed RIGHT NOW. A DETACHED result has no live waiter: await-task
-    // retrieves it minutes later, so it needs a DURABLE store. Persist it for
-    // PendingCalls.getReconciled (await-task's cross-process read). WAIT never
-    // depends on this row — it is resolved live by the signal.
-    // Keyed by (user, callId) via pendingResultKey: the reader only consumes
-    // its own user's namespace, so a foreign peer can neither feed another
-    // account's call nor pre-empt its row (onConflictDoNothing).
-    await db
-      .insert(pendingCallResults)
-      .values({
-        callId: pendingResultKey(user.id, callId),
-        status,
-        output,
-      })
-      .onConflictDoNothing()
-      .catch((err: Error) => {
-        logger.warn("[RouteExecute] failed to persist detached tool result", {
-          callId,
-          error: err.message,
-        });
-      });
-    // Opportunistic purge of unconsumed stale rows (no await-task ever came).
-    void db
-      .delete(pendingCallResults)
-      .where(lt(pendingCallResults.createdAt, new Date(Date.now() - 3_600_000)))
-      .catch(() => undefined);
-
     // Parked-thread wakeUp: revive the thread asynchronously after the
     // durable result row has committed so the bridge POST acks delivery
     // immediately without blocking on the resumed AI turn. The parked

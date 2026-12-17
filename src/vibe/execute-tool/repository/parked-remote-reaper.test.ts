@@ -37,8 +37,10 @@ import {
   ParkedRemoteCallReaper,
   REMOTE_CALL_EXPIRED_MESSAGE,
 } from "./parked-remote-reaper";
+import { PendingCalls } from "./pending-calls";
 import { REMOTE_PEER_LOST_MESSAGE } from "./remote-peer-lost";
 import * as resultHandler from "./result-handler";
+import { ResultSignals } from "./result-signals";
 
 const MIN = 60_000;
 const tag = crypto.randomUUID().slice(0, 8);
@@ -218,6 +220,44 @@ describe("parked remote-call reaper", () => {
       connectionForCallId("remote-ws-atlas-call-1-abc", peers)?.instanceId,
     ).toBe("atlas");
     expect(connectionForCallId("remote-ws-hermes-call-1", peers)).toBeNull();
+  });
+
+  it("keeps receipts for local and reconciled parked calls until revival can recover", async () => {
+    const localCall = callIdFor(livePeer, "local-receipt");
+    const reconciledCall = callIdFor(livePeer, "reconciled-receipt");
+    const localKey = pendingResultKey(admin.id, localCall);
+    const reconciledKey = pendingResultKey(admin.id, reconciledCall);
+    const output = { result: { recovered: true } };
+    const fire = spyOn(TaskCompletion, "enableAndFireParkedResumeTask").mockResolvedValue(false);
+    const signal = spyOn(ResultSignals, "deliver").mockImplementation(() => undefined);
+    try {
+      for (const callId of [localCall, reconciledCall]) {
+        PendingCalls.register({
+          callId, instanceId: livePeer, toolName: "tool-help",
+          threadId: remoteRunThreadId, toolMessageId: null, userId: admin.id,
+          deadlineMs: MIN, onDeadline: async () => undefined,
+        });
+      }
+      await resultHandler.settleRemoteCallResult({
+        callId: localCall, status: "completed", output, user: admin,
+        locale: defaultLocale, logger,
+      });
+      await db.insert(pendingCallResults).values({
+        callId: reconciledKey, status: "completed", output,
+      });
+      expect((await PendingCalls.getReconciled(reconciledCall))?.result).toEqual({
+        status: "completed", output,
+      });
+      const receipts = await db.select({ key: pendingCallResults.callId })
+        .from(pendingCallResults).where(inArray(pendingCallResults.callId, [localKey, reconciledKey]));
+      expect(receipts.map(({ key }) => key).sort()).toEqual([localKey, reconciledKey].sort());
+    } finally {
+      PendingCalls.discard(localCall);
+      PendingCalls.discard(reconciledCall);
+      fire.mockRestore();
+      signal.mockRestore();
+      await db.delete(pendingCallResults).where(inArray(pendingCallResults.callId, [localKey, reconciledKey]));
+    }
   });
 
   it("fails lost and expired parked calls, revives only timely ones, never fires twice", async () => {

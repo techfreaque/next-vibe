@@ -8,8 +8,8 @@
  * restarted). The receiving process persists the outcome here; every
  * `awaitPendingCallResult` polls this table as its fallback, so a WAIT
  * resolves no matter which process the result arrived in — and survives a
- * requester restart. Rows are deleted on consumption; stale rows are purged
- * opportunistically on insert.
+ * requester restart. Standalone reads consume rows. Parked calls retain
+ * their result for revival recovery until stale rows are purged on insert.
  */
 
 import { jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";

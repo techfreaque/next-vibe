@@ -398,10 +398,14 @@ export class PendingCalls {
           .where(eq(pendingCallResults.callId, resultKey))
           .limit(1);
         if (row) {
-          await db
-            .delete(pendingCallResults)
-            .where(eq(pendingCallResults.callId, resultKey))
-            .catch(() => undefined);
+          // A parked thread may still need the receipt to recover revival
+          // after a restart. Only standalone reads consume the handoff.
+          if (entry.threadId === null) {
+            await db
+              .delete(pendingCallResults)
+              .where(eq(pendingCallResults.callId, resultKey))
+              .catch(() => undefined);
+          }
           PendingCalls.complete(entry.callId, {
             status: row.status,
             output: row.output ?? null,
