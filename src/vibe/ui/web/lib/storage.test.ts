@@ -277,14 +277,19 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
   });
 
   it("reports a commit abort with the request and database lifecycle evidence", async () => {
+    const originalDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+    const page: { visibilityState: DocumentVisibilityState } = {
+      visibilityState: "visible",
+    };
     const request = new EventTarget();
     const transaction = Object.assign(new EventTarget(), {
-      error: new DOMException("Internal error committing transaction.", "UnknownError"),
+      error: new DOMException("Internal error committing transaction.", "OperationError"),
       durability: "default",
       objectStore: () => ({
         put: (): EventTarget => {
           queueMicrotask(() => {
             request.dispatchEvent(new Event("success"));
+            page.visibilityState = "hidden";
             transaction.dispatchEvent(new Event("abort"));
           });
           return request;
@@ -308,6 +313,10 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
         },
       },
     });
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: page,
+    });
     try {
       const backend = createIndexedDbBackend();
       const store = createLargeStorage(() => backend);
@@ -315,12 +324,21 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
       expect(calls[0]?.context).toMatchObject({
         indexedDbStage: "transaction-abort",
         indexedDbRequestSucceeded: true,
+        indexedDbRequestSucceededAfterMs: expect.any(Number),
+        indexedDbRequestSucceededVisibility: "visible",
+        indexedDbTransactionStartVisibility: "visible",
+        indexedDbPageVisibility: "hidden",
         indexedDbDurability: "default",
         indexedDbConnectionAgeMs: expect.any(Number),
         indexedDbConnectionState: "open",
         indexedDbVersion: 3,
       });
     } finally {
+      if (originalDocument) {
+        Object.defineProperty(globalThis, "document", originalDocument);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
       if (original) {
         Object.defineProperty(globalThis, "indexedDB", original);
       } else {

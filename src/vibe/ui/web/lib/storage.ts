@@ -597,6 +597,9 @@ interface LargeStoreFailure {
   removeVerification?: "present" | "unavailable";
   transaction?: {
     requestSucceeded: boolean;
+    requestSucceededAfterMs?: number | null;
+    requestSucceededVisibility?: DocumentVisibilityState | null;
+    startVisibility?: DocumentVisibilityState | null;
     elapsedMs: number;
     durability: IDBTransactionDurability;
     connectionAgeMs: number;
@@ -922,26 +925,34 @@ export function createIndexedDbBackend(options?: {
     return new Promise<LargeStoreResult<true>>((resolve) => {
       try {
         const transactionStartedAt = performance.now();
+        const page = typeof document === "undefined" ? null : document;
+        const startVisibility = page?.visibilityState ?? null;
         const { database, openedAt } = db.value;
         const tx = database.transaction(IDB_STORE, "readwrite");
         const store = tx.objectStore(IDB_STORE);
         const request =
           mode === "put" ? store.put(value, key) : store.delete(key);
-        let requestSucceeded = false;
+        let requestSucceededAfterMs: number | null = null;
+        let requestSucceededVisibility: DocumentVisibilityState | null = null;
         const transactionEvidence = (): NonNullable<
           LargeStoreFailure["transaction"]
         > => ({
-          requestSucceeded,
+          requestSucceeded: requestSucceededAfterMs !== null,
+          requestSucceededAfterMs,
+          requestSucceededVisibility,
+          startVisibility,
           elapsedMs: Math.round(performance.now() - transactionStartedAt),
           durability: tx.durability,
           connectionAgeMs: Math.round(transactionStartedAt - openedAt),
           connectionState: db.value.state,
           databaseVersion: database.version,
-          pageVisibility:
-            typeof document === "undefined" ? null : document.visibilityState,
+          pageVisibility: page?.visibilityState ?? null,
         });
         request.addEventListener("success", () => {
-          requestSucceeded = true;
+          requestSucceededAfterMs = Math.round(
+            performance.now() - transactionStartedAt,
+          );
+          requestSucceededVisibility = page?.visibilityState ?? null;
         });
         // A request error bubbles to the transaction before tx.error is set.
         // Preserve the actual DOMException instead of reporting UnknownError.
@@ -1114,6 +1125,12 @@ async function reportIdb(
       fallbackValueFound: fallbackValueFound ?? null,
       ...(failure.transaction && {
         indexedDbRequestSucceeded: failure.transaction.requestSucceeded,
+        indexedDbRequestSucceededAfterMs:
+          failure.transaction.requestSucceededAfterMs ?? null,
+        indexedDbRequestSucceededVisibility:
+          failure.transaction.requestSucceededVisibility ?? null,
+        indexedDbTransactionStartVisibility:
+          failure.transaction.startVisibility ?? null,
         indexedDbTransactionElapsedMs: failure.transaction.elapsedMs,
         indexedDbDurability: failure.transaction.durability,
         indexedDbConnectionAgeMs: failure.transaction.connectionAgeMs,
