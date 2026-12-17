@@ -4,6 +4,7 @@
 
 import "server-only";
 
+import { DrizzleQueryError } from "drizzle-orm";
 import {
   ErrorResponseTypes,
   fail,
@@ -11,7 +12,9 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { DatabaseError } from "pg";
 
 import type {
   LifecycleBackfillPostRequestOutput,
@@ -39,6 +42,18 @@ import type {
 import { normalizeEmail } from "./snapshots";
 
 export class LifecycleRepository {
+  private static logFailure(
+    logger: EndpointLogger,
+    operation: string,
+    error: Error,
+  ): void {
+    if (error instanceof DrizzleQueryError || error instanceof DatabaseError) {
+      logger.error(operation, databaseFailureDiagnostics(error));
+      return;
+    }
+    logger.error(operation, error);
+  }
+
   static async run(
     data: LifecycleRunPostRequestOutput,
     logger: EndpointLogger,
@@ -52,7 +67,11 @@ export class LifecycleRepository {
       });
       return success(result);
     } catch (error) {
-      logger.error("lifecycle.run.failed", parseError(error));
+      this.logFailure(
+        logger,
+        "lifecycle.run.failed",
+        error instanceof Error ? error : parseError(error),
+      );
       return fail({
         message: t("errors.server.description"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
@@ -68,7 +87,11 @@ export class LifecycleRepository {
       const { settings, journeys } = await getOverview(new Date());
       return success({ ...settings, journeys });
     } catch (error) {
-      logger.error("lifecycle.overview.failed", parseError(error));
+      this.logFailure(
+        logger,
+        "lifecycle.overview.failed",
+        error instanceof Error ? error : parseError(error),
+      );
       return fail({
         message: t("errors.server.description"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
@@ -95,7 +118,11 @@ export class LifecycleRepository {
         currentRequireUserMarketingConsent: s.requireUserMarketingConsent,
       });
     } catch (error) {
-      logger.error("lifecycle.settings.failed", parseError(error));
+      this.logFailure(
+        logger,
+        "lifecycle.settings.failed",
+        error instanceof Error ? error : parseError(error),
+      );
       return fail({
         message: t("errors.server.description"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
@@ -129,7 +156,11 @@ export class LifecycleRepository {
         heldNothingDue: result.held.nothingDue,
       });
     } catch (error) {
-      logger.error("lifecycle.backfill.failed", parseError(error));
+      this.logFailure(
+        logger,
+        "lifecycle.backfill.failed",
+        error instanceof Error ? error : parseError(error),
+      );
       return fail({
         message: t("errors.server.description"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
@@ -151,7 +182,11 @@ export class LifecycleRepository {
         logger.info("lifecycle.unsubscribe.exited", { exited });
       }
     } catch (error) {
-      logger.error("lifecycle.unsubscribe.exit.failed", parseError(error));
+      this.logFailure(
+        logger,
+        "lifecycle.unsubscribe.exit.failed",
+        error instanceof Error ? error : parseError(error),
+      );
     }
   }
 }
