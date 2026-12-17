@@ -112,14 +112,12 @@ export class CreditValidatorHandler {
         return fail({
           message: t("route.errors.creditValidationFailed"),
           errorType: ErrorResponseTypes.INTERNAL_ERROR,
+          cause: leadByIpResult,
         });
       }
 
       effectiveLeadId = leadByIpResult.data.leadId;
-      validationResult = {
-        success: true,
-        data: leadByIpResult.data.validation,
-      };
+      validationResult = success(leadByIpResult.data.validation);
     } else {
       logger.error("No user, lead, or IP address provided");
       return fail({
@@ -132,6 +130,7 @@ export class CreditValidatorHandler {
       return fail({
         message: t("route.errors.creditValidationFailed"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        cause: validationResult,
       });
     }
 
@@ -191,6 +190,12 @@ export class CreditValidatorHandler {
       eligible.data,
     );
     if (!capGate.success) {
+      if (
+        capGate.errorType.errorKey !==
+        ErrorResponseTypes.PAYMENT_REQUIRED.errorKey
+      ) {
+        return capGate;
+      }
       onCreditRefusal?.({
         gate: "daily-allowance",
         requiredCredits: modelCost,
@@ -210,12 +215,7 @@ export class CreditValidatorHandler {
             }
           : {}),
       });
-      return fail({
-        message: capGate.message,
-        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
-        // Scope, what is left and the reset: the composer explains the limit.
-        allowance: capGate.allowance,
-      });
+      return capGate;
     }
 
     logger.debug("Credit validation passed", {

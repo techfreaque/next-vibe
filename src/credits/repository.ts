@@ -6938,11 +6938,9 @@ export class CreditRepository {
       return success(null);
     }
     if (!poolResult.success) {
-      // Cannot tell whether this is a free pool: fail closed.
-      return fail({
-        message: t("errors.getBalanceFailed"),
-        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
-      });
+      // Cannot tell whether this is a free pool: fail closed and keep the
+      // lookup failure distinct from an exhausted daily allowance.
+      return poolResult;
     }
     const pool = poolResult.data;
     const isFreeTierPool =

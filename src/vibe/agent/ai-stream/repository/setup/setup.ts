@@ -723,6 +723,7 @@ interface AiStreamSetupParams {
   cronTaskId?: string;
   resolvedRelayContext?: ResolvedRelayContext;
   onCreditRefusal: (evidence: SetupCreditRefusal) => void;
+  onThreadEnsured?: () => void;
   onConfirmationAccepted?: (messageId: string) => void;
   timing: TurnTiming;
 }
@@ -1313,6 +1314,8 @@ async function prepareAiStream(
       errorType: ErrorResponseTypes.NOT_FOUND,
     });
   }
+
+  params.onThreadEnsured?.();
 
   // For "answer-as-ai" and "wakeup-resume", we don't create a user message
   // The AI message uses parentMessageId as its parent

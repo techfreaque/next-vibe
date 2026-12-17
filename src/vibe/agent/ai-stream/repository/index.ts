@@ -1249,6 +1249,10 @@ export class AiStreamRepository {
     if (!threadAccess.success) {
       return threadAccess;
     }
+    let threadUncreated = !threadAccess.data?.threadExists;
+    const onThreadEnsured = (): void => {
+      threadUncreated = false;
+    };
 
     if (
       backgroundOccurrence ||
@@ -1402,6 +1406,7 @@ export class AiStreamRepository {
         user,
         locale,
         logger,
+        onThreadEnsured,
       });
       if (!intakeResult.success) {
         return intakeResult;
@@ -1592,6 +1597,7 @@ export class AiStreamRepository {
       onCreditRefusal: (evidence) => {
         creditRefusal = evidence;
       },
+      onThreadEnsured,
       onConfirmationAccepted,
     });
 
@@ -1698,7 +1704,14 @@ export class AiStreamRepository {
           cronTaskId ||
           errorCode !== ErrorResponseTypes.PAYMENT_REQUIRED.errorCode)
       ) {
-        await emitSetupError({ setupResult, data, user, logger, cronTaskId });
+        await emitSetupError({
+          setupResult,
+          data,
+          user,
+          logger,
+          cronTaskId,
+          threadUncreated,
+        });
       }
       return setupResult;
     }

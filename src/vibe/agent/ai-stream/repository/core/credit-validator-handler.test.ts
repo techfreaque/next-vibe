@@ -61,6 +61,43 @@ it("reports wallet insufficiency without changing the user-facing refusal", asyn
   });
 });
 
+it("retains the cause of an account credit validation failure", async () => {
+  const cause = fail({
+    message: t("route.errors.creditValidationFailed"),
+    errorType: ErrorResponseTypes.DATABASE_ERROR,
+  });
+  spyOn(creditValidator, "validateUserCredits").mockResolvedValue(cause);
+
+  const result = await CreditValidatorHandler.validateCredits(params);
+
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.INTERNAL_ERROR,
+    cause,
+  });
+});
+
+it("preserves a failed allowance read as a server error", async () => {
+  spyOn(creditValidator, "validateUserCredits").mockResolvedValue(
+    success({ hasCredits: true, cost: 1, balance: 20, canUseModel: true }),
+  );
+  spyOn(spending, "protectedBalance").mockResolvedValue(success(20));
+  const failure = fail({
+    message: t("route.errors.creditValidationFailed"),
+    errorType: ErrorResponseTypes.INTERNAL_ERROR,
+  });
+  spyOn(CreditRepository, "gateFreeTierCap").mockResolvedValue(failure);
+  const onCreditRefusal = mock<(evidence: SetupCreditRefusal) => void>();
+
+  const result = await CreditValidatorHandler.validateCredits({
+    ...params,
+    onCreditRefusal,
+  });
+
+  expect(result).toEqual(failure);
+  expect(onCreditRefusal).not.toHaveBeenCalled();
+});
+
 it("keeps the allowance scope in both the response and the setup evidence", async () => {
   spyOn(creditValidator, "validateUserCredits").mockResolvedValue(
     success({ hasCredits: true, cost: 1, balance: 20, canUseModel: true }),

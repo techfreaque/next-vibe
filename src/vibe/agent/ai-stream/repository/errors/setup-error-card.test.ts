@@ -11,8 +11,8 @@
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock, spyOn } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
-import { MessagesRepository } from "next-vibe/agent/chat/threads/[threadId]/messages/repository";
 import streamDefinition from "next-vibe/agent/ai-stream/stream/definition";
+import { MessagesRepository } from "next-vibe/agent/chat/threads/[threadId]/messages/repository";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
@@ -135,5 +135,32 @@ it("leaves no thread card for a recording the speech provider refused", async ()
     expect(create).not.toHaveBeenCalled();
   } finally {
     create.mockRestore();
+  }
+});
+
+it("emits a setup failure without trying to persist it for an uncreated thread", async () => {
+  const { emitSetupError } = await import("./errors");
+  const create = spyOn(
+    MessagesRepository,
+    "createErrorMessage",
+  ).mockResolvedValue(undefined);
+  const info = spyOn(logger, "info");
+  try {
+    await emitSetupError({
+      setupResult: sttFailure,
+      data: request({ parentMessageId: null, audio: false }),
+      user,
+      logger,
+      threadUncreated: true,
+    });
+
+    expect(create).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      "AI stream error bubble created",
+      expect.objectContaining({ threadId, willPersist: false }),
+    );
+  } finally {
+    create.mockRestore();
+    info.mockRestore();
   }
 });

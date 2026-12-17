@@ -674,6 +674,16 @@ async function preflight(params: {
     eligible.data,
   );
   if (!cap.success) {
+    if (cap.errorType.errorCode >= 500) {
+      return {
+        error: v1Error(
+          503,
+          t("openai.balanceCheckFailed"),
+          "server_error",
+          "balance_unavailable",
+        ),
+      };
+    }
     return {
       error: v1Error(
         402,

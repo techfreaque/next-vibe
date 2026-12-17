@@ -96,7 +96,7 @@ import {
  * that duplicated persist+emit into a single routine with one decision tree:
  *   - never persist for incognito threads (WS-only — client stores it),
  *   - never persist credit errors (transient validation, not thread state),
- *   - skip silently if the thread row doesn't exist yet,
+ *   - emit without a DB write if setup has not created the thread yet,
  *   - always WS-emit so every client sees the error.
  *
  * Mid-stream errors (which DO have a dbWriter) go through StreamErrorHandler and
@@ -280,6 +280,7 @@ export async function emitSetupError(params: {
   user: JwtPayloadType;
   logger: EndpointLogger;
   cronTaskId?: string;
+  threadUncreated?: boolean;
 }): Promise<void> {
   const { setupResult, data, user, logger, cronTaskId } = params;
   const threadId = data.threadId;
@@ -323,7 +324,7 @@ export async function emitSetupError(params: {
       : "SETUP_ERROR",
     rootFolderId: data.rootFolderId,
     user,
-    persist: !isIncognito && !isCreditError,
+    persist: !isIncognito && !isCreditError && !params.threadUncreated,
     logger,
     cronTaskId,
     cronCreditReason:

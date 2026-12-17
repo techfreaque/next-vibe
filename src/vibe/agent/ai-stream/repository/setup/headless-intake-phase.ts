@@ -77,6 +77,7 @@ export async function runHeadlessIntakePhase(params: {
   user: JwtPayloadType;
   locale: CountryLanguage;
   logger: EndpointLogger;
+  onThreadEnsured?: () => void;
 }): Promise<ResponseType<AiStreamPostRequestOutput>> {
   const {
     data,
@@ -135,6 +136,7 @@ export async function runHeadlessIntakePhase(params: {
     if (!ensureResult.success) {
       return ensureResult;
     }
+    params.onThreadEnsured?.();
 
     // For append mode, chain the user message off the thread's current last
     // message (explicit parent wins when the adapter provided one).
