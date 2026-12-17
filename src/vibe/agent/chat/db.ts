@@ -178,6 +178,8 @@ export type ToolCall = {
    * call parks (WAIT auto-upgrade / await-task).
    */
   pendingCallInline?: boolean;
+  /** Absolute dispatch deadline, including for a WAIT that parks later. */
+  pendingCallDeadlineAt?: number;
 };
 
 /**

@@ -89,6 +89,7 @@ export const toolCallSchema: z.ZodType<ToolCall> = z.object({
   remoteInstanceId: z.string().optional(),
   pendingCallId: z.string().optional(),
   pendingCallInline: z.boolean().optional(),
+  pendingCallDeadlineAt: tolerant(z.number().int().positive()),
 });
 
 const attachmentSchema = z.object({

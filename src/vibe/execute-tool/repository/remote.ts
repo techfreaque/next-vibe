@@ -414,7 +414,15 @@ export class RemoteDispatch {
     inline = false,
   ): Promise<void> {
     const { chatMessages } = await import("../../agent/chat/db");
-    // jsonb_set path-merge: only set toolCall.pendingCallId. A top-level `||` merge
+    const deadlineAt = PendingCalls.get(callId)?.deadlineAt;
+    const anchor = {
+      pendingCallId: callId,
+      pendingCallInline: inline,
+      ...(deadlineAt === undefined
+        ? {}
+        : { pendingCallDeadlineAt: deadlineAt }),
+    };
+    // Merge inside toolCall. A top-level `||` merge
     // would REPLACE the whole toolCall object, wiping toolCallId/toolName/args/status
     // (remote wakeUp never rewrites the row, so the clobber would persist into
     // resume-stream and defeat the deferred-idempotency query). The inner jsonb_set
@@ -424,19 +432,13 @@ export class RemoteDispatch {
       .update(chatMessages)
       .set({
         metadata: drizzleSql`jsonb_set(
-          jsonb_set(
-            jsonb_set(
-              COALESCE(metadata, '{}'::jsonb),
-              '{toolCall}',
-              COALESCE(metadata->'toolCall', '{}'::jsonb),
-              true
-            ),
-            '{toolCall,pendingCallId}',
-            ${JSON.stringify(callId)}::jsonb,
-            true
-          ),
-          '{toolCall,pendingCallInline}',
-          ${JSON.stringify(inline)}::jsonb,
+          COALESCE(metadata, '{}'::jsonb),
+          '{toolCall}',
+          CASE WHEN metadata->'toolCall'->>'pendingCallId' = ${callId}
+            THEN metadata->'toolCall'
+            ELSE COALESCE(metadata->'toolCall', '{}'::jsonb) - 'pendingCallDeadlineAt'
+          END
+            || ${JSON.stringify(anchor)}::jsonb,
           true
         )`,
       })

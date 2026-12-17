@@ -39,6 +39,7 @@ import {
 } from "./parked-remote-reaper";
 import { PendingCalls } from "./pending-calls";
 import { REMOTE_PEER_LOST_MESSAGE } from "./remote-peer-lost";
+import { RemoteDispatch } from "./remote";
 import * as resultHandler from "./result-handler";
 import { ResultSignals } from "./result-signals";
 
@@ -51,6 +52,7 @@ const livePeerUserId = crypto.randomUUID();
 const remoteRunThreadId = crypto.randomUUID();
 const remoteRunToolMessageId = crypto.randomUUID();
 const directRemoteToolMessageId = crypto.randomUUID();
+const awaitToolMessageId = crypto.randomUUID();
 const callIdFor = (peer: string, name: string): string =>
   `remote-ws-${peer}-call-${name}-${tag}`;
 const calls = {
@@ -60,6 +62,7 @@ const calls = {
   liveExpired: callIdFor(livePeer, "expired"),
   liveUnbounded: callIdFor(livePeer, "unbounded"),
   liveUnboundedDirect: callIdFor(livePeer, "unbounded-direct"),
+  liveUnboundedAwait: callIdFor(livePeer, "unbounded-await"),
   resultBeforeRevival: callIdFor(livePeer, "received"),
   receivedBacklog: callIdFor(livePeer, "received-backlog"),
   liveFresh: callIdFor(livePeer, "fresh"),
@@ -154,6 +157,31 @@ describe("parked remote-call reaper", () => {
       },
     });
     await park(calls.liveUnbounded, 18, remoteRunToolMessageId);
+    await db.insert(chatMessages).values({
+      id: awaitToolMessageId,
+      threadId: remoteRunThreadId,
+      role: ChatMessageRole.TOOL,
+      metadata: {
+        toolCall: {
+          toolCallId: crypto.randomUUID(),
+          toolName: "await-task",
+          args: { taskId: calls.liveUnboundedAwait },
+        },
+      },
+    });
+    PendingCalls.register({
+      callId: calls.liveUnboundedAwait,
+      instanceId: livePeer,
+      toolName: "ai-run",
+      threadId: null,
+      toolMessageId: null,
+      userId: admin.id,
+      deadlineMs: RemoteDispatch.pendingDeadlineMs(0),
+      onDeadline: async () => undefined,
+    });
+    await RemoteDispatch.storePendingCallId(awaitToolMessageId, calls.liveUnboundedAwait, logger);
+    PendingCalls.discard(calls.liveUnboundedAwait);
+    await park(calls.liveUnboundedAwait, 18, awaitToolMessageId);
     await db.insert(chatMessages).values({
       id: directRemoteToolMessageId,
       threadId: remoteRunThreadId,
@@ -368,6 +396,7 @@ describe("parked remote-call reaper", () => {
       expect(settledCalls.has(calls.liveFresh)).toBe(false);
       expect(settledCalls.has(calls.liveUnbounded)).toBe(false);
       expect(settledCalls.has(calls.liveUnboundedDirect)).toBe(false);
+      expect(settledCalls.has(calls.liveUnboundedAwait)).toBe(false);
       // Backlog: settled failed without starting a turn.
       expect(settledCalls.has(calls.offlineBacklog)).toBe(false);
       expect(settledCalls.has(calls.racedBacklog)).toBe(false);

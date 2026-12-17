@@ -94,6 +94,7 @@ export class PendingCalls {
       onSettled,
     } = params;
 
+    const createdAt = Date.now();
     const entry: PendingCallEntry = {
       callId,
       instanceId,
@@ -102,7 +103,8 @@ export class PendingCalls {
       threadId,
       toolMessageId,
       userId,
-      createdAt: Date.now(),
+      createdAt,
+      deadlineAt: createdAt + deadlineMs,
       deadlineTimer: null,
       result: null,
       waiters: [],
@@ -188,6 +190,7 @@ export class PendingCalls {
       threadId: entry.threadId,
       toolMessageId: entry.toolMessageId,
       userId: entry.userId,
+      deadlineAt: entry.deadlineAt,
       result: entry.result,
     };
   }

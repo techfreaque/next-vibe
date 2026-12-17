@@ -219,13 +219,20 @@ export class ParkedRemoteCallReaper {
         typeof wrappedName === "string"
           ? wrappedName
           : (toolCall?.toolName ?? null);
-      const toolDefinition = toolName
-        ? await getEndpoint(splitToolTarget(toolName).toolName)
-        : null;
-      const deadlineMs = RemoteDispatch.pendingDeadlineMs(
-        toolDefinition?.timeoutMs,
-      );
-      const waitedMs = now - row.createdAt.getTime();
+      const dispatchedDeadlineAt =
+        toolCall?.pendingCallId === callId
+          ? toolCall.pendingCallDeadlineAt
+          : undefined;
+      const toolDefinition =
+        toolName && dispatchedDeadlineAt === undefined
+          ? await getEndpoint(splitToolTarget(toolName).toolName)
+          : null;
+      const parkedAt = row.createdAt.getTime();
+      const deadlineMs =
+        dispatchedDeadlineAt !== undefined
+          ? dispatchedDeadlineAt - parkedAt
+          : RemoteDispatch.pendingDeadlineMs(toolDefinition?.timeoutMs);
+      const waitedMs = now - parkedAt;
       const peerLost = presence.state === "offline";
       const expired = waitedMs > deadlineMs;
       const resultKey = pendingResultKey(userId, callId);
@@ -356,12 +363,17 @@ export class ParkedRemoteCallReaper {
             callId,
             deadlineMs,
             deadlineSource:
-              toolDefinition?.timeoutMs === 0
-                ? "extended-tool-deadline"
-                : "default",
+              dispatchedDeadlineAt !== undefined
+                ? "dispatch"
+                : toolDefinition?.timeoutMs === 0
+                  ? "extended-tool-deadline"
+                  : "default",
             hasToolMessageAnchor: row.toolMessageId !== null,
             foundToolMessage: toolMessage !== undefined,
-            foundToolDefinition: toolDefinition !== null,
+            foundToolDefinition:
+              dispatchedDeadlineAt === undefined
+                ? toolDefinition !== null
+                : null,
             hasConfiguredPeerIdentity: Boolean(connection?.remoteUserId),
             waitedMs,
             deadlineOverdueMs: waitedMs - deadlineMs,

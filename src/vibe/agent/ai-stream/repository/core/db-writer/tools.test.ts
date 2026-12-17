@@ -286,6 +286,7 @@ it.each([
   const { ToolExecutionContextImpl } = await import("../stream");
   const messageId = crypto.randomUUID();
   const locale = "en-US";
+  const pendingCallDeadlineAt = Date.now();
   const context = new ToolExecutionContextImpl({
     sequenceId: crypto.randomUUID(),
     initialParentId: null,
@@ -309,6 +310,7 @@ it.each([
         status: "pending",
         pendingCallId: "parked-task",
         pendingCallInline: inline,
+        pendingCallDeadlineAt,
       },
     },
   });
@@ -336,6 +338,9 @@ it.each([
   );
   expect(saved?.metadata?.toolCall?.pendingCallInline).toBe(
     retainsAnchor ? false : undefined,
+  );
+  expect(saved?.metadata?.toolCall?.pendingCallDeadlineAt).toBe(
+    retainsAnchor ? pendingCallDeadlineAt : undefined,
   );
 });
 

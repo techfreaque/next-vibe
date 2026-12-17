@@ -442,10 +442,11 @@ export async function emitToolResult(
             ${JSON.stringify(safeToolCall)}::jsonb ||
               CASE WHEN ${storedCall}->>'pendingCallId' = ${dispatchedTaskId}
                 AND ${storedCall}->'pendingCallInline' = 'false'::jsonb
-                THEN jsonb_build_object(
+                THEN jsonb_strip_nulls(jsonb_build_object(
                   'pendingCallId', ${dispatchedTaskId}::text,
-                  'pendingCallInline', false
-                )
+                  'pendingCallInline', false,
+                  'pendingCallDeadlineAt', ${storedCall}->'pendingCallDeadlineAt'
+                ))
                 ELSE '{}'::jsonb
               END
           )`;
