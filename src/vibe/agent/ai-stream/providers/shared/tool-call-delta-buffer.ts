@@ -465,6 +465,21 @@ function sseData(
   return `data: ${JSON.stringify(payload)}\n\n`;
 }
 
+const receiptTokenCount = z
+  .number()
+  .int()
+  .nonnegative()
+  .optional()
+  .catch(undefined);
+const receiptUsageSchema = z.object({
+  prompt_tokens: receiptTokenCount,
+  completion_tokens: receiptTokenCount,
+  completion_tokens_details: z
+    .object({ reasoning_tokens: receiptTokenCount })
+    .optional()
+    .catch(undefined),
+});
+
 type StreamOutcome = {
   recovered: boolean;
   providerRequestId: string | null;
@@ -478,6 +493,11 @@ type StreamOutcome = {
   answerChars?: number;
   reasoningChars?: number;
   usageEvents?: number;
+  reportedUsage?: {
+    promptTokens?: number;
+    completionTokens?: number;
+    reasoningTokens?: number;
+  };
   cancelled: boolean;
   cancelSource: "caller-abort" | "consumer-cancel" | null;
   abortReason: string | null;
@@ -732,6 +752,7 @@ function newReadProgress(): {
   reasoningChars: number;
   toolInputEvents: number;
   usageEvents: number;
+  reportedUsage?: StreamOutcome["reportedUsage"];
 } {
   return {
     lastEventAt: null,
@@ -851,6 +872,7 @@ async function* transformEvents(
       answerChars: readProgress.answerChars,
       reasoningChars: readProgress.reasoningChars,
       usageEvents: readProgress.usageEvents,
+      reportedUsage: readProgress.reportedUsage,
       cancelled: callerAborted || consumerCancelled,
       cancelSource: callerAborted
         ? "caller-abort"
@@ -1501,6 +1523,19 @@ async function* transformEvents(
       readProgress.parsedEvents++;
       if (chunk.usage !== undefined && chunk.usage !== null) {
         readProgress.usageEvents++;
+        const usage = receiptUsageSchema.safeParse(chunk.usage).data;
+        if (usage) {
+          readProgress.reportedUsage = {
+            promptTokens:
+              usage.prompt_tokens ?? readProgress.reportedUsage?.promptTokens,
+            completionTokens:
+              usage.completion_tokens ??
+              readProgress.reportedUsage?.completionTokens,
+            reasoningTokens:
+              usage.completion_tokens_details?.reasoning_tokens ??
+              readProgress.reportedUsage?.reasoningTokens,
+          };
+        }
       }
       const hasReceipt =
         (chunk.usage !== undefined && chunk.usage !== null) ||

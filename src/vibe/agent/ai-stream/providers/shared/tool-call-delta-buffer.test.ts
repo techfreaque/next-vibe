@@ -1206,6 +1206,39 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     );
   });
 
+  it("keeps replacement usage with the empty response it describes", async () => {
+    const error = mock<typeof logger.error>(() => undefined);
+    const empty = data({
+      error: { message: "The model returned an empty response despite retries across available sources." },
+    });
+    const usage = data({
+      choices: [],
+      usage: { prompt_tokens: 80, completion_tokens: 1, completion_tokens_details: { reasoning_tokens: 0 } },
+    });
+    const body = await withBufferedToolCalls(sse([empty]), {
+      provider: "NanoGPT",
+      logger: { ...logger, error },
+      failover: {
+        route: "aimlapi:fixture",
+        start: async () => sse([finish("stop").replace("data: [DONE]\n\n", ""), usage, "data: [DONE]\n\n"]),
+      },
+    }).text();
+
+    expect(body).toContain('"completion_tokens":1');
+    const failure = error.mock.calls.find(
+      ([message]) => message === "[NanoGPT] Upstream reported an empty response after its retries",
+    );
+    expect(failure?.[1]).toMatchObject({
+      recovered: false,
+      replacementReceipt: {
+        servingHost: "aimlapi:fixture",
+        answerChars: 0,
+        finishBoundary: "stop",
+        reportedUsage: { promptTokens: 80, completionTokens: 1, reasoningTokens: 0 },
+      },
+    });
+  });
+
   it("keeps the empty-response error part when no next route starts", async () => {
     const error = mock<typeof logger.error>(() => undefined);
     const emptyEvent = data({
