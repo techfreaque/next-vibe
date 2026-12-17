@@ -85,6 +85,9 @@ export function WebVitalsReporter({
     const sent = new Set<typeof WebVitalMetricValue>();
     // Metrics already sent again once after a network loss.
     const requeued = new Set<typeof WebVitalMetricValue>();
+    const lifetime = new AbortController();
+    let inFlight = false;
+    let flushAfterResponse = false;
 
     const flush = (fromPageHide = false): void => {
       const metrics = [...pending.values()].filter((m) => !sent.has(m.metric));
@@ -99,6 +102,13 @@ export function WebVitalsReporter({
         }
         return;
       }
+      if (inFlight) {
+        // The first response may set a lead cookie. An overlapping batch can
+        // still leave without it and provision a second identity.
+        flushAfterResponse = true;
+        return;
+      }
+      inFlight = true;
       pending.clear();
       for (const m of metrics) {
         sent.add(m.metric);
@@ -132,7 +142,13 @@ export function WebVitalsReporter({
             requeued: result.noHttpResponse === true,
           });
         }
-      })();
+      })().finally(() => {
+        inFlight = false;
+        if (flushAfterResponse && !lifetime.signal.aborted) {
+          flushAfterResponse = false;
+          flush();
+        }
+      });
     };
 
     const onMetric = (report: {
@@ -159,7 +175,6 @@ export function WebVitalsReporter({
     };
 
     const listeners: Array<() => void> = [];
-    const lifetime = new AbortController();
     void import("web-vitals").then(({ onCLS, onFCP, onINP, onLCP, onTTFB }) => {
       if (lifetime.signal.aborted) {
         return undefined;
