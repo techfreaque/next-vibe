@@ -499,6 +499,40 @@ export async function recordOutgoingDeliveryFailures(
       .limit(ids.length ? 1 : 2);
     const [outbound] = outgoing;
     if (!outbound || outgoing.length !== 1) {
+      if (outgoing.length || !failure.delayed || !ids.length) {
+        continue;
+      }
+      // The challenge can retain the SMTP Message-ID even when the outbound
+      // ledger row is missing. A delay is an address-level signal only.
+      const receivedBy = new Date(receivedAt.getTime() + 999);
+      const [signup, accountChallenge] = await Promise.all([
+        db
+          .select({ id: pendingSignups.id })
+          .from(pendingSignups)
+          .where(
+            and(
+              eq(caseFoldedEmailSql(pendingSignups.email), recipient),
+              inArray(pendingSignups.messageId, ids),
+              lte(pendingSignups.sentAt, receivedBy),
+            ),
+          )
+          .limit(1),
+        db
+          .select({ id: accountEmailChallenges.userId })
+          .from(accountEmailChallenges)
+          .where(
+            and(
+              eq(caseFoldedEmailSql(accountEmailChallenges.email), recipient),
+              inArray(accountEmailChallenges.messageId, ids),
+              lte(accountEmailChallenges.sentAt, receivedBy),
+            ),
+          )
+          .limit(1),
+      ]);
+      if (signup.length || accountChallenge.length) {
+        await recordRecipientDeliveryFailure(recipient, receivedAt);
+        marked++;
+      }
       continue;
     }
     await recordRecipientDeliveryFailure(recipient, receivedAt);

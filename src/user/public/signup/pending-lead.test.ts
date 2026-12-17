@@ -86,7 +86,10 @@ it("claims an unowned visitor lead and creates a distinct lead when another sign
     CREATE TABLE recipient_delivery_failures (email text PRIMARY KEY, first_failed_at timestamptz NOT NULL);
     CREATE TABLE system_mailbox_suppression_rules (digest text PRIMARY KEY);
     CREATE TABLE outreach_contacts (email text, status text);
-    CREATE TABLE account_email_challenges (email text, bounced bool, delivery_failed bool);
+    CREATE TABLE account_email_challenges (
+      user_id uuid PRIMARY KEY, email text, message_id text, sent_at timestamp,
+      bounced bool, delivery_failed bool
+    );
     CREATE TABLE lifecycle_sends (email text, delivery_failed_at timestamptz);
     CREATE TABLE newsletter_subscriptions (email text, status text);
     CREATE TABLE emails (
@@ -1081,6 +1084,93 @@ it("skips reminders for a prior delivery report or unreachable MX and still issu
   ] as const) {
     expect(isSmtpRecipientFailure(Object.assign(new Error(response), { command, responseCode, response }))).toBe(expected);
   }
+});
+
+it("learns a still-retrying signup delivery from its delay report without an outbound ledger row", async () => {
+  const { parseDeliveryReport } = await import("./bounces/delivery-report");
+  const { recordOutgoingDeliveryFailures, recordSignupDeliveryReport } =
+    await import("./bounces/repository");
+  const { issueSignupChallenge } = await import("./pending");
+  const { loadAutomatedMailSuppression } =
+    await import("@/messenger/system-mailbox/suppression/automated-mail");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const mailbox = "sender@example.com";
+  const email = "retrying@example.com";
+  const leadId = randomUUID();
+  const messageId = "delivery-retrying@example.com";
+  const receivedAt = new Date();
+  const sentAt = new Date(receivedAt.getTime() - 25 * 60 * 60_000);
+  const input = {
+    leadId,
+    email,
+    passwordHash: "fixture",
+    privateName: "Fixture",
+    publicName: "Fixture",
+    subscribeToNewsletter: false,
+    locale: defaultLocale,
+  };
+  await pg.query("INSERT INTO leads (id) VALUES ($1)", [leadId]);
+  const sendCode = mock(async () => `<${messageId}>`);
+  const issued = await issueSignupChallenge(
+    input, null, null, logger, t, sendCode,
+  );
+  expect(issued.success).toBe(true);
+  if (!issued.success) {
+    return;
+  }
+  await pg.query("UPDATE pending_signups SET sent_at = $1 WHERE id = $2", [
+    sentAt,
+    issued.data.id,
+  ]);
+  await pg.query("UPDATE signup_mail_attempts SET sent_at = $1 WHERE scope = $2", [
+    sentAt,
+    `email:${email}`,
+  ]);
+  const report = await parseDeliveryReport(Buffer.from([
+    "From: Mail Delivery System <mailer-daemon@example.com>",
+    'Content-Type: multipart/report; report-type=delivery-status; boundary="dsn"',
+    "",
+    "--dsn",
+    "Content-Type: text/plain",
+    "",
+    "Delivery continues to be retried.",
+    "--dsn",
+    "Content-Type: message/delivery-status",
+    "",
+    "Reporting-MTA: dns; example.com",
+    `Original-Envelope-Id: ${messageId}`,
+    "",
+    "Final-Recipient: rfc822; unrelated@example.com",
+    "Action: delayed",
+    "Status: 4.2.2",
+    "Diagnostic-Code: smtp; 452 4.2.2 Mailbox full",
+    "",
+    `Final-Recipient: rfc822; ${email.toUpperCase()}`,
+    "Action: delayed",
+    "Status: 4.2.2",
+    "Diagnostic-Code: smtp; 452 4.2.2 Mailbox full",
+    "--dsn--",
+    "",
+  ].join("\r\n")));
+  expect(report).not.toBeNull();
+  if (!report) {
+    return;
+  }
+  expect(await recordSignupDeliveryReport(report, receivedAt, mailbox)).toBe(0);
+  expect(await recordOutgoingDeliveryFailures(
+    report, receivedAt, mailbox, null, defaultLocale, t, logger,
+  )).toBe(1);
+  expect(await loadAutomatedMailSuppression([email, "unrelated@example.com"]))
+    .toEqual(new Set([email]));
+  expect((await pg.query(
+    "SELECT bounced, delivery_failed FROM pending_signups WHERE id = $1",
+    [issued.data.id],
+  )).rows).toEqual([{ bounced: false, delivery_failed: false }]);
+  expect((await issueSignupChallenge(input, null, null, logger, t, sendCode)).success)
+    .toBe(true);
+  expect(sendCode).toHaveBeenCalledTimes(2);
+  await pg.query("DELETE FROM pending_signups WHERE lead_id = $1", [leadId]);
 });
 
 it("reopens a delivered code after the resend cooldown for the same lead and address", async () => {
