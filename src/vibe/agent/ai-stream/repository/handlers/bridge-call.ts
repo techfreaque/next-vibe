@@ -92,7 +92,11 @@ import {
   audioModeOfPart,
 } from "../context/bridged-attachment";
 import { sniffImageMediaType } from "../context/image-media-type";
-import { AbortReason } from "../core/constants";
+import {
+  AbortReason,
+  isStreamAbort,
+  type StreamAbortError,
+} from "../core/constants";
 import { ProviderFactory } from "../core/infra";
 import type { MessageDbWriter } from "../core/message-db-writer";
 import {
@@ -376,6 +380,7 @@ export interface BridgeAttemptRecord {
   endedBy?: BridgeAttemptEndedBy;
   /** Parent stream abort reason (e.g. user_cancelled). */
   abortReason?: string;
+  abortSource?: StreamAbortError["cancelSource"];
   upstreamStatus?: number;
   upstreamRetryable?: boolean;
   upstreamRequestId?: string;
@@ -497,15 +502,22 @@ function refusalStage(
     : "refusal-reply";
 }
 
-function abortReasonOf(signal: AbortSignal): string {
+function bridgeAbortReceipt(
+  signal: AbortSignal,
+): Pick<BridgeAttemptRecord, "abortReason" | "abortSource"> {
   const reason: string | Error | undefined =
     typeof signal.reason === "string" || signal.reason instanceof Error
       ? signal.reason
       : undefined;
   if (reason === undefined) {
-    return "unknown";
+    return { abortReason: "unknown" };
   }
-  return typeof reason === "string" ? reason : parseError(reason).message;
+  if (typeof reason === "string") {
+    return { abortReason: reason };
+  }
+  return isStreamAbort(reason)
+    ? { abortReason: reason.reason, abortSource: reason.cancelSource }
+    : { abortReason: parseError(reason).message };
 }
 
 /**
@@ -773,7 +785,7 @@ export async function attemptBridgeModel(params: {
         stage: "aborted",
         durationMs: 0,
         endedBy: "parent-stream",
-        abortReason: abortReasonOf(abortSignal),
+        ...bridgeAbortReceipt(abortSignal),
       });
       return { kind: "aborted" };
     };
@@ -962,7 +974,7 @@ export async function attemptBridgeModel(params: {
         attempts.push({
           ...record,
           stage: "aborted",
-          abortReason: abortReasonOf(abortSignal),
+          ...bridgeAbortReceipt(abortSignal),
         });
         return { kind: "aborted" };
       }
@@ -1295,6 +1307,7 @@ export async function runBridgeChain(params: {
         ...chainContext(),
         aborted: true,
         abortReason,
+        abortSource: lastAttempt?.abortSource,
         ...(params.streamRunId ? { streamRunId: params.streamRunId } : {}),
         cancelledModelId: current.id,
         cancelledProvider: current.apiProvider,
@@ -1303,25 +1316,28 @@ export async function runBridgeChain(params: {
           0,
         ),
       };
-      // Parent-stream user stop with zero prior provider failures: the stream
-      // exits through StreamErrorType.STREAM_INTERRUPTED with zero credits
-      // deducted and zero further provider calls. Earlier explicit content
-      // refusals are the handled refusal chain (same rule as
-      // GAP_FILL_BRIDGE_REFUSAL_FALLBACK_RECOVERED), not a provider failure:
-      // prod 1NBVoQ (12-08) GLM refused an explicit video, the user stopped
-      // during the MiniMax fallback. Keep non-user aborts (server shutdown,
-      // unknown) and aborts after any other earlier failure at warn.
+      // The parent intentionally ends the bridge on Stop or when a newer
+      // run owns the thread. A shutdown, an unverified abort, or a chain
+      // with a provider failure still needs its warning and attempt history.
       const priorAttempts = attempts.slice(0, -1);
       const userCancelledReason: string = AbortReason.USER_CANCELLED;
+      const supersededReason: string = AbortReason.SUPERSEDED;
+      const replaced =
+        abortReason === supersededReason &&
+        lastAttempt?.abortSource === "replacement";
       if (
         lastAttempt?.endedBy === "parent-stream" &&
-        abortReason === userCancelledReason &&
+        (abortReason === userCancelledReason || replaced) &&
+        (lastAttempt.upstreamStatus ?? 0) < 400 &&
+        !lastAttempt.sdkEarlierFailures?.length &&
         priorAttempts.every((attempt) =>
           isExplicitContentRefusalStage(attempt.stage),
         )
       ) {
         logger.info(
-          OperationalOutcome.GAP_FILL_BRIDGE_USER_CANCELLED,
+          replaced
+            ? OperationalOutcome.GAP_FILL_BRIDGE_SUPERSEDED
+            : OperationalOutcome.GAP_FILL_BRIDGE_USER_CANCELLED,
           abortMeta,
         );
       } else {

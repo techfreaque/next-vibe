@@ -406,6 +406,8 @@ export const OperationalOutcome = {
     "[PublicCap] ip-cap: signed-in free user request refused",
   MEDIA_WALLET_BELOW_ESTIMATE: "[MediaGen] Wallet balance refused generation",
   GAP_FILL_BRIDGE_USER_CANCELLED: "[GapFill] Bridge call stopped by user",
+  GAP_FILL_BRIDGE_SUPERSEDED:
+    "[GapFill] Bridge stopped when a newer run replaced its parent",
   GAP_FILL_BRIDGE_REFUSAL_FALLBACK_RECOVERED:
     "[GapFill] Bridge recovered from provider content refusal via fallback",
   GAP_FILL_BRIDGE_CONTENT_REFUSED:
