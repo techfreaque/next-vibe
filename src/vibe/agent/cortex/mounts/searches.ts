@@ -5,12 +5,11 @@ import "server-only";
  * Exposes past web search results as markdown files at /searches/<YYYY-MM>/<query-slug>-<messageId>.md
  * Reconstructed from chatMessages where metadata.toolCall.toolName = "web-search"
  */
-import { and, desc, eq, isNotNull, or, type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { z } from "zod";
 
 import { chatMessages, chatThreads } from "../../chat/db";
-import { ChatMessageRole } from "../../chat/enum";
 import type { VirtualListEntry, VirtualReadResult } from "./resolver";
 
 interface SearchResult {
@@ -105,20 +104,7 @@ async function loadUserSearches(userId: string): Promise<SearchRow[]> {
     })
     .from(chatMessages)
     .innerJoin(chatThreads, eq(chatMessages.threadId, chatThreads.id))
-    .where(
-      and(
-        eq(chatThreads.userId, userId),
-        eq(chatMessages.role, ChatMessageRole.TOOL),
-        isNotNull(chatMessages.metadata),
-        or(
-          ...SEARCH_TOOL_NAMES.map(
-            (name) =>
-              sql`TRIM(${chatMessages.metadata}->'toolCall'->>'toolName') = ${name}`,
-          ),
-        ),
-        sql`(${chatMessages.metadata}->'toolCall'->'result') IS NOT NULL`,
-      ),
-    )
+    .where(searchCandidates(userId))
     .orderBy(desc(chatMessages.createdAt))
     .limit(500);
 
@@ -307,13 +293,11 @@ export async function listSearchPath(
 function searchCandidates(userId: string): SQL | undefined {
   return and(
     eq(chatThreads.userId, userId),
-    eq(chatMessages.role, ChatMessageRole.TOOL),
-    isNotNull(chatMessages.metadata),
-    or(
-      ...SEARCH_TOOL_NAMES.map(
-        (name) =>
-          sql`TRIM(${chatMessages.metadata}->'toolCall'->>'toolName') = ${name}`,
-      ),
+    // Match the partial index predicate even in a generic prepared plan.
+    sql`${chatMessages.role} = 'tool'`,
+    inArray(
+      sql`TRIM(${chatMessages.metadata}->'toolCall'->>'toolName')`,
+      SEARCH_TOOL_NAMES,
     ),
     sql`(${chatMessages.metadata}->'toolCall'->'result') IS NOT NULL`,
   );
