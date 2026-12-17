@@ -24,6 +24,7 @@ import { pollDelay } from "../../shared/poll-delay";
 import {
   extractHeaderRequestId,
   extractModelsLabJobId,
+  readProviderResponseDate,
 } from "../../shared/provider-job-id";
 import { scopedTranslation } from "../i18n";
 import { prepareInlineFrameImage } from "./inline-frame-image";
@@ -735,6 +736,9 @@ export async function generateVideoWithModelsLab(params: {
         lastHttpStatus: null,
       };
       let lastFutureProbeRequestId: string | null = null;
+      let firstEmptyProbePoll: number | null = null;
+      let lastEmptyProbeAgeSeconds: number | null = null;
+      let futureLinkChanges = 0;
       const pollStartedAt = Date.now();
       for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt++) {
         if (signal?.aborted) {
@@ -888,7 +892,11 @@ export async function generateVideoWithModelsLab(params: {
         if (lastJobStatus === "processing") {
           processingPolls++;
         }
-        futureUrl = pollResult.future_links?.[0] ?? futureUrl;
+        const updatedFutureUrl = pollResult.future_links?.[0];
+        if (updatedFutureUrl && updatedFutureUrl !== futureUrl) {
+          futureLinkChanges++;
+          futureUrl = updatedFutureUrl;
+        }
         const videoUrl =
           pollResult.status === "success"
             ? (pollResult.output?.[0] ?? pollResult.proxy_links?.[0])
@@ -916,6 +924,10 @@ export async function generateVideoWithModelsLab(params: {
           if (head?.ok) {
             if (head.headers.get("content-length") === "0") {
               futureLinkProbes.empty++;
+              firstEmptyProbePoll ??= attempt + 1;
+              const age = head.headers.get("age");
+              lastEmptyProbeAgeSeconds =
+                age && /^\d{1,10}$/.test(age) ? Number(age) : null;
             } else {
               const videoBuffer = await downloadVideo(futureUrl);
               if (videoBuffer) {
@@ -974,6 +986,11 @@ export async function generateVideoWithModelsLab(params: {
           lastFutureProbeRequestId,
           downloadRequestId,
           firstCompletedPoll,
+          firstEmptyProbePoll,
+          lastEmptyProbeAgeSeconds,
+          futureLinkChanges,
+          submitResponseDate: readProviderResponseDate(submitResponse.headers),
+          lastPollResponseDate: readProviderResponseDate(lastResponse.headers),
           ...lastStatusWithLinks,
         },
       });

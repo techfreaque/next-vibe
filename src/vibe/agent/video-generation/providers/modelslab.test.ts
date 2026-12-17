@@ -716,13 +716,13 @@ describe("generateVideoWithModelsLab init_image redirect probe", () => {
     const fetchImpl = fetchFrom((url) => {
       if (url === updatedVideo) {
         return new Response(null, {
-          headers: { "content-length": "0", "cf-ray": "fixture-cdn-receipt" },
+          headers: { "content-length": "0", "cf-ray": "fixture-cdn-receipt", age: "120" },
         });
       }
       if (url === fetchUrl) {
         return Response.json(
           { status: "processing", eta: 3, future_links: [updatedVideo] },
-          { headers: { ...replayHeaders, "x-request-id": "fixture-poll-receipt" } },
+          { headers: { ...replayHeaders, "x-request-id": "fixture-poll-receipt", date: "Thu, 17 Dec 2026 00:44:31 GMT" } },
         );
       }
       return Response.json(
@@ -752,6 +752,11 @@ describe("generateVideoWithModelsLab init_image redirect probe", () => {
             lastFutureProbeRequestId: "fixture-cdn-receipt",
             downloadRequestId: "fixture-cdn-receipt",
             firstCompletedPoll: null,
+            firstEmptyProbePoll: 2,
+            lastEmptyProbeAgeSeconds: 120,
+            futureLinkChanges: 1,
+            submitResponseDate: null,
+            lastPollResponseDate: "2026-12-17T00:44:31.000Z",
             outputCount: 0,
             proxyCount: 0,
           },
