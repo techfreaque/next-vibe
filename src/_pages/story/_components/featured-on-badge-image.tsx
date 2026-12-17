@@ -127,6 +127,7 @@ export function FeaturedOnBadgeImage({
   const lightSrc = useLightCopy ? (fallbackFor("light") ?? img) : img;
   const showPreloadedLight =
     Boolean(preloadedLight) && lightSrc === preloadedLight;
+  const lightClassName = `${className} ${imgDark ? "block dark:hidden" : "block"}`;
   // Keep the local dark copy available for first paint. Its hotlink is needed
   // only after the browser resolves the theme and displays the dark badge.
   const useDarkCopy = fallenBack.dark || !isMounted || theme !== "dark";
@@ -147,8 +148,7 @@ export function FeaturedOnBadgeImage({
             ? onFailure("light")
             : undefined
         }
-        className={`${className} ${imgDark ? "block dark:hidden" : "block"}`}
-        style={showPreloadedLight ? { display: "none" } : undefined}
+        className={showPreloadedLight ? "hidden" : lightClassName}
       />
       {darkSrc ? (
         <Image
@@ -178,8 +178,7 @@ export function FeaturedOnBadgeImage({
           unoptimized
           loading="eager"
           fetchPriority="low"
-          className={`${className} ${imgDark ? "block dark:hidden" : "block"}`}
-          style={showPreloadedLight ? undefined : { display: "none" }}
+          className={showPreloadedLight ? lightClassName : "hidden"}
         />
       ) : null}
     </Span>
