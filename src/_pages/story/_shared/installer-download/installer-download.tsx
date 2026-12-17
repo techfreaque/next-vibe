@@ -19,7 +19,7 @@ import { ExternalLink, Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { H3, P } from "next-vibe/ui/components/typography";
 import type { IconComponent } from "next-vibe/ui/lib/helper";
-import { getMaxTouchPoints, getUserAgent } from "next-vibe/ui/lib/media";
+import { getUserAgent } from "next-vibe/ui/lib/media";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 import { useSyncExternalStore } from "react";
@@ -39,32 +39,12 @@ const OS_CARDS: ReadonlyArray<{ os: InstallerOs; icon: IconComponent }> = [
 
 const STEPS = ["open", "install", "start"] as const;
 
-/**
- * Desktop OS of the visitor, or null on phones and tablets (no installer runs
- * there, so no card gets the "Your system" highlight).
- */
-/** Phone or tablet: iPadOS reports a Mac user agent, its touch points don't. */
-export function isHandheld(userAgent: string, maxTouchPoints = 0): boolean {
-  return (
-    /iPhone|iPad|iPod|Android|Mobile/i.test(userAgent) ||
-    (/Macintosh/i.test(userAgent) && maxTouchPoints > 1)
-  );
-}
-
-/** isHandheld for the running browser (client snapshot). */
-export function isClientHandheld(): boolean {
-  return isHandheld(getUserAgent(), getMaxTouchPoints());
-}
-
-export function detectOs(
-  userAgent: string,
-  maxTouchPoints = 0,
-): InstallerOs | null {
-  if (isHandheld(userAgent, maxTouchPoints) || /CrOS/i.test(userAgent)) {
-    return null;
-  }
+function detectOs(userAgent: string): InstallerOs | null {
   if (/Windows/i.test(userAgent)) {
     return "windows";
+  }
+  if (/iPhone|iPad|Android/i.test(userAgent)) {
+    return null;
   }
   if (/Mac OS X|Macintosh/i.test(userAgent)) {
     return "macos";
@@ -75,12 +55,7 @@ export function detectOs(
   return null;
 }
 
-/** detectOs for the running browser (client snapshot). */
-export function detectClientOs(): InstallerOs | null {
-  return detectOs(getUserAgent(), getMaxTouchPoints());
-}
-
-export function subscribeNever(): () => void {
+function subscribeNever(): () => void {
   return () => undefined;
 }
 
@@ -101,7 +76,7 @@ function DownloadButton({
       size="lg"
       variant={primary ? "default" : "outline"}
       className={cn(
-        "mt-auto h-12 w-full justify-between gap-3 px-5 text-base font-medium",
+        "h-12 w-full justify-between gap-3 px-5 text-base font-medium",
         !primary && "bg-card",
       )}
     >
@@ -123,22 +98,6 @@ function DownloadButton({
   );
 }
 
-/**
- * The card's main build and the alternates offered as a quiet link: macOS
- * leads with Apple silicon, so every card has one full-width button.
- */
-function splitAssets(
-  os: InstallerOs,
-  assets: InstallerAsset[],
-): {
-  main: InstallerAsset | undefined;
-  alternates: InstallerAsset[];
-} {
-  const preferred = os === "macos" ? "arm64" : "x64";
-  const main = assets.find((asset) => asset.arch === preferred) ?? assets[0];
-  return { main, alternates: assets.filter((asset) => asset !== main) };
-}
-
 export function InstallerDownload({
   locale,
   downloads,
@@ -154,18 +113,17 @@ export function InstallerDownload({
   const { t } = scopedTranslation.scopedT(locale);
   const detected = useSyncExternalStore(
     subscribeNever,
-    detectClientOs,
+    () => detectOs(getUserAgent()),
     () => null,
   );
   const hasAny = OS_CARDS.some(({ os }) => downloads.assets[os].length > 0);
 
   return (
     <Div className="flex flex-col gap-8">
-      {/* Phones get the page's own "open it on your computer" note instead. */}
-      <Div className="hidden gap-4 sm:grid md:grid-cols-3">
+      <Div className="grid gap-4 md:grid-cols-3">
         {OS_CARDS.map(({ os, icon: Icon }) => {
           const isDetected = detected === os;
-          const { main, alternates } = splitAssets(os, downloads.assets[os]);
+          const assets = downloads.assets[os];
           const name = t(`os.${os}.name`);
           return (
             <Div
@@ -194,16 +152,6 @@ export function InstallerDownload({
                   </H3>
                   <P className="mt-0.5 text-sm text-muted-foreground">
                     {t(`os.${os}.meta`)}
-                    {alternates.map((asset) => (
-                      <ExternalLink
-                        key={asset.url}
-                        href={asset.url}
-                        rel="noopener"
-                        className="font-medium text-primary underline-offset-4 before:mx-1.5 before:inline-block before:text-muted-foreground before:content-['·'] hover:underline"
-                      >
-                        {t("altBuild", { arch: t(`arch.${asset.arch}`) })}
-                      </ExternalLink>
-                    ))}
                   </P>
                 </Div>
                 {isDetected && (
@@ -213,24 +161,40 @@ export function InstallerDownload({
                 )}
               </Div>
 
-              {main === undefined ? (
-                <Button
-                  size="lg"
-                  variant="outline"
-                  disabled
-                  className="mt-auto h-12 w-full gap-2 bg-card text-base font-medium"
-                >
-                  <Download className="h-4 w-4" />
-                  {t("comingSoon")}
-                </Button>
-              ) : (
-                <DownloadButton
-                  asset={main}
-                  primary={isDetected}
-                  size={t("size", { size: main.sizeMb })}
-                  label={t("downloadButton")}
-                />
-              )}
+              <Div className="mt-auto flex flex-col gap-2">
+                {assets.length === 0 ? (
+                  <Button
+                    size="lg"
+                    variant="outline"
+                    disabled
+                    className="h-12 w-full gap-2 bg-card text-base font-medium"
+                  >
+                    <Download className="h-4 w-4" />
+                    {t("comingSoon")}
+                  </Button>
+                ) : (
+                  assets.map((asset, index) => (
+                    <DownloadButton
+                      key={asset.url}
+                      asset={asset}
+                      primary={isDetected && index === 0}
+                      size={t("size", { size: asset.sizeMb })}
+                      label={
+                        os === "macos"
+                          ? asset.arch === "arm64"
+                            ? t("appleSilicon")
+                            : t("intel")
+                          : t("download", { os: name })
+                      }
+                    />
+                  ))
+                )}
+                {os === "linux" && assets.length > 0 && (
+                  <P className="text-xs leading-relaxed text-muted-foreground">
+                    {t("linuxHint")}
+                  </P>
+                )}
+              </Div>
             </Div>
           );
         })}
@@ -270,7 +234,6 @@ export function InstallerDownload({
 
       <P className="text-sm leading-relaxed text-muted-foreground">
         {t("footnote")}
-        {downloads.assets.linux.length > 0 && <> {t("linuxHint")}</>}
         {downloads.version !== null && (
           <>
             {" "}

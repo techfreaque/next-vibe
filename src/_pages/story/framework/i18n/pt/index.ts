@@ -11,35 +11,52 @@ export const translations: typeof enTranslations = {
       "API de IA sem censura, API compatível com OpenAI, API compatível com Anthropic, API de modelo abliterado, API UncensoredLM, servidor MCP, IA self-hosted, next-vibe",
   },
   hero: {
-    eyebrow: "next-vibe, open source desde 2023",
+    eyebrow: "Para desenvolvedores",
     title: "Um definition.ts.",
     titleAccent: "Todas as superfícies.",
     subtitle:
-      "Um recurso costuma exigir rota de API, formulário, flags de CLI, schema MCP e spec de ferramenta de IA. No next-vibe, é um arquivo tipado. O framework gera o resto, e o {{appName}} roda nele em produção.",
+      "O next-vibe é o framework TypeScript open source por trás do {{appName}}. Chat de IA, contabilidade, PDV, estoque e CRM rodam nele. Um endpoint vira interface web, comando de CLI, ferramenta MCP e ferramenta de IA. Sem código de cola.",
+    ctaFramework: "Ver o código-fonte",
+    ctaKeys: "Usar a API",
     stats: {
-      endpoints: "endpoints tipados em todo o repo",
+      endpoints: "endpoints tipados no repositório",
+      surfaces: "superfícies a partir de uma definição",
       languages: "idiomas integrados",
       models: "modelos de chat, uma chave de API",
     },
-    ctaGithub: "Clonar no GitHub",
-    ctaApi: "Usar a API hospedada",
-    meta: "MIT + GPL-3.0 para o núcleo do framework. TypeScript, Bun, Drizzle, Zod.",
-    fanout: {
-      gen: "registra em {{count}} superfícies",
-      web: "Formulário, validação, alertas",
-      native: "Tela Expo, beta",
-      more: "E também:",
+  },
+  paths: {
+    api: {
+      label: "Chame a API",
+      title: "Chame {{modelCount}} modelos com uma chave",
+      body: "Seu código OpenAI ou Anthropic, nossa URL base. Modelos mainstream e sem censura numa chave só.",
+      link: "Início rápido",
+    },
+    selfHost: {
+      label: "Self-hosting",
+      title: "Rode a plataforma inteira",
+      body: "Chat, contabilidade, PDV, estoque, CRM. Clone, instale, rode.",
+      link: "Instalar",
+    },
+    framework: {
+      label: "Construa em cima",
+      title: "Uma definição, todas as superfícies",
+      body: "Escreva um endpoint uma vez. Ganhe interface web, comando de CLI, ferramenta MCP, ferramenta de IA e mais.",
+      link: "Ver o padrão",
     },
   },
   modules: {
-    eyebrow: "Feito com ele",
+    eyebrow: "No repositório",
     title: "Produtos inteiros, mesmo padrão.",
     intro:
       "Contabilidade, faturamento, CRM e mensagens seguem o mesmo padrão do formulário de contato acima. Cada endpoint é um comando de CLI, uma ferramenta MCP e uma ferramenta de IA, a não ser que a definição desative. Abra qualquer pasta: definition, repository, route.",
+    endpoints: "{{count}} endpoints",
+    business: "Rode sua empresa nele",
     source: "Ver os módulos no GitHub",
+    tryLine: "Mesmo padrão, comandos reais",
     items: {
       accounting: "Contabilidade de partidas dobradas",
-      documents: "Faturas, contas, orçamentos",
+      documents: "Faturas, contas a pagar, orçamentos",
       purchasing: "Compras",
       pos: "Ponto de venda",
       inventory: "Estoque",
@@ -47,13 +64,12 @@ export const translations: typeof enTranslations = {
       newsletter: "Newsletter",
       messaging: "Caixa de entrada e mensagens",
     },
-    total: "dos {{total}} endpoints ficam nestes {{count}} módulos de negócio",
   },
   quickstart: {
-    eyebrow: "API hospedada",
-    title: "Nada para configurar. {{modelCount}} modelos, uma chave.",
+    eyebrow: "Início rápido",
+    title: "Primeira resposta em três passos.",
     intro:
-      "Modelos mainstream e sem censura numa API só. Ela fala OpenAI Chat Completions e Responses, e Anthropic Messages. Seu código muda em três pontos: a URL base, a chave e um ID de modelo.",
+      "A API fala OpenAI Chat Completions e Responses, e Anthropic Messages. Seu código roda aqui com três mudanças: a URL base, a chave e um ID de modelo de `GET /v1/models`.",
     step1: {
       title: "Assine um plano e crie uma chave",
       description:
@@ -76,21 +92,29 @@ export const translations: typeof enTranslations = {
       title: "Envie uma requisição",
       description:
         "Coloque sua chave e rode. `{{model}}` é um ID de modelo. `GET /v1/models` lista todos os IDs que sua chave pode chamar.",
+      response: "Exemplo de resposta",
     },
     agents: {
       title: "Agentes de código funcionam de cara",
+      body: "Configurações testadas, é só copiar e colar:",
       link: "Configurações de agentes de código",
     },
     reference: "Referência completa da API",
   },
   pricing: {
-    title: "Quanto custa",
-    unlockPlan: "Liberada por qualquer plano, a partir de {{subPrice}} por mês",
+    eyebrow: "Preços",
+    title: "A API exige um plano. Você paga por chamada, em créditos.",
+    intro:
+      "Mesmas tarifas do app de chat. Sem taxa extra de API, sem cobrança por assento, um saldo só.",
+    unlockTitle: "Dá acesso à API",
+    unlockPlan: "Qualquer plano, a partir de {{subPrice}} por mês",
     unlockGrant:
-      "Ou com créditos que adicionamos à sua conta, por exemplo como tester",
+      "Créditos concedidos pela nossa equipe, como créditos de tester",
+    neverTitle: "Nunca dá acesso à API",
     never:
-      "O plano grátis não. Sem plano ou créditos concedidos, `/v1` responde 402 `paid_plan_required`.",
-    bill: "Custo do provedor mais a nossa margem, cobrado em créditos por chamada. `GET /v1/models` mostra o preço de cada modelo.",
+      "O plano grátis: cota mensal, bônus de cadastro e de newsletter, ganhos de indicação. Sem plano ou créditos concedidos, toda chamada `/v1` responde 402 `paid_plan_required`.",
+    billTitle: "Como uma chamada é cobrada",
+    bill: "Custo do provedor mais a nossa margem, em créditos. `GET /v1/models` lista os créditos de cada modelo por milhão de tokens de entrada e de saída. Toda resposta informa `usage.credits_charged`; streams também, com `stream_options.include_usage`.",
     topup:
       "Precisa de mais? Assinantes recarregam com pacotes de créditos a partir de {{packPrice}}. Créditos de pacote nunca expiram.",
     facts: {
@@ -99,8 +123,11 @@ export const translations: typeof enTranslations = {
       keys: "Até {{maxKeys}} chaves por conta",
       preflight: "Créditos insuficientes: 402 antes de qualquer execução",
     },
+    modelsTitle: "Todo preço vem da própria API",
+    modelsResponse: "Exemplo de resposta",
   },
   uncensored: {
+    eyebrow: "Modelos sem censura",
     title: "Dois tipos de IA sem censura. Os dois na API.",
     intro:
       "A maior parte da IA sem censura é um modelo mainstream com as recusas cortadas ou removidas no treino. Rodamos esses e mais um treinado de outro jeito desde o início. Escolha a cada requisição pelo ID do modelo.",
@@ -118,18 +145,31 @@ export const translations: typeof enTranslations = {
     consent:
       "Confirme 18+ uma vez na página de chaves de API. Até lá, os modelos sem censura respondem 403 `uncensored_consent_required` e nada é cobrado.",
     allModels: "Todos os modelos sem censura",
-    titleOne: "Modelos sem censura com a mesma chave.",
-    introOne:
-      "Mesma chave, mesmos endpoints. Você escolhe o modelo sem censura em cada requisição pelo ID.",
+    catalog: "Ver o catálogo de modelos",
   },
   agentSubscriptions: {
     title: "Rode agentes com suas assinaturas",
     intro:
       "Na sua própria instância, o loop de agentes do next-vibe usa Claude Code, Codex CLI e Gemini no Antigravity para chats e subagentes com suas contas.",
+    features: {
+      sessions: {
+        title: "Encontre as tarefas em segundo plano",
+        body: "Abra a execução do subagente na pasta de tarefas em segundo plano da conversa que o chamou. Dê um nome à sessão para retomá-la depois com `ai-run`.",
+      },
+      callbacks: {
+        title: "Escolha quando o agente retoma",
+        body: "Com `WAIT`, o agente principal aguarda o resultado. `DETACH` deixa o subagente seguir por conta própria. `WAKE_UP` retoma o agente principal assim que o resultado chega.",
+      },
+      metering: {
+        title: "Acompanhe o consumo do dono",
+        body: "O registro mostra a origem, o custo de US$ 0 nas execuções cobertas pela assinatura e a variação da cota quando dá para medir. Defina um ritmo de uso e uma reserva por assinatura.",
+      },
+    },
     cta: "Configurar a assinatura na sua instância",
   },
   mcp: {
-    title: "Cada endpoint vira uma ferramenta para o seu agente de código.",
+    eyebrow: "MCP e CLI",
+    title: "Seu agente já conhece seu app.",
     intro:
       "`bun i` grava a configuração MCP para Claude Code, Cursor, VS Code, OpenCode e Codex. Abra o repositório no seu agente e as ferramentas já estão lá.",
     points: {
@@ -144,26 +184,35 @@ export const translations: typeof enTranslations = {
       "A entrada `atlas` que o `bun i` grava, resumida. O arquivo real também tem um servidor `hermes` e usa o caminho do seu clone.",
   },
   selfHost: {
-    eyebrow: "Rode você mesmo",
-    title: "Três comandos. Sem Docker.",
+    eyebrow: "Self-hosting",
+    title: "Rode tudo você mesmo.",
     intro:
-      "A plataforma inteira por trás do {{appName}}, na sua máquina. Clone, instale, inicie. A configuração termina no navegador.",
+      "A plataforma por trás do {{appName}} é open source. Baixe o instalador ou clone, instale e rode. Sem Docker, sem arquivos de configuração.",
     terminal: "Terminal",
     db: "Postgres embutido (PGlite) por padrão. Aponte `DATABASE_URL` para o seu próprio Postgres quando ele não der mais conta.",
-    guide: "Guia completo de self-hosting",
+    guide: "Guia de self-hosting",
+    github: "Código no GitHub",
   },
   framework: {
-    eyebrow: "Como funciona",
+    eyebrow: "O framework",
     title: "Acompanhe um endpoint.",
     intro:
-      "O formulário de contato do {{appName}}, resumido mas real. Três arquivos, e ele roda em todas as superfícies.",
+      "O formulário de contato deste repositório, resumido mas real. Uma definição vira interface web, comando de CLI, ferramenta MCP, tela nativa, ferramenta de IA e cron job.",
+    tabAdd: "Adicione o seu",
     call: {
+      title: "Chame",
       cli: "CLI",
       mcp: "MCP",
       ai: "Ferramenta de IA",
       cron: "Cron",
     },
+    becomes: "O formulário de contato vira",
+    more: "Mais {{count}} superfícies",
     source: "Código completo no GitHub",
+    live: "Ao vivo no fim da página",
+    docs: "Documentação dos padrões no GitHub",
+    deleteLine:
+      "Um recurso é uma pasta. Apague, rode `vibe gen` e ele some de todas as superfícies de uma vez.",
     moreSurfaces: {
       webApi: "API REST",
       websocket: "Eventos WebSocket",
@@ -209,39 +258,10 @@ export const translations: typeof enTranslations = {
         title: "Espere mudanças",
         body: "Um time só, andando rápido. Ainda sem semver, e a documentação fica atrás do código. Fixe um commit ou faça um fork.",
       },
-      title: "O que já é estável e o que ainda não é",
-    },
-    steps: {
-      define: {
-        title: "Defina uma vez",
-        body: "Campos, schemas Zod, papéis, erros e exemplos ficam em `definition.ts`. Toda superfície lê esse arquivo.",
-      },
-      implement: {
-        title: "Escreva a lógica",
-        body: "TypeScript comum, em dois arquivos. O repository guarda a lógica e o `route.ts` liga tudo à definição.",
-        points: {
-          types: "Os tipos de entrada e saída vêm da definição.",
-          noThrow: "Sem `throw`: todo caminho retorna `success()` ou `fail()`.",
-          db: "As consultas passam pelo Drizzle na tabela de `db.ts`.",
-          route: "O `route.ts` liga cada método HTTP a um handler. Só isso.",
-        },
-      },
-      call: {
-        title: "Chame de qualquer lugar",
-        body: "O `vibe gen` registra o endpoint. Mesmo handler, mesma validação, mesmos papéis em todas as superfícies.",
-      },
-      add: {
-        title: "Crie o seu",
-        body: "Um recurso é uma pasta. Crie uma, rode `vibe gen` e o recurso aparece em todas as superfícies. Apague a pasta e ele some de todas de uma vez.",
-      },
-    },
-    webLive: {
-      badge: "Ao vivo",
-      body: "Renderizado direto da definição. Envie e a mensagem chega à nossa equipe.",
     },
   },
   faq: {
-    title: "Perguntas frequentes",
+    title: "Perguntas de desenvolvedores",
     free: {
       q: "Existe um plano grátis da API?",
       a: "Não. A API é liberada com qualquer plano, a partir de {{subPrice}} por mês, ou com créditos concedidos pela nossa equipe. A cota grátis do chat não libera a API.",
@@ -260,24 +280,23 @@ export const translations: typeof enTranslations = {
     },
     limits: {
       q: "Quais são os limites de requisições?",
-      a: "Sem rate limit fixo. Cada requisição é cobrada dos seus créditos. Proteções contra picos e streams simultâneos barram abuso. Erros 429 dos provedores chegam até você com o header `Retry-After`. Planeja um volume muito alto? Use o formulário de contato abaixo.",
+      a: "Sem limite fixo. O uso é cobrado por requisição dos seus créditos, com uma proteção generosa contra abuso (travas para picos altos e streams simultâneos). Respostas 429 dos provedores passam adiante com o header `Retry-After`. Planeja um volume muito alto? Use o formulário de contato abaixo.",
     },
     selfHost: {
       q: "Hospedar por conta própria é grátis?",
-      a: "Sim. O código é open source: MIT, com GPL-3.0 para o núcleo do framework. Use suas próprias chaves de provedor ou conecte a instalação à sua conta {{appName}} e pague pelo que usar.",
+      a: "Sim. O código é open source: MIT para o app, GPL v3 para o framework. Use suas próprias chaves de provedor ou conecte a instalação à sua conta {{appName}} e pague pelo que usar.",
     },
-    eyebrow: "Perguntas frequentes",
+  },
+  contact: {
+    eyebrow: "O endpoint, ao vivo",
+    title: "Dúvidas ou vai construir algo grande?",
+    description:
+      "Configuração, integrações personalizadas, revisão de arquitetura. Quem responde é o time que construiu. Este formulário é o endpoint de contato da seção do framework.",
   },
   code: {
     copy: "Copiar",
     copied: "Copiado",
     wrap: "Quebrar linhas",
     anthropic: "Anthropic",
-    show: "Ver código: {{name}}",
-  },
-  finalCta: {
-    title: "Comece com um endpoint.",
-    subtitle:
-      "Clone o repo, adicione uma pasta, rode `vibe gen`. Ou pule a instalação e chame a API hospedada com uma única chave.",
   },
 };
