@@ -1377,6 +1377,39 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     );
   });
 
+  it.each(["", "data: [DONE]\n\n"])(
+    "surfaces an unfinished OpenUncensored replacement after NanoGPT failover (%j)",
+    async (ending) => {
+      const error = mock<typeof logger.error>(() => undefined);
+      const body = await withBufferedToolCalls(
+        sse([data({ error: { code: "malformed_tool_call" } })]),
+        {
+          provider: "NanoGPT",
+          logger: { ...logger, error },
+          failover: {
+            route: "openuncensored:fixture",
+            start: async () => sse([text("Partial"), ending]),
+          },
+        },
+      ).text();
+
+      expect(body).toContain("Partial");
+      expect(body).toContain('"error"');
+      expect(body).not.toContain("[DONE]");
+      expect(error).toHaveBeenCalledWith(
+        "[NanoGPT] Upstream reported a malformed tool call",
+        expect.objectContaining({
+          recovered: false,
+          replacementReceipt: expect.objectContaining({
+            servingHost: "openuncensored:fixture",
+            finishBoundary: null,
+            answerChars: 7,
+          }),
+        }),
+      );
+    },
+  );
+
   it("fails an empty final step after tool results over to the next route", async () => {
     // Prod 2026-12-15: Gemini 4 Argon ended a turn on a 1-token empty finish
     // after its tool calls; the user saw only the earlier step's text.

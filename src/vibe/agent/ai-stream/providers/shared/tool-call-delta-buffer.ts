@@ -803,6 +803,7 @@ async function* transformEvents(
     readProgress.bodyBytes += bytes;
   };
   let activeBody = first;
+  let requiresTerminalEvent = opts.requiresTerminalEvent === true;
   let source = readSseEvents(activeBody, signal, countBytes);
 
   function resetReplacedOutput(): void {
@@ -1075,6 +1076,9 @@ async function* transformEvents(
     lastIndex = null;
     await source.return(undefined);
     responseHost = failover.route;
+    // OpenUncensored can send [DONE] when its router closes without a
+    // model finish. Keep that guard when NanoGPT switches to it mid-stream.
+    requiresTerminalEvent ||= failover.route.startsWith("openuncensored:");
     providerRequestId = readResponseRequestId(response);
     providerEdgeId = readResponseEdgeId(response);
     providerResponseDate = readProviderResponseDate(response.headers);
@@ -1504,12 +1508,12 @@ async function* transformEvents(
       if (
         event === null ||
         (event.done &&
-          opts.requiresTerminalEvent &&
+          requiresTerminalEvent &&
           !readProgress.finishBoundary &&
           !reportedError)
       ) {
         if (
-          opts.requiresTerminalEvent &&
+          requiresTerminalEvent &&
           !readProgress.finishBoundary &&
           !reportedError &&
           !opts.retry?.signal?.aborted
@@ -2261,7 +2265,7 @@ async function* transformEvents(
         });
       }
     }
-    if (opts.requiresTerminalEvent && !readProgress.finishBoundary) {
+    if (requiresTerminalEvent && !readProgress.finishBoundary) {
       if (!reportedError && !opts.retry?.signal?.aborted) {
         yield sseData({
           error: {
