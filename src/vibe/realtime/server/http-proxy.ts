@@ -365,22 +365,22 @@ const PREALLOCATED_BODY_MAX_BYTES = 128 * 1024 * 1024;
  * Collect a request body. With a trustworthy Content-Length the chunks are
  * copied into one preallocated buffer as they arrive, so the memcpy work is
  * spread over the read instead of one multi-MB concat at the end that stalls
- * the proxy's event loop. Falls back to a plain concat when the length is
- * unknown or the body overruns it.
+ * the proxy's event loop. The same read records progress. A body with invalid
+ * framing is rejected before the renderer connection opens.
  */
 async function readBodyIntoBuffer(
   stream: ReadableStream<Uint8Array>,
-  advertisedLength: number,
-): Promise<Uint8Array<ArrayBuffer>> {
-  if (
-    !Number.isSafeInteger(advertisedLength) ||
-    advertisedLength <= 0 ||
-    advertisedLength > PREALLOCATED_BODY_MAX_BYTES
-  ) {
-    return new Uint8Array(await new Response(stream).arrayBuffer());
-  }
-  const target = new Uint8Array(advertisedLength);
-  const overflow: Uint8Array<ArrayBuffer>[] = [];
+  advertisedLength: number | null,
+  onChunk: (bytes: number) => void,
+): Promise<Uint8Array<ArrayBuffer> | null> {
+  const target =
+    advertisedLength !== null &&
+    Number.isSafeInteger(advertisedLength) &&
+    advertisedLength >= 0 &&
+    advertisedLength <= PREALLOCATED_BODY_MAX_BYTES
+      ? new Uint8Array(advertisedLength)
+      : null;
+  const chunks: Uint8Array[] = [];
   let filled = 0;
   const reader = stream.getReader();
   try {
@@ -389,22 +389,33 @@ async function readBodyIntoBuffer(
       if (done) {
         break;
       }
-      if (overflow.length === 0 && filled + value.byteLength <= target.length) {
-        target.set(value, filled);
-        filled += value.byteLength;
-      } else {
-        overflow.push(new Uint8Array(value));
+      onChunk(value.byteLength);
+      const end = filled + value.byteLength;
+      if (advertisedLength === null || end <= advertisedLength) {
+        if (target) {
+          target.set(value, filled);
+        } else {
+          chunks.push(value);
+        }
       }
+      filled = end;
     }
   } finally {
     reader.releaseLock();
   }
-  if (overflow.length === 0) {
-    return filled === target.length ? target : target.slice(0, filled);
+  if (advertisedLength !== null && filled !== advertisedLength) {
+    return null;
   }
-  return new Uint8Array(
-    await new Blob([target.subarray(0, filled), ...overflow]).arrayBuffer(),
-  );
+  if (target) {
+    return target;
+  }
+  const result = new Uint8Array(filled);
+  let offset = 0;
+  for (const chunk of chunks) {
+    result.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return result;
 }
 
 function hopByHopHeaders(connection: string | null | undefined): Set<string> {
@@ -1578,17 +1589,7 @@ async function forwardHttpRequest(
         },
       );
     };
-    const countedBody = req.body.pipeThrough(
-      new TransformStream<Uint8Array, Uint8Array>({
-        transform(chunk, controller): void {
-          const now = Date.now();
-          firstChunkAt ??= now;
-          lastChunkAt = now;
-          receivedBytes += chunk.byteLength;
-          controller.enqueue(chunk);
-        },
-      }),
-    );
+    const advertisedLength = req.headers.get("content-length");
     // The browser (behind the edge) is still sending: no idle deadline while
     // bytes arrive. A browser that leaves aborts req.signal via the edge.
     const resumeIdleTimeout = isSilentProviderCall
@@ -1597,8 +1598,14 @@ async function forwardHttpRequest(
     beginBodyUpload();
     try {
       bufferedBody = await readBodyIntoBuffer(
-        countedBody,
-        Number(req.headers.get("content-length")),
+        req.body,
+        advertisedLength === null ? null : Number(advertisedLength),
+        (bytes) => {
+          const now = Date.now();
+          firstChunkAt ??= now;
+          lastChunkAt = now;
+          receivedBytes += bytes;
+        },
       );
     } catch (error) {
       const failedAt = Date.now();
@@ -1645,20 +1652,16 @@ async function forwardHttpRequest(
       endBodyUpload();
       resumeIdleTimeout?.();
     }
-    recentEntry.requestBodyBytes = bufferedBody.length;
+    recentEntry.requestBodyBytes = receivedBytes;
     recentEntry.requestBodyReadMs = Date.now() - bodyStartedAt;
-    const advertisedLength = req.headers.get("content-length");
-    if (
-      advertisedLength !== null &&
-      Number(advertisedLength) !== bufferedBody.length
-    ) {
+    if (bufferedBody === null) {
       const clientDisconnected = req.signal.aborted;
       const mismatchMetadata = {
         requestId,
         path: sanitizeRoutePath(url.pathname),
         method: req.method,
         advertisedLength,
-        receivedBytes: bufferedBody.length,
+        receivedBytes,
         clientDisconnected,
         elapsedMs: Date.now() - proxyStartMs,
       };
