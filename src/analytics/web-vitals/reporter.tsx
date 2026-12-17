@@ -4,7 +4,7 @@
  * Real-user Core Web Vitals reporter (loaded lazily via ./reporter-provider).
  * Collects LCP, INP, CLS, TTFB and FCP for the landing page view with the
  * web-vitals library and sends them in at most two small batches:
- * TTFB/FCP once both are known (this also warms the API client), the rest
+ * TTFB as soon as it is known, the rest
  * when the page is hidden (web-vitals finalizes LCP/INP/CLS there).
  * Fire-and-forget: never blocks or changes the UI.
  */
@@ -151,12 +151,9 @@ export function WebVitalsReporter({
         rating: RATING_BY_NAME[report.rating],
         navigationType: report.navigationType,
       });
-      // Early batch: TTFB + FCP are final right after first paint.
-      if (
-        pending.has(WebVitalMetric.TTFB) &&
-        pending.has(WebVitalMetric.FCP) &&
-        sent.size === 0
-      ) {
+      // The first beacon can restore a guest cookie. FCP can be missing
+      // entirely on restored or backgrounded documents, so don't wait for it.
+      if (metric === WebVitalMetric.TTFB && sent.size === 0) {
         flush();
       }
     };
