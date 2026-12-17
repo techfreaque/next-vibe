@@ -32,6 +32,38 @@ import { DescribeImageRepository } from "./repository";
 
 afterEach(() => mock.restore());
 
+it("asks for the original image when the saved attachment is missing", async () => {
+  const locale = "en-US";
+  const { t } = scopedTranslation.scopedT(locale);
+  const logger = createEndpointLogger(false, locale);
+  const dispatch = spyOn(ProviderFactory, "getProviderForModel");
+  spyOn(ChatFileRepository, "getFile").mockResolvedValue({
+    buffer: Buffer.alloc(0),
+    contentType: "text/plain",
+    failure: "attachment-no-thread-or-metadata",
+  });
+
+  const result = await DescribeImageRepository.describeImage(
+    { fileUrl: buildStorageFilePath(crypto.randomUUID(), "missing.jpg") },
+    {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    locale,
+    logger,
+    t,
+    undefined,
+    rootlessToolExecutionContext(),
+  );
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.NOT_FOUND,
+    message: expect.stringContaining("Upload the image"),
+  });
+  expect(dispatch).not.toHaveBeenCalled();
+});
+
 it.each([false, true])("validates the image before sending it to vision (truncated: %s)", async (truncated) => {
   const locale = "en-US";
   const { t } = scopedTranslation.scopedT(locale);

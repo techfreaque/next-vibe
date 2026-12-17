@@ -116,6 +116,7 @@ export class DescribeImageRepository {
     );
     const resolveMs = Math.round(performance.now() - resolveStartedAt);
     if (!fileReference) {
+      const { t: tAgent } = agentScopedTranslation.scopedT(locale);
       if (referenceEvidence.failure === "unresolved-cortex-upload") {
         logger.warn("[DescribeImage] Remote media could not be loaded", {
           ownPathKind: "cortex-upload",
@@ -124,14 +125,16 @@ export class DescribeImageRepository {
             policyReason: referenceEvidence.failure,
           },
         });
-        const { t: tAgent } = agentScopedTranslation.scopedT(locale);
         return fail({
           message: tAgent("media.remoteImageMissing"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
       }
       return fail({
-        message: t("post.errors.not_found.description"),
+        message:
+          referenceEvidence.failure === "attachment-no-thread-or-metadata"
+            ? tAgent("media.remoteImageMissing")
+            : t("post.errors.not_found.description"),
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     }
