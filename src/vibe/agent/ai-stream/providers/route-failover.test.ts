@@ -547,6 +547,35 @@ describe("NanoGPT mid-stream route failover (malformed tool call on both attempt
     };
   }
 
+  it("uses the alternate immediately after NanoGPT reports a timeout", async () => {
+    const harness = nanoSetup([
+      sse(
+        { choices: [{ index: 0, delta: { reasoning_content: "Planning" } }] },
+        { error: { message: "Request timed out", code: 504 } },
+      ),
+    ]);
+    const result = await drain(
+      streamText({ model: harness.model, prompt: "fixture", maxRetries: 0 }),
+    );
+
+    expect(result.errors).toBe(0);
+    expect(result.text).toBe("Full answer");
+    expect(harness.nanoRequests()).toBe(1);
+    expect(harness.ouBodies()).toHaveLength(1);
+    expect(
+      harness.errorCalls("[NanoGPT] Upstream reported busy mid-stream"),
+    ).toEqual([
+      expect.objectContaining({
+        upstreamFailureKind: "upstream-timeout",
+        retrying: false,
+        recovered: true,
+      }),
+    ]);
+    expect(takeNanoGptRouteFailoverCharges(harness.model, "chat-turn")).toHaveLength(
+      1,
+    );
+  });
+
   it("uses the alternate on an explicit malformed error before any tool delta", async () => {
     const harness = nanoSetup([nanoAttempt(null, true, "malformed_tool_call")]);
     const result = streamText({

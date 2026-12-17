@@ -956,6 +956,7 @@ async function* transformEvents(
       | "body-terminated"
       | "eof-before-finish"
       | "malformed-tool-call"
+      | "upstream-timeout"
       | "busy-on-retry"
       | "empty-after-retries"
       | "empty-final-step",
@@ -984,7 +985,9 @@ async function* transformEvents(
             ? `[${opts.provider}] Final step after tool results returned no answer: failing over to the next route`
             : kind === "busy-on-retry"
               ? `[${opts.provider}] Upstream reported busy on both attempts: failing over to the next route`
-              : `[${opts.provider}] Stream dropped before any answer: failing over to the next route`,
+              : kind === "upstream-timeout"
+                ? `[${opts.provider}] Upstream timed out: failing over to the next route`
+                : `[${opts.provider}] Stream dropped before any answer: failing over to the next route`,
       {
         model,
         stallKind: kind,
@@ -1784,13 +1787,11 @@ async function* transformEvents(
         const canRetry =
           (malformed || busy || hostOverflow || interrupted) &&
           retryBlockedBy === null;
-        // An in-band upstream timeout ("Request timed out", HTTP 504) after
-        // the stream opened: the host behind the route stalled (prod
-        // 2026-12-06 w15dH4IzUTC69eCl, NanoGPT Kimi abliterated: 63 s gap,
-        // then "Request timed out" at 133 s). The busy retry still runs; the
-        // NEXT turn of the model fails over (orchestrator 2026-12-06).
+        // The supplier timed out after the stream opened. If another route
+        // can take over, let it answer instead of repeating the stalled route.
         const upstreamTimedOut =
           busy && UPSTREAM_TIMEOUT_PATTERN.test(errorMessage);
+        const timeoutFailover = opts.provider === "NanoGPT" && upstreamTimedOut;
         // The busy retry answered busy as well: the route served nothing for
         // the whole request (prod 2026-12-07 22:34-22:49, MYvOOF/XujqRx:
         // NanoGPT YetaLabs Kimi K3.1 Pro abliterated answered "service
@@ -1851,9 +1852,11 @@ async function* transformEvents(
         // replaced the first attempt's.
         const malformedFailover = malformedBeforeOutput || malformedOnRetry;
         const failoverEligible =
-          interrupted || malformedFailover || busyOnRetry;
+          interrupted || malformedFailover || busyOnRetry || timeoutFailover;
         const failoverBlocked = failoverEligible
-          ? failoverBlockedBy(malformedFailover || busyOnRetry)
+          ? failoverBlockedBy(
+              malformedFailover || busyOnRetry || timeoutFailover,
+            )
           : null;
         const canFailOver = failoverEligible && failoverBlocked === null;
         if (malformed || busy || interrupted || hostOverflow) {
@@ -1945,9 +1948,11 @@ async function* transformEvents(
               ? "malformed-tool-call"
               : busyOnRetry
                 ? "busy-on-retry"
-                : "interrupted",
+                : timeoutFailover
+                  ? "upstream-timeout"
+                  : "interrupted",
             performance.now(),
-            (malformedFailover || busyOnRetry) && hasReceipt
+            (malformedFailover || busyOnRetry || timeoutFailover) && hasReceipt
               ? chunk
               : undefined,
           );
