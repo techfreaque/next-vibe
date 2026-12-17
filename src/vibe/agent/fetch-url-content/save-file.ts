@@ -348,6 +348,14 @@ export class FetchUrlSaveRepository {
       });
     };
     if (direct.ok) {
+      if (direct.evidence.targetResetBeforeRetry) {
+        logger.error("Fetch URL direct request reset before headers", {
+          recovered: true,
+          transportCode: "ECONNRESET",
+          targetHost: URL.parse(url)?.hostname,
+          directLane: { ...direct.evidence },
+        });
+      }
       bytes = direct.bytes;
       headerType = direct.contentType;
       dispositionName = direct.dispositionName;

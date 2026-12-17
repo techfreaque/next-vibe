@@ -314,6 +314,42 @@ describe("direct fetch deadline evidence", () => {
     }
   });
 
+  it("retries one reset before the first target response without repeating the robots request", async () => {
+    const { fetchDirect, fetchDirectFile } = await loadDirect();
+    answers = { "public.example.com": ["93.184.215.14"] };
+    for (const fetchResource of [fetchDirect, fetchDirectFile]) {
+      let robotsRequests = 0;
+      const targetSignals: (AbortSignal | null | undefined)[] = [];
+      const fetchImpl = Object.assign(
+        (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
+          if (new URL(String(input)).pathname === "/robots.txt") {
+            robotsRequests++;
+            return Promise.resolve(new Response("User-agent: *"));
+          }
+          targetSignals.push(init?.signal);
+          return targetSignals.length === 1
+            ? Promise.reject(Object.assign(new Error("reset"), { code: "ECONNRESET" }))
+            : Promise.resolve(new Response("readable text", {
+                headers: { "content-type": "text/plain" },
+              }));
+        },
+        { preconnect: globalThis.fetch.preconnect },
+      );
+      expect(await fetchResource("https://public.example.com/page", fetchImpl, 5_000))
+        .toMatchObject({
+          ok: true,
+          evidence: {
+            targetRequestsStarted: 2,
+            targetHeadersReceived: 1,
+            targetResetBeforeRetry: { elapsedMs: expect.any(Number) },
+          },
+        });
+      expect(robotsRequests).toBe(1);
+      expect(targetSignals).toHaveLength(2);
+      expect(targetSignals[0]).toBe(targetSignals[1]);
+    }
+  });
+
   it("distinguishes a stalled robots response from a stalled target request", async () => {
     const { fetchDirect, fetchDirectFile } = await loadDirect();
     answers = { "public.example.com": ["93.184.215.14"] };

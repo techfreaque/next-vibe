@@ -164,6 +164,7 @@ export interface DirectLaneEvidence {
   targetRequestsStarted?: number;
   targetHeadersReceived?: number;
   targetLastRequestMs?: number;
+  targetResetBeforeRetry?: { elapsedMs: number };
   targetUrlChecks?: DirectUrlChecks;
   status?: number;
   redirectHops?: number;
@@ -643,13 +644,32 @@ function withTargetRequestEvidence(
       input: string | URL | Request,
       init?: RequestInit,
     ): Promise<Response> => {
-      const requestStartedAt = performance.now();
+      let requestStartedAt = performance.now();
       evidence.targetRequestsStarted =
         (evidence.targetRequestsStarted ?? 0) + 1;
       try {
         const response = await fetchImpl(input, init);
         evidence.targetHeadersReceived =
           (evidence.targetHeadersReceived ?? 0) + 1;
+        return response;
+      } catch (error) {
+        // A reset on the first GET before headers can be a stale idle
+        // connection. Repeat that same validated hop under the same deadline.
+        if (
+          evidence.targetRequestsStarted !== 1 ||
+          init?.signal?.aborted ||
+          !(error instanceof Error) ||
+          describeTransportError(error).code !== "ECONNRESET"
+        ) {
+          return Promise.reject(error);
+        }
+        evidence.targetResetBeforeRetry = {
+          elapsedMs: Math.round(performance.now() - requestStartedAt),
+        };
+        requestStartedAt = performance.now();
+        evidence.targetRequestsStarted = 2;
+        const response = await fetchImpl(input, init);
+        evidence.targetHeadersReceived = 1;
         return response;
       } finally {
         evidence.targetLastRequestMs = Math.round(

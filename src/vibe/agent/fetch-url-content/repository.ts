@@ -3012,6 +3012,15 @@ export class FetchUrlContentRepository {
     }
 
     if (result.directLane?.outcome === "recovered") {
+      if (result.directLane.targetResetBeforeRetry) {
+        logger.error("Fetch URL direct request reset before headers", {
+          recovered: true,
+          transportCode: "ECONNRESET",
+          targetHost,
+          requestedUrlTag,
+          directLane: { ...result.directLane },
+        });
+      }
       // Both scraper lanes failed at the supplier; our own fetch delivered.
       logger.info(OperationalOutcome.FETCH_DIRECT, {
         provider: "scrappey",
