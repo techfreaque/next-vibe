@@ -118,6 +118,16 @@ it("answers a handshake with a wrong-length key before auth and counts it", asyn
     expect(
       await readRequestReceipt(acceptedId, undefined, "websocket"),
     ).toBeNull();
+    const retriedId = crypto.randomUUID();
+    expect(
+      await sendUpgrade(port, "dGhlIHNhbXBsZSBub25jZQ==", retriedId, "&retry=1"),
+    ).toBe("HTTP/1.1 101 Switching Protocols");
+    expect(
+      await readRequestReceipt(retriedId, undefined, "websocket"),
+    ).toMatchObject({
+      outcome: "websocket-retry-upgraded",
+      ingressRequestId: edgeRequestId,
+    });
     expect(
       warn.mock.calls.filter(
         ([message]) => message === "[WS] Authenticated upgrade failed",

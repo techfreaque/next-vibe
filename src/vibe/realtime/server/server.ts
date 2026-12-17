@@ -1262,6 +1262,21 @@ export function startWebSocketServer(
           return new Response("WebSocket upgrade failed", { status: 426 });
         }
         if (retryStartedAt !== undefined) {
+          if (browserHandshake && requestId && !req.signal.aborted) {
+            void recordRequestReceipt(
+              requestId,
+              {
+                outcome: "websocket-retry-upgraded",
+                receivedBytes: null,
+                contentLength: null,
+                elapsedMs: authElapsedMs,
+                at: Date.now(),
+                ...(ingressRequestId ? { ingressRequestId } : {}),
+              },
+              undefined,
+              "websocket",
+            );
+          }
           logger.info("[WS] Reconnect handshake upgraded", {
             requestId,
             firstDropRequestId,
