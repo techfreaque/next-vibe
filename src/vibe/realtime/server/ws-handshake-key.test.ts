@@ -18,12 +18,13 @@ function sendUpgrade(
   port: number,
   key: string,
   requestId: string,
+  query = "",
 ): Promise<string> {
   const { promise, resolve } = Promise.withResolvers<string>();
   const socket = connect(port, "127.0.0.1", () => {
     socket.write(
       [
-        `GET /ws?requestId=${requestId} HTTP/1.1`,
+        `GET /ws?requestId=${requestId}${query} HTTP/1.1`,
         `Host: 127.0.0.1:${String(port)}`,
         `Origin: http://127.0.0.1:${String(port)}`,
         `Cookie: ${LEAD_ID_COOKIE_NAME}=6c4d6f2e-1b7a-4c1e-9a55-2d1f6f0b9a11`,
@@ -93,6 +94,22 @@ it("answers a handshake with a wrong-length key before auth and counts it", asyn
         upgradeEvidence: expect.objectContaining({ webSocketKeyLength: 12 }),
       }),
     );
+    const forbiddenId = crypto.randomUUID();
+    expect(
+      await sendUpgrade(
+        port,
+        "dGhlIHNhbXBsZSBub25jZQ==",
+        forbiddenId,
+        "&connectorInstanceId=fixture",
+      ),
+    ).toBe("HTTP/1.1 403 Forbidden");
+    expect(
+      await readRequestReceipt(forbiddenId, undefined, "websocket"),
+    ).toMatchObject({
+      outcome: "websocket-upgrade-refused",
+      ingressRequestId: edgeRequestId,
+      responseStatus: 403,
+    });
     // A valid RFC 6455 key from the same client still upgrades.
     const acceptedId = crypto.randomUUID();
     expect(

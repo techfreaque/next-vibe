@@ -1097,11 +1097,13 @@ export function startWebSocketServer(
             socketAuthSource,
             browserHandshake,
           });
+          recordUpgradeRefusal(403);
           return new Response("Forbidden", { status: 403 });
         }
 
         if (channel) {
           if (!upgradeLocale) {
+            recordUpgradeRefusal(400);
             return new Response("Missing locale", { status: 400 });
           }
           // Upgrade-time channels are only user/ (connector + server-to-server).
@@ -1141,6 +1143,7 @@ export function startWebSocketServer(
                 ip: securityIp,
               });
             }
+            recordUpgradeRefusal(403);
             return new Response("Forbidden", { status: 403 });
           }
         }
@@ -1156,6 +1159,7 @@ export function startWebSocketServer(
             documentBuildId,
             ingressRequestId,
           });
+          recordUpgradeRefusal(503);
           return new Response("Server draining", {
             status: 503,
             headers: { "Retry-After": "1" },
