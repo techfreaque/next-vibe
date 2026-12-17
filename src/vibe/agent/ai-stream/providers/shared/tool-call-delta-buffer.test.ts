@@ -1974,3 +1974,38 @@ it("does not resend a step when the socket resets after its tool call and finish
     expect.objectContaining({ retryBlockedBy: "tool-call-forwarded" }),
   );
 });
+
+it("passes a multiline NanoGPT malformed-call frame through the existing failover", async () => {
+  const malformed = [
+    "data: {",
+    'data:   "error": {',
+    'data:     "code": "malformed_tool_call",',
+    'data:     "message": "Malformed tool call"',
+    "data:   }",
+    "data: }",
+    "",
+    "",
+  ].join("\r\n");
+  const error = mock<typeof logger.error>(() => undefined);
+  const resend = mock(async () => sse([text("Unexpected retry."), finish("stop")]));
+  const start = mock(async () => sse([text("Alternate."), finish("stop")]));
+  const wrapped = withBufferedToolCalls(
+    sse([toolDelta(0, '{"q":', { id: "incomplete", name: "search" }), malformed]),
+    {
+      provider: "NanoGPT",
+      logger: { ...logger, error },
+      retry: { resend, replaceVisible: true },
+      failover: { route: "openuncensored:glm-5.3-uncensored", start },
+    },
+  );
+
+  const reply = await wrapped.text();
+  expect(reply).toContain("Alternate.");
+  expect(reply).not.toContain('"tool_calls"');
+  expect(start).toHaveBeenCalledTimes(1);
+  expect(resend).not.toHaveBeenCalled();
+  expect(error).toHaveBeenCalledWith(
+    "[NanoGPT] Upstream reported a malformed tool call",
+    expect.objectContaining({ recovered: true }),
+  );
+});

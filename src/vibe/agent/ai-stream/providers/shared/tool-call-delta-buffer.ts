@@ -408,14 +408,17 @@ interface SseEvent {
 }
 
 function parseEvent(raw: string): SseEvent {
-  const dataLines = raw
+  // The eventsource decoder joins data fields with a newline. Use that
+  // same payload here so a multiline completion cannot bypass this buffer.
+  const data = raw
     .split(/\r?\n/)
     .filter((line) => line.startsWith("data:"))
-    .map((line) => line.slice(5).trimStart());
-  if (dataLines.length !== 1) {
+    .map((line) => line.slice(5).replace(/^ /, ""))
+    .join("\n")
+    .trim();
+  if (data === "") {
     return { raw, chunk: null, done: false };
   }
-  const data = dataLines[0] ?? "";
   if (data === "[DONE]") {
     return { raw, chunk: null, done: true };
   }
