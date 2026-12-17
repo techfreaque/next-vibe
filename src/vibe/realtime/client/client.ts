@@ -1356,6 +1356,34 @@ function backgroundActivityUntil(now: number): number {
 }
 
 /**
+ * A quiet post-park recovery can be interrupted by another trip to the
+ * background. Discard its connecting socket before the browser suspends
+ * the upgrade and keep the outage and channel cursors for the next wake.
+ */
+function holdIdleParkRecovery(): boolean {
+  const now = Date.now();
+  if (
+    isTabVisible() ||
+    !pendingDrop?.resumedFromBackgroundPark ||
+    pendingDrop.connectedForMs !== null ||
+    (pendingDrop.backgroundStreamRetryUntil ?? 0) > now ||
+    backgroundActivityUntil(now) > now ||
+    sharedWs?.readyState === WS_OPEN
+  ) {
+    return false;
+  }
+  reconnectHeldForVisibility = true;
+  clearReconnectTimer();
+  const socket = sharedWs;
+  sharedWs = null;
+  pendingHandshake = null;
+  checkSocketHeartbeat = null;
+  refreshHandshakeDeadline();
+  socket?.close(BACKGROUND_PARK_CLOSE_CODE, BACKGROUND_PARK_CLOSE_REASON);
+  return true;
+}
+
+/**
  * Hidden tab: close the shared socket ourselves once it is quiet, before the
  * browser or OS kills it. Re-checks while traffic keeps flowing. The channel
  * cursors stay, so the visible tab resubscribes with `since` and the server
@@ -1553,7 +1581,8 @@ function connect(logger: EndpointLogger): void {
     typeof WebSocket === "undefined" ||
     ticketFetchInFlight ||
     sharedWs?.readyState === WS_OPEN ||
-    sharedWs?.readyState === WS_CONNECTING
+    sharedWs?.readyState === WS_CONNECTING ||
+    holdIdleParkRecovery()
   ) {
     return;
   }
@@ -1577,7 +1606,8 @@ function connect(logger: EndpointLogger): void {
         channels.size === 0 ||
         pageUnloading ||
         sharedWs?.readyState === WS_OPEN ||
-        sharedWs?.readyState === WS_CONNECTING
+        sharedWs?.readyState === WS_CONNECTING ||
+        holdIdleParkRecovery()
       ) {
         return;
       }
@@ -2407,7 +2437,9 @@ if (typeof document !== "undefined") {
       hiddenSinceAt ??= Date.now();
       clearResumeProbe();
       clearVisibilityResumeTimer();
-      scheduleBackgroundPark();
+      if (!holdIdleParkRecovery()) {
+        scheduleBackgroundPark();
+      }
     }
   });
   addWindowListener("online", () => {

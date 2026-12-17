@@ -262,14 +262,65 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
       },
     });
 
+    // A quiet park-resume attempt and its first retry time out while visible.
+    // The following retry starts before iOS backgrounds the tab and hangs.
+    const socketsBeforeParkRetry = WrappedSocket.sockets.length;
+    hide();
+    jest.advanceTimersByTime(3_000);
+    show();
+    jest.advanceTimersByTime(200);
+    const parkWake = WrappedSocket.sockets.at(-1);
+    expect(WrappedSocket.sockets).toHaveLength(socketsBeforeParkRetry + 1);
+    jest.advanceTimersByTime(15_000 + 5_000 + 500 + 2_000);
+    const stalledRetry = WrappedSocket.sockets.at(-1);
+    expect(stalledRetry).not.toBe(parkWake);
+    jest.advanceTimersByTime(1_000);
+    const errorsBeforeBackground = errors.length;
+    hide();
+    expect(stalledRetry?.closeRequest).toEqual({
+      code: 1000,
+      reason: "background-park",
+    });
+    jest.advanceTimersByTime(98_000);
+    expect(errors).toHaveLength(errorsBeforeBackground);
+    show();
+    jest.advanceTimersByTime(200);
+    const resumedRetry = WrappedSocket.sockets.at(-1);
+    expect(resumedRetry).not.toBe(stalledRetry);
+    resumedRetry?.open();
+    resumedRetry?.frame(
+      JSON.stringify({
+        type: "subscribed",
+        channel: "idle",
+        cursor: 20,
+        complete: true,
+      }),
+    );
+    expect(resumedRetry?.sent).toContain(
+      JSON.stringify({
+        type: "subscribe",
+        channel: "idle",
+        locale: "en-US",
+        replay: true,
+        since: 20,
+        browserSubscribeSource: "listener",
+      }),
+    );
+    expect(infos).toContainEqual(
+      expect.objectContaining({
+        message: OperationalOutcome.WS_REPLAY_RESTORED,
+        context: expect.objectContaining({ resumedFromBackgroundPark: true }),
+      }),
+    );
+
     // Server restart control frame before an iOS WebKit 1005 close still
     // classifies as a planned deploy reconnect and recovers seamlessly.
-    wakeRetry?.frame(
+    resumedRetry?.frame(
       JSON.stringify({ type: "server-restart", reason: "server-draining" }),
     );
-    wakeRetry?.drop(1005, "", true);
+    resumedRetry?.drop(1005, "", true);
     jest.advanceTimersByTime(600);
-    const afterDrain = WrappedSocket.sockets[6];
+    const afterDrain = WrappedSocket.sockets.at(-1);
     expect(new URL(afterDrain?.url ?? "").searchParams.get("restart")).toBe(
       "1",
     );
