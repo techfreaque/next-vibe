@@ -31,7 +31,14 @@ import type { UsageUpstreamCost } from "@/credits/db";
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { chatMessages } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
-import { createMessagesEmitter } from "../../../chat/threads/[threadId]/messages/emitter";
+import {
+  creditRefusalAuthor,
+  creditRefusalIsPrivate,
+} from "../../../chat/threads/[threadId]/messages/credit-refusal";
+import {
+  createCreditRefusalEmitter,
+  createMessagesEmitter,
+} from "../../../chat/threads/[threadId]/messages/emitter";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
 import { ApiProvider, upstreamCostToCredits } from "../../../models/models";
 import {
@@ -188,7 +195,13 @@ class ErrorRouter {
           );
         }
       }
-      const emit = createMessagesEmitter(logger, user, {
+      const privateCreditRefusal =
+        creditRefusalIsPrivate(rootFolderId) &&
+        errorType === String(ErrorResponseTypes.PAYMENT_REQUIRED.errorCode);
+      const createEmitter = privateCreditRefusal
+        ? createCreditRefusalEmitter
+        : createMessagesEmitter;
+      const emit = createEmitter(logger, user, {
         threadId,
         rootFolderId,
       });
@@ -202,7 +215,9 @@ class ErrorRouter {
               role: ChatMessageRole.ERROR,
               content,
               parentId: repeated ? repeated.parentId : parentId,
-              authorId: "id" in user ? (user.id ?? null) : null,
+              authorId: privateCreditRefusal
+                ? creditRefusalAuthor(user)
+                : (user.id ?? null),
               errorType,
               ...(repeated ? { createdAt: repeated.createdAt } : {}),
             }),

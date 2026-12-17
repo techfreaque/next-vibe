@@ -86,6 +86,11 @@ import { withOwnedPostedAttachments } from "../../../posted-attachment-access";
 import { ThreadsRepository } from "../../repository";
 import { canReadThread } from "../read-access";
 import { withAttachmentRemovalText } from "./attachment-moderation";
+import {
+  creditRefusalAuthor,
+  isCreditRefusalMessage,
+  redactCreditRefusal,
+} from "./credit-refusal";
 import type definitions from "./definition";
 import {
   type MessageCreateRequestOutput,
@@ -902,7 +907,15 @@ export class MessagesRepository {
         role: ChatMessageRole.ERROR,
         content: safeContent,
         parentId: resolvedParentId,
-        authorId: params.user.id ?? null,
+        authorId: isCreditRefusalMessage({
+          role: ChatMessageRole.ERROR,
+          metadata,
+          errorType: params.errorType,
+          errorCode: null,
+          content: safeContent,
+        })
+          ? creditRefusalAuthor(params.user)
+          : (params.user.id ?? null),
         isAI: false,
         sequenceId: params.sequenceId ?? null,
         // The column is what reloads read (message.errorType); metadata alone
@@ -1490,7 +1503,12 @@ export class MessagesRepository {
       const renderRemovalText =
         caller &&
         (isAgentPlatform(caller.platform) || isCliPlatform(caller.platform));
-      const messages = rawMessages.map((message) => {
+      const messages = rawMessages.map((rawMessage) => {
+        const message = redactCreditRefusal(
+          rawMessage,
+          thread.rootFolderId,
+          user,
+        );
         const { metadata } = message;
         const skill =
           message.skill && !resolvableSkills.has(message.skill)

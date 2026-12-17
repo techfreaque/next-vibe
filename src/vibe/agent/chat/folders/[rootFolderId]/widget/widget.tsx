@@ -6,6 +6,7 @@
 
 "use client";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { Button } from "next-vibe/ui/components/button";
 import {
   Dialog,
@@ -46,6 +47,7 @@ import {
   TOUR_DATA_ATTRS,
 } from "../../../../ai-stream/stream/widget/chat-ui/data-attrs";
 import cortexSearchDefinitions from "../../../../cortex/search/definition";
+import { refreshPublicFolderConsent } from "../../../../models/uncensored-consent/hooks";
 import { DEFAULT_FOLDER_CONFIGS, isDefaultFolderId } from "../../../config";
 import { NEW_MESSAGE_ID } from "../../../enum";
 import folderContentsDefinition from "../../../folder-contents/[rootFolderId]/definition";
@@ -569,8 +571,18 @@ export function FoldersListContainer(): React.JSX.Element {
                         threadIds: searchThreadIds,
                       },
                       queryOptions: {
-                        refetchOnWindowFocus: false,
+                        refetchOnWindowFocus:
+                          activeRootFolderId === DefaultFolderId.PUBLIC,
                         staleTime: 30 * 1000,
+                        onError: ({ error }) => {
+                          if (
+                            error.errorType.errorKey ===
+                            ErrorResponseTypes.PUBLIC_RULES_CONSENT_REQUIRED
+                              .errorKey
+                          ) {
+                            refreshPublicFolderConsent(logger);
+                          }
+                        },
                       },
                     },
                     subscribeToEvents: subscribeToFolderEvents,
@@ -602,8 +614,18 @@ export function FoldersListContainer(): React.JSX.Element {
                     initialState: { subFolderId: null, threadIds: null },
                     initialData: rootListSeed,
                     queryOptions: {
-                      refetchOnWindowFocus: false,
+                      refetchOnWindowFocus:
+                        activeRootFolderId === DefaultFolderId.PUBLIC,
                       staleTime: 30 * 1000,
+                      onError: ({ error }) => {
+                        if (
+                          error.errorType.errorKey ===
+                          ErrorResponseTypes.PUBLIC_RULES_CONSENT_REQUIRED
+                            .errorKey
+                        ) {
+                          refreshPublicFolderConsent(logger);
+                        }
+                      },
                     },
                   },
                   subscribeToEvents: subscribeToFolderEvents,

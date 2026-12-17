@@ -25,7 +25,10 @@ import { isDefaultFolderId } from "../../config";
 import { chatMessages, chatThreads } from "../../db";
 import { ChatMessageRole } from "../../enum";
 import { requirePublicFolderConsent } from "../../permissions/public-access";
-import { messageSearchFields } from "../message-search-fields";
+import {
+  creditRefusalsVisibleInSearch,
+  messageSearchFields,
+} from "../message-search-fields";
 import type {
   GlobalMessageSearchRequestOutput,
   GlobalMessageSearchResponseOutput,
@@ -89,7 +92,10 @@ export class GlobalMessageSearchRepository {
       const searchAllUsers = isAdmin && isErrorSearch;
 
       // Build WHERE conditions
-      const conditions = [matching];
+      const conditions = [
+        matching,
+        creditRefusalsVisibleInSearch(chatThreads.rootFolderId, user.id),
+      ];
       if (!rootFolderId || rootFolderId === DefaultFolderId.PUBLIC) {
         const publicAccess = await requirePublicFolderConsent(
           DefaultFolderId.PUBLIC,

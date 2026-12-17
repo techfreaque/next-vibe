@@ -12,6 +12,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock, spyOn } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import streamDefinition from "next-vibe/agent/ai-stream/stream/definition";
+import messagesDefinition from "next-vibe/agent/chat/threads/[threadId]/messages/definition";
 import { MessagesRepository } from "next-vibe/agent/chat/threads/[threadId]/messages/repository";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -23,6 +24,8 @@ import {
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { buildUserWsChannel } from "next-vibe/realtime/core/channel";
+import { clearLocalBroadcast, registerLocalBroadcast } from "next-vibe/realtime/core/local-broadcast";
 
 import { scopedTranslation as sttScopedTranslation } from "../../../speech-to-text/i18n";
 
@@ -162,5 +165,42 @@ it("emits a setup failure without trying to persist it for an uncreated thread",
   } finally {
     create.mockRestore();
     info.mockRestore();
+  }
+});
+
+it("delivers a Public credit refusal only to the sender's channel", async () => {
+  const { emitSetupError } = await import("./errors");
+  const create = spyOn(MessagesRepository, "createErrorMessage").mockResolvedValue(undefined);
+  const channels: string[] = [];
+  registerLocalBroadcast({
+    broadcastToAll: (channel): void => { channels.push(channel); },
+    broadcastBatch: () => undefined,
+    isChannelLive: () => true,
+    closeConnectorSocket: () => undefined,
+  });
+  const rootFolderId = DefaultFolderId.PUBLIC;
+  try {
+    await emitSetupError({
+      setupResult: fail({
+        message: t("post.errors.providerUnavailable"),
+        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+      }),
+      data: { ...request({ parentMessageId: null, audio: false }), rootFolderId },
+      user,
+      logger,
+    });
+    expect(create).not.toHaveBeenCalled();
+    expect(channels).toEqual([
+      buildUserWsChannel(
+        messagesDefinition.GET,
+        user.id,
+        { threadId },
+        { rootFolderId },
+        logger,
+      ),
+    ]);
+  } finally {
+    clearLocalBroadcast();
+    create.mockRestore();
   }
 });

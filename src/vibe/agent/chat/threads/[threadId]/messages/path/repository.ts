@@ -41,6 +41,7 @@ import {
 } from "../../../../db";
 import { canViewThread } from "../../../../permissions/permissions";
 import { requirePublicFolderConsent } from "../../../../permissions/public-access";
+import { redactCreditRefusal } from "../credit-refusal";
 import {
   isOwnDeletedPrivateThread,
   lookupThreadDeletion,
@@ -499,7 +500,8 @@ export class pathRepository {
         messages.flatMap((m) => (m.skill ? [m.skill] : [])),
         user,
       );
-      const messagesWithFlags: ChatMessage[] = messages.map((rawMsg) => {
+      const messagesWithFlags: ChatMessage[] = messages.map((row) => {
+        const rawMsg = redactCreditRefusal(row, thread.rootFolderId, user);
         const msg =
           rawMsg.skill && !resolvableSkills.has(rawMsg.skill)
             ? { ...rawMsg, skill: null }

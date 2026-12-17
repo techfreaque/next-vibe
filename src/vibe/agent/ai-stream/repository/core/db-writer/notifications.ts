@@ -7,12 +7,20 @@ import "server-only";
 
 import { eq } from "drizzle-orm";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
-import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
+import {
+  type ErrorResponseType,
+  ErrorResponseTypes,
+} from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 
 import { chatThreads } from "../../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../../chat/enum";
+import {
+  creditRefusalAuthor,
+  creditRefusalIsPrivate,
+} from "../../../../chat/threads/[threadId]/messages/credit-refusal";
+import { createCreditRefusalEmitter } from "../../../../chat/threads/[threadId]/messages/emitter";
 import { MessagesRepository } from "../../../../chat/threads/[threadId]/messages/repository";
 import { serializeError } from "../../errors/error-utils";
 import { type DbWriterState, noteThreadGoneWrite } from "./shared";
@@ -26,7 +34,37 @@ export function emitError(
   w: DbWriterState,
   errorResponse: ErrorResponseType,
   parentId?: string | null,
+  user?: JwtPayloadType,
 ): void {
+  const { rootFolderId } = w.toolExecutionContext;
+  if (
+    creditRefusalIsPrivate(rootFolderId) &&
+    errorResponse.errorType.errorCode ===
+      ErrorResponseTypes.PAYMENT_REQUIRED.errorCode
+  ) {
+    const threadId = w.lastThreadId;
+    if (threadId && user) {
+      createCreditRefusalEmitter(w.deps.logger, user, {
+        threadId,
+        rootFolderId,
+      })("message-created", {
+        responseData: {
+          streamingState: ThreadStreamingState.STREAMING,
+          messages: [
+            buildSseMessageRow({
+              id: crypto.randomUUID(),
+              threadId,
+              role: ChatMessageRole.ERROR,
+              content: serializeError(errorResponse),
+              parentId: parentId ?? null,
+              authorId: creditRefusalAuthor(user),
+            }),
+          ],
+        },
+      });
+    }
+    return;
+  }
   w.deps.wsEmit("error", {
     urlPathParams: { threadId: w.lastThreadId ?? "" },
     responseData: {
@@ -194,7 +232,17 @@ export async function emitErrorMessage(
   // SSE: MESSAGE_CREATED for the error message
   // The client's MESSAGE_CREATED handler adds this to the chat store with the
   // correct parentId/sequenceId - no additional ERROR event needed.
-  w.deps.wsEmit("message-created", {
+  const { rootFolderId } = w.toolExecutionContext;
+  const privateCreditRefusal =
+    creditRefusalIsPrivate(rootFolderId) &&
+    error.errorType.errorCode === ErrorResponseTypes.PAYMENT_REQUIRED.errorCode;
+  const emit = privateCreditRefusal
+    ? createCreditRefusalEmitter(w.deps.logger, user, {
+        threadId,
+        rootFolderId,
+      })
+    : w.deps.wsEmit;
+  emit("message-created", {
     urlPathParams: { threadId },
     responseData: {
       streamingState: ThreadStreamingState.STREAMING,
@@ -206,7 +254,9 @@ export async function emitErrorMessage(
           content: serializedError,
           parentId,
           sequenceId: sequenceId ?? null,
-          authorId: user.id ?? null,
+          authorId: privateCreditRefusal
+            ? creditRefusalAuthor(user)
+            : (user.id ?? null),
           errorType: errorType ?? null,
           metadata: {
             streamError,

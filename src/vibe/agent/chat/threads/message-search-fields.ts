@@ -1,6 +1,8 @@
 import { type SQL, sql } from "drizzle-orm";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 
-import { chatMessages, messageSearchVector } from "../db";
+import { chatMessages, type chatThreads, messageSearchVector } from "../db";
 import { ChatMessageRole } from "../enum";
 
 const SNIPPET_LENGTH = 2_000;
@@ -54,4 +56,26 @@ export function messageSearchFields(
       ${SNIPPET_LENGTH}
     )`,
   };
+}
+
+/** Match the stored and serialized credit refusals before ranking or counting. */
+export function creditRefusalsVisibleInSearch(
+  rootFolder: DefaultFolderId | typeof chatThreads.rootFolderId,
+  viewerId: string,
+): SQL {
+  const { errorCode, errorKey } = ErrorResponseTypes.PAYMENT_REQUIRED;
+  const status = String(errorCode);
+  const serializedStatus = `"errorCode"[[:space:]]*:[[:space:]]*${status}([^0-9]|$)`;
+  return sql`NOT (
+    ${rootFolder} IN (${DefaultFolderId.PUBLIC}, ${DefaultFolderId.SHARED})
+    AND ${chatMessages.role} = ${ChatMessageRole.ERROR}
+    AND ${chatMessages.authorId} IS DISTINCT FROM ${viewerId}
+    AND (
+      coalesce(${chatMessages.errorCode}, '') = ${status}
+      OR coalesce(${chatMessages.errorType}, '') = ${status}
+      OR coalesce(${chatMessages.metadata}->'streamError'->>'status', '') = ${status}
+      OR coalesce(${chatMessages.metadata}->'streamError'->>'key', '') = ${errorKey}
+      OR coalesce(${chatMessages.content}, '') ~ ${serializedStatus}
+    )
+  )`;
 }

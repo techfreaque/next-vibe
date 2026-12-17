@@ -22,7 +22,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatMessages, chatThreads } from "../../../../db";
 import { requirePublicFolderConsent } from "../../../../permissions/public-access";
-import { messageSearchFields } from "../../../message-search-fields";
+import {
+  creditRefusalsVisibleInSearch,
+  messageSearchFields,
+} from "../../../message-search-fields";
 import type {
   MessageSearchRequestOutput,
   MessageSearchResponseOutput,
@@ -108,7 +111,11 @@ export class MessageSearchRepository {
         query,
         searchQuery,
       );
-      const conditions = and(eq(chatMessages.threadId, threadId), matching);
+      const conditions = and(
+        eq(chatMessages.threadId, threadId),
+        matching,
+        creditRefusalsVisibleInSearch(thread.rootFolderId, user.id),
+      );
 
       // Search using PostgreSQL full-text search
       stage = "full-text-search";

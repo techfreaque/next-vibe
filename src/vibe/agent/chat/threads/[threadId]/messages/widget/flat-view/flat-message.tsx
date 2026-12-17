@@ -34,6 +34,10 @@ import {
   canSendMessageVote,
   getVoteStatus,
 } from "../../[messageId]/vote/utils";
+import {
+  canSeeCreditRefusal,
+  isCreditRefusalMessage,
+} from "../../credit-refusal";
 import { loadMessageAttachments } from "../../hooks/load-message-attachments";
 import { removeMessage } from "../../hooks/update-messages";
 import type { CollapseStateStore } from "../../hooks/use-collapse-state";
@@ -45,6 +49,7 @@ import {
   RemovedAttachments,
 } from "../attachment-moderation";
 import { CompactingMessageRow } from "../compacting-message";
+import { ErrorMessageBubble } from "../error-message-bubble";
 import { LoadingIndicator } from "../loading-indicator";
 import { useCanDeleteMessage } from "../message-delete-permission";
 import { MessageEditor } from "../message-editor";
@@ -123,7 +128,7 @@ export const FlatMessage = memo(function FlatMessage({
   onAnswerAsModel,
   onReplyMessage,
   onVoteMessage,
-}: FlatMessageProps): JSX.Element {
+}: FlatMessageProps): JSX.Element | null {
   // Navigation state from Zustand store directly
   const rootFolderId = useChatNavigationStore((s) => s.currentRootFolderId);
   const { push: navigate } = useWidgetNavigation();
@@ -390,6 +395,16 @@ export const FlatMessage = memo(function FlatMessage({
     rootFolderId !== DefaultFolderId.INCOGNITO &&
     canSendMessageVote(message, rootFolderId);
   const { userVote, voteScore } = getVoteStatus(message, currentUserId);
+
+  if (isCreditRefusalMessage(message)) {
+    return canSeeCreditRefusal(rootFolderId, user, message.authorId) ? (
+      <ErrorMessageBubble
+        message={message}
+        rootFolderId={rootFolderId}
+        messages={messages}
+      />
+    ) : null;
+  }
 
   return (
     <Div

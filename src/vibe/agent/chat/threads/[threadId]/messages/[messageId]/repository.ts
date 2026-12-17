@@ -45,6 +45,7 @@ import { getStorageAdapter } from "../../../../storage";
 import { isSafeStoredFile } from "../../../../storage/storage-purge/selection";
 import { parseStorageFileRef } from "../../../../storage/storage-url";
 import { withAttachmentRemovalText } from "../attachment-moderation";
+import { redactCreditRefusal } from "../credit-refusal";
 import { lookupThreadDeletion, threadGoneFlag } from "../thread-deletion";
 import type {
   MessageDeleteResponseOutput,
@@ -161,19 +162,20 @@ export class MessageRepository {
         });
       }
 
+      const visible = redactCreditRefusal(message, thread.rootFolderId, user);
       return success({
-        role: message.role,
+        role: visible.role,
         content: withAttachmentRemovalText(
-          message.content,
-          message.metadata,
+          visible.content,
+          visible.metadata,
           locale,
         ),
-        parentId: message.parentId,
-        authorId: message.authorId,
-        isAI: message.isAI,
-        model: message.model,
-        createdAt: message.createdAt,
-        updatedAt: message.updatedAt,
+        parentId: visible.parentId,
+        authorId: visible.authorId,
+        isAI: visible.isAI,
+        model: visible.model,
+        createdAt: visible.createdAt,
+        updatedAt: visible.updatedAt,
       });
     } catch (error) {
       logger.error("Error getting message:", parseError(error));

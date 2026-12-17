@@ -52,6 +52,7 @@ import { parseChatUrl } from "@/_pages/chat/lib/url-parser";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { NEW_MESSAGE_ID, ThreadStreamingState } from "../../../chat/enum";
+import folderContentsDefinition from "../../../chat/folder-contents/[rootFolderId]/definition";
 import { useBootSeed, useChatBootContext } from "../../../chat/hooks/context";
 import { useChatStore } from "../../../chat/hooks/store";
 import { useChatNavigationStore } from "../../../chat/hooks/use-chat-navigation-store";
@@ -169,7 +170,16 @@ function AiStreamChatArea(): JSX.Element {
         initialState: { rootFolderId },
         queryOptions: {
           enabled: !!threadIdToRender && !isPendingNewThread,
-          staleTime: Infinity,
+          staleTime: rootFolderId === DefaultFolderId.PUBLIC ? 0 : Infinity,
+          refetchOnWindowFocus: rootFolderId === DefaultFolderId.PUBLIC,
+          onError: ({ error }: { error: ErrorResponseType }): void => {
+            if (
+              error.errorType.errorKey ===
+              ErrorResponseTypes.PUBLIC_RULES_CONSENT_REQUIRED.errorKey
+            ) {
+              refreshPublicFolderConsent(logger);
+            }
+          },
         },
         ...(messagesInitialData ? { initialData: messagesInitialData } : {}),
       },
@@ -178,7 +188,13 @@ function AiStreamChatArea(): JSX.Element {
       },
       subscribeToEvents: !!threadIdToRender,
     }),
-    [threadIdToRender, isPendingNewThread, rootFolderId, messagesInitialData],
+    [
+      threadIdToRender,
+      isPendingNewThread,
+      rootFolderId,
+      messagesInitialData,
+      logger,
+    ],
   );
   const messagesEndpointInstance = useEndpoint(
     messagesDefinition,
@@ -196,26 +212,12 @@ function AiStreamChatArea(): JSX.Element {
         initialState: { rootFolderId },
         queryOptions: {
           enabled: !!threadIdToRender && !isPendingNewThread,
-          staleTime: rootFolderId === DefaultFolderId.PUBLIC ? 0 : Infinity,
-          onError: ({ error }: { error: ErrorResponseType }) => {
-            if (
-              error.errorType.errorKey ===
-              ErrorResponseTypes.PUBLIC_RULES_CONSENT_REQUIRED.errorKey
-            ) {
-              refreshPublicFolderConsent(logger);
-            }
-          },
+          staleTime: Infinity,
         },
         ...(messagesInitialData ? { initialData: messagesInitialData } : {}),
       },
     }),
-    [
-      threadIdToRender,
-      isPendingNewThread,
-      rootFolderId,
-      messagesInitialData,
-      logger,
-    ],
+    [threadIdToRender, isPendingNewThread, rootFolderId, messagesInitialData],
   );
 
   return (
@@ -308,15 +310,7 @@ function AiStreamChatArea(): JSX.Element {
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function AiStreamWidget(_props: CustomWidgetProps): JSX.Element {
-  const root = useChatNavigationStore((state) => state.currentRootFolderId);
-  const router = useRouter();
-  return root === DefaultFolderId.PUBLIC ? (
-    <PublicFolderGate onAccepted={() => router.refresh()}>
-      <AiStreamLayout />
-    </PublicFolderGate>
-  ) : (
-    <AiStreamLayout />
-  );
+  return <AiStreamLayout />;
 }
 
 function AiStreamLayout(): JSX.Element {
@@ -399,6 +393,37 @@ function AiStreamLayout(): JSX.Element {
     );
   }, [shouldRedirect, routeChat?.initialRootFolderId, locale, logger]);
 
+  const chatContent = isPublicFeed ? (
+    <EndpointsPage
+      logger={logger}
+      key="public-feed"
+      endpoint={publicFeedDefinition}
+      locale={locale}
+      user={user}
+      platform={widgetPlatform}
+      className="h-full flex-1"
+      endpointOptions={{
+        read: {
+          initialData: publicFeedSeed,
+          queryOptions: {
+            onError: ({ error }) => {
+              if (
+                error.errorType.errorKey ===
+                ErrorResponseTypes.PUBLIC_RULES_CONSENT_REQUIRED.errorKey
+              ) {
+                refreshPublicFolderConsent(logger);
+              }
+            },
+          },
+        },
+      }}
+    />
+  ) : showSignInGate ? (
+    <SignInGate locale={locale} returnPath={pathname} />
+  ) : (
+    <AiStreamChatArea />
+  );
+
   return (
     <>
       <Div
@@ -422,36 +447,22 @@ function AiStreamLayout(): JSX.Element {
             platform={widgetPlatform}
           >
             <ErrorBoundary locale={locale}>
-              {isPublicFeed ? (
-                <EndpointsPage
-                  logger={logger}
-                  key="public-feed"
-                  endpoint={publicFeedDefinition}
-                  locale={locale}
-                  user={user}
-                  platform={widgetPlatform}
-                  className="h-full flex-1"
-                  endpointOptions={{
-                    read: {
-                      initialData: publicFeedSeed,
-                      queryOptions: {
-                        onError: ({ error }) => {
-                          if (
-                            error.errorType.errorKey ===
-                            ErrorResponseTypes.PUBLIC_RULES_CONSENT_REQUIRED
-                              .errorKey
-                          ) {
-                            refreshPublicFolderConsent(logger);
-                          }
-                        },
-                      },
-                    },
+              {currentRootFolderId === DefaultFolderId.PUBLIC ? (
+                <PublicFolderGate
+                  onAccepted={() => {
+                    for (const endpoint of [
+                      folderContentsDefinition.GET,
+                      publicFeedDefinition.GET,
+                      messagesDefinition.GET,
+                    ]) {
+                      void apiClient.refetchEndpointVariants(endpoint, logger);
+                    }
                   }}
-                />
-              ) : showSignInGate ? (
-                <SignInGate locale={locale} returnPath={pathname} />
+                >
+                  {chatContent}
+                </PublicFolderGate>
               ) : (
-                <AiStreamChatArea />
+                chatContent
               )}
             </ErrorBoundary>
           </SidebarWrapper>

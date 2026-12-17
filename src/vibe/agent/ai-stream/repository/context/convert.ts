@@ -30,6 +30,10 @@ import {
   parseStorageUrl,
 } from "../../../chat/storage/url-utils";
 import { withAttachmentRemovalText } from "../../../chat/threads/[threadId]/messages/attachment-moderation";
+import {
+  creditRefusalIsPrivate,
+  isCreditRefusalMessage,
+} from "../../../chat/threads/[threadId]/messages/credit-refusal";
 import { collapseRepetitionLoops } from "../../../chat/threads/[threadId]/messages/repetition-loop";
 import {
   compactVideoForVision,
@@ -957,6 +961,14 @@ export async function toAiSdkMessages(
 
   for (let i = 0; i < messages.length; i++) {
     const msg = messages[i];
+    // Other participants can see replies generated from this history.
+    if (
+      msg &&
+      creditRefusalIsPrivate(rootFolderId) &&
+      isCreditRefusalMessage(msg)
+    ) {
+      continue;
+    }
 
     // A native agent's built-in tool (its own Bash, Edit...): bounded text,
     // never a tool pair the next model would try to call.

@@ -1208,6 +1208,15 @@ function sendSubscribe(
   });
 }
 
+const reconnectListeners = new Set<() => void>();
+
+export function onWebSocketReconnect(listener: () => void): () => void {
+  reconnectListeners.add(listener);
+  return () => {
+    reconnectListeners.delete(listener);
+  };
+}
+
 function handleOpen(
   logger: EndpointLogger,
   requestId: string,
@@ -1240,6 +1249,9 @@ function handleOpen(
     };
     logger.info(OperationalOutcome.WS_TRANSPORT_RESTORED, evidence);
     verifyReconnectedSubscriptions(logger, evidence);
+    for (const listener of reconnectListeners) {
+      listener();
+    }
   }
   disconnectedAt = null;
   pendingDrop = null;

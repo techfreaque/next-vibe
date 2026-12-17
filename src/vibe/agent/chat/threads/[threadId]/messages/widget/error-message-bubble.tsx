@@ -52,6 +52,7 @@ import type { ChatMessage } from "../../../../db";
 import { ChatMessageRole } from "../../../../enum";
 import { useModelSelectorState } from "../../../../model-selector-state";
 import { useChatSettings } from "../../../../settings/hooks";
+import { canSeeCreditRefusal, isCreditRefusalMessage } from "../credit-refusal";
 import { getCachedMessages, removeMessage } from "../hooks/update-messages";
 import { scopedTranslation } from "../i18n";
 import { isBalanceCutStreamError } from "./balance-cut";
@@ -168,7 +169,20 @@ interface ErrorMessageBubbleProps {
   messages?: ChatMessage[];
 }
 
-export function ErrorMessageBubble({
+export function ErrorMessageBubble(
+  props: ErrorMessageBubbleProps,
+): JSX.Element | null {
+  const user = useWidgetUser();
+  if (
+    !canSeeCreditRefusal(props.rootFolderId, user, props.message.authorId) &&
+    isCreditRefusalMessage(props.message)
+  ) {
+    return null;
+  }
+  return <VisibleErrorMessageBubble {...props} />;
+}
+
+function VisibleErrorMessageBubble({
   message,
   rootFolderId,
   messages,

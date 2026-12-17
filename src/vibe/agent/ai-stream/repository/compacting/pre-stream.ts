@@ -291,6 +291,7 @@ export class CompactingHandler {
         ctx.dbWriter.emitError(
           fail({ message, errorType: ErrorResponseTypes.PAYMENT_REQUIRED }),
           ctx.lastParentId,
+          user,
         );
         return {
           success: false,

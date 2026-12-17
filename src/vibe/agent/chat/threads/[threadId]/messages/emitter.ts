@@ -116,3 +116,16 @@ export function createMessagesEmitter(
     observePublish: options?.observePublish,
   });
 }
+
+/** A credit refusal belongs to the account or lead that attempted the turn. */
+export function createCreditRefusalEmitter(
+  logger: EndpointLogger,
+  user: JwtPayloadType,
+  routing: MessagesChannelRouting,
+): MessagesWsEmit {
+  return createEndpointEmitter(messagesDefinitions.GET, logger, user, {
+    ...messagesChannelBinding(routing),
+    kindOverride: "user",
+    fanOut: false,
+  });
+}

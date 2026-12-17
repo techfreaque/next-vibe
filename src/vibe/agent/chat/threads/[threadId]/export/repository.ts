@@ -31,6 +31,7 @@ import {
   isForeignOwnerOnlyResource,
 } from "../../../permissions/permissions";
 import { requirePublicFolderConsent } from "../../../permissions/public-access";
+import { redactCreditRefusal } from "../messages/credit-refusal";
 import type { ThreadExportResponseOutput } from "./definition";
 import { buildThreadExportResponse } from "./export-response";
 import { buildThreadExport, type ThreadExportDocument } from "./format";
@@ -119,9 +120,15 @@ export class ThreadExportRepository {
       });
 
       return success(
-        buildThreadExport(thread, messages, {
-          maxFieldChars,
-        }),
+        buildThreadExport(
+          thread,
+          messages.map((message) =>
+            redactCreditRefusal(message, thread.rootFolderId, user),
+          ),
+          {
+            maxFieldChars,
+          },
+        ),
       );
     } catch (error) {
       logger.error("Thread export failed", parseError(error));

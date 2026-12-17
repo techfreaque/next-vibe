@@ -544,8 +544,12 @@ export class MessageDbWriter {
    * Emit a generic SSE error event.
    * @param parentId - Optional parent message ID so the error appears as a child of a specific message (e.g. a failed compacting bubble).
    */
-  emitError(errorResponse: ErrorResponseType, parentId?: string | null): void {
-    notificationWrites.emitError(this, errorResponse, parentId);
+  emitError(
+    errorResponse: ErrorResponseType,
+    parentId?: string | null,
+    user?: JwtPayloadType,
+  ): void {
+    notificationWrites.emitError(this, errorResponse, parentId, user);
   }
 
   /**
