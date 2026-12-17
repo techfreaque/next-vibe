@@ -889,8 +889,9 @@ export function createIndexedDbBackend(options?: {
     dbPromise ??= openAt(undefined, 1).then(async (first) => {
       // UnknownError from the open request precedes the caller's transaction.
       // Pending operations can share bounded retries without replaying a write.
-      // Safari's WebIDBServer reconnect needs a brief backoff; generic
-      // UnknownError keeps a single immediate retry.
+      // Safari's WebIDBServer can temporarily reject an open as read-only
+      // before it reattaches to the backing store. Wait for the same
+      // reconnect window as a lost server connection before reopening.
       const retryableOpenError =
         !first.ok &&
         first.stage === "open-request" &&
@@ -902,9 +903,12 @@ export function createIndexedDbBackend(options?: {
         }
         return first;
       }
-      const delays = isIndexedDbServerLostError(first.error)
-        ? serverLostRetryDelaysMs
-        : [0];
+      const readOnlyOpen = isReadOnlyOpenFailure(first);
+      const delays =
+        isIndexedDbServerLostError(first.error) ||
+        (readOnlyOpen && !isDocumentHidden())
+          ? serverLostRetryDelaysMs
+          : [0];
       let result: LargeStoreResult<IndexedDbConnection> = first;
       let retryCount = 0;
       for (const delayMs of delays) {
@@ -912,8 +916,18 @@ export function createIndexedDbBackend(options?: {
           break;
         }
         await waitDelay(delayMs);
+        if (readOnlyOpen && delayMs > 0 && isDocumentHidden()) {
+          break;
+        }
         retryCount += 1;
         result = await openAt(undefined, 1);
+        if (
+          readOnlyOpen &&
+          !result.ok &&
+          (isDocumentHidden() || !isReadOnlyOpenFailure(result))
+        ) {
+          break;
+        }
       }
       if (!result.ok) {
         dbPromise = null;

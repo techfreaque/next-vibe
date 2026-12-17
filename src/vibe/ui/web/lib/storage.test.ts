@@ -353,9 +353,14 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     }
   });
 
-  it.each([true, false])(
-    "shares one retry after IndexedDB's internal open error (recovers: %s)",
-    async (recovered) => {
+  it.each([
+    ["UnknownError", true, 2],
+    ["UnknownError", false, 2],
+    ["InvalidStateError", true, 3],
+    ["InvalidStateError", false, 3],
+  ])(
+    "shares bounded retries after IndexedDB open fails (%s, recovers: %s)",
+    async (errorName, recovered, expectedOpens) => {
       installLocalStorage(new FakeLocalStorage());
       let openCalls = 0;
       let readCalls = 0;
@@ -380,10 +385,15 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
         value: {
           open: () => {
             openCalls += 1;
-            const failed = openCalls === 1 || !recovered;
+            const failed = openCalls < expectedOpens || !recovered;
             const request = Object.assign(new EventTarget(), {
               error: failed
-                ? new DOMException("Internal error.", "UnknownError")
+                ? new DOMException(
+                    errorName === "InvalidStateError"
+                      ? "A mutation operation was attempted on a database that did not allow mutations."
+                      : "Internal error.",
+                    errorName,
+                  )
                 : null,
               result: database,
             });
@@ -395,13 +405,15 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
         },
       });
       try {
-        const backend = createIndexedDbBackend();
+        const backend = createIndexedDbBackend({
+          serverLostRetryDelaysMs: [1, 1],
+        });
         const store = createLargeStorage(() => backend);
         const values = await Promise.all([
           store.getItem("incognito_messages", logger),
           store.getItem("incognito_threads", logger),
         ]);
-        expect(openCalls).toBe(2);
+        expect(openCalls).toBe(expectedOpens);
         if (recovered) {
           expect(values).toEqual(["[saved]", "[saved]"]);
           expect(readCalls).toBe(2);
@@ -412,7 +424,7 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
           expect(calls).toHaveLength(2);
           for (const call of calls) {
             expect(call.context).toMatchObject({
-              errorName: "UnknownError",
+              errorName,
               indexedDbStage: "open-request",
               indexedDbOpenRetried: true,
               indexedDbOpenRequestElapsedMs: expect.any(Number),
