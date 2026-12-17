@@ -980,6 +980,37 @@ it("keeps the submitted fields Venice rejected without logging its validation va
   );
 });
 
+it("returns re-upload guidance for an edit that rejects only the image field", async () => {
+  const logger = createEndpointLogger(false, "en-US");
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const send = mock(async (): Promise<Response> =>
+    Response.json({
+      error: "Invalid request parameters",
+      details: { image: { _errors: ["Invalid image"] } },
+    }, { status: 400 }),
+  );
+  const result = await generateWithVenice({
+    providerModel: "firered-image-edit",
+    prompt: "fixture",
+    size: ImageSize.SQUARE_1024,
+    inputMediaUrl: "data:image/png;base64,AAAA",
+    fetchImpl: Object.assign(send, { preconnect: fetch.preconnect }),
+    locale: "en-US",
+    logger,
+  });
+
+  expect(result).toMatchObject({
+    success: false,
+    expected: true,
+    message: expect.stringContaining("upload it again"),
+  });
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(error).toHaveBeenCalledWith(
+    "[Venice Images] Edit API error",
+    expect.objectContaining({ status: 400 }),
+  );
+});
+
 it("groups an invalid app upload reference without retaining its path", async () => {
   const originalAppUrl = coreEnv.NEXT_PUBLIC_APP_URL;
   const logger = createEndpointLogger(false, "en-US");

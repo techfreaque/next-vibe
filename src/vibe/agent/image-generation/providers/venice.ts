@@ -923,6 +923,17 @@ async function editWithVenice(params: {
         });
       }
       logger.error("[Venice Images] Edit API error", evidence);
+      if (
+        (response.status === 400 || response.status === 422) &&
+        parsed.invalidFields?.length === 1 &&
+        parsed.invalidFields.includes("image")
+      ) {
+        return fail({
+          message: t("post.errors.referenceUnreadable", { model: "Venice" }),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          expected: true,
+        });
+      }
       return fail({
         message: t("post.errors.externalServiceError", {
           message: `${failure.error} (HTTP ${String(response.status)})`,
