@@ -709695,6 +709695,264 @@
     "credits": 0
   },
   {
+    "toolName": "restore-message",
+    "title": "Restore public message",
+    "titleShort": "Restore public message",
+    "description": "Restore a deleted user message from verified records and reconnect its reply.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "threadId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "Thread ID",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "messageId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "Message ID",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "authorId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "Original author ID",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "authorName": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Original public author name",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "createdAt": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Original timestamp (ISO 8601)",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "datetime",
+              "check": "string_format",
+              "offset": true,
+              "local": false,
+              "precision": null,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "parentId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "Original parent ID (blank for a root message)",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "childId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "Reply to reconnect",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "attachmentId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "Stored image ID (optional)",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "content": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Content",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "auditReference": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Audit reference",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "restoredId": {
+          "type": "text",
+          "label": "Message restored",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "messageRestore.title",
+          "loadingText": "attachmentModeration.submitting",
+          "variant": "primary",
+          "size": "default"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Messages"],
+    "aliases": ["restore-message"],
+    "credits": 0
+  },
+  {
     "toolName": "vibe_agent_chat_threads_threadId_messages_messageId_vote_POST",
     "title": "Vote on Message",
     "titleShort": "Vote Message",

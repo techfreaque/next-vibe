@@ -104,6 +104,38 @@ export async function createE2EUser(email: string): Promise<E2EAccount> {
   };
 }
 
+/** Seed consent for disposable public-chat test accounts. */
+export async function seedPublicChatConsent(
+  account: E2EAccount,
+): Promise<void> {
+  const { PUBLIC_RULES_VERSION, UNCENSORED_CONSENT_VERSION } =
+    await import("../../models/uncensored-consent/constants");
+  const now = new Date();
+  await db
+    .update(users)
+    .set({
+      uncensoredConsentAt: now,
+      uncensoredConsentVersion: UNCENSORED_CONSENT_VERSION,
+      publicRulesAcceptedAt: now,
+      publicRulesVersion: PUBLIC_RULES_VERSION,
+    })
+    .where(eq(users.id, account.user.id));
+}
+
+/** Seed a disposable administrator for public chat fixtures. */
+export async function promotePublicChatTestAdmin(
+  account: E2EAccount,
+): Promise<JwtPrivatePayloadType> {
+  await db
+    .insert(userRoles)
+    .values({ userId: account.user.id, role: UserPermissionRole.ADMIN });
+  await seedPublicChatConsent(account);
+  return {
+    ...account.user,
+    roles: [...account.user.roles, UserPermissionRole.ADMIN],
+  };
+}
+
 /** Delete the account (cascades threads/folders/messages) and its lead. */
 export async function deleteE2EUser(account: E2EAccount): Promise<void> {
   const removed = await sendTestRequest({

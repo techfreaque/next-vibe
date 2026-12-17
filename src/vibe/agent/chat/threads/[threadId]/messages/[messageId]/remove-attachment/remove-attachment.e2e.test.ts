@@ -4,7 +4,6 @@ import { db } from "next-vibe/database";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { userRoles } from "next-vibe/identity/user/db";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
-import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import type { Page } from "playwright";
 import { describe, expect } from "vitest";
@@ -15,8 +14,10 @@ import {
   chatReady,
   createE2EUser,
   deleteE2EUser,
+  promotePublicChatTestAdmin,
   seedFolder,
   seedMessage,
+  seedPublicChatConsent,
   seedThread,
   seedThreadFile,
   suppressOnboarding,
@@ -86,7 +87,9 @@ describe("Public message moderation", () => {
     });
     expect(ownerAttempt.success).toBe(false);
 
-    const admin = await resolveTestAdminUser();
+    const adminAccount = await createE2EUser(uniqueEmail("public-moderation-admin"));
+    cleanup(() => deleteE2EUser(adminAccount));
+    const admin = await promotePublicChatTestAdmin(adminAccount);
     await loginAs(admin);
     await suppressOnboarding(context);
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -136,6 +139,7 @@ describe("Public message moderation", () => {
     cleanup(() => deleteE2EUser(owner));
     const moderator = await createE2EUser(uniqueEmail("attachment-moderator"));
     cleanup(() => deleteE2EUser(moderator));
+    await seedPublicChatConsent(moderator);
     await db.insert(userRoles).values({ userId: moderator.user.id, role: UserRole.PARTNER_ADMIN });
     const folderId = await seedFolder(owner, rootFolderId, "Moderated category");
     const threadId = await seedThread(owner, { rootFolderId, folderId, title: "Moderated thread", published: true });
@@ -164,7 +168,9 @@ describe("Public message moderation", () => {
       },
     }).where(eq(chatMessages.id, messageId));
 
-    const admin = await resolveTestAdminUser();
+    const adminAccount = await createE2EUser(uniqueEmail("public-moderation-admin"));
+    cleanup(() => deleteE2EUser(adminAccount));
+    const admin = await promotePublicChatTestAdmin(adminAccount);
     const selective = await sendTestRequest({
       endpoint: moderationEndpoints.POST,
       user: admin,

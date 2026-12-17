@@ -1,6 +1,22 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  messageRestore: {
+    title: "Ripristina messaggio pubblico",
+    description:
+      "Ripristina un messaggio utente eliminato usando dati verificati e ricollega la risposta.",
+    authorId: "ID originale dell’autore",
+    authorName: "Nome pubblico originale dell’autore",
+    createdAt: "Data e ora originali (ISO 8601)",
+    parentId: "ID del messaggio precedente (vuoto se è il primo)",
+    childId: "Risposta da ricollegare",
+    attachmentId: "ID dell’immagine salvata (facoltativo)",
+    auditReference: "Riferimento per l’audit",
+    conflict:
+      "Il thread, la risposta o l’immagine salvata non corrisponde più ai dati di ripristino.",
+    failed: "Impossibile ripristinare il messaggio.",
+    success: "Messaggio ripristinato",
+  },
   attachmentModeration: {
     messageId: "ID del messaggio",
     removeImage: "Rimuovi immagine",

@@ -1,6 +1,23 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  messageRestore: {
+    title: "Przywróć publiczną wiadomość",
+    description:
+      "Przywróć usuniętą wiadomość użytkownika na podstawie zweryfikowanych danych i ponownie powiąż ją z odpowiedzią.",
+    authorId: "Pierwotny identyfikator autora",
+    authorName: "Pierwotna publiczna nazwa autora",
+    createdAt: "Pierwotna data i godzina (ISO 8601)",
+    parentId:
+      "Identyfikator pierwotnej wiadomości nadrzędnej (puste dla wiadomości początkowej)",
+    childId: "Odpowiedź do ponownego powiązania",
+    attachmentId: "Identyfikator zapisanego obrazu (opcjonalnie)",
+    auditReference: "Numer sprawy do audytu",
+    conflict:
+      "Wątek, odpowiedź lub zapisany obraz nie odpowiada danym przywracania.",
+    failed: "Nie udało się przywrócić wiadomości.",
+    success: "Przywrócono wiadomość",
+  },
   attachmentModeration: {
     messageId: "Identyfikator wiadomości",
     removeImage: "Usuń obraz",

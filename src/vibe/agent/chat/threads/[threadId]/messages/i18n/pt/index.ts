@@ -1,6 +1,22 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  messageRestore: {
+    title: "Restaurar mensagem pública",
+    description:
+      "Restaure uma mensagem de usuário excluída com dados verificados e vincule novamente a resposta.",
+    authorId: "ID original do autor",
+    authorName: "Nome público original do autor",
+    createdAt: "Data e hora originais (ISO 8601)",
+    parentId: "ID da mensagem anterior (em branco para a mensagem inicial)",
+    childId: "Resposta a vincular novamente",
+    attachmentId: "ID da imagem armazenada (opcional)",
+    auditReference: "Referência de auditoria",
+    conflict:
+      "A conversa, a resposta ou a imagem armazenada não corresponde aos dados de restauração.",
+    failed: "Não foi possível restaurar a mensagem.",
+    success: "Mensagem restaurada",
+  },
   attachmentModeration: {
     messageId: "ID da mensagem",
     removeImage: "Remover imagem",

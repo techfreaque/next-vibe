@@ -1,6 +1,22 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  messageRestore: {
+    title: "Pulihkan pesan publik",
+    description:
+      "Pulihkan pesan pengguna yang telah dihapus dari catatan terverifikasi dan tautkan kembali balasannya.",
+    authorId: "ID asli penulis",
+    authorName: "Nama publik asli penulis",
+    createdAt: "Tanggal dan waktu asli (ISO 8601)",
+    parentId: "ID pesan induk asli (kosongkan untuk pesan awal)",
+    childId: "Balasan yang akan ditautkan kembali",
+    attachmentId: "ID gambar tersimpan (opsional)",
+    auditReference: "Referensi audit",
+    conflict:
+      "Utas, balasan, atau gambar tersimpan tidak lagi sesuai dengan data pemulihan.",
+    failed: "Pesan tidak dapat dipulihkan.",
+    success: "Pesan dipulihkan",
+  },
   attachmentModeration: {
     messageId: "ID pesan",
     removeImage: "Hapus gambar",

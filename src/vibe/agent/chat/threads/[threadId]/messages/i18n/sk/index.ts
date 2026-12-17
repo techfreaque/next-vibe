@@ -1,6 +1,23 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  messageRestore: {
+    title: "Obnoviť verejnú správu",
+    description:
+      "Obnovte odstránenú správu používateľa z overených údajov a znova k nej pripojte odpoveď.",
+    authorId: "Pôvodné ID autora",
+    authorName: "Pôvodné verejné meno autora",
+    createdAt: "Pôvodný dátum a čas (ISO 8601)",
+    parentId:
+      "Pôvodné ID nadradenej správy (pri úvodnej správe nechajte prázdne)",
+    childId: "Odpoveď na opätovné pripojenie",
+    attachmentId: "ID uloženého obrázka (nepovinné)",
+    auditReference: "Referenčné číslo auditu",
+    conflict:
+      "Vlákno, odpoveď alebo uložený obrázok už nezodpovedá údajom na obnovu.",
+    failed: "Správu sa nepodarilo obnoviť.",
+    success: "Správa bola obnovená",
+  },
   attachmentModeration: {
     messageId: "Identifikátor správy",
     removeImage: "Odstrániť obrázok",

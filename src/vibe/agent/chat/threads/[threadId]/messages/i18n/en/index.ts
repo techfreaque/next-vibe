@@ -1,4 +1,20 @@
 export const translations = {
+  messageRestore: {
+    title: "Restore public message",
+    description:
+      "Restore a deleted user message from verified records and reconnect its reply.",
+    authorId: "Original author ID",
+    authorName: "Original public author name",
+    createdAt: "Original timestamp (ISO 8601)",
+    parentId: "Original parent ID (blank for a root message)",
+    childId: "Reply to reconnect",
+    attachmentId: "Stored image ID (optional)",
+    auditReference: "Audit reference",
+    conflict:
+      "The thread, reply, or stored image no longer matches the recovery details.",
+    failed: "The message could not be restored.",
+    success: "Message restored",
+  },
   attachmentModeration: {
     messageId: "Message ID",
     removeImage: "Remove image",

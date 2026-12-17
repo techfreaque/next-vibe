@@ -1,6 +1,21 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  messageRestore: {
+    title: "सार्वजनिक संदेश बहाल करें",
+    description:
+      "सत्यापित रिकॉर्ड से हटाया गया उपयोगकर्ता संदेश बहाल करें और उसका जवाब फिर से जोड़ें।",
+    authorId: "लेखक की मूल आईडी",
+    authorName: "लेखक का मूल सार्वजनिक नाम",
+    createdAt: "मूल तारीख और समय (ISO 8601)",
+    parentId: "मूल पैरेंट संदेश की आईडी (पहले संदेश के लिए खाली छोड़ें)",
+    childId: "दोबारा जोड़ा जाने वाला जवाब",
+    attachmentId: "सहेजी गई इमेज की आईडी (वैकल्पिक)",
+    auditReference: "ऑडिट संदर्भ",
+    conflict: "थ्रेड, जवाब या सहेजी गई इमेज अब बहाली के विवरण से मेल नहीं खाती।",
+    failed: "संदेश बहाल नहीं हो सका।",
+    success: "संदेश बहाल हो गया",
+  },
   attachmentModeration: {
     messageId: "मैसेज आईडी",
     removeImage: "इमेज हटाएँ",

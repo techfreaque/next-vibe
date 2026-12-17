@@ -1,6 +1,23 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  messageRestore: {
+    title: "Öffentliche Nachricht wiederherstellen",
+    description:
+      "Eine gelöschte Nutzernachricht anhand überprüfter Angaben wiederherstellen und ihre Antwort erneut verknüpfen.",
+    authorId: "Ursprüngliche Autoren-ID",
+    authorName: "Ursprünglicher öffentlicher Name",
+    createdAt: "Ursprünglicher Zeitstempel (ISO 8601)",
+    parentId:
+      "Ursprüngliche Vorgänger-ID (bei einer Startnachricht leer lassen)",
+    childId: "Erneut zu verknüpfende Antwort",
+    attachmentId: "ID des gespeicherten Bildes (optional)",
+    auditReference: "Prüfvermerk",
+    conflict:
+      "Der Thread, die Antwort oder das gespeicherte Bild stimmt nicht mehr mit den Wiederherstellungsdaten überein.",
+    failed: "Die Nachricht konnte nicht wiederhergestellt werden.",
+    success: "Nachricht wiederhergestellt",
+  },
   attachmentModeration: {
     messageId: "Nachrichten-ID",
     removeImage: "Bild entfernen",

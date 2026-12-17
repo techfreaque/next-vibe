@@ -495,11 +495,11 @@ export class MessageRepository {
         });
       }
 
-      const [deletedMessage] = await db.transaction(async (tx) => {
+      const deleted = await db.transaction(async (tx) => {
         // Serialize deletes in this thread. When two messages share an upload,
         // the last deletion must see that the previous reference is gone.
-        await tx
-          .select({ id: chatThreads.id })
+        const [lockedThread] = await tx
+          .select({ streamingRunId: chatThreads.streamingRunId })
           .from(chatThreads)
           .where(eq(chatThreads.id, thread.id))
           .for("update");
@@ -512,9 +512,31 @@ export class MessageRepository {
               eq(chatMessages.threadId, thread.id),
             ),
           )
+          .for("update")
           .limit(1);
+        if (
+          thread.rootFolderId === DefaultFolderId.PUBLIC &&
+          lockedThread?.streamingRunId &&
+          message?.metadata?.isQueued !== true
+        ) {
+          return "streaming" as const;
+        }
         if (!message) {
           return [];
+        }
+
+        const [foreignChild] = await tx
+          .select({ id: chatMessages.id })
+          .from(chatMessages)
+          .where(
+            and(
+              eq(chatMessages.parentId, message.id),
+              ne(chatMessages.threadId, thread.id),
+            ),
+          )
+          .limit(1);
+        if (foreignChild) {
+          return "crossThreadChild" as const;
         }
 
         const filenames = MessageRepository.getAttachedFilenames(
@@ -574,13 +596,31 @@ export class MessageRepository {
         await tx
           .update(chatMessages)
           .set({ parentId: message.parentId, updatedAt: new Date() })
-          .where(eq(chatMessages.parentId, message.id));
+          .where(
+            and(
+              eq(chatMessages.parentId, message.id),
+              eq(chatMessages.threadId, thread.id),
+            ),
+          );
         return await tx
           .delete(chatMessages)
           .where(eq(chatMessages.id, message.id))
           .returning();
       });
 
+      if (deleted === "streaming") {
+        return fail({
+          message: t("delete.errors.messageStillStreaming"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
+      if (deleted === "crossThreadChild") {
+        return fail({
+          message: t("delete.errors.conflict.description"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
+      const [deletedMessage] = deleted;
       if (!deletedMessage) {
         return fail({
           message: t("delete.errors.messageNotFound.title"),

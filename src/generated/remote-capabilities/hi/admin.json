@@ -709686,6 +709686,264 @@
     "credits": 0
   },
   {
+    "toolName": "restore-message",
+    "title": "सार्वजनिक संदेश बहाल करें",
+    "titleShort": "सार्वजनिक संदेश बहाल करें",
+    "description": "सत्यापित रिकॉर्ड से हटाया गया उपयोगकर्ता संदेश बहाल करें और उसका जवाब फिर से जोड़ें।",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "threadId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "थ्रेड ID",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "messageId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "मैसेज आईडी",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "authorId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "लेखक की मूल आईडी",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "authorName": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "लेखक का मूल सार्वजनिक नाम",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "createdAt": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "मूल तारीख और समय (ISO 8601)",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "datetime",
+              "check": "string_format",
+              "offset": true,
+              "local": false,
+              "precision": null,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "parentId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "मूल पैरेंट संदेश की आईडी (पहले संदेश के लिए खाली छोड़ें)",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "childId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "दोबारा जोड़ा जाने वाला जवाब",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "attachmentId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "सहेजी गई इमेज की आईडी (वैकल्पिक)",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "content": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "कंटेंट",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "auditReference": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "ऑडिट संदर्भ",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "restoredId": {
+          "type": "text",
+          "label": "संदेश बहाल हो गया",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "messageRestore.title",
+          "loadingText": "attachmentModeration.submitting",
+          "variant": "primary",
+          "size": "default"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["मैसेज"],
+    "aliases": ["restore-message"],
+    "credits": 0
+  },
+  {
     "toolName": "vibe_agent_chat_threads_threadId_messages_messageId_vote_POST",
     "title": "मैसेज पर वोट करें",
     "titleShort": "मैसेज को वोट करें",
