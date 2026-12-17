@@ -9,262 +9,70 @@ export const translations = {
       "self-host, self-hosted AI chat, next-vibe, {{appName}}, open source, private AI, local AI, uncensored AI, self-hosted accounting, open source ERP, self-hosted CRM",
   },
   hero: {
-    badge: "Open source since {{sinceYear}}",
-    title: "Your own AI chat.",
-    titleHighlight: "On the AI plan you already pay for.",
+    badge: "Free and open source",
+    title: "Your AI plans.",
+    titleHighlight: "Your own chat.",
     subtitle:
-      "Chats, agents and scheduled jobs run on your ChatGPT, Claude or Google plan at $0 per token. Uncensored models are one sign-in away.",
+      "Host your own AI chat and connect an {{appName}} account for uncensored models. Use Codex (ChatGPT), Claude Code (Claude) or Gemini (Google) on your existing account to run chats, sub-agents and scheduled jobs with no extra per-token charge on subscription runs.",
     ctaStart: "Download the installer",
     ctaGithub: "View on GitHub",
-    copyLink: "Copy the link for your computer",
-    copied: "Copied. Open it on your computer.",
-    ctaMeta:
-      "Free for Windows, macOS and Linux. Ready in 5 to 15 minutes, about 5 GB.",
-    noPlan:
-      "No AI plan? Use an {{appName}} account with uncensored models, from {{subPrice}} a month",
-    receipt: {
-      caption:
-        "The grey line is the receipt only you see: $0 paid on your ChatGPT plan, {{value}} at API prices.",
-      question:
-        "My Postgres container restarts every night at 3:00 and the log says out of memory. The box has 4 GB. Where do I start?",
-      answer:
-        "3:00 points at a scheduled job, not at normal traffic. Check in this order:\n\n1. **What runs at 3:00.** `crontab -l` and `systemctl list-timers`. Backups and `VACUUM` jobs are the usual suspects.\n2. **Postgres memory settings.** With 4 GB, keep `shared_buffers` near 1 GB and `maintenance_work_mem` at 256 MB or less.\n3. **The container limit.** Without `mem_limit`, the kernel picks a victim. Set one so the job fails instead of the database.\n\nSend me the crontab and I'll find the job.",
-    },
   },
-  proof: {
-    same: "The same code that runs {{appName}}",
-    license: "MIT + GPL-3.0 (framework core)",
-  },
-  power: {
-    eyebrow: "Pick your AI",
-    title: "Bring the plan you have. Add what it lacks.",
+  subscriptions: {
+    heroCta: "See what each account runs",
+    title: "Pick the account you have",
     intro:
-      "Each option works alone. Mix them on one instance and pick the model per chat.",
-    shot: {
-      alt: "The {{appName}} setup wizard, step 3: connect an AI provider",
-      caption:
-        "Setup wizard, step 3 of 3. It found Claude Code on this machine, so no API key is needed.",
-    },
-    plans: {
-      title: "ChatGPT, Claude or Google",
-      body: "The app starts the provider's own CLI on your machine. You sign in once, the CLI brings the models.",
-      cli: "via {{cli}}",
+      "Your instance runs the app and launches the CLI on your machine. The provider account you sign in with supplies the model and its quota.",
+    table: {
+      account: "Account",
+      models: "Model and CLI",
+      work: "What it runs",
+      activities: "Chat, sub-agents, coding and scheduled jobs",
       rows: {
-        chatgpt: { account: "ChatGPT plan", cli: "Codex CLI" },
-        claude: { account: "Claude plan", cli: "Claude Code" },
+        chatgpt: {
+          account: "ChatGPT plan",
+          model: "GPT-6.2 Sol",
+          cli: "Codex CLI",
+        },
+        claude: {
+          account: "Claude plan",
+          model: "Claude Haiku 5.5",
+          cli: "Claude Code",
+        },
         google: {
           account: "Google account",
+          model: "Gemini 4 Neon",
           cli: "Antigravity",
-          note: "plus Claude models on the same quota",
-        },
-      },
-      cost: "$0 per token on these runs. Your plan's quota applies.",
-      admin:
-        "It runs the provider's own CLI, signed in as you. Only your admin login can use it.",
-    },
-    account: {
-      badge: "Uncensored",
-      title: "An {{appName}} account",
-      body: "One sign-in in the setup wizard. Your instance gets the full catalog, uncensored models included. Model calls bill your credits.",
-      cta: "Get uncensored models from {{subPrice}}",
-    },
-    keys: {
-      title: "Your own API keys",
-      body: "No account with us. Paste a key in the wizard and pay the provider directly.",
-      providers: {
-        openrouter: "OpenRouter",
-        venice: "Venice AI",
-        nanogpt: "NanoGPT",
-      },
-    },
-  },
-  control: {
-    eyebrow: "Stay in control",
-    title: "Set the limits once. See the cost of every answer.",
-    intro:
-      "A plan's weekly quota runs out fast when agents work at night. Four controls keep it in check.",
-    cards: {
-      receipt: {
-        title: "Every answer shows its cost",
-        body: "Under each answer: which plan or key paid, the cash cost and the list price.",
-      },
-      pace: {
-        title: "Night jobs can't drain your week",
-        body: "Background jobs get a daily share of each plan. What they skip today stays for later.",
-      },
-      reserve: {
-        title: "Your own chats always have room",
-        body: "Keep part of each plan for yourself. Background jobs stop before they touch it.",
-      },
-      override: {
-        title: "Need more today? Lift the limit.",
-        body: "Pause a plan, raise its daily share until midnight, or free the rest before the reset.",
-      },
-    },
-    data: {
-      title: "Only the prompt leaves your machine.",
-      body: "Your instance keeps its data in its own database, on your disk or your server.",
-      local: {
-        label: "Stays on your machine",
-        points: {
-          chats: "Chats, memories and uploads",
-          books: "Books, customers and invoices",
-          logs: "Logs, jobs and settings",
-        },
-      },
-      remote: {
-        label: "Goes out",
-        points: {
-          calls: "The prompt of each model call, to the provider you picked",
-          sync: "Synced items, if you connect an {{appName}} account",
         },
       },
     },
-  },
-  suite: {
-    eyebrow: "What you install",
-    title: "A chat, an agent and the back office in one install.",
-    intro:
-      "One codebase, one database, one admin login. Everything below ships with the download.",
-    link: "See the business suite",
-    modules: { title: "Also in the install" },
-    chat: {
-      title: "AI chat",
-      stat: "models with an {{appName}} account",
-      body: "Mainstream, open and uncensored. Switch models mid-chat, the conversation stays.",
-      rows: {
-        memory: {
-          label: "Memory",
-          text: "Remembers what you told it, across chats",
+    setup: {
+      title: "Connect your CLI account",
+      steps: {
+        login: {
+          title: "Sign in on the host",
+          body: "Install the CLI and sign in as the system user running the app. Use `codex login` for ChatGPT, sign in through Claude Code for Claude, or run `agy acp --login` for Google.",
         },
-        search: { label: "Web search", text: "Answers with current sources" },
-        media: {
-          label: "Media",
-          text: "Images, video and music in the same chat",
+        wizard: {
+          title: "Finish the setup wizard",
+          body: "The wizard checks whether Claude Code is installed. It does not check any CLI sign-in. If you only want CLI models, skip the account and API key step.",
+        },
+        pick: {
+          title: "Pick a model in chat",
+          body: "Open a private chat as an admin and select a Codex, Claude Code or Antigravity Gemini model.",
         },
       },
+      cta: "Download and set up your instance",
     },
-    agent: {
-      title: "Thea, the built-in agent",
-      body: "Give Thea a task and a schedule. Thea works with SSH, a browser and your email, then reports back in the chat.",
-      jobs: {
-        inbox: {
-          when: "Daily 07:00",
-          task: "Sort the inbox, draft the replies",
-        },
-        server: {
-          when: "Nightly 03:30",
-          task: "Check disk space and backups over SSH",
-        },
-        prices: {
-          when: "Mon 09:00",
-          task: "Compare competitor prices in the browser",
-        },
-      },
-      note: "Examples. You write the task in plain words and pick the time.",
+    usage: {
+      title: "See what each answer used",
+      body: "Under the owner’s answer, the footer shows the source, the cost of the run ($0 on a subscription) and the observed change in weekly quota when it can be measured.",
+      alt: "Codex subscription receipt under a chat answer. Run cost is zero dollars.",
+      caption: "Atlas screenshot of a recorded Codex turn played back in chat.",
+      pacing:
+        "Set a pace and an owner reserve for each subscription. Unused allowance stays available later in the same quota window.",
     },
-    cards: {
-      books: {
-        title: "Accounting and ERP",
-        body: "Ledger, invoices, bills, inventory and point of sale.",
-      },
-      customers: {
-        title: "Customers",
-        body: "CRM, newsletters, one inbox for email, SMS and WhatsApp.",
-      },
-      payments: {
-        title: "Payments",
-        body: "Stripe and crypto checkout, refunds included.",
-      },
-      build: {
-        title: "Your own features",
-        body: "One file becomes a page, a CLI command and an AI tool.",
-      },
-    },
-  },
-  downloadMobile:
-    "The installer is a desktop app. Open this page on your computer to install.",
-  start: {
-    eyebrow: "For developers",
-    title: "Three commands, then the browser.",
-    intro:
-      "Clone, install, run. The setup wizard opens at {{url}} on its own. No config files to edit.",
-    local: "On your laptop",
-    terminal: {
-      eyebrow: "In the terminal",
-      title: "Start your instance",
-      copyAll: "Copy all",
-      copy: "Copy",
-      copied: "Copied",
-      rows: {
-        clone: "Get the code",
-        install: "Open the next-vibe folder in your terminal, then install",
-        dev: "Start. Database and seed data set up on their own.",
-      },
-    },
-    prereqs: {
-      summary: "New machine? Install git and Bun first",
-      body: "Once per machine. You need git and Bun 1.4. Pick your system.",
-      newTerminal: "Then open a new terminal, so git and bun are on your PATH.",
-    },
-  },
-  server: {
-    title: "On a server",
-    terminalTitle: "On your server",
-    rows: {
-      start: "First start: production build",
-      update: "After pulling changes: zero-downtime update",
-    },
-    points: {
-      proxy: "Point Caddy or nginx at port 3000 for HTTPS.",
-      env: "Same setup wizard on first visit. Prefer env vars? Set them in your deployment and restart.",
-      connect:
-        "Connect your {{appName}} account from the server, exactly like on your laptop.",
-      db: "Embedded Postgres (PGlite) by default. Point DATABASE_URL at your own Postgres for production.",
-    },
-  },
-  faq: {
-    eyebrow: "Questions",
-    title: "Before you install",
-    items: {
-      tokens: {
-        q: "Do I pay again for tokens on my ChatGPT or Claude plan?",
-        a: "No. A subscription run uses your plan's quota and records $0 cash cost. The receipt under the answer shows the share of your weekly quota when the CLI reports it.",
-      },
-      terms: {
-        q: "Is it allowed to use my ChatGPT or Claude plan like this?",
-        a: "The app runs the provider's own CLI (Codex, Claude Code or Antigravity), signed in with your account, as you would in a terminal. The provider's terms apply as usual. That is why only your admin login can use these plans.",
-      },
-      gpu: {
-        q: "Do I need a GPU?",
-        a: "No. The models run on the provider's servers: OpenAI, Anthropic, Google or the {{appName}} catalog. A normal laptop is enough.",
-      },
-      updates: {
-        q: "How do I get updates?",
-        a: "On your computer, the launcher has an Update button that pulls the latest code from GitHub. On a server, run `git pull`, then `vibe rebuild` for an update without downtime.",
-      },
-      team: {
-        q: "Can other users on my instance use my plan?",
-        a: "Not in chat. The subscription models need an admin login. Other users chat with {{appName}} models or your API keys and pay with credits on your instance.",
-      },
-      uncensored: {
-        q: "How do I get uncensored models?",
-        a: "Connect an {{appName}} account in the setup wizard. Any {{appName}} subscription or credit pack unlocks the full catalog of {{modelCount}} models on your instance.",
-      },
-      requirements: {
-        q: "What does it need to run?",
-        a: "Windows 10 or 11, macOS or Linux with about 5 GB of disk. The installer fetches git, Bun and the app. Postgres is built in.",
-      },
-    },
-  },
-  final: {
-    title: "Your own AI chat in 15 minutes.",
-    subtitle:
-      "Install it on your computer, connect your AI in the setup wizard, ask your first question.",
-  },
-  help: {
-    title: "Stuck, or running it for a team?",
-    cta: "Write to us",
+    limits:
+      "These chat models require an admin login. The provider’s terms and quotas apply. We verified live runs through Claude Code, Codex and Gemini in Antigravity. OpenCode and Claude in Antigravity were tested with replay.",
   },
   subscriptionGuide: {
     meta: {
@@ -282,15 +90,15 @@ export const translations = {
     faq: {
       chatgpt: {
         q: "Can I use a ChatGPT subscription in my own chat app?",
-        a: "Yes. Install Codex CLI on the machine running the app. Run `codex login` and sign in with ChatGPT, then pick {{models}} as an admin in a private chat.",
+        a: "Yes. Install Codex CLI on the machine running the app. Run `codex login` and sign in with ChatGPT, then pick a Codex model as an admin in a private chat.",
       },
       claude: {
         q: "How do I use my Claude subscription?",
-        a: "Install Claude Code and sign in on the host. The wizard checks whether Claude Code is installed. After setup, pick {{models}} from the model picker.",
+        a: "Install Claude Code and sign in on the host. The wizard checks whether Claude Code is installed. After setup, pick a Claude Code model from the model picker.",
       },
-      google: {
-        q: "How do I use my Google account with Antigravity?",
-        a: "Install Antigravity CLI on the host and run `agy acp --login`. Sign in with Google, then pick {{models}} from the model picker.",
+      gemini: {
+        q: "How do I use Gemini with my Google account?",
+        a: "Install Antigravity CLI on the host and run `agy acp --login`. Sign in with Google, then pick Gemini in Antigravity from the model picker.",
       },
       charges: {
         q: "Do I pay again for tokens?",
@@ -305,5 +113,200 @@ export const translations = {
         a: "Yes. Connect an {{appName}} account and choose an uncensored model from its catalog. Codex, Claude and Gemini remain subject to their own provider’s terms and model behavior.",
       },
     },
+  },
+  diagram: {
+    link: "One sign-in",
+    instance: {
+      label: "Runs on your machine",
+      title: "Your instance",
+      points: {
+        chats: "Chats, books and customers in your own Postgres",
+        files: "Uploads and generated media on your disk",
+        tools: "Thea, cron jobs and every AI tool",
+        admin: "Your admin, your rules.",
+      },
+    },
+    account: {
+      label: "Runs on {{appName}}",
+      title: "Your account",
+      points: {
+        models: "{{modelCount}} models, billed to your credits",
+        keys: "Zero provider keys",
+      },
+    },
+  },
+  suite: {
+    eyebrow: "What you install",
+    title: "Far more than a chat app.",
+    intro:
+      "One codebase. One database. One admin. Every module ships in the same install.",
+    link: "See the full business suite",
+    cards: {
+      ai: {
+        title: "AI chat",
+        body: "{{modelCount}} models, memory, web search and incognito chats. Images, video, music and speech.",
+      },
+      agents: {
+        title: "An agent that works",
+        body: "Thea, the built-in agent, runs tasks on a schedule and uses SSH, a browser and your email as tools.",
+      },
+      books: {
+        title: "Accounting and ERP",
+        body: "Double-entry ledger, invoices, bills, purchasing, inventory and point of sale.",
+      },
+      customers: {
+        title: "Customers",
+        body: "CRM with CSV import, newsletters with double opt-in, one inbox for email, SMS, Telegram and WhatsApp.",
+      },
+      payments: {
+        title: "Payments",
+        body: "Stripe and crypto checkout for subscription plans, with webhooks and refunds.",
+      },
+      build: {
+        title: "Your own features",
+        body: "One definition file becomes a web page, a CLI command, an MCP tool and an AI tool.",
+      },
+    },
+  },
+  start: {
+    eyebrow: "For developers",
+    title: "Prefer the terminal?",
+    intro:
+      "Clone, install, run. Three commands, then the browser takes over. No config files to edit.",
+    terminal: {
+      eyebrow: "In the terminal",
+      title: "Start your instance",
+      copyAll: "Copy all",
+      copy: "Copy",
+      copied: "Copied",
+      rows: {
+        clone: "Get the code",
+        install: "Open the next-vibe folder in your terminal, then install",
+        dev: "Start. Database and seed data set up on their own.",
+      },
+      facts: {
+        docker: "No Docker",
+        postgres: "No Postgres install",
+        config: "No .env editing",
+      },
+    },
+    prereqs: {
+      summary: "New machine? Install git and Bun first",
+      body: "Once per machine. You need git and Bun 1.4. Pick your system.",
+      newTerminal: "Then open a new terminal, so git and bun are on your PATH.",
+    },
+    browser: {
+      eyebrow: "In the browser",
+      title: "The setup wizard does the rest",
+      recommended: "Recommended",
+      steps: {
+        open: {
+          title: "Open {{url}}",
+          body: 'A fresh instance opens the setup wizard on its own. Click "Start setup".',
+        },
+        admin: {
+          title: "Create your admin login",
+          body: "Your email, your password. It replaces the built-in default. Security keys are already generated.",
+        },
+        ai: {
+          title: "Use an existing AI account",
+          body: "For a CLI subscription, sign in on the host and skip the hosted account step. To use the {{appName}} catalog, sign in with your {{appName}} account here.",
+        },
+        extras: {
+          title: "Extras, when you need them",
+          body: "Email, Stripe payments, S3 storage. All optional. Skip and come back later.",
+        },
+      },
+      done: "Finish setup. Start chatting.",
+    },
+  },
+  ai: {
+    eyebrow: "Connect AI",
+    title: "Connect more AI providers",
+    intro:
+      "Connect an {{appName}} account for its model catalog, including uncensored models, or bring a provider API key.",
+    account: {
+      badge: "Recommended",
+      title: "Your {{appName}} account",
+      body: "Sign in once in the setup wizard. Every chat runs on your instance, every model call runs on {{appName}} and bills your credits.",
+      points: {
+        models: {
+          title: "{{modelCount}} models",
+          body: "Mainstream, open and uncensored. Same lineup as {{appName}}.",
+        },
+        local: {
+          title: "History stays local",
+          body: "Threads are stored in your database. Only model calls go through {{appName}}. Thread sync is off unless you turn it on.",
+        },
+        sync: {
+          title: "Your setup follows you",
+          body: "Memories, documents, skills and favorites sync by default. One switch each.",
+        },
+        paid: {
+          title: "Any purchase unlocks it",
+          body: "A subscription or any credit pack. Up to three instances per account.",
+        },
+      },
+      cta: "Create your {{appName}} account",
+      pricing: "See plans",
+    },
+    keys: {
+      title: "Your own provider keys",
+      body: "No {{appName}} account. Paste a key in the same step and pay the provider directly.",
+      providers: {
+        openrouter: "OpenRouter",
+        venice: "Venice AI",
+        nanogpt: "NanoGPT",
+      },
+      cta: "Get an OpenRouter key",
+    },
+  },
+  own: {
+    eyebrow: "Your server, your rules",
+    title: "Own the stack. Own the filter.",
+    subtitle:
+      "Your Postgres, your files, your logs. You pick the models and how much filtering sits between you and them.",
+    cards: {
+      api: {
+        title: "Your API, too",
+        body: "Every module is a CLI command and an MCP tool on your instance. Script it or point your agent at it.",
+      },
+      filter: {
+        title: "Your filtering level",
+        body: "Mainstream, open or uncensored models. You decide per skill and per thread. No policy team in the loop.",
+      },
+      code: {
+        title: "Open code, no lock-in",
+        body: "Same codebase as {{appName}}, public on GitHub. Read it, change it, fork it.",
+      },
+    },
+  },
+  server: {
+    eyebrow: "Going live",
+    title: "Put it on a server.",
+    intro:
+      "Same clone and install. Then a production build instead of the dev server.",
+    terminalTitle: "On your server",
+    rows: {
+      start: "First start: production build",
+      update: "After pulling changes: zero-downtime update",
+    },
+    points: {
+      proxy: "Point Caddy or nginx at port 3000 for HTTPS.",
+      env: "Same setup wizard on first visit. Prefer env vars? Set them in your deployment and restart.",
+      connect:
+        "Connect your {{appName}} account from the server, exactly like on your laptop.",
+      db: "Embedded Postgres (PGlite) by default. Point DATABASE_URL at your own Postgres for production.",
+    },
+  },
+  developers: {
+    title: "Want to build on it?",
+    body: "Every module is plain TypeScript in the repo. Fork it, extend it, or write your own.",
+    cta: "See how next-vibe works",
+  },
+  help: {
+    title: "Stuck, or running it for a team?",
+    description:
+      "Setup help, team installs, custom integrations. A human reads every message.",
   },
 };

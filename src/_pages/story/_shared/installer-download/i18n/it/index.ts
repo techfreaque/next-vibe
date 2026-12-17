@@ -4,21 +4,19 @@ export const translations: typeof enTranslations = {
   eyebrow: "Download",
   title: "Si installa come qualsiasi altra app.",
   intro:
-    "Un download. Una finestra ti guida nel resto. Niente Docker, niente file di configurazione, niente password di sistema.",
+    "Un download. Una finestra ti guida nel resto. Niente terminale, niente password di sistema.",
   detected: "Il tuo sistema",
   os: {
     windows: { name: "Windows", meta: "Windows 10 e 11, 64 bit" },
-    macos: { name: "macOS", meta: "Apple silicon" },
+    macos: { name: "macOS", meta: "Apple silicon e Intel" },
     linux: { name: "Linux", meta: "AppImage, x86-64" },
   },
   download: "Scarica per {{os}}",
-  downloadButton: "Scarica",
-  altBuild: "Versione {{arch}}",
-  arch: { x64: "Intel", arm64: "ARM" },
+  appleSilicon: "Apple silicon",
+  intel: "Intel",
   size: "{{size}} MB",
   comingSoon: "In arrivo",
-  linuxHint:
-    "Linux: consenti l'esecuzione come programma, poi fai doppio clic.",
+  linuxHint: "Consenti l'esecuzione come programma, poi fai doppio clic.",
   steps: {
     open: {
       title: "Apri l'installer",
@@ -30,7 +28,7 @@ export const translations: typeof enTranslations = {
     },
     start: {
       title: "Accedi e parti",
-      body: "Si apre nel browser. Crei il login admin, colleghi la tua IA ed è fatta.",
+      body: "Login admin, il tuo account {{appName}}, fatto. Si apre nel tuo browser.",
     },
   },
   footnote: "Circa 5 GB di spazio su disco, da 5 a 15 minuti.",

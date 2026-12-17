@@ -1,10 +1,9 @@
 /**
- * The developer page (nav: Developers). Order: what next-vibe is (hero with the
- * real definition.ts and the surfaces it becomes), how one endpoint works, what
- * already runs on it, how to run it, then the hosted /v1 API (quickstart,
- * pricing, uncensored models), FAQ and the contact endpoint live.
- * Every count, price and model id comes from code; every code sample is real.
- * Fully server-rendered.
+ * The developer page (nav: Developers). The framework first (one
+ * definition, every surface), then running it (quickstart terminal + browser
+ * steps, MCP config written by `bun i`), then the hosted API (quickstart, pricing,
+ * uncensored models). Every code sample is built from the same sources as /docs/api,
+ * so it matches the real /v1 shape. Fully server-rendered.
  */
 
 import type { Metadata } from "next";
@@ -20,13 +19,12 @@ import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Platform } from "next-vibe/platforms/platforms";
-import { Details } from "next-vibe/ui/components/details";
 import { Div } from "next-vibe/ui/components/div";
+import { ArrowDown } from "next-vibe/ui/components/icons/ArrowDown";
 import { ArrowRight } from "next-vibe/ui/components/icons/ArrowRight";
 import { BookOpen } from "next-vibe/ui/components/icons/BookOpen";
 import { Bot } from "next-vibe/ui/components/icons/Bot";
 import { Check } from "next-vibe/ui/components/icons/Check";
-import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { Clock } from "next-vibe/ui/components/icons/Clock";
 import { Code } from "next-vibe/ui/components/icons/Code";
 import { Coins } from "next-vibe/ui/components/icons/Coins";
@@ -35,15 +33,18 @@ import { Github } from "next-vibe/ui/components/icons/Github";
 import { Globe } from "next-vibe/ui/components/icons/Globe";
 import { Inbox } from "next-vibe/ui/components/icons/Inbox";
 import { Key } from "next-vibe/ui/components/icons/Key";
+import { Layers } from "next-vibe/ui/components/icons/Layers";
 import { Lock } from "next-vibe/ui/components/icons/Lock";
 import { Megaphone } from "next-vibe/ui/components/icons/Megaphone";
 import { Package } from "next-vibe/ui/components/icons/Package";
 import { Plug } from "next-vibe/ui/components/icons/Plug";
 import { Receipt } from "next-vibe/ui/components/icons/Receipt";
+import { Server } from "next-vibe/ui/components/icons/Server";
 import { Shield } from "next-vibe/ui/components/icons/Shield";
 import { ShieldOff } from "next-vibe/ui/components/icons/ShieldOff";
 import { ShoppingCart } from "next-vibe/ui/components/icons/ShoppingCart";
 import { Smartphone } from "next-vibe/ui/components/icons/Smartphone";
+import { Sparkles } from "next-vibe/ui/components/icons/Sparkles";
 import { Terminal } from "next-vibe/ui/components/icons/Terminal";
 import { Users } from "next-vibe/ui/components/icons/Users";
 import { Wallet } from "next-vibe/ui/components/icons/Wallet";
@@ -51,10 +52,8 @@ import { X } from "next-vibe/ui/components/icons/X";
 import { Zap } from "next-vibe/ui/components/icons/Zap";
 import { JsonLd } from "next-vibe/ui/components/json-ld";
 import { ExternalLink, Link } from "next-vibe/ui/components/link";
-import { Section } from "next-vibe/ui/components/section";
 import { Span } from "next-vibe/ui/components/span";
-import { Summary } from "next-vibe/ui/components/summary";
-import { H1, H2, H3, P } from "next-vibe/ui/components/typography";
+import { H3, P } from "next-vibe/ui/components/typography";
 import type { IconComponent } from "next-vibe/ui/lib/helper";
 import type { JSX, ReactNode } from "react";
 
@@ -84,17 +83,22 @@ import { CodeTabs } from "../../docs/api/_components/code-tabs";
 import {
   QuickStep,
   renderRich,
+  ResponseExample,
   UrlRow,
 } from "../../docs/api/_components/doc-blocks";
 import { buildDocsSnippets, DOCS_EXAMPLE_MODEL } from "../../docs/api/snippets";
 import { ContactFormSection } from "../_components/contact-form-section";
+import type { InstallerDownloads } from "../_shared/installer-download/download-model";
+import { scopedTranslation as downloadScopedTranslation } from "../_shared/installer-download/i18n";
+import { InstallerDownload } from "../_shared/installer-download/installer-download";
+import { getInstallerDownloads } from "../_shared/installer-download/releases";
 import {
   CardLink,
-  CONTAINER,
   Cta,
-  CtaBand,
   CtaRow,
-  Eyebrow,
+  FeatureCard,
+  FeatureGrid,
+  PageHero,
   PageSection,
   StatGrid,
 } from "../_shared/marketing";
@@ -107,10 +111,6 @@ import {
   CONTACT_ROUTE,
   CONTACT_SOURCE_PATH,
   FEATURE_TREE,
-  FEATURE_TREE_NARROW,
-  HERO_DEFINITION,
-  HERO_GEN_COMMAND,
-  HERO_SURFACE_CALLS,
   SURFACE_ADD,
   SURFACE_AI,
   SURFACE_CLI,
@@ -120,7 +120,6 @@ import {
 } from "../_shared/surface-snippets";
 import { TOPIC_HUB_PATHS } from "../blog/topics";
 import { AI_SUBSCRIPTION_GUIDE_PATH } from "../self-host/subscription-path";
-import { EndpointFanout } from "./_components/endpoint-fanout";
 import { scopedTranslation } from "./i18n";
 
 export const revalidate = 3600;
@@ -147,6 +146,8 @@ export interface FrameworkPageData {
   /** Endpoint count per MODULES entry (same order), from the generated index. */
   moduleCounts: number[];
   platform: Platform;
+  /** Desktop installer assets of the latest GitHub release. */
+  downloads: InstallerDownloads;
 }
 
 /** Business modules built on the same pattern, by endpoint path prefix. */
@@ -196,6 +197,10 @@ const MODULES = [
   },
 ] as const;
 
+/** Real aliases from the business modules, shown under the grid. */
+const MODULE_COMMANDS = `vibe payment-invoice-list --help
+vibe pos-dashboard`;
+
 function countModuleEndpoints(
   paths: ReadonlyArray<readonly string[]>,
   prefixes: readonly string[],
@@ -212,8 +217,7 @@ function countModuleEndpoints(
 const HOSTED_API_ORIGIN = "https://unbottled.ai";
 
 /** Abliterated model ids shown before "+N more". */
-const ABLITERATED_SHOWN = 4;
-const ABLITERATED_SHOWN_PHONE = 2;
+const ABLITERATED_SHOWN = 6;
 
 /**
  * Well-known builds first (the names our messaging uses), the rest of the
@@ -260,9 +264,10 @@ export async function tanstackLoader({
   params,
 }: Props): Promise<FrameworkPageData> {
   const { locale } = await params;
-  const [availability, endpointStats] = await Promise.all([
+  const [availability, endpointStats, downloads] = await Promise.all([
     getEnvAvailability(),
     getEndpointStats(),
+    getInstallerDownloads(),
   ]);
   const uncensored = listModelFacts(availability)
     .filter((model) => isApiCallable(model))
@@ -295,6 +300,7 @@ export async function tanstackLoader({
             name: worldview.model.name.trim(),
           },
     platform: Platform.NEXT_PAGE,
+    downloads,
   };
 }
 
@@ -311,6 +317,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     keywords: [t("meta.keywords")],
   });
 }
+
+const PATHS = [
+  { key: "framework", icon: Layers, href: "#framework" },
+  { key: "selfHost", icon: Server, href: "#self-host" },
+  { key: "api", icon: Key, href: "#quickstart" },
+] as const;
 
 const SURFACES = [
   { key: "web", icon: Globe },
@@ -329,16 +341,14 @@ const MORE_SURFACES = [
   "vibeFrame",
 ] as const;
 
-const MATURITY = [
-  { key: "stable", dot: "bg-success" },
-  { key: "beta", dot: "bg-warning" },
-  { key: "churn", dot: "bg-slate-400" },
-] as const;
+const MATURITY = ["stable", "beta", "churn"] as const;
 
 const MCP_POINTS = ["stdio", "roles", "connect", "help"] as const;
-
-/** Facts beside the repository code in step 2. */
-const IMPLEMENT_POINTS = ["types", "noThrow", "db", "route"] as const;
+const SUBSCRIPTION_FEATURES = [
+  { key: "sessions", icon: Bot },
+  { key: "callbacks", icon: Clock },
+  { key: "metering", icon: Coins },
+] as const;
 
 /** Browser steps after `vibe dev`, shared with the self-host page. */
 const SELF_HOST_STEPS = ["open", "admin", "account", "provider"] as const;
@@ -351,83 +361,18 @@ const PRICING_FACTS = [
 ] as const;
 
 const FAQ_KEYS = [
+  "free",
   "sdks",
   "uncensored",
   "media",
   "limits",
   "selfHost",
-  "free",
 ] as const;
 
 /** Coding tools named on the page (generic entries left out). */
 const NAMED_CODING_TOOLS = CODING_TOOL_IDS.filter(
   (id) => id !== "openaiCompatible" && id !== "curl",
 );
-
-/**
- * Code that stays open on desktop and folds into a toggle on phones, so the
- * mobile page stays short without dropping the sample.
- */
-function MobileReveal({
-  label,
-  children,
-  fill = false,
-}: {
-  label: string;
-  children: ReactNode;
-  /** Stretch to the row height on desktop (next to a taller sibling). */
-  fill?: boolean;
-}): JSX.Element {
-  return (
-    <>
-      <Div className={`hidden min-w-0 md:block ${fill ? "lg:h-full" : ""}`}>
-        {children}
-      </Div>
-      <Details className="group min-w-0 rounded-xl border border-border bg-card shadow-xs md:hidden [&_summary::-webkit-details-marker]:hidden">
-        <Summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-sm font-medium text-foreground select-none">
-          <Span className="flex min-w-0 items-center gap-2">
-            <Code className="size-4 shrink-0 text-primary" />
-            <Span className="truncate">{label}</Span>
-          </Span>
-          <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
-        </Summary>
-        <Div className="min-w-0 border-t border-border p-2">{children}</Div>
-      </Details>
-    </>
-  );
-}
-
-/** Bar widths in 5% steps, spelled out so Tailwind sees every class. */
-const BAR_WIDTHS = [
-  "w-[5%]",
-  "w-[10%]",
-  "w-[15%]",
-  "w-[20%]",
-  "w-[25%]",
-  "w-[30%]",
-  "w-[35%]",
-  "w-[40%]",
-  "w-[45%]",
-  "w-[50%]",
-  "w-[55%]",
-  "w-[60%]",
-  "w-[65%]",
-  "w-[70%]",
-  "w-[75%]",
-  "w-[80%]",
-  "w-[85%]",
-  "w-[90%]",
-  "w-[95%]",
-  "w-full",
-] as const;
-
-function barWidthClass(share: number): string {
-  const step = Math.min(
-    BAR_WIDTHS.length,
-    Math.max(1, Math.round(share * BAR_WIDTHS.length)),
-  );
-  return BAR_WIDTHS[step - 1] ?? "w-full";
-}
 
 /** Small uppercase label used above card titles. */
 function CardLabel({ children }: { children: ReactNode }): JSX.Element {
@@ -445,13 +390,15 @@ function IconRow({
   children,
 }: {
   icon: IconComponent;
-  tone?: "primary" | "destructive";
+  tone?: "primary" | "muted" | "destructive";
   children: ReactNode;
 }): JSX.Element {
   const toneClass =
     tone === "primary"
       ? "bg-primary/10 text-primary"
-      : "bg-destructive/10 text-destructive";
+      : tone === "destructive"
+        ? "bg-destructive/10 text-destructive"
+        : "bg-muted text-muted-foreground";
   return (
     <Div className="flex items-start gap-3">
       <Span
@@ -466,104 +413,18 @@ function IconRow({
   );
 }
 
-/** Heading of a block inside a section. */
-function BlockHeading({
-  icon: Icon,
-  title,
-  body,
-  id,
-  bodyOnPhone = true,
-}: {
-  icon: IconComponent;
-  title: string;
-  body?: ReactNode;
-  id?: string;
-  /** False hides the body below md to keep the phone page short. */
-  bodyOnPhone?: boolean;
-}): JSX.Element {
-  return (
-    <Div id={id} className="mb-6 max-w-2xl scroll-mt-24">
-      <Div className="flex items-center gap-3">
-        <Span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 text-primary">
-          <Icon className="size-4" />
-        </Span>
-        <H3 className="text-xl font-semibold leading-tight tracking-tight text-balance">
-          {title}
-        </H3>
-      </Div>
-      {body !== undefined && (
-        <P
-          className={`mt-3 text-base leading-relaxed text-muted-foreground ${bodyOnPhone ? "" : "hidden md:block"}`}
-        >
-          {body}
-        </P>
-      )}
-    </Div>
-  );
-}
-
-/** Numbered step: text on the left (sticky on desktop), code on the right. */
-function StepRow({
-  n,
-  title,
-  body,
-  children,
-  points,
-  wide = false,
-}: {
-  n: number;
-  title: string;
-  body: ReactNode;
-  children: ReactNode;
-  /** Short facts under the body (desktop and phone). */
-  points?: ReactNode;
-  /** Full-width content under the heading instead of the two-column row. */
-  wide?: boolean;
-}): JSX.Element {
-  return (
-    <Div
-      className={
-        wide
-          ? "flex flex-col gap-5 lg:gap-6"
-          : "grid items-start gap-5 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.6fr)] lg:gap-10"
-      }
-    >
-      <Div
-        className={wide ? "min-w-0 max-w-2xl" : "min-w-0 lg:sticky lg:top-24"}
-      >
-        <Div className="flex items-center gap-3">
-          <Span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground shadow-sm">
-            {n}
-          </Span>
-          <H3 className="text-xl font-semibold tracking-tight">{title}</H3>
-        </Div>
-        <P className="mt-3 text-base leading-relaxed text-muted-foreground">
-          {body}
-        </P>
-        {points !== undefined && (
-          <Div className="mt-5 flex flex-col gap-3">{points}</Div>
-        )}
-      </Div>
-      <Div className="min-w-0">{children}</Div>
-    </Div>
-  );
-}
-
 /** Model id chip linking to its model page. */
 function ModelChip({
   locale,
   model,
-  desktopOnly = false,
 }: {
   locale: CountryLanguage;
   model: UncensoredModelChip;
-  /** Hidden on phones, where fewer chips fit. */
-  desktopOnly?: boolean;
 }): JSX.Element {
   return (
     <Link
       href={modelHref(locale, model.slug)}
-      className={`${desktopOnly ? "hidden sm:inline-flex" : "inline-flex"} min-h-8 items-center rounded-md border border-border bg-background px-2 font-mono text-xs text-foreground transition-colors hover:border-primary/40 hover:text-primary`}
+      className="inline-flex min-h-8 items-center rounded-md border border-border bg-background px-2 font-mono text-xs text-foreground transition-colors hover:border-primary/40 hover:text-primary"
     >
       {model.id}
     </Link>
@@ -579,8 +440,10 @@ export function TanstackPage({
   worldview,
   moduleCounts,
   platform,
+  downloads,
 }: FrameworkPageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: downloadT } = downloadScopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const { t: quickstartT } = quickstartScopedTranslation.scopedT(locale);
   const appName = configT("appName");
@@ -596,60 +459,6 @@ export function TanstackPage({
   };
   const shownAbliterated = abliterated.slice(0, ABLITERATED_SHOWN);
   const hiddenAbliterated = abliterated.length - shownAbliterated.length;
-  const surfaceCount = SURFACES.length + MORE_SURFACES.length;
-  const endpointsRounded = `${Math.floor(endpointCount / 50) * 50}+`;
-  const moduleTotal = moduleCounts.reduce((sum, count) => sum + count, 0);
-  const moduleMax = Math.max(1, ...moduleCounts);
-  const browserSteps = (
-    <Div className="mt-3 flex flex-col gap-3">
-      {SELF_HOST_STEPS.map((key, index) => (
-        <Div key={key} className="flex items-start gap-3">
-          <Span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-primary/30 bg-primary/10 text-xs font-semibold text-primary">
-            {index + 1}
-          </Span>
-          <Div className="min-w-0 text-sm leading-relaxed md:text-[15px]">
-            <Span className="block font-medium text-foreground">
-              {quickstartT(`browser.${key}.title`)}
-            </Span>
-            <Span className="block text-muted-foreground">
-              {quickstartT(`browser.${key}.body`)}
-            </Span>
-          </Div>
-        </Div>
-      ))}
-    </Div>
-  );
-
-  const abliteratedChips = (
-    <Div className="mt-auto flex flex-wrap items-center gap-1.5 pt-5 md:pt-4">
-      {shownAbliterated.map((model, index) => (
-        <ModelChip
-          key={model.id}
-          locale={locale}
-          model={model}
-          desktopOnly={index >= ABLITERATED_SHOWN_PHONE}
-        />
-      ))}
-      {abliterated.length > ABLITERATED_SHOWN_PHONE && (
-        <Link
-          href={`/${locale}${TOPIC_HUB_PATHS.uncensored}`}
-          className="inline-flex min-h-8 items-center px-1.5 text-xs font-medium text-primary hover:underline sm:hidden"
-        >
-          {t("uncensored.more", {
-            count: abliterated.length - ABLITERATED_SHOWN_PHONE,
-          })}
-        </Link>
-      )}
-      {hiddenAbliterated > 0 && (
-        <Link
-          href={`/${locale}${TOPIC_HUB_PATHS.uncensored}`}
-          className="hidden min-h-8 items-center px-1.5 text-xs font-medium text-primary hover:underline sm:inline-flex"
-        >
-          {t("uncensored.more", { count: hiddenAbliterated })}
-        </Link>
-      )}
-    </Div>
-  );
 
   const faq = FAQ_KEYS.map((key) => ({
     question: t(`faq.${key}.q`),
@@ -659,21 +468,6 @@ export function TanstackPage({
   const faqStructured = faq.map(({ question, answer }) => ({
     question,
     answer: answer.replaceAll("`", ""),
-  }));
-
-  const fanoutDetails = {
-    web: { detail: t("hero.fanout.web"), mono: false },
-    cli: { detail: HERO_SURFACE_CALLS.cli, mono: true },
-    mcp: { detail: HERO_SURFACE_CALLS.mcp, mono: true },
-    ai: { detail: HERO_SURFACE_CALLS.ai, mono: true },
-    native: { detail: t("hero.fanout.native"), mono: false },
-    cron: { detail: HERO_SURFACE_CALLS.cron, mono: true },
-  };
-  const fanoutSurfaces = SURFACES.map(({ key, icon }) => ({
-    key,
-    icon,
-    title: t(`framework.surfaces.${key}.title`),
-    ...fanoutDetails[key],
   }));
 
   const publicUser: JWTPublicPayloadType = {
@@ -689,700 +483,721 @@ export function TanstackPage({
         data={buildFaqStructuredData(faqStructured)}
       />
 
-      {/* ── Hero: what it is, with the real file and what it becomes ── */}
-      <Div className="relative overflow-hidden border-b border-border bg-linear-to-b from-primary/[0.06] via-background to-background">
-        <Div className={`${CONTAINER} relative pt-8 pb-10 md:pt-20 md:pb-20`}>
-          <Div className="grid items-center gap-8 md:gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14">
-            <Div className="min-w-0">
-              <Eyebrow icon={Github}>{t("hero.eyebrow")}</Eyebrow>
-              <H1 className="mt-5 text-4xl font-semibold tracking-tight text-balance text-foreground md:text-6xl md:leading-[1.05]">
-                {t("hero.title")}{" "}
-                <Span className="text-primary">{t("hero.titleAccent")}</Span>
-              </H1>
-              <P className="mt-5 max-w-xl text-lg leading-relaxed text-pretty text-muted-foreground">
-                {t("hero.subtitle", { appName })}
-              </P>
-              <CtaRow className="mt-8">
-                <Cta
-                  href={GITHUB_REPO_URL}
-                  label={t("hero.ctaGithub")}
-                  icon={Github}
-                  external
-                />
-                <Cta
-                  href="#api"
-                  label={t("hero.ctaApi")}
-                  icon={Key}
-                  variant="secondary"
-                  arrow={false}
-                />
-              </CtaRow>
-              <P className="hidden md:block mt-5 text-sm text-muted-foreground">
-                {t("hero.meta")}
-              </P>
-            </Div>
-            <EndpointFanout
-              code={HERO_DEFINITION}
-              filename={`${CONTACT_SOURCE_PATH}/definition.ts`}
-              genLabel={HERO_GEN_COMMAND}
-              genNote={t("hero.fanout.gen", { count: surfaceCount })}
-              surfaces={fanoutSurfaces}
-              more={{
-                label: t("hero.fanout.more"),
-                items: MORE_SURFACES.map((key) =>
-                  t(`framework.moreSurfaces.${key}`),
-                ),
-              }}
+      <PageHero
+        eyebrow={t("hero.eyebrow")}
+        eyebrowIcon={Code}
+        title={
+          <>
+            {t("hero.title")}{" "}
+            <Span className="text-primary">{t("hero.titleAccent")}</Span>
+          </>
+        }
+        subtitle={t("hero.subtitle", { appName })}
+        actions={
+          <>
+            <Cta
+              href="#framework-source"
+              label={t("hero.ctaFramework")}
+              icon={ArrowDown}
+              arrow={false}
             />
-          </Div>
-          <StatGrid
-            className="hidden md:grid md:grid-cols-3"
-            items={[
-              {
-                value: endpointsRounded,
-                label: t("hero.stats.endpoints"),
-              },
-              { value: modelCount, label: t("hero.stats.models") },
-              { value: LanguagesArr.length, label: t("hero.stats.languages") },
-            ]}
-          />
+            <Cta
+              href="#quickstart"
+              label={t("hero.ctaKeys")}
+              icon={Key}
+              variant="secondary"
+            />
+          </>
+        }
+      >
+        <StatGrid
+          items={[
+            {
+              value: `${Math.floor(endpointCount / 50) * 50}+`,
+              label: t("hero.stats.endpoints"),
+            },
+            {
+              value: SURFACES.length + MORE_SURFACES.length,
+              label: t("hero.stats.surfaces"),
+            },
+            { value: LanguagesArr.length, label: t("hero.stats.languages") },
+            { value: modelCount, label: t("hero.stats.models") },
+          ]}
+        />
+        <Div className="mt-4 grid gap-3 sm:grid-cols-3 md:gap-4">
+          {PATHS.map(({ key, icon: Icon, href }) => (
+            <Link
+              key={key}
+              href={href}
+              className="group flex min-w-0 flex-col rounded-xl border border-border bg-card p-4 shadow-xs transition-colors hover:border-primary/40 md:p-5"
+            >
+              <Div className="flex items-center gap-2.5">
+                <Span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                  <Icon className="size-4" />
+                </Span>
+                <CardLabel>{t(`paths.${key}.label`)}</CardLabel>
+              </Div>
+              <Span className="mt-3 block text-base font-semibold leading-snug tracking-tight text-foreground">
+                {t(`paths.${key}.title`, { modelCount })}
+              </Span>
+              <Span className="mt-1 block text-sm leading-relaxed text-muted-foreground">
+                {t(`paths.${key}.body`)}
+              </Span>
+              <Span className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary">
+                {t(`paths.${key}.link`)}
+                <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+              </Span>
+            </Link>
+          ))}
         </Div>
-      </Div>
+      </PageHero>
 
-      {/* ── How one endpoint works ── */}
+      {/* ── Framework ── */}
       <PageSection
-        className="py-10 md:py-24"
         id="framework"
         label={t("framework.eyebrow")}
         title={t("framework.title")}
         intro={renderRich(t("framework.intro", { appName }))}
       >
-        <Div
-          id="framework-source"
-          className="flex scroll-mt-20 flex-col gap-12 md:gap-16"
-        >
-          <StepRow
-            n={1}
-            title={t("framework.steps.define.title")}
-            body={renderRich(t("framework.steps.define.body"))}
+        <Div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] lg:gap-8">
+          <Div
+            id="framework-source"
+            tabIndex={-1}
+            className="min-w-0 scroll-mt-20"
           >
-            {[
-              { tree: FEATURE_TREE, className: "hidden sm:block" },
-              { tree: FEATURE_TREE_NARROW, className: "sm:hidden" },
-            ].map(({ tree, className }) => (
-              <CodeTabs
-                key={className}
-                className={className}
-                wrapByDefault={false}
-                {...copy}
-                tabs={[
-                  {
-                    label: "src/contact/",
-                    language: "text",
-                    code: tree,
-                  },
-                  {
-                    label: "definition.ts",
-                    language: "typescript",
-                    code: CONTACT_DEFINITION,
-                  },
-                ]}
+            <CodeTabs
+              {...copy}
+              tabs={[
+                {
+                  label: "definition.ts",
+                  language: "typescript",
+                  code: CONTACT_DEFINITION,
+                },
+                {
+                  label: "repository.ts",
+                  language: "typescript",
+                  code: CONTACT_REPOSITORY,
+                },
+                {
+                  label: "route.ts",
+                  language: "typescript",
+                  code: CONTACT_ROUTE,
+                },
+                {
+                  label: "src/contact/",
+                  language: "text",
+                  code: FEATURE_TREE,
+                },
+              ]}
+            />
+            <CodeTabs
+              {...copy}
+              className="mt-4"
+              title={t("framework.call.title")}
+              wrapByDefault={false}
+              tabs={[
+                {
+                  label: t("framework.call.cli"),
+                  language: "bash",
+                  code: SURFACE_CLI,
+                },
+                {
+                  label: t("framework.call.mcp"),
+                  language: "json",
+                  code: SURFACE_MCP_CALL,
+                },
+                {
+                  label: t("framework.call.ai"),
+                  language: "text",
+                  code: SURFACE_AI,
+                },
+                {
+                  label: t("framework.call.cron"),
+                  language: "typescript",
+                  code: SURFACE_CRON,
+                },
+              ]}
+            />
+            <Div className="mt-2 flex flex-wrap gap-x-6">
+              <CardLink
+                href={`${GITHUB_REPO_URL}/tree/dev/${CONTACT_SOURCE_PATH}`}
+                label={t("framework.source")}
+                external
               />
-            ))}
-          </StepRow>
-          <StepRow
-            n={2}
-            title={t("framework.steps.implement.title")}
-            body={renderRich(t("framework.steps.implement.body"))}
-            points={IMPLEMENT_POINTS.map((key) => (
-              <IconRow key={key} icon={Check}>
-                {renderRich(t(`framework.steps.implement.points.${key}`))}
-              </IconRow>
-            ))}
-          >
-            <MobileReveal label={t("code.show", { name: "repository.ts" })}>
-              <CodeTabs
-                wrapByDefault={false}
-                {...copy}
-                tabs={[
-                  {
-                    label: "repository.ts",
-                    language: "typescript",
-                    code: CONTACT_REPOSITORY,
-                  },
-                  {
-                    label: "route.ts",
-                    language: "typescript",
-                    code: CONTACT_ROUTE,
-                  },
-                ]}
+              <CardLink href="#contact" label={t("framework.live")} />
+              <CardLink
+                href={`${GITHUB_REPO_URL}/blob/dev/docs/README.md`}
+                label={t("framework.docs")}
+                external
               />
-            </MobileReveal>
-          </StepRow>
-          <StepRow
-            n={3}
-            wide
-            title={t("framework.steps.call.title")}
-            body={renderRich(t("framework.steps.call.body"))}
-          >
-            <Div className="flex min-w-0 flex-col gap-4">
-              <Div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-stretch">
-                <Div
-                  id="contact"
-                  className="scroll-mt-24 overflow-hidden rounded-xl border border-border bg-card shadow-xs"
-                >
-                  <Div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-muted/50 px-4 py-2.5">
-                    <Globe className="size-4 text-primary" />
-                    <Span className="text-sm font-semibold text-foreground">
-                      {t("framework.surfaces.web.title")}
-                    </Span>
-                    <Span className="inline-flex items-center gap-1.5 rounded-full bg-success/15 px-2 py-0.5 text-xs font-medium text-success">
-                      <Span className="size-1.5 rounded-full bg-success" />
-                      {t("framework.webLive.badge")}
-                    </Span>
-                    <Span className="basis-full text-xs text-muted-foreground sm:basis-auto">
-                      {t("framework.webLive.body")}
-                    </Span>
-                  </Div>
-                  <Div className="p-4 md:p-5">
-                    <ContactFormSection
-                      locale={locale}
-                      user={publicUser}
-                      platform={platform}
-                      embedded
-                    />
-                  </Div>
-                </Div>
-                <MobileReveal
-                  label={t("code.show", { name: "CLI, MCP, AI" })}
-                  fill
-                >
-                  <Div className="flex min-w-0 flex-col gap-4 lg:h-full">
-                    <CodeTabs
-                      {...copy}
-                      wrapByDefault
-                      tabs={[
-                        {
-                          label: t("framework.call.cli"),
-                          language: "text",
-                          code: SURFACE_CLI,
-                        },
-                        {
-                          label: t("framework.call.mcp"),
-                          language: "json",
-                          code: SURFACE_MCP_CALL,
-                        },
-                        {
-                          label: t("framework.call.cron"),
-                          language: "typescript",
-                          code: SURFACE_CRON,
-                        },
-                      ]}
-                    />
-                    <CodeTabs
-                      {...copy}
-                      className="lg:flex-1"
-                      tabs={[
-                        {
-                          label: t("framework.call.ai"),
-                          language: "text",
-                          code: SURFACE_AI,
-                        },
-                      ]}
-                    />
-                  </Div>
-                </MobileReveal>
+            </Div>
+            <Div className="mt-6 flex flex-col gap-4 rounded-xl border border-primary/25 bg-primary/5 p-4 md:p-5">
+              <Div className="flex gap-3 text-sm font-medium leading-relaxed text-foreground md:text-base">
+                <Sparkles className="mt-0.5 size-5 shrink-0 text-primary" />
+                <Span className="min-w-0">
+                  {renderRich(t("framework.deleteLine"))}
+                </Span>
               </Div>
-              <Div className="flex flex-wrap gap-x-6">
-                <CardLink
-                  href={`${GITHUB_REPO_URL}/tree/dev/${CONTACT_SOURCE_PATH}`}
-                  label={t("framework.source")}
-                  external
-                />
+              <CodeTabs
+                {...copy}
+                title={t("framework.tabAdd")}
+                wrapByDefault={false}
+                tabs={[{ label: "bash", language: "bash", code: SURFACE_ADD }]}
+              />
+            </Div>
+          </Div>
+          <Div className="min-w-0 divide-y divide-border rounded-xl border border-border bg-card px-4 shadow-xs sm:px-5 lg:sticky lg:top-24">
+            <P className="py-4 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+              {t("framework.becomes")}
+            </P>
+            {SURFACES.map(({ key, icon: Icon }) => (
+              <Div key={key} className="flex items-start gap-3 py-3.5">
+                <Div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                  <Icon className="size-4" />
+                </Div>
+                <Div className="min-w-0">
+                  <H3 className="text-sm font-semibold tracking-tight">
+                    {t(`framework.surfaces.${key}.title`)}
+                  </H3>
+                  <P className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                    {renderRich(t(`framework.surfaces.${key}.body`))}
+                  </P>
+                </Div>
+              </Div>
+            ))}
+            <Div className="py-4">
+              <P className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                {t("framework.more", { count: MORE_SURFACES.length })}
+              </P>
+              <Div className="mt-2.5 flex flex-wrap gap-1.5">
+                {MORE_SURFACES.map((key) => (
+                  <Span
+                    key={key}
+                    className="rounded-md border border-border bg-muted/60 px-2 py-0.5 text-xs text-foreground/80"
+                  >
+                    {t(`framework.moreSurfaces.${key}`)}
+                  </Span>
+                ))}
               </Div>
             </Div>
-          </StepRow>
-          <StepRow
-            n={4}
-            title={t("framework.steps.add.title")}
-            body={renderRich(t("framework.steps.add.body"))}
-          >
-            <MobileReveal label={t("code.show", { name: "bash" })}>
-              <CodeTabs
-                {...copy}
-                wrapByDefault={false}
-                tabs={[
-                  {
-                    label: "bash",
-                    language: "bash",
-                    code: SURFACE_ADD,
-                  },
-                ]}
-              />
-            </MobileReveal>
-          </StepRow>
+          </Div>
+        </Div>
+        <Div className="mt-6 grid gap-3 md:grid-cols-3 md:gap-4">
+          {MATURITY.map((key) => (
+            <Div
+              key={key}
+              className="rounded-xl border border-border bg-card p-4 shadow-xs md:p-5"
+            >
+              <H3 className="text-sm font-semibold tracking-tight md:text-base">
+                {t(`framework.maturity.${key}.title`)}
+              </H3>
+              <P className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                {t(`framework.maturity.${key}.body`, { appName })}
+              </P>
+            </Div>
+          ))}
         </Div>
       </PageSection>
 
-      {/* ── What already runs on it: one dark band, real endpoint counts ── */}
-      <Section
-        id="modules"
-        className="scroll-mt-20 border-y border-transparent bg-slate-950 py-10 text-slate-100 md:py-24 dark:border-sky-400/30 dark:bg-linear-to-b dark:from-sky-950/70 dark:to-slate-900"
-      >
-        <Div className={CONTAINER}>
-          <Div className="grid items-start gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16">
-            <Div className="min-w-0">
-              <Span className="mb-3 block text-xs font-semibold uppercase tracking-[0.14em] text-sky-400">
-                {t("modules.eyebrow")}
-              </Span>
-              <H2 className="border-none pb-0 text-3xl font-semibold tracking-tight text-balance text-white md:text-4xl">
-                {t("modules.title")}
-              </H2>
-              <P className="mt-4 text-base leading-relaxed text-slate-300 md:text-lg">
-                {t("modules.intro")}
-              </P>
-              <Div className="mt-8 flex items-baseline gap-3">
-                <Span className="text-5xl font-semibold tracking-tight text-white tabular-nums md:text-6xl">
-                  {moduleTotal}
-                </Span>
-                <Span className="text-sm text-slate-400">
-                  {t("modules.total", {
-                    count: MODULES.length,
-                    total: endpointsRounded,
-                  })}
-                </Span>
-              </Div>
-              <ExternalLink
-                href={`${GITHUB_REPO_URL}/tree/dev/src`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-6 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-sky-400 underline-offset-4 hover:underline"
-              >
-                {t("modules.source")}
-                <ArrowRight className="size-4" />
-              </ExternalLink>
-            </Div>
-            <Div className="flex min-w-0 flex-col gap-1 sm:gap-2.5">
-              {MODULES.map((module, index) => ({
-                ...module,
-                count: moduleCounts[index] ?? 0,
-              }))
-                .toSorted((a, b) => b.count - a.count)
-                .map(({ key, icon: Icon, folder, count }) => {
-                  return (
-                    <ExternalLink
-                      key={key}
-                      href={`${GITHUB_REPO_URL}/tree/dev/${folder}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group grid min-h-11 grid-cols-[1.25rem_minmax(0,1fr)_2.5rem] items-center gap-x-3 gap-y-1.5 rounded-lg px-2 py-1.5 transition-colors hover:bg-white/5 sm:grid-cols-[1.25rem_minmax(0,14rem)_minmax(0,1fr)_2.5rem]"
-                    >
-                      <Icon className="size-4 text-sky-400" />
-                      <Span className="text-sm font-medium leading-snug text-slate-100">
-                        {t(`modules.items.${key}`)}
-                      </Span>
-                      <Span className="order-last col-span-3 h-2 overflow-hidden rounded-full bg-white/10 sm:order-none sm:col-span-1">
-                        <Span
-                          className={`block h-full rounded-full bg-linear-to-r from-sky-500 to-primary group-hover:from-sky-400 ${barWidthClass(count / moduleMax)}`}
-                        />
-                      </Span>
-                      <Span className="text-right text-sm font-medium text-slate-300 tabular-nums">
-                        {count}
-                      </Span>
-                    </ExternalLink>
-                  );
-                })}
-            </Div>
-          </Div>
-          <Div className="mt-8 grid gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10 md:mt-12 md:grid-cols-3">
-            {MATURITY.map(({ key, dot }) => (
-              <Div
-                key={key}
-                className="bg-slate-950 px-4 py-3 md:p-5 dark:bg-slate-900/90"
-              >
-                <Div className="flex items-center gap-2">
-                  <Span className={`size-2 shrink-0 rounded-full ${dot}`} />
-                  <H3 className="text-sm font-semibold tracking-tight text-white md:text-base">
-                    {t(`framework.maturity.${key}.title`)}
-                  </H3>
-                </Div>
-                <P className="mt-1 text-sm leading-relaxed text-slate-400 md:mt-1.5">
-                  {t(`framework.maturity.${key}.body`, { appName })}
-                </P>
-              </Div>
-            ))}
-          </Div>
-        </Div>
-      </Section>
-
-      {/* ── Run it yourself: 3 commands, MCP, agent subscriptions ── */}
+      {/* ── Whole products on the same pattern ── */}
       <PageSection
-        className="py-10 md:py-24"
+        id="modules"
+        className="pt-0 md:pt-4"
+        label={t("modules.eyebrow")}
+        title={t("modules.title")}
+        intro={t("modules.intro")}
+      >
+        <Div className="grid grid-cols-2 gap-3 lg:grid-cols-4 md:gap-4">
+          {MODULES.map(({ key, icon: Icon, folder }, index) => (
+            <ExternalLink
+              key={key}
+              href={`${GITHUB_REPO_URL}/tree/dev/${folder}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group flex min-w-0 flex-col rounded-xl border border-border bg-card p-3.5 shadow-xs transition-colors hover:border-primary/40 sm:p-4 md:p-5"
+            >
+              <Div className="flex flex-wrap items-center justify-between gap-2">
+                <Span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                  <Icon className="size-4" />
+                </Span>
+                <Span className="text-xs font-medium tabular-nums text-muted-foreground">
+                  {t("modules.endpoints", { count: moduleCounts[index] ?? 0 })}
+                </Span>
+              </Div>
+              <H3 className="mt-3 text-sm font-semibold leading-snug tracking-tight md:text-base">
+                {t(`modules.items.${key}`)}
+              </H3>
+              <Span className="mt-1 hidden truncate font-mono text-xs text-muted-foreground group-hover:text-primary sm:block">
+                {folder}
+              </Span>
+            </ExternalLink>
+          ))}
+        </Div>
+        <CodeTabs
+          {...copy}
+          className="mt-4"
+          title={t("modules.tryLine")}
+          wrapByDefault={false}
+          tabs={[{ label: "bash", language: "bash", code: MODULE_COMMANDS }]}
+        />
+        <Div className="mt-2 flex flex-wrap gap-x-6">
+          <CardLink
+            href={`/${locale}/story/business`}
+            label={t("modules.business")}
+          />
+          <CardLink
+            href={`${GITHUB_REPO_URL}/tree/dev/src`}
+            label={t("modules.source")}
+            external
+          />
+        </Div>
+      </PageSection>
+
+      {/* ── Self-host ── */}
+      <PageSection
+        tone="muted"
         id="self-host"
         label={t("selfHost.eyebrow")}
         title={t("selfHost.title")}
         intro={renderRich(t("selfHost.intro", { appName }))}
       >
+        <InstallerDownload
+          locale={locale}
+          downloads={downloads}
+          appName={appName}
+          developerHref="#self-host-dev"
+        />
+        <Div
+          id="self-host-dev"
+          className="mb-5 mt-14 flex scroll-mt-24 items-center gap-3"
+        >
+          <Span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-primary/30 bg-primary/10 text-primary">
+            <Terminal className="h-4 w-4" />
+          </Span>
+          <H3 className="text-xl font-semibold leading-tight tracking-tight">
+            {downloadT("developers")}
+          </H3>
+        </Div>
         <Div className="grid items-start gap-6 lg:grid-cols-2 lg:gap-8">
-          <Div className="flex min-w-0 flex-col gap-3">
-            <TerminalCard
-              title={t("selfHost.terminal")}
-              rows={QUICKSTART_COMMANDS.map(({ key, command }) => ({
-                comment: quickstartT(`terminal.${key}`),
-                command,
-              }))}
-              copyLabel={quickstartT("terminal.copy")}
-              copiedLabel={quickstartT("terminal.copied")}
-              copyAllLabel={quickstartT("terminal.copyAll")}
-              copyAll={false}
-            />
-            <P className="hidden md:block text-sm leading-relaxed text-muted-foreground">
+          <TerminalCard
+            title={t("selfHost.terminal")}
+            rows={QUICKSTART_COMMANDS.map(({ key, command }) => ({
+              comment: quickstartT(`terminal.${key}`),
+              command,
+            }))}
+            copyLabel={quickstartT("terminal.copy")}
+            copiedLabel={quickstartT("terminal.copied")}
+            copyAllLabel={quickstartT("terminal.copyAll")}
+            copyAll={false}
+          />
+          <Div className="flex min-w-0 flex-col gap-4">
+            <Div className="rounded-xl border border-border bg-card p-5 shadow-xs">
+              <CardLabel>{quickstartT("browser.title")}</CardLabel>
+              <Div className="mt-3 flex flex-col gap-3">
+                {SELF_HOST_STEPS.map((key, index) => (
+                  <Div key={key} className="flex items-start gap-3">
+                    <Span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-primary/30 bg-primary/10 text-xs font-semibold text-primary">
+                      {index + 1}
+                    </Span>
+                    <Div className="min-w-0 text-sm leading-relaxed md:text-[15px]">
+                      <Span className="block font-medium text-foreground">
+                        {quickstartT(`browser.${key}.title`)}
+                      </Span>
+                      <Span className="block text-muted-foreground">
+                        {quickstartT(`browser.${key}.body`)}
+                      </Span>
+                    </Div>
+                  </Div>
+                ))}
+              </Div>
+            </Div>
+            <P className="text-sm leading-relaxed text-muted-foreground">
               {renderRich(t("selfHost.db"))}
             </P>
-          </Div>
-          <Div className="flex min-w-0 flex-col gap-4">
-            <Div className="hidden md:block lg:pt-1">
-              <CardLabel>{quickstartT("browser.title")}</CardLabel>
-              {browserSteps}
-            </Div>
-            <Details className="group rounded-xl border border-border bg-card shadow-xs md:hidden [&_summary::-webkit-details-marker]:hidden">
-              <Summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-sm font-medium text-foreground select-none">
-                {quickstartT("browser.title")}
-                <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
-              </Summary>
-              <Div className="border-t border-border px-4 pb-4">
-                {browserSteps}
-              </Div>
-            </Details>
-            <CardLink
-              href={`/${locale}/story/self-host`}
-              label={t("selfHost.guide")}
-            />
-          </Div>
-        </Div>
-
-        <Div className="mt-16 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-8">
-          <Div className="min-w-0">
-            <BlockHeading
-              id="mcp"
-              icon={Plug}
-              title={t("mcp.title")}
-              body={renderRich(t("mcp.intro"))}
-            />
-            <Div className="flex flex-col gap-3.5">
-              {MCP_POINTS.map((key) => (
-                <IconRow key={key} icon={Check}>
-                  {renderRich(t(`mcp.points.${key}`, { appName }))}
-                </IconRow>
-              ))}
-            </Div>
-          </Div>
-          <MobileReveal label={t("code.show", { name: ".mcp.json" })}>
-            <Div className="flex min-w-0 flex-col gap-2">
-              <CodeTabs
-                {...copy}
-                wrapByDefault={false}
-                tabs={[
-                  { label: ".mcp.json", language: "json", code: SURFACE_MCP },
-                ]}
+            <CtaRow>
+              <Cta
+                href={`/${locale}/story/self-host`}
+                label={t("selfHost.guide")}
+                icon={Server}
               />
-              <P className="text-sm leading-relaxed text-muted-foreground">
-                {renderRich(t("mcp.configNote"))}
-              </P>
-            </Div>
-          </MobileReveal>
-        </Div>
-
-        <Div
-          id="agent-subscriptions"
-          className="mt-12 flex scroll-mt-24 flex-col gap-3 border-t border-border pt-8 md:mt-16 md:flex-row md:items-center md:justify-between md:gap-8 md:pt-10"
-        >
-          <Div className="flex min-w-0 gap-3">
-            <Span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 text-primary">
-              <Bot className="size-4" />
-            </Span>
-            <Div className="min-w-0">
-              <Span className="block text-base font-semibold text-foreground md:text-lg">
-                {t("agentSubscriptions.title")}
-              </Span>
-              <P className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                {t("agentSubscriptions.intro")}
-              </P>
-            </Div>
-          </Div>
-          <Div className="shrink-0">
-            <CardLink
-              href={`/${locale}${AI_SUBSCRIPTION_GUIDE_PATH}`}
-              label={t("agentSubscriptions.cta")}
-            />
+              <Cta
+                href={GITHUB_REPO_URL}
+                label={t("selfHost.github")}
+                icon={Github}
+                variant="secondary"
+                external
+              />
+            </CtaRow>
           </Div>
         </Div>
       </PageSection>
 
-      {/* ── Hosted API: quickstart, pricing, uncensored models ── */}
       <PageSection
-        className="py-10 md:py-24"
+        id="agent-subscriptions"
+        title={t("agentSubscriptions.title")}
+        intro={t("agentSubscriptions.intro")}
+      >
+        <FeatureGrid columns={3}>
+          {SUBSCRIPTION_FEATURES.map(({ key, icon }) => (
+            <FeatureCard
+              key={key}
+              icon={icon}
+              title={t(`agentSubscriptions.features.${key}.title`)}
+            >
+              {renderRich(t(`agentSubscriptions.features.${key}.body`))}
+            </FeatureCard>
+          ))}
+        </FeatureGrid>
+        <Div className="mt-5">
+          <CardLink
+            href={`/${locale}${AI_SUBSCRIPTION_GUIDE_PATH}`}
+            label={t("agentSubscriptions.cta")}
+          />
+        </Div>
+      </PageSection>
+
+      {/* ── MCP and CLI ── */}
+      <PageSection
+        id="mcp"
+        label={t("mcp.eyebrow")}
+        title={t("mcp.title")}
+        intro={renderRich(t("mcp.intro"))}
+      >
+        <Div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-8">
+          <Div className="flex min-w-0 flex-col gap-3.5 rounded-xl border border-border bg-card p-5 shadow-xs">
+            {MCP_POINTS.map((key) => (
+              <IconRow key={key} icon={Check}>
+                {renderRich(t(`mcp.points.${key}`, { appName }))}
+              </IconRow>
+            ))}
+          </Div>
+          <Div className="flex min-w-0 flex-col gap-2">
+            <CodeTabs
+              wrapByDefault={false}
+              tabs={[
+                { label: ".mcp.json", language: "json", code: SURFACE_MCP },
+              ]}
+              {...copy}
+            />
+            <P className="text-sm leading-relaxed text-muted-foreground">
+              {renderRich(t("mcp.configNote"))}
+            </P>
+          </Div>
+        </Div>
+      </PageSection>
+
+      {/* ── Quickstart ── */}
+      <PageSection
         tone="muted"
-        id="api"
+        id="quickstart"
         label={t("quickstart.eyebrow")}
-        title={t("quickstart.title", { modelCount })}
+        title={t("quickstart.title")}
         intro={renderRich(t("quickstart.intro"))}
       >
-        <Div
-          id="quickstart"
-          className="grid scroll-mt-24 items-start gap-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-10"
-        >
-          <Div className="min-w-0">
-            <QuickStep
-              n={1}
-              title={t("quickstart.step1.title")}
-              description={t("quickstart.step1.description", {
-                subPrice: prices.subPrice,
-              })}
-            >
-              <CtaRow>
-                <Cta
-                  href={`/${locale}/${API_UNLOCK_PATH}`}
-                  label={t("quickstart.step1.ctaPlans")}
-                />
-                <Cta
-                  href={keysHref}
-                  label={t("quickstart.step1.ctaKeys")}
-                  icon={Key}
-                  variant="secondary"
-                />
-              </CtaRow>
-            </QuickStep>
-            <QuickStep
-              n={2}
-              title={t("quickstart.step2.title")}
-              description={t("quickstart.step2.description")}
-            >
-              <Div className="grid min-w-0 gap-4">
-                <UrlRow
-                  label={t("quickstart.step2.baseUrl")}
-                  value={toolSnippets.baseUrl}
-                  note={t("quickstart.step2.baseUrlNote")}
-                  {...copy}
-                />
-                <UrlRow
-                  label={t("quickstart.step2.anthropicBaseUrl")}
-                  value={toolSnippets.anthropicBaseUrl}
-                  note={t("quickstart.step2.anthropicNote")}
-                  {...copy}
-                />
-              </Div>
-            </QuickStep>
-            <QuickStep
-              n={3}
-              title={t("quickstart.step3.title")}
-              description={t("quickstart.step3.description", {
-                model: DOCS_EXAMPLE_MODEL,
-              })}
-              last
-            >
-              <MobileReveal label={t("code.show", { name: "curl" })}>
-                <CodeTabs
-                  {...copy}
-                  wrapByDefault={false}
-                  tabs={[
-                    { label: "curl", language: "bash", code: snippets.chat },
-                    {
-                      label: "Python",
-                      language: "python",
-                      code: snippets.python,
-                    },
-                    {
-                      label: "JavaScript",
-                      language: "typescript",
-                      code: snippets.node,
-                    },
-                    {
-                      label: t("code.anthropic"),
-                      language: "bash",
-                      code: snippets.messages,
-                    },
-                  ]}
-                />
-              </MobileReveal>
-            </QuickStep>
-          </Div>
+        <Div className="max-w-4xl">
+          <QuickStep
+            n={1}
+            title={t("quickstart.step1.title")}
+            description={t("quickstart.step1.description", {
+              subPrice: prices.subPrice,
+            })}
+          >
+            <CtaRow>
+              <Cta
+                href={`/${locale}/${API_UNLOCK_PATH}`}
+                label={t("quickstart.step1.ctaPlans")}
+              />
+              <Cta
+                href={keysHref}
+                label={t("quickstart.step1.ctaKeys")}
+                icon={Key}
+                variant="secondary"
+              />
+            </CtaRow>
+          </QuickStep>
+          <QuickStep
+            n={2}
+            title={t("quickstart.step2.title")}
+            description={t("quickstart.step2.description")}
+          >
+            <Div className="grid min-w-0 gap-4 lg:grid-cols-2">
+              <UrlRow
+                label={t("quickstart.step2.baseUrl")}
+                value={toolSnippets.baseUrl}
+                note={t("quickstart.step2.baseUrlNote")}
+                {...copy}
+              />
+              <UrlRow
+                label={t("quickstart.step2.anthropicBaseUrl")}
+                value={toolSnippets.anthropicBaseUrl}
+                note={t("quickstart.step2.anthropicNote")}
+                {...copy}
+              />
+            </Div>
+          </QuickStep>
+          <QuickStep
+            n={3}
+            title={t("quickstart.step3.title")}
+            description={t("quickstart.step3.description", {
+              model: DOCS_EXAMPLE_MODEL,
+            })}
+            last
+          >
+            <Div className="flex min-w-0 flex-col gap-3">
+              <CodeTabs
+                wrapByDefault={false}
+                tabs={[
+                  { label: "curl", language: "bash", code: snippets.chat },
+                  {
+                    label: "Python",
+                    language: "python",
+                    code: snippets.python,
+                  },
+                  {
+                    label: "JavaScript",
+                    language: "typescript",
+                    code: snippets.node,
+                  },
+                  {
+                    label: t("code.anthropic"),
+                    language: "bash",
+                    code: snippets.messages,
+                  },
+                ]}
+                {...copy}
+              />
+              <ResponseExample
+                summary={t("quickstart.step3.response")}
+                title="200"
+                tabs={[
+                  {
+                    label: "json",
+                    language: "json",
+                    code: snippets.chatResponse,
+                  },
+                ]}
+                {...copy}
+              />
+            </Div>
+          </QuickStep>
+        </Div>
 
-          <Div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-24">
+        <Div className="mt-10 flex max-w-4xl flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between md:p-5">
+          <Div className="min-w-0">
+            <Span className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <Terminal className="size-4 text-primary" />
+              {t("quickstart.agents.title")}
+            </Span>
+            <Div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <Span className="mr-1 text-sm text-muted-foreground">
+                {t("quickstart.agents.body")}
+              </Span>
+              {NAMED_CODING_TOOLS.map((id) => (
+                <Span
+                  key={id}
+                  className="rounded-md border border-border bg-muted/60 px-2 py-0.5 text-xs font-medium text-foreground/80"
+                >
+                  {toolSnippets.tools[id].name}
+                </Span>
+              ))}
+            </Div>
+          </Div>
+          <Div className="flex shrink-0 flex-wrap gap-x-5 whitespace-nowrap sm:flex-col sm:items-end sm:gap-x-0">
+            <CardLink
+              href={`${docsHref}#coding-tools`}
+              label={t("quickstart.agents.link")}
+            />
+            <CardLink href={docsHref} label={t("quickstart.reference")} />
+          </Div>
+        </Div>
+      </PageSection>
+
+      {/* ── Pricing and unlock ── */}
+      <PageSection
+        id="pricing"
+        label={t("pricing.eyebrow")}
+        title={t("pricing.title")}
+        intro={renderRich(t("pricing.intro"))}
+      >
+        <Div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-8">
+          <Div className="flex min-w-0 flex-col gap-4">
             <Div className="rounded-xl border border-border bg-card p-5 shadow-xs">
-              <CardLabel>{t("pricing.title")}</CardLabel>
+              <CardLabel>{t("pricing.unlockTitle")}</CardLabel>
               <Div className="mt-3 flex flex-col gap-2.5">
                 <IconRow icon={Check}>
                   {t("pricing.unlockPlan", { subPrice: prices.subPrice })}
                 </IconRow>
                 <IconRow icon={Check}>{t("pricing.unlockGrant")}</IconRow>
-                <IconRow icon={X} tone="destructive">
-                  {renderRich(t("pricing.never"))}
-                </IconRow>
               </Div>
-              <P className="mt-4 border-t border-border pt-4 text-sm leading-relaxed text-foreground/90">
-                {renderRich(t("pricing.bill"))}
-              </P>
-              <P className="hidden md:block mt-2 text-sm leading-relaxed text-muted-foreground">
-                {t("pricing.topup", { packPrice: prices.packPrice })}
-              </P>
-              <Div className="mt-4 flex flex-col gap-2 border-t border-border pt-4">
-                {PRICING_FACTS.map(({ key, icon: Icon }) => (
-                  <Div
-                    key={key}
-                    className="flex min-w-0 items-start gap-2 text-sm text-foreground/90"
-                  >
-                    <Icon className="mt-0.5 size-4 shrink-0 text-primary" />
-                    <Span className="min-w-0">
-                      {t(`pricing.facts.${key}`, {
-                        maxKeys: API_KEY_MAX_ACTIVE,
-                        creditValue: formatCreditUnitPrice(locale),
-                      })}
-                    </Span>
-                  </Div>
-                ))}
+              <Div className="mt-5 border-t border-border pt-4">
+                <CardLabel>{t("pricing.neverTitle")}</CardLabel>
+                <Div className="mt-3">
+                  <IconRow icon={X} tone="destructive">
+                    {renderRich(t("pricing.never"))}
+                  </IconRow>
+                </Div>
               </Div>
             </Div>
             <Div className="rounded-xl border border-border bg-card p-5 shadow-xs">
-              <Span className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                <Terminal className="size-4 text-primary" />
-                {t("quickstart.agents.title")}
-              </Span>
-              <Div className="mt-3 flex flex-wrap gap-1.5">
-                {NAMED_CODING_TOOLS.map((id) => (
-                  <Span
-                    key={id}
-                    className="rounded-md border border-border bg-muted/60 px-2 py-0.5 text-xs font-medium text-foreground/80"
-                  >
-                    {toolSnippets.tools[id].name}
-                  </Span>
-                ))}
-              </Div>
-              <Div className="mt-2 flex flex-wrap gap-x-5">
-                <CardLink
-                  href={`${docsHref}#coding-tools`}
-                  label={t("quickstart.agents.link")}
-                />
-                <CardLink href={docsHref} label={t("quickstart.reference")} />
-              </Div>
+              <CardLabel>{t("pricing.billTitle")}</CardLabel>
+              <P className="mt-3 text-sm leading-relaxed text-foreground/90 md:text-[15px]">
+                {renderRich(t("pricing.bill"))}
+              </P>
+              <P className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                {t("pricing.topup", { packPrice: prices.packPrice })}
+              </P>
             </Div>
+            <Div className="grid grid-cols-2 gap-3">
+              {PRICING_FACTS.map(({ key, icon: Icon }) => (
+                <Div
+                  key={key}
+                  className="flex min-w-0 items-start gap-2 rounded-lg border border-border bg-card px-3 py-2.5 text-sm text-foreground/90"
+                >
+                  <Icon className="mt-0.5 size-4 shrink-0 text-primary" />
+                  <Span className="min-w-0">
+                    {t(`pricing.facts.${key}`, {
+                      maxKeys: API_KEY_MAX_ACTIVE,
+                      creditValue: formatCreditUnitPrice(locale),
+                    })}
+                  </Span>
+                </Div>
+              ))}
+            </Div>
+          </Div>
+          <Div className="flex min-w-0 flex-col gap-3">
+            <CodeTabs
+              title={t("pricing.modelsTitle")}
+              wrapByDefault={false}
+              tabs={[
+                { label: "curl", language: "bash", code: snippets.models },
+              ]}
+              {...copy}
+            />
+            <ResponseExample
+              summary={t("pricing.modelsResponse")}
+              title="200"
+              open
+              tabs={[
+                {
+                  label: "json",
+                  language: "json",
+                  code: snippets.modelsResponse,
+                },
+              ]}
+              {...copy}
+            />
           </Div>
         </Div>
+      </PageSection>
 
-        {/* Uncensored models */}
-        <Div id="uncensored" className="mt-16 scroll-mt-24">
-          <BlockHeading
-            icon={ShieldOff}
-            title={
-              worldview === null
-                ? t("uncensored.titleOne")
-                : t("uncensored.title")
-            }
-            body={renderRich(
-              worldview === null
-                ? t("uncensored.introOne")
-                : t("uncensored.intro"),
-            )}
-            bodyOnPhone={false}
-          />
-          <Div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
-            <Div className="grid divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0">
-              <Div className="flex min-w-0 flex-col p-5 md:p-6">
-                <CardLabel>{t("uncensored.abliterated.label")}</CardLabel>
-                <H3 className="mt-2 text-lg font-semibold leading-snug tracking-tight">
-                  {t("uncensored.abliterated.title")}
-                </H3>
-                <P className="mt-2 text-sm leading-relaxed text-muted-foreground md:text-[15px]">
-                  {t("uncensored.abliterated.body")}
-                </P>
-                {worldview !== null && abliteratedChips}
-              </Div>
-              {worldview === null ? (
-                <Div className="flex min-w-0 flex-col justify-center p-5 md:p-6">
-                  {abliteratedChips}
-                </Div>
-              ) : (
-                <Div className="flex min-w-0 flex-col bg-primary/5 p-5 md:p-6">
-                  <Div className="flex items-center gap-2">
-                    <Flame className="size-4 text-primary" />
-                    <CardLabel>{t("uncensored.worldview.label")}</CardLabel>
-                  </Div>
-                  <H3 className="mt-2 text-lg font-semibold leading-snug tracking-tight">
-                    {t("uncensored.worldview.title")}
-                  </H3>
-                  <P className="mt-2 text-sm leading-relaxed text-muted-foreground md:text-[15px]">
-                    {t("uncensored.worldview.body", { model: worldview.name })}
-                  </P>
-                  <Div className="mt-auto flex flex-wrap gap-1.5 pt-5">
-                    <ModelChip locale={locale} model={worldview} />
-                  </Div>
-                </Div>
+      {/* ── Uncensored models ── */}
+      <PageSection
+        tone="muted"
+        id="uncensored"
+        label={t("uncensored.eyebrow")}
+        title={t("uncensored.title")}
+        intro={renderRich(t("uncensored.intro"))}
+      >
+        <Div className="grid gap-4 md:grid-cols-2 md:gap-6">
+          <Div className="flex min-w-0 flex-col rounded-xl border border-border bg-card p-5 shadow-xs md:p-6">
+            <Div className="flex items-center gap-2.5">
+              <Span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                <ShieldOff className="size-4" />
+              </Span>
+              <CardLabel>{t("uncensored.abliterated.label")}</CardLabel>
+            </Div>
+            <H3 className="mt-3 text-lg font-semibold leading-snug tracking-tight">
+              {t("uncensored.abliterated.title")}
+            </H3>
+            <P className="mt-2 text-sm leading-relaxed text-muted-foreground md:text-[15px]">
+              {t("uncensored.abliterated.body")}
+            </P>
+            <Div className="mt-auto flex flex-wrap items-center gap-1.5 pt-5">
+              {shownAbliterated.map((model) => (
+                <ModelChip key={model.id} locale={locale} model={model} />
+              ))}
+              {hiddenAbliterated > 0 && (
+                <Link
+                  href={`/${locale}${TOPIC_HUB_PATHS.uncensored}`}
+                  className="inline-flex min-h-8 items-center px-1.5 text-xs font-medium text-primary hover:underline"
+                >
+                  {t("uncensored.more", { count: hiddenAbliterated })}
+                </Link>
               )}
             </Div>
-            <Div className="flex flex-col gap-3 border-t border-border bg-muted/40 px-5 py-4 text-sm leading-relaxed text-foreground md:flex-row md:items-center md:justify-between md:px-6">
-              <Div className="flex min-w-0 gap-3">
-                <Lock className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                <Div className="min-w-0 [overflow-wrap:anywhere]">
-                  {renderRich(t("uncensored.consent"))}
-                </Div>
+          </Div>
+          {worldview !== null && (
+            <Div className="flex min-w-0 flex-col rounded-xl border border-primary/30 bg-primary/5 p-5 shadow-xs md:p-6">
+              <Div className="flex items-center gap-2.5">
+                <Span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/15 text-primary">
+                  <Flame className="size-4" />
+                </Span>
+                <CardLabel>{t("uncensored.worldview.label")}</CardLabel>
               </Div>
-              <Div className="shrink-0">
-                <CardLink
-                  href={`/${locale}${TOPIC_HUB_PATHS.uncensored}`}
-                  label={t("uncensored.allModels")}
-                />
+              <H3 className="mt-3 text-lg font-semibold leading-snug tracking-tight">
+                {t("uncensored.worldview.title")}
+              </H3>
+              <P className="mt-2 text-sm leading-relaxed text-muted-foreground md:text-[15px]">
+                {t("uncensored.worldview.body", { model: worldview.name })}
+              </P>
+              <Div className="mt-auto flex flex-wrap gap-1.5 pt-5">
+                <ModelChip locale={locale} model={worldview} />
               </Div>
             </Div>
+          )}
+        </Div>
+        <Div className="mt-6 flex gap-3 rounded-xl border border-border bg-muted/60 p-4 text-sm leading-relaxed text-foreground md:p-5 md:text-base">
+          <Lock className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+          <Div className="min-w-0 [overflow-wrap:anywhere]">
+            {renderRich(t("uncensored.consent"))}
           </Div>
+        </Div>
+        <Div className="mt-4 flex flex-wrap gap-x-6">
+          <CardLink
+            href={`/${locale}${TOPIC_HUB_PATHS.uncensored}`}
+            label={t("uncensored.allModels")}
+          />
+          <CardLink
+            href={`/${locale}/models`}
+            label={t("uncensored.catalog")}
+          />
         </Div>
       </PageSection>
 
       {/* ── FAQ ── */}
-      <PageSection
-        className="pt-10 pb-2 md:pt-24 md:pb-4"
-        id="faq"
-        label={t("faq.eyebrow")}
-        title={t("faq.title")}
-      >
-        <Div className="grid gap-x-12 border-t border-border lg:grid-cols-2">
+      <PageSection id="faq" title={t("faq.title")} narrow>
+        <Div className="flex flex-col divide-y divide-border border-y border-border">
           {faq.map(({ question, answer }) => (
-            <Details
-              key={question}
-              className="group border-b border-border [&_summary::-webkit-details-marker]:hidden"
-            >
-              <Summary className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-4 py-4 text-base font-semibold tracking-tight text-foreground select-none">
+            <Div key={question} className="py-5">
+              <H3 className="text-base font-semibold tracking-tight md:text-lg">
                 {question}
-                <ChevronDown className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
-              </Summary>
-              <P className="-mt-1 pb-5 text-sm leading-relaxed text-muted-foreground md:text-base">
+              </H3>
+              <P className="mt-2 text-sm leading-relaxed text-muted-foreground md:text-base">
                 {renderRich(answer)}
               </P>
-            </Details>
+            </Div>
           ))}
         </Div>
       </PageSection>
 
-      <CtaBand
-        title={t("finalCta.title")}
-        subtitle={renderRich(t("finalCta.subtitle"))}
-        actions={
-          <>
-            <Cta
-              href={GITHUB_REPO_URL}
-              label={t("hero.ctaGithub")}
-              icon={Github}
-              external
-            />
-            <Cta
-              href={`/${locale}/${API_UNLOCK_PATH}`}
-              label={t("hero.ctaApi")}
-              icon={Key}
-              variant="secondary"
-              arrow={false}
-            />
-          </>
-        }
-      />
+      {/* ── Contact: the endpoint from the framework section, live ── */}
+      <PageSection
+        id="contact"
+        tone="muted"
+        label={t("contact.eyebrow")}
+        title={t("contact.title")}
+        intro={renderRich(t("contact.description"))}
+        centeredHeader
+      >
+        <Div className="mx-auto max-w-2xl rounded-2xl border border-border bg-card p-5 shadow-xs md:p-8">
+          <ContactFormSection
+            locale={locale}
+            user={publicUser}
+            platform={platform}
+            embedded
+          />
+        </Div>
+      </PageSection>
     </Div>
   );
 }

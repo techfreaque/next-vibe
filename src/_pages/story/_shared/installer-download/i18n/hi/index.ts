@@ -4,20 +4,19 @@ export const translations: typeof enTranslations = {
   eyebrow: "डाउनलोड",
   title: "किसी भी दूसरे ऐप की तरह इंस्टॉल करें।",
   intro:
-    "एक डाउनलोड। बाकी काम एक विंडो आपको स्टेप बाय स्टेप करवाती है। न Docker, न कॉन्फ़िग फ़ाइलें, न सिस्टम पासवर्ड।",
+    "एक डाउनलोड। बाकी काम एक विंडो आपको स्टेप बाय स्टेप करवाती है। न टर्मिनल, न सिस्टम पासवर्ड।",
   detected: "आपका सिस्टम",
   os: {
     windows: { name: "Windows", meta: "Windows 10 और 11, 64-bit" },
-    macos: { name: "macOS", meta: "Apple silicon" },
+    macos: { name: "macOS", meta: "Apple silicon और Intel" },
     linux: { name: "Linux", meta: "AppImage, x86-64" },
   },
   download: "{{os}} के लिए डाउनलोड करें",
-  downloadButton: "डाउनलोड करें",
-  altBuild: "{{arch}} वर्शन",
-  arch: { x64: "Intel", arm64: "ARM" },
+  appleSilicon: "Apple silicon",
+  intel: "Intel",
   size: "{{size}} MB",
   comingSoon: "जल्द आ रहा है",
-  linuxHint: "Linux: इसे प्रोग्राम की तरह चलाने की अनुमति दें, फिर डबल-क्लिक करें।",
+  linuxHint: "इसे प्रोग्राम की तरह चलाने की अनुमति दें, फिर डबल-क्लिक करें।",
   steps: {
     open: {
       title: "इंस्टॉलर खोलें",
@@ -29,7 +28,7 @@ export const translations: typeof enTranslations = {
     },
     start: {
       title: "साइन इन करें और शुरू",
-      body: "यह आपके ब्राउज़र में खुल जाता है। एडमिन लॉगिन बनाइए, अपना AI जोड़िए, बस।",
+      body: "एडमिन लॉगिन, आपका {{appName}} अकाउंट, हो गया। यह आपके ब्राउज़र में खुल जाता है।",
     },
   },
   footnote: "लगभग 5 GB डिस्क स्पेस, 5 से 15 मिनट।",
