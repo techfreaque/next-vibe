@@ -93,6 +93,7 @@ function resourceTimingId(
     typeof value !== "object" ||
     Array.isArray(value) ||
     value instanceof Date ||
+    value["resourceTimingCandidateCount"] !== 1 ||
     (value["resourceTimingInitiator"] !== tag &&
       value["resourceTimingInitiator"] !== "link")
   ) {
@@ -120,22 +121,30 @@ export async function resourceResponseReceiptEvidence(
     }
     const age = entry["resourceTimingAgeMs"];
     const original =
-      entry["resourceTimingCandidateCount"] === 1 &&
-      typeof age === "number" &&
-      age >= 0 &&
-      age <= 1_000
+      typeof age === "number" && age >= 0 && age <= 1_000
         ? resourceTimingId(entry, tag)
         : null;
     const context = entry["resourceLoadContext"];
-    const late =
+    const lateTransfer =
       context &&
       typeof context === "object" &&
       !Array.isArray(context) &&
       !(context instanceof Date)
-        ? resourceTimingId(context["failedTransferAtRecheck"], tag)
-        : null;
-    // The delayed candidate is bounded to the failure window. Two conflicting
-    // IDs still leave the specific transfer ambiguous.
+        ? context["failedTransferAtRecheck"]
+        : undefined;
+    // A second candidate can appear after the error event. An early unique
+    // entry no longer identifies the transfer if the recheck found ambiguity.
+    if (
+      lateTransfer &&
+      typeof lateTransfer === "object" &&
+      !Array.isArray(lateTransfer) &&
+      !(lateTransfer instanceof Date) &&
+      typeof lateTransfer["resourceTimingCandidateCount"] === "number" &&
+      lateTransfer["resourceTimingCandidateCount"] > 1
+    ) {
+      return null;
+    }
+    const late = resourceTimingId(lateTransfer, tag);
     if (original && late && original !== late) {
       return null;
     }

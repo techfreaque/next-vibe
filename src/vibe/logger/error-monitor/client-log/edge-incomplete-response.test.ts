@@ -133,7 +133,11 @@ describe("edge incomplete-response verdict", () => {
 
 describe("image response receipt", () => {
   const image = { source: "window.error.resource", tag: "img" };
-  const failedTransferAtRecheck = { edgeRequestId: ID, resourceTimingInitiator: "img" };
+  const failedTransferAtRecheck = {
+    edgeRequestId: ID,
+    resourceTimingInitiator: "img",
+    resourceTimingCandidateCount: 1,
+  };
 
   it("uses the failure-window timing when the edge ID arrived after the image error", async () => {
     const store = memoryStore();
@@ -154,6 +158,23 @@ describe("image response receipt", () => {
       appReceipt: "found",
       appResponseBytes: 792,
     });
+  });
+
+  it("drops the original association if a second transfer appears in the recheck", async () => {
+    expect(
+      await resourceResponseReceiptEvidence(
+        [{
+          ...image,
+          ...failedTransferAtRecheck,
+          resourceTimingAgeMs: 20,
+          resourceLoadContext: {
+            failedTransferAtRecheck: { resourceTimingCandidateCount: 2 },
+          },
+        }],
+        "img",
+        memoryStore(),
+      ),
+    ).toBeNull();
   });
 
   it("does not use a conflicting or unrelated transfer", async () => {
@@ -190,7 +211,11 @@ it("joins only the script transfer receipt for a script element", async () => {
   const report = (resourceTimingInitiator: string) => [{
     ...script,
     resourceLoadContext: {
-      failedTransferAtRecheck: { edgeRequestId: ID, resourceTimingInitiator },
+      failedTransferAtRecheck: {
+        edgeRequestId: ID,
+        resourceTimingInitiator,
+        resourceTimingCandidateCount: 1,
+      },
     },
   }];
   expect(await resourceResponseReceiptEvidence(report("script"), "script", store)).toMatchObject({
