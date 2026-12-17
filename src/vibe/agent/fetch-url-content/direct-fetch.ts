@@ -16,7 +16,6 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
-import { isIP } from "node:net";
 
 import {
   fetchPublicUrl,
@@ -492,6 +491,7 @@ export async function fetchDirect(
 
     evidence.phase = "target-request";
     let hops = 0;
+    let currentUrl = url;
     // oxlint-disable-next-line restricted/no-raw-fetch -- external API: the requested page, after both scraper lanes failed (SSRF-guarded)
     let restricted = false;
     const response = await fetchPublicUrl(
@@ -500,6 +500,7 @@ export async function fetchDirect(
       init,
       (outcome) => {
         hops = outcome.redirectHops;
+        currentUrl = outcome.finalUrl ?? url;
         recordRefusal(outcome);
       },
       (hop) => !(restricted = hostedFetchBlock(hop) !== null),
@@ -559,16 +560,9 @@ export async function fetchDirect(
     return {
       ok: true,
       html,
-      // A pinned plain-http hop reports the address it connected to; the
-      // page's links resolve against the hostname then.
-      currentUrl:
-        hops > 0 &&
-        response.url &&
-        isIP(
-          URL.parse(response.url)?.hostname.replace(/^\[|\]$/g, "") ?? "",
-        ) === 0
-          ? response.url
-          : url,
+      // The response URL can be the pinned IP. Resolve links from the
+      // logical URL of the last validated hop.
+      currentUrl,
       statusCode: response.status,
       evidence,
     };
@@ -878,6 +872,7 @@ export async function fetchDirectFile(
     }
     evidence.phase = "target-request";
     let hops = 0;
+    let currentUrl = url;
     // oxlint-disable-next-line restricted/no-raw-fetch -- external API: the requested file (SSRF-guarded)
     let restricted = false;
     const response = await fetchPublicUrl(
@@ -886,6 +881,7 @@ export async function fetchDirectFile(
       init,
       (outcome) => {
         hops = outcome.redirectHops;
+        currentUrl = outcome.finalUrl ?? url;
         evidence.refusal = outcome.refusal ?? undefined;
       },
       (hop) => !(restricted = hostedFetchBlock(hop) !== null),
@@ -921,7 +917,7 @@ export async function fetchDirectFile(
       dispositionName: dispositionFilename(
         response.headers.get("content-disposition"),
       ),
-      currentUrl: response.url || url,
+      currentUrl,
       statusCode: response.status,
       evidence,
     };

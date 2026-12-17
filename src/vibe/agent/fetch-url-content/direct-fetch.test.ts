@@ -469,6 +469,7 @@ describe("direct fetch deadline evidence", () => {
       );
       expect(result).toMatchObject({
         ok: true,
+        currentUrl: "https://public.example.com/end",
         evidence: { targetRequestsStarted: 3, targetHeadersReceived: 2 },
       });
       expect(calls.map((url) => new URL(url).pathname)).toEqual([
