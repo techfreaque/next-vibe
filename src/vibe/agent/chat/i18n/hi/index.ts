@@ -278,6 +278,7 @@ export const translations: typeof enTranslations = {
   },
   common: {
     newChat: "नई चैट",
+    publicThreadCategoryRequired: "सार्वजनिक चैट के लिए किसी श्रेणी का फ़ोल्डर चुनें।",
     privateChats: "प्राइवेट चैट",
     search: "सर्च",
     delete: "हटाएँ",

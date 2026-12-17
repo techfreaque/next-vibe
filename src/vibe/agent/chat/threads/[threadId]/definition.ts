@@ -34,6 +34,10 @@ import {
   ThreadStreamingState,
   ThreadStreamingStateDB,
 } from "../../enum";
+import {
+  hasPublicThreadCategory,
+  publicThreadPlacementErrorMap,
+} from "../public-placement";
 import { scopedTranslation } from "./i18n";
 
 /**
@@ -303,8 +307,9 @@ const { GET } = createEndpoint({
  * Update Thread Endpoint (PATCH)
  * Updates an existing thread
  */
-const { PATCH } = createEndpoint({
+const { PATCH: patchEndpoint } = createEndpoint({
   scopedTranslation,
+  requestErrorMap: publicThreadPlacementErrorMap,
   method: Methods.PATCH,
   path: ["vibe", "agent", "chat", "threads", "[threadId]"],
   allowedRoles: [UserRole.PUBLIC, UserRole.CUSTOMER, UserRole.ADMIN] as const,
@@ -574,6 +579,16 @@ const { PATCH } = createEndpoint({
     },
   },
 });
+
+const PATCH: typeof patchEndpoint = {
+  ...patchEndpoint,
+  requestSchema: patchEndpoint.requestSchema.refine(
+    (data) =>
+      data.folderId !== null ||
+      hasPublicThreadCategory(data.rootFolderId, data.folderId),
+    { path: ["folderId"] },
+  ),
+};
 
 /**
  * Delete Thread Endpoint (DELETE)

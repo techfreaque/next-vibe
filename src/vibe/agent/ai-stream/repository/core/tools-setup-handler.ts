@@ -205,6 +205,26 @@ export class ToolsSetupHandler {
     } else if (modelConfig.id === ChatModelId.UNCENSORED_LM_V1_2) {
       nativeCandidates = [IMAGE_GEN_ALIAS];
     }
+    // Public threads use the direct rename call described in their system prompt.
+    const publicFolderId: string = DefaultFolderId.PUBLIC;
+    if (
+      params.rootFolderId === publicFolderId &&
+      params.toolExecutionContext.threadId &&
+      !params.deniedToolIds?.has(THREAD_RENAME_ALIAS) &&
+      (activeToolNames === null || activeToolNames.has(THREAD_RENAME_ALIAS))
+    ) {
+      if (
+        !visibleToolIds.some(
+          (id) => resolveToolIdToPreferredName(id) === THREAD_RENAME_ALIAS,
+        )
+      ) {
+        visibleToolIds.push(THREAD_RENAME_ALIAS);
+      }
+      nativeCandidates = [
+        ...new Set([...nativeCandidates, THREAD_RENAME_ALIAS]),
+      ];
+    }
+
     const nativeToolAliases = nativeCandidates.filter(
       (alias) => activeToolNames === null || activeToolNames.has(alias),
     );

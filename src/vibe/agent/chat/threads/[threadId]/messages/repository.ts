@@ -77,6 +77,7 @@ import {
   canViewThread,
 } from "../../../permissions/permissions";
 import { withOwnedPostedAttachments } from "../../../posted-attachment-access";
+import { ThreadsRepository } from "../../repository";
 import { canReadThread } from "../read-access";
 import type definitions from "./definition";
 import {
@@ -1822,6 +1823,14 @@ export class MessagesRepository {
         .limit(1);
 
       if (!existingThread) {
+        const placement = await ThreadsRepository.validatePublicPlacement(
+          params.rootFolderId,
+          params.subFolderId,
+          params.locale,
+        );
+        if (!placement.success) {
+          return placement;
+        }
         await db.insert(chatThreads).values({
           id: params.threadId,
           title: chatScopedTranslation

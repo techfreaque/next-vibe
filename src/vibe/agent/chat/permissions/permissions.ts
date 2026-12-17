@@ -949,6 +949,24 @@ export async function canUpdateThread(
 }
 
 /**
+ * Public moderators can rename a thread without gaining access to its other settings.
+ */
+export async function canRenameThread(
+  user: JwtPayloadType,
+  thread: ChatThread,
+  folder: ChatFolder | null,
+  logger: EndpointLogger,
+  locale: CountryLanguage,
+): Promise<boolean> {
+  return (
+    (await canUpdateThread(user, thread, folder, logger, locale)) ||
+    (!user.isPublic &&
+      thread.rootFolderId === DefaultFolderId.PUBLIC &&
+      (await canHideThread(user, thread, logger, locale, folder)))
+  );
+}
+
+/**
  * Check if user can manage thread permissions
  * Uses rolesAdmin - only owner, admin, and users with rolesAdmin can manage permissions
  * Permission management is only available for PUBLIC root folder and its subfolders

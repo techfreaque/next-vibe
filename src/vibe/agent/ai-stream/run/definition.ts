@@ -34,6 +34,10 @@ import {
 import { z } from "zod";
 
 import { DefaultFolderId } from "../../../core/execution-context";
+import {
+  hasPublicThreadCategory,
+  publicThreadPlacementErrorMap,
+} from "../../chat/threads/public-placement";
 import { isValidAgentName } from "../../coding-agent/constants";
 import { SKILL_CREATOR_ID } from "../../skills/constants";
 import { ChatModelId, ChatModelIdOptions, getChatModelById } from "../models";
@@ -45,6 +49,7 @@ const AiRunWidget = lazyWidget(() =>
 
 const { POST: runPost } = createEndpoint({
   scopedTranslation,
+  requestErrorMap: publicThreadPlacementErrorMap,
   method: Methods.POST,
   path: ["vibe", "agent", "ai-stream", "run"],
   aliases: [AI_RUN_ALIAS, "run-ai", "agent-run"],
@@ -622,10 +627,14 @@ const modelSourceIssue = {
 
 const POST: typeof runPost = {
   ...runPost,
-  requestSchema: runPost.requestSchema.refine(
-    hasAiRunModelSource,
-    modelSourceIssue,
-  ),
+  requestSchema: runPost.requestSchema
+    .refine(hasAiRunModelSource, modelSourceIssue)
+    .refine(
+      (data) =>
+        Boolean(data.appendThreadId || data.name) ||
+        hasPublicThreadCategory(data.rootFolderId, data.subFolderId),
+      { path: ["subFolderId"] },
+    ),
   formSchema: runPost.formSchema.refine(hasAiRunModelSource, modelSourceIssue),
 };
 

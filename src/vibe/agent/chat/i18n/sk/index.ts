@@ -282,6 +282,8 @@ export const translations: typeof enTranslations = {
   },
   common: {
     newChat: "Nový chat",
+    publicThreadCategoryRequired:
+      "Vyber priečinok kategórie pre verejné konverzácie.",
     privateChats: "Súkromné čety",
     search: "Vyhľadať",
     delete: "Odstrániť",

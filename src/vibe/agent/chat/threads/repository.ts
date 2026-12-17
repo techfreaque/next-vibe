@@ -33,7 +33,6 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { leads } from "next-vibe/identity/lead/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { DEFAULT_FOLDER_CONFIGS } from "../config";
 import { type ChatFolder, chatFolders, chatMessages, chatThreads } from "../db";
 import { ThreadStatus, ThreadStreamingState } from "../enum";
 import { scopedTranslation as chatScopedTranslation } from "../i18n";
@@ -56,11 +55,43 @@ import type {
 import definitions from "./definition";
 import { emitThreadCreated } from "./emitter";
 import { scopedTranslation, type ThreadsT } from "./i18n";
+import { hasPublicThreadCategory } from "./public-placement";
 
 /**
  * Threads Repository - Static class pattern
  */
 export class ThreadsRepository {
+  static async validatePublicPlacement(
+    rootFolderId: DefaultFolderId,
+    folderId: string | null | undefined,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<null>> {
+    if (rootFolderId !== DefaultFolderId.PUBLIC) {
+      return success(null);
+    }
+    if (hasPublicThreadCategory(rootFolderId, folderId) && folderId) {
+      const [category] = await db
+        .select({ id: chatFolders.id })
+        .from(chatFolders)
+        .where(
+          and(
+            eq(chatFolders.id, folderId),
+            eq(chatFolders.rootFolderId, rootFolderId),
+          ),
+        )
+        .limit(1);
+      if (category) {
+        return success(null);
+      }
+    }
+    return fail({
+      message: chatScopedTranslation
+        .scopedT(locale)
+        .t("common.publicThreadCategoryRequired"),
+      errorType: ErrorResponseTypes.BAD_REQUEST,
+    });
+  }
+
   /**
    * Verify existing thread and check permissions
    * Returns thread ID if valid, error response otherwise
@@ -365,6 +396,15 @@ export class ThreadsRepository {
       return success({ threadId: verifyResult.data, isNew: false });
     }
 
+    const placement = await ThreadsRepository.validatePublicPlacement(
+      rootFolderId,
+      subFolderId,
+      locale,
+    );
+    if (!placement.success) {
+      return placement;
+    }
+
     const title = chatScopedTranslation.scopedT(locale).t("common.newChat");
     let folder: ChatFolder | null = null;
 
@@ -421,10 +461,7 @@ export class ThreadsRepository {
         rootFolderId === DefaultFolderId.BACKGROUND &&
         !existingFolderId;
 
-      if (
-        (user.isPublic && !isGuestBackgroundRun) ||
-        (!existingFolderId && rootFolderId === DefaultFolderId.PUBLIC)
-      ) {
+      if (user.isPublic && !isGuestBackgroundRun) {
         const hasPermission = await hasRolePermission(
           user,
           rootConfig.rolesCreateThread,
@@ -897,7 +934,14 @@ export class ThreadsRepository {
         subFolderId: data.subFolderId,
       });
 
-      // Subfolder validation: subFolderId is optional and validated by schema
+      const placement = await ThreadsRepository.validatePublicPlacement(
+        data.rootFolderId,
+        data.subFolderId,
+        locale,
+      );
+      if (!placement.success) {
+        return placement;
+      }
 
       // For anonymous users (public), use leadId instead of userId
       // For authenticated users, use userId
@@ -930,32 +974,6 @@ export class ThreadsRepository {
         }
 
         folder = folderResult;
-      } else if (data.rootFolderId === DefaultFolderId.PUBLIC) {
-        // Use the same Public root roles as stream intake.
-        folder = {
-          id: "public-root",
-          userId: null, // Root folders have no owner
-          leadId: null,
-          rootFolderId: DefaultFolderId.PUBLIC as const,
-          name: "Public",
-          icon: null,
-          color: null,
-          instructions: null,
-          parentId: null, // This is the key - null means root level
-          expanded: true,
-          sortOrder: 0,
-          pinned: false,
-          rolesView: [],
-          rolesManage: [],
-          rolesCreateThread: [
-            ...DEFAULT_FOLDER_CONFIGS.public.rolesCreateThread,
-          ],
-          rolesPost: [],
-          rolesModerate: [],
-          rolesAdmin: [],
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        };
       } else if (
         data.rootFolderId === DefaultFolderId.PRIVATE ||
         data.rootFolderId === DefaultFolderId.REMOTE

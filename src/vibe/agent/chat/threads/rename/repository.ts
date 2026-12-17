@@ -23,7 +23,7 @@ import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
 import { chatFolders, chatThreads } from "../../db";
 import { createFolderContentsEmitter } from "../../folder-contents/[rootFolderId]/emitter";
-import { canUpdateThread } from "../../permissions/permissions";
+import { canRenameThread } from "../../permissions/permissions";
 import threadsByIdDefinitions from "../[threadId]/definition";
 import type {
   ThreadRenameRequestOutput,
@@ -61,11 +61,7 @@ export class ThreadRenameRepository {
         });
       }
 
-      // The FOLDER prefers the stream context. If it's missing we can still
-      // recover it for a NON-PUBLIC user by reading the thread's own row (the
-      // folder is derivable from the threadId). Public users have no DB thread
-      // to fall back to, so a missing folder there is a hard error.
-      let rootFolderId = toolExecutionContext.rootFolderId;
+      const rootFolderId = toolExecutionContext.rootFolderId;
 
       logger.debug("Renaming thread", {
         threadId,
@@ -133,15 +129,6 @@ export class ThreadRenameRepository {
         });
       }
 
-      // Recover the folder from the thread when the context lacked it.
-      rootFolderId = rootFolderId ?? existingThread.rootFolderId;
-      if (!rootFolderId) {
-        return fail({
-          message: t("patch.errors.validation.folderUnresolved"),
-          errorType: ErrorResponseTypes.BAD_REQUEST,
-        });
-      }
-
       // A thread whose folder resolves to incognito must never have a DB row
       // (frontend-only) — if the context lied, honour the DB reality below.
       if (existingThread.rootFolderId === DefaultFolderId.INCOGNITO) {
@@ -179,7 +166,7 @@ export class ThreadRenameRepository {
       }
 
       if (
-        !(await canUpdateThread(user, existingThread, folder, logger, locale))
+        !(await canRenameThread(user, existingThread, folder, logger, locale))
       ) {
         return fail({
           message: t("patch.errors.forbidden.title"),

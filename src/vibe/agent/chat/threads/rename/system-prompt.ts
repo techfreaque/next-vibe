@@ -2,12 +2,14 @@
 import "server-only";
 
 import { eq } from "drizzle-orm";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { db } from "next-vibe/database";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 
 import type { SystemPromptFragment } from "../../../ai-stream/system-prompt/types";
 import { FOLDER_DENIED_TOOL_IDS } from "../../config";
-import { chatThreads } from "../../db";
+import { chatFolders, chatThreads } from "../../db";
+import { canRenameThread } from "../../permissions/permissions";
 import { THREAD_RENAME_ALIAS } from "./constants";
 import { getIncognitoRename } from "./incognito-title-cache";
 
@@ -72,14 +74,32 @@ export const threadRenameFragment: SystemPromptFragment = {
             }
           : undefined);
     } else {
-      [row] = await db
-        .select({
-          title: chatThreads.title,
-          description: chatThreads.description,
-        })
+      const [storedThread] = await db
+        .select()
         .from(chatThreads)
         .where(eq(chatThreads.id, threadId))
         .limit(1);
+      if (storedThread?.rootFolderId === DefaultFolderId.PUBLIC) {
+        const [folder] = storedThread.folderId
+          ? await db
+              .select()
+              .from(chatFolders)
+              .where(eq(chatFolders.id, storedThread.folderId))
+              .limit(1)
+          : [];
+        if (
+          !(await canRenameThread(
+            params.user,
+            storedThread,
+            folder ?? null,
+            params.logger,
+            params.locale,
+          ))
+        ) {
+          return null;
+        }
+      }
+      row = storedThread;
     }
 
     if (!row?.title) {

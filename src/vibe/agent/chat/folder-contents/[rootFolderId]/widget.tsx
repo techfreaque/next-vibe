@@ -45,6 +45,7 @@ import {
 } from "next-vibe/ui/components/dropdown-menu";
 import { Archive } from "next-vibe/ui/components/icons/Archive";
 import { ArchiveRestore } from "next-vibe/ui/components/icons/ArchiveRestore";
+import { Check } from "next-vibe/ui/components/icons/Check";
 import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { Edit } from "next-vibe/ui/components/icons/Edit";
@@ -59,10 +60,12 @@ import { Plug } from "next-vibe/ui/components/icons/Plug";
 import { Share2 } from "next-vibe/ui/components/icons/Share2";
 import { Shield } from "next-vibe/ui/components/icons/Shield";
 import { Trash2 } from "next-vibe/ui/components/icons/Trash2";
+import { X } from "next-vibe/ui/components/icons/X";
 import { Input } from "next-vibe/ui/components/input";
 import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { useSilentHistory } from "next-vibe/ui/hooks/use-navigation";
+import { toast } from "next-vibe/ui/hooks/use-toast";
 import { useTouchDevice } from "next-vibe/ui/hooks/use-touch-device";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
@@ -216,12 +219,14 @@ function ThreadRow({
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [supportDialogOpen, setSupportDialogOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [isRenaming, setIsRenaming] = useState(false);
   const [editTitle, setEditTitle] = useState(item.title ?? "");
   const activeThreadId = useChatNavigationStore((s) => s.activeThreadId);
   const setNavigation = useChatNavigationStore((s) => s.setNavigation);
   const { pushState } = useSilentHistory();
   const isActive = activeThreadId === item.id;
   const isIncognito = item.rootFolderId === DefaultFolderId.INCOGNITO;
+  const isPublicThread = item.rootFolderId === DefaultFolderId.PUBLIC;
 
   const isThreadStreaming = item.streamingState !== ThreadStreamingState.IDLE;
 
@@ -341,11 +346,60 @@ function ThreadRow({
     }
   };
 
-  const handleSaveEdit = (): void => {
-    if (editTitle.trim() && editTitle.trim() !== item.title) {
-      void mutateThread({ title: editTitle.trim() });
+  const handleSaveEdit = async (): Promise<void> => {
+    const title = editTitle.trim();
+    if (!title || title === item.title) {
+      setIsEditing(false);
+      return;
     }
-    setIsEditing(false);
+    if (!isPublicThread) {
+      setIsEditing(false);
+      await mutateThread({ title });
+      return;
+    }
+    if (isRenaming) {
+      return;
+    }
+
+    setIsRenaming(true);
+    try {
+      const { default: threadRename } =
+        await import("../../threads/rename/definition");
+      const result = await apiClient.mutate(
+        threadRename.PATCH,
+        logger,
+        user,
+        { threadId: item.id, title },
+        undefined,
+        locale,
+      );
+      if (!result.success) {
+        toast({ description: result.message, variant: "destructive" });
+        return;
+      }
+      apiClient.updateEndpointData(
+        definitions.GET,
+        logger,
+        (old) =>
+          old?.success
+            ? success({
+                ...old.data,
+                items: old.data.items.map((row) =>
+                  row.id === item.id
+                    ? { ...row, title: result.data.updatedTitle }
+                    : row,
+                ),
+              })
+            : old,
+        {
+          urlPathParams: { rootFolderId: item.rootFolderId },
+          requestData: { subFolderId: item.folderId ?? null, threadIds: null },
+        },
+      );
+      setIsEditing(false);
+    } finally {
+      setIsRenaming(false);
+    }
   };
 
   const handleConfirmDelete = (): void => {
@@ -447,22 +501,47 @@ function ThreadRow({
         onTouchEnd={() => setTimeout(() => setIsTouched(false), 3000)}
       >
         {isEditing ? (
-          <Div className="flex-1 min-w-0">
+          <Div className="flex flex-1 items-center gap-1 min-w-0">
             <Input<"text">
               type="text"
               value={editTitle}
+              disabled={isRenaming}
+              maxLength={255}
+              aria-label={t("widget.actions.rename")}
               onChange={(e) => setEditTitle(e.target.value)}
-              onBlur={handleSaveEdit}
+              onBlur={isPublicThread ? undefined : () => void handleSaveEdit()}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
-                  handleSaveEdit();
+                  e.preventDefault();
+                  void handleSaveEdit();
                 } else if (e.key === "Escape") {
-                  setEditTitle(item.title ?? "");
                   setIsEditing(false);
                 }
               }}
               className="w-full px-2 py-1 text-sm bg-background border border-border rounded"
             />
+            {isPublicThread && (
+              <>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t("widget.actions.rename")}
+                  disabled={isRenaming || !editTitle.trim()}
+                  onClick={() => void handleSaveEdit()}
+                >
+                  <Check className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t("widget.common.cancel")}
+                  disabled={isRenaming}
+                  onClick={() => setIsEditing(false)}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </>
+            )}
           </Div>
         ) : (
           <Div className="flex-1 min-w-0">
@@ -521,10 +600,12 @@ function ThreadRow({
                       : tFolders("widget.folderList.pin")}
                   </DropdownMenuItem>
                 )}
-                {item.canEdit && (
+                {(item.canEdit ||
+                  (isPublicThread && item.canModerate && !user.isPublic)) && (
                   <DropdownMenuItem
                     onSelect={() => {
                       setDropdownOpen(false);
+                      setEditTitle(item.title ?? "");
                       setIsEditing(true);
                     }}
                     className="cursor-pointer"
@@ -615,7 +696,7 @@ function ThreadRow({
                         {t("widget.actions.moveToFolder")}
                       </DropdownMenuSubTrigger>
                       <DropdownMenuSubContent>
-                        {item.folderId !== null && (
+                        {item.folderId !== null && !isPublicThread && (
                           <DropdownMenuItem
                             onSelect={() => {
                               setDropdownOpen(false);
@@ -1086,6 +1167,7 @@ function ThreadRowShared({
                         <DropdownMenuItem
                           onSelect={() => {
                             setDropdownOpen(false);
+                            setEditTitle(item.title ?? "");
                             setIsEditing(true);
                           }}
                           className="cursor-pointer"

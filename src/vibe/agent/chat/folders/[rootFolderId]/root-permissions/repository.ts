@@ -68,7 +68,20 @@ export class RootFolderPermissionsRepository {
       });
     }
 
-    // Admin users can always create threads and folders in any root folder
+    if (rootFolderId === DefaultFolderId.PUBLIC) {
+      return success({
+        canCreateThread: false,
+        canCreateFolder: await canCreateFolder(
+          user,
+          rootFolderId,
+          logger,
+          locale,
+          null,
+        ),
+      });
+    }
+
+    // Admin users can create threads and folders in the remaining roots
     const userId = user.id;
     if (userId) {
       const { isAdmin } = await import("../../../permissions/permissions");
@@ -83,7 +96,6 @@ export class RootFolderPermissionsRepository {
 
     // For PRIVATE and SHARED root folders with empty rolesCreateThread ([]),
     // authenticated users should be able to create threads (owner-only semantics don't apply to root folders)
-    // For PUBLIC root folder, use the explicit rolesCreateThread configuration
     let canCreateThreadInRoot: boolean;
     if (
       (rootFolderId === DefaultFolderId.PRIVATE ||

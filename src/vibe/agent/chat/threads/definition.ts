@@ -36,6 +36,10 @@ import {
 } from "../enum";
 import { CHAT_THREADS_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
+import {
+  hasPublicThreadCategory,
+  publicThreadPlacementErrorMap,
+} from "./public-placement";
 
 const ThreadsListContainer = lazyWidget(() =>
   import("./widget/widget").then((m) => ({ default: m.ThreadsListContainer })),
@@ -501,8 +505,9 @@ const { GET } = createEndpoint({
  * Create Thread Endpoint (POST)
  * Creates a new chat thread
  */
-const { POST } = createEndpoint({
+const { POST: postEndpoint } = createEndpoint({
   scopedTranslation,
+  requestErrorMap: publicThreadPlacementErrorMap,
   method: Methods.POST,
   path: ["vibe", "agent", "chat", "threads"],
   allowedRoles: [UserRole.CUSTOMER, UserRole.ADMIN] as const,
@@ -768,6 +773,14 @@ const { POST } = createEndpoint({
     },
   },
 });
+
+const POST: typeof postEndpoint = {
+  ...postEndpoint,
+  requestSchema: postEndpoint.requestSchema.refine(
+    (data) => hasPublicThreadCategory(data.rootFolderId, data.subFolderId),
+    { path: ["subFolderId"] },
+  ),
+};
 
 // Extract types
 export type ThreadListRequestInput = typeof GET.types.RequestInput;

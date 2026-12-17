@@ -38,6 +38,7 @@ import {
   chatThreads,
 } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
+import { ThreadsRepository } from "../../../chat/threads/repository";
 import type { SyncedFolderRow } from "../../../chat/threads/sync-provider";
 import { getEnvAvailability } from "../../../env-availability";
 import { ApiProvider } from "../../../models/models";
@@ -462,6 +463,27 @@ export async function runRelayBranch(
           })),
         )
       : undefined;
+
+  if (
+    data.rootFolderId === DefaultFolderId.PUBLIC &&
+    historyRows.length === 0
+  ) {
+    const [existingThread] = await db
+      .select({ id: chatThreads.id })
+      .from(chatThreads)
+      .where(eq(chatThreads.id, localThreadId))
+      .limit(1);
+    if (!existingThread) {
+      const placement = await ThreadsRepository.validatePublicPlacement(
+        data.rootFolderId,
+        data.subFolderId,
+        locale,
+      );
+      if (!placement.success) {
+        return placement;
+      }
+    }
+  }
 
   const skipLocalWrites = threadMirrorMode === "off";
   const localUserMessageId = data.userMessageId ?? crypto.randomUUID();

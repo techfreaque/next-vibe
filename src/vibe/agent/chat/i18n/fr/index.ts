@@ -283,6 +283,8 @@ export const translations: typeof enTranslations = {
   },
   common: {
     newChat: "Nouvelle discussion",
+    publicThreadCategoryRequired:
+      "Choisissez un dossier de catégorie pour les discussions publiques.",
     privateChats: "Discussions privées",
     search: "Rechercher",
     delete: "Supprimer",

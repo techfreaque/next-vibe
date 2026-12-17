@@ -32,6 +32,10 @@ import {
   turnCreditLimitSchema,
   turnStepLimitSchema,
 } from "../../chat/settings/constants";
+import {
+  hasPublicThreadCategory,
+  publicThreadPlacementErrorMap,
+} from "../../chat/threads/public-placement";
 import { imageGenModelSelectionSchema } from "../../image-generation/models";
 import { translations as modelTranslations } from "../../models/i18n/en";
 import { musicGenModelSelectionSchema } from "../../music-generation/models";
@@ -80,8 +84,9 @@ function isModelNameLabel(
  * AI Stream Endpoint (POST)
  * Streams AI responses
  */
-const { POST } = createEndpoint({
+const { POST: postEndpoint } = createEndpoint({
   scopedTranslation,
+  requestErrorMap: publicThreadPlacementErrorMap,
   method: Methods.POST,
   path: ["vibe", "agent", "ai-stream", "stream"],
   // No handler timeout: ai-stream runs an unbounded agent loop. A relay receiver
@@ -821,6 +826,16 @@ const { POST } = createEndpoint({
     },
   },
 });
+
+const POST: typeof postEndpoint = {
+  ...postEndpoint,
+  requestSchema: postEndpoint.requestSchema.refine(
+    (data) =>
+      Boolean(data.threadId) ||
+      hasPublicThreadCategory(data.rootFolderId, data.subFolderId),
+    { path: ["subFolderId"] },
+  ),
+};
 
 // Extract types using the new enhanced system
 export type AiStreamPostRequestInput = typeof POST.types.RequestInput;

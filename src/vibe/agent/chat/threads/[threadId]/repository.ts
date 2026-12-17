@@ -31,6 +31,7 @@ import { ThreadStatus, ThreadStreamingState } from "../../enum";
 import { createFolderContentsEmitter } from "../../folder-contents/[rootFolderId]/emitter";
 import {
   canDeleteThread,
+  canRenameThread,
   canUpdateThread,
   canViewThread,
 } from "../../permissions/permissions";
@@ -38,6 +39,7 @@ import {
   purgeDeletedThreadFiles,
   recordThreadDeletion,
 } from "../../storage/storage-purge/thread-deletion";
+import { ThreadsRepository } from "../repository";
 import threadsByIdDefinitions, {
   type ThreadDeleteResponseOutput,
   type ThreadGetResponseOutput,
@@ -212,10 +214,15 @@ export class ThreadByIdRepository {
         folder = folderResult ?? null;
       }
 
-      // Check if user can update this thread (moderators can rename)
-      if (
-        !(await canUpdateThread(user, existingThread, folder, logger, locale))
-      ) {
+      const isRename =
+        (data.title !== undefined || data.description !== undefined) &&
+        data.rootFolderId === existingThread.rootFolderId &&
+        Object.keys(data).every(
+          (key) =>
+            key === "title" || key === "description" || key === "rootFolderId",
+        );
+      const canUpdate = isRename ? canRenameThread : canUpdateThread;
+      if (!(await canUpdate(user, existingThread, folder, logger, locale))) {
         return fail({
           message: t("patch.errors.forbidden.title"),
           errorType: ErrorResponseTypes.FORBIDDEN,
@@ -232,6 +239,22 @@ export class ThreadByIdRepository {
           rootFolderId: existingThread.rootFolderId,
         });
         return success({ updatedAt: existingThread.updatedAt });
+      }
+
+      const targetFolderId =
+        data.folderId === undefined ? existingThread.folderId : data.folderId;
+      if (
+        data.rootFolderId !== existingThread.rootFolderId ||
+        data.folderId !== undefined
+      ) {
+        const placement = await ThreadsRepository.validatePublicPlacement(
+          data.rootFolderId,
+          targetFolderId,
+          locale,
+        );
+        if (!placement.success) {
+          return placement;
+        }
       }
 
       // Update the thread (user ownership already verified)

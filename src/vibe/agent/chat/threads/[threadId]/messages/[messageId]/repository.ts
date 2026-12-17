@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -33,12 +33,16 @@ import {
   chatFolders,
   chatMessages,
   chatThreads,
+  type MessageMetadata,
 } from "../../../../db";
 import {
   canDeleteMessage,
   canReadMessage,
   canWriteMessage,
 } from "../../../../permissions/permissions";
+import { getStorageAdapter } from "../../../../storage";
+import { isSafeStoredFile } from "../../../../storage/storage-purge/selection";
+import { parseStorageFileRef } from "../../../../storage/storage-url";
 import { lookupThreadDeletion, threadGoneFlag } from "../thread-deletion";
 import type {
   MessageDeleteResponseOutput,
@@ -55,6 +59,25 @@ import type { MessageByIdT } from "./i18n";
  * Message Repository Implementation
  */
 export class MessageRepository {
+  private static getAttachedFilenames(
+    metadata: MessageMetadata | null,
+    threadId: string,
+  ): Set<string> {
+    const urls =
+      metadata?.attachments?.map((attachment) => attachment.url) ?? [];
+    if (metadata?.generatedMedia?.url) {
+      urls.push(metadata.generatedMedia.url);
+    }
+    const filenames = new Set<string>();
+    for (const url of urls) {
+      const file = parseStorageFileRef(url);
+      if (file?.threadId === threadId) {
+        filenames.add(file.filename);
+      }
+    }
+    return filenames;
+  }
+
   /**
    * Get a specific message by ID
    */
@@ -436,22 +459,98 @@ export class MessageRepository {
         });
       }
 
-      // Re-parent children to the deleted message's parent so they
-      // remain reachable in the conversation tree (e.g. when a compacting
-      // message is deleted, its child AI response stays visible).
-      await db
-        .update(chatMessages)
-        .set({
-          parentId: existingMessage.parentId,
-          updatedAt: new Date(),
-        })
-        .where(eq(chatMessages.parentId, urlPathParams.messageId));
+      const [deletedMessage] = await db.transaction(async (tx) => {
+        // Serialize deletes in this thread. When two messages share an upload,
+        // the last deletion must see that the previous reference is gone.
+        await tx
+          .select({ id: chatThreads.id })
+          .from(chatThreads)
+          .where(eq(chatThreads.id, thread.id))
+          .for("update");
+        const [message] = await tx
+          .select(CHAT_MESSAGE_COLUMNS)
+          .from(chatMessages)
+          .where(
+            and(
+              eq(chatMessages.id, existingMessage.id),
+              eq(chatMessages.threadId, thread.id),
+            ),
+          )
+          .limit(1);
+        if (!message) {
+          return [];
+        }
 
-      // Delete message
-      const [deletedMessage] = await db
-        .delete(chatMessages)
-        .where(eq(chatMessages.id, urlPathParams.messageId))
-        .returning();
+        const filenames = MessageRepository.getAttachedFilenames(
+          message.metadata,
+          thread.id,
+        );
+        if (filenames.size > 0) {
+          const siblings = await tx
+            .select({ metadata: chatMessages.metadata })
+            .from(chatMessages)
+            .where(
+              and(
+                eq(chatMessages.threadId, thread.id),
+                ne(chatMessages.id, message.id),
+              ),
+            );
+          for (const sibling of siblings) {
+            for (const filename of MessageRepository.getAttachedFilenames(
+              sibling.metadata,
+              thread.id,
+            )) {
+              filenames.delete(filename);
+            }
+          }
+
+          const storage = getStorageAdapter();
+          for (const filename of filenames) {
+            const fileId = filename.slice(0, filename.lastIndexOf("."));
+            const file = await storage.getFileMetadata(fileId, thread.id, {
+              strict: true,
+            });
+            if (
+              !file ||
+              file.id !== fileId ||
+              file.filename !== filename ||
+              !isSafeStoredFile(file, thread.id)
+            ) {
+              continue;
+            }
+            // An attachment URL alone does not grant permission to delete
+            // another uploader's file.
+            const matchesAuthor =
+              message.authorId !== null &&
+              (file.uploadedBy === message.authorId ||
+                file.leadId === message.authorId);
+            if (file.messageId !== message.id && !matchesAuthor) {
+              continue;
+            }
+            // Keep the message reference until both permanent deletes complete
+            // so that retrying DELETE can finish an interrupted cleanup.
+            await storage.deleteFileContent(file);
+            await storage.deleteFileMetadata(file);
+          }
+        }
+
+        // Re-parent children so they remain reachable in the conversation tree.
+        await tx
+          .update(chatMessages)
+          .set({ parentId: message.parentId, updatedAt: new Date() })
+          .where(eq(chatMessages.parentId, message.id));
+        return await tx
+          .delete(chatMessages)
+          .where(eq(chatMessages.id, message.id))
+          .returning();
+      });
+
+      if (!deletedMessage) {
+        return fail({
+          message: t("delete.errors.messageNotFound.title"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        });
+      }
 
       // A run still streaming in this thread may write a child of this row
       // next; its parent-miss row then names the delete (same messageId).

@@ -285,6 +285,8 @@ export const translations: typeof enTranslations = {
   },
   common: {
     newChat: "Nowy czat",
+    publicThreadCategoryRequired:
+      "Wybierz folder kategorii dla publicznych wątków.",
     privateChats: "Prywatne czaty",
     search: "Szukaj",
     delete: "Usuń",

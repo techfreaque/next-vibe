@@ -448,9 +448,9 @@ export function FoldersListContainer(): React.JSX.Element {
   const isOnNewThreadPage =
     activeThreadId === NEW_MESSAGE_ID && activeFolderId === null;
 
-  const canCreateThread = field
-    ? (rootFolderPermissions?.canCreateThread ?? false)
-    : true;
+  const canCreateThread =
+    activeRootFolderId !== DefaultFolderId.PUBLIC &&
+    (!field || (rootFolderPermissions?.canCreateThread ?? false));
   // Incognito folders live in browser storage (client route), so guests may
   // create them too; server roots need an account.
   const canCreateFolder =

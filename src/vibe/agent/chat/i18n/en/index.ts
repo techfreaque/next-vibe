@@ -281,6 +281,8 @@ export const translations = {
   },
   common: {
     newChat: "New Chat",
+    publicThreadCategoryRequired:
+      "Choose a category folder for public threads.",
     privateChats: "Private Chats",
     search: "Search",
     delete: "Delete",
