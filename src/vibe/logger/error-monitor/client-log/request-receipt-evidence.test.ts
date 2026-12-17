@@ -209,6 +209,26 @@ describe("requestReceiptEvidence", () => {
 });
 
 describe("websocketReceiptEvidence", () => {
+  test("finds a reconnect attempt even when the previous socket ID is absent", async () => {
+    const store = storeWith({
+      [`ws:${RETRY_ID}`]: JSON.stringify({
+        outcome: "websocket-upgrade-aborted",
+        elapsedMs: 200,
+        at: Date.now(),
+      }),
+    });
+    const evidence = await websocketReceiptEvidence(
+      [{ retryHandshakes: [{ requestId: RETRY_ID }] }],
+      store,
+    );
+    expect(evidence?.["websocketServerReceipts"]).toEqual([
+      expect.objectContaining({
+        serverReceiptRequestId: RETRY_ID,
+        serverReceiptOutcome: "websocket-upgrade-aborted",
+      }),
+    ]);
+  });
+
   test("finds ingress evidence for an earlier failed handshake", async () => {
     const reads: string[] = [];
     const store: RequestReceiptStore = {

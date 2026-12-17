@@ -34,13 +34,13 @@ function requestAttempts(metadata: ClientLogRequestOutput["metadata"]): {
     ) {
       continue;
     }
-    const original = entry["requestId"];
-    const retry = entry["retryRequestId"];
-    if (typeof original === "string" && original.length > 0) {
+    const original = receiptId(entry["requestId"]);
+    if (original !== null) {
+      const retry = receiptId(entry["retryRequestId"]);
       return {
         original,
         prior: receiptId(entry["retryOfRequestId"]),
-        retry: typeof retry === "string" && retry !== original ? retry : null,
+        retry: retry !== original ? retry : null,
         edge: receiptId(entry["edgeRequestId"]),
         retryEdge: receiptId(entry["retryEdgeRequestId"]),
       };
@@ -169,10 +169,6 @@ export async function websocketReceiptEvidence(
     ) {
       continue;
     }
-    const requestId = entry["requestId"];
-    if (typeof requestId !== "string") {
-      continue;
-    }
     const lastFailed = entry["lastFailedHandshakeRequestId"];
     const pending = entry["pendingHandshakeRequestId"];
     const retries = entry["retryHandshakes"];
@@ -182,7 +178,7 @@ export async function websocketReceiptEvidence(
     const ids = [
       ...new Set(
         [
-          requestId,
+          entry["requestId"],
           lastFailed,
           pending,
           handshakeRequestId(entry["firstFailedRetry"]),
