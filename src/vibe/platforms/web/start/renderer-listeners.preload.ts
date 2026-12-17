@@ -20,6 +20,7 @@ import { z } from "zod";
 
 import { bridgeClientClose } from "./client-close-bridge";
 import { recordRendererWarmupRequest } from "./renderer-listeners";
+import { trackRendererRequest } from "./renderer-requests";
 
 const ListenMethodSchema = z.custom<Server["listen"]>(
   (v) => typeof v === "function",
@@ -43,9 +44,11 @@ if (globalThis.__vibeRendererListeners === undefined) {
       ): Server {
         if (!listeners.has(this)) {
           listeners.add(this);
+          this.prependListener("request", trackRendererRequest);
           this.prependListener("request", recordRendererWarmupRequest);
           this.prependListener("request", bridgeClientClose);
           this.once("close", () => {
+            this.removeListener("request", trackRendererRequest);
             this.removeListener("request", recordRendererWarmupRequest);
             this.removeListener("request", bridgeClientClose);
             listeners.delete(this);

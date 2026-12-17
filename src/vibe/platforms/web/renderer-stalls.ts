@@ -10,8 +10,8 @@
  * The lead row then said "connection error" although the database was fine.
  *
  * A short interval timer records every monotonic overrun of at least
- * {@link RENDERER_STALL_RECORD_MS} with the HTTP work in flight when the loop
- * came back, so rows written during or after a stall can cite it, and a stall
+ * {@link RENDERER_STALL_RECORD_MS} with the overlapping HTTP work, so rows
+ * written during or after a stall can cite it, and a stall
  * of {@link RENDERER_STALL_ERROR_MS} or more once the renderer is listening is
  * its own row. CPU usage between the timer callbacks helps separate time
  * spent running in the renderer from time spent waiting for the host or I/O.
@@ -29,6 +29,7 @@ import {
   parseThreadSchedstat,
   threadSchedulerDelta,
 } from "./start/event-loop-scheduler";
+import { rendererRequestsDuring } from "./start/renderer-requests";
 
 const TICK_MS = 100;
 export const RENDERER_STALL_RECORD_MS = 1000;
@@ -41,7 +42,7 @@ export interface RendererStall {
   /** Wall clock (ms) of the tick that ended it. */
   endedAt: number;
   stallMs: number;
-  /** HTTP work in flight when the loop came back, oldest first. */
+  /** HTTP work that overlapped the stall, oldest first. */
   inFlight: string;
   cpu?: RendererCpuSample;
 }
@@ -201,11 +202,17 @@ export function recordRendererTick(
   if (stallMs < RENDERER_STALL_RECORD_MS) {
     return null;
   }
+  const startedAt = endedAt - Math.round(stallMs);
+  const routes = rendererRequestsDuring(startedAt, endedAt);
+  const handlers = inFlight();
   const stall: RendererStall = {
-    startedAt: endedAt - Math.round(stallMs),
+    startedAt,
     endedAt,
     stallMs: Math.round(stallMs),
-    inFlight: inFlight(),
+    inFlight:
+      routes && handlers !== "none"
+        ? `${handlers}; renderer ingress ${routes}`
+        : routes || handlers,
   };
   const { stalls } = state();
   stalls.push(stall);

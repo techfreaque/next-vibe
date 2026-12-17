@@ -5,11 +5,13 @@ import { connect } from "node:net";
 
 import { describe, expect, it } from "bun:test";
 
+import { recordRendererTick, resetRendererStallsForTests } from "../renderer-stalls";
 import {
   RENDERER_WARMUP_HEADER,
   RENDERER_WARMUP_TOKEN_ENV,
 } from "../renderer-warmup-token";
 import { closeRecordedListeners, rendererWarmupDuring } from "./renderer-listeners";
+import { rendererRequestsDuring } from "./renderer-requests";
 
 function listen(server: Server): Promise<number> {
   return new Promise((resolve) => {
@@ -83,6 +85,36 @@ describe("renderer listener registry", () => {
       } else {
         process.env[RENDERER_WARMUP_TOKEN_ENV] = previousToken;
       }
+    }
+  });
+
+  it("attributes a stall to a finished document without recording the URL", async () => {
+    globalThis.__vibeRendererRequests = undefined;
+    const requestId = crypto.randomUUID();
+    const started = Date.now();
+    const server = createServer((_request, response) => {
+      expect(rendererRequestsDuring(started, Date.now())).toBe(
+        `models/detail requestId=${requestId}`,
+      );
+      response.end("ready");
+    });
+    try {
+      const port = await listen(server);
+      // oxlint-disable-next-line restricted/no-raw-fetch -- plain node:http server under test
+      const response = await fetch(
+        `http://127.0.0.1:${String(port)}/en-DE/models/private-slug?token=private-value`,
+        { headers: { "x-vibe-edge-request-id": requestId } },
+      );
+      expect(await response.text()).toBe("ready");
+      const ended = Date.now();
+      expect(recordRendererTick(ended, 1500, () => "none")?.inFlight).toBe(
+        `models/detail requestId=${requestId}`,
+      );
+      expect(rendererRequestsDuring(ended + 1, ended + 20)).toBe("");
+    } finally {
+      server.close();
+      resetRendererStallsForTests();
+      globalThis.__vibeRendererRequests = undefined;
     }
   });
 });
