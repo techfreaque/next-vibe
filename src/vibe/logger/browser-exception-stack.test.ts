@@ -438,6 +438,56 @@ describe("isHostInjectedAnonymousExceptionStack and isHostWebViewBridgeException
       }),
     ).toBe(false);
 
+    // The script keeps the URL the document had at injection; after client
+    // navigation neither the current nor the navigation URL matches it
+    // (prod OL4I_ri5_w5e_FM4 2026-12-17).
+    const navigatedAttributed = classifyErrorSource({
+      message: "Can't find variable: CONFIG",
+      filename: storyUrl,
+      lineno: 311,
+      stack: configStack,
+      pageOrigin: origin,
+      pageUrl: `${origin}/en-GLOBAL/user/signup`,
+      navigationUrl: `${origin}/en-GLOBAL/threads/incognito/new`,
+      xIosEmbeddedBrowser: true,
+    });
+    const navigated = {
+      isTrusted: true,
+      fromDocument: false,
+      errorName: "ReferenceError",
+      errorMessage: "Can't find variable: CONFIG",
+      attributed: navigatedAttributed,
+      stack: configStack,
+      documentUrls: [
+        `${origin}/en-GLOBAL/user/signup`,
+        `${origin}/en-GLOBAL/threads/incognito/new`,
+      ],
+      userAgent: xIosUa,
+    };
+    expect(isHostWebViewBridgeException(navigated)).toBe(true);
+    expect(
+      isHostWebViewBridgeException({
+        ...navigated,
+        stack: `${configStack}\nf@${origin}${asset}:1:10`,
+      }),
+    ).toBe(false);
+    expect(
+      isHostWebViewBridgeException({ ...navigated, isTrusted: false }),
+    ).toBe(false);
+    expect(
+      isHostWebViewBridgeException({
+        ...navigated,
+        attributed: classifyErrorSource({
+          message: "Can't find variable: CONFIG",
+          filename: `${origin}${asset}`,
+          stack: configStack,
+          pageOrigin: origin,
+          pageUrl: `${origin}/en-GLOBAL/user/signup`,
+          xIosEmbeddedBrowser: true,
+        }),
+      }),
+    ).toBe(false);
+
     const ios16InsetStack = [
       `init@${storyUrl}:486:29`,
       `global code@${storyUrl}:503:7`,

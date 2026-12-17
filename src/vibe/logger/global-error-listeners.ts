@@ -749,7 +749,29 @@ export function isHostWebViewBridgeException(params: {
   documentUrls: readonly (string | undefined)[];
   userAgent?: string;
 }): boolean {
-  if (!params.isTrusted || !params.fromDocument) {
+  if (!params.isTrusted) {
+    return false;
+  }
+  // X for iOS keeps the URL the document had when its gap-filler user script
+  // was injected; after client navigation the page sits on another path
+  // (prod OL4I_ri5_w5e_FM4 2026-12-17: frames on /story, page on
+  // /user/signup, back/forward entry on /threads/incognito/new), so neither
+  // the current nor the navigation URL matches. `error-source.ts` already
+  // proved the same-origin document path for the event file and every frame;
+  // the exact three-frame X signature and UA prove the script.
+  if (
+    params.errorName === "ReferenceError" &&
+    params.errorMessage === "Can't find variable: CONFIG" &&
+    params.attributed.injectedGlobal === "CONFIG" &&
+    params.attributed.injectedBy === X_IOS_CONFIG_INJECTOR &&
+    typeof params.userAgent === "string" &&
+    /\bTwitter for iPhone\//i.test(params.userAgent) &&
+    typeof params.stack === "string" &&
+    X_IOS_GAP_FILLER_CONFIG_STACK.test(params.stack.trim())
+  ) {
+    return true;
+  }
+  if (!params.fromDocument) {
     return false;
   }
   // X for iOS 16 injects its gap-filler / inset WKUserScript (`CONFIG` via
