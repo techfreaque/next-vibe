@@ -243,6 +243,7 @@ describe("STT provider audio rejection", () => {
         target: "nanoGPT",
         status: 400,
         normalizedMime: "audio/wav",
+        audioDurationMs: 60_000,
         audioContainer: expect.objectContaining({ container: "unknown" }),
       }),
     );

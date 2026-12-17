@@ -411,6 +411,7 @@ export class SpeechToTextRepository {
   /** Transcribe one chunk using the resolved provider. */
   private static async transcribeChunk(
     file: File,
+    measuredDuration: number,
     modelOption: SttModelOption,
     /** ISO-639-1; undefined = the provider detects it */
     language: string | undefined,
@@ -436,6 +437,7 @@ export class SpeechToTextRepository {
       case ApiProvider.OPENAI_STT:
         return SpeechToTextRepository.transcribeWithOpenAI(
           file,
+          measuredDuration,
           modelOption.providerModel,
           language,
           logger,
@@ -448,6 +450,7 @@ export class SpeechToTextRepository {
       case ApiProvider.OPENROUTER:
         return SpeechToTextRepository.transcribeWithOpenAI(
           file,
+          measuredDuration,
           modelOption.providerModel,
           language,
           logger,
@@ -788,6 +791,7 @@ export class SpeechToTextRepository {
           const chunkStartedAt = performance.now();
           const result = await SpeechToTextRepository.transcribeChunk(
             files[i],
+            durations[i],
             model,
             languageHint,
             logger,
@@ -1141,6 +1145,7 @@ export class SpeechToTextRepository {
    */
   private static async transcribeWithOpenAI(
     file: File,
+    measuredDuration: number,
     providerModel: string,
     /** ISO-639-1; undefined = the provider detects it */
     language: string | undefined,
@@ -1296,7 +1301,7 @@ export class SpeechToTextRepository {
           uploadExtension: useM4a ? "m4a" : undefined,
           fileSize: file.size,
           audioContainer: { ...container },
-          audioDurationMs: readOggOpusDurationMs(rejectedBytes),
+          audioDurationMs: Math.round(measuredDuration * 1000),
         });
       }
       const failure = SpeechToTextRepository.providerFailure(
