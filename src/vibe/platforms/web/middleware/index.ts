@@ -687,7 +687,7 @@ export async function middleware(
         // was set on the document or sent with its navigation.
         // In both cases this beacon can recover a guest identity.
         const vitalsResponse = await createLeadId(request, locale, deadlineMs);
-        if (vitalsResponse.cookies.has(LEAD_ID_COOKIE_NAME)) {
+        if (vitalsResponse.cookies.get(LEAD_ID_COOKIE_NAME)) {
           stampCsrfCookie(request, vitalsResponse);
         }
         addCorsHeaders(request, vitalsResponse, path);
