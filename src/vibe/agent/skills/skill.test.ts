@@ -13,15 +13,15 @@
  * Cleanup: test skills/favorites from PREVIOUS runs are deleted BEFORE each run (not after),
  * so you can always inspect the most recent run's data in the app.
  *
- * Cache: src/generated/ai-fixtures/http-cache/skill-creator-{test-name}/
- * Cache bust: delete src/generated/ai-fixtures/http-cache/skill-creator-{test-name}/
+ * Cache: src/generated/ai-fixtures/http-cache/skill-creator-sc1/ (ordinal replay;
+ * a missing ordinal records live). To re-record one turn, delete only that
+ * ordinal's req/res pair, never the folder.
  */
 
 import "server-only";
 
 import { and, eq, ilike } from "drizzle-orm";
-import type { ToolExecutionContext } from "next-vibe/core/execution-context";
-import { DefaultFolderId, rootlessToolExecutionContext } from "next-vibe/core/execution-context";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { db } from "next-vibe/database";
@@ -34,6 +34,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
 
+import { seedCaseThread } from "../ai-stream/testing/fixture-seed";
+import { fixtures } from "../ai-stream/testing/fixtures.db";
 import {
   fetchThreadMessages,
   getOrCreateFolder,
@@ -254,16 +256,17 @@ describe("Skill Creator E2E", () => {
   it(
     "SC1: Thea delegates to skill-creator via ai-run → tool-help → skill-create → favorite-create (no retries)",
     async () => {
-      const fixtureCtx: ToolExecutionContext = rootlessToolExecutionContext();
-
-      /**
-       * Prompt is sent to Thea (default skill). Thea should delegate to
-       * skill-creator via ai-run. The sub-agent then runs the create flow.
-       *
-       * We instruct Thea explicitly to use skill-creator and evaluate
-       * the full delegation chain for UX quality.
-       */
-      const prompt = `[TEST] Create a new skill AND a favorite for it. Both steps are required.
+      const { threadId: fixtureThreadId, toolExecutionContext: fixtureCtx } =
+        await seedCaseThread("skill-creator-sc1");
+      try {
+        /**
+         * Prompt is sent to Thea (default skill). Thea should delegate to
+         * skill-creator via ai-run. The sub-agent then runs the create flow.
+         *
+         * We instruct Thea explicitly to use skill-creator and evaluate
+         * the full delegation chain for UX quality.
+         */
+        const prompt = `[TEST] Create a new skill AND a favorite for it. Both steps are required.
 
 Skill parameters:
 name: ${TEST_SKILL_NAME}
@@ -272,186 +275,192 @@ description: A friendly sous-chef for everyday cooking questions
 category: enums.category.assistant
 icon: chef
 systemPrompt: You are Chef Bot, a friendly cooking assistant. Answer cooking questions concisely and confidently.
-modelSelection: filter-based, smart to brilliant intelligence, mainstream content only
 isPublic: false
+variants: exactly one variant, id "default", isDefault true, whose modelSelection is filter-based: smart to brilliant intelligence, mainstream content only
 
 Steps: 1) Call skill-create with the above params. 2) Call favorite-create with the returned skill ID.
 When BOTH are done, end with [TEST:PASS] on success or [TEST:FAIL: <reason>] on failure.`;
 
-      const { result, messages } = await runTestStream({
-        prompt,
-        user: testUser,
-        favoriteId: mainFavoriteId,
-        subFolderId: testSubFolderId,
-        toolExecutionContext: fixtureCtx,
-      });
+        const { result, messages } = await runTestStream({
+          prompt,
+          user: testUser,
+          favoriteId: mainFavoriteId,
+          subFolderId: testSubFolderId,
+          threadId: fixtureThreadId,
+          toolExecutionContext: fixtureCtx,
+        });
 
-      // eslint-disable-next-line no-console
-      console.log(
-        "[SC1 DEBUG] result:",
-        JSON.stringify({
-          success: result.success,
-          ...(result.success
-            ? { threadId: result.data.threadId }
-            : { message: (result as { message?: string }).message }),
-        }),
-      );
-      // eslint-disable-next-line no-console
-      console.log(
-        "[SC1 DEBUG] Thea messages:",
-        messages.map((m) => ({
-          role: m.role,
-          toolName: m.toolCall?.toolName,
-          hasResult: !!m.toolCall?.result,
-          content: (m.content ?? "").slice(0, 50),
-        })),
-      );
-
-      expect(result.success, `Stream failed: ${JSON.stringify(result)}`).toBe(
-        true,
-      );
-      if (!result.success) {
-        return;
-      }
-
-      // ── Assert Thea created the skill via ai-run delegation OR direct tool call ──
-      const toolMessages = messages.filter((m) => m.role === "tool");
-      const aiRunCalls = toolMessages.filter(
-        (m) => m.toolCall?.toolName === "ai-run",
-      );
-
-      // Path A: Thea delegated via ai-run (sub-agent)
-      // Path B: Thea called skill-create directly via execute-tool
-      const usedDelegation = aiRunCalls.length > 0;
-
-      let skillCreateCalls: typeof toolMessages;
-      let favoriteCreateCalls: typeof toolMessages;
-
-      if (usedDelegation) {
-        // ── Extract sub-agent thread ID from ai-run result ──
-        const aiRunResult = toolResultRecord(aiRunCalls[0]?.toolCall?.result);
         // eslint-disable-next-line no-console
         console.log(
-          "[SC1 DEBUG] ai-run result:",
-          JSON.stringify(aiRunResult).slice(0, 200),
+          "[SC1 DEBUG] result:",
+          JSON.stringify({
+            success: result.success,
+            ...(result.success
+              ? { threadId: result.data.threadId }
+              : { message: (result as { message?: string }).message }),
+          }),
         );
-        const subThreadId =
-          typeof aiRunResult?.["threadId"] === "string"
-            ? aiRunResult["threadId"]
-            : null;
-
-        expect(
-          subThreadId,
-          "ai-run result missing threadId - cannot inspect sub-agent thread",
-        ).toBeTruthy();
-
-        // ── Fetch sub-agent thread and assert tool call sequence ──
-        if (!subThreadId) {
-          return;
-        }
-        const subMessages = await fetchThreadMessages(subThreadId, testUser);
         // eslint-disable-next-line no-console
         console.log(
-          "[SC1 DEBUG] subAgent messages:",
-          subMessages.map((m) => ({
+          "[SC1 DEBUG] Thea messages:",
+          messages.map((m) => ({
             role: m.role,
             toolName: m.toolCall?.toolName,
             hasResult: !!m.toolCall?.result,
-            resultPreview: JSON.stringify(m.toolCall?.result ?? null).slice(
-              0,
-              100,
-            ),
             content: (m.content ?? "").slice(0, 50),
           })),
         );
-        const subToolMessages = subMessages.filter((m) => m.role === "tool");
 
-        skillCreateCalls = subToolMessages.filter(
-          (m) => effectiveToolName(m) === "skill-create",
+        expect(result.success, `Stream failed: ${JSON.stringify(result)}`).toBe(
+          true,
+        );
+        if (!result.success) {
+          return;
+        }
+
+        // ── Assert Thea created the skill via ai-run delegation OR direct tool call ──
+        const toolMessages = messages.filter((m) => m.role === "tool");
+        const aiRunCalls = toolMessages.filter(
+          (m) => m.toolCall?.toolName === "ai-run",
+        );
+
+        // Path A: Thea delegated via ai-run (sub-agent)
+        // Path B: Thea called skill-create directly via execute-tool
+        const usedDelegation = aiRunCalls.length > 0;
+
+        let skillCreateCalls: typeof toolMessages;
+        let favoriteCreateCalls: typeof toolMessages;
+
+        if (usedDelegation) {
+          // ── Extract sub-agent thread ID from ai-run result ──
+          const aiRunResult = toolResultRecord(aiRunCalls[0]?.toolCall?.result);
+          // eslint-disable-next-line no-console
+          console.log(
+            "[SC1 DEBUG] ai-run result:",
+            JSON.stringify(aiRunResult).slice(0, 200),
+          );
+          const subThreadId =
+            typeof aiRunResult?.["threadId"] === "string"
+              ? aiRunResult["threadId"]
+              : null;
+
+          expect(
+            subThreadId,
+            "ai-run result missing threadId - cannot inspect sub-agent thread",
+          ).toBeTruthy();
+
+          // ── Fetch sub-agent thread and assert tool call sequence ──
+          if (!subThreadId) {
+            return;
+          }
+          const subMessages = await fetchThreadMessages(subThreadId, testUser);
+          // eslint-disable-next-line no-console
+          console.log(
+            "[SC1 DEBUG] subAgent messages:",
+            subMessages.map((m) => ({
+              role: m.role,
+              toolName: m.toolCall?.toolName,
+              hasResult: !!m.toolCall?.result,
+              resultPreview: JSON.stringify(m.toolCall?.result ?? null).slice(
+                0,
+                100,
+              ),
+              content: (m.content ?? "").slice(0, 50),
+            })),
+          );
+          const subToolMessages = subMessages.filter((m) => m.role === "tool");
+
+          skillCreateCalls = subToolMessages.filter(
+            (m) => effectiveToolName(m) === "skill-create",
+          );
+          expect(
+            skillCreateCalls.length,
+            `Expected exactly 1 skill-create call in sub-agent (no retries), got ${String(skillCreateCalls.length)}`,
+          ).toBe(1);
+
+          // favorite-create must be called exactly once (no retries)
+          favoriteCreateCalls = subToolMessages.filter(
+            (m) => effectiveToolName(m) === "favorite-create",
+          );
+          expect(
+            favoriteCreateCalls.length,
+            `Expected exactly 1 favorite-create call in sub-agent (no retries), got ${String(favoriteCreateCalls.length)}`,
+          ).toBe(1);
+        } else {
+          // Path B: direct tool calls - AI called skill-create + favorite-create directly
+          skillCreateCalls = toolMessages.filter(
+            (m) => effectiveToolName(m) === "skill-create",
+          );
+          expect(
+            skillCreateCalls.length,
+            `Expected exactly 1 skill-create call, got ${String(skillCreateCalls.length)}`,
+          ).toBe(1);
+
+          favoriteCreateCalls = toolMessages.filter(
+            (m) => effectiveToolName(m) === "favorite-create",
+          );
+        }
+
+        // skill-create result must have no error field (no validation failures)
+        const skillCreateResult = unwrapExecuteToolResult(
+          skillCreateCalls[0]?.toolCall?.result,
         );
         expect(
-          skillCreateCalls.length,
-          `Expected exactly 1 skill-create call in sub-agent (no retries), got ${String(skillCreateCalls.length)}`,
-        ).toBe(1);
+          skillCreateResult?.["error"] ?? null,
+          `skill-create returned an error: ${JSON.stringify(skillCreateResult?.["error"])}`,
+        ).toBeNull();
 
-        // favorite-create must be called exactly once (no retries)
-        favoriteCreateCalls = subToolMessages.filter(
-          (m) => effectiveToolName(m) === "favorite-create",
+        const skillId = skillCreateResult?.["id"];
+        const favId =
+          favoriteCreateCalls.length > 0
+            ? unwrapExecuteToolResult(
+                favoriteCreateCalls[0]?.toolCall?.result,
+              )?.["id"]
+            : undefined;
+
+        expect(skillId, "skill-create result missing id field").toBeTruthy();
+        expect(typeof skillId, "skill-create id must be a string").toBe(
+          "string",
         );
+
+        if (typeof skillId === "string") {
+          createdSkillId = skillId;
+        }
+        if (typeof favId === "string") {
+          createdFavoriteId = favId;
+        }
+
+        // ── Assert Thea's final message has [TEST:PASS] ──
+        const aiMessages = messages.filter((m) => m.isAI && !m.toolCall);
+        const lastAiMessage = aiMessages.at(-1);
+        const content = lastAiMessage?.content ?? "";
+
+        const hasFail = content.includes("[TEST:FAIL");
+        if (hasFail) {
+          const failMatch = /\[TEST:FAIL:?\s*(.*?)\]/.exec(content);
+          const reason = failMatch?.[1]?.trim() ?? "unknown reason";
+          // oxlint-disable-next-line restricted-syntax -- intentional throw in test assertion
+          throw new Error(
+            `Delegation chain reported UX failure: ${reason}\n\nFull response:\n${content}`,
+          );
+        }
+
         expect(
-          favoriteCreateCalls.length,
-          `Expected exactly 1 favorite-create call in sub-agent (no retries), got ${String(favoriteCreateCalls.length)}`,
-        ).toBe(1);
-      } else {
-        // Path B: direct tool calls - AI called skill-create + favorite-create directly
-        skillCreateCalls = toolMessages.filter(
-          (m) => effectiveToolName(m) === "skill-create",
-        );
+          content.includes("[TEST:PASS]"),
+          `Thea did not end with [TEST:PASS]. Final message:\n${content}`,
+        ).toBe(true);
+
         expect(
-          skillCreateCalls.length,
-          `Expected exactly 1 skill-create call, got ${String(skillCreateCalls.length)}`,
-        ).toBe(1);
-
-        favoriteCreateCalls = toolMessages.filter(
-          (m) => effectiveToolName(m) === "favorite-create",
-        );
+          createdSkillId,
+          "Could not extract skill ID from sub-agent tool result",
+        ).toBeTruthy();
+        expect(
+          createdFavoriteId,
+          "Could not extract favorite ID from sub-agent tool result",
+        ).toBeTruthy();
+      } finally {
+        await db.delete(fixtures).where(eq(fixtures.threadId, fixtureThreadId));
       }
-
-      // skill-create result must have no error field (no validation failures)
-      const skillCreateResult = unwrapExecuteToolResult(
-        skillCreateCalls[0]?.toolCall?.result,
-      );
-      expect(
-        skillCreateResult?.["error"] ?? null,
-        `skill-create returned an error: ${JSON.stringify(skillCreateResult?.["error"])}`,
-      ).toBeNull();
-
-      const skillId = skillCreateResult?.["id"];
-      const favId =
-        favoriteCreateCalls.length > 0
-          ? unwrapExecuteToolResult(favoriteCreateCalls[0]?.toolCall?.result)?.[
-              "id"
-            ]
-          : undefined;
-
-      expect(skillId, "skill-create result missing id field").toBeTruthy();
-      expect(typeof skillId, "skill-create id must be a string").toBe("string");
-
-      if (typeof skillId === "string") {
-        createdSkillId = skillId;
-      }
-      if (typeof favId === "string") {
-        createdFavoriteId = favId;
-      }
-
-      // ── Assert Thea's final message has [TEST:PASS] ──
-      const aiMessages = messages.filter((m) => m.isAI && !m.toolCall);
-      const lastAiMessage = aiMessages.at(-1);
-      const content = lastAiMessage?.content ?? "";
-
-      const hasFail = content.includes("[TEST:FAIL");
-      if (hasFail) {
-        const failMatch = /\[TEST:FAIL:?\s*(.*?)\]/.exec(content);
-        const reason = failMatch?.[1]?.trim() ?? "unknown reason";
-        // oxlint-disable-next-line restricted-syntax -- intentional throw in test assertion
-        throw new Error(
-          `Delegation chain reported UX failure: ${reason}\n\nFull response:\n${content}`,
-        );
-      }
-
-      expect(
-        content.includes("[TEST:PASS]"),
-        `Thea did not end with [TEST:PASS]. Final message:\n${content}`,
-      ).toBe(true);
-
-      expect(
-        createdSkillId,
-        "Could not extract skill ID from sub-agent tool result",
-      ).toBeTruthy();
-      expect(
-        createdFavoriteId,
-        "Could not extract favorite ID from sub-agent tool result",
-      ).toBeTruthy();
     },
     TEST_TIMEOUT,
   );
