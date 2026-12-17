@@ -735,6 +735,7 @@ export async function runRelayBranch(
       ? relayResult.data.totalCreditsDeducted
       : await settleInferenceRelay({
           user,
+          executionLoad,
           model: data.model,
           providerCredits: relayResult.data.totalCreditsDeducted ?? 0,
           listedCost: originatorModelCost,

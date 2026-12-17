@@ -505,32 +505,18 @@ it(
             },
           ]);
         }
-        const charged = await replayOwnerBillingTurn({
+        const hostedOwner = await replayOwnerBillingTurn({
           model: ChatModelId.NATIVE_CLAUDE_HAIKU,
           prefix: subscriptionRecording,
           mode: VibeMode.CLOUD,
           admin: true,
           credits: 20,
         });
-        const nativeListedUsd = calculateTokenCostUsd(
-          nativeModel,
-          28_660,
-          15,
-          12_108,
-          16_550,
-          undefined,
-          16_550,
-        );
-        const debit = listedCostToCredits(nativeListedUsd, nativeModel);
-        expect(charged.rows).toEqual([]);
-        expect(charged.reply?.metadata?.usageMeter).toBeUndefined();
-        expect(charged.after.total).toBeCloseTo(20 - debit, 6);
-        await expectPackDebit({
-          payer: charged.user,
-          startingCredits: 20,
-          credits: debit,
-          model: ChatModelId.NATIVE_CLAUDE_HAIKU,
-          provider: ApiProvider.NATIVE_AGENT,
+        expect(hostedOwner.after).toEqual(hostedOwner.before);
+        expect(hostedOwner.rows).toHaveLength(1);
+        expect(hostedOwner.rows[0]?.entry.cashCost).toEqual({
+          basis: "subscription",
+          usd: 0,
         });
       } finally {
         fixture.mockRestore();
@@ -560,7 +546,7 @@ it(
           credits,
         });
         const [row] = settled.rows;
-        if (credits === 0) {
+        if (admin) {
           expect(settled.after).toEqual(settled.before);
           expect(settled.rows).toHaveLength(1);
           const listValue = calculateTokenCostUsd(
@@ -640,7 +626,7 @@ it("settles the three sources against disposable wallets across local, hosted an
     { mode: VibeMode.AGENT, admin: true, inbound: false, owner: true },
     { mode: VibeMode.DEV, admin: true, inbound: false, owner: true },
     { mode: VibeMode.AGENT, admin: false, inbound: false, owner: false },
-    { mode: VibeMode.CLOUD, admin: true, inbound: false, owner: false },
+    { mode: VibeMode.CLOUD, admin: true, inbound: false, owner: true },
     { mode: VibeMode.CLOUD, admin: false, inbound: false, owner: false },
     { mode: VibeMode.DEV, admin: true, inbound: true, owner: false },
   ];
@@ -770,6 +756,7 @@ it("settles the three sources against disposable wallets across local, hosted an
           expect(
             await settleInferenceRelay({
               user,
+              executionLoad,
               model: model.id,
               providerCredits: 3,
               listedCost: 2,
@@ -984,7 +971,80 @@ it("bounds the native model's live list value independently of the wallet", asyn
   expect(meter.reading().usd).toBeGreaterThan(0.01);
 });
 
-it("runs a priced nested endpoint through the generic handler for owners and hosted admins", async () => {
+it("meters shared feature, speech, and model settlement for a hosted admin", async () => {
+  const { createE2EUser } = await import("../chat/testing/e2e-seed");
+  const { CreditRepository } = await import("@/credits/repository");
+  const { CreditFeature } = await import("@/credits/enum");
+  const { CreditUsageChannel } = await import("@/credits/usage-channel");
+  const { runWithCreditUsageChannel } = await import("@/credits/usage-channel-context");
+  const account = await createE2EUser(
+    `shared-meter-${crypto.randomUUID()}@example.invalid`,
+  );
+  const { user } = account;
+  user.roles.push(UserPermissionRole.ADMIN);
+  coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.CLOUD;
+  const provider = ApiProvider.NANO_GPT;
+  const receipt = {
+    upstreamCostUsd: 0.02,
+    fallbackCostUsd: 0,
+    upstreamProvider: null,
+    billingBasis: "upstream_cost" as const,
+  };
+  const attribution = {
+    modelId: ChatModelId.KIMI_K3, apiProvider: provider, providerJobId: "standalone-receipt" };
+  try {
+    const before = await wallet(user);
+    for (const result of [
+      await CreditRepository.deductCreditsForFeature(
+        user, 3, CreditFeature.MEMORY_WRITE, logger, creditsT, defaultLocale,
+        attribution, receipt,
+      ),
+      await CreditRepository.deductCreditsForTTS(
+        user, 3, logger, defaultLocale, creditsT, attribution, receipt,
+      ),
+      await CreditRepository.deductCreditsForSTT(
+        user, 3, logger, creditsT, defaultLocale, attribution, receipt,
+      ),
+      await CreditRepository.deductCreditsForModelUsage(
+        user, 3, ChatModelId.KIMI_K3, logger, creditsT, defaultLocale, receipt, provider,
+      ),
+    ]) {
+      expect(result.success).toBe(true);
+    }
+    expect(await wallet(user)).toEqual(before);
+    const rows = await db.select().from(agentUsageLedger)
+      .where(eq(agentUsageLedger.actorId, user.id));
+    expect(rows.map((row) => row.feature).sort()).toEqual([
+      CreditFeature.MEMORY_WRITE,
+      CreditFeature.TEXT_TO_SPEECH,
+      CreditFeature.SPEECH_TO_TEXT,
+      ChatModelId.KIMI_K3,
+    ].sort());
+    for (const row of rows) {
+      expect(row).toMatchObject({
+        source: `api-key:${provider}`,
+        reportedCostUsd: receipt.upstreamCostUsd,
+        listValueUsd: 3 * CREDIT_VALUE_USD,
+        remoteCredits: null,
+      });
+    }
+    const remote = await runWithCreditUsageChannel({
+      channel: CreditUsageChannel.REMOTE,
+      remoteConnectionId: crypto.randomUUID(),
+      remoteInstanceLabel: "test-peer",
+    }, () => CreditRepository.deductCreditsForModelUsage(
+      user, 3, ChatModelId.KIMI_K3, logger, creditsT, defaultLocale, receipt, provider,
+    ));
+    expect(remote.success).toBe(true);
+    expect((await wallet(user)).debits).toHaveLength(1);
+    expect(await db.select().from(agentUsageLedger)
+      .where(eq(agentUsageLedger.actorId, user.id))).toHaveLength(4);
+  } finally {
+    await db.delete(agentUsageLedger).where(eq(agentUsageLedger.actorId, user.id));
+  }
+});
+
+it("runs a priced nested endpoint through the generic handler for local owners in agent and hosted modes", async () => {
   const { createE2EUser } = await import("../chat/testing/e2e-seed");
   const { CreditRepository } = await import("@/credits/repository");
   const { runEndpoint } =
@@ -1066,25 +1126,19 @@ it("runs a priced nested endpoint through the generic handler for owners and hos
         .select()
         .from(agentUsageLedger)
         .where(eq(agentUsageLedger.runId, runId));
-      if (mode === VibeMode.AGENT) {
-        expect(after).toEqual({ total: 0, debits: [] });
-        expect(rows).toHaveLength(1);
-        expect(rows[0]?.entry).toMatchObject({
-          settlement: "nested",
-          cashCost: { basis: "estimated" },
-        });
-        const [message] = await db
-          .select({ metadata: chatMessages.metadata })
-          .from(chatMessages)
-          .where(eq(chatMessages.id, messageId));
-        expect(Object.values(message?.metadata?.usageMeter ?? {})).toEqual(
-          rows.map((row) => row.entry),
-        );
-      } else {
-        expect(after.total).toBeLessThan(before.total);
-        expect(after.debits).toHaveLength(1);
-        expect(rows).toHaveLength(0);
-      }
+      expect(after).toEqual(before);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]?.entry).toMatchObject({
+        settlement: "nested",
+        cashCost: { basis: "estimated" },
+      });
+      const [message] = await db
+        .select({ metadata: chatMessages.metadata })
+        .from(chatMessages)
+        .where(eq(chatMessages.id, messageId));
+      expect(Object.values(message?.metadata?.usageMeter ?? {})).toEqual(
+        rows.map((row) => row.entry),
+      );
     }
     expect(fetch).toHaveBeenCalledTimes(2);
   } finally {
@@ -1502,6 +1556,6 @@ it("reports source actuals through the owner-only summary endpoint", async () =>
   ).toMatchObject({ success: false });
   coreEnv.NEXT_PUBLIC_VIBE_MODE = VibeMode.CLOUD;
   expect(await endpoint(rootlessToolExecutionContext())).toMatchObject({
-    success: false,
+    success: true,
   });
 });

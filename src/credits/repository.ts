@@ -50,6 +50,10 @@ import {
   or,
   sql,
 } from "drizzle-orm";
+import {
+  isOwnerMetered,
+  type UsageExecutionLoad,
+} from "next-vibe/agent/usage-meter/policy";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageAndCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
@@ -3857,6 +3861,7 @@ export class CreditRepository {
    * Uses database transaction with row locking to prevent race conditions
    */
   private static async deductCredits(
+    user: JwtPayloadType,
     identifier: CreditIdentifier,
     amount: number,
     modelId: UsageAttribution["modelId"] | undefined,
@@ -3883,9 +3888,69 @@ export class CreditRepository {
     holdIds?: readonly string[],
     nativeScope?: NativeWalletSettlementScope,
     publicCapReservationId?: string | null,
+    executionLoad?: UsageExecutionLoad,
   ): Promise<ResponseType<DeductCreditsResult>> {
     // Round amount to 6 decimal places to avoid floating point precision artifacts
     const roundedAmount = Math.round(amount * 1_000_000) / 1_000_000;
+
+    if (!user.isPublic && isOwnerMetered(user, executionLoad)) {
+      if (!Number.isFinite(roundedAmount) || roundedAmount < 0) {
+        return fail({
+          message: t("errors.invalidAmount"),
+          errorType: ErrorResponseTypes.BAD_REQUEST,
+        });
+      }
+      const provider = apiProvider ?? null;
+      const providerRequestIds =
+        providerJob?.providerJobIds ??
+        (providerJob?.providerJobId ? [providerJob.providerJobId] : undefined);
+      try {
+        const { measureLocalUsage, resolveUsageSource } =
+          await import("next-vibe/agent/usage-meter/measurement");
+        const { AgentUsageMeterRepository } =
+          await import("next-vibe/agent/usage-meter/repository");
+        await AgentUsageMeterRepository.record({
+          runId: messageId,
+          chargeKey: "usage",
+          actorId: user.id,
+          threadId: null,
+          messageId: null,
+          feature: feature ?? modelId ?? "inference",
+          modelId: modelId ?? null,
+          measurement: measureLocalUsage({
+            source: resolveUsageSource(provider, null),
+            provider,
+            providerModel: modelId ?? null,
+            providerRequestIds,
+            requestCount: providerRequestIds?.length ?? 1,
+            upstreamCost,
+            listValue: {
+              basis: "listed-tariff",
+              usd: roundedAmount * CREDIT_VALUE_USD,
+            },
+            settlement: feature === undefined ? "completed-turn" : "nested",
+          }),
+        });
+        return success({ deducted: 0, partial: false });
+      } catch (error) {
+        logger.error("Failed to record owner usage", parseError(error), {
+          modelId,
+          feature,
+        });
+        return fail({
+          message: t("errors.deductCreditsFailed"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+      } finally {
+        await CreditRepository.releaseCreditHolds(holdIds, logger);
+        if (publicCapReservationId) {
+          await PublicCapRepository.releaseUnusedReservation(
+            publicCapReservationId,
+            logger,
+          );
+        }
+      }
+    }
 
     // Input validation
     if (
@@ -6106,8 +6171,9 @@ export class CreditRepository {
     },
     holdIds?: readonly string[],
     publicCapReservationId?: string | null,
+    executionLoad?: UsageExecutionLoad,
   ): Promise<ResponseType<DeductForModelResult>> {
-    if (cost <= 0) {
+    if (cost <= 0 && !isOwnerMetered(user, executionLoad)) {
       logger.debug("Skipping credit deduction - zero or negative cost", {
         feature,
         cost,
@@ -6140,6 +6206,7 @@ export class CreditRepository {
       }
 
       const result = await CreditRepository.deductCredits(
+        user,
         identifier,
         cost,
         attribution?.modelId,
@@ -6161,6 +6228,7 @@ export class CreditRepository {
         holdIds,
         undefined,
         publicCapReservationId,
+        executionLoad,
       );
 
       if (!result.success) {
@@ -6206,7 +6274,9 @@ export class CreditRepository {
         messageId: creditMessageId,
       });
 
-      CreditRepository.emitBalanceUpdate(user, logger, t, locale);
+      if (!isOwnerMetered(user, executionLoad)) {
+        CreditRepository.emitBalanceUpdate(user, logger, t, locale);
+      }
       return success({
         messageId: creditMessageId,
         deducted: result.data.deducted,
@@ -6238,7 +6308,7 @@ export class CreditRepository {
     holdId?: string,
     publicCapReservationId?: string | null,
   ): Promise<ResponseType<DeductForModelResult>> {
-    if (cost <= 0) {
+    if (cost <= 0 && !isOwnerMetered(user)) {
       logger.debug("Skipping TTS credit deduction - zero cost", { cost });
       return success({});
     }
@@ -6261,6 +6331,7 @@ export class CreditRepository {
         });
       }
       const result = await CreditRepository.deductCredits(
+        user,
         identifier,
         cost,
         attribution?.modelId,
@@ -6310,7 +6381,9 @@ export class CreditRepository {
         partialDeduction,
       });
 
-      CreditRepository.emitBalanceUpdate(user, logger, t, locale);
+      if (!isOwnerMetered(user)) {
+        CreditRepository.emitBalanceUpdate(user, logger, t, locale);
+      }
       return success({ messageId: creditMessageId, partialDeduction });
     } catch (error) {
       logger.error("Failed to deduct TTS credits", parseError(error), {
@@ -6338,7 +6411,7 @@ export class CreditRepository {
     holdId?: string,
     publicCapReservationId?: string | null,
   ): Promise<ResponseType<DeductForModelResult>> {
-    if (cost <= 0) {
+    if (cost <= 0 && !isOwnerMetered(user)) {
       logger.debug("Skipping STT credit deduction - zero cost", { cost });
       return success({});
     }
@@ -6361,6 +6434,7 @@ export class CreditRepository {
         });
       }
       const result = await CreditRepository.deductCredits(
+        user,
         identifier,
         cost,
         attribution?.modelId,
@@ -6406,7 +6480,9 @@ export class CreditRepository {
         partialDeduction,
       });
 
-      CreditRepository.emitBalanceUpdate(user, logger, t, locale);
+      if (!isOwnerMetered(user)) {
+        CreditRepository.emitBalanceUpdate(user, logger, t, locale);
+      }
       return success({ messageId: creditMessageId, partialDeduction });
     } catch (error) {
       logger.error("Failed to deduct STT credits", parseError(error), {
@@ -6451,8 +6527,9 @@ export class CreditRepository {
     holdIds?: readonly string[],
     nativeRun?: NativeWalletRunKey,
     publicCapReservationId?: string | null,
+    executionLoad?: UsageExecutionLoad,
   ): Promise<ResponseType<DeductForModelResult>> {
-    if (cost <= 0 && !nativeRun) {
+    if (cost <= 0 && !nativeRun && !isOwnerMetered(user, executionLoad)) {
       logger.debug("Skipping credit deduction - zero or negative cost", {
         model,
         cost,
@@ -6507,6 +6584,7 @@ export class CreditRepository {
 
       // Call internal deduct method with allowPartial=true for model usage
       const result = await CreditRepository.deductCredits(
+        user,
         identifier,
         cost,
         model,
@@ -6523,6 +6601,7 @@ export class CreditRepository {
         holdIds,
         nativeScope,
         publicCapReservationId,
+        executionLoad,
       );
 
       if (!result.success) {
@@ -6571,7 +6650,9 @@ export class CreditRepository {
       });
 
       if (!result.data.replayed && cost > 0) {
-        CreditRepository.emitBalanceUpdate(user, logger, t, locale);
+        if (!isOwnerMetered(user, executionLoad)) {
+          CreditRepository.emitBalanceUpdate(user, logger, t, locale);
+        }
       }
       return success({
         messageId: creditMessageId,

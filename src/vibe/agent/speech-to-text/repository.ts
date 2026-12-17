@@ -7,6 +7,7 @@ import "server-only";
 
 import { hostname } from "node:os";
 
+import { isOwnerMetered } from "next-vibe/agent/usage-meter/policy";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
@@ -1010,7 +1011,7 @@ export class SpeechToTextRepository {
         onProviderJobId?.(providerJobs.providerJobId);
       }
 
-      if (creditsNeeded > 0) {
+      if (creditsNeeded > 0 || isOwnerMetered(user)) {
         // Deduct credits AFTER successful completion
         const deductResult = await CreditRepository.deductCreditsForSTT(
           user,

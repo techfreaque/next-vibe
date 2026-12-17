@@ -7,6 +7,7 @@
 
 import "server-only";
 
+import { isOwnerMetered } from "next-vibe/agent/usage-meter/policy";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
@@ -369,7 +370,7 @@ export class StreamingTTSHandler {
         );
         const creditsNeeded =
           reservation.current?.limitCharge?.(actualCredits) ?? actualCredits;
-        if (creditsNeeded > 0) {
+        if (creditsNeeded > 0 || isOwnerMetered(this.user)) {
           const creditsT =
             reservation.current?.tCredits ??
             creditsScopedTranslation.scopedT(this.locale).t;

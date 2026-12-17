@@ -46,6 +46,7 @@ import {
   calculateCreditCost,
 } from "next-vibe/agent/models/models";
 import { UncensoredConsentRepository } from "next-vibe/agent/models/uncensored-consent/repository";
+import { isOwnerMetered } from "next-vibe/agent/usage-meter/policy";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { StreamingResponse } from "next-vibe/core/route/response.schema";
@@ -503,7 +504,7 @@ export async function prepareV1Call(
     }
   };
   const reserve: NonNullable<V1Call["reserve"]> = async () => {
-    if (holdCost.desired <= 0) {
+    if (holdCost.desired <= 0 || isOwnerMetered(payer)) {
       return { maxOutputTokens };
     }
     const result = await CreditRepository.reserveModelRequest(
@@ -741,6 +742,9 @@ async function preflight(params: {
 }): Promise<{ error: V1Error } | { balance: number }> {
   const { user, model, estimatedCost, locale, logger, t } = params;
   const { t: creditsT } = creditsScopedTranslation.scopedT(locale);
+  if (isOwnerMetered(user)) {
+    return { balance: Number.POSITIVE_INFINITY };
+  }
   const validation = await creditValidator.validateUserCredits(
     user,
     model.id,
@@ -932,7 +936,7 @@ async function bill(params: {
         cost,
       },
     );
-  } else {
+  } else if (!isOwnerMetered(user)) {
     await recordRequestKeySpend(params.request, cost, logger);
   }
   return {
@@ -941,7 +945,7 @@ async function bill(params: {
     cachedInputTokens,
     cacheWriteTokens,
     reasoningTokens: usage?.reasoningTokens ?? 0,
-    credits: cost,
+    credits: isOwnerMetered(user) ? 0 : cost,
   };
 }
 
@@ -978,7 +982,7 @@ async function billCutOffEstimate(params: {
     cachedInputTokens: 0,
     cacheWriteTokens: 0,
     reasoningTokens: 0,
-    credits: stepEstimate.credits,
+    credits: isOwnerMetered(user) ? 0 : stepEstimate.credits,
   };
   logger.info(
     `[${params.logTag}] Caller hung up - cut-off call billed by estimate`,
@@ -993,7 +997,7 @@ async function billCutOffEstimate(params: {
       ...stepEstimate.fallbackPricing,
     },
   );
-  if (stepEstimate.credits <= 0) {
+  if (stepEstimate.credits <= 0 && !isOwnerMetered(params.user)) {
     return totals;
   }
   const { t: creditsT } = creditsScopedTranslation.scopedT(locale);
@@ -1023,7 +1027,7 @@ async function billCutOffEstimate(params: {
       model: model.id,
       cost: stepEstimate.credits,
     });
-  } else {
+  } else if (!isOwnerMetered(user)) {
     await recordRequestKeySpend(params.request, stepEstimate.credits, logger);
   }
   return totals;

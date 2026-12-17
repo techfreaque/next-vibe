@@ -1,8 +1,10 @@
 "use client";
 import { getMediaModelName } from "next-vibe/agent/media-studio/model-name";
+import { OwnerUsageFooter } from "next-vibe/agent/usage-meter/footer";
 import type { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 import { Audio } from "next-vibe/ui/components/audio";
@@ -1023,9 +1025,19 @@ const MessageActionsWrapper = memo(function MessageActionsWrapper({
     ).then(setContentText);
   }, [isGroupStreaming, allMessages, locale, logger, user]);
 
+  const ownerUsage =
+    !user.isPublic &&
+    user.roles.includes(UserPermissionRole.ADMIN) &&
+    allMessages.some(
+      (message) => Object.keys(message.metadata?.usageMeter ?? {}).length > 0,
+    );
+
   // Use server-computed credit cost when available (correctly accounts for cache pricing).
   // Fall back to client-side calculation for older persisted messages that pre-date this feature.
   const creditCost = useMemo(() => {
+    if (ownerUsage) {
+      return null;
+    }
     if (serverCreditCost !== null) {
       return serverCreditCost;
     }
@@ -1048,6 +1060,7 @@ const MessageActionsWrapper = memo(function MessageActionsWrapper({
       return null;
     }
   }, [
+    ownerUsage,
     serverCreditCost,
     model,
     promptTokens,
@@ -1076,6 +1089,7 @@ const MessageActionsWrapper = memo(function MessageActionsWrapper({
       timeToFirstToken={timeToFirstToken}
       streamingTime={streamingTime}
       creditCost={creditCost}
+      ownerUsage={ownerUsage}
       usageChannel={
         allMessages.findLast((message) => message.metadata?.usageChannel)
           ?.metadata?.usageChannel
@@ -1341,6 +1355,9 @@ export const GroupedAssistantMessage = memo(function GroupedAssistantMessage({
           )}
         </Div>
 
+        {!user.isPublic && user.roles.includes(UserPermissionRole.ADMIN) && (
+          <OwnerUsageFooter messages={allMessages} locale={locale} />
+        )}
         {/* Actions - Fixed height container to maintain consistent spacing */}
         <Div className="h-10 sm:h-8 flex items-center">
           <MessageActionsWrapper

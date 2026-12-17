@@ -287,15 +287,18 @@ describe("absorbed provider cost", () => {
 
   it("counts owner-metered api-key runs as absorbed cost", async () => {
     const runId = crypto.randomUUID();
+    const from = new Date(Date.UTC(2001, 0, 3, 10));
+    const to = new Date(Date.UTC(2001, 0, 3, 11));
     try {
       await db.insert(agentUsageLedger).values({
         runId,
         chargeKey: `metered-${stamp}`,
         actorId: crypto.randomUUID(),
         feature: "kimi-k3",
+        modelId: "kimi-k3",
         source: `api-key:${ApiProvider.OPENROUTER}`,
         reportedCostUsd: 0.31,
-        createdAt: DAY_1,
+        createdAt: from,
         entry: {
           id: crypto.randomUUID(),
           source: { kind: "api-key", provider: ApiProvider.OPENROUTER },
@@ -314,9 +317,23 @@ describe("absorbed provider cost", () => {
           settlement: "completed-turn",
         },
       });
+      const [hour] = await absorbedCostGroups({
+        from,
+        to,
+        apiProviders: [ApiProvider.OPENROUTER],
+        bucket: "hour",
+      });
+      expect(hour).toMatchObject({
+        day: "2001-01-03T10",
+        modelId: "kimi-k3",
+        apiProvider: ApiProvider.OPENROUTER,
+        absorbedUsd: 0.31,
+        attemptCostUsd: 0,
+        attempts: 1,
+      });
       const usd = await absorbedCostUsd({
-        from: FROM,
-        to: TO,
+        from,
+        to,
         apiProviders: [ApiProvider.OPENROUTER],
       });
       expect(usd).toBeGreaterThanOrEqual(0.31);

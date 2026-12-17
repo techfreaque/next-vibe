@@ -6,6 +6,7 @@
 import "server-only";
 
 import { generateText as aiGenerateText } from "ai";
+import { isOwnerMetered } from "next-vibe/agent/usage-meter/policy";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -168,28 +169,32 @@ export class DescribeImageRepository {
     }
 
     // Check balance
-    const balanceResult = await CreditRepository.getBalance(
-      user,
-      logger,
-      tCredits,
-      locale,
-    );
-    if (!balanceResult.success) {
-      return fail({
-        message: t("post.errors.balanceCheckFailed"),
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-      });
-    }
-    // Cost is only known after the call — refuse up front when the account
-    // can't cover even the smallest description instead of going negative.
-    if (balanceResult.data.total < VISION_MINIMUM_BALANCE) {
-      return fail({
-        message: t("post.errors.insufficientCredits", {
-          balance: formatCreditAmount(balanceResult.data.total, locale),
-          minimum: formatCreditAmount(VISION_MINIMUM_BALANCE, locale),
-        }),
-        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
-      });
+    let balance: number | null = null;
+    if (!isOwnerMetered(user)) {
+      const balanceResult = await CreditRepository.getBalance(
+        user,
+        logger,
+        tCredits,
+        locale,
+      );
+      if (!balanceResult.success) {
+        return fail({
+          message: t("post.errors.balanceCheckFailed"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        });
+      }
+      // Cost is only known after the call — refuse up front when the account
+      // can't cover even the smallest description instead of going negative.
+      balance = balanceResult.data.total;
+      if (balance < VISION_MINIMUM_BALANCE) {
+        return fail({
+          message: t("post.errors.insufficientCredits", {
+            balance: formatCreditAmount(balance, locale),
+            minimum: formatCreditAmount(VISION_MINIMUM_BALANCE, locale),
+          }),
+          errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+        });
+      }
     }
 
     let downloadMs = 0;
@@ -381,15 +386,17 @@ export class DescribeImageRepository {
         readMediaDownload: () =>
           downloaded && { ...downloaded.evidence, requestedMimeType: mimeType },
         checkCredits: (model) =>
-          protectedBalance(
-            user.id,
-            user.leadId,
-            model.id,
-            balanceResult.data.total,
-            VISION_MINIMUM_BALANCE,
-            tCredits,
-            locale,
-          ),
+          balance === null
+            ? Promise.resolve(success(Number.POSITIVE_INFINITY))
+            : protectedBalance(
+                user.id,
+                user.leadId,
+                model.id,
+                balance,
+                VISION_MINIMUM_BALANCE,
+                tCredits,
+                locale,
+              ),
         resolveFallback: (failedId) =>
           ModalityResolver.resolveImageVisionFallback(
             failedId,

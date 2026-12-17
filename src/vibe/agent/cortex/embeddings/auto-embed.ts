@@ -1,5 +1,6 @@
 import "server-only";
 
+import { and, eq } from "drizzle-orm";
 /**
  * Auto-Embed Hook
  * Fire-and-forget embedding after cortex write/edit operations.
@@ -7,7 +8,7 @@ import "server-only";
  * Skips redundant API calls via content hash comparison.
  * Optionally deducts credits for user-triggered operations.
  */
-import { and, eq } from "drizzle-orm";
+import { isOwnerMetered } from "next-vibe/agent/usage-meter/policy";
 import {
   rootlessToolExecutionContext,
   type ToolExecutionContext,
@@ -81,6 +82,7 @@ export function enqueueBilledEmbedding(
 /** Outcome of {@link reserveEmbeddingCredits}. */
 export type EmbeddingCreditReservation =
   | { billed: false }
+  | { billed: true; ownerMetered: true }
   | { billed: true; holdId: string | null; capId?: string };
 
 /**
@@ -104,6 +106,9 @@ export async function reserveEmbeddingCredits(
   }
   if (!options.user || !options.locale) {
     return { billed: true, holdId: null };
+  }
+  if (isOwnerMetered(options.user)) {
+    return { billed: true, ownerMetered: true };
   }
   const { CreditRepository } = await import("@/credits/repository");
   const { scopedTranslation: creditsScopedTranslation } =
@@ -164,6 +169,16 @@ export async function generateBilledEmbedding(
     return await generateEmbeddingWithCost(text, options.toolExecutionContext, {
       systemEmbedding: true,
     });
+  }
+  if ("ownerMetered" in reservation) {
+    const result = await generateEmbeddingWithCost(
+      text,
+      options.toolExecutionContext,
+    );
+    if (result) {
+      await deductEmbeddingCredits(options, result);
+    }
+    return result;
   }
   if (!reservation.holdId) {
     options.logger.info("Embedding skipped - insufficient credits", {

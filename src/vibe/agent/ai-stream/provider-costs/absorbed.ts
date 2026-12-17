@@ -74,15 +74,78 @@ export async function absorbedCostGroups(params: {
     )
     .groupBy(day, table.apiProvider, table.modelId)
     .orderBy(day, table.apiProvider, table.modelId);
+  const groups = new Map<string, AbsorbedCostGroup>();
+  for (const row of rows) {
+    groups.set(JSON.stringify([row.day, row.apiProvider, row.modelId]), {
+      day: row.day,
+      apiProvider: row.apiProvider,
+      modelId: row.modelId,
+      attempts: Number(row.attempts),
+      absorbedUsd: Number(row.absorbedUsd),
+      walletShortfallUsd: Number(row.walletShortfallUsd),
+      attemptCostUsd: Number(row.attemptCostUsd),
+      unsettledAttempts: Number(row.unsettledAttempts),
+    });
+  }
+  for (const owner of await ownerAbsorbedCostGroups(params)) {
+    const key = JSON.stringify([owner.day, owner.apiProvider, owner.modelId]);
+    const existing = groups.get(key);
+    if (existing) {
+      existing.attempts += owner.attempts;
+      existing.absorbedUsd += owner.absorbedUsd;
+    } else {
+      groups.set(key, owner);
+    }
+  }
+  return [...groups.values()].toSorted(
+    (a, b) =>
+      a.day.localeCompare(b.day) ||
+      a.apiProvider.localeCompare(b.apiProvider) ||
+      (a.modelId ?? "").localeCompare(b.modelId ?? ""),
+  );
+}
+
+/** Owner receipts are already covered by the usage ledger in the attempt reconciler. */
+async function ownerAbsorbedCostGroups(params: {
+  from: Date;
+  to: Date;
+  apiProviders?: readonly string[];
+  bucket?: "day" | "hour";
+}): Promise<AbsorbedCostGroup[]> {
+  const table = agentUsageLedger;
+  const day =
+    params.bucket === "hour"
+      ? sql<string>`to_char(date_trunc('hour', ${table.createdAt} at time zone 'UTC'), 'YYYY-MM-DD"T"HH24')`
+      : sql<string>`to_char(${table.createdAt} at time zone 'UTC', 'YYYY-MM-DD')`;
+  const apiProvider = sql<string>`substr(${table.source}, length('api-key:') + 1)`;
+  const rows = await db
+    .select({
+      day,
+      apiProvider,
+      modelId: table.modelId,
+      attempts: sql<number>`count(*)`.mapWith(Number),
+      absorbedUsd: sql<number>`sum(${table.reportedCostUsd})`.mapWith(Number),
+    })
+    .from(table)
+    .where(
+      and(
+        params.apiProviders
+          ? inArray(
+              table.source,
+              params.apiProviders.map((provider) => `api-key:${provider}`),
+            )
+          : sql`${table.source} like 'api-key:%'`,
+        gte(table.createdAt, params.from),
+        lt(table.createdAt, params.to),
+        isNotNull(table.reportedCostUsd),
+      ),
+    )
+    .groupBy(day, apiProvider, table.modelId);
   return rows.map((row) => ({
-    day: row.day,
-    apiProvider: row.apiProvider,
-    modelId: row.modelId,
-    attempts: Number(row.attempts),
-    absorbedUsd: Number(row.absorbedUsd),
-    walletShortfallUsd: Number(row.walletShortfallUsd),
-    attemptCostUsd: Number(row.attemptCostUsd),
-    unsettledAttempts: Number(row.unsettledAttempts),
+    ...row,
+    walletShortfallUsd: 0,
+    attemptCostUsd: 0,
+    unsettledAttempts: 0,
   }));
 }
 

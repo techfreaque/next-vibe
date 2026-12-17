@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
   footerVia: "melalui {{source}}",
   footerCost: "biaya {{amount}}",
   footerValue: "nilai {{amount}}",
+  footerNoLocalCharge: "Tidak ada kredit lokal yang dipotong",
   footerObservedWeek:
     "pemakaian akun bertambah {{percent}} dari kuota mingguan",
   footerQuotaUnavailable: "pemakaian mingguan tidak tersedia",

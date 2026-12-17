@@ -68,6 +68,7 @@ interface AssistantMessageActionsProps {
   timeToFirstToken: number | null;
   streamingTime: number | null;
   creditCost: number | null;
+  ownerUsage?: boolean;
   usageChannel?: typeof CreditUsageChannelValue;
   /** Hide TTS and interactive buttons. Used for read-only demos. */
   readOnly: boolean;
@@ -112,6 +113,7 @@ export function AssistantMessageActions({
   timeToFirstToken,
   streamingTime,
   creditCost,
+  ownerUsage,
   usageChannel,
   readOnly,
   user,
@@ -316,12 +318,14 @@ export function AssistantMessageActions({
       )}
 
       {/* Stats - right-aligned: credits + tokens inline, details in hover popovers */}
-      {((creditCost !== null && creditCost !== undefined) ||
+      {(ownerUsage ||
+        (creditCost !== null && creditCost !== undefined) ||
         (promptTokens !== null && promptTokens !== undefined) ||
         (completionTokens !== null && completionTokens !== undefined)) && (
         <StatsBar
           locale={locale}
           creditCost={creditCost ?? null}
+          ownerUsage={ownerUsage}
           usageChannel={usageChannel}
           promptTokens={promptTokens ?? null}
           completionTokens={completionTokens ?? null}
@@ -340,6 +344,7 @@ export function AssistantMessageActions({
 function StatsBar({
   locale,
   creditCost,
+  ownerUsage,
   usageChannel,
   promptTokens,
   completionTokens,
@@ -352,6 +357,7 @@ function StatsBar({
 }: {
   locale: CountryLanguage;
   creditCost: number | null;
+  ownerUsage?: boolean;
   usageChannel?: typeof CreditUsageChannelValue;
   promptTokens: number | null;
   completionTokens: number | null;
@@ -390,6 +396,9 @@ function StatsBar({
               .t(usageChannel ?? CreditUsageChannel.UNKNOWN)}
           </Span>
         </Span>
+      )}
+      {ownerUsage && usageChannel && (
+        <Span>{creditsTranslation.scopedT(locale).t(usageChannel)}</Span>
       )}
 
       {(promptTokens !== null || completionTokens !== null) && (

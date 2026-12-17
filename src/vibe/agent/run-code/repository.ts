@@ -1,5 +1,11 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
+
+import {
+  getOwnerNestedMeter,
+  settleOwnerNestedUsage,
+} from "next-vibe/agent/usage-meter/nested";
 /**
  * run_code Repository
  *
@@ -14,12 +20,7 @@ import "server-only";
  * needs it to fix its code, and the compute was used. Only a sandbox that
  * cannot start, or a limit that stopped the run, fails the call.
  */
-import { createHash } from "node:crypto";
-
-import {
-  getOwnerNestedMeter,
-  settleOwnerNestedUsage,
-} from "next-vibe/agent/usage-meter/nested";
+import { isOwnerMetered } from "next-vibe/agent/usage-meter/policy";
 import {
   DefaultFolderId,
   type ToolExecutionContext,
@@ -80,16 +81,13 @@ export class RunCodeRepository {
     toolExecutionContext: ToolExecutionContext;
     platform: Platform;
   }): Promise<ResponseType<RunCodeResponseOutput>> {
-    const { user, locale, logger, toolExecutionContext } = params;
+    const { user, locale, logger } = params;
     const maxOvertime = runCodeOvertimeCredits(RUN_CODE_LIMITS.cpuSeconds);
     const { t: tCredits } = creditsScopedTranslation.scopedT(locale);
-    const ownerMeter = toolExecutionContext.ownerUsageRun
-      ? getOwnerNestedMeter(user, toolExecutionContext)
-      : null;
     let overtimeHoldId: string | undefined;
     let overtimeCapId: string | undefined;
     let keepAlive: ReturnType<typeof setInterval> | undefined;
-    if (!ownerMeter && maxOvertime > 0) {
+    if (!isOwnerMetered(user) && maxOvertime > 0) {
       const cost = RUN_CODE_COST_PER_RUN + maxOvertime;
       const reservation = await CreditRepository.reserveModelRequest(
         { user, desired: maxOvertime, minimum: maxOvertime },

@@ -20,6 +20,7 @@ export const translations = {
   footerVia: "via {{source}}",
   footerCost: "cost {{amount}}",
   footerValue: "value {{amount}}",
+  footerNoLocalCharge: "No local credits charged",
   footerObservedWeek: "account used {{percent}} of weekly quota",
   footerQuotaUnavailable: "week usage unavailable",
   footerSubscription: "{{provider}} subscription",

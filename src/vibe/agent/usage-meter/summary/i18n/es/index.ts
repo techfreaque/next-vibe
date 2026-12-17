@@ -24,6 +24,7 @@ export const translations: typeof enTranslations = {
   footerVia: "vía {{source}}",
   footerCost: "coste {{amount}}",
   footerValue: "valor {{amount}}",
+  footerNoLocalCharge: "Sin cargos en créditos locales",
   footerObservedWeek: "la cuenta consumió un {{percent}} del cupo semanal",
   footerQuotaUnavailable: "consumo semanal no disponible",
   footerSubscription: "suscripción a {{provider}}",

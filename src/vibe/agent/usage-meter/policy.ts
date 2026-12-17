@@ -1,21 +1,21 @@
 import "server-only";
 
-import { coreEnv } from "next-vibe/core/env";
-import { VibeMode } from "next-vibe/env/env-util";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
+import { CreditUsageChannel } from "@/credits/usage-channel";
+import { currentCreditUsageChannel } from "@/credits/usage-channel-context";
+
 export type UsageExecutionLoad = "local" | "inbound-remote" | "outbound-remote";
 
-/** Only a verified local owner principal on a non-hosted installation uses the owner ledger. */
+/** Only a verified local owner principal uses the owner ledger. */
 export function isOwnerMetered(
   user: JwtPayloadType,
-  load: UsageExecutionLoad,
+  load: UsageExecutionLoad = "local",
 ): boolean {
   return (
-    (coreEnv.NEXT_PUBLIC_VIBE_MODE === VibeMode.AGENT ||
-      coreEnv.NEXT_PUBLIC_VIBE_MODE === VibeMode.DEV) &&
     load !== "inbound-remote" &&
+    currentCreditUsageChannel()?.channel !== CreditUsageChannel.REMOTE &&
     !user.isPublic &&
     user.roles.includes(UserPermissionRole.ADMIN)
   );

@@ -6,6 +6,7 @@
 import "server-only";
 
 import { eq } from "drizzle-orm";
+import { isOwnerMetered } from "next-vibe/agent/usage-meter/policy";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -386,7 +387,7 @@ export class WebSearchRepository {
     let spendable: number | undefined;
     let capReservationId: string | undefined;
     let keepAlive: ReturnType<typeof setInterval> | undefined;
-    if (extra > 0) {
+    if (extra > 0 && !isOwnerMetered(user)) {
       const { t } = creditsScopedTranslation.scopedT(locale);
       const reservation = await CreditRepository.reserveModelRequest(
         {

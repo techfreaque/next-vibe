@@ -18,6 +18,7 @@ import {
 } from "next-vibe/agent/models/models";
 import { checkMediaBalance } from "next-vibe/agent/shared/media-generation";
 import { normalizeProviderJobId } from "next-vibe/agent/shared/provider-job-id";
+import { isOwnerMetered } from "next-vibe/agent/usage-meter/policy";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { StreamingResponse } from "next-vibe/core/route/response.schema";
@@ -375,7 +376,7 @@ export class V1EmbeddingsRepository {
         credits,
         reason: charged.message,
       });
-    } else {
+    } else if (!isOwnerMetered(gate.user)) {
       await recordKeySpend(gate.key.id, credits, logger);
     }
 

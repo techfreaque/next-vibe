@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { UsageExecutionLoad } from "next-vibe/agent/usage-meter/policy";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -16,6 +17,7 @@ import type { ChatModelId } from "../../models";
 /** Return the caller's settled charge for all upstream steps, including its markup. */
 export async function settleInferenceRelay(params: {
   user: JwtPayloadType;
+  executionLoad?: UsageExecutionLoad;
   model: ChatModelId;
   providerCredits: number;
   listedCost: number;
@@ -86,6 +88,12 @@ export async function settleInferenceRelay(params: {
             billingBasis: "token_price",
           },
       ApiProvider.UNBOTTLED,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      params.executionLoad,
     );
     if (result.success) {
       return result.data.deducted ?? charge;

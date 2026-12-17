@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
   footerVia: "cez {{source}}",
   footerCost: "náklady {{amount}}",
   footerValue: "hodnota {{amount}}",
+  footerNoLocalCharge: "Miestne kredity neboli odpočítané",
   footerObservedWeek: "na celom účte sa využilo {{percent}} týždennej kvóty",
   footerQuotaUnavailable: "týždenná spotreba nie je dostupná",
   footerSubscription: "predplatné {{provider}}",

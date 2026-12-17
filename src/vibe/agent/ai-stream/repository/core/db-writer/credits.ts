@@ -250,18 +250,17 @@ export async function deductAndEmitCredits(
   const { CreditRepository } = await import("@/credits/repository");
 
   const execution = w.toolExecutionContext;
+  const executionLoad =
+    execution.relayReceiver ||
+    execution.remoteHttpDispatch ||
+    execution.remoteOriginInstanceId
+      ? "inbound-remote"
+      : "local";
   const run = execution.ownerUsageRun;
   if (
     run &&
     run.actorId === params.user.id &&
-    isOwnerMetered(
-      params.user,
-      execution.relayReceiver ||
-        execution.remoteHttpDispatch ||
-        execution.remoteOriginInstanceId
-        ? "inbound-remote"
-        : "local",
-    )
+    isOwnerMetered(params.user, executionLoad)
   ) {
     try {
       await meterOwnerCharge(w, run, params);
@@ -312,6 +311,8 @@ export async function deductAndEmitCredits(
           params.providerJob,
           holdIds,
           nativeRun,
+          undefined,
+          executionLoad,
         )
       : CreditRepository.deductCreditsForFeature(
           params.user,
@@ -320,6 +321,11 @@ export async function deductAndEmitCredits(
           w.deps.logger,
           w.deps.creditsT,
           w.deps.locale,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          executionLoad,
         );
 
   // One retry absorbs transient DB failures (pool hiccup, lock timeout).

@@ -6,6 +6,7 @@
 
 import "server-only";
 
+import { isOwnerMetered } from "next-vibe/agent/usage-meter/policy";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
@@ -628,7 +629,10 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
     let endpointCapReservationId: string | undefined;
     let releaseEndpointHold: (settled?: boolean) => Promise<void> =
       noopReleaseHold;
-    if (endpointCredits > 0 && !ownerMeter) {
+    const ownerUsage = runWithCreditUsageChannel(usageChannel, () =>
+      isOwnerMetered(user),
+    );
+    if (endpointCredits > 0 && !ownerUsage) {
       const { CREDIT_HOLD_KEEPALIVE_MS, CreditRepository } =
         await import("@/credits/repository");
       const { PublicCapRepository } =

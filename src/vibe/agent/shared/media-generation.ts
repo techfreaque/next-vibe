@@ -5,6 +5,7 @@
 
 import "server-only";
 
+import { isOwnerMetered } from "next-vibe/agent/usage-meter/policy";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
@@ -286,6 +287,9 @@ export async function checkMediaBalance(
   },
 ): Promise<ResponseType<MediaBalanceCheckResult>> {
   const { t: tCredits } = creditsScopedTranslation.scopedT(locale);
+  if (isOwnerMetered(user)) {
+    return success({ tCredits });
+  }
 
   if (
     !user.isPublic &&

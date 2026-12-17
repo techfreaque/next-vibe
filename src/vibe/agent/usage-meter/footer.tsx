@@ -138,6 +138,7 @@ export function OwnerUsageFooter({
           t("footerValue", {
             amount: amount(row.valueKnown, row.valueEstimated, row.valueUsd),
           }),
+          t("footerNoLocalCharge"),
         ];
         if (row.observations > 0) {
           details.push(
