@@ -77,18 +77,21 @@ const ROBOTS_CACHE_MAX_ORIGINS = 32;
 
 type CachedRobotsPolicy = {
   expiresAt: number;
-} & ({ status: 200; policy: string; tag: string } | { status: 404 | 410 });
+} & (
+  | { status: 200; policy: string; tag: string; staleUntil: number }
+  | { status: 404 | 410 }
+);
 
 const robotsPolicyCaches = new WeakMap<
   typeof globalThis.fetch,
   Map<string, CachedRobotsPolicy>
 >();
 
-function robotsFreshUntil(
+function robotsCacheWindows(
   headers: Headers,
   requestStartedAt: number,
   receivedAt: number,
-): number {
+): { expiresAt: number; staleUntil: number } {
   const directives = (headers.get("cache-control") ?? "").toLowerCase();
   // This is a shared cache. Only reuse complete policies with explicit
   // freshness and no representation varying by request headers.
@@ -97,7 +100,7 @@ function robotsFreshUntil(
     directives.includes('"') ||
     /(?:^|,)\s*(?:no-store|no-cache|private)\s*(?:[=,]|$)/.test(directives)
   ) {
-    return 0;
+    return { expiresAt: 0, staleUntil: 0 };
   }
   const readAge = (name: string): number | undefined => {
     const matches = directives
@@ -125,11 +128,24 @@ function robotsFreshUntil(
   );
   const rawAge = headers.get("age") ?? "0";
   if (!Number.isFinite(freshnessMs) || !/^\d+$/.test(rawAge)) {
-    return 0;
+    return { expiresAt: 0, staleUntil: 0 };
   }
   const apparentAge = Number.isFinite(date) ? receivedAt - date : 0;
   const correctedAge = Number(rawAge) * 1000 + receivedAt - requestStartedAt;
-  return receivedAt + freshnessMs - Math.max(apparentAge, correctedAge);
+  const age = Math.max(apparentAge, correctedAge);
+  const expiresAt = receivedAt + freshnessMs - age;
+  const revalidationRequired =
+    /(?:^|,)\s*(?:must-revalidate|proxy-revalidate|s-maxage)\s*(?:[=,]|$)/.test(
+      directives,
+    );
+  const staleSeconds = revalidationRequired
+    ? 0
+    : (readAge("stale-if-error") ?? 0);
+  const staleUntil = Math.min(
+    expiresAt + staleSeconds * 1000,
+    receivedAt + ROBOTS_MAX_AGE_SECONDS * 1000 - age,
+  );
+  return { expiresAt, staleUntil };
 }
 
 const READABLE_CONTENT_TYPES = new Set([
@@ -211,6 +227,7 @@ export interface DirectLaneEvidence {
   /** Phase reached before the request finished or failed. */
   phase?: "robots-request" | "robots-body" | "target-request" | "target-body";
   robotsStatus?: number | null;
+  robotsUsedStalePolicy?: true;
   robotsRedirectHops?: number;
   robotsRequestsStarted?: number;
   robotsHeadersReceived?: number;
@@ -606,7 +623,14 @@ async function checkRobots(
       ? applyRobotsPolicy(target, cached.policy, evidence, cached.tag)
       : null;
   }
-  policies.delete(target.origin);
+  const discardCachedPolicy = (): void => {
+    if (policies.get(target.origin) === cached) {
+      policies.delete(target.origin);
+    }
+  };
+  if (cached?.status !== 200 || cached.staleUntil <= Date.now()) {
+    discardCachedPolicy();
+  }
   const robotsStartedAt = Date.now();
   const fetchWithTiming = Object.assign(
     async (
@@ -652,7 +676,7 @@ async function checkRobots(
   evidence.robotsStatus = robots.status;
   evidence.phase = "robots-body";
   const receivedAt = Date.now();
-  const expiresAt = robotsFreshUntil(
+  const { expiresAt, staleUntil } = robotsCacheWindows(
     robots.headers,
     robotsStartedAt,
     receivedAt,
@@ -676,11 +700,23 @@ async function checkRobots(
     policies.set(target.origin, policy);
   };
   if (robots.status >= 500) {
-    // RFC 9309 2.3.1.4: an unreachable robots.txt means complete disallow.
     evidence.robotsUnavailableReason = "server-error";
     await robots.body?.cancel().catch(() => undefined);
+    // A cached, complete policy can cover a temporary 5xx only when it
+    // explicitly grants stale-if-error. An absent policy never grants access
+    // during an outage. The current target still goes through URL validation.
+    if (
+      [500, 502, 503, 504].includes(robots.status) &&
+      cached?.status === 200 &&
+      policies.get(target.origin) === cached &&
+      cached.staleUntil > Date.now()
+    ) {
+      evidence.robotsUsedStalePolicy = true;
+      return applyRobotsPolicy(target, cached.policy, evidence, cached.tag);
+    }
     return "robots-unavailable";
   }
+  discardCachedPolicy();
   if (robots.status >= 200 && robots.status < 300) {
     const body = await readDirectBody(
       robots,
@@ -711,7 +747,7 @@ async function checkRobots(
       robots.status === 200 &&
       /^text\/plain(?:;|$)/i.test(robots.headers.get("content-type") ?? "")
     ) {
-      cachePolicy({ status: 200, expiresAt, policy, tag });
+      cachePolicy({ status: 200, expiresAt, staleUntil, policy, tag });
     }
     return applyRobotsPolicy(target, policy, evidence, tag);
   }

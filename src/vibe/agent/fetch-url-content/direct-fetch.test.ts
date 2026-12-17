@@ -3,7 +3,7 @@
  * guard's production branch (resolved private addresses, redirect hops).
  */
 
-import { describe, expect, it, mock } from "bun:test";
+import { describe, expect, it, mock, spyOn } from "bun:test";
 
 import { Environment } from "../../env/env-util";
 
@@ -92,6 +92,45 @@ describe("robotsAllows", () => {
 });
 
 describe("fetchDirect SSRF guard", () => {
+  it("uses an explicitly permitted cached robots policy during a 502, until it expires", async () => {
+    const { fetchDirect, fetchDirectFile } = await loadDirect();
+    answers = { "public.example.com": ["93.184.215.14"] };
+    const requests: string[] = [];
+    const now = Date.now();
+    const clock = spyOn(Date, "now").mockReturnValue(now);
+    let healthy = true;
+    const fetchImpl = recordingFetch(requests, (url) => {
+      if (!url.endsWith("/robots.txt")) {
+        return new Response("readable page");
+      }
+      return healthy
+        ? new Response("User-agent: *\nDisallow: /private", {
+            headers: {
+              "cache-control": "max-age=60, stale-if-error=120",
+              "content-type": "text/plain",
+            },
+          })
+        : new Response(null, { status: 502 });
+    });
+    try {
+      expect(await fetchDirect("https://public.example.com/one", fetchImpl, 5000))
+        .toMatchObject({ ok: true });
+      healthy = false;
+      clock.mockReturnValue(now + 61_000);
+      expect(await fetchDirectFile("https://public.example.com/two", fetchImpl, 5000))
+        .toMatchObject({ ok: true, evidence: { robotsStatus: 502, robotsUsedStalePolicy: true } });
+      expect(await fetchDirect("https://public.example.com/private", fetchImpl, 5000))
+        .toMatchObject({ ok: false, evidence: { outcome: "robots-disallowed", robotsStatus: 502 } });
+      clock.mockReturnValue(now + 181_000);
+      expect(await fetchDirect("https://public.example.com/expired", fetchImpl, 5000))
+        .toMatchObject({ ok: false, evidence: { outcome: "robots-unavailable", robotsStatus: 502 } });
+      expect(requests).not.toContain("https://public.example.com/private");
+      expect(requests).not.toContain("https://public.example.com/expired");
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it.each([404, 410])("reuses explicitly fresh HTTP %s robots absence", async (status) => {
     const { fetchDirect, fetchDirectFile } = await loadDirect();
     answers = { "public.example.com": ["93.184.215.14"] };
