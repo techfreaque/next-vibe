@@ -88,6 +88,9 @@ describe("no-server-only-in-client unit helpers", () => {
       isClientModuleFilename("src/contact/tickets/[ticketId]/widget.cli.tsx"),
     ).toBe(false);
     expect(isClientModuleFilename("src/contact/tickets/hooks.ts")).toBe(true);
+    expect(isClientModuleFilename("src/contact/tickets/definition.ts")).toBe(
+      true,
+    );
     expect(isClientModuleFilename("src/contact/tickets/hooks.tsx")).toBe(true);
     expect(isClientModuleFilename("src/contact/panel.client.tsx")).toBe(true);
     expect(isClientModuleFilename("src/contact/panel.client.ts")).toBe(true);
@@ -387,6 +390,13 @@ export const useCheck = (): ((b: string) => boolean) => checkNote;
     // 6. Arbitrary filename with "use client" directive
     writeFixture(
       fixtureRoot,
+      "src/cases/shared-endpoint/definition.ts",
+      `import { checkNote } from "../../contact/tickets/helper";
+export const validate = checkNote;
+`,
+    );
+    writeFixture(
+      fixtureRoot,
       "src/cases/use-client-panel.tsx",
       `"use client";
 import { db } from "next-vibe/db/server-db";
@@ -537,6 +547,7 @@ export const fn = isTicketSystemNote;
       "src/cases/via-barrel.client.tsx",
       "src/cases/via-alias/widget.tsx",
       "src/cases/via-helper/hooks.ts",
+      "src/cases/shared-endpoint/definition.ts",
       "src/cases/use-client-panel.tsx",
       "src/cases/mixed-import.client.tsx",
       "src/cases/reexport.client.tsx",

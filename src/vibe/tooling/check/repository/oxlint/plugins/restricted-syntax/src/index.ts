@@ -1260,11 +1260,11 @@ const noEndpointsPageInServerEntryRule = createBanRule({
 // Server-only import boundary (no-server-only-in-client)
 // ============================================================
 
-/** Client module filenames (in addition to any file with `"use client"`). */
+/** Client and shared endpoint modules (in addition to files with `"use client"`). */
 // widget.cli.tsx is not a client module: CLI widgets render in the terminal
 // process next to the server code, so they may import server-only modules.
 const CLIENT_MODULE_FILENAME_RE =
-  /(?:^|\/)(?:widget\.tsx|hooks\.tsx?|[^/]+\.client\.tsx?)$/;
+  /(?:^|\/)(?:definition\.ts|widget\.tsx|hooks\.tsx?|[^/]+\.client\.tsx?)$/;
 
 const RESOLVABLE_EXTENSIONS = [
   ".ts",
