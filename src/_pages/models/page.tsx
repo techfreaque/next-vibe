@@ -42,17 +42,15 @@ import type { UncensoredRow } from "../story/blog/uncensored-rows";
 import { loadUncensoredRows } from "../story/blog/uncensored-rows-data";
 import { CompareSection } from "../story/compare/_shared/compare-ui";
 import {
+  buildModelDirectory,
   CATALOG_DEFINITIONS,
   type CatalogMediaModelCounts,
   type CatalogType,
+  type DirectoryGroup,
   getCatalogMediaModelCounts,
   listCatalogEntries,
 } from "./_shared/model-catalog-entries";
-import {
-  buildModelDirectory,
-  type DirectoryGroup,
-  ModelDirectory,
-} from "./_shared/model-directory";
+import { ModelDirectory } from "./_shared/model-directory";
 import { formatNumber, modelHref } from "./_shared/model-format";
 import { listMediaFacts } from "./_shared/model-media-facts";
 import {

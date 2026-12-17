@@ -7,7 +7,6 @@
  * links stay in the HTML while the list is collapsed.
  */
 
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Details } from "next-vibe/ui/components/details";
 import { Div } from "next-vibe/ui/components/div";
@@ -20,40 +19,8 @@ import type { JSX } from "react";
 
 import { CONTAINER } from "../../story/_shared/marketing";
 import { scopedTranslation } from "../i18n";
-import {
-  CATALOG_TYPE_ORDER,
-  type CatalogType,
-  listAllCatalogEntries,
-} from "./model-catalog-entries";
+import type { DirectoryGroup } from "./model-catalog-entries";
 import { modelHref } from "./model-format";
-
-export interface DirectoryGroup {
-  type: CatalogType;
-  links: { slug: string; name: string }[];
-}
-
-/** Every catalog row that has a public page, per type, alphabetical. */
-export function buildModelDirectory(
-  availability: AgentEnvAvailability,
-): DirectoryGroup[] {
-  const all = listAllCatalogEntries({ availability });
-  const groups: DirectoryGroup[] = [];
-  for (const type of CATALOG_TYPE_ORDER) {
-    const links: { slug: string; name: string }[] = [];
-    for (const entry of all[type] ?? []) {
-      if (entry.slug !== null && !links.some((l) => l.slug === entry.slug)) {
-        links.push({ slug: entry.slug, name: entry.name });
-      }
-    }
-    if (links.length > 0) {
-      groups.push({
-        type,
-        links: links.toSorted((a, b) => a.name.localeCompare(b.name)),
-      });
-    }
-  }
-  return groups;
-}
 
 export function ModelDirectory({
   locale,
