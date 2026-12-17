@@ -1496,7 +1496,14 @@ export function createLargeStorage(
         currentWrite &&
         (visibleCommitAborted || isIndexedDbFileUnavailable(written))
       ) {
-        retainedValues.set(key, value);
+        if (visibleCommitAborted && typeof document !== "undefined") {
+          // The staged write rolled back. Retry the latest value on the next
+          // foreground transition, even if the user makes no further edits.
+          pendingHiddenWrites.set(key, { value, logger, version });
+          ensureResumeListeners();
+        } else {
+          retainedValues.set(key, value);
+        }
         await reportIdb(
           backend,
           "set",
