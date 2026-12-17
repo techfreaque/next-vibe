@@ -171,10 +171,12 @@ export class ClientLogRepository {
         : null;
     // What the app nodes saw of the failed request (upload cut at byte N,
     // browser left before the response, or no abort seen at all).
-    const requestReceipt = isNetworkFailureReport(data.message)
-      ? await requestReceiptEvidence(data.metadata)
-      : WEBSOCKET_FAILURE_MESSAGES.has(data.message)
-        ? await websocketReceiptEvidence(data.metadata)
+    const requestReceipt = WEBSOCKET_FAILURE_MESSAGES.has(data.message)
+      ? await websocketReceiptEvidence(data.metadata)
+      : isNetworkFailureReport(data.message) ||
+          data.message.startsWith("Endpoint call failed:") ||
+          data.message === "callApi: non-JSON response"
+        ? await requestReceiptEvidence(data.metadata)
         : null;
     // Who hit it, from the verified JWT - ids and roles only, never PII.
     const metadata = [
