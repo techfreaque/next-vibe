@@ -157,6 +157,25 @@ describe("classifyErrorSource", () => {
       ...recursion,
       stack: `@\n${recursion.stack}`,
     };
+    // The next translator release renamed its minified functions (prod
+    // 2026-12-17 17:45-20:28 UTC); the frame layout stayed the same.
+    const renamedRelease = [
+      {
+        ...startup,
+        stack: `xh@\nwh@\nhs@\nKs@\n@\n@\nanonymous@\n@${pageUrl}:415:45`,
+      },
+      {
+        ...recursion,
+        filename: `${pageOrigin}/en-GLOBAL/threads/incognito/undefined`,
+        stack: `@\n@\n@\n@\n${"Fk@\nDk@\n".repeat(30)}`.trimEnd(),
+      },
+      {
+        message: "Error: Ma",
+        filename: "",
+        stack: "@\nHi@\n@",
+        kind: "rejection" as const,
+      },
+    ];
 
     for (const { message, filename, stack, kind } of [
       startup,
@@ -164,6 +183,7 @@ describe("classifyErrorSource", () => {
       recursion,
       ...navigationRejections,
       navigationRecursion,
+      ...renamedRelease,
     ]) {
       const report = classify(message, {
         filename,
@@ -200,6 +220,28 @@ describe("classifyErrorSource", () => {
         }).chromeIosTranslationFailure,
       ).toBeUndefined();
     }
+  });
+
+  it("keeps recursion through our own frames or a single function unattributed", () => {
+    const base = { filename: "undefined", chromeIosGoogleTranslateFrame: "present" as const };
+    expect(
+      classify("Maximum call stack size exceeded.", {
+        ...base,
+        stack: `@\n@\n@\n${"Fk@\n".repeat(60)}`,
+      }).chromeIosTranslationFailure,
+    ).toBeUndefined();
+    expect(
+      classify("Maximum call stack size exceeded.", {
+        ...base,
+        stack: `@\n@\n@\n${`Fk@${pageOrigin}/_next/static/chunks/app.js:1:2\nDk@${pageOrigin}/_next/static/chunks/app.js:1:9\n`.repeat(30)}`,
+      }).chromeIosTranslationFailure,
+    ).toBeUndefined();
+    expect(
+      classify("Maximum call stack size exceeded.", {
+        ...base,
+        stack: `@\n@\n@\n${"renderNode@\nvisitChild@\n".repeat(30)}`,
+      }).chromeIosTranslationFailure,
+    ).toBeUndefined();
   });
 
   it("attributes the Firefox-compatible reader global to the observed Brave host", () => {

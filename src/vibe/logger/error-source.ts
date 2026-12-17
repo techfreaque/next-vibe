@@ -188,20 +188,34 @@ const WEBKIT_GLOBAL_DOCUMENT_FRAME =
 const GLASSIU_USERSCRIPT_INJECTOR = "Glassiu iOS userscript bridge";
 const GLASSIU_MENU_TIMEOUT = "sparkGM timeout: GM.registerMenuCommand";
 const WEBKIT_ANONYMOUS_DOCUMENT_FRAME = /^@(https?:\/\/[^\s]+):\d+:\d+\s*$/;
-const CHROME_IOS_TRANSLATOR_STARTUP =
-  /^uh@\r?\nth@\r?\nYr@\r?\nAs@\r?\n@\r?\n@\r?\nanonymous@\r?\n@(https?:\/\/[^\s]+):\d+:\d+\s*$/;
-const CHROME_IOS_TRANSLATOR_REJECTION =
-  /^@\r?\n@\r?\n@\r?\nEi@\r?\n@\r?\n@\r?\nPromise@\[native code\]\r?\nHi@\r?\nNx@(?:\r?\n@){4}\s*$/;
-const CHROME_IOS_TRANSLATOR_NESTED_REJECTION =
-  /^(?:@\r?\nEi@\r?\n@\r?\n@\r?\nPromise@\[native code\]\r?\nHi@\r?\n){3}Nx@(?:\r?\n@){4}\s*$/;
-const CHROME_IOS_TRANSLATOR_SHORT_REJECTION = /^@\r?\nEi@\r?\n@\s*$/;
+// Google Translate ships minified builds whose function names change between
+// releases (TE_20261214 used uh/th/Yr/As and Dk/Bk, the next one xh/wh/hs/Ks
+// and Fk/Dk, Ei/Hi). The shapes below match the frame layout with any short
+// minified name: URL-less frames only exist for injected or evaluated code,
+// so none of these shapes can come from our bundle.
+const MIN_NAME = "[A-Za-z_$][\\w$]{0,2}";
+const CHROME_IOS_TRANSLATOR_STARTUP = new RegExp(
+  `^(?:${MIN_NAME}@\\r?\\n){4}@\\r?\\n@\\r?\\nanonymous@\\r?\\n@(https?:\\/\\/[^\\s]+):\\d+:\\d+\\s*$`,
+);
+const CHROME_IOS_TRANSLATOR_REJECTION = new RegExp(
+  `^@\\r?\\n@\\r?\\n@\\r?\\n${MIN_NAME}@\\r?\\n@\\r?\\n@\\r?\\nPromise@\\[native code\\]\\r?\\n${MIN_NAME}@\\r?\\n${MIN_NAME}@(?:\\r?\\n@){4}\\s*$`,
+);
+const CHROME_IOS_TRANSLATOR_NESTED_REJECTION = new RegExp(
+  `^(?:@\\r?\\n${MIN_NAME}@\\r?\\n@\\r?\\n@\\r?\\nPromise@\\[native code\\]\\r?\\n${MIN_NAME}@\\r?\\n){3}${MIN_NAME}@(?:\\r?\\n@){4}\\s*$`,
+);
+const CHROME_IOS_TRANSLATOR_SHORT_REJECTION = new RegExp(
+  `^@\\r?\\n${MIN_NAME}@\\r?\\n@\\s*$`,
+);
 // Google Translate element TE_20261214 returns Error("Ma") when its
 // translateHtml request fails. The localized module can shift the first
 // frame's line, but both generator frames and the call column stay fixed.
 const CHROME_IOS_TRANSLATE_HTML_REJECTION =
   /^@(https?:\/\/[^\s]+):\d+:352\r?\nEi@\1:203:221\r?\n@\1:204:338\s*$/;
-const CHROME_IOS_TRANSLATOR_RECURSION =
-  /^@(?:\r?\n@){2,3}(?:\r?\nDk@\r?\nBk@){4,}(?:\r?\nDk@)?\s*$/;
+// Two minified functions calling each other until the stack overflows: the
+// same pair alternates at least five times after 2-3 anonymous frames.
+const CHROME_IOS_TRANSLATOR_RECURSION = new RegExp(
+  `^@(?:\\r?\\n@){2,3}\\r?\\n(${MIN_NAME})@\\r?\\n(?!\\1@)(${MIN_NAME})@(?:\\r?\\n\\1@\\r?\\n\\2@){4,}(?:\\r?\\n\\1@)?\\s*$`,
+);
 const TRANSLATOR_PROPERTY_ERROR =
   "undefined is not an object (evaluating 'a.L')";
 
@@ -282,7 +296,7 @@ function chromeIosTranslationFailure(
     ((input.message === TRANSLATOR_PROPERTY_ERROR ||
       input.message === `TypeError: ${TRANSLATOR_PROPERTY_ERROR}`) &&
       CHROME_IOS_TRANSLATOR_REJECTION.test(stack)) ||
-    (input.message === "Error: Na" &&
+    ((input.message === "Error: Na" || input.message === "Error: Ma") &&
       CHROME_IOS_TRANSLATOR_SHORT_REJECTION.test(stack)) ||
     (input.message === "Error: Ma`prod" &&
       CHROME_IOS_TRANSLATOR_NESTED_REJECTION.test(stack))
